@@ -58,8 +58,6 @@ def _overrides(mod):
 
 
 def test_secure_defaults(monkeypatch):
-    # decouple may read a developer .env; the helper removes the env vars but
-    # a repo-level .env could still define them, so only assert when unset there.
     mod = _load_prod(monkeypatch)
     assert mod.SESSION_COOKIE_SECURE is True
     assert mod.CSRF_COOKIE_SECURE is True
@@ -101,12 +99,59 @@ def test_plain_http_request_is_not_secure(monkeypatch, client):
     assert "Strict-Transport-Security" not in resp
 
 
-def test_prod_enables_login_lockout(monkeypatch):
+def test_prod_has_no_lockout_dependency(monkeypatch):
     mod = _load_prod(monkeypatch)
-    assert "axes" in mod.INSTALLED_APPS
-    assert "axes.middleware.AxesMiddleware" in mod.MIDDLEWARE
-    assert mod.AUTHENTICATION_BACKENDS[0] == "axes.backends.AxesStandaloneBackend"
-    assert mod.AXES_FAILURE_LIMIT <= 10
+    assert "axes" not in mod.INSTALLED_APPS
+
+
+def _run_edge_script(tmp_path, **env):
+    import os
+    import subprocess
+
+    script = REPO_ROOT / "nginx" / "edge-access.sh"
+    if not script.exists():
+        pytest.skip("repo layout not available")
+    full_env = {"PATH": os.environ["PATH"], "EDGE_SNIPPET_DIR": str(tmp_path), **env}
+    subprocess.run(["sh", str(script)], env=full_env, check=True, capture_output=True)
+    return {f.name: f.read_text() for f in tmp_path.iterdir()}
+
+
+def test_nginx_hsts_follows_env(tmp_path):
+    out = _run_edge_script(
+        tmp_path,
+        SECURE_HSTS_SECONDS="86400",
+        SECURE_HSTS_INCLUDE_SUBDOMAINS="True",
+    )
+    assert out["hsts-value.conf"].strip() == 'https "max-age=86400; includeSubDomains";'
+
+
+def test_nginx_hsts_default_matches_django_default(tmp_path):
+    out = _run_edge_script(tmp_path)
+    assert 'max-age=3600"' in out["hsts-value.conf"]
+
+
+def test_nginx_hsts_disabled_when_zero(tmp_path):
+    out = _run_edge_script(tmp_path, SECURE_HSTS_SECONDS="0")
+    assert out["hsts-value.conf"].strip() == ""
+
+
+def test_admin_allowlist_fails_closed_when_all_entries_invalid(tmp_path):
+    out = _run_edge_script(tmp_path, ADMIN_ALLOWED_IPS="bad;entry")
+    assert out["admin-access.conf"].strip() == "deny all;"
+
+
+def test_admin_allowlist_default_allows_all(tmp_path):
+    out = _run_edge_script(tmp_path)
+    assert out["admin-access.conf"].strip() == "allow all;"
+
+
+def test_nginx_forwards_single_resolved_client_address():
+    conf = REPO_ROOT / "nginx" / "nginx.conf"
+    if not conf.exists():
+        pytest.skip("repo layout not available")
+    text = conf.read_text()
+    assert "proxy_add_x_forwarded_for" not in text
+    assert text.count("proxy_set_header X-Forwarded-For $remote_addr;") == 2
 
 
 def test_inline_theme_script_hash_is_in_csp():

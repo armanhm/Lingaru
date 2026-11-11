@@ -8,15 +8,13 @@ that bite first-deploy:
      you're serving HTTP, `SESSION_COOKIE_SECURE=True` and
      `CSRF_COOKIE_SECURE=True` cause the cookie to be silently dropped
      and Django rejects the next POST with 403 CSRF. Both flags are
-     therefore env-driven and default to False (HTTP-friendly). Flip
-     them on once you're behind HTTPS.
+     therefore env-driven and default to True (production is served over
+     HTTPS). Set them to False only for a plain-HTTP deployment.
 
   2. Django 4+ requires `CSRF_TRUSTED_ORIGINS` to include the public
      scheme://host[:port] the browser uses, otherwise admin login and
      any other POST form returns 403. Comma-separated list in env.
 """
-
-from datetime import timedelta
 
 from decouple import Csv, config
 
@@ -58,21 +56,6 @@ SECURE_HSTS_PRELOAD = config("SECURE_HSTS_PRELOAD", default=False, cast=bool)
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
-
-# ── Login lockout (admin and token login) ────────────────────────
-# Lock a username from a given client address after repeated failures.
-# nginx overwrites X-Real-IP, so it is the trusted client address.
-INSTALLED_APPS = [*INSTALLED_APPS, "axes"]  # noqa: F405
-MIDDLEWARE = [*MIDDLEWARE, "axes.middleware.AxesMiddleware"]  # noqa: F405
-AUTHENTICATION_BACKENDS = [
-    "axes.backends.AxesStandaloneBackend",
-    "django.contrib.auth.backends.ModelBackend",
-]
-AXES_FAILURE_LIMIT = config("AXES_FAILURE_LIMIT", default=5, cast=int)
-AXES_COOLOFF_TIME = timedelta(minutes=config("AXES_COOLOFF_MINUTES", default=30, cast=int))
-AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
-AXES_RESET_ON_SUCCESS = True
-AXES_IPWARE_META_PRECEDENCE_ORDER = ("HTTP_X_REAL_IP", "REMOTE_ADDR")
 
 # ── Sentry (errors + perf) ───────────────────────────────────────
 # DSN is empty in dev/local; only initialize when an explicit DSN is set

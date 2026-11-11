@@ -17,6 +17,12 @@ FROM nginx:alpine
 # Replace the default site
 RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx/nginx.conf /etc/nginx/conf.d/
+COPY nginx/security-headers.conf nginx/security-headers-spa.conf /etc/nginx/snippets/
+# Runs at container start (the official image runs /docker-entrypoint.d/*.sh);
+# also run once at build so `nginx -t` works on the bare image.
+COPY nginx/edge-access.sh /docker-entrypoint.d/45-edge-access.sh
+RUN chmod +x /docker-entrypoint.d/45-edge-access.sh && \
+    sh /docker-entrypoint.d/45-edge-access.sh
 
 # Drop the React build into nginx's web root
 COPY --from=frontend-build /app/dist /usr/share/nginx/html

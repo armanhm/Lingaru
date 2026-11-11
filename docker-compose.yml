@@ -91,6 +91,11 @@ services:
       # Host port can be overridden via LINGARU_HTTP_PORT in .env
       # (useful when 80 is already taken by another service like HAProxy)
       - "${LINGARU_HTTP_PORT:-80}:80"
+    environment:
+      # Space/comma separated IPs or CIDRs allowed to reach /admin/ (empty = everyone)
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-}
+      # Proxies in front of nginx whose X-Forwarded-For is trusted
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     volumes:
       - static_files:/app/staticfiles:ro
       - media_files:/app/media:ro

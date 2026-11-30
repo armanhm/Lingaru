@@ -51,9 +51,12 @@ export default function Register() {
       const res = await register(form.username, form.email, form.password, form.passwordConfirm);
       setPending({ username: res?.username || form.username, email: res?.email || form.email });
     } catch (err) {
+      // Field errors come as an object of lists; anything else (no body, a
+      // plain string, an HTML error page from a proxy) gets the generic line.
       const data = err.response?.data;
-      if (data) {
-        const messages = Object.values(data).flat().join(" ");
+      const messages =
+        data && typeof data === "object" ? Object.values(data).flat().filter((m) => typeof m === "string").join(" ") : "";
+      if (messages) {
         fail(messages, Object.keys(data).map((key) => API_FIELDS[key]).filter(Boolean));
       } else {
         fail(t("auth.registerFailed"), []);

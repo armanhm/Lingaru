@@ -72,6 +72,21 @@ describe("Register, the cover", () => {
     expect(screen.getByLabelText("Email")).not.toHaveAttribute("aria-invalid");
   });
 
+  it.each([
+    ["a plain-text body", "Service unavailable"],
+    ["an HTML error page (a proxy's 502)", "<html><head><title>502 Bad Gateway</title></head><body>nginx</body></html>"],
+    ["an empty object", {}],
+  ])("falls back to the generic message for %s", async (_what, data) => {
+    auth.register.mockRejectedValue({ response: { status: 502, data } });
+    renderRegister();
+    await fill();
+    await userEvent.click(screen.getByRole("button", { name: "Start my notebook" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Registration failed. Please try again.");
+    expect(alert).not.toHaveTextContent("Bad Gateway");
+    expect(screen.getByLabelText("Username")).not.toHaveAttribute("aria-invalid");
+  });
+
   it("shows the pending-approval screen on the cover after a successful registration", async () => {
     auth.register.mockResolvedValue({ username: "camille", email: "camille@example.com" });
     renderRegister();

@@ -23,10 +23,13 @@ export default function Login() {
       navigate("/");
     } catch (err) {
       // Surface the server's message when it's specific (e.g. account
-      // pending approval), otherwise fall back to a generic line.
+      // pending approval), otherwise fall back to a generic line. A string
+      // body is shown only when it is short plain text, not an HTML error
+      // page from a proxy.
       const data = err?.response?.data;
-      const msg = data?.detail
-        || (typeof data === "string" ? data : null)
+      const plain = typeof data === "string" && data.length <= 200 && !data.trimStart().startsWith("<");
+      const msg = (typeof data?.detail === "string" && data.detail)
+        || (plain ? data : null)
         || t("auth.invalidCredentials");
       setError(msg);
       setFailures((n) => n + 1);

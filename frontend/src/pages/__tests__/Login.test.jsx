@@ -94,6 +94,27 @@ describe("Login, the cover", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid username or password.");
   });
 
+  const submitWith = async (data) => {
+    auth.login.mockRejectedValue({ response: { status: 502, data } });
+    renderLogin();
+    await userEvent.type(screen.getByLabelText("Username"), "camille");
+    await userEvent.type(screen.getByLabelText("Password"), "nope");
+    await userEvent.click(screen.getByRole("button", { name: "Open my notebook" }));
+    return screen.findByRole("alert");
+  };
+
+  it("shows a short plain-text error body as it is", async () => {
+    expect(await submitWith("Too many attempts, try later.")).toHaveTextContent("Too many attempts, try later.");
+  });
+
+  it("falls back to the generic message for an HTML error page (a proxy's 502)", async () => {
+    const alert = await submitWith(
+      "<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body><center><h1>502 Bad Gateway</h1></center></body></html>",
+    );
+    expect(alert).toHaveTextContent("Invalid username or password.");
+    expect(alert).not.toHaveTextContent("Bad Gateway");
+  });
+
   it("speaks French when the interface is in French", async () => {
     await act(() => i18n.changeLanguage("fr"));
     renderLogin();

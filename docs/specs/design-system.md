@@ -372,5 +372,5 @@ None.
   - The icon bounds check (`scripts/icons/bounds.mjs`) does not parse arc flags written without separators (`a5 5 0 011 0`) and refuses arcs with an x-axis rotation; no icon uses either.
   - The leader of a ruled list has a 7 px baseline offset tied to the 32 px line; the learner's own row, when its name is truncated, leaves a small gap between the ellipsis and "(you)"; `Label` logs its fourth-item error twice under React StrictMode (development only).
   - The navigation icons are thinner than the stock icons they replaced (stroke 1.5 against 1.75 or 2); that is the set's weight.
-  - On registration, server field errors are joined in one paragraph without field names and in English only (as before the cover); a plain-string error body is split into characters (an existing bug, kept).
+  - On registration, server field errors are joined in one paragraph without field names and in English only (as before the cover). An error body that is not a JSON object (a plain string, a proxy's HTML error page) gets the generic message on registration; sign-in shows a string body only when it is short plain text.
   - The username field on the cover keeps its autofocus, so the focus ring shows on first view.

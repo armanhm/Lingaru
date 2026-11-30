@@ -9,6 +9,7 @@ export { Card } from "./Card";
 export { Badge } from "./Badge";
 export { Sheet, SheetLine, SheetBlock } from "./Sheet";
 export { Label } from "./Label";
+export { Cover, CoverField, CoverButton, CoverLink, COVER_ERROR_ID } from "./Cover";
 export { Mark } from "./Mark";
 export { RuledList } from "./RuledList";
 export { ShortOnPhone } from "./ShortOnPhone";

@@ -318,6 +318,26 @@
   }
 }
 
+/* The notebook's cover (sign-in and registration). The cover is an object,
+   so it is the same by day and by night: fixed values, not theme tokens, and
+   no dark rule. The label's text uses the light theme's values so it stays
+   readable on the cream ground when the app is dark. This is the one place
+   the kit uses fixed colours. */
+:root {
+  --cover: #24378F;
+  --cover-spine: #16235E;
+  --cover-stitch: rgb(255 255 255 / 0.28);
+  --cover-label: #FFFEFA; /* sheet, light */
+  --cover-frame: #B8433D; /* pen, light */
+  --cover-ink: #1B3290; /* accent-strong, light: wordmark and values */
+  --cover-text: #4A463F; /* fg-2, light: captions and copy */
+  --cover-line: #8A8374; /* line-strong, light: the field underline */
+  --cover-accent: #2340B8; /* accent, light: button, link, focus ring */
+  --cover-on-accent: #FFFFFF;
+  --cover-err: #8A3B2E; /* err, light */
+  --cover-err-bg: #F7ECE8; /* err-bg, light */
+}
+
 /* Tailwind 4 defaults borders to currentcolor; Paper draws a bare `border`
    in the quiet line colour, so existing markup keeps a soft divider. */
 @layer base {

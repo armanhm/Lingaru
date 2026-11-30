@@ -1,0 +1,63 @@
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { Cover, CoverField } from "./Cover";
+
+describe("Cover", () => {
+  it("renders the title as the page's only level-1 heading, inside a main landmark", () => {
+    render(<Cover tagline="Your language notebook.">body</Cover>);
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent("Lingaru");
+    expect(headings[0]).toHaveClass("font-editorial");
+    expect(screen.getByRole("main")).toContainElement(headings[0]);
+  });
+
+  it("shows the tagline, the children and the footer on the label", () => {
+    render(
+      <Cover title="Cahier" tagline="Your language notebook." footer={<a href="/x">Other page</a>}>
+        <p>Form here</p>
+      </Cover>,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Cahier");
+    expect(screen.getByText("Your language notebook.")).toBeInTheDocument();
+    expect(screen.getByText("Form here")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Other page" })).toBeInTheDocument();
+  });
+
+  it("uses the fixed cover colours, not theme tokens", () => {
+    const { container } = render(<Cover tagline="t">x</Cover>);
+    expect(container.querySelector("main")).toHaveClass("bg-(--cover)");
+  });
+
+  it("names the page in the document title while it is shown", () => {
+    document.title = "Lingaru";
+    const { unmount } = render(<Cover tagline="t" documentTitle="Sign in · Lingaru">x</Cover>);
+    expect(document.title).toBe("Sign in · Lingaru");
+    unmount();
+    expect(document.title).toBe("Lingaru");
+  });
+});
+
+describe("CoverField", () => {
+  it("ties its caption to the input with a real label", () => {
+    render(<CoverField id="u" label="Username" autoComplete="username" />);
+    const input = screen.getByLabelText("Username");
+    expect(input.tagName).toBe("INPUT");
+    expect(input).toHaveAttribute("id", "u");
+    expect(input).toHaveAttribute("autocomplete", "username");
+    expect(input).toHaveClass("font-editorial", "min-h-11");
+    expect(input).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("is invalid and described by the error when one is given", () => {
+    render(
+      <>
+        <p id="err">Wrong</p>
+        <CoverField id="p" label="Password" type="password" error="err" />
+      </>,
+    );
+    const input = screen.getByLabelText("Password");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription("Wrong");
+  });
+});

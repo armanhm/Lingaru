@@ -16,6 +16,7 @@
 | 29 November 2026 | Identity direction: **A, Cahier** (the French school notebook). B (Lignes) and C (Deux encres) are kept below as directions not taken. |
 | 29 November 2026 | Scope: "website" means the web app itself, on desktop and on phones. There is no separate public site. |
 | 29 November 2026 | How far the notebook goes: **as shown** in the kit first look. Ruled sheets on every working page, the label, red-pen marks, the notebook cover at sign-in. Not the quieter variant, and not the further one (handwritten corrections, tabs, page-turns), which stays available for later. |
+| 29 November 2026 | The notebook stays French for everyone, including people learning English: the marks, "à revoir" and the margin dates are the app's identity, not part of the lesson. Only the line on the sign-in cover is neutral ("Your language notebook."). |
 | 29 November 2026 | Order of work: the Cahier kit first (rules, colours, ruled sheet, margin layout, icons, marks), proven on two real pages (Progress and sign-in); then the pages in families (learning, practice, conversation and notes, home, account), each going live when it is done. |
 
 ## Reference projects looked at
@@ -61,6 +62,10 @@ Ideas shown:
 Question put to the owner: how far the notebook should go (as shown, quieter, or further). **Answer: as shown** ("it looks great").
 
 ![The Cahier kit, first look](2026-11-29-cahier-kit-first-look.png)
+
+## Design document
+
+The first project, the Cahier kit, is specified in [`docs/superpowers/specs/2026-11-29-cahier-kit-design.md`](../../../superpowers/specs/2026-11-29-cahier-kit-design.md): colours, the ruled sheet and its margin, the label, the teacher's marks, the icon drawing rule, sign-in as the cover, and the rebuilt Progress page.
 
 ## What v2 will cover (to be confirmed in the design document)
 

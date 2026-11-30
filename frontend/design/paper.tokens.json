@@ -158,6 +158,46 @@
         "usage": "Warning panel background."
       },
       {
+        "name": "sheet",
+        "value": {
+          "light": "#FFFEFA",
+          "dark": "#1F1E1B"
+        },
+        "usage": "Notebook sheet background (Cahier)."
+      },
+      {
+        "name": "rule",
+        "value": {
+          "light": "#C9C4E6",
+          "dark": "#3B3862"
+        },
+        "usage": "Ruled lines of the notebook sheet."
+      },
+      {
+        "name": "rule-soft",
+        "value": {
+          "light": "#E9E6F4",
+          "dark": "#2A2840"
+        },
+        "usage": "Faint ruled lines and grid on the sheet."
+      },
+      {
+        "name": "pen",
+        "value": {
+          "light": "#B8433D",
+          "dark": "#E0827B"
+        },
+        "usage": "Red pen: only the margin line, margin notes, marks and to-review underlines."
+      },
+      {
+        "name": "pencil",
+        "value": {
+          "light": "#A39E94",
+          "dark": "#7D766A"
+        },
+        "usage": "Pencil marks and quiet strokes on the sheet; never text."
+      },
+      {
         "name": "surface-50",
         "value": "#F6F3EC",
         "usage": "surface ramp."

@@ -1,5 +1,5 @@
 import { forwardRef } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDownIcon } from "../icons";
 import { cx } from "./cx";
 import { CONTROL } from "./Input";
 
@@ -21,9 +21,10 @@ export const Select = /* @__PURE__ */ forwardRef(function Select(
       >
         {children}
       </select>
-      <ChevronDown
-        aria-hidden="true"
-        className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-fg-3"
+      <ChevronDownIcon
+        mono
+        size={16}
+        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-3"
       />
     </span>
   );

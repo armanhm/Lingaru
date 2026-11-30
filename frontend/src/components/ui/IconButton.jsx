@@ -31,8 +31,8 @@ export const IconButton = /* @__PURE__ */ forwardRef(function IconButton(
     console.error("IconButton requires a `label` prop for its accessible name.");
   }
   const Icon = icon;
-  // `icon` is an element, or a component such as a lucide icon.
-  const content = isValidElement(icon) ? icon : Icon && <Icon aria-hidden="true" className="size-5" />;
+  // `icon` is an element, or one of the app's icon components (drawn single-colour, as it sits on a coloured control).
+  const content = isValidElement(icon) ? icon : Icon && <Icon mono size={20} />;
 
   return (
     <button

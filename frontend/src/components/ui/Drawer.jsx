@@ -1,6 +1,6 @@
 import { forwardRef } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
+import { CloseIcon } from "../icons";
 import { useTranslation } from "react-i18next";
 import { cx } from "./cx";
 import { OVERLAY, PANEL, useFocusRestore, ignoreToastInteraction } from "./overlay";
@@ -41,7 +41,7 @@ export const Drawer = /* @__PURE__ */ forwardRef(function Drawer(
           ) : null}
           <div className="mt-4 min-h-0 flex-1 overflow-y-auto text-body text-fg">{children}</div>
           <RadixDialog.Close className={CLOSE_BUTTON} aria-label={closeLabel ?? t("common.close")}>
-            <X aria-hidden="true" className="size-5" />
+            <CloseIcon mono size={20} />
           </RadixDialog.Close>
         </RadixDialog.Content>
       </RadixDialog.Portal>

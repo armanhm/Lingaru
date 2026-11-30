@@ -1,5 +1,5 @@
 import { isValidElement } from "react";
-import { Inbox } from "lucide-react";
+import { InboxIcon } from "../icons";
 
 const TONES = {
   neutral: "text-fg-3",
@@ -8,19 +8,19 @@ const TONES = {
   warn: "text-warn",
 };
 
-/** `icon` may be a string (emoji, kept for old callers), an element, or a component such as a lucide icon. */
+/** `icon` may be a string (emoji, kept for old callers), an element, or an icon component. */
 function renderIcon(icon) {
   if (typeof icon === "string") return <span className="text-5xl leading-none">{icon}</span>;
   if (isValidElement(icon)) return icon;
   const Icon = icon;
-  return <Icon aria-hidden="true" className="size-12" strokeWidth={1.5} />;
+  return <Icon size={48} />;
 }
 
 /**
  * Unified empty-state component for zero-data screens, success moments,
  * and "caught up" celebrations.
  */
-export default function EmptyState({ icon = Inbox, title, subtitle, action, tone = "neutral" }) {
+export default function EmptyState({ icon = InboxIcon, title, subtitle, action, tone = "neutral" }) {
   return (
     <div className="flex flex-col items-center justify-center text-center px-4 py-12 sm:py-16 animate-fade-in-up">
       {icon && (

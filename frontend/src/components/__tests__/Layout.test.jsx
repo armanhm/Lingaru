@@ -85,6 +85,28 @@ describe("Layout shell", () => {
     expect(labels).toEqual(GENERAL_LABELS);
   });
 
+  it("shows no emoji in the sidebar", () => {
+    renderAt("/");
+    const nav = screen.getByRole("navigation", { name: en.layout.mainNav });
+    const sidebar = nav.closest("aside") ?? nav.parentElement;
+    expect(sidebar.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
+  it("names the learning language with a pill reading FR, in the sidebar and the phone menu", async () => {
+    authValue.user.target_language = "fr";
+    try {
+      renderAt("/");
+      const sidebarPills = screen.getAllByLabelText("Currently learning French");
+      expect(sidebarPills).toHaveLength(1);
+      const menu = await openMenu(userEvent.setup());
+      const menuPills = within(menu).getAllByLabelText("Currently learning French");
+      expect(menuPills).toHaveLength(1);
+      [...sidebarPills, ...menuPills].forEach((pill) => expect(pill).toHaveTextContent("FR"));
+    } finally {
+      authValue.user.target_language = "en";
+    }
+  });
+
   it("marks exactly one item as the current page", () => {
     renderAt("/");
     const current = document.querySelectorAll('[aria-current="page"]');

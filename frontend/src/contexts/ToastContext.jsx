@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from "lucide-react";
+import { SuccessIcon, ErrorIcon, WarningIcon, InfoIcon, CloseIcon } from "../components/icons";
 
 const ToastContext = createContext(null);
 
@@ -13,11 +13,11 @@ const DEFAULT_DURATIONS = {
 };
 
 const TYPE_STYLES = {
-  success: { icon: CheckCircle2, color: "text-ok" },
-  error: { icon: AlertCircle, color: "text-err" },
-  warn: { icon: AlertTriangle, color: "text-warn" },
-  warning: { icon: AlertTriangle, color: "text-warn" },
-  info: { icon: Info, color: "text-accent" },
+  success: { icon: SuccessIcon, color: "text-ok" },
+  error: { icon: ErrorIcon, color: "text-err" },
+  warn: { icon: WarningIcon, color: "text-warn" },
+  warning: { icon: WarningIcon, color: "text-warn" },
+  info: { icon: InfoIcon, color: "text-accent" },
 };
 
 let toastId = 0;
@@ -32,7 +32,7 @@ function ToastItem({ message, type, onDismiss }) {
     <div
       className="pointer-events-auto flex min-w-[280px] max-w-md items-start gap-3 rounded-2xl border border-line bg-card py-2 pl-4 pr-1 shadow-card-elevated"
     >
-      <Icon aria-hidden="true" className={`mt-3 size-5 shrink-0 ${color}`} />
+      <Icon mono size={20} className={`mt-3 shrink-0 ${color}`} />
       <p aria-hidden="true" className="min-w-0 flex-1 py-3 text-small font-medium text-fg">
         {message}
       </p>
@@ -42,7 +42,7 @@ function ToastItem({ message, type, onDismiss }) {
         aria-label={t("common.dismissNotification")}
         className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-3 transition-colors duration-150 ease-out hover:bg-canvas hover:text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
       >
-        <X aria-hidden="true" className="size-4" />
+        <CloseIcon mono size={16} />
       </button>
     </div>
   );

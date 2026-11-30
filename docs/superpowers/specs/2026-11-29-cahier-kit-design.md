@@ -2,7 +2,7 @@
 
 Date: 2026-11-29 · Status: direction, scope and extent agreed with the owner; document pending approval · First project of the v2 overhaul
 
-What the owner saw and chose from is kept in `docs/design/versions/v2-exploration/`: the three identity directions (`2026-11-29-three-directions.html`) and the kit applied to real pages (`2026-11-29-cahier-kit-first-look.html`). The second file is the visual reference for everything below; where this document and that page disagree, this document wins.
+What the owner saw and chose from is kept in `docs/design/versions/v2-cahier/`: the three identity directions (`2026-11-29-three-directions.html`) and the kit applied to real pages (`2026-11-29-cahier-kit-first-look.html`). The second file is the visual reference for everything below; where this document and that page disagree, this document wins.
 
 ## 1. Intent and why
 

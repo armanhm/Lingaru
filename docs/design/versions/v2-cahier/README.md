@@ -1,7 +1,10 @@
-# v2: exploration
+# v2: Cahier
 
-**Status:** being explored. Nothing in this folder is built yet.
+**Status:** in progress. The kit is built (colours, icons, the ruled sheet, Progress, sign-in); the other pages follow in families.
 **Started:** 29 November 2026.
+**Last commit checked for these screenshots:** `7f79772` (branch `design/cahier-3-cover`, the last of the three stages of the kit; not on `main` until its pull request is merged).
+
+This folder was called `v2-exploration` while the direction was being chosen. It keeps every exploration below, and now also describes what was built.
 
 ## The brief (owner's words)
 
@@ -68,6 +71,54 @@ Question put to the owner: how far the notebook should go (as shown, quieter, or
 The first project, the Cahier kit, is specified in [`docs/superpowers/specs/2026-11-29-cahier-kit-design.md`](../../../superpowers/specs/2026-11-29-cahier-kit-design.md): colours, the ruled sheet and its margin, the label, the teacher's marks, the icon drawing rule, sign-in as the cover, and the rebuilt Progress page.
 
 The build plan for it is [`docs/superpowers/plans/2026-11-29-cahier-kit.md`](../../../superpowers/plans/2026-11-29-cahier-kit.md): three stages (colours, icons and shell; the ruled sheet and Progress; the cover and the records). The design document was approved by the owner on 29 November 2026.
+
+## What was built
+
+The first project, the Cahier kit (design: [`docs/superpowers/specs/2026-11-29-cahier-kit-design.md`](../../../superpowers/specs/2026-11-29-cahier-kit-design.md), reference: [`docs/specs/design-system.md`](../../../specs/design-system.md) section 3.10 and the wiki page [Frontend Design System](../../../wiki/Frontend-Design-System.md)), was built in three stages and proven on two real pages.
+
+**The kit**
+
+- **Five new colours** (`sheet`, `rule`, `rule-soft`, `pen`, `pencil`), light and dark, with their contrast pairs tested. Red is the teacher's pen only.
+- **The app's own icon set**: 32 pen-line icons in ink blue, one weight, at most one small red stroke, drawn to a rule that unit tests check. They replaced the stock icon package everywhere it was used (the sidebar, the phone menu, the shared components, the toast), and the package is gone from the dependencies. The language being learned is now a small pill ("FR") instead of a flag emoji.
+- **The ruled sheet**: a page that is drawn as a notebook sheet, with a red margin, a 32 px line unit, a margin for dates, counts and ranks, and the shell letting such a page fill the content area.
+- **The label, the teacher's marks and the ruled list**: the label for a learner's three headline numbers, red-pen marks in place of emoji badges (a French word in a hand-drawn loop, a pencil outline for the ones not yet earned), and a ranking written on the lines with dotted leaders.
+- **The cover**: sign-in and registration as the notebook's cover, a blue cover with a spine and a cream label that holds the form. From tablet width up it is a notebook lying on the page; on phones it fills the screen. It looks the same by day and by night.
+- **The gallery** at `/dev/ui` shows all of it, including the icon sheet and the real cover at half size.
+
+**The two proof pages**
+
+- **Progress** is one ruled sheet: whose notebook it is, the label (level, experience, days in a row), the marks, the ranking, the latest XP, and a line for the mistakes waiting in the journal. Every number comes from the API, which gained the next level, the XP still needed, the progress toward each unearned badge and the rule of each earned one, and a stable order for ties in the leaderboard. All its words are in the English and French locale files.
+- **Sign-in and registration** share one cover component, with every word translated, errors inside the label, and Lighthouse accessibility at 100.
+
+**What the kit did not change**
+
+- The other **41 pages** keep their layout, their emoji and their own inline icons until their family's project. They did get the new icons wherever they use the shared shell and components.
+- The home page and the daily session, and what the app does: navigation, routes and features are the same.
+- The handwritten-style corrections, tabs for sections and page-turns (the "go further" option), which were not chosen.
+
+**What comes next**, one project per family, in this order unless the owner changes it:
+
+1. Learning: Topics, lessons, grammar, dictionary, news, discover.
+2. Practice: flashcards, dictation, pronunciation, conjugation, quizzes, mini games, exam practice.
+3. Conversation and notes: assistant, agents, my notes, our notes.
+4. Home: the home page with the daily session (route code-splitting, #81, comes first).
+5. Account: settings, mistake journal, documents.
+
+**Decisions made while building** (each also in the pull requests): the cover is a notebook-shaped object on the canvas from tablet width up, not the whole page background as first written; the language pill says "Currently learning French" to screen readers; rankings share a rank on equal XP and the leaderboard breaks ties by user id; a mark's name is at most 13 characters (the badge "Conversationalist" shows as "Good talker"); the content column of a sheet stops at 920 px while the ruling stays full width; the level on Progress comes from `next_level`, because the stored level can lag behind the XP.
+
+## Screenshots
+
+Taken from the app at the commit above with the screenshot sweep (`npm run sweep`, see [Testing and CI](../../../wiki/Testing-and-CI.md)), against a seeded account with almost no activity, so Progress shows zeros and pencil marks. No sample numbers were added.
+
+| View | File |
+|---|---|
+| Dashboard, light | ![Dashboard](dashboard-light-desktop.png) |
+| Dashboard, dark | ![Dashboard dark](dashboard-dark-desktop.png) |
+| Dashboard, phone | ![Dashboard phone](dashboard-light-mobile.png) |
+| Topics | ![Topics](topics-light-desktop.png) |
+| Progress | ![Progress](progress-light-desktop.png) |
+| Settings | ![Settings](settings-light-desktop.png) |
+| Login | ![Login](login-light-desktop.png) |
 
 ## What v2 will cover
 

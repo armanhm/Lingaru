@@ -1,8 +1,8 @@
 # Spec: Design System
 
-Status: Current (the "Paper" design foundation, delivered in five stacked stages, 2026-11) · Owner: @armanhm · Wiki: [Frontend Design System](../wiki/Frontend-Design-System.md)
+Status: Current (the "Paper" design foundation, delivered in five stacked stages, and the "Cahier" kit on top of it, 2026-11) · Owner: @armanhm · Wiki: [Frontend Design System](../wiki/Frontend-Design-System.md)
 
-This spec describes the design system as it exists in code. Section 2.2 records what happened to each target (T-1 to T-14) that the Phase-0 audit set before the overhaul. The audit's original measurements are kept in section 5 as the "before" picture.
+This spec describes the design system as it exists in code. Paper is the base (colours, type, components); Cahier, the French school notebook, is the identity added on top of it (section 3.10). The design of the Cahier kit is in [`docs/superpowers/specs/2026-11-29-cahier-kit-design.md`](../superpowers/specs/2026-11-29-cahier-kit-design.md); where the two differ, this file describes what was built. Section 2.2 records what happened to each target (T-1 to T-14) that the Phase-0 audit set before the overhaul. The audit's original measurements are kept in section 5 as the "before" picture.
 
 ## 1. Purpose & scope
 
@@ -12,6 +12,7 @@ This spec describes the design system as it exists in code. Section 2.2 records 
 - Theming: light/dark, and how the audience modes relate to it.
 - The React component library in `frontend/src/components/ui/`.
 - The app shell (`Layout`).
+- The Cahier kit: the ruled sheet, the label, marks, the ruled list, the cover and the icon set.
 - Accessibility rules for visual design.
 
 **Out of scope:**
@@ -32,24 +33,28 @@ This spec describes the design system as it exists in code. Section 2.2 records 
 | DS-5 | Shared primitives live in `frontend/src/components/ui/` and are exported from `components/ui/index.js` (except `ComingSoonBadge` and `LearningLanguageFlag`, which are imported directly from their files). |
 | DS-6 | All interactive controls show the focus ring: 2 px `accent`, 2 px offset (Button, IconButton, Input, Select, Textarea, Switch and Tabs use `ring-offset-canvas` even on cards and dialogs, a known cosmetic gap; the Dialog and Drawer close buttons, the toast dismiss button and the shell's theme switch use `ring-offset-card`; Checkbox uses an outline instead of a ring). Inside clipped scroll containers the ring is drawn inset. |
 | DS-7 | `prefers-reduced-motion: reduce` is honoured globally by an unlayered rule at the end of `index.css`: animation and transition durations drop to 0.01 ms and iteration counts to 1. Components also add `motion-reduce:` utilities. |
-| DS-8 | A dev-only gallery at `/dev/ui` renders every `ui/` component in every state, light and dark side by side. It exists only on the dev server (§3.9). |
+| DS-8 | A dev-only gallery at `/dev/ui` renders every `ui/` component in every state, light and dark side by side, with the Cahier sections (sheet, label, marks, ruled list, the 32 icons, the cover, the language pill). It exists only on the dev server (§3.9). |
+| DS-9 | Cahier adds five colour roles (`sheet`, `rule`, `rule-soft`, `pen`, `pencil`) in `tokens.json`, like any other role. Red (`pen`) is the teacher's pen only (§3.10.1). |
+| DS-10 | The app has its own icon set, 32 pen-line icons in `frontend/src/components/icons/`, drawn to one rule that unit tests check (§3.10.7). Nothing in `frontend/src` imports `lucide-react` and it is not a dependency. |
+| DS-11 | A page becomes a ruled sheet by being listed in `SHEET_ROUTES` (`frontend/src/lib/sheetRoutes.js`) and rendering a `Sheet`. Today that is `/progress` only (§3.10.2). |
+| DS-12 | Sign-in and registration are the notebook's cover (`Cover`), the same by day and by night (§3.10.8). |
 
 ### 2.2 Status of the Phase-0 targets
 
 | ID | Target (short) | Status | What exists, or what remains |
 |---|---|---|---|
-| T-1 | Colours as role tokens that Tailwind maps to | **Delivered** | 18 semantic roles in `tokens.json` (`canvas`, `card`, `line`, `fg`, `accent`, `ok`, `err`, `warn`, ...). Names differ from the original proposal (`canvas` not `bg`, `fg-2`/`fg-3` not `fg-muted`/`fg-subtle`). Old palette names are aliased onto the new ramps (§3.2), so unmigrated pages still render in Paper colours. |
+| T-1 | Colours as role tokens that Tailwind maps to | **Delivered** | 23 semantic roles in `tokens.json` (`canvas`, `card`, `line`, `fg`, `accent`, `ok`, `err`, `warn`, ..., and the five Cahier roles). Names differ from the original proposal (`canvas` not `bg`, `fg-2`/`fg-3` not `fg-muted`/`fg-subtle`). Old palette names are aliased onto the new ramps (§3.2), so unmigrated pages still render in Paper colours. |
 | T-2 | Role tokens per theme and per mode | **Superseded** | Per theme: delivered (light and dark values for every role). Per mode: replaced by the decision "one palette for every mode; modes change content, not colours", so no per-mode tinting exists or is planned. |
 | T-3 | One type scale of about 7 steps; lint against `text-[Npx]` | **Partly delivered** | The scale exists (§3.3) and the shell and `ui/` components use it exclusively. Page code still contains arbitrary `text-[Npx]` sizes, and no lint rule forbids them. Remains: the page redesign, then the lint rule. |
 | T-4 | 3-step radius scale driven by `--mode-radius`; 3-level elevation scale; spacing rhythm | **Partly delivered, partly superseded** | Radius (10/12/16/full) and the 4 px spacing scale are in `tokens.json` (§3.4). `--mode-radius` is superseded (no per-mode shape; the variable stays at `1rem`, unused). The 3-level elevation scale is superseded: depth comes from borders, with one soft overlay shadow (§3.4). Per-component spacing is documented only through the components themselves. |
 | T-5 | Motion tokens; all animation honours reduced motion; no decorative infinite animation in working areas | **Partly delivered** | Motion is 150 ms (controls) and 200 ms (bars, colour), `ease-out`; the global reduced-motion rule and `motion-reduce:` utilities are in place; the library has no bounce, shake or confetti. The old keyframes (`pulse-glow`, `flame`, `spin-slow`, ...) still exist for page code, so decorative loops remain on some pages until the redesign. |
-| T-6 | WCAG AA contrast in both themes and all modes | **Delivered** (for tokens) | `tokens.json` lists 23 `contrastPairs` and 12 `rampContrastPairs`; `scripts/tokens/contrast.test.mjs` fails the unit tests when one drops below its minimum (4.5:1 text, 3:1 input borders). The sweep counts axe `color-contrast` violations per page. Page-level hard-coded colours are checked only by the sweep (§8). |
+| T-6 | WCAG AA contrast in both themes and all modes | **Delivered** (for tokens) | `tokens.json` lists 30 `contrastPairs` (including `pen`, `fg`, `fg-2`, `fg-3`, `accent` and `accent-strong` on `sheet`, and `pen` on `card`) and 14 `rampContrastPairs`; `scripts/tokens/contrast.test.mjs` fails the unit tests when one drops below its minimum (4.5:1 text, 3:1 input borders). The sweep counts axe `color-contrast` violations per page. Page-level hard-coded colours are checked only by the sweep (§8). |
 | T-7 | Primitive library | **Partly delivered** | Delivered: `Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Field`, `Card`, `Dialog`, `Drawer`, `Tabs`, toast (`ToastContext`), `Badge`, `Skeleton*`, `EmptyState`, `ProgressBar`, `SegmentedProgress`, `FeedbackPanel`, `PageHeader`. Not built: `Link`, `Stepper`, `Popover`/`Menu`, `Tooltip`, `ErrorState`, `ProgressRing`, `Kbd`, `Eyebrow` (the `.kbd` and `.eyebrow-primary` CSS classes cover the last two), and toast action/undo. |
 | T-8 | Dialog and Drawer trap focus, close on Escape and backdrop, restore focus, `aria-modal`, lock scroll | **Delivered** (components) | Both are built on Radix Dialog with focus restore for controlled use (`overlay.js`) and are tested. Migration has not started: no page uses them yet, and six overlays are still hand-built (`OnboardingModal`, `AIResultModal`, `MyNotesEdit`, `Settings`, `AgentRun`, and a local `Drawer` defined inside `Assistant.jsx`). The shell's phone menu is a hand-built modal dialog (§8). |
-| T-9 | One icon set; emoji only for content | **Partly delivered** | `lucide-react` is the icon set; the shell and the `ui/` components use it with `aria-hidden`. The shell has no emoji in its chrome. Pages still use emoji and inline SVG icons. |
+| T-9 | One icon set; emoji only for content | **Partly delivered** | The app's own icon set (`components/icons/`, §3.10.7) replaced `lucide-react`, which is gone from the dependencies. The shell, the phone menu, the `ui/` components, the toast and the mode configuration use it; decorative icons are `aria-hidden`. Progress, sign-in and registration have no emoji. Other pages still use emoji and inline SVG icons until their family's project (§3.10.9). |
 | T-10 | Shared patterns (page header, game shell, chat bubble, editor split, settings section) | **Open** | Only `PageHeader` and `TriumphHero` exist. The rest waits for the page redesign. |
 | T-11 | Layouts tolerate strings about 30 % longer | **Open** | No explicit work or check. The sweep's horizontal-overflow count catches the worst cases only at 390 px width in English. |
-| T-12 | Component catalogue (Storybook or Ladle), with visual regression | **Superseded** | Replaced by the dev-only gallery route `/dev/ui` (no Storybook or Ladle), guarded out of production builds by `npm run check:build`. Visual regression is Playwright snapshots of `/login` and `/register` plus the manual screenshot sweep (`npm run sweep`); the gallery itself is not snapshotted. |
+| T-12 | Component catalogue (Storybook or Ladle), with visual regression | **Superseded** | Replaced by the dev-only gallery route `/dev/ui` (no Storybook or Ladle), guarded out of production builds by `npm run check:build`. Visual regression is Playwright snapshots of `/login` and `/register` (regenerated on purpose for the notebook cover) plus the manual screenshot sweep (`npm run sweep`); the gallery itself is not snapshotted. |
 | T-13 | Lint against hex literals and off-token palette classes | **Open** | No such lint rule. The aliases (§3.2) make off-token palette classes render in Paper colours instead of being forbidden. |
 | T-14 | Self-hosted, subsetted fonts with `font-display: swap` | **Open** | Fonts still load from Google Fonts through `<link>` tags in `index.html` (with `display=swap` in the URL). |
 
@@ -79,6 +84,13 @@ Defined in `tokens.json` under `semantic`, emitted as `--pp-<role>` on `:root` a
 | `err-bg` | `#F7ECE8` | `#2E201C` | Error panel background |
 | `warn` | `#7A5A12` | `#E2C06B` | Warning text and icons |
 | `warn-bg` | `#F6EFDD` | `#2B261A` | Warning panel background |
+| `sheet` | `#FFFEFA` | `#1F1E1B` | Cahier: the surface of a ruled sheet |
+| `rule` | `#C9C4E6` | `#3B3862` | Cahier: main ruling lines, and the dividers of the label |
+| `rule-soft` | `#E9E6F4` | `#2A2840` | Cahier: fine ruling between the main lines, and the vertical lines |
+| `pen` | `#B8433D` | `#E0827B` | Cahier: the teacher's red pen only (§3.10.1) |
+| `pencil` | `#A39E94` | `#7D766A` | Cahier: pencil outlines and dotted leaders; never text |
+
+The first eighteen roles are Paper; the last five are Cahier. They are declared like any role: `--pp-<role>` variables and `bg-`, `text-`, `border-`, `stroke-` and `fill-` utilities.
 
 ### 3.2 Generated ramps and old-scale aliases
 
@@ -147,17 +159,23 @@ See §4 for the accessibility guarantees. Wiki page [Frontend Design System](../
 | `ProgressBar`, `SegmentedProgress` | Single and weighted multi-segment progress. |
 | `FeedbackPanel` | Answer feedback (`correct`, `nearly`, `wrong`) with a polite live announcement. |
 | `EmptyState`, `PageHeader`, `TriumphHero`, `Confetti`, `Skeleton*` | Screen-level and loading patterns, carried over and restyled. |
-| `ComingSoonBadge`, `LearningLanguageFlag` | Small helpers imported directly, not through `index.js`. |
+| `ComingSoonBadge`, `LearningLanguageFlag` | Small helpers imported directly, not through `index.js`. `LearningLanguageFlag` is the language pill: a neutral `Badge` with the language code ("FR"), whose accessible name is "Currently learning French" (`layout.learningLanguageAria`). |
+| `Sheet`, `SheetLine`, `SheetBlock` | The ruled sheet, a line of it with a margin note, and a block of whole lines (§3.10.2). |
+| `Label` | The sticker of up to three headline numbers (§3.10.4). |
+| `Mark`, `RuledList` | A teacher's mark; a ranking or list on the lines of the sheet (§3.10.5, §3.10.6). |
+| `Cover`, `CoverField`, `CoverButton`, `CoverLink` | The notebook cover for sign-in and registration (§3.10.8). |
+| `ShortOnPhone` | A text with a phone form (below `md`) and a full form (from `md`). |
+| Icons (`components/icons/`) | The 32 icons, imported from `components/icons`, not through `ui/index.js` (§3.10.7). |
 | `cx` | Class-name joiner (exported from `index.js`). |
 
 Toasts are not in `ui/`: `ToastContext` (`useToast().showToast(message, type, duration)`) renders a bordered card with the overlay shadow and separate always-mounted screen-reader regions (polite for most, assertive for errors).
 
 ### 3.6 App shell (`components/Layout.jsx`)
 
-- Desktop (`md`, 48 rem, and up): a sidebar on `canvas` with a right border, 15 rem wide or a 4 rem icon rail when collapsed. The wordmark "Lingaru" is serif (`text-h3`). Navigation items are 40 px high on desktop and 44 px on phones; the active item has a 2 px accent bar and `aria-current="page"`. The collapsible "Practice" section remembers its state in `localStorage` (`lingaru.sidebar.collapsedSections.v1`). The user menu holds the dark-mode switch, Settings and Log out.
+- Desktop (`md`, 48 rem, and up): a sidebar on `canvas` with a right border, 15 rem wide or a 4 rem icon rail when collapsed. The wordmark "Lingaru" is serif (`text-h3`). Navigation icons are the app's own, 20 px in `accent`. Navigation items are 40 px high on desktop and 44 px on phones; the active item has a 2 px accent bar and `aria-current="page"`. The collapsible "Practice" section remembers its state in `localStorage` (`lingaru.sidebar.collapsedSections.v1`). The user menu holds the dark-mode switch, Settings and Log out.
 - Phone: a header with a menu button and the wordmark. The menu opens a modal dialog (hand-built `MobilePanel`): the rest of the app is `inert`, focus is trapped, Escape and the scrim close it, body scroll is locked, focus returns to the opener, and it closes if the viewport grows to desktop width.
-- A skip link ("skip to content") focuses `<main id="main-content">`. The Assistant route renders edge to edge; other routes sit in a `max-w-7xl` container.
-- The mode appears as a neutral `Badge` next to the wordmark; it does not tint the shell.
+- A skip link ("skip to content") focuses `<main id="main-content">`. The Assistant route renders edge to edge, and so does every route in `SHEET_ROUTES` (`isSheetRoute` matches the whole path, ignoring case and a trailing slash, so `/progress/mistakes` is not a sheet page); other routes sit in a `max-w-7xl` container.
+- The mode appears as a neutral `Badge` next to the wordmark, and the language being learned as the pill ("FR", "EN"); neither tints the shell.
 
 ### 3.7 Legacy classes and the CSS structure
 
@@ -176,7 +194,100 @@ The order of `index.css` matters (Tailwind 4 layer set-up, preflight, tokens, `@
 
 ### 3.9 Dev gallery
 
-`/dev/ui` is registered in `App.jsx` only when `import.meta.env.DEV` is true, as a lazy chunk, so production builds drop it. It shows each component in light and dark columns. Dialogs, drawers and toasts portal to the body, so they follow the page theme, not a column.
+`/dev/ui` is registered in `App.jsx` only when `import.meta.env.DEV` is true, as a lazy chunk, so production builds drop it. It shows each component in light and dark columns, including the Cahier sheet, label, marks and ruled list, the icon sheet (all 32 icons under their export names, and a row of the `mono` form), the real `Cover` at half size and the language pill. Dialogs, drawers and toasts portal to the body, so they follow the page theme, not a column.
+
+### 3.10 Cahier: the notebook
+
+Cahier is the app's identity: the French school notebook. Pages where the learner reads, writes or looks at their own record are ruled sheets with a red margin; sign-in is the notebook's cover; icons are one pen line in ink blue. This section is what was built; the intent and the options that were not taken are in the [design](../superpowers/specs/2026-11-29-cahier-kit-design.md) and in `docs/design/versions/v2-cahier/`. Wiki page [Frontend Design System](../wiki/Frontend-Design-System.md) has the practical guide.
+
+Where it is used today: **Progress** (`/progress`), **sign-in** (`/login`) and **registration** (`/register`), plus the sidebar, the phone menu, the shared components and the toast (icons and the language pill). The other 41 pages keep their layout until their family's project (§3.10.9).
+
+#### 3.10.1 Colours
+
+The five roles are in §3.1. What each is for:
+
+| Role | For | Never for |
+|---|---|---|
+| `sheet` | The surface of a ruled sheet (and the cover's label, as a fixed light value). | Cards or panels: those stay `card`. |
+| `rule` | The main ruling line every 32 px; the dividers between the columns of the label. | Text. It is below 2:1 on purpose. |
+| `rule-soft` | The three fine lines between two rules (every 8 px) and the vertical lines (every 32 px). | Text. |
+| `pen` | The margin line, margin notes, marks, and underlines that point at something to review. | A button, a navigation state, decoration, a wrong answer (that keeps `err`). |
+| `pencil` | The outline of a mark not yet earned, the dotted leader of a ruled list. | Text. |
+
+- **Blue is the learner's ink:** `accent-strong` for titles and values written on a sheet, `accent` for icons, links and the main action. **Red is the teacher's pen only.** The active navigation item keeps Paper's 2 px accent bar, not a red one.
+- `pen` is 5.3:1 on `sheet` in light and 6.1:1 in dark; the pairs `pen` on `sheet` and `card`, and `fg`, `fg-2`, `fg-3`, `accent` and `accent-strong` on `sheet`, are in `contrastPairs` and tested in both themes.
+- The icon drawing rule is the only place red appears in an icon: one short stroke or dot (§3.10.7).
+
+#### 3.10.2 The ruled sheet and its rhythm
+
+`Sheet` (class `sheet-ruling` in `index.css`) paints, with CSS backgrounds and no images, four layers: the margin line in `pen`, 1.5 px, at `--sheet-margin`; a `rule` line every 32 px; a `rule-soft` line every 8 px; a `rule-soft` vertical line every 32 px. `--sheet-margin` is 88 px from the `md` breakpoint (48 rem) up and 54 px below it. The sheet fills the content area edge to edge and top to bottom (`min-h-full`); the ruling scrolls with the content. Night needs no rule of its own: every colour is a token.
+
+The column of content:
+
+- Text starts 18 px right of the margin line (12 px below `md`) and keeps at least 24 px (14 px below `md`) from the right edge.
+- On wide screens the content column stops 920 px after its left edge; the ruling and the margin stay full width, so leaders and rows do not stretch across a 1,100 px window.
+- **The unit is a 32 px line.** Text has a line height of 32 px (`leading-8`); everything else is a whole number of lines tall: the title 40 px type on two lines, section headings 25 px type on one line, the label three lines, a row of marks four lines, vertical space whole empty lines (an empty line is 32 px).
+
+The blocks: `SheetLine` (one row, or `lines` rows, minimum height `lines` times 32 px, with an optional margin note), `SheetBlock` (non-text content that starts in the text column and takes `lines` lines), and the class `sheet-hit` for links and buttons on a line (below).
+
+**How a caller can break the rhythm.** The blocks guarantee only their own contents. A caller breaks the 32 px rhythm with: a font-size utility that carries its own line height (`text-body`, `text-h3`) instead of `leading-8` on a text line; text that wraps to a second line (the blocks truncate with an ellipsis instead; wrapped text takes a line height the sheet did not count); padding, margin or borders on content inside a line; and `SheetBlock` content taller than its `lines`. Check a new sheet page in the sweep or the browser: every block should sit on a line.
+
+**Touch targets.** A link or button on a 32 px line still needs a 44 px target. `sheet-hit` adds an invisible area at least 44 by 44 px centred on the element, out of the layout. Rules: put it on an element that is not clipped (`overflow-hidden` or `truncate` on the same element cuts the area off); two adjacent `sheet-hit` links overlap in a band of about 12 px and the later one wins; an inline link that wraps over two lines gets one hit box, not two.
+
+#### 3.10.3 The margin
+
+The left column of a sheet. A margin note is right-aligned against the margin line, in `pen`, Instrument Serif italic 16 px (14 px below `md`), on one line with an ellipsis when too long (about 12 characters on desktop and 6 on phones, so phones use short forms such as "29 nov." or "2/10"). It is always information: a date, a count ("2 of 10"), a rank, "all time", "à revoir". The margin is not a landmark; a note that is the only carrier of a fact (a rank) also has a screen-reader-only text.
+
+#### 3.10.4 The label
+
+`Label` is the sticker of a learner's headline numbers: 1 to 3 items (a fourth is ignored, none renders nothing), each `{ caption, value, detail?, shortCaption?, shortValue?, fit? }`. It is 96 px tall (three lines, border included): `card` fill, a 1.5 px `accent` border, a second 1 px `accent` line 3 px outside it, radius 4 px, columns divided by `rule` lines. A caption is 12.5 px `fg-3`; the value is Instrument Serif, 30 px (21 px below `md`), `accent-strong`; the detail is 12.5 px `fg-3` and is dropped below `md`, where `shortCaption` and `shortValue` replace the caption and the value. Text never wraps: it ends in an ellipsis, except in a `fit` column, which takes the width its value needs (used for the level name, which must never be cut). When the label is narrower than 18 rem (a container query) its columns stack as three one-line rows. On Progress the level is derived from `next_level` (the current level is `next_level - 1`, or the top level when `next_level` is null), never from the stored `level`, which can lag behind `total_xp`.
+
+#### 3.10.5 Marks
+
+`Mark` replaces the emoji badge: `{ word, name, detail, earned }`, four lines (128 px) tall. Earned: one hand-drawn loop in `pen` (the same curve every time) around `word` in Instrument Serif italic (25 px; 17 px when the word is longer than three characters), the loop 62 px (54 px below `md`), the name in `fg` semibold, and the date. Not earned: a dashed circle in `pencil`, no word, the name in `fg-2` and how far along the learner is. The drawing is `aria-hidden`; the accessible text is the name, then the detail.
+
+The word inside each mark is what a French teacher writes, the same for every learner, and is never translated. It is chosen by the badge's rule (`criteria_type` and `criteria_value`) in `frontend/src/lib/marks.js`:
+
+| Rule (`criteria_type`, `criteria_value`) | English name | In the mark |
+|---|---|---|
+| `quizzes_completed`, 1 | First quiz | Vu |
+| `quizzes_completed`, 50 | Quiz master | 50 |
+| `perfect_quizzes`, 1 | Perfect score | 20/20 |
+| `streak_days`, 7 | Week warrior | 7 j. |
+| `streak_days`, 30 | Month master | 30 j. |
+| `total_xp`, 1000 | XP collector | B |
+| `total_xp`, 10000 | XP legend | TB |
+| `ai_conversations`, 10 | Good talker | Oral |
+| `level`, 500 | Apprenti | A |
+| `level`, 10000 | Expert | E |
+
+A rule without a word of its own is written "Vu". Mark names are translated by the rule, not by the backend's English name (`gamification.badges.<criteria_type>_<criteria_value>`), and are **at most 13 characters** so a name is never cut at 390 px (the design called the badge "Conversationalist"; the app shows "Good talker"); `frontend/src/lib/markNames.test.js` fails when a name in either locale is longer.
+
+#### 3.10.6 The ruled list
+
+`RuledList` is a ranking or any list of name and value: an `ol` (with `role="list"`, because Safari drops list semantics when list styling is removed), one row per line of the sheet. In each row the rank (or any short note, such as a date) is in the margin, then the name, a dotted leader in `pencil` (decoration, `aria-hidden`), then the value in tabular figures. The learner's own name is `accent-strong` and semibold (its value stays plain ink) and `selfLabel` adds a text cue "(you)" so the row does not rely on colour. A long name ends in an ellipsis before the cue, which always stays visible; the value is never pushed out. Ranks are competition ranks: learners with the same XP share a rank ("1, 2, 2, 4"). The leaderboard is ordered by XP, then by user id, so ties keep a stable order.
+
+#### 3.10.7 Icons
+
+32 icons in `frontend/src/components/icons/`: the drawings are plain data in `defs.js` (an array of nodes per icon), `createIcon.jsx` turns a drawing into a component, `index.js` exports the 32 components (`TodayIcon`, `NotesIcon`, ...); the calls are marked pure so an icon nothing imports is not shipped. A component takes `size` (default 20), `className`, `title` (without it the icon is decorative and `aria-hidden`; with it the icon is an image named by the title), `mono` and other svg props.
+
+**The drawing rule:** one pen line on a 24 by 24 grid, 1 unit of padding (all points between 1 and 23), stroke 1.5, round caps and joins, `currentColor` (set once on the svg, never on a node), no fill except a dot (a circle of radius at most 1.5), a rectangle's corner radius at most 1.5 (or a capsule: radius half the shorter side), 1 to 6 nodes using only `path`, `circle`, `rect` and `line`, and at most one node in the red pen (`pen: true`, drawn with `--pp-pen`). On a control that is not ink blue (a filled button, a disabled control) the icon is single-coloured with `mono`, which turns the pen stroke into `currentColor`. `scripts/icons/icons.test.mjs` and `scripts/icons/bounds.test.mjs` check all of it in `npm run test:unit`; `components/icons/icons.test.jsx` checks the components.
+
+The set: navigation (Today, Notes, Topics, Discover, News, Assistant, Agents, Dictionary, OurNotes, Progress, Dictation, Pronunciation, Conjugation, Flashcards, Games, Grammar, Exam), controls (Menu, Close, ChevronDown, Search, Plus, Settings, LogOut, SidebarCollapse, SidebarExpand, Spinner, Inbox) and the four toast states (Success, Error, Warning, Info), each with the suffix `Icon`.
+
+The language being learned is shown in the shell as a neutral pill with the language code ("FR", "EN"), not a flag emoji: a flag is a country, not a language. Its accessible name is "Currently learning French" and its tooltip says how to change it.
+
+#### 3.10.8 The cover
+
+`Cover` is the page for a visitor who is not signed in. It is an object, so it is **the same by day and by night**: its colours are fixed values declared once as `--cover-*` variables in `index.css` (the only fixed colours of the kit; the label's colours are the light values of `sheet`, `pen`, `fg-2`, `line-strong`, `accent` and `err`, and selected text on the label keeps its light-theme colours). Below `md` the cover fills the screen: a deep blue (`#24378F`), a darker spine (`#16235E`, 14 px) on the left with a dashed stitch line, and the label with an 18 px margin to the spine and to the right edge. From `md` up the cover is a notebook lying on the app's canvas (paper by day, dark paper by night): 560 px wide and at least 746 px tall (less on a short window: the window height less 80 px; taller when the label needs it), with corners of 6 px at the spine and 14 px on the other side and a 38 px spine. At every size the cover grows with the label, so a short window or a landscape phone scrolls instead of clipping it.
+
+The label is a cream rectangle with a double frame in `pen` (light value), at most 360 px wide: the wordmark "Lingaru" (the page's only `h1`, Instrument Serif), the line "Your language notebook." (neutral, because the app teaches English as well as French and sign-in cannot know what the visitor studies), the error panel when there is an error (inside the label, above the fields, in the `err` colours, no shake), the fields, the button and the link to the other page. `CoverField` writes a field on a line: a caption above, the value in Instrument Serif on a 1.5 px underline (3.7:1), no box, 44 px tall with 20 px text (phones do not zoom). The words ("Open my notebook", "New here? Start a notebook", "Start my notebook", "Already have one? Open it") are in the translation files in both languages. Nothing animates.
+
+#### 3.10.9 Night, the fixed vocabulary and what is not Cahier yet
+
+- **Night.** Dark mode is the same notebook at night: `sheet` becomes dark paper, the ruling a dim violet, the pen a soft red, the ink a light blue. The cover and its label do not change.
+- **The notebook's own words are French for everyone** and are not translated: "à revoir", the words inside the marks (§3.10.5), and the short French margin dates ("dim. 29 nov.", from `frontend/src/lib/frenchDate.js`, always `fr-FR`). Everything else on a Cahier page goes through the locale files, English and French.
+- **Not Cahier yet.** The other 41 pages keep their layout, emoji and inline icons until their family's project, in this order: learning (Topics, lessons, grammar, dictionary, news, discover), practice (flashcards, dictation, pronunciation, conjugation, quizzes, mini games, exam practice), conversation and notes (assistant, agents, my notes, our notes), home (with the daily session), account (settings, mistake journal, documents).
 
 ## 4. Rules and accessibility guarantees
 
@@ -184,7 +295,8 @@ Rules for all new UI code:
 
 - Use role utilities (`bg-canvas`, `bg-card`, `text-fg`, `text-fg-2`, `text-fg-3`, `border-line`, `text-accent`, ...). Do not use `dark:` variants together with semantic tokens: the tokens already flip with `.dark`.
 - No gradients and no coloured glows. Depth comes from borders; only overlays carry a shadow.
-- No emoji in chrome (navigation, buttons, controls). Emoji are allowed as content (for example a game's identity). Icons come from `lucide-react`, marked `aria-hidden` when decorative.
+- No emoji in chrome (navigation, buttons, controls). Emoji are allowed as content (for example a game's identity). Icons come from `components/icons/`, which are `aria-hidden` unless given a `title`.
+- Red (`pen`) is for the notebook's annotations only: never a button, a navigation state or decoration (§3.10.1).
 - Touch targets are at least 44 px. Where a control looks smaller (`Button` and `IconButton` `size="sm"` are 36 px, `Switch` is 28 px tall), an invisible overlay extends the hit area to 44 px.
 - Focus ring: 2 px `accent` with a 2 px offset on every interactive element, keyboard focus only (`focus-visible`).
 - Text colours meet 4.5:1 and input borders and focus rings 3:1 against their background; token pairs are checked by unit tests.
@@ -206,6 +318,9 @@ Guarantees by component:
 | `FeedbackPanel` | Verdict announced once through a polite live region that is set after mount and cleared; use `announceKey` to repeat an identical verdict for a new question. |
 | `Skeleton` | `aria-hidden`; the pulse stops under reduced motion. |
 | `EmptyState` | Icon is `aria-hidden`. |
+| `Sheet` and its blocks | Content order is reading order; the margin is not a landmark. Where a margin note carries information the line itself does not (a rank), a screen-reader-only text says it in words. A link on a 32 px line gets a 44 px hit area (`sheet-hit`). |
+| `Mark` | The drawing is hidden; the accessible text is the name, then the detail. |
+| `Cover` | The page's `main` landmark and only `h1`; a real `<label>` per input; an error is one `role="alert"` tied to the fields it is about with `aria-invalid` and `aria-describedby`, and focus moves to the first field in error on each failed submit. |
 | Toast | Visible stack is not a live region; separate polite and assertive regions announce each toast once; dismiss button is 44 px. |
 
 ## 5. Business rules & invariants
@@ -239,7 +354,6 @@ None.
 | `tailwindcss` 4 and `@tailwindcss/vite` | Utilities and the CSS-first theme |
 | `@tailwindcss/typography` | `prose` for Markdown (loaded with `@plugin`) |
 | `@radix-ui/react-dialog`, `-switch`, `-tabs`, `-slot` | Behaviour for `Dialog`, `Drawer`, `Switch`, `Tabs`, `Button asChild`. The toast is hand-built in `ToastContext`. |
-| `lucide-react` | Icons |
 | Google Fonts | Inter, Instrument Serif, JetBrains Mono (see T-14) |
 | `ThemeContext`, `ModeContext` | Runtime theme and `data-mode` |
 | `@axe-core/playwright`, `pixelmatch` | The sweep tool (dev only) |
@@ -252,3 +366,12 @@ None.
 - **Shell phone menu:** for the same reason the phone menu is a hand-built modal dialog (focus trap, Escape, scroll lock, `inert` background) instead of `Drawer`.
 - **Overlays not migrated:** no page uses the new `Dialog`/`Drawer` yet; see T-8 for the six hand-built overlays.
 - **Fonts:** see T-14.
+- **Cahier, small known gaps:**
+  - The rhythm of the sheet is guaranteed by the blocks' own contents, not for arbitrary callers (§3.10.2); two adjacent `sheet-hit` links overlap in a 12 px band.
+  - `EmptyState` does not draw its icon `mono`: an icon component with a red stroke (for example `TodayIcon`) shows that stroke in red on `success`, `info` and `warn` tones as well as on `neutral`. The default icon (`InboxIcon`) has no red stroke, and every current page passes an emoji, so nothing shows it today.
+  - `IconButton` always passes `mono` to an icon component; a component that is not one of the app's icons would receive an unknown prop. A caller can override `aria-hidden` and `role` on an icon through extra props.
+  - The icon bounds check (`scripts/icons/bounds.mjs`) does not parse arc flags written without separators (`a5 5 0 011 0`) and refuses arcs with an x-axis rotation; no icon uses either.
+  - The leader of a ruled list has a 7 px baseline offset tied to the 32 px line; the learner's own row, when its name is truncated, leaves a small gap between the ellipsis and "(you)"; `Label` logs its fourth-item error twice under React StrictMode (development only).
+  - The navigation icons are thinner than the stock icons they replaced (stroke 1.5 against 1.75 or 2); that is the set's weight.
+  - On registration, server field errors are joined in one paragraph without field names and in English only (as before the cover); a plain-string error body is split into characters (an existing bug, kept).
+  - The username field on the cover keeps its autofocus, so the focus ring shows on first view.

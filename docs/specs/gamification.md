@@ -87,7 +87,7 @@ Base path `/api/gamification/`. All endpoints require an authenticated user.
 
 ### GET `/api/gamification/leaderboard/?page=N`
 
-DRF pagination envelope, 50 per page: `{count, next, previous, results: [{username, total_xp, level, current_streak}]}`. Not language-scoped.
+DRF pagination envelope, 50 per page: `{count, next, previous, results: [{username, total_xp, level, current_streak}]}`. Not language-scoped. Ordered by `total_xp` descending, then by user id, so ties keep a stable order.
 
 ### GET `/api/gamification/history/?page=N`
 

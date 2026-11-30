@@ -210,6 +210,36 @@ class TestLeaderboardEndpoint:
         # First user has highest XP
         assert data["results"][0]["total_xp"] == 500
 
+    def test_ties_keep_a_stable_order_by_user_id(self, auth_client):
+        # Created in reverse id order of their usernames, so a name or
+        # insertion-order sort would differ from the user id order.
+        users = []
+        for name in ("zoe", "adam", "mila"):
+            u = User.objects.create_user(
+                username=name, email=f"{name}@example.com", password="testpass123"
+            )
+            UserStats.objects.create(user=u, total_xp=300)
+            users.append(u)
+        results = auth_client.get("/api/gamification/leaderboard/").json()["results"]
+        tied = [r["username"] for r in results if r["total_xp"] == 300]
+        expected = [u.username for u in sorted(users, key=lambda u: u.id)]
+        assert tied == expected
+
+    def test_leaderboard_query_breaks_ties_by_user_id(self, auth_client, user):
+        # SQLite often returns ties in id order anyway; the query itself must
+        # say so, or another database may not.
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        UserStats.objects.create(user=user, total_xp=10)
+        with CaptureQueriesContext(connection) as ctx:
+            auth_client.get("/api/gamification/leaderboard/")
+        board = [q["sql"] for q in ctx.captured_queries if "ORDER BY" in q["sql"]]
+        assert board
+        order = board[-1].split("ORDER BY", 1)[1]
+        assert "total_xp" in order and "user_id" in order
+        assert order.index("total_xp") < order.index("user_id")
+
     def test_leaderboard_limited_to_top_50(self, auth_client):
         resp = auth_client.get("/api/gamification/leaderboard/")
         assert resp.status_code == 200

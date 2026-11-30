@@ -24,8 +24,8 @@ import { marginDate } from "../lib/frenchDate";
 import { activityLabel } from "../lib/activityLabel";
 
 /*
- * Progress: one ruled sheet, top to bottom (spec 5.10). Every block is a whole
- * number of 32 px lines; spacing between sections is one empty line.
+ * Progress: one sheet on the desk, top to bottom (spec 5.10), with a gap
+ * between sections and the notes in red pen beside what they belong to.
  *
  * Real data only: the label from /gamification/stats/ (level from next_level,
  * not the stored `level`, which can lag behind total_xp) and the trend's
@@ -44,16 +44,12 @@ const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 function Header({ t, username, today, h1Ref }) {
   return (
     <>
-      {/* Desktop only, as in the first look: the phone page is a little
-          tighter at the top. */}
-      <SheetGap desktopOnly />
       <SheetLine
         note={<MarginNote lang="fr" full={marginDate(today)} short={marginDate(today, { short: true })} />}
       >
         <p className="m-0 truncate text-fg-2">{username ? t("progress.notebook", { name: username }) : " "}</p>
       </SheetLine>
       <SheetTitle ref={h1Ref}>{t("progress.pageTitle")}</SheetTitle>
-      <SheetGap desktopOnly />
     </>
   );
 }
@@ -61,11 +57,11 @@ function Header({ t, username, today, h1Ref }) {
 function Loading() {
   return (
     <div data-testid="progress-loading" aria-busy="true">
-      <SheetBlock lines={3}>
+      <SheetBlock>
         <div aria-hidden="true" className="h-24 rounded-[4px] border-[1.5px] border-line bg-card" />
       </SheetBlock>
       <SheetGap />
-      <SheetBlock lines={5}>
+      <SheetBlock className="min-h-40">
         <div aria-hidden="true" className="mt-2 h-4 w-32 rounded-sm bg-line-soft" />
       </SheetBlock>
     </div>
@@ -80,7 +76,7 @@ function Failed({ t, onRetry, messageRef }) {
           {t("progress.error")}
         </p>
       </SheetLine>
-      <SheetBlock lines={2} className="pt-2.5">
+      <SheetBlock className="mt-4">
         <Button variant="secondary" onClick={onRetry}>{t("common.retry")}</Button>
       </SheetBlock>
     </>
@@ -125,7 +121,7 @@ function ProgressLabel({ t, stats, week, nf }) {
     },
   );
   return (
-    <SheetBlock lines={3}>
+    <SheetBlock>
       <div data-testid="progress-label">
         <Label items={items} />
       </div>
@@ -212,7 +208,7 @@ function Marks({ t, badges, nf, lang, spell }) {
         </ul>
       </SheetBlock>
       {hidden > 0 && (
-        <SheetLine>
+        <SheetLine className="mt-2">
           <p className="m-0 text-fg-2">
             {!expanded && <>{capitalize(t("progress.marks.more", { count: hidden, n: spell(hidden) }))} </>}
             <button
@@ -298,7 +294,8 @@ function History({ t, history, nf }) {
 
 function MistakesLine({ t, count, spell }) {
   return (
-    <SheetLine note={<span lang="fr">à revoir</span>}>
+    <SheetLine className="flex items-baseline gap-x-3">
+      <MarginNote lang="fr" full="à revoir" />
       <Link
         to="/progress/mistakes"
         className={`sheet-hit text-fg underline decoration-pen decoration-[1.5px] underline-offset-[5px] ${SHEET_FOCUS}`}
@@ -377,7 +374,7 @@ export default function Progress() {
   const spell = (n) => (n >= 0 && n <= 20 ? t(`progress.numbers.${n}`) : nf.format(n));
 
   return (
-    <Sheet className="pb-8">
+    <Sheet>
       <p role="status" aria-live="polite" className="sr-only">
         {primary.status === "loading" && announce ? t("progress.loading") : ""}
       </p>

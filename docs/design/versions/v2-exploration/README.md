@@ -14,6 +14,8 @@
 | 29 November 2026 | Build on Paper (v1): keep the paper, ink, serif titles and blue. Add what makes the app its own: its own colours, a drawn icon set, a recurring visual idea, and a new layout for every page. |
 | 29 November 2026 | Keep a record of every version and every option explored (this folder). |
 | 29 November 2026 | Identity direction: **A, Cahier** (the French school notebook). B (Lignes) and C (Deux encres) are kept below as directions not taken. |
+| 29 November 2026 | Scope: "website" means the web app itself, on desktop and on phones. There is no separate public site. |
+| 29 November 2026 | Order of work: the Cahier kit first (rules, colours, ruled sheet, margin layout, icons, marks), proven on two real pages (Progress and sign-in); then the pages in families (learning, practice, conversation and notes, home, account), each going live when it is done. |
 
 ## Reference projects looked at
 
@@ -42,9 +44,26 @@ Sketches of the same piece of the app (today's session) with three different ide
 
 **Chosen:** A, Cahier. B and C stay here as starting points for a possible later version.
 
+### 29 November 2026: the Cahier kit, first look
+
+The kit applied to pages the app really has, with information it really has: Progress on a desktop, the same page on a phone by day and by night, sign-in as the cover of the notebook, and sixteen of the icons. Open [the page](2026-11-29-cahier-kit-first-look.html) or see the picture.
+
+Ideas shown:
+
+- **The ruled sheet** as the surface of a working page, with **a margin** that carries dates, counts and ranks.
+- **The label** (the sticker on a notebook's cover) for a learner's level, experience and streak.
+- **Teacher's marks** in red pen ("TB", "20/20") in place of emoji badges; marks not yet earned are a pencil outline with how far along you are.
+- **A ruled list with dotted leaders** in place of the leaderboard table.
+- **Sign-in as the notebook's cover**, with its label holding the form.
+- **Pen-line icons** in ink blue, one weight, at most one small red stroke.
+
+Open question put to the owner: how far the notebook should go (as shown, quieter, or further).
+
+![The Cahier kit, first look](2026-11-29-cahier-kit-first-look.png)
+
 ## What v2 will cover (to be confirmed in the design document)
 
 - An identity: colours, icon set, the recurring idea, and rules for using them.
 - Every page of the app laid out again, not only recoloured.
-- The public side (what someone sees before logging in).
+- Sign-in and registration (the only pages a visitor sees before logging in).
 - Real numbers only: no sample scores or invented statistics.

@@ -26,3 +26,7 @@ export const completeLesson = (lessonId, score, totalQuestions) =>
 
 export const getTopicProgress = (topicId) =>
   client.get(`/progress/topics/${topicId}/`);
+
+// The number of mistakes in the journal not yet reviewed.
+export const getOpenMistakeCount = () =>
+  client.get("/progress/mistakes/", { params: { reviewed: "false" } }).then((res) => res.data.count);

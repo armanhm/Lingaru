@@ -17,7 +17,7 @@
         "name": "canvas",
         "value": {
           "light": "#F6F3EC",
-          "dark": "#1A1916"
+          "dark": "#14161B"
         },
         "usage": "Page background."
       },
@@ -25,7 +25,7 @@
         "name": "card",
         "value": {
           "light": "#FFFDF8",
-          "dark": "#23211D"
+          "dark": "#1B1E25"
         },
         "usage": "Cards, panels and inputs."
       },
@@ -33,7 +33,7 @@
         "name": "line",
         "value": {
           "light": "#E4DDCF",
-          "dark": "#34312B"
+          "dark": "#2A2E38"
         },
         "usage": "Default borders and dividers."
       },
@@ -41,7 +41,7 @@
         "name": "line-soft",
         "value": {
           "light": "#ECE6DA",
-          "dark": "#2B2925"
+          "dark": "#22252D"
         },
         "usage": "Subtle dividers inside cards."
       },
@@ -49,7 +49,7 @@
         "name": "line-strong",
         "value": {
           "light": "#8A8374",
-          "dark": "#7D766A"
+          "dark": "#6E7587"
         },
         "usage": "Input borders and strong outlines."
       },
@@ -57,7 +57,7 @@
         "name": "fg",
         "value": {
           "light": "#1D1B18",
-          "dark": "#EDE8DE"
+          "dark": "#E6E8EE"
         },
         "usage": "Primary text."
       },
@@ -65,7 +65,7 @@
         "name": "fg-2",
         "value": {
           "light": "#4A463F",
-          "dark": "#C9C2B5"
+          "dark": "#B4B9C6"
         },
         "usage": "Secondary text."
       },
@@ -73,7 +73,7 @@
         "name": "fg-3",
         "value": {
           "light": "#66615A",
-          "dark": "#A8A193"
+          "dark": "#8C92A1"
         },
         "usage": "Tertiary text, hints and captions."
       },
@@ -97,7 +97,7 @@
         "name": "on-accent",
         "value": {
           "light": "#FFFFFF",
-          "dark": "#14130F"
+          "dark": "#14161B"
         },
         "usage": "Text and icons on accent fills."
       },
@@ -113,7 +113,7 @@
         "name": "ok-bg",
         "value": {
           "light": "#EEF3EC",
-          "dark": "#1F2A22"
+          "dark": "#17241E"
         },
         "usage": "Success panel background."
       },
@@ -121,7 +121,7 @@
         "name": "ok-line",
         "value": {
           "light": "#CFDDCB",
-          "dark": "#2F4535"
+          "dark": "#2A4236"
         },
         "usage": "Success panel border."
       },
@@ -137,7 +137,7 @@
         "name": "err-bg",
         "value": {
           "light": "#F7ECE8",
-          "dark": "#2E201C"
+          "dark": "#2A1B1D"
         },
         "usage": "Error panel background."
       },
@@ -153,7 +153,7 @@
         "name": "warn-bg",
         "value": {
           "light": "#F6EFDD",
-          "dark": "#2B261A"
+          "dark": "#242219"
         },
         "usage": "Warning panel background."
       },
@@ -161,25 +161,9 @@
         "name": "sheet",
         "value": {
           "light": "#FFFEFA",
-          "dark": "#1F1E1B"
+          "dark": "#1B1E25"
         },
-        "usage": "Notebook sheet background (Cahier)."
-      },
-      {
-        "name": "rule",
-        "value": {
-          "light": "#DEDAEE",
-          "dark": "#2F2D49"
-        },
-        "usage": "Ruled lines of the notebook sheet."
-      },
-      {
-        "name": "rule-soft",
-        "value": {
-          "light": "#F3F1F8",
-          "dark": "#252432"
-        },
-        "usage": "Faint ruled lines and grid on the sheet."
+        "usage": "The notebook sheet (Cahier): the page of paper that lies centred on the canvas."
       },
       {
         "name": "pen",
@@ -187,21 +171,21 @@
           "light": "#B8433D",
           "dark": "#E0827B"
         },
-        "usage": "Red pen: only the margin line, margin notes, marks and to-review underlines."
+        "usage": "Red pen: only the notes beside headings and lines, marks and to-review underlines."
       },
       {
         "name": "margin",
         "value": {
           "light": "#E3B0AC",
-          "dark": "#6E4744"
+          "dark": "#5A3A3C"
         },
-        "usage": "The sheet's margin line: a soft red, decoration only; never text."
+        "usage": "The sheet's pale margin line near its left edge: a soft red, decoration only; never text."
       },
       {
         "name": "pencil",
         "value": {
           "light": "#A39E94",
-          "dark": "#7D766A"
+          "dark": "#6B7180"
         },
         "usage": "Pencil marks and quiet strokes on the sheet; never text."
       },
@@ -242,22 +226,22 @@
       },
       {
         "name": "surface-700",
-        "value": "#34312B",
+        "value": "#2A2E38",
         "usage": "surface ramp."
       },
       {
         "name": "surface-800",
-        "value": "#2B2925",
+        "value": "#22252D",
         "usage": "surface ramp."
       },
       {
         "name": "surface-900",
-        "value": "#23211D",
+        "value": "#1B1E25",
         "usage": "surface ramp."
       },
       {
         "name": "surface-950",
-        "value": "#1A1916",
+        "value": "#14161B",
         "usage": "surface ramp."
       },
       {

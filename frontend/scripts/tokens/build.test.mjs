@@ -19,7 +19,7 @@ test('emits aliases as var() references', () => {
 
 test('emits dark overrides for semantic tokens', () => {
   const dark = css.slice(css.indexOf('.dark {'));
-  assert.ok(dark.includes('--pp-canvas: #1A1916'));
+  assert.ok(dark.includes('--pp-canvas: #14161B'));
 });
 
 test('maps semantic utilities to custom properties', () => {
@@ -54,7 +54,7 @@ test('artifact tokens follow the design-system page format', () => {
   assert.equal(art.version, 1);
   assert.deepEqual(art.color.themes.map((t) => t.id), ['light', 'dark']);
   const canvas = art.color.tokens.find((t) => t.name === 'canvas');
-  assert.deepEqual(canvas.value, { light: '#F6F3EC', dark: '#1A1916' });
+  assert.deepEqual(canvas.value, { light: '#F6F3EC', dark: '#14161B' });
   const names = [
     ...art.color.tokens,
     ...art.spacing.tokens,

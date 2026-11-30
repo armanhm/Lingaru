@@ -70,6 +70,15 @@ describe("Layout shell", () => {
     installMatchMedia();
   });
 
+  it("fills the content area edge to edge on a sheet page and keeps the column elsewhere", () => {
+    const { unmount } = renderAt("/progress");
+    expect(screen.getByRole("main").querySelector(".max-w-7xl")).toBeNull();
+    expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
+    unmount();
+    renderAt("/topics");
+    expect(screen.getByRole("main").querySelector(".max-w-7xl")).not.toBeNull();
+  });
+
   const appContent = () => document.querySelector("[inert]");
   const openMenu = async (user) => {
     await user.click(screen.getByRole("button", { name: en.layout.openMenu }));

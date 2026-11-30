@@ -48,7 +48,7 @@ function StatCard({ label, value, icon, color, delay }) {
   );
 }
 
-export default function Progress() {
+function ProgressContent() {
   const [stats, setStats] = useState(null);
   const [badges, setBadges] = useState({ earned: [], available: [] });
   const [leaderboard, setLeaderboard] = useState([]);
@@ -200,6 +200,17 @@ export default function Progress() {
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+// /progress is an edge-to-edge page (lib/sheetRoutes.js), so the shell no
+// longer pads it: until the page is rebuilt on a ruled sheet it keeps the
+// padding the shell used to give.
+export default function Progress() {
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <ProgressContent />
     </div>
   );
 }

@@ -7,6 +7,7 @@ export { Button } from "./Button";
 export { IconButton } from "./IconButton";
 export { Card } from "./Card";
 export { Badge } from "./Badge";
+export { Sheet, SheetLine, SheetBlock } from "./Sheet";
 export { cx } from "./cx";
 export { Field } from "./Field";
 export { Input } from "./Input";

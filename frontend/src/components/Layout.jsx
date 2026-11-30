@@ -10,6 +10,7 @@ import {
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { filterNavForMode } from "../lib/modeConfig";
+import { isSheetRoute } from "../lib/sheetRoutes";
 import { navIcon } from "../lib/navIcon";
 import { Badge, IconButton, cx } from "./ui";
 import { SCRIM } from "./ui/overlay";
@@ -517,9 +518,14 @@ export default function Layout() {
           </main>
         ) : (
           <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-hidden">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            {/* Sheet pages (lib/sheetRoutes.js) fill the content area edge to edge. */}
+            {isSheetRoute(location.pathname) ? (
               <Outlet />
-            </div>
+            ) : (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <Outlet />
+              </div>
+            )}
           </main>
         )}
       </div>

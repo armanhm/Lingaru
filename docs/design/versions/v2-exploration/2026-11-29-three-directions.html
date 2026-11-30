@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lingaru identity directions</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --paper: #F6F3EC; --card: #FFFDF8; --line: #E4DDCF; --ink: #1D1B18; --ink2: #4A463F; --ink3: #66615A;
+    --blue: #2340B8; --blue-deep: #1B3290;
+    --serif: "Instrument Serif", Georgia, serif; --sans: "Inter", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 40px 28px 80px; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: 40px; line-height: 1.05; margin: 0 0 10px; }
+  .lede { max-width: 62ch; color: var(--ink2); margin: 0 0 8px; }
+  .how { color: var(--ink3); font-size: 14px; margin: 0 0 36px; }
+
+  .cards { display: grid; gap: 28px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 28px; cursor: pointer; outline: 3px solid transparent; outline-offset: 3px; transition: outline-color .15s ease-out; }
+  .card:hover { outline-color: var(--line); }
+  .card.selected { outline-color: var(--blue); }
+  .card:focus-visible { outline-color: var(--blue); }
+  .head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+  .letter { font-family: var(--serif); font-size: 30px; line-height: 1; color: var(--ink3); }
+  .name { font-family: var(--serif); font-size: 30px; line-height: 1; margin: 0; font-weight: 400; }
+  .idea { color: var(--ink2); margin: 6px 0 22px; max-width: 70ch; }
+  .grid { display: grid; grid-template-columns: 330px 1fr; gap: 32px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .sub { font-size: 13px; color: var(--ink3); margin: 0 0 10px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
+  .chip { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink2); }
+  .chip i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(0,0,0,.08); display: block; }
+  .icons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 10px; }
+  .ic { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; font-size: 12.5px; color: var(--ink2); }
+  .ic svg { width: 40px; height: 40px; display: block; }
+  .demo { border-radius: 14px; border: 1px solid var(--line); position: relative; overflow: hidden; min-height: 300px; }
+  .btn { font: 600 15px var(--sans); border: 0; border-radius: 12px; height: 46px; padding: 0 20px; background: var(--blue); color: #fff; cursor: pointer; }
+
+  /* A. Cahier */
+  .a-demo {
+    --rule: #C9C4E6; --rule-soft: #E7E4F3; --margin: #D4605A;
+    background-color: #FFFEFA;
+    background-image:
+      linear-gradient(to right, transparent 71px, var(--margin) 71px, var(--margin) 72.5px, transparent 72.5px),
+      repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--rule) 31px, var(--rule) 32px),
+      repeating-linear-gradient(to bottom, transparent 0, transparent 7px, var(--rule-soft) 7px, var(--rule-soft) 8px),
+      repeating-linear-gradient(to right, transparent 0, transparent 31px, var(--rule-soft) 31px, var(--rule-soft) 32px);
+    padding: 0 28px 0 0;
+  }
+  .a-row { display: grid; grid-template-columns: 72px 1fr; min-height: 32px; }
+  .a-margin { font-size: 12px; color: var(--margin); text-align: right; padding: 0 9px 0 0; line-height: 32px; font-style: italic; font-family: var(--serif); font-size: 16px; }
+  .a-body { padding-left: 18px; line-height: 32px; color: var(--ink); }
+  .a-title { font-family: var(--serif); font-size: 40px; line-height: 64px; color: var(--blue-deep); }
+  .a-body.small { color: var(--ink2); }
+  .a-step b { font-weight: 600; color: var(--ink); }
+  .a-under { text-decoration: underline; text-decoration-color: var(--margin); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+  .a-cta { padding: 9px 0 23px 90px; }
+
+  /* B. Lignes */
+  .b-demo { background: var(--card); padding: 26px 30px 28px; }
+  .b-today { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .b-disc { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 600 15px var(--sans); flex: none; }
+  .b-title { font-family: var(--serif); font-size: 34px; line-height: 1.1; }
+  .b-sub { color: var(--ink2); margin: 2px 0 48px 46px; }
+  .b-route { position: relative; margin: 0 6px 30px; height: 78px; }
+  .b-track { position: absolute; left: 0; right: 0; top: 9px; height: 6px; border-radius: 3px; background: #1F6F78; }
+  .b-stops { position: absolute; inset: 0; display: grid; grid-template-columns: 3fr 10fr 6fr 1fr; }
+  .b-stop { position: relative; padding-top: 38px; font-size: 13px; color: var(--ink2); line-height: 1.3; }
+  .b-stop::before { content: ""; position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--card); border: 5px solid #1F6F78; transform: translateX(-4px); }
+  .b-stop.here::before { background: #1F6F78; }
+  .b-stop.here::after { content: "You are here"; position: absolute; left: 30px; top: -22px; font-size: 12px; color: #1F6F78; font-weight: 600; white-space: nowrap; }
+  .b-stop b { display: block; color: var(--ink); font-weight: 600; }
+  .b-foot { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 18px; }
+  .b-week { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink3); }
+  .b-week i { width: 16px; height: 16px; border-radius: 50%; display: block; }
+  .b-week i.todo { background: transparent; border: 2px solid var(--line); }
+
+  /* C. Deux encres */
+  .c-demo { background: var(--card); padding: 30px 30px 28px; isolation: isolate; }
+  .c-glyph { position: absolute; right: 34px; top: 4px; width: 150px; height: 280px; font-family: var(--serif); font-size: 290px; line-height: 0.92; user-select: none; pointer-events: none; }
+  .c-glyph span { position: absolute; right: 0; top: 0; }
+  .c-glyph .k1 { color: var(--blue); }
+  .c-glyph .k2 { color: #E3AE2B; mix-blend-mode: multiply; transform: translate(-13px, 11px); }
+  .c-text { position: relative; max-width: 56%; }
+  .c-kicker { font-size: 13px; color: var(--ink3); margin: 0 0 6px; }
+  .c-title { font-family: var(--serif); font-size: 40px; line-height: 1.05; margin: 0 0 12px; }
+  .c-plan { color: var(--ink2); margin: 0 0 26px; }
+  .c-btnwrap { position: relative; display: inline-block; isolation: isolate; }
+  .c-btnwrap::after { content: ""; position: absolute; inset: 0; background: #E3AE2B; border-radius: 12px; transform: translate(6px, 6px); z-index: -1; }
+  .c-marks span { position: absolute; width: 14px; height: 14px; border: 0 solid var(--ink3); opacity: .55; }
+  .c-marks .tl { left: 10px; top: 10px; border-left-width: 1px; border-top-width: 1px; }
+  .c-marks .tr { right: 10px; top: 10px; border-right-width: 1px; border-top-width: 1px; }
+  .c-marks .bl { left: 10px; bottom: 10px; border-left-width: 1px; border-bottom-width: 1px; }
+  .c-marks .br { right: 10px; bottom: 10px; border-right-width: 1px; border-bottom-width: 1px; }
+  .mul { mix-blend-mode: multiply; }
+  .note { margin-top: 30px; color: var(--ink3); font-size: 14px; max-width: 75ch; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Three ways Lingaru could look like itself</h1>
+  <p class="lede">All three keep the paper, ink, serif titles and blue you already chose. Each adds its own colours, its own icons and one recurring idea, shown on the same piece of the app: today's session.</p>
+  <p class="how">Click the one that feels right, or tell me in the terminal what you'd take from each. These are sketches, not finished screens.</p>
+
+  <div class="cards">
+
+    <!-- A -->
+    <section class="card" data-choice="a-cahier" onclick="toggleSelect(this)" tabindex="0">
+      <div class="head"><span class="letter">A</span><h2 class="name">Cahier</h2></div>
+      <p class="idea">The French school notebook. Its ruling (fine violet lines, one red margin) is found nowhere else, and every learner of French ends up writing on it. Pages become ruled sheets, notes sit in the margin, icons are drawn in fountain-pen blue.</p>
+      <div class="grid">
+        <div>
+          <p class="sub">Its own colours</p>
+          <div class="chips">
+            <span class="chip"><i style="background:#2340B8"></i>Ink blue</span>
+            <span class="chip"><i style="background:#C9C4E6"></i>Ruling violet</span>
+            <span class="chip"><i style="background:#D4605A"></i>Margin red</span>
+          </div>
+          <p class="sub">Its own icons: one pen line, sitting on a ruled line</p>
+          <div class="icons">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#2340B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 22.5h22" stroke="#C9C4E6" stroke-width="1"/><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M15 3.5V7h3.5"/><path d="M9 3.5v17" stroke="#D4605A"/></svg>Today</span>
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#2340B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 22.5h22" stroke="#C9C4E6" stroke-width="1"/><rect x="3.5" y="6.5" width="13" height="10" rx="1.5" transform="rotate(-9 10 11.5)"/><rect x="7.5" y="8.5" width="13" height="10" rx="1.5" fill="#FFFDF8"/><path d="M11 13.5h6"/></svg>Flashcards</span>
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#2340B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 22.5h22" stroke="#C9C4E6" stroke-width="1"/><circle cx="6" cy="12" r="1.5" fill="#2340B8"/><path d="M10 8.5a5 5 0 0 1 0 7"/><path d="M13.5 6a8.5 8.5 0 0 1 0 12"/><path d="M17 3.8a12 12 0 0 1 0 16.4"/></svg>Listening</span>
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#2340B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 22.5h22" stroke="#C9C4E6" stroke-width="1"/><path d="M4 5.5h16v10.5h-9l-4 3.5V16H4z"/><path d="M10.5 12.5l3.2-3.6" stroke="#D4605A" stroke-width="1.8"/></svg>Speaking</span>
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#2340B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 22.5h22" stroke="#C9C4E6" stroke-width="1"/><path d="M12 2.5l5 9-5 9.5-5-9.5z"/><path d="M12 12.5V21"/><circle cx="12" cy="10.5" r="1.1"/></svg>Grammar</span>
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#2340B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 22.5h22" stroke="#C9C4E6" stroke-width="1"/><text x="12" y="17.5" text-anchor="middle" font-family="Instrument Serif, serif" font-size="17" fill="#2340B8" stroke="none">7</text><path d="M5.2 13c-.8-5 2.5-9 7-9.3 4.6-.3 7.7 3.2 7 8-.7 4.6-4.4 7.300-8.300 6.800-2.300-.3-4.200-1.500-5.200-3.300" stroke="#D4605A"/></svg>Streak mark</span>
+          </div>
+        </div>
+        <div class="demo a-demo">
+          <div class="a-row"><div class="a-margin"></div><div class="a-body"></div></div>
+          <div class="a-row"><div class="a-margin">sam. 29</div><div class="a-body small">Today's session</div></div>
+          <div class="a-row" style="min-height:64px"><div class="a-margin"></div><div class="a-body a-title">Compréhension orale</div></div>
+          <div class="a-row"><div class="a-margin">20 min</div><div class="a-body small">Your weakest exam section over the last two weeks.</div></div>
+          <div class="a-row"><div class="a-margin"></div><div class="a-body"></div></div>
+          <div class="a-row"><div class="a-margin">3</div><div class="a-body a-step"><b>Warm up</b> with twelve words you missed</div></div>
+          <div class="a-row"><div class="a-margin">10</div><div class="a-body a-step"><b>Listen</b> to two short dialogues, <span class="a-under">at your level</span></div></div>
+          <div class="a-row"><div class="a-margin">6</div><div class="a-body a-step"><b>Check</b> with one exam question</div></div>
+          <div class="a-row"><div class="a-margin"></div><div class="a-body"></div></div>
+          <div class="a-cta"><button class="btn" type="button">Start session</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- B -->
+    <section class="card" data-choice="b-lignes" onclick="toggleSelect(this)" tabindex="0">
+      <div class="head"><span class="letter">B</span><h2 class="name">Lignes</h2></div>
+      <p class="idea">Learning as a journey on a network. Each of the six skills is a line with its own colour, a session is a route with stops, and your week is the lines you travelled. Colour always means a skill, so you learn to read the app at a glance.</p>
+      <div class="grid">
+        <div>
+          <p class="sub">Its own colours: one per skill</p>
+          <div class="chips">
+            <span class="chip"><i style="background:#1F6F78"></i>Listening</span>
+            <span class="chip"><i style="background:#2340B8"></i>Reading</span>
+            <span class="chip"><i style="background:#6B3FA0"></i>Writing</span>
+            <span class="chip"><i style="background:#A8325E"></i>Speaking</span>
+            <span class="chip"><i style="background:#D9A521"></i>Vocabulary</span>
+            <span class="chip"><i style="background:#2F6B3F"></i>Grammar</span>
+          </div>
+          <p class="sub">Its own icons: a white sign on the line's disc</p>
+          <div class="icons">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="12" fill="#1F6F78" stroke="none"/><circle cx="7.500" cy="12" r="1.300" fill="#fff" stroke="none"/><path d="M11 9a4.300 4.300 0 0 1 0 6"/><path d="M14.200 6.800a7.600 7.600 0 0 1 0 10.400"/></svg>Listening</span>
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="12" fill="#2340B8" stroke="none"/><path d="M12 8.500v8.500"/><path d="M12 8.500c-1.500-1.200-3.300-1.500-5.500-1.200v8.200c2.200-.3 4 0 5.500 1.500 1.500-1.500 3.300-1.800 5.500-1.500V7.300c-2.200-.3-4 0-5.500 1.200z"/></svg>Reading</span>
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="12" fill="#6B3FA0" stroke="none"/><path d="M7.500 16.500l.9-3.600 6.300-6.300 2.700 2.700-6.300 6.300z"/><path d="M13.200 8.100l2.700 2.700"/></svg>Writing</span>
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="12" fill="#A8325E" stroke="none"/><path d="M6.500 7.500h11v7H12l-3 2.500v-2.500H6.500z"/></svg>Speaking</span>
+            <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#D9A521"/><text x="12" y="16" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="10.500" fill="#1D1B18">Aa</text></svg>Vocabulary</span>
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="12" fill="#2F6B3F" stroke="none"/><path d="M9.500 7H7.500v10h2"/><path d="M14.500 7h2v10h-2"/><circle cx="12" cy="12" r="1.200" fill="#fff" stroke="none"/></svg>Grammar</span>
+          </div>
+        </div>
+        <div class="demo b-demo">
+          <div class="b-today"><span class="b-disc" style="background:#1F6F78"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round"><circle cx="6.500" cy="12" r="1.500" fill="#fff" stroke="none"/><path d="M10.500 8.500a5 5 0 0 1 0 7"/><path d="M14 6a8.500 8.500 0 0 1 0 12"/></svg></span><span class="b-title">Today you take the listening line</span></div>
+          <p class="b-sub">Twenty minutes, four stops. It has been your weakest section for two weeks.</p>
+          <div class="b-route">
+            <div class="b-track"></div>
+            <div class="b-stops">
+              <div class="b-stop here"><b>Warm up</b>3 min</div>
+              <div class="b-stop"><b>Two dialogues</b>10 min</div>
+              <div class="b-stop"><b>Exam question</b>6 min</div>
+              <div class="b-stop"><b>End</b></div>
+            </div>
+          </div>
+          <div class="b-foot">
+            <button class="btn" type="button" style="background:#1F6F78">Start session</button>
+            <div class="b-week">This week
+              <i style="background:#D9A521" title="Monday, vocabulary"></i>
+              <i style="background:#2F6B3F" title="Tuesday, grammar"></i>
+              <i style="background:#1F6F78" title="Wednesday, listening"></i>
+              <i style="background:#2340B8" title="Thursday, reading"></i>
+              <i style="background:#1F6F78" title="Friday, listening"></i>
+              <i class="todo" title="Saturday"></i>
+              <i class="todo" title="Sunday"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- C -->
+    <section class="card" data-choice="c-deux-encres" onclick="toggleSelect(this)" tabindex="0">
+      <div class="head"><span class="letter">C</span><h2 class="name">Deux encres</h2></div>
+      <p class="idea">A print shop with two inks, blue and mustard. Where they overlap they make a third, darker colour, so every icon and ornament is two simple shapes printed one over the other. The French letters that English lacks (é, ç, œ, the guillemets) become the artwork.</p>
+      <div class="grid">
+        <div>
+          <p class="sub">Its own colours: two inks and their overprint</p>
+          <div class="chips">
+            <span class="chip"><i style="background:#2340B8"></i>Blue</span>
+            <span class="chip"><i style="background:#E3AE2B"></i>Mustard</span>
+            <span class="chip"><i style="background:#1E3A2A"></i>Overprint</span>
+          </div>
+          <p class="sub">Its own icons: two flat shapes, one printed over the other</p>
+          <div class="icons">
+            <span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="13" width="20" height="8" rx="1.500" fill="#2340B8"/><circle class="mul" cx="12" cy="12.500" r="6.500" fill="#E3AE2B"/></svg>Today</span>
+            <span class="ic"><svg viewBox="0 0 24 24"><rect x="2.500" y="4" width="13.500" height="10.500" rx="2" fill="#2340B8"/><rect class="mul" x="8" y="9.500" width="13.500" height="10.500" rx="2" fill="#E3AE2B"/></svg>Flashcards</span>
+            <span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6.500" fill="#2340B8"/><path class="mul" d="M12 2.500a9.500 9.500 0 0 1 0 19v-4.500a5 5 0 0 0 0-10z" fill="#E3AE2B"/></svg>Listening</span>
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M2.500 4h14v10.500H9l-4 4v-4H2.500z" fill="#2340B8"/><circle class="mul" cx="16" cy="13.500" r="6" fill="#E3AE2B"/></svg>Speaking</span>
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M14 4.500L4 12l10 7.500z" fill="#2340B8"/><path class="mul" d="M21 4.500L11 12l10 7.500z" fill="#E3AE2B"/></svg>Grammar</span>
+            <span class="ic"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="12" r="8.500" fill="#2340B8"/><circle class="mul" cx="14.500" cy="12" r="8.500" fill="#E3AE2B"/><text x="12.500" y="17" text-anchor="middle" font-family="Instrument Serif, serif" font-size="15" fill="#FFFDF8">7</text></svg>Streak mark</span>
+          </div>
+        </div>
+        <div class="demo c-demo">
+          <div class="c-marks"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span></div>
+          <div class="c-glyph" aria-hidden="true"><span class="k1">é</span><span class="k2">é</span></div>
+          <div class="c-text">
+            <p class="c-kicker">Today, 20 minutes</p>
+            <h3 class="c-title">Compréhension orale</h3>
+            <p class="c-plan">Your weakest exam section for two weeks. Twelve words to warm up, two short dialogues, then one exam question.</p>
+            <span class="c-btnwrap"><button class="btn" type="button">Start session</button></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+  <p class="note">Whichever you pick becomes the brief for the full icon set (about forty icons, all drawn to one rule) and for how every page is laid out. Mixing is allowed: for example the skill colours of B with the ruled paper of A.</p>
+</div>
+</body>
+</html>

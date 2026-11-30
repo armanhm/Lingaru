@@ -844,7 +844,20 @@
       "video_lesson": "Leçon vidéo",
       "daily_bonus": "Bonus du jour",
       "discover_interact": "Découvrir",
-      "mini_game": "Mini-jeu"
+      "mini_game": "Mini-jeu",
+      "mini_game_word_scramble": "Mini-jeu : mots mélangés",
+      "mini_game_match_pairs": "Mini-jeu : paires",
+      "mini_game_gender_snap": "Mini-jeu : le bon genre",
+      "mini_game_speed_round": "Mini-jeu : course contre la montre",
+      "mini_game_missing_letter": "Mini-jeu : lettre manquante",
+      "mini_game_listening_challenge": "Mini-jeu : défi d'écoute",
+      "exam": "Entraînement à l'examen",
+      "exam_co": "Examen : compréhension orale",
+      "exam_ce": "Examen : compréhension écrite",
+      "exam_ee": "Examen : expression écrite",
+      "exam_eo": "Examen : expression orale",
+      "grammar": "Grammaire",
+      "grammar_diagnostic": "Diagnostic de grammaire"
     }
   },
 

@@ -7,6 +7,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { Sheet, SheetLine, SheetBlock, Label, Mark, RuledList, Button } from "../components/ui";
 import { badgeKey, markWord } from "../lib/marks";
 import { marginDate } from "../lib/frenchDate";
+import { activityLabel } from "../lib/activityLabel";
 
 /*
  * Progress: one ruled sheet, top to bottom (spec 5.10). Every block is a whole
@@ -255,6 +256,7 @@ function Ranking({ t, board, stats, username, nf }) {
 }
 
 function History({ t, history, nf }) {
+  const activities = t("gamification.activities", { returnObjects: true });
   return (
     <section aria-labelledby="progress-history">
       <SheetLine>
@@ -278,7 +280,7 @@ function History({ t, history, nf }) {
                 short={marginDate(h.created_at, { short: true })}
               />
             ),
-            name: t(`gamification.activities.${h.activity_type}`, { defaultValue: h.description }),
+            name: activityLabel(h.activity_type, activities, h.description),
             value: t("progress.history.xp", { xp: nf.format(h.xp_amount) }),
           }))}
         />

@@ -844,7 +844,20 @@
       "video_lesson": "Video lesson",
       "daily_bonus": "Daily bonus",
       "discover_interact": "Discover",
-      "mini_game": "Mini game"
+      "mini_game": "Mini game",
+      "mini_game_word_scramble": "Mini game: word scramble",
+      "mini_game_match_pairs": "Mini game: matching pairs",
+      "mini_game_gender_snap": "Mini game: gender snap",
+      "mini_game_speed_round": "Mini game: speed round",
+      "mini_game_missing_letter": "Mini game: missing letter",
+      "mini_game_listening_challenge": "Mini game: listening challenge",
+      "exam": "Exam practice",
+      "exam_co": "Exam: listening",
+      "exam_ce": "Exam: reading",
+      "exam_ee": "Exam: writing",
+      "exam_eo": "Exam: speaking",
+      "grammar": "Grammar",
+      "grammar_diagnostic": "Grammar diagnostic"
     }
   },
 

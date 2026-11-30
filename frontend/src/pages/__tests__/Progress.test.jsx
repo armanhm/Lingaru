@@ -360,6 +360,44 @@ describe("Progress: the page as a whole", () => {
     expect(within(rows[0]).getByText("dim. 29 nov.").closest("[lang]")).toHaveAttribute("lang", "fr");
   });
 
+  it("translates prefixed activity types in French and keeps the server label for an unknown one", async () => {
+    await i18n.changeLanguage("fr");
+    const at = "2026-11-29T09:00:00Z";
+    setup({
+      history: [
+        { id: 1, xp_amount: 4, activity_type: "mini_game_memory", description: "Mini Game Memory", created_at: at },
+        { id: 2, xp_amount: 30, activity_type: "exam_CO_practice", description: "Exam Co Practice", created_at: at },
+        { id: 3, xp_amount: 20, activity_type: "grammar_diagnostic", description: "Grammar Diagnostic", created_at: at },
+        { id: 4, xp_amount: 1, activity_type: "mystery_thing", description: "Mystery Thing", created_at: at },
+      ],
+    });
+    renderPage();
+    await label();
+    const rows = within(screen.getByRole("list", { name: "XP récents" })).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("Mini-jeu");
+    expect(rows[0]).not.toHaveTextContent("Memory");
+    expect(rows[1]).toHaveTextContent("Examen : compréhension orale");
+    expect(rows[2]).toHaveTextContent("Diagnostic de grammaire");
+    expect(rows[3]).toHaveTextContent("Mystery Thing");
+  });
+
+  it("translates prefixed activity types in English", async () => {
+    const at = "2026-11-29T09:00:00Z";
+    setup({
+      history: [
+        { id: 1, xp_amount: 4, activity_type: "mini_game_word_scramble", description: "x", created_at: at },
+        { id: 2, xp_amount: 30, activity_type: "exam_EO_mock", description: "x", created_at: at },
+        { id: 3, xp_amount: 20, activity_type: "grammar_drill", description: "x", created_at: at },
+      ],
+    });
+    renderPage();
+    await label();
+    const rows = within(screen.getByRole("list", { name: "Recent XP" })).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("Mini game: word scramble");
+    expect(rows[1]).toHaveTextContent("Exam: speaking");
+    expect(rows[2]).toHaveTextContent("Grammar drill");
+  });
+
   it("has no emoji anywhere", async () => {
     setup({
       mistakes: Promise.resolve(3),

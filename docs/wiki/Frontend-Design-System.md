@@ -355,5 +355,7 @@ Not applicable. Tokens are static files; theme and mode come from the saved `the
 - Visual regression covers `/login` and `/register` (the cover); the gallery is not snapshotted.
 - Only Progress, sign-in and registration are Cahier. The other 41 pages keep their layout, emoji and inline icons until their family's project (learning, practice, conversation and notes, home, account).
 - At 768 px with the sidebar open, the label's detail lines on Progress can end in an ellipsis (the values stay whole).
+- At 320 px the activity names in the recent-XP list on Progress are cut short with an ellipsis.
+- Notes in red pen no longer truncate themselves: a note much longer than about 12 characters would overflow the sheet at 320 px. Today's notes are all short; keep new ones short too.
 - `IconButton` always passes `mono` to an icon component, and a caller can override an icon's `aria-hidden` and `role` through extra props.
 - The detailed list of small Cahier gaps is in the spec, section 8.

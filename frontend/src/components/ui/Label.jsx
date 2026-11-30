@@ -7,8 +7,8 @@ const MAX_ITEMS = 3;
 // off. The `@min-[18rem]:` classes are written out so Tailwind finds them.
 
 /**
- * The sticker on a notebook cover: a learner's headline numbers. 96 px tall
- * (96 px, border included) with a double accent frame; place it on a sheet
+ * The sticker on a notebook cover: a learner's headline numbers. 96 px tall,
+ * border included, with a double accent frame; place it on a sheet
  * inside a `SheetBlock`.
  *
  * `items`: 1 to 3 of `{ caption, value, detail?, shortCaption?, shortValue?,

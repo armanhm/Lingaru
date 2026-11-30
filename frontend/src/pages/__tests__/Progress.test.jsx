@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within, waitFor } from "@testing-library/react";
+import { render, screen, within, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
@@ -27,6 +27,14 @@ vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 import Progress from "../Progress";
 
 const ok = (data) => Promise.resolve({ data });
+const deferred = () => {
+  let resolve, reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+};
 
 const STATS = {
   total_xp: 120,
@@ -98,7 +106,9 @@ function setup({
   api.getStats.mockImplementation(() => ok(stats));
   api.getBadges.mockImplementation(() => ok(badges));
   api.getLeaderboard.mockImplementation(() => ok({ count: board.length, results: board }));
-  api.getXPHistory.mockImplementation(() => ok({ results: history }));
+  api.getXPHistory.mockImplementation(() =>
+    history instanceof Promise ? history : ok({ results: history }),
+  );
   api.getTrendReport.mockImplementation(() => trend);
   api.getOpenMistakeCount.mockImplementation(() => mistakes);
 }
@@ -175,6 +185,25 @@ describe("Progress: the label", () => {
     expect(list.querySelectorAll("svg circle")).toHaveLength(3);
   });
 
+  it("no level when next_level is missing from the response (only an explicit null is the top)", async () => {
+    const { next_level: _n, xp_to_next_level: _x, ...rest } = STATS;
+    setup({ stats: rest });
+    renderPage();
+    const box = within(await label());
+    expect(box.queryByText("Level")).toBeNull();
+    expect(box.queryByText("Expert")).toBeNull();
+    expect(box.queryByText("Explorateur")).toBeNull();
+    expect(box.getByText("Experience")).toBeInTheDocument();
+  });
+
+  it("no detail when xp_to_next_level is missing although next_level is set", async () => {
+    setup({ stats: { ...STATS, xp_to_next_level: null } });
+    renderPage();
+    const box = within(await label());
+    expect(box.getByText("Explorateur")).toBeInTheDocument();
+    expect(box.queryByText(/XP to/)).toBeNull();
+  });
+
   it("top level: no detail line under the level", async () => {
     setup({ stats: { ...STATS, total_xp: 12000, next_level: null, xp_to_next_level: null } });
     renderPage();
@@ -215,6 +244,40 @@ describe("Progress: the marks", () => {
     expect(screen.getByRole("button", { name: "Show fewer" })).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("on phones an earned mark still says 'Earned' to assistive technology", async () => {
+    setup();
+    renderPage();
+    await label();
+    const first = within(marks()).getAllByRole("listitem")[0];
+    const phone = [...first.querySelectorAll(".md\\:hidden")].find((el) => el.textContent.includes("Nov"));
+    expect(phone).toBeTruthy();
+    expect(within(phone).getByText(/^Earned Nov 21$/)).toHaveClass("sr-only");
+    expect(within(phone).getByText("Nov 21")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("dates an earned mark in the interface language", async () => {
+    await i18n.changeLanguage("fr");
+    setup();
+    renderPage();
+    await label();
+    const list = screen.getByRole("list", { name: "Appréciations" });
+    expect(within(list).getAllByRole("listitem")[0]).toHaveTextContent("Obtenue le 21 nov.");
+  });
+
+  it("French: 'one more to earn' is singular", async () => {
+    await i18n.changeLanguage("fr");
+    setup({
+      badges: {
+        earned: TWO_EARNED.earned,
+        available: TWO_EARNED.available.slice(0, 4),
+      },
+    });
+    renderPage();
+    await label();
+    expect(screen.getByText(/Encore une à obtenir\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Voir les six" })).toBeInTheDocument();
+  });
+
   it("all ten earned: no pencil marks and no 'See all'", async () => {
     setup({
       badges: {
@@ -249,6 +312,24 @@ describe("Progress: the ranking", () => {
     expect(rows).toHaveLength(6);
     expect(within(rows[5]).getByText("37")).toBeInTheDocument();
     expect(rows[5]).toHaveTextContent("camille (you)");
+  });
+
+  it("numbers tied learners with the same rank, the learner's own row by the same rule", async () => {
+    const xp = [500, 400, 400, 300, 300, 300, 100];
+    const board = xp.map((total_xp, i) => ({
+      username: i === 5 ? "camille" : `learner${i + 1}`,
+      total_xp,
+      level: 2,
+      current_streak: 1,
+    }));
+    setup({ stats: { ...STATS, total_xp: 300, rank: 4 }, board });
+    renderPage();
+    await label();
+    const rows = within(screen.getByRole("list", { name: /ranking/i })).getAllByRole("listitem");
+    const notes = rows.map((r) => r.querySelector("[aria-hidden='true']").textContent);
+    expect(notes).toEqual(["1", "2", "2", "4", "4", "4"]);
+    expect(rows[5]).toHaveTextContent("camille (you)");
+    expect(within(rows[5]).getByText("Rank 4")).toHaveClass("sr-only");
   });
 
   it("does not repeat the learner when they are in the top five", async () => {
@@ -287,7 +368,72 @@ describe("Progress: the mistake journal line", () => {
   });
 });
 
+describe("Progress: the mistake line does not move", () => {
+  it("waits for the history when the count arrives first, then sits below it", async () => {
+    const history = deferred();
+    const count = deferred();
+    setup({ history: history.promise, mistakes: count.promise });
+    renderPage();
+    await label();
+    await act(async () => count.resolve(12));
+    expect(screen.queryByText("à revoir")).toBeNull();
+    await act(async () =>
+      history.resolve({
+        data: { results: [{ id: 1, xp_amount: 5, activity_type: "quiz_correct", description: "x", created_at: "2026-11-29T09:00:00Z" }] },
+      }),
+    );
+    const note = await screen.findByText("à revoir");
+    const list = screen.getByRole("list", { name: "Recent XP" });
+    expect(list.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("appears below the history when the history arrives first", async () => {
+    const history = deferred();
+    const count = deferred();
+    setup({ history: history.promise, mistakes: count.promise });
+    renderPage();
+    await label();
+    await act(async () => history.resolve({ data: { results: [] } }));
+    expect(screen.queryByText("à revoir")).toBeNull();
+    await act(async () => count.resolve(3));
+    const note = await screen.findByText("à revoir");
+    const heading = screen.getByRole("heading", { name: "Recent XP" });
+    expect(heading.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("still appears when the history fails", async () => {
+    setup({ history: Promise.reject(new Error("down")), mistakes: Promise.resolve(2) });
+    renderPage();
+    expect(await screen.findByText("à revoir")).toBeInTheDocument();
+  });
+
+  it("French: one mistake is singular", async () => {
+    await i18n.changeLanguage("fr");
+    setup({ mistakes: Promise.resolve(1) });
+    renderPage();
+    expect(await screen.findByRole("link", { name: "Une erreur t'attend dans ton carnet d'erreurs" })).toBeInTheDocument();
+  });
+
+  it("French treats 0 and 1 as singular, English only 1", () => {
+    const fr = i18n.getFixedT("fr");
+    const en = i18n.getFixedT("en");
+    expect(fr("progress.mistakes.waiting", { count: 0, n: "zéro" })).toBe("zéro erreur t'attend dans ton carnet d'erreurs");
+    expect(fr("progress.mistakes.waiting", { count: 2, n: "deux" })).toBe("deux erreurs t'attendent dans ton carnet d'erreurs");
+    expect(en("progress.mistakes.waiting", { count: 0, n: "zero" })).toBe("zero mistakes are waiting in your mistake journal");
+    expect(fr("progress.marks.more", { count: 0, n: "zéro" })).toBe(fr("progress.marks.more_one", { n: "zéro" }));
+  });
+});
+
 describe("Progress: secondary requests fail quietly", () => {
+  it("the history fails: no history section, no error", async () => {
+    setup({ history: Promise.reject(new Error("down")) });
+    renderPage();
+    await label();
+    await waitFor(() => expect(api.getXPHistory).toHaveBeenCalled());
+    expect(screen.queryByRole("heading", { name: "Recent XP" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("the trend fails: the page renders without 'this week'", async () => {
     setup({ trend: Promise.reject(new Error("down")) });
     renderPage();
@@ -320,6 +466,18 @@ describe("Progress: loading and errors", () => {
     expect(screen.getByTestId("progress-loading")).toHaveAttribute("aria-busy", "true");
   });
 
+  it("announces loading politely, once, from a live region that is there before its text", async () => {
+    for (const f of Object.values(api)) f.mockImplementation(() => new Promise(() => {}));
+    renderPage();
+    const regions = screen.getAllByRole("status");
+    expect(regions).toHaveLength(1);
+    const region = regions[0];
+    expect(region).toHaveAttribute("aria-live", "polite");
+    expect(region.closest("[aria-busy='true']")).toBeNull();
+    expect(region).toBeEmptyDOMElement();
+    await waitFor(() => expect(region).toHaveTextContent("Loading your progress"));
+  });
+
   it("a primary request fails: one message and a retry button", async () => {
     setup();
     api.getBadges.mockImplementationOnce(() => Promise.reject(new Error("down")));
@@ -330,6 +488,29 @@ describe("Progress: loading and errors", () => {
     await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(await label()).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
+    // Focus goes to the page's title, not the document body.
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+  });
+
+  it("the stats fail: the message and Retry; a failed retry puts focus on the message", async () => {
+    setup();
+    api.getStats.mockImplementation(() => Promise.reject(new Error("down")));
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your progress could not be loaded.");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    const alert = await screen.findByRole("alert");
+    await waitFor(() => expect(alert).toHaveFocus());
+    expect(api.getStats).toHaveBeenCalledTimes(2);
+  });
+
+  it("the leaderboard fails: the message and Retry", async () => {
+    setup();
+    api.getLeaderboard.mockImplementationOnce(() => Promise.reject(new Error("down")));
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your progress could not be loaded.");
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(screen.queryByTestId("progress-label")).toBeNull();
   });
 });
 

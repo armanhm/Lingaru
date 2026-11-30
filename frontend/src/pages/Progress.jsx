@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getStats, getBadges, getLeaderboard, getXPHistory, getTrendReport } from "../api/gamification";
 import { getOpenMistakeCount } from "../api/progress";
 import { useAuth } from "../contexts/AuthContext";
-import { Sheet, SheetLine, SheetBlock, Label, Mark, RuledList, Button } from "../components/ui";
+import { Sheet, SheetLine, SheetBlock, Label, Mark, RuledList, Button, ShortOnPhone } from "../components/ui";
 import { badgeKey, markWord } from "../lib/marks";
 import { marginDate } from "../lib/frenchDate";
 import { activityLabel } from "../lib/activityLabel";
@@ -40,8 +40,7 @@ function Gap({ desktopOnly = false }) {
 function Note({ full, short, lang }) {
   return (
     <span lang={lang}>
-      <span className="md:hidden">{short}</span>
-      <span className="hidden md:inline">{full}</span>
+      <ShortOnPhone full={full} short={short} />
     </span>
   );
 }
@@ -50,7 +49,7 @@ function SectionTitle({ children }) {
   return <h2 className="m-0 truncate font-editorial text-[25px] font-normal leading-8 text-fg">{children}</h2>;
 }
 
-function Header({ t, username, today }) {
+function Header({ t, username, today, h1Ref }) {
   return (
     <>
       <Gap desktopOnly />
@@ -60,7 +59,11 @@ function Header({ t, username, today }) {
         <p className="m-0 truncate text-fg-2">{username ? t("progress.notebook", { name: username }) : " "}</p>
       </SheetLine>
       <SheetLine lines={2}>
-        <h1 className="m-0 truncate font-editorial text-[34px] font-normal leading-[64px] text-accent-strong md:text-[40px]">
+        <h1
+          ref={h1Ref}
+          tabIndex={-1}
+          className="m-0 truncate font-editorial focus:outline-hidden text-[34px] font-normal leading-[64px] text-accent-strong md:text-[40px]"
+        >
           {t("progress.pageTitle")}
         </h1>
       </SheetLine>
@@ -69,10 +72,9 @@ function Header({ t, username, today }) {
   );
 }
 
-function Loading({ t }) {
+function Loading() {
   return (
     <div data-testid="progress-loading" aria-busy="true">
-      <p className="sr-only" role="status">{t("progress.loading")}</p>
       <SheetBlock lines={3}>
         <div aria-hidden="true" className="h-24 rounded-[4px] border-[1.5px] border-line bg-card" />
       </SheetBlock>
@@ -84,11 +86,13 @@ function Loading({ t }) {
   );
 }
 
-function Failed({ t, onRetry }) {
+function Failed({ t, onRetry, messageRef }) {
   return (
     <>
       <SheetLine>
-        <p role="alert" className="m-0 text-fg">{t("progress.error")}</p>
+        <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 text-fg focus:outline-hidden">
+          {t("progress.error")}
+        </p>
       </SheetLine>
       <SheetBlock lines={2} className="pt-2.5">
         <Button variant="secondary" onClick={onRetry}>{t("common.retry")}</Button>
@@ -98,20 +102,27 @@ function Failed({ t, onRetry }) {
 }
 
 function ProgressLabel({ t, stats, week, nf }) {
-  const current = stats.next_level == null ? TOP_LEVEL : stats.next_level - 1;
-  const items = [
-    {
+  // Only an explicit null is the top level; a missing field (an unexpected
+  // response) names no level rather than the wrong one.
+  const top = stats.next_level === null;
+  const known = top || Number.isInteger(stats.next_level);
+  const items = [];
+  if (known) {
+    const current = top ? TOP_LEVEL : stats.next_level - 1;
+    items.push({
       caption: t("progress.label.level"),
       value: t(`gamification.levels.${current}`),
       detail:
-        stats.next_level == null
+        top || !Number.isInteger(stats.xp_to_next_level)
           ? undefined
           : t("progress.label.xpToNext", {
               xp: nf.format(stats.xp_to_next_level),
               level: t(`gamification.levels.${stats.next_level}`),
             }),
       fit: true,
-    },
+    });
+  }
+  items.push(
     {
       caption: t("progress.label.experience"),
       shortCaption: t("progress.label.experienceShort"),
@@ -126,7 +137,7 @@ function ProgressLabel({ t, stats, week, nf }) {
       shortValue: t("progress.label.days", { count: stats.current_streak, days: nf.format(stats.current_streak) }),
       detail: t("progress.label.longest", { days: nf.format(stats.longest_streak) }),
     },
-  ];
+  );
   return (
     <SheetBlock lines={3}>
       <div data-testid="progress-label">
@@ -147,6 +158,22 @@ function Marks({ t, badges, nf, lang, spell }) {
   const day = new Intl.DateTimeFormat(lang, { day: "numeric", month: "short" });
   const name = (b) => t(`gamification.badges.${badgeKey(b)}`, { defaultValue: b.name });
   const counts = { earned: nf.format(earned.length), total: nf.format(total) };
+  // Phones show only the date; assistive technology still hears "Earned".
+  const earnedDetail = (b) => {
+    const date = day.format(new Date(b.earned_at));
+    const text = t("progress.marks.earned", { date });
+    return (
+      <ShortOnPhone
+        full={text}
+        short={
+          <>
+            <span aria-hidden="true">{date}</span>
+            <span className="sr-only">{text}</span>
+          </>
+        }
+      />
+    );
+  };
 
   return (
     <section aria-labelledby="progress-marks">
@@ -178,12 +205,7 @@ function Marks({ t, badges, nf, lang, spell }) {
                 earned
                 word={markWord(b)}
                 name={name(b)}
-                detail={
-                  <Note
-                    full={t("progress.marks.earned", { date: day.format(new Date(b.earned_at)) })}
-                    short={day.format(new Date(b.earned_at))}
-                  />
-                }
+                detail={earnedDetail(b)}
               />
             </li>
           ))}
@@ -239,7 +261,13 @@ function Ranking({ t, board, stats, username, nf }) {
     value: t("progress.ranking.xp", { xp: nf.format(xp) }),
     isSelf,
   });
-  const rows = board.slice(0, RANKING_ROWS).map((e, i) => row(i + 1, e.username, e.total_xp, e.username === username));
+  // Competition rank, as the stats compute it: one more than the number of
+  // learners with more XP, so tied learners share a rank ("1, 2, 2, 4") and
+  // the learner's own row (stats.rank) follows the same rule.
+  const rankOf = (e) => board.findIndex((o) => o.total_xp === e.total_xp) + 1;
+  const rows = board
+    .slice(0, RANKING_ROWS)
+    .map((e) => row(rankOf(e), e.username, e.total_xp, e.username === username));
   if (username && !rows.some((r) => r.isSelf)) {
     rows.push(row(stats.rank, username, stats.total_xp, true));
   }
@@ -309,7 +337,12 @@ export default function Progress() {
   const [primary, setPrimary] = useState({ status: "loading" });
   const [week, setWeek] = useState(null);
   const [mistakes, setMistakes] = useState(0);
-  const [history, setHistory] = useState(null);
+  // undefined while pending, null when it failed, else the entries.
+  const [history, setHistory] = useState(undefined);
+  const [announce, setAnnounce] = useState(false);
+  const h1Ref = useRef(null);
+  const messageRef = useRef(null);
+  const retrying = useRef(false);
   const [attempt, setAttempt] = useState(0);
   const [today] = useState(() => new Date());
 
@@ -331,13 +364,31 @@ export default function Progress() {
       .catch(() => {});
     getXPHistory()
       .then((r) => live && setHistory((r.data.results || []).slice(0, HISTORY_ROWS)))
-      .catch(() => {});
+      .catch(() => live && setHistory(null));
     return () => {
       live = false;
     };
   }, [attempt]);
 
+  // The live region is in the page before its text, so the loading message
+  // is announced (politely, once per load) rather than missed at mount.
+  useEffect(() => {
+    const id = setTimeout(() => setAnnounce(true), 150);
+    return () => clearTimeout(id);
+  }, []);
+
+  // After Retry, focus goes to the title (success) or the message (failure),
+  // not to the document body.
+  useEffect(() => {
+    if (!retrying.current) return;
+    if (primary.status === "ready") h1Ref.current?.focus();
+    else if (primary.status === "error") messageRef.current?.focus();
+    else return;
+    retrying.current = false;
+  }, [primary.status]);
+
   const retry = () => {
+    retrying.current = true;
     setPrimary({ status: "loading" });
     setAttempt((a) => a + 1);
   };
@@ -348,9 +399,12 @@ export default function Progress() {
 
   return (
     <Sheet className="pb-8">
-      <Header t={t} username={username} today={today} />
-      {primary.status === "loading" && <Loading t={t} />}
-      {primary.status === "error" && <Failed t={t} onRetry={retry} />}
+      <p role="status" aria-live="polite" className="sr-only">
+        {primary.status === "loading" && announce ? t("progress.loading") : ""}
+      </p>
+      <Header t={t} username={username} today={today} h1Ref={h1Ref} />
+      {primary.status === "loading" && <Loading />}
+      {primary.status === "error" && <Failed t={t} onRetry={retry} messageRef={messageRef} />}
       {primary.status === "ready" && (
         <>
           <ProgressLabel t={t} stats={primary.stats} week={week} nf={nf} />
@@ -364,7 +418,8 @@ export default function Progress() {
               <History t={t} history={history} nf={nf} />
             </>
           )}
-          {mistakes > 0 && (
+          {/* Only once the history has settled, so the line never moves. */}
+          {history !== undefined && mistakes > 0 && (
             <>
               <Gap />
               <MistakesLine t={t} count={mistakes} spell={spell} />

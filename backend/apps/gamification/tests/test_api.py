@@ -126,6 +126,20 @@ class TestBadgeProgress:
         earned = auth_client.get("/api/gamification/badges/").json()["earned"]
         assert "current_value" not in earned[0]
 
+    def test_earned_badges_carry_their_rule(self, auth_client, user):
+        # The page names a mark by its rule, not by its English name.
+        b = Badge.objects.create(
+            name="Done",
+            description="d",
+            icon="star",
+            criteria_type="streak_days",
+            criteria_value=7,
+        )
+        UserBadge.objects.create(user=user, badge=b)
+        earned = auth_client.get("/api/gamification/badges/").json()["earned"][0]
+        assert earned["criteria_type"] == "streak_days"
+        assert earned["criteria_value"] == 7
+
     def test_query_count_does_not_grow_with_badges(
         self, auth_client, user, django_assert_num_queries
     ):

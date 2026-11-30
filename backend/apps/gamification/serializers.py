@@ -73,10 +73,20 @@ class UserBadgeSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source="badge.name")
     description = serializers.CharField(source="badge.description")
     icon = serializers.CharField(source="badge.icon")
+    criteria_type = serializers.CharField(source="badge.criteria_type")
+    criteria_value = serializers.IntegerField(source="badge.criteria_value")
 
     class Meta:
         model = UserBadge
-        fields = ("id", "name", "description", "icon", "earned_at")
+        fields = (
+            "id",
+            "name",
+            "description",
+            "icon",
+            "criteria_type",
+            "criteria_value",
+            "earned_at",
+        )
 
 
 ACTIVITY_LABELS = {

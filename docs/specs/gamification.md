@@ -75,12 +75,13 @@ Base path `/api/gamification/`. All endpoints require an authenticated user.
 ### GET `/api/gamification/badges/`
 
 ```json
-{"earned": [{"id": 3, "name": "First Quiz", "description": "...", "icon": "trophy", "earned_at": "..."}],
+{"earned": [{"id": 3, "name": "First Quiz", "description": "...", "icon": "trophy",
+             "criteria_type": "quizzes_completed", "criteria_value": 1, "earned_at": "..."}],
  "available": [{"id": 4, "name": "...", "description": "...", "icon": "...",
                 "criteria_type": "streak_days", "criteria_value": 7, "current_value": 4}]}
 ```
 
-`available[].current_value` is the learner's current number for the badge's `criteria_type`, capped at `criteria_value` (0 for an unknown type). Earned badges carry no `current_value`.
+`available[].current_value` is the learner's current number for the badge's `criteria_type`, capped at `criteria_value` (0 for an unknown type). Earned badges carry their rule (`criteria_type`, `criteria_value`, so the page can name and draw the mark without the English name) but no `current_value`.
 
 `earned[].id` is the `UserBadge` id; `available[].id` is the `Badge` id.
 

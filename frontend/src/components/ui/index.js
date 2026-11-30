@@ -11,6 +11,7 @@ export { Sheet, SheetLine, SheetBlock } from "./Sheet";
 export { Label } from "./Label";
 export { Mark } from "./Mark";
 export { RuledList } from "./RuledList";
+export { ShortOnPhone } from "./ShortOnPhone";
 export { cx } from "./cx";
 export { Field } from "./Field";
 export { Input } from "./Input";

@@ -17,7 +17,9 @@ import { cx } from "./cx";
  */
 
 // Text column: 18 px right of the margin line (12 px below md), and at least
-// 24 px (14 px below md) from the right edge.
+// 24 px (14 px below md) from the right edge. On wide screens the content
+// stops 920 px after the column's left edge (the ruling stays full-bleed):
+// the max widths below are 920 px plus the column's own padding.
 const COLUMN_RIGHT = "pr-3.5 md:pr-6";
 
 export function Sheet({ children, className }) {
@@ -38,7 +40,7 @@ export function SheetLine({ note, lines = 1, as: Tag = "div", children, classNam
       <span className="overflow-hidden text-ellipsis whitespace-nowrap pr-[7px] text-right font-editorial text-[14px] italic text-pen md:pr-2.5 md:text-[16px]">
         {note}
       </span>
-      <div className={cx("min-w-0 pl-3 md:pl-[18px]", COLUMN_RIGHT)}>{children}</div>
+      <div className={cx("min-w-0 max-w-[946px] pl-3 md:max-w-[962px] md:pl-[18px]", COLUMN_RIGHT)}>{children}</div>
     </Tag>
   );
 }
@@ -48,6 +50,7 @@ export function SheetBlock({ lines = 1, children, className }) {
     <div
       className={cx(
         "pl-[calc(var(--sheet-margin)+12px)] md:pl-[calc(var(--sheet-margin)+18px)]",
+        "max-w-[calc(var(--sheet-margin)+946px)] md:max-w-[calc(var(--sheet-margin)+962px)]",
         COLUMN_RIGHT,
         className,
       )}

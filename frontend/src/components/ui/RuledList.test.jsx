@@ -25,12 +25,27 @@ describe("RuledList", () => {
     expect(within(item).getByText("1")).toHaveClass("text-pen");
   });
 
-  it("marks the self row in accent-strong semibold, with a text cue", () => {
+  it("marks the self row's name in accent-strong semibold, with a text cue, and leaves the value in plain ink", () => {
     render(<RuledList rows={ROWS} label="This week" selfLabel="you" />);
     const [first, self] = screen.getAllByRole("listitem");
     expect(self).toHaveTextContent("Arman (you)");
-    expect(self.lastChild.firstChild).toHaveClass("text-accent-strong", "font-semibold");
-    expect(first.lastChild.firstChild).not.toHaveClass("font-semibold");
+    const who = within(self).getByText("Arman").parentElement;
+    expect(who).toHaveClass("text-accent-strong", "font-semibold");
+    const value = within(self).getByText("1 240 XP");
+    expect(value).not.toHaveClass("font-semibold");
+    expect(value.closest(".text-accent-strong")).toBeNull();
+    expect(within(first).getByText("Camille").parentElement).not.toHaveClass("font-semibold");
+  });
+
+  it("truncates a long self name before \"(you)\", which always stays visible", () => {
+    const name = "abcdefghijklmnopqrstuvwxyz1234";
+    render(<RuledList rows={[{ rank: 37, name, value: "1 720 XP", isSelf: true }]} label="x" selfLabel="you" />);
+    const nameEl = screen.getByText(name);
+    expect(nameEl).toHaveClass("min-w-0", "truncate");
+    const you = screen.getByText("(you)", { exact: false });
+    expect(you).toHaveClass("shrink-0", "whitespace-pre");
+    expect(you).not.toBe(nameEl);
+    expect(nameEl.parentElement).toHaveClass("min-w-0");
   });
 
   it("draws the leader as decoration in pencil, and the value in tabular figures", () => {

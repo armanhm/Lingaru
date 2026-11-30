@@ -81,6 +81,12 @@ describe("SheetLine", () => {
     expect(screen.getByText("Marks")).toHaveClass("min-w-0", "pl-3", "md:pl-[18px]");
   });
 
+  it("keeps the text column at most 920 px wide from its left edge, padding aside", () => {
+    render(<SheetLine>Marks</SheetLine>);
+    // 920 px of text plus the column's own padding (12 + 14 px, 18 + 24 px from md).
+    expect(screen.getByText("Marks")).toHaveClass("max-w-[946px]", "md:max-w-[962px]");
+  });
+
   it("renders as the element asked for", () => {
     render(
       <ol>
@@ -98,6 +104,14 @@ describe("SheetBlock", () => {
     expect(container.firstChild).toHaveClass(
       "pl-[calc(var(--sheet-margin)+12px)]",
       "md:pl-[calc(var(--sheet-margin)+18px)]",
+    );
+  });
+
+  it("keeps its content at most 920 px wide from the text column's left edge", () => {
+    const { container } = render(<SheetBlock>block</SheetBlock>);
+    expect(container.firstChild).toHaveClass(
+      "max-w-[calc(var(--sheet-margin)+946px)]",
+      "md:max-w-[calc(var(--sheet-margin)+962px)]",
     );
   });
 });

@@ -1,18 +1,10 @@
+import { ShortOnPhone } from "./ShortOnPhone";
+
 const MAX_ITEMS = 3;
 
 // Below 18rem (the label's own width, a container query) the columns stack as
 // three one-line rows, so the label stays three lines tall and nothing is cut
 // off. The `@min-[18rem]:` classes are written out so Tailwind finds them.
-
-function Responsive({ full, short }) {
-  if (short === undefined || short === null) return full;
-  return (
-    <>
-      <span className="md:hidden">{short}</span>
-      <span className="hidden md:inline">{full}</span>
-    </>
-  );
-}
 
 /**
  * The sticker on a notebook cover: a learner's headline numbers. Three lines
@@ -54,7 +46,7 @@ export function Label({ items }) {
             }`}
           >
             <dt className="min-w-0 truncate text-[12.5px] leading-4 text-fg-3">
-              <Responsive full={item.caption} short={item.shortCaption} />
+              <ShortOnPhone full={item.caption} short={item.shortCaption} />
             </dt>
             <dd className={`m-0 ${item.fit ? "shrink-0" : "min-w-0"}`}>
               <span
@@ -62,7 +54,7 @@ export function Label({ items }) {
                   item.fit ? "" : "truncate"
                 }`}
               >
-                <Responsive full={item.value} short={item.shortValue} />
+                <ShortOnPhone full={item.value} short={item.shortValue} />
               </span>
               {item.detail && (
                 <span className="hidden truncate text-[12.5px] leading-4 text-fg-3 md:block">{item.detail}</span>

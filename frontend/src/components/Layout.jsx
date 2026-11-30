@@ -2,10 +2,11 @@ import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  BadgeCheck, Bot, BookOpen, BookText, ChartColumn, ChevronDown, Compass, FileText,
-  Gamepad2, Headphones, House, Layers, Lightbulb, LogOut, Menu, MessageSquare, Mic,
-  Newspaper, PanelLeftClose, PanelLeftOpen, PenLine, PencilLine, Settings, X,
-} from "lucide-react";
+  TodayIcon, NotesIcon, TopicsIcon, DiscoverIcon, NewsIcon, AssistantIcon, AgentsIcon,
+  DictionaryIcon, OurNotesIcon, ProgressIcon, DictationIcon, PronunciationIcon,
+  ConjugationIcon, FlashcardsIcon, GamesIcon, GrammarIcon, ExamIcon, MenuIcon, CloseIcon,
+  ChevronDownIcon, SettingsIcon, LogOutIcon, SidebarCollapseIcon, SidebarExpandIcon,
+} from "./icons";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { filterNavForMode } from "../lib/modeConfig";
@@ -19,34 +20,34 @@ const NAV_SECTIONS = [
   {
     label: null,
     items: [
-      { to: "/", labelKey: "nav.dashboard", icon: navIcon(House) },
-      { to: "/my-notes", labelKey: "nav.myNotes", icon: navIcon(PenLine) },
-      { to: "/topics", labelKey: "nav.topics", icon: navIcon(BookOpen) },
-      { to: "/discover", labelKey: "nav.discover", icon: navIcon(Compass) },
-      { to: "/news", labelKey: "nav.news", icon: navIcon(Newspaper) },
-      { to: "/assistant", labelKey: "nav.assistant", icon: navIcon(MessageSquare) },
-      { to: "/agents", labelKey: "nav.agents", icon: navIcon(Bot) },
+      { to: "/", labelKey: "nav.dashboard", icon: navIcon(TodayIcon) },
+      { to: "/my-notes", labelKey: "nav.myNotes", icon: navIcon(NotesIcon) },
+      { to: "/topics", labelKey: "nav.topics", icon: navIcon(TopicsIcon) },
+      { to: "/discover", labelKey: "nav.discover", icon: navIcon(DiscoverIcon) },
+      { to: "/news", labelKey: "nav.news", icon: navIcon(NewsIcon) },
+      { to: "/assistant", labelKey: "nav.assistant", icon: navIcon(AssistantIcon) },
+      { to: "/agents", labelKey: "nav.agents", icon: navIcon(AgentsIcon) },
     ],
   },
   {
     label: null,
     items: [
-      { to: "/dictionary", labelKey: "nav.dictionary", icon: navIcon(BookText) },
-      { to: "/our-notes", labelKey: "nav.ourNotes", languages: ["en"], icon: navIcon(FileText) },
-      { to: "/progress", labelKey: "nav.progress", icon: navIcon(ChartColumn) },
+      { to: "/dictionary", labelKey: "nav.dictionary", icon: navIcon(DictionaryIcon) },
+      { to: "/our-notes", labelKey: "nav.ourNotes", languages: ["en"], icon: navIcon(OurNotesIcon) },
+      { to: "/progress", labelKey: "nav.progress", icon: navIcon(ProgressIcon) },
     ],
   },
   {
     labelKey: "nav.practice",
     collapsible: true,
     items: [
-      { to: "/practice/dictation", labelKey: "nav.dictation", icon: navIcon(Headphones) },
-      { to: "/practice/pronunciation", labelKey: "nav.pronunciation", icon: navIcon(Mic) },
-      { to: "/practice/conjugation", labelKey: "nav.conjugation", icon: navIcon(PencilLine) },
-      { to: "/practice/srs", labelKey: "nav.flashcards", icon: navIcon(Layers) },
-      { to: "/mini-games", labelKey: "nav.miniGames", icon: navIcon(Gamepad2) },
-      { to: "/grammar", labelKey: "nav.grammarBooster", icon: navIcon(Lightbulb) },
-      { to: "/exam-prep", labelKey: "nav.examPrep", icon: navIcon(BadgeCheck) },
+      { to: "/practice/dictation", labelKey: "nav.dictation", icon: navIcon(DictationIcon) },
+      { to: "/practice/pronunciation", labelKey: "nav.pronunciation", icon: navIcon(PronunciationIcon) },
+      { to: "/practice/conjugation", labelKey: "nav.conjugation", icon: navIcon(ConjugationIcon) },
+      { to: "/practice/srs", labelKey: "nav.flashcards", icon: navIcon(FlashcardsIcon) },
+      { to: "/mini-games", labelKey: "nav.miniGames", icon: navIcon(GamesIcon) },
+      { to: "/grammar", labelKey: "nav.grammarBooster", icon: navIcon(GrammarIcon) },
+      { to: "/exam-prep", labelKey: "nav.examPrep", icon: navIcon(ExamIcon) },
     ],
   },
 ];
@@ -114,8 +115,8 @@ function UserMenu({ user, collapsed, onLogout, onNavigate }) {
         ) : (
           <>
             <span className="text-small font-medium truncate flex-1 text-left">{user.username}</span>
-            <ChevronDown
-              aria-hidden="true"
+            <ChevronDownIcon
+              mono
               size={16}
               className={cx("text-fg-3 shrink-0", !open && "rotate-180")}
             />
@@ -165,7 +166,7 @@ function UserMenu({ user, collapsed, onLogout, onNavigate }) {
             }}
             className={rowClass}
           >
-            <Settings aria-hidden="true" size={16} strokeWidth={1.75} className="text-fg-3 shrink-0" />
+            <SettingsIcon mono size={16} className="text-fg-3 shrink-0" />
             {t("nav.settings")}
           </Link>
 
@@ -176,7 +177,7 @@ function UserMenu({ user, collapsed, onLogout, onNavigate }) {
             onClick={() => { setOpen(false); onLogout(); }}
             className={cx(rowClass, "text-err hover:text-err hover:bg-err-bg")}
           >
-            <LogOut aria-hidden="true" size={16} strokeWidth={1.75} className="shrink-0" />
+            <LogOutIcon mono size={16} className="shrink-0" />
             {t("auth.logout")}
           </button>
         </div>
@@ -252,7 +253,7 @@ function MobilePanel({ label, closeLabel, onClose, restoreFocusRef, focusFallbac
       >
         <div className="flex items-center justify-between pb-2">
           <span className="text-h3 text-fg px-6">Lingaru</span>
-          <IconButton size="sm" label={closeLabel} icon={X} onClick={onClose} />
+          <IconButton size="sm" label={closeLabel} icon={<CloseIcon mono size={20} />} onClick={onClose} />
         </div>
         <div className="min-h-0 flex-1">{children}</div>
       </div>
@@ -389,7 +390,7 @@ export default function Layout() {
               className={cx("-my-1", !compact && "ml-auto")}
               label={compact ? t("layout.expandSidebar") : t("layout.collapseSidebar")}
               aria-expanded={!compact}
-              icon={compact ? PanelLeftOpen : PanelLeftClose}
+              icon={compact ? <SidebarExpandIcon mono size={20} /> : <SidebarCollapseIcon mono size={20} />}
               onClick={() => setCollapsed(!compact)}
             />
           </div>
@@ -419,10 +420,9 @@ export default function Layout() {
                       aria-expanded={sectionOpen}
                     >
                       <span className="flex-1 text-left">{sectionLabel}</span>
-                      <ChevronDown
-                        aria-hidden="true"
+                      <ChevronDownIcon
+                        mono
                         size={14}
-                        strokeWidth={2}
                         className={cx("shrink-0", sectionOpen && "rotate-180")}
                       />
                     </button>
@@ -500,7 +500,7 @@ export default function Layout() {
 
       <div className="flex-1 flex flex-col overflow-hidden">
         <header className="md:hidden flex items-center gap-2 px-3 py-2 bg-canvas border-b border-line shrink-0">
-          <IconButton label={t("layout.openMenu")} icon={Menu} onClick={() => setMobileOpen(true)} />
+          <IconButton label={t("layout.openMenu")} icon={<MenuIcon mono size={20} />} onClick={() => setMobileOpen(true)} />
           <Link
             to="/"
             className="text-h3 text-fg rounded-lg min-h-11 inline-flex items-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"

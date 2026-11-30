@@ -1,6 +1,6 @@
 import { forwardRef } from "react";
 import { Slot } from "@radix-ui/react-slot";
-import { Loader2 } from "lucide-react";
+import { SpinnerIcon } from "../icons";
 import { cx } from "./cx";
 
 const BASE =
@@ -92,7 +92,7 @@ export const Button = /* @__PURE__ */ forwardRef(function Button(
       </span>
       {loading && (
         <span className="absolute inset-0 inline-flex items-center justify-center">
-          <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+          <SpinnerIcon mono size={16} className="animate-spin motion-reduce:animate-none" />
         </span>
       )}
     </button>

@@ -1,29 +1,26 @@
 import { useTranslation } from "react-i18next";
-
-const FLAG_FOR = { fr: "🇫🇷", en: "🇬🇧" };
+import { Badge } from "./Badge";
 
 /**
- * Read-only flag emoji indicating the user's current target_language.
+ * Read-only pill with the user's current target_language code ("FR", "EN").
  * Sits next to the logo in the layout header on every authed page.
- * Hovering shows a tooltip explaining how to change it (Settings).
- *
- * Returns null for unknown languages so a future migration that
- * introduces a 3rd language but forgets to update FLAG_FOR doesn't
- * crash the layout, it just renders nothing.
+ * Its accessible name is the translated language name; hovering shows a
+ * tooltip explaining how to change it (Settings). An unknown code is shown
+ * upper-cased and is its own name, so a future language never breaks the
+ * layout.
  */
 export function LearningLanguageFlag({ language }) {
   const { t } = useTranslation();
-  const NAME_FOR = { fr: t("languages.fr"), en: t("languages.en") };
-  const flag = FLAG_FOR[language];
-  if (!flag) return null;
+  if (!language) return null;
+  const name = t(`languages.${language}`, { defaultValue: language });
   return (
-    <span
+    <Badge
       role="img"
-      aria-label={t("layout.learningLanguageAria", { language: NAME_FOR[language] })}
-      title={t("layout.learningLanguageTooltip", { language: NAME_FOR[language] })}
-      className="ml-1 text-lg leading-none select-none"
+      aria-label={name}
+      title={t("layout.learningLanguageTooltip", { language: name })}
+      className="ml-1 select-none"
     >
-      {flag}
-    </span>
+      {language.toUpperCase()}
+    </Badge>
   );
 }

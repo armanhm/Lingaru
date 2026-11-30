@@ -1,4 +1,4 @@
-import { House } from "lucide-react";
+import { TodayIcon } from "../components/icons";
 import { navIcon } from "./navIcon";
 
 /**
@@ -111,7 +111,7 @@ export function filterNavForMode(sections, mode, targetLanguage) {
   // Dashboard briefly flashes Dashboard then redirects to Assistant which
   // looks like a glitch.
   if (mode === "agentic") {
-    const homeIcon = navIcon(House);
+    const homeIcon = navIcon(TodayIcon);
     filtered = filtered.map((section) => {
       const items = section.items
         .filter((it) => it.to !== "/" && it.to !== "/dashboard")

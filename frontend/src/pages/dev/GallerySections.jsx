@@ -1,4 +1,4 @@
-import { BookOpen, Plus, Search, Settings } from "lucide-react";
+import { TopicsIcon, PlusIcon, SearchIcon, SettingsIcon } from "../../components/icons";
 import {
   Button,
   IconButton,
@@ -51,21 +51,21 @@ export function ButtonSection() {
         ))}
         <Labelled label="disabled"><Button disabled>Continue</Button></Labelled>
         <Labelled label="loading"><Button loading>Saving</Button></Labelled>
-        <Labelled label="icons"><Button iconLeft={<Plus className="size-4" />} variant="secondary">New note</Button></Labelled>
+        <Labelled label="icons"><Button iconLeft={<PlusIcon size={16} />} variant="secondary">New note</Button></Labelled>
         <Labelled label="asChild"><Button asChild variant="quiet"><a href="#top">Back to top</a></Button></Labelled>
       </Group>
       <Group title="IconButton">
         {VARIANTS.map((v) => (
           <Labelled key={v} label={v}>
-            <IconButton label={`Search (${v})`} icon={Search} variant={v} />
+            <IconButton label={`Search (${v})`} icon={SearchIcon} variant={v} />
           </Labelled>
         ))}
         {["sm", "md", "lg"].map((s) => (
           <Labelled key={s} label={s}>
-            <IconButton label={`Settings (${s})`} icon={Settings} size={s} variant="secondary" />
+            <IconButton label={`Settings (${s})`} icon={SettingsIcon} size={s} variant="secondary" />
           </Labelled>
         ))}
-        <Labelled label="disabled"><IconButton label="Search disabled" icon={Search} disabled /></Labelled>
+        <Labelled label="disabled"><IconButton label="Search disabled" icon={SearchIcon} disabled /></Labelled>
       </Group>
     </>
   );
@@ -95,7 +95,7 @@ export function SurfaceSection() {
             subtitle="Twelve exercises, about 20 minutes."
             backTo="/dev/ui"
             backLabel="All topics"
-            icon={<BookOpen className="size-5" aria-hidden="true" />}
+            icon={<TopicsIcon size={20} />}
             actions={<Button size="sm">Start · 20 min</Button>}
           />
         </div>

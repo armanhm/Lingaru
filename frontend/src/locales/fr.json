@@ -720,7 +720,145 @@
 
   "progress": {
     "pageTitle": "Progression",
-    "pageSubtitle": "Ta série, les mots maîtrisés et le temps investi."
+    "pageSubtitle": "Ta série, les mots maîtrisés et le temps investi.",
+    "notebook": "Cahier de {{name}}",
+    "loading": "Chargement de ta progression",
+    "error": "Ta progression n'a pas pu être chargée.",
+    "label": {
+      "level": "Niveau",
+      "experience": "Expérience",
+      "experienceShort": "XP",
+      "streak": "Jours de suite",
+      "streakShort": "Série",
+      "xpToNext": "{{xp}} XP avant {{level}}",
+      "xp": "{{xp}} XP",
+      "thisWeek": "{{xp}} cette semaine",
+      "longest": "Ton record : {{days}}",
+      "days_one": "{{days}} jour",
+      "days_other": "{{days}} jours"
+    },
+    "marks": {
+      "title": "Appréciations",
+      "listLabel": "Appréciations",
+      "note": "{{earned}} sur {{total}}",
+      "noteShort": "{{earned}}/{{total}}",
+      "noteSr": "{{earned}} sur {{total}} obtenues",
+      "earned": "Obtenue le {{date}}",
+      "more_one": "Encore {{n}} à obtenir.",
+      "more_other": "Encore {{n}} à obtenir.",
+      "seeAll": "Voir les {{n}}",
+      "showFewer": "En voir moins"
+    },
+    "ranking": {
+      "title": "Classement",
+      "note": "au total",
+      "listLabel": "Classement, au total",
+      "rankSr": "Rang {{rank}}",
+      "you": "toi",
+      "xp": "{{xp}} XP"
+    },
+    "mistakes": {
+      "waiting_one": "{{n}} erreur t'attend dans ton carnet d'erreurs",
+      "waiting_other": "{{n}} erreurs t'attendent dans ton carnet d'erreurs"
+    },
+    "history": {
+      "title": "XP récents",
+      "listLabel": "XP récents",
+      "xp": "+{{xp}} XP",
+      "empty": "Rien pour l'instant : ton premier exercice s'écrira ici."
+    },
+    "numbers": [
+      "zéro",
+      "une",
+      "deux",
+      "trois",
+      "quatre",
+      "cinq",
+      "six",
+      "sept",
+      "huit",
+      "neuf",
+      "dix",
+      "onze",
+      "douze",
+      "treize",
+      "quatorze",
+      "quinze",
+      "seize",
+      "dix-sept",
+      "dix-huit",
+      "dix-neuf",
+      "vingt"
+    ]
+  },
+  "gamification": {
+    "levels": {
+      "0": "Débutant",
+      "1": "Explorateur",
+      "2": "Apprenti",
+      "3": "Intermédiaire",
+      "4": "Avancé",
+      "5": "Expert"
+    },
+    "badges": {
+      "quizzes_completed_1": "Premier quiz",
+      "quizzes_completed_50": "As du quiz",
+      "perfect_quizzes_1": "Sans faute",
+      "streak_days_7": "Une semaine",
+      "streak_days_30": "Un mois",
+      "total_xp_1000": "Mille XP",
+      "total_xp_10000": "Légende",
+      "ai_conversations_10": "Bavard",
+      "level_500": "Apprenti",
+      "level_10000": "Expert"
+    },
+    "badgeProgress": {
+      "quizzes_completed_one": "{{current}} sur {{total}} quiz",
+      "quizzes_completed_other": "{{current}} sur {{total}} quiz",
+      "perfect_quizzes_one": "{{current}} sur {{total}} sans faute",
+      "perfect_quizzes_other": "{{current}} sur {{total}} sans faute",
+      "streak_days_one": "{{current}} sur {{total}} jour",
+      "streak_days_other": "{{current}} sur {{total}} jours",
+      "total_xp_one": "{{current}} sur {{total}} XP",
+      "total_xp_other": "{{current}} sur {{total}} XP",
+      "ai_conversations_one": "{{current}} sur {{total}} conversation",
+      "ai_conversations_other": "{{current}} sur {{total}} conversations",
+      "level_one": "{{current}} sur {{total}} XP",
+      "level_other": "{{current}} sur {{total}} XP",
+      "other_one": "{{current}} sur {{total}}",
+      "other_other": "{{current}} sur {{total}}"
+    },
+    "activities": {
+      "quiz_correct": "Quiz, bonne réponse",
+      "quiz_perfect": "Quiz sans faute",
+      "lesson_complete": "Leçon terminée",
+      "streak_bonus": "Bonus de série",
+      "conjugation_drill": "Exercice de conjugaison",
+      "grammar_drill": "Exercice de grammaire",
+      "srs_review": "Carte révisée",
+      "dictation": "Dictée",
+      "pronunciation": "Prononciation",
+      "ai_conversation": "Conversation avec l'assistant",
+      "voice_chat": "Conversation orale",
+      "document_upload": "Document ajouté",
+      "video_lesson": "Leçon vidéo",
+      "daily_bonus": "Bonus du jour",
+      "discover_interact": "Découvrir",
+      "mini_game": "Mini-jeu",
+      "mini_game_word_scramble": "Mini-jeu : mots mélangés",
+      "mini_game_match_pairs": "Mini-jeu : paires",
+      "mini_game_gender_snap": "Mini-jeu : le bon genre",
+      "mini_game_speed_round": "Mini-jeu : course contre la montre",
+      "mini_game_missing_letter": "Mini-jeu : lettre manquante",
+      "mini_game_listening_challenge": "Mini-jeu : défi d'écoute",
+      "exam": "Entraînement à l'examen",
+      "exam_co": "Examen : compréhension orale",
+      "exam_ce": "Examen : compréhension écrite",
+      "exam_ee": "Examen : expression écrite",
+      "exam_eo": "Examen : expression orale",
+      "grammar": "Grammaire",
+      "grammar_diagnostic": "Diagnostic de grammaire"
+    }
   },
 
   "practice": {

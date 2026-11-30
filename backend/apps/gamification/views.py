@@ -48,11 +48,16 @@ class BadgesView(APIView):
 
         earned_ids = set(earned_qs.values_list("badge_id", flat=True))
         available_qs = Badge.objects.exclude(id__in=earned_ids)
+        context = {
+            "stats": get_or_create_stats(request.user),
+            "user": request.user,
+            "progress_cache": {},
+        }
 
         return Response(
             {
                 "earned": UserBadgeSerializer(earned_qs, many=True).data,
-                "available": BadgeSerializer(available_qs, many=True).data,
+                "available": BadgeSerializer(available_qs, many=True, context=context).data,
             }
         )
 
@@ -66,7 +71,9 @@ class LeaderboardView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        qs = UserStats.objects.select_related("user").order_by("-total_xp")
+        # user_id breaks ties, so learners with the same XP keep their order
+        # between loads (and pages).
+        qs = UserStats.objects.select_related("user").order_by("-total_xp", "user_id")
         paginator = LeaderboardPagination()
         page = paginator.paginate_queryset(qs, request)
         serializer = LeaderboardEntrySerializer(page, many=True)

@@ -720,7 +720,145 @@
 
   "progress": {
     "pageTitle": "Progress",
-    "pageSubtitle": "Your learning streak, mastered words, and time invested."
+    "pageSubtitle": "Your learning streak, mastered words, and time invested.",
+    "notebook": "{{name}}'s notebook",
+    "loading": "Loading your progress",
+    "error": "Your progress could not be loaded.",
+    "label": {
+      "level": "Level",
+      "experience": "Experience",
+      "experienceShort": "XP",
+      "streak": "Days in a row",
+      "streakShort": "Streak",
+      "xpToNext": "{{xp}} XP to {{level}}",
+      "xp": "{{xp}} XP",
+      "thisWeek": "{{xp}} this week",
+      "longest": "Your longest: {{days}}",
+      "days_one": "{{days}} day",
+      "days_other": "{{days}} days"
+    },
+    "marks": {
+      "title": "Marks",
+      "listLabel": "Marks",
+      "note": "{{earned}} of {{total}}",
+      "noteShort": "{{earned}}/{{total}}",
+      "noteSr": "{{earned}} of {{total}} earned",
+      "earned": "Earned {{date}}",
+      "more_one": "{{n}} more to earn.",
+      "more_other": "{{n}} more to earn.",
+      "seeAll": "See all {{n}}",
+      "showFewer": "Show fewer"
+    },
+    "ranking": {
+      "title": "Ranking",
+      "note": "all time",
+      "listLabel": "Ranking, all time",
+      "rankSr": "Rank {{rank}}",
+      "you": "you",
+      "xp": "{{xp}} XP"
+    },
+    "mistakes": {
+      "waiting_one": "{{n}} mistake is waiting in your mistake journal",
+      "waiting_other": "{{n}} mistakes are waiting in your mistake journal"
+    },
+    "history": {
+      "title": "Recent XP",
+      "listLabel": "Recent XP",
+      "xp": "+{{xp}} XP",
+      "empty": "Nothing yet: your first exercise will be written here."
+    },
+    "numbers": [
+      "zero",
+      "one",
+      "two",
+      "three",
+      "four",
+      "five",
+      "six",
+      "seven",
+      "eight",
+      "nine",
+      "ten",
+      "eleven",
+      "twelve",
+      "thirteen",
+      "fourteen",
+      "fifteen",
+      "sixteen",
+      "seventeen",
+      "eighteen",
+      "nineteen",
+      "twenty"
+    ]
+  },
+  "gamification": {
+    "levels": {
+      "0": "Débutant",
+      "1": "Explorateur",
+      "2": "Apprenti",
+      "3": "Intermédiaire",
+      "4": "Avancé",
+      "5": "Expert"
+    },
+    "badges": {
+      "quizzes_completed_1": "First quiz",
+      "quizzes_completed_50": "Quiz master",
+      "perfect_quizzes_1": "Perfect score",
+      "streak_days_7": "Week warrior",
+      "streak_days_30": "Month master",
+      "total_xp_1000": "XP collector",
+      "total_xp_10000": "XP legend",
+      "ai_conversations_10": "Good talker",
+      "level_500": "Apprenti",
+      "level_10000": "Expert"
+    },
+    "badgeProgress": {
+      "quizzes_completed_one": "{{current}} of {{total}} quiz",
+      "quizzes_completed_other": "{{current}} of {{total}} quizzes",
+      "perfect_quizzes_one": "{{current}} of {{total}} perfect quiz",
+      "perfect_quizzes_other": "{{current}} of {{total}} perfect quizzes",
+      "streak_days_one": "{{current}} of {{total}} day",
+      "streak_days_other": "{{current}} of {{total}} days",
+      "total_xp_one": "{{current}} of {{total}} XP",
+      "total_xp_other": "{{current}} of {{total}} XP",
+      "ai_conversations_one": "{{current}} of {{total}} conversation",
+      "ai_conversations_other": "{{current}} of {{total}} conversations",
+      "level_one": "{{current}} of {{total}} XP",
+      "level_other": "{{current}} of {{total}} XP",
+      "other_one": "{{current}} of {{total}}",
+      "other_other": "{{current}} of {{total}}"
+    },
+    "activities": {
+      "quiz_correct": "Quiz, correct answer",
+      "quiz_perfect": "Quiz, perfect score",
+      "lesson_complete": "Lesson completed",
+      "streak_bonus": "Streak bonus",
+      "conjugation_drill": "Conjugation drill",
+      "grammar_drill": "Grammar drill",
+      "srs_review": "Flashcard reviewed",
+      "dictation": "Dictation",
+      "pronunciation": "Pronunciation",
+      "ai_conversation": "Conversation with the assistant",
+      "voice_chat": "Voice chat",
+      "document_upload": "Document uploaded",
+      "video_lesson": "Video lesson",
+      "daily_bonus": "Daily bonus",
+      "discover_interact": "Discover",
+      "mini_game": "Mini game",
+      "mini_game_word_scramble": "Mini game: word scramble",
+      "mini_game_match_pairs": "Mini game: matching pairs",
+      "mini_game_gender_snap": "Mini game: gender snap",
+      "mini_game_speed_round": "Mini game: speed round",
+      "mini_game_missing_letter": "Mini game: missing letter",
+      "mini_game_listening_challenge": "Mini game: listening challenge",
+      "exam": "Exam practice",
+      "exam_co": "Exam: listening",
+      "exam_ce": "Exam: reading",
+      "exam_ee": "Exam: writing",
+      "exam_eo": "Exam: speaking",
+      "grammar": "Grammar",
+      "grammar_diagnostic": "Grammar diagnostic"
+    }
   },
 
   "practice": {

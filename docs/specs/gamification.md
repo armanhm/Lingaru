@@ -66,22 +66,28 @@ Base path `/api/gamification/`. All endpoints require an authenticated user.
 ```json
 {"total_xp": 120, "level": 1, "level_name": "Explorateur", "current_streak": 3,
  "longest_streak": 5, "streak_freeze_available": false,
- "last_active_date": "2026-11-10", "rank": 4}
+ "last_active_date": "2026-11-10", "rank": 4,
+ "next_level": 2, "xp_to_next_level": 380}
 ```
+
+`next_level` (index into the level table) and `xp_to_next_level` are both `null` at the top level.
 
 ### GET `/api/gamification/badges/`
 
 ```json
-{"earned": [{"id": 3, "name": "First Quiz", "description": "...", "icon": "trophy", "earned_at": "..."}],
+{"earned": [{"id": 3, "name": "First Quiz", "description": "...", "icon": "trophy",
+             "criteria_type": "quizzes_completed", "criteria_value": 1, "earned_at": "..."}],
  "available": [{"id": 4, "name": "...", "description": "...", "icon": "...",
-                "criteria_type": "streak_days", "criteria_value": 7}]}
+                "criteria_type": "streak_days", "criteria_value": 7, "current_value": 4}]}
 ```
+
+`available[].current_value` is the learner's current number for the badge's `criteria_type`, capped at `criteria_value` (0 for an unknown type). Earned badges carry their rule (`criteria_type`, `criteria_value`, so the page can name and draw the mark without the English name) but no `current_value`.
 
 `earned[].id` is the `UserBadge` id; `available[].id` is the `Badge` id.
 
 ### GET `/api/gamification/leaderboard/?page=N`
 
-DRF pagination envelope, 50 per page: `{count, next, previous, results: [{username, total_xp, level, current_streak}]}`. Not language-scoped.
+DRF pagination envelope, 50 per page: `{count, next, previous, results: [{username, total_xp, level, current_streak}]}`. Not language-scoped. Ordered by `total_xp` descending, then by user id, so ties keep a stable order.
 
 ### GET `/api/gamification/history/?page=N`
 

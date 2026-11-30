@@ -551,6 +551,37 @@
     @apply flex-1 h-px bg-line;
   }
 
+  /* ── Ruled sheet (Cahier) ───────────────────────────────
+     Four backgrounds, top to bottom: the margin line in pen at
+     --sheet-margin (1.5 px), a rule every 32 px, a fine line every 8 px, a
+     fine vertical line every 32 px. Colours are tokens, so night needs no
+     rule of its own. --sheet-margin is set by the Sheet component. */
+  .sheet-ruling {
+    background-color: var(--pp-sheet);
+    background-image:
+      linear-gradient(to right, transparent calc(var(--sheet-margin) - 1px), var(--pp-pen) calc(var(--sheet-margin) - 1px), var(--pp-pen) calc(var(--sheet-margin) + 0.5px), transparent calc(var(--sheet-margin) + 0.5px)),
+      repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--pp-rule) 31px, var(--pp-rule) 32px),
+      repeating-linear-gradient(to bottom, transparent 0, transparent 7px, var(--pp-rule-soft) 7px, var(--pp-rule-soft) 8px),
+      repeating-linear-gradient(to right, transparent 0, transparent 31px, var(--pp-rule-soft) 31px, var(--pp-rule-soft) 32px);
+  }
+
+  /* A link or button on a 32 px line keeps a 44 by 44 px hit area at least:
+     an invisible area centred on it, out of the layout. Put it on an element
+     that is not clipped: `overflow-hidden` or `truncate` on the same element
+     cuts the area off. */
+  .sheet-hit {
+    position: relative;
+  }
+  .sheet-hit::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
   /* ── Generated utilities ── */
   @tailwind utilities;
 

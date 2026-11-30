@@ -252,6 +252,7 @@
     "invalidCredentials": "Nom d'utilisateur ou mot de passe incorrect.",
     "passwordsDontMatch": "Les mots de passe ne correspondent pas.",
     "registerFailed": "L'inscription a échoué. Réessaie.",
+    "pendingPageTitle": "En attente d'approbation · Lingaru",
     "pendingTitle": "En attente d'approbation",
     "pendingBody": "Ton compte {{username}} a été créé. Un administrateur doit l'approuver avant que tu puisses te connecter.",
     "pendingEmail": "Nous enverrons une confirmation à {{email}} dès que ton accès sera activé.",

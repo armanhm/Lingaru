@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { Cover, CoverField } from "./Cover";
+import { Cover, CoverButton, CoverField, COVER_ERROR_ID } from "./Cover";
 
 describe("Cover", () => {
   it("renders the title as the page's only level-1 heading, inside a main landmark", () => {
@@ -29,6 +29,39 @@ describe("Cover", () => {
     expect(container.querySelector("main")).toHaveClass("bg-(--cover)");
   });
 
+  it("announces each new error once and brings it to the first invalid field", () => {
+    const { rerender } = render(
+      <Cover tagline="t" error="Wrong" errorKey={1}>
+        <CoverField id="a" label="A" />
+        <CoverField id="b" label="B" invalid describedBy={COVER_ERROR_ID} />
+      </Cover>,
+    );
+    const first = screen.getByRole("alert");
+    expect(first).toHaveTextContent("Wrong");
+    expect(screen.getByLabelText("B")).toHaveFocus();
+    screen.getByLabelText("A").focus();
+    rerender(
+      <Cover tagline="t" error="Wrong" errorKey={2}>
+        <CoverField id="a" label="A" />
+        <CoverField id="b" label="B" invalid describedBy={COVER_ERROR_ID} />
+      </Cover>,
+    );
+    expect(screen.getByRole("alert")).not.toBe(first);
+    expect(screen.getByLabelText("B")).toHaveFocus();
+  });
+
+  it("scrolls the error into view when no field is to blame", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    render(
+      <Cover tagline="t" error="Server down" errorKey={1}>
+        <CoverField id="a" label="A" />
+      </Cover>,
+    );
+    expect(scroll).toHaveBeenCalled();
+    delete Element.prototype.scrollIntoView;
+  });
+
   it("names the page in the document title while it is shown", () => {
     document.title = "Lingaru";
     const { unmount } = render(<Cover tagline="t" documentTitle="Sign in · Lingaru">x</Cover>);
@@ -49,15 +82,26 @@ describe("CoverField", () => {
     expect(input).not.toHaveAttribute("aria-invalid");
   });
 
-  it("is invalid and described by the error when one is given", () => {
+  it("is invalid when `invalid` is set and described by the element `describedBy` names", () => {
     render(
       <>
         <p id="err">Wrong</p>
-        <CoverField id="p" label="Password" type="password" error="err" />
+        <CoverField id="p" label="Password" type="password" invalid describedBy="err" />
+        <CoverField id="q" label="Other" describedBy="err" />
       </>,
     );
     const input = screen.getByLabelText("Password");
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription("Wrong");
+    expect(screen.getByLabelText("Other")).not.toHaveAttribute("aria-invalid");
+  });
+});
+
+describe("CoverButton", () => {
+  it("dims only its fill when disabled, so its text stays at full strength", () => {
+    render(<CoverButton disabled>Logging in</CoverButton>);
+    const button = screen.getByRole("button", { name: "Logging in" });
+    expect(button).toHaveClass("disabled:bg-(--cover-accent-dim)");
+    expect(button.className).not.toMatch(/opacity/);
   });
 });

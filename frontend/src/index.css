@@ -333,9 +333,17 @@
   --cover-text: #4A463F; /* fg-2, light: captions and copy */
   --cover-line: #8A8374; /* line-strong, light: the field underline */
   --cover-accent: #2340B8; /* accent, light: button, link, focus ring */
+  --cover-accent-dim: #5A70C8; /* the button's fill while busy: white text 4.6:1 */
   --cover-on-accent: #FFFFFF;
   --cover-err: #8A3B2E; /* err, light */
   --cover-err-bg: #F7ECE8; /* err-bg, light */
+  --cover-select: #B3C2FF; /* text selection on the label (accent-200) */
+}
+/* Selection keeps the label's day colours at night too (the app's own
+   ::selection rule switches with .dark). */
+[data-cover-label] ::selection {
+  background-color: var(--cover-select);
+  color: var(--cover-ink);
 }
 
 /* Tailwind 4 defaults borders to currentcolor; Paper draws a bare `border`

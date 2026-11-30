@@ -9,6 +9,7 @@ export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [failures, setFailures] = useState(0); // bumps on every failed submit
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -28,18 +29,21 @@ export default function Login() {
         || (typeof data === "string" ? data : null)
         || t("auth.invalidCredentials");
       setError(msg);
+      setFailures((n) => n + 1);
     } finally {
       setLoading(false);
     }
   };
 
-  const errorId = error ? COVER_ERROR_ID : undefined;
+  const invalid = Boolean(error);
+  const describedBy = error ? COVER_ERROR_ID : undefined;
 
   return (
     <Cover
       tagline={t("auth.tagline")}
       documentTitle={t("auth.signInPageTitle")}
       error={error}
+      errorKey={failures}
       footer={
         <>
           {t("auth.newHere")} <CoverLink to="/register">{t("auth.startANotebook")}</CoverLink>
@@ -55,7 +59,8 @@ export default function Login() {
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          error={errorId}
+          invalid={invalid}
+          describedBy={describedBy}
           required
           autoFocus
         />
@@ -66,7 +71,8 @@ export default function Login() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
-          error={errorId}
+          invalid={invalid}
+          describedBy={describedBy}
           required
         />
         <CoverButton disabled={loading} aria-busy={loading ? "true" : undefined}>

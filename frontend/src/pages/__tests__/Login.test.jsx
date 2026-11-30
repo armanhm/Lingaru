@@ -77,6 +77,12 @@ describe("Login, the cover", () => {
     expect(screen.getByLabelText("Password")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByLabelText("Password")).toHaveAccessibleDescription("Account pending approval.");
     expect(nav.navigate).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Username")).toHaveFocus();
+
+    await userEvent.click(screen.getByRole("button", { name: "Open my notebook" }));
+    const again = await screen.findByRole("alert");
+    expect(again).toHaveTextContent("Account pending approval.");
+    expect(again).not.toBe(alerts[0]);
   });
 
   it("falls back to a generic message when the server says nothing", async () => {

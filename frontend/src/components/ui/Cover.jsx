@@ -1,11 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { cx } from "./cx";
 
 // The cover's colours are the fixed --cover-* values in index.css: the cover
 // and its label look the same by day and by night.
 
-/** The id of the cover's error panel, for `CoverField`'s `error`. */
+/** The id of the cover's error panel, for `CoverField`'s `describedBy`. */
 export const COVER_ERROR_ID = "cover-error";
 
 const FOCUS =
@@ -13,15 +13,22 @@ const FOCUS =
 
 /**
  * The notebook's cover, for the pages a visitor sees before signing in: a
- * full-height blue cover with a spine on the left and, centred on it, a cream
- * label with a double red frame. The label holds the wordmark (the page's only
- * `h1`), the tagline, an error panel when `error` is set, the children and a
- * footer line. The cover is the page's `main` landmark and grows with the
- * label, so nothing is cut off on a short screen.
+ * blue cover with a spine on the left and, centred on it, a cream label with
+ * a double red frame. The label holds the wordmark (the page's only `h1`), the
+ * tagline, an error panel when `error` is set, the children and a footer
+ * line. The page is the `main` landmark.
+ * The cover grows with the label, so nothing is cut off on a short screen.
+ *
+ * `errorKey`: change it on every failed submit (a counter). Each change
+ * mounts a new alert, so the same message is announced again, and moves
+ * focus to the first invalid field on the label (or scrolls the alert into
+ * view when no field is invalid).
  *
  * `documentTitle` names the page in the browser tab while it is shown.
  */
-export function Cover({ title = "Lingaru", tagline, documentTitle, error, children, footer }) {
+export function Cover({ title = "Lingaru", tagline, documentTitle, error, errorKey, children, footer }) {
+  const labelRef = useRef(null);
+
   useEffect(() => {
     if (!documentTitle) return undefined;
     const previous = document.title;
@@ -31,6 +38,16 @@ export function Cover({ title = "Lingaru", tagline, documentTitle, error, childr
     };
   }, [documentTitle]);
 
+  useEffect(() => {
+    if (!error || errorKey === undefined) return;
+    const label = labelRef.current;
+    const field = label?.querySelector('[aria-invalid="true"]');
+    if (field) field.focus();
+    else label?.querySelector(`#${COVER_ERROR_ID}`)?.scrollIntoView?.({ block: "nearest" });
+    // Only a new failed submit moves focus; the message itself does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errorKey]);
+
   return (
     <main className="relative flex min-h-dvh items-center justify-center bg-(--cover) py-10 pr-[18px] pl-8 sm:px-10 sm:pl-[76px]">
       <div aria-hidden="true" className="absolute inset-y-0 left-0 w-3.5 bg-(--cover-spine) sm:w-[38px]" />
@@ -39,6 +56,7 @@ export function Cover({ title = "Lingaru", tagline, documentTitle, error, childr
         className="absolute inset-y-0 left-[18px] border-l-[1.5px] border-dashed border-(--cover-stitch) sm:left-11"
       />
       <div
+        ref={labelRef}
         data-cover-label=""
         className="relative w-full max-w-[360px] rounded-[5px] border-[1.5px] border-(--cover-frame) bg-(--cover-label) p-[3.5px] text-(--cover-text)"
       >
@@ -47,6 +65,7 @@ export function Cover({ title = "Lingaru", tagline, documentTitle, error, childr
           <p className="mt-1 mb-5 text-[14px] leading-5">{tagline}</p>
           {error && (
             <p
+              key={errorKey}
               id={COVER_ERROR_ID}
               role="alert"
               className="mb-4 rounded-[4px] border border-(--cover-err) bg-(--cover-err-bg) px-3 py-2 text-[14px] leading-5 text-(--cover-err)"
@@ -65,11 +84,11 @@ export function Cover({ title = "Lingaru", tagline, documentTitle, error, childr
 /**
  * A field written on a line of the label: the caption above, the value in the
  * serif face on a 1.5 px underline, no box. 44 px tall, 20 px text (phones do
- * not zoom). `error` is the id of the element that says what is wrong
- * (usually `COVER_ERROR_ID`): the input is then invalid and described by it.
- * Other props go to the `<input>`.
+ * not zoom). `invalid` marks the input invalid; `describedBy` is the id of the
+ * element that explains it (usually `COVER_ERROR_ID`). Other props go to the
+ * `<input>`.
  */
-export function CoverField({ id, label, error, className, ...inputProps }) {
+export function CoverField({ id, label, invalid = false, describedBy, className, ...inputProps }) {
   return (
     <div className={cx("mb-3.5", className)}>
       <label htmlFor={id} className="mb-1.5 block text-[13px] leading-[18px]">
@@ -77,8 +96,8 @@ export function CoverField({ id, label, error, className, ...inputProps }) {
       </label>
       <input
         id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error || undefined}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         className={cx(
           "block min-h-11 w-full rounded-none border-0 border-b-[1.5px] border-(--cover-line) bg-transparent px-0 pt-3.5 pb-0.5",
           "font-editorial text-[20px] leading-7 text-(--cover-ink) aria-invalid:border-(--cover-err)",
@@ -98,7 +117,7 @@ export function CoverButton({ type = "submit", className, ...props }) {
       className={cx(
         "mt-1.5 flex min-h-[46px] w-full items-center justify-center rounded-xl bg-(--cover-accent) px-5",
         "text-[15px] font-semibold text-(--cover-on-accent) hover:bg-(--cover-ink)",
-        "disabled:cursor-not-allowed disabled:opacity-60",
+        "disabled:cursor-not-allowed disabled:bg-(--cover-accent-dim)",
         FOCUS,
         className,
       )}

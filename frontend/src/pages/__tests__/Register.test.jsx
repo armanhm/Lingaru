@@ -54,6 +54,12 @@ describe("Register, the cover", () => {
     expect(screen.getByLabelText("Confirm password")).toHaveAttribute("aria-invalid", "true");
     expect(container.querySelector(".animate-shake")).toBeNull();
     expect(auth.register).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/^Password/)).toHaveFocus();
+
+    await userEvent.click(screen.getByRole("button", { name: "Start my notebook" }));
+    const again = await screen.findByRole("alert");
+    expect(again).toHaveTextContent("Passwords do not match.");
+    expect(again).not.toBe(alert);
   });
 
   it("shows the server's field messages", async () => {
@@ -78,5 +84,6 @@ describe("Register, the cover", () => {
     expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/login");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.queryByLabelText("Username")).toBeNull();
+    expect(document.title).toBe("Waiting for approval · Lingaru");
   });
 });

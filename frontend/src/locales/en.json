@@ -252,6 +252,7 @@
     "invalidCredentials": "Invalid username or password.",
     "passwordsDontMatch": "Passwords do not match.",
     "registerFailed": "Registration failed. Please try again.",
+    "pendingPageTitle": "Waiting for approval · Lingaru",
     "pendingTitle": "Waiting for approval",
     "pendingBody": "Your account {{username}} has been created. An administrator needs to approve it before you can log in.",
     "pendingEmail": "We'll send confirmation to {{email}} once your access is enabled.",

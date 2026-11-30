@@ -21,6 +21,7 @@ export default function Register() {
   });
   const [error, setError] = useState("");
   const [invalid, setInvalid] = useState([]); // form keys the error is about
+  const [failures, setFailures] = useState(0); // bumps on every failed submit
   const [pending, setPending] = useState(null); // { username, email } once submitted
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
@@ -32,11 +33,13 @@ export default function Register() {
   const fail = (message, fields) => {
     setError(message);
     setInvalid(fields);
+    setFailures((n) => n + 1);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    fail("", []);
+    setError("");
+    setInvalid([]);
     if (form.password !== form.passwordConfirm) {
       fail(t("auth.passwordsDontMatch"), ["password", "passwordConfirm"]);
       return;
@@ -62,7 +65,7 @@ export default function Register() {
 
   if (pending) {
     return (
-      <Cover tagline={t("auth.tagline")} documentTitle={`${t("auth.pendingTitle")} · Lingaru`}>
+      <Cover tagline={t("auth.tagline")} documentTitle={t("auth.pendingPageTitle")}>
         <h2 className="m-0 font-editorial text-[25px] leading-8 font-normal text-(--cover-ink)">
           {t("auth.pendingTitle")}
         </h2>
@@ -81,7 +84,8 @@ export default function Register() {
     name,
     value: form[name],
     onChange: handleChange,
-    error: invalid.includes(name) ? COVER_ERROR_ID : undefined,
+    invalid: invalid.includes(name),
+    describedBy: invalid.includes(name) ? COVER_ERROR_ID : undefined,
     required: true,
   });
 
@@ -90,6 +94,7 @@ export default function Register() {
       tagline={t("auth.tagline")}
       documentTitle={t("auth.registerPageTitle")}
       error={error}
+      errorKey={failures}
       footer={
         <>
           {t("auth.haveOne")} <CoverLink to="/login">{t("auth.openIt")}</CoverLink>

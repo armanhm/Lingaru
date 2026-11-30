@@ -729,7 +729,6 @@
 
   "progress": {
     "pageTitle": "Progress",
-    "pageSubtitle": "Your learning streak, mastered words, and time invested.",
     "notebook": "{{name}}'s notebook",
     "loading": "Loading your progress",
     "error": "Your progress could not be loaded.",

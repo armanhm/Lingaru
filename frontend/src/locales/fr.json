@@ -729,7 +729,6 @@
 
   "progress": {
     "pageTitle": "Progression",
-    "pageSubtitle": "Ta série, les mots maîtrisés et le temps investi.",
     "notebook": "Cahier de {{name}}",
     "loading": "Chargement de ta progression",
     "error": "Ta progression n'a pas pu être chargée.",

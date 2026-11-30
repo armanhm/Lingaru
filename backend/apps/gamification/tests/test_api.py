@@ -69,6 +69,88 @@ class TestStatsEndpoint:
 
 
 @pytest.mark.django_db
+class TestStatsNextLevel:
+    def test_stats_include_next_level(self, auth_client, user):
+        UserStats.objects.create(user=user, total_xp=120, level=1)
+        data = auth_client.get("/api/gamification/stats/").json()
+        assert data["next_level"] == 2
+        assert data["xp_to_next_level"] == 380
+
+    def test_next_level_is_null_at_top_level(self, auth_client, user):
+        UserStats.objects.create(user=user, total_xp=10000, level=5)
+        data = auth_client.get("/api/gamification/stats/").json()
+        assert data["next_level"] is None
+        assert data["xp_to_next_level"] is None
+
+
+@pytest.mark.django_db
+class TestBadgeProgress:
+    def _available(self, client):
+        return client.get("/api/gamification/badges/").json()["available"]
+
+    def test_available_badges_carry_current_value(self, auth_client, user):
+        from django.core.management import call_command
+
+        call_command("seed_badges")
+        UserStats.objects.create(user=user, current_streak=4)
+        week = next(
+            b
+            for b in self._available(auth_client)
+            if b["criteria_type"] == "streak_days" and b["criteria_value"] == 7
+        )
+        assert week["current_value"] == 4
+
+    def test_current_value_is_capped_at_criteria_value(self, auth_client, user):
+        Badge.objects.create(
+            name="Streak 3",
+            description="d",
+            icon="flame",
+            criteria_type="streak_days",
+            criteria_value=3,
+        )
+        UserStats.objects.create(user=user, current_streak=9)
+        # Not yet awarded (no award_xp call), so it is still available.
+        assert self._available(auth_client)[0]["current_value"] == 3
+
+    def test_unknown_criteria_type_gives_zero(self, auth_client, user):
+        Badge.objects.create(
+            name="Odd", description="d", icon="star", criteria_type="mystery", criteria_value=5
+        )
+        assert self._available(auth_client)[0]["current_value"] == 0
+
+    def test_earned_badges_have_no_current_value(self, auth_client, user):
+        b = Badge.objects.create(
+            name="Done", description="d", icon="star", criteria_type="total_xp", criteria_value=0
+        )
+        UserBadge.objects.create(user=user, badge=b)
+        earned = auth_client.get("/api/gamification/badges/").json()["earned"]
+        assert "current_value" not in earned[0]
+
+    def test_query_count_does_not_grow_with_badges(
+        self, auth_client, user, django_assert_num_queries
+    ):
+        from django.core.management import call_command
+
+        call_command("seed_badges")
+        UserStats.objects.create(user=user)
+        # Auth is forced, so: stats get_or_create (1), earned ids (1), earned rows (1),
+        # available badges (1), then one query each for the three database-backed
+        # criteria types (quizzes, perfect quizzes, conversations).
+        with django_assert_num_queries(7):
+            auth_client.get("/api/gamification/badges/")
+        for i in range(5):
+            Badge.objects.create(
+                name=f"Extra {i}",
+                description="d",
+                icon="star",
+                criteria_type="quizzes_completed",
+                criteria_value=100 + i,
+            )
+        with django_assert_num_queries(7):
+            auth_client.get("/api/gamification/badges/")
+
+
+@pytest.mark.django_db
 class TestBadgesEndpoint:
     def test_returns_earned_and_available(self, auth_client, user):
         b1 = Badge.objects.create(

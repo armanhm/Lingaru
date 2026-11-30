@@ -1,12 +1,14 @@
 from rest_framework import serializers
 
 from .models import Badge, UserBadge, UserStats, XPTransaction
-from .services import get_level
+from .services import badge_current_value, get_level, get_next_level
 
 
 class UserStatsSerializer(serializers.ModelSerializer):
     level_name = serializers.SerializerMethodField()
     rank = serializers.IntegerField(read_only=True, required=False)
+    next_level = serializers.SerializerMethodField()
+    xp_to_next_level = serializers.SerializerMethodField()
 
     class Meta:
         model = UserStats
@@ -19,17 +21,52 @@ class UserStatsSerializer(serializers.ModelSerializer):
             "streak_freeze_available",
             "last_active_date",
             "rank",
+            "next_level",
+            "xp_to_next_level",
         )
 
     def get_level_name(self, obj):
         name, _ = get_level(obj.total_xp)
         return name
 
+    def get_next_level(self, obj):
+        nxt = get_next_level(obj.total_xp)
+        return nxt[0] if nxt else None
+
+    def get_xp_to_next_level(self, obj):
+        nxt = get_next_level(obj.total_xp)
+        return nxt[1] if nxt else None
+
 
 class BadgeSerializer(serializers.ModelSerializer):
+    """An unearned badge with the learner's progress toward it.
+
+    Needs ``stats`` and ``user`` in the serializer context. A shared
+    ``progress_cache`` dict (optional) keeps one query per criteria_type.
+    """
+
+    current_value = serializers.SerializerMethodField()
+
     class Meta:
         model = Badge
-        fields = ("id", "name", "description", "icon", "criteria_type", "criteria_value")
+        fields = (
+            "id",
+            "name",
+            "description",
+            "icon",
+            "criteria_type",
+            "criteria_value",
+            "current_value",
+        )
+
+    def get_current_value(self, obj):
+        value = badge_current_value(
+            obj,
+            self.context["stats"],
+            self.context["user"],
+            self.context.get("progress_cache"),
+        )
+        return min(value, obj.criteria_value)
 
 
 class UserBadgeSerializer(serializers.ModelSerializer):

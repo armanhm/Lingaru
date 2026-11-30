@@ -104,8 +104,8 @@ The amounts are hard-coded at each call site. `constants.XP_VALUES` exists but i
 
 | Endpoint | Returns |
 |----------|---------|
-| `GET /api/gamification/stats/` | Stats plus `level_name` and `rank` (1 + number of users with more XP). Creates the stats row on first call. |
-| `GET /api/gamification/badges/` | `{earned: [{id, name, description, icon, earned_at}], available: [badge...]}` |
+| `GET /api/gamification/stats/` | Stats plus `level_name`, `rank`, `next_level` and `xp_to_next_level` (both null at the top level); `rank` is 1 + the number of users with more XP. Creates the stats row on first call. |
+| `GET /api/gamification/badges/` | `{earned: [{id, name, description, icon, earned_at}], available: [badge + current_value...]}` (`current_value` is progress toward the badge, capped at `criteria_value`) |
 | `GET /api/gamification/leaderboard/?page=` | Paginated (50 per page) `{username, total_xp, level, current_streak}`, highest XP first. Users without a stats row are absent. |
 | `GET /api/gamification/history/?page=` | The user's transactions, newest first, 20 per page, each with a human `description` from `ACTIVITY_LABELS` (falls back to the title-cased type). |
 | `GET /api/gamification/trend/` | Seven-day coach report (below). |

@@ -15,9 +15,11 @@ from apps.gamification.models import (
 )
 from apps.gamification.services import (
     award_xp,
+    badge_current_value,
     check_badges,
     check_streak,
     get_level,
+    get_next_level,
     get_or_create_stats,
 )
 
@@ -321,3 +323,45 @@ class TestCheckBadges:
         UserStats.objects.create(user=user, total_xp=500, level=2)
         new_badges = check_badges(user)
         assert len(new_badges) == 1
+
+
+class TestGetNextLevel:
+    def test_next_level_from_thresholds(self):
+        assert get_next_level(0) == (1, 100)
+        assert get_next_level(120) == (2, 380)
+        assert get_next_level(499) == (2, 1)
+        assert get_next_level(500) == (3, 1000)
+
+    def test_none_at_top_level(self):
+        assert get_next_level(10000) is None
+        assert get_next_level(25000) is None
+
+
+@pytest.mark.django_db
+class TestBadgeCurrentValue:
+    def _badge(self, criteria_type, criteria_value=10):
+        return Badge(
+            name=criteria_type,
+            description="d",
+            icon="star",
+            criteria_type=criteria_type,
+            criteria_value=criteria_value,
+        )
+
+    def test_stat_based_values(self):
+        user = User.objects.create_user(username="cv1", password="testpass123")
+        stats = UserStats.objects.create(user=user, total_xp=320, current_streak=4)
+        assert badge_current_value(self._badge("total_xp"), stats, user) == 320
+        assert badge_current_value(self._badge("level", 500), stats, user) == 320
+        assert badge_current_value(self._badge("streak_days"), stats, user) == 4
+
+    def test_unknown_criteria_type_is_zero(self):
+        user = User.objects.create_user(username="cv2", password="testpass123")
+        stats = UserStats.objects.create(user=user, total_xp=50)
+        assert badge_current_value(self._badge("mystery"), stats, user) == 0
+
+    def test_counts_are_zero_without_activity(self):
+        user = User.objects.create_user(username="cv3", password="testpass123")
+        stats = UserStats.objects.create(user=user)
+        for ct in ("quizzes_completed", "perfect_quizzes", "ai_conversations"):
+            assert badge_current_value(self._badge(ct), stats, user) == 0

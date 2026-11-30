@@ -143,8 +143,9 @@ def check_badges(user) -> list[UserBadge]:
     all_badges = Badge.objects.exclude(id__in=already_earned)
 
     new_badges = []
+    cache: dict[str, int] = {}
     for badge in all_badges:
-        earned = _evaluate_badge(badge, stats, user)
+        earned = _evaluate_badge(badge, stats, user, cache)
         if earned:
             ub = UserBadge.objects.create(user=user, badge=badge)
             new_badges.append(ub)
@@ -152,34 +153,52 @@ def check_badges(user) -> list[UserBadge]:
     return new_badges
 
 
-def _evaluate_badge(badge: Badge, stats: UserStats, user) -> bool:
-    """Check whether a single badge's criteria are met."""
-    ct = badge.criteria_type
-    cv = badge.criteria_value
+def get_next_level(total_xp: int) -> Optional[tuple[int, int]]:
+    """Return (next_level_index, xp_needed) or None at the top level."""
+    _, idx = get_level(total_xp)
+    if idx + 1 >= len(LEVEL_THRESHOLDS):
+        return None
+    return idx + 1, LEVEL_THRESHOLDS[idx + 1][0] - total_xp
 
-    if ct == "total_xp":
-        return stats.total_xp >= cv
+
+def badge_current_value(
+    badge: Badge, stats: UserStats, user, cache: Optional[dict[str, int]] = None
+) -> int:
+    """Return the learner's current number for the badge's criteria_type.
+
+    For ``level`` badges the criteria value is an XP threshold, so the current
+    value is total XP. An unknown criteria_type gives 0. Pass one ``cache`` dict
+    across several badges so each distinct criteria_type is computed (and
+    queried) at most once.
+    """
+    ct = badge.criteria_type
+    if cache is not None and ct in cache:
+        return cache[ct]
+    value = _compute_current_value(ct, stats, user)
+    if cache is not None:
+        cache[ct] = value
+    return value
+
+
+def _compute_current_value(ct: str, stats: UserStats, user) -> int:
+    if ct in ("total_xp", "level"):
+        return stats.total_xp
 
     if ct == "streak_days":
-        return stats.current_streak >= cv
-
-    if ct == "level":
-        # criteria_value is the XP threshold for the level
-        return stats.total_xp >= cv
+        return stats.current_streak
 
     if ct == "quizzes_completed":
         from apps.practice.models import QuizSession
 
-        count = QuizSession.objects.filter(
+        return QuizSession.objects.filter(
             user=user,
             completed_at__isnull=False,
         ).count()
-        return count >= cv
 
     if ct == "perfect_quizzes":
         from apps.practice.models import QuizSession
 
-        count = (
+        return (
             QuizSession.objects.filter(
                 user=user,
                 completed_at__isnull=False,
@@ -187,14 +206,13 @@ def _evaluate_badge(badge: Badge, stats: UserStats, user) -> bool:
             .extra(where=["score = total_questions"])
             .count()
         )
-        return count >= cv
 
     if ct == "ai_conversations":
         from django.db.models import Count
 
         from apps.assistant.models import Conversation
 
-        count = (
+        return (
             Conversation.objects.filter(user=user)
             .annotate(
                 msg_count=Count("messages"),
@@ -202,6 +220,24 @@ def _evaluate_badge(badge: Badge, stats: UserStats, user) -> bool:
             .filter(msg_count__gte=5)
             .count()
         )
-        return count >= cv
 
-    return False
+    return 0
+
+
+def _evaluate_badge(
+    badge: Badge, stats: UserStats, user, cache: Optional[dict[str, int]] = None
+) -> bool:
+    """Check whether a single badge's criteria are met."""
+    if badge.criteria_type not in _KNOWN_CRITERIA:
+        return False
+    return badge_current_value(badge, stats, user, cache) >= badge.criteria_value
+
+
+_KNOWN_CRITERIA = {
+    "total_xp",
+    "level",
+    "streak_days",
+    "quizzes_completed",
+    "perfect_quizzes",
+    "ai_conversations",
+}

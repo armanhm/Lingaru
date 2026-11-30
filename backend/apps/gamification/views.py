@@ -48,11 +48,16 @@ class BadgesView(APIView):
 
         earned_ids = set(earned_qs.values_list("badge_id", flat=True))
         available_qs = Badge.objects.exclude(id__in=earned_ids)
+        context = {
+            "stats": get_or_create_stats(request.user),
+            "user": request.user,
+            "progress_cache": {},
+        }
 
         return Response(
             {
                 "earned": UserBadgeSerializer(earned_qs, many=True).data,
-                "available": BadgeSerializer(available_qs, many=True).data,
+                "available": BadgeSerializer(available_qs, many=True, context=context).data,
             }
         )
 

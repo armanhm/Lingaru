@@ -66,16 +66,21 @@ Base path `/api/gamification/`. All endpoints require an authenticated user.
 ```json
 {"total_xp": 120, "level": 1, "level_name": "Explorateur", "current_streak": 3,
  "longest_streak": 5, "streak_freeze_available": false,
- "last_active_date": "2026-11-10", "rank": 4}
+ "last_active_date": "2026-11-10", "rank": 4,
+ "next_level": 2, "xp_to_next_level": 380}
 ```
+
+`next_level` (index into the level table) and `xp_to_next_level` are both `null` at the top level.
 
 ### GET `/api/gamification/badges/`
 
 ```json
 {"earned": [{"id": 3, "name": "First Quiz", "description": "...", "icon": "trophy", "earned_at": "..."}],
  "available": [{"id": 4, "name": "...", "description": "...", "icon": "...",
-                "criteria_type": "streak_days", "criteria_value": 7}]}
+                "criteria_type": "streak_days", "criteria_value": 7, "current_value": 4}]}
 ```
+
+`available[].current_value` is the learner's current number for the badge's `criteria_type`, capped at `criteria_value` (0 for an unknown type). Earned badges carry no `current_value`.
 
 `earned[].id` is the `UserBadge` id; `available[].id` is the `Badge` id.
 

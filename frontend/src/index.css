@@ -338,6 +338,19 @@
   --cover-err: #8A3B2E; /* err, light */
   --cover-err-bg: #F7ECE8; /* err-bg, light */
   --cover-select: #B3C2FF; /* text selection on the label (accent-200) */
+  /* Geometry: the spine's width, the stitch line's distance from the left
+     edge, and the label's distance from the left edge. Narrow below md,
+     where the cover fills the screen. */
+  --cover-spine-w: 14px;
+  --cover-stitch-x: 18px;
+  --cover-label-x: 32px;
+}
+@media (width >= 48rem) {
+  :root {
+    --cover-spine-w: 38px;
+    --cover-stitch-x: 44px;
+    --cover-label-x: 76px;
+  }
 }
 /* Selection keeps the label's day colours at night too (the app's own
    ::selection rule switches with .dark). */

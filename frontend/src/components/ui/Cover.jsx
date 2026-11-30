@@ -17,7 +17,11 @@ const FOCUS =
  * a double red frame. The label holds the wordmark (the page's only `h1`), the
  * tagline, an error panel when `error` is set, the children and a footer
  * line. The page is the `main` landmark.
- * The cover grows with the label, so nothing is cut off on a short screen.
+ *
+ * Below `md` the cover fills the screen. From `md` up it is a notebook lying
+ * on the app's canvas: 560 px wide, about 3:4, with a notebook's corners. In
+ * both cases it grows with the label, so nothing is cut off on a short
+ * screen; the page scrolls instead.
  *
  * `errorKey`: change it on every failed submit (a counter). Each change
  * mounts a new alert, so the same message is announced again, and moves
@@ -49,32 +53,41 @@ export function Cover({ title = "Lingaru", tagline, documentTitle, error, errorK
   }, [errorKey]);
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center bg-(--cover) py-10 pr-[18px] pl-8 sm:px-10 sm:pl-[76px]">
-      <div aria-hidden="true" className="absolute inset-y-0 left-0 w-3.5 bg-(--cover-spine) sm:w-[38px]" />
+    <main className="flex min-h-dvh md:items-center md:justify-center md:bg-canvas md:p-10">
       <div
-        aria-hidden="true"
-        className="absolute inset-y-0 left-[18px] border-l-[1.5px] border-dashed border-(--cover-stitch) sm:left-11"
-      />
-      <div
-        ref={labelRef}
-        data-cover-label=""
-        className="relative w-full max-w-[360px] rounded-[5px] border-[1.5px] border-(--cover-frame) bg-(--cover-label) p-[3.5px] text-(--cover-text)"
+        data-cover=""
+        className={cx(
+          "relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-(--cover)",
+          "py-10 pr-[18px] pl-(--cover-label-x)",
+          "md:min-h-[min(746px,calc(100dvh-5rem))] md:max-w-[560px] md:rounded-[6px_14px_14px_6px] md:py-14 md:pr-10",
+        )}
       >
-        <div className="rounded-[2px] border border-(--cover-frame) px-4 pt-5 pb-3 sm:px-5">
-          <h1 className="m-0 font-editorial text-[40px] leading-none font-normal text-(--cover-ink)">{title}</h1>
-          <p className="mt-1 mb-5 text-[14px] leading-5">{tagline}</p>
-          {error && (
-            <p
-              key={errorKey}
-              id={COVER_ERROR_ID}
-              role="alert"
-              className="mb-4 rounded-[4px] border border-(--cover-err) bg-(--cover-err-bg) px-3 py-2 text-[14px] leading-5 text-(--cover-err)"
-            >
-              {error}
-            </p>
-          )}
-          {children}
-          {footer && <p className="mt-2 text-center text-[13.5px] leading-5">{footer}</p>}
+        <div aria-hidden="true" className="absolute inset-y-0 left-0 w-(--cover-spine-w) bg-(--cover-spine)" />
+        <div
+          aria-hidden="true"
+          className="absolute inset-y-0 left-(--cover-stitch-x) border-l-[1.5px] border-dashed border-(--cover-stitch)"
+        />
+        <div
+          ref={labelRef}
+          data-cover-label=""
+          className="relative w-full max-w-[360px] rounded-[5px] border-[1.5px] border-(--cover-frame) bg-(--cover-label) p-[3.5px] text-(--cover-text)"
+        >
+          <div className="rounded-[2px] border border-(--cover-frame) px-4 pt-5 pb-3 sm:px-5">
+            <h1 className="m-0 font-editorial text-[40px] leading-none font-normal text-(--cover-ink)">{title}</h1>
+            <p className="mt-1 mb-5 text-[14px] leading-5">{tagline}</p>
+            {error && (
+              <p
+                key={errorKey}
+                id={COVER_ERROR_ID}
+                role="alert"
+                className="mb-4 rounded-[4px] border border-(--cover-err) bg-(--cover-err-bg) px-3 py-2 text-[14px] leading-5 text-(--cover-err)"
+              >
+                {error}
+              </p>
+            )}
+            {children}
+            {footer && <p className="mt-2 text-center text-[13.5px] leading-5">{footer}</p>}
+          </div>
         </div>
       </div>
     </main>

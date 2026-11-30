@@ -24,9 +24,14 @@ describe("Cover", () => {
     expect(screen.getByRole("link", { name: "Other page" })).toBeInTheDocument();
   });
 
-  it("uses the fixed cover colours, not theme tokens", () => {
+  it("is a notebook lying on the app's canvas from md up, and the whole screen below", () => {
     const { container } = render(<Cover tagline="t">x</Cover>);
-    expect(container.querySelector("main")).toHaveClass("bg-(--cover)");
+    const main = container.querySelector("main");
+    const cover = container.querySelector("[data-cover]");
+    expect(main).toContainElement(cover);
+    expect(main).toHaveClass("min-h-dvh", "md:bg-canvas");
+    expect(cover).toHaveClass("bg-(--cover)", "min-h-dvh", "md:max-w-[560px]", "md:rounded-[6px_14px_14px_6px]");
+    expect(cover).toContainElement(container.querySelector("[data-cover-label]"));
   });
 
   it("announces each new error once and brings it to the first invalid field", () => {

@@ -3,6 +3,11 @@ import {
   Sheet,
   SheetLine,
   SheetBlock,
+  SheetTitle,
+  SheetHeading,
+  SheetGap,
+  MarginNote,
+  SHEET_FOCUS,
   Label,
   Mark,
   RuledList,
@@ -31,17 +36,27 @@ export function CahierSection() {
     <section className="mb-8">
       <h3 className="text-h3 text-fg">Cahier</h3>
       <p className="mb-3 text-small text-fg-3">
-        Sheet, SheetLine, Label, Mark and RuledList. Everything sits on the 32 px lines.
+        Sheet, SheetLine, SheetTitle, SheetHeading, SheetGap, MarginNote, Label, Mark and RuledList. Everything
+        sits on the 32 px lines.
       </p>
       <div className="overflow-hidden rounded-2xl border border-line">
         <Sheet>
-          <SheetLine>&nbsp;</SheetLine>
-          <SheetLine note="dim. 29 nov.">A line with a margin note</SheetLine>
-          <SheetLine>A line without a note</SheetLine>
-          <SheetLine lines={2} className="font-editorial text-[40px] leading-[64px] text-accent-strong">
-            A title on two lines
+          <SheetGap />
+          <SheetLine note={<MarginNote lang="fr" full="dim. 29 nov." short="29/11" />}>
+            A line with a margin note (short on phones)
           </SheetLine>
-          <SheetLine>&nbsp;</SheetLine>
+          <SheetLine>A line without a note</SheetLine>
+          <SheetTitle>A title on two lines</SheetTitle>
+          <SheetGap />
+          <SheetHeading note={<MarginNote full="2 of 5" short="2/5" srText="2 of 5 earned" />}>
+            A section heading
+          </SheetHeading>
+          <SheetLine>
+            <a href="#cahier" className={`sheet-hit text-accent-strong underline ${SHEET_FOCUS}`}>
+              A link with the sheet's focus ring
+            </a>
+          </SheetLine>
+          <SheetGap lines={2} />
           <SheetBlock lines={3}>
             <Label
               items={[
@@ -51,7 +66,7 @@ export function CahierSection() {
               ]}
             />
           </SheetBlock>
-          <SheetLine>&nbsp;</SheetLine>
+          <SheetGap />
           <SheetBlock lines={4}>
             <div className="grid grid-cols-3 gap-x-2 md:grid-cols-5">
               {MARKS.map((m) => (
@@ -59,9 +74,9 @@ export function CahierSection() {
               ))}
             </div>
           </SheetBlock>
-          <SheetLine>&nbsp;</SheetLine>
+          <SheetGap />
           <RuledList rows={RANKS} label="This week" selfLabel="you" />
-          <SheetLine>&nbsp;</SheetLine>
+          <SheetGap />
         </Sheet>
       </div>
     </section>
@@ -71,7 +86,8 @@ export function CahierSection() {
 // The real Cover at half size: it is laid out at 640 by 826 px (the notebook
 // and the canvas around it) and scaled, so the preview is the component and
 // not a picture. `inert` keeps the copy out of the tab order; `min-h-0` on
-// its `main` stops the page-high cover from filling the window.
+// its `main` stops the page-high cover from filling the window. Its breakpoint
+// follows the window, so below 768 px the preview shows the phone cover.
 export function CoverSection() {
   const id = useId();
   return (

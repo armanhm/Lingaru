@@ -1,4 +1,5 @@
 import { cx } from "./cx";
+import { ShortOnPhone } from "./ShortOnPhone";
 
 /*
  * The ruled sheet of the Cahier kit. The unit is a 32 px line: everything on
@@ -9,6 +10,12 @@ import { cx } from "./cx";
  * - SheetLine: one row of text (or `lines` rows) with an optional margin note.
  * - SheetBlock: non-text content (a Label, a row of Marks) that must start in
  *   the text column, to the right of the margin, and take whole lines.
+ * - SheetTitle, SheetHeading: the page title (two lines) and a section
+ *   heading (one line), each a SheetLine with an optional margin note.
+ * - SheetGap: empty lines between sections.
+ * - MarginNote: a margin note with a phone form, a language and an optional
+ *   reading of its own for assistive technology.
+ * - SHEET_FOCUS: the focus ring for links and buttons on a sheet.
  *
  * Touch targets: a link or button on a 32 px line still needs a 44 px hit
  * area. Give it the class `sheet-hit` (index.css): an invisible area at least
@@ -58,5 +65,69 @@ export function SheetBlock({ lines = 1, children, className }) {
     >
       {children}
     </div>
+  );
+}
+
+// The focus ring for links and buttons on a sheet: 2 px accent, 2 px away,
+// the gap in the sheet's own colour.
+export const SHEET_FOCUS =
+  "rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sheet";
+
+// The page title: 40 px serif (34 px below md) on two lines. It is not in the
+// tab order, but a page can move focus to it through `ref` (after a retry).
+export function SheetTitle({ note, ref, children }) {
+  return (
+    <SheetLine lines={2} note={note}>
+      <h1
+        ref={ref}
+        tabIndex={-1}
+        className="m-0 truncate font-editorial focus:outline-hidden text-[34px] font-normal leading-[64px] text-accent-strong md:text-[40px]"
+      >
+        {children}
+      </h1>
+    </SheetLine>
+  );
+}
+
+// A section heading: 25 px serif on one line, an h2 unless `level` says
+// otherwise.
+export function SheetHeading({ note, level = 2, children }) {
+  const Tag = `h${level}`;
+  return (
+    <SheetLine note={note}>
+      <Tag className="m-0 truncate font-editorial text-[25px] font-normal leading-8 text-fg">{children}</Tag>
+    </SheetLine>
+  );
+}
+
+// Empty lines of the sheet. `desktopOnly` drops them below md, where a page
+// can be a little tighter at the top.
+export function SheetGap({ lines = 1, desktopOnly = false }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={desktopOnly ? "hidden md:block" : undefined}
+      style={{ height: `${lines * 32}px` }}
+    />
+  );
+}
+
+// A margin note: `short` below md and `full` from md (only the visible one is
+// read), in `lang` when it is not the page's language. With `srText`, the
+// visible note is hidden from assistive technology, which reads `srText`.
+// A note that does not fit ends in an ellipsis: keep `full` to about 12
+// characters and `short` to about 6.
+export function MarginNote({ full, short, lang, srText }) {
+  const note = (
+    <span lang={lang}>
+      <ShortOnPhone full={full} short={short} />
+    </span>
+  );
+  if (srText === undefined || srText === null) return note;
+  return (
+    <>
+      <span aria-hidden="true">{note}</span>
+      <span className="sr-only">{srText}</span>
+    </>
   );
 }

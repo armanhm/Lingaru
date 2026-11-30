@@ -7,7 +7,7 @@ export { Button } from "./Button";
 export { IconButton } from "./IconButton";
 export { Card } from "./Card";
 export { Badge } from "./Badge";
-export { Sheet, SheetLine, SheetBlock } from "./Sheet";
+export { Sheet, SheetLine, SheetBlock, SheetTitle, SheetHeading, SheetGap, MarginNote, SHEET_FOCUS } from "./Sheet";
 export { Label } from "./Label";
 export { Cover, CoverField, CoverButton, CoverLink, COVER_ERROR_ID } from "./Cover";
 export { Mark } from "./Mark";

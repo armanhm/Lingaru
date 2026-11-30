@@ -600,7 +600,7 @@
   .sheet-ruling {
     background-color: var(--pp-sheet);
     background-image:
-      linear-gradient(to right, transparent calc(var(--sheet-margin) - 1px), var(--pp-pen) calc(var(--sheet-margin) - 1px), var(--pp-pen) calc(var(--sheet-margin) + 0.5px), transparent calc(var(--sheet-margin) + 0.5px)),
+      linear-gradient(to right, transparent calc(var(--sheet-margin) - 1px), var(--pp-margin) calc(var(--sheet-margin) - 1px), var(--pp-margin) calc(var(--sheet-margin) + 0.5px), transparent calc(var(--sheet-margin) + 0.5px)),
       repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--pp-rule) 31px, var(--pp-rule) 32px),
       repeating-linear-gradient(to bottom, transparent 0, transparent 7px, var(--pp-rule-soft) 7px, var(--pp-rule-soft) 8px),
       repeating-linear-gradient(to right, transparent 0, transparent 31px, var(--pp-rule-soft) 31px, var(--pp-rule-soft) 32px);

@@ -168,16 +168,16 @@
       {
         "name": "rule",
         "value": {
-          "light": "#C9C4E6",
-          "dark": "#3B3862"
+          "light": "#DEDAEE",
+          "dark": "#2F2D49"
         },
         "usage": "Ruled lines of the notebook sheet."
       },
       {
         "name": "rule-soft",
         "value": {
-          "light": "#E9E6F4",
-          "dark": "#2A2840"
+          "light": "#F3F1F8",
+          "dark": "#252432"
         },
         "usage": "Faint ruled lines and grid on the sheet."
       },
@@ -188,6 +188,14 @@
           "dark": "#E0827B"
         },
         "usage": "Red pen: only the margin line, margin notes, marks and to-review underlines."
+      },
+      {
+        "name": "margin",
+        "value": {
+          "light": "#E3B0AC",
+          "dark": "#6E4744"
+        },
+        "usage": "The sheet's margin line: a soft red, decoration only; never text."
       },
       {
         "name": "pencil",

@@ -228,9 +228,10 @@
   --pp-warn: #7A5A12;
   --pp-warn-bg: #F6EFDD;
   --pp-sheet: #FFFEFA;
-  --pp-rule: #C9C4E6;
-  --pp-rule-soft: #E9E6F4;
+  --pp-rule: #DEDAEE;
+  --pp-rule-soft: #F3F1F8;
   --pp-pen: #B8433D;
+  --pp-margin: #E3B0AC;
   --pp-pencil: #A39E94;
 }
 
@@ -254,9 +255,10 @@
   --pp-warn: #E2C06B;
   --pp-warn-bg: #2B261A;
   --pp-sheet: #1F1E1B;
-  --pp-rule: #3B3862;
-  --pp-rule-soft: #2A2840;
+  --pp-rule: #2F2D49;
+  --pp-rule-soft: #252432;
   --pp-pen: #E0827B;
+  --pp-margin: #6E4744;
   --pp-pencil: #7D766A;
 }
 
@@ -323,5 +325,6 @@
   --color-rule: var(--pp-rule);
   --color-rule-soft: var(--pp-rule-soft);
   --color-pen: var(--pp-pen);
+  --color-margin: var(--pp-margin);
   --color-pencil: var(--pp-pencil);
 }

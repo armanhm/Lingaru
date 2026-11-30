@@ -16,7 +16,7 @@ describe("Sheet", () => {
   it("draws the ruling from the tokens, with the margin at --sheet-margin", () => {
     const rule = css.match(/\.sheet-ruling\s*{[^}]*}/)[0];
     expect(rule).toContain("var(--pp-sheet)");
-    for (const v of ["--pp-pen", "--pp-rule", "--pp-rule-soft", "--sheet-margin"]) {
+    for (const v of ["--pp-margin", "--pp-rule", "--pp-rule-soft", "--sheet-margin"]) {
       expect(rule).toContain(v);
     }
   });

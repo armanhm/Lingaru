@@ -13,6 +13,7 @@
 |---|---|
 | 29 November 2026 | Build on Paper (v1): keep the paper, ink, serif titles and blue. Add what makes the app its own: its own colours, a drawn icon set, a recurring visual idea, and a new layout for every page. |
 | 29 November 2026 | Keep a record of every version and every option explored (this folder). |
+| 29 November 2026 | Identity direction: **A, Cahier** (the French school notebook). B (Lignes) and C (Deux encres) are kept below as directions not taken. |
 
 ## Reference projects looked at
 
@@ -39,7 +40,7 @@ Sketches of the same piece of the app (today's session) with three different ide
 
 ![Three identity directions](2026-11-29-three-directions.png)
 
-**Chosen:** not yet.
+**Chosen:** A, Cahier. B and C stay here as starting points for a possible later version.
 
 ## What v2 will cover (to be confirmed in the design document)
 

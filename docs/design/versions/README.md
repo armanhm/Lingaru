@@ -8,7 +8,7 @@ The technical reference for the current look is `docs/specs/design-system.md` an
 |---|---|---|---|---|
 | v0 | Original | Replaced | until 24 November 2026 | [v0-original](v0-original/README.md) |
 | v1 | Paper | **Current** (on `main`) | since 24 November 2026 | [v1-paper](v1-paper/README.md) |
-| v2 | Not named yet | Being explored | started 29 November 2026 | [v2-exploration](v2-exploration/README.md) |
+| v2 | Cahier (working name) | Being designed | started 29 November 2026 | [v2-exploration](v2-exploration/README.md) |
 
 ## How this record is kept
 

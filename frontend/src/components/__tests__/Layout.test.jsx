@@ -70,13 +70,16 @@ describe("Layout shell", () => {
     installMatchMedia();
   });
 
-  it("fills the content area edge to edge on a sheet page and keeps the column elsewhere", () => {
-    const { unmount } = renderAt("/progress");
-    expect(screen.getByRole("main").querySelector(".max-w-7xl")).toBeNull();
-    expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
-    unmount();
-    renderAt("/topics");
-    expect(screen.getByRole("main").querySelector(".max-w-7xl")).not.toBeNull();
+  // The column or the sheet is chosen in the route table (App.jsx, tested in
+  // src/__tests__/App.routes.test.jsx): the shell itself adds no column.
+  it("renders the page directly in a scrolling main, whatever the path", () => {
+    for (const path of ["/progress", "/topics"]) {
+      const { unmount } = renderAt(path);
+      expect(screen.getByRole("main").querySelector(".max-w-7xl")).toBeNull();
+      expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
+      expect(screen.getByText("page body").parentElement).toBe(screen.getByRole("main"));
+      unmount();
+    }
   });
 
   const appContent = () => document.querySelector("[inert]");

@@ -2,7 +2,7 @@
 
 > How Lingaru's look is built and how to use it: the "Paper" base (one token source, semantic Tailwind utilities, the `components/ui/` library), the "Cahier" notebook identity on top of it (ruled sheets, marks, the cover, the app's own icons), the dev gallery, and how to change a token and republish the design-system page. Audience: anyone writing frontend code.
 
-**Code:** `frontend/src/design/tokens.json`, `frontend/scripts/tokens/`, `frontend/src/index.css`, `frontend/src/components/ui/`, `frontend/src/components/icons/`, `frontend/src/lib/{sheetRoutes,marks,frenchDate,activityLabel}.js`, `frontend/scripts/icons/`, `frontend/src/components/Layout.jsx`, `frontend/src/pages/dev/`, `frontend/src/contexts/{ThemeContext,ModeContext}.jsx` · **Spec:** [specs/design-system.md](../specs/design-system.md) · **Related:** [Frontend Architecture](Frontend-Architecture.md), [Testing and CI](Testing-and-CI.md)
+**Code:** `frontend/src/design/tokens.json`, `frontend/scripts/tokens/`, `frontend/src/index.css`, `frontend/src/components/ui/`, `frontend/src/components/icons/`, `frontend/src/lib/{marks,frenchDate,activityLabel}.js`, `frontend/scripts/icons/`, `frontend/src/components/{Layout,ColumnPage}.jsx`, `frontend/src/App.jsx` (route table), `frontend/src/pages/dev/`, `frontend/src/contexts/{ThemeContext,ModeContext}.jsx` · **Spec:** [specs/design-system.md](../specs/design-system.md) · **Related:** [Frontend Architecture](Frontend-Architecture.md), [Testing and CI](Testing-and-CI.md)
 
 ## Overview
 
@@ -146,7 +146,7 @@ New role utilities: `bg-sheet` (the sheet; use `ring-offset-sheet` for a focus r
 
 #### Making a page a sheet
 
-1. Add its path (lower case) to `SHEET_ROUTES` in `frontend/src/lib/sheetRoutes.js`. The shell then drops its centred `max-w-7xl` column and renders the page edge to edge. The match is on the whole path, ignoring case and a trailing slash, so `/progress/mistakes` is not a sheet page unless you list it.
+1. In `frontend/src/App.jsx`, declare its route outside the `<Route element={<ColumnPage />}>` group, next to `progress`. Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
 2. Make the page render a `Sheet` as its root and put the content on lines.
 
 ```jsx
@@ -275,7 +275,7 @@ What the API gives the page: the stats carry `next_level` and `xp_to_next_level`
 
 ### The shell
 
-`components/Layout.jsx` is the app shell: sidebar on desktop (collapsible to an icon rail, with a collapsible "Practice" section), a header and a modal menu on phones, a skip link, and a user menu with the dark-mode switch. Its icons are the app's own, in `accent`, and the language being learned is a small pill ("FR") next to the wordmark. A route in `SHEET_ROUTES` is rendered edge to edge instead of in the centred column. The phone menu is hand-built (focus trap, Escape, scroll lock, `inert` app behind it), not a `Drawer`. Details: spec section 3.6.
+`components/Layout.jsx` is the app shell: sidebar on desktop (collapsible to an icon rail, with a collapsible "Practice" section), a header and a modal menu on phones, a skip link, and a user menu with the dark-mode switch. Its icons are the app's own, in `accent`, and the language being learned is a small pill ("FR") next to the wordmark. It renders the page directly in its `main`; a route declared outside the `ColumnPage` layout route in `App.jsx` is edge to edge, every other route sits in the centred column. The phone menu is hand-built (focus trap, Escape, scroll lock, `inert` app behind it), not a `Drawer`. Details: spec section 3.6.
 
 ### Changing a token
 
@@ -334,7 +334,7 @@ Not applicable. Tokens are static files; theme and mode come from the saved `the
 - **Old classes** (`.btn-primary`, `.card`, `.badge-*`, `.input`): fine to leave on pages you are not redesigning; replace them with components when you touch the page.
 - **Visual changes:** run `npm run sweep` before and after and compare (see [Testing and CI](Testing-and-CI.md)). `npm run test:visual:update` after an intentional change to `/login` or `/register`.
 - **New token:** add it to `tokens.json` and run `npm run tokens`; never put a hex value in JSX. (The cover's `--cover-*` colours in `index.css` are the one deliberate exception: the cover looks the same by day and by night.)
-- **A Cahier page:** list it in `SHEET_ROUTES`, build it from `Sheet` and its blocks, keep every block a whole number of 32 px lines, and run the sweep to check it sits on the lines and has no overflow.
+- **A Cahier page:** declare its route outside `ColumnPage` in `App.jsx`, build it from `Sheet` and its blocks, keep every block a whole number of 32 px lines, and run the sweep to check it sits on the lines and has no overflow.
 - **Icons:** import from `components/icons`, never from a stock icon package; add a new one as described in [Icons](#icons).
 
 ## Known gaps

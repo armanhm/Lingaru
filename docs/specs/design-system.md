@@ -36,7 +36,7 @@ This spec describes the design system as it exists in code. Paper is the base (c
 | DS-8 | A dev-only gallery at `/dev/ui` renders every `ui/` component in every state, light and dark side by side, with the Cahier sections (sheet, label, marks, ruled list, the 32 icons, the cover, the language pill). It exists only on the dev server (§3.9). |
 | DS-9 | Cahier adds five colour roles (`sheet`, `rule`, `rule-soft`, `pen`, `pencil`) in `tokens.json`, like any other role. Red (`pen`) is the teacher's pen only (§3.10.1). |
 | DS-10 | The app has its own icon set, 32 pen-line icons in `frontend/src/components/icons/`, drawn to one rule that unit tests check (§3.10.7). Nothing in `frontend/src` imports `lucide-react` and it is not a dependency. |
-| DS-11 | A page becomes a ruled sheet by being listed in `SHEET_ROUTES` (`frontend/src/lib/sheetRoutes.js`) and rendering a `Sheet`. Today that is `/progress` only (§3.10.2). |
+| DS-11 | A page becomes a ruled sheet by having its route declared outside the `ColumnPage` layout route in `frontend/src/App.jsx` and rendering a `Sheet`. Today that is `/progress` only (§3.10.2). |
 | DS-12 | Sign-in and registration are the notebook's cover (`Cover`), the same by day and by night (§3.10.8). |
 
 ### 2.2 Status of the Phase-0 targets
@@ -174,7 +174,7 @@ Toasts are not in `ui/`: `ToastContext` (`useToast().showToast(message, type, du
 
 - Desktop (`md`, 48 rem, and up): a sidebar on `canvas` with a right border, 15 rem wide or a 4 rem icon rail when collapsed. The wordmark "Lingaru" is serif (`text-h3`). Navigation icons are the app's own, 20 px in `accent`. Navigation items are 40 px high on desktop and 44 px on phones; the active item has a 2 px accent bar and `aria-current="page"`. The collapsible "Practice" section remembers its state in `localStorage` (`lingaru.sidebar.collapsedSections.v1`). The user menu holds the dark-mode switch, Settings and Log out.
 - Phone: a header with a menu button and the wordmark. The menu opens a modal dialog (hand-built `MobilePanel`): the rest of the app is `inert`, focus is trapped, Escape and the scrim close it, body scroll is locked, focus returns to the opener, and it closes if the viewport grows to desktop width.
-- A skip link ("skip to content") focuses `<main id="main-content">`. The Assistant route renders edge to edge, and so does every route in `SHEET_ROUTES` (`isSheetRoute` matches the whole path, ignoring case and a trailing slash, so `/progress/mistakes` is not a sheet page); other routes sit in a `max-w-7xl` container.
+- A skip link ("skip to content") focuses `<main id="main-content">`. The shell renders the page directly in `<main>`; the route table decides the rest. Routes declared under the pathless layout route `<Route element={<ColumnPage />}>` in `App.jsx` sit in a `max-w-7xl` container (`components/ColumnPage.jsx`); routes declared outside it (`progress`, a sheet page, and `assistant`, which also gets a `main` with its own scrolling) render edge to edge. Each route is decided where it is declared, so `progress/mistakes` keeps the container and a route with a parameter becomes a sheet the same way; the router matches without case and ignores a trailing slash.
 - The mode appears as a neutral `Badge` next to the wordmark, and the language being learned as the pill ("FR", "EN"); neither tints the shell.
 
 ### 3.7 Legacy classes and the CSS structure

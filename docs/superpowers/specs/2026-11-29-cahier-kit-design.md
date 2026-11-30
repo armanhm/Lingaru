@@ -1,6 +1,6 @@
 # Cahier kit: design
 
-Date: 2026-11-29 · Status: direction, scope and extent agreed with the owner; document pending approval · First project of the v2 overhaul
+Date: 2026-11-29 · Status: approved by the owner on 29 November 2026; built (the "As built" notes, dated 30 November 2026, mark where the build departs from the text by ruling) · First project of the v2 overhaul
 
 What the owner saw and chose from is kept in `docs/design/versions/v2-cahier/`: the three identity directions (`2026-11-29-three-directions.html`) and the kit applied to real pages (`2026-11-29-cahier-kit-first-look.html`). The second file is the visual reference for everything below; where this document and that page disagree, this document wins.
 
@@ -115,6 +115,8 @@ Geometry (the unit is 32 px):
 - **Everything sits on the lines.** Body text has a line-height of 32 px. Headings and blocks take a whole number of lines (the page title is 40 px type on two lines, section headings 25 px type on one line, the label three lines, the marks row four lines). Vertical spacing is whole empty lines. This rhythm is the point of the sheet: content that drifts off the lines looks broken.
 - The ruling is drawn with CSS backgrounds, not images, and scrolls with the content.
 
+> **As built (30 November 2026):** in place of "about 75 characters", the content column is capped at 920 px from the text column's left edge (Ruling 11); the ruling and the margin stay full width. Prose pages may still want a shorter measure.
+
 ### 5.3 The margin
 
 The left column of a sheet. It holds short notes about the line next to it, right-aligned against the margin line, in `pen`, Instrument Serif italic 16 px (14 px on phones): a date, a duration, a count ("2 of 10"), a rank, a teacher's note ("à revoir").
@@ -165,6 +167,8 @@ The app gets its own icon set, drawn as one pen line.
 - **The language being learned** is shown in the shell as a small neutral pill with the language code ("FR", "EN") in place of the flag emoji, with the language's name as its accessible text. (Controller's call: a flag is a country, not a language, and emoji flags do not render the same everywhere.)
 - After this project, nothing in `frontend/src` imports the stock icon package and it is removed from the dependencies.
 
+> **As built (30 November 2026):** the set has 32 icons. The corner rule has one exception: a capsule (a rectangle whose corner radius is half its shorter side) is allowed, and the rule test accepts it (Ruling 1).
+
 ### 5.8 The cover: sign-in and registration
 
 The first thing a visitor sees is the notebook's cover.
@@ -177,6 +181,8 @@ The first thing a visitor sees is the notebook's cover.
 - The emoji statistic tiles and the two copies of the brand panel are removed. Both pages share one cover component.
 - All text on both pages moves into the translation files (English and French).
 - On phones the spine band narrows and the label takes the width of the screen minus a margin.
+
+> **As built (30 November 2026):** from tablet width up (`md`, 768 px) the cover is a notebook-shaped object, about 560 px wide, lying on the app's canvas (paper by day, dark paper by night), so the page background is the canvas, not the cover (Ruling 12). On phones the cover fills the screen. The label is at most 360 px wide at every size.
 
 ### 5.9 Night
 
@@ -206,12 +212,16 @@ Two small API additions make the label and the marks true (owner approved "real 
 
 Empty states: a new learner sees the label with zeros, "0 of 10" marks with three pencil outlines, and a ranking that includes them. No encouragement copy beyond one line.
 
+> **As built (30 November 2026):** the ranking uses competition ranks: learners with the same XP share a rank ("1, 2, 2, 4"), and the leaderboard is ordered by XP and then by user id, so ties keep a stable order. Mark names are at most 13 characters in both languages, so "Conversationalist" is shown as "Good talker". Earned badges also carry their rule (`criteria_type`, `criteria_value`), so their names and words are found the same way as for unearned ones. The label's current level is derived from `next_level` (`next_level - 1`, or the top level when it is null), not from the stored `level`, which can lag behind the XP (Ruling 10).
+
 ### 5.11 The shell
 
 - The sidebar and phone menu use the new icons, in `accent`.
 - The active navigation item keeps Paper's 2 px **accent** bar. The first look drew it in red; that was a slip against the rule that red is only the teacher's pen. (Controller's call; the owner should say if they want it red.)
 - The shell lets a page ask for an edge-to-edge layout, so a sheet can fill the content area. Pages that do not ask keep the centred column.
 - On phones, the top bar stays as it is, above the sheet.
+
+> **As built (30 November 2026):** the language pill's accessible name is the sentence "Currently learning <language>" (for example "Currently learning French"), not the language's name alone as section 5.7 says (Ruling 6). A page opts in to the edge-to-edge layout through the route table: its route is declared outside the pathless `ColumnPage` layout route in `App.jsx`, and every route declared inside it keeps the centred column (Ruling 16).
 
 ### 5.12 Building blocks
 

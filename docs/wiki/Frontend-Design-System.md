@@ -150,26 +150,27 @@ New role utilities: `bg-sheet` (the sheet; use `ring-offset-sheet` for a focus r
 2. Make the page render a `Sheet` as its root and put the content on lines.
 
 ```jsx
-import { Sheet, SheetLine, SheetBlock, Label, RuledList } from "../components/ui";
+import { Sheet, SheetLine, SheetBlock, SheetTitle, SheetHeading, SheetGap, MarginNote, Label, RuledList } from "../components/ui";
 
 export default function Example() {
   return (
     <Sheet className="pb-8">
-      <SheetLine>&nbsp;</SheetLine>
-      <SheetLine note="dim. 29 nov.">Camille's notebook</SheetLine>
-      <SheetLine lines={2} className="font-editorial text-[40px] leading-[64px] text-accent-strong">
-        <h1 className="m-0 font-normal">Progress</h1>
-      </SheetLine>
-      <SheetLine>&nbsp;</SheetLine>
+      <SheetGap />
+      <SheetLine note={<MarginNote lang="fr" full="dim. 29 nov." short="29 nov." />}>Camille's notebook</SheetLine>
+      <SheetTitle>Progress</SheetTitle>
+      <SheetGap />
       <SheetBlock lines={3}>
         <Label items={[{ caption: "Experience", value: "1 240 XP", detail: "90 this week" }]} />
       </SheetBlock>
+      <SheetGap />
+      <SheetHeading note="all time">Ranking</SheetHeading>
+      <RuledList rows={[{ rank: 1, name: "Camille", value: "2 340 XP" }]} label="Ranking" selfLabel="you" />
     </Sheet>
   );
 }
 ```
 
-Keep the rhythm: use `leading-8` on text lines (not `text-body`, which carries its own line height), do not let text wrap (truncate instead), put no padding or borders on content inside a line, and keep a `SheetBlock`'s content within its `lines`. An empty line is a `<div className="h-8" />` or `<SheetLine>&nbsp;</SheetLine>`. Check the page in the browser: every block should sit on a line.
+Keep the rhythm. Running text may wrap inside a `SheetLine`: it inherits the line's 32 px line height, so every wrapped line stays on a rule. What breaks the rhythm: a text utility that sets its own line height (`text-body`, `text-sm`, `text-h3`); vertical padding, margins or borders on content inside a line; a child whose height is not a multiple of 32 px (a 44 px `Button` or `Input`, an image, a `Card`); and a `SheetBlock` whose content is taller than its `lines`. An empty line is `<SheetGap />` (`lines` for more than one, `desktopOnly` to drop it below `md`). Nothing measures the rhythm yet: check the page in the browser, every block should sit on a line.
 
 #### The building blocks
 
@@ -180,6 +181,11 @@ All are exported from `components/ui` (the language pill and the icons are impor
 | `Sheet` | `className` | The ruled surface, with the margin line at 88 px (54 px below `md`). Fills the content area (`min-h-full`). |
 | `SheetLine` | `note`, `lines` (default 1), `as` (default `div`), `className` | One row (or `lines` rows) of 32 px text. `note` is the margin note (pen, serif italic, truncated with an ellipsis). Use `as="li"` inside a list. |
 | `SheetBlock` | `lines` (default 1), `className` | Non-text content (a `Label`, a row of `Mark`s) that starts in the text column and takes `lines` lines. |
+| `SheetTitle` | `note`, `ref`, children | The page's `h1`: 40 px serif (34 px below `md`) in `accent-strong`, on two lines. `tabIndex="-1"`, so a page can move focus to it through `ref` (after a retry). |
+| `SheetHeading` | `note`, `level` (default 2), children | A section heading: 25 px serif on one line. |
+| `SheetGap` | `lines` (default 1), `desktopOnly` | Empty lines between sections, hidden from assistive technology. |
+| `MarginNote` | `full`, `short`, `lang`, `srText` | A margin note to pass as `note`: `short` below `md`, `full` from `md`; `lang="fr"` for the notebook's French words; with `srText`, assistive technology reads `srText` instead of the visible note. Keep `full` to about 12 characters and `short` to about 6: a longer note is cut with an ellipsis, and nothing warns you. |
+| `SHEET_FOCUS` | (a class string) | The focus ring for a link or button on a sheet: 2 px accent, 2 px away, the gap in `sheet`. |
 | `Label` | `items`: 1 to 3 of `{ caption, value, detail?, shortCaption?, shortValue?, fit? }` | The 96 px sticker. The detail is dropped below `md`, where `shortCaption` and `shortValue` replace the caption and value. Set `fit` on a column whose value must never be cut (a level name). Place it in `<SheetBlock lines={3}>`. |
 | `Mark` | `word`, `name`, `detail`, `earned` | A teacher's mark, 128 px (four lines). Earned: red loop around `word`. Not earned: dashed pencil circle, no word. Put marks in a grid inside `<SheetBlock lines={4}>`. |
 | `RuledList` | `rows`: `{ rank, name, value, isSelf?, key? }`, `label`, `selfLabel` | A ranking or any name and value list, one row per line: rank in the margin, name, dotted leader, value. `selfLabel` ("you") adds a text cue to the learner's own row. Give `key` when rank and name can repeat. Place it directly on the `Sheet`. |
@@ -194,7 +200,7 @@ A link or button on a 32 px line still needs a 44 px target: add the class `shee
 ```jsx
 {/* The "à revoir" line of Progress: pen in the margin, an underlined link on the line. */}
 <SheetLine note={<span lang="fr">à revoir</span>}>
-  <Link to="/progress/mistakes" className="sheet-hit text-fg underline decoration-pen underline-offset-[5px]">
+  <Link to="/progress/mistakes" className={`sheet-hit text-fg underline decoration-pen underline-offset-[5px] ${SHEET_FOCUS}`}>
     {t("progress.mistakes.waiting", { count, n: spell(count) })}
   </Link>
 </SheetLine>
@@ -229,7 +235,7 @@ The cover, on a page of its own:
 </Cover>
 ```
 
-The cover and its label are fixed colours (`--cover-*` in `index.css`), the same by day and by night; from `md` up it is a notebook lying on the canvas, below `md` it fills the screen.
+The cover and its label are fixed colours (`--cover-*` in `index.css`), the same by day and by night; from `md` up it is a notebook lying on the canvas, below `md` it fills the screen and the label is up to 360 px wide.
 
 #### Icons
 
@@ -256,7 +262,7 @@ Props: `size` (px, default 20), `className`, `title`, `mono`; other props go to 
 
 A mark is chosen by the badge's rule, never by its English name.
 
-1. **A new badge in the backend** (a `Badge` row with `criteria_type` and `criteria_value`; the evaluation is in `backend/apps/gamification/services.py`). The rule key is `<criteria_type>_<criteria_value>`, for example `streak_days_100`.
+1. **A new badge in the backend** (a `Badge` row with `criteria_type` and `criteria_value`). The evaluation is in `backend/apps/gamification/services.py`: a new `criteria_type` must be added to `_KNOWN_CRITERIA` and given a branch in `_compute_current_value` (the learner's current number for that rule), or it evaluates to 0 and is never awarded. The rule key is `<criteria_type>_<criteria_value>`, for example `streak_days_100`.
 2. **The word.** Add it to the `WORDS` table in `frontend/src/lib/marks.js`: what a French teacher would write ("Vu", "TB", "7 j.", "20/20"), short (a word longer than three characters is drawn smaller). Without an entry the mark says "Vu". Add the case to `frontend/src/lib/marks.test.js`. This word is never translated.
 3. **The name, in both locale files**, `frontend/src/locales/en.json` and `fr.json`: `gamification.badges.<rule key>`. It must be **at most 13 characters** in both languages, so it is never cut at 390 px; `frontend/src/lib/markNames.test.js` fails when a name is longer (13 is what fits a mark's cell at 390 px, measured in a browser). If the rule type is new, also add `gamification.badgeProgress.<criteria_type>_one` and `_other` ("{{current}} of {{total}} days"), which say how far along an unearned mark is.
 4. **Renaming** is only a change to the locale string (keep the 13-character limit); the word and the rule key do not change.
@@ -291,7 +297,7 @@ Never hand-edit `src/design/tokens.css` or `design/paper.tokens.json`: both are 
 
 Open `http://localhost:5173/dev/ui` (or whatever port `npm run dev` prints). It shows every component in every state, with a light and a dark column side by side, plus dialogs, drawers and toasts. Hover and focus are live, so tab through it to check the focus ring.
 
-It is registered in `App.jsx` only when `import.meta.env.DEV` is true and loaded lazily, so it does not exist in production builds. `npm run check:build` (run after `npm run build`, and in CI) fails if the marker `data-ui-gallery` appears in `dist/assets/*.js`. It also shows the Cahier kit: a sheet with a margin note, the label, marks and a ruled list (`GalleryCahier.jsx`), the icon sheet with all 32 icons under their export names and a row in the `mono` form (`GalleryIcons.jsx`), the real `Cover` at half size, and the language pill. When you add a component, add it to the matching section in `src/pages/dev/` (`GallerySections.jsx`, `GalleryForms.jsx`, `GalleryOverlays.jsx`, `GalleryCahier.jsx`, `GalleryIcons.jsx`); a new icon appears in the icon sheet by itself.
+It is registered in `App.jsx` only when `import.meta.env.DEV` is true and loaded lazily, so it does not exist in production builds. `npm run check:build` (run after `npm run build`, and in CI) fails if the marker `data-ui-gallery` appears in `dist/assets/*.js`. It also shows the Cahier kit: a sheet with margin notes, the title, a section heading, empty lines, a link with the sheet's focus ring, the label, marks and a ruled list (`GalleryCahier.jsx`), the icon sheet with all 32 icons under their export names and a row in the `mono` form (`GalleryIcons.jsx`), the real `Cover` at half size, and the language pill. When you add a component, add it to the matching section in `src/pages/dev/` (`GallerySections.jsx`, `GalleryForms.jsx`, `GalleryOverlays.jsx`, `GalleryCahier.jsx`, `GalleryIcons.jsx`); a new icon appears in the icon sheet by itself.
 
 ### The design-system page
 
@@ -347,6 +353,6 @@ Not applicable. Tokens are static files; theme and mode come from the saved `the
 - Not built yet: `Popover`/`Menu`, `Tooltip`, `ErrorState`, `Stepper`, toast actions (see the T-item table in the spec).
 - Visual regression covers `/login` and `/register` (the cover); the gallery is not snapshotted.
 - Only Progress, sign-in and registration are Cahier. The other 41 pages keep their layout, emoji and inline icons until their family's project (learning, practice, conversation and notes, home, account).
-- The sheet's 32 px rhythm is guaranteed by the blocks' own contents, not for arbitrary content: a font-size utility with its own line height, wrapped text, or padding on content breaks it.
+- The sheet's 32 px rhythm is guaranteed by the blocks' own contents, not for arbitrary content, and nothing measures it: a text utility with its own line height, vertical padding or borders, a child that is not a whole number of lines (a 44 px button), or a `SheetBlock` whose content outgrows its `lines` breaks it. Wrapped text inside a `SheetLine` does not: it stays on the lines.
 - `IconButton` always passes `mono` to an icon component, and a caller can override an icon's `aria-hidden` and `role` through extra props.
 - The detailed list of small Cahier gaps is in the spec, section 8.

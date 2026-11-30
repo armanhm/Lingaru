@@ -75,7 +75,7 @@ Defined in `tokens.json` under `semantic`, emitted as `--pp-<role>` on `:root` a
 | `fg-2` | `#4A463F` | `#C9C2B5` | Secondary text |
 | `fg-3` | `#66615A` | `#A8A193` | Tertiary text, hints, captions |
 | `accent` | `#2340B8` | `#8FA6FF` | Links, primary actions, focus rings |
-| `accent-strong` | `#1B3290` | `#B3C2FF` | Hover and pressed state of accent |
+| `accent-strong` | `#1B3290` | `#B3C2FF` | Hover and pressed state of accent; on a sheet, titles and values written in ink |
 | `on-accent` | `#FFFFFF` | `#14130F` | Text and icons on accent fills |
 | `ok` | `#2D5A3A` | `#7CC49A` | Success text and icons |
 | `ok-bg` | `#EEF3EC` | `#1F2A22` | Success panel background |
@@ -161,6 +161,7 @@ See §4 for the accessibility guarantees. Wiki page [Frontend Design System](../
 | `EmptyState`, `PageHeader`, `TriumphHero`, `Confetti`, `Skeleton*` | Screen-level and loading patterns, carried over and restyled. |
 | `ComingSoonBadge`, `LearningLanguageFlag` | Small helpers imported directly, not through `index.js`. `LearningLanguageFlag` is the language pill: a neutral `Badge` with the language code ("FR"), whose accessible name is "Currently learning French" (`layout.learningLanguageAria`). |
 | `Sheet`, `SheetLine`, `SheetBlock` | The ruled sheet, a line of it with a margin note, and a block of whole lines (§3.10.2). |
+| `SheetTitle`, `SheetHeading`, `SheetGap`, `MarginNote`, `SHEET_FOCUS` | The page title, a section heading, empty lines, a margin note with its phone form, and the focus ring for controls on a sheet (§3.10.2, §3.10.3). |
 | `Label` | The sticker of up to three headline numbers (§3.10.4). |
 | `Mark`, `RuledList` | A teacher's mark; a ranking or list on the lines of the sheet (§3.10.5, §3.10.6). |
 | `Cover`, `CoverField`, `CoverButton`, `CoverLink` | The notebook cover for sign-in and registration (§3.10.8). |
@@ -194,7 +195,7 @@ The order of `index.css` matters (Tailwind 4 layer set-up, preflight, tokens, `@
 
 ### 3.9 Dev gallery
 
-`/dev/ui` is registered in `App.jsx` only when `import.meta.env.DEV` is true, as a lazy chunk, so production builds drop it. It shows each component in light and dark columns, including the Cahier sheet, label, marks and ruled list, the icon sheet (all 32 icons under their export names, and a row of the `mono` form), the real `Cover` at half size and the language pill. Dialogs, drawers and toasts portal to the body, so they follow the page theme, not a column.
+`/dev/ui` is registered in `App.jsx` only when `import.meta.env.DEV` is true, as a lazy chunk, so production builds drop it. It shows each component in light and dark columns, including the Cahier sheet (with its title, heading, empty lines and margin notes), label, marks and ruled list, the icon sheet (all 32 icons under their export names, and a row of the `mono` form), the real `Cover` at half size and the language pill. Dialogs, drawers and toasts portal to the body, so they follow the page theme, not a column.
 
 ### 3.10 Cahier: the notebook
 
@@ -211,7 +212,7 @@ The five roles are in §3.1. What each is for:
 | `sheet` | The surface of a ruled sheet (and the cover's label, as a fixed light value). | Cards or panels: those stay `card`. |
 | `rule` | The main ruling line every 32 px; the dividers between the columns of the label. | Text. It is below 2:1 on purpose. |
 | `rule-soft` | The three fine lines between two rules (every 8 px) and the vertical lines (every 32 px). | Text. |
-| `pen` | The margin line, margin notes, marks, and underlines that point at something to review. | A button, a navigation state, decoration, a wrong answer (that keeps `err`). |
+| `pen` | The margin line, margin notes, marks, and underlines that point at something to review. | A button, a navigation state, decoration (the one exception is the double frame of the cover's label, §3.10.8), a wrong answer (that keeps `err`). |
 | `pencil` | The outline of a mark not yet earned, the dotted leader of a ruled list. | Text. |
 
 - **Blue is the learner's ink:** `accent-strong` for titles and values written on a sheet, `accent` for icons, links and the main action. **Red is the teacher's pen only.** The active navigation item keeps Paper's 2 px accent bar, not a red one.
@@ -228,15 +229,15 @@ The column of content:
 - On wide screens the content column stops 920 px after its left edge; the ruling and the margin stay full width, so leaders and rows do not stretch across a 1,100 px window.
 - **The unit is a 32 px line.** Text has a line height of 32 px (`leading-8`); everything else is a whole number of lines tall: the title 40 px type on two lines, section headings 25 px type on one line, the label three lines, a row of marks four lines, vertical space whole empty lines (an empty line is 32 px).
 
-The blocks: `SheetLine` (one row, or `lines` rows, minimum height `lines` times 32 px, with an optional margin note), `SheetBlock` (non-text content that starts in the text column and takes `lines` lines), and the class `sheet-hit` for links and buttons on a line (below).
+The blocks: `SheetLine` (one row, or `lines` rows, minimum height `lines` times 32 px, with an optional margin note), `SheetBlock` (non-text content that starts in the text column and takes `lines` lines), `SheetTitle` (the page's `h1`: 40 px Instrument Serif, 34 px below `md`, in `accent-strong` on two lines; `tabIndex="-1"` and a `ref` so a page can move focus to it after a retry), `SheetHeading` (a section heading: 25 px Instrument Serif on one line, an `h2` unless `level` says otherwise), `SheetGap` (`lines` empty lines, default 1; `desktopOnly` drops them below `md`), `MarginNote` (§3.10.3), the constant `SHEET_FOCUS` (the 2 px accent focus ring with a 2 px offset in `sheet`, for links and buttons on a sheet) and the class `sheet-hit` for links and buttons on a line (below). `SheetTitle` and `SheetHeading` take a `note` like `SheetLine`.
 
-**How a caller can break the rhythm.** The blocks guarantee only their own contents. A caller breaks the 32 px rhythm with: a font-size utility that carries its own line height (`text-body`, `text-h3`) instead of `leading-8` on a text line; text that wraps to a second line (the blocks truncate with an ellipsis instead; wrapped text takes a line height the sheet did not count); padding, margin or borders on content inside a line; and `SheetBlock` content taller than its `lines`. Check a new sheet page in the sweep or the browser: every block should sit on a line.
+**How a caller can break the rhythm.** The blocks guarantee only their own contents. Running text may wrap inside a `SheetLine` (or a `SheetBlock` with `leading-8`): it inherits the 32 px line height, so each wrapped line stays on a rule and the row grows by whole lines. A caller breaks the rhythm with: a text utility that sets its own line height (`text-body`, `text-sm`, `text-h3`); vertical padding, margins or borders on content inside a line; a child whose height is not a multiple of 32 px (Paper's 44 px `Button` and `Input`, an image, a `Card`); and `SheetBlock` content taller than its `lines` (a minimum height is not a height, so the excess pushes everything below off the lines). Nothing measures this yet: check a new sheet page in the sweep or the browser, every block should sit on a line.
 
 **Touch targets.** A link or button on a 32 px line still needs a 44 px target. `sheet-hit` adds an invisible area at least 44 by 44 px centred on the element, out of the layout. Rules: put it on an element that is not clipped (`overflow-hidden` or `truncate` on the same element cuts the area off); two adjacent `sheet-hit` links overlap in a band of about 12 px and the later one wins; an inline link that wraps over two lines gets one hit box, not two.
 
 #### 3.10.3 The margin
 
-The left column of a sheet. A margin note is right-aligned against the margin line, in `pen`, Instrument Serif italic 16 px (14 px below `md`), on one line with an ellipsis when too long (about 12 characters on desktop and 6 on phones, so phones use short forms such as "29 nov." or "2/10"). It is always information: a date, a count ("2 of 10"), a rank, "all time", "à revoir". The margin is not a landmark; a note that is the only carrier of a fact (a rank) also has a screen-reader-only text.
+The left column of a sheet. A margin note is right-aligned against the margin line, in `pen`, Instrument Serif italic 16 px (14 px below `md`), on one line with an ellipsis when too long. Nothing enforces a length: keep to about 12 characters on desktop and 6 on phones, so phones use short forms such as "29 nov." or "2/10". It is always information: a date, a count ("2 of 10"), a rank, "all time", "à revoir". The margin is not a landmark; a note that is the only carrier of a fact (a rank) also has a screen-reader-only text. `MarginNote` (`full`, `short`, `lang`, `srText`) builds one: `short` below `md` and `full` from `md` (only the visible one is read), `lang="fr"` for the notebook's French words in an English page, and with `srText` the visible note is hidden from assistive technology, which reads `srText` instead ("2 of 10 earned"). The note comes before its line in the document (§5.3 of the design), so a count in the margin of a section heading is read before the heading, and heading navigation lands after it; that is the pattern, not a slip.
 
 #### 3.10.4 The label
 
@@ -279,7 +280,7 @@ The language being learned is shown in the shell as a neutral pill with the lang
 
 #### 3.10.8 The cover
 
-`Cover` is the page for a visitor who is not signed in. It is an object, so it is **the same by day and by night**: its colours are fixed values declared once as `--cover-*` variables in `index.css` (the only fixed colours of the kit; the label's colours are the light values of `sheet`, `pen`, `fg-2`, `line-strong`, `accent` and `err`, and selected text on the label keeps its light-theme colours). Below `md` the cover fills the screen: a deep blue (`#24378F`), a darker spine (`#16235E`, 14 px) on the left with a dashed stitch line, and the label with an 18 px margin to the spine and to the right edge. From `md` up the cover is a notebook lying on the app's canvas (paper by day, dark paper by night): 560 px wide and at least 746 px tall (less on a short window: the window height less 80 px; taller when the label needs it), with corners of 6 px at the spine and 14 px on the other side and a 38 px spine. At every size the cover grows with the label, so a short window or a landscape phone scrolls instead of clipping it.
+`Cover` is the page for a visitor who is not signed in. It is an object, so it is **the same by day and by night**: its colours are fixed values declared once as `--cover-*` variables in `index.css` (the only fixed colours of the kit; the label's colours are the light values of `sheet` (the label), `pen` (the frame), `accent-strong` (the wordmark and the values), `fg-2` (captions and copy), `line-strong` (the field underline), `accent` (the button, the link and the focus ring), `err` and `err-bg` (the error panel), plus white button text, a lighter blue for the busy button (`#5A70C8`) and `accent-200` for selected text, so selected text on the label keeps its light-theme colours). Below `md` the cover fills the screen: a deep blue (`#24378F`), a darker spine (`#16235E`, 14 px) on the left with a dashed stitch line, and the label up to 360 px wide, centred, with at least an 18 px margin to the spine and to the right edge. From `md` up the cover is a notebook lying on the app's canvas (paper by day, dark paper by night): 560 px wide and 746 px tall, or the window height less 80 px if that is smaller, and taller when the label needs it, with corners of 6 px at the spine and 14 px on the other side and a 38 px spine. At every size the cover grows with the label, so a short window or a landscape phone scrolls instead of clipping it.
 
 The label is a cream rectangle with a double frame in `pen` (light value), at most 360 px wide: the wordmark "Lingaru" (the page's only `h1`, Instrument Serif), the line "Your language notebook." (neutral, because the app teaches English as well as French and sign-in cannot know what the visitor studies), the error panel when there is an error (inside the label, above the fields, in the `err` colours, no shake), the fields, the button and the link to the other page. `CoverField` writes a field on a line: a caption above, the value in Instrument Serif on a 1.5 px underline (3.7:1), no box, 44 px tall with 20 px text (phones do not zoom). The words ("Open my notebook", "New here? Start a notebook", "Start my notebook", "Already have one? Open it") are in the translation files in both languages. Nothing animates.
 
@@ -367,7 +368,7 @@ None.
 - **Overlays not migrated:** no page uses the new `Dialog`/`Drawer` yet; see T-8 for the six hand-built overlays.
 - **Fonts:** see T-14.
 - **Cahier, small known gaps:**
-  - The rhythm of the sheet is guaranteed by the blocks' own contents, not for arbitrary callers (§3.10.2); two adjacent `sheet-hit` links overlap in a 12 px band.
+  - The rhythm of the sheet is guaranteed by the blocks' own contents, not for arbitrary callers, and nothing measures it (§3.10.2); two adjacent `sheet-hit` links overlap in a 12 px band.
   - `IconButton` always passes `mono` to an icon component; a component that is not one of the app's icons would receive an unknown prop. A caller can override `aria-hidden` and `role` on an icon through extra props.
   - The icon bounds check (`scripts/icons/bounds.mjs`) does not parse arc flags written without separators (`a5 5 0 011 0`) and refuses arcs with an x-axis rotation; no icon uses either.
   - The leader of a ruled list has a 7 px baseline offset tied to the 32 px line; the learner's own row, when its name is truncated, leaves a small gap between the ellipsis and "(you)"; `Label` logs its fourth-item error twice under React StrictMode (development only).

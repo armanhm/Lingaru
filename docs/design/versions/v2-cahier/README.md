@@ -27,7 +27,7 @@ This folder was called `v2-exploration` while the direction was being chosen. It
 | Project | Outcome |
 |---|---|
 | Radix primitives | Keep. Already the base of the accessible components. |
-| Lucide | Keep as the base grid and rules; the app's own icons are drawn to sit beside it. |
+| Lucide | Its drawing grid and rules (24 by 24, 1 unit of padding, round caps and joins) were kept as the model for the app's own icon set; the package itself was removed when the app's 32 icons landed. |
 | Penpot | A possible place to work on the identity outside the code. Not decided. |
 | shadcn/ui | Read as a reference when a new component is needed. Not installed: it would bring the most common default look. |
 | Magic UI | Not used: its effects are widely recognised. |

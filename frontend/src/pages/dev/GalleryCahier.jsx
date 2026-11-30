@@ -36,28 +36,16 @@ export function CahierSection() {
     <section className="mb-8">
       <h3 className="text-h3 text-fg">Cahier</h3>
       <p className="mb-3 text-small text-fg-3">
-        Sheet, SheetLine, SheetTitle, SheetHeading, SheetGap, MarginNote, Label, Mark and RuledList. Everything
-        sits on the 32 px lines.
+        Sheet, SheetLine, SheetTitle, SheetHeading, SheetGap, MarginNote, Label, Mark and RuledList. The sheet is one
+        clean page on the canvas, with a pale margin line and notes in red pen beside what they belong to.
       </p>
       <div className="overflow-hidden rounded-2xl border border-line">
         <Sheet>
-          <SheetGap />
           <SheetLine note={<MarginNote lang="fr" full="dim. 29 nov." short="29/11" />}>
-            A line with a margin note (short on phones)
+            A line with a note beside it (short on phones)
           </SheetLine>
-          <SheetLine>A line without a note</SheetLine>
-          <SheetTitle>A title on two lines</SheetTitle>
-          <SheetGap />
-          <SheetHeading note={<MarginNote full="2 of 5" short="2/5" srText="2 of 5 earned" />}>
-            A section heading
-          </SheetHeading>
-          <SheetLine>
-            <a href="#cahier" className={`sheet-hit text-accent-strong underline ${SHEET_FOCUS}`}>
-              A link with the sheet's focus ring
-            </a>
-          </SheetLine>
-          <SheetGap lines={2} />
-          <SheetBlock lines={3}>
+          <SheetTitle>A page title</SheetTitle>
+          <SheetBlock>
             <Label
               items={[
                 { caption: "Total XP", value: "12 345", detail: "this week 90" },
@@ -67,16 +55,24 @@ export function CahierSection() {
             />
           </SheetBlock>
           <SheetGap />
-          <SheetBlock lines={4}>
+          <SheetHeading note={<MarginNote full="2 of 5" short="2/5" srText="2 of 5 earned" />}>
+            A section heading
+          </SheetHeading>
+          <SheetBlock>
             <div className="grid grid-cols-3 gap-x-2 md:grid-cols-5">
               {MARKS.map((m) => (
                 <Mark key={m.name} {...m} />
               ))}
             </div>
           </SheetBlock>
+          <SheetLine className="mt-2">
+            <a href="#cahier" className={`sheet-hit text-accent-strong underline ${SHEET_FOCUS}`}>
+              A link with the sheet's focus ring
+            </a>
+          </SheetLine>
           <SheetGap />
+          <SheetHeading note="this week">A ranking</SheetHeading>
           <RuledList rows={RANKS} label="This week" selfLabel="you" />
-          <SheetGap />
         </Sheet>
       </div>
     </section>

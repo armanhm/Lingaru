@@ -6,22 +6,39 @@ import { Sheet, SheetLine, SheetBlock, SheetTitle, SheetHeading, SheetGap, Margi
 const css = readFileSync("src/index.css", "utf8");
 
 describe("Sheet", () => {
-  it("is the ruled surface and sets the margin variable (88 px, 54 px below md)", () => {
+  it("lays one sheet on the canvas, centred and at most 760 px wide", () => {
     const { container } = render(<Sheet>content</Sheet>);
-    const sheet = container.firstChild;
-    expect(sheet).toHaveClass("sheet-ruling", "min-h-full");
-    expect(sheet).toHaveClass("[--sheet-margin:54px]", "md:[--sheet-margin:88px]");
+    const desk = container.firstChild;
+    expect(desk).toHaveClass("bg-canvas", "min-h-full", "flex", "flex-col");
+    const sheet = desk.firstChild;
+    expect(sheet).toHaveClass("bg-sheet", "border", "border-line", "rounded-[6px]", "max-w-[760px]", "mx-auto", "w-full");
+    expect(sheet.className).not.toMatch(/shadow/);
+    expect(sheet).toHaveTextContent("content");
   });
 
-  it("draws the ruling from the tokens, with the margin at --sheet-margin", () => {
-    const rule = css.match(/\.sheet-ruling\s*{[^}]*}/)[0];
-    expect(rule).toContain("var(--pp-sheet)");
-    for (const v of ["--pp-margin", "--pp-rule", "--pp-rule-soft", "--sheet-margin"]) {
-      expect(rule).toContain(v);
-    }
+  it("is at least as tall as the area it lies in, less the space around it", () => {
+    const { container } = render(<Sheet>short</Sheet>);
+    expect(container.firstChild.firstChild).toHaveClass("flex-1");
   });
 
-  it("gives links and buttons on a line a 44 px hit area that does not change the layout", () => {
+  it("draws a pale margin line the full height of the sheet, 14 px in (30 px from md), as decoration", () => {
+    render(<Sheet>content</Sheet>);
+    const line = screen.getByTestId("sheet-margin");
+    expect(line).toHaveAttribute("aria-hidden", "true");
+    expect(line).toHaveClass("absolute", "inset-y-0", "border-l", "border-margin", "left-[14px]", "md:left-[30px]");
+  });
+
+  it("starts the content to the right of the margin line", () => {
+    const { container } = render(<Sheet>content</Sheet>);
+    expect(container.firstChild.firstChild).toHaveClass("pl-[30px]", "md:pl-[52px]", "lg:pl-[58px]");
+  });
+
+  it("has no ruling any more", () => {
+    expect(css).not.toMatch(/sheet-ruling/);
+    expect(css).not.toMatch(/--pp-rule/);
+  });
+
+  it("gives links and buttons in a line a 44 px hit area that does not change the layout", () => {
     const rule = css.match(/\.sheet-hit::after\s*{[^}]*}/)[0];
     expect(rule).toContain("height: 44px");
     expect(rule).toContain("position: absolute");
@@ -41,19 +58,20 @@ describe("Sheet", () => {
 });
 
 describe("SheetLine", () => {
-  it("renders the note before the content, both in one row", () => {
+  it("puts the note after the content, on the same baseline", () => {
     render(<SheetLine note="2 of 10">Marks</SheetLine>);
     const note = screen.getByText("2 of 10");
     const text = screen.getByText("Marks");
     expect(note.tagName).toBe("SPAN");
-    expect(note).toHaveClass("text-pen");
+    expect(note).toHaveClass("text-pen", "italic", "font-editorial", "whitespace-nowrap", "shrink-0");
     expect(note.parentElement).toBe(text.parentElement);
-    expect(note.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.parentElement).toHaveClass("flex", "items-baseline");
+    expect(text.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("ends a note that does not fit in an ellipsis", () => {
-    render(<SheetLine note="mer. 30 sept.">Marks</SheetLine>);
-    expect(screen.getByText("mer. 30 sept.")).toHaveClass("overflow-hidden", "whitespace-nowrap", "text-ellipsis");
+  it("lets the content shrink before the note does", () => {
+    render(<SheetLine note="all time">Ranking</SheetLine>);
+    expect(screen.getByText("Ranking")).toHaveClass("min-w-0");
   });
 
   it("does not hide the note from assistive technology", () => {
@@ -61,30 +79,11 @@ describe("SheetLine", () => {
     expect(screen.getByText("2 of 10")).not.toHaveAttribute("aria-hidden");
   });
 
-  it("is one 32 px line by default and lines * 32 px otherwise", () => {
-    const { container, rerender } = render(<SheetLine>one</SheetLine>);
-    expect(container.firstChild.style.minHeight).toBe("32px");
-    expect(container.firstChild).toHaveClass("leading-8");
-    rerender(<SheetLine lines={2}>two</SheetLine>);
-    expect(container.firstChild.style.minHeight).toBe("64px");
-  });
-
-  it("keeps the margin cell when there is no note, so the content stays in its column", () => {
+  it("is only its content without a note, with no fixed height", () => {
     const { container } = render(<SheetLine>Marks</SheetLine>);
-    expect(container.firstChild.children).toHaveLength(2);
-    expect(container.firstChild.firstChild).toBeEmptyDOMElement();
-    expect(container.firstChild).toHaveClass("grid-cols-[var(--sheet-margin)_1fr]");
-  });
-
-  it("starts the text 18 px right of the margin (12 px below md) and lets it shrink", () => {
-    render(<SheetLine>Marks</SheetLine>);
-    expect(screen.getByText("Marks")).toHaveClass("min-w-0", "pl-3", "md:pl-[18px]");
-  });
-
-  it("keeps the text column at most 920 px wide from its left edge, padding aside", () => {
-    render(<SheetLine>Marks</SheetLine>);
-    // 920 px of text plus the column's own padding (12 + 14 px, 18 + 24 px from md).
-    expect(screen.getByText("Marks")).toHaveClass("max-w-[946px]", "md:max-w-[962px]");
+    expect(container.firstChild).toHaveTextContent("Marks");
+    expect(container.firstChild.style.minHeight).toBe("");
+    expect(container.querySelector(".text-pen")).toBeNull();
   });
 
   it("renders as the element asked for", () => {
@@ -98,31 +97,19 @@ describe("SheetLine", () => {
 });
 
 describe("SheetBlock", () => {
-  it("places non-text content in the text column and reserves lines * 32 px", () => {
-    const { container } = render(<SheetBlock lines={3}>block</SheetBlock>);
-    expect(container.firstChild.style.minHeight).toBe("96px");
-    expect(container.firstChild).toHaveClass(
-      "pl-[calc(var(--sheet-margin)+12px)]",
-      "md:pl-[calc(var(--sheet-margin)+18px)]",
-    );
-  });
-
-  it("keeps its content at most 920 px wide from the text column's left edge", () => {
-    const { container } = render(<SheetBlock>block</SheetBlock>);
-    expect(container.firstChild).toHaveClass(
-      "max-w-[calc(var(--sheet-margin)+946px)]",
-      "md:max-w-[calc(var(--sheet-margin)+962px)]",
-    );
+  it("holds non-text content with no fixed height", () => {
+    const { container } = render(<SheetBlock className="mt-4">block</SheetBlock>);
+    expect(container.firstChild).toHaveClass("min-w-0", "mt-4");
+    expect(container.firstChild.style.minHeight).toBe("");
   });
 });
 
 describe("SheetTitle", () => {
-  it("is a 40 px serif h1 on two lines (34 px below md), in the text column", () => {
+  it("is a 40 px serif h1 (34 px below md) in ink, with space before what follows", () => {
     const { container } = render(<SheetTitle>Progress</SheetTitle>);
     const h1 = screen.getByRole("heading", { level: 1, name: "Progress" });
-    expect(h1).toHaveClass("font-editorial", "text-[34px]", "md:text-[40px]", "leading-[64px]", "truncate", "m-0");
-    expect(container.firstChild.style.minHeight).toBe("64px");
-    expect(container.firstChild).toHaveClass("grid-cols-[var(--sheet-margin)_1fr]");
+    expect(h1).toHaveClass("font-editorial", "text-[34px]", "md:text-[40px]", "text-accent-strong", "truncate", "m-0");
+    expect(container.firstChild).toHaveClass("mb-5", "md:mb-7");
   });
 
   it("can take focus from code (after a retry) but is not in the tab order", () => {
@@ -135,20 +122,20 @@ describe("SheetTitle", () => {
     expect(h1).toHaveFocus();
   });
 
-  it("puts a note in the margin before the title", () => {
+  it("puts a note beside the title, after it", () => {
     render(<SheetTitle note="dim. 29 nov.">Progress</SheetTitle>);
     const note = screen.getByText("dim. 29 nov.");
     expect(note).toHaveClass("text-pen");
-    expect(note.compareDocumentPosition(screen.getByRole("heading")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("heading").compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
 describe("SheetHeading", () => {
-  it("is a 25 px serif h2 on one line by default", () => {
+  it("is a 25 px serif h2 by default, with a little space before its section", () => {
     const { container } = render(<SheetHeading>Marks</SheetHeading>);
     const h2 = screen.getByRole("heading", { level: 2, name: "Marks" });
-    expect(h2).toHaveClass("font-editorial", "text-[25px]", "leading-8", "truncate", "m-0");
-    expect(container.firstChild.style.minHeight).toBe("32px");
+    expect(h2).toHaveClass("font-editorial", "text-[25px]", "truncate", "m-0");
+    expect(container.firstChild).toHaveClass("mb-3");
   });
 
   it("takes another heading level", () => {
@@ -156,30 +143,21 @@ describe("SheetHeading", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Sub" })).toBeInTheDocument();
   });
 
-  it("puts a note in the margin before the heading", () => {
+  it("puts a note beside the heading, outside it, so the heading's name stays its own", () => {
     render(<SheetHeading note="2 of 10">Marks</SheetHeading>);
+    const heading = screen.getByRole("heading", { name: "Marks" });
     const note = screen.getByText("2 of 10");
-    expect(note.compareDocumentPosition(screen.getByRole("heading")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(heading).not.toContainElement(note);
+    expect(heading.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
 describe("SheetGap", () => {
-  it("is one empty 32 px line by default, hidden from assistive technology", () => {
+  it("is the space between two sections, hidden from assistive technology", () => {
     const { container } = render(<SheetGap />);
     expect(container.firstChild).toHaveAttribute("aria-hidden", "true");
     expect(container.firstChild).toBeEmptyDOMElement();
-    expect(container.firstChild.style.height).toBe("32px");
-    expect(container.firstChild).not.toHaveClass("hidden");
-  });
-
-  it("is lines * 32 px for more lines", () => {
-    const { container } = render(<SheetGap lines={3} />);
-    expect(container.firstChild.style.height).toBe("96px");
-  });
-
-  it("can be on desktop only", () => {
-    const { container } = render(<SheetGap desktopOnly />);
-    expect(container.firstChild).toHaveClass("hidden", "md:block");
+    expect(container.firstChild).toHaveClass("h-8", "md:h-10");
   });
 });
 
@@ -189,6 +167,11 @@ describe("MarginNote", () => {
     expect(container.firstChild).toHaveAttribute("lang", "fr");
     expect(screen.getByText("29/11")).toHaveClass("md:hidden");
     expect(screen.getByText("dimanche 29 nov.")).toHaveClass("hidden", "md:inline");
+  });
+
+  it("is written in red pen: small italic serif", () => {
+    const { container } = render(<MarginNote full="à revoir" />);
+    expect(container.firstChild).toHaveClass("text-pen", "italic", "font-editorial", "whitespace-nowrap");
   });
 
   it("renders only the full form without a short one", () => {

@@ -33,11 +33,11 @@ describe("Label", () => {
     expect(error).toHaveBeenCalledOnce();
   });
 
-  it("is three lines (96 px) tall, with a double accent frame and rule dividers", () => {
+  it("is 96 px tall, with a double accent frame and line dividers", () => {
     const { container } = render(<Label items={ITEMS} />);
     const frame = container.firstChild;
     expect(frame).toHaveClass("h-24", "border-accent", "outline-accent", "bg-card");
-    expect(container.querySelectorAll("dl > div")[1]).toHaveClass("border-rule");
+    expect(container.querySelectorAll("dl > div")[1]).toHaveClass("border-line");
     expect(container.querySelectorAll("dl > div")[0]).toHaveClass("border-l-0");
   });
 

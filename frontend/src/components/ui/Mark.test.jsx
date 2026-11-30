@@ -45,7 +45,7 @@ describe("Mark", () => {
     expect(screen.getByText("20/20").getAttribute("font-size")).toBe("17");
   });
 
-  it("is four lines (128 px) tall, with a 62 px drawing (54 px below md)", () => {
+  it("is 128 px tall, with a 62 px drawing (54 px below md)", () => {
     const { container } = render(<Mark word="TB" name="n" detail="d" earned />);
     expect(container.firstChild).toHaveClass("h-32");
     expect(container.querySelector("svg")).toHaveClass("size-[54px]", "md:size-[62px]");

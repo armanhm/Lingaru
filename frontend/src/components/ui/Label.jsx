@@ -3,13 +3,13 @@ import { ShortOnPhone } from "./ShortOnPhone";
 const MAX_ITEMS = 3;
 
 // Below 18rem (the label's own width, a container query) the columns stack as
-// three one-line rows, so the label stays three lines tall and nothing is cut
+// three one-line rows, so the label keeps its height and nothing is cut
 // off. The `@min-[18rem]:` classes are written out so Tailwind finds them.
 
 /**
- * The sticker on a notebook cover: a learner's headline numbers. Three lines
+ * The sticker on a notebook cover: a learner's headline numbers. 96 px tall
  * (96 px, border included) with a double accent frame; place it on a sheet
- * inside `<SheetBlock lines={3}>` so it starts in the text column.
+ * inside a `SheetBlock`.
  *
  * `items`: 1 to 3 of `{ caption, value, detail?, shortCaption?, shortValue?,
  * fit? }`; a fourth is ignored, none renders nothing.
@@ -39,7 +39,7 @@ export function Label({ items }) {
         {shown.map((item, i) => (
           <div
             key={item.caption}
-            className={`flex min-w-0 items-center justify-between gap-2 overflow-hidden border-rule px-2 @min-[18rem]:block @min-[18rem]:pt-3.5 md:px-4 ${
+            className={`flex min-w-0 items-center justify-between gap-2 overflow-hidden border-line px-2 @min-[18rem]:block @min-[18rem]:pt-3.5 md:px-4 ${
               i === 0
                 ? "border-l-0 border-t-0"
                 : `border-t @min-[18rem]:border-t-0 @min-[18rem]:border-l`

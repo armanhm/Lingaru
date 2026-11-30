@@ -18,11 +18,28 @@ describe("RuledList", () => {
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
   });
 
-  it("puts the rank in the margin note and every row on one 32 px line", () => {
+  it("starts each row with its rank as a note in red pen, before the name", () => {
     render(<RuledList rows={ROWS} label="This week" />);
     const item = screen.getAllByRole("listitem")[0];
-    expect(item.style.minHeight).toBe("32px");
-    expect(within(item).getByText("1")).toHaveClass("text-pen");
+    const rank = within(item).getByText("1");
+    expect(rank).toHaveClass("text-pen", "italic", "font-editorial");
+    expect(rank.compareDocumentPosition(within(item).getByText("Camille")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("lines the notes up in one column shared by every row", () => {
+    render(<RuledList rows={ROWS} label="This week" />);
+    const list = screen.getByRole("list");
+    expect(list).toHaveClass("grid", "grid-cols-[auto_minmax(0,1fr)]");
+    for (const item of within(list).getAllByRole("listitem")) {
+      expect(item).toHaveClass("grid-cols-subgrid", "col-span-2", "items-baseline");
+    }
+  });
+
+  it("has no note column when no row has a rank", () => {
+    render(<RuledList rows={[{ name: "Dictation", value: "+15 XP" }]} label="x" />);
+    const list = screen.getByRole("list");
+    expect(list).toHaveClass("grid-cols-[minmax(0,1fr)]");
+    expect(screen.getByRole("listitem").querySelector(".text-pen")).toBeNull();
   });
 
   it("marks the self row's name in accent-strong semibold, with a text cue, and leaves the value in plain ink", () => {

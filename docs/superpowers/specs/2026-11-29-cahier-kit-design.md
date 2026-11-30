@@ -103,6 +103,8 @@ Rules:
 - The first look used a lighter red (`#C9534D`), which is 4.3:1 as text. `pen` is darkened to 5.3:1 on a sheet so margin notes pass. Required pairs to add to the contrast tests: `pen` on `sheet` and on `card` (4.5:1), `fg`, `fg-2`, `fg-3`, `accent` and `accent-strong` on `sheet` (4.5:1), in both themes.
 - Ruling is decoration: `rule` and `rule-soft` are deliberately faint (below 2:1) so text over them keeps its contrast.
 
+> **As built (30 November 2026):** the owner replaced the ruled sheet after seeing it on the built Progress page, for three reasons: the grid of lines made it hard to concentrate, the dark theme looked "yellowish" (like a screen's night mode), and on a wide screen the content sat on the left with a large empty area on the right. Of three calmer options (`docs/design/versions/v2-cahier/2026-11-30-page-surface-options.html`) the owner chose "B, a sheet on the desk": "it's like paper, and it's like studying a real book or paper". `rule` and `rule-soft` were removed with the ruling; the `margin` role (light `#E3B0AC`, dark `#5A3A3C`) draws the sheet's pale margin line. `sheet` is `#1B1E25` at night and `pencil` `#6B7180`, in the new neutral dark theme of the whole app (5.9). `pen` and the light values are unchanged.
+
 ### 5.2 The ruled sheet
 
 The surface for a page where the learner reads, writes, answers or looks at their own record. In this project: Progress. Later: lessons, exercises, notes, the session. Not for the sidebar, dialogs, drawers, toasts, Settings, or the sign-in pages.
@@ -117,6 +119,8 @@ Geometry (the unit is 32 px):
 
 > **As built (30 November 2026):** in place of "about 75 characters", the content column is capped at 920 px from the text column's left edge (Ruling 11); the ruling and the margin stay full width. Prose pages may still want a shorter measure.
 
+> **As built, later the same day (30 November 2026):** the owner replaced the ruled sheet after seeing it on the built Progress page, for three reasons: the grid of lines made it hard to concentrate, the dark theme looked "yellowish" (like a screen's night mode), and on a wide screen the content sat on the left with a large empty area on the right. Of three calmer options (`docs/design/versions/v2-cahier/2026-11-30-page-surface-options.html`) the owner chose "B, a sheet on the desk": "it's like paper, and it's like studying a real book or paper". A notebook page is now one clean sheet of paper centred on the canvas: the `sheet` colour, a 1 px `line` border, 6 px corners, no shadow, at most 760 px wide, with a pale margin line in `margin` 30 px in from its left edge (14 px on phones, where the sheet fills the width less an 8 px gutter), and at least as tall as the area less the space around it. There is no ruling and no 32 px line grid: ordinary spacing, more between sections than inside them (Ruling 18). The geometry above is history.
+
 ### 5.3 The margin
 
 The left column of a sheet. It holds short notes about the line next to it, right-aligned against the margin line, in `pen`, Instrument Serif italic 16 px (14 px on phones): a date, a duration, a count ("2 of 10"), a rank, a teacher's note ("à revoir").
@@ -124,6 +128,8 @@ The left column of a sheet. It holds short notes about the line next to it, righ
 - A margin note is always information, never decoration, and never the only way to learn something important: the same fact is available to assistive technology in reading order (the note comes before its line in the document, or is tied to it).
 - Margin notes are short enough to fit: about 12 characters on desktop, 6 on phones. Phones use shorter forms ("2/10", "29 nov.").
 - **The notebook is French for everyone** (owner's decision): Cahier is the app's identity, not part of the lesson. The words of the notebook itself ("à revoir", the words inside the marks, the short French date in the margin such as "dim. 29 nov.") are fixed French vocabulary and are the same whatever language the learner studies and whatever the interface language is. They are not translated. Everything else on the page follows the interface language.
+
+> **As built (30 November 2026):** the owner replaced the ruled sheet after seeing it on the built Progress page, for three reasons: the grid of lines made it hard to concentrate, the dark theme looked "yellowish" (like a screen's night mode), and on a wide screen the content sat on the left with a large empty area on the right. Of three calmer options (`docs/design/versions/v2-cahier/2026-11-30-page-surface-options.html`) the owner chose "B, a sheet on the desk": "it's like paper, and it's like studying a real book or paper". With the ruled sheet went the margin column: the notes now sit beside what they belong to, in the same red italic serif (16 px, 15 px on phones). A count or "all time" follows its section heading on the same baseline ("Marks  2 of 10"); a rank or a French date starts its row, in one column shared by the rows; the date sits beside the notebook's first line; "à revoir" comes before its underlined link. They stay real text in reading order (a heading's note is read after the heading), keep `lang="fr"` on the fixed French words, and keep the screen-reader-only text where a note alone is cryptic.
 
 ### 5.4 The label
 
@@ -187,6 +193,8 @@ The first thing a visitor sees is the notebook's cover.
 ### 5.9 Night
 
 Dark mode is the same notebook at night: the sheet becomes dark paper (`sheet` dark value), the ruling a dim violet, the pen a soft red, the ink a light blue (Paper's dark accent). Nothing else changes; the cover and its label look the same by day and by night.
+
+> **As built (30 November 2026):** the owner replaced the ruled sheet after seeing it on the built Progress page, for three reasons: the grid of lines made it hard to concentrate, the dark theme looked "yellowish" (like a screen's night mode), and on a wide screen the content sat on the left with a large empty area on the right. Of three calmer options (`docs/design/versions/v2-cahier/2026-11-30-page-surface-options.html`) the owner chose "B, a sheet on the desk": "it's like paper, and it's like studying a real book or paper". Paper's warm dark was what looked yellowish, so the dark theme of the whole app became a neutral blue-black family with no brown or yellow tint: canvas `#14161B`, card and sheet `#1B1E25`, line `#2A2E38`, line-soft `#22252D`, line-strong `#6E7587`, text `#E6E8EE`, `#B4B9C6` and `#8C92A1`, status backgrounds `#17241E` (ok), `#2A1B1D` (err) and `#242219` (warn), margin `#5A3A3C`, pencil `#6B7180`; the dark end of the `surface` ramp takes the same values. Accent, pen and the status text colours are unchanged; every contrast pair still passes. The cover keeps its fixed colours; only the canvas around it follows the theme.
 
 ### 5.10 Progress, rebuilt
 

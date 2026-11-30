@@ -7,7 +7,7 @@
 
 The owner's brief was "calm and focused, like Duolingo but more grown-up". Paper is one look for every mode:
 
-- **Colour:** warm off-white paper (`#F6F3EC`) with slightly lighter cards, near-black ink for text, and one deep blue (`#2340B8`) for the main action, links and focus. Green and red appear only for right and wrong answers. A dark version ("ink paper") mirrors every colour.
+- **Colour:** warm off-white paper (`#F6F3EC`) with slightly lighter cards, near-black ink for text, and one deep blue (`#2340B8`) for the main action, links and focus. Green and red appear only for right and wrong answers. A dark version ("ink paper") mirrors every colour. (On 30 November 2026, in v2, Paper's warm dark theme was replaced by a neutral blue-black one; the screenshots here stay as the historical record.)
 - **Type:** Instrument Serif at regular weight for page titles and the word in focus; Inter for everything else.
 - **Shape and depth:** borders, not shadows. Radius 10, 12 and 16. One soft shadow, only for dialogs, drawers and toasts.
 - **Motion:** short colour transitions; nothing moves when the system asks for reduced motion.

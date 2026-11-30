@@ -1,6 +1,6 @@
 # Frontend Design System
 
-> How Lingaru's look is built and how to use it: the "Paper" base (one token source, semantic Tailwind utilities, the `components/ui/` library), the "Cahier" notebook identity on top of it (ruled sheets, marks, the cover, the app's own icons), the dev gallery, and how to change a token and republish the design-system page. Audience: anyone writing frontend code.
+> How Lingaru's look is built and how to use it: the "Paper" base (one token source, semantic Tailwind utilities, the `components/ui/` library), the "Cahier" notebook identity on top of it (the sheet on the desk, marks, the cover, the app's own icons), the dev gallery, and how to change a token and republish the design-system page. Audience: anyone writing frontend code.
 
 **Code:** `frontend/src/design/tokens.json`, `frontend/scripts/tokens/`, `frontend/src/index.css`, `frontend/src/components/ui/`, `frontend/src/components/icons/`, `frontend/src/lib/{marks,frenchDate,activityLabel}.js`, `frontend/scripts/icons/`, `frontend/src/components/{Layout,ColumnPage}.jsx`, `frontend/src/App.jsx` (route table), `frontend/src/pages/dev/`, `frontend/src/contexts/{ThemeContext,ModeContext}.jsx` · **Spec:** [specs/design-system.md](../specs/design-system.md) · **Related:** [Frontend Architecture](Frontend-Architecture.md), [Testing and CI](Testing-and-CI.md)
 
@@ -18,7 +18,7 @@ flowchart TD
   PT --> DP[Design-system page<br/>private to the owner]
 ```
 
-The look is calm and warm: a paper-coloured canvas, flat bordered cards, one blue accent, serif headings. On top of that, **Cahier** makes working pages ruled notebook sheets with a red margin (see [Cahier: the notebook](#cahier-the-notebook)). There are three ideas to hold on to:
+The look is calm and warm: a paper-coloured canvas, flat bordered cards, one blue accent, serif headings. On top of that, **Cahier** makes a working page one clean sheet of paper lying on the canvas, with a pale margin line and notes in red pen (see [Cahier: the notebook](#cahier-the-notebook)). By night the whole app is a neutral blue-black. There are three ideas to hold on to:
 
 1. **Roles, not shades.** Colours are named by what they do (`canvas`, `card`, `fg`, `accent`, `err`), and they flip between light and dark on their own.
 2. **One palette for every mode.** The audience modes (general, exam, agentic) change content, never colours.
@@ -33,9 +33,9 @@ The look is calm and warm: a paper-coloured canvas, flat bordered cards, one blu
 | **Ramp** | A 50-950 scale (`surface`, `accent`, `ok`, `err`, `warn`) generated from `tokens.json`. Used for old markup and rare fills. |
 | **Alias** | An old palette name (`primary`, `purple`, `pink`, `danger`, ...) pointing at a Paper ramp, so unmigrated pages stay on-palette. Do not use in new code. |
 | **Gallery** | The dev-only page `/dev/ui` that shows every component. |
-| **Cahier** | The identity added to Paper: the French school notebook. A ruled sheet, a margin, a label, red-pen marks, a cover and pen-line icons. |
-| **Sheet** | A page drawn as a ruled sheet: 32 px lines, a red margin at 88 px (54 px on phones), everything a whole number of lines. |
-| **Pen** | The one red, the teacher's pen: margin line, margin notes, marks. Never a button or decoration. |
+| **Cahier** | The identity added to Paper: the French school notebook. A sheet on the desk, notes in red pen, a label, red-pen marks, a cover and pen-line icons. |
+| **Sheet** | A page drawn as one clean sheet of paper centred on the canvas: at most 760 px wide, a 1 px border, 6 px corners, a pale margin line 30 px in (14 px on phones). No ruling and no line grid. |
+| **Pen** | The one red, the teacher's pen: notes beside headings and rows, marks, "à revoir" underlines. Never a button or decoration. |
 
 ## How it works
 
@@ -135,31 +135,29 @@ Cost note: `Dialog`, `Drawer`, `Tabs` and `Switch` use Radix and add about 15 kB
 
 ### Cahier: the notebook
 
-Cahier is the app's identity on top of Paper: the French school notebook. A working page is a ruled sheet with a red margin, sign-in is the notebook's cover, icons are one pen line in ink blue, and a learner's marks are written by a red-pen teacher. Today Progress, sign-in and registration are Cahier; the other pages follow in families. The rules (colours, geometry, what is allowed) are in the [spec](../specs/design-system.md#310-cahier-the-notebook); this is how to build with it.
+Cahier is the app's identity on top of Paper: the French school notebook. A working page is one clean sheet of paper on the desk, with a pale margin line and small notes in red pen beside what they belong to; sign-in is the notebook's cover; icons are one pen line in ink blue, and a learner's marks are written by a red-pen teacher. Today Progress, sign-in and registration are Cahier; the other pages follow in families. The rules (colours, geometry, what is allowed) are in the [spec](../specs/design-system.md#310-cahier-the-notebook); this is how to build with it.
 
 Two rules to remember:
 
-- **Red is the teacher's pen only.** `text-pen`, `bg-pen`, `stroke-pen` exist for the margin line, margin notes, marks and "à revoir" underlines. Never a button, a navigation state or decoration; wrong answers keep `err`. `pencil` is never text.
-- **Everything on a sheet is a whole number of 32 px lines.**
+- **Red is the teacher's pen only.** `text-pen`, `stroke-pen`, `fill-pen` exist for notes, marks and "à revoir" underlines. Never a button, a navigation state or decoration; wrong answers keep `err`. `pencil` and `margin` are never text.
+- **A sheet is a page, not a grid.** There is no ruling and no 32 px rhythm (both were removed on 30 November 2026, after the owner found the ruled lines hard to concentrate on). Use ordinary spacing: `SheetGap` between sections, the blocks' own spacing inside them.
 
-New role utilities: `bg-sheet` (the sheet; use `ring-offset-sheet` for a focus ring on it), `border-rule`, `border-rule-soft`, `text-pen`, `stroke-pen`, `fill-pen`, `stroke-pencil`, `border-pencil`.
+New role utilities: `bg-sheet` (the sheet; use `ring-offset-sheet` for a focus ring on it), `border-margin` (the pale margin line), `text-pen`, `stroke-pen`, `fill-pen`, `stroke-pencil`, `border-pencil`. The `rule` and `rule-soft` roles are gone.
 
 #### Making a page a sheet
 
 1. In `frontend/src/App.jsx`, declare its route outside the `<Route element={<ColumnPage />}>` group, next to `progress`. Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
-2. Make the page render a `Sheet` as its root and put the content on lines.
+2. Make the page render a `Sheet` as its root. The `Sheet` draws the canvas and the sheet on it; put the content inside.
 
 ```jsx
 import { Sheet, SheetLine, SheetBlock, SheetTitle, SheetHeading, SheetGap, MarginNote, Label, RuledList } from "../components/ui";
 
 export default function Example() {
   return (
-    <Sheet className="pb-8">
-      <SheetGap />
+    <Sheet>
       <SheetLine note={<MarginNote lang="fr" full="dim. 29 nov." short="29 nov." />}>Camille's notebook</SheetLine>
       <SheetTitle>Progress</SheetTitle>
-      <SheetGap />
-      <SheetBlock lines={3}>
+      <SheetBlock>
         <Label items={[{ caption: "Experience", value: "1 240 XP", detail: "90 this week" }]} />
       </SheetBlock>
       <SheetGap />
@@ -170,7 +168,9 @@ export default function Example() {
 }
 ```
 
-Keep the rhythm. Running text may wrap inside a `SheetLine`: it inherits the line's 32 px line height, so every wrapped line stays on a rule. What breaks the rhythm: a text utility that sets its own line height (`text-body`, `text-sm`, `text-h3`); vertical padding, margins or borders on content inside a line; a child whose height is not a multiple of 32 px (a 44 px `Button` or `Input`, an image, a `Card`); and a `SheetBlock` whose content is taller than its `lines`. An empty line is `<SheetGap />` (`lines` for more than one, `desktopOnly` to drop it below `md`). Nothing measures the rhythm yet: check the page in the browser, every block should sit on a line.
+Spacing: `SheetTitle` and `SheetHeading` carry their own space below (28 px and 12 px); put `<SheetGap />` (40 px, 32 px below `md`) between two sections; anything else is ordinary Tailwind spacing on the block (`<SheetBlock className="mt-4">`). A short page still shows a full sheet: it fills the area less the space around it. On phones the sheet fills the width less an 8 px gutter. Check the page at 320 px: nothing may scroll sideways.
+
+**The neutral dark theme.** Since 30 November 2026 the dark theme of the whole app is a blue-black family with no brown or yellow tint (the owner found the warm dark "yellowish"). The light theme did not change. The main dark values: canvas `#14161B`; card and sheet `#1B1E25`; line `#2A2E38`, line-soft `#22252D`, line-strong `#6E7587`; text `#E6E8EE`, `#B4B9C6`, `#8C92A1`; margin `#5A3A3C`; pencil `#6B7180`. The dark end of the `surface` ramp (700 to 950) holds the same values, so old pages that use `dark:bg-surface-900` and friends match. Every value and contrast ratio is in the [spec](../specs/design-system.md#31-semantic-roles).
 
 #### The building blocks
 
@@ -178,28 +178,29 @@ All are exported from `components/ui` (the language pill and the icons are impor
 
 | Component | Props | Use |
 |---|---|---|
-| `Sheet` | `className` | The ruled surface, with the margin line at 88 px (54 px below `md`). Fills the content area (`min-h-full`). |
-| `SheetLine` | `note`, `lines` (default 1), `as` (default `div`), `className` | One row (or `lines` rows) of 32 px text. `note` is the margin note (pen, serif italic, truncated with an ellipsis). Use `as="li"` inside a list. |
-| `SheetBlock` | `lines` (default 1), `className` | Non-text content (a `Label`, a row of `Mark`s) that starts in the text column and takes `lines` lines. |
-| `SheetTitle` | `note`, `ref`, children | The page's `h1`: 40 px serif (34 px below `md`) in `accent-strong`, on two lines. `tabIndex="-1"`, so a page can move focus to it through `ref` (after a retry). |
-| `SheetHeading` | `note`, `level` (default 2), children | A section heading: 25 px serif on one line. |
-| `SheetGap` | `lines` (default 1), `desktopOnly` | Empty lines between sections, hidden from assistive technology. |
-| `MarginNote` | `full`, `short`, `lang`, `srText` | A margin note to pass as `note`: `short` below `md`, `full` from `md`; `lang="fr"` for the notebook's French words; with `srText`, assistive technology reads `srText` instead of the visible note. Keep `full` to about 12 characters and `short` to about 6: a longer note is cut with an ellipsis, and nothing warns you. |
+| `Sheet` | `className` (applied to the sheet) | The canvas, filling the content area, with one sheet centred on it: `sheet` colour, 1 px `line` border, 6 px corners, no shadow, at most 760 px wide, a pale `margin` line 30 px in (14 px below `md`), content starting to its right. |
+| `SheetLine` | `note`, `as` (default `div`), `className` | A line of text. `note` sits after it on the same baseline, in red pen; the text truncates before the note does. Use `as="li"` inside a list. |
+| `SheetBlock` | `className` | Non-text content (a `Label`, a row of `Mark`s). |
+| `SheetTitle` | `note`, `ref`, children | The page's `h1`: 40 px serif (34 px below `md`) in `accent-strong`, with 28 px below it. `tabIndex="-1"`, so a page can move focus to it through `ref` (after a retry). |
+| `SheetHeading` | `note`, `level` (default 2), children | A section heading: 25 px serif, 12 px above its content. The `note` ("2 of 10", "all time") sits beside it, outside the heading element. |
+| `SheetGap` | none | The space between two sections, hidden from assistive technology. |
+| `MarginNote` | `full`, `short`, `lang`, `srText` | A note in red pen (serif italic, one line): pass it as `note`, or put it at the start of a line ("à revoir"). `short` below `md`, `full` from `md`; `lang="fr"` for the notebook's French words; with `srText`, assistive technology reads `srText` instead of the visible note. Keep `full` to about 12 characters and `short` to about 6. |
 | `SHEET_FOCUS` | (a class string) | The focus ring for a link or button on a sheet: 2 px accent, 2 px away, the gap in `sheet`. |
-| `Label` | `items`: 1 to 3 of `{ caption, value, detail?, shortCaption?, shortValue?, fit? }` | The 96 px sticker. The detail is dropped below `md`, where `shortCaption` and `shortValue` replace the caption and value. Set `fit` on a column whose value must never be cut (a level name). Place it in `<SheetBlock lines={3}>`. |
-| `Mark` | `word`, `name`, `detail`, `earned` | A teacher's mark, 128 px (four lines). Earned: red loop around `word`. Not earned: dashed pencil circle, no word. Put marks in a grid inside `<SheetBlock lines={4}>`. |
-| `RuledList` | `rows`: `{ rank, name, value, isSelf?, key? }`, `label`, `selfLabel` | A ranking or any name and value list, one row per line: rank in the margin, name, dotted leader, value. `selfLabel` ("you") adds a text cue to the learner's own row. Give `key` when rank and name can repeat. Place it directly on the `Sheet`. |
+| `Label` | `items`: 1 to 3 of `{ caption, value, detail?, shortCaption?, shortValue?, fit? }` | The 96 px sticker. The detail is dropped below `md`, where `shortCaption` and `shortValue` replace the caption and value. Set `fit` on a column whose value must never be cut (a level name). Place it in a `SheetBlock`. |
+| `Mark` | `word`, `name`, `detail`, `earned` | A teacher's mark, 128 px tall. Earned: red loop around `word`. Not earned: dashed pencil circle, no word. Put marks in a grid inside a `SheetBlock`. |
+| `RuledList` | `rows`: `{ rank?, name, value, isSelf?, key? }`, `label`, `selfLabel` | A ranking or any name and value list, one 36 px row per entry: the rank (or a date) in red pen at the start, in one column shared by every row, then the name, a dotted leader, the value. `selfLabel` ("you") adds a text cue to the learner's own row. Give `key` when rank and name can repeat. Place it directly on the `Sheet`. |
 | `ShortOnPhone` | `full`, `short` | Renders `short` below `md` and `full` from `md`; only the visible one is read. |
 | `Cover` | `title` (default "Lingaru"), `tagline`, `documentTitle`, `error`, `errorKey`, `footer`, children | The notebook cover for pages before sign-in; it is the page's `main` and its `h1`. Change `errorKey` (a counter) on every failed submit to re-announce the error and focus the first invalid field. |
 | `CoverField` | `id`, `label`, `invalid`, `describedBy`, input props | A field written on a line. Pass `describedBy={COVER_ERROR_ID}` when invalid. |
 | `CoverButton`, `CoverLink` | `CoverButton`: button props (`type` defaults to `submit`). `CoverLink`: router `Link` props and `block` | The label's main action and its link. |
 | `LearningLanguageFlag` (from `ui/LearningLanguageFlag`) | `language` | The pill with the language code ("FR"); its accessible name is "Currently learning French". |
 
-A link or button on a 32 px line still needs a 44 px target: add the class `sheet-hit` (an invisible 44 by 44 px area centred on it, no layout change). Do not put it on an element with `overflow-hidden` or `truncate`; two adjacent `sheet-hit` links overlap in a 12 px band; a link that wraps gets one hit box.
+A link or button in a line of text still needs a 44 px target: add the class `sheet-hit` (an invisible 44 by 44 px area centred on it, no layout change). Do not put it on an element with `overflow-hidden` or `truncate`; two adjacent `sheet-hit` links overlap in a 12 px band; a link that wraps gets one hit box.
 
 ```jsx
-{/* The "à revoir" line of Progress: pen in the margin, an underlined link on the line. */}
-<SheetLine note={<span lang="fr">à revoir</span>}>
+{/* The "à revoir" line of Progress: a note in pen, then an underlined link. */}
+<SheetLine className="flex items-baseline gap-x-3">
+  <MarginNote lang="fr" full="à revoir" />
   <Link to="/progress/mistakes" className={`sheet-hit text-fg underline decoration-pen underline-offset-[5px] ${SHEET_FOCUS}`}>
     {t("progress.mistakes.waiting", { count, n: spell(count) })}
   </Link>
@@ -271,9 +272,9 @@ A mark is chosen by the badge's rule, never by its English name.
 
 These words are the app's identity, not part of the lesson. They are the same for everyone, whatever language is being learned and whatever the interface language is, and they never go through the locale files:
 
-- "à revoir" (the margin note that points at something to review);
+- "à revoir" (the note in red pen that points at something to review);
 - the words inside marks: Vu, 50, 20/20, 7 j., 30 j., B, TB, Oral, A, E;
-- the short French margin dates ("dim. 29 nov.", "29 nov."), made by `marginDate()` in `frontend/src/lib/frenchDate.js`, which always formats as `fr-FR` (`{ short: true }` drops the weekday for phones). Mark the margin note `lang="fr"` when it sits in an English page.
+- the short French margin dates ("dim. 29 nov.", "29 nov."), made by `marginDate()` in `frontend/src/lib/frenchDate.js`, which always formats as `fr-FR` (`{ short: true }` drops the weekday for phones). Mark the note `lang="fr"` when it sits in an English page.
 
 Everything else on a Cahier page (titles, captions, names of levels, badges and activities, error messages) comes from the locale files in English and French. Names that arrive from the backend are translated by a stable key: levels by number (`gamification.levels.<n>`), badges by rule (above), activities by `activity_type` through `activityLabel()` in `frontend/src/lib/activityLabel.js` (the exact key first, then the longest whole-word prefix, so `exam_CO_mock` finds `exam_co`; the server's own label only for a type nobody knows).
 
@@ -297,7 +298,7 @@ Never hand-edit `src/design/tokens.css` or `design/paper.tokens.json`: both are 
 
 Open `http://localhost:5173/dev/ui` (or whatever port `npm run dev` prints). It shows every component in every state, with a light and a dark column side by side, plus dialogs, drawers and toasts. Hover and focus are live, so tab through it to check the focus ring.
 
-It is registered in `App.jsx` only when `import.meta.env.DEV` is true and loaded lazily, so it does not exist in production builds. `npm run check:build` (run after `npm run build`, and in CI) fails if the marker `data-ui-gallery` appears in `dist/assets/*.js`. It also shows the Cahier kit: a sheet with margin notes, the title, a section heading, empty lines, a link with the sheet's focus ring, the label, marks and a ruled list (`GalleryCahier.jsx`), the icon sheet with all 32 icons under their export names and a row in the `mono` form (`GalleryIcons.jsx`), the real `Cover` at half size, and the language pill. When you add a component, add it to the matching section in `src/pages/dev/` (`GallerySections.jsx`, `GalleryForms.jsx`, `GalleryOverlays.jsx`, `GalleryCahier.jsx`, `GalleryIcons.jsx`); a new icon appears in the icon sheet by itself.
+It is registered in `App.jsx` only when `import.meta.env.DEV` is true and loaded lazily, so it does not exist in production builds. `npm run check:build` (run after `npm run build`, and in CI) fails if the marker `data-ui-gallery` appears in `dist/assets/*.js`. It also shows the Cahier kit: a sheet with a note beside a line, the title, a section heading with its note, a link with the sheet's focus ring, the label, marks and a ruled list (`GalleryCahier.jsx`), the icon sheet with all 32 icons under their export names and a row in the `mono` form (`GalleryIcons.jsx`), the real `Cover` at half size, and the language pill. When you add a component, add it to the matching section in `src/pages/dev/` (`GallerySections.jsx`, `GalleryForms.jsx`, `GalleryOverlays.jsx`, `GalleryCahier.jsx`, `GalleryIcons.jsx`); a new icon appears in the icon sheet by itself.
 
 ### The design-system page
 
@@ -340,7 +341,7 @@ Not applicable. Tokens are static files; theme and mode come from the saved `the
 - **Old classes** (`.btn-primary`, `.card`, `.badge-*`, `.input`): fine to leave on pages you are not redesigning; replace them with components when you touch the page.
 - **Visual changes:** run `npm run sweep` before and after and compare (see [Testing and CI](Testing-and-CI.md)). `npm run test:visual:update` after an intentional change to `/login` or `/register`.
 - **New token:** add it to `tokens.json` and run `npm run tokens`; never put a hex value in JSX. (The cover's `--cover-*` colours in `index.css` are the one deliberate exception: the cover looks the same by day and by night.)
-- **A Cahier page:** declare its route outside `ColumnPage` in `App.jsx`, build it from `Sheet` and its blocks, keep every block a whole number of 32 px lines, and run the sweep to check it sits on the lines and has no overflow.
+- **A Cahier page:** declare its route outside `ColumnPage` in `App.jsx`, build it from `Sheet` and its blocks, separate sections with `SheetGap`, and run the sweep to check it has no overflow at 320 px and reads well by day and by night.
 - **Icons:** import from `components/icons`, never from a stock icon package; add a new one as described in [Icons](#icons).
 
 ## Known gaps
@@ -353,6 +354,6 @@ Not applicable. Tokens are static files; theme and mode come from the saved `the
 - Not built yet: `Popover`/`Menu`, `Tooltip`, `ErrorState`, `Stepper`, toast actions (see the T-item table in the spec).
 - Visual regression covers `/login` and `/register` (the cover); the gallery is not snapshotted.
 - Only Progress, sign-in and registration are Cahier. The other 41 pages keep their layout, emoji and inline icons until their family's project (learning, practice, conversation and notes, home, account).
-- The sheet's 32 px rhythm is guaranteed by the blocks' own contents, not for arbitrary content, and nothing measures it: a text utility with its own line height, vertical padding or borders, a child that is not a whole number of lines (a 44 px button), or a `SheetBlock` whose content outgrows its `lines` breaks it. Wrapped text inside a `SheetLine` does not: it stays on the lines.
+- At 768 px with the sidebar open, the label's detail lines on Progress can end in an ellipsis (the values stay whole).
 - `IconButton` always passes `mono` to an icon component, and a caller can override an icon's `aria-hidden` and `role` through extra props.
 - The detailed list of small Cahier gaps is in the spec, section 8.

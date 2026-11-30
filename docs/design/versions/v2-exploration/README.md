@@ -67,7 +67,9 @@ Question put to the owner: how far the notebook should go (as shown, quieter, or
 
 The first project, the Cahier kit, is specified in [`docs/superpowers/specs/2026-11-29-cahier-kit-design.md`](../../../superpowers/specs/2026-11-29-cahier-kit-design.md): colours, the ruled sheet and its margin, the label, the teacher's marks, the icon drawing rule, sign-in as the cover, and the rebuilt Progress page.
 
-## What v2 will cover (to be confirmed in the design document)
+The build plan for it is [`docs/superpowers/plans/2026-11-29-cahier-kit.md`](../../../superpowers/plans/2026-11-29-cahier-kit.md): three stages (colours, icons and shell; the ruled sheet and Progress; the cover and the records). The design document was approved by the owner on 29 November 2026.
+
+## What v2 will cover
 
 - An identity: colours, icon set, the recurring idea, and rules for using them.
 - Every page of the app laid out again, not only recoloured.

@@ -13,6 +13,7 @@ export function Label({ items }) {
   if (items.length > MAX_ITEMS && import.meta.env.DEV) {
     console.error(`Label shows at most ${MAX_ITEMS} items; the extra ones are ignored.`);
   }
+  if (items.length === 0) return null;
   const shown = items.slice(0, MAX_ITEMS);
   return (
     <div className="box-border h-24 rounded-[4px] border-[1.5px] border-accent bg-card outline outline-1 outline-offset-[3px] outline-accent">

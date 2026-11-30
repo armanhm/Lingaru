@@ -11,8 +11,9 @@ import { cx } from "./cx";
  *   the text column, to the right of the margin, and take whole lines.
  *
  * Touch targets: a link or button on a 32 px line still needs a 44 px hit
- * area. Give it the class `sheet-hit` (index.css): an invisible 44 px tall
- * area centred on the element that does not change the layout.
+ * area. Give it the class `sheet-hit` (index.css): an invisible area at least
+ * 44 by 44 px centred on the element that does not change the layout. Do not
+ * put it on a clipped element (`overflow-hidden`, `truncate`).
  */
 
 // Text column: 18 px right of the margin line (12 px below md), and at least
@@ -34,7 +35,7 @@ export function SheetLine({ note, lines = 1, as: Tag = "div", children, classNam
       style={{ minHeight: `${lines * 32}px` }}
     >
       {/* Always present, so the content stays in its column without a note. */}
-      <span className="overflow-hidden whitespace-nowrap pr-[7px] text-right font-editorial text-[14px] italic text-pen md:pr-2.5 md:text-[16px]">
+      <span className="overflow-hidden text-ellipsis whitespace-nowrap pr-[7px] text-right font-editorial text-[14px] italic text-pen md:pr-2.5 md:text-[16px]">
         {note}
       </span>
       <div className={cx("min-w-0 pl-3 md:pl-[18px]", COLUMN_RIGHT)}>{children}</div>

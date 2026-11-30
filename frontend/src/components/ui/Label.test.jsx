@@ -20,6 +20,11 @@ describe("Label", () => {
     expect(screen.getByText("1 240").closest("dd")).toHaveTextContent("this week 90");
   });
 
+  it("renders nothing for no items", () => {
+    const { container } = render(<Label items={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("ignores a fourth item and says so in development", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { container } = render(<Label items={[...ITEMS, { caption: "Extra", value: "9" }]} />);

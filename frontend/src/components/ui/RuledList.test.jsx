@@ -13,6 +13,8 @@ describe("RuledList", () => {
     render(<RuledList rows={ROWS} label="This week" />);
     const list = screen.getByRole("list", { name: "This week" });
     expect(list.tagName).toBe("OL");
+    // Safari drops list semantics when list styling is removed.
+    expect(list).toHaveAttribute("role", "list");
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
   });
 

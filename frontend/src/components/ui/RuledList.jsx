@@ -12,7 +12,8 @@ import { SheetLine } from "./Sheet";
  */
 export function RuledList({ rows, label, selfLabel }) {
   return (
-    <ol aria-label={label} className="m-0 list-none p-0">
+    // role="list": Safari drops list semantics when list styling is removed.
+    <ol role="list" aria-label={label} className="m-0 list-none p-0">
       {rows.map((row) => (
         <SheetLine key={`${row.rank}-${row.name}`} as="li" note={row.rank}>
           <div

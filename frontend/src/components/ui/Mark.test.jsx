@@ -51,6 +51,13 @@ describe("Mark", () => {
     expect(container.querySelector("svg")).toHaveClass("size-[54px]", "md:size-[62px]");
   });
 
+  it("takes the word's serif from the app's serif font class", () => {
+    render(<Mark word="TB" name="n" detail="d" earned />);
+    const word = screen.getByText("TB");
+    expect(word.getAttribute("class")).toContain("font-editorial");
+    expect(word).not.toHaveAttribute("font-family");
+  });
+
   it("keeps a long name on one line and a long detail to two", () => {
     render(<Mark word="TB" name="Conversationalist of the year" detail="3 of 10 talks" earned />);
     expect(screen.getByText("Conversationalist of the year")).toHaveClass("truncate");

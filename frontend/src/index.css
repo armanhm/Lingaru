@@ -565,19 +565,21 @@
       repeating-linear-gradient(to right, transparent 0, transparent 31px, var(--pp-rule-soft) 31px, var(--pp-rule-soft) 32px);
   }
 
-  /* A link or button on a 32 px line keeps a 44 px hit area: an invisible
-     area centred on it, out of the layout. */
+  /* A link or button on a 32 px line keeps a 44 by 44 px hit area at least:
+     an invisible area centred on it, out of the layout. Put it on an element
+     that is not clipped: `overflow-hidden` or `truncate` on the same element
+     cuts the area off. */
   .sheet-hit {
     position: relative;
   }
   .sheet-hit::after {
     content: '';
     position: absolute;
-    left: 0;
-    right: 0;
+    left: 50%;
     top: 50%;
+    width: max(100%, 44px);
     height: 44px;
-    transform: translateY(-50%);
+    transform: translate(-50%, -50%);
   }
 
   /* ── Generated utilities ── */

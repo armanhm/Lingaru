@@ -33,10 +33,9 @@ export function Mark({ word, name, detail, earned }) {
               x="32"
               y={small ? 38 : 41}
               textAnchor="middle"
-              fontFamily="Instrument Serif, serif"
               fontStyle="italic"
               fontSize={small ? 17 : 25}
-              className="fill-pen"
+              className="fill-pen font-editorial"
             >
               {word}
             </text>

@@ -25,6 +25,10 @@ describe("Sheet", () => {
     const rule = css.match(/\.sheet-hit::after\s*{[^}]*}/)[0];
     expect(rule).toContain("height: 44px");
     expect(rule).toContain("position: absolute");
+    // At least 44 px wide as well, centred on the element.
+    expect(rule).toContain("width: max(100%, 44px)");
+    expect(rule).toContain("left: 50%");
+    expect(rule).toContain("translate(-50%, -50%)");
     render(
       <SheetLine>
         <a href="/x" className="sheet-hit">
@@ -45,6 +49,11 @@ describe("SheetLine", () => {
     expect(note).toHaveClass("text-pen");
     expect(note.parentElement).toBe(text.parentElement);
     expect(note.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("ends a note that does not fit in an ellipsis", () => {
+    render(<SheetLine note="mer. 30 sept.">Marks</SheetLine>);
+    expect(screen.getByText("mer. 30 sept.")).toHaveClass("overflow-hidden", "whitespace-nowrap", "text-ellipsis");
   });
 
   it("does not hide the note from assistive technology", () => {

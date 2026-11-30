@@ -15,6 +15,7 @@
 | 29 November 2026 | Keep a record of every version and every option explored (this folder). |
 | 29 November 2026 | Identity direction: **A, Cahier** (the French school notebook). B (Lignes) and C (Deux encres) are kept below as directions not taken. |
 | 29 November 2026 | Scope: "website" means the web app itself, on desktop and on phones. There is no separate public site. |
+| 29 November 2026 | How far the notebook goes: **as shown** in the kit first look. Ruled sheets on every working page, the label, red-pen marks, the notebook cover at sign-in. Not the quieter variant, and not the further one (handwritten corrections, tabs, page-turns), which stays available for later. |
 | 29 November 2026 | Order of work: the Cahier kit first (rules, colours, ruled sheet, margin layout, icons, marks), proven on two real pages (Progress and sign-in); then the pages in families (learning, practice, conversation and notes, home, account), each going live when it is done. |
 
 ## Reference projects looked at
@@ -57,7 +58,7 @@ Ideas shown:
 - **Sign-in as the notebook's cover**, with its label holding the form.
 - **Pen-line icons** in ink blue, one weight, at most one small red stroke.
 
-Open question put to the owner: how far the notebook should go (as shown, quieter, or further).
+Question put to the owner: how far the notebook should go (as shown, quieter, or further). **Answer: as shown** ("it looks great").
 
 ![The Cahier kit, first look](2026-11-29-cahier-kit-first-look.png)
 

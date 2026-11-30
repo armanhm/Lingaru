@@ -296,7 +296,7 @@ describe("Progress: the marks", () => {
 });
 
 describe("Progress: the ranking", () => {
-  it("says 'all time' in the margin", async () => {
+  it("says 'all time' beside the heading", async () => {
     setup();
     renderPage();
     await label();
@@ -343,7 +343,7 @@ describe("Progress: the ranking", () => {
 });
 
 describe("Progress: the mistake journal line", () => {
-  it("12 open mistakes: 'à revoir' in the margin and a link to the journal", async () => {
+  it("12 open mistakes: 'à revoir' as a note before a link to the journal", async () => {
     setup({ mistakes: Promise.resolve(12) });
     renderPage();
     const link = await screen.findByRole("link", { name: /Twelve mistakes are waiting in your mistake journal/ });
@@ -524,7 +524,7 @@ describe("Progress: the page as a whole", () => {
     expect(owner).toHaveClass("truncate");
   });
 
-  it("shows the recent XP history with the French date in the margin", async () => {
+  it("shows the recent XP history with the French date at the start of each row", async () => {
     setup({
       history: [
         { id: 1, xp_amount: 25, activity_type: "quiz_perfect", description: "x", created_at: "2026-11-29T10:00:00Z" },

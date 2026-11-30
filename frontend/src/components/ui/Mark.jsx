@@ -4,7 +4,7 @@ const LOOP = "M9 34C6 18 18 6 33 6c15 0 25 11 23 26-2 15-14 25-28 24C16 55 8 47 
 
 /**
  * A teacher's mark: a loop in pen around a short French word, with the
- * badge's name and a line of detail under it. Four lines (128 px) tall.
+ * badge's name and a line of detail under it. 128 px tall.
  *
  * Earned: the loop and `word` (serif italic, 25 px; 17 px when longer than
  * three characters). Not earned: a dashed pencil circle and no word. The

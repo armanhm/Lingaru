@@ -2,7 +2,7 @@
 
 > How Lingaru is tested locally and in GitHub Actions: backend pytest suite and lint, frontend token check, lint, unit and component tests and build, the screenshot sweep, Lighthouse, Playwright visual regression, Trivy image scan and Dependabot. Audience: anyone opening a PR.
 
-**Code:** `backend/pytest.ini`, `backend/conftest.py`, `backend/config/settings/test.py`, `backend/pyproject.toml`, `frontend/playwright.config.js`, `frontend/vitest.config.js`, `frontend/scripts/{tokens,sweep,checks}/`, `frontend/lighthouserc.json`, `.github/workflows/`, `.github/dependabot.yml` · **Spec:** [specs/infrastructure.md](../specs/infrastructure.md)
+**Code:** `backend/pytest.ini`, `backend/conftest.py`, `backend/config/settings/test.py`, `backend/pyproject.toml`, `frontend/playwright.config.js`, `frontend/vitest.config.js`, `frontend/scripts/{tokens,sweep,checks,icons}/`, `frontend/lighthouserc.json`, `.github/workflows/`, `.github/dependabot.yml` · **Spec:** [specs/infrastructure.md](../specs/infrastructure.md)
 
 ## Overview
 
@@ -80,7 +80,7 @@ cd frontend
 npm ci
 npm run tokens -- --check             # generated design tokens are up to date
 npm run lint
-npm run test:unit                     # node:test: lib, token and contrast, sweep tests
+npm run test:unit                     # node:test: lib, token and contrast, sweep, icon rule tests
 npm test                              # Vitest + Testing Library component tests
 npm run build
 npm run check:build                   # after build: the dev gallery is not in dist/
@@ -93,7 +93,7 @@ npm run test:visual:update            # accept new baselines after an intentiona
 | Suite | Command | What it runs |
 |---|---|---|
 | Component tests | `npm test` (`vitest run`) | Vitest with Testing Library in `jsdom` (`frontend/vitest.config.js`): every `src/**/*.test.jsx`, set up by `src/test/setup.js` (jest-dom matchers, cleanup after each test). Today these cover the `components/ui/` library, the toast context, the app shell (`Layout`) and the Settings mode card. |
-| Node unit tests | `npm run test:unit` | `node --test` over `src/lib/*.test.js`, `scripts/tokens/*.test.mjs` and `scripts/sweep/*.test.mjs`: the save queue, the token generator, the contrast ratios of every pair listed in `tokens.json` (fails if a pair drops below 4.5:1, or 3:1 for borders), and the sweep's argument parsing and probe comparison. |
+| Node unit tests | `npm run test:unit` | `node --test` over `src/lib/*.test.js`, `scripts/tokens/*.test.mjs`, `scripts/sweep/*.test.mjs` and `scripts/icons/*.test.mjs`: the save queue, the sheet route and mark helpers (including the 13-character limit on mark names), the token generator, the contrast ratios of every pair listed in `tokens.json` (fails if a pair drops below 4.5:1, or 3:1 for borders), the sweep's argument parsing and probe comparison, and the icon drawing rule (every drawing in `defs.js` is checked: see [Frontend Design System](Frontend-Design-System.md)). |
 | Token freshness | `npm run tokens -- --check` | Regenerates `tokens.css` and `paper.tokens.json` in memory from `tokens.json` and fails if the committed files differ. Fix with `npm run tokens`. |
 | Build guard | `npm run check:build` | After `npm run build`: fails if the marker `data-ui-gallery` is in any `dist/assets/*.js`, i.e. the dev-only `/dev/ui` gallery leaked into production. Exits with an error if `dist/assets` does not exist. |
 | Visual regression | `npm run test:visual` | See [Visual regression](#visual-regression). |

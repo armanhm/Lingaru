@@ -8,7 +8,7 @@ The technical reference for the current look is `docs/specs/design-system.md` an
 |---|---|---|---|---|
 | v0 | Original | Replaced | until 24 November 2026 | [v0-original](v0-original/README.md) |
 | v1 | Paper | **Current** (on `main`) | since 24 November 2026 | [v1-paper](v1-paper/README.md) |
-| v2 | Cahier (working name) | Being designed | started 29 November 2026 | [v2-exploration](v2-exploration/README.md) |
+| v2 | Cahier | In progress: the kit is built (colours, icons, the ruled sheet, Progress, sign-in); the other pages follow in families | started 29 November 2026 | [v2-cahier](v2-cahier/README.md) |
 
 ## How this record is kept
 
@@ -20,4 +20,6 @@ The technical reference for the current look is `docs/specs/design-system.md` an
 
 ## Ideas for later versions
 
-Nothing is parked here yet. Directions that are shown but not chosen in an exploration are listed in that exploration's README; move them here when the exploration closes.
+- **Directions not taken** (from the 29 November 2026 exploration, kept in [v2-cahier](v2-cahier/README.md)): **Lignes**, learning as a journey on a network, one colour per skill and a session as a route with stops; and **Deux encres**, a print shop with two inks, blue and mustard, that make a third colour where they overlap, with French letters as the artwork.
+- **Going further with the notebook** (the option shown on 29 November 2026 and not chosen): handwritten-style corrections on answers, tabs for sections, and a page-turn between steps.
+- **A richer scoring system than XP alone** (the owner's idea, 29 November 2026, for a later step): collectible cards, some of them rare, and achievements to unlock. They would be the app's own cards, not another product's characters or art. A possible fit, suggested but not yet agreed: the French school tradition of "bons points" and "images" (the good-conduct tokens and pictures a teacher hands out), which would sit well with the notebook and the teacher's marks.

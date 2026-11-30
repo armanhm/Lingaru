@@ -318,6 +318,47 @@
   }
 }
 
+/* The notebook's cover (sign-in and registration). The cover is an object,
+   so it is the same by day and by night: fixed values, not theme tokens, and
+   no dark rule. The label's text uses the light theme's values so it stays
+   readable on the cream ground when the app is dark. This is the one place
+   the kit uses fixed colours. */
+:root {
+  --cover: #24378F;
+  --cover-spine: #16235E;
+  --cover-stitch: rgb(255 255 255 / 0.28);
+  --cover-label: #FFFEFA; /* sheet, light */
+  --cover-frame: #B8433D; /* pen, light */
+  --cover-ink: #1B3290; /* accent-strong, light: wordmark and values */
+  --cover-text: #4A463F; /* fg-2, light: captions and copy */
+  --cover-line: #8A8374; /* line-strong, light: the field underline */
+  --cover-accent: #2340B8; /* accent, light: button, link, focus ring */
+  --cover-accent-dim: #5A70C8; /* the button's fill while busy: white text 4.6:1 */
+  --cover-on-accent: #FFFFFF;
+  --cover-err: #8A3B2E; /* err, light */
+  --cover-err-bg: #F7ECE8; /* err-bg, light */
+  --cover-select: #B3C2FF; /* text selection on the label (accent-200) */
+  /* Geometry: the spine's width, the stitch line's distance from the left
+     edge, and the label's distance from the left edge. Narrow below md,
+     where the cover fills the screen. */
+  --cover-spine-w: 14px;
+  --cover-stitch-x: 18px;
+  --cover-label-x: 32px;
+}
+@media (width >= 48rem) {
+  :root {
+    --cover-spine-w: 38px;
+    --cover-stitch-x: 44px;
+    --cover-label-x: 76px;
+  }
+}
+/* Selection keeps the label's day colours at night too (the app's own
+   ::selection rule switches with .dark). */
+[data-cover-label] ::selection {
+  background-color: var(--cover-select);
+  color: var(--cover-ink);
+}
+
 /* Tailwind 4 defaults borders to currentcolor; Paper draws a bare `border`
    in the quiet line colour, so existing markup keeps a soft divider. */
 @layer base {
@@ -551,24 +592,10 @@
     @apply flex-1 h-px bg-line;
   }
 
-  /* ── Ruled sheet (Cahier) ───────────────────────────────
-     Four backgrounds, top to bottom: the margin line in pen at
-     --sheet-margin (1.5 px), a rule every 32 px, a fine line every 8 px, a
-     fine vertical line every 32 px. Colours are tokens, so night needs no
-     rule of its own. --sheet-margin is set by the Sheet component. */
-  .sheet-ruling {
-    background-color: var(--pp-sheet);
-    background-image:
-      linear-gradient(to right, transparent calc(var(--sheet-margin) - 1px), var(--pp-pen) calc(var(--sheet-margin) - 1px), var(--pp-pen) calc(var(--sheet-margin) + 0.5px), transparent calc(var(--sheet-margin) + 0.5px)),
-      repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--pp-rule) 31px, var(--pp-rule) 32px),
-      repeating-linear-gradient(to bottom, transparent 0, transparent 7px, var(--pp-rule-soft) 7px, var(--pp-rule-soft) 8px),
-      repeating-linear-gradient(to right, transparent 0, transparent 31px, var(--pp-rule-soft) 31px, var(--pp-rule-soft) 32px);
-  }
-
-  /* A link or button on a 32 px line keeps a 44 by 44 px hit area at least:
-     an invisible area centred on it, out of the layout. Put it on an element
-     that is not clipped: `overflow-hidden` or `truncate` on the same element
-     cuts the area off. */
+  /* A link or button in a line of text on a sheet (Cahier) keeps a 44 by
+     44 px hit area at least: an invisible area centred on it, out of the
+     layout. Put it on an element that is not clipped: `overflow-hidden` or
+     `truncate` on the same element cuts the area off. */
   .sheet-hit {
     position: relative;
   }

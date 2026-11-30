@@ -1,8 +1,8 @@
 # Frontend Design System
 
-> How Lingaru's "Paper" look is built and how to use it: one token source, semantic Tailwind utilities, the `components/ui/` library, the dev gallery, and how to change a token and republish the design-system page. Audience: anyone writing frontend code.
+> How Lingaru's look is built and how to use it: the "Paper" base (one token source, semantic Tailwind utilities, the `components/ui/` library), the "Cahier" notebook identity on top of it (the sheet on the desk, marks, the cover, the app's own icons), the dev gallery, and how to change a token and republish the design-system page. Audience: anyone writing frontend code.
 
-**Code:** `frontend/src/design/tokens.json`, `frontend/scripts/tokens/`, `frontend/src/index.css`, `frontend/src/components/ui/`, `frontend/src/components/Layout.jsx`, `frontend/src/pages/dev/`, `frontend/src/contexts/{ThemeContext,ModeContext}.jsx` · **Spec:** [specs/design-system.md](../specs/design-system.md) · **Related:** [Frontend Architecture](Frontend-Architecture.md), [Testing and CI](Testing-and-CI.md)
+**Code:** `frontend/src/design/tokens.json`, `frontend/scripts/tokens/`, `frontend/src/index.css`, `frontend/src/components/ui/`, `frontend/src/components/icons/`, `frontend/src/lib/{marks,frenchDate,activityLabel}.js`, `frontend/scripts/icons/`, `frontend/src/components/{Layout,ColumnPage}.jsx`, `frontend/src/App.jsx` (route table), `frontend/src/pages/dev/`, `frontend/src/contexts/{ThemeContext,ModeContext}.jsx` · **Spec:** [specs/design-system.md](../specs/design-system.md) · **Related:** [Frontend Architecture](Frontend-Architecture.md), [Testing and CI](Testing-and-CI.md)
 
 ## Overview
 
@@ -18,7 +18,7 @@ flowchart TD
   PT --> DP[Design-system page<br/>private to the owner]
 ```
 
-The look is calm and warm: a paper-coloured canvas, flat bordered cards, one blue accent, serif headings. There are three ideas to hold on to:
+The look is calm and warm: a paper-coloured canvas, flat bordered cards, one blue accent, serif headings. On top of that, **Cahier** makes a working page one clean sheet of paper lying on the canvas, with a pale margin line and notes in red pen (see [Cahier: the notebook](#cahier-the-notebook)). By night the whole app is a neutral blue-black. There are three ideas to hold on to:
 
 1. **Roles, not shades.** Colours are named by what they do (`canvas`, `card`, `fg`, `accent`, `err`), and they flip between light and dark on their own.
 2. **One palette for every mode.** The audience modes (general, exam, agentic) change content, never colours.
@@ -33,6 +33,9 @@ The look is calm and warm: a paper-coloured canvas, flat bordered cards, one blu
 | **Ramp** | A 50-950 scale (`surface`, `accent`, `ok`, `err`, `warn`) generated from `tokens.json`. Used for old markup and rare fills. |
 | **Alias** | An old palette name (`primary`, `purple`, `pink`, `danger`, ...) pointing at a Paper ramp, so unmigrated pages stay on-palette. Do not use in new code. |
 | **Gallery** | The dev-only page `/dev/ui` that shows every component. |
+| **Cahier** | The identity added to Paper: the French school notebook. A sheet on the desk, notes in red pen, a label, red-pen marks, a cover and pen-line icons. |
+| **Sheet** | A page drawn as one clean sheet of paper centred on the canvas: at most 760 px wide, a 1 px border, 6 px corners, a pale margin line 30 px in (14 px on phones). No ruling and no line grid. |
+| **Pen** | The one red, the teacher's pen: notes beside headings and rows, marks, "à revoir" underlines. Never a button or decoration. |
 
 ## How it works
 
@@ -60,7 +63,7 @@ Type utilities (size and line-height set together):
 | `text-body-lg`, `text-body`, `text-small`, `text-caption` | Inter text, 17 / 16 / 14 / 13 px |
 | `text-eyebrow uppercase` | Small uppercase labels |
 
-Other rules: no arbitrary sizes such as `text-[13px]`; no gradients; no emoji in chrome (icons come from `lucide-react`, with `aria-hidden` when decorative); interactive things are at least 44 px; use `rounded-xl` for controls and `rounded-2xl` for cards; spacing is the 4 px Tailwind scale; transitions are `duration-150 ease-out` with `motion-reduce:` variants for anything that moves.
+Other rules: no arbitrary sizes such as `text-[13px]`; no gradients; no emoji in chrome (icons come from `components/icons/`, which are `aria-hidden` unless given a `title`); interactive things are at least 44 px; use `rounded-xl` for controls and `rounded-2xl` for cards; spacing is the 4 px Tailwind scale; transitions are `duration-150 ease-out` with `motion-reduce:` variants for anything that moves.
 
 Focus ring, if you build a custom control: `focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas`. Inside a scroll container that clips, use `focus-visible:ring-inset` and drop the offset.
 
@@ -72,12 +75,12 @@ Import from the index:
 import { Button, IconButton, Card, Field, Input, Dialog, Badge } from "../components/ui";
 ```
 
-Two helpers are imported from their own files: `ComingSoonBadge` and `LearningLanguageFlag`.
+Two helpers are imported from their own files: `ComingSoonBadge` and `LearningLanguageFlag`. The icons are imported from `components/icons`. The Cahier blocks (`Sheet`, `Label`, `Mark`, `RuledList`, `Cover`, ...) are in the index too; see [Cahier: the notebook](#cahier-the-notebook).
 
 | Component | Key props | Notes |
 |---|---|---|
 | `Button` | `variant` (`primary`, `secondary`, `quiet`, `danger`), `size` (`sm`, `md`, `lg`), `loading`, `iconLeft`, `iconRight`, `asChild` | `type` defaults to `"button"`. `asChild` renders its child (for example a router `Link`) with the button classes; icons and the spinner are not supported there. |
-| `IconButton` | `label` (required), `icon`, `variant` (`quiet`, `secondary`, `primary`, `danger`), `size` | `icon` is an element or a component such as a lucide icon. |
+| `IconButton` | `label` (required), `icon`, `variant` (`quiet`, `secondary`, `primary`, `danger`), `size` | `icon` is an element or one of the app's icon components (drawn `mono`, in the button's colour). |
 | `Input`, `Textarea`, `Select` | native props; `Textarea` has `size="lg"`; `Select` takes `wrapperClassName` | 44 px tall, 16 px text. |
 | `Checkbox`, `Switch` | native props; `label` (both); `Switch` has `checked`, `onCheckedChange` | The Checkbox wrapper is a `<label>`, so a tap anywhere in its 44 px box toggles it. Inside a `Field`, leave out `label`. |
 | `Field` | `label`, `hint`, `error`, `id` | One child. Adds `id`, `aria-describedby` and `aria-invalid` to it. |
@@ -89,7 +92,7 @@ Two helpers are imported from their own files: `ComingSoonBadge` and `LearningLa
 | `ProgressBar` | `value` (0 to 1), `label` | |
 | `SegmentedProgress` | `segments` (`[{ weight, value }]`), `label` | |
 | `FeedbackPanel` | `state` (`correct`, `nearly`, `wrong`), `title`, `action`, `announceKey` | Pass the question id as `announceKey` if one panel stays mounted across questions. |
-| `EmptyState` | `icon`, `title`, `subtitle`, `action`, `tone` | |
+| `EmptyState` | `icon`, `title`, `subtitle`, `action`, `tone` | `icon` is an icon component (default `InboxIcon`), an element or an emoji string. On the `success`, `info` and `warn` tones an icon component is drawn `mono` (all in the tone's colour, no red stroke); on `neutral` it keeps its red stroke. |
 | `PageHeader` | `eyebrow`, `title`, `subtitle`, `backTo`, `backLabel`, `actions`, `icon` | The legacy `gradient` prop is ignored. |
 | `TriumphHero`, `Confetti`, `Skeleton`, `SkeletonText`, `SkeletonCard`, `SkeletonCircle`, `SkeletonGrid` | see the files | Carried over from before, restyled. |
 | `cx` | class strings | Joins class names, skipping falsy values. |
@@ -101,7 +104,7 @@ Examples:
   <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
 </Field>
 
-<Button loading={saving} iconLeft={<Save aria-hidden="true" className="size-4" />} onClick={save}>
+<Button loading={saving} iconLeft={<PlusIcon mono size={16} />} onClick={save}>
   Save
 </Button>
 
@@ -130,9 +133,156 @@ Toasts come from `ToastContext`: `const { showToast } = useToast(); showToast("S
 
 Cost note: `Dialog`, `Drawer`, `Tabs` and `Switch` use Radix and add about 15 kB gzip to the (single) JS bundle the first time a page imports them. Prefer them where an accessible overlay or control is needed, but expect route code-splitting (issue #81) to land first.
 
+### Cahier: the notebook
+
+Cahier is the app's identity on top of Paper: the French school notebook. A working page is one clean sheet of paper on the desk, with a pale margin line and small notes in red pen beside what they belong to; sign-in is the notebook's cover; icons are one pen line in ink blue, and a learner's marks are written by a red-pen teacher. Today Progress, sign-in and registration are Cahier; the other pages follow in families. The rules (colours, geometry, what is allowed) are in the [spec](../specs/design-system.md#310-cahier-the-notebook); this is how to build with it.
+
+Two rules to remember:
+
+- **Red is the teacher's pen only.** `text-pen`, `stroke-pen`, `fill-pen` exist for notes, marks and "à revoir" underlines. Never a button, a navigation state or decoration; wrong answers keep `err`. `pencil` and `margin` are never text.
+- **A sheet is a page, not a grid.** There is no ruling and no 32 px rhythm (both were removed on 30 November 2026, after the owner found the ruled lines hard to concentrate on). Use ordinary spacing: `SheetGap` between sections, the blocks' own spacing inside them.
+
+New role utilities: `bg-sheet` (the sheet; use `ring-offset-sheet` for a focus ring on it), `border-margin` (the pale margin line), `text-pen`, `stroke-pen`, `fill-pen`, `stroke-pencil`, `border-pencil`. The `rule` and `rule-soft` roles are gone.
+
+#### Making a page a sheet
+
+1. In `frontend/src/App.jsx`, declare its route outside the `<Route element={<ColumnPage />}>` group, next to `progress`. Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
+2. Make the page render a `Sheet` as its root. The `Sheet` draws the canvas and the sheet on it; put the content inside.
+
+```jsx
+import { Sheet, SheetLine, SheetBlock, SheetTitle, SheetHeading, SheetGap, MarginNote, Label, RuledList } from "../components/ui";
+
+export default function Example() {
+  return (
+    <Sheet>
+      <SheetLine note={<MarginNote lang="fr" full="dim. 29 nov." short="29 nov." />}>Camille's notebook</SheetLine>
+      <SheetTitle>Progress</SheetTitle>
+      <SheetBlock>
+        <Label items={[{ caption: "Experience", value: "1 240 XP", detail: "90 this week" }]} />
+      </SheetBlock>
+      <SheetGap />
+      <SheetHeading note="all time">Ranking</SheetHeading>
+      <RuledList rows={[{ rank: 1, name: "Camille", value: "2 340 XP" }]} label="Ranking" selfLabel="you" />
+    </Sheet>
+  );
+}
+```
+
+Spacing: `SheetTitle` and `SheetHeading` carry their own space below (28 px and 12 px); put `<SheetGap />` (40 px, 32 px below `md`) between two sections; anything else is ordinary Tailwind spacing on the block (`<SheetBlock className="mt-4">`). A short page still shows a full sheet: it fills the area less the space around it. On phones the sheet fills the width less an 8 px gutter. Check the page at 320 px: nothing may scroll sideways.
+
+**The neutral dark theme.** Since 30 November 2026 the dark theme of the whole app is a blue-black family with no brown or yellow tint (the owner found the warm dark "yellowish"). The light theme did not change. The main dark values: canvas `#14161B`; card and sheet `#1B1E25`; line `#2A2E38`, line-soft `#22252D`, line-strong `#6E7587`; text `#E6E8EE`, `#B4B9C6`, `#8C92A1`; margin `#5A3A3C`; pencil `#6B7180`. The dark end of the `surface` ramp (700 to 950) holds the same values, so old pages that use `dark:bg-surface-900` and friends match. Every value and contrast ratio is in the [spec](../specs/design-system.md#31-semantic-roles).
+
+#### The building blocks
+
+All are exported from `components/ui` (the language pill and the icons are imported from their own files).
+
+| Component | Props | Use |
+|---|---|---|
+| `Sheet` | `className` (applied to the sheet) | The canvas, filling the content area, with one sheet centred on it: `sheet` colour, 1 px `line` border, 6 px corners, no shadow, at most 760 px wide, a pale `margin` line 30 px in (14 px below `md`), content starting to its right. |
+| `SheetLine` | `note`, `as` (default `div`), `className` | A line of text. `note` sits after it on the same baseline, in red pen; the text truncates before the note does. Use `as="li"` inside a list. |
+| `SheetBlock` | `className` | Non-text content (a `Label`, a row of `Mark`s). |
+| `SheetTitle` | `note`, `ref`, children | The page's `h1`: 40 px serif (34 px below `md`) in `accent-strong`, with 28 px below it. `tabIndex="-1"`, so a page can move focus to it through `ref` (after a retry). |
+| `SheetHeading` | `note`, `level` (default 2), children | A section heading: 25 px serif, 12 px above its content. The `note` ("2 of 10", "all time") sits beside it, outside the heading element. |
+| `SheetGap` | none | The space between two sections, hidden from assistive technology. |
+| `MarginNote` | `full`, `short`, `lang`, `srText` | A note in red pen (serif italic, one line): pass it as `note`, or put it at the start of a line ("à revoir"). `short` below `md`, `full` from `md`; `lang="fr"` for the notebook's French words; with `srText`, assistive technology reads `srText` instead of the visible note. Keep `full` to about 12 characters and `short` to about 6. |
+| `SHEET_FOCUS` | (a class string) | The focus ring for a link or button on a sheet: 2 px accent, 2 px away, the gap in `sheet`. |
+| `Label` | `items`: 1 to 3 of `{ caption, value, detail?, shortCaption?, shortValue?, fit? }` | The 96 px sticker. The detail is dropped below `md`, where `shortCaption` and `shortValue` replace the caption and value. Set `fit` on a column whose value must never be cut (a level name). Place it in a `SheetBlock`. |
+| `Mark` | `word`, `name`, `detail`, `earned` | A teacher's mark, 128 px tall. Earned: red loop around `word`. Not earned: dashed pencil circle, no word. Put marks in a grid inside a `SheetBlock`. |
+| `RuledList` | `rows`: `{ rank?, name, value, isSelf?, key? }`, `label`, `selfLabel` | A ranking or any name and value list, one 36 px row per entry: the rank (or a date) in red pen at the start, in one column shared by every row, then the name, a dotted leader, the value. `selfLabel` ("you") adds a text cue to the learner's own row. Give `key` when rank and name can repeat. Place it directly on the `Sheet`. |
+| `ShortOnPhone` | `full`, `short` | Renders `short` below `md` and `full` from `md`; only the visible one is read. |
+| `Cover` | `title` (default "Lingaru"), `tagline`, `documentTitle`, `error`, `errorKey`, `footer`, children | The notebook cover for pages before sign-in; it is the page's `main` and its `h1`. Change `errorKey` (a counter) on every failed submit to re-announce the error and focus the first invalid field. |
+| `CoverField` | `id`, `label`, `invalid`, `describedBy`, input props | A field written on a line. Pass `describedBy={COVER_ERROR_ID}` when invalid. |
+| `CoverButton`, `CoverLink` | `CoverButton`: button props (`type` defaults to `submit`). `CoverLink`: router `Link` props and `block` | The label's main action and its link. |
+| `LearningLanguageFlag` (from `ui/LearningLanguageFlag`) | `language` | The pill with the language code ("FR"); its accessible name is "Currently learning French". |
+
+A link or button in a line of text still needs a 44 px target: add the class `sheet-hit` (an invisible 44 by 44 px area centred on it, no layout change). Do not put it on an element with `overflow-hidden` or `truncate`; two adjacent `sheet-hit` links overlap in a 12 px band; a link that wraps gets one hit box.
+
+```jsx
+{/* The "à revoir" line of Progress: a note in pen, then an underlined link. */}
+<SheetLine className="flex items-baseline gap-x-3">
+  <MarginNote lang="fr" full="à revoir" />
+  <Link to="/progress/mistakes" className={`sheet-hit text-fg underline decoration-pen underline-offset-[5px] ${SHEET_FOCUS}`}>
+    {t("progress.mistakes.waiting", { count, n: spell(count) })}
+  </Link>
+</SheetLine>
+
+<RuledList
+  label={t("progress.ranking.listLabel")}
+  selfLabel={t("progress.ranking.you")}
+  rows={[
+    { rank: 1, name: "Camille", value: "2 340 XP" },
+    { rank: 2, name: "Arman", value: "1 240 XP", isSelf: true },
+  ]}
+/>
+
+<Mark word="20/20" name="Perfect score" detail="Earned 21 Nov." earned />
+<Mark name="Week warrior" detail="4 of 7 days" earned={false} />
+```
+
+The cover, on a page of its own:
+
+```jsx
+<Cover
+  tagline={t("auth.tagline")}
+  documentTitle={t("auth.signInPageTitle")}
+  error={error}
+  errorKey={failedSubmits}
+  footer={<CoverLink to="/register">{t("auth.newHere")}</CoverLink>}
+>
+  <form onSubmit={submit}>
+    <CoverField id="username" label={t("auth.username")} invalid={!!error} describedBy={error ? COVER_ERROR_ID : undefined} />
+    <CoverButton>{t("auth.openNotebook")}</CoverButton>
+  </form>
+</Cover>
+```
+
+The cover and its label are fixed colours (`--cover-*` in `index.css`), the same by day and by night; from `md` up it is a notebook lying on the canvas, below `md` it fills the screen and the label is up to 360 px wide.
+
+#### Icons
+
+The app's own icons are in `frontend/src/components/icons/`. Use them like components:
+
+```jsx
+import { SearchIcon, ProgressIcon } from "../components/icons";
+
+<SearchIcon size={20} className="text-accent" />          // decorative: aria-hidden
+<ProgressIcon title="Progress" />                          // an image named "Progress"
+<Button iconLeft={<PlusIcon mono size={16} />}>New note</Button>   // single colour on a filled control
+```
+
+Props: `size` (px, default 20), `className`, `title`, `mono`; other props go to the svg. The colour is `currentColor`, so set it with a text utility (`text-accent` in navigation and on sheets). The one red stroke of an icon is drawn in `pen`; `mono` draws it in `currentColor` too, which is what a button with white text, or a disabled control, needs. `IconButton` takes an icon component as `icon` and draws it `mono`.
+
+**To add an icon:**
+
+1. In `frontend/src/components/icons/defs.js`, add a named export: an array of nodes `[tag, attributes]` on the 24 by 24 grid, with a one-line comment saying what it draws. Allowed tags are `path`, `circle`, `rect` and `line`. Set no `stroke`, `strokeWidth` or `fill` on a node. Mark the one node that is red with `pen: true`, and a filled dot (a circle of radius at most 1.5) with `dot: true`. Write numbers without trailing zeros (`1.5`, not `1.50`).
+2. In `index.js`, export the component: `export const ThingIcon = /* @__PURE__ */ createIcon("ThingIcon", d.thing);`, in the group (navigation, controls, states) it belongs to. Keep the `/* @__PURE__ */` comment so the build drops an icon nothing imports.
+3. Run `npm run test:unit` and `npm test`. The rule tests (`scripts/icons/icons.test.mjs`) check, for every drawing: 1 to 6 nodes; only the four tags; at most one `pen` node; no own stroke colour or width; no fill except a `dot` that is a circle of radius at most 1.5; rectangles with corner radius at most 1.5 (or a capsule); every point between 1 and 23 (`bounds.mjs` computes the extent of paths and arcs); numbers without trailing zeros; and exactly 32 drawings, so **change that count in `icons.test.mjs` and in `icons.test.jsx`** when you add one. `components/icons/icons.test.jsx` checks that every drawing has exactly one component named after it.
+4. Look at it in the gallery (`/dev/ui`, the icon sheet) in light and dark, next to its neighbours: the weight and the padding should match.
+
+#### Marks: adding or renaming one
+
+A mark is chosen by the badge's rule, never by its English name.
+
+1. **A new badge in the backend** (a `Badge` row with `criteria_type` and `criteria_value`). The evaluation is in `backend/apps/gamification/services.py`: a new `criteria_type` must be added to `_KNOWN_CRITERIA` and given a branch in `_compute_current_value` (the learner's current number for that rule), or it evaluates to 0 and is never awarded. The rule key is `<criteria_type>_<criteria_value>`, for example `streak_days_100`.
+2. **The word.** Add it to the `WORDS` table in `frontend/src/lib/marks.js`: what a French teacher would write ("Vu", "TB", "7 j.", "20/20"), short (a word longer than three characters is drawn smaller). Without an entry the mark says "Vu". Add the case to `frontend/src/lib/marks.test.js`. This word is never translated.
+3. **The name, in both locale files**, `frontend/src/locales/en.json` and `fr.json`: `gamification.badges.<rule key>`. It must be **at most 13 characters** in both languages, so it is never cut at 390 px; `frontend/src/lib/markNames.test.js` fails when a name is longer (13 is what fits a mark's cell at 390 px, measured in a browser). If the rule type is new, also add `gamification.badgeProgress.<criteria_type>_one` and `_other` ("{{current}} of {{total}} days"), which say how far along an unearned mark is.
+4. **Renaming** is only a change to the locale string (keep the 13-character limit); the word and the rule key do not change.
+
+#### The notebook's fixed French vocabulary
+
+These words are the app's identity, not part of the lesson. They are the same for everyone, whatever language is being learned and whatever the interface language is, and they never go through the locale files:
+
+- "à revoir" (the note in red pen that points at something to review);
+- the words inside marks: Vu, 50, 20/20, 7 j., 30 j., B, TB, Oral, A, E;
+- the short French margin dates ("dim. 29 nov.", "29 nov."), made by `marginDate()` in `frontend/src/lib/frenchDate.js`, which always formats as `fr-FR` (`{ short: true }` drops the weekday for phones). Mark the note `lang="fr"` when it sits in an English page.
+
+Everything else on a Cahier page (titles, captions, names of levels, badges and activities, error messages) comes from the locale files in English and French. Names that arrive from the backend are translated by a stable key: levels by number (`gamification.levels.<n>`), badges by rule (above), activities by `activity_type` through `activityLabel()` in `frontend/src/lib/activityLabel.js` (the exact key first, then the longest whole-word prefix, so `exam_CO_mock` finds `exam_co`; the server's own label only for a type nobody knows).
+
+What the API gives the page: the stats carry `next_level` and `xp_to_next_level` (both null at the top level), unearned badges carry `current_value`, earned badges carry `criteria_type` and `criteria_value`, and the leaderboard is ordered by XP then user id (see [Gamification](Gamification.md)). The stored `level` can lag behind `total_xp`, so the Progress label derives the current level from `next_level` (`next_level - 1`, or the top level when it is null).
+
 ### The shell
 
-`components/Layout.jsx` is the app shell: sidebar on desktop (collapsible to an icon rail, with a collapsible "Practice" section), a header and a modal menu on phones, a skip link, and a user menu with the dark-mode switch. The phone menu is hand-built (focus trap, Escape, scroll lock, `inert` app behind it), not a `Drawer`. Details: spec section 3.6.
+`components/Layout.jsx` is the app shell: sidebar on desktop (collapsible to an icon rail, with a collapsible "Practice" section), a header and a modal menu on phones, a skip link, and a user menu with the dark-mode switch. Its icons are the app's own, in `accent`, and the language being learned is a small pill ("FR") next to the wordmark. It renders the page directly in its `main`; a route declared outside the `ColumnPage` layout route in `App.jsx` is edge to edge, every other route sits in the centred column. The phone menu is hand-built (focus trap, Escape, scroll lock, `inert` app behind it), not a `Drawer`. Details: spec section 3.6.
 
 ### Changing a token
 
@@ -148,7 +298,7 @@ Never hand-edit `src/design/tokens.css` or `design/paper.tokens.json`: both are 
 
 Open `http://localhost:5173/dev/ui` (or whatever port `npm run dev` prints). It shows every component in every state, with a light and a dark column side by side, plus dialogs, drawers and toasts. Hover and focus are live, so tab through it to check the focus ring.
 
-It is registered in `App.jsx` only when `import.meta.env.DEV` is true and loaded lazily, so it does not exist in production builds. `npm run check:build` (run after `npm run build`, and in CI) fails if the marker `data-ui-gallery` appears in `dist/assets/*.js`. When you add a component, add it to the matching section in `src/pages/dev/` (`GallerySections.jsx`, `GalleryForms.jsx`, `GalleryOverlays.jsx`).
+It is registered in `App.jsx` only when `import.meta.env.DEV` is true and loaded lazily, so it does not exist in production builds. `npm run check:build` (run after `npm run build`, and in CI) fails if the marker `data-ui-gallery` appears in `dist/assets/*.js`. It also shows the Cahier kit: a sheet with a note beside a line, the title, a section heading with its note, a link with the sheet's focus ring, the label, marks and a ruled list (`GalleryCahier.jsx`), the icon sheet with all 32 icons under their export names and a row in the `mono` form (`GalleryIcons.jsx`), the real `Cover` at half size, and the language pill. When you add a component, add it to the matching section in `src/pages/dev/` (`GallerySections.jsx`, `GalleryForms.jsx`, `GalleryOverlays.jsx`, `GalleryCahier.jsx`, `GalleryIcons.jsx`); a new icon appears in the icon sheet by itself.
 
 ### The design-system page
 
@@ -190,7 +340,9 @@ Not applicable. Tokens are static files; theme and mode come from the saved `the
 - **No `dark:` with semantic tokens.** `dark:` is only for the old ramps in unmigrated markup.
 - **Old classes** (`.btn-primary`, `.card`, `.badge-*`, `.input`): fine to leave on pages you are not redesigning; replace them with components when you touch the page.
 - **Visual changes:** run `npm run sweep` before and after and compare (see [Testing and CI](Testing-and-CI.md)). `npm run test:visual:update` after an intentional change to `/login` or `/register`.
-- **New token:** add it to `tokens.json` and run `npm run tokens`; never put a hex value in JSX.
+- **New token:** add it to `tokens.json` and run `npm run tokens`; never put a hex value in JSX. (The cover's `--cover-*` colours in `index.css` are the one deliberate exception: the cover looks the same by day and by night.)
+- **A Cahier page:** declare its route outside `ColumnPage` in `App.jsx`, build it from `Sheet` and its blocks, separate sections with `SheetGap`, and run the sweep to check it has no overflow at 320 px and reads well by day and by night.
+- **Icons:** import from `components/icons`, never from a stock icon package; add a new one as described in [Icons](#icons).
 
 ## Known gaps
 
@@ -200,4 +352,10 @@ Not applicable. Tokens are static files; theme and mode come from the saved `the
 - The app ships one JS chunk; Radix-based components add about 15 kB gzip on first use. Route code-splitting (#81) should come first, which is also why the shell's phone menu is hand-built.
 - No page uses `Dialog`/`Drawer` yet. Six overlays are still hand-built: `OnboardingModal`, `AIResultModal`, `MyNotesEdit`, `Settings`, `AgentRun` and a local `Drawer` in `Assistant.jsx`.
 - Not built yet: `Popover`/`Menu`, `Tooltip`, `ErrorState`, `Stepper`, toast actions (see the T-item table in the spec).
-- Visual regression covers `/login` and `/register`; the gallery is not snapshotted.
+- Visual regression covers `/login` and `/register` (the cover); the gallery is not snapshotted.
+- Only Progress, sign-in and registration are Cahier. The other 41 pages keep their layout, emoji and inline icons until their family's project (learning, practice, conversation and notes, home, account).
+- At 768 px with the sidebar open, the label's detail lines on Progress can end in an ellipsis (the values stay whole).
+- At 320 px the activity names in the recent-XP list on Progress are cut short with an ellipsis.
+- Notes in red pen no longer truncate themselves: a note much longer than about 12 characters would overflow the sheet at 320 px. Today's notes are all short; keep new ones short too.
+- `IconButton` always passes `mono` to an icon component, and a caller can override an icon's `aria-hidden` and `role` through extra props.
+- The detailed list of small Cahier gaps is in the spec, section 8.

@@ -8,7 +8,7 @@
 
 **Tech Stack:** React 19, Vite 8, Tailwind CSS 4, plain JavaScript, i18next, Vitest + Testing Library, `node:test`; Django REST Framework + pytest.
 
-**Spec:** `docs/superpowers/specs/2026-11-29-cahier-kit-design.md`. Visual reference: `docs/design/versions/v2-exploration/2026-11-29-cahier-kit-first-look.html` (where they differ, the spec wins).
+**Spec:** `docs/superpowers/specs/2026-11-29-cahier-kit-design.md`. Visual reference: `docs/design/versions/v2-cahier/2026-11-29-cahier-kit-first-look.html` (where they differ, the spec wins).
 
 ## Global Constraints
 

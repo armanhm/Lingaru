@@ -1,62 +1,137 @@
 import { cx } from "./cx";
+import { ShortOnPhone } from "./ShortOnPhone";
 
 /*
- * The ruled sheet of the Cahier kit. The unit is a 32 px line: everything on
- * a sheet is a whole number of lines tall, text has a line height of 32 px,
- * and the margin line sits at --sheet-margin (88 px, 54 px below `md`).
+ * The notebook sheet of the Cahier kit: one clean sheet of paper lying in the
+ * middle of the canvas, like a page on a desk. No ruling: a pale margin line
+ * runs down the sheet near its left edge, the content starts to the right of
+ * it, and small notes in red pen sit beside what they belong to.
  *
- * - Sheet: the surface. Put it directly in an edge-to-edge page.
- * - SheetLine: one row of text (or `lines` rows) with an optional margin note.
- * - SheetBlock: non-text content (a Label, a row of Marks) that must start in
- *   the text column, to the right of the margin, and take whole lines.
+ * - Sheet: the page. Put it directly in an edge-to-edge page; it draws the
+ *   canvas around the sheet.
+ * - SheetLine: one line of text, with an optional note after it.
+ * - SheetBlock: non-text content (a Label, a row of Marks).
+ * - SheetTitle, SheetHeading: the page title and a section heading, each with
+ *   an optional note beside it.
+ * - SheetGap: the space between two sections.
+ * - MarginNote: a note in red pen, with a phone form, a language and an
+ *   optional reading of its own for assistive technology. Use it inside a
+ *   line (a rank, a date before a row) or pass it as a `note`.
+ * - SHEET_FOCUS: the focus ring for links and buttons on a sheet.
  *
- * Touch targets: a link or button on a 32 px line still needs a 44 px hit
+ * Touch targets: a link or button in a line of text still needs a 44 px hit
  * area. Give it the class `sheet-hit` (index.css): an invisible area at least
  * 44 by 44 px centred on the element that does not change the layout. Do not
  * put it on a clipped element (`overflow-hidden`, `truncate`).
  */
 
-// Text column: 18 px right of the margin line (12 px below md), and at least
-// 24 px (14 px below md) from the right edge. On wide screens the content
-// stops 920 px after the column's left edge (the ruling stays full-bleed):
-// the max widths below are 920 px plus the column's own padding.
-const COLUMN_RIGHT = "pr-3.5 md:pr-6";
+// The red note's type: small italic serif, never wrapped.
+const NOTE = "whitespace-nowrap font-editorial text-[15px] font-normal italic leading-none text-pen md:text-[16px]";
 
+// The sheet is at most 760 px wide. Below md it fills the width less an 8 px
+// gutter, the margin line 14 px in; from md the line is 30 px in. Its minimum
+// height is the area it lies in less the space around it, so a short page is
+// still a page.
 export function Sheet({ children, className }) {
   return (
-    <div className={cx("sheet-ruling min-h-full [--sheet-margin:54px] md:[--sheet-margin:88px]", className)}>
-      {children}
+    <div className="flex min-h-full flex-col bg-canvas px-2 py-3 md:px-4 md:py-6 lg:px-10 lg:py-10">
+      <div
+        className={cx(
+          "relative mx-auto box-border w-full max-w-[760px] flex-1 rounded-[6px] border border-line bg-sheet",
+          "pb-8 pl-[30px] pr-4 pt-5 md:pb-12 md:pl-[52px] md:pr-6 md:pt-10 lg:pl-[58px] lg:pr-12",
+          className,
+        )}
+      >
+        <span
+          aria-hidden="true"
+          data-testid="sheet-margin"
+          className="pointer-events-none absolute inset-y-0 left-[14px] border-l border-margin md:left-[30px]"
+        />
+        {children}
+      </div>
     </div>
   );
 }
 
-export function SheetLine({ note, lines = 1, as: Tag = "div", children, className }) {
+// A note after the content, on the same line and baseline. The content
+// shrinks (and may truncate) before the note does.
+function WithNote({ note, children }) {
+  if (note === undefined || note === null) return children;
   return (
-    <Tag
-      className={cx("grid grid-cols-[var(--sheet-margin)_1fr] leading-8", className)}
-      style={{ minHeight: `${lines * 32}px` }}
-    >
-      {/* Always present, so the content stays in its column without a note. */}
-      <span className="overflow-hidden text-ellipsis whitespace-nowrap pr-[7px] text-right font-editorial text-[14px] italic text-pen md:pr-2.5 md:text-[16px]">
-        {note}
-      </span>
-      <div className={cx("min-w-0 max-w-[946px] pl-3 md:max-w-[962px] md:pl-[18px]", COLUMN_RIGHT)}>{children}</div>
+    <div className="flex min-w-0 items-baseline gap-x-3">
+      <div className="min-w-0">{children}</div>
+      <span className={cx("shrink-0", NOTE)}>{note}</span>
+    </div>
+  );
+}
+
+export function SheetLine({ note, as: Tag = "div", children, className }) {
+  return (
+    <Tag className={cx("min-w-0", className)}>
+      <WithNote note={note}>{children}</WithNote>
     </Tag>
   );
 }
 
-export function SheetBlock({ lines = 1, children, className }) {
+export function SheetBlock({ children, className }) {
+  return <div className={cx("min-w-0", className)}>{children}</div>;
+}
+
+// The focus ring for links and buttons on a sheet: 2 px accent, 2 px away,
+// the gap in the sheet's own colour.
+export const SHEET_FOCUS =
+  "rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sheet";
+
+// The page title: 40 px serif (34 px below md). It is not in the tab order,
+// but a page can move focus to it through `ref` (after a retry).
+export function SheetTitle({ note, ref, children }) {
   return (
-    <div
-      className={cx(
-        "pl-[calc(var(--sheet-margin)+12px)] md:pl-[calc(var(--sheet-margin)+18px)]",
-        "max-w-[calc(var(--sheet-margin)+946px)] md:max-w-[calc(var(--sheet-margin)+962px)]",
-        COLUMN_RIGHT,
-        className,
-      )}
-      style={{ minHeight: `${lines * 32}px` }}
-    >
-      {children}
+    <div className="mb-5 mt-0.5 md:mb-7">
+      <WithNote note={note}>
+        <h1
+          ref={ref}
+          tabIndex={-1}
+          className="m-0 truncate font-editorial text-[34px] font-normal leading-[1.15] text-accent-strong focus:outline-hidden md:text-[40px]"
+        >
+          {children}
+        </h1>
+      </WithNote>
     </div>
+  );
+}
+
+// A section heading: 25 px serif, an h2 unless `level` says otherwise, with
+// a little space before the section's content.
+export function SheetHeading({ note, level = 2, children }) {
+  const Tag = `h${level}`;
+  return (
+    <div className="mb-3">
+      <WithNote note={note}>
+        <Tag className="m-0 truncate font-editorial text-[25px] font-normal leading-[1.2] text-fg">{children}</Tag>
+      </WithNote>
+    </div>
+  );
+}
+
+// The space between two sections.
+export function SheetGap() {
+  return <div aria-hidden="true" className="h-8 md:h-10" />;
+}
+
+// A note in red pen: `short` below md and `full` from md (only the visible
+// one is read), in `lang` when it is not the page's language. With `srText`,
+// the visible note is hidden from assistive technology, which reads `srText`.
+export function MarginNote({ full, short, lang, srText }) {
+  const note = (
+    <span lang={lang} className={NOTE}>
+      <ShortOnPhone full={full} short={short} />
+    </span>
+  );
+  if (srText === undefined || srText === null) return note;
+  return (
+    <>
+      <span aria-hidden="true">{note}</span>
+      <span className="sr-only">{srText}</span>
+    </>
   );
 }

@@ -92,7 +92,7 @@ Two helpers are imported from their own files: `ComingSoonBadge` and `LearningLa
 | `ProgressBar` | `value` (0 to 1), `label` | |
 | `SegmentedProgress` | `segments` (`[{ weight, value }]`), `label` | |
 | `FeedbackPanel` | `state` (`correct`, `nearly`, `wrong`), `title`, `action`, `announceKey` | Pass the question id as `announceKey` if one panel stays mounted across questions. |
-| `EmptyState` | `icon`, `title`, `subtitle`, `action`, `tone` | `icon` is an icon component (default `InboxIcon`), an element or an emoji string. An icon with a red stroke keeps it on every tone; see Known gaps. |
+| `EmptyState` | `icon`, `title`, `subtitle`, `action`, `tone` | `icon` is an icon component (default `InboxIcon`), an element or an emoji string. On the `success`, `info` and `warn` tones an icon component is drawn `mono` (all in the tone's colour, no red stroke); on `neutral` it keeps its red stroke. |
 | `PageHeader` | `eyebrow`, `title`, `subtitle`, `backTo`, `backLabel`, `actions`, `icon` | The legacy `gradient` prop is ignored. |
 | `TriumphHero`, `Confetti`, `Skeleton`, `SkeletonText`, `SkeletonCard`, `SkeletonCircle`, `SkeletonGrid` | see the files | Carried over from before, restyled. |
 | `cx` | class strings | Joins class names, skipping falsy values. |
@@ -348,6 +348,5 @@ Not applicable. Tokens are static files; theme and mode come from the saved `the
 - Visual regression covers `/login` and `/register` (the cover); the gallery is not snapshotted.
 - Only Progress, sign-in and registration are Cahier. The other 41 pages keep their layout, emoji and inline icons until their family's project (learning, practice, conversation and notes, home, account).
 - The sheet's 32 px rhythm is guaranteed by the blocks' own contents, not for arbitrary content: a font-size utility with its own line height, wrapped text, or padding on content breaks it.
-- `EmptyState` does not draw its icon `mono`, so an icon with a red stroke shows it on `success`, `info` and `warn` tones too (the default `InboxIcon` has none, and pages still pass emoji).
 - `IconButton` always passes `mono` to an icon component, and a caller can override an icon's `aria-hidden` and `role` through extra props.
 - The detailed list of small Cahier gaps is in the spec, section 8.

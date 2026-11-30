@@ -317,7 +317,7 @@ Guarantees by component:
 | `ProgressBar`, `SegmentedProgress` | `role="progressbar"` with `aria-valuemin`, `aria-valuemax` and `aria-valuenow`; values are clamped to 0..1. |
 | `FeedbackPanel` | Verdict announced once through a polite live region that is set after mount and cleared; use `announceKey` to repeat an identical verdict for a new question. |
 | `Skeleton` | `aria-hidden`; the pulse stops under reduced motion. |
-| `EmptyState` | Icon is `aria-hidden`. |
+| `EmptyState` | Icon is `aria-hidden`. On the `success`, `info` and `warn` tones an icon component is drawn `mono`, all in the tone's colour; on `neutral` it keeps its red stroke. |
 | `Sheet` and its blocks | Content order is reading order; the margin is not a landmark. Where a margin note carries information the line itself does not (a rank), a screen-reader-only text says it in words. A link on a 32 px line gets a 44 px hit area (`sheet-hit`). |
 | `Mark` | The drawing is hidden; the accessible text is the name, then the detail. |
 | `Cover` | The page's `main` landmark and only `h1`; a real `<label>` per input; an error is one `role="alert"` tied to the fields it is about with `aria-invalid` and `aria-describedby`, and focus moves to the first field in error on each failed submit. |
@@ -368,7 +368,6 @@ None.
 - **Fonts:** see T-14.
 - **Cahier, small known gaps:**
   - The rhythm of the sheet is guaranteed by the blocks' own contents, not for arbitrary callers (§3.10.2); two adjacent `sheet-hit` links overlap in a 12 px band.
-  - `EmptyState` does not draw its icon `mono`: an icon component with a red stroke (for example `TodayIcon`) shows that stroke in red on `success`, `info` and `warn` tones as well as on `neutral`. The default icon (`InboxIcon`) has no red stroke, and every current page passes an emoji, so nothing shows it today.
   - `IconButton` always passes `mono` to an icon component; a component that is not one of the app's icons would receive an unknown prop. A caller can override `aria-hidden` and `role` on an icon through extra props.
   - The icon bounds check (`scripts/icons/bounds.mjs`) does not parse arc flags written without separators (`a5 5 0 011 0`) and refuses arcs with an x-axis rotation; no icon uses either.
   - The leader of a ruled list has a 7 px baseline offset tied to the 32 px line; the learner's own row, when its name is truncated, leaves a small gap between the ellipsis and "(you)"; `Label` logs its fourth-item error twice under React StrictMode (development only).

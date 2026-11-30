@@ -91,7 +91,7 @@
           "light": "#1B3290",
           "dark": "#B3C2FF"
         },
-        "usage": "Hover and pressed state of accent."
+        "usage": "Hover and pressed state of accent; on a Cahier sheet, titles and values written in ink (and the label's values, the cover's wordmark)."
       },
       {
         "name": "on-accent",

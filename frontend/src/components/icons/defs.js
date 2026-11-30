@@ -21,9 +21,9 @@ export const today = [
 
 // A pencil, with the red line it has just written.
 export const notes = [
-  ["path", { d: "M5 19l1-4.5L16.5 4 20 7.5 9.5 18z" }],
-  ["path", { d: "M14.5 6 18 9.5" }],
-  ["path", { d: "M4 21.5h9", pen: true }],
+  ["path", { d: "M5 18.25l1-4.5 10.5-10.5 3.5 3.5-10.5 10.5z" }],
+  ["path", { d: "M14.5 5.25 18 8.75" }],
+  ["path", { d: "M4 20.75h9", pen: true }],
 ];
 
 // An open book, a red bookmark line on the right page.
@@ -54,13 +54,12 @@ export const assistant = [
   ["path", { d: "M17.5 9.5h3V17h-2v2.5L15.7 17h-4.2v-2" }],
 ];
 
-// A small robot head: antenna, two eyes, a mouth.
+// A small robot head: an antenna and two eyes.
 export const agents = [
   ["rect", { x: 5, y: 8.5, width: 14, height: 11, rx: 1.5 }],
-  ["path", { d: "M12 8.5V6.5M10 16.5h4" }],
-  ["circle", { cx: 12, cy: 5, r: 1.25 }],
-  ["circle", { cx: 9.5, cy: 13, r: 0.8, dot: true }],
-  ["circle", { cx: 14.5, cy: 13, r: 0.8, dot: true }],
+  ["path", { d: "M12 8.5v-4" }],
+  ["circle", { cx: 9.5, cy: 14, r: 0.75, dot: true }],
+  ["circle", { cx: 14.5, cy: 14, r: 0.75, dot: true }],
 ];
 
 // A bound book with an e acute on its cover.
@@ -71,11 +70,12 @@ export const dictionary = [
   ["path", { d: "M12.6 9.6l1.7-1.9" }],
 ];
 
-// Two sheets, one over the other, with lines of writing: notes shared.
+// The school's spiral notebook, the notes we wrote for everyone: rings
+// through the left edge and two lines of writing.
 export const ourNotes = [
-  ["rect", { x: 5, y: 6, width: 11.5, height: 14.5, rx: 1.5 }],
-  ["path", { d: "M8 3.5h9.5A1.5 1.5 0 0 1 19 5v12" }],
-  ["path", { d: "M8 10.5h5.5M8 13.5h5.5M8 16.5h3" }],
+  ["rect", { x: 6.5, y: 3.5, width: 13, height: 17, rx: 1.5 }],
+  ["path", { d: "M4.5 6.75h4M4.5 10.25h4M4.5 13.75h4M4.5 17.25h4" }],
+  ["path", { d: "M11.5 10.25h5M11.5 13.75h3.5" }],
 ];
 
 // A line rising to its last point, marked in red.
@@ -101,10 +101,10 @@ export const pronunciation = [
 
 // A pencil lifting from a ruled line, after a tick in red.
 export const conjugation = [
-  ["path", { d: "M11 15l.75-3.25 7-7 2.5 2.5-7 7z" }],
-  ["path", { d: "M17.3 6.2l2.5 2.5" }],
-  ["path", { d: "M3.5 20h17" }],
-  ["path", { d: "M4 14l2 2 3.5-4", pen: true }],
+  ["path", { d: "M10.5 14.5l.75-3.25 7-7 2.5 2.5-7 7z" }],
+  ["path", { d: "M16.8 5.7l2.5 2.5" }],
+  ["path", { d: "M3 19.5h17" }],
+  ["path", { d: "M3.5 13.5l2 2 3.5-4", pen: true }],
 ];
 
 // Two cards: the back one shows only where the front one leaves it.

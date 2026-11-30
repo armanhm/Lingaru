@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { TodayIcon } from "./index";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import * as icons from "./index";
+import * as defs from "./defs";
+
+const { TodayIcon } = icons;
 
 describe("icons", () => {
   it("renders a decorative pen-line svg with its one red stroke", () => {
@@ -24,5 +27,24 @@ describe("icons", () => {
     expect(svg.querySelectorAll('[stroke="var(--pp-pen)"]')).toHaveLength(0);
     expect(svg).toHaveAttribute("width", "24");
     expect(svg).toHaveClass("text-accent");
+  });
+
+  it("passes other props to the svg", () => {
+    const onClick = vi.fn();
+    render(<TodayIcon data-testid="today" onClick={onClick} />);
+    fireEvent.click(screen.getByTestId("today"));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("wires each drawing to exactly one component, named after it", () => {
+    const components = Object.entries(icons);
+    expect(components).toHaveLength(32);
+    expect(Object.keys(defs)).toHaveLength(32);
+    for (const [exportName, Component] of components) {
+      const drawing = Object.keys(defs).find((key) => defs[key] === Component.nodes);
+      expect(drawing, exportName).toBeDefined();
+      expect(exportName).toBe(`${drawing[0].toUpperCase()}${drawing.slice(1)}Icon`);
+      expect(Component.displayName).toBe(exportName);
+    }
   });
 });

@@ -46,5 +46,7 @@ export function createIcon(name, nodes) {
     );
   }
   Icon.displayName = name;
+  // The drawing, so a test can check each component is wired to its own.
+  Icon.nodes = nodes;
   return Icon;
 }

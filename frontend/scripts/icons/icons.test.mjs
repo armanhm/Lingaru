@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as defs from '../../src/components/icons/defs.js';
+import { outsideGrid } from './bounds.mjs';
 
 // The Cahier drawing rule (design 5.7): one pen line on a 24 grid, stroke
 // and colour inherited from the svg, no fills except a small dot, soft
@@ -19,8 +20,15 @@ test('every icon follows the drawing rule', () => {
         const rx = a.rx ?? 0;
         const capsule = rx === Math.min(a.width, a.height) / 2;
         assert.ok(rx <= 1.5 || capsule, `${name}: corner radius at most 1.5, or a capsule`);
+        assert.ok(a.ry === undefined || a.ry === a.rx, `${name}: ry only as rx`);
       }
     }
+  }
+});
+
+test('every icon keeps 1 unit of padding', () => {
+  for (const [name, nodes] of Object.entries(defs)) {
+    assert.deepEqual(outsideGrid(nodes), [], `${name}: points outside 1..23`);
   }
 });
 

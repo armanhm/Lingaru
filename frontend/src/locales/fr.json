@@ -742,7 +742,27 @@
     "pageTitle": "Découvrir",
     "pageSubtitle": "Du français en petites doses, rafraîchi chaque jour.",
     "generateMore": "Générer plus",
-    "generating": "Génération…"
+    "generating": "Génération…",
+    "moreDetails": "Plus de détails",
+    "backToFront": "Retour au recto",
+    "loading": "Chargement des cartes postales…",
+    "error": "Impossible de charger les cartes postales.",
+    "empty": "Pas encore de cartes postales. Générez-en pour remplir le bureau.",
+    "generateFailed": "Impossible d'écrire de nouvelles cartes postales. Réessayez plus tard.",
+    "feedLabel": "Cartes postales",
+    "pronunciation": "Prononciation",
+    "example": "Exemple",
+    "synonyms": "Synonymes",
+    "related": "Mots liés",
+    "usageNote": "Note d'usage",
+    "formula": "Formule",
+    "examples": "Exemples",
+    "exceptions": "Exceptions",
+    "stamp": {
+      "word": "Mot",
+      "grammar": "Grammaire",
+      "trivia": "Culture"
+    }
   },
 
   "ourNotes": {

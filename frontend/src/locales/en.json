@@ -742,7 +742,27 @@
     "pageTitle": "Discover",
     "pageSubtitle": "Bite-sized content, refreshed daily.",
     "generateMore": "Generate more",
-    "generating": "Generating…"
+    "generating": "Generating…",
+    "moreDetails": "More details",
+    "backToFront": "Back to the front",
+    "loading": "Loading the postcards…",
+    "error": "We could not load the postcards.",
+    "empty": "No postcards yet. Generate more to fill the desk.",
+    "generateFailed": "We could not write new postcards. Try again later.",
+    "feedLabel": "Postcards",
+    "pronunciation": "Pronunciation",
+    "example": "Example",
+    "synonyms": "Synonyms",
+    "related": "Related words",
+    "usageNote": "Usage note",
+    "formula": "Formula",
+    "examples": "Examples",
+    "exceptions": "Exceptions",
+    "stamp": {
+      "word": "Word",
+      "grammar": "Grammar",
+      "trivia": "Culture"
+    }
   },
 
   "ourNotes": {

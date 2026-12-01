@@ -1,5 +1,5 @@
 import { ButtonSection, SurfaceSection } from "./GallerySections";
-import { CahierSection, ReadingSection, CoverSection, ShelfSection } from "./GalleryCahier";
+import { CahierSection, ReadingSection, CoverSection, ShelfSection, PostcardSection } from "./GalleryCahier";
 import { IconsSection, PillSection } from "./GalleryIcons";
 import { FormSection } from "./GalleryForms";
 import { OverlaySection, TabsProgressSection } from "./GalleryOverlays";
@@ -19,6 +19,7 @@ function Column({ theme }) {
       <IconsSection />
       <CoverSection />
       <ShelfSection />
+      <PostcardSection />
       <PillSection />
     </div>
   );

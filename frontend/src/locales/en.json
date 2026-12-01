@@ -857,21 +857,21 @@
 
   "dictionary": {
     "pageTitle": "Dictionary",
-    "pageSubtitle": "Look up English words, get definitions, examples, and pronunciations.",
-    "pageSubtitleFr": "Look up French words and conjugate any verb in seconds.",
-    "searchPlaceholder": "Look up an English word…",
     "searchPlaceholderFr": "Enter a French word… e.g. maison, beau, courir",
     "searchPlaceholderEn": "Enter an English word… e.g. freedom, hope, beauty",
-    "eyebrow": "Lookup",
-    "tabDictionary": "📖 Dictionary",
-    "tabConjugator": "✏️ Verb conjugator",
+    "searchLabel": "French word to look up",
+    "searchLabelEn": "English word to look up",
+    "conjugatorLabel": "French verb to conjugate",
+    "tabDictionary": "Dictionary",
+    "tabConjugator": "Conjugator",
     "searchButton": "Search",
     "tryAWord": "Try a word",
     "commonVerbs": "Common verbs",
     "lookingUp": "Looking up word…",
     "conjugating": "Conjugating verb…",
-    "lookupFailed": "Lookup failed. Please try again.",
-    "conjugationFailed": "Conjugation failed. Please try again.",
+    "notFound": "We could not find \"{{word}}\".",
+    "lookupFailed": "The lookup failed.",
+    "conjugationFailed": "The conjugation failed.",
     "conjugatorPlaceholder": "Enter a French verb… e.g. avoir, manger, partir",
     "conjugateLink": "Conjugate \"{{word}}\"",
     "definitions": "Definitions",
@@ -882,8 +882,28 @@
     "auxiliary": "auxiliary",
     "pastParticiple": "past participle",
     "presentParticiple": "present participle",
-    "showAllTenses": "Show all tenses at once",
-    "openAssistant": "Open assistant"
+    "tenses": "Tense",
+    "openAssistant": "Open assistant",
+    "pos": {
+      "noun": "noun",
+      "verb": "verb",
+      "adjective": "adjective",
+      "adverb": "adverb",
+      "pronoun": "pronoun",
+      "preposition": "preposition",
+      "conjunction": "conjunction",
+      "interjection": "interjection"
+    },
+    "gender": {
+      "masculine": "masc.",
+      "feminine": "fem.",
+      "invariable": "invariable"
+    },
+    "register": {
+      "formal": "formal",
+      "informal": "informal",
+      "slang": "slang"
+    }
   },
 
   "progress": {

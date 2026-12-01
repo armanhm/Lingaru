@@ -1,0 +1,239 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import i18n from "../../i18n";
+
+const h = vi.hoisted(() => ({
+  lookupWord: vi.fn(),
+  conjugateVerb: vi.fn(),
+  user: { target_language: "fr" },
+}));
+vi.mock("../../api/dictionary", () => ({ lookupWord: h.lookupWord, conjugateVerb: h.conjugateVerb }));
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ user: h.user }) }));
+vi.mock("../../components/AudioPlayButton", () => ({
+  default: ({ text }) => <button type="button" aria-label={`Listen to "${text}"`} />,
+}));
+
+import Dictionary from "../dictionary";
+
+const ENTRY = {
+  word: "bonjour",
+  part_of_speech: "interjection",
+  gender: "null",
+  register: "informal",
+  definitions: [
+    { fr: "Salutation de la journee.", en: "A greeting used during the day." },
+    { fr: "Formule de politesse.", en: "A polite formula." },
+  ],
+  examples: [{ fr: "Bonjour, madame.", en: "Hello, madam." }],
+  synonyms: ["salut", "coucou"],
+  antonyms: ["adieu"],
+  etymology: "From bon and jour.",
+};
+
+const VERB = {
+  verb: "parler",
+  auxiliary: "avoir",
+  past_participle: "parle",
+  present_participle: "parlant",
+  tenses: {
+    "Présent": { je: "parle", tu: "parles" },
+    Imparfait: { je: "parlais", tu: "parlais" },
+  },
+};
+
+function renderPage(url = "/dictionary") {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/dictionary" element={<Dictionary />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  h.user = { target_language: "fr" };
+  h.lookupWord.mockResolvedValue({ data: { result: structuredClone(ENTRY) } });
+  h.conjugateVerb.mockResolvedValue({ data: { result: structuredClone(VERB) } });
+});
+afterEach(async () => {
+  await i18n.changeLanguage("en");
+});
+
+describe("Dictionary", () => {
+  it("has the search field at the top of the sheet and searches only on submit", async () => {
+    renderPage();
+    const field = screen.getByRole("textbox");
+    await userEvent.type(field, "bonjour");
+    expect(h.lookupWord).not.toHaveBeenCalled();
+    await userEvent.type(field, "{Enter}");
+    expect(h.lookupWord).toHaveBeenCalledWith("bonjour");
+    expect(await screen.findByRole("heading", { level: 1, name: "bonjour" })).toBeInTheDocument();
+  });
+
+  it("searches with the button too, and the button is off while the field is empty", async () => {
+    renderPage();
+    const button = screen.getByRole("button", { name: "Search" });
+    expect(button).toBeDisabled();
+    await userEvent.type(screen.getByRole("textbox"), "joie");
+    await userEvent.click(button);
+    expect(h.lookupWord).toHaveBeenCalledWith("joie");
+  });
+
+  it("searches ?word= on load", async () => {
+    renderPage("/dictionary?word=bonjour");
+    expect(await screen.findByRole("heading", { level: 1, name: "bonjour" })).toBeInTheDocument();
+    expect(h.lookupWord).toHaveBeenCalledWith("bonjour");
+    expect(screen.getByRole("textbox")).toHaveValue("bonjour");
+  });
+
+  it("has the tabs Dictionary and Conjugator, and ?tab=conjugator selects the second", async () => {
+    const { unmount } = renderPage();
+    expect(screen.getByRole("tab", { name: "Dictionary" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Conjugator" })).toHaveAttribute("aria-selected", "false");
+    unmount();
+    renderPage("/dictionary?tab=conjugator");
+    expect(screen.getByRole("tab", { name: "Conjugator" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("textbox", { name: "French verb to conjugate" })).toBeInTheDocument();
+  });
+
+  it("switches to the conjugator when its tab is chosen", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("tab", { name: "Conjugator" }));
+    expect(screen.getByRole("tab", { name: "Conjugator" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("offers quick picks as plain links that search", async () => {
+    renderPage();
+    const link = screen.getByRole("link", { name: "amour" });
+    expect(link).toHaveAttribute("lang", "fr");
+    await userEvent.click(link);
+    expect(h.lookupWord).toHaveBeenCalledWith("amour");
+    expect(screen.getByRole("textbox")).toHaveValue("amour");
+    expect(screen.queryByRole("button", { name: "amour" })).not.toBeInTheDocument();
+  });
+
+  it("shows an entry: the word as the title, notes, numbered definitions, examples, synonyms, antonyms and etymology", async () => {
+    renderPage("/dictionary?word=bonjour");
+    expect(await screen.findByRole("heading", { level: 1, name: "bonjour" })).toBeInTheDocument();
+    expect(screen.getByText("interjection")).toBeInTheDocument();
+    expect(screen.getByText("informal")).toBeInTheDocument();
+    expect(screen.queryByText("null")).not.toBeInTheDocument();
+
+    const list = screen.getByText("Salutation de la journee.").closest("ol");
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent("A greeting used during the day.");
+
+    const example = screen.getByText("Bonjour, madame.");
+    expect(example).toHaveAttribute("lang", "fr");
+    expect(example.nextElementSibling).toHaveTextContent("Hello, madam.");
+
+    expect(screen.getByRole("heading", { name: "Synonyms" })).toBeInTheDocument();
+    expect(screen.getByText("salut, coucou")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Antonyms" })).toBeInTheDocument();
+    expect(screen.getByText("adieu")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Etymology" })).toBeInTheDocument();
+    expect(screen.getByText("From bon and jour.")).toHaveClass("text-fg-2");
+  });
+
+  it("shows the gender as a note", async () => {
+    h.lookupWord.mockResolvedValue({ data: { result: { ...ENTRY, word: "maison", part_of_speech: "noun", gender: "feminine" } } });
+    renderPage("/dictionary?word=maison");
+    expect(await screen.findByText("fem.")).toBeInTheDocument();
+  });
+
+  it("swaps definitions and examples for a learner of English", async () => {
+    h.user = { target_language: "en" };
+    renderPage("/dictionary?word=hello");
+    const en = await screen.findByText("A greeting used during the day.");
+    expect(en).toHaveAttribute("lang", "en");
+    expect(en.nextElementSibling).toHaveTextContent("Salutation de la journee.");
+    const example = screen.getByText("Hello, madam.");
+    expect(example).toHaveAttribute("lang", "en");
+    expect(example.nextElementSibling).toHaveTextContent("Bonjour, madame.");
+  });
+
+  it("links a verb to its conjugation", async () => {
+    h.lookupWord.mockResolvedValue({ data: { result: { ...ENTRY, word: "parler", part_of_speech: "verb" } } });
+    renderPage("/dictionary?word=parler");
+    await userEvent.click(await screen.findByRole("link", { name: "Conjugate \"parler\"" }));
+    expect(h.conjugateVerb).toHaveBeenCalledWith("parler");
+    expect(await screen.findByRole("heading", { level: 1, name: "parler" })).toBeInTheDocument();
+  });
+
+  it("shows the conjugator: auxiliary, participles and the selected tense as a table with a play button per form", async () => {
+    renderPage("/dictionary?tab=conjugator");
+    await userEvent.type(screen.getByRole("textbox"), "parler{Enter}");
+    expect(h.conjugateVerb).toHaveBeenCalledWith("parler");
+    expect(await screen.findByRole("heading", { level: 1, name: "parler" })).toBeInTheDocument();
+    expect(screen.getByText("avoir")).toBeInTheDocument();
+    expect(screen.getByText("parlant")).toBeInTheDocument();
+    const table = screen.getByRole("table", { name: "Présent" });
+    expect(within(table).getByText("parles")).toBeInTheDocument();
+    expect(within(table).getAllByRole("button")).toHaveLength(2);
+
+    const imparfait = screen.getByRole("button", { name: "Imparfait" });
+    expect(imparfait).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(imparfait);
+    expect(imparfait).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("table", { name: "Imparfait" })).toBeInTheDocument();
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+  });
+
+  it("offers common verbs as links in the conjugator", async () => {
+    renderPage("/dictionary?tab=conjugator");
+    await userEvent.click(screen.getByRole("link", { name: "être" }));
+    expect(h.conjugateVerb).toHaveBeenCalledWith("être");
+  });
+
+  it("says one sentence when a word is not found", async () => {
+    h.lookupWord.mockResolvedValue({ data: { result: null } });
+    renderPage("/dictionary?word=zzz");
+    expect(await screen.findByText("We could not find \"zzz\".")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
+
+  it("shows a message and Retry when the request fails", async () => {
+    h.lookupWord.mockRejectedValueOnce(new Error("x"));
+    renderPage("/dictionary?word=bonjour");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The lookup failed.");
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "bonjour" })).toBeInTheDocument();
+    expect(h.lookupWord).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns focus to the message when Retry fails again", async () => {
+    h.lookupWord.mockRejectedValue(new Error("x"));
+    renderPage("/dictionary?word=bonjour");
+    await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveFocus();
+  });
+
+  it("shows a message and Retry when a conjugation fails", async () => {
+    h.conjugateVerb.mockRejectedValueOnce(new Error("x"));
+    renderPage("/dictionary?tab=conjugator&verb=parler");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The conjugation failed.");
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "parler" })).toBeInTheDocument();
+  });
+
+  it("says conjugation is coming for a learner of English, with a link to the assistant", async () => {
+    h.user = { target_language: "en" };
+    renderPage("/dictionary?tab=conjugator");
+    expect(screen.getByText("Coming soon for English")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open assistant" })).toHaveAttribute("href", "/assistant");
+  });
+
+  it("has no emoji", async () => {
+    const { container } = renderPage("/dictionary?word=bonjour");
+    await screen.findByRole("heading", { level: 1, name: "bonjour" });
+    expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+    await userEvent.click(screen.getByRole("tab", { name: "Conjugator" }));
+    expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+});

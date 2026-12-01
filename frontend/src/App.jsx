@@ -29,7 +29,7 @@ import SRSReview from "./pages/SRSReview";
 import MistakeJournal from "./pages/MistakeJournal";
 import ConjugationDrill from "./pages/ConjugationDrill";
 import Documents from "./pages/Documents";
-import Dictionary from "./pages/Dictionary";
+import Dictionary from "./pages/dictionary";
 import OurNotes from "./pages/OurNotes";
 import OurNotesDetail from "./pages/OurNotesDetail";
 import OurNotesReview from "./pages/OurNotesReview";
@@ -93,6 +93,7 @@ export default function App() {
           <Route path="lesson/:id" element={<LessonDetail />} />
           <Route path="grammar/library" element={<GrammarLibrary />} />
           <Route path="grammar/topics/:slug" element={<GrammarTopic />} />
+          <Route path="dictionary" element={<Dictionary />} />
           <Route path="assistant" element={<Assistant />} />
           {/* Every other page keeps the centred column. */}
           <Route element={<ColumnPage />}>
@@ -112,7 +113,6 @@ export default function App() {
             <Route path="practice/srs" element={<SRSReview />} />
             <Route path="practice/conjugation" element={<ConjugationDrill />} />
             <Route path="progress/mistakes" element={<MistakeJournal />} />
-            <Route path="dictionary" element={<Dictionary />} />
             <Route path="our-notes" element={<OurNotes />} />
             <Route path="our-notes/review" element={<OurNotesReview />} />
             <Route path="our-notes/review/:id" element={<OurNotesReview />} />

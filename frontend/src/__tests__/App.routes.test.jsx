@@ -38,6 +38,7 @@ vi.mock("../pages/LessonDetail", () => page("Lesson"));
 vi.mock("../pages/GrammarHub", () => page("Grammar hub"));
 vi.mock("../pages/GrammarLibrary", () => page("Grammar library"));
 vi.mock("../pages/GrammarTopic", () => page("Grammar topic"));
+vi.mock("../pages/dictionary", () => page("Dictionary"));
 vi.mock("../pages/Assistant", () => page("Assistant"));
 
 import App from "../App";
@@ -115,6 +116,16 @@ describe("App routes: the column or the sheet", () => {
   it("fills the content area on a grammar topic while the grammar hub keeps the column", () => {
     const { unmount } = renderAt("/grammar/topics/passe-compose");
     expect(screen.getByText("Grammar topic page")).toBeInTheDocument();
+    expect(column()).toBeNull();
+    expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
+    unmount();
+    renderAt("/grammar");
+    expect(column()).not.toBeNull();
+  });
+
+  it("fills the content area on the dictionary while the grammar hub keeps the column", () => {
+    const { unmount } = renderAt("/dictionary?word=bonjour");
+    expect(screen.getByText("Dictionary page")).toBeInTheDocument();
     expect(column()).toBeNull();
     expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
     unmount();

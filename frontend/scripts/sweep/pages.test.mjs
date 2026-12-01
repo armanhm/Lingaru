@@ -32,12 +32,12 @@ test("the topic and lesson resolvers read the first topic and its first lesson",
     },
   };
   const { resolved } = await resolveDetailRoutes(api);
-  assert.deepEqual(resolved.map((r) => r.path), ["topics/7", "lesson/42", "grammar/topics/passe-compose", "grammar/library"]);
+  assert.deepEqual(resolved.map((r) => r.path), ["topics/7", "lesson/42", "grammar/topics/passe-compose", "dictionary?word=bonjour", "grammar/library"]);
 });
 
 test("a topic list with no lessons skips the lesson route", async () => {
   const api = { get: async (p) => (p === "/content/topics/" ? [{ id: 1 }] : { lessons: [] }) };
   const { resolved, skipped } = await resolveDetailRoutes(api);
   assert.deepEqual(skipped.map((s) => s.name), ["lesson", "grammar-topic"]);
-  assert.equal(resolved.length, 2);
+  assert.equal(resolved.length, 3);
 });

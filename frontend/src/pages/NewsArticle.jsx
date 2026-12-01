@@ -68,7 +68,7 @@ function Word({ item, learnsEnglish, lang }) {
         <span lang={lang} className="font-editorial text-[22px] leading-[1.3] text-fg [overflow-wrap:anywhere]">
           {headword}
         </span>
-        {item.pos && <MarginNote full={item.pos} />}
+        {item.pos && <MarginNote full={<span lang="fr">{item.pos}</span>} />}
         <AudioPlayButton text={headword} />
       </div>
       <p className="m-0 text-body text-fg-2">{translation}</p>
@@ -245,8 +245,8 @@ function ArticleSheet({ id }) {
 
       <section aria-label={t("news.articleLabel")}>
         <div className="mb-3 flex items-center gap-1 text-small text-fg-2">
-          <AudioPlayButton text={text} />
-          <span>{t("news.listenArticle")}</span>
+          <AudioPlayButton text={text} label={t("news.listenArticle")} />
+          <span aria-hidden="true">{t("news.listenArticle")}</span>
         </div>
         <Prose>
           <div lang={lang} className="whitespace-pre-line">{text}</div>
@@ -268,7 +268,12 @@ function ArticleSheet({ id }) {
             {["vocabulary", "expressions", "grammar"].map((key) => (
               <TabsTrigger key={key} value={key}>
                 {t(`news.tabs.${key}`)}
-                {counts[key] > 0 && <span className="ml-1.5 text-small text-fg-3">{counts[key]}</span>}
+                {counts[key] > 0 && (
+                  <>
+                    <span className="sr-only">, </span>
+                    <span className="ml-1.5 text-small text-fg-3">{counts[key]}</span>
+                  </>
+                )}
               </TabsTrigger>
             ))}
           </TabsList>

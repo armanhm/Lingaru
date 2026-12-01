@@ -1,0 +1,88 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { render, screen, waitFor } from "@testing-library/react";
+import AudioPlayButton from "../AudioPlayButton";
+import { splitForTts } from "../../lib/splitForTts";
+import { generateTTS } from "../../api/media";
+
+vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
+
+const played = [];
+class FakeAudio {
+  constructor(url) {
+    this.url = url;
+    this.handlers = {};
+    this.currentTime = 0;
+  }
+  addEventListener(name, fn) {
+    this.handlers[name] = fn;
+  }
+  pause() {}
+  play() {
+    played.push(this);
+    return Promise.resolve();
+  }
+}
+
+beforeEach(() => {
+  played.length = 0;
+  generateTTS.mockReset();
+  generateTTS.mockImplementation((text) => Promise.resolve({ data: { audio_url: `http://x/${text.length}.mp3` } }));
+  vi.stubGlobal("Audio", FakeAudio);
+});
+
+describe("splitForTts", () => {
+  it("keeps short text whole and cuts long text at sentence ends, at most 1000 characters each", () => {
+    expect(splitForTts("Bonjour.")).toEqual(["Bonjour."]);
+    const long = Array.from({ length: 40 }, (_, i) => `Phrase numéro ${i} du journal de ce matin.`).join(" ");
+    const chunks = splitForTts(long);
+    expect(chunks.length).toBeGreaterThan(1);
+    chunks.forEach((c) => {
+      expect(c.length).toBeLessThanOrEqual(1000);
+      expect(c.endsWith(".")).toBe(true);
+    });
+    expect(chunks.join(" ")).toBe(long);
+  });
+});
+
+describe("AudioPlayButton", () => {
+  it("names the button with the label prop and never puts the text in the name or a title", () => {
+    const text = "Un long article ".repeat(40);
+    render(<AudioPlayButton text={text} label="Listen to the article" />);
+    const button = screen.getByRole("button", { name: "Listen to the article" });
+    expect(button).not.toHaveAttribute("title");
+  });
+
+  it("shortens a long text in the default name", () => {
+    render(<AudioPlayButton text={"mot ".repeat(100)} />);
+    const name = screen.getByRole("button").getAttribute("aria-label");
+    expect(name.length).toBeLessThan(80);
+  });
+
+  it("plays a long text as several requests, one after another", async () => {
+    const user = userEvent.setup();
+    const long = Array.from({ length: 40 }, (_, i) => `Phrase numéro ${i} du journal de ce matin.`).join(" ");
+    const parts = splitForTts(long).length;
+    render(<AudioPlayButton text={long} label="Listen" />);
+    await user.click(screen.getByRole("button"));
+    await waitFor(() => expect(played).toHaveLength(1));
+    expect(generateTTS).toHaveBeenCalledTimes(1);
+    played[0].handlers.ended();
+    await waitFor(() => expect(played).toHaveLength(2));
+    expect(generateTTS).toHaveBeenCalledTimes(2);
+    expect(parts).toBeGreaterThan(1);
+  });
+
+  it("stops the chunks still to come when Stop is pressed", async () => {
+    const user = userEvent.setup();
+    const long = Array.from({ length: 40 }, (_, i) => `Phrase numéro ${i} du journal de ce matin.`).join(" ");
+    render(<AudioPlayButton text={long} label="Listen" />);
+    await user.click(screen.getByRole("button"));
+    await waitFor(() => expect(played).toHaveLength(1));
+    await user.click(await screen.findByRole("button", { name: "Stop audio" }));
+    played[0].handlers.ended();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(played).toHaveLength(1);
+    expect(generateTTS).toHaveBeenCalledTimes(1);
+  });
+});

@@ -38,13 +38,20 @@ describe("icons", () => {
 
   it("wires each drawing to exactly one component, named after it", () => {
     const components = Object.entries(icons);
-    expect(components).toHaveLength(32);
-    expect(Object.keys(defs)).toHaveLength(32);
+    expect(components).toHaveLength(38);
+    expect(Object.keys(defs)).toHaveLength(38);
     for (const [exportName, Component] of components) {
       const drawing = Object.keys(defs).find((key) => defs[key] === Component.nodes);
       expect(drawing, exportName).toBeDefined();
       expect(exportName).toBe(`${drawing[0].toUpperCase()}${drawing.slice(1)}Icon`);
       expect(Component.displayName).toBe(exportName);
+    }
+  });
+
+  it("has the icons of the learning pages", () => {
+    for (const name of ["VocabularyIcon", "TextIcon", "VideoIcon", "PracticeIcon", "PlayIcon", "CheckIcon"]) {
+      expect(icons[name], name).toBeDefined();
+      expect(icons[name].nodes, name).toBe(defs[`${name[0].toLowerCase()}${name.slice(1, -4)}`]);
     }
   });
 });

@@ -33,9 +33,9 @@ This spec describes the design system as it exists in code. Paper is the base (c
 | DS-5 | Shared primitives live in `frontend/src/components/ui/` and are exported from `components/ui/index.js` (except `ComingSoonBadge` and `LearningLanguageFlag`, which are imported directly from their files). |
 | DS-6 | All interactive controls show the focus ring: 2 px `accent`, 2 px offset (Button, IconButton, Input, Select, Textarea, Switch and Tabs use `ring-offset-canvas` even on cards and dialogs, a known cosmetic gap; the Dialog and Drawer close buttons, the toast dismiss button and the shell's theme switch use `ring-offset-card`; Checkbox uses an outline instead of a ring). Inside clipped scroll containers the ring is drawn inset. |
 | DS-7 | `prefers-reduced-motion: reduce` is honoured globally by an unlayered rule at the end of `index.css`: animation and transition durations drop to 0.01 ms and iteration counts to 1. Components also add `motion-reduce:` utilities. |
-| DS-8 | A dev-only gallery at `/dev/ui` renders every `ui/` component in every state, light and dark side by side, with the Cahier sections (sheet, label, marks, ruled list, the 32 icons, the cover, the language pill). It exists only on the dev server (§3.9). |
+| DS-8 | A dev-only gallery at `/dev/ui` renders every `ui/` component in every state, light and dark side by side, with the Cahier sections (sheet, label, marks, ruled list, the 38 icons, the cover, the language pill). It exists only on the dev server (§3.9). |
 | DS-9 | Cahier adds four colour roles (`sheet`, `pen`, `margin`, `pencil`) in `tokens.json`, like any other role. Red (`pen`) is the teacher's pen only (§3.10.1). The `rule` and `rule-soft` roles were removed with the ruling on 30 November 2026. |
-| DS-10 | The app has its own icon set, 32 pen-line icons in `frontend/src/components/icons/`, drawn to one rule that unit tests check (§3.10.7). Nothing in `frontend/src` imports `lucide-react` and it is not a dependency. |
+| DS-10 | The app has its own icon set, 38 pen-line icons in `frontend/src/components/icons/`, drawn to one rule that unit tests check (§3.10.7). Nothing in `frontend/src` imports `lucide-react` and it is not a dependency. |
 | DS-11 | A page becomes a sheet by having its route declared outside the `ColumnPage` layout route in `frontend/src/App.jsx` and rendering a `Sheet`. Today that is `/progress` only (§3.10.2). |
 | DS-12 | Sign-in and registration are the notebook's cover (`Cover`), the same by day and by night (§3.10.8). |
 
@@ -166,8 +166,9 @@ See §4 for the accessibility guarantees. Wiki page [Frontend Design System](../
 | `Label` | The sticker of up to three headline numbers (§3.10.4). |
 | `Mark`, `RuledList` | A teacher's mark; a ranking or list on the lines of the sheet (§3.10.5, §3.10.6). |
 | `Cover`, `CoverField`, `CoverButton`, `CoverLink` | The notebook cover for sign-in and registration (§3.10.8). |
+| `NotebookCover`, `Shelf` | A notebook seen from the front, and the shelf that lays covers out (§3.10.10). Cover colours come from `lib/coverColor.js`. |
 | `ShortOnPhone` | A text with a phone form (below `md`) and a full form (from `md`). |
-| Icons (`components/icons/`) | The 32 icons, imported from `components/icons`, not through `ui/index.js` (§3.10.7). |
+| Icons (`components/icons/`) | The 38 icons, imported from `components/icons`, not through `ui/index.js` (§3.10.7). |
 | `cx` | Class-name joiner (exported from `index.js`). |
 
 Toasts are not in `ui/`: `ToastContext` (`useToast().showToast(message, type, duration)`) renders a bordered card with the overlay shadow and separate always-mounted screen-reader regions (polite for most, assertive for errors).
@@ -196,13 +197,13 @@ The order of `index.css` matters (Tailwind 4 layer set-up, preflight, tokens, `@
 
 ### 3.9 Dev gallery
 
-`/dev/ui` is registered in `App.jsx` only when `import.meta.env.DEV` is true, as a lazy chunk, so production builds drop it. It shows each component in light and dark columns, including the Cahier sheet (with its title, a heading, notes beside them), label, marks and ruled list, the icon sheet (all 32 icons under their export names, and a row of the `mono` form), the real `Cover` at half size and the language pill. Dialogs, drawers and toasts portal to the body, so they follow the page theme, not a column.
+`/dev/ui` is registered in `App.jsx` only when `import.meta.env.DEV` is true, as a lazy chunk, so production builds drop it. It shows each component in light and dark columns, including the Cahier sheet (with its title, a heading, notes beside them), label, marks and ruled list, the icon sheet (all 38 icons under their export names, and a row of the `mono` form), the real `Cover` at half size and the language pill. Dialogs, drawers and toasts portal to the body, so they follow the page theme, not a column.
 
 ### 3.10 Cahier: the notebook
 
 Cahier is the app's identity: the French school notebook. Pages where the learner reads, writes or looks at their own record are a clean sheet of paper on the desk, with a pale margin line and notes in red pen; sign-in is the notebook's cover; icons are one pen line in ink blue. This section is what was built; the intent and the options that were not taken are in the [design](../superpowers/specs/2026-11-29-cahier-kit-design.md) and in `docs/design/versions/v2-cahier/`. Wiki page [Frontend Design System](../wiki/Frontend-Design-System.md) has the practical guide.
 
-Where it is used today: **Progress** (`/progress`), **sign-in** (`/login`) and **registration** (`/register`), plus the sidebar, the phone menu, the shared components and the toast (icons and the language pill). The other 41 pages keep their layout until their family's project (§3.10.9).
+Where it is used today: **Progress** (`/progress`), **sign-in** (`/login`) and **registration** (`/register`), the learning pages of stage 1 (Topics as a shelf, a topic page as a sheet, the grammar hub as a shelf, the grammar library as a sheet; §3.10.10), plus the sidebar, the phone menu, the shared components and the toast (icons and the language pill). The other pages keep their layout until their family's project (§3.10.9).
 
 #### 3.10.1 Colours
 
@@ -272,11 +273,11 @@ A rule without a word of its own is written "Vu". Mark names are translated by t
 
 #### 3.10.7 Icons
 
-32 icons in `frontend/src/components/icons/`: the drawings are plain data in `defs.js` (an array of nodes per icon), `createIcon.jsx` turns a drawing into a component, `index.js` exports the 32 components (`TodayIcon`, `NotesIcon`, ...); the calls are marked pure so an icon nothing imports is not shipped. A component takes `size` (default 20), `className`, `title` (without it the icon is decorative and `aria-hidden`; with it the icon is an image named by the title), `mono` and other svg props.
+38 icons in `frontend/src/components/icons/`: the drawings are plain data in `defs.js` (an array of nodes per icon), `createIcon.jsx` turns a drawing into a component, `index.js` exports the 38 components (`TodayIcon`, `NotesIcon`, ...); the calls are marked pure so an icon nothing imports is not shipped. A component takes `size` (default 20), `className`, `title` (without it the icon is decorative and `aria-hidden`; with it the icon is an image named by the title), `mono` and other svg props.
 
 **The drawing rule:** one pen line on a 24 by 24 grid, 1 unit of padding (all points between 1 and 23), stroke 1.5, round caps and joins, `currentColor` (set once on the svg, never on a node), no fill except a dot (a circle of radius at most 1.5), a rectangle's corner radius at most 1.5 (or a capsule: radius half the shorter side), 1 to 6 nodes using only `path`, `circle`, `rect` and `line`, and at most one node in the red pen (`pen: true`, drawn with `--pp-pen`). On a control that is not ink blue (a filled button, a disabled control) the icon is single-coloured with `mono`, which turns the pen stroke into `currentColor`. `scripts/icons/icons.test.mjs` and `scripts/icons/bounds.test.mjs` check all of it in `npm run test:unit`; `components/icons/icons.test.jsx` checks the components.
 
-The set: navigation (Today, Notes, Topics, Discover, News, Assistant, Agents, Dictionary, OurNotes, Progress, Dictation, Pronunciation, Conjugation, Flashcards, Games, Grammar, Exam), controls (Menu, Close, ChevronDown, Search, Plus, Settings, LogOut, SidebarCollapse, SidebarExpand, Spinner, Inbox) and the four toast states (Success, Error, Warning, Info), each with the suffix `Icon`.
+The set: navigation (Today, Notes, Topics, Discover, News, Assistant, Agents, Dictionary, OurNotes, Progress, Dictation, Pronunciation, Conjugation, Flashcards, Games, Grammar, Exam, and the four learning icons Vocabulary, Text, Video, Practice), controls (Menu, Close, ChevronDown, Search, Plus, Settings, LogOut, SidebarCollapse, SidebarExpand, Spinner, Inbox, and the learning icon Play) and states (the learning icon Check, and the four toast states Success, Error, Warning, Info), each with the suffix `Icon`. The six learning icons (Vocabulary, Text, Video, Practice, Play, Check) replaced emoji on the learning pages.
 
 The language being learned is shown in the shell as a neutral pill with the language code ("FR", "EN"), not a flag emoji: a flag is a country, not a language. Its accessible name is "Currently learning French" and its tooltip says how to change it.
 
@@ -291,6 +292,18 @@ The label is a cream rectangle with a double frame in `pen` (light value), at mo
 - **Night.** Dark mode is the same notebook at night, in the app's neutral dark (§3.1): the sheet is a blue-black page (`#1B1E25`) on a darker desk (`#14161B`), the margin line a dim red, the pen a soft red, the ink a light blue. The cover and its label do not change; only the canvas around the notebook follows the theme.
 - **The notebook's own words are French for everyone** and are not translated: "à revoir", the words inside the marks (§3.10.5), and the short French margin dates ("dim. 29 nov.", from `frontend/src/lib/frenchDate.js`, always `fr-FR`). Everything else on a Cahier page goes through the locale files, English and French.
 - **Not Cahier yet.** The other 41 pages keep their layout, emoji and inline icons until their family's project, in this order: learning (Topics, lessons, grammar, dictionary, news, discover), practice (flashcards, dictation, pronunciation, conjugation, quizzes, mini games, exam practice), conversation and notes (assistant, agents, my notes, our notes), home (with the daily session), account (settings, mistake journal, documents).
+
+#### 3.10.10 The shelf, the cover colours and the filter group
+
+**NotebookCover** (`components/ui/NotebookCover.jsx`) is one notebook seen from the front: a single link to `to`. It is a flat 3:4 cover with a darker spine and a dashed stitch on the left and, on the cover, the small cream label of the sign-in cover (`--cover-label`, `--cover-frame`, `--cover-ink`) holding the `title` in Instrument Serif (three lines, then an ellipsis) and the `subtitle` beneath it (left out when empty or equal to the title). Under the label, on the cover, a short `meta` line written by the caller ("3 lessons"; a topic not yet started shows its lesson count, not progress). No shadow and no ruling. The cover grows taller than 3:4 rather than cut off a label. Hover draws a quiet 1 px outline and nothing moves; focus is the 2 px accent ring with a 2 px offset.
+
+**Progress is written in red pen on the cream label**, never on the cover: red on the dark covers cannot reach 4.5:1 while it does on cream. Nothing is written when `done` is 0 or `total` is unknown; "2/3" once started; the teacher's "Vu" (a loop, as in a `Mark`) when `done === total`. `unit` words the progress for screen readers: `lessons` (default, "1 of 3 lessons done") or `topics` ("4 of 9 topics mastered"); a finished notebook reads "Finished". The link's accessible name is the title, the subtitle when shown, the meta and the progress in words. "Vu" is French and never goes through the locale files.
+
+**Shelf** (`components/ui/Shelf.jsx`) is a list (`role="list"`, named by `label`) of covers laid on the canvas, one per item. The number of covers across follows the shelf's own width, because the sidebar takes 240 px from `md` up: 2 below 512 px (every phone), 3 from 512 px, 4 from 672 px, 5 from 896 px and 6 from 1024 px, so a cover stays about 150 to 180 px wide. Each item is as tall as its row, so a cover that grows keeps the row's bottoms in line.
+
+**The cover colours** are the second set of fixed colours, declared once as `--nb-<key>` (the cover) and `--nb-<key>-spine` in `index.css`: navy `#2E3D6B`, forest `#2F5A4A`, brick `#7A3E3A`, slate `#44535F`, plum `#5E3A55`, ochre `#7A5F33`, each with a darker spine. A notebook looks the same by day and by night. `lib/coverColor.js` exports `COVER_COLORS` (the keys, in shelf order), `coverColor(id)` (the key for an id: the keys taken in turn, so a topic always has the same colour and neighbours differ; a value that is not a finite number gets the first) and the class maps `COVER` and `SPINE`, written out in full so Tailwind sees every class. Use the maps, never a colour value, in a page.
+
+**Level filters are a filter group, not tabs.** The chips that choose a level on Topics (and the grammar hub) are plain buttons in a `role="group"` with an `aria-label`, each with `aria-pressed`, at least 44 px high. They filter one list; they do not switch panels, so they are not `Tabs` (which would also have cost bundle size). **Titles wrap:** `SheetTitle` breaks a long title onto further lines (also mid-word when needed) and its `note` drops beneath it instead of squeezing it. `ComingSoonBadge` was restyled to the same small pill on every page that uses it.
 
 ## 4. Rules and accessibility guarantees
 

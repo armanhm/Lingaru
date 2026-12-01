@@ -184,6 +184,23 @@ describe("Dictionary", () => {
     expect(screen.getAllByRole("table")).toHaveLength(1);
   });
 
+  it("shows every tense stacked when the overview is on, and the selected one again when it is off", async () => {
+    renderPage("/dictionary?tab=conjugator&verb=parler");
+    const toggle = await screen.findByRole("button", { name: "Show all tenses at once" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(screen.getByRole("button", { name: "Imparfait" }));
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByRole("table")).toHaveLength(2);
+    expect(screen.getByRole("table", { name: "Présent" })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Imparfait" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Présent" })).toBeInTheDocument();
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+    expect(screen.getByRole("table", { name: "Imparfait" })).toBeInTheDocument();
+  });
+
   it("offers common verbs as links in the conjugator", async () => {
     renderPage("/dictionary?tab=conjugator");
     await userEvent.click(screen.getByRole("link", { name: "être" }));

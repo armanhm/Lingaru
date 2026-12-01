@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import AudioPlayButton from "../../components/AudioPlayButton";
-import { SheetGap, SheetHeading, SheetTitle, cx } from "../../components/ui";
+import { Button, SheetGap, SheetHeading, SheetTitle, cx } from "../../components/ui";
 
 /*
  * A verb conjugated: its auxiliary and participles, then one tense at a time
@@ -20,6 +20,32 @@ export const TENSE_ORDER = [
   "Plus-que-parfait",
 ];
 
+function TenseTable({ tense, forms }) {
+  return (
+    <div className="max-w-[70ch] overflow-x-auto">
+      <table aria-label={tense} className="w-full border-collapse text-left">
+        <tbody>
+          {forms.map(([pronoun, form]) => (
+            <tr key={pronoun} className="border-b border-line-soft">
+              <th scope="row" lang="fr" className="w-2/5 py-1 pr-3 text-body font-normal text-fg-2">
+                {pronoun}
+              </th>
+              <td className="py-1">
+                <span className="flex items-center justify-between gap-2">
+                  <span lang="fr" className="text-body font-semibold text-fg">
+                    {form}
+                  </span>
+                  <AudioPlayButton text={`${pronoun} ${form}`} />
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function Fact({ label, value }) {
   return (
     <div className="flex items-baseline gap-2">
@@ -37,16 +63,13 @@ export function Conjugator({ result }) {
   const { verb, auxiliary, past_participle, present_participle, tenses } = result;
   const available = TENSE_ORDER.filter((tense) => tenses?.[tense]);
   const [tense, setTense] = useState(available[0]);
-  const forms = tense ? Object.entries(tenses[tense]) : [];
+  const [showAll, setShowAll] = useState(false);
 
   return (
     <article>
-      <SheetTitle>
+      <SheetTitle note={<AudioPlayButton text={verb} />}>
         <span lang="fr">{verb}</span>
       </SheetTitle>
-      <div className="-mt-3 mb-6 flex items-center">
-        <AudioPlayButton text={verb} />
-      </div>
 
       {(auxiliary || past_participle || present_participle) && (
         <dl className="m-0 mb-6 flex flex-wrap gap-x-6 gap-y-1">
@@ -82,30 +105,20 @@ export function Conjugator({ result }) {
             })}
           </div>
 
-          <SheetHeading level={2}>
-            <span lang="fr">{tense}</span>
-          </SheetHeading>
-          <div className="max-w-[70ch] overflow-x-auto">
-            <table aria-label={tense} className="w-full border-collapse text-left">
-              <tbody>
-                {forms.map(([pronoun, form]) => (
-                  <tr key={pronoun} className="border-b border-line-soft">
-                    <th scope="row" lang="fr" className="w-2/5 py-1 pr-3 text-body font-normal text-fg-2">
-                      {pronoun}
-                    </th>
-                    <td className="py-1">
-                      <span className="flex items-center justify-between gap-2">
-                        <span lang="fr" className="text-body font-semibold text-fg">
-                          {form}
-                        </span>
-                        <AudioPlayButton text={`${pronoun} ${form}`} />
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mb-6">
+            <Button variant="secondary" aria-pressed={showAll} onClick={() => setShowAll((on) => !on)}>
+              {t("dictionary.showAllTenses")}
+            </Button>
           </div>
+
+          {(showAll ? available : [tense]).map((name) => (
+            <section key={name} className="mb-6">
+              <SheetHeading level={2}>
+                <span lang="fr">{name}</span>
+              </SheetHeading>
+              <TenseTable tense={name} forms={Object.entries(tenses[name])} />
+            </section>
+          ))}
           <SheetGap />
         </>
       )}

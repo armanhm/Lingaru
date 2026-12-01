@@ -56,11 +56,10 @@ export function DictionaryEntry({ entry, learnsEnglish, onConjugate }) {
 
   return (
     <article>
-      <SheetTitle>
+      <SheetTitle note={<AudioPlayButton text={word} />}>
         <span lang={lang}>{word}</span>
       </SheetTitle>
-      <div className="-mt-3 mb-6 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
-        <AudioPlayButton text={word} />
+      <div className="-mt-3 mb-6 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
         {partOfSpeech && <MarginNote full={t(`dictionary.pos.${partOfSpeech}`, { defaultValue: partOfSpeech })} />}
         {gender && <MarginNote full={t(`dictionary.gender.${gender}`, { defaultValue: gender })} />}
         {register && <MarginNote full={t(`dictionary.register.${register}`, { defaultValue: register })} />}

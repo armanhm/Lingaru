@@ -882,6 +882,7 @@
     "auxiliary": "auxiliary",
     "pastParticiple": "past participle",
     "presentParticiple": "present participle",
+    "showAllTenses": "Show all tenses at once",
     "tenses": "Tense",
     "openAssistant": "Open assistant",
     "pos": {

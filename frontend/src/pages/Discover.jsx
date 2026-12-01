@@ -97,9 +97,9 @@ export default function Discover() {
       ) : cards.length === 0 ? (
         <p className="m-0 text-body text-fg-2">{t("discover.empty")}</p>
       ) : (
-        <ul aria-label={t("discover.feedLabel")} className="m-0 grid list-none grid-cols-1 items-start gap-4 p-0 md:grid-cols-2">
+        <ul aria-label={t("discover.feedLabel")} className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2">
           {cards.map((card) => (
-            <li key={card.id} className="flex min-w-0 flex-col">
+            <li key={card.id} className="flex min-w-0 flex-col [&>article]:flex-1">
               <DiscoverPostcard
                 card={card}
                 learnedLanguage={user?.target_language || "fr"}

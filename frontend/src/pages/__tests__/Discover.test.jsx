@@ -130,7 +130,7 @@ describe("Discover", () => {
     expect(within(w).getByText("/la vwa.tyʁ/")).toBeInTheDocument();
     expect(within(w).getByText("l'auto, le véhicule")).toBeInTheDocument();
     expect(within(w).getByText("Familiar speech says la caisse.")).toBeInTheDocument();
-    expect(within(w).queryByText("the car")).not.toBeInTheDocument();
+    expect(within(w).getByText("the car")).toBeInTheDocument();
     await userEvent.click(button);
     expect(within(w).getByText("the car")).toBeInTheDocument();
     expect(within(w).queryByText("La voiture roule vite.")).not.toBeInTheDocument();
@@ -157,6 +157,8 @@ describe("Discover", () => {
     const t = card("Le saviez-vous ?");
     await userEvent.click(within(t).getByRole("button", { name: "More details" }));
     expect(within(t).getByText("La tour Eiffel grandit l'été.")).toHaveAttribute("lang", "fr");
+    expect(within(t).getByText("La tour Eiffel grandit l'été.").closest("div")).toHaveClass("text-fg");
+    expect(t.innerHTML).not.toMatch(/accent-strong\b[^"]*">La tour/);
     const toggle = within(t).getByText("Show the translation").closest("details");
     expect(toggle).not.toHaveAttribute("open");
     expect(within(toggle).getByText("The Eiffel Tower grows in summer.")).toHaveAttribute("lang", "en");

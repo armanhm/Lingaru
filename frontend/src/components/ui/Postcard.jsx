@@ -21,7 +21,7 @@ export function Postcard({ title, summary, stamp, stampLabel, back, expanded = f
   const { t } = useTranslation();
   return (
     <article className="flex min-w-0 flex-col rounded-sm border border-line bg-sheet p-3 sm:p-4">
-      <div className={cx("grid min-w-0 flex-1 gap-x-3", stamp ? "grid-cols-[minmax(0,1fr)_1px_64px] sm:grid-cols-[minmax(0,1fr)_1px_80px] sm:gap-x-4" : "grid-cols-1")}>
+      <div className={cx("mb-3 grid min-w-0 gap-x-3", stamp ? "grid-cols-[minmax(0,1fr)_1px_auto] sm:gap-x-4" : "grid-cols-1")}>
         <div className="min-w-0">
           <h2 className="m-0 font-editorial text-[22px] leading-[1.2] font-normal text-fg [overflow-wrap:anywhere]">{title}</h2>
           {!expanded && summary ? (
@@ -31,11 +31,11 @@ export function Postcard({ title, summary, stamp, stampLabel, back, expanded = f
         {stamp ? (
           <>
             <div aria-hidden="true" className="bg-line" />
-            <div className="flex justify-end">
+            <div className="flex items-start justify-end">
               <span
                 role="img"
                 aria-label={stampLabel}
-                className="grid h-14 w-16 place-items-center rounded-[2px] border-[1.5px] border-dashed border-pen px-1 text-center font-editorial text-[12px] leading-[1.1] text-pen italic sm:w-20"
+                className="inline-block rounded-[2px] border-[1.5px] border-dashed border-pen px-3 py-2.5 text-center font-editorial text-[16px] leading-none text-pen italic"
               >
                 <span aria-hidden="true">{stamp}</span>
               </span>
@@ -49,7 +49,7 @@ export function Postcard({ title, summary, stamp, stampLabel, back, expanded = f
         aria-expanded={expanded}
         onClick={onToggle}
         className={cx(
-          "mt-3 inline-flex min-h-11 w-fit cursor-pointer items-center self-start text-small text-accent-strong underline",
+          "mt-auto inline-flex min-h-11 w-fit cursor-pointer items-center self-start text-small text-accent-strong underline",
           SHEET_FOCUS,
         )}
       >

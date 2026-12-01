@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { interactWithCard } from "../api/discover";
 import AudioPlayButton from "./AudioPlayButton";
-import { Example, Formula, Postcard, ReadingMarkdown, TranslationToggle } from "./ui";
+import { Example, Formula, Postcard, Prose, ReadingMarkdown, TranslationToggle } from "./ui";
 
 // The notebook's fixed stamp words, French for everyone.
 const STAMPS = { word: "Mot", grammar: "Grammaire", trivia: "Culture" };
@@ -25,7 +25,7 @@ function Part({ label, children }) {
   );
 }
 
-function WordBack({ card, lang, headword }) {
+function WordBack({ card, lang, headword, translation }) {
   const { t } = useTranslation();
   const c = card.content_json || {};
   const words = (label, list) =>
@@ -36,6 +36,7 @@ function WordBack({ card, lang, headword }) {
     );
   return (
     <>
+      {translation ? <p className="m-0 text-body text-fg-2 [overflow-wrap:anywhere]">{translation}</p> : null}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2">
         {lang === "fr" && headword ? <AudioPlayButton text={headword} /> : null}
         {c.part_of_speech ? <span className="text-small text-fg-2">{c.part_of_speech}</span> : null}
@@ -106,7 +107,9 @@ function TriviaBack({ card, lang }) {
     <>
       {text ? (
         <div className="flex min-w-0 items-start gap-1">
-          <p lang={textLang} className="m-0 max-w-[70ch] text-body leading-[1.6] text-accent-strong">{text}</p>
+          <Prose>
+            <p lang={textLang} className="m-0">{text}</p>
+          </Prose>
           {textLang === "fr" ? <AudioPlayButton text={text} /> : null}
         </div>
       ) : null}
@@ -150,7 +153,7 @@ export default function DiscoverPostcard({ card, learnedLanguage = "fr", onInter
   const stamp = STAMPS[card.type];
 
   let back = null;
-  if (isWord) back = <WordBack card={card} lang={lang} headword={headword} />;
+  if (isWord) back = <WordBack card={card} lang={lang} headword={headword} translation={translation} />;
   else if (card.type === "grammar") back = <GrammarBack card={card} lang={lang} />;
   else if (card.type === "trivia") back = <TriviaBack card={card} lang={lang} />;
 

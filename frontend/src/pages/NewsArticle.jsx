@@ -264,7 +264,7 @@ function ArticleSheet({ id }) {
           <span id="article-learn">{t("news.learnFromArticle")}</span>
         </SheetHeading>
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList aria-label={t("news.learnFromArticle")}>
+          <TabsList aria-label={t("news.learnFromArticle")} className="flex-wrap">
             {["vocabulary", "expressions", "grammar"].map((key) => (
               <TabsTrigger key={key} value={key}>
                 {t(`news.tabs.${key}`)}

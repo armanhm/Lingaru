@@ -92,6 +92,7 @@ export default function App() {
           <Route path="topics/:id" element={<TopicDetail />} />
           <Route path="lesson/:id" element={<LessonDetail />} />
           <Route path="grammar/library" element={<GrammarLibrary />} />
+          <Route path="grammar/topics/:slug" element={<GrammarTopic />} />
           <Route path="assistant" element={<Assistant />} />
           {/* Every other page keeps the centred column. */}
           <Route element={<ColumnPage />}>
@@ -131,7 +132,6 @@ export default function App() {
             <Route path="exam-prep/:section" element={<ExamSection />} />
             <Route path="exam-prep/:section/:sessionId" element={<ExamExercise />} />
             <Route path="grammar" element={<GrammarHub />} />
-            <Route path="grammar/topics/:slug" element={<GrammarTopic />} />
             <Route path="grammar/drill/:sessionId" element={<GrammarDrill />} />
             <Route path="settings" element={<Settings />} />
           </Route>

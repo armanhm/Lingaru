@@ -639,6 +639,20 @@
       "learning": "Learning",
       "practiced": "Practised",
       "mastered": "Mastered"
+    },
+    "topic": {
+      "loading": "Opening the topic…",
+      "error": "We could not load this topic.",
+      "explanation": "Explanation",
+      "mistakes": "Common mistakes",
+      "mistakeReading": "Wrong: {{wrong}}. Right: {{right}}.",
+      "mastered": "Mastered",
+      "inProgress": "In progress {{percent}}%",
+      "notStarted": "Not started",
+      "drillHint": "8 questions, about 3 minutes. Earns XP and mastery.",
+      "startDrill": "Start a drill",
+      "starting": "Starting…",
+      "drillError": "We could not start the drill. Try again."
     }
   },
 

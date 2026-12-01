@@ -37,6 +37,7 @@ vi.mock("../pages/TopicDetail", () => page("Topic"));
 vi.mock("../pages/LessonDetail", () => page("Lesson"));
 vi.mock("../pages/GrammarHub", () => page("Grammar hub"));
 vi.mock("../pages/GrammarLibrary", () => page("Grammar library"));
+vi.mock("../pages/GrammarTopic", () => page("Grammar topic"));
 vi.mock("../pages/Assistant", () => page("Assistant"));
 
 import App from "../App";
@@ -109,6 +110,16 @@ describe("App routes: the column or the sheet", () => {
     renderAt("/grammar");
     expect(screen.getByText("Grammar hub page")).toBeInTheDocument();
     expect(column()).toContainElement(screen.getByText("Grammar hub page"));
+  });
+
+  it("fills the content area on a grammar topic while the grammar hub keeps the column", () => {
+    const { unmount } = renderAt("/grammar/topics/passe-compose");
+    expect(screen.getByText("Grammar topic page")).toBeInTheDocument();
+    expect(column()).toBeNull();
+    expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
+    unmount();
+    renderAt("/grammar");
+    expect(column()).not.toBeNull();
   });
 
   it("matches without case, as the router does: /Progress is still a sheet", () => {

@@ -55,6 +55,14 @@ export const DETAIL_ROUTES = [
     },
   },
   {
+    name: "grammar-topic",
+    async resolve(api) {
+      const data = await api.get("/grammar/topics/");
+      const topic = asList(data)[0];
+      return topic?.slug ? `grammar/topics/${topic.slug}` : null;
+    },
+  },
+  {
     name: "grammar-library",
     async resolve() {
       return "grammar/library";

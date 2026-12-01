@@ -639,6 +639,20 @@
       "learning": "En cours",
       "practiced": "Pratiqué",
       "mastered": "Maîtrisé"
+    },
+    "topic": {
+      "loading": "Ouverture du sujet…",
+      "error": "Nous n’avons pas pu charger ce sujet.",
+      "explanation": "Explication",
+      "mistakes": "Erreurs fréquentes",
+      "mistakeReading": "Faux : {{wrong}}. Juste : {{right}}.",
+      "mastered": "Maîtrisé",
+      "inProgress": "En cours {{percent}} %",
+      "notStarted": "Pas commencé",
+      "drillHint": "8 questions, environ 3 minutes. Rapporte de l’XP et de la maîtrise.",
+      "startDrill": "Commencer un exercice",
+      "starting": "Démarrage…",
+      "drillError": "Nous n’avons pas pu lancer l’exercice. Réessayez."
     }
   },
 

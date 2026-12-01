@@ -42,17 +42,17 @@ function Lesson({ t, lesson, done }) {
     <li className="min-w-0">
       <Link
         to={`/lesson/${lesson.id}`}
-        className={cx("flex min-h-11 min-w-0 items-center gap-3 py-1.5 text-fg hover:text-accent-strong", SHEET_FOCUS)}
+        className={cx("flex min-h-11 min-w-0 items-start gap-3 py-2.5 leading-6 text-fg hover:text-accent-strong", SHEET_FOCUS)}
       >
-        {type && <type.Icon size={20} className="shrink-0 text-fg-2" />}
-        <span className="min-w-0 truncate">{lesson.title}</span>
+        {type && <type.Icon size={20} className="mt-0.5 shrink-0 text-fg-2" />}
+        <span className="min-w-0 [overflow-wrap:anywhere]" data-testid="lesson-title">{lesson.title}</span>
         <span
           aria-hidden="true"
-          className="min-w-4 flex-1 -translate-y-[5px] border-b-2 border-dotted border-pencil opacity-70"
+          className="mb-2 hidden min-w-4 flex-1 self-end border-b-2 border-dotted border-pencil opacity-70 sm:block"
         />
-        {type && <span className="shrink-0 text-fg-2">{t(`topic.types.${type.key}`)}</span>}
+        {type && <span className="ml-auto shrink-0 whitespace-nowrap text-fg-2">{t(`topic.types.${type.key}`)}</span>}
         {done && (
-          <span className="shrink-0 text-pen">
+          <span className="mt-0.5 shrink-0 text-pen">
             <CheckIcon size={18} />
             <span className="sr-only">{t("topic.completed")}</span>
           </span>

@@ -97,6 +97,12 @@ describe("TopicDetail", () => {
     expect(screen.queryByText(/LESSON-DESC/)).not.toBeInTheDocument();
   });
 
+  it("lets a lesson title wrap instead of truncating", async () => {
+    renderPage();
+    await screen.findByRole("list", { name: /lessons/i });
+    for (const title of screen.getAllByTestId("lesson-title")) expect(title).not.toHaveClass("truncate");
+  });
+
   it("still lists the lessons when the progress request fails, without note or ticks", async () => {
     api.getTopicProgress.mockRejectedValue(new Error("boom"));
     renderPage();

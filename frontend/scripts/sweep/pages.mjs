@@ -71,6 +71,14 @@ export const DETAIL_ROUTES = [
     },
   },
   {
+    name: "news-article",
+    async resolve(api) {
+      const data = await api.get("/news/");
+      const article = (data?.results?.articles ?? data?.articles ?? [])[0];
+      return article?.id ? `news/${article.id}` : null;
+    },
+  },
+  {
     name: "grammar-library",
     async resolve() {
       return "grammar/library";

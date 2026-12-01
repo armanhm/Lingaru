@@ -40,6 +40,8 @@ vi.mock("../pages/GrammarLibrary", () => page("Grammar library"));
 vi.mock("../pages/GrammarTopic", () => page("Grammar topic"));
 vi.mock("../pages/dictionary", () => page("Dictionary"));
 vi.mock("../pages/Assistant", () => page("Assistant"));
+vi.mock("../pages/NewsArticle", () => page("News article"));
+vi.mock("../pages/News", () => page("News"));
 
 import App from "../App";
 
@@ -130,6 +132,17 @@ describe("App routes: the column or the sheet", () => {
     expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
     unmount();
     renderAt("/grammar");
+    expect(column()).not.toBeNull();
+  });
+
+  it("fills the content area on a news article while the news front page keeps the column", () => {
+    const { unmount } = renderAt("/news/7");
+    expect(screen.getByText("News article page")).toBeInTheDocument();
+    expect(column()).toBeNull();
+    expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
+    unmount();
+    renderAt("/news");
+    expect(screen.getByText("News page")).toBeInTheDocument();
     expect(column()).not.toBeNull();
   });
 

@@ -28,3 +28,7 @@ test("the result is always one of the cover colours", () => {
 test("neighbouring ids get different colours", () => {
   for (let id = 1; id < 60; id += 1) assert.notEqual(coverColor(id), coverColor(id + 1));
 });
+
+test("a number that is not finite gets the first colour", () => {
+  for (const id of [Infinity, -Infinity, NaN]) assert.equal(coverColor(id), COVER_COLORS[0], String(id));
+});

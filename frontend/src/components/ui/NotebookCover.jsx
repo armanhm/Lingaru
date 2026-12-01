@@ -14,6 +14,8 @@ const COVER = {
   plum: "bg-(--nb-plum)",
   ochre: "bg-(--nb-ochre)",
 };
+// The units the progress words exist for; any other value reads as lessons.
+const UNITS = ["lessons", "topics"];
 const SPINE = {
   navy: "bg-(--nb-navy-spine)",
   forest: "bg-(--nb-forest-spine)",
@@ -37,7 +39,8 @@ const SPINE = {
  * is 0 or `total` is unknown, "2/3" once started, the teacher's "Vu" when
  * `done === total`. `unit` words it for screen readers: "lessons" (the
  * default, "1 of 3 lessons done") or "topics" for grammar categories ("4 of 9
- * topics mastered"); a finished notebook is "Finished".
+ * topics mastered"); any other value is read as "lessons". A finished
+ * notebook is "Finished".
  *
  * The link's name is the title, the subtitle when shown, the meta and the
  * progress in words. The cover grows taller than 3:4 rather than cut off a
@@ -52,7 +55,7 @@ export function NotebookCover({ to, title, subtitle, meta, done = 0, total, colo
     ? null
     : finished
       ? t("notebook.finished")
-      : t(`notebook.progress.${unit}`, { done, count: total });
+      : t(`notebook.progress.${UNITS.includes(unit) ? unit : "lessons"}`, { done, count: total });
 
   // The commas are for screen readers; each is followed by a space outside
   // its span, so the name reads "title, subtitle, meta, progress".

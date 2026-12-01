@@ -86,6 +86,11 @@ describe("NotebookCover", () => {
     expect(screen.getByRole("link", { name: "Les temps, 9 topics, 4 of 9 topics mastered" })).toBeInTheDocument();
   });
 
+  it("words the progress in lessons when the unit is not one it knows", () => {
+    renderCover({ title: "Les temps", subtitle: "", meta: "9 topics", done: 4, total: 9, unit: "topic" });
+    expect(screen.getByRole("link", { name: "Les temps, 9 topics, 4 of 9 lessons done" })).toBeInTheDocument();
+  });
+
   it("clamps a long title to three lines and keeps it whole in the name", () => {
     const long = "Les institutions européennes et la vie politique du pays";
     expect(long.length).toBeGreaterThanOrEqual(55);

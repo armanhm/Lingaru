@@ -12,6 +12,7 @@ describe("Shelf", () => {
       </Shelf>,
     );
     const list = screen.getByRole("list", { name: "Topics" });
+    expect(list).toHaveAttribute("role", "list");
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(3);
     expect(items[0]).toContainElement(screen.getByRole("link", { name: "A" }));

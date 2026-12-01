@@ -3,7 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getTopic } from "../api/content";
 import { getTopicProgress } from "../api/progress";
-import { coverColor } from "../lib/coverColor";
+import { COVER, coverColor } from "../lib/coverColor";
 import { CheckIcon, GrammarIcon, TextIcon, VocabularyIcon } from "../components/icons";
 import {
   Button,
@@ -21,20 +21,11 @@ import {
 
 /*
  * A topic, opened: one clean sheet with a thin band in the colour the
- * notebook has on the shelf (the fixed --nb-* cover colours, written out in
- * full so Tailwind sees every class). The lessons are a list of links with
+ * notebook has on the shelf (the fixed --nb-* cover colours, shared through
+ * lib/coverColor.js). The lessons are a list of links with
  * dotted leaders. Progress is fetched on its own: when it fails the lessons
  * still show, only the note and the ticks go.
  */
-
-const BAND = {
-  navy: "bg-(--nb-navy)",
-  forest: "bg-(--nb-forest)",
-  brick: "bg-(--nb-brick)",
-  slate: "bg-(--nb-slate)",
-  plum: "bg-(--nb-plum)",
-  ochre: "bg-(--nb-ochre)",
-};
 
 // The API's lesson types and their older spellings.
 const TYPES = {
@@ -163,7 +154,13 @@ function TopicSheet({ id }) {
   const doneCount = completed ? lessons.filter((l) => completed.has(l.id)).length : 0;
   const note =
     completed && lessons.length > 0 ? (
-      <MarginNote full={t("topic.done", { done: doneCount, count: lessons.length })} />
+      <MarginNote
+        full={
+          doneCount > 0
+            ? t("topic.done", { done: doneCount, count: lessons.length })
+            : t("topic.count", { count: lessons.length })
+        }
+      />
     ) : undefined;
   const english = topic.name_en && topic.name_en !== topic.name_fr ? topic.name_en : null;
 
@@ -172,7 +169,7 @@ function TopicSheet({ id }) {
       <span
         aria-hidden="true"
         data-testid="topic-band"
-        className={cx("absolute inset-x-0 top-0 h-1.5", BAND[coverColor(topic.id)])}
+        className={cx("absolute inset-x-0 top-0 h-1.5", COVER[coverColor(topic.id)])}
       />
       {back}
       <SheetTitle note={note}>{topic.name_fr}</SheetTitle>

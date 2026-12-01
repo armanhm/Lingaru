@@ -601,6 +601,8 @@
     "done_one": "{{done}} of {{count}} lesson done",
     "done_other": "{{done}} of {{count}} lessons done",
     "completed": "done",
+    "count_one": "{{count}} lesson",
+    "count_other": "{{count}} lessons",
     "types": {
       "vocabulary": "Vocabulary",
       "grammar": "Grammar",

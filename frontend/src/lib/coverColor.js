@@ -14,3 +14,23 @@ export function coverColor(id) {
   const count = COVER_COLORS.length;
   return COVER_COLORS[((n % count) + count) % count];
 }
+
+// The classes for each colour: the cover and its spine, written out in full so
+// Tailwind sees every class. A notebook looks the same by day and by night.
+export const COVER = {
+  navy: "bg-(--nb-navy)",
+  forest: "bg-(--nb-forest)",
+  brick: "bg-(--nb-brick)",
+  slate: "bg-(--nb-slate)",
+  plum: "bg-(--nb-plum)",
+  ochre: "bg-(--nb-ochre)",
+};
+
+export const SPINE = {
+  navy: "bg-(--nb-navy-spine)",
+  forest: "bg-(--nb-forest-spine)",
+  brick: "bg-(--nb-brick-spine)",
+  slate: "bg-(--nb-slate-spine)",
+  plum: "bg-(--nb-plum-spine)",
+  ochre: "bg-(--nb-ochre-spine)",
+};

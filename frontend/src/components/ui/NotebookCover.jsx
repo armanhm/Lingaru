@@ -1,29 +1,13 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { cx } from "./cx";
+import { COVER, SPINE } from "../../lib/coverColor";
 import { MarkWord } from "./Mark";
 
-// The cover colours are the fixed --nb-* values in index.css, the label's the
-// sign-in cover's --cover-* values: a notebook looks the same by day and by
-// night. Written out in full so Tailwind sees every class.
-const COVER = {
-  navy: "bg-(--nb-navy)",
-  forest: "bg-(--nb-forest)",
-  brick: "bg-(--nb-brick)",
-  slate: "bg-(--nb-slate)",
-  plum: "bg-(--nb-plum)",
-  ochre: "bg-(--nb-ochre)",
-};
+// The cover colours are the fixed --nb-* values in index.css (see
+// lib/coverColor.js), the label's the sign-in cover's --cover-* values.
 // The units the progress words exist for; any other value reads as lessons.
 const UNITS = ["lessons", "topics"];
-const SPINE = {
-  navy: "bg-(--nb-navy-spine)",
-  forest: "bg-(--nb-forest-spine)",
-  brick: "bg-(--nb-brick-spine)",
-  slate: "bg-(--nb-slate-spine)",
-  plum: "bg-(--nb-plum-spine)",
-  ochre: "bg-(--nb-ochre-spine)",
-};
 
 /**
  * A notebook on a shelf, seen from the front: one link to `to`. A flat 3:4

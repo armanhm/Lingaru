@@ -70,6 +70,18 @@ describe("TopicDetail", () => {
     expect(await screen.findByText("2 of 3 lessons done")).toBeInTheDocument();
   });
 
+  it("notes the lesson count when none is done, and nothing when progress failed", async () => {
+    api.getTopicProgress.mockResolvedValue({ data: { completed_lesson_ids: [] } });
+    const { unmount } = renderPage();
+    expect(await screen.findByText("3 lessons")).toBeInTheDocument();
+    expect(screen.queryByText(/of 3/)).not.toBeInTheDocument();
+    unmount();
+    api.getTopicProgress.mockRejectedValue(new Error("boom"));
+    renderPage();
+    await screen.findByRole("list", { name: /lessons/i });
+    expect(screen.queryByText("3 lessons")).not.toBeInTheDocument();
+  });
+
   it("lists the lessons in order as links with type and ticks, without descriptions", async () => {
     renderPage();
     const list = await screen.findByRole("list", { name: /lessons/i });

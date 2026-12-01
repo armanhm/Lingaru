@@ -56,14 +56,15 @@ describe("Topics", () => {
     await shelf();
     expect(screen.getByRole("heading", { level: 1, name: "Topics" })).toBeInTheDocument();
     expect(screen.getByText(/pick a notebook/i)).toBeInTheDocument();
-    const chips = screen.getAllByRole("tab").map((c) => c.textContent);
+    const chips = screen.getAllByRole("button", { name: /^(A1|A2|B1|B2|C1–C2)$/ }).map((c) => c.textContent);
     expect(chips).toEqual(["A1", "A2", "B1", "B2", "C1–C2"]);
   });
 
   it("selects the learner's target level first", async () => {
     renderPage();
     await shelf();
-    expect(screen.getByRole("tab", { name: "B2" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "B2" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "A1" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
   });
 
@@ -71,7 +72,7 @@ describe("Topics", () => {
     auth.user = { target_level: level };
     renderPage();
     const list = await shelf();
-    expect(screen.getByRole("tab", { name: "C1–C2" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "C1–C2" })).toHaveAttribute("aria-pressed", "true");
     expect(within(list).getAllByRole("link")).toHaveLength(1);
     expect(within(list).getByRole("link", { name: /Sujet 5/ })).toHaveAttribute("href", "/topics/5");
   });
@@ -98,7 +99,9 @@ describe("Topics", () => {
   it("changes the shelf with the chip", async () => {
     renderPage();
     await shelf();
-    await userEvent.click(screen.getByRole("tab", { name: "A1" }));
+    await userEvent.click(screen.getByRole("button", { name: "A1" }));
+    expect(screen.getByRole("button", { name: "A1" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "B2" })).toHaveAttribute("aria-pressed", "false");
     const list = await shelf();
     expect(within(list).getAllByRole("link")).toHaveLength(1);
     expect(within(list).getByRole("link", { name: /Sujet 1/ })).toBeInTheDocument();
@@ -107,7 +110,7 @@ describe("Topics", () => {
   it("says so in one sentence when a level has no topics", async () => {
     renderPage();
     await shelf();
-    await userEvent.click(screen.getByRole("tab", { name: "A2" }));
+    await userEvent.click(screen.getByRole("button", { name: "A2" }));
     expect(screen.getByText(/no A2 topics yet/i)).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });

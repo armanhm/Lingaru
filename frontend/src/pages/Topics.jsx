@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { getTopics } from "../api/content";
 import { useAuth } from "../contexts/AuthContext";
 import { coverColor } from "../lib/coverColor";
-import { Button, NotebookCover, PageHeader, Shelf, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui";
+import { Button, NotebookCover, PageHeader, Shelf, Skeleton, cx } from "../components/ui";
 
 // The seed content bundles C1 and C2 as one difficulty_level 5, so the two
 // share one chip. The en dash is part of the fixed label, like the CEFR names.
@@ -93,36 +93,51 @@ export default function Topics() {
           </div>
         </div>
       ) : (
-        <Tabs value={activeLevel} onValueChange={setActiveLevel}>
-          <TabsList aria-label={t("topics.levelsLabel")}>
-            {LEVELS.map((l) => (
-              <TabsTrigger key={l.key} value={l.key}>{l.label}</TabsTrigger>
-            ))}
-          </TabsList>
-          <TabsContent value={activeLevel}>
-            {visible.length === 0 ? (
-              <p className="text-body text-fg-2">{t("topics.empty", { level: level.label })}</p>
-            ) : (
-              <Shelf label={t("topics.shelfLabel", { level: level.label })}>
-                {visible.map((topic) => {
-                  const known = Number.isInteger(topic.completed_lessons);
-                  return (
-                    <NotebookCover
-                      key={topic.id}
-                      to={`/topics/${topic.id}`}
-                      title={topic.name_fr}
-                      subtitle={topic.name_en}
-                      meta={t("topics.lessons", { count: topic.lesson_count })}
-                      done={known ? topic.completed_lessons : 0}
-                      total={known ? topic.lesson_count : undefined}
-                      colorKey={coverColor(topic.id)}
-                    />
-                  );
-                })}
-              </Shelf>
-            )}
-          </TabsContent>
-        </Tabs>
+        <>
+          <div role="group" aria-label={t("topics.levelsLabel")} className="mb-5 flex flex-wrap gap-2">
+            {LEVELS.map((l) => {
+              const selected = l.key === activeLevel;
+              return (
+                <button
+                  key={l.key}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setActiveLevel(l.key)}
+                  className={cx(
+                    "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-4 text-body font-medium transition-colors duration-150 ease-out",
+                    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
+                    selected
+                      ? "border-accent bg-accent/10 text-accent"
+                      : "border-line text-fg-2 hover:border-line-strong hover:text-fg",
+                  )}
+                >
+                  {l.label}
+                </button>
+              );
+            })}
+          </div>
+          {visible.length === 0 ? (
+            <p className="text-body text-fg-2">{t("topics.empty", { level: level.label })}</p>
+          ) : (
+            <Shelf label={t("topics.shelfLabel", { level: level.label })}>
+              {visible.map((topic) => {
+                const known = Number.isInteger(topic.completed_lessons);
+                return (
+                  <NotebookCover
+                    key={topic.id}
+                    to={`/topics/${topic.id}`}
+                    title={topic.name_fr}
+                    subtitle={topic.name_en}
+                    meta={t("topics.lessons", { count: topic.lesson_count })}
+                    done={known ? topic.completed_lessons : 0}
+                    total={known ? topic.lesson_count : undefined}
+                    colorKey={coverColor(topic.id)}
+                  />
+                );
+              })}
+            </Shelf>
+          )}
+        </>
       )}
     </div>
   );

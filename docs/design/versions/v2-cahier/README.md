@@ -170,7 +170,7 @@ Taken from the app at the commit above with the screenshot sweep (`npm run sweep
 | Dashboard, light | ![Dashboard](dashboard-light-desktop.png) |
 | Dashboard, dark | ![Dashboard dark](dashboard-dark-desktop.png) |
 | Dashboard, phone | ![Dashboard phone](dashboard-light-mobile.png) |
-| Topics | ![Topics](learning1-topics-light-desktop.png) |
+| Topics (kit stage, before the learning pages) | ![Topics](topics-light-desktop.png) |
 | Progress | ![Progress](progress-light-desktop.png) |
 | Settings | ![Settings](settings-light-desktop.png) |
 | Login | ![Login](login-light-desktop.png) |

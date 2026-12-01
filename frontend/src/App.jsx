@@ -29,7 +29,7 @@ import SRSReview from "./pages/SRSReview";
 import MistakeJournal from "./pages/MistakeJournal";
 import ConjugationDrill from "./pages/ConjugationDrill";
 import Documents from "./pages/Documents";
-import Dictionary from "./pages/Dictionary";
+import Dictionary from "./pages/dictionary";
 import OurNotes from "./pages/OurNotes";
 import OurNotesDetail from "./pages/OurNotesDetail";
 import OurNotesReview from "./pages/OurNotesReview";
@@ -90,14 +90,16 @@ export default function App() {
              area edge to edge. The Assistant has its own full-height region. */}
           <Route path="progress" element={<Progress />} />
           <Route path="topics/:id" element={<TopicDetail />} />
+          <Route path="lesson/:id" element={<LessonDetail />} />
           <Route path="grammar/library" element={<GrammarLibrary />} />
+          <Route path="grammar/topics/:slug" element={<GrammarTopic />} />
+          <Route path="dictionary" element={<Dictionary />} />
           <Route path="assistant" element={<Assistant />} />
           {/* Every other page keeps the centred column. */}
           <Route element={<ColumnPage />}>
             <Route index element={<ModeLanding />} />
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="topics" element={<Topics />} />
-            <Route path="lesson/:id" element={<LessonDetail />} />
             <Route path="practice/quiz/random" element={<RandomQuiz />} />
             <Route path="practice/quiz/:lessonId" element={<Quiz />} />
             <Route path="practice/dictation" element={<Dictation />} />
@@ -111,7 +113,6 @@ export default function App() {
             <Route path="practice/srs" element={<SRSReview />} />
             <Route path="practice/conjugation" element={<ConjugationDrill />} />
             <Route path="progress/mistakes" element={<MistakeJournal />} />
-            <Route path="dictionary" element={<Dictionary />} />
             <Route path="our-notes" element={<OurNotes />} />
             <Route path="our-notes/review" element={<OurNotesReview />} />
             <Route path="our-notes/review/:id" element={<OurNotesReview />} />
@@ -131,7 +132,6 @@ export default function App() {
             <Route path="exam-prep/:section" element={<ExamSection />} />
             <Route path="exam-prep/:section/:sessionId" element={<ExamExercise />} />
             <Route path="grammar" element={<GrammarHub />} />
-            <Route path="grammar/topics/:slug" element={<GrammarTopic />} />
             <Route path="grammar/drill/:sessionId" element={<GrammarDrill />} />
             <Route path="settings" element={<Settings />} />
           </Route>

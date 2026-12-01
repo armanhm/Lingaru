@@ -26,6 +26,13 @@
     "askAssistantInstead": "Pour l'instant, demande à l'assistant."
   },
 
+  "reading": {
+    "showTranslation": "Afficher la traduction",
+    "hideTranslation": "Masquer la traduction",
+    "listen": "Écouter « {{text}} »",
+    "stopAudio": "Arrêter l'audio"
+  },
+
   "notebook": {
     "progress": {
       "lessons_one": "Leçons faites : {{done}} sur {{count}}",
@@ -632,6 +639,72 @@
       "learning": "En cours",
       "practiced": "Pratiqué",
       "mastered": "Maîtrisé"
+    },
+    "topic": {
+      "loading": "Ouverture du sujet…",
+      "error": "Nous n’avons pas pu charger ce sujet.",
+      "explanation": "Explication",
+      "mistakes": "Erreurs fréquentes",
+      "mistakeReading": "Faux : {{wrong}}. Juste : {{right}}.",
+      "mastered": "Maîtrisé",
+      "inProgress": "En cours {{percent}} %",
+      "notStarted": "Pas commencé",
+      "drillHint": "8 questions, environ 3 minutes. Rapporte de l’XP et de la maîtrise.",
+      "startDrill": "Commencer un exercice",
+      "starting": "Démarrage…",
+      "drillError": "Nous n’avons pas pu lancer l’exercice. Réessayez."
+    }
+  },
+
+  "lesson": {
+    "loading": "Ouverture de la leçon…",
+    "error": "Nous n'avons pas pu charger cette leçon.",
+    "allTopics": "Tous les sujets",
+    "vocabulary": "Vocabulaire",
+    "grammar": "Règles de grammaire",
+    "reading": "Lecture",
+    "practice": "Exercices",
+    "examples": "Exemples",
+    "exceptions": "Exceptions",
+    "questions_one": "{{count}} question",
+    "questions_other": "{{count}} questions",
+    "startQuiz": "Commencer le quiz",
+    "video": {
+      "heading": "Leçon vidéo",
+      "replace": "Remplacer la vidéo",
+      "transcript": "Transcription",
+      "french": "Français",
+      "english": "English",
+      "fromVideo": "Vocabulaire de cette vidéo",
+      "words_one": "{{count}} mot",
+      "words_other": "{{count}} mots",
+      "expressions": "Expressions et collocations",
+      "expressionCount_one": "{{count}} expression",
+      "expressionCount_other": "{{count}} expressions",
+      "title": "Vidéo de la leçon",
+      "pending": "La vidéo est en attente de traitement...",
+      "processing": "Récupération de la transcription et extraction du contenu, cela peut prendre une minute.",
+      "failed": "Le traitement a échoué.",
+      "refresh": "Actualisez la page pour voir le résultat.",
+      "why": "Pourquoi cela arrive souvent",
+      "whyText": "YouTube bloque les demandes de transcription venant d'adresses IP de centres de données (Hetzner, AWS, etc.). Cela fonctionne depuis une connexion domestique.",
+      "workarounds": "Solutions",
+      "workaround1": "Traiter la vidéo en local (ordinateur portable), puis exporter et charger les VideoLesson obtenues en production.",
+      "workaround2": "Ou faire passer les appels YouTube sortants par un proxy résidentiel.",
+      "addTitle": "Ajouter une vidéo YouTube",
+      "addHint": "Collez une adresse YouTube, nous extrairons la transcription et préparerons des exercices de vocabulaire.",
+      "urlLabel": "Adresse YouTube",
+      "submit": "Ajouter la vidéo",
+      "submitting": "Envoi...",
+      "submitted": "Vidéo envoyée ! Le traitement va commencer.",
+      "submitFailed": "Impossible d'envoyer la vidéo.",
+      "expired": "Session expirée, déconnectez-vous puis reconnectez-vous.",
+      "staffOnly": "Seuls les membres du personnel peuvent ajouter des vidéos.",
+      "practiceTitle": "Exercez-vous sur ce que vous avez vu",
+      "practiceCount_one": "{{count}} question sur cette vidéo",
+      "practiceCount_other": "{{count}} questions sur cette vidéo",
+      "practiceNow": "S'exercer",
+      "minute": "À {{time}}"
     }
   },
 
@@ -784,21 +857,21 @@
 
   "dictionary": {
     "pageTitle": "Dictionnaire",
-    "pageSubtitle": "Cherche des mots français : définitions, exemples, prononciations.",
-    "pageSubtitleFr": "Cherche des mots français et conjugue n'importe quel verbe en quelques secondes.",
-    "searchPlaceholder": "Cherche un mot français…",
     "searchPlaceholderFr": "Entre un mot français… ex. maison, beau, courir",
     "searchPlaceholderEn": "Entre un mot anglais… ex. freedom, hope, beauty",
-    "eyebrow": "Recherche",
-    "tabDictionary": "📖 Dictionnaire",
-    "tabConjugator": "✏️ Conjugueur",
+    "searchLabel": "Mot français à chercher",
+    "searchLabelEn": "Mot anglais à chercher",
+    "conjugatorLabel": "Verbe français à conjuguer",
+    "tabDictionary": "Dictionnaire",
+    "tabConjugator": "Conjugueur",
     "searchButton": "Chercher",
     "tryAWord": "Essaie un mot",
     "commonVerbs": "Verbes courants",
     "lookingUp": "Recherche du mot…",
     "conjugating": "Conjugaison du verbe…",
-    "lookupFailed": "Recherche échouée. Réessaie.",
-    "conjugationFailed": "Conjugaison échouée. Réessaie.",
+    "notFound": "Nous n'avons pas trouvé « {{word}} ».",
+    "lookupFailed": "La recherche a échoué.",
+    "conjugationFailed": "La conjugaison a échoué.",
     "conjugatorPlaceholder": "Entre un verbe français… ex. avoir, manger, partir",
     "conjugateLink": "Conjuguer « {{word}} »",
     "definitions": "Définitions",
@@ -810,7 +883,28 @@
     "pastParticiple": "participe passé",
     "presentParticiple": "participe présent",
     "showAllTenses": "Afficher tous les temps",
-    "openAssistant": "Ouvrir l'assistant"
+    "tenses": "Temps",
+    "openAssistant": "Ouvrir l'assistant",
+    "pos": {
+      "noun": "nom",
+      "verb": "verbe",
+      "adjective": "adjectif",
+      "adverb": "adverbe",
+      "pronoun": "pronom",
+      "preposition": "préposition",
+      "conjunction": "conjonction",
+      "interjection": "interjection"
+    },
+    "gender": {
+      "masculine": "masc.",
+      "feminine": "fém.",
+      "invariable": "invariable"
+    },
+    "register": {
+      "formal": "soutenu",
+      "informal": "familier",
+      "slang": "argot"
+    }
   },
 
   "progress": {

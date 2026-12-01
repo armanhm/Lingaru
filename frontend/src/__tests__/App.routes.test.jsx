@@ -34,8 +34,11 @@ vi.mock("../pages/Progress", () => page("Progress"));
 vi.mock("../pages/MistakeJournal", () => page("Mistakes"));
 vi.mock("../pages/Topics", () => page("Topics"));
 vi.mock("../pages/TopicDetail", () => page("Topic"));
+vi.mock("../pages/LessonDetail", () => page("Lesson"));
 vi.mock("../pages/GrammarHub", () => page("Grammar hub"));
 vi.mock("../pages/GrammarLibrary", () => page("Grammar library"));
+vi.mock("../pages/GrammarTopic", () => page("Grammar topic"));
+vi.mock("../pages/dictionary", () => page("Dictionary"));
 vi.mock("../pages/Assistant", () => page("Assistant"));
 
 import App from "../App";
@@ -89,6 +92,16 @@ describe("App routes: the column or the sheet", () => {
     expect(column()).not.toBeNull();
   });
 
+  it("fills the content area on a lesson page while /topics keeps the column", () => {
+    const { unmount } = renderAt("/lesson/5");
+    expect(screen.getByText("Lesson page")).toBeInTheDocument();
+    expect(column()).toBeNull();
+    expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
+    unmount();
+    renderAt("/topics");
+    expect(column()).not.toBeNull();
+  });
+
   it("fills the content area on the grammar library while the grammar hub keeps the column", () => {
     const { unmount } = renderAt("/grammar/library");
     expect(screen.getByText("Grammar library page")).toBeInTheDocument();
@@ -98,6 +111,26 @@ describe("App routes: the column or the sheet", () => {
     renderAt("/grammar");
     expect(screen.getByText("Grammar hub page")).toBeInTheDocument();
     expect(column()).toContainElement(screen.getByText("Grammar hub page"));
+  });
+
+  it("fills the content area on a grammar topic while the grammar hub keeps the column", () => {
+    const { unmount } = renderAt("/grammar/topics/passe-compose");
+    expect(screen.getByText("Grammar topic page")).toBeInTheDocument();
+    expect(column()).toBeNull();
+    expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
+    unmount();
+    renderAt("/grammar");
+    expect(column()).not.toBeNull();
+  });
+
+  it("fills the content area on the dictionary while the grammar hub keeps the column", () => {
+    const { unmount } = renderAt("/dictionary?word=bonjour");
+    expect(screen.getByText("Dictionary page")).toBeInTheDocument();
+    expect(column()).toBeNull();
+    expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
+    unmount();
+    renderAt("/grammar");
+    expect(column()).not.toBeNull();
   });
 
   it("matches without case, as the router does: /Progress is still a sheet", () => {

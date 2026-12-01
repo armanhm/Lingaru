@@ -55,6 +55,22 @@ export const DETAIL_ROUTES = [
     },
   },
   {
+    name: "grammar-topic",
+    async resolve(api) {
+      const data = await api.get("/grammar/topics/");
+      const topic = asList(data)[0];
+      return topic?.slug ? `grammar/topics/${topic.slug}` : null;
+    },
+  },
+  {
+    // A fixed path (no id to find, no request here). The page looks the word
+    // up itself, so the demo account needs "bonjour" in the dictionary cache.
+    name: "dictionary-entry",
+    async resolve() {
+      return "dictionary?word=bonjour";
+    },
+  },
+  {
     name: "grammar-library",
     async resolve() {
       return "grammar/library";

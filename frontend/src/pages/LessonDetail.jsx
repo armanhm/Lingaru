@@ -1,308 +1,272 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { useTranslation } from "react-i18next";
 import { getLesson } from "../api/content";
 import { useAuth } from "../contexts/AuthContext";
 import AudioPlayButton from "../components/AudioPlayButton";
 import VideoSection from "../components/VideoSection";
-import { staggerDelay } from "../hooks/useAnimations";
+import {
+  Button,
+  Example,
+  MarginNote,
+  Prose,
+  ReadingMarkdown,
+  Formula,
+  SHEET_FOCUS,
+  Sheet,
+  SheetBlock,
+  SheetGap,
+  SheetHeading,
+  SheetLine,
+  SheetTitle,
+  Skeleton,
+  TranslationToggle,
+  cx,
+} from "../components/ui";
 
-const TYPE_ICON = { vocab: "📝", vocabulary: "📝", grammar: "📐", text: "📖", reading: "📖" };
+/*
+ * A lesson, opened: one sheet, sections in the order they have always had
+ * (video, vocabulary, grammar rules, reading, practice). The language being
+ * learned comes first and its translation beneath; for a learner of English
+ * the word and its translation swap, as they always did.
+ */
 
-/* Markdown body for lesson rich content, supports GFM tables, lists,
-   bold/italic, inline code, and horizontal rules. Same prose styles as the
-   chat bubbles so the table treatment is consistent across the app. */
-const MD_PROSE = "prose prose-sm dark:prose-invert max-w-none " +
-  "prose-p:my-1.5 prose-p:leading-relaxed " +
-  "prose-headings:mt-3 prose-headings:mb-1 prose-h3:text-base prose-h3:font-semibold " +
-  "prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 " +
-  "prose-strong:font-semibold prose-em:italic " +
-  "prose-code:bg-surface-100 dark:prose-code:bg-surface-700 prose-code:px-1 prose-code:rounded-sm prose-code:text-xs " +
-  "prose-table:my-3 prose-table:text-[12.5px] prose-table:border-collapse " +
-  "prose-th:bg-surface-50 dark:prose-th:bg-surface-800 prose-th:px-2 prose-th:py-1.5 prose-th:font-semibold prose-th:text-left prose-th:border prose-th:border-surface-200 dark:prose-th:border-surface-700 " +
-  "prose-td:px-2 prose-td:py-1 prose-td:border prose-td:border-surface-200 dark:prose-td:border-surface-700";
-
-function Markdown({ children }) {
-  if (!children) return null;
+function Section({ id, title, note, children }) {
   return (
-    <div className={MD_PROSE}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>
-    </div>
+    <section aria-labelledby={id}>
+      <SheetHeading note={note}>
+        <span id={id}>{title}</span>
+      </SheetHeading>
+      {children}
+      <SheetGap />
+    </section>
   );
 }
 
-function SectionHeader({ icon, title, count }) {
+function Entry({ word, learnsEnglish, lang }) {
+  const headword = learnsEnglish ? word.english : word.french;
+  const translation = learnsEnglish ? word.french : word.english;
+  const notes = [learnsEnglish ? null : word.gender, word.part_of_speech].filter(Boolean).join(", ");
+  const sentence = word.example_sentence;
   return (
-    <div className="flex items-center gap-2.5 mb-4">
-      <span className="text-lg">{icon}</span>
-      <h2 className="text-lg font-bold text-surface-900 dark:text-surface-100">{title}</h2>
-      {count != null && (
-        <span className="text-xs font-medium bg-surface-100 dark:bg-surface-700 text-surface-500 dark:text-surface-400 px-2 py-0.5 rounded-full">
-          {count}
+    <li className="min-w-0 border-b border-line-soft py-4 first:pt-0 last:border-b-0">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+        <span lang={lang} className="font-editorial text-[22px] leading-[1.3] text-fg [overflow-wrap:anywhere]">
+          {headword}
         </span>
-      )}
-    </div>
-  );
-}
-
-function VocabSection({ items, targetLanguage = "fr" }) {
-  if (!items || items.length === 0) return null;
-  const isEn = targetLanguage === "en";
-  return (
-    <div className="mb-8">
-      <SectionHeader icon="📝" title="Vocabulary" count={items.length} />
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {items.map((word, i) => {
-          const headword = isEn ? word.english : word.french;
-          const translation = isEn ? word.french : word.english;
-          return (
-          <div
-            key={word.id}
-            className="card p-4 card-hover animate-fade-in-up"
-            style={staggerDelay(i, 30)}
-          >
-            <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-1.5">
-                <span className="text-base font-bold text-surface-900 dark:text-surface-100">{headword}</span>
-                {word.gender && !isEn && (
-                  <span className="badge-info text-[10px] px-1.5 py-0">{word.gender}</span>
-                )}
-                <AudioPlayButton text={headword} />
-              </div>
-              {!isEn && (
-                <span className="text-sm font-medium text-primary-600 dark:text-primary-400">{translation}</span>
-              )}
-            </div>
-            {word.pronunciation && !isEn && (
-              <p className="text-xs text-surface-400 dark:text-surface-500 font-mono mb-1.5">/{word.pronunciation}/</p>
-            )}
-            {word.example_sentence && (
-              <div className="flex items-start gap-1.5 border-t border-surface-100 dark:border-surface-700/50 pt-2 mt-2">
-                <p className="text-xs text-surface-500 dark:text-surface-400 italic flex-1 leading-relaxed">
-                  {word.example_sentence}
-                </p>
-                <AudioPlayButton text={word.example_sentence} />
-              </div>
-            )}
-          </div>
-          );
-        })}
+        {notes && <MarginNote full={notes} />}
+        <AudioPlayButton text={headword} />
       </div>
-    </div>
+      {word.pronunciation && !learnsEnglish && (
+        <p className="m-0 font-mono text-small text-fg-2">/{word.pronunciation}/</p>
+      )}
+      <p className="m-0 text-body text-fg-2">{translation}</p>
+      {sentence && (
+        <div className="mt-2 flex min-w-0 items-start gap-1">
+          <Example text={sentence} lang={lang} />
+          <AudioPlayButton text={sentence} />
+        </div>
+      )}
+    </li>
   );
 }
 
-function GrammarSection({ rules }) {
+function Vocabulary({ items, learnsEnglish, lang, t }) {
+  if (!items || items.length === 0) return null;
+  return (
+    <Section id="lesson-vocabulary" title={t("lesson.vocabulary")} note={items.length}>
+      <ul role="list" aria-label={t("lesson.vocabulary")} className="m-0 list-none p-0">
+        {items.map((word) => (
+          <Entry key={word.id} word={word} learnsEnglish={learnsEnglish} lang={lang} />
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function GrammarRules({ rules, lang, t }) {
   if (!rules || rules.length === 0) return null;
   return (
-    <div className="mb-8">
-      <SectionHeader icon="📐" title="Grammar Rules" count={rules.length} />
-      <div className="space-y-4">
-        {rules.map((rule) => (
-          <div key={rule.id} className="card p-5">
-            <h3 className="font-bold text-surface-900 dark:text-surface-100 mb-2">{rule.title}</h3>
-            <div className="text-sm text-surface-600 dark:text-surface-400 mb-3">
-              <Markdown>{rule.explanation}</Markdown>
+    <Section id="lesson-grammar" title={t("lesson.grammar")} note={rules.length}>
+      {rules.map((rule) => (
+        <article key={rule.id} className="mb-8 last:mb-0">
+          <SheetHeading level={3}>{rule.title}</SheetHeading>
+          <ReadingMarkdown>{rule.explanation}</ReadingMarkdown>
+          {rule.formula && (
+            <Formula>{rule.formula}</Formula>
+          )}
+          {rule.examples?.length > 0 && (
+            <div className="my-3">
+              <p className="m-0 mb-1 text-small text-fg-2">{t("lesson.examples")}</p>
+              <ul role="list" className="m-0 flex list-none flex-col gap-2 p-0">
+                {rule.examples.map((ex, i) => (
+                  <li key={i}>
+                    <Example text={ex} lang={lang} />
+                  </li>
+                ))}
+              </ul>
             </div>
-            {rule.formula && (
-              <div className="bg-linear-to-r from-primary-50 to-violet-50 dark:from-primary-900/20 dark:to-violet-900/20 rounded-xl px-4 py-2.5 mb-3 font-mono text-sm text-primary-800 dark:text-primary-300 border border-primary-100 dark:border-primary-800/30">
-                {rule.formula}
-              </div>
-            )}
-            {rule.examples && rule.examples.length > 0 && (
-              <div className="mb-3">
-                <p className="section-label mb-2">Examples</p>
-                <div className="space-y-1.5">
-                  {rule.examples.map((ex, i) => (
-                    <div key={i} className="flex items-start gap-2.5 bg-surface-50 dark:bg-surface-700/30 rounded-lg px-3 py-2">
-                      <span className="shrink-0 w-5 h-5 mt-0.5 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-600 dark:text-primary-300 text-xs flex items-center justify-center font-bold">{i + 1}</span>
-                      <p className="text-sm text-surface-700 dark:text-surface-300">{ex}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            {rule.exceptions && rule.exceptions.length > 0 && (
-              <div className="bg-warn-50 dark:bg-warn-700/20 border border-warn-200 dark:border-warn-700 rounded-xl px-4 py-2.5">
-                <p className="text-xs font-semibold text-warn-600 dark:text-warn-400 mb-1">⚠️ Exceptions</p>
-                <ul className="list-disc list-inside text-sm text-warn-700 dark:text-warn-300 space-y-0.5">
-                  {rule.exceptions.map((ex, i) => (
-                    <li key={i}>{ex}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
+          )}
+          {rule.exceptions?.length > 0 && (
+            <div className="my-3">
+              <p className="m-0 mb-1 text-small text-fg-2">{t("lesson.exceptions")}</p>
+              <ul className="m-0 list-disc pl-6 text-body text-fg marker:text-fg-3">
+                {rule.exceptions.map((ex, i) => (
+                  <li key={i} className="my-1 leading-[1.6]">{ex}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </article>
+      ))}
+    </Section>
   );
 }
 
-function ReadingSection({ texts }) {
+function Reading({ texts, learnsEnglish, t }) {
   if (!texts || texts.length === 0) return null;
   return (
-    <div className="mb-8">
-      <SectionHeader icon="📖" title="Reading" count={texts.length} />
-      <div className="space-y-5">
-        {texts.map((text) => (
-          <div key={text.id} className="card p-5">
-            {text.title && (
-              <h3 className="font-bold text-surface-900 dark:text-surface-100 mb-3">{text.title}</h3>
-            )}
-            <div className="bg-surface-50 dark:bg-surface-700/30 rounded-xl p-4 mb-4">
-              <div className="text-sm text-surface-800 dark:text-surface-200">
-                <Markdown>{text.content_fr}</Markdown>
+    <Section id="lesson-reading" title={t("lesson.reading")} note={texts.length}>
+      {texts.map((text) => {
+        const body = learnsEnglish ? text.content_en || text.content_fr : text.content_fr;
+        const other = learnsEnglish ? (text.content_en ? text.content_fr : null) : text.content_en;
+        return (
+          <article key={text.id} className="mb-8 last:mb-0">
+            {text.title && <SheetHeading level={3}>{text.title}</SheetHeading>}
+            <Prose>
+              <div lang={body === text.content_en ? "en" : "fr"}>
+                <ReadingMarkdown>{body}</ReadingMarkdown>
               </div>
-            </div>
-            {text.content_en && (
-              <details className="border-t border-surface-100 dark:border-surface-700/50 pt-3 group">
-                <summary className="text-sm font-medium text-primary-600 dark:text-primary-400 cursor-pointer hover:text-primary-700 flex items-center gap-1.5">
-                  <svg className="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
-                  Show English translation
-                </summary>
-                <div className="text-sm text-surface-600 dark:text-surface-400 mt-3 pl-5">
-                  <Markdown>{text.content_en}</Markdown>
-                </div>
-              </details>
+            </Prose>
+            {other && (
+              <TranslationToggle>
+                <ReadingMarkdown>{other}</ReadingMarkdown>
+              </TranslationToggle>
             )}
-            {text.highlighted_vocabulary && text.highlighted_vocabulary.length > 0 && (
-              <div className="border-t border-surface-100 dark:border-surface-700/50 pt-3 mt-3">
-                <p className="section-label mb-2">Key vocabulary</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {text.highlighted_vocabulary.map((word, i) => (
-                    <span
-                      key={i}
-                      className="badge-warn"
-                    >
-                      {word}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
+          </article>
+        );
+      })}
+    </Section>
   );
 }
 
-function QuestionsSection({ questions, lessonId }) {
-  if (!questions || questions.length === 0) return null;
-  const regularQuestions = questions.filter((q) => !q.prompt.startsWith("[VIDEO]"));
-  if (regularQuestions.length === 0) return null;
-
+function Practice({ questions, lessonId, t }) {
+  const regular = (questions || []).filter((q) => !q.prompt.startsWith("[VIDEO]"));
+  if (regular.length === 0) return null;
   return (
-    <div className="mb-8">
-      <div className="flex items-center justify-between mb-4">
-        <SectionHeader icon="❓" title="Practice Questions" count={regularQuestions.length} />
-        <Link
-          to={`/practice/quiz/${lessonId}`}
-          className="btn-primary btn-sm"
-        >
-          Start Quiz
-        </Link>
-      </div>
-      <div className="card p-5">
-        <p className="text-sm text-surface-500 dark:text-surface-400 mb-4">
-          {regularQuestions.length} question{regularQuestions.length !== 1 ? "s" : ""} available.
-          Start the quiz to practice interactively.
-        </p>
-        <div className="space-y-2.5">
-          {regularQuestions.slice(0, 3).map((q, index) => (
-            <div key={q.id} className="flex gap-3 items-start bg-surface-50 dark:bg-surface-700/30 rounded-lg px-3 py-2.5">
-              <span className="shrink-0 w-5 h-5 mt-0.5 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-600 dark:text-primary-300 text-xs flex items-center justify-center font-bold">
-                {index + 1}
-              </span>
-              <div>
-                <p className="text-sm text-surface-800 dark:text-surface-200">{q.prompt}</p>
-                <span className="badge-info text-[10px] mt-1">{q.type}</span>
-              </div>
-            </div>
-          ))}
-          {regularQuestions.length > 3 && (
-            <p className="text-xs text-surface-400 dark:text-surface-500 pl-8">
-              + {regularQuestions.length - 3} more question{regularQuestions.length - 3 !== 1 ? "s" : ""}
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
+    <Section id="lesson-practice" title={t("lesson.practice")}>
+      <SheetLine>
+        <p className="m-0 mb-4 text-fg-2">{t("lesson.questions", { count: regular.length })}</p>
+      </SheetLine>
+      <Button asChild>
+        <Link to={`/practice/quiz/${lessonId}`}>{t("lesson.startQuiz")}</Link>
+      </Button>
+    </Section>
   );
 }
 
+// Keyed by id, so moving to another lesson starts from a clean state.
 export default function LessonDetail() {
   const { id } = useParams();
+  return <LessonSheet key={id} id={id} />;
+}
+
+function LessonSheet({ id }) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [lesson, setLesson] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const messageRef = useRef(null);
+  const retrying = useRef(false);
 
   useEffect(() => {
+    let live = true;
     getLesson(id)
-      .then((res) => setLesson(res.data))
-      .catch((err) => setError(err.response?.data?.detail || "Failed to load lesson."))
-      .finally(() => setLoading(false));
-  }, [id]);
+      .then((res) => {
+        if (live) setLesson(res.data);
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [id, attempt]);
 
-  if (loading) {
+  // After Retry fails again, focus returns to the message.
+  useEffect(() => {
+    if (failed && retrying.current) {
+      messageRef.current?.focus();
+      retrying.current = false;
+    }
+  }, [failed]);
+
+  const retry = useCallback(() => {
+    retrying.current = true;
+    setFailed(false);
+    setLesson(null);
+    setAttempt((a) => a + 1);
+  }, []);
+
+  const backLink = (to, label) => (
+    <SheetLine>
+      <Link to={to} className={cx("sheet-hit relative text-fg-2 hover:text-accent-strong", SHEET_FOCUS)}>
+        {label}
+      </Link>
+    </SheetLine>
+  );
+
+  if (failed) {
     return (
-      <div className="flex justify-center items-center py-20">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600" />
-      </div>
+      <Sheet>
+        {backLink("/topics", t("lesson.allTopics"))}
+        <SheetBlock className="mt-4">
+          <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-fg focus:outline-hidden">
+            {t("lesson.error")}
+          </p>
+          <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
+        </SheetBlock>
+      </Sheet>
     );
   }
 
-  if (error) {
+  if (!lesson) {
     return (
-      <div className="card border-danger-200 dark:border-danger-800 bg-danger-50 dark:bg-danger-700/20 p-6 text-danger-700 dark:text-danger-400">
-        {error}
-      </div>
+      <Sheet>
+        <div role="status" aria-live="polite">
+          <span className="sr-only">{t("lesson.loading")}</span>
+          <div aria-hidden="true">
+            <Skeleton className="mb-5 h-10 w-2/3 rounded-sm" />
+            <Skeleton className="mb-3 h-4 w-full rounded-sm" />
+            <Skeleton className="h-24 w-full rounded-sm" />
+          </div>
+        </div>
+      </Sheet>
     );
   }
-
-  if (!lesson) return null;
 
   const isStaff = user?.is_staff || false;
   const videoQuestions = (lesson.questions || []).filter((q) => q.prompt.startsWith("[VIDEO]"));
+  const learnsEnglish = (user?.target_language || lesson.language || "fr") === "en";
+  const lang = learnsEnglish ? "en" : "fr";
+  const topic = lesson.topic;
 
   return (
-    <div className="max-w-4xl mx-auto animate-fade-in">
-      <Link
-        to={lesson.topic ? `/topics/${lesson.topic.id}` : "/topics"}
-        className="inline-flex items-center gap-1.5 text-caption font-medium text-surface-500 dark:text-surface-400 hover:text-primary-600 dark:hover:text-primary-400 mb-3 transition-colors focus-ring rounded-md -mx-1 px-1 py-0.5"
-      >
-        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-        </svg>
-        Back to Topic
-      </Link>
-
-      <div className="mb-8 flex items-start gap-3">
-        <div className="shrink-0 w-12 h-12 rounded-2xl bg-linear-to-br from-primary-500 to-primary-700 text-white flex items-center justify-center text-2xl shadow-glow-primary">
-          {TYPE_ICON[lesson.type] || "📄"}
-        </div>
-        <div>
-          <h1 className="text-h1 text-surface-900 dark:text-surface-100">{lesson.title}</h1>
-          <p className="text-body text-surface-500 dark:text-surface-400 leading-relaxed mt-1">{lesson.description}</p>
-        </div>
-      </div>
-
+    <Sheet>
+      {topic ? backLink(`/topics/${topic.id}`, topic.name_fr) : backLink("/topics", t("lesson.allTopics"))}
+      <SheetTitle>{lesson.title}</SheetTitle>
       <VideoSection
         video={lesson.video}
         lessonId={id}
         isStaff={isStaff}
         lessonQuestionCount={videoQuestions.length}
+        learnsEnglish={learnsEnglish}
       />
-
-      <VocabSection items={lesson.vocabulary || lesson.vocab} targetLanguage={user?.target_language || lesson.language || "fr"} />
-      <GrammarSection rules={lesson.grammar_rules} />
-      <ReadingSection texts={lesson.reading_texts} />
-      <QuestionsSection questions={lesson.questions} lessonId={id} />
-    </div>
+      <Vocabulary items={lesson.vocabulary || lesson.vocab} learnsEnglish={learnsEnglish} lang={lang} t={t} />
+      <GrammarRules rules={lesson.grammar_rules} lang={lang} t={t} />
+      <Reading texts={lesson.reading_texts} learnsEnglish={learnsEnglish} t={t} />
+      <Practice questions={lesson.questions} lessonId={id} t={t} />
+    </Sheet>
   );
 }

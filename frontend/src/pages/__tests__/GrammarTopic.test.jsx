@@ -1,0 +1,144 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, within, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import i18n from "../../i18n";
+
+const h = vi.hoisted(() => ({
+  getGrammarTopic: vi.fn(),
+  startGrammarSession: vi.fn(),
+  navigate: vi.fn(),
+  user: { target_language: "fr" },
+}));
+vi.mock("../../api/grammar", () => ({
+  getGrammarTopic: h.getGrammarTopic,
+  startGrammarSession: h.startGrammarSession,
+}));
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ user: h.user }) }));
+vi.mock("react-router-dom", async (orig) => ({ ...(await orig()), useNavigate: () => h.navigate }));
+
+import GrammarTopic from "../GrammarTopic";
+
+const TOPIC = {
+  id: 9,
+  slug: "passe-compose",
+  title: "Le passe compose",
+  summary: "TOPIC-SUMMARY",
+  category_name: "Verbs",
+  cefr_level: "A2",
+  status: "learning",
+  mastery: 40,
+  explanation: "Use it for finished actions.\n\n| Aux | Form |\n| --- | --- |\n| avoir | j'ai mange |",
+  formula: "avoir + participe",
+  examples: [{ fr: "J'ai mange une pomme.", en: "I ate an apple." }],
+  exceptions: ["Verbs of motion take etre."],
+  common_mistakes: [{ wrong: "Je suis mange", right: "J'ai mange", note: "Manger takes avoir." }],
+};
+
+function renderPage() {
+  return render(
+    <MemoryRouter initialEntries={["/grammar/topics/passe-compose"]}>
+      <Routes>
+        <Route path="/grammar/topics/:slug" element={<GrammarTopic />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  h.user = { target_language: "fr" };
+  h.getGrammarTopic.mockResolvedValue({ data: structuredClone(TOPIC) });
+});
+afterEach(async () => {
+  await i18n.changeLanguage("en");
+});
+
+describe("GrammarTopic", () => {
+  it("shows the title, summary, level, category and mastery as notes, with a back link to the library", async () => {
+    renderPage();
+    expect(await screen.findByRole("heading", { level: 1, name: "Le passe compose" })).toBeInTheDocument();
+    expect(screen.getByText("TOPIC-SUMMARY")).toBeInTheDocument();
+    expect(screen.getByText("A2")).toBeInTheDocument();
+    expect(screen.getByText("Verbs")).toBeInTheDocument();
+    expect(screen.getByText("In progress 40%")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "All grammar topics" })).toHaveAttribute("href", "/grammar/library");
+  });
+
+  it("says Mastered and Not started", async () => {
+    h.getGrammarTopic.mockResolvedValue({ data: { ...TOPIC, status: "mastered", mastery: 95 } });
+    const { unmount } = renderPage();
+    expect(await screen.findByText("Mastered")).toBeInTheDocument();
+    unmount();
+    h.getGrammarTopic.mockResolvedValue({ data: { ...TOPIC, status: "not_started", mastery: 0 } });
+    renderPage();
+    expect(await screen.findByText("Not started")).toBeInTheDocument();
+  });
+
+  it("renders the explanation as markdown, tables included, and the formula", async () => {
+    renderPage();
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(screen.getByText("avoir + participe")).toBeInTheDocument();
+  });
+
+  it("shows examples French first then English, and swaps for a learner of English", async () => {
+    const { unmount } = renderPage();
+    const fr = await screen.findByText("J'ai mange une pomme.");
+    expect(fr).toHaveAttribute("lang", "fr");
+    expect(fr.nextElementSibling).toHaveTextContent("I ate an apple.");
+    unmount();
+    h.user = { target_language: "en" };
+    renderPage();
+    const en = await screen.findByText("I ate an apple.");
+    expect(en).toHaveAttribute("lang", "en");
+    expect(en.nextElementSibling).toHaveTextContent("J'ai mange une pomme.");
+  });
+
+  it("lists the exceptions", async () => {
+    renderPage();
+    const list = (await screen.findByText("Verbs of motion take etre.")).closest("ul");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("shows each common mistake struck through in err, the right form in ok, and a note, with text for screen readers", async () => {
+    renderPage();
+    const wrong = await screen.findByText("Je suis mange");
+    expect(wrong).toHaveClass("line-through", "text-err");
+    expect(wrong).toHaveAttribute("lang", "fr");
+    expect(screen.getByText("J'ai mange", { selector: ".text-ok" })).toBeInTheDocument();
+    expect(screen.getByText("Manger takes avoir.")).toBeInTheDocument();
+    expect(screen.getByText("Wrong: Je suis mange. Right: J'ai mange.")).toHaveClass("sr-only");
+  });
+
+  it("starts a drill with the same call and route as before", async () => {
+    h.startGrammarSession.mockResolvedValue({ data: { session_id: 5, questions: [] } });
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Start a drill" }));
+    expect(h.startGrammarSession).toHaveBeenCalledWith({ topicId: 9, mode: "drill" });
+    expect(sessionStorage.getItem("grammar_session_5")).toContain('"session_id":5');
+    expect(h.navigate).toHaveBeenCalledWith("/grammar/drill/5");
+  });
+
+  it("says so when a drill cannot start, and keeps the topic", async () => {
+    h.startGrammarSession.mockRejectedValue(new Error("x"));
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Start a drill" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not start the drill.");
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  });
+
+  it("has no emoji", async () => {
+    const { container } = renderPage();
+    await screen.findByRole("heading", { level: 1 });
+    expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
+  it("shows a message and Retry when the request fails", async () => {
+    h.getGrammarTopic.mockRejectedValueOnce(new Error("x"));
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not load this topic.");
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument());
+    expect(h.getGrammarTopic).toHaveBeenCalledTimes(2);
+  });
+});

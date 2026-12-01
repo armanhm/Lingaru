@@ -107,8 +107,8 @@ export function SheetHeading({ note, level = 2, children }) {
   const Tag = `h${level}`;
   return (
     <div className="mb-3">
-      <WithNote note={note}>
-        <Tag className="m-0 truncate font-editorial text-[25px] font-normal leading-[1.2] text-fg">{children}</Tag>
+      <WithNote note={note} wrap>
+        <Tag className="m-0 break-words font-editorial text-[25px] [overflow-wrap:anywhere] font-normal leading-[1.2] text-fg">{children}</Tag>
       </WithNote>
     </div>
   );

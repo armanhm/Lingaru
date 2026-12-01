@@ -26,6 +26,13 @@
     "askAssistantInstead": "For now, ask the assistant about this."
   },
 
+  "reading": {
+    "showTranslation": "Show the translation",
+    "hideTranslation": "Hide the translation",
+    "listen": "Listen to \"{{text}}\"",
+    "stopAudio": "Stop audio"
+  },
+
   "notebook": {
     "progress": {
       "lessons_one": "{{done}} of {{count}} lesson done",
@@ -632,6 +639,72 @@
       "learning": "Learning",
       "practiced": "Practised",
       "mastered": "Mastered"
+    },
+    "topic": {
+      "loading": "Opening the topic…",
+      "error": "We could not load this topic.",
+      "explanation": "Explanation",
+      "mistakes": "Common mistakes",
+      "mistakeReading": "Wrong: {{wrong}}. Right: {{right}}.",
+      "mastered": "Mastered",
+      "inProgress": "In progress {{percent}}%",
+      "notStarted": "Not started",
+      "drillHint": "8 questions, about 3 minutes. Earns XP and mastery.",
+      "startDrill": "Start a drill",
+      "starting": "Starting…",
+      "drillError": "We could not start the drill. Try again."
+    }
+  },
+
+  "lesson": {
+    "loading": "Opening the lesson…",
+    "error": "We could not load this lesson.",
+    "allTopics": "All topics",
+    "vocabulary": "Vocabulary",
+    "grammar": "Grammar rules",
+    "reading": "Reading",
+    "practice": "Practice",
+    "examples": "Examples",
+    "exceptions": "Exceptions",
+    "questions_one": "{{count}} question",
+    "questions_other": "{{count}} questions",
+    "startQuiz": "Start the quiz",
+    "video": {
+      "heading": "Video lesson",
+      "replace": "Replace video",
+      "transcript": "Transcript",
+      "french": "Français",
+      "english": "English",
+      "fromVideo": "Vocabulary from this video",
+      "words_one": "{{count}} word",
+      "words_other": "{{count}} words",
+      "expressions": "Expressions and collocations",
+      "expressionCount_one": "{{count}} expression",
+      "expressionCount_other": "{{count}} expressions",
+      "title": "Lesson video",
+      "pending": "Video is queued for processing...",
+      "processing": "Fetching transcript and extracting content, this may take a minute.",
+      "failed": "Processing failed.",
+      "refresh": "Refresh the page to see the result.",
+      "why": "Why this usually happens",
+      "whyText": "YouTube blocks transcript requests from datacenter IPs (Hetzner, AWS, etc.). It works fine on a residential or home connection.",
+      "workarounds": "Workarounds",
+      "workaround1": "Run video processing locally (laptop) and dump/load the resulting VideoLesson records to production.",
+      "workaround2": "Or proxy outbound YouTube calls through a residential proxy service.",
+      "addTitle": "Add a YouTube video",
+      "addHint": "Paste a YouTube URL, we will extract the transcript and generate vocabulary practice automatically.",
+      "urlLabel": "YouTube address",
+      "submit": "Add video",
+      "submitting": "Submitting...",
+      "submitted": "Video submitted! Processing will start shortly.",
+      "submitFailed": "Failed to submit video.",
+      "expired": "Session expired, please log out and log back in.",
+      "staffOnly": "Only staff users can add videos to lessons.",
+      "practiceTitle": "Practice what you watched",
+      "practiceCount_one": "{{count}} question based on this video",
+      "practiceCount_other": "{{count}} questions based on this video",
+      "practiceNow": "Practice now",
+      "minute": "At {{time}}"
     }
   },
 
@@ -784,21 +857,21 @@
 
   "dictionary": {
     "pageTitle": "Dictionary",
-    "pageSubtitle": "Look up English words, get definitions, examples, and pronunciations.",
-    "pageSubtitleFr": "Look up French words and conjugate any verb in seconds.",
-    "searchPlaceholder": "Look up an English word…",
     "searchPlaceholderFr": "Enter a French word… e.g. maison, beau, courir",
     "searchPlaceholderEn": "Enter an English word… e.g. freedom, hope, beauty",
-    "eyebrow": "Lookup",
-    "tabDictionary": "📖 Dictionary",
-    "tabConjugator": "✏️ Verb conjugator",
+    "searchLabel": "French word to look up",
+    "searchLabelEn": "English word to look up",
+    "conjugatorLabel": "French verb to conjugate",
+    "tabDictionary": "Dictionary",
+    "tabConjugator": "Conjugator",
     "searchButton": "Search",
     "tryAWord": "Try a word",
     "commonVerbs": "Common verbs",
     "lookingUp": "Looking up word…",
     "conjugating": "Conjugating verb…",
-    "lookupFailed": "Lookup failed. Please try again.",
-    "conjugationFailed": "Conjugation failed. Please try again.",
+    "notFound": "We could not find \"{{word}}\".",
+    "lookupFailed": "The lookup failed.",
+    "conjugationFailed": "The conjugation failed.",
     "conjugatorPlaceholder": "Enter a French verb… e.g. avoir, manger, partir",
     "conjugateLink": "Conjugate \"{{word}}\"",
     "definitions": "Definitions",
@@ -810,7 +883,28 @@
     "pastParticiple": "past participle",
     "presentParticiple": "present participle",
     "showAllTenses": "Show all tenses at once",
-    "openAssistant": "Open assistant"
+    "tenses": "Tense",
+    "openAssistant": "Open assistant",
+    "pos": {
+      "noun": "noun",
+      "verb": "verb",
+      "adjective": "adjective",
+      "adverb": "adverb",
+      "pronoun": "pronoun",
+      "preposition": "preposition",
+      "conjunction": "conjunction",
+      "interjection": "interjection"
+    },
+    "gender": {
+      "masculine": "masc.",
+      "feminine": "fem.",
+      "invariable": "invariable"
+    },
+    "register": {
+      "formal": "formal",
+      "informal": "informal",
+      "slang": "slang"
+    }
   },
 
   "progress": {

@@ -17,7 +17,12 @@ import {
   CoverLink,
   NotebookCover,
   Shelf,
+  Prose,
+  Example,
+  TranslationToggle,
+  ReadingMarkdown,
 } from "../../components/ui";
+import AudioPlayButton from "../../components/AudioPlayButton";
 import { coverColor } from "../../lib/coverColor";
 
 const MARKS = [
@@ -87,6 +92,46 @@ export function CahierSection() {
 // not a picture. `inert` keeps the copy out of the tab order; `min-h-0` on
 // its `main` stops the page-high cover from filling the window. Its breakpoint
 // follows the window, so below 768 px the preview shows the phone cover.
+const READING_MD = `A paragraph with **a key word** and \`code\`.
+
+- one
+- two
+
+| Person | Present |
+| --- | --- |
+| je | parle |
+| tu | parles |
+`;
+
+export function ReadingSection() {
+  return (
+    <section id="reading" className="mb-8">
+      <h3 className="text-h3 text-fg">Reading</h3>
+      <p className="mb-3 text-small text-fg-3">
+        Prose, Example, TranslationToggle, ReadingMarkdown and AudioPlayButton, for lessons, grammar topics and the
+        dictionary.
+      </p>
+      <div className="overflow-hidden rounded-2xl border border-line">
+        <Sheet>
+          <SheetHeading>Reading</SheetHeading>
+          <SheetBlock>
+            <Prose>
+              Prose keeps lines to 70 characters, so a long paragraph stays easy to follow from one line to the next,
+              on a wide screen as on a narrow one.
+            </Prose>
+            <div className="mt-3 flex items-start gap-2">
+              <Example text="Je voudrais un café, s'il vous plaît." translation="I would like a coffee, please." lang="fr" />
+              <AudioPlayButton text="Je voudrais un café, s'il vous plaît." />
+            </div>
+            <TranslationToggle>Good morning, how are you?</TranslationToggle>
+            <ReadingMarkdown>{READING_MD}</ReadingMarkdown>
+          </SheetBlock>
+        </Sheet>
+      </div>
+    </section>
+  );
+}
+
 export function CoverSection() {
   const id = useId();
   return (

@@ -118,8 +118,9 @@ function makeApi(tokens) {
 async function open(page, route) {
   await page.goto(`${BASE}/${route}`, { waitUntil: "networkidle" });
   const finalPath = new URL(page.url()).pathname.replace(/\/+$/, "");
-  if (finalPath !== `/${route}`) {
-    throw new Error(`route /${route} landed on ${finalPath || "/"} (expected /${route}); is the demo user logged in and onboarded?`);
+  const expectedPath = `/${route.split("?")[0]}`;
+  if (finalPath !== expectedPath) {
+    throw new Error(`route /${route} landed on ${finalPath || "/"} (expected ${expectedPath}); is the demo user logged in and onboarded?`);
   }
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(SETTLE_MS);
@@ -260,7 +261,10 @@ async function main() {
       targets.push(...resolved);
       for (const { name, reason } of skipped) console.log(`skipped detail route ${name}: ${reason}`);
     }
+    // SWEEP_ONLY=name[,name] runs just those routes (by name), for a quick check.
+    const only = process.env.SWEEP_ONLY ? new Set(process.env.SWEEP_ONLY.split(",")) : null;
     for (const { name: route, path: routePath } of targets) {
+      if (only && !only.has(route)) continue;
       for (const theme of THEMES) {
         for (const viewport of Object.keys(VIEWPORTS)) {
           const context = await newContext(browser, { tokens, route, theme, viewport });

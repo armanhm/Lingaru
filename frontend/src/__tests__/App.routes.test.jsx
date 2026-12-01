@@ -34,6 +34,7 @@ vi.mock("../pages/Progress", () => page("Progress"));
 vi.mock("../pages/MistakeJournal", () => page("Mistakes"));
 vi.mock("../pages/Topics", () => page("Topics"));
 vi.mock("../pages/TopicDetail", () => page("Topic"));
+vi.mock("../pages/LessonDetail", () => page("Lesson"));
 vi.mock("../pages/GrammarHub", () => page("Grammar hub"));
 vi.mock("../pages/GrammarLibrary", () => page("Grammar library"));
 vi.mock("../pages/Assistant", () => page("Assistant"));
@@ -82,6 +83,16 @@ describe("App routes: the column or the sheet", () => {
   it("fills the content area on a topic page, a route with a parameter, while /topics keeps the column", () => {
     const { unmount } = renderAt("/topics/1");
     expect(screen.getByText("Topic page")).toBeInTheDocument();
+    expect(column()).toBeNull();
+    expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
+    unmount();
+    renderAt("/topics");
+    expect(column()).not.toBeNull();
+  });
+
+  it("fills the content area on a lesson page while /topics keeps the column", () => {
+    const { unmount } = renderAt("/lesson/5");
+    expect(screen.getByText("Lesson page")).toBeInTheDocument();
     expect(column()).toBeNull();
     expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
     unmount();

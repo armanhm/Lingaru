@@ -1,10 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { submitLessonVideo } from "../api/content";
 import { useToast } from "../contexts/ToastContext";
 import AudioPlayButton from "./AudioPlayButton";
+import { ErrorIcon, InfoIcon, SpinnerIcon, VideoIcon, WarningIcon } from "./icons";
+import { Button, Example, MarginNote, SHEET_FOCUS, SheetGap, SheetHeading, cx } from "./ui";
 
-// ── Helpers ────────────────────────────────────────────────────────────────
+/*
+ * The video part of a lesson, set on the sheet: the player, then the
+ * transcript, the words and the expressions as plain stacked entries.
+ */
 
 function formatTime(seconds) {
   if (!seconds) return "";
@@ -13,22 +19,20 @@ function formatTime(seconds) {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-// ── YouTube embed ──────────────────────────────────────────────────────────
-
-function YouTubeEmbed({ videoId }) {
+function YouTubeEmbed({ videoId, title }) {
   const [loaded, setLoaded] = useState(false);
 
   return (
     <div className="relative w-full" style={{ paddingBottom: "56.25%" }}>
       {!loaded && (
-        <div className="absolute inset-0 bg-surface-100 dark:bg-surface-700 rounded-xl flex items-center justify-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+        <div className="absolute inset-0 flex items-center justify-center rounded-sm bg-canvas">
+          <SpinnerIcon size={32} className="text-fg-2 motion-safe:animate-spin" />
         </div>
       )}
       <iframe
-        className="absolute inset-0 w-full h-full rounded-xl"
+        className="absolute inset-0 h-full w-full rounded-sm"
         src={`https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`}
-        title="Lesson video"
+        title={title}
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
         onLoad={() => setLoaded(true)}
@@ -37,142 +41,124 @@ function YouTubeEmbed({ videoId }) {
   );
 }
 
-// ── Transcript panel ───────────────────────────────────────────────────────
-
 function TranscriptPanel({ transcriptFr, transcriptEn }) {
+  const { t } = useTranslation();
   const [lang, setLang] = useState("fr");
   const text = lang === "fr" ? transcriptFr : transcriptEn;
 
   if (!transcriptFr) return null;
 
+  const tab = (code, label) => (
+    <button
+      type="button"
+      onClick={() => setLang(code)}
+      aria-pressed={lang === code}
+      className={cx(
+        "min-h-11 px-3 text-small hover:text-accent-strong",
+        lang === code ? "text-accent-strong underline underline-offset-4" : "text-fg-2",
+        SHEET_FOCUS,
+      )}
+    >
+      {label}
+    </button>
+  );
+
   return (
-    <div className="bg-white dark:bg-surface-800 rounded-xl shadow-sm p-5">
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="font-semibold text-surface-900 dark:text-surface-100">Transcript</h3>
-        <div className="flex gap-1 bg-surface-100 dark:bg-surface-700 rounded-lg p-1">
-          <button
-            onClick={() => setLang("fr")}
-            className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-              lang === "fr" ? "bg-white dark:bg-surface-600 shadow-sm text-primary-700 dark:text-primary-400" : "text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:hover:text-surface-300"
-            }`}
-          >
-            Français
-          </button>
-          {transcriptEn && (
-            <button
-              onClick={() => setLang("en")}
-              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                lang === "en" ? "bg-white dark:bg-surface-600 shadow-sm text-primary-700 dark:text-primary-400" : "text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:hover:text-surface-300"
-              }`}
-            >
-              English
-            </button>
-          )}
+    <div>
+      <div className="flex items-center justify-between">
+        <h3 className="m-0 text-body font-semibold text-fg">{t("lesson.video.transcript")}</h3>
+        <div className="flex">
+          {tab("fr", t("lesson.video.french"))}
+          {transcriptEn && tab("en", t("lesson.video.english"))}
         </div>
       </div>
-      <div className="max-h-48 overflow-y-auto text-sm text-surface-700 dark:text-surface-300 leading-relaxed whitespace-pre-line pr-1">
+      <div
+        lang={lang}
+        className="max-h-48 overflow-y-auto whitespace-pre-line border-l-2 border-line-strong pl-4 pr-1 text-small leading-relaxed text-fg"
+      >
         {text}
       </div>
     </div>
   );
 }
 
-// ── Vocabulary cards ───────────────────────────────────────────────────────
-
-function VideoVocabularyCard({ word }) {
+function VideoVocabularyEntry({ word }) {
+  const { t } = useTranslation();
   return (
-    <div className="bg-white dark:bg-surface-800 rounded-lg shadow-sm p-4 border-l-4 border-primary-400">
-      <div className="flex items-center justify-between mb-1">
-        <span className="flex items-center gap-1">
-          <span className="text-base font-semibold text-surface-900 dark:text-surface-100">{word.french}</span>
-          <AudioPlayButton text={word.french} />
+    <li className="min-w-0 border-b border-line-soft py-4 first:pt-0 last:border-b-0">
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <span lang="fr" className="font-editorial text-[22px] leading-[1.3] text-fg [overflow-wrap:anywhere]">
+          {word.french}
         </span>
-        <span className="text-sm text-primary-600 font-medium">{word.english}</span>
+        {word.timestamp_seconds > 0 && (
+          <MarginNote
+            full={formatTime(word.timestamp_seconds)}
+            srText={t("lesson.video.minute", { time: formatTime(word.timestamp_seconds) })}
+          />
+        )}
+        <AudioPlayButton text={word.french} />
       </div>
-      {word.pronunciation && (
-        <p className="text-xs text-surface-400 dark:text-surface-500 mb-1">{word.pronunciation}</p>
-      )}
+      {word.pronunciation && <p className="m-0 text-small text-fg-2">{word.pronunciation}</p>}
+      <p className="m-0 text-body text-fg-2">{word.english}</p>
       {word.example_sentence && (
-        <div className="flex items-start gap-1 border-t dark:border-surface-700 pt-2 mt-2">
-          <p className="text-sm text-surface-600 dark:text-surface-400 italic flex-1">{word.example_sentence}</p>
+        <div className="mt-2 flex items-start gap-1">
+          <Example text={word.example_sentence} lang="fr" />
           <AudioPlayButton text={word.example_sentence} />
         </div>
       )}
-      {word.timestamp_seconds > 0 && (
-        <p className="text-xs text-surface-400 dark:text-surface-500 mt-1">⏱ {formatTime(word.timestamp_seconds)}</p>
-      )}
-    </div>
+    </li>
   );
 }
 
-// ── Expression cards ───────────────────────────────────────────────────────
-
-function VideoExpressionCard({ expr }) {
+function VideoExpressionEntry({ expr }) {
   return (
-    <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
-      <div className="flex items-start justify-between gap-2 mb-1">
-        <span className="flex items-center gap-1">
-          <span className="font-semibold text-amber-900 dark:text-amber-200">{expr.expression_fr}</span>
-          <AudioPlayButton text={expr.expression_fr} />
-        </span>
-        <span className="text-sm text-amber-700 dark:text-amber-400 shrink-0">{expr.expression_en}</span>
+    <li className="min-w-0 border-b border-line-soft py-4 first:pt-0 last:border-b-0">
+      <div className="flex items-baseline gap-1">
+        <span lang="fr" className="text-body text-fg [overflow-wrap:anywhere]">{expr.expression_fr}</span>
+        <AudioPlayButton text={expr.expression_fr} />
       </div>
+      <p className="m-0 text-body text-fg-2">{expr.expression_en}</p>
       {expr.context_sentence && (
-        <p className="text-sm text-amber-800 dark:text-amber-300 italic mt-1">{expr.context_sentence}</p>
+        <div className="mt-2">
+          <Example text={expr.context_sentence} lang="fr" />
+        </div>
       )}
-    </div>
+    </li>
   );
 }
 
-// ── Processing status banner ───────────────────────────────────────────────
+const STATUS_ICON = { pending: InfoIcon, processing: SpinnerIcon, failed: ErrorIcon };
 
 function StatusBanner({ status, errorMessage }) {
+  const { t } = useTranslation();
   if (status === "ready") return null;
 
-  const config = {
-    pending: {
-      bg: "bg-info-50 dark:bg-info-900/20 border-info-200 dark:border-info-800",
-      text: "text-info-800 dark:text-info-300",
-      icon: "⏳",
-      message: "Video is queued for processing...",
-    },
-    processing: {
-      bg: "bg-warn-50 dark:bg-warn-900/20 border-warn-200 dark:border-warn-700",
-      text: "text-warn-800 dark:text-warn-300",
-      icon: "⚙️",
-      message: "Fetching transcript and extracting content, this may take a minute.",
-    },
-    failed: {
-      bg: "bg-danger-50 dark:bg-danger-900/20 border-danger-200 dark:border-danger-800",
-      text: "text-danger-800 dark:text-danger-400",
-      icon: "❌",
-      message: errorMessage || "Processing failed.",
-    },
-  };
-
-  const c = config[status] || config.pending;
-  const isYouTubeBlock = (errorMessage || "").toLowerCase().includes("datacenter")
-    || (errorMessage || "").toLowerCase().includes("ip block")
-    || (errorMessage || "").toLowerCase().includes("requestblocked")
-    || (errorMessage || "").toLowerCase().includes("ipblocked")
-    || (errorMessage || "").toLowerCase().includes("rate limit");
+  const key = STATUS_ICON[status] ? status : "pending";
+  const Icon = STATUS_ICON[key];
+  const message = key === "failed" ? errorMessage || t("lesson.video.failed") : t(`lesson.video.${key}`);
+  const lower = (errorMessage || "").toLowerCase();
+  const isYouTubeBlock = ["datacenter", "ip block", "requestblocked", "ipblocked", "rate limit"].some((w) =>
+    lower.includes(w),
+  );
 
   return (
-    <div className={`rounded-xl border p-4 ${c.bg}`}>
-      <p className={`text-sm font-medium ${c.text}`}>
-        {c.icon} {c.message}
+    <div role={key === "failed" ? "alert" : "status"} className="border-l-2 border-line-strong pl-4">
+      <p className={cx("m-0 flex items-start gap-2 text-body", key === "failed" ? "text-err" : "text-fg")}>
+        <Icon size={20} className={cx("mt-0.5 shrink-0", key === "processing" && "motion-safe:animate-spin")} />
+        <span>{message}</span>
       </p>
-      {status !== "failed" && (
-        <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">Refresh the page to see the result.</p>
-      )}
-      {status === "failed" && isYouTubeBlock && (
-        <div className="mt-2 text-xs text-danger-700 dark:text-danger-300 leading-relaxed">
-          <p className="font-semibold mb-1">Why this usually happens</p>
-          <p>YouTube blocks transcript requests from datacenter IPs (Hetzner, AWS, etc.). It works fine on a residential / home connection.</p>
-          <p className="mt-1.5 font-semibold">Workarounds</p>
-          <ol className="list-decimal list-inside space-y-0.5 mt-1">
-            <li>Run video processing locally (laptop) and dump/load the resulting <code className="font-mono bg-danger-100 dark:bg-danger-900/40 px-1 rounded-sm">VideoLesson</code> records to production.</li>
-            <li>Or proxy outbound YouTube calls through a residential proxy service.</li>
+      {key !== "failed" && <p className="m-0 mt-1 text-small text-fg-2">{t("lesson.video.refresh")}</p>}
+      {key === "failed" && isYouTubeBlock && (
+        <div className="mt-2 text-small leading-relaxed text-fg-2">
+          <p className="m-0 mb-1 flex items-center gap-1.5 font-semibold text-fg">
+            <WarningIcon size={16} className="shrink-0" />
+            {t("lesson.video.why")}
+          </p>
+          <p className="m-0">{t("lesson.video.whyText")}</p>
+          <p className="m-0 mt-1.5 font-semibold text-fg">{t("lesson.video.workarounds")}</p>
+          <ol className="m-0 mt-1 list-decimal pl-5">
+            <li>{t("lesson.video.workaround1")}</li>
+            <li>{t("lesson.video.workaround2")}</li>
           </ol>
         </div>
       )}
@@ -180,9 +166,8 @@ function StatusBanner({ status, errorMessage }) {
   );
 }
 
-// ── URL submission form (staff only) ──────────────────────────────────────
-
 function VideoUrlForm({ lessonId, onSubmitted }) {
+  const { t } = useTranslation();
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const { showToast } = useToast();
@@ -193,13 +178,13 @@ function VideoUrlForm({ lessonId, onSubmitted }) {
     setLoading(true);
     try {
       const res = await submitLessonVideo(lessonId, url.trim());
-      showToast("Video submitted! Processing will start shortly.", "success");
+      showToast(t("lesson.video.submitted"), "success");
       onSubmitted(res.data);
     } catch (err) {
       const status = err.response?.status;
-      let msg = err.response?.data?.detail || "Failed to submit video.";
-      if (status === 401) msg = "Session expired, please log out and log back in.";
-      if (status === 403) msg = "Only staff users can add videos to lessons.";
+      let msg = err.response?.data?.detail || t("lesson.video.submitFailed");
+      if (status === 401) msg = t("lesson.video.expired");
+      if (status === 403) msg = t("lesson.video.staffOnly");
       showToast(msg, "error");
     } finally {
       setLoading(false);
@@ -207,40 +192,33 @@ function VideoUrlForm({ lessonId, onSubmitted }) {
   };
 
   return (
-    <div className="bg-white dark:bg-surface-800 rounded-xl shadow-sm p-6 border-2 border-dashed border-surface-200 dark:border-surface-700">
-      <div className="text-center mb-4">
-        <span className="text-4xl">🎬</span>
-        <h3 className="text-lg font-semibold text-surface-900 dark:text-surface-100 mt-2">Add a YouTube Video</h3>
-        <p className="text-sm text-surface-500 dark:text-surface-400 mt-1">
-          Paste a YouTube URL, we'll extract the transcript and generate vocabulary practice automatically.
-        </p>
-      </div>
-      <form onSubmit={handleSubmit} className="flex gap-2">
+    <div className="border-l-2 border-line-strong pl-4">
+      <h3 className="m-0 flex items-center gap-2 text-body font-semibold text-fg">
+        <VideoIcon size={20} className="shrink-0 text-fg-2" />
+        {t("lesson.video.addTitle")}
+      </h3>
+      <p className="m-0 mb-3 mt-1 text-small text-fg-2">{t("lesson.video.addHint")}</p>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row">
         <input
           type="url"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="https://www.youtube.com/watch?v=..."
-          className="flex-1 px-4 py-2.5 border border-surface-200 rounded-xl text-sm focus:border-primary-500 focus:outline-hidden dark:bg-surface-700 dark:border-surface-600 dark:text-surface-100"
+          aria-label={t("lesson.video.urlLabel")}
+          className="min-h-11 min-w-0 flex-1 rounded-sm border border-line-strong bg-card px-3 text-body text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sheet"
           disabled={loading}
         />
-        <button
-          type="submit"
-          disabled={loading || !url.trim()}
-          className="px-5 py-2.5 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm whitespace-nowrap"
-        >
-          {loading ? "Submitting..." : "Add Video"}
-        </button>
+        <Button type="submit" disabled={loading || !url.trim()}>
+          {loading ? t("lesson.video.submitting") : t("lesson.video.submit")}
+        </Button>
       </form>
     </div>
   );
 }
 
-// ── Main VideoSection ──────────────────────────────────────────────────────
-
 export default function VideoSection({ video, lessonId, isStaff, lessonQuestionCount }) {
+  const { t } = useTranslation();
   const [currentVideo, setCurrentVideo] = useState(video);
-  const [showFullTranscript, setShowFullTranscript] = useState(false);
 
   // No video and not staff, show nothing
   if (!currentVideo && !isStaff) return null;
@@ -248,10 +226,13 @@ export default function VideoSection({ video, lessonId, isStaff, lessonQuestionC
   // No video but staff, show submission form
   if (!currentVideo && isStaff) {
     return (
-      <div className="mb-8">
-        <h2 className="text-lg font-semibold text-surface-900 dark:text-surface-100 mb-4">Video Lesson</h2>
+      <section aria-labelledby="lesson-video">
+        <SheetHeading>
+          <span id="lesson-video">{t("lesson.video.heading")}</span>
+        </SheetHeading>
         <VideoUrlForm lessonId={lessonId} onSubmitted={setCurrentVideo} />
-      </div>
+        <SheetGap />
+      </section>
     );
   }
 
@@ -259,85 +240,69 @@ export default function VideoSection({ video, lessonId, isStaff, lessonQuestionC
   const isReady = status === "ready";
   const hasVocab = vocabulary?.length > 0;
   const hasExpressions = expressions?.length > 0;
-  // Count video-generated questions (prefixed with [VIDEO])
-  const videoQuestionCount = lessonQuestionCount;
 
   return (
-    <div className="mb-8">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-surface-900 dark:text-surface-100">Video Lesson</h2>
-        {isStaff && (
-          <button
-            onClick={() => setCurrentVideo(null)}
-            className="text-xs text-surface-400 dark:text-surface-500 hover:text-red-500 transition-colors"
-            title="Replace video"
-          >
-            Replace video
-          </button>
-        )}
-      </div>
+    <section aria-labelledby="lesson-video">
+      <SheetHeading>
+        <span id="lesson-video">{t("lesson.video.heading")}</span>
+      </SheetHeading>
+      {isStaff && (
+        <button
+          type="button"
+          onClick={() => setCurrentVideo(null)}
+          className={cx("mb-3 min-h-11 text-small text-fg-2 underline hover:text-accent-strong", SHEET_FOCUS)}
+        >
+          {t("lesson.video.replace")}
+        </button>
+      )}
 
-      <div className="space-y-5">
-        {/* Player */}
-        {youtube_id && <YouTubeEmbed videoId={youtube_id} />}
-        {title && <p className="text-sm font-medium text-surface-700 dark:text-surface-300">{title}</p>}
+      <div className="flex flex-col gap-5">
+        {youtube_id && <YouTubeEmbed videoId={youtube_id} title={t("lesson.video.title")} />}
+        {title && <p className="m-0 text-body text-fg">{title}</p>}
 
-        {/* Processing status */}
         <StatusBanner status={status} errorMessage={error_message} />
 
-        {/* Transcript */}
-        {isReady && transcript_fr && (
-          <TranscriptPanel transcriptFr={transcript_fr} transcriptEn={transcript_en} />
-        )}
+        {isReady && transcript_fr && <TranscriptPanel transcriptFr={transcript_fr} transcriptEn={transcript_en} />}
 
-        {/* Vocabulary from video */}
         {isReady && hasVocab && (
           <div>
-            <h3 className="text-base font-semibold text-surface-900 dark:text-surface-100 mb-3">
-              Vocabulary from this video
-              <span className="ml-2 text-xs font-normal text-surface-400 dark:text-surface-500">({vocabulary.length} words)</span>
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <SheetHeading level={3} note={t("lesson.video.words", { count: vocabulary.length })}>
+              {t("lesson.video.fromVideo")}
+            </SheetHeading>
+            <ul role="list" className="m-0 list-none p-0">
               {vocabulary.map((word) => (
-                <VideoVocabularyCard key={word.id} word={word} />
+                <VideoVocabularyEntry key={word.id} word={word} />
               ))}
-            </div>
+            </ul>
           </div>
         )}
 
-        {/* Expressions from video */}
         {isReady && hasExpressions && (
           <div>
-            <h3 className="text-base font-semibold text-surface-900 dark:text-surface-100 mb-3">
-              Expressions &amp; Collocations
-              <span className="ml-2 text-xs font-normal text-surface-400 dark:text-surface-500">({expressions.length} expressions)</span>
-            </h3>
-            <div className="space-y-3">
+            <SheetHeading level={3} note={t("lesson.video.expressionCount", { count: expressions.length })}>
+              {t("lesson.video.expressions")}
+            </SheetHeading>
+            <ul role="list" className="m-0 list-none p-0">
               {expressions.map((expr) => (
-                <VideoExpressionCard key={expr.id} expr={expr} />
+                <VideoExpressionEntry key={expr.id} expr={expr} />
               ))}
-            </div>
+            </ul>
           </div>
         )}
 
-        {/* Practice CTA */}
-        {isReady && videoQuestionCount > 0 && (
-          <div className="bg-linear-to-r from-primary-50 to-primary-100 dark:from-primary-900/20 dark:to-primary-900/30 rounded-xl p-5 flex items-center justify-between">
-            <div>
-              <p className="font-semibold text-primary-900 dark:text-primary-200">Practice what you watched</p>
-              <p className="text-sm text-primary-700 dark:text-primary-400 mt-0.5">
-                {videoQuestionCount} question{videoQuestionCount !== 1 ? "s" : ""} based on this video
-              </p>
-            </div>
-            <Link
-              to={`/practice/quiz/${lessonId}`}
-              className="px-5 py-2.5 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-colors text-sm whitespace-nowrap"
-            >
-              Practice Now →
-            </Link>
+        {isReady && lessonQuestionCount > 0 && (
+          <div>
+            <p className="m-0 text-body font-semibold text-fg">{t("lesson.video.practiceTitle")}</p>
+            <p className="m-0 mb-3 text-small text-fg-2">
+              {t("lesson.video.practiceCount", { count: lessonQuestionCount })}
+            </p>
+            <Button asChild>
+              <Link to={`/practice/quiz/${lessonId}`}>{t("lesson.video.practiceNow")}</Link>
+            </Button>
           </div>
         )}
       </div>
-    </div>
+      <SheetGap />
+    </section>
   );
 }

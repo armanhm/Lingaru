@@ -27,3 +27,54 @@ export const VIEWPORTS = {
 };
 
 export const PUBLIC_ROUTES = new Set(["login"]);
+
+// Routes that need an id found in the data. `resolve(api)` returns a path
+// (without a leading slash) or null to skip the route. `api.get(path)` is a
+// GET against the API with the sweep user's token; resolvers never write and
+// never call a language-model, speech or other external service. Later
+// stages add grammar-topic, dictionary-entry and news-article.
+const asList = (data) => (Array.isArray(data) ? data : (data?.results ?? []));
+
+export const DETAIL_ROUTES = [
+  {
+    name: "topic",
+    async resolve(api) {
+      const topic = asList(await api.get("/content/topics/"))[0];
+      return topic ? `topics/${topic.id}` : null;
+    },
+  },
+  {
+    name: "lesson",
+    async resolve(api) {
+      for (const summary of asList(await api.get("/content/topics/"))) {
+        const topic = await api.get(`/content/topics/${summary.id}/`);
+        const lesson = topic?.lessons?.[0];
+        if (lesson) return `lesson/${lesson.id}`;
+      }
+      return null;
+    },
+  },
+  {
+    name: "grammar-library",
+    async resolve() {
+      return "grammar/library";
+    },
+  },
+];
+
+// Resolves every detail route. A resolver that returns null, or throws, is
+// skipped with a reason, so the run reports it instead of failing.
+export async function resolveDetailRoutes(api, routes = DETAIL_ROUTES) {
+  const resolved = [];
+  const skipped = [];
+  for (const { name, resolve } of routes) {
+    try {
+      const routePath = await resolve(api);
+      if (routePath) resolved.push({ name, path: routePath });
+      else skipped.push({ name, reason: "no matching data" });
+    } catch (err) {
+      skipped.push({ name, reason: `resolver failed: ${err.message}` });
+    }
+  }
+  return { resolved, skipped };
+}

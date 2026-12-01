@@ -44,3 +44,7 @@ test("the missing-probes message points at the baseline build", () => {
   assert.match(msg, /--probes-only --out b/);
   assert.match(msg, /not the current one/);
 });
+
+test("detail routes add no options: an unknown one is still rejected", () => {
+  assert.throws(() => parseArgs(["--out", "a", "--detail"]), /unknown option --detail/);
+});

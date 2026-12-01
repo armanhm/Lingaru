@@ -4,6 +4,7 @@ Screenshots every route in light and dark at desktop (1440x900) and mobile
 (390x844), runs axe `color-contrast`, checks horizontal overflow, records the
 first `h1` font, and counts elements still animating under
 `prefers-reduced-motion: reduce` (one extra mobile light pass per route).
+Routes that need an id (`DETAIL_ROUTES` in `pages.mjs`: a topic page, a lesson, the grammar library) are resolved after login with GET requests and the same token; a resolver that finds nothing is skipped with a printed reason, and such a route has no `diffRatio` when the reference lacks it.
 Then it runs the computed-style probes (see "Probes" below).
 
 ## Setup

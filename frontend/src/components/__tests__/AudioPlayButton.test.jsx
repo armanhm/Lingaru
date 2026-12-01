@@ -85,4 +85,17 @@ describe("AudioPlayButton", () => {
     expect(played).toHaveLength(1);
     expect(generateTTS).toHaveBeenCalledTimes(1);
   });
+
+  it("stops fetching and playing further chunks when it unmounts", async () => {
+    const user = userEvent.setup();
+    const long = Array.from({ length: 40 }, (_, i) => `Phrase numéro ${i} du journal de ce matin.`).join(" ");
+    const { unmount } = render(<AudioPlayButton text={long} label="Listen" />);
+    await user.click(screen.getByRole("button"));
+    await waitFor(() => expect(played).toHaveLength(1));
+    unmount();
+    played[0].handlers.ended();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(played).toHaveLength(1);
+    expect(generateTTS).toHaveBeenCalledTimes(1);
+  });
 });

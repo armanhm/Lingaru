@@ -26,6 +26,11 @@ export default function AudioPlayButton({ text, label: labelProp, size = "sm", t
     }
     urlsRef.current = [];
     setState("idle");
+    // On unmount or a new text: end the run, so no chunk is fetched or played after.
+    return () => {
+      runRef.current += 1;
+      audioRef.current?.pause();
+    };
   }, [text]);
 
   const urlFor = async (chunks, i) => {

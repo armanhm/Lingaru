@@ -22,6 +22,11 @@ This folder was called `v2-exploration` while the direction was being chosen. It
 | 29 November 2026 | The notebook stays French for everyone, including people learning English: the marks, "à revoir" and the margin dates are the app's identity, not part of the lesson. Only the line on the sign-in cover is neutral ("Your language notebook."). |
 | 29 November 2026 | Order of work: the Cahier kit first (rules, colours, ruled sheet, margin layout, icons, marks), proven on two real pages (Progress and sign-in); then the pages in families (learning, practice, conversation and notes, home, account), each going live when it is done. |
 | 30 November 2026 | After seeing the built Progress page, the owner rejected the ruled sheet: the grid of lines made it hard to concentrate, the dark theme looked "yellowish" (like a screen's night mode), and on a wide screen the content sat on the left with a large empty area on the right. Of three calmer options the owner chose **B, a sheet on the desk** ("it's like paper, and it's like studying a real book or paper"): one clean sheet centred on the canvas, a pale margin line, the red notes beside their headings, no ruling and no 32 px line grid. The dark theme of the whole app became a neutral blue-black. The label, the marks, the ruled list, the icons and the cover stay as they were. |
+| 30 November 2026 | The Cahier kit (stages #195, #196, #197, with the sheet on the desk and the neutral dark theme) is merged. Next family: the learning pages (topics, lessons, grammar, dictionary, news, discover). |
+| 30 November 2026 | Browsing pages (Topics, the grammar hub): **C, a shelf of notebooks**. A and B are kept below as options not taken. |
+| 30 November 2026 | A notebook's cover colour: **each topic keeps its own colour** (a few muted cover colours, always the same for a topic); progress is marked on the label in red pen, not by colour. |
+| 30 November 2026 | Discover: **B, postcards**. The index cards were rejected because of their ruled background lines ("those background lines are really disturbing"): no ruled backgrounds anywhere. |
+| 30 November 2026 | News: **A, a front page** ("both of them are good, and let's keep front page for now"); B, clippings on the sheet, stays as an option. |
 
 ## Reference projects looked at
 
@@ -80,6 +85,35 @@ After the owner saw the built Progress page with its ruled sheet (too busy to co
 ![The page surface, three calmer options](2026-11-30-page-surface-options.png)
 
 **Chosen:** B, a sheet on the desk ("it's like paper, and it's like studying a real book or paper"). A and C stay here as options not taken.
+
+### 30 November 2026: the learning pages, browsing
+
+How Topics (and, by the same idea, the grammar hub) could look without the grid of emoji cards. Open [the page](2026-11-30-browse-pages-options.html) or see the picture.
+
+| | Name | Idea |
+|---|---|---|
+| A | A table of contents | The page is a sheet like a textbook's contents page: levels as chapters, each topic one line with a dotted leader to its lesson count, a small tick for finished topics. |
+| B | Quieter cards | A grid of flat cards with a drawn icon instead of the emoji, no coloured bars, a thin progress line. |
+| C | A shelf of notebooks | Each topic is a small notebook cover with its label, in a few cover colours, like notebooks on a shelf. |
+
+![Browsing pages, three options](2026-11-30-browse-pages-options.png)
+
+**Chosen:** C, a shelf of notebooks; each topic keeps its own cover colour.
+
+### 30 November 2026: News and Discover, their own objects
+
+Discover's short culture cards and News's articles are not notebooks, so each was given an object of its own. Open [the page](2026-11-30-news-discover-options.html) or see the picture.
+
+| Page | Option | Idea |
+|---|---|---|
+| Discover | A. Index cards | French revision cards ("fiches bristol"), each item one ruled card, slightly askew. |
+| Discover | B. Postcards | Each item a postcard: the word or fact on the left, a red stamp saying its kind. |
+| News | A. A front page | The list of articles as a newspaper front page: masthead, date, lead story, a side column. |
+| News | B. Clippings on the sheet | Articles as newspaper clippings taped onto the notebook sheet, like a press review. |
+
+![News and Discover options](2026-11-30-news-discover-options.png)
+
+**Chosen:** Discover B, postcards (index cards rejected for their ruled lines); News A, a front page.
 
 ## Design document
 

@@ -135,8 +135,16 @@ describe("SheetHeading", () => {
   it("is a 25 px serif h2 by default, with a little space before its section", () => {
     const { container } = render(<SheetHeading>Marks</SheetHeading>);
     const h2 = screen.getByRole("heading", { level: 2, name: "Marks" });
-    expect(h2).toHaveClass("font-editorial", "text-[25px]", "truncate", "m-0");
+    expect(h2).toHaveClass("font-editorial", "text-[25px]", "m-0", "[overflow-wrap:anywhere]");
+    expect(h2).not.toHaveClass("truncate");
     expect(container.firstChild).toHaveClass("mb-3");
+  });
+
+  it("wraps a long heading and lets the note drop beneath it, never wrapping the note itself", () => {
+    render(<SheetHeading note="2 of 10">A very long heading</SheetHeading>);
+    const note = screen.getByText("2 of 10");
+    expect(note).toHaveClass("whitespace-nowrap");
+    expect(note.parentElement).toHaveClass("flex-wrap");
   });
 
   it("takes another heading level", () => {

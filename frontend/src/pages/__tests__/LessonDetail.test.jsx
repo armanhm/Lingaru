@@ -99,6 +99,24 @@ describe("LessonDetail", () => {
     expect(within(entry).queryByText("/pom/")).not.toBeInTheDocument();
   });
 
+  it("shows no gender note beside the English headword of a learner of English", async () => {
+    h.user = { target_language: "en" };
+    renderPage();
+    const entry = (await screen.findByText("apple")).closest("li");
+    expect(within(entry).queryByText(/feminine/)).not.toBeInTheDocument();
+    expect(within(entry).getByText("noun")).toBeInTheDocument();
+  });
+
+  it("sets the reading in the language being learned for a learner of English", async () => {
+    h.user = { target_language: "en" };
+    renderPage();
+    const body = await screen.findByText("Hello the market.");
+    expect(body.closest("[lang]")).toHaveAttribute("lang", "en");
+    await userEvent.click(screen.getByText("Show the translation"));
+    expect(screen.getByText("Bonjour le marche.")).toBeInTheDocument();
+    expect(screen.getByText("Hello the market.").compareDocumentPosition(screen.getByText("Bonjour le marche.")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("sets a grammar rule: a table, the formula apart, examples, exceptions", async () => {
     renderPage();
     expect(await screen.findByRole("heading", { level: 3, name: "The partitive" })).toBeInTheDocument();

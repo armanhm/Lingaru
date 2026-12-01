@@ -82,13 +82,16 @@ function TranscriptPanel({ transcriptFr, transcriptEn }) {
   );
 }
 
-function VideoVocabularyEntry({ word }) {
+function VideoVocabularyEntry({ word, learnsEnglish }) {
   const { t } = useTranslation();
+  const lang = learnsEnglish ? "en" : "fr";
+  const headword = learnsEnglish ? word.english : word.french;
+  const translation = learnsEnglish ? word.french : word.english;
   return (
     <li className="min-w-0 border-b border-line-soft py-4 first:pt-0 last:border-b-0">
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <span lang="fr" className="font-editorial text-[22px] leading-[1.3] text-fg [overflow-wrap:anywhere]">
-          {word.french}
+        <span lang={lang} className="font-editorial text-[22px] leading-[1.3] text-fg [overflow-wrap:anywhere]">
+          {headword}
         </span>
         {word.timestamp_seconds > 0 && (
           <MarginNote
@@ -96,13 +99,13 @@ function VideoVocabularyEntry({ word }) {
             srText={t("lesson.video.minute", { time: formatTime(word.timestamp_seconds) })}
           />
         )}
-        <AudioPlayButton text={word.french} />
+        <AudioPlayButton text={headword} />
       </div>
-      {word.pronunciation && <p className="m-0 text-small text-fg-2">{word.pronunciation}</p>}
-      <p className="m-0 text-body text-fg-2">{word.english}</p>
+      {word.pronunciation && !learnsEnglish && <p className="m-0 text-small text-fg-2">{word.pronunciation}</p>}
+      <p className="m-0 text-body text-fg-2">{translation}</p>
       {word.example_sentence && (
         <div className="mt-2 flex items-start gap-1">
-          <Example text={word.example_sentence} lang="fr" />
+          <Example text={word.example_sentence} lang={lang} />
           <AudioPlayButton text={word.example_sentence} />
         </div>
       )}
@@ -110,17 +113,20 @@ function VideoVocabularyEntry({ word }) {
   );
 }
 
-function VideoExpressionEntry({ expr }) {
+function VideoExpressionEntry({ expr, learnsEnglish }) {
+  const lang = learnsEnglish ? "en" : "fr";
+  const phrase = learnsEnglish ? expr.expression_en : expr.expression_fr;
+  const translation = learnsEnglish ? expr.expression_fr : expr.expression_en;
   return (
     <li className="min-w-0 border-b border-line-soft py-4 first:pt-0 last:border-b-0">
       <div className="flex items-baseline gap-1">
-        <span lang="fr" className="text-body text-fg [overflow-wrap:anywhere]">{expr.expression_fr}</span>
-        <AudioPlayButton text={expr.expression_fr} />
+        <span lang={lang} className="text-body text-fg [overflow-wrap:anywhere]">{phrase}</span>
+        <AudioPlayButton text={phrase} />
       </div>
-      <p className="m-0 text-body text-fg-2">{expr.expression_en}</p>
+      <p className="m-0 text-body text-fg-2">{translation}</p>
       {expr.context_sentence && (
         <div className="mt-2">
-          <Example text={expr.context_sentence} lang="fr" />
+          <Example text={expr.context_sentence} lang={lang} />
         </div>
       )}
     </li>
@@ -216,7 +222,7 @@ function VideoUrlForm({ lessonId, onSubmitted }) {
   );
 }
 
-export default function VideoSection({ video, lessonId, isStaff, lessonQuestionCount }) {
+export default function VideoSection({ video, lessonId, isStaff, lessonQuestionCount, learnsEnglish = false }) {
   const { t } = useTranslation();
   const [currentVideo, setCurrentVideo] = useState(video);
 
@@ -271,7 +277,7 @@ export default function VideoSection({ video, lessonId, isStaff, lessonQuestionC
             </SheetHeading>
             <ul role="list" className="m-0 list-none p-0">
               {vocabulary.map((word) => (
-                <VideoVocabularyEntry key={word.id} word={word} />
+                <VideoVocabularyEntry key={word.id} word={word} learnsEnglish={learnsEnglish} />
               ))}
             </ul>
           </div>
@@ -284,7 +290,7 @@ export default function VideoSection({ video, lessonId, isStaff, lessonQuestionC
             </SheetHeading>
             <ul role="list" className="m-0 list-none p-0">
               {expressions.map((expr) => (
-                <VideoExpressionEntry key={expr.id} expr={expr} />
+                <VideoExpressionEntry key={expr.id} expr={expr} learnsEnglish={learnsEnglish} />
               ))}
             </ul>
           </div>

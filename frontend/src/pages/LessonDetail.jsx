@@ -45,7 +45,7 @@ function Section({ id, title, note, children }) {
 function Entry({ word, learnsEnglish, lang }) {
   const headword = learnsEnglish ? word.english : word.french;
   const translation = learnsEnglish ? word.french : word.english;
-  const notes = [word.gender, word.part_of_speech].filter(Boolean).join(", ");
+  const notes = [learnsEnglish ? null : word.gender, word.part_of_speech].filter(Boolean).join(", ");
   const sentence = word.example_sentence;
   return (
     <li className="min-w-0 border-b border-line-soft py-4 first:pt-0 last:border-b-0">
@@ -124,25 +124,29 @@ function GrammarRules({ rules, lang, t }) {
   );
 }
 
-function Reading({ texts, t }) {
+function Reading({ texts, learnsEnglish, t }) {
   if (!texts || texts.length === 0) return null;
   return (
     <Section id="lesson-reading" title={t("lesson.reading")} note={texts.length}>
-      {texts.map((text) => (
+      {texts.map((text) => {
+        const body = learnsEnglish ? text.content_en || text.content_fr : text.content_fr;
+        const other = learnsEnglish ? (text.content_en ? text.content_fr : null) : text.content_en;
+        return (
           <article key={text.id} className="mb-8 last:mb-0">
             {text.title && <SheetHeading level={3}>{text.title}</SheetHeading>}
             <Prose>
-              <div lang="fr">
-                <ReadingMarkdown>{text.content_fr}</ReadingMarkdown>
+              <div lang={body === text.content_en ? "en" : "fr"}>
+                <ReadingMarkdown>{body}</ReadingMarkdown>
               </div>
             </Prose>
-            {text.content_en && (
+            {other && (
               <TranslationToggle>
-                <ReadingMarkdown>{text.content_en}</ReadingMarkdown>
+                <ReadingMarkdown>{other}</ReadingMarkdown>
               </TranslationToggle>
             )}
           </article>
-      ))}
+        );
+      })}
     </Section>
   );
 }
@@ -258,10 +262,11 @@ function LessonSheet({ id }) {
         lessonId={id}
         isStaff={isStaff}
         lessonQuestionCount={videoQuestions.length}
+        learnsEnglish={learnsEnglish}
       />
       <Vocabulary items={lesson.vocabulary || lesson.vocab} learnsEnglish={learnsEnglish} lang={lang} t={t} />
       <GrammarRules rules={lesson.grammar_rules} lang={lang} t={t} />
-      <Reading texts={lesson.reading_texts} t={t} />
+      <Reading texts={lesson.reading_texts} learnsEnglish={learnsEnglish} t={t} />
       <Practice questions={lesson.questions} lessonId={id} t={t} />
     </Sheet>
   );

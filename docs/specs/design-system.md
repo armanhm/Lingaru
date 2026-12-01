@@ -166,7 +166,7 @@ See §4 for the accessibility guarantees. Wiki page [Frontend Design System](../
 | `Label` | The sticker of up to three headline numbers (§3.10.4). |
 | `Mark`, `RuledList` | A teacher's mark; a ranking or list on the lines of the sheet (§3.10.5, §3.10.6). |
 | `Cover`, `CoverField`, `CoverButton`, `CoverLink` | The notebook cover for sign-in and registration (§3.10.8). |
-| `Prose`, `Example`, `TranslationToggle`, `ReadingMarkdown` | The reading styles for lessons, grammar topics and the dictionary (§3.10.11). |
+| `Prose`, `Example`, `TranslationToggle`, `ReadingMarkdown`, `Formula` | The reading styles for lessons, grammar topics and the dictionary (§3.10.11). |
 | `NotebookCover`, `Shelf` | A notebook seen from the front, and the shelf that lays covers out (§3.10.10). Cover colours come from `lib/coverColor.js`. |
 | `ShortOnPhone` | A text with a phone form (below `md`) and a full form (from `md`). |
 | Icons (`components/icons/`) | The 38 icons, imported from `components/icons`, not through `ui/index.js` (§3.10.7). |
@@ -404,4 +404,6 @@ Pages that teach by text (a lesson, a grammar topic, a dictionary entry) are she
 - **`ReadingMarkdown`**: Markdown with GFM tables, set for a sheet: bold in `accent-strong`, links underlined, lists with `fg-3` markers, code with a hairline border and no fill, and tables as plain `line-soft` row separators with a `line-strong` rule under the header (no zebra, no card). Wide tables scroll inside their own box, never the page.
 - **`AudioPlayButton`** (`components/AudioPlayButton.jsx`) was restyled for the sheet: the drawn `PlayIcon` (the `SpinnerIcon` while loading), `fg-2` turning `accent-strong`, the `sheet-hit` 44 px target and the kit focus ring; `tone="on-dark"` is kept for chat bubbles. Its label comes from `reading.listen` and `reading.stopAudio`.
 
-A formula is an indented block with a 2 px `line-strong` rule on its left, not a filled box. The lesson (vocabulary, grammar rules, reading, practice), the grammar topic (explanation, formula, examples, common mistakes, one drill button) and the dictionary (a kit `Tabs` for Dictionary and Conjugator, an entry or a conjugation table) use only these parts plus the sheet blocks. The dictionary uses the real `Tabs` component, which cost about 7.6 KB gzipped of bundle (the allowance was exceeded for that reason; see the stage 2 pull request).
+- **`Formula`**: a grammar formula, a `pre` indented with a 2 px `line-strong` rule on its left, mono, `fg`, at most 70ch, not a filled box. It wraps (`whitespace-pre-wrap` and `overflow-wrap:anywhere`) and never scrolls sideways, so a long bracketed token breaks at 320 px instead of being hidden.
+
+ The lesson (vocabulary, grammar rules, reading, practice), the grammar topic (explanation, formula, examples, common mistakes, one drill button) and the dictionary (a kit `Tabs` for Dictionary and Conjugator, an entry or a conjugation table) use only these parts plus the sheet blocks. The dictionary uses the real `Tabs` component, which cost about 7.6 KB gzipped of bundle (the allowance was exceeded for that reason; see the stage 2 pull request).

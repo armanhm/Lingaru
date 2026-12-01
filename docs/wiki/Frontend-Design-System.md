@@ -197,6 +197,7 @@ All are exported from `components/ui` (the language pill and the icons are impor
 | `Example` | `text`, `translation?`, `lang` | A sentence in the language being learned (ink-blue, with `lang`) and its translation beneath in `fg-2`. No translation, no second line. |
 | `TranslationToggle` | children | A closed `details`: "Show the translation" opens it, "Hide the translation" closes it. |
 | `ReadingMarkdown` | children (a string) | Markdown with GFM tables set for a sheet: plain tables with hairline row lines, a quote with a left rule, no fills. |
+| `Formula` | children | A grammar formula: indented, a 2 px rule on its left, mono. It wraps at any width and never scrolls sideways. |
 | `NotebookCover` | `to`, `title`, `subtitle?`, `meta`, `done`, `total`, `colorKey`, `unit` (`lessons` or `topics`) | One notebook seen from the front, a single link. A 3:4 cover in its colour with a spine and stitch, the cream label holding the title (three lines) and subtitle, `meta` beneath it ("3 lessons"). Progress is red pen on the label: "2/3" once started, "Vu" when finished, nothing before. No shadow. |
 | `Shelf` | `label`, children (covers) | A list of covers on the canvas. The count across follows the shelf's own width: 2 below 512 px, 3, 4 from 672 px, 5 from 896 px, 6 from 1024 px. |
 | `LearningLanguageFlag` (from `ui/LearningLanguageFlag`) | `language` | The pill with the language code ("FR"); its accessible name is "Currently learning French". |
@@ -269,7 +270,7 @@ import { coverColor } from "../lib/coverColor";
 
 #### The reading styles
 
-A lesson, a grammar topic and a dictionary entry are sheets built from `Prose`, `Example`, `TranslationToggle` and `ReadingMarkdown` (all from `components/ui`), with `AudioPlayButton` for sound.
+A lesson, a grammar topic and a dictionary entry are sheets built from `Prose`, `Example`, `TranslationToggle`, `ReadingMarkdown` and `Formula` (all from `components/ui`), with `AudioPlayButton` for sound.
 
 ```jsx
 <SheetHeading level={3}>{rule.title}</SheetHeading>
@@ -279,7 +280,7 @@ A lesson, a grammar topic and a dictionary entry are sheets built from `Prose`, 
 ```
 
 - **The language being learned comes first.** The sentence is the `Example`'s `text` with `lang` set; the translation is beneath, never above. For a learner of English the page swaps the two (it reads `user.target_language`) and passes `lang="en"`, so screen readers use the right voice. The toggle says "Show the translation", never "Show the English".
-- **No fills.** A formula is an indented block with a 2 px left rule; tables are plain with hairline row lines; code has a hairline border.
+- **No fills.** A formula is a `Formula` (an indented block with a 2 px left rule that wraps, never scrolls sideways); tables are plain with hairline row lines; code has a hairline border.
 - **`AudioPlayButton`** now uses the drawn Play icon and the sheet focus ring and 44 px target (`sheet-hit`); it takes `size` (`xs`, `sm`, `md`) and `tone="on-dark"` for chat bubbles.
 - **The dictionary uses the real `Tabs`** (Dictionary and Conjugator are two panels), which added about 7.6 KB gzipped to the bundle. Use `Tabs` for panels and the filter group (above) for filters.
 

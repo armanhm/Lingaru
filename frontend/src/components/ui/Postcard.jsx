@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { cx } from "./cx";
 import { SHEET_FOCUS } from "./Sheet";
+import { MarkWord } from "./Mark";
 
 /**
  * A postcard lying on the desk: a flat `sheet` card with a hairline border and
@@ -14,10 +15,13 @@ import { SHEET_FOCUS } from "./Sheet";
  * (`expanded`): `back` replaces the summary, below the title at the card's full width, and the same button now reads
  * "Back to the front", so focus stays where it was. Nothing animates.
  *
+ * `seenLabel` (when given) puts the teacher's red "Vu" under the stamp, named by that
+ * text, for a card already opened.
+ *
  * `title` and `summary` may be text or an element (to set a `lang`). The caller
  * owns `expanded` and reacts to `onToggle`.
  */
-export function Postcard({ title, summary, stamp, stampLabel, back, expanded = false, onToggle }) {
+export function Postcard({ title, summary, stamp, stampLabel, seenLabel, back, expanded = false, onToggle }) {
   const { t } = useTranslation();
   return (
     <article className="flex min-w-0 flex-col rounded-sm border border-line bg-sheet p-3 sm:p-4">
@@ -31,7 +35,7 @@ export function Postcard({ title, summary, stamp, stampLabel, back, expanded = f
         {stamp ? (
           <>
             <div aria-hidden="true" className="bg-line" />
-            <div className="flex items-start justify-end">
+            <div className="flex flex-col items-end gap-1">
               <span
                 role="img"
                 aria-label={stampLabel}
@@ -39,6 +43,11 @@ export function Postcard({ title, summary, stamp, stampLabel, back, expanded = f
               >
                 <span aria-hidden="true">{stamp}</span>
               </span>
+              {seenLabel ? (
+                <span role="img" aria-label={seenLabel} className="block size-9">
+                  <MarkWord word="Vu" className="block size-9" />
+                </span>
+              ) : null}
             </div>
           </>
         ) : null}

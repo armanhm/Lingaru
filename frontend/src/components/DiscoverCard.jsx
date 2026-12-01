@@ -36,7 +36,9 @@ function WordBack({ card, lang, headword, translation }) {
     );
   return (
     <>
-      {translation ? <p className="m-0 text-body text-fg-2 [overflow-wrap:anywhere]">{translation}</p> : null}
+      {translation ? (
+        <p lang={lang === "en" ? "fr" : "en"} className="m-0 text-body text-fg-2 [overflow-wrap:anywhere]">{translation}</p>
+      ) : null}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2">
         {lang === "fr" && headword ? <AudioPlayButton text={headword} /> : null}
         {c.part_of_speech ? <span className="text-small text-fg-2">{c.part_of_speech}</span> : null}
@@ -149,7 +151,7 @@ export default function DiscoverPostcard({ card, learnedLanguage = "fr", onInter
   const headword = lang === "en" ? c.english : c.french;
   const translation = lang === "en" ? c.french : c.english;
   const title = isWord ? <span lang={lang}>{headword || card.title}</span> : card.title;
-  const summary = isWord ? translation : card.type === "grammar" ? plainSummary(card.summary) : card.summary;
+  const summary = isWord ? <span lang={lang === "en" ? "fr" : "en"}>{translation}</span> : card.type === "grammar" ? plainSummary(card.summary) : card.summary;
   const stamp = STAMPS[card.type];
 
   let back = null;
@@ -163,6 +165,7 @@ export default function DiscoverPostcard({ card, learnedLanguage = "fr", onInter
       summary={summary}
       stamp={stamp}
       stampLabel={stamp ? t(`discover.stamp.${card.type}`) : undefined}
+      seenLabel={card.interacted ? t("discover.seen") : undefined}
       back={back}
       expanded={expanded}
       onToggle={toggle}

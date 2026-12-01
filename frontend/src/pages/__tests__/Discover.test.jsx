@@ -173,8 +173,9 @@ describe("Discover", () => {
     await renderPage();
     const w = card("the car");
     expect(within(w).getByText("the car")).toHaveAttribute("lang", "en");
-    expect(within(w).getByText("la voiture")).toBeInTheDocument();
+    expect(within(w).getByText("la voiture")).toHaveAttribute("lang", "fr");
     await userEvent.click(within(w).getByRole("button", { name: "More details" }));
+    expect(within(w).getByText("la voiture")).toHaveAttribute("lang", "fr");
     expect(within(w).getByText("The car is fast.")).toHaveAttribute("lang", "en");
     expect(within(w).queryByText("play")).not.toBeInTheDocument();
 
@@ -223,6 +224,29 @@ describe("Discover", () => {
     await userEvent.click(screen.getByRole("button", { name: "Generate more" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("We could not write new postcards.");
     expect(screen.getByRole("button", { name: "Generate more" })).toBeEnabled();
+  });
+
+  it("shows the load-failed message with Retry when the reload after generating fails", async () => {
+    await renderPage();
+    h.getFeed.mockRejectedValueOnce(new Error("down"));
+    await userEvent.click(screen.getByRole("button", { name: "Generate more" }));
+    expect(await screen.findByText("We could not load the postcards.")).toBeInTheDocument();
+    expect(screen.queryByText(/could not write/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("marks only the cards already opened with the teacher's Vu, named in the interface language", async () => {
+    await renderPage();
+    expect(within(card("Le subjonctif")).getByRole("img", { name: "Already seen" })).toBeInTheDocument();
+    expect(within(card("la voiture")).queryByRole("img", { name: "Already seen" })).not.toBeInTheDocument();
+    await userEvent.click(within(card("la voiture")).getByRole("button", { name: "More details" }));
+    expect(await within(card("la voiture")).findByRole("img", { name: "Already seen" })).toBeInTheDocument();
+  });
+
+  it("names the Vu in French when the interface is French", async () => {
+    await i18n.changeLanguage("fr");
+    await renderPage();
+    expect(within(card("Le subjonctif")).getByRole("img", { name: "Déjà vu" })).toBeInTheDocument();
   });
 
   it("shows one sentence for an empty feed", async () => {

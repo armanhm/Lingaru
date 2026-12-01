@@ -50,10 +50,16 @@ export default function Discover() {
     setGenerateFailed(false);
     try {
       await generateMore();
+    } catch {
+      setGenerateFailed(true);
+      setGenerating(false);
+      return;
+    }
+    try {
       const resp = await getFeed();
       setCards(resp.data.results || []);
     } catch {
-      setGenerateFailed(true);
+      setFailed(true);
     } finally {
       setGenerating(false);
     }

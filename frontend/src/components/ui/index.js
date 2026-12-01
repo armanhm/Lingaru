@@ -15,6 +15,7 @@ export { NotebookCover } from "./NotebookCover";
 export { Shelf } from "./Shelf";
 export { Postcard } from "./Postcard";
 export { Prose, Example, TranslationToggle, ReadingMarkdown, Formula } from "./Reading";
+export { FilterChips } from "./FilterChips";
 export { RuledList } from "./RuledList";
 export { ShortOnPhone } from "./ShortOnPhone";
 export { cx } from "./cx";

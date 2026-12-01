@@ -1,0 +1,55 @@
+import { cx } from "./cx";
+
+const OFFSET = {
+  canvas: "focus-visible:ring-offset-canvas",
+  sheet: "focus-visible:ring-offset-sheet",
+  newsprint: "focus-visible:ring-offset-[var(--newsprint)]",
+};
+
+const FOCUS = "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2";
+
+/**
+ * A group of toggle buttons that filter a list. One is pressed at a time
+ * (aria-pressed). `options` is [{ key, label, lang? }].
+ * - variant "chips": rounded pills, the pressed one tinted.
+ * - variant "tabs": plain text with an underline, for the newspaper.
+ * `surface` is what the group lies on: it sets the focus ring's offset colour.
+ * Nothing animates.
+ */
+export function FilterChips({ label, options, value, onChange, surface = "canvas", variant = "chips", className }) {
+  const tabs = variant === "tabs";
+  return (
+    <div role="group" aria-label={label} className={cx("flex flex-wrap", tabs ? "gap-x-1" : "gap-2", className)}>
+      {options.map((o) => {
+        const selected = o.key === value;
+        return (
+          <button
+            key={o.key}
+            type="button"
+            aria-pressed={selected}
+            lang={o.lang}
+            onClick={() => onChange(o.key)}
+            className={cx(
+              "min-h-11 cursor-pointer text-body",
+              FOCUS,
+              OFFSET[surface],
+              tabs
+                ? cx(
+                    "rounded-sm border-b-2 px-2.5",
+                    selected ? "border-fg font-medium text-fg" : "border-transparent text-fg-2 hover:text-fg",
+                  )
+                : cx(
+                    "inline-flex min-w-11 items-center justify-center rounded-full border px-4 font-medium",
+                    selected
+                      ? "border-accent bg-accent/10 text-accent-strong"
+                      : "border-line text-fg-2 hover:border-line-strong hover:text-fg",
+                  ),
+            )}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

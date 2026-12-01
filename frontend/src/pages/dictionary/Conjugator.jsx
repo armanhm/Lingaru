@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import AudioPlayButton from "../../components/AudioPlayButton";
-import { Button, SheetGap, SheetHeading, SheetTitle, cx } from "../../components/ui";
+import { Button, FilterChips, SheetGap, SheetHeading, SheetTitle } from "../../components/ui";
 
 /*
  * A verb conjugated: its auxiliary and participles, then one tense at a time
@@ -81,29 +81,14 @@ export function Conjugator({ result, titleRef }) {
 
       {available.length > 0 && (
         <>
-          <div role="group" aria-label={t("dictionary.tenses")} className="mb-6 flex flex-wrap gap-2">
-            {available.map((name) => {
-              const selected = name === tense;
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setTense(name)}
-                  lang="fr"
-                  className={cx(
-                    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border px-4 text-body font-medium",
-                    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sheet",
-                    selected
-                      ? "border-accent bg-accent/10 text-accent-strong"
-                      : "border-line text-fg-2 hover:border-line-strong hover:text-fg",
-                  )}
-                >
-                  {name}
-                </button>
-              );
-            })}
-          </div>
+          <FilterChips
+            label={t("dictionary.tenses")}
+            options={available.map((name) => ({ key: name, label: name, lang: "fr" }))}
+            value={tense}
+            onChange={setTense}
+            surface="sheet"
+            className="mb-6"
+          />
 
           <div className="mb-6">
             <Button variant="secondary" aria-pressed={showAll} onClick={() => setShowAll((on) => !on)}>

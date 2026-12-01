@@ -546,6 +546,16 @@
   },
 
   "news": {
+    "newArticle": "New article",
+    "filtersLabel": "Topics",
+    "emptyArticles": "No articles for this topic yet. Write a new one, or pick another topic.",
+    "loading": "Loading the news…",
+    "error": "We could not load the news.",
+    "generated_one": "New article ready.",
+    "generated_other": "{{count}} new articles ready.",
+    "generateFailed": "Could not write an article. Try again later.",
+    "readMinutes": "{{count}} min",
+    "levelLine": "Level {{level}}",
     "pageTitle": "News",
     "pageSubtitle": "Daily articles tuned to your level.",
     "loadMore": "Load more",

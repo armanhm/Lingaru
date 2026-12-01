@@ -546,6 +546,16 @@
   },
 
   "news": {
+    "newArticle": "Nouvel article",
+    "filtersLabel": "Thèmes",
+    "emptyArticles": "Aucun article pour ce thème. Écrivez-en un nouveau ou choisissez un autre thème.",
+    "loading": "Chargement des actualités…",
+    "error": "Impossible de charger les actualités.",
+    "generated_one": "Nouvel article prêt.",
+    "generated_other": "{{count}} nouveaux articles prêts.",
+    "generateFailed": "Impossible d'écrire un article. Réessayez plus tard.",
+    "readMinutes": "{{count}} min",
+    "levelLine": "Niveau {{level}}",
     "pageTitle": "Actualités",
     "pageSubtitle": "Articles quotidiens calibrés à ton niveau.",
     "loadMore": "Charger plus",

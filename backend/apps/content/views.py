@@ -1,4 +1,4 @@
-from django.db.models import Count
+from django.db.models import Count, Q
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -23,7 +23,16 @@ class TopicListView(generics.ListAPIView):
         # `source="lessons.count"` which fires one query per topic.
         return (
             Topic.objects.filter(language=self.request.user.target_language)
-            .annotate(lesson_count_annotated=Count("lessons"))
+            .annotate(
+                # Both counts join through lessons, so each needs distinct=True
+                # or the completions join multiplies lesson_count.
+                lesson_count_annotated=Count("lessons", distinct=True),
+                completed_lessons_annotated=Count(
+                    "lessons__completions",
+                    filter=Q(lessons__completions__user=self.request.user),
+                    distinct=True,
+                ),
+            )
             .order_by("order")
         )
 

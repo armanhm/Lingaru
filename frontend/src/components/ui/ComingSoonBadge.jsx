@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
  *
  * When `available` is true, renders children unchanged. When false,
  * renders children at 60% opacity with pointer-events disabled, plus
- * a small amber pill in the top-right corner.
+ * a small paper pill in the top-right corner.
  */
 export function ComingSoonBadge({ children, available }) {
   const { t } = useTranslation();
@@ -22,7 +22,7 @@ export function ComingSoonBadge({ children, available }) {
       </div>
       <span
         aria-label={t("common.comingSoon")}
-        className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wider"
+        className="absolute right-2 top-2 rounded-full border border-line-strong bg-card px-2 py-0.5 text-[11px] font-medium text-fg-2"
       >
         {t("common.comingSoon")}
       </span>

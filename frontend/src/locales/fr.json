@@ -26,6 +26,16 @@
     "askAssistantInstead": "Pour l'instant, demande à l'assistant."
   },
 
+  "notebook": {
+    "progress": {
+      "lessons_one": "Leçons faites : {{done}} sur {{count}}",
+      "lessons_other": "Leçons faites : {{done}} sur {{count}}",
+      "topics_one": "Sujets maîtrisés : {{done}} sur {{count}}",
+      "topics_other": "Sujets maîtrisés : {{done}} sur {{count}}"
+    },
+    "finished": "Terminé"
+  },
+
   "languages": {
     "fr": "Français",
     "en": "Anglais"
@@ -568,6 +578,82 @@
       "grammar": "Aucun point de grammaire pour cet article."
     }
   },
+
+  "topics": {
+    "title": "Sujets",
+    "description": "Choisissez un cahier pour l'ouvrir : des leçons de vocabulaire, de grammaire et de culture.",
+    "levelsLabel": "Niveau",
+    "shelfLabel": "Sujets du niveau {{level}}",
+    "lessons_one": "{{count}} leçon",
+    "lessons_other": "{{count}} leçons",
+    "empty": "Pas encore de sujets de niveau {{level}}. Choisissez un autre niveau, ou revenez bientôt.",
+    "loading": "Chargement des sujets…",
+    "error": "Impossible de charger les sujets."
+  },
+
+  "grammar": {
+    "title": "Booster de grammaire",
+    "description": "Une bibliothèque de sujets de grammaire française, avec des exercices ciblés qui s'adaptent à ce que vous savez déjà.",
+    "loading": "Chargement des sujets de grammaire…",
+    "error": "Impossible de charger les sujets de grammaire.",
+    "topicsCaption": "Sujets",
+    "masteredCaption": "Maîtrisés",
+    "dueCaption": "À réviser",
+    "recommended": {
+      "new": "Recommandé pour vous",
+      "continue": "Continuer avec",
+      "refresh": "À revoir aujourd'hui"
+    },
+    "open": "Ouvrir",
+    "openTopic": "Ouvrir {{title}}",
+    "shelfLabel": "Catégories de grammaire",
+    "topics_one": "{{count}} sujet",
+    "topics_other": "{{count}} sujets",
+    "noCategories": "Pas encore de contenu de grammaire. Revenez bientôt.",
+    "browseAll": "Voir tous les sujets",
+    "back": "Booster de grammaire",
+    "library": {
+      "title": "Tous les sujets de grammaire",
+      "description": "Filtrez par catégorie, niveau ou degré de maîtrise.",
+      "category": "Catégorie",
+      "allCategories": "Toutes les catégories",
+      "levelsLabel": "Niveau",
+      "statusLabel": "Maîtrise",
+      "all": "Tous",
+      "listLabel": "Sujets de grammaire",
+      "empty": "Aucun sujet ne correspond à ces filtres. Essayez une autre combinaison.",
+      "loading": "Chargement des sujets…",
+      "error": "Impossible de charger les sujets.",
+      "mastered": "Maîtrisé",
+      "percent": "{{percent}} % maîtrisé"
+    },
+    "status": {
+      "not_started": "Nouveau",
+      "learning": "En cours",
+      "practiced": "Pratiqué",
+      "mastered": "Maîtrisé"
+    }
+  },
+
+  "topic": {
+    "loading": "Ouverture du cahier…",
+    "error": "Nous n'avons pas pu charger ce sujet.",
+    "back": "Tous les sujets",
+    "lessons": "Leçons",
+    "lessonsLabel": "Leçons de ce sujet",
+    "noLessons": "Pas encore de leçons. Revenez bientôt.",
+    "done_one": "{{done}} sur {{count}} leçon terminée",
+    "done_other": "{{done}} sur {{count}} leçons terminées",
+    "completed": "terminée",
+    "count_one": "{{count}} leçon",
+    "count_other": "{{count}} leçons",
+    "types": {
+      "vocabulary": "Vocabulaire",
+      "grammar": "Grammaire",
+      "text": "Texte"
+    }
+  },
+
 
   "discover": {
     "pageTitle": "Découvrir",

@@ -5,7 +5,7 @@ import { chromium } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
-import { ROUTES, THEMES, VIEWPORTS, PUBLIC_ROUTES } from "./pages.mjs";
+import { ROUTES, THEMES, VIEWPORTS, PUBLIC_ROUTES, DETAIL_ROUTES, resolveDetailRoutes } from "./pages.mjs";
 import { PROBES, PROBE_ROUTE } from "./probes.mjs";
 import { compareProbes } from "./probe-compare.mjs";
 import { parseArgs, probesCompareFile, missingBaselineProbesMessage, UsageError } from "./args.mjs";
@@ -26,6 +26,7 @@ const PROBE_STYLES = [
   "margin-top", "margin-right", "margin-bottom", "margin-left", "opacity",
 ];
 const PSEUDO_STYLES = ["color", "background-color"];
+const detailNames = new Set(DETAIL_ROUTES.map((r) => r.name));
 
 function parseArgsOrExit(argv) {
   try {
@@ -101,6 +102,17 @@ async function newContext(browser, { tokens, route, theme, viewport, reducedMoti
     { tokens, theme, authed },
   );
   return context;
+}
+
+// GET-only access to the API for the detail-route resolvers.
+function makeApi(tokens) {
+  return {
+    async get(apiPath) {
+      const res = await fetch(`${BASE}/api${apiPath}`, { headers: { Authorization: `Bearer ${tokens.access}` } });
+      if (!res.ok) throw new Error(`GET ${apiPath} failed: ${res.status}`);
+      return res.json();
+    },
+  };
 }
 
 async function open(page, route) {
@@ -242,12 +254,18 @@ async function main() {
   let probes;
 
   try {
-    for (const route of probesOnly ? [] : ROUTES) {
+    const targets = probesOnly ? [] : ROUTES.map((route) => ({ name: route, path: route }));
+    if (!probesOnly) {
+      const { resolved, skipped } = await resolveDetailRoutes(makeApi(tokens));
+      targets.push(...resolved);
+      for (const { name, reason } of skipped) console.log(`skipped detail route ${name}: ${reason}`);
+    }
+    for (const { name: route, path: routePath } of targets) {
       for (const theme of THEMES) {
         for (const viewport of Object.keys(VIEWPORTS)) {
           const context = await newContext(browser, { tokens, route, theme, viewport });
           const page = await context.newPage();
-          await open(page, route);
+          await open(page, routePath);
           await page.addStyleTag({ content: NO_MOTION_CSS });
           await page.waitForTimeout(100);
 
@@ -267,9 +285,10 @@ async function main() {
           });
 
           const entry = { route, theme, viewport, screenshot, axeContrastViolations, horizontalOverflow, h1 };
-          if (compare) {
-            const ratio = diffRatio(path.join(out, screenshot), path.join(compare, screenshot));
-            entry.diffRatio = ratio;
+          // A detail route can be newer than the reference: it has no counterpart.
+          const counterpart = path.join(compare ?? "", screenshot);
+          if (compare && (!detailNames.has(route) || fs.existsSync(counterpart))) {
+            entry.diffRatio = diffRatio(path.join(out, screenshot), counterpart);
           }
           pages.push(entry);
           console.log(
@@ -285,7 +304,7 @@ async function main() {
         tokens, route, theme: "light", viewport: "mobile", reducedMotion: true,
       });
       const page = await context.newPage();
-      await open(page, route);
+      await open(page, routePath);
       reduced[route] = await countAnimated(page);
       await context.close();
     }

@@ -26,6 +26,16 @@
     "askAssistantInstead": "For now, ask the assistant about this."
   },
 
+  "notebook": {
+    "progress": {
+      "lessons_one": "{{done}} of {{count}} lesson done",
+      "lessons_other": "{{done}} of {{count}} lessons done",
+      "topics_one": "{{done}} of {{count}} topic mastered",
+      "topics_other": "{{done}} of {{count}} topics mastered"
+    },
+    "finished": "Finished"
+  },
+
   "languages": {
     "fr": "French",
     "en": "English"
@@ -568,6 +578,82 @@
       "grammar": "No grammar points for this article."
     }
   },
+
+  "topics": {
+    "title": "Topics",
+    "description": "Pick a notebook to open it: lessons on words, grammar and culture.",
+    "levelsLabel": "Level",
+    "shelfLabel": "Topics at level {{level}}",
+    "lessons_one": "{{count}} lesson",
+    "lessons_other": "{{count}} lessons",
+    "empty": "No {{level}} topics yet. Pick another level, or check back soon.",
+    "loading": "Loading topics…",
+    "error": "We could not load the topics."
+  },
+
+  "grammar": {
+    "title": "Grammar Booster",
+    "description": "A library of French grammar topics, with focused drills that adapt to what you already know.",
+    "loading": "Loading grammar topics…",
+    "error": "We could not load the grammar topics.",
+    "topicsCaption": "Topics",
+    "masteredCaption": "Mastered",
+    "dueCaption": "Due to review",
+    "recommended": {
+      "new": "Recommended for you",
+      "continue": "Continue with",
+      "refresh": "Refresh today"
+    },
+    "open": "Open",
+    "openTopic": "Open {{title}}",
+    "shelfLabel": "Grammar categories",
+    "topics_one": "{{count}} topic",
+    "topics_other": "{{count}} topics",
+    "noCategories": "No grammar content yet. Check back soon.",
+    "browseAll": "Browse all topics",
+    "back": "Grammar Booster",
+    "library": {
+      "title": "All grammar topics",
+      "description": "Filter by category, level or how well you know a topic.",
+      "category": "Category",
+      "allCategories": "All categories",
+      "levelsLabel": "Level",
+      "statusLabel": "Mastery",
+      "all": "All",
+      "listLabel": "Grammar topics",
+      "empty": "No topics match these filters. Try a different combination.",
+      "loading": "Loading topics…",
+      "error": "We could not load the topics.",
+      "mastered": "Mastered",
+      "percent": "{{percent}}% mastered"
+    },
+    "status": {
+      "not_started": "New",
+      "learning": "Learning",
+      "practiced": "Practised",
+      "mastered": "Mastered"
+    }
+  },
+
+  "topic": {
+    "loading": "Loading the notebook…",
+    "error": "We could not load this topic.",
+    "back": "All topics",
+    "lessons": "Lessons",
+    "lessonsLabel": "Lessons in this topic",
+    "noLessons": "No lessons yet. Check back soon.",
+    "done_one": "{{done}} of {{count}} lesson done",
+    "done_other": "{{done}} of {{count}} lessons done",
+    "completed": "done",
+    "count_one": "{{count}} lesson",
+    "count_other": "{{count}} lessons",
+    "types": {
+      "vocabulary": "Vocabulary",
+      "grammar": "Grammar",
+      "text": "Text"
+    }
+  },
+
 
   "discover": {
     "pageTitle": "Discover",

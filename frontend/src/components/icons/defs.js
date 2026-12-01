@@ -137,6 +137,32 @@ export const exam = [
   ["path", { d: "M10 3.5h4M12 3.5v3" }],
 ];
 
+// The letters "Aa": a capital and a small a, words as they are written.
+export const vocabulary = [
+  ["path", { d: "M3.5 18.5 8 5.5l4.5 13M5.2 14h5.6" }],
+  ["circle", { cx: 17.25, cy: 15.25, r: 3.25 }],
+  ["path", { d: "M20.5 12v6.5" }],
+];
+
+// A plain page with a paragraph on it: the first line indented, the last short.
+export const text = [
+  ["rect", { x: 5.5, y: 3.5, width: 13, height: 17, rx: 1.5 }],
+  ["path", { d: "M10.5 8.5h5M8.5 12h7M8.5 15.5h4.5" }],
+];
+
+// A screen with a play triangle in its middle.
+export const video = [
+  ["rect", { x: 3.5, y: 5.5, width: 17, height: 13, rx: 1.5 }],
+  ["path", { d: "M10.5 9.25v5.5L15 12z" }],
+];
+
+// A dumbbell: two plates on a bar, for the exercises.
+export const practice = [
+  ["path", { d: "M3.5 12H6M9 12h6M18 12h2.5" }],
+  ["rect", { x: 6, y: 6, width: 3, height: 12, rx: 1.5 }],
+  ["rect", { x: 15, y: 6, width: 3, height: 12, rx: 1.5 }],
+];
+
 /* Controls */
 
 export const menu = [["path", { d: "M4 7.5h16M4 12h16M4 16.5h10" }]];
@@ -188,7 +214,17 @@ export const inbox = [
   ["path", { d: "M3.5 13h5l1 2h5l1-2h5" }],
 ];
 
+// A loudspeaker and two waves: play the sound.
+export const play = [
+  ["path", { d: "M3.5 9.5H7l4.5-4v13L7 14.5H3.5z" }],
+  ["path", { d: "M15 9a4.5 4.5 0 0 1 0 6" }],
+  ["path", { d: "M17.5 6.5a8 8 0 0 1 0 11" }],
+];
+
 /* States */
+
+// A single tick: done.
+export const check = [["path", { d: "M5 12.5l4.5 4.5 9.5-10" }]];
 
 export const success = [
   ["circle", { cx: 12, cy: 12, r: 8.5 }],

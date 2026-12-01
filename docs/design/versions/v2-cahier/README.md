@@ -128,7 +128,7 @@ The first project, the Cahier kit (design: [`docs/superpowers/specs/2026-11-29-c
 **The kit**
 
 - **Five new colours** (`sheet`, `rule`, `rule-soft`, `pen`, `pencil`), light and dark, with their contrast pairs tested. Red is the teacher's pen only. (30 November 2026: `rule` and `rule-soft` were removed with the ruling; `margin` draws the pale margin line.)
-- **The app's own icon set**: 32 pen-line icons in ink blue, one weight, at most one small red stroke, drawn to a rule that unit tests check. They replaced the stock icon package everywhere it was used (the sidebar, the phone menu, the shared components, the toast), and the package is gone from the dependencies. The language being learned is now a small pill ("FR") instead of a flag emoji.
+- **The app's own icon set**: 32 pen-line icons at first (38 since the learning pages added six: Vocabulary, Text, Video, Practice, Play, Check) in ink blue, one weight, at most one small red stroke, drawn to a rule that unit tests check. They replaced the stock icon package everywhere it was used (the sidebar, the phone menu, the shared components, the toast), and the package is gone from the dependencies. The language being learned is now a small pill ("FR") instead of a flag emoji.
 - **The ruled sheet**: a page that is drawn as a notebook sheet, with a red margin, a 32 px line unit, a margin for dates, counts and ranks, and the shell letting such a page fill the content area. (30 November 2026: replaced by a clean sheet on the desk, see the decisions above and the section below.)
 - **The label, the teacher's marks and the ruled list**: the label for a learner's three headline numbers, red-pen marks in place of emoji badges (a French word in a hand-drawn loop, a pencil outline for the ones not yet earned), and a ranking written on the lines with dotted leaders.
 - **The cover**: sign-in and registration as the notebook's cover, a blue cover with a spine and a cream label that holds the form. From tablet width up it is a notebook lying on the page; on phones it fills the screen. It looks the same by day and by night.
@@ -170,10 +170,26 @@ Taken from the app at the commit above with the screenshot sweep (`npm run sweep
 | Dashboard, light | ![Dashboard](dashboard-light-desktop.png) |
 | Dashboard, dark | ![Dashboard dark](dashboard-dark-desktop.png) |
 | Dashboard, phone | ![Dashboard phone](dashboard-light-mobile.png) |
-| Topics | ![Topics](topics-light-desktop.png) |
+| Topics (kit stage, before the learning pages) | ![Topics](topics-light-desktop.png) |
 | Progress | ![Progress](progress-light-desktop.png) |
 | Settings | ![Settings](settings-light-desktop.png) |
 | Login | ![Login](login-light-desktop.png) |
+
+## Learning pages, stage 1
+
+**Built:** 30 November 2026, branch `design/learning-1-shelf` (stage 1 of three; the reading pages and the news pages follow). Taken with the screenshot sweep against the seeded account; no sample data was added.
+
+- **Topics is a shelf of notebooks** (option C). Each topic is a cover in one of six muted colours, always the same for a topic, with a cream label holding its French title, the English beneath, and its lesson count ("3 lessons"). Progress is written in red pen on the label ("2/3", "Vu" when done). The level choice is a row of plain filter buttons, not tabs. Six covers fit across on a wide screen and two on a phone.
+- **A topic page is a sheet**: the topic's title, its lessons as lines with a drawn icon for the kind of lesson (the emoji are gone).
+- **The grammar hub is a shelf** of the same covers, one per category, with the three headline numbers on a label above it; **the grammar library is a sheet** with filters and one line per topic, its level in red pen.
+- **Rulings made while building:** the level chips are filters, not tabs, because tabs would have cost bundle size; long titles wrap and their note drops beneath; the "coming soon" pill is restyled everywhere it appears; a topic not yet started shows "3 lessons" rather than an empty progress mark.
+
+| View | File |
+|---|---|
+| Topics, light, desktop | ![Topics](learning1-topics-light-desktop.png) |
+| A topic page, dark, phone | ![A topic page](learning1-topic-dark-phone.png) |
+| The grammar hub, dark, desktop | ![The grammar hub](learning1-grammar-hub-dark-desktop.png) |
+| The grammar library, light, phone | ![The grammar library](learning1-grammar-library-light-phone.png) |
 
 ## What v2 will cover
 

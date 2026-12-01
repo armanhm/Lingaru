@@ -24,6 +24,10 @@ export const FlashcardsIcon = /* @__PURE__ */ createIcon("FlashcardsIcon", d.fla
 export const GamesIcon = /* @__PURE__ */ createIcon("GamesIcon", d.games);
 export const GrammarIcon = /* @__PURE__ */ createIcon("GrammarIcon", d.grammar);
 export const ExamIcon = /* @__PURE__ */ createIcon("ExamIcon", d.exam);
+export const VocabularyIcon = /* @__PURE__ */ createIcon("VocabularyIcon", d.vocabulary);
+export const TextIcon = /* @__PURE__ */ createIcon("TextIcon", d.text);
+export const VideoIcon = /* @__PURE__ */ createIcon("VideoIcon", d.video);
+export const PracticeIcon = /* @__PURE__ */ createIcon("PracticeIcon", d.practice);
 
 /* Controls */
 export const MenuIcon = /* @__PURE__ */ createIcon("MenuIcon", d.menu);
@@ -37,8 +41,10 @@ export const SidebarCollapseIcon = /* @__PURE__ */ createIcon("SidebarCollapseIc
 export const SidebarExpandIcon = /* @__PURE__ */ createIcon("SidebarExpandIcon", d.sidebarExpand);
 export const SpinnerIcon = /* @__PURE__ */ createIcon("SpinnerIcon", d.spinner);
 export const InboxIcon = /* @__PURE__ */ createIcon("InboxIcon", d.inbox);
+export const PlayIcon = /* @__PURE__ */ createIcon("PlayIcon", d.play);
 
 /* States */
+export const CheckIcon = /* @__PURE__ */ createIcon("CheckIcon", d.check);
 export const SuccessIcon = /* @__PURE__ */ createIcon("SuccessIcon", d.success);
 export const ErrorIcon = /* @__PURE__ */ createIcon("ErrorIcon", d.error);
 export const WarningIcon = /* @__PURE__ */ createIcon("WarningIcon", d.warning);

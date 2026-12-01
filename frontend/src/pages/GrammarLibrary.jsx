@@ -1,188 +1,229 @@
-import { useState, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { getGrammarTopics } from "../api/grammar";
-import { staggerDelay } from "../hooks/useAnimations";
-import { PageHeader, SkeletonCard, EmptyState } from "../components/ui";
+import {
+  Button,
+  MarginNote,
+  MarkWord,
+  SHEET_FOCUS,
+  Select,
+  Sheet,
+  SheetBlock,
+  SheetGap,
+  SheetLine,
+  SheetTitle,
+  Skeleton,
+  cx,
+} from "../components/ui";
 
-const CEFR_LEVELS = ["all", "A1", "A2", "B1", "B2", "C1", "C2"];
+const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
+const STATUSES = ["not_started", "learning", "practiced", "mastered"];
 
-const STATUS_BADGE = {
-  not_started: { label: "New",       className: "badge-neutral" },
-  learning:    { label: "Learning",  className: "badge-warn" },
-  practiced:   { label: "Practiced", className: "badge-info" },
-  mastered:    { label: "Mastered",  className: "badge-success" },
-};
+function Chips({ label, options, value, onChange }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((o) => {
+        const selected = o.key === value;
+        return (
+          <button
+            key={o.key}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onChange(o.key)}
+            className={cx(
+              "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-4 text-body font-medium transition-colors duration-150 ease-out",
+              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sheet",
+              selected
+                ? "border-accent bg-accent/10 text-accent"
+                : "border-line text-fg-2 hover:border-line-strong hover:text-fg",
+            )}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
-function MasteryDot({ status }) {
-  const color = {
-    mastered:    "bg-success-500 shadow-glow-success",
-    practiced:   "bg-info-500",
-    learning:    "bg-warn-500",
-    not_started: "bg-surface-300 dark:bg-surface-700",
-  }[status] || "bg-surface-300";
-  return <span className={`inline-block w-2 h-2 rounded-full ${color}`} />;
+function Row({ t, topic }) {
+  const mastered = topic.status === "mastered";
+  const percent = Math.round(topic.mastery || 0);
+  return (
+    <li className="min-w-0">
+      <Link
+        to={`/grammar/topics/${topic.slug}`}
+        className={cx("flex min-h-11 min-w-0 items-start gap-3 py-2.5 leading-6 text-fg hover:text-accent-strong", SHEET_FOCUS)}
+      >
+        <span className="min-w-0 [overflow-wrap:anywhere]" data-testid="topic-title">{topic.title}</span>
+        <span
+          aria-hidden="true"
+          className="mb-2 hidden min-w-4 flex-1 self-end border-b-2 border-dotted border-pencil opacity-70 sm:block"
+        />
+        <span className="ml-auto flex shrink-0 items-center gap-3">
+          <MarginNote full={topic.cefr_level} />
+          {mastered ? (
+            <>
+              <MarkWord word="Vu" className="block size-7" />
+              <span className="sr-only">{t("grammar.library.mastered")}</span>
+            </>
+          ) : (
+            percent > 0 && (
+              <MarginNote full={`${percent}%`} srText={t("grammar.library.percent", { percent })} />
+            )
+          )}
+        </span>
+      </Link>
+    </li>
+  );
 }
 
 export default function GrammarLibrary() {
+  const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const [topics, setTopics] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [topics, setTopics] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [statusFilter, setStatusFilter] = useState("all");
+  // Categories seen so far, so choosing one does not remove the others.
+  const [known, setKnown] = useState({});
+  const messageRef = useRef(null);
+  const retrying = useRef(false);
 
   const category = params.get("category") || "";
   const level = params.get("level") || "";
 
   useEffect(() => {
-    setLoading(true);
+    let live = true;
     getGrammarTopics({ category: category || undefined, level: level || undefined })
-      .then((res) => setTopics(res.data))
-      .finally(() => setLoading(false));
-  }, [category, level]);
+      .then((res) => {
+        if (!live) return;
+        setTopics(res.data);
+        setKnown((prev) => {
+          const next = { ...prev };
+          res.data.forEach((tp) => {
+            next[tp.category_slug] = tp.category_name;
+          });
+          return next;
+        });
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [category, level, attempt]);
 
-  const visible = useMemo(() => {
-    if (statusFilter === "all") return topics;
-    return topics.filter((t) => t.status === statusFilter);
-  }, [topics, statusFilter]);
+  // After Retry fails again, focus returns to the message.
+  useEffect(() => {
+    if (failed && retrying.current) {
+      messageRef.current?.focus();
+      retrying.current = false;
+    }
+  }, [failed]);
 
-  const categories = useMemo(() => {
-    const seen = new Map();
-    topics.forEach((t) => seen.set(t.category_slug, { name: t.category_name, icon: t.category_icon, slug: t.category_slug }));
-    return Array.from(seen.values());
-  }, [topics]);
+  const retry = useCallback(() => {
+    retrying.current = true;
+    setFailed(false);
+    setTopics(null);
+    setAttempt((a) => a + 1);
+  }, []);
 
-  const setLevelFilter = (lvl) => {
+  const visible = useMemo(
+    () => (topics || []).filter((tp) => statusFilter === "all" || tp.status === statusFilter),
+    [topics, statusFilter],
+  );
+
+  const setParam = (name, value) => {
     const next = new URLSearchParams(params);
-    if (lvl === "all") next.delete("level"); else next.set("level", lvl);
+    if (value) next.set(name, value);
+    else next.delete(name);
     setParams(next, { replace: true });
   };
 
-  return (
-    <div className="max-w-5xl mx-auto">
-      <PageHeader
-        backTo="/grammar"
-        backLabel="Grammar Booster"
-        eyebrow="Library"
-        title="All grammar topics"
-        subtitle="Filter by category, CEFR level, or mastery state. Tap any topic to learn or drill."
-        icon="📚"
-      />
+  const all = t("grammar.library.all");
+  const back = (
+    <SheetLine>
+      <Link to="/grammar" className={cx("sheet-hit relative text-fg-2 hover:text-accent-strong", SHEET_FOCUS)}>
+        {t("grammar.back")}
+      </Link>
+    </SheetLine>
+  );
 
-      {/* Filters */}
-      <div className="space-y-4 mb-6">
-        {/* Category filter (only if no preselect) */}
-        {categories.length > 1 && (
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => { const n = new URLSearchParams(params); n.delete("category"); setParams(n, { replace: true }); }}
-              className={`px-3 py-1.5 rounded-full text-caption font-semibold transition-all focus-ring ${
-                !category
-                  ? "bg-primary-600 text-white shadow-xs"
-                  : "bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400 hover:bg-surface-200 dark:hover:bg-surface-700"
-              }`}
-            >
-              All categories
-            </button>
-            {categories.map((c) => (
-              <button
-                key={c.slug}
-                onClick={() => { const n = new URLSearchParams(params); n.set("category", c.slug); setParams(n, { replace: true }); }}
-                className={`px-3 py-1.5 rounded-full text-caption font-semibold transition-all focus-ring ${
-                  category === c.slug
-                    ? "bg-primary-600 text-white shadow-xs"
-                    : "bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400 hover:bg-surface-200 dark:hover:bg-surface-700"
-                }`}
-              >
-                <span className="mr-1">{c.icon}</span>{c.name}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Level + status filters */}
-        <div className="flex flex-wrap gap-3">
-          <div className="inline-flex p-1 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 gap-0.5">
-            {CEFR_LEVELS.map((l) => (
-              <button
-                key={l}
-                onClick={() => setLevelFilter(l)}
-                className={`px-3 py-1.5 rounded-xl text-caption font-bold transition-all focus-ring ${
-                  (l === "all" && !level) || level === l
-                    ? "bg-white dark:bg-surface-800 text-primary-600 dark:text-primary-400 shadow-xs"
-                    : "text-surface-500 dark:text-surface-400 hover:text-surface-800 dark:hover:text-surface-200"
-                }`}
-              >
-                {l === "all" ? "All" : l}
-              </button>
-            ))}
-          </div>
-
-          <div className="inline-flex p-1 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 gap-0.5">
-            {["all", "not_started", "learning", "practiced", "mastered"].map((s) => (
-              <button
-                key={s}
-                onClick={() => setStatusFilter(s)}
-                className={`px-3 py-1.5 rounded-xl text-caption font-bold transition-all focus-ring capitalize ${
-                  statusFilter === s
-                    ? "bg-white dark:bg-surface-800 text-primary-600 dark:text-primary-400 shadow-xs"
-                    : "text-surface-500 dark:text-surface-400 hover:text-surface-800 dark:hover:text-surface-200"
-                }`}
-              >
-                {s === "all" ? "All" : s.replace("_", " ")}
-              </button>
-            ))}
-          </div>
+  let body;
+  if (failed) {
+    body = (
+      <SheetBlock>
+        <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-fg focus:outline-hidden">
+          {t("grammar.library.error")}
+        </p>
+        <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
+      </SheetBlock>
+    );
+  } else if (topics === null) {
+    body = (
+      <div role="status" aria-live="polite">
+        <span className="sr-only">{t("grammar.library.loading")}</span>
+        <div aria-hidden="true">
+          <Skeleton className="mb-3 h-4 w-full rounded-sm" />
+          <Skeleton className="h-24 w-full rounded-sm" />
         </div>
       </div>
+    );
+  } else {
+    const options = Object.entries(known);
+    if (category && !known[category]) options.push([category, category]);
+    body = (
+      <>
+        <SheetBlock className="mb-6 space-y-4">
+          <label className="block">
+            <span className="mb-1 block text-fg-2">{t("grammar.library.category")}</span>
+            <Select value={category} onChange={(e) => setParam("category", e.target.value)} wrapperClassName="max-w-sm">
+              <option value="">{t("grammar.library.allCategories")}</option>
+              {options.map(([slug, name]) => (
+                <option key={slug} value={slug}>{name}</option>
+              ))}
+            </Select>
+          </label>
+          <Chips
+            label={t("grammar.library.levelsLabel")}
+            value={level || "all"}
+            onChange={(k) => setParam("level", k === "all" ? "" : k)}
+            options={[{ key: "all", label: all }, ...LEVELS.map((l) => ({ key: l, label: l }))]}
+          />
+          <Chips
+            label={t("grammar.library.statusLabel")}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[{ key: "all", label: all }, ...STATUSES.map((s) => ({ key: s, label: t(`grammar.status.${s}`) }))]}
+          />
+        </SheetBlock>
+        {visible.length === 0 ? (
+          <SheetLine>
+            <p className="m-0 text-fg-2">{t("grammar.library.empty")}</p>
+          </SheetLine>
+        ) : (
+          <ul role="list" aria-label={t("grammar.library.listLabel")} className="m-0 list-none p-0">
+            {visible.map((topic) => (
+              <Row key={topic.id} t={t} topic={topic} />
+            ))}
+          </ul>
+        )}
+      </>
+    );
+  }
 
-      {/* List */}
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {[...Array(6)].map((_, i) => <SkeletonCard key={i} height="h-32" />)}
-        </div>
-      ) : visible.length === 0 ? (
-        <EmptyState icon="🔍" title="No topics match" subtitle="Try a different filter combination." />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {visible.map((t, i) => {
-            const status = STATUS_BADGE[t.status] || STATUS_BADGE.not_started;
-            return (
-              <Link
-                key={t.id}
-                to={`/grammar/topics/${t.slug}`}
-                className="group relative overflow-hidden card card-hover p-5 focus-ring animate-fade-in-up flex gap-4"
-                style={staggerDelay(i, 30)}
-              >
-                <div className="shrink-0 w-12 h-12 rounded-2xl bg-linear-to-br from-surface-100 to-surface-200 dark:from-surface-800 dark:to-surface-700 flex items-center justify-center text-2xl group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
-                  {t.category_icon}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <span className={status.className}><MasteryDot status={t.status} /> {status.label}</span>
-                    <span className="badge-neutral text-[10px]!">{t.cefr_level}</span>
-                  </div>
-                  <h3 className="text-h4 text-surface-900 dark:text-surface-100 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors truncate">
-                    {t.title}
-                  </h3>
-                  <p className="text-caption text-surface-500 dark:text-surface-400 mt-0.5 line-clamp-2">
-                    {t.summary}
-                  </p>
-                  {t.mastery > 0 && (
-                    <div className="mt-2 w-full bg-surface-100 dark:bg-surface-800 rounded-full h-1 overflow-hidden">
-                      <div
-                        className={`h-1 rounded-full transition-all ${t.status === "mastered" ? "bg-success-500" : "bg-primary-500"}`}
-                        style={{ width: `${t.mastery}%` }}
-                      />
-                    </div>
-                  )}
-                </div>
-                <svg className="w-4 h-4 text-surface-300 dark:text-surface-600 group-hover:text-primary-500 dark:group-hover:text-primary-500 group-hover:translate-x-1 transition-all shrink-0 self-center" fill="none" strokeWidth={2.5} viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </Link>
-            );
-          })}
-        </div>
-      )}
-    </div>
+  return (
+    <Sheet>
+      {back}
+      <SheetTitle>{t("grammar.library.title")}</SheetTitle>
+      <SheetLine className="-mt-3 mb-2 md:-mt-5">
+        <p className="m-0 text-fg-2">{t("grammar.library.description")}</p>
+      </SheetLine>
+      <SheetGap />
+      {body}
+    </Sheet>
   );
 }

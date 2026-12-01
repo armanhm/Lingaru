@@ -55,10 +55,10 @@ export function Sheet({ children, className }) {
 
 // A note after the content, on the same line and baseline. The content
 // shrinks (and may truncate) before the note does.
-function WithNote({ note, children }) {
+function WithNote({ note, children, wrap = false }) {
   if (note === undefined || note === null) return children;
   return (
-    <div className="flex min-w-0 items-baseline gap-x-3">
+    <div className={cx("flex min-w-0 items-baseline gap-x-3", wrap && "flex-wrap gap-y-1")}>
       <div className="min-w-0">{children}</div>
       <span className={cx("shrink-0", NOTE)}>{note}</span>
     </div>
@@ -82,16 +82,17 @@ export function SheetBlock({ children, className }) {
 export const SHEET_FOCUS =
   "rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sheet";
 
-// The page title: 40 px serif (34 px below md). It is not in the tab order,
+// The page title: 40 px serif (34 px below md). A long title wraps; its note
+// drops beneath it when the line is too narrow. It is not in the tab order,
 // but a page can move focus to it through `ref` (after a retry).
 export function SheetTitle({ note, ref, children }) {
   return (
     <div className="mb-5 mt-0.5 md:mb-7">
-      <WithNote note={note}>
+      <WithNote note={note} wrap>
         <h1
           ref={ref}
           tabIndex={-1}
-          className="m-0 truncate font-editorial text-[34px] font-normal leading-[1.15] text-accent-strong focus:outline-hidden md:text-[40px]"
+          className="m-0 break-words font-editorial text-[34px] [overflow-wrap:anywhere] font-normal leading-[1.15] text-accent-strong focus:outline-hidden md:text-[40px]"
         >
           {children}
         </h1>

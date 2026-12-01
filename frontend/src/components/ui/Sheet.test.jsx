@@ -108,7 +108,8 @@ describe("SheetTitle", () => {
   it("is a 40 px serif h1 (34 px below md) in ink, with space before what follows", () => {
     const { container } = render(<SheetTitle>Progress</SheetTitle>);
     const h1 = screen.getByRole("heading", { level: 1, name: "Progress" });
-    expect(h1).toHaveClass("font-editorial", "text-[34px]", "md:text-[40px]", "text-accent-strong", "truncate", "m-0");
+    expect(h1).toHaveClass("font-editorial", "text-[34px]", "md:text-[40px]", "text-accent-strong", "break-words", "m-0");
+    expect(h1).not.toHaveClass("truncate");
     expect(container.firstChild).toHaveClass("mb-5", "md:mb-7");
   });
 

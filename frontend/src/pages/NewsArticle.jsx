@@ -38,6 +38,27 @@ function Empty({ children }) {
   return <p className="m-0 text-fg-2">{children}</p>;
 }
 
+// The generator writes examples in French only. A learner of French reads it
+// as the lead sentence, with its play button. For a learner of English it is
+// a quiet translation line (no play button: the speech call takes no language
+// and cannot be relied on to speak French).
+function FrenchExample({ text, learnsEnglish, className }) {
+  if (!text) return null;
+  if (learnsEnglish) {
+    return (
+      <p lang="fr" className={cx("m-0 max-w-[70ch] text-small leading-[1.5] text-fg-2", className)}>
+        {text}
+      </p>
+    );
+  }
+  return (
+    <div className={cx("flex min-w-0 items-start gap-1", className)}>
+      <Example text={text} lang="fr" />
+      <AudioPlayButton text={text} />
+    </div>
+  );
+}
+
 function Word({ item, learnsEnglish, lang }) {
   const headword = learnsEnglish ? item.english : item.french;
   const translation = learnsEnglish ? item.french : item.english;
@@ -51,12 +72,7 @@ function Word({ item, learnsEnglish, lang }) {
         <AudioPlayButton text={headword} />
       </div>
       <p className="m-0 text-body text-fg-2">{translation}</p>
-      {item.example_fr && (
-        <div className="mt-2 flex min-w-0 items-start gap-1">
-          <Example text={item.example_fr} lang="fr" />
-          <AudioPlayButton text={item.example_fr} />
-        </div>
-      )}
+      <FrenchExample text={item.example_fr} learnsEnglish={learnsEnglish} className="mt-2" />
     </li>
   );
 }
@@ -78,7 +94,7 @@ function Expression({ item, learnsEnglish, lang }) {
   );
 }
 
-function GrammarPoint({ item }) {
+function GrammarPoint({ item, learnsEnglish }) {
   return (
     <article className="mb-8 min-w-0 last:mb-0">
       <SheetHeading level={3}>{item.title}</SheetHeading>
@@ -88,12 +104,7 @@ function GrammarPoint({ item }) {
         </Prose>
       )}
       {item.formula && <Formula>{item.formula}</Formula>}
-      {item.example_fr && (
-        <div className="mt-3 flex min-w-0 items-start gap-1">
-          <Example text={item.example_fr} lang="fr" />
-          <AudioPlayButton text={item.example_fr} />
-        </div>
-      )}
+      <FrenchExample text={item.example_fr} learnsEnglish={learnsEnglish} className="mt-3" />
     </article>
   );
 }
@@ -286,7 +297,7 @@ function ArticleSheet({ id }) {
           </TabsContent>
           <TabsContent value="grammar">
             {grammarPoints.length ? (
-              grammarPoints.map((item, i) => <GrammarPoint key={i} item={item} />)
+              grammarPoints.map((item, i) => <GrammarPoint key={i} item={item} learnsEnglish={learnsEnglish} />)
             ) : (
               <Empty>{t("news.empty.grammar")}</Empty>
             )}

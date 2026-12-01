@@ -123,6 +123,29 @@ describe("NewsArticle", () => {
     expect(screen.getByText("Il faut que tu viennes.")).toBeInTheDocument();
   });
 
+  it("for a learner of English, shows the French examples as quiet translations without a play button", async () => {
+    h.user = { target_language: "en" };
+    renderPage();
+    await screen.findByText(/First paragraph/);
+    const vocab = screen.getByText("La voiture roule.");
+    expect(vocab).toHaveAttribute("lang", "fr");
+    expect(vocab).toHaveClass("text-fg-2");
+    expect(vocab).not.toHaveClass("text-accent-strong");
+    expect(audio("La voiture roule.")).toBeUndefined();
+    await userEvent.click(screen.getByRole("tab", { name: /Grammar/ }));
+    const grammar = screen.getByText("Il faut que tu viennes.");
+    expect(grammar).toHaveAttribute("lang", "fr");
+    expect(grammar).toHaveClass("text-fg-2");
+    expect(audio("Il faut que tu viennes.")).toBeUndefined();
+  });
+
+  it("for a learner of French, keeps the example as the lead sentence with its play button", async () => {
+    renderPage();
+    const vocab = await screen.findByText("La voiture roule.");
+    expect(vocab).toHaveClass("text-accent-strong");
+    expect(audio("La voiture roule.")).toBeDefined();
+  });
+
   it("says so when a tab has nothing", async () => {
     h.getNewsArticle.mockResolvedValue({ data: { ...structuredClone(ARTICLE), vocabulary: [] } });
     renderPage();

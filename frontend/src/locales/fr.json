@@ -579,6 +579,18 @@
     }
   },
 
+  "topics": {
+    "title": "Sujets",
+    "description": "Choisissez un cahier pour l'ouvrir : des leçons de vocabulaire, de grammaire et de culture.",
+    "levelsLabel": "Niveau",
+    "shelfLabel": "Sujets du niveau {{level}}",
+    "lessons_one": "{{count}} leçon",
+    "lessons_other": "{{count}} leçons",
+    "empty": "Pas encore de sujets de niveau {{level}}. Choisissez un autre niveau, ou revenez bientôt.",
+    "loading": "Chargement des sujets…",
+    "error": "Impossible de charger les sujets."
+  },
+
   "discover": {
     "pageTitle": "Découvrir",
     "pageSubtitle": "Du français en petites doses, rafraîchi chaque jour.",

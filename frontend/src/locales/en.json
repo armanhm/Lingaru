@@ -579,6 +579,18 @@
     }
   },
 
+  "topics": {
+    "title": "Topics",
+    "description": "Pick a notebook to open it: lessons on words, grammar and culture.",
+    "levelsLabel": "Level",
+    "shelfLabel": "Topics at level {{level}}",
+    "lessons_one": "{{count}} lesson",
+    "lessons_other": "{{count}} lessons",
+    "empty": "No {{level}} topics yet. Pick another level, or check back soon.",
+    "loading": "Loading topics…",
+    "error": "We could not load the topics."
+  },
+
   "discover": {
     "pageTitle": "Discover",
     "pageSubtitle": "Bite-sized content, refreshed daily.",

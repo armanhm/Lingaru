@@ -214,13 +214,21 @@ describe("Dictionary", () => {
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 
-  it("says not found for the backend's unparsable-reply answer (502, \"Could not parse dictionary response\")", async () => {
+  it("says not found for an HTTP 404", async () => {
+    h.lookupWord.mockRejectedValue({ response: { status: 404, data: { detail: "Not found." } } });
+    renderPage("/dictionary?word=zzzz");
+    expect(await screen.findByText("We could not find \"zzzz\".")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
+
+  it("offers Retry, with the generic message, for the backend's parse failure (502)", async () => {
     h.lookupWord.mockRejectedValue({
       response: { status: 502, data: { detail: "Could not parse dictionary response. Try again." } },
     });
     renderPage("/dictionary?word=zzzz");
-    expect(await screen.findByText("We could not find \"zzzz\".")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("The lookup failed.");
+    expect(screen.queryByText(/Could not parse/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 
   it("keeps Retry for any other 502", async () => {

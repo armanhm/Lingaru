@@ -1,5 +1,18 @@
 import { useCallback, useRef, useState } from "react";
 
+// A 404 is a real miss (not found). Any other 4xx is a refusal that carries
+// its own message (such as a word that is too long) and gets no Retry. Network
+// errors and 5xx, a parse failure included, are failures worth a Retry.
+function classify(err) {
+  const status = err?.response?.status;
+  const detail = err?.response?.data?.detail;
+  if (status === 404) return { status: "notfound" };
+  if (status >= 400 && status < 500) {
+    return { status: "rejected", message: typeof detail === "string" ? detail : null };
+  }
+  return { status: "failed" };
+}
+
 /*
  * One search (a word, or a verb to conjugate): the text in the field and what
  * came back. `run` searches a term (a submit, a quick pick, the address) and
@@ -7,24 +20,6 @@ import { useCallback, useRef, useState } from "react";
  *
  * status: idle | loading | done | notfound | rejected | failed
  */
-// What the backend sends for a word it cannot make an entry of: the model's
-// reply could not be parsed, so DictionaryLookupView answers 502 with
-// {"detail": "Could not parse dictionary response. Try again."}. That is the
-// "not found" case. Any other 502, and network errors, are failures worth a
-// Retry; a 400 (such as a word that is too long) carries a message of its own.
-const UNPARSABLE = /could not parse/i;
-
-function classify(err) {
-  const status = err?.response?.status;
-  const detail = err?.response?.data?.detail;
-  if (status === 404) return { status: "notfound" };
-  if (status === 502 && typeof detail === "string" && UNPARSABLE.test(detail)) return { status: "notfound" };
-  if (status >= 400 && status < 500) {
-    return { status: "rejected", message: typeof detail === "string" ? detail : null };
-  }
-  return { status: "failed" };
-}
-
 export function useLookup(request, initial = "") {
   const [input, setInput] = useState(initial);
   const [state, setState] = useState({ status: "idle", term: "", result: null, message: null });

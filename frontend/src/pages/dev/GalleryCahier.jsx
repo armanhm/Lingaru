@@ -15,7 +15,10 @@ import {
   CoverField,
   CoverButton,
   CoverLink,
+  NotebookCover,
+  Shelf,
 } from "../../components/ui";
+import { coverColor } from "../../lib/coverColor";
 
 const MARKS = [
   { word: "TB", name: "First quiz", detail: "12 Nov.", earned: true },
@@ -110,6 +113,46 @@ export function CoverSection() {
           </Cover>
         </div>
       </div>
+    </section>
+  );
+}
+
+// Real topics from the seed data, with progress from untouched to finished,
+// one long French name and one topic whose two names are the same.
+const NOTEBOOKS = [
+  { id: 1, fr: "Les médias et l'actualité", en: "Media and current affairs", lessons: 3, done: 3 },
+  { id: 2, fr: "Les émotions et les sentiments", en: "Emotions and feelings", lessons: 3, done: 1 },
+  { id: 3, fr: "Le caractère et la personnalité", en: "Character and personality", lessons: 3, done: 0 },
+  { id: 4, fr: "L'argent, la banque et le budget", en: "Money, banking and budget", lessons: 3, done: 2 },
+  { id: 5, fr: "Le logement : louer, acheter", en: "Housing: renting, buying", lessons: 3, done: 0 },
+  { id: 6, fr: "Le monde du travail", en: "The job market", lessons: 3, done: 0 },
+  { id: 7, fr: "Les institutions européennes et la vie politique du pays", en: "European institutions and politics", lessons: 4, done: 1 },
+  { id: 8, fr: "Café", en: "Café", lessons: 1, done: 1 },
+];
+
+export function ShelfSection() {
+  return (
+    <section className="mb-8">
+      <h3 className="text-h3 text-fg">Shelf</h3>
+      <p className="mb-3 text-small text-fg-3">
+        Shelf and NotebookCover. Each topic is a notebook in its own fixed colour, the same by day and by night;
+        the progress is written in red pen on the label (2/3, then the teacher&apos;s Vu). Covers lie on the canvas:
+        no shadow, a quiet outline on hover, the accent ring on focus.
+      </p>
+      <Shelf label="Topics">
+        {NOTEBOOKS.map((n) => (
+          <NotebookCover
+            key={n.id}
+            to="#shelf"
+            title={n.fr}
+            subtitle={n.en}
+            meta={n.lessons === 1 ? "1 lesson" : `${n.lessons} lessons`}
+            done={n.done}
+            total={n.lessons}
+            colorKey={coverColor(n.id)}
+          />
+        ))}
+      </Shelf>
     </section>
   );
 }

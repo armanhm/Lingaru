@@ -352,6 +352,25 @@
     --cover-label-x: 76px;
   }
 }
+/* The notebooks on the shelves (NotebookCover; src/lib/coverColor.js picks
+   one per topic). Covers are objects too, so the same fixed values by day
+   and by night, like the sign-in cover above, whose label and frame they
+   reuse. Six muted cloth colours, each with a darker spine; the cream
+   (--cover-label) meta text keeps 5.9:1 or more on all six. */
+:root {
+  --nb-navy: #2E3D6B;
+  --nb-navy-spine: #212C4D;
+  --nb-forest: #2F5A4A;
+  --nb-forest-spine: #224135;
+  --nb-brick: #7A3E3A;
+  --nb-brick-spine: #582D2A;
+  --nb-slate: #44535F;
+  --nb-slate-spine: #313C44;
+  --nb-plum: #5E3A55;
+  --nb-plum-spine: #442A3D;
+  --nb-ochre: #7A5F33;
+  --nb-ochre-spine: #584425;
+}
 /* Selection keeps the label's day colours at night too (the app's own
    ::selection rule switches with .dark). */
 [data-cover-label] ::selection {

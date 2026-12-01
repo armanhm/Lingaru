@@ -26,6 +26,16 @@
     "askAssistantInstead": "For now, ask the assistant about this."
   },
 
+  "notebook": {
+    "progress": {
+      "lessons_one": "{{done}} of {{count}} lesson done",
+      "lessons_other": "{{done}} of {{count}} lessons done",
+      "topics_one": "{{done}} of {{count}} topic mastered",
+      "topics_other": "{{done}} of {{count}} topics mastered"
+    },
+    "finished": "Finished"
+  },
+
   "languages": {
     "fr": "French",
     "en": "English"

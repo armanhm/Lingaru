@@ -26,6 +26,16 @@
     "askAssistantInstead": "Pour l'instant, demande à l'assistant."
   },
 
+  "notebook": {
+    "progress": {
+      "lessons_one": "Leçons faites : {{done}} sur {{count}}",
+      "lessons_other": "Leçons faites : {{done}} sur {{count}}",
+      "topics_one": "Sujets maîtrisés : {{done}} sur {{count}}",
+      "topics_other": "Sujets maîtrisés : {{done}} sur {{count}}"
+    },
+    "finished": "Terminé"
+  },
+
   "languages": {
     "fr": "Français",
     "en": "Anglais"

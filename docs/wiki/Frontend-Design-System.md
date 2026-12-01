@@ -146,7 +146,7 @@ New role utilities: `bg-sheet` (the sheet; use `ring-offset-sheet` for a focus r
 
 #### Making a page a sheet
 
-1. In `frontend/src/App.jsx`, declare its route outside the `<Route element={<ColumnPage />}>` group, next to `progress`. Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
+1. In `frontend/src/App.jsx`, declare its route outside the `<Route element={<ColumnPage />}>` group, next to `progress`, `topics/:id` and `grammar/library`. Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
 2. Make the page render a `Sheet` as its root. The `Sheet` draws the canvas and the sheet on it; put the content inside.
 
 ```jsx
@@ -378,7 +378,7 @@ Not applicable. Tokens are static files; theme and mode come from the saved `the
 - No page uses `Dialog`/`Drawer` yet. Six overlays are still hand-built: `OnboardingModal`, `AIResultModal`, `MyNotesEdit`, `Settings`, `AgentRun` and a local `Drawer` in `Assistant.jsx`.
 - Not built yet: `Popover`/`Menu`, `Tooltip`, `ErrorState`, `Stepper`, toast actions (see the T-item table in the spec).
 - Visual regression covers `/login` and `/register` (the cover); the gallery is not snapshotted.
-- Only Progress, sign-in and registration are Cahier. The other 41 pages keep their layout, emoji and inline icons until their family's project (learning, practice, conversation and notes, home, account).
+- Cahier today: Progress, sign-in, registration, and the learning pages of stage 1 (Topics and the grammar hub as shelves; a topic page and the grammar library as sheets). The other pages keep their layout, emoji and inline icons until their family's project (the rest of learning, practice, conversation and notes, home, account).
 - At 768 px with the sidebar open, the label's detail lines on Progress can end in an ellipsis (the values stay whole).
 - At 320 px the activity names in the recent-XP list on Progress are cut short with an ellipsis.
 - Notes in red pen no longer truncate themselves: a note much longer than about 12 characters would overflow the sheet at 320 px. Today's notes are all short; keep new ones short too.

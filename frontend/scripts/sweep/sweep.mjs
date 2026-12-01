@@ -25,8 +25,8 @@ const PROBE_STYLES = [
   "padding-top", "padding-right", "padding-bottom", "padding-left",
   "margin-top", "margin-right", "margin-bottom", "margin-left", "opacity",
 ];
-const detailNames = new Set(DETAIL_ROUTES.map((r) => r.name));
 const PSEUDO_STYLES = ["color", "background-color"];
+const detailNames = new Set(DETAIL_ROUTES.map((r) => r.name));
 
 function parseArgsOrExit(argv) {
   try {

@@ -26,6 +26,13 @@
     "askAssistantInstead": "For now, ask the assistant about this."
   },
 
+  "reading": {
+    "showTranslation": "Show the translation",
+    "hideTranslation": "Hide the translation",
+    "listen": "Listen to \"{{text}}\"",
+    "stopAudio": "Stop audio"
+  },
+
   "notebook": {
     "progress": {
       "lessons_one": "{{done}} of {{count}} lesson done",

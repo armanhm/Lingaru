@@ -26,6 +26,13 @@
     "askAssistantInstead": "Pour l'instant, demande à l'assistant."
   },
 
+  "reading": {
+    "showTranslation": "Afficher la traduction",
+    "hideTranslation": "Masquer la traduction",
+    "listen": "Écouter « {{text}} »",
+    "stopAudio": "Arrêter l'audio"
+  },
+
   "notebook": {
     "progress": {
       "lessons_one": "Leçons faites : {{done}} sur {{count}}",

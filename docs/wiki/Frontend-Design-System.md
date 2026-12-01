@@ -146,7 +146,7 @@ New role utilities: `bg-sheet` (the sheet; use `ring-offset-sheet` for a focus r
 
 #### Making a page a sheet
 
-1. In `frontend/src/App.jsx`, declare its route outside the `<Route element={<ColumnPage />}>` group, next to `progress`, `topics/:id` and `grammar/library`. Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
+1. In `frontend/src/App.jsx`, declare its route outside the `<Route element={<ColumnPage />}>` group, next to `progress`, `topics/:id`, `grammar/library`, `lesson/:id`, `grammar/topics/:slug` and `dictionary`. Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
 2. Make the page render a `Sheet` as its root. The `Sheet` draws the canvas and the sheet on it; put the content inside.
 
 ```jsx
@@ -182,7 +182,7 @@ All are exported from `components/ui` (the language pill and the icons are impor
 | `SheetLine` | `note`, `as` (default `div`), `className` | A line of text. `note` sits after it on the same baseline, in red pen; the text truncates before the note does. Use `as="li"` inside a list. |
 | `SheetBlock` | `className` | Non-text content (a `Label`, a row of `Mark`s). |
 | `SheetTitle` | `note`, `ref`, children | The page's `h1`: 40 px serif (34 px below `md`) in `accent-strong`, with 28 px below it. A long title wraps onto more lines (mid-word if it must) and its `note` drops beneath it. `tabIndex="-1"`, so a page can move focus to it through `ref` (after a retry). |
-| `SheetHeading` | `note`, `level` (default 2), children | A section heading: 25 px serif, 12 px above its content. The `note` ("2 of 10", "all time") sits beside it, outside the heading element. |
+| `SheetHeading` | `note`, `level` (default 2), children | A section heading: 25 px serif, 12 px above its content; it wraps like `SheetTitle` (also mid-word) instead of being cut off. The `note` ("2 of 10", "all time") sits beside it, outside the heading element. |
 | `SheetGap` | none | The space between two sections, hidden from assistive technology. |
 | `MarginNote` | `full`, `short`, `lang`, `srText` | A note in red pen (serif italic, one line): pass it as `note`, or put it at the start of a line ("à revoir"). `short` below `md`, `full` from `md`; `lang="fr"` for the notebook's French words; with `srText`, assistive technology reads `srText` instead of the visible note. Keep `full` to about 12 characters and `short` to about 6. |
 | `SHEET_FOCUS` | (a class string) | The focus ring for a link or button on a sheet: 2 px accent, 2 px away, the gap in `sheet`. |
@@ -193,6 +193,10 @@ All are exported from `components/ui` (the language pill and the icons are impor
 | `Cover` | `title` (default "Lingaru"), `tagline`, `documentTitle`, `error`, `errorKey`, `footer`, children | The notebook cover for pages before sign-in; it is the page's `main` and its `h1`. Change `errorKey` (a counter) on every failed submit to re-announce the error and focus the first invalid field. |
 | `CoverField` | `id`, `label`, `invalid`, `describedBy`, input props | A field written on a line. Pass `describedBy={COVER_ERROR_ID}` when invalid. |
 | `CoverButton`, `CoverLink` | `CoverButton`: button props (`type` defaults to `submit`). `CoverLink`: router `Link` props and `block` | The label's main action and its link. |
+| `Prose` | children | A block of reading text, at most 70ch wide, line height 1.7. |
+| `Example` | `text`, `translation?`, `lang` | A sentence in the language being learned (ink-blue, with `lang`) and its translation beneath in `fg-2`. No translation, no second line. |
+| `TranslationToggle` | children | A closed `details`: "Show the translation" opens it, "Hide the translation" closes it. |
+| `ReadingMarkdown` | children (a string) | Markdown with GFM tables set for a sheet: plain tables with hairline row lines, a quote with a left rule, no fills. |
 | `NotebookCover` | `to`, `title`, `subtitle?`, `meta`, `done`, `total`, `colorKey`, `unit` (`lessons` or `topics`) | One notebook seen from the front, a single link. A 3:4 cover in its colour with a spine and stitch, the cream label holding the title (three lines) and subtitle, `meta` beneath it ("3 lessons"). Progress is red pen on the label: "2/3" once started, "Vu" when finished, nothing before. No shadow. |
 | `Shelf` | `label`, children (covers) | A list of covers on the canvas. The count across follows the shelf's own width: 2 below 512 px, 3, 4 from 672 px, 5 from 896 px, 6 from 1024 px. |
 | `LearningLanguageFlag` (from `ui/LearningLanguageFlag`) | `language` | The pill with the language code ("FR"); its accessible name is "Currently learning French". |
@@ -262,6 +266,22 @@ import { coverColor } from "../lib/coverColor";
 - **Progress sits on the cream label in red pen**, not on the cover, because red on the dark covers cannot reach 4.5:1. A topic not yet started shows its lesson count ("3 lessons") as `meta`; once started the label shows "2/3"; when finished it shows "Vu" (French, never translated).
 - **Level filters are a filter group, not tabs.** The chips that pick a level are plain buttons inside a `role="group"` with an `aria-label`, each with `aria-pressed` and at least 44 px high. They filter one list and do not switch panels, so `Tabs` is not used (it would also add to the bundle).
 - **Long titles wrap** in `SheetTitle`, and the `note` drops beneath. The `ComingSoonBadge` pill was restyled on every page that uses it, not only the learning pages.
+
+#### The reading styles
+
+A lesson, a grammar topic and a dictionary entry are sheets built from `Prose`, `Example`, `TranslationToggle` and `ReadingMarkdown` (all from `components/ui`), with `AudioPlayButton` for sound.
+
+```jsx
+<SheetHeading level={3}>{rule.title}</SheetHeading>
+<ReadingMarkdown>{rule.explanation}</ReadingMarkdown>
+<Example text={ex.french} translation={ex.english} lang="fr" />
+<TranslationToggle><p>{reading.english}</p></TranslationToggle>
+```
+
+- **The language being learned comes first.** The sentence is the `Example`'s `text` with `lang` set; the translation is beneath, never above. For a learner of English the page swaps the two (it reads `user.target_language`) and passes `lang="en"`, so screen readers use the right voice. The toggle says "Show the translation", never "Show the English".
+- **No fills.** A formula is an indented block with a 2 px left rule; tables are plain with hairline row lines; code has a hairline border.
+- **`AudioPlayButton`** now uses the drawn Play icon and the sheet focus ring and 44 px target (`sheet-hit`); it takes `size` (`xs`, `sm`, `md`) and `tone="on-dark"` for chat bubbles.
+- **The dictionary uses the real `Tabs`** (Dictionary and Conjugator are two panels), which added about 7.6 KB gzipped to the bundle. Use `Tabs` for panels and the filter group (above) for filters.
 
 #### Icons
 
@@ -378,7 +398,7 @@ Not applicable. Tokens are static files; theme and mode come from the saved `the
 - No page uses `Dialog`/`Drawer` yet. Six overlays are still hand-built: `OnboardingModal`, `AIResultModal`, `MyNotesEdit`, `Settings`, `AgentRun` and a local `Drawer` in `Assistant.jsx`.
 - Not built yet: `Popover`/`Menu`, `Tooltip`, `ErrorState`, `Stepper`, toast actions (see the T-item table in the spec).
 - Visual regression covers `/login` and `/register` (the cover); the gallery is not snapshotted.
-- Cahier today: Progress, sign-in, registration, and the learning pages of stage 1 (Topics and the grammar hub as shelves; a topic page and the grammar library as sheets). The other pages keep their layout, emoji and inline icons until their family's project (the rest of learning, practice, conversation and notes, home, account).
+- Cahier today: Progress, sign-in, registration, and the learning pages of stages 1 and 2 (Topics and the grammar hub as shelves; a topic page, the grammar library, a lesson, a grammar topic and the dictionary as sheets). The other pages keep their layout, emoji and inline icons until their family's project (news and discover, practice, conversation and notes, home, account).
 - At 768 px with the sidebar open, the label's detail lines on Progress can end in an ellipsis (the values stay whole).
 - At 320 px the activity names in the recent-XP list on Progress are cut short with an ellipsis.
 - Notes in red pen no longer truncate themselves: a note much longer than about 12 characters would overflow the sheet at 320 px. Today's notes are all short; keep new ones short too.

@@ -191,6 +191,22 @@ Taken from the app at the commit above with the screenshot sweep (`npm run sweep
 | The grammar hub, dark, desktop | ![The grammar hub](learning1-grammar-hub-dark-desktop.png) |
 | The grammar library, light, phone | ![The grammar library](learning1-grammar-library-light-phone.png) |
 
+## Learning pages, stage 2
+
+**Built:** 30 November 2026, branch `design/learning-2-reading` (stage 2 of three; news and discover follow). Taken with a script against the seeded account in French and English; the lesson shot combines the seeded lessons 1 to 3 (no seeded lesson has vocabulary, grammar and reading together) and the dictionary entry is the cached word "bonjour".
+
+- **A lesson is a sheet**: back link named after the topic, the title, then video, vocabulary (word in serif, its note in red pen, the example sentence with a play button), grammar rules, reading with a "Show the translation" toggle, and one practice button.
+- **A grammar topic is a sheet**: level and mastery in red pen, the explanation, the formula with a rule on its left, examples, common mistakes (wrong struck through, right in green) and one drill button; a failed start shows on the page.
+- **The dictionary is a sheet** with real tabs (Dictionary, Conjugator), an entry with numbered definitions, examples, synonyms and etymology, and a conjugation table per tense, with "Show all tenses at once" kept.
+- **Rulings made while building:** learners of English get English first; headings wrap on phones; the old lesson "key vocabulary" block was never shown (the API sends it under another name) and is dropped; the dictionary tabs cost bundle size on purpose.
+
+| View | File |
+|---|---|
+| A lesson, light, desktop, French | ![A lesson](learning2-lesson-light-desktop.png) |
+| A grammar topic, dark, phone, French | ![A grammar topic](learning2-grammar-topic-dark-phone.png) |
+| A dictionary entry, dark, desktop, French | ![A dictionary entry](learning2-dictionary-dark-desktop.png) |
+| A dictionary entry, dark, 320 px, English | ![A dictionary entry at 320 px](learning2-dictionary-dark-narrow.png) |
+
 ## What v2 will cover
 
 - An identity: colours, icon set, the recurring idea, and rules for using them.

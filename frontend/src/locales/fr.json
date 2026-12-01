@@ -591,6 +591,50 @@
     "error": "Impossible de charger les sujets."
   },
 
+  "grammar": {
+    "title": "Booster de grammaire",
+    "description": "Une bibliothèque de sujets de grammaire française, avec des exercices ciblés qui s'adaptent à ce que vous savez déjà.",
+    "loading": "Chargement des sujets de grammaire…",
+    "error": "Impossible de charger les sujets de grammaire.",
+    "topicsCaption": "Sujets",
+    "masteredCaption": "Maîtrisés",
+    "dueCaption": "À réviser",
+    "recommended": {
+      "new": "Recommandé pour vous",
+      "continue": "Continuer avec",
+      "refresh": "À revoir aujourd'hui"
+    },
+    "open": "Ouvrir",
+    "openTopic": "Ouvrir {{title}}",
+    "shelfLabel": "Catégories de grammaire",
+    "topics_one": "{{count}} sujet",
+    "topics_other": "{{count}} sujets",
+    "noCategories": "Pas encore de contenu de grammaire. Revenez bientôt.",
+    "browseAll": "Voir tous les sujets",
+    "back": "Booster de grammaire",
+    "library": {
+      "title": "Tous les sujets de grammaire",
+      "description": "Filtrez par catégorie, niveau ou degré de maîtrise.",
+      "category": "Catégorie",
+      "allCategories": "Toutes les catégories",
+      "levelsLabel": "Niveau",
+      "statusLabel": "Maîtrise",
+      "all": "Tous",
+      "listLabel": "Sujets de grammaire",
+      "empty": "Aucun sujet ne correspond à ces filtres. Essayez une autre combinaison.",
+      "loading": "Chargement des sujets…",
+      "error": "Impossible de charger les sujets.",
+      "mastered": "Maîtrisé",
+      "percent": "{{percent}} % maîtrisé"
+    },
+    "status": {
+      "not_started": "Nouveau",
+      "learning": "En cours",
+      "practiced": "Pratiqué",
+      "mastered": "Maîtrisé"
+    }
+  },
+
   "topic": {
     "loading": "Ouverture du cahier…",
     "error": "Nous n'avons pas pu charger ce sujet.",

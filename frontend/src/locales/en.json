@@ -591,6 +591,50 @@
     "error": "We could not load the topics."
   },
 
+  "grammar": {
+    "title": "Grammar Booster",
+    "description": "A library of French grammar topics, with focused drills that adapt to what you already know.",
+    "loading": "Loading grammar topics…",
+    "error": "We could not load the grammar topics.",
+    "topicsCaption": "Topics",
+    "masteredCaption": "Mastered",
+    "dueCaption": "Due to review",
+    "recommended": {
+      "new": "Recommended for you",
+      "continue": "Continue with",
+      "refresh": "Refresh today"
+    },
+    "open": "Open",
+    "openTopic": "Open {{title}}",
+    "shelfLabel": "Grammar categories",
+    "topics_one": "{{count}} topic",
+    "topics_other": "{{count}} topics",
+    "noCategories": "No grammar content yet. Check back soon.",
+    "browseAll": "Browse all topics",
+    "back": "Grammar Booster",
+    "library": {
+      "title": "All grammar topics",
+      "description": "Filter by category, level or how well you know a topic.",
+      "category": "Category",
+      "allCategories": "All categories",
+      "levelsLabel": "Level",
+      "statusLabel": "Mastery",
+      "all": "All",
+      "listLabel": "Grammar topics",
+      "empty": "No topics match these filters. Try a different combination.",
+      "loading": "Loading topics…",
+      "error": "We could not load the topics.",
+      "mastered": "Mastered",
+      "percent": "{{percent}}% mastered"
+    },
+    "status": {
+      "not_started": "New",
+      "learning": "Learning",
+      "practiced": "Practised",
+      "mastered": "Mastered"
+    }
+  },
+
   "topic": {
     "loading": "Loading the notebook…",
     "error": "We could not load this topic.",

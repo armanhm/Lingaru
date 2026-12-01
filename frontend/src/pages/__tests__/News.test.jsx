@@ -82,4 +82,26 @@ describe("News front page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Première")).toBeInTheDocument();
   });
+
+  it("ignores a slower earlier answer after the topic changed", async () => {
+    let resolveFirst;
+    api.getNews
+      .mockImplementationOnce(() => new Promise((r) => { resolveFirst = r; }))
+      .mockResolvedValueOnce(ok([{ id: 9, title: "Du sport", topic: "sports", seen: false }]));
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "Sport" }));
+    expect(await screen.findByRole("heading", { level: 2, name: "Du sport" })).toBeInTheDocument();
+    resolveFirst(ok());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText("Première")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Du sport" })).toBeInTheDocument();
+  });
+
+  it("has the masthead as the page's h1, and moves focus to it after a successful Retry", async () => {
+    api.getNews.mockRejectedValueOnce(new Error("boom"));
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    await screen.findByRole("heading", { level: 2, name: "Première" });
+    expect(screen.getByRole("heading", { level: 1, name: "Le Journal de Lingaru" })).toHaveFocus();
+  });
 });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getNews, generateNews } from "../api/news";
+import { useRetryFocus } from "../hooks/useRetryFocus";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { Button } from "../components/ui";
@@ -15,18 +16,25 @@ export default function News() {
   const [failed, setFailed] = useState(false);
   const [generating, setGenerating] = useState(false);
   const messageRef = useRef(null);
-  const retrying = useRef(false);
+  const titleRef = useRef(null);
+  // Only the newest request may set the list: a slower earlier answer (another
+  // topic) must not overwrite it.
+  const latest = useRef(0);
 
   const load = useCallback((key) => {
+    const id = ++latest.current;
     setFailed(false);
     return getNews({ topic: key })
       .then((res) => {
+        if (id !== latest.current) return;
         // /api/news/ wraps the page in { articles, topics }
         const payload = res.data?.results ?? res.data ?? {};
         const list = payload.articles ?? payload.results ?? [];
         setArticles(Array.isArray(list) ? list : []);
       })
-      .catch(() => setFailed(true));
+      .catch(() => {
+        if (id === latest.current) setFailed(true);
+      });
   }, []);
 
   useEffect(() => {
@@ -34,16 +42,11 @@ export default function News() {
     load(topic);
   }, [topic, load]);
 
-  // After Retry fails again, focus returns to the message.
-  useEffect(() => {
-    if (failed && retrying.current) {
-      messageRef.current?.focus();
-      retrying.current = false;
-    }
-  }, [failed]);
+  // After Retry, focus goes to the masthead (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed, ready: articles !== null, titleRef, messageRef });
 
   const retry = () => {
-    retrying.current = true;
+    markRetry();
     setArticles(null);
     load(topic);
   };
@@ -87,6 +90,7 @@ export default function News() {
       articles={articles ?? []}
       onGenerate={handleGenerate}
       generating={generating}
+      titleRef={titleRef}
     >
       {status}
     </FrontPage>

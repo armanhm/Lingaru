@@ -25,7 +25,10 @@ function renderPage(props = {}) {
 describe("FrontPage", () => {
   it("shows the masthead and the French date with the level", () => {
     renderPage();
-    expect(screen.getByText("Le Journal de Lingaru")).toBeInTheDocument();
+    const h1 = screen.getByRole("heading", { level: 1, name: "Le Journal de Lingaru" });
+    expect(h1).toHaveAttribute("lang", "fr");
+    expect(screen.getByText(/lundi 30 novembre 2026/)).toHaveAttribute("lang", "fr");
+    expect(screen.getByRole("button", { name: "Sport" })).toHaveAttribute("lang", "fr");
     expect(screen.getByText(/lundi 30 novembre 2026/)).toBeInTheDocument();
     expect(screen.getByText(/B2/)).toBeInTheDocument();
   });

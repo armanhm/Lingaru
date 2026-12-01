@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getNewsArticle, interactWithNews } from "../api/news";
 import { useAuth } from "../contexts/AuthContext";
 import AudioPlayButton from "../components/AudioPlayButton";
@@ -68,7 +69,7 @@ function Word({ item, learnsEnglish, lang }) {
         <span lang={lang} className="font-editorial text-[22px] leading-[1.3] text-fg [overflow-wrap:anywhere]">
           {headword}
         </span>
-        {item.pos && <MarginNote full={<span lang="fr">{item.pos}</span>} />}
+        {item.pos && <MarginNote full={item.pos} lang="fr" />}
         <AudioPlayButton text={headword} />
       </div>
       <p className="m-0 text-body text-fg-2">{translation}</p>
@@ -123,7 +124,7 @@ function ArticleSheet({ id }) {
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState("vocabulary");
   const messageRef = useRef(null);
-  const retrying = useRef(false);
+  const titleRef = useRef(null);
 
   useEffect(() => {
     let live = true;
@@ -147,20 +148,15 @@ function ArticleSheet({ id }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [article?.id]);
 
-  // After Retry fails again, focus returns to the message.
-  useEffect(() => {
-    if (failed && retrying.current) {
-      messageRef.current?.focus();
-      retrying.current = false;
-    }
-  }, [failed]);
+  // After Retry, focus goes to the title (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed, ready: article !== null, titleRef, messageRef });
 
   const retry = useCallback(() => {
-    retrying.current = true;
+    markRetry();
     setFailed(false);
     setArticle(null);
     setAttempt((a) => a + 1);
-  }, []);
+  }, [markRetry]);
 
   const backLink = (
     <SheetLine>
@@ -218,7 +214,7 @@ function ArticleSheet({ id }) {
   return (
     <Sheet>
       {backLink}
-      <SheetTitle note={article.level}>{article.title}</SheetTitle>
+      <SheetTitle ref={titleRef} note={article.level}>{article.title}</SheetTitle>
       <div className="-mt-3 mb-6 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
         <MarginNote full={paper} lang="fr" />
         {article.read_minutes && <MarginNote full={t("news.readMinutes", { count: article.read_minutes })} />}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getTopic } from "../api/content";
 import { getTopicProgress } from "../api/progress";
 import { COVER, coverColor } from "../lib/coverColor";
@@ -76,7 +77,7 @@ function TopicSheet({ id }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const messageRef = useRef(null);
-  const retrying = useRef(false);
+  const titleRef = useRef(null);
 
   useEffect(() => {
     let live = true;
@@ -97,21 +98,16 @@ function TopicSheet({ id }) {
     };
   }, [id, attempt]);
 
-  // After Retry fails again, focus returns to the message.
-  useEffect(() => {
-    if (failed && retrying.current) {
-      messageRef.current?.focus();
-      retrying.current = false;
-    }
-  }, [failed]);
+  // After Retry, focus goes to the title (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed, ready: topic !== null, titleRef, messageRef });
 
   const retry = useCallback(() => {
-    retrying.current = true;
+    markRetry();
     setFailed(false);
     setTopic(null);
     setCompleted(null);
     setAttempt((a) => a + 1);
-  }, []);
+  }, [markRetry]);
 
   const back = (
     <SheetLine>
@@ -172,7 +168,7 @@ function TopicSheet({ id }) {
         className={cx("absolute inset-x-0 top-0 h-1.5", COVER[coverColor(topic.id)])}
       />
       {back}
-      <SheetTitle note={note}>{topic.name_fr}</SheetTitle>
+      <SheetTitle ref={titleRef} note={note}>{topic.name_fr}</SheetTitle>
       {english && (
         <SheetLine className="-mt-3 mb-2 md:-mt-5">
           <p className="m-0 text-fg-2">{english}</p>

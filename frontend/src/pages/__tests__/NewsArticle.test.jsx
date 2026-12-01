@@ -15,7 +15,7 @@ vi.mock("../../api/news", () => ({
 }));
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ user: h.user }) }));
 vi.mock("../../components/AudioPlayButton", () => ({
-  default: ({ text }) => <button type="button" data-audio={text}>play</button>,
+  default: ({ text, label }) => <button type="button" data-audio={text} aria-label={label}>play</button>,
 }));
 
 import NewsArticle from "../NewsArticle";
@@ -110,7 +110,7 @@ describe("NewsArticle", () => {
   it("keeps vocabulary, expressions and grammar points in tabs", async () => {
     renderPage();
     await screen.findByText(/Premier paragraphe/);
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Vocabulary1", "Expressions1", "Grammar1"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Vocabulary, 1", "Expressions, 1", "Grammar, 1"]);
     expect(screen.getByText("la voiture")).toHaveAttribute("lang", "fr");
     expect(screen.getByText("the car")).toBeInTheDocument();
     expect(screen.getByText("La voiture roule.")).toBeInTheDocument();
@@ -169,6 +169,13 @@ describe("NewsArticle", () => {
     const { container } = renderPage();
     await screen.findByText(/Premier paragraphe/);
     expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
+  it("names the article's play button with a short label, not the article", async () => {
+    renderPage();
+    await screen.findByText(/Premier paragraphe/);
+    const button = screen.getByRole("button", { name: "Listen to the article" });
+    expect(button.getAttribute("aria-label")).not.toContain("Premier paragraphe");
   });
 
   it("shows a message and Retry when the request fails, and Retry loads the article", async () => {

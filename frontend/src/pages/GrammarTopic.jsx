@@ -8,6 +8,7 @@ import {
   Example,
   MarginNote,
   ReadingMarkdown,
+  Formula,
   SHEET_FOCUS,
   Sheet,
   SheetBlock,
@@ -157,9 +158,7 @@ function TopicSheet({ slug }) {
       <Section id="topic-explanation" title={t("grammar.topic.explanation")}>
         <ReadingMarkdown>{topic.explanation}</ReadingMarkdown>
         {topic.formula && (
-          <pre className="my-3 ml-4 max-w-[70ch] overflow-x-auto whitespace-pre-wrap border-l-2 border-line-strong pl-4 font-mono text-body text-fg">
-            {topic.formula}
-          </pre>
+          <Formula>{topic.formula}</Formula>
         )}
       </Section>
 

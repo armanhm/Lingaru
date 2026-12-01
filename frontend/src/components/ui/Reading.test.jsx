@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { render, screen } from "@testing-library/react";
-import { Prose, Example, TranslationToggle, ReadingMarkdown } from "./Reading";
+import { Prose, Example, TranslationToggle, ReadingMarkdown, Formula } from "./Reading";
 import AudioPlayButton from "../AudioPlayButton";
 
 vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
@@ -67,5 +67,16 @@ describe("AudioPlayButton", () => {
     expect(button.textContent).toBe("");
     expect(container.innerHTML).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+});
+
+describe("Formula", () => {
+  it("wraps long tokens and never scrolls sideways", () => {
+    render(<Formula>Subject + [me/te/lui/nous/vous/leur] + verb</Formula>);
+    const pre = screen.getByText(/Subject/);
+    expect(pre.tagName).toBe("PRE");
+    expect(pre.className).not.toContain("overflow-x-auto");
+    expect(pre.className).toContain("whitespace-pre-wrap");
+    expect(pre.className).toContain("[overflow-wrap:anywhere]");
   });
 });

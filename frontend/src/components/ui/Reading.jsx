@@ -43,6 +43,15 @@ export function TranslationToggle({ children }) {
   );
 }
 
+/** A grammar formula: indented, a rule on its left, wrapping at any width (never scrolling sideways). */
+export function Formula({ children }) {
+  return (
+    <pre className="my-3 ml-4 max-w-[70ch] whitespace-pre-wrap border-l-2 border-line-strong pl-4 font-mono text-body text-fg [overflow-wrap:anywhere]">
+      {children}
+    </pre>
+  );
+}
+
 const MARKDOWN_COMPONENTS = {
   p: (props) => <p className="my-3 leading-[1.7] text-fg" {...props} />,
   strong: (props) => <strong className="font-semibold text-accent-strong" {...props} />,

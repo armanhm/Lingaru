@@ -11,6 +11,7 @@ import {
   MarginNote,
   Prose,
   ReadingMarkdown,
+  Formula,
   SHEET_FOCUS,
   Sheet,
   SheetBlock,
@@ -92,9 +93,7 @@ function GrammarRules({ rules, lang, t }) {
           <SheetHeading level={3}>{rule.title}</SheetHeading>
           <ReadingMarkdown>{rule.explanation}</ReadingMarkdown>
           {rule.formula && (
-            <pre className="my-3 ml-4 max-w-[70ch] overflow-x-auto whitespace-pre-wrap border-l-2 border-line-strong pl-4 font-mono text-body text-fg">
-              {rule.formula}
-            </pre>
+            <Formula>{rule.formula}</Formula>
           )}
           {rule.examples?.length > 0 && (
             <div className="my-3">

@@ -2,8 +2,14 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button, Input, SHEET_FOCUS, cx } from "../../components/ui";
 
+// A plain left click: the only one a link handles itself. Ctrl, Cmd, Shift,
+// Alt and middle clicks are left to the browser (a new tab or window).
+export function isPlainClick(e) {
+  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+}
+
 /* The search field and its button. A search happens on submit only. */
-export function SearchForm({ value, onChange, onSubmit, loading, label, placeholder }) {
+export function SearchForm({ value, onChange, onSubmit, loading, label, placeholder, inputRef }) {
   const { t } = useTranslation();
   return (
     <form
@@ -15,6 +21,7 @@ export function SearchForm({ value, onChange, onSubmit, loading, label, placehol
       className="flex min-w-0 gap-2"
     >
       <Input
+        ref={inputRef}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
@@ -46,6 +53,7 @@ export function QuickPicks({ title, picks, hrefFor, onPick, lang }) {
               to={hrefFor(pick)}
               lang={lang}
               onClick={(e) => {
+                if (!isPlainClick(e)) return;
                 e.preventDefault();
                 onPick(pick);
               }}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
@@ -212,6 +212,64 @@ describe("Dictionary", () => {
     renderPage("/dictionary?word=zzz");
     expect(await screen.findByText("We could not find \"zzz\".")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
+
+  it("says not found for the backend's unparsable-reply answer (502, \"Could not parse dictionary response\")", async () => {
+    h.lookupWord.mockRejectedValue({
+      response: { status: 502, data: { detail: "Could not parse dictionary response. Try again." } },
+    });
+    renderPage("/dictionary?word=zzzz");
+    expect(await screen.findByText("We could not find \"zzzz\".")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
+
+  it("keeps Retry for any other 502", async () => {
+    h.lookupWord.mockRejectedValue({
+      response: { status: 502, data: { detail: "Dictionary lookup failed. Please try again." } },
+    });
+    renderPage("/dictionary?word=bonjour");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The lookup failed.");
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("shows the server's message for a 400, with no Retry", async () => {
+    h.lookupWord.mockRejectedValue({ response: { status: 400, data: { detail: "word is too long." } } });
+    renderPage("/dictionary?word=bonjour");
+    expect(await screen.findByRole("alert")).toHaveTextContent("word is too long.");
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
+
+  it("leaves Ctrl, Cmd, Shift and middle clicks on links to the browser", async () => {
+    renderPage();
+    const link = screen.getByRole("link", { name: "amour" });
+    expect(link).toHaveAttribute("href", "/dictionary?word=amour");
+    for (const mod of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }]) {
+      fireEvent.click(link, mod);
+    }
+    // A middle click is not a primary button press.
+    fireEvent.click(link, { button: 1 });
+    expect(h.lookupWord).not.toHaveBeenCalled();
+  });
+
+  it("moves focus to the result's title after a quick pick", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("link", { name: "amour" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "bonjour" })).toHaveFocus();
+  });
+
+  it("moves focus to the title after the Conjugate link", async () => {
+    h.lookupWord.mockResolvedValue({ data: { result: { ...ENTRY, word: "parler", part_of_speech: "verb" } } });
+    renderPage("/dictionary?word=parler");
+    await userEvent.click(await screen.findByRole("link", { name: "Conjugate \"parler\"" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "parler" })).toHaveFocus();
+  });
+
+  it("moves focus to the search field when a quick pick finds nothing", async () => {
+    h.lookupWord.mockResolvedValue({ data: { result: null } });
+    renderPage();
+    await userEvent.click(screen.getByRole("link", { name: "amour" }));
+    await screen.findByText("We could not find \"amour\".");
+    expect(screen.getByRole("textbox")).toHaveFocus();
   });
 
   it("shows a message and Retry when the request fails", async () => {

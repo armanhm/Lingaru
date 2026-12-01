@@ -58,7 +58,7 @@ function Fact({ label, value }) {
 }
 
 // Keyed by the verb by the caller, so a new verb starts at the first tense.
-export function Conjugator({ result }) {
+export function Conjugator({ result, titleRef }) {
   const { t } = useTranslation();
   const { verb, auxiliary, past_participle, present_participle, tenses } = result;
   const available = TENSE_ORDER.filter((tense) => tenses?.[tense]);
@@ -67,7 +67,7 @@ export function Conjugator({ result }) {
 
   return (
     <article>
-      <SheetTitle note={<AudioPlayButton text={verb} />}>
+      <SheetTitle ref={titleRef} note={<AudioPlayButton text={verb} />}>
         <span lang="fr">{verb}</span>
       </SheetTitle>
 
@@ -92,7 +92,7 @@ export function Conjugator({ result }) {
                   onClick={() => setTense(name)}
                   lang="fr"
                   className={cx(
-                    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border px-4 text-body font-medium transition-colors duration-150 ease-out",
+                    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border px-4 text-body font-medium",
                     "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sheet",
                     selected
                       ? "border-accent bg-accent/10 text-accent-strong"

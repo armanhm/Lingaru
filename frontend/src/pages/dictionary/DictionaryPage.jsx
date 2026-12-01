@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { conjugateVerb, lookupWord } from "../../api/dictionary";
@@ -54,7 +54,27 @@ export default function DictionaryPage() {
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A quick pick or the Conjugate link unmounts itself while it searches, so
+  // focus would fall to the page. Once the search ends it moves to the result's
+  // title, or to the search field when there is no result.
+  const titleRef = useRef(null);
+  const dictInputRef = useRef(null);
+  const conjInputRef = useRef(null);
+  const moveFocus = useRef(false);
+  const active = tab === "dictionary" ? dict : conj;
+  useEffect(() => {
+    if (!moveFocus.current || active.status === "loading" || active.status === "idle") return;
+    moveFocus.current = false;
+    const target = active.status === "done" ? titleRef.current : (tab === "dictionary" ? dictInputRef : conjInputRef).current;
+    target?.focus();
+  }, [active.status, tab]);
+
+  const pick = (lookup) => (term) => {
+    moveFocus.current = true;
+    lookup.run(term);
+  };
   const conjugate = (verb) => {
+    moveFocus.current = true;
     setTab("conjugator");
     conj.run(verb);
   };
@@ -75,6 +95,7 @@ export default function DictionaryPage() {
             value={dict.input}
             onChange={dict.setInput}
             onSubmit={dict.run}
+            inputRef={dictInputRef}
             loading={dict.status === "loading"}
             label={t(learnsEnglish ? "dictionary.searchLabelEn" : "dictionary.searchLabel")}
             placeholder={t(learnsEnglish ? "dictionary.searchPlaceholderEn" : "dictionary.searchPlaceholderFr")}
@@ -84,20 +105,21 @@ export default function DictionaryPage() {
               title={t("dictionary.tryAWord")}
               picks={QUICK_WORDS[lang]}
               hrefFor={(w) => `/dictionary?word=${encodeURIComponent(w)}`}
-              onPick={dict.run}
+              onPick={pick(dict)}
               lang={lang}
             />
           )}
           <LookupStatus
             status={dict.status}
             term={dict.term}
+            message={dict.message}
             loadingText={t("dictionary.lookingUp")}
             failedText={t("dictionary.lookupFailed")}
             onRetry={dict.run}
           />
           {dict.status === "done" && (
             <div className="mt-8">
-              <DictionaryEntry entry={dict.result} learnsEnglish={learnsEnglish} onConjugate={conjugate} />
+              <DictionaryEntry entry={dict.result} learnsEnglish={learnsEnglish} onConjugate={conjugate} titleRef={titleRef} />
             </div>
           )}
         </TabsContent>
@@ -117,6 +139,7 @@ export default function DictionaryPage() {
                 value={conj.input}
                 onChange={conj.setInput}
                 onSubmit={conj.run}
+                inputRef={conjInputRef}
                 loading={conj.status === "loading"}
                 label={t("dictionary.conjugatorLabel")}
                 placeholder={t("dictionary.conjugatorPlaceholder")}
@@ -126,20 +149,21 @@ export default function DictionaryPage() {
                   title={t("dictionary.commonVerbs")}
                   picks={QUICK_VERBS}
                   hrefFor={(v) => `/dictionary?tab=conjugator&verb=${encodeURIComponent(v)}`}
-                  onPick={conj.run}
+                  onPick={pick(conj)}
                   lang="fr"
                 />
               )}
               <LookupStatus
                 status={conj.status}
                 term={conj.term}
+                message={conj.message}
                 loadingText={t("dictionary.conjugating")}
                 failedText={t("dictionary.conjugationFailed")}
                 onRetry={conj.run}
               />
               {conj.status === "done" && (
                 <div className="mt-8">
-                  <Conjugator key={conj.result.verb} result={conj.result} />
+                  <Conjugator key={conj.result.verb} result={conj.result} titleRef={titleRef} />
                 </div>
               )}
             </ComingSoonBadge>

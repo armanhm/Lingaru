@@ -7,7 +7,7 @@ import { Button } from "../../components/ui";
  * is not found, or a message with Retry when the request failed. After a
  * Retry fails again, focus returns to the message.
  */
-export function LookupStatus({ status, term, loadingText, failedText, onRetry }) {
+export function LookupStatus({ status, term, message, loadingText, failedText, onRetry }) {
   const { t } = useTranslation();
   const messageRef = useRef(null);
   const retrying = useRef(false);
@@ -27,7 +27,20 @@ export function LookupStatus({ status, term, loadingText, failedText, onRetry })
     );
   }
   if (status === "notfound") {
-    return <p className="m-0 mt-6 text-fg">{t("dictionary.notFound", { word: term })}</p>;
+    return (
+      <p role="status" className="m-0 mt-6 text-fg">
+        {t("dictionary.notFound", { word: term })}
+      </p>
+    );
+  }
+  // The server refused the request (for example a word that is too long):
+  // its message, and no Retry, since the same request would be refused again.
+  if (status === "rejected") {
+    return (
+      <p role="alert" className="m-0 mt-6 text-fg">
+        {message || failedText}
+      </p>
+    );
   }
   if (status === "failed") {
     return (

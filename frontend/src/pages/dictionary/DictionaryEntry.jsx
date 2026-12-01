@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AudioPlayButton from "../../components/AudioPlayButton";
+import { isPlainClick } from "./SearchForm";
 import { Example, MarginNote, SHEET_FOCUS, SheetGap, SheetHeading, SheetTitle, cx } from "../../components/ui";
 
 /*
@@ -45,7 +46,7 @@ function WordList({ id, title, words, lang }) {
   );
 }
 
-export function DictionaryEntry({ entry, learnsEnglish, onConjugate }) {
+export function DictionaryEntry({ entry, learnsEnglish, onConjugate, titleRef }) {
   const { t } = useTranslation();
   const lang = learnsEnglish ? "en" : "fr";
   const { word, definitions, examples, synonyms, antonyms } = entry;
@@ -56,7 +57,7 @@ export function DictionaryEntry({ entry, learnsEnglish, onConjugate }) {
 
   return (
     <article>
-      <SheetTitle note={<AudioPlayButton text={word} />}>
+      <SheetTitle ref={titleRef} note={<AudioPlayButton text={word} />}>
         <span lang={lang}>{word}</span>
       </SheetTitle>
       <div className="-mt-3 mb-6 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -128,6 +129,7 @@ export function DictionaryEntry({ entry, learnsEnglish, onConjugate }) {
           <Link
             to={`/dictionary?tab=conjugator&verb=${encodeURIComponent(word)}`}
             onClick={(e) => {
+              if (!isPlainClick(e)) return;
               e.preventDefault();
               onConjugate(word);
             }}

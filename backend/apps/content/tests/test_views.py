@@ -10,6 +10,7 @@ from apps.content.models import (
     Topic,
     Vocabulary,
 )
+from apps.progress.models import LessonCompletion
 
 User = get_user_model()
 
@@ -108,6 +109,28 @@ class TestTopicListView:
         results = response.data
         assert results[0]["name_fr"] == "First"
         assert results[1]["name_fr"] == "Second"
+
+    def test_completed_lessons_counts_only_the_request_user(self, authenticated_client):
+        user = User.objects.get(username="testuser")
+        other = User.objects.create_user(username="other", email="o@example.com", password="p")
+        studied = Topic.objects.create(name_fr="A", name_en="A", order=1, difficulty_level=1)
+        untouched = Topic.objects.create(name_fr="B", name_en="B", order=2, difficulty_level=1)
+        lessons = [
+            Lesson.objects.create(topic=studied, type="vocab", title=f"L{i}", order=i, difficulty=1)
+            for i in range(3)
+        ]
+        Lesson.objects.create(topic=untouched, type="vocab", title="U", order=1, difficulty=1)
+        for lesson in lessons[:2]:
+            LessonCompletion.objects.create(user=user, lesson=lesson)
+        for lesson in lessons:
+            LessonCompletion.objects.create(user=other, lesson=lesson)
+
+        results = {t["name_fr"]: t for t in authenticated_client.get("/api/content/topics/").data}
+
+        assert results["A"]["completed_lessons"] == 2
+        assert results["A"]["lesson_count"] == 3
+        assert results["B"]["completed_lessons"] == 0
+        assert results["B"]["lesson_count"] == 1
 
 
 @pytest.mark.django_db

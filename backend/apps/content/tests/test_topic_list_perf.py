@@ -51,3 +51,4 @@ def test_topic_list_does_not_n_plus_one(topics_with_lessons, api_client, django_
     assert response.status_code == 200, response.data
     assert len(response.data) == 15
     assert all(t["lesson_count"] == 3 for t in response.data)
+    assert all("completed_lessons" in t for t in response.data)

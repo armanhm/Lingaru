@@ -146,6 +146,21 @@ describe("Discover", () => {
     expect(within(g).getByText("Il faut que je parte.")).toBeInTheDocument();
   });
 
+  it("lists grammar exceptions, and shows no Exceptions label for an empty list", async () => {
+    feed([
+      { ...GRAMMAR, content_json: { ...GRAMMAR.content_json, exceptions: ["Pas avec espérer.", "Rare avec penser."] } },
+      { ...GRAMMAR, id: 5, title: "Le futur", content_json: { ...GRAMMAR.content_json, exceptions: [] } },
+    ]);
+    await renderPage();
+    const g = card("Le subjonctif");
+    await userEvent.click(within(g).getByRole("button", { name: "More details" }));
+    expect(within(g).getByText("Pas avec espérer.").tagName).toBe("LI");
+    expect(within(g).getByText("Rare avec penser.").tagName).toBe("LI");
+    const empty = card("Le futur");
+    await userEvent.click(within(empty).getByRole("button", { name: "More details" }));
+    expect(within(empty).queryByText("Exceptions")).not.toBeInTheDocument();
+  });
+
   it("sets a markdown grammar summary as plain text on the front", async () => {
     feed([{ ...GRAMMAR, summary: "**Etre** is key. | Pronoun | Conjugation | |---|---| | je | suis |" }]);
     await renderPage();

@@ -69,6 +69,8 @@ function GrammarBack({ card, lang }) {
   const c = card.content_json || {};
   const examples = (c.examples || []).map(exampleText).filter(Boolean);
   const explanation = c.explanation || card.summary;
+  // GrammarRule.exceptions is a list; an empty one shows nothing.
+  const exceptions = (Array.isArray(c.exceptions) ? c.exceptions : [c.exceptions]).filter(Boolean);
   return (
     <>
       {explanation ? <ReadingMarkdown>{explanation}</ReadingMarkdown> : null}
@@ -88,9 +90,13 @@ function GrammarBack({ card, lang }) {
           </ul>
         </Part>
       ) : null}
-      {c.exceptions ? (
+      {exceptions.length > 0 ? (
         <Part label={t("discover.exceptions")}>
-          <p className="m-0 max-w-[70ch] text-body text-fg">{c.exceptions}</p>
+          <ul className="m-0 max-w-[70ch] list-disc pl-6 text-body text-fg marker:text-fg-3">
+            {exceptions.map((ex, i) => (
+              <li key={i} className="my-1 leading-[1.6]">{ex}</li>
+            ))}
+          </ul>
         </Part>
       ) : null}
     </>

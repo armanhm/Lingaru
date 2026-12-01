@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getFeed, generateMore } from "../api/discover";
 import { useAuth } from "../contexts/AuthContext";
 import DiscoverPostcard from "../components/DiscoverCard";
@@ -14,7 +15,7 @@ export default function Discover() {
   const [generateFailed, setGenerateFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const messageRef = useRef(null);
-  const retrying = useRef(false);
+  const titleRef = useRef(null);
 
   useEffect(() => {
     let live = true;
@@ -30,16 +31,11 @@ export default function Discover() {
     };
   }, [attempt]);
 
-  // After Retry fails again, focus returns to the message.
-  useEffect(() => {
-    if (failed && retrying.current) {
-      messageRef.current?.focus();
-      retrying.current = false;
-    }
-  }, [failed]);
+  // After Retry, focus goes to the title (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed, ready: cards !== null, titleRef, messageRef });
 
   const retry = () => {
-    retrying.current = true;
+    markRetry();
     setFailed(false);
     setCards(null);
     setAttempt((a) => a + 1);
@@ -76,7 +72,7 @@ export default function Discover() {
 
   return (
     <div className="max-w-6xl mx-auto">
-      <PageHeader title={t("discover.pageTitle")} subtitle={t("discover.pageSubtitle")} actions={generateButton} />
+      <PageHeader titleRef={titleRef} title={t("discover.pageTitle")} subtitle={t("discover.pageSubtitle")} actions={generateButton} />
 
       {generateFailed && (
         <p role="alert" className="m-0 mb-4 text-body text-fg">

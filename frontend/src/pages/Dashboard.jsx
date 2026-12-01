@@ -8,6 +8,7 @@ import { getRandomVocabulary } from "../api/content";
 import { useCountUp } from "../hooks/useAnimations";
 import { useLastActivity } from "../hooks/useResumeSession";
 import { Confetti } from "../components/ui";
+import { activityLabel } from "../lib/activityLabel";
 import AudioPlayButton from "../components/AudioPlayButton";
 
 function localeForLanguage(targetLanguage) {
@@ -585,7 +586,7 @@ function RecentActivity({ trend }) {
     trend.top_activities.slice(0, 2).forEach((a) => {
       events.push({
         t: t("dashboard.activity.perWeek", { count: a.count || 0 }),
-        txt: t(`dashboard.activity.types.${a.activity_type}`, { defaultValue: a.activity_type }),
+        txt: activityLabel(a.activity_type, t("gamification.activities", { returnObjects: true }), a.activity_type),
         score: `+${a.total_xp ?? a.xp ?? 0} XP`,
         tone: "primary",
       });

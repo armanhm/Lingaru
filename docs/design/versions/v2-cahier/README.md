@@ -193,7 +193,7 @@ Taken from the app at the commit above with the screenshot sweep (`npm run sweep
 
 ## Learning pages, stage 2
 
-**Built:** 30 November 2026, branch `design/learning-2-reading` (stage 2 of three; news and discover follow). Taken with a script against the seeded account in French and English; the lesson shot combines the seeded lessons 1 to 3 (no seeded lesson has vocabulary, grammar and reading together) and the dictionary entry is the cached word "bonjour".
+**Built:** 30 November 2026, branch `design/learning-2-reading` (stage 2 of three; news and discover came in stage 3). Taken with a script against the seeded account in French and English; the lesson shot combines the seeded lessons 1 to 3 (no seeded lesson has vocabulary, grammar and reading together) and the dictionary entry is the cached word "bonjour".
 
 - **A lesson is a sheet**: back link named after the topic, the title, then video, vocabulary (word in serif, its note in red pen, the example sentence with a play button), grammar rules, reading with a "Show the translation" toggle, and one practice button.
 - **A grammar topic is a sheet**: level and mastery in red pen, the explanation, the formula with a rule on its left, examples, common mistakes (wrong struck through, right in green) and one drill button; a failed start shows on the page.

@@ -89,13 +89,13 @@ export default function App() {
           {/* Sheet pages: declared outside the column, they fill the content
              area edge to edge. The Assistant has its own full-height region. */}
           <Route path="progress" element={<Progress />} />
+          <Route path="topics/:id" element={<TopicDetail />} />
           <Route path="assistant" element={<Assistant />} />
           {/* Every other page keeps the centred column. */}
           <Route element={<ColumnPage />}>
             <Route index element={<ModeLanding />} />
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="topics" element={<Topics />} />
-            <Route path="topics/:id" element={<TopicDetail />} />
             <Route path="lesson/:id" element={<LessonDetail />} />
             <Route path="practice/quiz/random" element={<RandomQuiz />} />
             <Route path="practice/quiz/:lessonId" element={<Quiz />} />

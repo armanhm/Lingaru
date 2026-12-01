@@ -1,129 +1,208 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { getTopic } from "../api/content";
 import { getTopicProgress } from "../api/progress";
-import { staggerDelay } from "../hooks/useAnimations";
-import { PageHeader, EmptyState, SkeletonCard } from "../components/ui";
+import { coverColor } from "../lib/coverColor";
+import { CheckIcon, GrammarIcon, TextIcon, VocabularyIcon } from "../components/icons";
+import {
+  Button,
+  MarginNote,
+  SHEET_FOCUS,
+  Sheet,
+  SheetBlock,
+  SheetGap,
+  SheetHeading,
+  SheetLine,
+  SheetTitle,
+  Skeleton,
+  cx,
+} from "../components/ui";
 
-const TYPE_ICON = { vocab: "📝", vocabulary: "📝", grammar: "📐", text: "📖", reading: "📖" };
-const TYPE_LABEL = { vocab: "Vocabulary", vocabulary: "Vocabulary", grammar: "Grammar", text: "Reading", reading: "Reading" };
+/*
+ * A topic, opened: one clean sheet with a thin band in the colour the
+ * notebook has on the shelf (the fixed --nb-* cover colours, written out in
+ * full so Tailwind sees every class). The lessons are a list of links with
+ * dotted leaders. Progress is fetched on its own: when it fails the lessons
+ * still show, only the note and the ticks go.
+ */
 
+const BAND = {
+  navy: "bg-(--nb-navy)",
+  forest: "bg-(--nb-forest)",
+  brick: "bg-(--nb-brick)",
+  slate: "bg-(--nb-slate)",
+  plum: "bg-(--nb-plum)",
+  ochre: "bg-(--nb-ochre)",
+};
+
+// The API's lesson types and their older spellings.
+const TYPES = {
+  vocab: { key: "vocabulary", Icon: VocabularyIcon },
+  vocabulary: { key: "vocabulary", Icon: VocabularyIcon },
+  grammar: { key: "grammar", Icon: GrammarIcon },
+  text: { key: "text", Icon: TextIcon },
+  reading: { key: "text", Icon: TextIcon },
+};
+
+function Lesson({ t, lesson, done }) {
+  const type = TYPES[lesson.type];
+  return (
+    <li className="min-w-0">
+      <Link
+        to={`/lesson/${lesson.id}`}
+        className={cx("flex min-h-11 min-w-0 items-center gap-3 py-1.5 text-fg hover:text-accent-strong", SHEET_FOCUS)}
+      >
+        {type && <type.Icon size={20} className="shrink-0 text-fg-2" />}
+        <span className="min-w-0 truncate">{lesson.title}</span>
+        <span
+          aria-hidden="true"
+          className="min-w-4 flex-1 -translate-y-[5px] border-b-2 border-dotted border-pencil opacity-70"
+        />
+        {type && <span className="shrink-0 text-fg-2">{t(`topic.types.${type.key}`)}</span>}
+        {done && (
+          <span className="shrink-0 text-pen">
+            <CheckIcon size={18} />
+            <span className="sr-only">{t("topic.completed")}</span>
+          </span>
+        )}
+      </Link>
+    </li>
+  );
+}
+
+// Keyed by id, so moving to another topic starts from a clean state.
 export default function TopicDetail() {
   const { id } = useParams();
+  return <TopicSheet key={id} id={id} />;
+}
+
+function TopicSheet({ id }) {
+  const { t } = useTranslation();
   const [topic, setTopic] = useState(null);
-  const [completedIds, setCompletedIds] = useState(new Set());
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  // null: unknown (loading, or the request failed).
+  const [completed, setCompleted] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const messageRef = useRef(null);
+  const retrying = useRef(false);
 
   useEffect(() => {
-    Promise.all([getTopic(id), getTopicProgress(id)])
-      .then(([topicRes, progressRes]) => {
-        setTopic(topicRes.data);
-        setCompletedIds(new Set(progressRes.data.completed_lesson_ids));
+    let live = true;
+    getTopic(id)
+      .then((res) => {
+        if (live) setTopic(res.data);
       })
-      .catch((err) => setError(err.response?.data?.detail || "Failed to load topic."))
-      .finally(() => setLoading(false));
-  }, [id]);
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    getTopicProgress(id)
+      .then((res) => {
+        if (live) setCompleted(new Set(res.data.completed_lesson_ids || []));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [id, attempt]);
 
-  if (loading) {
+  // After Retry fails again, focus returns to the message.
+  useEffect(() => {
+    if (failed && retrying.current) {
+      messageRef.current?.focus();
+      retrying.current = false;
+    }
+  }, [failed]);
+
+  const retry = useCallback(() => {
+    retrying.current = true;
+    setFailed(false);
+    setTopic(null);
+    setCompleted(null);
+    setAttempt((a) => a + 1);
+  }, []);
+
+  const back = (
+    <SheetLine>
+      <Link to="/topics" className={cx("sheet-hit relative text-fg-2 hover:text-accent-strong", SHEET_FOCUS)}>
+        {t("topic.back")}
+      </Link>
+    </SheetLine>
+  );
+
+  if (failed) {
     return (
-      <div className="max-w-4xl mx-auto space-y-4">
-        <div className="skeleton h-5 w-24 rounded-sm" />
-        <div className="skeleton h-12 w-2/3 rounded-lg" />
-        <div className="skeleton h-3 w-full rounded-sm" />
-        <div className="space-y-3 pt-4">
-          {[...Array(4)].map((_, i) => <SkeletonCard key={i} height="h-20" />)}
-        </div>
-      </div>
+      <Sheet>
+        {back}
+        <SheetBlock className="mt-4">
+          <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-fg focus:outline-hidden">
+            {t("topic.error")}
+          </p>
+          <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
+        </SheetBlock>
+      </Sheet>
     );
   }
 
-  if (error) return <EmptyState icon="⚠️" title="Couldn't load topic" subtitle={error} tone="warn" />;
-  if (!topic) return null;
+  if (!topic) {
+    return (
+      <Sheet>
+        <div role="status" aria-live="polite">
+          <span className="sr-only">{t("topic.loading")}</span>
+          <div aria-hidden="true">
+            <Skeleton className="mb-5 h-10 w-2/3 rounded-sm" />
+            <Skeleton className="mb-3 h-4 w-full rounded-sm" />
+            <Skeleton className="h-24 w-full rounded-sm" />
+          </div>
+        </div>
+      </Sheet>
+    );
+  }
 
   const lessons = topic.lessons || [];
-  const completedCount = lessons.filter((l) => completedIds.has(l.id)).length;
-  const pct = lessons.length > 0 ? (completedCount / lessons.length) * 100 : 0;
+  const doneCount = completed ? lessons.filter((l) => completed.has(l.id)).length : 0;
+  const note =
+    completed && lessons.length > 0 ? (
+      <MarginNote full={t("topic.done", { done: doneCount, count: lessons.length })} />
+    ) : undefined;
+  const english = topic.name_en && topic.name_en !== topic.name_fr ? topic.name_en : null;
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <PageHeader
-        backTo="/topics"
-        backLabel="All topics"
-        eyebrow={topic.name_en}
-        title={topic.name_fr}
-        subtitle={topic.description}
-        icon={topic.icon || "📘"}
+    <Sheet className="overflow-hidden">
+      <span
+        aria-hidden="true"
+        data-testid="topic-band"
+        className={cx("absolute inset-x-0 top-0 h-1.5", BAND[coverColor(topic.id)])}
       />
-
-      {lessons.length > 0 && (
-        <div className="card p-4 mb-6 animate-fade-in">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-semibold text-surface-700 dark:text-surface-300">
-              {completedCount}/{lessons.length} lessons completed
-            </span>
-            <span className="text-h4 font-extrabold text-gradient-primary">{Math.round(pct)}%</span>
-          </div>
-          <div className="w-full bg-surface-100 dark:bg-surface-800 rounded-full h-2 overflow-hidden">
-            <div
-              className="h-2 rounded-full bg-linear-to-r from-primary-500 via-primary-400 to-accent-500 transition-all duration-700 ease-out"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-        </div>
+      {back}
+      <SheetTitle note={note}>{topic.name_fr}</SheetTitle>
+      {english && (
+        <SheetLine className="-mt-3 mb-2 md:-mt-5">
+          <p className="m-0 text-fg-2">{english}</p>
+        </SheetLine>
       )}
-
-      <div className="flex items-baseline justify-between mb-4">
-        <h2 className="text-h3 text-surface-900 dark:text-surface-100">Lessons</h2>
-        <span className="badge-neutral text-[10px]!">{lessons.length} total</span>
-      </div>
-
-      {lessons.length === 0 ? (
-        <EmptyState icon="📚" title="No lessons yet" subtitle="Content is being added soon." />
-      ) : (
-        <div className="space-y-2.5">
-          {lessons.map((lesson, index) => {
-            const done = completedIds.has(lesson.id);
-            return (
-              <Link
-                key={lesson.id}
-                to={`/lesson/${lesson.id}`}
-                className={`group relative overflow-hidden rounded-2xl p-5 flex items-center gap-4 card-hover animate-fade-in-up focus-ring transition-all duration-300 ${
-                  done
-                    ? "bg-linear-to-r from-success-50 via-success-50/60 to-white dark:from-success-900/30 dark:via-success-900/15 dark:to-surface-900 border border-success-200 dark:border-success-800/50"
-                    : "card"
-                }`}
-                style={staggerDelay(index, 40)}
-              >
-                <div className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-base font-bold ${
-                  done
-                    ? "bg-linear-to-br from-success-500 to-success-600 text-white shadow-glow-success"
-                    : "bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400"
-                }`}>
-                  {done ? "✓" : index + 1}
-                </div>
-
-                <div className="shrink-0 text-2xl">{TYPE_ICON[lesson.type] || "📄"}</div>
-
-                <div className="flex-1 min-w-0">
-                  <h3 className={`font-bold ${done ? "text-success-800 dark:text-success-200" : "text-surface-900 dark:text-surface-100 group-hover:text-primary-600 dark:group-hover:text-primary-400"} transition-colors`}>
-                    {lesson.title}
-                  </h3>
-                  <p className="text-caption text-surface-500 dark:text-surface-400 truncate">{lesson.description}</p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="badge-neutral text-[10px]! hidden sm:inline-flex">{TYPE_LABEL[lesson.type] || lesson.type}</span>
-                  {done && <span className="badge-success text-[10px]!">Done</span>}
-                  <svg className="w-4 h-4 text-surface-300 dark:text-surface-600 group-hover:text-primary-500 dark:group-hover:text-primary-500 group-hover:translate-x-1 transition-all" fill="none" strokeWidth={2.5} viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                  </svg>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+      {topic.description && (
+        <SheetLine className="mb-2">
+          <p className="m-0 text-fg-2">{topic.description}</p>
+        </SheetLine>
       )}
-    </div>
+      <SheetGap />
+      <section aria-labelledby="topic-lessons">
+        <SheetHeading>
+          <span id="topic-lessons">{t("topic.lessons")}</span>
+        </SheetHeading>
+        {lessons.length === 0 ? (
+          <SheetLine>
+            <p className="m-0 text-fg-2">{t("topic.noLessons")}</p>
+          </SheetLine>
+        ) : (
+          <ol role="list" aria-label={t("topic.lessonsLabel")} className="m-0 list-none p-0">
+            {lessons.map((lesson) => (
+              <Lesson key={lesson.id} t={t} lesson={lesson} done={Boolean(completed?.has(lesson.id))} />
+            ))}
+          </ol>
+        )}
+      </section>
+    </Sheet>
   );
 }

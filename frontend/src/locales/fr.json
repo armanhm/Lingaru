@@ -591,6 +591,24 @@
     "error": "Impossible de charger les sujets."
   },
 
+  "topic": {
+    "loading": "Ouverture du cahier…",
+    "error": "Nous n'avons pas pu charger ce sujet.",
+    "back": "Tous les sujets",
+    "lessons": "Leçons",
+    "lessonsLabel": "Leçons de ce sujet",
+    "noLessons": "Pas encore de leçons. Revenez bientôt.",
+    "done_one": "{{done}} sur {{count}} leçon terminée",
+    "done_other": "{{done}} sur {{count}} leçons terminées",
+    "completed": "terminée",
+    "types": {
+      "vocabulary": "Vocabulaire",
+      "grammar": "Grammaire",
+      "text": "Texte"
+    }
+  },
+
+
   "discover": {
     "pageTitle": "Découvrir",
     "pageSubtitle": "Du français en petites doses, rafraîchi chaque jour.",

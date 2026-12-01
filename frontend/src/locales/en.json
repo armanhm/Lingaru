@@ -591,6 +591,24 @@
     "error": "We could not load the topics."
   },
 
+  "topic": {
+    "loading": "Loading the notebook…",
+    "error": "We could not load this topic.",
+    "back": "All topics",
+    "lessons": "Lessons",
+    "lessonsLabel": "Lessons in this topic",
+    "noLessons": "No lessons yet. Check back soon.",
+    "done_one": "{{done}} of {{count}} lesson done",
+    "done_other": "{{done}} of {{count}} lessons done",
+    "completed": "done",
+    "types": {
+      "vocabulary": "Vocabulary",
+      "grammar": "Grammar",
+      "text": "Text"
+    }
+  },
+
+
   "discover": {
     "pageTitle": "Discover",
     "pageSubtitle": "Bite-sized content, refreshed daily.",

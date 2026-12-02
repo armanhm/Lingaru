@@ -81,7 +81,7 @@ def record_attempt(
             if update_fields:
                 attempt.save(update_fields=update_fields)
         if spot and created and is_correct is False and source in spotting.SPOT_SOURCES:
-            points += _spotted(attempt)
+            points += [trap.pk for trap in _spotted(attempt)]  # add() takes pks too
         if points:
             attempt.points.add(*points)
         if fresh_result:
@@ -96,7 +96,7 @@ def record_attempt(
     return attempt
 
 
-def spot_attempt(attempt: Attempt) -> list[MapPoint]:
+def spot_attempt(attempt: Attempt) -> list[spotting.SpottedTrap]:
     """The traps a stored wrong answer fell for. A text cut at TEXT_LIMIT marks nothing:
     its last word may be cut short ("sont" kept as "son")."""
     if len(attempt.user_answer) >= TEXT_LIMIT or len(attempt.expected_answer) >= TEXT_LIMIT:
@@ -104,7 +104,7 @@ def spot_attempt(attempt: Attempt) -> list[MapPoint]:
     return spotting.spot_traps(attempt.user_answer, attempt.expected_answer)
 
 
-def _spotted(attempt: Attempt) -> list[MapPoint]:
+def _spotted(attempt: Attempt) -> list[spotting.SpottedTrap]:
     """spot_attempt for the answer path: a failure is logged and marks nothing."""
     try:
         return spot_attempt(attempt)

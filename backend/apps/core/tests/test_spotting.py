@@ -136,6 +136,22 @@ def test_spotting_reads_the_cache_not_the_database(traps, django_assert_num_quer
     assert _keys(found) == ["trap:ff-actuellement"]
 
 
+def _plain(value) -> bool:
+    if isinstance(value, (list, tuple)):
+        return all(_plain(v) for v in value)
+    return isinstance(value, (str, int, bool))
+
+
+def test_lure_cache_holds_plain_values(traps):
+    assert LURE_CACHE_KEY == "core:trap_lures:v2"
+    found = spot_traps("actually", "currently")
+    cached = cache.get(LURE_CACHE_KEY)
+    assert cached and _plain(cached)
+    assert [(p.pk, p.key) for p in found] == [
+        (MapPoint.objects.get(key="trap:ff-actuellement").pk, "trap:ff-actuellement")
+    ]
+
+
 def test_build_map_clears_the_lure_cache_once_saved(
     traps, tmp_path, django_capture_on_commit_callbacks
 ):

@@ -1,6 +1,6 @@
 # Lingaru Core
 
-The core keeps two things for learners of French: a **map** of what there is to learn, and a **record of every practice attempt**. Slice 1 is the map and the attempt record, shown as the mistake journal grouped by what the mistakes are about. Slice 2 adds a daily session and the Today page (see "Each morning" below). Slice 3a makes it learn from you (see "What it learns about you"). Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
+The core keeps two things for learners of French: a **map** of what there is to learn, and a **record of every practice attempt**. Slice 1 is the map and the attempt record, shown as the mistake journal grouped by what the mistakes are about. Slice 2 adds a daily session and the Today page (see "Each morning" below). Slice 3a makes it learn from you (see "What it learns about you"). Slice 3b adds review sessions and English-to-French traps (see "Review" and "Traps"). Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
 
 ## The map
 
@@ -10,7 +10,7 @@ A map point is one thing to learn. There are three kinds today:
 - `grammar:<slug>`: a grammar topic.
 - `word:<lemma>`: a word, with accents kept and the article removed. `La maison` and `maison` are the same point.
 
-A fourth kind, `trap`, exists but is used from a later slice. Points are built from French content only, by `python manage.py build_map`. The build is safe to re-run. It adds and refreshes points and never deletes one.
+A fourth kind, `trap`, is an English-to-French trap (see "Traps" below). Points are built from French content only, by `python manage.py build_map`. The build is safe to re-run. It adds and refreshes points and never deletes one.
 
 ## The attempt record
 
@@ -65,10 +65,43 @@ The core keeps a small state for each word or grammar point you practise: how of
 
 To rebuild the state from your recorded answers, run `python manage.py rebuild_learner_state` (add `--user USERNAME` for one learner). It keeps cool-downs and is safe to re-run. Learners of English see none of this.
 
+## Review
+
+Review is a short practice of what is due, started from Today at any time. It is built at once with no AI, so it never waits and never fails when the AI is busy.
+
+- **The line on Today**, under the date: "8 items due for review · Start". An unfinished review today shows "Continue review". When nothing is due it reads "Nothing due. Next review on Thursday", with "Practise your weakest points anyway". If you have practised nothing yet, the line is hidden.
+- **What goes in.** Points that are due and that you got wrong at least once, plus the words and traps a morning session taught you on purpose. Words you only met in passing are not reviewed. A point resting after "Not useful" is left out. Up to 8 questions, one per point, from content that already exists: grammar drills, a quiz question or a translation for a word, and a trap's own questions. A point with no question is skipped, and the count only counts points a question exists for.
+- **Weakest points.** "Practise your weakest points anyway" builds the same kind of review from your lowest-strength points, due or not.
+- **Answers** are checked and recorded like the morning session, and update the point at once: right answers push it further away, wrong ones bring it back soon. "Not useful" rests the point for 14 days (word, grammar or trap), on Today and in review. There is no rating and no topic signal: review does not change your interests or level.
+- **Resume.** A review left half way waits; starting again the same day continues it. After the last answer you see "8 of 8 answered, 6 right", and "Review again" if more is due, or the next review date.
+- The page is `/today/review`. The API is under `/api/core/review/`.
+
+## Traps
+
+A trap is something English speakers get wrong in French: a false friend (*actuellement* is not "actually"), a structure carried over (*je suis 20 ans* for *j'ai 20 ans*), or a form that is easy to confuse (*a* / *à*, *ou* / *où*). There are 124, from A1 to B2, in `data/traps_fr.json` (MIT licence). Each has a title, an explanation, the wrong and right forms and one or two practice questions. The owner checked them as a table in the pull request (`python manage.py traps_table`). A bad file is refused whole.
+
+- **Loading.** `build_map` loads them as map points of kind `trap`. A trap removed from the file stops being used; its history stays.
+- **In the morning.** One slot of the session can go to a trap you have not met, at or below your level, from the kind you have met least. It replaces a new word, so the session keeps its size. "How this was made" says "Added a trap: ...". Traps you fell for come back like mistakes. A trap always uses its own approved questions, never the AI's. The answer shows the trap's title with its explanation, which opens softly.
+- **Spotting.** A wrong typed answer that fell for a trap counts as a mistake on that trap, wherever it was typed: Today, review, grammar drills, conjugation, lesson quizzes and dictation. It is strict, so you are never blamed for a trap you did not fall for:
+  - your wrong form must stand exactly where its right form belongs, and be the only difference at that spot ("Il a parle à Marie" for "Il a parlé à Marie" marks nothing: the *à* is right);
+  - neighbouring words are allowed, so *c'est* for *s'est* and *par voiture* for *en voiture* count; a missing or extra word never does;
+  - a narrow rule for elision (*l'* / *la*, *d'* / *de*);
+  - accents count, except that *a* / *à* and *ou* / *où* are skipped when your answer has no accented letter and the right answer has at least one, since you are probably typing without accents;
+  - skipped when either text hit the 2000 character limit;
+  - spot-the-error and reorder grammar drills are never spotted;
+  - pronunciation and exam writing are never spotted.
+  It uses no AI and no network call, and never slows or fails an answer.
+- **Past answers.** `python manage.py spot_traps` runs spotting over every past wrong typed answer, then rebuilds the state of the learners it changed. Safe to re-run.
+
+## Motion
+
+The pages show the work the core did, lightly. The steps of a session or review are written in one by one, like a pen (once per session or review, not on every visit). Questions rise in a few at a time. A right answer draws a tick, a wrong one is struck through, a trap's explanation unfolds, and the end line is written in. Nothing waits for it, nothing shifts the layout, and with "reduce motion" on in your system everything appears at once.
+
 ## Code
 
 - Backend: `backend/apps/core` (`models.py`, `map_builder.py`, `lemmas.py`, `tagging.py`, `attempts.py`, `skills.py`, `backfill.py`, `views.py`).
 - Sessions: `backend/apps/core/sessions/` (`selection.py`, `items.py`, `prompts.py`, `builder.py`, `today.py`), `tasks.py`, `backend/services/weather`.
+- Traps and review: `backend/apps/core/` (`traps.py`, `spotting.py`, `sessions/review.py`), commands `spot_traps` and `traps_table`, data `data/traps_fr.json`.
 - Learner model: `backend/apps/core/learner/` (`state.py`, `ranking.py`, `interests.py`, `difficulty.py`, `settle.py`, `feedback.py`), command `rebuild_learner_state`.
-- Frontend: `frontend/src/components/core/MistakesByPoint.jsx`, `frontend/src/pages/Today.jsx`, `frontend/src/components/core/TodayWidget.jsx`, `SessionQuestion.jsx`, `InterestsCard.jsx`, `SessionRating.jsx`, `FeedbackToggle.jsx`, `frontend/src/components/settings/InterestsGroup.jsx`.
+- Frontend: `frontend/src/components/core/MistakesByPoint.jsx`, `frontend/src/pages/Today.jsx`, `frontend/src/components/core/TodayWidget.jsx`, `SessionQuestion.jsx`, `ReviewLine.jsx`, `WrittenLines.jsx`, `frontend/src/pages/Review.jsx`, `frontend/src/lib/playOnce.js`, `nextReview.js`, `InterestsCard.jsx`, `SessionRating.jsx`, `FeedbackToggle.jsx`, `frontend/src/components/settings/InterestsGroup.jsx`.
 - Operations: see [Deployment and Operations](Deployment-and-Operations.md#seeding-content).

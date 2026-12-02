@@ -133,7 +133,7 @@ When a wrong typed answer is recorded, the core checks it against the traps. The
 Then the trap is added to the attempt's points, which updates its state like any other mistake.
 
 - **Which answers:** typed answers from the morning session, review, grammar drills, conjugation, lesson quizzes and dictation. Dictation is included because it tests exactly these homophones. Pronunciation is left out, because the words come from speech recognition, which cannot hear *a* / *à*. Exam writing is left out, because long free text against a model answer cannot be lined up word by word. *(My call.)*
-- **Keyboards without accents:** when the whole answer has no accented letter while the expected answer has two or more, accent-only pairs (*a* / *à*, *ou* / *où*) are not counted; the learner is probably typing without French accents. *(My call.)*
+- **Keyboards without accents:** when the whole answer has no accented letter while the expected answer has at least one, accent-only pairs (*a* / *à*, *ou* / *où*) are not counted; the learner is probably typing without French accents. *(My call; changed during the build from two or more to at least one.)*
 - **Past answers:** when the traps first load, a command runs spotting over every past wrong typed answer, then the learner state is rebuilt, so traps you already fell for come back from day one. It is safe to run again after the trap file changes. *(My call.)*
 - **No double counting:** a session or review never holds a trap and a word point whose word is one of that trap's wrong forms. *(My call.)*
 
@@ -226,7 +226,7 @@ The owner asked (2026-12-03) for light animations, so the learner feels that eac
 5. Review has "Not useful" but no difficulty rating and no topic signal.
 6. Trap questions always come from the approved file, never the AI.
 7. A trap takes one new-word slot in the morning session when available.
-8. Spotting counts a trap only when your wrong form stands exactly where its right form belongs. It covers typed answers (not pronunciation or exam writing), single words and fixed phrases only, and skips accent-only pairs when you seem to type without accents. Past answers are checked once when the traps load.
+8. Spotting counts a trap only when your wrong form stands exactly where its right form belongs. It covers typed answers (not pronunciation or exam writing), single words and fixed phrases only, and skips accent-only pairs when you seem to type without accents (the answer has no accented letter and the expected answer has at least one; changed during the build from two or more). Past answers are checked once when the traps load.
 9. The trap file is covered by the repository's MIT licence.
 10. Flashcards and the Mistake Journal are unchanged in 3b.
 11. The animation moments and timings in 6.1.

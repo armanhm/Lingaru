@@ -2,6 +2,7 @@
 
 import random
 import re
+from collections import Counter
 from datetime import timedelta
 
 from django.db.models import Q
@@ -67,8 +68,12 @@ def choose_article_and_word(
 ) -> tuple[DiscoverCard | None, str | None]:
     """A fresh French news card by weighted chance, and the target word it mentions, if any.
 
-    Weight: the topic's interest (0.5 for misc or blank), +0.5 for a target word,
-    -0.4 when the topic was in the learner's last 2 sessions; never below 0.05.
+    Weight per card: the topic's interest (0.5 for misc or blank) divided by the number of
+    cards of that topic among those scanned, so a topic's chance follows the learner's
+    interests and not how many stories the feed has; then +0.5 for a target word and
+    -0.4 when the topic was in the learner's last 2 sessions. The floor is 0.05, or the
+    card's interest share when that is smaller: a floor of 0.05 on each of 15 cards of a
+    busy topic would give it more than its share and undo the division.
     Pass `interests` (from interest_weights) to avoid reading it twice.
     """
     recent = DailySession.objects.filter(
@@ -93,14 +98,16 @@ def choose_article_and_word(
     )
     labels = [t.label_fr for t in targets if t.kind == "word" and t.label_fr]
     words = [_matched_word(card, labels) if labels else None for card in cards]
+    per_topic = Counter(card.topic for card in cards)
     weights = []
     for card, word in zip(cards, words, strict=True):
-        weight = interests.get(card.topic, MISC_WEIGHT)
+        share = interests.get(card.topic, MISC_WEIGHT) / per_topic[card.topic]
+        weight = share
         if word:
             weight += TARGET_WORD_BONUS
         if card.topic in last_topics:
             weight -= RECENT_TOPIC_PENALTY
-        weights.append(max(weight, MIN_WEIGHT))
+        weights.append(max(weight, min(MIN_WEIGHT, share)))
     rng = random.Random(f"{user.pk}:{now.date()}")
     index = rng.choices(range(len(cards)), weights=weights)[0]
     return cards[index], words[index]

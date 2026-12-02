@@ -1,6 +1,7 @@
 import random
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta
+from datetime import timezone as dt_tz
 from unittest.mock import patch
 
 import pytest
@@ -106,17 +107,22 @@ def test_adjust_works_before_interests_are_set(user):
     assert interest_weights(user)["sports"] == pytest.approx(0.6)
 
 
-def _simulate_nights(user, seeds=range(5), nights=30, per_topic=5):
+# A fixed first night, so the simulations give the same counts on every calendar day.
+SIM_START = datetime(2026, 6, 1, 4, tzinfo=dt_tz.utc)
+
+
+def _simulate_nights(user, seeds=range(5), nights=30, pool=None):
     """Each night the builder's way: choose, then store a session with that article.
 
+    `pool` maps topic to how many cards it has (5 of each topic by default).
     The random seed normally contains the user's pk, which depends on test order, so
     each run swaps it for a fixed seed; the counts are summed over several runs.
     """
-    for topic in TOPICS:
-        for n in range(per_topic):
+    for topic, count in (pool or dict.fromkeys(TOPICS, 5)).items():
+        for n in range(count):
             _card(topic, f"{topic}{n}")
     real_random = random.Random
-    start = timezone.now()
+    start = SIM_START
     counts = Counter()
     for seed in seeds:
         DailySession.objects.filter(user=user).delete()
@@ -138,6 +144,34 @@ def test_article_prefers_liked_topic_but_not_always(user):
     assert counts.most_common(1)[0][0] == "sports"
     assert all(counts["sports"] > n for t, n in counts.items() if t != "sports")
     assert len(counts) >= 3
+
+
+# An uneven feed, like the real one: society has the most stories (Ruling 7).
+UNEVEN_POOL = {**dict.fromkeys(TOPICS, 3), "society": 15, "culture": 5}
+
+
+def test_a_picked_topic_beats_a_busy_one(user):
+    """Culture has a third of society's cards, yet a culture-only learner reads it most."""
+    pick_interests(user, ["culture"])
+    counts = _simulate_nights(user, pool=UNEVEN_POOL)
+    assert counts.most_common(1)[0][0] == "culture"
+    assert counts["society"] <= counts["culture"]
+
+
+def test_a_busy_picked_topic_is_not_a_majority(user):
+    pick_interests(user, ["society"])
+    counts = _simulate_nights(user, pool=UNEVEN_POOL)
+    assert counts.most_common(1)[0][0] == "society"
+    assert counts["society"] < 0.4 * counts.total()
+
+
+def test_interest_is_shared_by_the_cards_of_a_topic(user):
+    pick_interests(user, ["culture"])
+    society = [_card("society", f"s{n}") for n in range(15)]
+    culture = [_card("culture", f"c{n}") for n in range(5)]
+    by_card = _weights_by_card(user, [], SIM_START, society + culture)
+    assert sum(by_card[c.pk] for c in culture) == pytest.approx(1.0)
+    assert sum(by_card[c.pk] for c in society) == pytest.approx(0.3)
 
 
 def _weights_by_card(user, targets, now, cards):

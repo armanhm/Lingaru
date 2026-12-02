@@ -140,9 +140,10 @@ def test_matching_a_target_word_is_a_bonus_on_the_weight(user):
     plain = _card("plain")
     in_vocab = _card("in vocab", vocab=[{"fr": "le marché", "en": "market"}])
     in_text = _card("in text", article="Le Marché ouvre tôt.")
-    # Newest first: in_text, in_vocab, plain; every topic is blank, so interest is 0.5.
+    # Newest first: in_text, in_vocab, plain; every topic is blank, so interest is 0.5,
+    # shared by the 3 blank cards; the bonus is per card.
     _, weights = _captured_weights(user, [word], now)
-    assert weights == [1.0, 1.0, 0.5]
+    assert weights == pytest.approx([0.5 / 3 + 0.5, 0.5 / 3 + 0.5, 0.5 / 3])
     assert plain.pk < in_vocab.pk < in_text.pk
 
 
@@ -181,7 +182,8 @@ def test_article_scan_is_capped_at_the_newest_cards(user, django_assert_max_num_
     assert chosen is not None
     assert len(weights) == ARTICLE_SCAN_LIMIT
     assert chosen != oldest
-    assert set(weights) == {0.5}  # no candidate carries the word bonus
+    # No candidate carries the word bonus: each has its share of 0.5 over 50 blank cards.
+    assert weights == pytest.approx([0.5 / ARTICLE_SCAN_LIMIT] * ARTICLE_SCAN_LIMIT)
 
 
 def test_unrepaired_mistake_beyond_the_top_twenty_is_chosen(user):

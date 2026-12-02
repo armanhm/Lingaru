@@ -67,3 +67,28 @@ describe("SessionQuestion motion", () => {
   });
 
 });
+
+describe("SessionQuestion languages", () => {
+  it("marks mcq choices French only when the item says so", () => {
+    const { unmount } = renderQuestion({ item: item(undefined, { lang: "fr" }) });
+    expect(screen.getByRole("button", { name: "le" }).querySelector("[lang]")).toHaveAttribute("lang", "fr");
+    unmount();
+    renderQuestion({ item: item(undefined, { prompt: "What does 'chambre' mean?", options: ["room", "key"] }) });
+    const choice = screen.getByRole("button", { name: "room" });
+    expect(choice.closest("[lang]")).toBeNull();
+    expect(choice.querySelector("[lang]")).toBeNull();
+  });
+
+  it("marks the given and the right answer with the item's language", () => {
+    const { unmount } = renderQuestion({ item: item(wrong, { lang: "fr" }) });
+    expect(screen.getByText("la", { selector: "s" })).toHaveAttribute("lang", "fr");
+    expect(screen.getByText("le")).toHaveAttribute("lang", "fr");
+    unmount();
+    const { container } = renderQuestion({
+      item: item({ given: "key", correct: false, expected: "room", explanation: "" }, { options: ["room", "key"] }),
+    });
+    expect(screen.getByText("key", { selector: "s" })).not.toHaveAttribute("lang");
+    expect(screen.getByText("room")).not.toHaveAttribute("lang");
+    expect(container.querySelector("[lang]")).toBeNull();
+  });
+});

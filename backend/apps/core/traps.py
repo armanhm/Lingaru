@@ -124,6 +124,7 @@ def trap_item(trap, index: int = 0) -> dict:
     item = {"kind": q["kind"], "prompt": q["prompt"]}
     if q["kind"] == "mcq":
         item["options"] = list(q["options"])
+        item["lang"] = "fr"  # every approved trap mcq offers French choices
     item["correct"] = q["correct"]
     if q["kind"] == "short":
         item["accept"] = list(q["accept"])

@@ -38,7 +38,7 @@ def summary(session: DailySession) -> dict:
 
 def public_item(item: dict, answer: dict | None) -> dict:
     """An item as the learner sees it: no solution until it has been answered."""
-    shown = {k: item[k] for k in ("id", "kind", "prompt", "options") if k in item}
+    shown = {k: item[k] for k in ("id", "kind", "prompt", "options", "lang") if k in item}
     if answer is not None:
         shown["answer"] = answer
     return shown

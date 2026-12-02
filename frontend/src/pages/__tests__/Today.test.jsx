@@ -48,7 +48,7 @@ const session = (over = {}) => ({
     ],
   },
   items: [
-    { id: "q1", kind: "mcq", prompt: "Quel est le bon article ?", options: ["le", "la"] },
+    { id: "q1", kind: "mcq", prompt: "Quel est le bon article ?", options: ["le", "la"], lang: "fr" },
     { id: "q2", kind: "true_false", prompt: "Le marché ouvre tard." },
     { id: "q3", kind: "short", prompt: "Écrivez : the sun" },
   ],
@@ -183,7 +183,7 @@ describe("Today", () => {
     expect(await within(words).findByText("to open")).toBeInTheDocument();
   });
 
-  it("puts lang=fr on mcq options only, not on prompts, inputs, True or False", async () => {
+  it("puts the item's lang=fr on mcq options only, not on prompts, inputs, True or False", async () => {
     renderToday();
     await screen.findByRole("heading", { level: 1 });
     expect(screen.getByText("Quel est le bon article ?")).not.toHaveAttribute("lang");

@@ -199,6 +199,7 @@ def test_trap_item_uses_the_approved_question(tmp_path):
         "kind": "mcq",
         "prompt": q["prompt"],
         "options": q["options"],
+        "lang": "fr",
         "correct": q["correct"],
         "explanation": q["explanation"],
         "points": ["trap:actuellement"],

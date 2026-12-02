@@ -426,3 +426,40 @@ def test_without_trap_words_drops_the_words_a_trap_is_about(user):
     targets = [actuellement, actually, chat, grammar, trap, gone]
     assert without_trap_words(targets) == [actually, chat, grammar, trap, gone]
     assert without_trap_words([actuellement, chat]) == [actuellement, chat]
+
+
+def test_mcq_items_carry_french_only_when_their_options_are_known_french(user, lesson):
+    from apps.core.sessions.today import public_item
+
+    cat = GrammarCategory.objects.create(name="c", slug="c")
+    gt = GrammarTopic.objects.create(category=cat, title="G", slug="g", explanation="x")
+    gp = _point("grammar", "g", grammar_topic=gt)
+    GrammarDrillItem.objects.create(
+        topic=gt, type="mcq", prompt="Choisis", correct_answer="va", options=["va", "vais"]
+    )
+    word = _point("word", "chat", label_fr="chat")
+    Question.objects.create(
+        lesson=lesson,
+        type="mcq",
+        prompt="Quel animal ?",
+        correct_answer="le chat",
+        wrong_answers=["le chien", "la vache"],
+        difficulty=1,
+    )
+    # A bank question picked at random may have English options.
+    Question.objects.create(
+        lesson=lesson,
+        type="mcq",
+        prompt="What does 'chambre' mean?",
+        correct_answer="room",
+        wrong_answers=["key", "floor"],
+        difficulty=1,
+    )
+    trap = _trap("librairie", [{"wrong": "librairie", "right": "bibliothèque", "lang": "fr"}])
+    items = {i["prompt"]: i for i in fallback_items([gp, word, trap], None, learner_level(user))}
+    assert items["Choisis"]["lang"] == "fr"
+    assert items["Quel animal ?"]["lang"] == "fr"
+    assert items["librairie question 0"]["lang"] == "fr"
+    assert "lang" not in items["What does 'chambre' mean?"]
+    assert public_item(items["Choisis"], None)["lang"] == "fr"
+    assert "lang" not in public_item(items["What does 'chambre' mean?"], None)

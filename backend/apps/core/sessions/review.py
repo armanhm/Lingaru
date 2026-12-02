@@ -136,7 +136,8 @@ def _word_questions(points) -> dict[int, dict]:
             keys = {p.pk: p.key for p in points}
             for pk, ids in matched.items():
                 for question_id in ids:
-                    item = _question_item(questions[question_id], [keys[pk]])
+                    # The answer is the French word itself, so the options are French.
+                    item = _question_item(questions[question_id], [keys[pk]], lang="fr")
                     if item:
                         built[pk] = item
                         break

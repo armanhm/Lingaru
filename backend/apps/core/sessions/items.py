@@ -241,7 +241,13 @@ def _grammar_items(targets):
         answer = drill.correct_answer.strip()
         item = {"kind": "short", "prompt": drill.prompt, "correct": answer, "accept": [answer]}
         if len(options) >= 2 and answer in options:
-            item = {"kind": "mcq", "prompt": drill.prompt, "options": options, "correct": answer}
+            item = {
+                "kind": "mcq",
+                "prompt": drill.prompt,
+                "options": options,
+                "correct": answer,
+                "lang": "fr",
+            }
         item.update(
             {"explanation": drill.explanation, "points": [point.key], "skill": "structures"}
         )
@@ -251,7 +257,9 @@ def _grammar_items(targets):
         yield item
 
 
-def _question_item(question, points, skill="structures"):
+def _question_item(question, points, skill="structures", lang=None):
+    """A bank question as an item. `lang` names its options' language when it is known
+    (a bank question may have English options, as in "What does 'chambre' mean?")."""
     answer = question.correct_answer.strip()
     if question.type == "mcq":
         wrong = [
@@ -262,6 +270,8 @@ def _question_item(question, points, skill="structures"):
         options = [answer, *wrong[:3]]
         random.shuffle(options)
         item = {"kind": "mcq", "prompt": question.prompt, "options": options, "correct": answer}
+        if lang:
+            item["lang"] = lang
     else:
         item = {"kind": "short", "prompt": question.prompt, "correct": answer, "accept": [answer]}
     return {**item, "explanation": question.explanation, "points": points, "skill": skill}
@@ -295,7 +305,8 @@ def _target_word_items(targets):
         if len(matched) >= ITEM_COUNT:
             break
     for question in Question.objects.filter(id__in=matched).order_by("id"):
-        item = _question_item(question, [matched[question.id].key])
+        # The answer is the French word itself, so the options are French.
+        item = _question_item(question, [matched[question.id].key], lang="fr")
         if item:
             yield item
 

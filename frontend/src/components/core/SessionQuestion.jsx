@@ -56,9 +56,10 @@ function Answered({ item, ref, notUseful, onNotUseful, promptId, justAnswered })
   const { t } = useTranslation();
   const shown = useShown();
   const { given, correct, expected, explanation, trap_title: trapTitle } = item.answer;
-  // Only mcq options are known to be French; a true or false label follows
-  // the interface, and a short answer may be English (a translation).
-  const lang = item.kind === "mcq" ? "fr" : undefined;
+  // An mcq's choices are in the language the item names (French for drills,
+  // traps and word questions; unnamed when they may be English). A true or
+  // false label follows the interface, and a short answer may be English.
+  const lang = item.kind === "mcq" ? item.lang : undefined;
   return (
     <div ref={ref} tabIndex={-1} className="mt-2 focus:outline-hidden">
       {correct ? (
@@ -168,7 +169,7 @@ export default function SessionQuestion({
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap" role="group" aria-labelledby={promptId}>
               {(item.options || []).map((option) => (
                 <Button key={option} variant="secondary" className={CHOICE} disabled={busy} onClick={() => send(option)}>
-                  <span lang="fr">{option}</span>
+                  <span lang={item.lang}>{option}</span>
                 </Button>
               ))}
             </div>

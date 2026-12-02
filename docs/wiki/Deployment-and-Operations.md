@@ -214,7 +214,7 @@ Management commands (run with `docker compose exec django python manage.py <cmd>
 
 JSON and CSV seed files live in `data/`, mounted at `/data` in the image.
 
-After every content seed, rebuild the core map: `docker compose exec django python manage.py build_map`. It is safe to re-run and never deletes a point. After this release, run `docker compose exec django python manage.py backfill_attempts` once to create attempts from the existing practice history (run `build_map` first). It is safe to re-run. After that, run `docker compose exec django python manage.py rebuild_learner_state` once (after slice 1's `backfill_attempts`) to build each learner's state from the attempts. It prints the number of rows, keeps cool-downs and is safe to re-run; `--user USERNAME` rebuilds one learner. Until it runs, learners are ranked from the answers recorded since the release only. See [Lingaru Core](Lingaru-Core.md).
+After every content seed, rebuild the core map: `docker compose exec django python manage.py build_map`. It is safe to re-run and never deletes a point. After this release, run `docker compose exec django python manage.py backfill_attempts` once to create attempts from the existing practice history (run `build_map` first). It is safe to re-run. Then run `docker compose exec django python manage.py rebuild_learner_state` once to build each learner's state from the attempts. It keeps cool-downs and is safe to re-run; `--user USERNAME` rebuilds one learner. Until it runs, ranking uses only the answers recorded since the release. The slice 3a migrations mark every existing daily session as settled, so past sessions do not change interests or difficulty on the first night. See [Lingaru Core](Lingaru-Core.md).
 
 ## Observability
 

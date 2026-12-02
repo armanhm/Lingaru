@@ -35,9 +35,9 @@ To try it locally: practise a few conjugations at `/practice/conjugation`, then 
 
 Every night the core builds a short session for each active learner of French. A learner is active when they recorded an attempt or opened Today in the last 14 days. The session is ready by 06:00 your local time. It has:
 
-- **An article** from the news, in French, with its key vocabulary and a translation you can show. It is never an article you had in the last 14 days, and it prefers one that uses a word you need.
+- **An article** from the news, in French, with its key vocabulary and a translation you can show. It is never an article you had in the last 14 days. It follows your interests with some chance and favours one that uses a word you need (see "What it learns about you" below).
 - **The weather** in your city: a short French bulletin and three weather words. Set your city in Settings. Without a city, the weather part is left out.
-- **Up to eight questions** (multiple choice, true or false, short answer). They bring back up to three of your recurring mistakes from the last 30 days and add up to three new words at your level. The answer is shown, with an explanation, as soon as you answer. Nothing on the page gives an answer away: a word's translation stays hidden while a question still asks about it. Your answers are recorded like any other practice, so they feed the mistake journal.
+- **Up to eight questions** (multiple choice, true or false, short answer). They practise up to three points chosen from what the core knows about you (mistakes that came back, then points due for review or still weak) and add up to three new words at your level. The answer is shown, with an explanation, as soon as you answer. Nothing on the page gives an answer away: a word's translation stays hidden while a question still asks about it. Your answers are recorded like any other practice, so they feed the mistake journal.
 - **Example sentences**, when the AI wrote the session. They appear once you have answered every question.
 - **How this was made**, folded: which mistakes and new words were chosen, why the article, the weather, and how the questions were written.
 
@@ -53,13 +53,13 @@ To build one now, run `python manage.py build_sessions --user USERNAME` (add `--
 
 The core keeps a small state for each word or grammar point you practise: how often you were right, how recently you made a mistake, and when it is due again. Every answer updates it, and a mistake fades by half every 14 days if you do not repeat it. Each night the session picks up to three points to practise: the ones that came back (a mistake in about the last 14 days), then the ones that are due or weak. Up to three new words at your level fill the rest. "How this was made" says why each was chosen. A new learner with no history still gets three new words and an article.
 
-**Interests.** The first time you open Today, a card asks what you like to read about, from nine topics: politics, sports, culture, economy, science, tech, society, environment and world. Pick a few, or skip. You can change it any time in Settings, in the Interests group. The morning article follows your interests with some chance, so it never narrows to one theme: a topic you like shows up most often, but others still appear. Finishing a session nudges its topic up. Opening Today and answering nothing nudges it down a little. Time away from the app changes nothing.
+**Interests.** The first time you open Today, a card asks what you like to read about, from nine topics: politics, sports, culture, economy, science, tech, society, environment and world. Pick a few, or skip. You can change it any time in Settings, in the Interests group. The morning article follows your interests with some chance, so it never narrows to one theme: a topic you like tends to show up most often, but others still appear. Your choice counts, not how much news a topic has: a busy topic does not crowd out the one you picked. Finishing a session nudges its topic up. Opening the Today page and answering nothing nudges it down a little; seeing the session on the dashboard does not count. Time away from the app changes nothing.
 
 **Feedback.** It is one tap and optional:
 
 - **Not useful** on an answered question: that point rests for 14 days. Undo is exact.
 - **Less of this topic** under the article: that topic is shown a little less. Undo is exact.
-- **This session was** too easy, about right or too hard, at the end, after the score. A rating can be changed until the next night's run closes the session, then it answers "This session is closed."
+- **This session was** too easy, about right or too hard, at the end, after the score. A rating can be changed until the next session is built (by the night run, or when you open Today on a new day before it ran), which closes this one; then it answers "This session is closed."
 
 **Difficulty.** Your level can move one whole level up or down. It moves a step only after two sessions in a row say the same thing (your rating, or your score when you do not rate). One tap never jumps a level, and "about right" resets the count. The step log says "We made it a little harder" or "a little easier", only when the level really changes (an A1 learner cannot go lower, a C2 learner cannot go higher).
 

@@ -1,0 +1,178 @@
+from datetime import timedelta
+from unittest.mock import patch
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.utils import timezone
+
+from apps.core.learner.interests import (
+    TOPICS,
+    adjust_interest,
+    interest_weights,
+    pick_interests,
+    skip_interests,
+    toggle_interest,
+)
+from apps.core.models import DailySession, LearnerProfile, MapPoint, TopicInterest
+from apps.core.sessions.builder import _article_step
+from apps.core.sessions.selection import choose_article, choose_article_and_word
+from apps.discover.models import DiscoverCard
+
+User = get_user_model()
+
+
+@pytest.fixture
+def user(db):
+    return User.objects.create_user(
+        username="int",
+        email="int@example.com",
+        password="pw12345!x",
+        target_language="fr",
+        target_level="B2",
+    )
+
+
+def _card(topic, title=None, article=""):
+    return DiscoverCard.objects.create(
+        type="news",
+        title=title or topic or "blank",
+        language="fr",
+        topic=topic,
+        content_json={"article_fr": article, "key_vocabulary": []},
+    )
+
+
+def _marked(user):
+    return set(TopicInterest.objects.filter(user=user, picked=True).values_list("topic", flat=True))
+
+
+def test_pick_sets_weights_and_marks(user):
+    pick_interests(user, ["sports", "tech"])
+    weights = interest_weights(user)
+    assert set(weights) == set(TOPICS)
+    assert weights["sports"] == weights["tech"] == 1.0
+    assert all(weights[t] == 0.3 for t in TOPICS if t not in ("sports", "tech"))
+    assert _marked(user) == {"sports", "tech"}
+    assert LearnerProfile.objects.get(user=user).interests_set is True
+
+
+def test_skip_sets_half(user):
+    skip_interests(user)
+    assert interest_weights(user) == {t: 0.5 for t in TOPICS}
+    assert _marked(user) == set()
+    assert LearnerProfile.objects.get(user=user).interests_set is True
+
+
+def test_missing_rows_default_to_half(user):
+    assert interest_weights(user) == {t: 0.5 for t in TOPICS}
+
+
+def test_toggle_keeps_learned_weights_of_others(user):
+    pick_interests(user, ["sports"])
+    adjust_interest(user, "culture", 0.2)
+    toggle_interest(user, "politics", True)
+    weights = interest_weights(user)
+    assert weights["politics"] == 1.0
+    assert weights["culture"] == pytest.approx(0.5)
+    assert weights["sports"] == 1.0
+    assert _marked(user) == {"sports", "politics"}
+    adjust_interest(user, "sports", 0.3)  # 1.3
+    toggle_interest(user, "sports", True)
+    assert interest_weights(user)["sports"] == pytest.approx(1.3)
+    toggle_interest(user, "sports", False)
+    assert interest_weights(user)["sports"] == 0.3
+    assert _marked(user) == {"politics"}
+
+
+def test_adjust_clamps_to_bounds(user):
+    for _ in range(20):
+        adjust_interest(user, "sports", -0.15)
+    assert interest_weights(user)["sports"] == 0.05
+    for _ in range(20):
+        adjust_interest(user, "sports", 0.1)
+    assert interest_weights(user)["sports"] == 1.5
+
+
+def test_adjust_ignores_misc_blank_and_unknown(user):
+    for topic in ("misc", "", "nope"):
+        adjust_interest(user, topic, 0.1)
+    assert not TopicInterest.objects.filter(user=user).exists()
+
+
+def test_adjust_works_before_interests_are_set(user):
+    adjust_interest(user, "sports", 0.1)
+    assert interest_weights(user)["sports"] == pytest.approx(0.6)
+
+
+def test_article_prefers_liked_topic_but_not_always(user):
+    pick_interests(user, ["sports"])
+    for topic in TOPICS:
+        _card(topic)
+    start = timezone.now()
+    chosen = []
+    for day in range(30):
+        card = choose_article(user, [], start + timedelta(days=day))
+        chosen.append(card.topic)
+    assert chosen.count("sports") > 8
+    assert len(set(chosen)) >= 3
+
+
+def _weights_by_card(user, targets, now, cards):
+    """The weight choose_article gave each card, read from the random choice call."""
+    captured = []
+    with patch("apps.core.sessions.selection.random.Random") as rnd:
+        rnd.return_value.choices.side_effect = lambda population, weights: (
+            captured.append(list(weights)) or [population[0]]
+        )
+        choose_article(user, targets, now)
+    newest_first = sorted(cards, key=lambda c: (c.generated_at, c.pk), reverse=True)
+    return dict(zip([c.pk for c in newest_first], captured[0], strict=True))
+
+
+def test_misc_article_uses_half_weight(user):
+    pick_interests(user, ["sports"])
+    misc, blank, sports = _card("misc"), _card(""), _card("sports")
+    by_card = _weights_by_card(user, [], timezone.now(), [misc, blank, sports])
+    assert by_card[misc.pk] == 0.5
+    assert by_card[blank.pk] == 0.5
+    assert by_card[sports.pk] == 1.0
+
+
+def test_recent_topic_and_target_word_adjust_weight(user):
+    now = timezone.now()
+    pick_interests(user, ["sports"])
+    used = _card("culture", "used")
+    DailySession.objects.create(
+        user=user, date=now.date() - timedelta(days=1), status="full", article=used
+    )
+    culture = _card("culture", "again")
+    sports = _card("sports", "match", article="Le marché ouvre.")
+    word = MapPoint.objects.create(
+        kind="word", key="word:marché", label_fr="marché", cefr_level="B1"
+    )
+    by_card = _weights_by_card(user, [word], now, [culture, sports])
+    assert by_card[culture.pk] == 0.05  # 0.3 - 0.4, floored
+    assert by_card[sports.pk] == 1.5  # 1.0 + 0.5
+
+
+def test_choose_returns_matched_word(user):
+    word = MapPoint.objects.create(
+        kind="word", key="word:marché", label_fr="marché", cefr_level="B1"
+    )
+    card = _card("sports", article="Le marché ouvre.")
+    assert choose_article_and_word(user, [word], timezone.now()) == (card, "marché")
+    assert choose_article_and_word(user, [], timezone.now()) == (card, None)
+
+
+def test_article_step_says_why(user):
+    sports = _card("sports", "S")
+    misc = _card("misc", "M")
+    assert _article_step(sports, None, {"sports": 1.0}) == (
+        "Picked a Sports article, a topic you like"
+    )
+    assert _article_step(sports, None, {"sports": 0.3}) == "Picked a Sports article"
+    assert _article_step(sports, "marché", {"sports": 1.2}) == (
+        "Picked a Sports article, a topic you like, which uses 'marché'"
+    )
+    assert _article_step(misc, None, {}) == "Picked a Miscellaneous article"
+    assert _article_step(None, None, {}) == "No article available"

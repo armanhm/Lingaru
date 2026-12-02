@@ -126,8 +126,12 @@ def test_article_prefers_one_with_a_target_word(user):
     in_text = _card("in text", article="Le Marché ouvre tôt.")
     in_vocab = _card("in vocab", vocab=[{"fr": "le marché", "en": "market"}])
     _card("substring", article="Le supermarchés ferme.")
-    assert choose_article(user, [word], now) in (in_text, in_vocab)
-    assert choose_article(user, [word], now).title != "substring"
+    # A bonus, not a rule: over 30 nights the matching cards win clearly more than 2 in 4.
+    wins = 0
+    for day in range(30):
+        card = choose_article(user, [word], now + timedelta(days=day))
+        wins += card in (in_text, in_vocab)
+    assert wins >= 18
 
 
 def test_no_article_returns_none(user):
@@ -148,10 +152,9 @@ def test_article_scan_is_capped_at_the_newest_cards(user, django_assert_max_num_
     oldest = _card("oldest", article="Une rareté.", generated_at=now - timedelta(days=100))
     for i in range(ARTICLE_SCAN_LIMIT + 9):
         _card(f"c{i}", generated_at=now - timedelta(minutes=i))
-    with django_assert_max_num_queries(2):
+    with django_assert_max_num_queries(4):
         chosen = choose_article(user, [word], now)
-    # The match is older than the scanned window, so the newest card is the fallback.
-    assert chosen.title == "c0"
+    # The match is older than the scanned window, so it cannot be chosen.
     assert chosen != oldest
 
 

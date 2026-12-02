@@ -1,5 +1,6 @@
 """Choosing what a nightly session is about: the learner's level, targets and article."""
 
+import random
 import re
 from datetime import timedelta
 
@@ -7,11 +8,15 @@ from django.db.models import Q
 
 from apps.discover.models import DiscoverCard
 
+from ..learner.interests import MIN_WEIGHT, interest_weights
 from ..learner.ranking import rank_targets
 from ..models import DailySession, MapPoint
 
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 ARTICLE_REUSE_DAYS = 14
+MISC_WEIGHT = 0.5
+TARGET_WORD_BONUS = 0.5
+RECENT_TOPIC_PENALTY = 0.4
 ARTICLE_SCAN_LIMIT = 50  # newest eligible cards looked at per learner per night
 
 
@@ -46,33 +51,54 @@ def _french_entries(card) -> list[str]:
     return [t for t in texts if isinstance(t, str)]
 
 
-def _mentions(card, labels) -> bool:
+def _matched_word(card, labels) -> str | None:
     texts = _french_entries(card)
     for label in labels:
         pattern = re.compile(rf"(?<!\w){re.escape(label)}(?!\w)", re.IGNORECASE)
         if any(pattern.search(t) for t in texts):
-            return True
-    return False
+            return label
+    return None
 
 
-def choose_article(user, targets, now) -> DiscoverCard | None:
-    """A fresh French news card, preferring one that mentions a target word; else the newest."""
+def choose_article_and_word(user, targets, now) -> tuple[DiscoverCard | None, str | None]:
+    """A fresh French news card by weighted chance, and the target word it mentions, if any.
+
+    Weight: the topic's interest (0.5 for misc or blank), +0.5 for a target word,
+    -0.4 when the topic was in the learner's last 2 sessions; never below 0.05.
+    """
     recent = DailySession.objects.filter(
         user=user,
         date__gte=now.date() - timedelta(days=ARTICLE_REUSE_DAYS),
         article__isnull=False,
     ).values_list("article_id", flat=True)
-    cards = (
+    cards = list(
         DiscoverCard.objects.filter(type="news", language="fr")
         .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
         .exclude(pk__in=recent)
         .order_by("-generated_at", "-id")[:ARTICLE_SCAN_LIMIT]
     )
+    if not cards:
+        return None, None
+    interests = interest_weights(user)
+    last_topics = set(
+        DailySession.objects.filter(user=user, article__isnull=False)
+        .order_by("-date")
+        .values_list("article__topic", flat=True)[:2]
+    )
     labels = [t.label_fr for t in targets if t.kind == "word" and t.label_fr]
-    newest = None
-    for card in cards.iterator():
-        if newest is None:
-            newest = card
-        if labels and _mentions(card, labels):
-            return card
-    return newest
+    words = [_matched_word(card, labels) if labels else None for card in cards]
+    weights = []
+    for card, word in zip(cards, words, strict=True):
+        weight = interests.get(card.topic, MISC_WEIGHT)
+        if word:
+            weight += TARGET_WORD_BONUS
+        if card.topic in last_topics:
+            weight -= RECENT_TOPIC_PENALTY
+        weights.append(max(weight, MIN_WEIGHT))
+    rng = random.Random(f"{user.pk}:{now.date()}")
+    index = rng.choices(range(len(cards)), weights=weights)[0]
+    return cards[index], words[index]
+
+
+def choose_article(user, targets, now) -> DiscoverCard | None:
+    return choose_article_and_word(user, targets, now)[0]

@@ -9,13 +9,15 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.discover.models import DiscoverCard
 from services.weather.bulletin import round_degrees, weather_bulletin
 from services.weather.forecast import fetch_forecast
 
+from ..learner.interests import interest_weights
 from ..learner.ranking import rank_targets
 from ..models import Attempt, DailySession
 from .items import fallback_items, write_items_with_ai
-from .selection import _mentions, choose_article, learner_level
+from .selection import choose_article_and_word, learner_level
 
 logger = logging.getLogger(__name__)
 
@@ -118,13 +120,16 @@ def _target_steps(recurring, words) -> list[str]:
     return steps
 
 
-def _article_step(article, targets) -> str:
+def _article_step(article, word, interests) -> str:
     if article is None:
         return "No article available"
-    for t in targets:
-        if t.kind == "word" and t.label_fr and _mentions(article, [t.label_fr]):
-            return f"Picked '{article.title}' because it uses {t.label_fr}"
-    return "Picked the newest article"
+    names = dict(DiscoverCard.NEWS_TOPICS)
+    text = f"Picked a {names.get(article.topic) or 'news'} article"
+    if article.topic in interests and interests[article.topic] >= 1.0:
+        text += ", a topic you like"
+    if word:
+        text += f", which uses '{word}'"
+    return text
 
 
 def _weather(user, local_date: date, steps: list[str]) -> dict | None:
@@ -186,8 +191,8 @@ def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> Daily
     recurring, new_words = rank_targets(user, now, learner_level(user))
     targets = [t.point for t in recurring + new_words]
     steps.extend(_target_steps(recurring, new_words))
-    article = choose_article(user, targets, now)
-    steps.append(_article_step(article, targets))
+    article, word = choose_article_and_word(user, targets, now)
+    steps.append(_article_step(article, word, interest_weights(user)))
     weather = _weather(user, local_date, steps)
     status, items, examples = _items(
         user, local_date, targets, article, now, allow_ai, steps, claimed

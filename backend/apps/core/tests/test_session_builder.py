@@ -73,7 +73,7 @@ def test_full_session_when_ai_succeeds():
     assert session.examples == EXAMPLES
     assert "Wrote 8 questions" in session.steps
     assert session.article.title == "Le marché"
-    assert "Picked the newest article" in session.steps
+    assert any(step.startswith("Picked a ") for step in session.steps)
 
 
 @pytest.mark.parametrize(

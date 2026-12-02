@@ -1,39 +1,40 @@
-from django.conf import settings
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
+from .base import BaseProvider
+from .catalog import ModelSpec, api_key
 from .gemini import GeminiProvider
 from .openai_compat import OpenAICompatibleProvider
-from .router import ProviderRouter
+
+if TYPE_CHECKING:
+    from .pool import AIPool
 
 
-def create_llm_router() -> ProviderRouter:
-    """Create a ProviderRouter from Django settings.
+def build_provider(spec: ModelSpec) -> BaseProvider:
+    """The provider client for one pool model, keyed from settings."""
+    if spec.provider == "gemini":
+        return GeminiProvider(api_key=api_key(spec), model=spec.model)
+    return OpenAICompatibleProvider(
+        api_key=api_key(spec),
+        model=spec.model,
+        base_url=spec.base_url,
+        name=spec.id.split("-", 1)[0],
+    )
 
-    Uses Gemini as primary and Groq as fallback.
-    If only one API key is configured, that provider is used alone.
+
+def create_llm_router(
+    job: str = "chat",
+    priority: str = "live",
+    check: Callable[[str], bool] | None = None,
+) -> "AIPool":
+    """The AI pool for one job. No job means chat, live (what callers did before).
+
+    Raises RuntimeError when the job has no model with a key.
     """
-    primary = None
-    fallback = None
+    # Imported here: pool.py imports build_provider from this module.
+    from .pool import AIPool
 
-    if settings.GEMINI_API_KEY:
-        primary = GeminiProvider(
-            api_key=settings.GEMINI_API_KEY,
-            model=settings.GEMINI_MODEL,
-        )
-
-    if settings.GROQ_API_KEY:
-        fallback = OpenAICompatibleProvider(
-            api_key=settings.GROQ_API_KEY,
-            model=settings.GROQ_MODEL,
-            base_url="https://api.groq.com/openai/v1",
-            name="groq",
-        )
-
-    # If no Gemini key, promote Groq to primary
-    if primary is None and fallback is not None:
-        primary = fallback
-        fallback = None
-
-    if primary is None:
+    pool = AIPool(job, priority, check)
+    if not pool.models:
         raise RuntimeError("No LLM API keys configured. Set GEMINI_API_KEY or GROQ_API_KEY.")
-
-    return ProviderRouter(primary=primary, fallback=fallback)
+    return pool

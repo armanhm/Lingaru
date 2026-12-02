@@ -66,7 +66,7 @@ class GeminiProvider(BaseProvider):
             # HttpOptions.timeout is in milliseconds.
             http_options = types.HttpOptions(timeout=int(timeout * 1000))
         config = types.GenerateContentConfig(
-            system_instruction=system_prompt,
+            system_instruction=system_prompt or None,
             http_options=http_options,
         )
         try:

@@ -199,6 +199,15 @@ class TestGeminiTypedErrors:
         config = client.models.generate_content.call_args.kwargs["config"]
         assert config.http_options is None
 
+    @patch("services.llm.gemini.genai.Client")
+    def test_gemini_empty_system_prompt_is_not_sent(self, MockClient):
+        # Gemma takes no system instruction; the pool folds it into the
+        # first user message and passes an empty one.
+        provider, client = _gemini(MockClient, reply=_gemini_reply())
+        provider.generate(MESSAGES, "")
+        config = client.models.generate_content.call_args.kwargs["config"]
+        assert config.system_instruction is None
+
 
 class TestProviderRouter:
     def test_generate_uses_primary(self):

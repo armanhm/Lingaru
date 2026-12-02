@@ -170,6 +170,13 @@
       "mode": "Mode",
       "memory": "Memory"
     },
+    "interests": {
+      "title": "Interests",
+      "hint": "What you like to read about. Lingaru also learns from your sessions.",
+      "loadError": "Could not load your interests.",
+      "retry": "Retry",
+      "saveError": "Could not save that change. Try again."
+    },
     "profile": {
       "title": "Profile",
       "description": "How you appear in the app and your default learning targets",

@@ -13,6 +13,7 @@ import {
 } from "../api/memory";
 import { PageHeader } from "../components/ui";
 import ModePicker from "../components/settings/ModePicker";
+import InterestsGroup from "../components/settings/InterestsGroup";
 import { WarningIcon } from "../components/icons";
 
 const UI_LANGUAGE_OPTIONS = [
@@ -907,6 +908,7 @@ export default function Settings() {
                 </div>
               </div>
             )}
+            {user?.target_language === "fr" && <InterestsGroup />}
             <button type="submit" disabled={profileSaving} className="btn-primary btn-md">
               {profileSaving ? "Saving…" : "Save profile"}
             </button>

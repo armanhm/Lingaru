@@ -170,6 +170,13 @@
       "mode": "Mode",
       "memory": "Mémoire"
     },
+    "interests": {
+      "title": "Centres d'intérêt",
+      "hint": "Ce que tu aimes lire. Lingaru apprend aussi de tes séances.",
+      "loadError": "Impossible de charger tes centres d'intérêt.",
+      "retry": "Réessayer",
+      "saveError": "Impossible d'enregistrer ce changement. Réessaie."
+    },
     "profile": {
       "title": "Profil",
       "description": "Comment tu apparais dans l'application et tes objectifs d'apprentissage par défaut",

@@ -141,6 +141,7 @@ class TodayAnswerView(APIView):
                 "correct": result["correct"],
                 "expected": result["expected"],
                 "explanation": result["explanation"],
+                **({"trap_title": result["trap_title"]} if result.get("trap_title") else {}),
                 **summary(session),
                 # The vocabulary as it may be shown now: an answer can reveal translations.
                 "key_vocabulary": key_vocabulary(session),

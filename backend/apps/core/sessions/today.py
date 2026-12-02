@@ -95,6 +95,8 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
             "expected": item["correct"],
             "explanation": item.get("explanation", ""),
         }
+        if item.get("trap_title"):
+            result["trap_title"] = item["trap_title"]
         points = MapPoint.objects.filter(key__in=item.get("points") or [])
         record_attempt(
             user,

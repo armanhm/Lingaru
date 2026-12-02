@@ -5,6 +5,11 @@ from django.test import override_settings
 
 from services.llm import catalog
 
+@pytest.fixture(autouse=True)
+def _reset_warned():
+    catalog._warned.clear()
+
+
 KEYS = {"GEMINI_API_KEY": "fake-g", "GROQ_API_KEY": "fake-q"}
 
 
@@ -78,3 +83,54 @@ def test_next_day_start_follows_pacific_dst():
     assert a == datetime.fromisoformat("2027-03-14T00:00:00-08:00")
     b = catalog.next_day_start(pacific, utc(2027, 3, 15, 6, 30))
     assert b == datetime.fromisoformat("2027-03-15T00:00:00-07:00")
+
+
+def _entry(**over):
+    base = {"id": "x", "provider": "gemini", "model": "m", "rpm": 5, "tpm": 10, "rpd": 20}
+    base.update(over)
+    return base
+
+
+@override_settings(**KEYS)
+def test_bad_entries_are_skipped_with_a_warning(caplog):
+    models = [
+        _entry(id="good"),
+        _entry(id="badprov", provider="nope"),
+        _entry(id="badtype", rpm="five"),
+        {"provider": "gemini", "model": "m"},
+        "not a dict",
+        {"id": "nomodel", "provider": "gemini"},
+        _entry(id="badzone", day_zone="Mars/Base"),
+    ]
+    with override_settings(AI_POOL_MODELS=models):
+        with caplog.at_level("WARNING"):
+            assert list(catalog.enabled_models()) == ["good"]
+    text = caplog.text
+    assert "badprov" in text and "badtype" in text and "nomodel" in text
+    assert "#3" in text and "#4" in text and "badzone" in text
+
+
+@override_settings(**KEYS)
+def test_omitted_limits_mean_no_limit():
+    with override_settings(AI_POOL_MODELS=[{"id": "free", "provider": "gemini", "model": "m"}]):
+        spec = catalog.enabled_models()["free"]
+    assert (spec.rpm, spec.tpm, spec.rpd) == (None, None, None)
+
+
+def test_no_key_warning_logs_once_per_model(caplog):
+    with caplog.at_level("WARNING"):
+        catalog.enabled_models()
+        catalog.enabled_models()
+    assert caplog.text.count("gemma-4-31b dropped") == 1
+
+
+def test_bad_json_env_falls_back_to_defaults(monkeypatch, caplog):
+    from config.settings import base
+
+    monkeypatch.setenv("AI_POOL_JOBS_JSON", "{secret-not-json")
+    with caplog.at_level("ERROR"):
+        assert base._json_setting("AI_POOL_JOBS_JSON", {"d": 1}) == {"d": 1}
+    assert "AI_POOL_JOBS_JSON" in caplog.text
+    assert "secret-not-json" not in caplog.text
+    monkeypatch.setenv("AI_POOL_JOBS_JSON", '{"light": ["a"]}')
+    assert base._json_setting("AI_POOL_JOBS_JSON", {}) == {"light": ["a"]}

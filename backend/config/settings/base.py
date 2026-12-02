@@ -1,4 +1,5 @@
 import json
+import logging
 from datetime import timedelta
 from pathlib import Path
 
@@ -227,16 +228,24 @@ _AI_POOL_JOBS_DEFAULT = {
     ],
     "vision": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],
 }
-AI_POOL_MODELS = (
-    json.loads(config("AI_POOL_MODELS_JSON"))
-    if config("AI_POOL_MODELS_JSON", default="")
-    else _AI_POOL_MODELS_DEFAULT
-)
-AI_POOL_JOBS = (
-    json.loads(config("AI_POOL_JOBS_JSON"))
-    if config("AI_POOL_JOBS_JSON", default="")
-    else _AI_POOL_JOBS_DEFAULT
-)
+
+
+def _json_setting(env_name, default):
+    """Parse a JSON env override; a bad value logs the name and uses the default."""
+    raw = config(env_name, default="")
+    if not raw:
+        return default
+    try:
+        return json.loads(raw)
+    except ValueError:
+        logging.getLogger(__name__).error(
+            "%s is not valid JSON; using the built-in defaults", env_name
+        )
+        return default
+
+
+AI_POOL_MODELS = _json_setting("AI_POOL_MODELS_JSON", _AI_POOL_MODELS_DEFAULT)
+AI_POOL_JOBS = _json_setting("AI_POOL_JOBS_JSON", _AI_POOL_JOBS_DEFAULT)
 AI_POOL_BACKGROUND_RESERVE = 0.3
 AI_POOL_MAX_SENDS = 3
 AI_POOL_LIVE_DEADLINE_SECONDS = 20

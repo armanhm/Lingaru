@@ -1,7 +1,7 @@
 """Model catalog for the free-tier AI pool, read from Django settings."""
 
 import logging
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -17,10 +17,10 @@ class ModelSpec:
     id: str
     provider: str  # "gemini" | "openai_compat"
     model: str
-    rpm: int | None
-    tpm: int | None
-    rpd: int | None
-    day_zone: str
+    rpm: int | None = None
+    tpm: int | None = None
+    rpd: int | None = None
+    day_zone: str = "UTC"
     system_prompt: bool = True
     vision: bool = False
     base_url: str = ""
@@ -28,6 +28,36 @@ class ModelSpec:
 
 
 _FIELDS = {f.name for f in fields(ModelSpec)}
+_PROVIDERS = ("gemini", "openai_compat")
+_warned: set[str] = set()
+
+
+def _warn_once(key: str, message: str, *args) -> None:
+    if key not in _warned:
+        _warned.add(key)
+        logger.warning(message, *args)
+
+
+def _build_spec(raw, position: int) -> ModelSpec | None:
+    label = raw.get("id") if isinstance(raw, dict) else None
+    label = label if isinstance(label, str) and label else f"#{position}"
+    try:
+        if not isinstance(raw, dict):
+            raise ValueError("not an object")
+        spec = ModelSpec(**{k: v for k, v in raw.items() if k in _FIELDS})
+        if not (isinstance(spec.id, str) and isinstance(spec.model, str)):
+            raise ValueError("id and model must be strings")
+        if spec.provider not in _PROVIDERS:
+            raise ValueError("unknown provider")
+        for name in ("rpm", "tpm", "rpd"):
+            value = getattr(spec, name)
+            if value is not None and (isinstance(value, bool) or not isinstance(value, int)):
+                raise ValueError(f"{name} must be a number")
+        ZoneInfo(spec.day_zone)
+    except (TypeError, ValueError, KeyError, OSError) as exc:
+        _warn_once(f"bad:{label}", "AI pool: model %s skipped, bad entry (%s)", label, exc)
+        return None
+    return spec
 
 
 def _key_setting(spec: ModelSpec) -> str:
@@ -45,13 +75,14 @@ def enabled_models() -> dict[str, ModelSpec]:
         "groq-gpt-oss-120b": getattr(settings, "GROQ_MODEL", ""),
     }
     result: dict[str, ModelSpec] = {}
-    for raw in settings.AI_POOL_MODELS:
-        data = {k: v for k, v in raw.items() if k in _FIELDS}
-        if overrides.get(data.get("id")):
-            data["model"] = overrides[data["id"]]
-        spec = ModelSpec(**data)
+    for position, raw in enumerate(settings.AI_POOL_MODELS):
+        spec = _build_spec(raw, position)
+        if spec is None:
+            continue
+        if overrides.get(spec.id):
+            spec = replace(spec, model=overrides[spec.id])
         if not api_key(spec):
-            logger.warning("AI pool: model %s dropped, no API key set", spec.id)
+            _warn_once(f"nokey:{spec.id}", "AI pool: model %s dropped, no API key set", spec.id)
             continue
         result[spec.id] = spec
     return result

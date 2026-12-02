@@ -65,4 +65,46 @@ describe("Settings city and timezone", () => {
     await waitFor(() => expect(patch).toHaveBeenCalled());
     expect(patch.mock.calls[0][1]).toMatchObject({ timezone: "Asia/Tokyo" });
   });
+
+  it("sends a cleared city after a city was saved", async () => {
+    patch.mockResolvedValue({ data: { city: "Lyon, France" } });
+    const user = userEvent.setup();
+    renderPage();
+    const field = screen.getByLabelText(en.settings.profile.city);
+    await user.type(field, "lyon");
+    await user.click(screen.getByRole("button", { name: /save profile/i }));
+    await waitFor(() => expect(field).toHaveValue("Lyon, France"));
+    patch.mockResolvedValue({ data: { city: "" } });
+    await user.clear(field);
+    await user.click(screen.getByRole("button", { name: /save profile/i }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(2));
+    expect(patch.mock.calls[1][1]).toMatchObject({ city: "" });
+  });
+
+  it("sends Paris after the zone was changed from A to B", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const select = screen.getByLabelText(en.settings.profile.timezone);
+    await user.selectOptions(select, "Asia/Tokyo");
+    await user.click(screen.getByRole("button", { name: /save profile/i }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    await user.selectOptions(select, "Europe/Paris");
+    await user.click(screen.getByRole("button", { name: /save profile/i }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(2));
+    expect(patch.mock.calls[1][1]).toMatchObject({ timezone: "Europe/Paris" });
+  });
+
+  it("sends Paris when detection already moved the server zone", async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderPage();
+    authValue.user = { ...authValue.user, timezone: "Asia/Tokyo" };
+    rerender(<MemoryRouter><Settings /></MemoryRouter>);
+    const select = screen.getByLabelText(en.settings.profile.timezone);
+    await waitFor(() => expect(select).toHaveValue("Asia/Tokyo"));
+    await user.selectOptions(select, "Europe/Paris");
+    await user.click(screen.getByRole("button", { name: /save profile/i }));
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(patch.mock.calls[0][1]).toMatchObject({ timezone: "Europe/Paris" });
+    authValue.user = { ...authValue.user, timezone: "Europe/Paris" };
+  });
 });

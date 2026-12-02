@@ -550,6 +550,8 @@ export default function Settings() {
   const [city, setCity] = useState("");
   const [cityError, setCityError] = useState(null);
   const [timezone, setTimezone] = useState("Europe/Paris");
+  // What the server holds now, so a change back to an older value is sent.
+  const [saved, setSaved] = useState({ city: "", timezone: "Europe/Paris" });
 
   // Mode & proficiency, set during onboarding, editable here.
   const [mode, setMode] = useState("general");
@@ -580,6 +582,7 @@ export default function Settings() {
       setTargetLanguage(user.target_language || "fr");
       setCity(user.city || "");
       setTimezone(user.timezone || "Europe/Paris");
+      setSaved({ city: user.city || "", timezone: user.timezone || "Europe/Paris" });
       setMode(user.mode || "general");
       setProficiency(user.proficiency_level || "B1");
       setUiLanguage(user.ui_language || i18n.language?.split("-")[0] || "en");
@@ -595,11 +598,14 @@ export default function Settings() {
     setCityError(null);
     try {
       const body = { username, email, daily_goal_minutes: dailyGoal, target_level: targetLevel };
-      if (city.trim() !== (user?.city || "")) body.city = city.trim();
-      if (timezone !== (user?.timezone || "Europe/Paris")) body.timezone = timezone;
+      if (city.trim() !== saved.city) body.city = city.trim();
+      if (timezone !== saved.timezone) body.timezone = timezone;
       const res = await client.patch("/users/me/", body);
       // The server may correct the name ("lyon" becomes "Lyon, ...").
-      if (typeof res?.data?.city === "string") setCity(res.data.city);
+      const savedCity = typeof res?.data?.city === "string" ? res.data.city : city.trim();
+      setCity(savedCity);
+      setSaved({ city: savedCity, timezone });
+      refreshUser?.()?.catch?.(() => {});
       showToast("Profile saved!", "success");
     } catch (err) {
       if (err.response?.data?.city) {

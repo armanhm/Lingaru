@@ -8,7 +8,7 @@ import { AuthProvider, useAuth } from "../AuthContext";
 
 function Probe() {
   const { user } = useAuth();
-  return <p>{user ? user.username : "none"}</p>;
+  return <p>{user ? `${user.username} ${user.timezone}` : "none"}</p>;
 }
 
 const me = (timezone) => ({ data: { username: "ada", target_language: "fr", timezone } });
@@ -32,13 +32,14 @@ describe("timezone detection", () => {
     detected("Asia/Tokyo");
     client.get.mockResolvedValue(me("Europe/Paris"));
     const { unmount } = render(<AuthProvider><Probe /></AuthProvider>);
-    await screen.findByText("ada");
+    await screen.findByText(/^ada /);
     await waitFor(() => expect(client.patch).toHaveBeenCalledWith("/users/me/", { timezone: "Asia/Tokyo" }));
     expect(localStorage.getItem("lingaru-tz-detected")).toBeTruthy();
+    expect(await screen.findByText("ada Asia/Tokyo")).toBeInTheDocument();
     unmount();
     client.patch.mockClear();
     render(<AuthProvider><Probe /></AuthProvider>);
-    await screen.findByText("ada");
+    await screen.findByText(/^ada /);
     expect(client.patch).not.toHaveBeenCalled();
   });
 
@@ -46,7 +47,7 @@ describe("timezone detection", () => {
     detected("Asia/Tokyo");
     client.get.mockResolvedValue(me("America/Toronto"));
     render(<AuthProvider><Probe /></AuthProvider>);
-    await screen.findByText("ada");
+    await screen.findByText(/^ada /);
     expect(client.patch).not.toHaveBeenCalled();
   });
 

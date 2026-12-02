@@ -8,13 +8,16 @@ const TZ_FLAG = "lingaru-tz-detected";
 // Once per browser, a learner still on the default zone gets the browser's
 // zone. The flag keeps a zone chosen by hand from ever being overridden.
 // Silent on any failure.
-function detectTimezone(me) {
+function detectTimezone(me, onSaved) {
   try {
     if (!me || me.timezone !== "Europe/Paris" || localStorage.getItem(TZ_FLAG)) return;
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     localStorage.setItem(TZ_FLAG, "1");
     if (!zone || zone === me.timezone) return;
-    client.patch("/users/me/", { timezone: zone }).catch(() => {});
+    client
+      .patch("/users/me/", { timezone: zone })
+      .then(() => onSaved(zone))
+      .catch(() => {});
   } catch {
     // storage or Intl unavailable: skip
   }
@@ -31,7 +34,7 @@ export function AuthProvider({ children }) {
         .get("/users/me/")
         .then((res) => {
           setUser(res.data);
-          detectTimezone(res.data);
+          detectTimezone(res.data, (timezone) => setUser((u) => (u ? { ...u, timezone } : u)));
         })
         .catch(() => {
           localStorage.removeItem("access_token");

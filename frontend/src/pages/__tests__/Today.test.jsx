@@ -11,11 +11,13 @@ vi.mock("../../api/core", () => ({
   answerToday: vi.fn(),
   sendFeedback: vi.fn(),
   saveInterests: vi.fn(),
+  getReviewSummary: vi.fn(),
+  startReview: vi.fn(),
 }));
 vi.mock("../../components/AudioPlayButton", () => ({ default: () => null }));
 
 import Today from "../Today";
-import { getToday, answerToday, sendFeedback, saveInterests } from "../../api/core";
+import { getToday, answerToday, sendFeedback, saveInterests, getReviewSummary } from "../../api/core";
 
 const session = (over = {}) => ({
   id: 7,
@@ -79,6 +81,10 @@ beforeEach(async () => {
   saveInterests.mockReset();
   localStorage.clear();
   getToday.mockResolvedValue(reply());
+  getReviewSummary.mockReset();
+  getReviewSummary.mockResolvedValue({
+    data: { due: 0, next_due_at: null, has_practised: false, open_review_id: null },
+  });
   authValue.user.target_language = "fr";
   await i18n.changeLanguage("en");
 });
@@ -110,6 +116,18 @@ describe("Today", () => {
     expect(details).not.toHaveAttribute("open");
     expect(within(details).getByText("Wrote 3 questions")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
+  it("shows the review line under the date, above the weather line", async () => {
+    getReviewSummary.mockResolvedValue({
+      data: { due: 8, next_due_at: null, has_practised: true, open_review_id: null },
+    });
+    renderToday();
+    const line = await screen.findByText("8 items due for review");
+    expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
+    const weather = screen.getByText("Paris: Rain, 4 to 9 °C");
+    expect(line.compareDocumentPosition(weather) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(line.parentElement.parentElement).toBe(weather.parentElement);
   });
 
   it("asks for the session as opened, so only this page counts as opening it", async () => {

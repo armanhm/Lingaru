@@ -6,6 +6,7 @@ import { answerToday, getToday, sendFeedback } from "../api/core";
 import { useAuth } from "../contexts/AuthContext";
 import FeedbackToggle from "../components/core/FeedbackToggle";
 import InterestsCard from "../components/core/InterestsCard";
+import ReviewLine from "../components/core/ReviewLine";
 import SessionQuestion from "../components/core/SessionQuestion";
 import SessionRating from "../components/core/SessionRating";
 import WrittenLines from "../components/core/WrittenLines";
@@ -254,6 +255,12 @@ function TodaySheet() {
       <SheetTitle ref={titleRef} note={<span lang="fr">{fullDate(session.date)}</span>}>
         <span lang="fr">{t("today.title")}</span>
       </SheetTitle>
+      {/* The review line and the weather line hug the date; the block
+          collapses when neither has anything to say. */}
+      <div className="-mt-3 mb-6 flex flex-col empty:hidden">
+        <ReviewLine />
+        {weatherLine && <p className="m-0 text-small text-fg-2">{weatherLine}</p>}
+      </div>
       {session.interests_set === false && (
         <InterestsCard
           onDone={() => {
@@ -262,7 +269,6 @@ function TodaySheet() {
           }}
         />
       )}
-      {weatherLine && <p className="-mt-3 mb-6 text-small text-fg-2">{weatherLine}</p>}
       {madeSteps.length > 0 && (
         <div className="mb-6">
           <p className="m-0 mb-1 text-small text-fg-3">{t("today.madeForYou")}</p>

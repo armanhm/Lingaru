@@ -170,6 +170,34 @@ describe("Today", () => {
     expect(await screen.findByText("Correct")).toBeInTheDocument();
   });
 
+  it("moves focus to the answered block after answering", async () => {
+    const user = userEvent.setup();
+    answerToday.mockResolvedValue({
+      data: { correct: true, expected: "le", explanation: "Bien.", answered: 1, total: 3, score: 1 },
+    });
+    renderToday();
+    await user.click(await screen.findByRole("button", { name: "le" }));
+    const block = (await screen.findByText("Correct")).closest("[tabindex='-1']");
+    await waitFor(() => expect(document.activeElement).toBe(block));
+  });
+
+  it("returns focus to the alert after a failed save, and keeps the choices", async () => {
+    const user = userEvent.setup();
+    answerToday.mockRejectedValue(new Error("down"));
+    renderToday();
+    await user.click(await screen.findByRole("button", { name: "le" }));
+    const alert = await screen.findByText("We could not save that answer. Try again.");
+    await waitFor(() => expect(alert).toHaveFocus());
+    expect(screen.getByRole("button", { name: "le" })).toBeEnabled();
+  });
+
+  it("has the score region before it is filled", async () => {
+    renderToday();
+    await screen.findByRole("heading", { level: 1 });
+    const regions = screen.getAllByRole("status");
+    expect(regions.some((r) => r.textContent === "")).toBe(true);
+  });
+
   it("answers a short question by submit, and never sends a blank one", async () => {
     const user = userEvent.setup();
     answerToday.mockResolvedValue({

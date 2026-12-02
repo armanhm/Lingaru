@@ -244,11 +244,12 @@ function TodaySheet() {
               <SessionQuestion key={item.id} item={item} onAnswer={answer} />
             ))}
           </ol>
-          {done && (
-            <p role="status" className="m-0 mt-4 font-editorial text-[20px] text-pen">
-              {t("today.scoreLine", { answered: session.answered, total: session.total, count: session.score })}
-            </p>
-          )}
+          {/* Always mounted, so the score is announced when it is filled. */}
+          <p role="status" className="m-0 mt-4 font-editorial text-[20px] text-pen">
+            {done
+              ? t("today.scoreLine", { answered: session.answered, total: session.total, count: session.score })
+              : null}
+          </p>
         </Section>
       )}
 

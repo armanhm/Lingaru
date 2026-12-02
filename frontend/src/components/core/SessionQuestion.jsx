@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckIcon } from "../icons";
 import { Button, Input, SheetLine, cx } from "../ui";
@@ -20,12 +20,12 @@ function useShown() {
   };
 }
 
-function Answered({ item }) {
+function Answered({ item, ref }) {
   const { t } = useTranslation();
   const shown = useShown();
   const { given, correct, expected, explanation } = item.answer;
   return (
-    <div className="mt-2">
+    <div ref={ref} tabIndex={-1} className="mt-2 focus:outline-hidden">
       {correct ? (
         <p lang="fr" className="m-0 flex items-center gap-2 text-ok">
           <CheckIcon size={18} aria-hidden="true" />
@@ -53,6 +53,22 @@ export default function SessionQuestion({ item, onAnswer }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const answeredRef = useRef(null);
+  const alertRef = useRef(null);
+  const wasOpen = useRef(!item.answer);
+
+  // The control the learner used unmounts when the answer arrives, so focus
+  // moves to the answered block, which is read out. A question that arrives
+  // already answered does not take focus.
+  useEffect(() => {
+    if (item.answer && wasOpen.current) answeredRef.current?.focus();
+    wasOpen.current = !item.answer;
+  }, [item.answer]);
+
+  // A failed save disables nothing for good: focus goes to the message.
+  useEffect(() => {
+    if (failed) alertRef.current?.focus();
+  }, [failed]);
 
   const send = async (value) => {
     setBusy(true);
@@ -78,7 +94,7 @@ export default function SessionQuestion({ item, onAnswer }) {
         </p>
       </SheetLine>
       {item.answer ? (
-        <Answered item={item} />
+        <Answered item={item} ref={answeredRef} />
       ) : (
         <div>
           {item.kind === "mcq" && (
@@ -114,7 +130,7 @@ export default function SessionQuestion({ item, onAnswer }) {
             </form>
           )}
           {failed && (
-            <p role="alert" className="m-0 mt-2 text-small text-err">{t("today.answerError")}</p>
+            <p ref={alertRef} tabIndex={-1} role="alert" className="m-0 mt-2 text-small text-err focus:outline-hidden">{t("today.answerError")}</p>
           )}
         </div>
       )}

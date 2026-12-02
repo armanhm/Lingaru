@@ -249,3 +249,108 @@ All endpoints need authentication (401 otherwise) and a learner of French (404 o
 - No async rebuild: an on-demand fallback stays all day.
 - The article is used as the news pipeline adapted it. There is no per-level rewrite.
 - Learner-model weights, the feedback signal, review sessions and traps are slice 3. Follow-up questions are slice 4, the TCF report slice 5, books, role plays and games slice 6.
+
+# Slice 3a: the learner model, feedback and interests
+
+Design: `docs/superpowers/specs/2026-12-02-core-slice-3a-learner-model-design.md`. It replaces steps 2 and 3 of "How a session is built" above: targets are now ranked from a stored state, and the article follows the learner's interests. Everything here is for learners of French only. Learners of English get no state rows, no interests and no feedback, and the new endpoints answer them with 404.
+
+## The learner state
+
+`LearnerPointState` (table `core_learner_point_states`), unique on `(user, point)`. It is created on the first graded answer tagged with the point, and holds the counts of attempts and correct answers, `mistake_weight`, `strength`, `last_practised_at`, `last_mistake_at`, the spacing fields (`repetitions`, `ease`, `interval_days`, `due_at`) and `cooldown_until`.
+
+- Every graded attempt written by `record_attempt` updates the state of each point it is tagged with (`learner/state.py`, `safe_update_state`). It runs in its own savepoint, errors are logged with `logger.exception`, and it never changes or fails the exercise's response. An attempt with no grade yet (`is_correct` null) updates nothing; when a late grade arrives, it updates the state then, once.
+- A mistake adds 1 to the weight, after the old weight has decayed. The weight halves every 14 days without a new mistake (`current_mistake_weight`, computed on read from `last_mistake_at`).
+- `strength` is `0.7 * old + 0.3 * (1 if right else 0)`, starting at 0.5.
+- Spacing uses the existing `sm2_update` from `apps/progress/services.py`: a right answer is quality 4, a wrong one quality 1. `due_at` is the answer time plus the interval.
+- State rows are locked (`select_for_update`) while they are updated, in point order, so two answers at once do not lose a count.
+- Theme points get a state row too. It is stored and drives nothing yet.
+
+## Ranking
+
+`rank_targets(user, now, level)` in `learner/ranking.py`. It scores the learner's word and grammar points that have state, skipping points in a cool-down. A point is a candidate when its current mistake weight is 0.2 or more, or it is due. The score is a sum, with the weights in one commented constants block:
+
+| Term | Weight | Value |
+|---|---|---|
+| Mistakes | 3.0 | current weight, capped at 3, over 3 |
+| Overdue | 2.0 | days overdue, capped at 7, over 7 (0 when not due) |
+| Weakness | 1.5 | 1 minus strength |
+| TCF importance | 1.0 | `tcf_weight` minus 1, kept between 0 and 1 |
+| Frequency | 0.5 | 1 minus the frequency rank over 3000 |
+| Variety | -2.0 | the point was a target in the last 3 sessions |
+
+The top 3 are the recurring targets. Up to 3 new words fill the rest: words at the learner's effective level with no state, by frequency rank. A brand-new learner still gets 3 words and an article. Each target has a reason:
+
+- `came_back`: the current mistake weight is 0.5 or more (any mistake in roughly the last 14 days);
+- `due`: not that, but overdue;
+- `weak`: neither;
+- `new_word`.
+
+`returning_mistakes` counts only the targets whose reason is `came_back`, not every recurring target. The step log says "Chose N to practise: ..." for the recurring targets.
+
+## Interests
+
+The 9 topics are `politics, sports, culture, economy, science, tech, society, environ, world` (the news topics minus `misc`). `TopicInterest` (table `core_topic_interests`, unique on `(user, topic)`) holds a weight and a `picked` mark. `LearnerProfile.interests_set` records that the learner chose or skipped the card. A topic without a row weighs 0.5.
+
+| Event | Weight |
+|---|---|
+| Picked | 1.0 |
+| Not picked | 0.3 |
+| Skipped card | 0.5 for all, none marked |
+| Finished session | +0.1 |
+| "Less of this topic" | -0.15 |
+| Opened, no answers | -0.05 |
+| Bounds | 0.05 to 1.5 |
+
+Settings toggles mark a topic and raise its weight to at least 1.0, or unmark it and lower it to at most 0.3; the other topics keep what was learned. Articles with topic `misc` or blank use a fixed 0.5 and are never adjusted. Rows are locked while they change. A change is clamped, and the amount really applied is what undo gives back.
+
+**The article** (`selection.choose_article_and_word`). Among the eligible cards (slice 2's rules), the weight is the topic's interest, plus 0.5 when the card mentions a target word, minus 0.4 when its topic was in the learner's last 2 sessions, never below 0.05. The pick is weighted random, seeded by the learner and the day, so a rerun gives the same card. A liked topic does not win every night: with one liked topic among nine, it is the most frequent topic over time (about 3 mornings in 10) and not a majority, and at least 3 topics appear over a month. The step log says, for example, "Picked a Culture article, a topic you like, which uses 'acteur'".
+
+## Feedback
+
+`DailySession.feedback` (JSON) holds what the learner said: `not_useful` (item ids), `rating` and `less_topic`, plus private bookkeeping for undo that is never sent to the page. `DailySession.settled` marks a session already turned into interest and difficulty signals.
+
+- **Not useful** (on an answered question): the item's first word or grammar point is cooled down for 14 days (`cooldown_until`), so ranking skips it. An item with no such point is only marked. Answering first is required (400 otherwise).
+- **Rating** ("too easy", "about right", "too hard", or null to clear): stored on the session.
+- **Less of this topic** (on the article): lowers that topic's weight by 0.15.
+- **Idempotent and exactly undoable.** Sending the same value twice changes nothing more. Undo restores the previous state exactly for every kind: the applied interest change and the cool-down that was replaced are recorded privately and put back (a cool-down is restored only if nothing else changed it since).
+- **After settling:** a rating on a settled session gets 409 "This session is closed.", because it can no longer change the difficulty. "Not useful" and "Less of this topic" stay available.
+
+## Settling and difficulty
+
+`settle_previous(user, before)` in `learner/settle.py` runs at the start of `build_session`. It settles each of the learner's unsettled sessions dated before the session day, oldest first, once each. A failure on one session is logged and skips that session. The session row is locked with `select_for_update(of=("self",))`, which is safe on Postgres with the article join.
+
+- A finished session (every question answered) raises its article's topic by 0.1 and gives one difficulty signal.
+- A session opened but with no answers lowers its topic by 0.05.
+- A session never opened changes nothing.
+
+The signal is the learner's rating when there is one. Otherwise the score decides: every question right is "too easy", and a share of 3 in 8 or less is "too hard". Anything else is "about right".
+
+`LearnerProfile.level_offset` is -1, 0 or +1 whole CEFR levels, and `pending_signal` holds the last signal. The offset moves one step only after two signals in a row in the same direction. "About right" or a change of direction resets the count. `effective_level(user)` is the learner's level shifted by the offset and kept within A1 to C2, and the builder aims targets, new words and questions at it. The step "We made it a little harder" (or "easier") appears only when the effective level really changes, so not at the A1 or C2 edges.
+
+## API (slice 3a)
+
+`GET /api/core/today/` also returns `feedback` (`not_useful`, `rating`, `less_topic`) and `interests_set`.
+
+`POST /api/core/today/feedback/` with `{"session_id": int, "kind": "not_useful" | "rating" | "less_topic", "value": ..., "item_id": "q1"}`. `item_id` is for `not_useful` only; its `value` is true or false. For `rating`, `value` is a rating or null. For `less_topic`, `value` is true or false. It returns the feedback as shown on the page. A missing or bad field gives 400, an unknown session or another learner's session gives 404, and a rating on a settled session gives 409.
+
+`GET /api/core/interests/` returns `{"set": bool, "topics": [{"topic", "picked", "weight"}]}` for the 9 topics.
+
+`POST /api/core/interests/` with `{"picked": [topics]}` sets the first-time pick, or `{"skip": true}` skips. An empty `picked` list is 400; skip is the way to skip. Unknown topics give 400.
+
+`PATCH /api/core/interests/` with `{"topic": "culture", "picked": true}` toggles one topic. POST and PATCH return the same payload as GET.
+
+## The command
+
+`python manage.py rebuild_learner_state [--user USERNAME]` rebuilds the state of every learner of French from the graded attempts, oldest first, and prints `Rows: N`. It starts from scratch, so it is safe to re-run, but it keeps every cool-down. Run it once after this release, after `backfill_attempts`.
+
+## Screens (slice 3a)
+
+- **Today** (`pages/Today.jsx`): the interests card (`components/core/InterestsCard.jsx`, shown once, with Save and Skip), "Not useful" with Undo on each answered question, "Less of this topic" under the article (`components/core/FeedbackToggle.jsx`), and the rating row at the end, after the score (`components/core/SessionRating.jsx`). A closed session shows "This session is closed." on the rating. "How this was made" gives the reasons.
+- **Settings** (`components/settings/InterestsGroup.jsx`): an "Interests" group with the 9 topics as toggles, for learners of French.
+- All strings are in `en.json` and `fr.json`. No emoji.
+
+## Deviations and later work (slice 3a)
+
+- The AI's note on a not-useful item in the step log (design section 5) is not done; the item is only marked.
+- Lesson themes are not mapped onto news topics, so interests use the 9 news topics.
+- Review sessions and traps are slice 3b. Showing the repeat-mistake rate is slice 5.

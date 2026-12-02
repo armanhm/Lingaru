@@ -14,7 +14,7 @@
 
 - Tests never call a real AI provider or the network. Run backend commands from `backend/` as: `GEMINI_API_KEY= GROQ_API_KEY= LINGARU_MEMORY_ENABLED=false DJANGO_SETTINGS_MODULE=config.settings.test /Users/arman/PycharmProjects/Lingaru/.claude/worktrees/deps/backend/.venv/bin/python -m pytest <paths> -q`. Never use `config.settings.local`.
 - Lint: `ruff check` and `ruff format --check` on touched Python (system `ruff` if the venv has none).
-- No em-dash (U+2014) in any file, test or commit message; in tests write it as `"—"` or `chr(0x2014)`. No emoji.
+- No em-dash (U+2014) in any file, test or commit message; in tests build it with `chr(0x2014)` (written as `DASH` below). No emoji.
 - No new dependencies. Keys are read from settings only, never logged; prompt and reply text are never logged or stored.
 - Conventional Commits, each ending with the committer's own `Co-Authored-By` trailer.
 - Default model numbers (spec 5.2), exact API names confirmed against the owner's key on 2026-12-02:
@@ -175,9 +175,9 @@
   - `test_bad_output_moves_on_and_demotes` (check False on the first model: answer comes from the second; after 3 such calls in a day the first is tried last).
   - `test_at_most_three_sends`, `test_live_deadline_caps_timeout_and_stops` (after 18 s used the next timeout is 2 s; after 20 s nothing more is sent), `test_background_uses_60s_timeout`.
   - `test_system_prompt_folding_for_gemma` and `test_em_dash_rule_in_every_system_prompt`.
-  - `test_cleaned_json_reply_still_parses`: a reply `{"q": "Merci — de rien"}` returns content that `json.loads` reads as `"Merci, de rien"`, and the caller's check receives the cleaned text.
+  - `test_cleaned_json_reply_still_parses`: a reply `{"q": "Merci " + DASH + " de rien"}` returns content that `json.loads` reads as `"Merci, de rien"`, and the caller's check receives the cleaned text.
   - `test_every_send_is_logged` (outcomes in order in `AICall`, no text stored); `test_exhausted_raises` and `test_no_models_raises_runtime_error`.
-  - `test_clean.py`: line-start dash dropped (`"— Merci.\n— De rien."` to `"Merci.\nDe rien."`), inner dash to comma, text without dashes unchanged.
+  - `test_clean.py`: line-start dash dropped (`DASH + " Merci.\n" + DASH + " De rien."` to `"Merci.\nDe rien."`), inner dash to comma, text without dashes unchanged.
 - [ ] **Step 2: Run** `... -m pytest services/llm -q`. Expected: FAIL.
 - [ ] **Step 3: Implement** `clean.py`, `pool.py`, `factory.py` as above.
 - [ ] **Step 4: Run** `... -m pytest services -q`. Expected: PASS.

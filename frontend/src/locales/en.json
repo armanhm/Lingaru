@@ -596,6 +596,20 @@
     }
   },
 
+  "mistakesByPoint": {
+    "title": "By what it's about",
+    "window": "Last 30 days",
+    "loading": "Loading the mistakes by topic…",
+    "error": "We could not load the mistakes by topic.",
+    "empty": "No mistakes in the last 30 days.",
+    "kind": { "word": "word", "grammar": "grammar", "theme": "theme", "trap": "trap" },
+    "count_one": "{{count}} mistake",
+    "count_other": "{{count}} mistakes",
+    "rightSince_one": "right {{count}} time since",
+    "rightSince_other": "right {{count}} times since",
+    "untagged_one": "{{count}} mistake not linked to a topic yet",
+    "untagged_other": "{{count}} mistakes not linked to a topic yet"
+  },
   "topics": {
     "title": "Topics",
     "description": "Pick a notebook to open it: lessons on words, grammar and culture.",

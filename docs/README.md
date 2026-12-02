@@ -22,6 +22,7 @@ Each spec follows the same shape: purpose and scope, requirements (FR-n), data m
 | Content data and seeding | [content-data.md](specs/content-data.md) | [Content Data Pipeline](wiki/Content-Data-Pipeline.md) |
 | Practice (quizzes) | [practice.md](specs/practice.md) | [Practice and Quizzes](wiki/Practice-and-Quizzes.md) |
 | Progress and SRS | [progress-srs.md](specs/progress-srs.md) | [Progress, SRS and Conjugation](wiki/Progress-SRS-and-Conjugation.md) |
+| Core (map and attempts) | [core.md](specs/core.md) | [Lingaru Core](wiki/Lingaru-Core.md) |
 | Gamification | [gamification.md](specs/gamification.md) | [Gamification](wiki/Gamification.md) |
 | Grammar Booster | [grammar-booster.md](specs/grammar-booster.md) | [Grammar Booster](wiki/Grammar-Booster.md) |
 | Exam Prep | [exam-prep.md](specs/exam-prep.md) | [Exam Prep](wiki/Exam-Prep.md) |

@@ -211,6 +211,8 @@ Management commands (run with `docker compose exec django python manage.py <cmd>
 
 JSON and CSV seed files live in `data/`, mounted at `/data` in the image.
 
+After every content seed, rebuild the core map: `docker compose exec django python manage.py build_map`. It is safe to re-run and never deletes a point. After this release, run `docker compose exec django python manage.py backfill_attempts` once to create attempts from the existing practice history (run `build_map` first). It is safe to re-run. See [Lingaru Core](Lingaru-Core.md).
+
 ## Observability
 
 | Signal | Where |

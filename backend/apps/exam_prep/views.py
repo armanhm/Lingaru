@@ -4,6 +4,8 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.attempts import safe_record_attempt
+from apps.core.skills import exam_skill
 from apps.gamification.services import award_xp, check_streak
 
 from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
@@ -205,6 +207,18 @@ class SessionRespondView(APIView):
                 },
             )
 
+            safe_record_attempt(
+                request.user,
+                source="exam",
+                source_ref=f"exam_response:{response.id}",
+                skill=exam_skill(session.section),
+                is_correct=is_correct,
+                score=response.score / response.max_score,
+                prompt=question.get("question", ""),
+                user_answer=user_answer,
+                expected_answer=correct_answer,
+            )
+
             result = ResponseResultSerializer(response).data
             result["correct_answer"] = correct_answer
             result["explanation"] = question.get("explanation", "")
@@ -243,6 +257,17 @@ class SessionRespondView(APIView):
                     "grading_task_id": task_id,
                     "grading_completed_at": None,
                 },
+            )
+
+            safe_record_attempt(
+                request.user,
+                source="exam",
+                source_ref=f"exam_response:{response.id}",
+                skill=exam_skill(session.section),
+                is_correct=None,
+                score=None,
+                prompt=exercise.content.get("prompt_fr", exercise.content.get("prompt_en", "")),
+                user_answer=user_answer,
             )
 
             transaction.on_commit(

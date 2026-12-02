@@ -21,6 +21,7 @@ This wiki explains **how Lingaru works and how to work on it**. The source lives
 | [Content and Lessons](Content-and-Lessons.md) | Topics, lessons, vocabulary, reading, video lessons |
 | [Practice and Quizzes](Practice-and-Quizzes.md) | Lesson quizzes and answer matching |
 | [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md) | Flashcards (SM-2), mistake journal, conjugation drills |
+| [Lingaru Core](Lingaru-Core.md) | The map of what to learn and the record of every practice attempt |
 | [Grammar Booster](Grammar-Booster.md) | Grammar course, drills, mastery |
 | [Exam Prep](Exam-Prep.md) | TCF/TEF practice and AI grading |
 | [Mini Games](Mini-Games.md) | Six vocabulary games |

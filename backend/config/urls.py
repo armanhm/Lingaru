@@ -42,6 +42,7 @@ urlpatterns = [
     path("api/memory/", include("apps.memory.urls")),
     path("api/my-notes/", include("apps.my_notes.urls")),
     path("api/notes/", include("apps.notes.urls")),
+    path("api/core/", include("apps.core.urls")),
 ]
 
 if settings.DEBUG:

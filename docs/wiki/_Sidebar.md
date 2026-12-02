@@ -10,6 +10,7 @@
 - [Content and Lessons](Content-and-Lessons.md)
 - [Practice and Quizzes](Practice-and-Quizzes.md)
 - [Progress, SRS, Conjugation](Progress-SRS-and-Conjugation.md)
+- [Lingaru Core](Lingaru-Core.md)
 - [Grammar Booster](Grammar-Booster.md)
 - [Exam Prep](Exam-Prep.md)
 - [Mini Games](Mini-Games.md)

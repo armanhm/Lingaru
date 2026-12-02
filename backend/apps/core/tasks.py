@@ -1,0 +1,52 @@
+"""Celery tasks for the core: the hourly builder of nightly sessions."""
+
+import logging
+
+from celery import shared_task
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+
+from .models import DailySession
+from .sessions.builder import build_session, is_active, local_now, session_date
+
+logger = logging.getLogger(__name__)
+
+WINDOW_HOURS = (3, 4, 5)
+LOCK_KEY = "core:build-due-sessions"
+LOCK_SECONDS = 55 * 60  # under the hourly period, so a crashed run never blocks the next night
+
+
+@shared_task(name="core.build_due_sessions")
+def build_due_sessions():
+    """Build today's session for each active French learner whose local time is 03:00-05:59.
+
+    One run at a time: a run that finds another still going does nothing.
+    """
+    if not cache.add(LOCK_KEY, 1, LOCK_SECONDS):
+        logger.info("Building sessions skipped: the previous run is still going")
+        return {"built": 0, "failed": 0, "skipped": True}
+    try:
+        return _build_due_sessions()
+    finally:
+        cache.delete(LOCK_KEY)
+
+
+def _build_due_sessions():
+    built = failed = 0
+    learners = get_user_model().objects.filter(target_language="fr", is_active=True)
+    for user in learners.iterator():
+        try:
+            now = local_now(user)
+            if now.hour not in WINDOW_HOURS:
+                continue
+            local_date = session_date(user, now)  # the window starts the new session day
+            if DailySession.objects.filter(user=user, date=local_date).exists():
+                continue
+            if not is_active(user, now):
+                continue
+            build_session(user, local_date)
+            built += 1
+        except Exception:
+            failed += 1
+            logger.exception("Building the session failed for user %s", user.pk)
+    return {"built": built, "failed": failed}

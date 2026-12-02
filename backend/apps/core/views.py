@@ -1,18 +1,25 @@
-from collections import defaultdict
 from datetime import timedelta
 
 from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import permissions
+from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Attempt, MapPoint
-from .serializers import LastMistakeSerializer, MapPointSerializer
+from .mistakes import MAX_POINTS, mistakes_by_point
+from .models import Attempt
+from .serializers import (
+    LastMistakeSerializer,
+    MapPointSerializer,
+    key_vocabulary,
+    today_payload,
+)
+from .sessions.builder import build_session, session_date
+from .sessions.today import InvalidAnswer, UnknownItem, UnknownSession, answer_item, summary
 
 DEFAULT_DAYS = 30
-MAX_POINTS = 20
-SPECIFIC_KINDS = ("word", "grammar")
+MAX_ID = 2**63 - 1
 
 
 def _parse_days(raw):
@@ -47,60 +54,7 @@ class MistakesByPointView(APIView):
             untagged=Count("id", filter=Q(points__isnull=True), distinct=True),
         )
 
-        # (attempt, attempt time, point, point kind) for every tagged mistake in the window.
-        through = Attempt.points.through.objects.filter(attempt__in=mistakes).values_list(
-            "attempt_id", "attempt__created_at", "mappoint_id", "mappoint__kind"
-        )
-        kinds_by_attempt = defaultdict(set)
-        rows = []
-        for attempt_id, created_at, point_id, kind in through:
-            kinds_by_attempt[attempt_id].add(kind)
-            rows.append((attempt_id, created_at, point_id, kind))
-
-        stats = {}  # point_id -> {"count", "last_at", "last_id", "covered"}
-        for attempt_id, created_at, point_id, kind in rows:
-            s = stats.setdefault(
-                point_id,
-                {
-                    "kind": kind,
-                    "count": 0,
-                    "last_at": created_at,
-                    "last_id": attempt_id,
-                    "covered": 0,
-                },
-            )
-            s["count"] += 1
-            if (created_at, attempt_id) > (s["last_at"], s["last_id"]):
-                s["last_at"], s["last_id"] = created_at, attempt_id
-            if kind == "theme" and kinds_by_attempt[attempt_id] & set(SPECIFIC_KINDS):
-                s["covered"] += 1
-
-        # A theme goes only when every mistake that carries it also has a word or grammar point.
-        visible = {
-            pid: s
-            for pid, s in stats.items()
-            if not (s["kind"] == "theme" and s["covered"] == s["count"])
-        }
-        ranked = sorted(
-            visible.items(), key=lambda kv: (kv[1]["count"], kv[1]["last_at"]), reverse=True
-        )[:MAX_POINTS]
-
-        point_ids = [pid for pid, _ in ranked]
-        points = MapPoint.objects.in_bulk(point_ids)
-        last_attempts = Attempt.objects.in_bulk([s["last_id"] for _, s in ranked])
-
-        correct_after = defaultdict(int)
-        if ranked:
-            earliest = min(s["last_at"] for _, s in ranked)
-            correct_rows = Attempt.points.through.objects.filter(
-                mappoint_id__in=point_ids,
-                attempt__user=user,
-                attempt__is_correct=True,
-                attempt__created_at__gt=earliest,
-            ).values_list("mappoint_id", "attempt__created_at")
-            for point_id, created_at in correct_rows:
-                if created_at > stats[point_id]["last_at"]:
-                    correct_after[point_id] += 1
+        ranked = mistakes_by_point(user, since, MAX_POINTS)
 
         return Response(
             {
@@ -109,12 +63,69 @@ class MistakesByPointView(APIView):
                 "untagged_mistakes": totals["untagged"],
                 "points": [
                     {
-                        "point": MapPointSerializer(points[pid]).data,
-                        "mistakes": s["count"],
-                        "correct_since_last_mistake": correct_after[pid],
-                        "last_mistake": LastMistakeSerializer(last_attempts[s["last_id"]]).data,
+                        "point": MapPointSerializer(r["point"]).data,
+                        "mistakes": r["mistakes"],
+                        "correct_since_last_mistake": r["correct_since_last_mistake"],
+                        "last_mistake": LastMistakeSerializer(r["last_attempt"]).data,
                     }
-                    for pid, s in ranked
+                    for r in ranked
                 ],
+            }
+        )
+
+
+def _todays_session(user):
+    """The learner's session for their session day (from 03:00 local), built on demand
+    without AI. Between midnight and 03:00 this is still the evening's session."""
+    if user.target_language != "fr":
+        raise NotFound()
+    return build_session(user, session_date(user), allow_ai=False)
+
+
+class TodayView(APIView):
+    """GET /api/core/today/, the learner's session for today; French learners only."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        session = _todays_session(request.user)
+        session.last_opened_at = timezone.now()
+        session.save(update_fields=["last_opened_at"])
+        return Response(today_payload(session))
+
+
+class TodayAnswerView(APIView):
+    """POST /api/core/today/answer/ {"session_id", "item_id", "answer"}, checked on the server."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request):
+        if request.user.target_language != "fr":
+            raise NotFound()
+        session_id = request.data.get("session_id")
+        item_id = request.data.get("item_id")
+        if (
+            not isinstance(session_id, int)
+            or isinstance(session_id, bool)
+            or not isinstance(item_id, str)
+            or "answer" not in request.data
+        ):
+            return Response({"detail": "session_id, item_id and answer are required."}, status=400)
+        if not 1 <= session_id <= MAX_ID:
+            raise NotFound()
+        try:
+            session, result = answer_item(session_id, request.user, item_id, request.data["answer"])
+        except (UnknownSession, UnknownItem):
+            raise NotFound() from None
+        except InvalidAnswer:
+            return Response({"detail": "That is not a valid answer for this question."}, status=400)
+        return Response(
+            {
+                "correct": result["correct"],
+                "expected": result["expected"],
+                "explanation": result["explanation"],
+                **summary(session),
+                # The vocabulary as it may be shown now: an answer can reveal translations.
+                "key_vocabulary": key_vocabulary(session),
             }
         )

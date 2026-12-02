@@ -35,6 +35,7 @@ class NewsListSerializer(serializers.ModelSerializer):
     read_minutes = serializers.SerializerMethodField()
     source_name = serializers.SerializerMethodField()
     source_domain = serializers.SerializerMethodField()
+    in_today_session = serializers.SerializerMethodField()
 
     class Meta:
         model = DiscoverCard
@@ -52,7 +53,12 @@ class NewsListSerializer(serializers.ModelSerializer):
             "read_minutes",
             "seen",
             "interacted",
+            "in_today_session",
         )
+
+    def get_in_today_session(self, obj):
+        today_id = self.context.get("today_article_id")
+        return today_id is not None and obj.id == today_id
 
     def _content(self, obj):
         # Memoize the content_json dict on the obj for the lifetime of the

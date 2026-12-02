@@ -1,0 +1,167 @@
+from datetime import date, timedelta
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from apps.core.attempts import new_ref, record_attempt
+from apps.core.models import DailySession, MapPoint
+from apps.core.sessions.selection import choose_article, choose_targets, learner_level
+from apps.discover.models import DiscoverCard
+
+User = get_user_model()
+
+
+@pytest.fixture
+def user(db):
+    return User.objects.create_user(
+        username="sel",
+        email="sel@example.com",
+        password="pw12345!x",
+        target_language="fr",
+        target_level="B2",
+    )
+
+
+def _point(kind, slug, **kw):
+    return MapPoint.objects.create(
+        kind=kind,
+        key=f"{kind}:{slug}",
+        label_fr=kw.pop("label_fr", slug),
+        cefr_level=kw.pop("cefr_level", "B1"),
+        frequency_rank=kw.pop("frequency_rank", None),
+    )
+
+
+def _attempt(user, points, ok=False, ago=timedelta(hours=1)):
+    return record_attempt(
+        user,
+        source="lesson_quiz",
+        source_ref=new_ref("t"),
+        skill="structures",
+        is_correct=ok,
+        points=points,
+        created_at=timezone.now() - ago,
+    )
+
+
+def _card(title, article="", vocab=(), **kw):
+    return DiscoverCard.objects.create(
+        type="news",
+        title=title,
+        language=kw.pop("language", "fr"),
+        content_json={"article_fr": article, "key_vocabulary": list(vocab)},
+        **kw,
+    )
+
+
+def test_level_uses_proficiency_then_one_below_target(user):
+    user.proficiency_level, user.target_level = "unsure", "B2"
+    assert learner_level(user) == "B1"
+    user.proficiency_level = None
+    assert learner_level(user) == "B1"
+    user.proficiency_level = "A2"
+    assert learner_level(user) == "A2"
+    user.proficiency_level, user.target_level = "", "A1"
+    assert learner_level(user) == "A1"
+
+
+def test_targets_prefer_unrepaired_mistakes(user):
+    a = _point("grammar", "a")
+    b = _point("grammar", "b")
+    c = _point("grammar", "c")
+    old_theme = _point("theme", "t")
+    _attempt(user, [a], ago=timedelta(days=2))
+    _attempt(user, [a], ago=timedelta(days=1))  # a: 2 mistakes, 0 repaired
+    _attempt(user, [b], ago=timedelta(days=2))
+    _attempt(user, [b], ok=True, ago=timedelta(days=1))  # b: repaired once
+    _attempt(user, [c], ago=timedelta(days=40))  # outside the window
+    _attempt(user, [old_theme], ago=timedelta(days=3))
+    targets = choose_targets(user, timezone.now())
+    assert targets == [a, b]
+    assert c not in targets and old_theme not in targets
+
+
+def test_targets_fill_with_unseen_words_at_level(user):
+    g = _point("grammar", "g")
+    _attempt(user, [g])
+    seen = _point("word", "vu", frequency_rank=1)
+    _attempt(user, [seen], ok=True)
+    w2 = _point("word", "deux", frequency_rank=20)
+    w1 = _point("word", "un", frequency_rank=10)
+    w3 = _point("word", "trois", frequency_rank=30)
+    w4 = _point("word", "quatre", frequency_rank=40)
+    _point("word", "autre", frequency_rank=5, cefr_level="C1")
+    targets = choose_targets(user, timezone.now())
+    assert targets == [g, w1, w2, w3]
+    assert seen not in targets and w4 not in targets
+
+
+def test_article_skips_recently_used(user):
+    now = timezone.now()
+    used = _card("used")
+    fresh = _card("fresh")
+    DailySession.objects.create(
+        user=user, date=now.date() - timedelta(days=3), status="full", article=used
+    )
+    assert choose_article(user, [], now) == fresh
+    DailySession.objects.all().update(date=now.date() - timedelta(days=20))
+    assert choose_article(user, [], now) in (used, fresh)
+
+
+def test_article_skips_expired_and_other_languages(user):
+    now = timezone.now()
+    _card("old", expires_at=now - timedelta(hours=1))
+    _card("en", language="en")
+    ok = _card("ok", expires_at=now + timedelta(days=1))
+    assert choose_article(user, [], now) == ok
+
+
+def test_article_prefers_one_with_a_target_word(user):
+    now = timezone.now()
+    word = _point("word", "marché", label_fr="marché")
+    _card("newest")
+    in_text = _card("in text", article="Le Marché ouvre tôt.")
+    in_vocab = _card("in vocab", vocab=[{"fr": "le marché", "en": "market"}])
+    _card("substring", article="Le supermarchés ferme.")
+    assert choose_article(user, [word], now) in (in_text, in_vocab)
+    assert choose_article(user, [word], now).title != "substring"
+
+
+def test_no_article_returns_none(user):
+    assert choose_article(user, [], timezone.now()) is None
+
+
+def test_one_session_per_user_and_date(user):
+    DailySession.objects.create(user=user, date=date(2026, 12, 2), status="full")
+    with pytest.raises(IntegrityError), transaction.atomic():
+        DailySession.objects.create(user=user, date=date(2026, 12, 2), status="fallback")
+
+
+def test_article_scan_is_capped_at_the_newest_cards(user, django_assert_max_num_queries):
+    from apps.core.sessions.selection import ARTICLE_SCAN_LIMIT
+
+    now = timezone.now()
+    word = _point("word", "rareté", label_fr="rareté")
+    oldest = _card("oldest", article="Une rareté.", generated_at=now - timedelta(days=100))
+    for i in range(ARTICLE_SCAN_LIMIT + 9):
+        _card(f"c{i}", generated_at=now - timedelta(minutes=i))
+    with django_assert_max_num_queries(2):
+        chosen = choose_article(user, [word], now)
+    # The match is older than the scanned window, so the newest card is the fallback.
+    assert chosen.title == "c0"
+    assert chosen != oldest
+
+
+def test_unrepaired_mistake_beyond_the_top_twenty_is_chosen(user):
+    # 21 points with 2 mistakes each, all repaired once; one point with a single,
+    # unrepaired mistake ranks last by mistakes but first by repair.
+    for n in range(21):
+        p = _point("grammar", f"busy{n}")
+        _attempt(user, [p], ago=timedelta(days=3))
+        _attempt(user, [p], ago=timedelta(days=2))
+        _attempt(user, [p], ok=True, ago=timedelta(days=1))
+    lonely = _point("grammar", "lonely")
+    _attempt(user, [lonely], ago=timedelta(days=5))
+    assert choose_targets(user, timezone.now())[0] == lonely

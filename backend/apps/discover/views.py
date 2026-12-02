@@ -7,6 +7,8 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.models import DailySession
+from apps.core.sessions.builder import session_date
 from apps.gamification.services import award_xp
 
 from .models import DiscoverCard, UserDiscoverHistory
@@ -160,6 +162,17 @@ class NewsListPagination(PageNumberPagination):
     page_size = 24
 
 
+def _todays_article_id(user):
+    """The article of the learner's session for their session day: one query, or none."""
+    if user.target_language != "fr":
+        return None
+    return (
+        DailySession.objects.filter(user=user, date=session_date(user))
+        .values_list("article_id", flat=True)
+        .first()
+    )
+
+
 class NewsListView(APIView):
     """List news articles. Optional ?topic=politics filter."""
 
@@ -179,9 +192,10 @@ class NewsListView(APIView):
 
         qs = _annotate_user_history(qs, request.user).order_by("seen", "-generated_at")
 
+        today_id = _todays_article_id(request.user)
         paginator = NewsListPagination()
         page = paginator.paginate_queryset(qs, request)
-        serializer = NewsListSerializer(page, many=True)
+        serializer = NewsListSerializer(page, many=True, context={"today_article_id": today_id})
 
         # Surface available topics + counts so the frontend can render filter chips.
         topic_counts = list(

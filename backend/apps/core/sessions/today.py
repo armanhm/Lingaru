@@ -1,0 +1,116 @@
+"""The Today page: what the learner may see, and checking the answers they give."""
+
+import re
+import unicodedata
+
+from django.db import transaction
+
+from ..attempts import record_attempt
+from ..models import DailySession, MapPoint
+
+_SPACES = re.compile(r"\s+")
+_APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'"})
+_AROUND_APOSTROPHE = re.compile(r"\s*'\s*")
+_FINAL_PUNCTUATION = re.compile(r"[\s.!?\u2026]+$")
+
+
+def normalize(text: str) -> str:
+    """Lowercase, trim, collapse spaces, drop final . ! ? and … with any space before them
+    ("Il pleut !" is "il pleut"); accents stay."""
+    text = unicodedata.normalize("NFC", str(text)).translate(_APOSTROPHES)
+    text = _AROUND_APOSTROPHE.sub("'", text)
+    text = _SPACES.sub(" ", text.strip().lower())
+    return _FINAL_PUNCTUATION.sub("", text)
+
+
+def parse_boolean(value) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str) and value.strip().lower() in ("true", "false"):
+        return value.strip().lower() == "true"
+    return None
+
+
+def check_answer(item: dict, given) -> bool | None:
+    """Whether the answer is right; None when it is not a valid answer for this item."""
+    if item["kind"] == "true_false":
+        parsed = parse_boolean(given)
+        return None if parsed is None else parsed == item["correct"]
+    if not isinstance(given, str) or not normalize(given):
+        return None
+    accepted = (item.get("accept") if item["kind"] == "short" else None) or [item["correct"]]
+    return normalize(given) in {normalize(a) for a in accepted}
+
+
+def summary(session: DailySession) -> dict:
+    answers = session.answers or {}
+    return {
+        "answered": len(answers),
+        "total": len(session.items),
+        "score": sum(1 for a in answers.values() if a.get("correct")),
+    }
+
+
+def public_item(item: dict, answer: dict | None) -> dict:
+    """An item as the learner sees it: no solution until it has been answered."""
+    shown = {k: item[k] for k in ("id", "kind", "prompt", "options") if k in item}
+    if answer is not None:
+        shown["answer"] = answer
+    return shown
+
+
+def minutes(session: DailySession) -> int:
+    return (2 if session.article_id else 0) + (1 if session.weather else 0) + len(session.items)
+
+
+class UnknownItem(Exception):
+    pass
+
+
+class InvalidAnswer(Exception):
+    pass
+
+
+class UnknownSession(Exception):
+    pass
+
+
+def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySession, dict]:
+    """Check and store one answer; a repeated answer returns the first result untouched."""
+    with transaction.atomic():
+        try:
+            session = DailySession.objects.select_for_update().get(pk=session_id, user=user)
+        except DailySession.DoesNotExist:
+            raise UnknownSession(session_id) from None
+        item = next((i for i in session.items if i.get("id") == item_id), None)
+        if item is None:
+            raise UnknownItem(item_id)
+        stored = (session.answers or {}).get(item_id)
+        if stored is not None:
+            return session, stored
+        is_correct = check_answer(item, given)
+        if is_correct is None:
+            raise InvalidAnswer(item_id)
+        given_value = parse_boolean(given) if item["kind"] == "true_false" else given
+        result = {
+            "given": given_value,
+            "correct": is_correct,
+            "expected": item["correct"],
+            "explanation": item.get("explanation", ""),
+        }
+        points = MapPoint.objects.filter(key__in=item.get("points") or [])
+        record_attempt(
+            user,
+            source="core_session",
+            source_ref=f"session:{session.id}:{item_id}",
+            skill=item.get("skill") or "structures",
+            is_correct=is_correct,
+            score=1.0 if is_correct else 0.0,
+            prompt=item["prompt"],
+            user_answer=str(given_value),
+            expected_answer=str(item["correct"]),
+            points=points,
+        )
+        session.answers = {**(session.answers or {}), item_id: result}
+        session.save(update_fields=["answers"])
+        return session, result

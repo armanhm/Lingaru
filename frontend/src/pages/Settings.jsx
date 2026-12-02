@@ -456,6 +456,17 @@ function MemoryPanel() {
   );
 }
 
+// Every IANA zone the browser knows; a short list when it cannot say.
+function timezoneOptions(current) {
+  let zones = [];
+  try {
+    zones = Intl.supportedValuesOf("timeZone");
+  } catch {
+    zones = ["Europe/Paris", "Europe/London", "America/New_York", "Asia/Tokyo"];
+  }
+  return zones.includes(current) ? zones : [current, ...zones];
+}
+
 export default function Settings() {
   const { user, refreshUser } = useAuth();
   const { dark, toggle: toggleTheme } = useTheme();
@@ -536,6 +547,11 @@ export default function Settings() {
   const [targetLanguage, setTargetLanguage] = useState("fr");
   const [pendingLanguage, setPendingLanguage] = useState(null);
   const [profileSaving, setProfileSaving] = useState(false);
+  const [city, setCity] = useState("");
+  const [cityError, setCityError] = useState(null);
+  const [timezone, setTimezone] = useState("Europe/Paris");
+  // What the server holds now, so a change back to an older value is sent.
+  const [saved, setSaved] = useState({ city: "", timezone: "Europe/Paris" });
 
   // Mode & proficiency, set during onboarding, editable here.
   const [mode, setMode] = useState("general");
@@ -564,6 +580,9 @@ export default function Settings() {
       setDailyGoal(user.daily_goal_minutes || 15);
       setTargetLevel(user.target_level || "B1");
       setTargetLanguage(user.target_language || "fr");
+      setCity(user.city || "");
+      setTimezone(user.timezone || "Europe/Paris");
+      setSaved({ city: user.city || "", timezone: user.timezone || "Europe/Paris" });
       setMode(user.mode || "general");
       setProficiency(user.proficiency_level || "B1");
       setUiLanguage(user.ui_language || i18n.language?.split("-")[0] || "en");
@@ -576,15 +595,23 @@ export default function Settings() {
   const handleProfileSave = async (e) => {
     e.preventDefault();
     setProfileSaving(true);
+    setCityError(null);
     try {
-      await client.patch("/users/me/", {
-        username,
-        email,
-        daily_goal_minutes: dailyGoal,
-        target_level: targetLevel,
-      });
+      const body = { username, email, daily_goal_minutes: dailyGoal, target_level: targetLevel };
+      if (city.trim() !== saved.city) body.city = city.trim();
+      if (timezone !== saved.timezone) body.timezone = timezone;
+      const res = await client.patch("/users/me/", body);
+      // The server may correct the name ("lyon" becomes "Lyon, ...").
+      const savedCity = typeof res?.data?.city === "string" ? res.data.city : city.trim();
+      setCity(savedCity);
+      setSaved({ city: savedCity, timezone });
+      refreshUser?.()?.catch?.(() => {});
       showToast("Profile saved!", "success");
     } catch (err) {
+      if (err.response?.data?.city) {
+        setCityError(t("settings.profile.cityNotFound"));
+        return;
+      }
       const detail =
         err.response?.data?.username?.[0] ||
         err.response?.data?.email?.[0] ||
@@ -854,6 +881,32 @@ export default function Settings() {
                 <input type="number" min={5} max={180} value={dailyGoal} onChange={(e) => setDailyGoal(Number(e.target.value))} className="input" />
               </div>
             </div>
+            {targetLanguage === "fr" && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="profile-city" className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">{t("settings.profile.city")}</label>
+                  <input
+                    id="profile-city"
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="input"
+                    aria-invalid={cityError ? true : undefined}
+                    aria-describedby="profile-city-note"
+                  />
+                  <p id="profile-city-note" role={cityError ? "alert" : undefined} className={`mt-1 text-caption ${cityError ? "text-danger-600" : "text-surface-500"}`}>
+                    {cityError || t("settings.profile.cityHint")}
+                  </p>
+                </div>
+                <div>
+                  <label htmlFor="profile-timezone" className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">{t("settings.profile.timezone")}</label>
+                  <select id="profile-timezone" value={timezone} onChange={(e) => setTimezone(e.target.value)} className="input">
+                    {timezoneOptions(timezone).map((z) => <option key={z} value={z}>{z}</option>)}
+                  </select>
+                  <p className="mt-1 text-caption text-surface-500">{t("settings.profile.timezoneHint")}</p>
+                </div>
+              </div>
+            )}
             <button type="submit" disabled={profileSaving} className="btn-primary btn-md">
               {profileSaving ? "Saving…" : "Save profile"}
             </button>

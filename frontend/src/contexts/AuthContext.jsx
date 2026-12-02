@@ -3,6 +3,41 @@ import client from "../api/client";
 
 const AuthContext = createContext(null);
 
+const TZ_FLAG = "lingaru-tz-detected";
+
+function markDetected() {
+  try {
+    localStorage.setItem(TZ_FLAG, "1");
+  } catch {
+    // storage unavailable: detection may run again, which is harmless
+  }
+}
+
+// Once per browser, a learner still on the default zone gets the browser's
+// zone. The flag keeps a zone chosen by hand from ever being overridden; it
+// is set only once the zone is saved (or already right), so a failed save is
+// tried again on the next visit. Silent on any failure.
+function detectTimezone(me, onSaved) {
+  try {
+    if (!me || me.timezone !== "Europe/Paris" || localStorage.getItem(TZ_FLAG)) return;
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!zone) return;
+    if (zone === me.timezone) {
+      markDetected();
+      return;
+    }
+    client
+      .patch("/users/me/", { timezone: zone })
+      .then(() => {
+        markDetected();
+        onSaved(zone);
+      })
+      .catch(() => {});
+  } catch {
+    // storage or Intl unavailable: skip
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -12,7 +47,10 @@ export function AuthProvider({ children }) {
     if (token) {
       client
         .get("/users/me/")
-        .then((res) => setUser(res.data))
+        .then((res) => {
+          setUser(res.data);
+          detectTimezone(res.data, (timezone) => setUser((u) => (u ? { ...u, timezone } : u)));
+        })
         .catch(() => {
           localStorage.removeItem("access_token");
           localStorage.removeItem("refresh_token");

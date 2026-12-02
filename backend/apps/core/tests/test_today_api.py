@@ -1,0 +1,458 @@
+from datetime import date, datetime, timedelta
+from datetime import timezone as dt_tz
+from unittest.mock import patch
+
+import pytest
+from django.contrib.auth import get_user_model
+from rest_framework.test import APIClient
+
+from apps.core.models import Attempt, DailySession, MapPoint
+from apps.core.sessions.builder import local_now, session_date
+from apps.core.tasks import build_due_sessions
+from apps.discover.models import DiscoverCard
+
+User = get_user_model()
+
+URL = "/api/core/today/"
+ANSWER_URL = "/api/core/today/answer/"
+
+ITEMS = [
+    {
+        "id": "q1",
+        "kind": "mcq",
+        "prompt": "Choisissez",
+        "options": ["a", "b", "c"],
+        "correct": "b",
+        "explanation": "Because b.",
+        "points": ["grammar:x"],
+        "skill": "structures",
+    },
+    {
+        "id": "q2",
+        "kind": "short",
+        "prompt": "Quel temps?",
+        "correct": "Il pleut",
+        "accept": ["Il pleut", "Il pleut beaucoup"],
+        "explanation": "Rain.",
+        "points": [],
+        "skill": "reading",
+    },
+    {
+        "id": "q3",
+        "kind": "true_false",
+        "prompt": "Paris est en France.",
+        "correct": True,
+        "explanation": "Yes.",
+        "points": [],
+        "skill": "structures",
+    },
+]
+
+
+def _user(name, **kw):
+    kw.setdefault("target_language", "fr")
+    return User.objects.create_user(
+        username=name, email=f"{name}@example.com", password="pw12345!x", **kw
+    )
+
+
+def _client(user):
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return client
+
+
+def _session(user, **kw):
+    kw.setdefault("status", "fallback")
+    kw.setdefault("items", ITEMS)
+    return DailySession.objects.create(user=user, date=session_date(user), **kw)
+
+
+def _post(client, session, item_id=None, answer=None, **extra):
+    body = {"session_id": session.id, **extra}
+    if item_id is not None:
+        body["item_id"] = item_id
+    if answer is not None:
+        body["answer"] = answer
+    return client.post(ANSWER_URL, body, format="json")
+
+
+@pytest.fixture
+def user(db):
+    return _user("learner")
+
+
+def test_today_builds_fallback_on_demand(user):
+    DiscoverCard.objects.create(type="news", language="fr", title="Le marché", content_json={})
+    response = _client(user).get(URL)
+    assert response.status_code == 200
+    session = DailySession.objects.get(user=user)
+    assert session.status == "fallback"
+    assert session.last_opened_at is not None
+    assert response.data["id"] == session.id
+    assert response.data["article"]["title"] == "Le marché"
+    assert response.data["total"] == len(session.items)
+
+
+def test_today_returns_existing_session(user):
+    session = _session(user, examples=[{"fr": "Il pleut.", "en": "It rains.", "point": ""}])
+    response = _client(user).get(URL)
+    assert response.data["id"] == session.id
+    assert DailySession.objects.count() == 1
+    assert response.data["examples"] == session.examples
+    assert response.data["total"] == 3
+    assert response.data["answered"] == 0
+
+
+def test_items_hide_answers_until_answered(user):
+    session = _session(user)
+    client = _client(user)
+    items = client.get(URL).data["items"]
+    for item in items:
+        for hidden in ("correct", "explanation", "accept", "answer"):
+            assert hidden not in item
+    assert items[0]["options"] == ["a", "b", "c"]
+    _post(client, session, "q1", "a")
+    items = client.get(URL).data["items"]
+    assert items[0]["answer"] == {
+        "given": "a",
+        "correct": False,
+        "expected": "b",
+        "explanation": "Because b.",
+    }
+    assert "correct" not in items[0]
+    assert "answer" not in items[1]
+
+
+def test_answer_records_attempt_with_ref_and_points(user):
+    point = MapPoint.objects.create(kind="grammar", key="grammar:x", label_fr="X")
+    session = _session(user)
+    response = _post(_client(user), session, "q1", "b")
+    assert response.status_code == 200
+    assert response.data == {
+        "correct": True,
+        "expected": "b",
+        "explanation": "Because b.",
+        "answered": 1,
+        "total": 3,
+        "score": 1,
+        "key_vocabulary": None,
+    }
+    attempt = Attempt.objects.get(user=user)
+    assert attempt.source == "core_session"
+    assert attempt.source_ref == f"session:{session.id}:q1"
+    assert attempt.skill == "structures"
+    assert attempt.is_correct is True
+    assert attempt.score == 1.0
+    assert attempt.prompt == "Choisissez"
+    assert attempt.user_answer == "b"
+    assert attempt.expected_answer == "b"
+    assert list(attempt.points.all()) == [point]
+
+
+def test_answer_twice_keeps_one_attempt_and_same_result(user):
+    session = _session(user)
+    client = _client(user)
+    first = _post(client, session, "q1", "a")
+    second = _post(client, session, "q1", "b")
+    assert first.data == second.data
+    assert second.data["correct"] is False
+    assert Attempt.objects.count() == 1
+    assert Attempt.objects.get().user_answer == "a"
+
+
+def test_unknown_item_is_404(user):
+    session = _session(user)
+    response = _post(_client(user), session, "nope", "a")
+    assert response.status_code == 404
+    assert Attempt.objects.count() == 0
+
+
+def test_cannot_answer_another_users_session(user):
+    other = _user("other")
+    theirs = _session(other)
+    _session(user)
+    response = _post(_client(user), theirs, "q1", "b")
+    assert response.status_code == 404
+    theirs.refresh_from_db()
+    assert theirs.answers == {}
+    assert Attempt.objects.count() == 0
+
+
+def test_missing_session_is_404_and_builds_nothing(user):
+    assert (
+        _client(user)
+        .post(ANSWER_URL, {"session_id": 9999, "item_id": "q1", "answer": "a"}, format="json")
+        .status_code
+        == 404
+    )
+    assert DailySession.objects.count() == 0
+
+
+def test_answer_after_midnight_goes_to_yesterdays_session(user):
+    yesterday = DailySession.objects.create(
+        user=user, date=local_now(user).date() - timedelta(days=1), status="fallback", items=ITEMS
+    )
+    response = _post(_client(user), yesterday, "q1", "b")
+    assert response.status_code == 200
+    assert response.data["correct"] is True
+    assert DailySession.objects.count() == 1
+
+
+def test_english_learner_gets_404_and_nothing_built(db):
+    learner = _user("english", target_language="en")
+    client = _client(learner)
+    assert client.get(URL).status_code == 404
+    response = client.post(
+        ANSWER_URL, {"session_id": 1, "item_id": "q1", "answer": "a"}, format="json"
+    )
+    assert response.status_code == 404
+    assert DailySession.objects.count() == 0
+
+
+def test_anonymous_is_401(db):
+    client = APIClient()
+    assert client.get(URL).status_code == 401
+    response = client.post(
+        ANSWER_URL, {"session_id": 1, "item_id": "q1", "answer": "a"}, format="json"
+    )
+    assert response.status_code == 401
+
+
+def test_minutes_and_returning_mistakes(user):
+    point = MapPoint.objects.create(kind="grammar", key="grammar:x", label_fr="X", label_en="x")
+    article = DiscoverCard.objects.create(type="news", language="fr", title="T", content_json={})
+    session = _session(user, article=article, weather={"city": "Paris"}, returning_mistakes=2)
+    session.targets.set([point])
+    data = _client(user).get(URL).data
+    assert data["minutes"] == 2 + 1 + 3
+    assert data["returning_mistakes"] == 2
+    assert data["targets"] == [
+        {"key": "grammar:x", "label_fr": "X", "label_en": "x", "kind": "grammar"}
+    ]
+    assert data["weather"] == {"city": "Paris"}
+
+    session.article = None
+    session.weather = None
+    session.save()
+    data = _client(user).get(URL).data
+    assert data["minutes"] == 3
+    assert data["article"] is None
+    assert data["weather"] is None
+
+
+@pytest.mark.parametrize(
+    "given",
+    ["Il pleut.", "  il   PLEUT ", "il pleut beaucoup.", "Il pleut !", "Il pleut?", "Il pleut ..."],
+)
+def test_short_answer_normalization(user, given):
+    session = _session(user)
+    response = _post(_client(user), session, "q2", given)
+    assert response.data["correct"] is True
+    assert response.data["expected"] == "Il pleut"
+
+
+@pytest.mark.parametrize(
+    "given,expected",
+    [
+        ("l\u2019\u00e9cole", "l'\u00e9cole"),
+        ("j\u2019ai", "j'ai"),
+        ("j' ai", "j'ai"),
+        ("qu\u2019il", "qu'il"),
+        ("e\u0301te\u0301", "\u00e9t\u00e9"),
+        ("l'\u00e9cole", "l\u2019\u00e9cole"),
+    ],
+)
+def test_short_answer_apostrophes_and_unicode(user, given, expected):
+    session = _session(user, items=[{**ITEMS[1], "correct": expected, "accept": [expected]}])
+    assert _post(_client(user), session, "q2", given).data["correct"] is True
+
+
+def test_vocabulary_translation_hidden_until_answered(user):
+    vocabulary = [{"fr": "le marché", "en": "the market"}, {"fr": "la pluie", "en": "the rain"}]
+    article = DiscoverCard.objects.create(
+        type="news", language="fr", title="T", content_json={"key_vocabulary": vocabulary}
+    )
+    item = {**ITEMS[1], "id": "q9", "prompt": "Translate: le marché", "correct": "the market"}
+    session = _session(user, article=article, items=[item])
+    client = _client(user)
+    shown = client.get(URL).data["article"]["key_vocabulary"]
+    assert shown == [{"fr": "le marché"}, {"fr": "la pluie", "en": "the rain"}]
+    _post(client, session, "q9", "the market")
+    shown = client.get(URL).data["article"]["key_vocabulary"]
+    assert shown == vocabulary
+
+
+def test_short_answer_keeps_accents(user):
+    session = _session(user, items=[{**ITEMS[1], "correct": "été", "accept": ["été"]}])
+    response = _post(_client(user), session, "q2", "ete")
+    assert response.data["correct"] is False
+
+
+@pytest.mark.parametrize(
+    "given,expected",
+    [(True, True), (False, False), ("true", True), ("false", False), ("True", True)],
+)
+def test_true_false_answers(user, given, expected):
+    session = _session(user)
+    response = _post(_client(user), session, "q3", given)
+    assert response.data["correct"] is expected
+    assert response.data["expected"] is True
+
+
+def test_bad_payload_is_400(user):
+    session = _session(user)
+    client = _client(user)
+    assert client.post(ANSWER_URL, {"session_id": session.id, "answer": "a"}).status_code == 400
+    assert client.post(ANSWER_URL, {"session_id": session.id, "item_id": "q1"}).status_code == 400
+    assert client.post(ANSWER_URL, {"item_id": "q1", "answer": "a"}).status_code == 400
+    assert _post(client, session, "q3", "maybe").status_code == 400
+    assert Attempt.objects.count() == 0
+
+
+def test_score_counts_correct_answers(user):
+    session = _session(user)
+    client = _client(user)
+    _post(client, session, "q1", "b")
+    _post(client, session, "q2", "non")
+    data = client.get(URL).data
+    assert (data["answered"], data["total"], data["score"]) == (2, 3, 1)
+
+
+def test_date_is_iso(user):
+    session = _session(user)
+    assert _client(user).get(URL).data["date"] == session.date.isoformat()
+    assert isinstance(session.date, date)
+
+
+# ------------------------------------------------- the session day (Ruling 10)
+
+NOW = "django.utils.timezone.now"
+
+
+def _utc(*args):
+    return datetime(*args, tzinfo=dt_tz.utc)
+
+
+def test_session_date_starts_at_three_local(user):
+    # Paris is UTC+2 in June.
+    with patch(NOW, return_value=_utc(2026, 6, 1, 22, 30)):  # 00:30 on 2 June
+        assert session_date(user) == date(2026, 6, 1)
+    with patch(NOW, return_value=_utc(2026, 6, 2, 0, 59)):  # 02:59
+        assert session_date(user) == date(2026, 6, 1)
+    with patch(NOW, return_value=_utc(2026, 6, 2, 1, 0)):  # 03:00
+        assert session_date(user) == date(2026, 6, 2)
+
+
+def test_today_after_midnight_returns_the_evening_session(user):
+    evening = DailySession.objects.create(
+        user=user, date=date(2026, 6, 1), status="full", items=ITEMS
+    )
+    with patch(NOW, return_value=_utc(2026, 6, 1, 22, 30)):  # 00:30 local on 2 June
+        response = _client(user).get(URL)
+    assert response.data["id"] == evening.id
+    assert DailySession.objects.count() == 1
+
+
+def test_today_after_midnight_lets_the_nightly_build_the_new_day(user):
+    Attempt.objects.create(user=user, source="lesson_quiz", source_ref="r:1", skill="reading")
+    with patch(NOW, return_value=_utc(2026, 6, 1, 22, 30)):  # 00:30 local, nothing yet
+        assert _client(user).get(URL).data["date"] == "2026-06-01"
+    with (
+        patch(NOW, return_value=_utc(2026, 6, 2, 1, 10)),  # 03:10 local
+        patch("apps.core.sessions.builder.write_items_with_ai", return_value=None),
+    ):
+        assert build_due_sessions()["built"] == 1
+    assert sorted(str(d) for d in DailySession.objects.values_list("date", flat=True)) == [
+        "2026-06-01",
+        "2026-06-02",
+    ]
+    with patch(NOW, return_value=_utc(2026, 6, 2, 5, 0)):  # 07:00 local
+        assert _client(user).get(URL).data["date"] == "2026-06-02"
+
+
+# ------------------------------------------------- answers and bad input
+
+
+@pytest.mark.parametrize("item_id,given", [("q1", ""), ("q2", "   "), ("q2", " . "), ("q1", "?")])
+def test_blank_answer_is_400_and_records_nothing(user, item_id, given):
+    session = _session(user)
+    assert _post(_client(user), session, item_id, given).status_code == 400
+    assert Attempt.objects.count() == 0
+    session.refresh_from_db()
+    assert session.answers == {}
+
+
+@pytest.mark.parametrize("session_id", [10**30, 2**63, 0, -1])
+def test_out_of_range_session_id_is_404(user, session_id):
+    _session(user)
+    response = _client(user).post(
+        ANSWER_URL, {"session_id": session_id, "item_id": "q1", "answer": "a"}, format="json"
+    )
+    assert response.status_code == 404
+
+
+# ------------------------------------------------- no answers on the page (Ruling 11)
+
+VOCABULARY = [
+    {"fr": "la grève", "en": "strike"},
+    {"fr": "le marché", "en": "the market"},
+    {"fr": "l'Assemblée nationale", "en": "the National Assembly"},
+    {"fr": "la pluie", "en": "the rain"},
+]
+
+
+def _vocab_session(user, items):
+    article = DiscoverCard.objects.create(
+        type="news", language="fr", title="T", content_json={"key_vocabulary": VOCABULARY}
+    )
+    return _session(user, article=article, items=items)
+
+
+def _shown(user):
+    return {e["fr"]: e.get("en") for e in _client(user).get(URL).data["article"]["key_vocabulary"]}
+
+
+def test_mcq_naming_a_word_in_its_options_hides_its_translation(user):
+    item = {**ITEMS[0], "prompt": "What does the article call a strike?"}
+    item["options"] = ["la grève", "le marché", "la pluie"]
+    _vocab_session(user, [item])
+    shown = _shown(user)
+    assert shown["la grève"] is None  # named in the options, and "strike" in the prompt
+    assert shown["le marché"] is None
+    assert shown["la pluie"] is None
+    assert shown["l'Assemblée nationale"] == "the National Assembly"
+
+
+def test_prompt_naming_a_word_without_its_article_hides_it(user):
+    item = {**ITEMS[1], "id": "q2", "prompt": "Que veut dire « Grève » ?"}
+    _vocab_session(user, [item])
+    shown = _shown(user)
+    assert shown["la grève"] is None
+    assert shown["le marché"] == "the market"
+
+
+def test_prompt_naming_the_english_hides_the_entry(user):
+    item = {**ITEMS[1], "id": "q2", "prompt": "Translate into French: the market"}
+    _vocab_session(user, [item])
+    shown = _shown(user)
+    assert shown["le marché"] is None
+    assert shown["la grève"] == "strike"
+
+
+def test_whole_words_only(user):
+    item = {**ITEMS[1], "id": "q2", "prompt": "Les marchés ouvrent tôt. Vrai ?"}
+    _vocab_session(user, [item])
+    assert _shown(user)["le marché"] == "the market"
+
+
+def test_answering_reveals_the_translation_in_the_post_response(user):
+    item = {**ITEMS[1], "id": "q2", "prompt": "Translate: la grève", "correct": "strike"}
+    item["accept"] = ["strike"]
+    session = _vocab_session(user, [item, {**ITEMS[2], "prompt": "La pluie tombe."}])
+    assert _shown(user)["la grève"] is None
+    data = _post(_client(user), session, "q2", "strike").data
+    shown = {e["fr"]: e.get("en") for e in data["key_vocabulary"]}
+    assert shown["la grève"] == "strike"
+    assert shown["la pluie"] is None  # still named by the open true/false
+    assert _shown(user)["la grève"] == "strike"

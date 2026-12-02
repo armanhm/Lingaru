@@ -256,6 +256,17 @@ The first visible piece of Lingaru core (1 December 2026): a panel at the top of
 | Mistake journal, light, desktop | ![Mistakes by point](core1-mistakes-light-desktop.png) |
 | Mistake journal, dark, 320 px | ![Mistakes by point at 320 px](core1-mistakes-dark-narrow.png) |
 
+## Lingaru core, slice 2: Today
+
+The first sessions the core prepares (2 December 2026). Each morning a learner of French finds a Today page built from real material: a news article, the weather in their city and their own recurring mistakes, with eight questions corrected in red pen and a folded "How this was made". A widget at the top of the dashboard leads to it, "Today" is the first item in the navigation, and the News front page marks the story the session uses. Shots taken with the demo account and a session written by the AI from real news.
+
+| View | File |
+|---|---|
+| Today, light, desktop | ![Today](core2-today-light-desktop.png) |
+| Today, dark, phone | ![Today on a phone](core2-today-dark-phone.png) |
+| Dashboard widget, light, desktop | ![The Today widget](core2-dashboard-widget-light-desktop.png) |
+| News note, light, desktop | ![The News note](core2-news-note-light-desktop.png) |
+
 ## What v2 will cover
 
 - An identity: colours, icon set, the recurring idea, and rules for using them.

@@ -1,8 +1,8 @@
-import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { Suspense, useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  TodayIcon, NotesIcon, TopicsIcon, DiscoverIcon, NewsIcon, AssistantIcon, AgentsIcon,
+  HomeIcon, TodayIcon, NotesIcon, TopicsIcon, DiscoverIcon, NewsIcon, AssistantIcon, AgentsIcon,
   DictionaryIcon, OurNotesIcon, ProgressIcon, DictationIcon, PronunciationIcon,
   ConjugationIcon, FlashcardsIcon, GamesIcon, GrammarIcon, ExamIcon, MenuIcon, CloseIcon,
   ChevronDownIcon, SettingsIcon, LogOutIcon, SidebarCollapseIcon, SidebarExpandIcon,
@@ -15,12 +15,14 @@ import { Badge, IconButton, cx } from "./ui";
 import { SCRIM } from "./ui/overlay";
 import { LearningLanguageFlag } from "./ui/LearningLanguageFlag";
 import OnboardingModal from "./OnboardingModal";
+import PageErrorBoundary from "./PageErrorBoundary";
 
 const NAV_SECTIONS = [
   {
     label: null,
     items: [
-      { to: "/", labelKey: "nav.dashboard", icon: navIcon(TodayIcon) },
+      { to: "/today", labelKey: "nav.today", languages: ["fr"], icon: navIcon(TodayIcon) },
+      { to: "/", labelKey: "nav.dashboard", icon: navIcon(HomeIcon) },
       { to: "/my-notes", labelKey: "nav.myNotes", icon: navIcon(NotesIcon) },
       { to: "/topics", labelKey: "nav.topics", icon: navIcon(TopicsIcon) },
       { to: "/discover", labelKey: "nav.discover", icon: navIcon(DiscoverIcon) },
@@ -275,6 +277,27 @@ function loadCollapsedSections() {
   }
 }
 
+// The routed page. Pages load on demand, so one quiet line stands in until
+// the chunk arrives; the shell around it stays put. A page that cannot load
+// or render shows one sentence and Reload instead of a blank screen.
+function PageOutlet() {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  return (
+    <PageErrorBoundary resetKey={pathname}>
+      <Suspense
+        fallback={
+          <p role="status" className="py-16 text-center text-small text-fg-2">
+            {t("common.loading")}
+          </p>
+        }
+      >
+        <Outlet />
+      </Suspense>
+    </PageErrorBoundary>
+  );
+}
+
 export default function Layout() {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
@@ -513,13 +536,13 @@ export default function Layout() {
            region so its sticky header and composer can span the full width. */}
         {location.pathname === "/assistant" ? (
           <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 overflow-hidden focus:outline-hidden">
-            <Outlet />
+            <PageOutlet />
           </main>
         ) : (
           <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-hidden">
             {/* Pages choose the centred column or the sheet in the route
                table (App.jsx, ColumnPage). */}
-            <Outlet />
+            <PageOutlet />
           </main>
         )}
       </div>

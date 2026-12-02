@@ -12,6 +12,13 @@
 
 /* Navigation */
 
+// A house: the roof, the walls and the door in red pen.
+export const home = [
+  ["path", { d: "M3.5 11.5 12 4l8.5 7.5" }],
+  ["path", { d: "M6 10v10h12V10" }],
+  ["path", { d: "M10.5 20v-5h3v5", pen: true }],
+];
+
 // A page with its folded corner and the red margin line.
 export const today = [
   ["path", { d: "M6 3.5h9l3.5 3.5v13.5H6z" }],

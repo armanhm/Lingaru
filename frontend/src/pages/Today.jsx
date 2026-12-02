@@ -1,0 +1,283 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Navigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useRetryFocus } from "../hooks/useRetryFocus";
+import { answerToday, getToday } from "../api/core";
+import { useAuth } from "../contexts/AuthContext";
+import SessionQuestion from "../components/core/SessionQuestion";
+import { fullDate } from "../lib/frenchDate";
+import {
+  Button,
+  Example,
+  MarginNote,
+  Prose,
+  Sheet,
+  SheetBlock,
+  SheetGap,
+  SheetHeading,
+  SheetLine,
+  SheetTitle,
+  Skeleton,
+  TranslationToggle,
+} from "../components/ui";
+
+/*
+ * Today's session, as one sheet: the article to read, the weather in French,
+ * up to eight questions, the examples (once every question is answered), and
+ * how the session was made. The server
+ * never sends a solution before a question is answered; an answered question
+ * comes back with its correction. French learners only.
+ */
+
+function Section({ id, title, note, children }) {
+  return (
+    <section aria-labelledby={id}>
+      <SheetHeading note={note}>
+        <span id={id}>{title}</span>
+      </SheetHeading>
+      {children}
+      <SheetGap />
+    </section>
+  );
+}
+
+// Key vocabulary entries are strings or objects; the English may be missing:
+// the server hides it while an open question names the word, and sends the
+// list again with each answer, so a translation appears without a reload.
+function vocabularyRows(entries) {
+  return (entries || [])
+    .map((entry) => {
+      if (typeof entry === "string") return { fr: entry, en: "" };
+      return {
+        fr: entry?.fr || entry?.french || entry?.word || "",
+        en: entry?.en || entry?.english || "",
+      };
+    })
+    .filter((row) => row.fr);
+}
+
+// A quiet list that wraps: the French in ink, the English in fg-2 after it
+// (beneath it on narrow widths). Nothing is ever truncated.
+function WordList({ label, rows }) {
+  return (
+    <ul role="list" aria-label={label} className="m-0 list-none p-0">
+      {rows.map((row, i) => (
+        <li key={`${i}-${row.fr}`} className="flex min-w-0 flex-wrap items-baseline gap-x-3 border-b border-line-soft py-1.5 last:border-b-0">
+          <span lang="fr" className="basis-full break-words text-fg sm:basis-auto">{row.fr}</span>
+          {row.en && <span className="break-words text-small text-fg-2">{row.en}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function StepList({ label, steps }) {
+  return (
+    <ol role="list" aria-label={label} className="m-0 list-none p-0">
+      {steps.map((step, i) => (
+        <li key={i} className="flex min-w-0 items-baseline gap-3 border-b border-line-soft py-1.5 last:border-b-0">
+          <MarginNote full={i + 1} />
+          <span className="min-w-0 break-words text-fg">{step}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Translated({ fr, en }) {
+  return (
+    <>
+      <Prose>
+        <div lang="fr" className="whitespace-pre-line">{fr}</div>
+      </Prose>
+      {en ? (
+        <TranslationToggle>
+          <div lang="en" className="whitespace-pre-line">{en}</div>
+        </TranslationToggle>
+      ) : null}
+    </>
+  );
+}
+
+// Rounded half up like the server's bulletin; one value when low equals high.
+function weatherSummary(t, weather) {
+  const low = Math.round(weather.low);
+  const high = Math.round(weather.high);
+  const condition = t(`today.conditions.${weather.condition}`, { defaultValue: weather.condition });
+  return low === high
+    ? t("today.weatherLineOne", { city: weather.city, condition, temp: low })
+    : t("today.weatherLine", { city: weather.city, condition, low, high });
+}
+
+export default function Today() {
+  const { user } = useAuth();
+  if ((user?.target_language || "fr") === "en") return <Navigate to="/dashboard" replace />;
+  return <TodaySheet />;
+}
+
+function TodaySheet() {
+  const { t } = useTranslation();
+  const [session, setSession] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const messageRef = useRef(null);
+  const titleRef = useRef(null);
+
+  useEffect(() => {
+    let live = true;
+    getToday()
+      .then((res) => {
+        if (live) setSession(res.data);
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+
+  // After Retry, focus goes to the title (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed, ready: session !== null, titleRef, messageRef });
+
+  const retry = useCallback(() => {
+    markRetry();
+    setFailed(false);
+    setSession(null);
+    setAttempt((a) => a + 1);
+  }, [markRetry]);
+
+  const answer = async (item, value) => {
+    const { data } = await answerToday(session.id, item.id, value);
+    setSession((s) => ({
+      ...s,
+      article:
+        s.article && Array.isArray(data.key_vocabulary)
+          ? { ...s.article, key_vocabulary: data.key_vocabulary }
+          : s.article,
+      items: s.items.map((it) =>
+        it.id === item.id
+          ? {
+              ...it,
+              answer: {
+                given: value,
+                correct: data.correct,
+                expected: data.expected,
+                explanation: data.explanation,
+              },
+            }
+          : it,
+      ),
+    }));
+  };
+
+  if (failed) {
+    return (
+      <Sheet>
+        <SheetBlock className="mt-4">
+          <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-fg focus:outline-hidden">
+            {t("today.error")}
+          </p>
+          <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
+        </SheetBlock>
+      </Sheet>
+    );
+  }
+
+  if (!session) {
+    return (
+      <Sheet>
+        <div role="status" aria-live="polite">
+          <span className="sr-only">{t("today.loading")}</span>
+          <div aria-hidden="true">
+            <Skeleton className="mb-5 h-10 w-2/3 rounded-sm" />
+            <Skeleton className="mb-3 h-4 w-full rounded-sm" />
+            <Skeleton className="h-24 w-full rounded-sm" />
+          </div>
+        </div>
+      </Sheet>
+    );
+  }
+
+  const { article, weather, items, examples, steps } = session;
+  // The counters come from the items themselves, so answers that return out
+  // of order can never leave them stale.
+  const total = items.length;
+  const answered = items.filter((it) => it.answer).length;
+  const score = items.filter((it) => it.answer?.correct).length;
+  const done = total > 0 && answered >= total;
+  const weatherLine = weather ? weatherSummary(t, weather) : null;
+
+  return (
+    <Sheet>
+      <SheetTitle ref={titleRef} note={<span lang="fr">{fullDate(session.date)}</span>}>
+        <span lang="fr">{t("today.title")}</span>
+      </SheetTitle>
+      {weatherLine && <p className="-mt-3 mb-6 text-small text-fg-2">{weatherLine}</p>}
+
+      {article && (
+        <Section id="today-read" title={t("today.read")}>
+          <p lang="fr" className="m-0 mb-3 font-editorial text-[22px] leading-[1.3] text-fg">{article.title}</p>
+          <Translated fr={article.article_fr} en={article.article_en} />
+          {article.key_vocabulary?.length > 0 && (
+            <div className="mt-4">
+              <WordList label={t("today.keyWords")} rows={vocabularyRows(article.key_vocabulary)} />
+            </div>
+          )}
+        </Section>
+      )}
+
+      {weather && (
+        <Section id="today-weather" title={t("today.weather")}>
+          <Translated fr={weather.text_fr} en={weather.text_en} />
+          {weather.words?.length > 0 && (
+            <div className="mt-4">
+              <WordList label={t("today.weatherWords")} rows={weather.words} />
+            </div>
+          )}
+        </Section>
+      )}
+
+      {items.length > 0 && (
+        <Section id="today-practice" title={t("today.practice")} note={`${answered}/${total}`}>
+          <ol role="list" aria-labelledby="today-practice" className="m-0 list-none p-0">
+            {items.map((item) => (
+              <SessionQuestion key={item.id} item={item} onAnswer={answer} />
+            ))}
+          </ol>
+          {/* Always mounted, so the score is announced when it is filled. */}
+          <p role="status" className="m-0 mt-4 font-editorial text-[20px] text-pen">
+            {done
+              ? t("today.scoreLine", { answered, total, count: score })
+              : null}
+          </p>
+        </Section>
+      )}
+
+      {/* The examples practise the same targets, so they wait until every
+          question is answered: nothing on the page gives an answer away. */}
+      {done && examples?.length > 0 && (
+        <Section id="today-examples" title={t("today.examples")}>
+          <ul role="list" className="m-0 flex list-none flex-col gap-3 p-0">
+            {examples.map((ex, i) => (
+              <li key={i}>
+                <Example text={ex.fr} translation={ex.en} lang="fr" />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {steps?.length > 0 && (
+        <SheetLine>
+          <details className="max-w-[70ch]">
+            <summary className="flex min-h-[44px] cursor-pointer items-center text-small text-accent-strong underline">
+              {t("today.howMade")}
+            </summary>
+            <StepList label={t("today.howMade")} steps={steps} />
+          </details>
+        </SheetLine>
+      )}
+    </Sheet>
+  );
+}

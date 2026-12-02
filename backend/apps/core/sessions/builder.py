@@ -1,0 +1,202 @@
+"""Building one learner's nightly session, step by step, within a nightly AI budget."""
+
+import logging
+from datetime import date, datetime, timedelta
+from datetime import timezone as dt_timezone
+from zoneinfo import ZoneInfo
+
+from django.core.cache import cache
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from services.weather.bulletin import round_degrees, weather_bulletin
+from services.weather.forecast import fetch_forecast
+
+from ..models import Attempt, DailySession
+from .items import fallback_items, write_items_with_ai
+from .selection import _mentions, choose_article, choose_target_groups, learner_level
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_ZONE = "Europe/Paris"
+ACTIVE_DAYS = 14
+AI_BUDGET_PER_NIGHT = 30
+_BUDGET_TTL_SECONDS = 2 * 24 * 60 * 60
+DAY_START_HOUR = 3  # a learner's session day runs from 03:00 to 02:59 local
+
+
+def local_now(user) -> datetime:
+    """The current time in the learner's zone; an invalid zone means Europe/Paris."""
+    try:
+        zone = ZoneInfo(user.timezone)
+    except Exception:
+        zone = ZoneInfo(DEFAULT_ZONE)
+    return timezone.now().astimezone(zone)
+
+
+def session_date(user, now: datetime | None = None) -> date:
+    """The learner's session day: it starts at 03:00 local, so 00:30 still belongs to yesterday.
+
+    `now` is the learner's local time (local_now) when the caller already has it.
+    """
+    local = now if now is not None else local_now(user)
+    return (local - timedelta(hours=DAY_START_HOUR)).date()
+
+
+def is_active(user, now) -> bool:
+    """An attempt, or an opened session, in the last 14 days."""
+    since = now - timedelta(days=ACTIVE_DAYS)
+    return (
+        Attempt.objects.filter(user=user, created_at__gte=since).exists()
+        or DailySession.objects.filter(user=user, last_opened_at__gte=since).exists()
+    )
+
+
+def take_ai_budget(now) -> bool:
+    """Take one of the night's AI calls (counted per UTC date); False once 30 are gone."""
+    day = now.astimezone(dt_timezone.utc).date().isoformat()
+    key = f"core:ai-budget:{day}"
+    cache.add(key, 0, _BUDGET_TTL_SECONDS)
+    try:
+        used = cache.incr(key)
+    except ValueError:  # expired between add and incr
+        cache.add(key, 0, _BUDGET_TTL_SECONDS)
+        used = cache.incr(key)
+    return used <= AI_BUDGET_PER_NIGHT
+
+
+def _learner_ai_key(user, local_date: date) -> str:
+    return f"core:ai-learner:{user.pk}:{local_date.isoformat()}"
+
+
+def learner_ai_used(user, local_date: date) -> bool:
+    """True when a build already took the learner's AI call for this session day."""
+    return cache.get(_learner_ai_key(user, local_date)) is not None
+
+
+def take_learner_ai_call(user, local_date: date) -> bool:
+    """The learner's one AI call for a session day; False when another build already took it.
+
+    Two overlapping builds for the same learner (a slow night, a manual run) never both
+    spend an AI call.
+    """
+    return cache.add(_learner_ai_key(user, local_date), 1, _BUDGET_TTL_SECONDS)
+
+
+def release_learner_ai_call(user, local_date: date) -> None:
+    """Give the day's AI call back, because the build failed before a session was saved."""
+    try:
+        cache.delete(_learner_ai_key(user, local_date))
+    except Exception:
+        logger.warning("Could not release the AI slot for user %s", user.pk, exc_info=True)
+
+
+def _label(point) -> str:
+    return point.label_fr or point.key
+
+
+def _target_steps(mistakes, words) -> list[str]:
+    steps = []
+    if mistakes:
+        labels = ", ".join(_label(p) for p in mistakes)
+        steps.append(f"Chose {len(mistakes)} of your recurring mistakes: {labels}")
+    else:
+        steps.append("No recurring mistakes yet")
+    if words:
+        labels = ", ".join(_label(p) for p in words)
+        steps.append(f"Added {len(words)} new words at your level: {labels}")
+    return steps
+
+
+def _article_step(article, targets) -> str:
+    if article is None:
+        return "No article available"
+    for t in targets:
+        if t.kind == "word" and t.label_fr and _mentions(article, [t.label_fr]):
+            return f"Picked '{article.title}' because it uses {t.label_fr}"
+    return "Picked the newest article"
+
+
+def _weather(user, local_date: date, steps: list[str]) -> dict | None:
+    if user.city_lat is None or user.city_lon is None:
+        steps.append("No city set")
+        return None
+    city = user.city or "your city"
+    forecast = fetch_forecast(user.city_lat, user.city_lon, local_date)
+    if forecast is None:
+        steps.append("Weather unavailable")
+        return None
+    bulletin = weather_bulletin(forecast, city)
+    low, high = round_degrees(forecast["low"]), round_degrees(forecast["high"])
+    degrees = f"{low} °C" if low == high else f"from {low} to {high} °C"
+    steps.append(f"Weather in {city}: {bulletin['condition']}, {degrees}")
+    return {**bulletin, "city": city, "low": forecast["low"], "high": forecast["high"]}
+
+
+def _items(user, local_date, targets, article, now, allow_ai, steps, claimed):
+    """`claimed` gets True once this build holds the learner's AI slot for the day."""
+    reason = "on demand"
+    if allow_ai:
+        if learner_ai_used(user, local_date):
+            reason = "AI already used for this day"
+        elif not take_ai_budget(now):
+            reason = "budget reached"
+        elif not take_learner_ai_call(user, local_date):
+            reason = "AI already used for this day"
+        else:
+            claimed.append(True)
+            written = write_items_with_ai(targets, article, learner_level(user))
+            if written is not None:
+                items, examples = written
+                steps.append(f"Wrote {len(items)} questions")
+                return "full", items, examples
+            reason = "AI unavailable"
+    steps.append(f"Used saved questions ({reason})")
+    return "fallback", fallback_items(targets, article, user), []
+
+
+def build_session(user, local_date: date, *, allow_ai: bool = True) -> DailySession:
+    """The learner's session for a local date; built once, later calls return it."""
+    existing = DailySession.objects.filter(user=user, date=local_date).first()
+    if existing is not None:
+        return existing
+
+    claimed: list[bool] = []
+    try:
+        return _build(user, local_date, allow_ai, claimed)
+    except Exception:
+        if claimed:  # no session row was saved, so the next run may still use the AI call
+            release_learner_ai_call(user, local_date)
+        raise
+
+
+def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> DailySession:
+    now = local_now(user)
+    steps: list[str] = []
+    mistakes, words = choose_target_groups(user, now)
+    targets = mistakes + words
+    steps.extend(_target_steps(mistakes, words))
+    article = choose_article(user, targets, now)
+    steps.append(_article_step(article, targets))
+    weather = _weather(user, local_date, steps)
+    status, items, examples = _items(
+        user, local_date, targets, article, now, allow_ai, steps, claimed
+    )
+
+    try:
+        with transaction.atomic():
+            session = DailySession.objects.create(
+                user=user,
+                date=local_date,
+                status=status,
+                article=article,
+                weather=weather,
+                items=items,
+                examples=examples,
+                steps=steps,
+                returning_mistakes=len(mistakes),
+            )
+            session.targets.set(targets)
+    except IntegrityError:
+        return DailySession.objects.get(user=user, date=local_date)
+    return session

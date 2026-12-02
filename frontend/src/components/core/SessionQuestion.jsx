@@ -1,0 +1,141 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { CheckIcon } from "../icons";
+import { Button, Input, SheetLine, cx } from "../ui";
+
+/*
+ * One question of today's session. Unanswered: the prompt and its controls
+ * (buttons for an mcq and for true or false, an input and a Check button for
+ * a short answer). Answered: what the learner gave (a tick when right; struck
+ * through in `err` with the right answer beside it in `ok` when wrong) and
+ * the explanation beneath. `onAnswer(item, value)` returns a promise; a true
+ * or false answer is a boolean, and a blank short answer is never sent.
+ */
+
+function useShown() {
+  const { t } = useTranslation();
+  return (item, value) => {
+    if (item.kind === "true_false") return value ? t("today.true") : t("today.false");
+    return String(value ?? "");
+  };
+}
+
+function Answered({ item, ref }) {
+  const { t } = useTranslation();
+  const shown = useShown();
+  const { given, correct, expected, explanation } = item.answer;
+  // Only mcq options are known to be French; a true or false label follows
+  // the interface, and a short answer may be English (a translation).
+  const lang = item.kind === "mcq" ? "fr" : undefined;
+  return (
+    <div ref={ref} tabIndex={-1} className="mt-2 focus:outline-hidden">
+      {correct ? (
+        <p lang={lang} className="m-0 flex items-center gap-2 text-ok">
+          <CheckIcon size={18} aria-hidden="true" />
+          <span className="sr-only">{t("today.correct")}</span>
+          <span>{shown(item, given)}</span>
+        </p>
+      ) : (
+        <p className="m-0 flex flex-wrap items-baseline gap-x-3">
+          <span className="sr-only">{t("today.yourAnswer")}</span>
+          <s lang={lang} className="text-err">{shown(item, given)}</s>
+          <span className="sr-only">{t("today.rightAnswer")}</span>
+          <span lang={lang} className="text-ok">{shown(item, expected)}</span>
+        </p>
+      )}
+      {explanation ? <p className="m-0 mt-1 max-w-[70ch] text-small leading-[1.5] text-fg-2">{explanation}</p> : null}
+    </div>
+  );
+}
+
+const CHOICE = "min-h-11 w-full justify-start whitespace-normal text-left sm:w-auto";
+
+export default function SessionQuestion({ item, onAnswer }) {
+  const { t } = useTranslation();
+  const promptId = useId();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const answeredRef = useRef(null);
+  const alertRef = useRef(null);
+  const wasOpen = useRef(!item.answer);
+
+  // The control the learner used unmounts when the answer arrives, so focus
+  // moves to the answered block, which is read out. A question that arrives
+  // already answered does not take focus.
+  useEffect(() => {
+    if (item.answer && wasOpen.current) answeredRef.current?.focus();
+    wasOpen.current = !item.answer;
+  }, [item.answer]);
+
+  // A failed save disables nothing for good: focus goes to the message.
+  useEffect(() => {
+    if (failed) alertRef.current?.focus();
+  }, [failed]);
+
+  const send = async (value) => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await onAnswer(item, value);
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  };
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (text.trim() && !busy) send(text.trim());
+  };
+
+  return (
+    <li className={cx("min-w-0 border-b border-line-soft py-4 first:pt-0 last:border-b-0")}>
+      <SheetLine>
+        <p id={promptId} className="m-0 mb-2 max-w-[70ch] text-body leading-[1.5] text-fg">
+          {item.prompt}
+        </p>
+      </SheetLine>
+      {item.answer ? (
+        <Answered item={item} ref={answeredRef} />
+      ) : (
+        <div>
+          {item.kind === "mcq" && (
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap" role="group" aria-labelledby={promptId}>
+              {(item.options || []).map((option) => (
+                <Button key={option} variant="secondary" className={CHOICE} disabled={busy} onClick={() => send(option)}>
+                  <span lang="fr">{option}</span>
+                </Button>
+              ))}
+            </div>
+          )}
+          {item.kind === "true_false" && (
+            <div className="flex flex-wrap gap-2" role="group" aria-labelledby={promptId}>
+              <Button variant="secondary" disabled={busy} onClick={() => send(true)}>{t("today.true")}</Button>
+              <Button variant="secondary" disabled={busy} onClick={() => send(false)}>{t("today.false")}</Button>
+            </div>
+          )}
+          {item.kind === "short" && (
+            <form onSubmit={submit} className="flex flex-wrap items-start gap-2">
+              <Input
+                aria-labelledby={promptId}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                className="min-w-0 flex-1 sm:max-w-sm"
+              />
+              <Button type="submit" variant="secondary" disabled={busy || !text.trim()}>
+                {t("today.check")}
+              </Button>
+            </form>
+          )}
+          {failed && (
+            <p ref={alertRef} tabIndex={-1} role="alert" className="m-0 mt-2 text-small text-err focus:outline-hidden">{t("today.answerError")}</p>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}

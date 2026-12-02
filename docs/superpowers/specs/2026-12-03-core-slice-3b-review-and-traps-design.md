@@ -1,6 +1,6 @@
 # Lingaru core, slice 3b: review sessions and English-to-French traps
 
-Date: 2026-12-03 · Status: approach agreed with the owner; builder check done; doc pending approval · Umbrella design: `docs/superpowers/specs/2026-12-01-lingaru-core-design.md` (sections 2, 5.1, 5.7, 10) · Follows slice 3a: `docs/superpowers/specs/2026-12-02-core-slice-3a-learner-model-design.md`
+Date: 2026-12-03 · Status: approved by the owner (2026-12-03) · Umbrella design: `docs/superpowers/specs/2026-12-01-lingaru-core-design.md` (sections 2, 5.1, 5.7, 10) · Follows slice 3a: `docs/superpowers/specs/2026-12-02-core-slice-3a-learner-model-design.md`
 
 ## 1. Intent
 
@@ -10,6 +10,7 @@ The owner's goal for the core is fewer repeated mistakes: "It's really important
 2. **Teach and catch English-to-French traps.** These are false friends, structures English speakers carry over, and forms that are easy to confuse. They are a reviewed list that becomes part of the map. They appear in morning sessions, and they are recognised when a learner falls for one anywhere in the app.
 
 **What the owner decided (2026-12-02 and 2026-12-03):**
+- The design is approved (2026-12-03), with light animations added so the learner feels the work behind each session (6.1).
 - Review is reached on demand from Today (A), not prepared overnight and not woven into the morning session.
 - The owner checks the drafted traps as a table in the pull request (A). Only approved traps ship, in a `data/` file.
 - Traps reach learners as morning targets, plus spotting: a wrong answer that matches a trap's lure counts as a mistake on that trap (1).
@@ -172,6 +173,26 @@ Review                            8 due
 Review again · 3 still due
 ```
 
+### 6.1 Motion: showing the work
+
+The owner asked (2026-12-03) for light animations, so the learner feels that each session and review was crafted with effort for them. Today has no motion yet. The motion shows real work, never fakes it:
+
+- **The work, written in.** The steps the core really took are shown as short lines that appear one after another, each revealed left to right like a pen writing it. The morning session's first steps line ("Read 8 articles, chose 3 of your mistakes, added a trap") plays this way on the first open of the day; a review plays its own real steps as it opens ("Found 8 due points", "3 came back from your mistakes", "Added a trap you met yesterday").
+- **Questions arrive in order.** Questions fade and rise in with a short stagger when the page opens.
+- **The red pen marks answers.** The tick for a right answer is drawn as a stroke; a wrong answer's line is struck through with a drawn line; the end line ("8 of 8 answered, 6 right") is written in.
+- **Traps open softly.** A trap's explanation unfolds under the answer instead of appearing at once.
+- **The due count settles.** The Today review line fades in after the header.
+
+**Rules:**
+- Durations 150 to 450 ms, ease-out, with staggers of about 60 to 120 ms; one sequence never runs longer than about 1.5 s.
+- Only opacity, transform and clip-path or stroke animation, so nothing shifts the layout.
+- Nothing waits for an animation: the questions are loaded and usable while the lines play, and a tap or key press is never blocked.
+- Each sequence plays once per event (the steps line once per day per session, not on every visit).
+- `prefers-reduced-motion: reduce` shows everything at once; the global rule in `index.css` already does this, and new animations must not bypass it.
+- No confetti, no bouncing, no emoji, no looping motion; Cahier colours only (red pen, ink).
+
+*(My calls on the moments and timings; the owner sees them running before merge.)*
+
 ## 7. Constraints
 
 - **Inherited:**
@@ -208,3 +229,4 @@ Review again · 3 still due
 8. Spotting counts a trap only when your wrong form stands exactly where its right form belongs. It covers typed answers (not pronunciation or exam writing), single words and fixed phrases only, and skips accent-only pairs when you seem to type without accents. Past answers are checked once when the traps load.
 9. The trap file is covered by the repository's MIT licence.
 10. Flashcards and the Mistake Journal are unchanged in 3b.
+11. The animation moments and timings in 6.1.

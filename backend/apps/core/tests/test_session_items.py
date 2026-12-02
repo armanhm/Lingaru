@@ -93,6 +93,7 @@ def test_ai_items_are_validated_and_tagged(user):
     assert items[1]["points"] == []
     assert items[2]["correct"] is True and "options" not in items[2]
     assert items[3]["kind"] == "short" and items[3]["correct"] == "chat"
+    assert items[3]["accept"] == ["chat", "le chat"]
     assert len(examples) == 3 and examples[0] == {
         "fr": "Phrase 0.",
         "en": "Sentence 0.",
@@ -175,6 +176,7 @@ def test_fallback_prefers_grammar_drills_then_questions_then_vocabulary(user, le
     )
     assert first["points"] == ["grammar:g"]
     assert items[1]["kind"] == "short" and items[1]["correct"] == "est"
+    assert items[1]["accept"] == ["est"]
     assert items[2]["points"] == ["word:chat"] and set(items[2]["options"]) == {
         "le chat",
         "chien",
@@ -226,3 +228,19 @@ def test_items_never_include_more_than_eight(user, lesson):
     with patch(ROUTER, return_value=_reply([_mcq(i) for i in range(11)])):
         items, _ = write_items_with_ai([], None, "B1")
     assert len(items) == 8
+
+
+def test_ai_short_keeps_every_accepted_answer(user):
+    questions = [_mcq(i) for i in range(7)]
+    questions.append(
+        {
+            "kind": "short",
+            "prompt": "Weather?",
+            "accept": ["il pleut", "Il pleut.", "il pleut"],
+        }
+    )
+    with patch(ROUTER, return_value=_reply(questions)):
+        items, _ = write_items_with_ai([], None, "B1")
+    short = items[-1]
+    assert short["correct"] == "il pleut"
+    assert short["accept"] == ["il pleut", "Il pleut."]

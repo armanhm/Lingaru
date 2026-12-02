@@ -79,9 +79,11 @@ def _to_item(raw: dict, valid_keys: set[str]) -> dict | None:
     elif kind == "true_false":
         item["correct"] = checked["correct"]
     else:
-        item["correct"] = checked["accept"][0]
-        if not item["correct"]:
+        accept = list(dict.fromkeys(a for a in checked["accept"] if a))
+        if not accept:
             return None
+        item["correct"] = accept[0]
+        item["accept"] = accept
     item["explanation"] = checked.get("explanation", "")
     point = raw.get("point")
     item["points"] = [point] if isinstance(point, str) and point in valid_keys else []
@@ -154,7 +156,7 @@ def _grammar_items(targets):
         point = topic_points[drill.topic_id]
         options = _clean_options(drill.options)
         answer = drill.correct_answer.strip()
-        item = {"kind": "short", "prompt": drill.prompt, "correct": answer}
+        item = {"kind": "short", "prompt": drill.prompt, "correct": answer, "accept": [answer]}
         if len(options) >= 2 and answer in options:
             item = {"kind": "mcq", "prompt": drill.prompt, "options": options, "correct": answer}
         yield {
@@ -175,7 +177,7 @@ def _question_item(question, points, skill="structures"):
         random.shuffle(options)
         item = {"kind": "mcq", "prompt": question.prompt, "options": options, "correct": answer}
     else:
-        item = {"kind": "short", "prompt": question.prompt, "correct": answer}
+        item = {"kind": "short", "prompt": question.prompt, "correct": answer, "accept": [answer]}
     return {**item, "explanation": question.explanation, "points": points, "skill": skill}
 
 
@@ -187,15 +189,22 @@ def _target_word_items(targets):
                 words.setdefault(normalize_lemma(form), t)
     if not words:
         return
-    questions = Question.objects.filter(language="fr", type__in=["mcq", "fill_blank"]).order_by(
-        "id"
+    rows = (
+        Question.objects.filter(language="fr", type__in=["mcq", "fill_blank"])
+        .order_by("id")
+        .values_list("id", "correct_answer")[:QUESTION_SCAN_LIMIT]
     )
-    for question in questions[:QUESTION_SCAN_LIMIT].iterator():
-        point = words.get(normalize_lemma(question.correct_answer))
-        if point is not None and question.correct_answer.strip():
-            item = _question_item(question, [point.key])
-            if item:
-                yield item
+    matched = {}
+    for pk, answer in rows:
+        point = words.get(normalize_lemma(answer))
+        if point is not None:
+            matched[pk] = point
+        if len(matched) >= ITEM_COUNT:
+            break
+    for question in Question.objects.filter(id__in=matched).order_by("id"):
+        item = _question_item(question, [matched[question.id].key])
+        if item:
+            yield item
 
 
 def _vocabulary_items(article):
@@ -207,6 +216,7 @@ def _vocabulary_items(article):
             "kind": "short",
             "prompt": f"Translate: {fr}",
             "correct": en,
+            "accept": [en],
             "explanation": "",
             "points": [key] if key in points else [],
             "skill": "reading",

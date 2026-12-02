@@ -247,6 +247,15 @@ The same seven standard views as in the Screenshots table, retaken at the end of
 | Settings | ![Settings](learning3-std-settings-light-desktop.png) |
 | Login | ![Login](learning3-std-login-light-desktop.png) |
 
+## Lingaru core, slice 1: mistakes by what they are about
+
+The first visible piece of Lingaru core (1 December 2026): a panel at the top of the mistake journal that groups a learner's mistakes of the last 30 days by the word or grammar point they are about, with the count in red pen and "right N times since" in green when the learner has got it right since. French learners only. The rest of the journal keeps its old look until the practice pages are redesigned. Shots taken with the screenshot account after real conjugation practice.
+
+| View | File |
+|---|---|
+| Mistake journal, light, desktop | ![Mistakes by point](core1-mistakes-light-desktop.png) |
+| Mistake journal, dark, 320 px | ![Mistakes by point at 320 px](core1-mistakes-dark-narrow.png) |
+
 ## What v2 will cover
 
 - An identity: colours, icon set, the recurring idea, and rules for using them.

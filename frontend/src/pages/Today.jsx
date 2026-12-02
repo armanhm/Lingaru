@@ -9,8 +9,8 @@ import { fullDate } from "../lib/frenchDate";
 import {
   Button,
   Example,
+  MarginNote,
   Prose,
-  RuledList,
   Sheet,
   SheetBlock,
   SheetGap,
@@ -40,22 +40,56 @@ function Section({ id, title, note, children }) {
   );
 }
 
+const TRANSLATE_PREFIX = "Translate: ";
+
 // Key vocabulary entries are strings or objects; the English may be missing
-// (hidden until its translation question is answered).
-function vocabularyRows(entries) {
+// (hidden until its translation question is answered). Once a "Translate:"
+// item is answered, its expected English fills the gap without a reload.
+function vocabularyRows(entries, items) {
+  const revealed = new Map();
+  for (const item of items || []) {
+    if (item.answer && item.prompt?.startsWith(TRANSLATE_PREFIX)) {
+      revealed.set(item.prompt.slice(TRANSLATE_PREFIX.length).trim(), String(item.answer.expected ?? ""));
+    }
+  }
   return (entries || [])
-    .map((entry, i) => {
-      if (typeof entry === "string") return { fr: entry, en: "", i };
-      const fr = entry?.fr || entry?.french || entry?.word || "";
-      const en = entry?.en || entry?.english || "";
-      return { fr, en, i };
+    .map((entry) => {
+      if (typeof entry === "string") return { fr: entry, en: "" };
+      return {
+        fr: entry?.fr || entry?.french || entry?.word || "",
+        en: entry?.en || entry?.english || "",
+      };
     })
     .filter((row) => row.fr)
-    .map((row) => ({
-      key: `${row.i}-${row.fr}`,
-      name: <span lang="fr">{row.fr}</span>,
-      value: row.en,
-    }));
+    .map((row) => ({ ...row, en: row.en || revealed.get(row.fr.trim()) || "" }));
+}
+
+// A quiet list that wraps: the French in ink, the English in fg-2 after it
+// (beneath it on narrow widths). Nothing is ever truncated.
+function WordList({ label, rows }) {
+  return (
+    <ul role="list" aria-label={label} className="m-0 list-none p-0">
+      {rows.map((row, i) => (
+        <li key={`${i}-${row.fr}`} className="flex min-w-0 flex-wrap items-baseline gap-x-3 border-b border-line-soft py-1.5 last:border-b-0">
+          <span lang="fr" className="basis-full break-words text-fg sm:basis-auto">{row.fr}</span>
+          {row.en && <span className="break-words text-small text-fg-2">{row.en}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function StepList({ label, steps }) {
+  return (
+    <ol role="list" aria-label={label} className="m-0 list-none p-0">
+      {steps.map((step, i) => (
+        <li key={i} className="flex min-w-0 items-baseline gap-3 border-b border-line-soft py-1.5 last:border-b-0">
+          <MarginNote full={i + 1} />
+          <span className="min-w-0 break-words text-fg">{step}</span>
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 function Translated({ fr, en }) {
@@ -186,7 +220,7 @@ function TodaySheet() {
           <Translated fr={article.article_fr} en={article.article_en} />
           {article.key_vocabulary?.length > 0 && (
             <div className="mt-4">
-              <RuledList label={t("today.keyWords")} rows={vocabularyRows(article.key_vocabulary)} />
+              <WordList label={t("today.keyWords")} rows={vocabularyRows(article.key_vocabulary, items)} />
             </div>
           )}
         </Section>
@@ -197,14 +231,7 @@ function TodaySheet() {
           <Translated fr={weather.text_fr} en={weather.text_en} />
           {weather.words?.length > 0 && (
             <div className="mt-4">
-              <RuledList
-                label={t("today.weatherWords")}
-                rows={weather.words.map((w, i) => ({
-                  key: `${i}-${w.fr}`,
-                  name: <span lang="fr">{w.fr}</span>,
-                  value: w.en,
-                }))}
-              />
+              <WordList label={t("today.weatherWords")} rows={weather.words} />
             </div>
           )}
         </Section>
@@ -243,7 +270,7 @@ function TodaySheet() {
             <summary className="flex min-h-[44px] cursor-pointer items-center text-small text-accent-strong underline">
               {t("today.howMade")}
             </summary>
-            <RuledList label={t("today.howMade")} rows={steps.map((s, i) => ({ key: `${i}`, rank: i + 1, name: s, value: "" }))} />
+            <StepList label={t("today.howMade")} steps={steps} />
           </details>
         </SheetLine>
       )}

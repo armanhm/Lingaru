@@ -107,6 +107,36 @@ describe("Today", () => {
     expect(screen.getByRole("button", { name: "True" })).toBeInTheDocument();
   });
 
+  it("wraps the key words and the steps instead of truncating", async () => {
+    getToday.mockResolvedValue(reply());
+    renderToday();
+    const words = await screen.findByRole("list", { name: "Key words" });
+    const steps = screen.getByRole("list", { name: "How this was made" });
+    for (const list of [words, steps]) {
+      for (const el of [list, ...list.querySelectorAll("*")]) {
+        expect(el.className).not.toMatch(/truncate|text-ellipsis|overflow-hidden/);
+      }
+    }
+    expect(within(words).getByText("le marché")).toHaveAttribute("lang", "fr");
+  });
+
+  it("shows a word's translation once its Translate question is answered", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(
+      reply({ items: [{ id: "q1", kind: "short", prompt: "Translate: ouvrir" }], total: 1 }),
+    );
+    answerToday.mockResolvedValue({
+      data: { correct: true, expected: "to open", explanation: "", answered: 1, total: 1, score: 1 },
+    });
+    renderToday();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText("to open", { selector: "span" })).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Translate: ouvrir" }), "to open");
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    const words = screen.getByRole("list", { name: "Key words" });
+    expect(await within(words).findByText("to open")).toBeInTheDocument();
+  });
+
   it("hides the weather section when weather is null", async () => {
     getToday.mockResolvedValue(reply({ weather: null }));
     renderToday();

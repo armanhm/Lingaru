@@ -57,6 +57,7 @@ class Attempt(models.Model):
         ("dictation", "Dictation"),
         ("pronunciation", "Pronunciation"),
         ("exam", "Exam"),
+        ("core_session", "Daily session"),
     ]
     SKILL_CHOICES = [
         ("listening", "Listening"),
@@ -100,3 +101,41 @@ class Attempt(models.Model):
 
     def __str__(self):
         return f"{self.source}:{self.source_ref}"
+
+
+class DailySession(models.Model):
+    """One nightly session for one learner and one local date."""
+
+    STATUS_CHOICES = [("full", "Full"), ("fallback", "Fallback")]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="daily_sessions",
+    )
+    date = models.DateField()
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES)
+    article = models.ForeignKey(
+        "discover.DiscoverCard",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="daily_sessions",
+    )
+    weather = models.JSONField(null=True, blank=True)
+    items = models.JSONField(default=list)
+    examples = models.JSONField(default=list, blank=True)
+    targets = models.ManyToManyField(MapPoint, blank=True, related_name="daily_sessions")
+    steps = models.JSONField(default=list)
+    built_at = models.DateTimeField(auto_now_add=True)
+    last_opened_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "core_daily_sessions"
+        ordering = ["-date"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "date"], name="core_session_user_date_unique"),
+        ]
+
+    def __str__(self):
+        return f"{self.user_id}:{self.date}"

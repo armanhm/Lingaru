@@ -96,7 +96,7 @@ class NoteAskView(APIView):
                 parts.append(f"definition: {w.definition}")
             if w.example:
                 parts.append(f"example: {w.example}")
-            word_lines.append(" — ".join(parts))
+            word_lines.append("; ".join(parts))
         words_block = "\n".join(f"- {line}" for line in word_lines) or "(no words)"
 
         title_line = f"Title: {note.title}\n" if note.title else ""
@@ -190,7 +190,7 @@ class NoteGenerateQuizView(APIView):
                 parts.append(f"definition: {w.definition}")
             if w.example:
                 parts.append(f"example: {w.example}")
-            word_lines.append(" — ".join(parts))
+            word_lines.append("; ".join(parts))
         words_block = "\n".join(f"- {line}" for line in word_lines)
 
         system_prompt = (

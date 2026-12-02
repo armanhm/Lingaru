@@ -1,7 +1,7 @@
 """Seed the Grammar Booster with curated French lessons from a JSON file.
 
 The lesson content is hand-authored and lives in `data/grammar_booster_fr.json`
-at the repo root. No LLM calls — the JSON is the source of truth, fully
+at the repo root. No LLM calls, the JSON is the source of truth, fully
 reviewable and reproducible across environments.
 """
 

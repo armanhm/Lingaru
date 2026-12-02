@@ -145,7 +145,7 @@ def test_generate_never_calls_the_llm_router(fr_bank, user):
         mock_create.return_value = DiscoverCard(
             type="trivia", title="x", content_json={}, language="fr"
         )
-        # No need to assert on mock_create — we mostly care that no LLM
+        # No need to assert on mock_create, we mostly care that no LLM
         # import was introduced. Importing services here would force-load
         # the LLM client, so we just verify a clean call works.
         generate_trivia_card_from_bank(user, "fr")
@@ -153,7 +153,7 @@ def test_generate_never_calls_the_llm_router(fr_bank, user):
 
 @pytest.mark.django_db
 def test_generate_returns_none_on_empty_bank(user):
-    """An empty FR bank must not crash — return None so the discover daily
+    """An empty FR bank must not crash, return None so the discover daily
     task can degrade gracefully (e.g. skip trivia for the day) instead of
     falling back to the old LLM path."""
     card = generate_trivia_card_from_bank(user, "fr")

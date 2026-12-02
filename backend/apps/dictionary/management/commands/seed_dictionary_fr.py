@@ -31,7 +31,7 @@ class Command(BaseCommand):
     help = (
         "Pre-warm DictionaryCache with LLM-generated entries for the top-N "
         "most-frequent French lemmas. Reads data/dictionary_seed_fr.csv. "
-        "Idempotent — re-runs skip rows already in the cache."
+        "Idempotent, re-runs skip rows already in the cache."
     )
 
     def add_arguments(self, parser):
@@ -82,7 +82,7 @@ class Command(BaseCommand):
 
         skipped = created = failed = 0
         if opts["dry_run"]:
-            self.stdout.write(self.style.WARNING("Dry run — no LLM calls, no DB writes."))
+            self.stdout.write(self.style.WARNING("Dry run: no LLM calls, no DB writes."))
             for r in rows[:10]:
                 self.stdout.write(
                     f"  rank={r['rank']:4d}  cefr={cefr_from_rank(r['rank'])}  lemma={r['lemma']}"
@@ -112,7 +112,7 @@ class Command(BaseCommand):
             prefix = f"[{i}/{len(rows)}]"
 
             if lemma in existing_keys:
-                self.stdout.write(f"{prefix} {lemma} (skipped — cached)")
+                self.stdout.write(f"{prefix} {lemma} (skipped, cached)")
                 skipped += 1
                 continue
 
@@ -140,7 +140,7 @@ class Command(BaseCommand):
                 created += 1
             except Exception as exc:
                 logger.warning("Seed failed for %r: %s", lemma, exc)
-                self.stdout.write(self.style.ERROR(f"{prefix} {lemma} — FAILED: {exc}"))
+                self.stdout.write(self.style.ERROR(f"{prefix} {lemma} FAILED: {exc}"))
                 failures.append(lemma)
                 failed += 1
 

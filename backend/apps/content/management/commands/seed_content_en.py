@@ -714,7 +714,7 @@ class Command(BaseCommand):
                 "intro": "A typical workday described in simple English.",
                 "dialogue": (
                     "I usually wake up at 6:30 in the morning. I have a quick "
-                    "breakfast — coffee and toast — and leave the house at 7:30. "
+                    "breakfast (coffee and toast) and leave the house at 7:30. "
                     "I take the bus to the office, which takes about 25 minutes. "
                     "At work, I check my emails first and then attend a team meeting. "
                     "I'm a project manager, so I spend a lot of time talking with my "

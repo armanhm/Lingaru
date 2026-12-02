@@ -2,7 +2,7 @@
 
 Extracted from `views.py` so management commands and any future caller
 (workers, tasks, retry scripts) can use the exact same parser. Keeping
-two copies in sync was a latent bug — see PR #46 review.
+two copies in sync was a latent bug, see PR #46 review.
 """
 
 import json

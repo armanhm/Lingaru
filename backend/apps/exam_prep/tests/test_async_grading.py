@@ -51,7 +51,7 @@ def test_ee_respond_returns_202_and_queues_task(ee_setup, api_client):
     """The view persists the response then uses transaction.on_commit to
     queue the Celery task. Without transaction=True the test's wrapping
     transaction never commits, so the on_commit callback wouldn't fire and
-    apply_async wouldn't be called — which is what the test is asserting.
+    apply_async wouldn't be called, which is what the test is asserting.
     """
     user, exercise, session = ee_setup
     api_client.force_authenticate(user=user)
@@ -225,7 +225,7 @@ def test_grade_response_marks_failed_after_unparseable_output(ee_setup):
     )
 
     # Patch the task's self.request.retries to look like the final retry.
-    # We call the task as a plain function with a fake "self" via .run() —
+    # We call the task as a plain function with a fake "self" via .run(),
     # but bind=True requires a real Task. Easiest: monkeypatch max_retries
     # to 0 so the first call IS the final attempt.
     with (

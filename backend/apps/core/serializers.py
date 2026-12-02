@@ -2,7 +2,8 @@ import re
 
 from rest_framework import serializers
 
-from .models import Attempt, MapPoint
+from .learner.feedback import feedback_view
+from .models import Attempt, LearnerProfile, MapPoint
 from .sessions.items import GLOSS_SEPARATORS, strip_english_lead
 from .sessions.today import minutes, public_item, summary
 
@@ -82,6 +83,7 @@ def article_payload(article, open_texts=()):
     return {
         "id": article.id,
         "title": article.title,
+        "topic": article.topic,
         "article_fr": content.get("article_fr", ""),
         "article_en": content.get("article_en", ""),
         "key_vocabulary": _vocabulary(content, list(open_texts)),
@@ -114,4 +116,8 @@ def today_payload(session):
             for p in session.targets.all()
         ],
         "returning_mistakes": session.returning_mistakes,
+        "feedback": feedback_view(session),
+        "interests_set": LearnerProfile.objects.filter(
+            user_id=session.user_id, interests_set=True
+        ).exists(),
     }

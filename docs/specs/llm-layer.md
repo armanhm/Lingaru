@@ -21,17 +21,17 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 ## 2. Requirements
 
 - **FR-1** Every text provider exposes `generate(messages: list[{"role": "user"|"assistant", "content": str}], system_prompt: str) -> LLMResponse`.
-- **FR-2** `LLMResponse` carries `content: str`, `provider: str` (the provider name: `gemini`, `groq`, or the id prefix of any added provider), `tokens_used: int` (0 when the provider reports no usage), `model: str` (the pool id that answered), `input_tokens: int` and `output_tokens: int`.
+- **FR-2** `LLMResponse` carries `content: str`, `provider: str` (the provider name: `gemini`, `groq`, or the id prefix of any added provider, cut to 10 characters to fit `Message.provider`), `tokens_used: int` (0 when the provider reports no usage), `model: str` (the pool id that answered), `input_tokens: int` and `output_tokens: int`.
 - **FR-3** `GeminiProvider.generate` maps role `user` to Gemini `user` and every other role to `model`, and passes `system_prompt` as `system_instruction`.
 - **FR-4** `OpenAICompatibleProvider.generate` sends `[{"role": "system", "content": system_prompt}, *messages]` to `<base_url>/chat/completions`.
 - **FR-5** `GeminiProvider.generate_with_image(messages, image_data, image_mime_type, system_prompt)` sends one user turn: an inline image blob followed by the text of the last message (if any).
 - **FR-6** Providers that do not support vision raise `NotImplementedError` from `generate_with_image`.
-- **FR-7** Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnreachable`, `ProviderFailed`) and never return an error object.
-- **FR-8** `AIPool.generate` walks the job's model list in order and returns the first usable reply. It skips a model that is parked, has no room (RPM, TPM, or RPD with the background reserve) or lacks vision when an image is sent. It sends to at most `AI_POOL_MAX_SENDS` models and stops a live request after `AI_POOL_LIVE_DEADLINE_SECONDS`. If no model answers it raises `PoolExhausted`.
-- **FR-8a** A model that hits a limit, times out or fails is parked (minute limit until the next minute, day limit until the model's next day, other failures for 3 minutes). A reply that fails the caller's `check` is logged as `bad_output`. After 3 bad outputs for one job in a day, the model moves to the end of that job's list until the next day.
+- **FR-7** Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnreachable`, `ProviderFailed`, and the `ProviderFailed` kinds `RequestRejected` for HTTP 400 and `AccessDenied` for 401, 403 and 404) and never return an error object.
+- **FR-8** `AIPool.generate` walks the job's model list in order and returns the first usable reply. It skips a model that is parked, has no room (RPM, TPM, or RPD with the background reserve) or lacks vision when an image is sent. It sends to at most `AI_POOL_MAX_SENDS` models. When someone waits on the HTTP request (`in_request`), each send gets at most `AI_POOL_TIMEOUT_LIVE` seconds, cut to what is left of `AI_POOL_LIVE_DEADLINE_SECONDS`, and no send starts with under 3 seconds left; otherwise each send gets `AI_POOL_TIMEOUT_BACKGROUND` seconds and there is no overall deadline. If no model answers it raises `PoolExhausted`.
+- **FR-8a** A model that hits a limit, times out or fails is parked: a minute limit until the next minute, a day limit until the model's next day, a refused key or model (401, 403, 404) until the model's next day, other failures for 3 minutes. A 400 is about that request, so it is logged as `error` and the model is not parked. A timeout on a send the deadline cut short is logged as `timeout` and the model is not parked. A new park never shortens a later one already in place. A blank reply, or one that fails the caller's `check`, is logged as `bad_output`. After 3 bad outputs for one job in a day, the model moves to the end of that job's list until the next day.
 - **FR-8b** `AIPool.generate_with_image` follows the same rules and uses only models with `vision`.
-- **FR-9** `create_llm_router(job="chat", priority="live", check=None)` returns an `AIPool`. It raises `RuntimeError` when no model of the job has an API key and `ValueError` for an unknown job or priority.
-- **FR-9a** The catalog comes from `AI_POOL_MODELS` and `AI_POOL_JOBS`, which `AI_POOL_MODELS_JSON` and `AI_POOL_JOBS_JSON` can replace. A bad entry is skipped; a model without a key is dropped.
+- **FR-9** `create_llm_router(job="chat", priority="live", check=None, *, in_request=None)` returns an `AIPool`. `priority` picks the share of each model's daily requests (background leaves 30 percent for live). `in_request` says whether someone waits on the HTTP request; `None` means `True` for live and `False` for background. It raises `RuntimeError` when no key is set at all, or when keys are set but the job has no enabled model, and `ValueError` for an unknown job or priority.
+- **FR-9a** The catalog comes from `AI_POOL_MODELS` and `AI_POOL_JOBS`, which `AI_POOL_MODELS_JSON` and `AI_POOL_JOBS_JSON` can replace. Bad JSON, or JSON of the wrong type, falls back to the defaults. A bad entry, or a job list that is not a list, is skipped with a warning; a model without a key is dropped.
 - **FR-9b** Every send is saved as one `AICall` row (job, priority, model, outcome, tokens, duration), never with prompt or reply text. Rows older than 30 days are deleted by a Celery task.
 - **FR-9c** `/admin/ai-pool/` is a read-only page for staff users. It lists each enabled model with its usage and state, and today's calls per job and outcome.
 - **FR-10** `get_system_prompt(language, mode)` returns `SYSTEM_PROMPTS[language][mode]`. An unknown `language` resolves to `fr`, and an unknown `mode` resolves to that language's `conversation`.
@@ -62,7 +62,7 @@ There are no HTTP endpoints. The Python API is:
 
 | Symbol | Signature |
 |---|---|
-| `services.llm.factory.create_llm_router` | `(job="chat", priority="live", check=None) -> AIPool` |
+| `services.llm.factory.create_llm_router` | `(job="chat", priority="live", check=None, *, in_request=None) -> AIPool` |
 | `AIPool.generate` | `(messages, system_prompt) -> LLMResponse` |
 | `AIPool.generate_with_image` | `(messages, image_data: bytes, image_mime_type: str, system_prompt) -> LLMResponse` |
 | `services.llm.prompts.get_system_prompt` | `(language: str, mode: str) -> str` |
@@ -71,19 +71,20 @@ Callers include:
 - `apps/assistant/views.py`
 - `apps/agents` (via assistant)
 - `apps/discover/{services,news_fetcher}.py`
-- `apps/exam_prep/tasks.py`
+- `apps/exam_prep/tasks.py` (job `writing`, live, `in_request=False`)
 - `apps/content/tasks.py`
 - `apps/notes/views.py`
 - `apps/my_notes/views.py`
 - `apps/dictionary/views.py` and its seed command
 - `apps/bot/handlers/{chat,agents}.py`
-- `services/memory/extractor.py` (job `light`, background)
+- `services/memory/extractor.py` (job `light`, background, `in_request=True`)
 
 ## 5. Business rules & invariants
 
 - Each job has its own ordered model list. Vision uses only Gemini models.
-- The memory extractor uses the `light` job at background priority.
-- Callers turn `PoolExhausted` into user-facing HTTP 503s. The pool never returns an error object.
+- The memory extractor uses the `light` job at background priority, but inside the chat request (`in_request=True`), so it keeps the live deadline.
+- Exam grading uses the `writing` job at live priority, but it is a polled Celery task (`in_request=False`), so it gets full-length sends and no deadline.
+- Each caller keeps its own fallback when the pool raises: most views return 503, the dictionary returns 502, and background callers (tasks, the bot, the memory extractor) fall back in their own way. The pool never returns an error object.
 - No call sets temperature, max output tokens or a response format. Provider defaults apply.
 - FR prompts instruct the model never to use the em-dash (house style).
 

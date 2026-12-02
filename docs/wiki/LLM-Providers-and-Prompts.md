@@ -29,9 +29,10 @@ flowchart LR
 |---|---|
 | `LLMResponse` | Dataclass with `content`, `provider`, `tokens_used`, `input_tokens`, `output_tokens` and `model` (the pool id that answered). Every caller gets this back. |
 | `BaseProvider` | Abstract class with `generate()`. Its `generate_with_image()` raises `NotImplementedError` unless a provider overrides it. |
-| `AIPool` | What `create_llm_router(job, priority, check)` returns. It has `generate()` and `generate_with_image()`. |
+| `AIPool` | What `create_llm_router(job, priority, check, in_request=None)` returns. It has `generate()` and `generate_with_image()`. |
 | Job | What the call is for: `light`, `writing`, `chat` or `vision`. Each job has an ordered list of models. |
-| Priority | `live` (a learner is waiting) or `background` (a task). Background calls leave 30 percent of each model's daily requests for live calls. |
+| Priority | `live` or `background`. It decides only the share of each model's daily requests: background calls leave 30 percent for live calls. |
+| `in_request` | Whether someone waits on the HTTP request. `True`: a 20 second deadline and 15 second sends. `False`: 60 second sends and no deadline. Left out, it is `True` for live and `False` for background. |
 | `check` | Optional function that says whether a reply is usable, for example "is valid JSON". A reply that fails is logged as `bad_output` and the next model is tried. |
 | Mode | The key of a system prompt: `conversation`, `grammar_correction`, `roleplay_hotel`, and so on. |
 | Target language | `User.target_language` (`fr` or `en`). It is the first-level key in `SYSTEM_PROMPTS`. |
@@ -40,14 +41,14 @@ flowchart LR
 
 ### How the pool chooses
 
-`create_llm_router(job, priority, check)` returns a pool for one job. With no job it means `chat`, `live`. It raises `RuntimeError` when no model in the job has an API key. For each request the pool walks the job's list in order and uses four signals:
+`create_llm_router(job, priority, check, in_request=None)` returns a pool for one job. With no job it means `chat`, `live`. It raises `RuntimeError` when no API key is set, or when keys are set but no model of the job is enabled. For each request the pool walks the job's list in order and uses four signals:
 
 1. **Room left.** Per-model counters (requests per minute, tokens per minute, requests per day) are kept in the cache. A model with no room is skipped, and skipping costs nothing.
-2. **Health.** A model that hit its limit, timed out or failed is parked for a while and skipped until then.
-3. **Quality.** A model that sends bad output 3 times in a day for one job moves to the end of that job's list for the rest of the day.
+2. **Health.** A model that hit its limit, timed out or failed is parked for a while and skipped until then: a minute limit until the next minute, a day limit or a refused key or model (HTTP 401, 403, 404) until the provider's next day, other failures for 3 minutes. A 400 is about that request, so the model is not parked. A timeout is not held against the model when the deadline had cut that send short. A new park never shortens a longer one.
+3. **Quality.** A blank reply, or one that fails the caller's `check`, is bad output and the next model is tried. A model that sends bad output 3 times in a day for one job moves to the end of that job's list for the rest of the day.
 4. **Priority.** Background calls may use only 70 percent of a model's daily requests.
 
-A request is sent to at most 3 models. A live request gives up after 20 seconds in total (15 seconds per model, 60 for background). If nothing answers, the pool raises `PoolExhausted` and the view returns its usual 503. Every send is logged in the `AICall` table (job, priority, model, outcome, tokens, time; never the prompt or the reply). Rows older than 30 days are deleted by a Celery task.
+A request is sent to at most 3 models. In a request (`in_request`) the pool gives up after 20 seconds in total, each send gets at most 15 seconds, and no send starts with under 3 seconds left. Outside a request each send gets 60 seconds and there is no total limit. If nothing answers, the pool raises `PoolExhausted` and each caller keeps its own fallback: most views return 503, the dictionary returns 502, and background callers fall back in their own way. Every send is logged in the `AICall` table (job, priority, model, outcome, tokens, time; never the prompt or the reply). Rows older than 30 days are deleted by a Celery task.
 
 ### Default models and jobs
 
@@ -67,7 +68,7 @@ The numbers are the free-tier limits. Day limits for Gemini models reset at midn
 | `chat` | the two flash-lite models, `groq-gpt-oss-120b`, `gemma-4-31b` |
 | `vision` | the two flash-lite models |
 
-Callers: chat, voice chat and the Telegram bot use `chat`; image questions use `vision`; dictionary, notes, news and the memory extractor use `light`; exam grading, content extraction and session items use `writing`.
+Callers: chat, voice chat and the Telegram bot use `chat`; image questions use `vision`; dictionary, notes, news and the memory extractor use `light`; exam grading, content extraction and session items use `writing`. Two callers set `in_request`: exam grading (live share, but a polled Celery task, so `in_request=False`) and the memory extractor (background share, but it holds up the chat reply, so `in_request=True`).
 
 A model without an API key is dropped from the pool with one warning.
 
@@ -77,7 +78,7 @@ The numbers come from the Google AI Studio dashboard and each provider's own pag
 
 - `AI_POOL_MODELS_JSON`: a JSON list that replaces the whole model list. Each entry has `id`, `provider`, `model`, `rpm`, `tpm`, `rpd`, and optionally `day_zone`, `system_prompt`, `vision`, `base_url`, `key_setting`.
 - `AI_POOL_JOBS_JSON`: a JSON object that replaces the job lists, for example `{"light": ["gemma-4-31b"], ...}`. Keep all four jobs.
-- A bad entry is skipped with a log line, and bad JSON falls back to the defaults.
+- A bad entry is skipped with a log line, and bad JSON or JSON of the wrong type falls back to the defaults.
 
 ### Adding an OpenAI-compatible provider
 
@@ -94,7 +95,7 @@ Set `OPENROUTER_API_KEY` in `.env`, then put the id in the jobs that should use 
 
 ### Staff page
 
-Staff users can open `/admin/ai-pool/`. It is read only. It shows, for each model, requests this minute against RPM, tokens this minute against TPM, requests today against RPD, and its state: `ok`, `parked until HH:MM UTC (reason)` or `demoted for <jobs>`. Below that it shows today's calls per job and outcome. Anyone who is not staff is sent to the admin login.
+Staff users can open `/admin/ai-pool/`. It is read only. It shows, for each model, requests this minute against RPM, tokens this minute against TPM, requests today against RPD, and its state: `ok`, `parked until YYYY-MM-DD HH:MM UTC (reason)` or `demoted for <jobs>`. Below that it shows today's calls per job and outcome. Anyone who is not staff is sent to the admin login.
 
 ### Providers
 
@@ -103,7 +104,7 @@ Staff users can open `/admin/ai-pool/`. It is read only. It shows, for each mode
 | Gemini | `services/llm/gemini.py` | Role `user` stays `user` and every other role becomes `model`. `system_prompt` is sent as `system_instruction`. | `generate_with_image` sends one inline image blob plus the **last** message's text only. Gemma models take no system prompt, so the pool puts it at the start of the first user message. |
 | OpenAI-compatible | `services/llm/openai_compat.py` | Adds `{"role": "system"}` as the first message and posts to `<base_url>/chat/completions`. | Used for Groq and OpenRouter. No vision. |
 
-Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnreachable`, `ProviderFailed`), and the pool decides what each one means.
+Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnreachable`, `ProviderFailed`, and the `ProviderFailed` kinds `RequestRejected` for a 400 and `AccessDenied` for 401, 403 and 404), and the pool decides what each one means.
 
 ### Prompt inventory (`services/llm/prompts.py`)
 

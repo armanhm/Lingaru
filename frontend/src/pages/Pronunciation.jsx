@@ -161,12 +161,6 @@ export default function Pronunciation() {
     return "text-danger-600 dark:text-danger-400";
   };
 
-  const accuracyTone = (score) => {
-    if (score >= 0.8) return { ring: "ring-success-200 dark:ring-success-800/40", grad: "from-success-500 to-info-500" };
-    if (score >= 0.5) return { ring: "ring-warn-200 dark:ring-warn-800/40", grad: "from-warn-500 to-accent-500" };
-    return { ring: "ring-danger-200 dark:ring-danger-800/40", grad: "from-danger-500 to-accent-500" };
-  };
-
   return (
     <div className="max-w-2xl mx-auto">
       <PageHeader
@@ -275,7 +269,6 @@ export default function Pronunciation() {
 
           {/* Results */}
           {result && (() => {
-            const tone = accuracyTone(result.accuracy_score);
             return (
               <div className="relative space-y-6 animate-fade-in-up">
                 <div className="text-center">

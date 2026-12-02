@@ -302,10 +302,10 @@ export default function OurNotesReview() {
                   type="button"
                   onClick={btn.onClick}
                   disabled={btn.disabled}
-                  className="group relative w-14 h-14 flex items-center justify-center rounded-xl bg-surface-50 dark:bg-surface-700/60 border border-surface-100 dark:border-surface-600/40 text-2xl shadow-xs hover:bg-primary-50 dark:hover:bg-primary-900/30 hover:border-primary-200 dark:hover:border-primary-700 hover:shadow-md hover:scale-110 active:scale-95 transition-all duration-200 ease-out focus-ring disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
+                  className="group relative w-20 h-14 px-1 flex items-center justify-center rounded-xl bg-surface-50 dark:bg-surface-700/60 border border-surface-100 dark:border-surface-600/40 text-2xl shadow-xs hover:bg-primary-50 dark:hover:bg-primary-900/30 hover:border-primary-200 dark:hover:border-primary-700 hover:shadow-md hover:scale-110 active:scale-95 transition-all duration-200 ease-out focus-ring disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
                   aria-label={btn.label}
                 >
-                  <span className="pointer-events-none absolute right-full mr-3 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-md bg-surface-900 dark:bg-surface-700 text-white text-xs font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 shadow-lg">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide leading-tight text-center text-surface-700 dark:text-surface-200">
                     {btn.label}
                   </span>
                 </button>

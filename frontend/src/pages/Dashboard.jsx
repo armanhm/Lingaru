@@ -638,11 +638,13 @@ function RecentActivity({ trend }) {
               <p className="text-[13px] text-surface-800 dark:text-surface-100 truncate">{e.txt}</p>
               <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-surface-400 dark:text-surface-500">{e.t}</p>
             </div>
-            <span className={`text-[11px] font-mono num font-semibold shrink-0 ${
-              e.tone === "success" ? "text-success-600 dark:text-success-400" :
-              e.tone === "primary" ? "text-primary-600 dark:text-primary-400" :
-                                     "text-danger-600 dark:text-danger-400"
-            }`}>{e.score}</span>
+            {e.score && (
+              <span className={`text-[11px] font-mono num font-semibold shrink-0 ${
+                e.tone === "success" ? "text-success-600 dark:text-success-400" :
+                e.tone === "primary" ? "text-primary-600 dark:text-primary-400" :
+                                       "text-danger-600 dark:text-danger-400"
+              }`}>{e.score}</span>
+            )}
           </li>
         ))}
       </ul>

@@ -183,8 +183,8 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
       <span className="w-px h-5 bg-surface-300 dark:bg-surface-600 mx-1" />
       <Btn onClick={list(false)} title="Bullet list">•</Btn>
       <Btn onClick={list(true)} title="Numbered list"><span className="text-xs">1.</span></Btn>
-      <Btn onClick={quote} title="Quote">{">"}</Btn>
-      <Btn onClick={link} title="Link"><span className="text-xs">URL</span></Btn>
+      <Btn onClick={quote} title={t("myNotes.toolbar.quote")}>{">"}</Btn>
+      <Btn onClick={link} title={t("myNotes.toolbar.link")}><span className="text-xs">URL</span></Btn>
 
       <div className="relative ml-auto">
         <button
@@ -691,7 +691,7 @@ function MyNotesEditor({ onCreated }) {
                 : "bg-surface-100 dark:bg-surface-800 text-surface-400 hover:text-warn-500"
             }`}
             aria-pressed={isFavorite}
-            aria-label="Favorite"
+            aria-label={t("myNotes.favoriteBadge")}
           >
             {t("myNotes.favoriteBadge")}
           </button>

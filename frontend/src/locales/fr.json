@@ -819,6 +819,7 @@
     "pageSubtitle": "Votre espace de pratique privé — grammaire, dialogues, vocabulaire, tout ce que vous étudiez.",
     "newSession": "+ Nouvelle session",
     "searchPlaceholder": "Chercher dans vos notes…",
+    "toolbar": { "quote": "Citation", "link": "Lien" },
     "favoriteBadge": "Favori",
     "favoritesOnly": "Favoris",
     "languageAll": "Toutes",

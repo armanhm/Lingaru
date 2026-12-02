@@ -152,3 +152,16 @@ def test_article_scan_is_capped_at_the_newest_cards(user, django_assert_max_num_
     # The match is older than the scanned window, so the newest card is the fallback.
     assert chosen.title == "c0"
     assert chosen != oldest
+
+
+def test_unrepaired_mistake_beyond_the_top_twenty_is_chosen(user):
+    # 21 points with 2 mistakes each, all repaired once; one point with a single,
+    # unrepaired mistake ranks last by mistakes but first by repair.
+    for n in range(21):
+        p = _point("grammar", f"busy{n}")
+        _attempt(user, [p], ago=timedelta(days=3))
+        _attempt(user, [p], ago=timedelta(days=2))
+        _attempt(user, [p], ok=True, ago=timedelta(days=1))
+    lonely = _point("grammar", "lonely")
+    _attempt(user, [lonely], ago=timedelta(days=5))
+    assert choose_targets(user, timezone.now())[0] == lonely

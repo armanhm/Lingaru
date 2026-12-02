@@ -1,8 +1,13 @@
+import re
+
 from rest_framework import serializers
 
 from .models import Attempt, MapPoint
-from .sessions.items import TRANSLATE_PREFIX
+from .sessions.items import GLOSS_SEPARATORS, strip_english_lead
 from .sessions.today import minutes, public_item, summary
+
+_APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'"})
+_FRENCH_LEAD = re.compile(r"^(?:(?:le|la|les|un|une|des|se)\s+|(?:l|s)')", re.IGNORECASE)
 
 
 class MapPointSerializer(serializers.ModelSerializer):
@@ -17,20 +22,59 @@ class LastMistakeSerializer(serializers.ModelSerializer):
         fields = ["prompt", "user_answer", "expected_answer", "source", "created_at"]
 
 
-def _vocabulary(content, hidden):
-    """Key vocabulary; the English of a word still being asked is left out."""
+def _clean(text) -> str:
+    return " ".join(str(text).translate(_APOSTROPHES).split())
+
+
+def _forms(fr: str, en: str) -> set[str]:
+    """How a vocabulary entry can show up in a question: the French with and without its
+    article ("la grève", "grève"), and each part of the English gloss without "to" or "the"."""
+    fr = _clean(fr)
+    forms = {fr, _FRENCH_LEAD.sub("", fr).strip()}
+    for part in GLOSS_SEPARATORS.split(_clean(en)):
+        part = re.sub(r"\([^)]*\)", " ", part)
+        forms.add(strip_english_lead(" ".join(part.split())))
+    return {f for f in forms if f}
+
+
+def _named_in(forms: set[str], texts: list[str]) -> bool:
+    for form in forms:
+        pattern = re.compile(rf"(?<!\w){re.escape(form)}(?!\w)", re.IGNORECASE)
+        if any(pattern.search(t) for t in texts):
+            return True
+    return False
+
+
+def open_question_texts(session) -> list[str]:
+    """The prompts and options of the questions not answered yet."""
+    answers = session.answers or {}
+    texts = []
+    for item in session.items:
+        if item.get("id") in answers:
+            continue
+        texts.append(_clean(item.get("prompt", "")))
+        texts += [_clean(o) for o in item.get("options") or [] if isinstance(o, str)]
+    return texts
+
+
+def _vocabulary(content, open_texts):
+    """Key vocabulary; the English of a word that an open question names is left out,
+    so the page never shows an answer (Ruling 11)."""
     entries = content.get("key_vocabulary") or content.get("vocabulary") or []
     shown = []
     for entry in entries:
         if isinstance(entry, dict):
             fr = entry.get("fr") or entry.get("french") or entry.get("word") or ""
-            if isinstance(fr, str) and fr.strip() in hidden:
+            en = entry.get("en") or entry.get("english") or ""
+            if not isinstance(en, str):
+                en = ""
+            if isinstance(fr, str) and fr.strip() and _named_in(_forms(fr, en), open_texts):
                 entry = {k: v for k, v in entry.items() if k not in ("en", "english")}
         shown.append(entry)
     return shown
 
 
-def article_payload(article, hidden=frozenset()):
+def article_payload(article, open_texts=()):
     """The session article as the Today page needs it."""
     if article is None:
         return None
@@ -40,24 +84,26 @@ def article_payload(article, hidden=frozenset()):
         "title": article.title,
         "article_fr": content.get("article_fr", ""),
         "article_en": content.get("article_en", ""),
-        "key_vocabulary": _vocabulary(content, hidden),
+        "key_vocabulary": _vocabulary(content, list(open_texts)),
     }
+
+
+def key_vocabulary(session):
+    """The article's vocabulary as the learner may see it now, or None without an article."""
+    if session.article is None:
+        return None
+    return _vocabulary(session.article.content_json or {}, open_question_texts(session))
 
 
 def today_payload(session):
     """The whole Today response for a session."""
     answers = session.answers or {}
-    asked = {
-        i["prompt"].removeprefix(TRANSLATE_PREFIX).strip()
-        for i in session.items
-        if i.get("prompt", "").startswith(TRANSLATE_PREFIX) and i.get("id") not in answers
-    }
     return {
         "id": session.id,
         "date": session.date.isoformat(),
         "status": session.status,
         "minutes": minutes(session),
-        "article": article_payload(session.article, asked),
+        "article": article_payload(session.article, open_question_texts(session)),
         "weather": session.weather,
         "items": [public_item(i, answers.get(i.get("id"))) for i in session.items],
         "examples": session.examples,

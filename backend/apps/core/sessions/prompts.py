@@ -10,7 +10,7 @@ SYSTEM_PROMPT = (
 
 JSON_SHAPE = (
     '{"questions": ['
-    '{"kind": "mcq", "prompt": "Choose the correct form: Il ___ au marche.", '
+    '{"kind": "mcq", "prompt": "Choose the correct form: Il ___ au marché.", '
     '"options": ["va", "vont", "allez"], "answer": "va", "explanation": "...", '
     '"point": "grammar:aller", "about_article": false}, '
     '{"kind": "true_false", "prompt": "The article says the museum is closed on Monday.", '
@@ -48,6 +48,9 @@ def build_prompt(targets, article, level: str, vocabulary: list[tuple[str, str]]
         "- short: `accept` is a list of acceptable French answers (the first is the model answer).",
         "Rules for every question:",
         "- The `prompt` must not contain the answer or hint at it.",
+        "- The learner sees the article's key vocabulary list (with its English translations) and",
+        "  your example sentences on the same page as the questions, so no question may be",
+        "  answerable by reading that list or those examples.",
         "- Spread the 8 questions across the targets above, so each target is practised.",
         "- A question with `about_article` true must be answerable from the article text shown above.",
         "  A question with `about_article` false must not depend on the article.",

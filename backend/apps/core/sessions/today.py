@@ -11,16 +11,16 @@ from ..models import DailySession, MapPoint
 _SPACES = re.compile(r"\s+")
 _APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'"})
 _AROUND_APOSTROPHE = re.compile(r"\s*'\s*")
+_FINAL_PUNCTUATION = re.compile(r"[\s.!?\u2026]+$")
 
 
 def normalize(text: str) -> str:
-    """Lowercase, trim, collapse spaces, drop one final period; accents stay."""
+    """Lowercase, trim, collapse spaces, drop final . ! ? and … with any space before them
+    ("Il pleut !" is "il pleut"); accents stay."""
     text = unicodedata.normalize("NFC", str(text)).translate(_APOSTROPHES)
     text = _AROUND_APOSTROPHE.sub("'", text)
     text = _SPACES.sub(" ", text.strip().lower())
-    if text.endswith("."):
-        text = text[:-1].rstrip()
-    return text
+    return _FINAL_PUNCTUATION.sub("", text)
 
 
 def parse_boolean(value) -> bool | None:
@@ -36,7 +36,7 @@ def check_answer(item: dict, given) -> bool | None:
     if item["kind"] == "true_false":
         parsed = parse_boolean(given)
         return None if parsed is None else parsed == item["correct"]
-    if not isinstance(given, str):
+    if not isinstance(given, str) or not normalize(given):
         return None
     accepted = (item.get("accept") if item["kind"] == "short" else None) or [item["correct"]]
     return normalize(given) in {normalize(a) for a in accepted}

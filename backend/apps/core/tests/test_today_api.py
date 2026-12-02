@@ -1,11 +1,14 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from datetime import timezone as dt_tz
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
 from apps.core.models import Attempt, DailySession, MapPoint
-from apps.core.sessions.builder import local_now
+from apps.core.sessions.builder import local_now, session_date
+from apps.core.tasks import build_due_sessions
 from apps.discover.models import DiscoverCard
 
 User = get_user_model()
@@ -62,7 +65,7 @@ def _client(user):
 def _session(user, **kw):
     kw.setdefault("status", "fallback")
     kw.setdefault("items", ITEMS)
-    return DailySession.objects.create(user=user, date=local_now(user).date(), **kw)
+    return DailySession.objects.create(user=user, date=session_date(user), **kw)
 
 
 def _post(client, session, item_id=None, answer=None, **extra):
@@ -133,6 +136,7 @@ def test_answer_records_attempt_with_ref_and_points(user):
         "answered": 1,
         "total": 3,
         "score": 1,
+        "key_vocabulary": None,
     }
     attempt = Attempt.objects.get(user=user)
     assert attempt.source == "core_session"
@@ -237,7 +241,10 @@ def test_minutes_and_returning_mistakes(user):
     assert data["weather"] is None
 
 
-@pytest.mark.parametrize("given", ["Il pleut.", "  il   PLEUT ", "il pleut beaucoup."])
+@pytest.mark.parametrize(
+    "given",
+    ["Il pleut.", "  il   PLEUT ", "il pleut beaucoup.", "Il pleut !", "Il pleut?", "Il pleut ..."],
+)
 def test_short_answer_normalization(user, given):
     session = _session(user)
     response = _post(_client(user), session, "q2", given)
@@ -316,3 +323,136 @@ def test_date_is_iso(user):
     session = _session(user)
     assert _client(user).get(URL).data["date"] == session.date.isoformat()
     assert isinstance(session.date, date)
+
+
+# ------------------------------------------------- the session day (Ruling 10)
+
+NOW = "django.utils.timezone.now"
+
+
+def _utc(*args):
+    return datetime(*args, tzinfo=dt_tz.utc)
+
+
+def test_session_date_starts_at_three_local(user):
+    # Paris is UTC+2 in June.
+    with patch(NOW, return_value=_utc(2026, 6, 1, 22, 30)):  # 00:30 on 2 June
+        assert session_date(user) == date(2026, 6, 1)
+    with patch(NOW, return_value=_utc(2026, 6, 2, 0, 59)):  # 02:59
+        assert session_date(user) == date(2026, 6, 1)
+    with patch(NOW, return_value=_utc(2026, 6, 2, 1, 0)):  # 03:00
+        assert session_date(user) == date(2026, 6, 2)
+
+
+def test_today_after_midnight_returns_the_evening_session(user):
+    evening = DailySession.objects.create(
+        user=user, date=date(2026, 6, 1), status="full", items=ITEMS
+    )
+    with patch(NOW, return_value=_utc(2026, 6, 1, 22, 30)):  # 00:30 local on 2 June
+        response = _client(user).get(URL)
+    assert response.data["id"] == evening.id
+    assert DailySession.objects.count() == 1
+
+
+def test_today_after_midnight_lets_the_nightly_build_the_new_day(user):
+    Attempt.objects.create(user=user, source="lesson_quiz", source_ref="r:1", skill="reading")
+    with patch(NOW, return_value=_utc(2026, 6, 1, 22, 30)):  # 00:30 local, nothing yet
+        assert _client(user).get(URL).data["date"] == "2026-06-01"
+    with (
+        patch(NOW, return_value=_utc(2026, 6, 2, 1, 10)),  # 03:10 local
+        patch("apps.core.sessions.builder.write_items_with_ai", return_value=None),
+    ):
+        assert build_due_sessions()["built"] == 1
+    assert sorted(str(d) for d in DailySession.objects.values_list("date", flat=True)) == [
+        "2026-06-01",
+        "2026-06-02",
+    ]
+    with patch(NOW, return_value=_utc(2026, 6, 2, 5, 0)):  # 07:00 local
+        assert _client(user).get(URL).data["date"] == "2026-06-02"
+
+
+# ------------------------------------------------- answers and bad input
+
+
+@pytest.mark.parametrize("item_id,given", [("q1", ""), ("q2", "   "), ("q2", " . "), ("q1", "?")])
+def test_blank_answer_is_400_and_records_nothing(user, item_id, given):
+    session = _session(user)
+    assert _post(_client(user), session, item_id, given).status_code == 400
+    assert Attempt.objects.count() == 0
+    session.refresh_from_db()
+    assert session.answers == {}
+
+
+@pytest.mark.parametrize("session_id", [10**30, 2**63, 0, -1])
+def test_out_of_range_session_id_is_404(user, session_id):
+    _session(user)
+    response = _client(user).post(
+        ANSWER_URL, {"session_id": session_id, "item_id": "q1", "answer": "a"}, format="json"
+    )
+    assert response.status_code == 404
+
+
+# ------------------------------------------------- no answers on the page (Ruling 11)
+
+VOCABULARY = [
+    {"fr": "la grève", "en": "strike"},
+    {"fr": "le marché", "en": "the market"},
+    {"fr": "l'Assemblée nationale", "en": "the National Assembly"},
+    {"fr": "la pluie", "en": "the rain"},
+]
+
+
+def _vocab_session(user, items):
+    article = DiscoverCard.objects.create(
+        type="news", language="fr", title="T", content_json={"key_vocabulary": VOCABULARY}
+    )
+    return _session(user, article=article, items=items)
+
+
+def _shown(user):
+    return {e["fr"]: e.get("en") for e in _client(user).get(URL).data["article"]["key_vocabulary"]}
+
+
+def test_mcq_naming_a_word_in_its_options_hides_its_translation(user):
+    item = {**ITEMS[0], "prompt": "What does the article call a strike?"}
+    item["options"] = ["la grève", "le marché", "la pluie"]
+    _vocab_session(user, [item])
+    shown = _shown(user)
+    assert shown["la grève"] is None  # named in the options, and "strike" in the prompt
+    assert shown["le marché"] is None
+    assert shown["la pluie"] is None
+    assert shown["l'Assemblée nationale"] == "the National Assembly"
+
+
+def test_prompt_naming_a_word_without_its_article_hides_it(user):
+    item = {**ITEMS[1], "id": "q2", "prompt": "Que veut dire « Grève » ?"}
+    _vocab_session(user, [item])
+    shown = _shown(user)
+    assert shown["la grève"] is None
+    assert shown["le marché"] == "the market"
+
+
+def test_prompt_naming_the_english_hides_the_entry(user):
+    item = {**ITEMS[1], "id": "q2", "prompt": "Translate into French: the market"}
+    _vocab_session(user, [item])
+    shown = _shown(user)
+    assert shown["le marché"] is None
+    assert shown["la grève"] == "strike"
+
+
+def test_whole_words_only(user):
+    item = {**ITEMS[1], "id": "q2", "prompt": "Les marchés ouvrent tôt. Vrai ?"}
+    _vocab_session(user, [item])
+    assert _shown(user)["le marché"] == "the market"
+
+
+def test_answering_reveals_the_translation_in_the_post_response(user):
+    item = {**ITEMS[1], "id": "q2", "prompt": "Translate: la grève", "correct": "strike"}
+    item["accept"] = ["strike"]
+    session = _vocab_session(user, [item, {**ITEMS[2], "prompt": "La pluie tombe."}])
+    assert _shown(user)["la grève"] is None
+    data = _post(_client(user), session, "q2", "strike").data
+    shown = {e["fr"]: e.get("en") for e in data["key_vocabulary"]}
+    assert shown["la grève"] == "strike"
+    assert shown["la pluie"] is None  # still named by the open true/false
+    assert _shown(user)["la grève"] == "strike"

@@ -29,7 +29,8 @@ def learner_level(user) -> str:
 def choose_target_groups(user, now) -> tuple[list[MapPoint], list[MapPoint]]:
     """(mistake points, new words): up to 3 recent mistakes (least repaired first), then
     up to 3 unseen words at the level."""
-    grouped = mistakes_by_point(user, now - timedelta(days=MISTAKE_DAYS))
+    # Every point, not the top 20 by mistakes: the least repaired may sit further down.
+    grouped = mistakes_by_point(user, now - timedelta(days=MISTAKE_DAYS), limit=None)
     worst = sorted(
         (g for g in grouped if g["point"].kind != "theme"),
         key=lambda g: (g["correct_since_last_mistake"], -g["mistakes"]),

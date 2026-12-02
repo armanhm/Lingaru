@@ -13,14 +13,20 @@ TIMEOUT_SECONDS = 5
 CACHE_SECONDS = 6 * 60 * 60
 
 
-def fetch_forecast(lat: float, lon: float, tz: str, day: date) -> dict | None:
+def fetch_forecast(lat: float, lon: float, day: date) -> dict | None:
     """Return {"code", "high", "low"} for the given local day, or None.
 
-    None covers every kind of failure (network, HTTP, bad JSON). Only successes
-    are cached, for 6 hours.
+    The zone is `timezone=auto`: Open-Meteo derives it from the coordinates, so
+    nothing about the learner but the coordinates is sent. None covers every kind
+    of failure (network, HTTP, bad JSON). Only successes are cached, for 6 hours; a
+    cache error is logged and the forecast is fetched or returned anyway.
     """
     key = f"weather:{lat:.2f}:{lon:.2f}:{day.isoformat()}"
-    cached = cache.get(key)
+    try:
+        cached = cache.get(key)
+    except Exception as exc:
+        logger.warning("Forecast cache read failed: %s", type(exc).__name__)
+        cached = None
     if cached is not None:
         return cached
     try:
@@ -30,7 +36,7 @@ def fetch_forecast(lat: float, lon: float, tz: str, day: date) -> dict | None:
                 "latitude": lat,
                 "longitude": lon,
                 "daily": "weather_code,temperature_2m_max,temperature_2m_min",
-                "timezone": tz,
+                "timezone": "auto",
                 "start_date": day.isoformat(),
                 "end_date": day.isoformat(),
             },
@@ -46,5 +52,8 @@ def fetch_forecast(lat: float, lon: float, tz: str, day: date) -> dict | None:
     except Exception as exc:
         logger.warning("Forecast failed: %s", type(exc).__name__)
         return None
-    cache.set(key, forecast, CACHE_SECONDS)
+    try:
+        cache.set(key, forecast, CACHE_SECONDS)
+    except Exception as exc:
+        logger.warning("Forecast cache write failed: %s", type(exc).__name__)
     return forecast

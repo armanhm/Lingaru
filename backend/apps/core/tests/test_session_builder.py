@@ -7,6 +7,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.management import call_command
+from django.core.management.base import CommandError
 
 from apps.core.models import Attempt, DailySession
 from apps.core.sessions.builder import build_session, local_now, take_ai_budget
@@ -128,9 +129,27 @@ def test_weather_is_stored_with_step():
     forecast = {"code": 0, "high": 24.4, "low": 12.6}
     with patch(AI, return_value=(ITEMS, [])), patch(WEATHER, return_value=forecast) as weather:
         session = build_session(user, date(2026, 6, 1))
-    weather.assert_called_once_with(45.76, 4.84, "Europe/Paris", date(2026, 6, 1))
+    weather.assert_called_once_with(45.76, 4.84, date(2026, 6, 1))  # no zone leaves the server
     assert session.weather["condition"] == "clear"
-    assert "Weather in Lyon: clear, 13-24 °C" in session.steps
+    assert "Weather in Lyon: clear, from 13 to 24 °C" in session.steps
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "step", "bulletin"),
+    [
+        (-2.5, -0.6, "from -2 to -1 °C", "entre -2 et -1"),
+        (-3.2, -1.4, "from -3 to -1 °C", "entre -3 et -1"),
+        (6.5, 7.4, "7 °C", "Il fera 7 degrés"),
+    ],
+)
+def test_weather_step_rounds_like_the_bulletin(low, high, step, bulletin):
+    user = _user("cold", city="Le Havre", city_lat=49.49, city_lon=0.1)
+    forecast = {"code": 71, "high": high, "low": low}
+    with patch(AI, return_value=(ITEMS, [])), patch(WEATHER, return_value=forecast):
+        session = build_session(user, date(2026, 1, 10))
+    assert f"Weather in Le Havre: snow, {step}" in session.steps
+    assert bulletin in session.weather["text_fr"]
+    assert session.weather["text_fr"].startswith("Au Havre aujourd'hui")
 
 
 def test_invalid_zone_falls_back_to_paris():
@@ -282,3 +301,83 @@ def test_no_mistakes_says_so_with_zero_count():
         session = build_session(user, date(2026, 6, 1))
     assert session.returning_mistakes == 0
     assert "No recurring mistakes yet" in session.steps
+
+
+def test_task_builds_the_new_session_day_at_three_ten():
+    paris = _user("late")
+    # 01:10 UTC is 03:10 in Paris (June): the window opens the new session day.
+    with patch(NOW, return_value=_at(2026, 6, 2, 1, 10)), patch(AI, return_value=(ITEMS, [])):
+        assert build_due_sessions()["built"] == 1
+    assert DailySession.objects.get(user=paris).date == date(2026, 6, 2)
+
+
+def test_overlapping_task_runs_do_nothing():
+    _user("locked")
+    cache.add("core:build-due-sessions", 1, 60)
+    with patch(NOW, return_value=_at(2026, 6, 1, 1, 5)), patch(AI, return_value=(ITEMS, [])) as ai:
+        assert build_due_sessions() == {"built": 0, "failed": 0, "skipped": True}
+    ai.assert_not_called()
+    assert not DailySession.objects.exists()
+    cache.delete("core:build-due-sessions")
+    with patch(NOW, return_value=_at(2026, 6, 1, 1, 5)), patch(AI, return_value=(ITEMS, [])):
+        assert build_due_sessions()["built"] == 1
+    assert cache.get("core:build-due-sessions") is None  # released after the run
+
+
+def test_task_lock_is_released_after_an_error():
+    _user("err")
+    with (
+        patch(NOW, return_value=_at(2026, 6, 1, 1, 5)),
+        patch("apps.core.tasks._build_due_sessions", side_effect=RuntimeError("boom")),
+        pytest.raises(RuntimeError),
+    ):
+        build_due_sessions()
+    assert cache.get("core:build-due-sessions") is None
+
+
+def test_task_lock_times_out_within_the_hour():
+    from apps.core.tasks import LOCK_SECONDS
+
+    assert 0 < LOCK_SECONDS < 60 * 60
+
+
+def test_second_build_for_the_same_learner_and_day_spends_no_ai_call():
+    user = _user("guard")
+    with patch(AI, return_value=(ITEMS, EXAMPLES)) as ai:
+        first = build_session(user, date(2026, 6, 1))
+        DailySession.objects.filter(pk=first.pk).delete()  # as if a parallel build were racing
+        second = build_session(user, date(2026, 6, 1))
+    assert ai.call_count == 1
+    assert second.status == "fallback"
+    assert "Used saved questions (AI already used for this day)" in second.steps
+    with patch(AI, return_value=(ITEMS, EXAMPLES)) as ai:
+        assert build_session(user, date(2026, 6, 2)).status == "full"  # a new day, a new call
+
+
+def test_command_goes_on_after_one_learner_fails():
+    bad = _user("abad")
+    _user("bgood")
+    real = build_session
+
+    def flaky(user, local_date, **kw):
+        if user.pk == bad.pk:
+            raise RuntimeError("boom")
+        return real(user, local_date, **kw)
+
+    out, err = StringIO(), StringIO()
+    with (
+        patch(AI, return_value=(ITEMS, [])),
+        patch("apps.core.management.commands.build_sessions.build_session", side_effect=flaky),
+        pytest.raises(CommandError, match="1 learner"),
+    ):
+        call_command("build_sessions", stdout=out, stderr=err)
+    assert "abad failed: RuntimeError: boom" in err.getvalue()
+    assert "bgood" in out.getvalue()
+    assert DailySession.objects.get().user.username == "bgood"
+
+
+def test_command_uses_the_session_day():
+    user = _user("night")
+    with patch(NOW, return_value=_at(2026, 6, 1, 23, 0)), patch(AI, return_value=(ITEMS, [])):
+        call_command("build_sessions", "--user", "night", stdout=StringIO())  # 01:00 Paris
+    assert DailySession.objects.get(user=user).date == date(2026, 6, 1)

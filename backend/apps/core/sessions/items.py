@@ -3,6 +3,7 @@
 import json
 import logging
 import random
+import re
 
 from apps.assistant.blocks import validate_quiz_question
 from apps.content.models import Question
@@ -12,6 +13,7 @@ from services.llm.factory import create_llm_router
 from ..lemmas import normalize_lemma
 from ..models import MapPoint
 from .prompts import SYSTEM_PROMPT, build_prompt
+from .today import normalize
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +24,41 @@ SESSION_KINDS = {"mcq", "true_false", "short"}
 LEVEL_DIFFICULTY = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5, "C2": 5}
 QUESTION_SCAN_LIMIT = 5000
 TRANSLATE_PREFIX = "Translate: "
+ENGLISH_LEADS = ("to", "the", "a", "an")
+GLOSS_SEPARATORS = re.compile(r"[/,;]")
+_PARENTHESES = re.compile(r"\([^)]*\)")
+
+
+def strip_english_lead(text: str) -> str:
+    """ "to adopt" is "adopt", "the National Assembly" is "National Assembly"."""
+    head, _, rest = text.partition(" ")
+    return rest.strip() if head.lower() in ENGLISH_LEADS and rest.strip() else text
+
+
+def english_variants(gloss: str) -> list[str]:
+    """Every reasonable way to type an English gloss such as "to pass/adopt".
+
+    The whole gloss, then each part split on "/", "," and ";", each without
+    parenthetical notes, each with and without a leading "to", "the", "a" or "an".
+    """
+    gloss = gloss.strip()
+    variants = [gloss]
+    for part in [gloss, *GLOSS_SEPARATORS.split(gloss)]:
+        for text in (part, _PARENTHESES.sub(" ", part)):
+            text = " ".join(text.split())
+            if not text:
+                continue
+            bare = strip_english_lead(text)
+            variants += [text, bare, *(f"{lead} {bare}" for lead in ENGLISH_LEADS)]
+    unique = {}
+    for v in variants:
+        unique.setdefault(normalize(v), v)
+    return [v for key, v in unique.items() if key]
+
+
+def has_repeated_options(options: list[str]) -> bool:
+    keys = [normalize(o) for o in options]
+    return len(set(keys)) != len(keys)
 
 
 def _vocabulary(article) -> list[tuple[str, str]]:
@@ -66,7 +103,7 @@ def _extract_json(text: str) -> dict | None:
     return None
 
 
-def _to_item(raw: dict, valid_keys: set[str]) -> dict | None:
+def _to_item(raw: dict, valid_keys: set[str], has_article: bool = True) -> dict | None:
     if raw.get("kind") not in SESSION_KINDS:
         return None
     checked = validate_quiz_question(raw)
@@ -75,6 +112,8 @@ def _to_item(raw: dict, valid_keys: set[str]) -> dict | None:
     kind = checked["kind"]
     item = {"kind": kind, "prompt": checked["prompt"]}
     if kind == "mcq":
+        if has_repeated_options(checked["options"]):
+            return None
         item["options"] = checked["options"]
         item["correct"] = checked["options"][checked["correct"]]
     elif kind == "true_false":
@@ -88,7 +127,8 @@ def _to_item(raw: dict, valid_keys: set[str]) -> dict | None:
     item["explanation"] = checked.get("explanation", "")
     point = raw.get("point")
     item["points"] = [point] if isinstance(point, str) and point in valid_keys else []
-    item["skill"] = "reading" if raw.get("about_article") is True else "structures"
+    about_article = raw.get("about_article") is True and has_article
+    item["skill"] = "reading" if about_article else "structures"
     return item
 
 
@@ -109,7 +149,7 @@ def write_items_with_ai(targets, article, level) -> tuple[list[dict], list[dict]
         valid_keys = {t.key for t in targets} | set(_vocabulary_points(vocabulary))
         items, seen = [], set()
         for raw in data["questions"]:
-            item = _to_item(raw, valid_keys) if isinstance(raw, dict) else None
+            item = _to_item(raw, valid_keys, article is not None) if isinstance(raw, dict) else None
             if item is None or item["prompt"] in seen:
                 continue
             seen.add(item["prompt"])
@@ -140,9 +180,14 @@ def write_items_with_ai(targets, article, level) -> tuple[list[dict], list[dict]
 
 
 def _clean_options(options) -> list[str]:
+    """Non-blank options, each once (compared as answers are)."""
     if not isinstance(options, list):
         return []
-    return [o.strip() for o in options if isinstance(o, str) and o.strip()]
+    unique = {}
+    for o in options:
+        if isinstance(o, str) and o.strip():
+            unique.setdefault(normalize(o), o.strip())
+    return list(unique.values())
 
 
 def _grammar_items(targets):
@@ -171,7 +216,9 @@ def _grammar_items(targets):
 def _question_item(question, points, skill="structures"):
     answer = question.correct_answer.strip()
     if question.type == "mcq":
-        wrong = [w for w in _clean_options(question.wrong_answers) if w != answer]
+        wrong = [
+            w for w in _clean_options(question.wrong_answers) if normalize(w) != normalize(answer)
+        ]
         if not wrong:
             return None
         options = [answer, *wrong[:3]]
@@ -217,7 +264,7 @@ def _vocabulary_items(article):
             "kind": "short",
             "prompt": f"{TRANSLATE_PREFIX}{fr}",
             "correct": en,
-            "accept": [en],
+            "accept": english_variants(en),
             "explanation": "",
             "points": [key] if key in points else [],
             "skill": "reading",

@@ -9,7 +9,7 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from services.weather.bulletin import weather_bulletin
+from services.weather.bulletin import round_degrees, weather_bulletin
 from services.weather.forecast import fetch_forecast
 
 from ..models import Attempt, DailySession
@@ -22,6 +22,7 @@ DEFAULT_ZONE = "Europe/Paris"
 ACTIVE_DAYS = 14
 AI_BUDGET_PER_NIGHT = 30
 _BUDGET_TTL_SECONDS = 2 * 24 * 60 * 60
+DAY_START_HOUR = 3  # a learner's session day runs from 03:00 to 02:59 local
 
 
 def local_now(user) -> datetime:
@@ -31,6 +32,15 @@ def local_now(user) -> datetime:
     except Exception:
         zone = ZoneInfo(DEFAULT_ZONE)
     return timezone.now().astimezone(zone)
+
+
+def session_date(user, now: datetime | None = None) -> date:
+    """The learner's session day: it starts at 03:00 local, so 00:30 still belongs to yesterday.
+
+    `now` is the learner's local time (local_now) when the caller already has it.
+    """
+    local = now if now is not None else local_now(user)
+    return (local - timedelta(hours=DAY_START_HOUR)).date()
 
 
 def is_active(user, now) -> bool:
@@ -53,6 +63,15 @@ def take_ai_budget(now) -> bool:
         cache.add(key, 0, _BUDGET_TTL_SECONDS)
         used = cache.incr(key)
     return used <= AI_BUDGET_PER_NIGHT
+
+
+def take_learner_ai_call(user, local_date: date) -> bool:
+    """The learner's one AI call for a session day; False when another build already took it.
+
+    Two overlapping builds for the same learner (a slow night, a manual run) never both
+    spend an AI call.
+    """
+    return cache.add(f"core:ai-learner:{user.pk}:{local_date.isoformat()}", 1, _BUDGET_TTL_SECONDS)
 
 
 def _label(point) -> str:
@@ -86,20 +105,23 @@ def _weather(user, local_date: date, steps: list[str]) -> dict | None:
         steps.append("No city set")
         return None
     city = user.city or "your city"
-    forecast = fetch_forecast(user.city_lat, user.city_lon, user.timezone, local_date)
+    forecast = fetch_forecast(user.city_lat, user.city_lon, local_date)
     if forecast is None:
         steps.append("Weather unavailable")
         return None
     bulletin = weather_bulletin(forecast, city)
-    low, high = round(forecast["low"]), round(forecast["high"])
-    steps.append(f"Weather in {city}: {bulletin['condition']}, {low}-{high} °C")
+    low, high = round_degrees(forecast["low"]), round_degrees(forecast["high"])
+    degrees = f"{low} °C" if low == high else f"from {low} to {high} °C"
+    steps.append(f"Weather in {city}: {bulletin['condition']}, {degrees}")
     return {**bulletin, "city": city, "low": forecast["low"], "high": forecast["high"]}
 
 
-def _items(user, targets, article, now, allow_ai, steps):
+def _items(user, local_date, targets, article, now, allow_ai, steps):
     reason = "on demand"
     if allow_ai:
-        if not take_ai_budget(now):
+        if not take_learner_ai_call(user, local_date):
+            reason = "AI already used for this day"
+        elif not take_ai_budget(now):
             reason = "budget reached"
         else:
             written = write_items_with_ai(targets, article, learner_level(user))
@@ -126,7 +148,7 @@ def build_session(user, local_date: date, *, allow_ai: bool = True) -> DailySess
     article = choose_article(user, targets, now)
     steps.append(_article_step(article, targets))
     weather = _weather(user, local_date, steps)
-    status, items, examples = _items(user, targets, article, now, allow_ai, steps)
+    status, items, examples = _items(user, local_date, targets, article, now, allow_ai, steps)
 
     try:
         with transaction.atomic():

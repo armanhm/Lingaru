@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.models import DailySession
-from apps.core.sessions.builder import local_now
+from apps.core.sessions.builder import session_date
 from apps.gamification.services import award_xp
 
 from .models import DiscoverCard, UserDiscoverHistory
@@ -163,11 +163,11 @@ class NewsListPagination(PageNumberPagination):
 
 
 def _todays_article_id(user):
-    """The article of the learner's session for their local date: one query, or none."""
+    """The article of the learner's session for their session day: one query, or none."""
     if user.target_language != "fr":
         return None
     return (
-        DailySession.objects.filter(user=user, date=local_now(user).date())
+        DailySession.objects.filter(user=user, date=session_date(user))
         .values_list("article_id", flat=True)
         .first()
     )

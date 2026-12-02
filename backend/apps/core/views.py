@@ -9,11 +9,17 @@ from rest_framework.views import APIView
 
 from .mistakes import MAX_POINTS, mistakes_by_point
 from .models import Attempt
-from .serializers import LastMistakeSerializer, MapPointSerializer, today_payload
-from .sessions.builder import build_session, local_now
+from .serializers import (
+    LastMistakeSerializer,
+    MapPointSerializer,
+    key_vocabulary,
+    today_payload,
+)
+from .sessions.builder import build_session, session_date
 from .sessions.today import InvalidAnswer, UnknownItem, UnknownSession, answer_item, summary
 
 DEFAULT_DAYS = 30
+MAX_ID = 2**63 - 1
 
 
 def _parse_days(raw):
@@ -69,10 +75,11 @@ class MistakesByPointView(APIView):
 
 
 def _todays_session(user):
-    """The learner's session for their local date, built on demand without AI."""
+    """The learner's session for their session day (from 03:00 local), built on demand
+    without AI. Between midnight and 03:00 this is still the evening's session."""
     if user.target_language != "fr":
         raise NotFound()
-    return build_session(user, local_now(user).date(), allow_ai=False)
+    return build_session(user, session_date(user), allow_ai=False)
 
 
 class TodayView(APIView):
@@ -104,6 +111,8 @@ class TodayAnswerView(APIView):
             or "answer" not in request.data
         ):
             return Response({"detail": "session_id, item_id and answer are required."}, status=400)
+        if not 1 <= session_id <= MAX_ID:
+            raise NotFound()
         try:
             session, result = answer_item(session_id, request.user, item_id, request.data["answer"])
         except (UnknownSession, UnknownItem):
@@ -116,5 +125,7 @@ class TodayAnswerView(APIView):
                 "expected": result["expected"],
                 "explanation": result["explanation"],
                 **summary(session),
+                # The vocabulary as it may be shown now: an answer can reveal translations.
+                "key_vocabulary": key_vocabulary(session),
             }
         )

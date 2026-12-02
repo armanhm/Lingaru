@@ -1,6 +1,6 @@
 import pytest
 
-from services.weather.bulletin import condition_for_code, weather_bulletin
+from services.weather.bulletin import condition_for_code, round_degrees, weather_bulletin
 
 FORECAST = {"code": 61, "high": 9.4, "low": 3.6}
 
@@ -61,3 +61,24 @@ def test_rain_words():
     assert {"fr": "la pluie", "en": "rain"} in words
     assert {"fr": "un parapluie", "en": "an umbrella"} in words
     assert {"fr": "il pleut", "en": "it is raining"} in words
+
+
+@pytest.mark.parametrize(
+    ("city", "start"),
+    [
+        ("Le Havre", "Au Havre aujourd'hui"),
+        ("Le Mans", "Au Mans aujourd'hui"),
+        ("Les Sables-d'Olonne", "Aux Sables-d'Olonne aujourd'hui"),
+        ("La Rochelle", "À La Rochelle aujourd'hui"),
+        ("Lens", "À Lens aujourd'hui"),
+    ],
+)
+def test_bulletin_contracts_le_and_les(city, start):
+    b = weather_bulletin(FORECAST, city)
+    assert b["text_fr"].startswith(start)
+    assert b["text_en"].startswith(f"In {city} today")
+
+
+@pytest.mark.parametrize(("value", "rounded"), [(2.5, 3), (-2.5, -2), (-0.4, 0), (12.6, 13)])
+def test_round_degrees_half_up(value, rounded):
+    assert round_degrees(value) == rounded

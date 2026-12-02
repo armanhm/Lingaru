@@ -70,16 +70,26 @@ def condition_for_code(code: int) -> str:
     return "cloudy"
 
 
-def _round(value: float) -> int:
+def round_degrees(value: float) -> int:
+    """Half up (2.5 gives 3, -2.5 gives -2), never "-0"; the bulletin and the step log agree."""
     rounded = math.floor(value + 0.5)
-    return rounded or 0  # never "-0"
+    return rounded or 0
+
+
+def french_in_city(city: str) -> str:
+    """ "À Lyon", but "Au Havre" and "Aux Sables-d'Olonne": a leading Le or Les contracts."""
+    if city.startswith("Le "):
+        return f"Au {city[3:]}"
+    if city.startswith("Les "):
+        return f"Aux {city[4:]}"
+    return f"À {city}"
 
 
 def weather_bulletin(forecast: dict, city: str) -> dict:
     """Build the bulletin for a forecast {"code", "high", "low"} in the given city."""
     condition = condition_for_code(forecast["code"])
     fr_clause, en_clause = _SENTENCES[condition]
-    low, high = _round(forecast["low"]), _round(forecast["high"])
+    low, high = round_degrees(forecast["low"]), round_degrees(forecast["high"])
 
     if low == high:
         fr_temp = f"Il fera {low}"
@@ -93,7 +103,7 @@ def weather_bulletin(forecast: dict, city: str) -> dict:
 
     return {
         "condition": condition,
-        "text_fr": f"À {city} aujourd'hui, {fr_clause}. {fr_temp} {fr_unit}.",
+        "text_fr": f"{french_in_city(city)} aujourd'hui, {fr_clause}. {fr_temp} {fr_unit}.",
         "text_en": f"In {city} today, {en_clause}. {en_temp} {en_unit}.",
         "words": [{"fr": fr, "en": en} for fr, en in _WORDS[condition]],
     }

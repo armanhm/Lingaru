@@ -15,6 +15,7 @@ import { Badge, IconButton, cx } from "./ui";
 import { SCRIM } from "./ui/overlay";
 import { LearningLanguageFlag } from "./ui/LearningLanguageFlag";
 import OnboardingModal from "./OnboardingModal";
+import PageErrorBoundary from "./PageErrorBoundary";
 
 const NAV_SECTIONS = [
   {
@@ -277,19 +278,23 @@ function loadCollapsedSections() {
 }
 
 // The routed page. Pages load on demand, so one quiet line stands in until
-// the chunk arrives; the shell around it stays put.
+// the chunk arrives; the shell around it stays put. A page that cannot load
+// or render shows one sentence and Reload instead of a blank screen.
 function PageOutlet() {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   return (
-    <Suspense
-      fallback={
-        <p role="status" className="py-16 text-center text-small text-fg-2">
-          {t("common.loading")}
-        </p>
-      }
-    >
-      <Outlet />
-    </Suspense>
+    <PageErrorBoundary resetKey={pathname}>
+      <Suspense
+        fallback={
+          <p role="status" className="py-16 text-center text-small text-fg-2">
+            {t("common.loading")}
+          </p>
+        }
+      >
+        <Outlet />
+      </Suspense>
+    </PageErrorBoundary>
   );
 }
 

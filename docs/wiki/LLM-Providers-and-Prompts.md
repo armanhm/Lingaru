@@ -161,7 +161,7 @@ The LLM layer has no models of its own. Per-message `provider` and `tokens_used`
 | Setting / env var | Default | Effect |
 |---|---|---|
 | `GEMINI_API_KEY` | `""` | Enables the Gemini models in the pool (also embeddings and TTS). |
-| `GEMINI_MODEL` | `""` | Optional. Replaces the model name of `gemini-3.1-flash-lite`. |
+| `GEMINI_MODEL` | `gemini-3.1-flash-lite` | Renames the API model name of the `gemini-3.1-flash-lite` pool model. |
 | `GROQ_API_KEY` | `""` | Enables `groq-gpt-oss-120b` (also Whisper STT). |
 | `GROQ_MODEL` | `openai/gpt-oss-120b` | Replaces the model name of `groq-gpt-oss-120b`. |
 | `OPENROUTER_API_KEY` | `""` | Key for an OpenRouter entry. |

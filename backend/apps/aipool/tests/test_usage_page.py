@@ -50,6 +50,28 @@ def test_staff_sees_usage(staff_client):
     assert "answered" in body
 
 
+def test_parked_and_demoted_model_shows_both(staff_client):
+    spec = enabled_models()["gemini-3.1-flash-lite"]
+    now = timezone.now()
+    quota.park(spec, until=now + timedelta(minutes=5), reason="minute limit")
+    for _ in range(quota.DEFAULT_BAD_OUTPUT_LIMIT):
+        quota.note_bad_output(spec, "light", now)
+
+    body = staff_client.get(URL).content.decode()
+
+    assert "parked until" in body
+    assert "demoted for light" in body
+
+
+def test_page_with_no_keys(staff_client, settings):
+    settings.GEMINI_API_KEY = ""
+    response = staff_client.get(URL)
+    assert response.status_code == 200
+    body = response.content.decode()
+    assert "No model has an API key." in body
+    assert "gemma-4-31b" not in body
+
+
 def test_url_name(staff_client):
     assert reverse("aipool-usage") == URL
 

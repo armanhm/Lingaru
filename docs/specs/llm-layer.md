@@ -21,7 +21,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 ## 2. Requirements
 
 - **FR-1** Every text provider exposes `generate(messages: list[{"role": "user"|"assistant", "content": str}], system_prompt: str) -> LLMResponse`.
-- **FR-2** `LLMResponse` carries `content: str`, `provider: str` (`"gemini"` or `"groq"`), `tokens_used: int` (0 when the provider reports no usage), `model: str` (the pool id that answered), `input_tokens: int` and `output_tokens: int`.
+- **FR-2** `LLMResponse` carries `content: str`, `provider: str` (the provider name: `gemini`, `groq`, or the id prefix of any added provider), `tokens_used: int` (0 when the provider reports no usage), `model: str` (the pool id that answered), `input_tokens: int` and `output_tokens: int`.
 - **FR-3** `GeminiProvider.generate` maps role `user` to Gemini `user` and every other role to `model`, and passes `system_prompt` as `system_instruction`.
 - **FR-4** `OpenAICompatibleProvider.generate` sends `[{"role": "system", "content": system_prompt}, *messages]` to `<base_url>/chat/completions`.
 - **FR-5** `GeminiProvider.generate_with_image(messages, image_data, image_mime_type, system_prompt)` sends one user turn: an inline image blob followed by the text of the last message (if any).

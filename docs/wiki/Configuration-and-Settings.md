@@ -106,7 +106,7 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `CELERY_RESULT_BACKEND` | `base.py` | `REDIS_URL` | Celery result store. |
 | `TELEGRAM_BOT_TOKEN` | `base.py` -> `apps/bot/bot.py` | empty | Required for the `bot` service; `run_bot` exits with an error if empty. |
 | `GEMINI_API_KEY` | `base.py` | empty | Enables the Gemini models in the AI pool, embeddings. |
-| `GEMINI_MODEL` | `base.py` | empty | Optional. Replaces the model name of `gemini-3.1-flash-lite` in the pool. |
+| `GEMINI_MODEL` | `base.py` | `gemini-3.1-flash-lite` | Renames the API model name of the `gemini-3.1-flash-lite` pool model. |
 | `GEMINI_EMBEDDING_MODEL` | `base.py` | `models/text-embedding-004` | RAG embeddings. |
 | `GROQ_API_KEY` | `base.py` | empty | Enables `groq-gpt-oss-120b` in the AI pool, and Whisper STT. |
 | `GROQ_MODEL` | `base.py` | `openai/gpt-oss-120b` | Model name of `groq-gpt-oss-120b`. |

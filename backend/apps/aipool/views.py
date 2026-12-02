@@ -9,12 +9,13 @@ from .calls import calls_today
 
 
 def _state(info: dict) -> str:
+    parts = []
     if info["parked"]:
         until, reason = info["parked"]
-        return f"parked until {until:%H:%M} UTC ({reason})"
+        parts.append(f"parked until {until:%H:%M} UTC ({reason})")
     if info["demoted_jobs"]:
-        return "demoted for " + ", ".join(info["demoted_jobs"])
-    return "ok"
+        parts.append("demoted for " + ", ".join(info["demoted_jobs"]))
+    return "; ".join(parts) or "ok"
 
 
 @staff_member_required

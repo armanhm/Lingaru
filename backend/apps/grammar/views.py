@@ -6,6 +6,8 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.attempts import safe_record_attempt
+from apps.core.tagging import points_for_drill_item
 from apps.gamification.services import award_xp, check_streak
 
 from .models import (
@@ -300,7 +302,7 @@ class SubmitAnswerView(APIView):
         ).first()
         is_correct = serializer.validated_data["is_correct"]
 
-        GrammarAnswer.objects.create(
+        answer = GrammarAnswer.objects.create(
             session=session,
             drill_item=drill,
             user_answer=serializer.validated_data["user_answer"],
@@ -309,6 +311,19 @@ class SubmitAnswerView(APIView):
         if is_correct:
             session.score += 1
             session.save(update_fields=["score"])
+
+        safe_record_attempt(
+            request.user,
+            source="grammar_drill",
+            source_ref=f"grammar_answer:{answer.id}",
+            skill="structures",
+            is_correct=is_correct,
+            score=1.0 if is_correct else 0.0,
+            prompt=drill.prompt if drill else "",
+            user_answer=answer.user_answer,
+            expected_answer=drill.correct_answer if drill else "",
+            points=lambda: points_for_drill_item(drill) if drill else [],
+        )
 
         return Response({"ok": True, "running_score": session.score})
 

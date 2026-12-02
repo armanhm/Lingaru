@@ -94,7 +94,7 @@ def test_build_is_idempotent(content):
     keys = sorted(MapPoint.objects.values_list("key", flat=True))
     links = MapPoint.themes.through.objects.count()
     second = build_map(content)
-    assert first == second == {"theme": 2, "grammar": 1, "word": 2}
+    assert first == second == {"theme": 2, "grammar": 1, "word": 2, "trap": 0}
     assert sorted(MapPoint.objects.values_list("key", flat=True)) == keys
     assert len(keys) == len(set(keys))
     assert MapPoint.themes.through.objects.count() == links

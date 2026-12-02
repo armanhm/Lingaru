@@ -214,3 +214,27 @@ class TopicInterest(models.Model):
                 fields=["user", "topic"], name="core_interest_user_topic_unique"
             ),
         ]
+
+
+class Trap(models.Model):
+    """An English-to-French trap: a false friend, a structure or a confusable pair."""
+
+    KIND_CHOICES = [
+        ("false_friend", "False friend"),
+        ("structure", "Structure"),
+        ("confusable", "Confusable"),
+    ]
+
+    point = models.OneToOneField(MapPoint, on_delete=models.CASCADE, related_name="trap")
+    trap_kind = models.CharField(max_length=15, choices=KIND_CHOICES)
+    title = models.CharField(max_length=300)
+    explanation = models.TextField()
+    pairs = models.JSONField(default=list)
+    questions = models.JSONField(default=list)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "core_traps"
+
+    def __str__(self):
+        return self.point.key

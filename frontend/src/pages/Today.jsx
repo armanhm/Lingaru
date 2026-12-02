@@ -223,7 +223,8 @@ function TodaySheet() {
   const done = total > 0 && answered >= total;
   const fb = session.feedback || {};
   const topic = article?.topic;
-  const topicLabel = topic && topic !== "misc" ? t(`today.topics.${topic}`, { defaultValue: "" }) : "";
+  // The topic as it reads mid-sentence ("l'économie", "the economy"), for the "less of" line.
+  const topicPhrase = topic && topic !== "misc" ? t(`today.topicPhrase.${topic}`, { defaultValue: "" }) : "";
   const weatherLine = weather ? weatherSummary(t, weather) : null;
 
   return (
@@ -250,12 +251,12 @@ function TodaySheet() {
               <WordList label={t("today.keyWords")} rows={vocabularyRows(article.key_vocabulary)} />
             </div>
           )}
-          {topicLabel && (
+          {topicPhrase && (
             <div className="mt-2">
               <FeedbackToggle
                 on={Boolean(fb.less_topic)}
                 offLabel={t("today.lessTopic")}
-                onLabel={t("today.lessTopicDone", { topic: topicLabel })}
+                onLabel={t("today.lessTopicDone", { topic: topicPhrase })}
                 lang={i18n.language?.startsWith("fr") ? "fr" : undefined}
                 onToggle={(value) => feedback("less_topic", { value })}
               />

@@ -446,8 +446,8 @@ describe("Today feedback and interests", () => {
     renderToday();
     await userEvent.click(await screen.findByRole("button", { name: "Less of this topic" }));
     expect(sendFeedback).toHaveBeenLastCalledWith(7, "less_topic", { value: true });
-    expect(await screen.findByText("We will show less Sport")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Undo: We will show less Sport" }));
+    expect(await screen.findByText("We will show fewer articles about sport")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Undo: We will show fewer articles about sport" }));
     expect(sendFeedback).toHaveBeenLastCalledWith(7, "less_topic", { value: false });
     expect(await screen.findByRole("button", { name: "Less of this topic" })).toBeInTheDocument();
   });
@@ -508,10 +508,31 @@ describe("Today feedback and interests", () => {
       }),
     );
     renderToday();
-    expect(await screen.findByText("Marqué pas utile")).toBeInTheDocument();
-    expect(screen.getByText("Nous montrerons moins de Sport")).toBeInTheDocument();
+    expect(await screen.findByText("Marqué comme pas utile")).toBeInTheDocument();
+    expect(screen.getByText("Nous montrerons moins d'articles sur le sport")).toBeInTheDocument();
     expect(screen.getByText("Cette séance était :")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "à mon niveau" })).toBeInTheDocument();
+  });
+
+  it("writes the topic correctly mid-sentence in French, elided before a vowel", async () => {
+    await i18n.changeLanguage("fr");
+    const lines = {
+      economy: "Nous montrerons moins d'articles sur l'économie",
+      environ: "Nous montrerons moins d'articles sur l'environnement",
+      politics: "Nous montrerons moins d'articles sur la politique",
+    };
+    for (const [topic, line] of Object.entries(lines)) {
+      getToday.mockResolvedValue(
+        reply({
+          article: { ...session().article, topic },
+          feedback: fb({ less_topic: true }),
+          interests_set: true,
+        }),
+      );
+      const { unmount } = renderToday();
+      expect(await screen.findByText(line)).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("learners of English never see these controls", async () => {

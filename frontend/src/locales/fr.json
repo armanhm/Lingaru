@@ -102,10 +102,21 @@
     "feedbackError": "Nous n'avons pas pu enregistrer. Réessaie.",
     "sessionClosed": "Cette séance est terminée.",
     "notUseful": "Pas utile",
-    "notUsefulDone": "Marqué pas utile",
+    "notUsefulDone": "Marqué comme pas utile",
     "undo": "Annuler",
     "lessTopic": "Moins de ce thème",
-    "lessTopicDone": "Nous montrerons moins de {{topic}}",
+    "lessTopicDone": "Nous montrerons moins d'articles sur {{topic}}",
+    "topicPhrase": {
+      "politics": "la politique",
+      "sports": "le sport",
+      "culture": "la culture",
+      "economy": "l'économie",
+      "science": "la science",
+      "tech": "la technologie",
+      "society": "la société",
+      "environ": "l'environnement",
+      "world": "l'actualité internationale"
+    },
     "ratingLabel": "Cette séance était :",
     "rating": {
       "too_easy": "trop facile",

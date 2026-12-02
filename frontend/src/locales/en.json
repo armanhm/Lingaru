@@ -105,7 +105,18 @@
     "notUsefulDone": "Marked not useful",
     "undo": "Undo",
     "lessTopic": "Less of this topic",
-    "lessTopicDone": "We will show less {{topic}}",
+    "lessTopicDone": "We will show fewer articles about {{topic}}",
+    "topicPhrase": {
+      "politics": "politics",
+      "sports": "sport",
+      "culture": "culture",
+      "economy": "the economy",
+      "science": "science",
+      "tech": "technology",
+      "society": "society",
+      "environ": "the environment",
+      "world": "world affairs"
+    },
     "ratingLabel": "This session was:",
     "rating": {
       "too_easy": "too easy",

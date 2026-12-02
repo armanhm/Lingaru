@@ -243,3 +243,36 @@ def test_fallback_uses_effective_level():
     ):
         build_session(user, TODAY, allow_ai=False)
     assert fb.call_args.args[2] == "B2"
+
+
+def test_no_step_when_level_stays_at_the_edge():
+    low = _user("edge-low", proficiency_level="A1")
+    _session(low, day=date(2026, 6, 8), correct=0)
+    _session(low, day=date(2026, 6, 9), correct=0)
+    assert settle_previous(low, TODAY) == []
+    assert _profile(low).level_offset == -1
+    high = _user("edge-high", proficiency_level="C2")
+    _session(high, day=date(2026, 6, 8), correct=8)
+    _session(high, day=date(2026, 6, 9), correct=8)
+    assert settle_previous(high, TODAY) == []
+
+
+def test_one_bad_session_does_not_block_the_next():
+    user = _user()
+    bad = _session(user, day=date(2026, 6, 8))
+    good = _session(user, day=date(2026, 6, 9))
+    from apps.core.learner import settle
+
+    real = settle._settle_one
+
+    def flaky(u, session_id):
+        if session_id == bad.pk:
+            raise RuntimeError("boom")
+        return real(u, session_id)
+
+    with patch.object(settle, "_settle_one", side_effect=flaky):
+        settle_previous(user, TODAY)
+    good.refresh_from_db()
+    bad.refresh_from_db()
+    assert good.settled
+    assert not bad.settled

@@ -47,9 +47,11 @@ export default function FeedbackToggle({ on, offLabel, onLabel, onToggle, lang, 
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2 text-small text-fg-2">
+    // The status region stays mounted (empty when off) so the change is announced; the
+    // spacing sits on the dot, so the empty region does not push the link right.
+    <div className="flex flex-wrap items-center text-small text-fg-2">
       <span role="status" lang={lang}>{on ? onLabel : ""}</span>
-      {on && <span aria-hidden="true">·</span>}
+      {on && <span aria-hidden="true" className="mx-2">·</span>}
       <button
         ref={buttonRef}
         type="button"

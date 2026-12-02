@@ -204,7 +204,7 @@ def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> Daily
                 items=items,
                 examples=examples,
                 steps=steps,
-                returning_mistakes=len(recurring),
+                returning_mistakes=sum(1 for t in recurring if t.reason == "came_back"),
             )
             session.targets.set(targets)
     except IntegrityError:

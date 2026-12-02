@@ -270,14 +270,15 @@ def test_steps_and_count_split_mistakes_from_new_words():
         point = MapPoint.objects.create(
             kind="grammar", key=f"grammar:{slug}", label_fr=f"gram-{slug}", cefr_level="B1"
         )
-        record_attempt(
-            user,
-            source="lesson_quiz",
-            source_ref=new_ref("t"),
-            skill="structures",
-            is_correct=False,
-            points=[point],
-        )
+        for _ in range(2):  # two mistakes: the point came back
+            record_attempt(
+                user,
+                source="lesson_quiz",
+                source_ref=new_ref("t"),
+                skill="structures",
+                is_correct=False,
+                points=[point],
+            )
     for n, slug in enumerate(("x", "y", "z")):
         MapPoint.objects.create(
             kind="word",
@@ -403,3 +404,33 @@ def test_exhausted_budget_does_not_take_the_learner_slot():
     assert not ai.called
     assert "Used saved questions (budget reached)" in session.steps
     assert cache.get(f"core:ai-learner:{user.pk}:2026-06-01") is None
+
+
+def test_returning_mistakes_counts_only_came_back_targets():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.core.models import LearnerPointState, MapPoint
+
+    user = _user("reasons")
+    now = timezone.now()
+    for slug, kw in (
+        ("back", {"mistake_weight": 2.0, "last_mistake_at": now}),
+        ("due", {"due_at": now - timedelta(days=2)}),
+        ("weak", {"mistake_weight": 0.5, "last_mistake_at": now}),
+    ):
+        point = MapPoint.objects.create(
+            kind="grammar", key=f"grammar:{slug}", label_fr=slug, cefr_level="B1"
+        )
+        LearnerPointState.objects.create(
+            user=user,
+            point=point,
+            attempts=2,
+            due_at=kw.pop("due_at", now + timedelta(days=5)),
+            **kw,
+        )
+    with patch(AI, return_value=(ITEMS, [])):
+        session = build_session(user, date(2026, 6, 1))
+    assert session.returning_mistakes == 1
+    assert session.targets.count() == 3

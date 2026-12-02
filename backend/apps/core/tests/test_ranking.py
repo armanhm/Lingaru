@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -6,7 +6,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from apps.core.learner.ranking import rank_targets
+from apps.core.learner.ranking import Target, rank_targets
 from apps.core.models import DailySession, LearnerPointState, MapPoint
 from apps.core.sessions.builder import _target_steps
 
@@ -41,8 +41,8 @@ def _recurring(user):
 
 
 def test_recurrence_outranks_due(user):
-    due = _point("due")
-    bad = _point("bad")
+    due = _point("a-due")
+    bad = _point("z-bad")
     _state(user, due, due_at=NOW - timedelta(days=3), strength=0.5)
     _state(user, bad, mistake_weight=3.0, last_mistake_at=NOW, due_at=NOW + timedelta(days=5))
     targets = _recurring(user)
@@ -78,11 +78,12 @@ def test_cooldown_excludes_point(user):
 
 
 def test_recent_target_is_penalised(user):
-    old = _point("old")
-    fresh = _point("fresh")
-    for p in (old, fresh):
-        _state(user, p, mistake_weight=1.0, last_mistake_at=NOW, strength=0.5)
-    session = DailySession.objects.create(user=user, date=date.today())
+    # The recent target has the higher raw score and the earlier key: only the penalty flips it.
+    old = _point("a-recent")
+    fresh = _point("z-fresh")
+    _state(user, old, mistake_weight=1.5, last_mistake_at=NOW, strength=0.5)
+    _state(user, fresh, mistake_weight=1.0, last_mistake_at=NOW, strength=0.5)
+    session = DailySession.objects.create(user=user, date=NOW.date())
     session.targets.set([old])
     assert [t.point for t in _recurring(user)] == [fresh, old]
 
@@ -120,8 +121,6 @@ def test_query_count_is_flat(user):
 
 
 def test_step_text_names_reasons(user):
-    from apps.core.learner.ranking import Target
-
     a, b, c = _point("etre"), _point("aller"), _point("connaitre")
     recurring = [
         Target(a, "came_back", 3),

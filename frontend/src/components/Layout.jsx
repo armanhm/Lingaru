@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { Suspense, useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -275,6 +275,23 @@ function loadCollapsedSections() {
   }
 }
 
+// The routed page. Pages load on demand, so one quiet line stands in until
+// the chunk arrives; the shell around it stays put.
+function PageOutlet() {
+  const { t } = useTranslation();
+  return (
+    <Suspense
+      fallback={
+        <p role="status" className="py-16 text-center text-small text-fg-2">
+          {t("common.loading")}
+        </p>
+      }
+    >
+      <Outlet />
+    </Suspense>
+  );
+}
+
 export default function Layout() {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
@@ -513,13 +530,13 @@ export default function Layout() {
            region so its sticky header and composer can span the full width. */}
         {location.pathname === "/assistant" ? (
           <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 overflow-hidden focus:outline-hidden">
-            <Outlet />
+            <PageOutlet />
           </main>
         ) : (
           <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-hidden">
             {/* Pages choose the centred column or the sheet in the route
                table (App.jsx, ColumnPage). */}
-            <Outlet />
+            <PageOutlet />
           </main>
         )}
       </div>

@@ -20,6 +20,10 @@ SPOT_SOURCES = (
     "lesson_quiz",
     "dictation",
 )
+# Drills whose answer is not a right form standing where a wrong one was: the answer
+# to spot-the-error is the wrong word to find, the answer to reorder is the same words
+# in another order. Answers to them are never spotted.
+UNSPOTTED_DRILL_TYPES = ("error_detect", "reorder")
 LURE_CACHE_KEY = "core:trap_lures:v1"
 LURE_CACHE_SECONDS = 600
 
@@ -78,10 +82,15 @@ def clear_lure_cache() -> None:
     cache.delete(LURE_CACHE_KEY)
 
 
-def spot_the_error_answers(prompt: str | None = None) -> set[tuple[str, str]]:
-    """(prompt, stripped answer) of spot-the-error drills, whose answer is the wrong word
-    to find, not a right form: answers to them are never spotted. One query."""
-    drills = GrammarDrillItem.objects.filter(type="error_detect")
+def spots_drill(drill) -> bool:
+    """False for a drill whose answers are never spotted (UNSPOTTED_DRILL_TYPES)."""
+    return not (drill and drill.type in UNSPOTTED_DRILL_TYPES)
+
+
+def unspotted_drill_answers(prompt: str | None = None) -> set[tuple[str, str]]:
+    """(prompt, stripped answer) of the drills whose answers are never spotted
+    (UNSPOTTED_DRILL_TYPES). One query."""
+    drills = GrammarDrillItem.objects.filter(type__in=UNSPOTTED_DRILL_TYPES)
     if prompt is not None:
         drills = drills.filter(prompt=prompt)
     return {(p, answer.strip()) for p, answer in drills.values_list("prompt", "correct_answer")}

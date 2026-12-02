@@ -265,6 +265,17 @@ def test_spot_traps_command_crash_is_recovered_by_a_rerun(traps, user):
 
 # A spot-the-error drill's answer is the wrong word to find ("leurs" in
 # "Je leurs ai parlé hier"); typing "leur" is not falling for cf-leur-leurs.
+# A reorder drill's answer is the same words in another order: a misordered
+# sentence holding leur and leurs is not falling for it either.
+# kind: (prompt, correct answer, a wrong answer that spotting alone would blame)
+UNSPOTTED = {
+    "error_detect": ("Je leurs ai parlé hier", "leurs", "leur"),
+    "reorder": (
+        "donné / leur / clés / Je / leurs / ai",
+        "Je leur ai donné leurs clés",
+        "Je leurs ai donné leur clés",
+    ),
+}
 
 
 @pytest.fixture
@@ -275,93 +286,118 @@ def grammar_topic(db):
     )
 
 
-def _drill(topic, kind):
+def _drill(topic, kind, data_kind=None):
+    prompt, correct, _ = UNSPOTTED[data_kind or kind]
     return GrammarDrillItem.objects.create(
-        topic=topic, type=kind, prompt="Je leurs ai parlé hier", correct_answer="leurs"
+        topic=topic, type=kind, prompt=prompt, correct_answer=correct
     )
 
 
-def _drill_answer(user, drill):
+def _wrong(kind):
+    return UNSPOTTED[kind][2]
+
+
+def _drill_answer(user, drill, given):
     session = GrammarSession.objects.create(user=user)
     client = APIClient()
     client.force_authenticate(user=user)
     resp = client.post(
         f"/api/grammar/sessions/{session.id}/answer/",
-        {"drill_item_id": drill.id, "user_answer": "leur", "is_correct": False},
+        {"drill_item_id": drill.id, "user_answer": given, "is_correct": False},
         format="json",
     )
     assert resp.status_code == 200
     return Attempt.objects.get(source_ref=f"grammar_answer:{GrammarAnswer.objects.last().id}")
 
 
-def test_spot_the_error_drill_answer_is_not_spotted(traps, user, grammar_topic):
-    attempt = _drill_answer(user, _drill(grammar_topic, "error_detect"))
+@pytest.mark.parametrize("kind", UNSPOTTED)
+def test_unspotted_drill_answer_is_not_spotted(traps, user, grammar_topic, kind):
+    attempt = _drill_answer(user, _drill(grammar_topic, kind), _wrong(kind))
     assert not attempt.points.filter(kind="trap").exists()
     # The same wrong answer to a drill whose answer is the right form does count.
-    attempt = _drill_answer(user, _drill(grammar_topic, "fill_blank"))
+    attempt = _drill_answer(user, _drill(grammar_topic, "fill_blank", kind), _wrong(kind))
     assert _keys(attempt.points.filter(kind="trap")) == ["trap:cf-leur-leurs"]
 
 
-def test_spot_the_error_drill_backfill_is_not_spotted(traps, user, grammar_topic):
+def test_misordered_reorder_answer_is_not_spotted(traps, user, grammar_topic):
+    prompt, correct, misordered = UNSPOTTED["reorder"]
+    assert _keys(spot_traps(misordered, correct)) == ["trap:cf-leur-leurs"]
+    attempt = _drill_answer(user, _drill(grammar_topic, "reorder"), misordered)
+    assert attempt.is_correct is False
+    assert not attempt.points.filter(kind="trap").exists()
+
+
+@pytest.mark.parametrize("kind", UNSPOTTED)
+def test_unspotted_drill_backfill_is_not_spotted(traps, user, grammar_topic, kind):
     session = GrammarSession.objects.create(user=user)
     GrammarAnswer.objects.create(
         session=session,
-        drill_item=_drill(grammar_topic, "error_detect"),
-        user_answer="leur",
+        drill_item=_drill(grammar_topic, kind),
+        user_answer=_wrong(kind),
         is_correct=False,
     )
     backfill_attempts()
     assert not Attempt.objects.get().points.filter(kind="trap").exists()
 
 
-def test_spot_the_error_today_item_is_not_spotted(traps, user, grammar_topic):
+@pytest.mark.parametrize("kind", UNSPOTTED)
+def test_unspotted_today_item_is_not_spotted(traps, user, grammar_topic, kind):
     point = MapPoint.objects.create(
         kind="grammar", key="grammar:leur", label_fr="Leur", grammar_topic=grammar_topic
     )
-    _drill(grammar_topic, "error_detect")
+    drill = _drill(grammar_topic, kind)
     items = fallback_items([point], None, "A2")
-    item = next(i for i in items if i["prompt"] == "Je leurs ai parlé hier")
+    item = next(i for i in items if i["prompt"] == drill.prompt)
     assert item["spot"] is False
     session = DailySession.objects.create(
         user=user, date="2026-12-02", status="fallback", items=items
     )
-    answer_item(session.id, user, item["id"], "leur")
+    answer_item(session.id, user, item["id"], _wrong(kind))
     attempt = Attempt.objects.get(source="core_session")
     assert attempt.is_correct is False
     assert not attempt.points.filter(kind="trap").exists()
 
 
-@pytest.mark.parametrize(("kind", "spotted"), [("error_detect", []), ("fill_blank", ["leur"])])
+@pytest.mark.parametrize(
+    ("kind", "data_kind", "spotted"),
+    [
+        ("error_detect", "error_detect", False),
+        ("fill_blank", "error_detect", True),
+        ("reorder", "reorder", False),
+        ("fill_blank", "reorder", True),
+    ],
+)
 def test_old_today_item_without_the_flag_looks_the_drill_up(
-    traps, user, grammar_topic, kind, spotted
+    traps, user, grammar_topic, kind, data_kind, spotted
 ):
     # Sessions stored before items carried "spot" hold the drill's item as it was.
-    _drill(grammar_topic, kind)
+    drill = _drill(grammar_topic, kind, data_kind)
     item = {
         "id": "q1",
         "kind": "short",
-        "prompt": "Je leurs ai parlé hier",
-        "correct": "leurs",
-        "accept": ["leurs"],
+        "prompt": drill.prompt,
+        "correct": drill.correct_answer,
+        "accept": [drill.correct_answer],
         "points": [],
         "skill": "structures",
     }
     session = DailySession.objects.create(
         user=user, date="2026-12-02", status="fallback", items=[item]
     )
-    answer_item(session.id, user, "q1", "leur")
+    answer_item(session.id, user, "q1", _wrong(data_kind))
     attempt = Attempt.objects.get(source="core_session")
     assert attempt.is_correct is False
-    expected = [f"trap:cf-{k}-leurs" for k in spotted]
+    expected = ["trap:cf-leur-leurs"] if spotted else []
     assert _keys(attempt.points.filter(kind="trap")) == expected
 
 
+@pytest.mark.parametrize("kind", UNSPOTTED)
 @pytest.mark.parametrize("source", ["grammar_drill", "core_session"])
-def test_spot_traps_command_skips_spot_the_error_answers(traps, user, grammar_topic, source):
-    drill = _drill(grammar_topic, "error_detect")
-    attempt = _old_attempt(user, "x:1", source, "leur", "leurs")
+def test_spot_traps_command_skips_unspotted_drill_answers(traps, user, grammar_topic, source, kind):
+    drill = _drill(grammar_topic, kind)
+    attempt = _old_attempt(user, "x:1", source, _wrong(kind), drill.correct_answer)
     Attempt.objects.filter(pk=attempt.pk).update(prompt=drill.prompt)
-    other = _old_attempt(user, "x:2", source, "leur", "leurs")
+    other = _old_attempt(user, "x:2", source, _wrong(kind), drill.correct_answer)
     out = StringIO()
     call_command("spot_traps", stdout=out)
     assert not attempt.points.exists()

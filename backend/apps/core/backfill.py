@@ -11,6 +11,7 @@ from django.db.models import Exists, F, OuterRef
 from apps.core.attempts import record_attempt
 from apps.core.models import Attempt
 from apps.core.skills import exam_skill, quiz_skill
+from apps.core.spotting import spots_drill
 from apps.core.tagging import points_for_drill_item, points_for_missed_words, points_for_question
 from apps.exam_prep.models import ExamResponse
 from apps.grammar.models import GrammarAnswer
@@ -69,7 +70,7 @@ def _grammar_answers(counts) -> None:
             expected_answer=drill.correct_answer if drill else "",
             points=points_for_drill_item(drill) if drill else [],
             created_at=row.answered_at,
-            spot=not (drill and drill.type == "error_detect"),
+            spot=spots_drill(drill),
         )
 
 

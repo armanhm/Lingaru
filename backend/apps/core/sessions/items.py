@@ -12,6 +12,7 @@ from services.llm.factory import create_llm_router
 
 from ..lemmas import normalize_lemma
 from ..models import MapPoint
+from ..spotting import spots_drill
 from .prompts import SYSTEM_PROMPT, build_prompt
 from .today import normalize
 
@@ -208,8 +209,8 @@ def _grammar_items(targets):
         item.update(
             {"explanation": drill.explanation, "points": [point.key], "skill": "structures"}
         )
-        if drill.type == "error_detect":
-            # The answer is the wrong word to find, not a right form: no trap spotting.
+        if not spots_drill(drill):
+            # The answer is not a right form in place of a wrong one: no trap spotting.
             item["spot"] = False
         yield item
 

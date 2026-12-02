@@ -43,7 +43,8 @@ def record_attempt(
     An existing attempt is kept as is, except that a missing score or
     correctness is filled in (late grading) and new points are added.
     A new wrong typed answer also counts on the traps it fell for, unless spot is
-    False (an answer that is not the right form, such as a spot-the-error drill).
+    False (an answer that is not the right form, such as a spot-the-error or reorder
+    drill).
     """
     if getattr(user, "target_language", None) != "fr":
         return None

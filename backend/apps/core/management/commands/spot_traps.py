@@ -7,7 +7,7 @@ from django.db import transaction
 from apps.core.attempts import TEXT_LIMIT, spot_attempt
 from apps.core.learner.state import rebuild_learner_state
 from apps.core.models import Attempt
-from apps.core.spotting import SPOT_SOURCES, spot_the_error_answers
+from apps.core.spotting import SPOT_SOURCES, unspotted_drill_answers
 
 
 class Command(BaseCommand):
@@ -19,7 +19,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         through = Attempt.points.through
         # Matched on the stored texts: covers drill answers and Today items alike.
-        skip = {(prompt[:TEXT_LIMIT], answer) for prompt, answer in spot_the_error_answers()}
+        skip = {(prompt[:TEXT_LIMIT], answer) for prompt, answer in unspotted_drill_answers()}
         wrong = (
             Attempt.objects.filter(is_correct=False, source__in=SPOT_SOURCES)
             .only("id", "user_id", "prompt", "user_answer", "expected_answer")

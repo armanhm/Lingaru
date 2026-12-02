@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.attempts import safe_record_attempt
+from apps.core.spotting import spots_drill
 from apps.core.tagging import points_for_drill_item
 from apps.gamification.services import award_xp, check_streak
 
@@ -323,7 +324,7 @@ class SubmitAnswerView(APIView):
             user_answer=answer.user_answer,
             expected_answer=drill.correct_answer if drill else "",
             points=lambda: points_for_drill_item(drill) if drill else [],
-            spot=not (drill and drill.type == "error_detect"),
+            spot=spots_drill(drill),
         )
 
         return Response({"ok": True, "running_score": session.score})

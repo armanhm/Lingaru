@@ -4,7 +4,7 @@ from django.db import transaction
 
 from ..attempts import record_attempt
 from ..models import DailySession, MapPoint
-from ..spotting import spot_the_error_answers
+from ..spotting import unspotted_drill_answers
 from ..text import normalize
 
 
@@ -88,7 +88,7 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
         if "spot" not in item and is_correct is False:
             # Items stored before they carried the flag: look the drill up.
             answer = (item["prompt"], str(item["correct"]).strip())
-            spot = answer not in spot_the_error_answers(item["prompt"])
+            spot = answer not in unspotted_drill_answers(item["prompt"])
         record_attempt(
             user,
             source="core_session",

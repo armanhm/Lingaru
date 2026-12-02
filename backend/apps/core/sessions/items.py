@@ -11,8 +11,9 @@ from apps.grammar.models import GrammarDrillItem
 from services.llm.factory import create_llm_router
 
 from ..lemmas import normalize_lemma
-from ..models import MapPoint
+from ..models import MapPoint, Trap
 from ..spotting import spots_drill
+from ..traps import trap_item
 from .prompts import SYSTEM_PROMPT, build_prompt
 from .today import normalize
 
@@ -177,6 +178,41 @@ def write_items_with_ai(targets, article, level) -> tuple[list[dict], list[dict]
         return None
 
 
+# ---------------------------------------------------------------- traps
+
+
+def trap_items(targets) -> list[dict]:
+    """One approved question for each active trap among the targets, in target order.
+
+    Trap questions always come from the approved trap file, never from the AI.
+    """
+    ids = [t.pk for t in targets if t.kind == "trap"]
+    if not ids:
+        return []
+    traps = {
+        trap.point_id: trap
+        for trap in Trap.objects.filter(point_id__in=ids, active=True).select_related("point")
+    }
+    return [trap_item(traps[pk], 0) for pk in ids if pk in traps]
+
+
+def without_trap_words(targets) -> list[MapPoint]:
+    """The targets without the word points whose word is a French wrong form of an active
+    trap among them: a session never practises a trap and its lure as a word."""
+    ids = [t.pk for t in targets if t.kind == "trap"]
+    if not ids:
+        return list(targets)
+    lures = {
+        normalize_lemma(pair["wrong"])
+        for pairs in Trap.objects.filter(point_id__in=ids, active=True).values_list(
+            "pairs", flat=True
+        )
+        for pair in pairs
+        if pair.get("lang") == "fr"
+    }
+    return [t for t in targets if not (t.kind == "word" and t.key.removeprefix("word:") in lures)]
+
+
 # ---------------------------------------------------------------- fallback
 
 
@@ -289,7 +325,8 @@ def _random_items(level, need):
 
 
 def fallback_items(targets, article, level) -> list[dict]:
-    """Up to 8 questions from existing content: drills, target-word questions, vocabulary, random."""
+    """Up to 8 questions: the trap targets' approved questions first, then existing content
+    (drills, target-word questions, vocabulary, random)."""
     items, seen = [], set()
 
     def take(source):
@@ -301,6 +338,7 @@ def fallback_items(targets, article, level) -> list[dict]:
             seen.add(item["prompt"])
             items.append(item)
 
+    take(trap_items(targets))
     take(_grammar_items(targets))
     take(_target_word_items(targets))
     take(_vocabulary_items(article))

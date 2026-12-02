@@ -1,10 +1,14 @@
-"""Ranking what tonight's session practises: recurring points, then new words."""
+"""Ranking what tonight's session practises: recurring points, new words and a new trap."""
 
+import random
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from django.db.models import Q
+
 from apps.core.learner.state import current_mistake_weight
-from apps.core.models import DailySession, LearnerPointState, MapPoint
+from apps.core.models import DailySession, LearnerPointState, MapPoint, Trap
 
 # Scoring constants. score = W_MISTAKE * min(weight, 3)/3 + W_OVERDUE * min(days, 7)/7 (if overdue)
 # + W_WEAK * (1 - strength) + W_TCF * min(max(tcf_weight - 1, 0), 1)
@@ -23,12 +27,14 @@ CAME_BACK_MIN_WEIGHT = 0.5  # any mistake in roughly the last 14 days
 RECENT_SESSIONS = 3
 MAX_RECURRING = 3
 MAX_NEW_WORDS = 3
+CEFR_LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
+TRAP_KINDS = ("false_friend", "confusable", "structure")  # the order ties are broken in
 
 
 @dataclass
 class Target:
     point: MapPoint
-    reason: str  # "came_back", "due", "weak" or "new_word"
+    reason: str  # "came_back", "due", "weak", "new_word" or "new_trap"
     times: int = 0  # the rounded current mistake weight
 
 
@@ -41,10 +47,37 @@ def _recent_target_ids(user, now: datetime) -> set[int]:
     )
 
 
+def _is_overdue(state, now: datetime) -> bool:
+    return state.due_at is not None and state.due_at <= now
+
+
+def score_state(state, now: datetime, recent: set[int] = frozenset()) -> tuple[float, str]:
+    """A learner state's score and why it is chosen ("came_back", "due" or "weak").
+
+    `recent` holds the point ids targeted in the last sessions, which are penalised.
+    """
+    weight = current_mistake_weight(state, now)
+    overdue = _is_overdue(state, now)
+    point = state.point
+    overdue_days = (now - state.due_at) / timedelta(days=1) if overdue else 0
+    score = (
+        W_MISTAKE * min(weight, MISTAKE_CAP) / MISTAKE_CAP
+        + W_OVERDUE * min(overdue_days, OVERDUE_CAP_DAYS) / OVERDUE_CAP_DAYS
+        + W_WEAK * (1 - state.strength)
+        + W_TCF * min(max(point.tcf_weight - 1, 0), 1)
+        + W_FREQUENCY
+        * (1 - min(point.frequency_rank or FREQUENCY_CAP, FREQUENCY_CAP) / FREQUENCY_CAP)
+        - (PENALTY_RECENT if point.pk in recent else 0)
+    )
+    reason = "came_back" if weight >= CAME_BACK_MIN_WEIGHT else "due" if overdue else "weak"
+    return score, reason
+
+
 def _recurring(user, now: datetime) -> list[Target]:
     states = (
-        LearnerPointState.objects.filter(
-            user=user, attempts__gt=0, point__kind__in=("word", "grammar")
+        LearnerPointState.objects.filter(user=user, attempts__gt=0)
+        .filter(
+            Q(point__kind__in=("word", "grammar")) | Q(point__kind="trap", point__trap__active=True)
         )
         .exclude(cooldown_until__gt=now)
         .select_related("point")
@@ -53,21 +86,10 @@ def _recurring(user, now: datetime) -> list[Target]:
     scored = []
     for state in states:
         weight = current_mistake_weight(state, now)
-        overdue = state.due_at is not None and state.due_at <= now
-        if weight < MIN_MISTAKE_WEIGHT and not overdue:
+        if weight < MIN_MISTAKE_WEIGHT and not _is_overdue(state, now):
             continue
+        score, reason = score_state(state, now, recent)
         point = state.point
-        overdue_days = (now - state.due_at) / timedelta(days=1) if overdue else 0
-        score = (
-            W_MISTAKE * min(weight, MISTAKE_CAP) / MISTAKE_CAP
-            + W_OVERDUE * min(overdue_days, OVERDUE_CAP_DAYS) / OVERDUE_CAP_DAYS
-            + W_WEAK * (1 - state.strength)
-            + W_TCF * min(max(point.tcf_weight - 1, 0), 1)
-            + W_FREQUENCY
-            * (1 - min(point.frequency_rank or FREQUENCY_CAP, FREQUENCY_CAP) / FREQUENCY_CAP)
-            - (PENALTY_RECENT if point.pk in recent else 0)
-        )
-        reason = "came_back" if weight >= CAME_BACK_MIN_WEIGHT else "due" if overdue else "weak"
         scored.append((score, point.key, Target(point, reason, max(1, round(weight)))))
     scored.sort(key=lambda s: (-s[0], s[1]))
     return [t for _, _, t in scored[:MAX_RECURRING]]
@@ -83,3 +105,28 @@ def rank_targets(user, now: datetime, level: str) -> tuple[list[Target], list[Ta
         .order_by("frequency_rank", "key")[:MAX_NEW_WORDS]
     )
     return recurring, [Target(p, "new_word") for p in words]
+
+
+def new_trap(user, now: datetime, level: str, seed: str) -> Target | None:
+    """An active trap the learner has not met, at or below their level, from the kind they
+    have met least (ties: false friend, confusable, structure), picked with a fixed seed."""
+    allowed = CEFR_LEVELS[: CEFR_LEVELS.index(level) + 1]
+    unmet = (
+        Trap.objects.filter(active=True, point__cefr_level__in=allowed)
+        .exclude(point__learner_states__user=user)
+        .select_related("point")
+        .order_by("point__key")
+    )
+    by_kind: dict[str, list[Trap]] = {}
+    for trap in unmet:
+        by_kind.setdefault(trap.trap_kind, []).append(trap)
+    if not by_kind:
+        return None
+    met = Counter(
+        LearnerPointState.objects.filter(user=user, point__kind="trap").values_list(
+            "point__trap__trap_kind", flat=True
+        )
+    )
+    kind = min((k for k in TRAP_KINDS if k in by_kind), key=lambda k: met[k])
+    trap = random.Random(seed).choice(by_kind[kind])
+    return Target(trap.point, "new_trap")

@@ -15,10 +15,17 @@ from services.weather.forecast import fetch_forecast
 
 from ..learner.difficulty import effective_level
 from ..learner.interests import interest_weights
-from ..learner.ranking import rank_targets
+from ..learner.ranking import new_trap, rank_targets
 from ..learner.settle import settle_previous
 from ..models import Attempt, DailySession, LearnerProfile
-from .items import fallback_items, write_items_with_ai
+from .items import (
+    ITEM_COUNT,
+    _number,
+    fallback_items,
+    trap_items,
+    without_trap_words,
+    write_items_with_ai,
+)
 from .selection import choose_article_and_word
 
 logger = logging.getLogger(__name__)
@@ -134,8 +141,19 @@ def _target_steps(recurring, words) -> list[str]:
         steps.append("No recurring mistakes yet")
     if words:
         labels = ", ".join(_label(t.point) for t in words)
-        steps.append(f"Added {len(words)} new words at your level: {labels}")
+        plural = "" if len(words) == 1 else "s"
+        steps.append(f"Added {len(words)} new word{plural} at your level: {labels}")
     return steps
+
+
+def _with_trap_items(items: list[dict], targets) -> list[dict]:
+    """The AI's items with the trap targets' approved questions after them, at most 8 in all:
+    the last AI items make room."""
+    traps = trap_items(targets)
+    if not traps:
+        return items
+    kept = [{k: v for k, v in item.items() if k != "id"} for item in items]
+    return _number(kept[: max(ITEM_COUNT - len(traps), 0)] + traps)
 
 
 def _article_step(article, word, interests) -> str:
@@ -179,11 +197,13 @@ def _items(user, local_date, targets, article, level, now, allow_ai, steps, clai
             reason = "AI already used for this day"
         else:
             claimed.append(True)
-            written = write_items_with_ai(targets, article, level)
+            # Traps keep their approved questions: the AI never writes one.
+            others = [t for t in targets if t.kind != "trap"]
+            written = write_items_with_ai(others, article, level)
             if written is not None:
                 items, examples = written
                 steps.append(f"Wrote {len(items)} questions")
-                return "full", items, examples
+                return "full", _with_trap_items(items, targets), examples
             reason = "AI unavailable"
     steps.append(f"Used saved questions ({reason})")
     return "fallback", fallback_items(targets, article, level), []
@@ -219,8 +239,18 @@ def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> Daily
     steps = _settle(user, local_date)
     level = effective_level(user)
     recurring, new_words = rank_targets(user, now, level)
-    targets = [t.point for t in recurring + new_words]
+    trap = new_trap(user, now, level, f"{user.pk}:{local_date}")
+    if trap is not None:
+        new_words = new_words[:-1]  # the trap takes the last new-word slot
+    chosen = recurring + new_words + ([trap] if trap else [])
+    kept = {p.pk for p in without_trap_words([t.point for t in chosen])}
+    recurring, new_words = (
+        [t for t in group if t.point.pk in kept] for group in (recurring, new_words)
+    )
+    targets = [t.point for t in chosen if t.point.pk in kept]
     steps.extend(_target_steps(recurring, new_words))
+    if trap is not None:
+        steps.append(f"Added a trap: {trap.point.trap.title}")
     interests = interest_weights(user)
     article, word = choose_article_and_word(user, targets, now, interests)
     steps.append(_article_step(article, word, interests))

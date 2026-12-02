@@ -5,8 +5,14 @@ import pytest
 from django.contrib.auth import get_user_model
 
 from apps.content.models import Lesson, Question, Topic
-from apps.core.models import MapPoint
-from apps.core.sessions.items import english_variants, fallback_items, write_items_with_ai
+from apps.core.models import MapPoint, Trap
+from apps.core.sessions.items import (
+    english_variants,
+    fallback_items,
+    trap_items,
+    without_trap_words,
+    write_items_with_ai,
+)
 from apps.core.sessions.selection import learner_level
 from apps.core.sessions.today import check_answer
 from apps.discover.models import DiscoverCard
@@ -352,3 +358,71 @@ def test_fallback_mcq_options_are_distinct(user, lesson):
     items = fallback_items([], None, learner_level(user))
     mcq = next(i for i in items if i["prompt"] == "Choisis")
     assert sorted(mcq["options"]) == ["allez", "va", "vont"]
+
+
+def _trap(slug, pairs, active=True, questions=2):
+    point = MapPoint.objects.create(kind="trap", key=f"trap:{slug}", label_fr=slug, cefr_level="A2")
+    Trap.objects.create(
+        point=point,
+        trap_kind="false_friend",
+        title=f"{slug} title",
+        explanation="e",
+        pairs=pairs,
+        questions=[
+            {
+                "kind": "mcq",
+                "prompt": f"{slug} question {n}",
+                "options": ["a", "b"],
+                "correct": "a",
+                "explanation": "approved",
+            }
+            for n in range(questions)
+        ],
+        active=active,
+    )
+    return point
+
+
+def test_trap_items_give_one_approved_question_per_active_trap(user):
+    first = _trap("librairie", [{"wrong": "librairie", "right": "bibliothèque", "lang": "fr"}])
+    gone = _trap("gone", [], active=False)
+    word = _point("word", "chat")
+    items = trap_items([word, gone, first])
+    assert [i["prompt"] for i in items] == ["librairie question 0"]
+    assert items[0]["points"] == ["trap:librairie"]
+    assert items[0]["trap_title"] == "librairie title"
+    assert trap_items([word]) == []
+
+
+def test_fallback_uses_the_trap_question_first(user, lesson):
+    cat = GrammarCategory.objects.create(name="c", slug="c")
+    gt = GrammarTopic.objects.create(category=cat, title="G", slug="g", explanation="x")
+    gp = _point("grammar", "g", grammar_topic=gt)
+    for n in range(12):
+        GrammarDrillItem.objects.create(
+            topic=gt, type="fill_blank", prompt=f"D{n}", correct_answer="a"
+        )
+    trap = _trap("librairie", [{"wrong": "librairie", "right": "bibliothèque", "lang": "fr"}])
+    items = fallback_items([gp, trap], None, learner_level(user))
+    assert len(items) == 8
+    assert (items[0]["id"], items[0]["prompt"]) == ("q1", "librairie question 0")
+    assert items[0]["points"] == ["trap:librairie"]
+    assert [i["prompt"] for i in items[1:]] == [f"D{n}" for n in range(7)]
+
+
+def test_without_trap_words_drops_the_words_a_trap_is_about(user):
+    trap = _trap(
+        "ff-actuellement",
+        [
+            {"wrong": "Actuellement", "right": "en fait", "lang": "fr"},
+            {"wrong": "actually", "right": "currently", "lang": "en"},
+        ],
+    )
+    gone = _trap("gone", [{"wrong": "chat", "right": "chien", "lang": "fr"}], active=False)
+    actuellement = _point("word", "actuellement")
+    actually = _point("word", "actually")
+    chat = _point("word", "chat")
+    grammar = _point("grammar", "actuellement")
+    targets = [actuellement, actually, chat, grammar, trap, gone]
+    assert without_trap_words(targets) == [actually, chat, grammar, trap, gone]
+    assert without_trap_words([actuellement, chat]) == [actuellement, chat]

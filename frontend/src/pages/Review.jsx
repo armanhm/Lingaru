@@ -13,7 +13,7 @@ import { Button, Sheet, SheetBlock, SheetTitle, Skeleton, cx } from "../componen
 
 /*
  * One review, at /today/review?id=<id>: the title and how many points were
- * due, the steps the core took (written in once per review), the questions in
+ * due when it was built (it holds at most 8 of them), the steps the core took (written in once per review), the questions in
  * the morning session's style, the end line, and then "Review again" while
  * points are still due, or when the next review is. The server never sends a
  * solution before a question is answered. A review that is not the learner's
@@ -160,7 +160,10 @@ function ReviewSheet({ id }) {
 
   return (
     <Sheet>
-      <SheetTitle ref={titleRef} note={review.mode === "due" ? t("review.dueNote", { count: total }) : undefined}>
+      <SheetTitle
+        ref={titleRef}
+        note={review.mode === "due" && review.due_found != null ? t("review.dueNote", { count: review.due_found }) : undefined}
+      >
         {t("review.title")}
       </SheetTitle>
       {steps.length > 0 && (

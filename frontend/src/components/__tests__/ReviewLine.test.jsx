@@ -177,6 +177,6 @@ describe("ReviewLine", () => {
     getReviewSummary.mockResolvedValue(summary({ due: 0, next_due_at: new Date(2026, 11, 2).toISOString() }));
     renderLine();
     await screen.findByText(/Nothing due/);
-    expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}|—/u);
+    expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}|\u2014/u);
   });
 });

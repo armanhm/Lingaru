@@ -298,8 +298,11 @@ def test_start_builds_at_most_eight_unique_items_with_steps(user, category):
     assert prompts[:3] == ["Meme question", "actuellement question", "librairie question"]
     assert prompts[3:] == [f"Translate: w{n}" for n in range(5)]
     assert "Translate: librairie" not in prompts
+    # 11 due points a question exists for, as Today's line counts them; 8 fit the review.
+    assert review.due_summary(user, now)["due"] == 11
+    assert started.due_found == 11
     assert started.steps == [
-        "Found 8 due points",
+        "Found 11 due points, practising 8",
         "3 came back from your mistakes",
         "2 traps to practise again",
     ]
@@ -309,7 +312,15 @@ def test_steps_leave_out_empty_counts_and_say_one_point(user):
     word = _point("word", "seul", label_en="alone")
     _state(user, word)
     _taught(user, word)
-    assert review.start_review(user, "due").steps == ["Found 1 due point"]
+    started = review.start_review(user, "due")
+    assert started.steps == ["Found 1 due point"]
+    assert started.due_found == 1
+
+
+def test_weakest_review_has_no_due_count(user):
+    word = _point("word", "faible", label_en="weak")
+    _state(user, word, due=3)
+    assert review.start_review(user, "weakest").due_found is None
 
 
 def test_start_resumes_same_day_and_builds_new_next_day(user):

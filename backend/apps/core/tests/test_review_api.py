@@ -143,11 +143,13 @@ def test_payload_hides_solutions_until_answered(user):
         "summary",
         "feedback",
         "still_due",
+        "due_found",
     }
     assert (data["mode"], data["date"]) == ("due", session_date(user).isoformat())
     assert data["summary"] == {"answered": 0, "total": 2, "score": 0}
     assert data["feedback"] == {"not_useful": []}
     assert data["still_due"] == 2
+    assert data["due_found"] == 2
     assert data["steps"][0] == "Found 2 due points"
     for item in data["items"]:
         assert not {"correct", "accept", "explanation", "trap_title", "points"} & set(item)

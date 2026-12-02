@@ -257,6 +257,9 @@ class ReviewSession(models.Model):
     answers = models.JSONField(default=dict, blank=True)
     feedback = models.JSONField(default=dict, blank=True)
     steps = models.JSONField(default=list)
+    # How many due points a question existed for when a due review was built; the
+    # review holds at most 8 of them. Empty for a review of the weakest points.
+    due_found = models.PositiveIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

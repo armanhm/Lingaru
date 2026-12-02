@@ -238,9 +238,10 @@ def _plural(count: int, word: str) -> str:
     return f"{count} {word}{'' if count == 1 else 's'}"
 
 
-def _pick(states, now) -> tuple[list[dict], list[LearnerPointState]]:
+def _pick(states, now) -> tuple[list[dict], list[LearnerPointState], int]:
     """Up to MAX_REVIEW_ITEMS items, one per point, unique prompts, in the states' order;
-    never a trap together with a word that is one of its French wrong forms."""
+    never a trap together with a word that is one of its French wrong forms. Also returns
+    how many of the states a question exists for (Today's line counts the same)."""
     built = buildable([s.point for s in states])
     states = [s for s in states if s.point.pk in built]
     kept = {p.pk for p in without_trap_words([s.point for s in states])}
@@ -254,11 +255,15 @@ def _pick(states, now) -> tuple[list[dict], list[LearnerPointState]]:
         chosen.append(state)
         if len(items) == MAX_REVIEW_ITEMS:
             break
-    return items, chosen
+    return items, chosen, len(states)
 
 
-def _due_steps(chosen, now) -> list[str]:
-    steps = [f"Found {_plural(len(chosen), 'due point')}"]
+def _due_steps(found: int, chosen, now) -> list[str]:
+    """`found` is every due point a question exists for; `chosen` the ones in the review."""
+    first = f"Found {_plural(found, 'due point')}"
+    if found > len(chosen):
+        first += f", practising {len(chosen)}"
+    steps = [first]
     came_back = sum(1 for s in chosen if score_state(s, now)[1] == "came_back")
     if came_back:
         steps.append(f"{came_back} came back from your mistakes")
@@ -279,11 +284,12 @@ def start_review(user, mode: str) -> ReviewSession:
         open_review = _open_review(user, now)
         if open_review is not None:
             return open_review
+        due_found = None
         if mode == "due":
-            items, chosen = _pick(candidates(user, now), now)
-            steps = _due_steps(chosen, now)
+            items, chosen, due_found = _pick(candidates(user, now), now)
+            steps = _due_steps(due_found, chosen, now)
         else:
-            items, chosen = _pick(_weakest(user, now), now)
+            items, chosen, _ = _pick(_weakest(user, now), now)
             steps = [f"Picked your {_plural(len(chosen), 'weakest point')}"]
         if not items:
             raise NothingToReview()
@@ -293,6 +299,7 @@ def start_review(user, mode: str) -> ReviewSession:
             mode=mode,
             items=_number(items),
             steps=steps,
+            due_found=due_found,
         )
 
 
@@ -374,4 +381,5 @@ def review_payload(review, user) -> dict:
         "summary": summary(review),
         "feedback": feedback_view(review),
         "still_due": _due_count(user, timezone.now()),
+        "due_found": review.due_found,
     }

@@ -29,6 +29,7 @@ const review = (over = {}) => ({
   summary: { answered: 0, total: 2, score: 0 },
   feedback: { not_useful: [] },
   still_due: 2,
+  due_found: 2,
   ...over,
 });
 const reply = (over) => ({ data: review(over) });
@@ -86,7 +87,15 @@ describe("Review", () => {
     expect(screen.getByText("\"actuellement\" means")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "currently" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Écrivez : the bread" })).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}|—/u);
+    expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}|\u2014/u);
+  });
+
+  it("says how many points were due, not how many the review holds", async () => {
+    getReview.mockResolvedValue(reply({ due_found: 15, steps: ["Found 15 due points, practising 2"] }));
+    renderReview();
+    expect(await screen.findByText("15 due")).toBeInTheDocument();
+    expect(screen.queryByText("2 due")).not.toBeInTheDocument();
+    expect(screen.getByText("Found 15 due points, practising 2")).toBeInTheDocument();
   });
 
   it("moves focus to the title once the review arrives", async () => {

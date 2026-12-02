@@ -94,7 +94,7 @@ None in this layer. Celery tasks in other apps (`exam_prep`, `content`, `discove
 |---|---|---|
 | `google-genai` | `>=1.0.0,<2.0` | Gemini chat and vision |
 | `groq` | `>=0.11.0,<1.0` | Groq chat |
-| Settings | | `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.0-flash`), `GROQ_API_KEY`, `GROQ_MODEL` (default `llama-3.3-70b-versatile`) |
+| Settings | | `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.1-flash-lite`), `GROQ_API_KEY`, `GROQ_MODEL` (default `openai/gpt-oss-120b`) |
 
 ## 8. Deviations / open questions
 

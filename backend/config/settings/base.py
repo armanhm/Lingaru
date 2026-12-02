@@ -150,7 +150,7 @@ TELEGRAM_BOT_TOKEN = config("TELEGRAM_BOT_TOKEN", default="")
 
 # LLM Providers
 GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
-GEMINI_MODEL = config("GEMINI_MODEL", default="gemini-2.0-flash")
+GEMINI_MODEL = config("GEMINI_MODEL", default="gemini-3.1-flash-lite")
 
 GEMINI_EMBEDDING_MODEL = config(
     "GEMINI_EMBEDDING_MODEL",
@@ -158,7 +158,7 @@ GEMINI_EMBEDDING_MODEL = config(
 )
 
 GROQ_API_KEY = config("GROQ_API_KEY", default="")
-GROQ_MODEL = config("GROQ_MODEL", default="llama-3.3-70b-versatile")
+GROQ_MODEL = config("GROQ_MODEL", default="openai/gpt-oss-120b")
 
 # Phase B chat-memory wiring kill switch. When False (default) the
 # /api/memory/ REST endpoints still work as a personal note bank, but

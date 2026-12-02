@@ -13,6 +13,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
 
+const Today = lazy(() => import("./pages/Today"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Topics = lazy(() => import("./pages/Topics"));
 const TopicDetail = lazy(() => import("./pages/TopicDetail"));
@@ -89,6 +90,7 @@ export default function App() {
         >
           {/* Sheet pages: declared outside the column, they fill the content
              area edge to edge. The Assistant has its own full-height region. */}
+          <Route path="today" element={<Today />} />
           <Route path="progress" element={<Progress />} />
           <Route path="topics/:id" element={<TopicDetail />} />
           <Route path="lesson/:id" element={<LessonDetail />} />

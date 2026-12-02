@@ -1,0 +1,217 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import i18n from "../../i18n";
+
+const authValue = { user: { username: "ada", target_language: "fr" } };
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
+vi.mock("../../api/core", () => ({ getToday: vi.fn(), answerToday: vi.fn() }));
+vi.mock("../../components/AudioPlayButton", () => ({ default: () => null }));
+
+import Today from "../Today";
+import { getToday, answerToday } from "../../api/core";
+
+const session = (over = {}) => ({
+  id: 7,
+  date: "2026-12-01",
+  status: "full",
+  minutes: 6,
+  article: {
+    id: 1,
+    title: "Le marché du matin",
+    article_fr: "Le marché ouvre tôt.",
+    article_en: "The market opens early.",
+    key_vocabulary: [
+      { fr: "le marché", en: "market" },
+      { fr: "ouvrir" },
+    ],
+  },
+  weather: {
+    city: "Paris",
+    condition: "rain",
+    low: 4,
+    high: 9,
+    text_fr: "À Paris aujourd'hui, il pleut.",
+    text_en: "In Paris today, it is raining.",
+    words: [
+      { fr: "la pluie", en: "rain" },
+      { fr: "un parapluie", en: "an umbrella" },
+      { fr: "il pleut", en: "it is raining" },
+    ],
+  },
+  items: [
+    { id: "q1", kind: "mcq", prompt: "Quel est le bon article ?", options: ["le", "la"] },
+    { id: "q2", kind: "true_false", prompt: "Le marché ouvre tard." },
+    { id: "q3", kind: "short", prompt: "Écrivez : the sun" },
+  ],
+  examples: [{ fr: "Il pleut.", en: "It rains.", point: "" }],
+  steps: ["Chose 2 of your recurring mistakes: a, b", "Wrote 3 questions"],
+  answered: 0,
+  total: 3,
+  score: 0,
+  targets: [],
+  returning_mistakes: 2,
+  ...over,
+});
+const reply = (over) => ({ data: session(over) });
+
+function renderToday() {
+  return render(
+    <MemoryRouter initialEntries={["/today"]}>
+      <Routes>
+        <Route path="/today" element={<Today />} />
+        <Route path="/dashboard" element={<p>dashboard page</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(async () => {
+  getToday.mockReset();
+  answerToday.mockReset();
+  getToday.mockResolvedValue(reply());
+  authValue.user.target_language = "fr";
+  await i18n.changeLanguage("en");
+});
+
+describe("Today", () => {
+  it("renders article, weather, questions and steps", async () => {
+    renderToday();
+    expect(await screen.findByRole("heading", { level: 1, name: "Aujourd'hui" })).toBeInTheDocument();
+    expect(screen.getByText("mardi 1 décembre 2026")).toHaveAttribute("lang", "fr");
+    expect(screen.getByRole("heading", { name: "Read" })).toBeInTheDocument();
+    expect(screen.getByText("Le marché du matin")).toBeInTheDocument();
+    expect(screen.getByText("Le marché ouvre tôt.")).toBeInTheDocument();
+    expect(screen.getByText("market")).toBeInTheDocument();
+    expect(screen.getByText("ouvrir")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "The weather" })).toBeInTheDocument();
+    expect(screen.getByText("À Paris aujourd'hui, il pleut.")).toHaveAttribute("lang", "fr");
+    expect(screen.getByText("un parapluie")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Practice" })).toBeInTheDocument();
+    expect(screen.getByText("Quel est le bon article ?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "le" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "True" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "False" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Écrivez : the sun" })).toBeInTheDocument();
+    expect(screen.getByText("Il pleut.")).toBeInTheDocument();
+    const details = screen.getByText("How this was made").closest("details");
+    expect(details).not.toHaveAttribute("open");
+    expect(within(details).getByText("Wrote 3 questions")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
+  it("shows True and False in English", async () => {
+    renderToday();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.getByRole("button", { name: "True" })).toBeInTheDocument();
+  });
+
+  it("hides the weather section when weather is null", async () => {
+    getToday.mockResolvedValue(reply({ weather: null }));
+    renderToday();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("heading", { name: "The weather" })).not.toBeInTheDocument();
+  });
+
+  it("answers an mcq and shows the correction", async () => {
+    const user = userEvent.setup();
+    answerToday.mockResolvedValue({
+      data: { correct: false, expected: "la", explanation: "Marché is masculine, soleil too.", answered: 1, total: 3, score: 0 },
+    });
+    renderToday();
+    await user.click(await screen.findByRole("button", { name: "le" }));
+    expect(answerToday).toHaveBeenCalledWith(7, "q1", "le");
+    const struck = await screen.findByText("le", { selector: "s" });
+    expect(struck).toHaveClass("text-err");
+    expect(screen.getByText("la", { selector: "span" })).toHaveClass("text-ok");
+    expect(screen.getByText("Marché is masculine, soleil too.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "le" })).not.toBeInTheDocument();
+  });
+
+  it("sends a true_false answer as a boolean and shows Vrai or Faux", async () => {
+    const user = userEvent.setup();
+    answerToday.mockResolvedValue({
+      data: { correct: true, expected: false, explanation: "", answered: 1, total: 3, score: 1 },
+    });
+    renderToday();
+    await user.click(await screen.findByRole("button", { name: "False" }));
+    expect(answerToday).toHaveBeenCalledWith(7, "q2", false);
+    expect(await screen.findByText("Correct")).toBeInTheDocument();
+  });
+
+  it("answers a short question by submit, and never sends a blank one", async () => {
+    const user = userEvent.setup();
+    answerToday.mockResolvedValue({
+      data: { correct: true, expected: "le soleil", explanation: "", answered: 1, total: 3, score: 1 },
+    });
+    renderToday();
+    const input = await screen.findByRole("textbox", { name: "Écrivez : the sun" });
+    const submit = screen.getByRole("button", { name: "Check" });
+    expect(submit).toBeDisabled();
+    await user.type(input, "   ");
+    expect(submit).toBeDisabled();
+    await user.clear(input);
+    await user.type(input, "le soleil");
+    await user.click(submit);
+    expect(answerToday).toHaveBeenCalledWith(7, "q3", "le soleil");
+    expect(await screen.findByText("Correct")).toBeInTheDocument();
+  });
+
+  it("shows an answered item from the server", async () => {
+    getToday.mockResolvedValue(
+      reply({
+        answered: 1,
+        score: 0,
+        items: [
+          { id: "q2", kind: "true_false", prompt: "Le marché ouvre tard.", answer: { given: true, correct: false, expected: false, explanation: "Il ouvre tôt." } },
+        ],
+        total: 1,
+      }),
+    );
+    renderToday();
+    expect(await screen.findByText("True", { selector: "s" })).toBeInTheDocument();
+    expect(screen.getByText("False", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getByText("Il ouvre tôt.")).toBeInTheDocument();
+  });
+
+  it("shows the score when all answered", async () => {
+    getToday.mockResolvedValue(
+      reply({
+        answered: 2,
+        total: 2,
+        score: 1,
+        items: [
+          { id: "q1", kind: "mcq", prompt: "P1", options: ["a", "b"], answer: { given: "a", correct: true, expected: "a", explanation: "" } },
+          { id: "q2", kind: "short", prompt: "P2", answer: { given: "x", correct: false, expected: "y", explanation: "" } },
+        ],
+      }),
+    );
+    renderToday();
+    expect(await screen.findByText("2 of 2 answered, 1 right")).toBeInTheDocument();
+  });
+
+  it("error shows Retry and retry focuses the title", async () => {
+    const user = userEvent.setup();
+    getToday.mockRejectedValueOnce(new Error("boom"));
+    renderToday();
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not load today's session.");
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    const title = await screen.findByRole("heading", { level: 1, name: "Aujourd'hui" });
+    await waitFor(() => expect(title).toHaveFocus());
+    expect(getToday).toHaveBeenCalledTimes(2);
+  });
+
+  it("is a status while loading", () => {
+    getToday.mockReturnValue(new Promise(() => {}));
+    renderToday();
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+
+  it("redirects learners of English", async () => {
+    authValue.user.target_language = "en";
+    renderToday();
+    expect(await screen.findByText("dashboard page")).toBeInTheDocument();
+    expect(getToday).not.toHaveBeenCalled();
+  });
+});

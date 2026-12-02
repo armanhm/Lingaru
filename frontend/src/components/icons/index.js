@@ -7,6 +7,7 @@ import { createIcon } from "./createIcon";
 import * as d from "./defs";
 
 /* Navigation */
+export const HomeIcon = /* @__PURE__ */ createIcon("HomeIcon", d.home);
 export const TodayIcon = /* @__PURE__ */ createIcon("TodayIcon", d.today);
 export const NotesIcon = /* @__PURE__ */ createIcon("NotesIcon", d.notes);
 export const TopicsIcon = /* @__PURE__ */ createIcon("TopicsIcon", d.topics);

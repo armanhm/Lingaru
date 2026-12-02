@@ -10,6 +10,7 @@ import { useLastActivity } from "../hooks/useResumeSession";
 import { Confetti } from "../components/ui";
 import { activityLabel } from "../lib/activityLabel";
 import AudioPlayButton from "../components/AudioPlayButton";
+import TodayWidget from "../components/core/TodayWidget";
 
 function localeForLanguage(targetLanguage) {
   return targetLanguage === "en" ? "en-US" : "fr-FR";
@@ -797,6 +798,8 @@ export default function Dashboard() {
       {celebrate && <Confetti count={60} duration={2000} />}
 
       <div className="max-w-7xl mx-auto space-y-5">
+        <TodayWidget />
+
         <HybridHeader
           user={user}
           stats={stats}

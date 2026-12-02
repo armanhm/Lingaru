@@ -1,4 +1,4 @@
-import { TodayIcon } from "../components/icons";
+import { HomeIcon } from "../components/icons";
 import { navIcon } from "./navIcon";
 
 /**
@@ -34,7 +34,7 @@ export const MODE_CONFIG = {
   general: {
     landing: "/dashboard",
     visible: [
-      "/", "/dashboard", "/topics", "/discover", "/news",
+      "/", "/today", "/dashboard", "/topics", "/discover", "/news",
       "/practice/dictation", "/practice/pronunciation",
       "/practice/conjugation", "/practice/srs",
       "/mini-games", "/grammar",
@@ -53,7 +53,7 @@ export const MODE_CONFIG = {
     // Exam learners get ALL features (per spec), exam-prep just leads
     // the dashboard. Same allow-list as general PLUS exam-prep.
     visible: [
-      "/", "/dashboard", "/topics", "/discover", "/news",
+      "/", "/today", "/dashboard", "/topics", "/discover", "/news",
       "/practice/dictation", "/practice/pronunciation",
       "/practice/conjugation", "/practice/srs",
       "/mini-games", "/grammar", "/exam-prep",
@@ -73,7 +73,7 @@ export const MODE_CONFIG = {
     // can jump to any feature directly. The personality lives in WHERE
     // they land and the visual theme.
     visible: [
-      "/", "/dashboard", "/topics", "/discover", "/news",
+      "/", "/today", "/dashboard", "/topics", "/discover", "/news",
       "/practice/dictation", "/practice/pronunciation",
       "/practice/conjugation", "/practice/srs",
       "/mini-games", "/grammar", "/exam-prep",
@@ -111,16 +111,18 @@ export function filterNavForMode(sections, mode, targetLanguage) {
   // Dashboard briefly flashes Dashboard then redirects to Assistant which
   // looks like a glitch.
   if (mode === "agentic") {
-    const homeIcon = navIcon(TodayIcon);
+    const homeIcon = navIcon(HomeIcon);
     filtered = filtered.map((section) => {
       const items = section.items
         .filter((it) => it.to !== "/" && it.to !== "/dashboard")
         .map((it) => (it.to === "/assistant" ? { ...it, labelKey: "nav.home", icon: homeIcon } : it));
-      // Hoist Home to the top of whichever section it lives in.
+      // Hoist Home to the top of whichever section it lives in, just after
+      // Today, which is first in every mode.
       const homeIdx = items.findIndex((it) => it.to === "/assistant");
-      if (homeIdx > 0) {
+      const top = items[0]?.to === "/today" ? 1 : 0;
+      if (homeIdx > top) {
         const [home] = items.splice(homeIdx, 1);
-        items.unshift(home);
+        items.splice(top, 0, home);
       }
       return { ...section, items };
     });

@@ -59,7 +59,47 @@
     "menu": "Menu"
   },
 
+  "today": {
+    "title": "Aujourd'hui",
+    "read": "Lire",
+    "weather": "La météo",
+    "practice": "Exercices",
+    "examples": "Exemples",
+    "howMade": "Comment cette séance a été préparée",
+    "start": "Commencer",
+    "keyWords": "Mots clés",
+    "weatherWords": "Mots de la météo",
+    "loading": "Chargement de la séance du jour…",
+    "error": "Impossible de charger la séance du jour.",
+    "true": "Vrai",
+    "false": "Faux",
+    "check": "Vérifier",
+    "correct": "Correct",
+    "yourAnswer": "Votre réponse : ",
+    "rightAnswer": "Bonne réponse : ",
+    "answerError": "Impossible d'enregistrer cette réponse. Réessayez.",
+    "weatherLine": "{{city}} : {{condition}}, de {{low}} à {{high}} °C",
+    "conditions": {
+      "clear": "Dégagé",
+      "cloudy": "Nuageux",
+      "fog": "Brouillard",
+      "drizzle": "Bruine",
+      "rain": "Pluie",
+      "snow": "Neige",
+      "storm": "Orage"
+    },
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "comeBack_one": "{{count}} de vos erreurs revient",
+    "comeBack_other": "{{count}} de vos erreurs reviennent",
+    "answeredOf_one": "{{answered}} sur {{total}} répondue",
+    "answeredOf_other": "{{answered}} sur {{total}} répondues",
+    "scoreLine_one": "{{answered}} sur {{total}} répondues, {{count}} juste",
+    "scoreLine_other": "{{answered}} sur {{total}} répondues, {{count}} justes"
+  },
+
   "nav": {
+    "today": "Aujourd'hui",
     "dashboard": "Tableau de bord",
     "topics": "Sujets",
     "discover": "Découvrir",

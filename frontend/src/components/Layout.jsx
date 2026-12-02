@@ -2,7 +2,7 @@ import { Suspense, useState, useRef, useEffect, useMemo, useCallback } from "rea
 import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  TodayIcon, NotesIcon, TopicsIcon, DiscoverIcon, NewsIcon, AssistantIcon, AgentsIcon,
+  HomeIcon, TodayIcon, NotesIcon, TopicsIcon, DiscoverIcon, NewsIcon, AssistantIcon, AgentsIcon,
   DictionaryIcon, OurNotesIcon, ProgressIcon, DictationIcon, PronunciationIcon,
   ConjugationIcon, FlashcardsIcon, GamesIcon, GrammarIcon, ExamIcon, MenuIcon, CloseIcon,
   ChevronDownIcon, SettingsIcon, LogOutIcon, SidebarCollapseIcon, SidebarExpandIcon,
@@ -20,7 +20,8 @@ const NAV_SECTIONS = [
   {
     label: null,
     items: [
-      { to: "/", labelKey: "nav.dashboard", icon: navIcon(TodayIcon) },
+      { to: "/today", labelKey: "nav.today", languages: ["fr"], icon: navIcon(TodayIcon) },
+      { to: "/", labelKey: "nav.dashboard", icon: navIcon(HomeIcon) },
       { to: "/my-notes", labelKey: "nav.myNotes", icon: navIcon(NotesIcon) },
       { to: "/topics", labelKey: "nav.topics", icon: navIcon(TopicsIcon) },
       { to: "/discover", labelKey: "nav.discover", icon: navIcon(DiscoverIcon) },

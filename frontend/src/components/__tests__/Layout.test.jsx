@@ -97,6 +97,25 @@ describe("Layout shell", () => {
     expect(labels).toEqual(GENERAL_LABELS);
   });
 
+  it("Today is the first item in every mode for a learner of French, and absent for English", () => {
+    for (const mode of ["general", "exam", "agentic"]) {
+      authValue.user.target_language = "fr";
+      authValue.user.mode = mode;
+      try {
+        const { unmount } = renderAt("/");
+        const nav = screen.getByRole("navigation", { name: en.layout.mainNav });
+        expect(within(nav).getAllByRole("link")[0]).toHaveTextContent(en.nav.today);
+        expect(within(nav).getAllByRole("link")[0]).toHaveAttribute("href", "/today");
+        unmount();
+      } finally {
+        authValue.user.target_language = "en";
+        authValue.user.mode = "general";
+      }
+    }
+    renderAt("/");
+    expect(screen.queryByRole("link", { name: en.nav.today })).not.toBeInTheDocument();
+  });
+
   it("shows no emoji in the sidebar", () => {
     renderAt("/");
     const nav = screen.getByRole("navigation", { name: en.layout.mainNav });

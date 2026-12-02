@@ -59,7 +59,47 @@
     "menu": "Menu"
   },
 
+  "today": {
+    "title": "Aujourd'hui",
+    "read": "Read",
+    "weather": "The weather",
+    "practice": "Practice",
+    "examples": "Examples",
+    "howMade": "How this was made",
+    "start": "Start",
+    "keyWords": "Key words",
+    "weatherWords": "Words for the weather",
+    "loading": "Loading today's session…",
+    "error": "We could not load today's session.",
+    "true": "True",
+    "false": "False",
+    "check": "Check",
+    "correct": "Correct",
+    "yourAnswer": "Your answer: ",
+    "rightAnswer": "Right answer: ",
+    "answerError": "We could not save that answer. Try again.",
+    "weatherLine": "{{city}}: {{condition}}, {{low}} to {{high}} °C",
+    "conditions": {
+      "clear": "Clear",
+      "cloudy": "Cloudy",
+      "fog": "Fog",
+      "drizzle": "Drizzle",
+      "rain": "Rain",
+      "snow": "Snow",
+      "storm": "Storm"
+    },
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "comeBack_one": "{{count}} of your mistakes comes back",
+    "comeBack_other": "{{count}} of your mistakes come back",
+    "answeredOf_one": "{{answered}} of {{total}} answered",
+    "answeredOf_other": "{{answered}} of {{total}} answered",
+    "scoreLine_one": "{{answered}} of {{total}} answered, {{count}} right",
+    "scoreLine_other": "{{answered}} of {{total}} answered, {{count}} right"
+  },
+
   "nav": {
+    "today": "Today",
     "dashboard": "Dashboard",
     "topics": "Topics",
     "discover": "Discover",

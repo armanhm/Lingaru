@@ -68,6 +68,14 @@ function ReviewSheet({ id }) {
 
   const markRetry = useRetryFocus({ failed, ready: review !== null, titleRef, messageRef });
 
+  // The control that opened this review (Start on Today, or Review again on
+  // the last one) unmounts on the way here, so focus goes to the title once
+  // the review arrives and the new page is announced.
+  const loaded = review !== null;
+  useEffect(() => {
+    if (loaded) titleRef.current?.focus();
+  }, [loaded]);
+
   const retry = useCallback(() => {
     markRetry();
     setFailed(false);

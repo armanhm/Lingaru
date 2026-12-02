@@ -61,6 +61,19 @@ describe("ReviewLine", () => {
     expect(await screen.findByText("at /today/review?id=31")).toBeInTheDocument();
   });
 
+  it("sends one request when Start is pressed twice", async () => {
+    getReviewSummary.mockResolvedValue(summary());
+    let finish;
+    startReview.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderLine();
+    const start = await screen.findByRole("button", { name: "Start" });
+    await userEvent.dblClick(start);
+    await userEvent.click(start);
+    expect(startReview).toHaveBeenCalledTimes(1);
+    finish({ data: { id: 31 } });
+    expect(await screen.findByText("at /today/review?id=31")).toBeInTheDocument();
+  });
+
   it("says item for one", async () => {
     getReviewSummary.mockResolvedValue(summary({ due: 1 }));
     renderLine();

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../i18n";
 
@@ -89,6 +89,12 @@ describe("Review", () => {
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}|—/u);
   });
 
+  it("moves focus to the title once the review arrives", async () => {
+    renderReview();
+    const title = await screen.findByRole("heading", { level: 1, name: "Review" });
+    await waitFor(() => expect(title).toHaveFocus());
+  });
+
   it("writes the steps in once per review", async () => {
     const { unmount } = renderReview();
     const steps = await screen.findByRole("list", { name: "How this review was made" });
@@ -160,6 +166,9 @@ describe("Review", () => {
     expect(await screen.findByText("at /today/review?id=6")).toBeInTheDocument();
     expect(await screen.findByText("Found 3 due points")).toBeInTheDocument();
     expect(getReview).toHaveBeenLastCalledWith(6);
+    // The Review again link is gone: the new review's title takes focus.
+    const title = screen.getByRole("heading", { level: 1, name: "Review" });
+    await waitFor(() => expect(title).toHaveFocus());
   });
 
   it("shows when the next review is once nothing is still due", async () => {
@@ -214,6 +223,12 @@ describe("Review", () => {
     getReview.mockRejectedValue({ response: { status: 404 } });
     renderReview();
     expect(await screen.findByText("today page")).toBeInTheDocument();
+  });
+
+  it("goes back to Today with an id that is not a number", async () => {
+    renderReview("/today/review?id=abc");
+    expect(await screen.findByText("today page")).toBeInTheDocument();
+    expect(getReview).not.toHaveBeenCalled();
   });
 
   it("goes back to Today without an id", async () => {

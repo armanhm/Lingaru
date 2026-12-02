@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getMistakes, markMistakesReviewed } from "../api/progress";
 import { staggerDelay } from "../hooks/useAnimations";
 import { PageHeader } from "../components/ui";
+import MistakesByPoint from "../components/core/MistakesByPoint";
 
 const TYPE_LABELS = {
   gender: "Gender",
@@ -71,6 +72,8 @@ export default function MistakeJournal() {
         icon="📓"
         gradient
       />
+
+      <MistakesByPoint />
 
       <div className="flex flex-wrap gap-3 mb-6">
         <select

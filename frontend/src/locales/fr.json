@@ -596,6 +596,20 @@
     }
   },
 
+  "mistakesByPoint": {
+    "title": "Par sujet",
+    "window": "30 derniers jours",
+    "loading": "Chargement des erreurs par sujet…",
+    "error": "Impossible de charger les erreurs par sujet.",
+    "empty": "Aucune erreur ces 30 derniers jours.",
+    "kind": { "word": "mot", "grammar": "grammaire", "theme": "thème", "trap": "piège" },
+    "count_one": "{{count}} erreur",
+    "count_other": "{{count}} erreurs",
+    "rightSince_one": "juste {{count}} fois depuis",
+    "rightSince_other": "juste {{count}} fois depuis",
+    "untagged_one": "{{count}} erreur pas encore liée à un sujet",
+    "untagged_other": "{{count}} erreurs pas encore liées à un sujet"
+  },
   "topics": {
     "title": "Sujets",
     "description": "Choisissez un cahier pour l'ouvrir : des leçons de vocabulaire, de grammaire et de culture.",

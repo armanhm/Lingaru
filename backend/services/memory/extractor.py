@@ -4,9 +4,8 @@ turn and persists a MemoryNote with source='assistant_detected'.
 Runs SYNCHRONOUSLY in the chat request. Adds ~300-500ms per turn.
 Never raises, always writes a MemoryExtractionLog audit row.
 
-Routing: uses a dedicated ProviderRouter instance with Groq as primary
-(faster + cheaper for this thin classification task) and Gemini as
-fallback. Not the same router instance the chat view uses.
+Routing: the AI pool's light job at background priority, so this thin
+classification call never takes a learner's room on a model.
 """
 
 from __future__ import annotations
@@ -16,14 +15,10 @@ import logging
 import re
 from datetime import timedelta
 
-from django.conf import settings
 from django.utils import timezone
 
 from apps.memory.models import MAX_NOTE_CONTENT_LENGTH, MemoryExtractionLog, MemoryNote
-from services.llm.base import BaseProvider
-from services.llm.gemini import GeminiProvider
-from services.llm.openai_compat import OpenAICompatibleProvider
-from services.llm.router import ProviderRouter
+from services.llm.factory import create_llm_router
 
 from .prompts import EXTRACTOR_SYSTEM_PROMPT, build_extractor_user_message
 
@@ -67,7 +62,7 @@ def maybe_extract_note(
 
     raw_output = ""
     try:
-        router = _build_router()
+        router = create_llm_router("light", "background", check=_parses_as_json)
         response = router.generate(
             messages=[
                 {
@@ -134,32 +129,6 @@ def maybe_extract_note(
 # -------- helpers --------
 
 
-def _build_router() -> ProviderRouter:
-    """Dedicated router for the extractor. Groq primary, Gemini fallback.
-
-    Not the same as services.llm.factory.create_llm_router() which is
-    Gemini-primary, the chat path. The extractor is a thin
-    classification call; we want it fast and cheap.
-    """
-    primary: BaseProvider | None = None
-    fallback: BaseProvider | None = None
-    if settings.GROQ_API_KEY:
-        primary = OpenAICompatibleProvider(
-            api_key=settings.GROQ_API_KEY,
-            model=settings.GROQ_MODEL,
-            base_url="https://api.groq.com/openai/v1",
-            name="groq",
-        )
-    if settings.GEMINI_API_KEY:
-        if primary is None:
-            primary = GeminiProvider(api_key=settings.GEMINI_API_KEY, model=settings.GEMINI_MODEL)
-        else:
-            fallback = GeminiProvider(api_key=settings.GEMINI_API_KEY, model=settings.GEMINI_MODEL)
-    if primary is None:
-        raise RuntimeError("No LLM keys configured; memory extractor cannot run")
-    return ProviderRouter(primary=primary, fallback=fallback)
-
-
 _FENCE_RE = re.compile(r"```(?:json)?\s*(.+?)\s*```", re.DOTALL)
 
 
@@ -186,3 +155,12 @@ def _parse_json(text: str) -> dict:
         return json.loads(text[start : end + 1])
 
     raise ValueError("no JSON object found in extractor output")
+
+
+def _parses_as_json(text: str) -> bool:
+    """The pool's check on a reply: _parse_json can read it."""
+    try:
+        _parse_json(text)
+    except ValueError:
+        return False
+    return True

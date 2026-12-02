@@ -211,6 +211,15 @@ def _parse_llm_json(raw: str) -> dict:
     return json.loads(txt)
 
 
+def _parses_as_json(text: str) -> bool:
+    """The pool's check on a reply: _parse_llm_json can read it."""
+    try:
+        _parse_llm_json(text)
+    except ValueError:
+        return False
+    return True
+
+
 def adapt_news_for_learners(item: dict) -> Optional[dict]:
     """Send one feed item through the LLM rewrite. Returns the parsed JSON dict
     or None on failure (caller decides whether to fall back / skip)."""
@@ -224,7 +233,7 @@ def adapt_news_for_learners(item: dict) -> Optional[dict]:
     )
 
     try:
-        router = create_llm_router()
+        router = create_llm_router("light", "background", check=_parses_as_json)
         response = router.generate(
             messages=[{"role": "user", "content": user_msg}],
             system_prompt=ADAPT_SYSTEM_PROMPT,

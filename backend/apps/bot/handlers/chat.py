@@ -83,7 +83,9 @@ def _save_image_query(user, conversation, image_data, caption, ai_response):
 
 
 def _generate_sync(messages, system_prompt):
-    return create_llm_router().generate(messages=messages, system_prompt=system_prompt)
+    return create_llm_router("chat", "live").generate(
+        messages=messages, system_prompt=system_prompt
+    )
 
 
 async def _generate(messages, system_prompt):
@@ -92,7 +94,7 @@ async def _generate(messages, system_prompt):
 
 
 def _generate_with_image(messages, image_data, mime_type, system_prompt):
-    return create_llm_router().generate_with_image(
+    return create_llm_router("vision", "live").generate_with_image(
         messages=messages,
         image_data=image_data,
         image_mime_type=mime_type,

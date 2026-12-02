@@ -120,6 +120,23 @@ class TestVoiceChatAPI(TestCase):
         self.assertEqual(messages.first().role, "user")
         self.assertEqual(messages.last().role, "assistant")
 
+    @patch("apps.assistant.views.get_or_create_audio")
+    @patch("apps.assistant.views.create_llm_router")
+    @patch("apps.assistant.views.GroqWhisperProvider")
+    def test_voice_chat_asks_for_chat_live(self, mock_stt_cls, mock_create_router, mock_tts):
+        mock_stt_cls.return_value.transcribe.return_value = STTResult(
+            transcription="Bonjour", provider="groq_whisper", language="fr"
+        )
+        mock_create_router.return_value.generate.return_value = LLMResponse(
+            content="Salut!", provider="gemini", tokens_used=5
+        )
+        mock_tts.return_value.audio_file.url = "/media/audio/x.mp3"
+
+        audio = SimpleUploadedFile("voice.webm", b"fake-audio", content_type="audio/webm")
+        self.client.post(self.url, {"audio": audio}, format="multipart")
+
+        mock_create_router.assert_called_once_with("chat", "live")
+
     def test_voice_chat_no_audio_returns_400(self):
         """Request without audio file returns 400."""
         response = self.client.post(self.url, {}, format="multipart")

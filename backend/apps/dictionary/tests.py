@@ -231,3 +231,46 @@ def test_seed_command_writes_language_fr(tmp_path):
 
     row = DictionaryCache.objects.get(kind=DictionaryCache.LOOKUP, key="bonjour", language="fr")
     assert row.source == DictionaryCache.SEED
+
+
+# ---- AI pool job (spec 5.1) ----------------------------------------------------
+
+
+def _llm_reply(content):
+    return type("R", (), {"content": content, "provider": "gemini"})()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("url", "body"),
+    [
+        ("/api/dictionary/lookup/", {"word": "maison"}),
+        ("/api/dictionary/conjugate/", {"verb": "aller"}),
+    ],
+)
+def test_dictionary_asks_for_light_live_with_a_json_check(authenticated_client, url, body):
+    with patch("apps.dictionary.views.create_llm_router") as mock_router:
+        mock_router.return_value.generate.return_value = _llm_reply('{"word": "x"}')
+        authenticated_client.post(url, body, format="json")
+
+    assert mock_router.call_args.args == ("light", "live")
+    check = mock_router.call_args.kwargs["check"]
+    assert check('```json\n{"word": "x"}\n```') is True
+    assert check("not json at all") is False
+
+
+@pytest.mark.django_db
+def test_seed_asks_for_light_background_with_a_json_check(tmp_path):
+    from django.core.management import call_command
+
+    csv_path = tmp_path / "seed.csv"
+    csv_path.write_text("rank,lemma,part_of_speech\n1,bonjour,interj\n", encoding="utf-8")
+
+    with patch("apps.dictionary.management.commands.seed_dictionary_fr.create_llm_router") as m:
+        m.return_value.generate.return_value = _llm_reply('{"word": "bonjour"}')
+        call_command("seed_dictionary_fr", path=str(csv_path))
+
+    assert m.call_args.args == ("light", "background")
+    check = m.call_args.kwargs["check"]
+    assert check('{"word": "bonjour"}') is True
+    assert check("no json") is False

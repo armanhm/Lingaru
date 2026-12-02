@@ -113,7 +113,7 @@ class NoteAskView(APIView):
         )
 
         try:
-            router = create_llm_router()
+            router = create_llm_router("light", "live")
             llm_response = router.generate(
                 messages=[{"role": "user", "content": question}],
                 system_prompt=system_prompt,
@@ -210,7 +210,7 @@ class NoteGenerateQuizView(APIView):
         )
 
         try:
-            router = create_llm_router()
+            router = create_llm_router("light", "live", check=_is_quiz)
             llm_response = router.generate(
                 messages=[{"role": "user", "content": user_message}],
                 system_prompt=system_prompt,
@@ -269,6 +269,15 @@ class NoteGenerateQuizView(APIView):
             {"lesson_id": lesson.id, "question_count": len(questions_data)},
             status=status.HTTP_201_CREATED,
         )
+
+
+def _is_quiz(text: str) -> bool:
+    """The pool's check on a reply: _parse_quiz_json can read it."""
+    try:
+        _parse_quiz_json(text)
+    except ValueError:
+        return False
+    return True
 
 
 def _parse_quiz_json(raw: str) -> list[dict]:

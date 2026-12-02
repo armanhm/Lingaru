@@ -47,7 +47,7 @@ def test_extractor_writes_note_with_callers_target_language():
         tokens_used=10,
     )
 
-    with mock.patch("services.memory.extractor._build_router", return_value=fake_router):
+    with mock.patch("services.memory.extractor.create_llm_router", return_value=fake_router):
         note = maybe_extract_note(
             user=user,
             user_message="remember I prefer mornings",

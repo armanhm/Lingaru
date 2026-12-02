@@ -57,6 +57,11 @@ CONJUGATE_SYSTEM_PROMPT = (
 _parse_json_response = parse_json_response
 
 
+def _parses_as_json(text: str) -> bool:
+    """The pool's check on a reply: the parser below can read it."""
+    return parse_json_response(text) is not None
+
+
 class DictionaryLookupView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
@@ -88,7 +93,7 @@ class DictionaryLookupView(APIView):
             system_prompt = LOOKUP_SYSTEM_PROMPT_FR
 
         def lookup_llm() -> dict:
-            router = create_llm_router()
+            router = create_llm_router("light", "live", check=_parses_as_json)
             llm_result = router.generate(
                 messages=[{"role": "user", "content": word}],
                 system_prompt=system_prompt,
@@ -141,7 +146,7 @@ class VerbConjugatorView(APIView):
             return Response({"detail": "verb is too long."}, status=status.HTTP_400_BAD_REQUEST)
 
         def conjugate_llm() -> dict:
-            router = create_llm_router()
+            router = create_llm_router("light", "live", check=_parses_as_json)
             llm_result = router.generate(
                 messages=[{"role": "user", "content": verb}],
                 system_prompt=CONJUGATE_SYSTEM_PROMPT,

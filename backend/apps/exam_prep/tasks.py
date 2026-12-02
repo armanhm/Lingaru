@@ -122,7 +122,9 @@ def grade_response(self, response_id: int) -> dict:
     # and leave the row stuck in GRADING_PENDING forever.
     llm_result = None
     try:
-        router = create_llm_router()
+        router = create_llm_router(
+            "writing", "live", check=lambda text: _parse_grading_json(text) is not None
+        )
         llm_result = router.generate(
             messages=[{"role": "user", "content": user_msg}],
             system_prompt=system_prompt,

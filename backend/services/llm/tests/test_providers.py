@@ -13,7 +13,6 @@ from services.llm.errors import (
     QuotaExceeded,
 )
 from services.llm.gemini import GeminiProvider
-from services.llm.router import ProviderRouter
 
 
 class TestLLMResponse:
@@ -207,86 +206,3 @@ class TestGeminiTypedErrors:
         provider.generate(MESSAGES, "")
         config = client.models.generate_content.call_args.kwargs["config"]
         assert config.system_instruction is None
-
-
-class TestProviderRouter:
-    def test_generate_uses_primary(self):
-        primary = MagicMock()
-        primary.generate.return_value = LLMResponse(
-            content="From primary",
-            provider="gemini",
-            tokens_used=10,
-        )
-        fallback = MagicMock()
-
-        router = ProviderRouter(primary=primary, fallback=fallback)
-        result = router.generate(
-            messages=[{"role": "user", "content": "Hi"}],
-            system_prompt="Prompt.",
-        )
-
-        assert result.content == "From primary"
-        assert result.provider == "gemini"
-        primary.generate.assert_called_once()
-        fallback.generate.assert_not_called()
-
-    def test_generate_falls_back_on_primary_error(self):
-        primary = MagicMock()
-        primary.generate.side_effect = Exception("Rate limit")
-        fallback = MagicMock()
-        fallback.generate.return_value = LLMResponse(
-            content="From fallback",
-            provider="groq",
-            tokens_used=20,
-        )
-
-        router = ProviderRouter(primary=primary, fallback=fallback)
-        result = router.generate(
-            messages=[{"role": "user", "content": "Hi"}],
-            system_prompt="Prompt.",
-        )
-
-        assert result.content == "From fallback"
-        assert result.provider == "groq"
-        primary.generate.assert_called_once()
-        fallback.generate.assert_called_once()
-
-    def test_generate_raises_when_both_fail(self):
-        primary = MagicMock()
-        primary.generate.side_effect = Exception("Primary down")
-        fallback = MagicMock()
-        fallback.generate.side_effect = Exception("Fallback down")
-
-        router = ProviderRouter(primary=primary, fallback=fallback)
-        with pytest.raises(Exception, match="Fallback down"):
-            router.generate(
-                messages=[{"role": "user", "content": "Hi"}],
-                system_prompt="Prompt.",
-            )
-
-    def test_generate_works_without_fallback(self):
-        primary = MagicMock()
-        primary.generate.return_value = LLMResponse(
-            content="Solo",
-            provider="gemini",
-            tokens_used=5,
-        )
-
-        router = ProviderRouter(primary=primary, fallback=None)
-        result = router.generate(
-            messages=[{"role": "user", "content": "Hi"}],
-            system_prompt="Prompt.",
-        )
-
-        assert result.content == "Solo"
-
-    def test_raises_when_no_fallback_and_primary_fails(self):
-        primary = MagicMock()
-        primary.generate.side_effect = Exception("Down")
-
-        router = ProviderRouter(primary=primary, fallback=None)
-        with pytest.raises(Exception, match="Down"):
-            router.generate(
-                messages=[{"role": "user", "content": "Hi"}],
-                system_prompt="Prompt.",
-            )

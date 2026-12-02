@@ -106,7 +106,7 @@ def _call_llm(prompt: str) -> str:
     """Call the configured LLM and return the text response."""
     from services.llm.factory import create_llm_router
 
-    router = create_llm_router()
+    router = create_llm_router("writing", "background", check=_parses_as_json)
     response = router.generate(
         messages=[{"role": "user", "content": prompt}],
         system_prompt=(
@@ -125,6 +125,15 @@ def _parse_json_response(text: str) -> dict | list:
     text = re.sub(r"^```(?:json)?\s*", "", text)
     text = re.sub(r"\s*```$", "", text)
     return json.loads(text)
+
+
+def _parses_as_json(text: str) -> bool:
+    """The pool's check on a reply: _parse_json_response can read it."""
+    try:
+        _parse_json_response(text)
+    except ValueError:
+        return False
+    return True
 
 
 def _extract_content_from_transcript(transcript_fr: str, lesson_title: str) -> dict:

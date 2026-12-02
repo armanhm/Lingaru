@@ -143,7 +143,7 @@ class ChatView(APIView):
 
         # Call LLM
         try:
-            router = create_llm_router()
+            router = create_llm_router("chat", "live")
             llm_response = router.generate(
                 messages=messages,
                 system_prompt=system_prompt,
@@ -268,7 +268,7 @@ class ImageQueryView(APIView):
 
         # Call Gemini Vision
         try:
-            router = create_llm_router()
+            router = create_llm_router("vision", "live")
             llm_response = router.generate_with_image(
                 messages=messages,
                 image_data=image_data,
@@ -397,7 +397,7 @@ class VoiceChatView(APIView):
 
         # 2. LLM: generate response
         try:
-            router = create_llm_router()
+            router = create_llm_router("chat", "live")
             llm_response = router.generate(
                 messages=messages,
                 system_prompt=system_prompt,

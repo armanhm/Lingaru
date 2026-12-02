@@ -56,3 +56,17 @@ class TestParseJsonResponse:
     def test_invalid_json_raises(self):
         with pytest.raises(json.JSONDecodeError):
             _parse_json_response("not valid json")
+
+
+class TestCallLlm:
+    def test_transcript_extraction_asks_for_writing_background_with_a_json_check(self):
+        from apps.content.tasks import _call_llm
+
+        with patch("services.llm.factory.create_llm_router") as factory:
+            factory.return_value.generate.return_value = MagicMock(content="{}")
+            _call_llm("prompt")
+
+        assert factory.call_args.args == ("writing", "background")
+        check = factory.call_args.kwargs["check"]
+        assert check('```json\n{"vocabulary": []}\n```') is True
+        assert check("not valid json") is False

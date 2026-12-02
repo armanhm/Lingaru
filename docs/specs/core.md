@@ -155,25 +155,25 @@ The frontend shows this in `frontend/src/components/core/MistakesByPoint.jsx`, o
 
 ## What it is
 
-Each night the core builds one session per active learner of French: an article from the news, the weather in the learner's city, and 8 questions that bring back the learner's recurring mistakes. The session waits on the Today page (`/today`) and in a widget at the top of the dashboard. Learners of English get no session, no widget, no nav item and no News note, and the API answers them with 404.
+Each night the core builds one session per active learner of French: an article from the news, the weather in the learner's city, and up to 8 questions that bring back the learner's recurring mistakes. The session waits on the Today page (`/today`) and in a widget at the top of the dashboard. Learners of English get no session, no widget, no nav item and no News note, and the API answers them with 404.
 
 ## Settings
 
-- `User.city`, `city_lat`, `city_lon`: the learner types a city in Settings. The server resolves it once to coordinates through the Open-Meteo geocoding service. Only the city name is sent. A city that cannot be found is refused with a field error. An empty city clears the coordinates. Saving the same city again does not geocode again.
+- `User.city`, `city_lat`, `city_lon`: the learner types a city in Settings. The server resolves it once to coordinates through the Open-Meteo geocoding service. Only the city name is sent. A city that cannot be found is refused with a field error. An empty city clears the coordinates. Saving the city name exactly as it is saved does not geocode again; any other spelling ("lyon" over "Lyon") does.
 - `User.timezone`: an IANA name, default `Europe/Paris`, validated against the known zones. The frontend (`AuthContext`) sets it once per browser from `Intl`, only while the learner is still on the default and only if no zone was chosen by hand before (a flag in local storage). It is editable in Settings. An invalid stored zone is treated as `Europe/Paris`.
 
 A learner with no city gets a session without the weather part.
 
 ## The model
 
-`DailySession` (table `core_daily_sessions`), unique on `(user, date)`, where `date` is the learner's local date.
+`DailySession` (table `core_daily_sessions`), unique on `(user, date)`, where `date` is the learner's session day: it starts at 03:00 local time (`builder.session_date`), so from midnight to 02:59 the learner is still on the evening's session.
 
 | Field | Meaning |
 |---|---|
 | `status` | `full` (AI wrote the questions) or `fallback` (saved content). |
 | `article` | The news card the session reads. `SET_NULL` if the card is deleted. |
 | `weather` | The bulletin and the city, or null. |
-| `items` | The 8 questions, with their solutions. Kinds are only `mcq`, `true_false`, `short`. |
+| `items` | Up to 8 questions, with their solutions. Kinds are only `mcq`, `true_false`, `short`. |
 | `examples` | The AI's example sentences (`fr`, `en`, `point`). Empty for a fallback. |
 | `targets` | The map points the session practises. |
 | `returning_mistakes` | How many of the targets are recurring mistakes (not new words). |
@@ -183,62 +183,63 @@ A learner with no city gets a session without the weather part.
 
 ## How a session is built
 
-`build_session(user, local_date, allow_ai=True)` in `sessions/builder.py`. It returns the existing session for that local date if there is one, so a second run never builds a second session. A concurrent build that loses the race returns the winner.
+`build_session(user, local_date, allow_ai=True)` in `sessions/builder.py`. It returns the existing session for that session day if there is one, so a second run never builds a second session. A concurrent build that loses the race returns the winner.
 
 1. **Level** (`selection.learner_level`). `proficiency_level` when set and not `unsure`. Otherwise one level below `target_level`, never below A1.
-2. **Targets** (`selection.choose_target_groups`). Up to 3 mistake points (not themes) from the last 30 days, the least repaired first (fewest correct answers since, then most mistakes). Then up to 3 new words at the learner's level that the learner has no attempt on, by frequency rank. The step log names mistakes and new words separately ("Chose 2 of your recurring mistakes: ..." and "Added 3 new words at your level: ..."), and the session stores how many are mistakes in `returning_mistakes`.
+2. **Targets** (`selection.choose_target_groups`). Up to 3 mistake points (not themes) from the last 30 days, chosen among all of them (not only the 20 with most mistakes), the least repaired first (fewest correct answers since, then most mistakes). Then up to 3 new words at the learner's level that the learner has no attempt on, by frequency rank. The step log names mistakes and new words separately ("Chose 2 of your recurring mistakes: ..." and "Added 3 new words at your level: ..."), and the session stores how many are mistakes in `returning_mistakes`.
 3. **Article** (`selection.choose_article`). A French news card that has not expired and was not used for this learner in the last 14 days. Only the newest 50 eligible cards are scanned. The first card whose text or key vocabulary contains a target word wins; otherwise the newest card. No article means the session has no reading part.
-4. **Weather** (`builder._weather`, `services/weather`). The forecast for the learner's coordinates and local date is fetched from Open-Meteo, with a 5 second timeout, and cached for 6 hours per place and day. Only the coordinates (and the date) are sent. The forecast request uses `timezone=auto`, so the day follows the zone of the city, not the learner's setting. The bulletin is built from fixed French sentence templates, no AI: condition, high and low, and three weather words with translations. No city, or a failed fetch, means no weather part, and the step log says "No city set" or "Weather unavailable".
-5. **Questions** (`sessions/items.py`, `sessions/prompts.py`). One AI call through `services/llm` writes 8 questions and 3 example sentences from the targets, the article text (cut to 2000 characters) and its key vocabulary. The prompt guards against weak questions: the prompt must not give the answer away, true or false statements must be clearly true or false, wrong options must be plausible and clearly wrong, and a question about the article must be answerable from it. Each reply item is validated; invalid items and repeated prompts are dropped. Fewer than 5 valid questions counts as an AI failure. A `short` question keeps every accepted answer in `accept`. Questions are tagged with the map points they practise, and the article's vocabulary words get their word points.
-6. **Fallback** (`items.fallback_items`), used on an AI failure, an empty reply, a budget stop, or an on-demand build. Up to 8 questions from existing content, in this order: grammar drill items for the grammar targets, lesson quiz questions whose answer is a target word, the article's key vocabulary as "Translate: <word>" questions (skill `reading`), then random questions near the learner's level. The step log says why ("Used saved questions (AI unavailable)", "(budget reached)", "(on demand)").
-7. **Save** in one transaction, then the targets are linked.
+4. **Weather** (`builder._weather`, `services/weather`). The forecast for the learner's coordinates and local date is fetched from Open-Meteo, with a 5 second timeout, and cached for 6 hours per place and day. Only the coordinates (and the date) are sent, with `timezone=auto`: Open-Meteo derives the zone from the coordinates, so the learner's own zone never leaves the server and the forecast day follows the city's zone. A cache error never breaks the forecast. The bulletin is built from fixed French sentence templates, no AI: condition, high and low (one temperature when they round the same), and three weather words with translations. A city name starting with Le or Les contracts ("Au Havre", "Aux Sables-d'Olonne"). The step log rounds the same way ("from -3 to -1 °C", or "7 °C"). No city, or a failed fetch, means no weather part, and the step log says "No city set" or "Weather unavailable".
+5. **Questions** (`sessions/items.py`, `sessions/prompts.py`). One AI call through `services/llm` asks for 8 questions and 3 example sentences from the targets, the article text (cut to 2000 characters) and its key vocabulary. The prompt guards against weak questions: the prompt must not give the answer away, true or false statements must be clearly true or false, wrong options must be plausible and clearly wrong, and a question about the article must be answerable from it. The prompt also says that the learner sees the key vocabulary (with translations) and the example sentences on the same page, so no question may be answerable from them. Each reply item is validated; invalid items, repeated prompts and mcq items with repeated options are dropped. The session keeps 5 to 8 valid questions; fewer than 5 counts as an AI failure. A `short` question keeps every accepted answer in `accept`. A question is tagged with the map point the model names, when that key is one of the targets or one of the article's vocabulary words; vocabulary words are not tagged otherwise. Skill `reading` needs a question about the article and an article.
+6. **Fallback** (`items.fallback_items`), used on an AI failure, an empty reply, a budget stop, or an on-demand build. Up to 8 questions from existing content, in this order: grammar drill items for the grammar targets, lesson quiz questions whose answer is a target word, the article's key vocabulary as "Translate: <word>" questions (skill `reading`; `accept` holds each part of the English gloss split on "/", "," and ";", without parenthetical notes, with or without a leading "to", "the", "a" or "an", so "to pass/adopt" accepts "adopt" and "to adopt"), then random questions near the learner's level. The step log says why ("Used saved questions (AI unavailable)", "(budget reached)", "(AI already used for this day)", "(on demand)").
+7. **Save** the session with its targets in one transaction.
 
 ### The AI budget
 
-At most 1 AI call per learner per night (a session is built once) and at most 30 AI calls per UTC night in total. The count is kept in the cache (`core:ai-budget:<UTC date>`). Over budget, the learner gets the fallback. The AI is never used in the request path.
+At most 1 AI call per learner per session day and at most 30 AI calls per UTC night in total. Both are kept in the cache: `core:ai-learner:<user>:<day>` (taken with `cache.add`, so two overlapping builds for one learner never both call the AI) and `core:ai-budget:<UTC date>`. Over budget, the learner gets the fallback. The AI is never used in the request path.
 
 ## The nightly run
 
-`core.build_due_sessions` (`apps/core/tasks.py`) runs every hour at minute 5 (`core-build-due-sessions` in `CELERY_BEAT_SCHEDULE`). For each active French learner it builds the session when the learner's local time is 03:00 to 05:59 and no session exists for the local date. The local date is computed from the learner's own zone, so UTC+13 and UTC-11 each get the right date. A failure for one learner is logged and never stops the others.
+`core.build_due_sessions` (`apps/core/tasks.py`) runs every hour at minute 5 (`core-build-due-sessions` in `CELERY_BEAT_SCHEDULE`). For each active French learner it builds the session when the learner's local time is 03:00 to 05:59 and no session exists for the session day. In that window the session day is the calendar date, so the run starts the new day. The date is computed from the learner's own zone, so UTC+13 and UTC-11 each get the right date. A failure for one learner is logged and never stops the others. Only one run goes at a time: a run takes a cache lock (`core:build-due-sessions`, 55 minutes) and a run that finds it taken does nothing.
 
 An **active learner** recorded an attempt, or opened `GET /api/core/today/`, in the last 14 days. Sign-in is not used, because `last_login` is never written.
 
-Celery beat must be running for the nightly run. Without it nothing breaks: the first request of the day builds a fallback session.
+Celery beat must be running for the nightly run. Without it nothing breaks: the first request of the session day builds a fallback session.
 
-`python manage.py build_sessions` builds sessions for every active French learner now. `--user USERNAME` builds for one learner whatever their activity, and `--no-ai` uses saved questions only. It prints each session, its status and its step log. A session that already exists for the local date is not rebuilt.
+`python manage.py build_sessions` builds sessions for every active French learner now. `--user USERNAME` builds for one learner whatever their activity, and `--no-ai` uses saved questions only. It prints each session, its status and its step log. A session that already exists for the session day is not rebuilt. A failure for one learner is printed and the others are still built; the command then exits with an error.
 
 ## API
 
 All endpoints need authentication (401 otherwise) and a learner of French (404 otherwise).
 
-`GET /api/core/today/`: the learner's session for their local date. If none exists it is built at once as a fallback, without AI, and stays for the day (it is never swapped later). It also stamps `last_opened_at`. The response has `id`, `date`, `status`, `minutes`, `article` (title, French and English text, key vocabulary), `weather`, `items`, `examples`, `steps`, `answered`, `total`, `score`, `targets` and `returning_mistakes`.
+`GET /api/core/today/`: the learner's session for their session day (from 03:00 local). Between midnight and 02:59 it is still the evening's session, so opening the app late never replaces it and never takes the place of the coming nightly session. If none exists it is built at once as a fallback, without AI, and stays for the day (it is never swapped later). It also stamps `last_opened_at`. The response has `id`, `date`, `status`, `minutes`, `article` (title, French and English text, key vocabulary), `weather`, `items`, `examples`, `steps`, `answered`, `total`, `score`, `targets` and `returning_mistakes`.
 
 - `items` never carry a solution. Each has `id`, `kind`, `prompt`, `options` (mcq only) and, once answered, an `answer` with what was given, whether it was right, the expected answer and the explanation.
-- The article's vocabulary hides the English of a word until its "Translate:" question is answered, so the question does not give its own answer away.
+- No answers on the page: the article's vocabulary hides the English of an entry while any unanswered question's prompt or options name it (the French with or without its article, or the English, as a whole word, ignoring case). The page shows the example sentences only once every question is answered.
 - `minutes` is computed: 2 for an article, 1 for the weather and 1 per question.
 
 `POST /api/core/today/answer/` with `{"session_id": int, "item_id": "q1", "answer": ...}`. The answer is a string, or a boolean for true or false.
 
 - The answer names its session, so an answer sent after midnight cannot land on the next day's question. An unknown session, an unknown item, or another learner's session gives 404.
-- A missing field gives 400, and so does an answer that is not valid for the item (for example text for a true or false question).
-- The answer is checked on the server. Text is compared after lower-casing, trimming, collapsing spaces, dropping a final period and unifying apostrophes. Accents count. A short question accepts any answer in `accept`.
+- A missing field gives 400, and so does an answer that is not valid for the item (for example text for a true or false question, or a blank answer). A `session_id` outside 1 to 2**63-1 gives 404.
+- The answer is checked on the server. Text is compared after lower-casing, trimming, collapsing spaces, dropping final ".", "!", "?" and "…" with any space before them, and unifying apostrophes. Accents count. A short question accepts any answer in `accept`.
 - The result is stored in `answers` and recorded through `record_attempt` as source `core_session`, ref `session:<id>:<item>`, with the item's map points. Answering the same item again returns the first result and keeps one attempt.
-- The response is `correct`, `expected`, `explanation`, `answered`, `total` and `score`.
+- The response is `correct`, `expected`, `explanation`, `answered`, `total`, `score` and `key_vocabulary` (the article's vocabulary as it may be shown now, or null without an article).
 
-`GET /api/news/` (the news list) marks the article of the learner's session today with `in_today_session`. It costs one query and is false for learners of English.
+`GET /api/news/` (the news list) marks the article of the learner's session for the session day with `in_today_session`. It costs one query and is false for learners of English.
 
 ## Screens
 
-- **Today** (`/today`, `pages/Today.jsx`): a Cahier sheet with the date and a weather line, the article with a translation toggle and its vocabulary, the weather bulletin with three words, the 8 questions (`components/core/SessionQuestion.jsx`), the example sentences, and a folded "How this was made". Corrections show in place. Lists wrap and are never truncated. Focus and live announcements follow answers and Retry.
+- **Today** (`/today`, `pages/Today.jsx`): a Cahier sheet with the date and a weather line, the article with a translation toggle and its vocabulary, the weather bulletin with three words, the questions (`components/core/SessionQuestion.jsx`), the example sentences once every question is answered, and a folded "How this was made". Corrections show in place. Lists wrap and are never truncated. Focus and live announcements follow answers and Retry.
 - **Widget** (`components/core/TodayWidget.jsx`): at the top of the dashboard. It shows the article, the weather word, the time, how many mistakes come back, progress, the score when done, and a Start link. It renders nothing for learners of English, while loading, or on an error.
 - **Nav**: "Today" is the first item in every mode.
 - **Settings**: a city field and a timezone field.
 - **News front page** (`components/news/FrontPage.jsx`): the article of today's session gets a note, "dans ta séance du jour", linking to `/today`.
-- **Routes**: pages load on demand with `React.lazy` and `Suspense` in `App.jsx`. The entry chunk went from 335,459 to about 116,250 bytes gzipped.
+- **Routes**: pages load on demand with `React.lazy` and `Suspense` in `App.jsx`. The entry chunk went from 335,459 to about 117,150 bytes gzipped. An error boundary around the page (`components/PageErrorBoundary.jsx`, in `Layout`) shows one sentence and Reload when a page cannot load, and a `vite:preloadError` reloads the tab once (`lib/preloadRecovery.js`, guarded in sessionStorage).
 
 ## Rules (slice 2)
 
-- Only coordinates (and the date) go to Open-Meteo, and the city name to its geocoding service. Nothing else about the learner does.
+- Only coordinates (and the date, with `timezone=auto`) go to Open-Meteo, and the city name to its geocoding service. Nothing else about the learner does.
+- A learner's session day starts at 03:00 local time.
 - No AI key is needed for the fallback.
 - A learner never waits for the AI to read a session.
 - Tests mock HTTP and the LLM router.

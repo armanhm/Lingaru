@@ -33,19 +33,19 @@ To try it locally: practise a few conjugations at `/practice/conjugation`, then 
 
 ## Each morning
 
-Every night the core builds a short session for each active learner of French. A learner is active when they recorded an attempt or opened Today in the last 14 days. The session is ready when your local time reaches 06:00. It has:
+Every night the core builds a short session for each active learner of French. A learner is active when they recorded an attempt or opened Today in the last 14 days. The session is ready by 06:00 your local time. It has:
 
 - **An article** from the news, in French, with its key vocabulary and a translation you can show. It is never an article you had in the last 14 days, and it prefers one that uses a word you need.
 - **The weather** in your city: a short French bulletin and three weather words. Set your city in Settings. Without a city, the weather part is left out.
-- **Eight questions** (multiple choice, true or false, short answer). They bring back up to three of your recurring mistakes from the last 30 days and add up to three new words at your level. The answer is shown, with an explanation, as soon as you answer. Your answers are recorded like any other practice, so they feed the mistake journal.
-- **Example sentences**, when the AI wrote the session.
+- **Up to eight questions** (multiple choice, true or false, short answer). They bring back up to three of your recurring mistakes from the last 30 days and add up to three new words at your level. The answer is shown, with an explanation, as soon as you answer. Nothing on the page gives an answer away: a word's translation stays hidden while a question still asks about it. Your answers are recorded like any other practice, so they feed the mistake journal.
+- **Example sentences**, when the AI wrote the session. They appear once you have answered every question.
 - **How this was made**, folded: which mistakes and new words were chosen, why the article, the weather, and how the questions were written.
 
 Find it as **Today** in the navigation, or in the widget at the top of the dashboard. The News front page marks the article your session uses with a note, "dans ta séance du jour".
 
-If the AI is unavailable or the night's budget (30 AI calls in total, 1 per learner) is used up, you get a session built from saved questions instead. It still has 8 questions. If you open Today before the night run has built yours, a saved-question session is built at once and kept for the day.
+If the AI is unavailable or the night's budget (30 AI calls in total, 1 per learner) is used up, you get a session built from saved questions instead. It has up to 8 questions. If you open Today before the night run has built yours, a saved-question session is built at once and kept for the day. A translation question accepts each meaning given, with or without "to" or "the".
 
-Your timezone decides when your day starts. The app sets it from your browser once, and you can change it in Settings. Only your city's coordinates go to the free Open-Meteo weather service, and the forecast day follows the city's zone. Nothing else about you goes there. Learners of English see none of this.
+Your timezone decides when your day starts, and a session day starts at 03:00 your time: after midnight you still see the evening's session, and the new one is built during the night. The app sets your timezone from your browser once, and you can change it in Settings. Your city's name goes once to Open-Meteo's geocoding service to find its coordinates; after that only the coordinates go to the free Open-Meteo weather service, which works out the city's zone itself. Nothing else about you goes there. Learners of English see none of this.
 
 To build one now, run `python manage.py build_sessions --user USERNAME` (add `--no-ai` to skip the AI). It needs no AI keys with `--no-ai`.
 

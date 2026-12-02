@@ -111,6 +111,12 @@ describe("Today", () => {
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
+  it("asks for the session as opened, so only this page counts as opening it", async () => {
+    renderToday();
+    await screen.findByRole("heading", { level: 1 });
+    expect(getToday).toHaveBeenCalledWith({ open: true });
+  });
+
   it("shows True and False in English", async () => {
     renderToday();
     await screen.findByRole("heading", { level: 1 });

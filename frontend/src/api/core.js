@@ -3,7 +3,10 @@ import client from "./client";
 export const getMistakesByPoint = ({ days = 30 } = {}) =>
   client.get("/core/mistakes/by-point/", { params: { days } });
 
-export const getToday = () => client.get("/core/today/");
+// Only the Today page passes `open: true`: that marks the session as opened. The dashboard
+// widget's plain GET is a glance and does not count.
+export const getToday = ({ open = false } = {}) =>
+  client.get("/core/today/", open ? { params: { open: 1 } } : undefined);
 
 // `sessionId` is the id GET /core/today/ returned; a true_false answer is a boolean.
 export const answerToday = (sessionId, itemId, answer) =>

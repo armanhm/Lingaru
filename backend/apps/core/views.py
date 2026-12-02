@@ -92,14 +92,19 @@ def _todays_session(user):
 
 
 class TodayView(APIView):
-    """GET /api/core/today/, the learner's session for today; French learners only."""
+    """GET /api/core/today/, the learner's session for today; French learners only.
+
+    Only the Today page counts as opening the session: it sends `?open=1`, which stamps
+    `last_opened_at`. The dashboard widget's plain GET leaves it alone.
+    """
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
         session = _todays_session(request.user)
-        session.last_opened_at = timezone.now()
-        session.save(update_fields=["last_opened_at"])
+        if request.query_params.get("open") == "1":
+            session.last_opened_at = timezone.now()
+            session.save(update_fields=["last_opened_at"])
         return Response(today_payload(session))
 
 

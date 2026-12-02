@@ -5,6 +5,7 @@ from unittest.mock import patch
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from rest_framework.test import APIClient
 
 from apps.core.learner.difficulty import (
     apply_difficulty_signal,
@@ -13,7 +14,7 @@ from apps.core.learner.difficulty import (
 )
 from apps.core.learner.settle import settle_previous
 from apps.core.models import DailySession, LearnerProfile, TopicInterest
-from apps.core.sessions.builder import build_session
+from apps.core.sessions.builder import build_session, session_date
 from apps.discover.models import DiscoverCard
 
 User = get_user_model()
@@ -80,6 +81,24 @@ def test_opened_unanswered_lowers_topic():
     _session(user, answered=0, last_opened_at=datetime(2026, 6, 9, 8, tzinfo=dt_tz.utc))
     settle_previous(user, TODAY)
     assert _weight(user, "sports") == pytest.approx(0.45)
+
+
+def test_session_only_seen_on_the_dashboard_changes_nothing():
+    """A widget GET does not stamp last_opened_at, so settling gives no -0.05 (Ruling 6)."""
+    user = _user()
+    _card("sports")
+    client = APIClient()
+    client.force_authenticate(user=user)
+    with patch(AI) as ai, patch(WEATHER, return_value=None):
+        assert client.get("/api/core/today/").status_code == 200
+    ai.assert_not_called()
+    session = DailySession.objects.get(user=user)
+    assert session.last_opened_at is None
+    assert session.answers == {}
+    settle_previous(user, session_date(user) + timedelta(days=1))
+    session.refresh_from_db()
+    assert session.settled
+    assert not TopicInterest.objects.filter(user=user).exists()
 
 
 def test_never_opened_changes_nothing():

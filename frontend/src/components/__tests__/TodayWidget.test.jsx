@@ -48,6 +48,14 @@ describe("TodayWidget", () => {
     expect(screen.getByRole("link", { name: "Start" })).toHaveAttribute("href", "/today");
   });
 
+  it("reads the session without marking it opened", async () => {
+    getToday.mockResolvedValue(data());
+    renderWidget();
+    await screen.findByText("Aujourd'hui");
+    expect(getToday).toHaveBeenCalledTimes(1);
+    expect(getToday).toHaveBeenCalledWith();
+  });
+
   it("says nothing of mistakes when none come back", async () => {
     getToday.mockResolvedValue(data({ returning_mistakes: 0 }));
     renderWidget();

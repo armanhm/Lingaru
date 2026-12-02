@@ -129,7 +129,7 @@ function TodaySheet() {
 
   useEffect(() => {
     let live = true;
-    getToday()
+    getToday({ open: true })
       .then((res) => {
         if (live) setSession(res.data);
       })

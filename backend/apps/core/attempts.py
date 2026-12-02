@@ -1,0 +1,96 @@
+"""The one way to write a practice attempt."""
+
+import logging
+from collections.abc import Iterable
+from datetime import datetime
+from uuid import uuid4
+
+from django.db import transaction
+
+from .models import Attempt, MapPoint
+
+logger = logging.getLogger(__name__)
+
+TEXT_LIMIT = 2000
+
+
+def new_ref(prefix: str) -> str:
+    """A source_ref for exercises that have no row of their own."""
+    return f"{prefix}:{uuid4().hex}"
+
+
+def record_attempt(
+    user,
+    *,
+    source: str,
+    source_ref: str,
+    skill: str,
+    is_correct: bool | None,
+    score: float | None = None,
+    prompt: str = "",
+    user_answer: str = "",
+    expected_answer: str = "",
+    points: Iterable[MapPoint] = (),
+    created_at: datetime | None = None,
+) -> Attempt | None:
+    """Record an attempt; idempotent on (source, source_ref).
+
+    Returns None, writing nothing, for users who are not learning French.
+    An existing attempt is kept as is, except that a missing score or
+    correctness is filled in (late grading) and new points are added.
+    """
+    if getattr(user, "target_language", None) != "fr":
+        return None
+
+    if score is not None:
+        score = max(0.0, min(1.0, float(score)))
+    points = list(points)
+
+    with transaction.atomic():
+        defaults = {
+            "user": user,
+            "skill": skill,
+            "is_correct": is_correct,
+            "score": score,
+            "prompt": (prompt or "")[:TEXT_LIMIT],
+            "user_answer": (user_answer or "")[:TEXT_LIMIT],
+            "expected_answer": (expected_answer or "")[:TEXT_LIMIT],
+        }
+        if created_at is not None:
+            defaults["created_at"] = created_at
+        attempt, created = Attempt.objects.get_or_create(
+            source=source, source_ref=source_ref, defaults=defaults
+        )
+        if not created:
+            update_fields = []
+            if attempt.score is None and score is not None:
+                attempt.score = score
+                update_fields.append("score")
+            if attempt.is_correct is None and is_correct is not None:
+                attempt.is_correct = is_correct
+                update_fields.append("is_correct")
+            if update_fields:
+                attempt.save(update_fields=update_fields)
+        if points:
+            attempt.points.add(*points)
+    return attempt
+
+
+def safe_record_attempt(user, **kwargs) -> Attempt | None:
+    """record_attempt that never raises: errors are logged and swallowed.
+
+    `points` may be a callable returning an iterable, so tagging errors are
+    caught too. The work runs in its own savepoint so a database error cannot
+    poison the caller's transaction.
+    """
+    try:
+        with transaction.atomic():
+            points = kwargs.get("points")
+            if callable(points):
+                kwargs["points"] = points()
+            return record_attempt(user, **kwargs)
+    except Exception:
+        logger.exception(
+            "record_attempt failed", extra={"source": kwargs.get("source")}
+        )
+        return None

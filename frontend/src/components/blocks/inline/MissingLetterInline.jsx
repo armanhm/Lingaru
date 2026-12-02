@@ -5,7 +5,7 @@ import InlineRoundWidget from "../InlineRoundWidget";
 /**
  * Inline Missing Letter: a French word with ONE letter blanked out; the
  * user types it in. Simpler than the full game (which picks ~40% of
- * letters and chains rounds) — chat is meant to be quick.
+ * letters and chains rounds), chat is meant to be quick.
  */
 
 function stripAccents(s) {

@@ -894,7 +894,7 @@ function MyNotesEditor({ onCreated }) {
           />
         </div>
 
-        {/* Draggable split handle — desktop only. Min/max clamped to 25%-75% in the move handler. */}
+        {/* Draggable split handle, desktop only. Min/max clamped to 25%-75% in the move handler. */}
         <div
           onPointerDown={onSplitGrabberDown}
           className="hidden md:flex shrink-0 w-3 mx-0.5 items-center justify-center cursor-col-resize group"

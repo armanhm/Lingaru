@@ -140,7 +140,7 @@ export default function ListeningChallengeInline() {
               </p>
               <p className="text-[12px] text-surface-500 dark:text-surface-400">
                 Le mot était <span className="font-bold text-surface-900 dark:text-surface-50">{word.french}</span>
-                {word.english && <> — <span className="italic">{word.english}</span></>}
+                {word.english && <>: <span className="italic">{word.english}</span></>}
               </p>
             </div>
           )}

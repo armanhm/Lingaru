@@ -40,10 +40,10 @@ export class ExamGradingPollError extends Error {
  * resolve fast and slow ones don't hammer the server.
  *
  * Distinguishes failure modes via `ExamGradingPollError.code`:
- *   - "timeout"   — we polled until `timeoutMs` without leaving pending
- *   - "not_found" — server returned 404 (response was deleted)
- *   - "server"    — 5xx (grading service is unavailable)
- *   - "network"   — request failed before we got an HTTP status
+ *   - "timeout":   we polled until `timeoutMs` without leaving pending
+ *   - "not_found": server returned 404 (response was deleted)
+ *   - "server":    5xx (grading service is unavailable)
+ *   - "network":   request failed before we got an HTTP status
  */
 export async function pollExamGrading(responseId, { timeoutMs = 60000 } = {}) {
   const start = Date.now();

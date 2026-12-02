@@ -916,7 +916,7 @@ export default function Settings() {
         </SectionCard>
       )}
 
-      {/* Interface language — applies instantly via i18next + LanguageProvider. */}
+      {/* Interface language, applies instantly via i18next + LanguageProvider. */}
       {activeTab === "profile" && (
         <SectionCard
           title={t("settings.language.title")}

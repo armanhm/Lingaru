@@ -404,7 +404,7 @@
 
   "assistant": {
     "title": "Conversation",
-    "subtitle": "Chat freely with your AI tutor — corrections as you go.",
+    "subtitle": "Chat freely with your AI tutor, with corrections as you go.",
     "newChat": "New chat",
     "placeholder": "Ask anything…",
     "send": "Send",
@@ -425,7 +425,7 @@
       "conversation": {
         "label": "Conversation",
         "description": "Free practice with a tutor",
-        "tagline": "Chat freely — your AI tutor will correct you as you go."
+        "tagline": "Chat freely: your AI tutor will correct you as you go."
       },
       "grammar_correction": {
         "label": "Correction",
@@ -459,7 +459,7 @@
       "activeScenario": "Active scenario",
       "erreursTitle": "Corrections · this session",
       "erreursCount": "Mistakes",
-      "noMistakes": "No mistakes detected yet. Keep writing — your corrections will appear here."
+      "noMistakes": "No mistakes detected yet. Keep writing, your corrections will appear here."
     },
     "bubble": {
       "you": "You",
@@ -954,7 +954,7 @@
 
   "myNotes": {
     "pageTitle": "My Notes",
-    "pageSubtitle": "Your private practice space — capture grammar, dialogs, vocab, anything you're studying.",
+    "pageSubtitle": "Your private practice space: capture grammar, dialogs, vocab, anything you're studying.",
     "newSession": "+ New session",
     "searchPlaceholder": "Search your notes...",
     "toolbar": { "quote": "Quote", "link": "Link" },
@@ -972,7 +972,7 @@
       "freeform": "Freeform"
     },
     "emptyTitle": "Start your first practice session",
-    "emptySubtitle": "Capture what you're studying — grammar, dialogs, vocabulary, anything.",
+    "emptySubtitle": "Capture what you're studying: grammar, dialogs, vocabulary, anything.",
     "untitled": "Untitled session",
     "addTag": "Add tag...",
     "delete": "Delete",
@@ -988,7 +988,7 @@
     "copied": "Copied!",
     "loadError": "Couldn't load this session.",
     "sharedBadge": "Shared",
-    "bodyPlaceholder": "Write your session here. Markdown supported — try # headings, **bold**, tables, code blocks...",
+    "bodyPlaceholder": "Write your session here. Markdown supported, try # headings, **bold**, tables, code blocks...",
     "preview": "Preview",
     "editor": "Editor",
     "ai": {

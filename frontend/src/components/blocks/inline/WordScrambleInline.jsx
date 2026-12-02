@@ -8,7 +8,7 @@ import InlineRoundWidget from "../InlineRoundWidget";
  * letter tiles, click to fill the answer slots, success when the answer
  * matches the target (accent-insensitive).
  *
- * No timer, no streak — those belong to the full session. We're just
+ * No timer, no streak, those belong to the full session. We're just
  * giving the user a taste in the chat so they can decide whether to
  * jump into the focused page.
  */

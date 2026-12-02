@@ -954,7 +954,7 @@
 
   "myNotes": {
     "pageTitle": "Mes notes",
-    "pageSubtitle": "Votre espace de pratique privé — grammaire, dialogues, vocabulaire, tout ce que vous étudiez.",
+    "pageSubtitle": "Votre espace de pratique privé : grammaire, dialogues, vocabulaire, tout ce que vous étudiez.",
     "newSession": "+ Nouvelle session",
     "searchPlaceholder": "Chercher dans vos notes…",
     "toolbar": { "quote": "Citation", "link": "Lien" },
@@ -972,7 +972,7 @@
       "freeform": "Libre"
     },
     "emptyTitle": "Lancez votre première session",
-    "emptySubtitle": "Notez ce que vous étudiez — grammaire, dialogues, vocabulaire, tout.",
+    "emptySubtitle": "Notez ce que vous étudiez : grammaire, dialogues, vocabulaire, tout.",
     "untitled": "Session sans titre",
     "addTag": "Ajouter un tag…",
     "delete": "Supprimer",
@@ -988,7 +988,7 @@
     "copied": "Copié !",
     "loadError": "Impossible de charger cette session.",
     "sharedBadge": "Partagé",
-    "bodyPlaceholder": "Écrivez votre session ici. Markdown pris en charge — essayez # titres, **gras**, tableaux, blocs de code…",
+    "bodyPlaceholder": "Écrivez votre session ici. Markdown pris en charge, essayez # titres, **gras**, tableaux, blocs de code…",
     "preview": "Aperçu",
     "editor": "Éditeur",
     "ai": {

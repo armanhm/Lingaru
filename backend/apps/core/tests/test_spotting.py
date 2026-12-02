@@ -7,11 +7,22 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.management import call_command
+from rest_framework.test import APIClient
 
-from apps.core.attempts import record_attempt
+from apps.core.attempts import TEXT_LIMIT, record_attempt, spot_attempt
+from apps.core.backfill import backfill_attempts
 from apps.core.map_builder import build_map
-from apps.core.models import Attempt, LearnerPointState, MapPoint, Trap
-from apps.core.spotting import clear_lure_cache, spot_traps
+from apps.core.models import Attempt, DailySession, LearnerPointState, MapPoint, Trap
+from apps.core.sessions.items import fallback_items
+from apps.core.sessions.today import answer_item
+from apps.core.spotting import LURE_CACHE_KEY, clear_lure_cache, spot_traps
+from apps.grammar.models import (
+    GrammarAnswer,
+    GrammarCategory,
+    GrammarDrillItem,
+    GrammarSession,
+    GrammarTopic,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -60,7 +71,8 @@ def test_other_error_near_a_right_form_marks_nothing(traps):
 
 
 def test_accent_pair_skipped_for_unaccented_typing(traps):
-    # Without the keyboard rule, both a / à swaps would count.
+    # Without the keyboard rule, the a / à swaps would count.
+    assert spot_traps("il va a paris", "Il va à Paris") == []
     assert spot_traps("il va a paris et a lyon", "Il va à Paris et à Lyon") == []
 
 
@@ -77,6 +89,14 @@ def test_elision_and_punctuation_still_match(traps):
 def test_pairs_of_different_lengths_match_by_span(traps):
     found = spot_traps("I ordered a main course", "I ordered a starter")
     assert _keys(found) == ["trap:ff-entree"]
+
+
+def test_swap_with_equal_neighbours_matches_the_widened_pair(traps):
+    assert _keys(spot_traps("il c'est levé tôt", "il s'est levé tôt")) == ["trap:cf-cest-sest"]
+    found = spot_traps("Je vais au travail par voiture", "Je vais au travail en voiture")
+    assert _keys(found) == ["trap:st-en-voiture"]
+    found = spot_traps("Il faut faire une décision", "Il faut prendre une décision")
+    assert _keys(found) == ["trap:st-prendre-decision"]
 
 
 def test_right_form_containing_the_wrong_form_is_not_a_partial_match(traps):
@@ -116,11 +136,16 @@ def test_spotting_reads_the_cache_not_the_database(traps, django_assert_num_quer
     assert _keys(found) == ["trap:ff-actuellement"]
 
 
-def test_build_map_clears_the_lure_cache(traps, tmp_path):
+def test_build_map_clears_the_lure_cache_once_saved(
+    traps, tmp_path, django_capture_on_commit_callbacks
+):
     assert spot_traps("actually", "currently")
     path = tmp_path / "traps.json"
     path.write_text(json.dumps({"version": 1, "traps": []}), encoding="utf-8")
-    build_map(csv_path=tmp_path / "no-words.csv", traps_path=path)
+    with django_capture_on_commit_callbacks(execute=True):
+        build_map(csv_path=tmp_path / "no-words.csv", traps_path=path)
+        assert cache.get(LURE_CACHE_KEY) is not None
+    assert cache.get(LURE_CACHE_KEY) is None
     assert spot_traps("actually", "currently") == []
 
 
@@ -204,3 +229,115 @@ def test_spot_traps_command_backfills_and_is_idempotent(traps, user):
     assert "Spotted 0 trap mistakes for 0 learners" in out.getvalue()
     assert _keys(hit.points.all()) == ["trap:ff-actuellement"]
     assert LearnerPointState.objects.get(pk=state.pk).attempts == 1
+
+
+def test_cut_text_marks_nothing(traps, user):
+    body = "x" * (TEXT_LIMIT - 8) + " "
+    answer, expected = "ils " + body + "sont", body + "sont"
+    # Cut at TEXT_LIMIT, the learner's "sont" is stored as "son", which looks like the
+    # son / sont swap.
+    stored = answer[:TEXT_LIMIT]
+    assert stored.endswith(" son")
+    assert _keys(spot_traps(stored, expected)) == ["trap:cf-son-sont"]
+    attempt = _record(user, user_answer=answer, expected_answer=expected)
+    assert attempt.user_answer == stored
+    assert not attempt.points.exists()
+    assert spot_attempt(Attempt(user_answer="son", expected_answer="y" * TEXT_LIMIT)) == []
+
+
+def test_spot_traps_command_crash_is_recovered_by_a_rerun(traps, user):
+    hit = _old_attempt(user, "s:1", "core_session", "actually", "currently")
+    with (
+        mock.patch(
+            "apps.core.management.commands.spot_traps.rebuild_learner_state",
+            side_effect=RuntimeError("crash"),
+        ),
+        pytest.raises(RuntimeError),
+    ):
+        call_command("spot_traps", stdout=StringIO())
+    assert not hit.points.exists()
+
+    out = StringIO()
+    call_command("spot_traps", stdout=out)
+    assert "Spotted 1 trap mistakes for 1 learners" in out.getvalue()
+    assert LearnerPointState.objects.filter(user=user, point__key="trap:ff-actuellement").exists()
+
+
+# A spot-the-error drill's answer is the wrong word to find ("leurs" in
+# "Je leurs ai parlé hier"); typing "leur" is not falling for cf-leur-leurs.
+
+
+@pytest.fixture
+def grammar_topic(db):
+    category = GrammarCategory.objects.create(name="Pronoms", slug="pronoms")
+    return GrammarTopic.objects.create(
+        category=category, title="Leur", slug="leur", explanation="x"
+    )
+
+
+def _drill(topic, kind):
+    return GrammarDrillItem.objects.create(
+        topic=topic, type=kind, prompt="Je leurs ai parlé hier", correct_answer="leurs"
+    )
+
+
+def _drill_answer(user, drill):
+    session = GrammarSession.objects.create(user=user)
+    client = APIClient()
+    client.force_authenticate(user=user)
+    resp = client.post(
+        f"/api/grammar/sessions/{session.id}/answer/",
+        {"drill_item_id": drill.id, "user_answer": "leur", "is_correct": False},
+        format="json",
+    )
+    assert resp.status_code == 200
+    return Attempt.objects.get(source_ref=f"grammar_answer:{GrammarAnswer.objects.last().id}")
+
+
+def test_spot_the_error_drill_answer_is_not_spotted(traps, user, grammar_topic):
+    attempt = _drill_answer(user, _drill(grammar_topic, "error_detect"))
+    assert not attempt.points.filter(kind="trap").exists()
+    # The same wrong answer to a drill whose answer is the right form does count.
+    attempt = _drill_answer(user, _drill(grammar_topic, "fill_blank"))
+    assert _keys(attempt.points.filter(kind="trap")) == ["trap:cf-leur-leurs"]
+
+
+def test_spot_the_error_drill_backfill_is_not_spotted(traps, user, grammar_topic):
+    session = GrammarSession.objects.create(user=user)
+    GrammarAnswer.objects.create(
+        session=session,
+        drill_item=_drill(grammar_topic, "error_detect"),
+        user_answer="leur",
+        is_correct=False,
+    )
+    backfill_attempts()
+    assert not Attempt.objects.get().points.filter(kind="trap").exists()
+
+
+def test_spot_the_error_today_item_is_not_spotted(traps, user, grammar_topic):
+    point = MapPoint.objects.create(
+        kind="grammar", key="grammar:leur", label_fr="Leur", grammar_topic=grammar_topic
+    )
+    _drill(grammar_topic, "error_detect")
+    items = fallback_items([point], None, "A2")
+    item = next(i for i in items if i["prompt"] == "Je leurs ai parlé hier")
+    assert item["spot"] is False
+    session = DailySession.objects.create(
+        user=user, date="2026-12-02", status="fallback", items=items
+    )
+    answer_item(session.id, user, item["id"], "leur")
+    attempt = Attempt.objects.get(source="core_session")
+    assert attempt.is_correct is False
+    assert not attempt.points.filter(kind="trap").exists()
+
+
+@pytest.mark.parametrize("source", ["grammar_drill", "core_session"])
+def test_spot_traps_command_skips_spot_the_error_answers(traps, user, grammar_topic, source):
+    drill = _drill(grammar_topic, "error_detect")
+    attempt = _old_attempt(user, "x:1", source, "leur", "leurs")
+    Attempt.objects.filter(pk=attempt.pk).update(prompt=drill.prompt)
+    other = _old_attempt(user, "x:2", source, "leur", "leurs")
+    out = StringIO()
+    call_command("spot_traps", stdout=out)
+    assert not attempt.points.exists()
+    assert _keys(other.points.all()) == ["trap:cf-leur-leurs"]

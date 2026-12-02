@@ -76,6 +76,29 @@ def clear_lure_cache() -> None:
     cache.delete(LURE_CACHE_KEY)
 
 
+def _equal_run(a, b, i: int, j: int, step: int) -> int:
+    """How many tokens match on both sides, walking from a[i] and b[j] by step."""
+    n = 0
+    while 0 <= i < len(a) and 0 <= j < len(b) and a[i] == b[j]:
+        n, i, j = n + 1, i + step, j + step
+    return n
+
+
+def _spans(a, b, i1: int, i2: int, j1: int, j2: int, longest: int):
+    """The (answer, expected) spans to compare for one replace: the span itself, widened
+    by the same equal tokens on both sides ("c'" / "s'" with "est" after it is the
+    c'est / s'est swap), and the span without a leading elision-only difference."""
+    left = _equal_run(a, b, i1 - 1, j1 - 1, -1)
+    right = _equal_run(a, b, i2, j2, 1)
+    for k in range(left + 1):
+        for m in range(right + 1):
+            if i2 - i1 + k + m > longest:
+                break
+            yield a[i1 - k : i2 + m], b[j1 - k : j2 + m]
+    if i2 - i1 > 1 and j2 - j1 > 1 and _same_but_elision(a[i1], b[j1]):
+        yield a[i1 + 1 : i2], b[j1 + 1 : j2]
+
+
 def spot_traps(user_answer: str, expected_answer: str) -> list[MapPoint]:
     """The active traps the learner fell for: each one a swap, alone at its spot, of a
     pair's wrong form for its right form. Right answers mark nothing."""
@@ -88,8 +111,9 @@ def spot_traps(user_answer: str, expected_answer: str) -> list[MapPoint]:
     by_wrong: dict[tuple, list] = {}
     for wrong, right, accent_only, point in lures:
         by_wrong.setdefault(wrong, []).append((right, accent_only, point))
+    longest = max(len(wrong) for wrong in by_wrong)
     # Typing without French accents: a / à and ou / où say nothing about the learner.
-    no_accent_keyboard = _accented_letters(answer) == 0 and _accented_letters(expected) >= 2
+    no_accent_keyboard = _accented_letters(answer) == 0 and _accented_letters(expected) >= 1
 
     a, b = tokens(answer), tokens(expected)
     found: dict[int, MapPoint] = {}
@@ -97,10 +121,7 @@ def spot_traps(user_answer: str, expected_answer: str) -> list[MapPoint]:
     for op, i1, i2, j1, j2 in matcher.get_opcodes():
         if op != "replace":
             continue
-        spans = [(a[i1:i2], b[j1:j2])]
-        if i2 - i1 > 1 and j2 - j1 > 1 and _same_but_elision(a[i1], b[j1]):
-            spans.append((a[i1 + 1 : i2], b[j1 + 1 : j2]))
-        for wrong, right in spans:
+        for wrong, right in _spans(a, b, i1, i2, j1, j2, longest):
             for pair_right, accent_only, point in by_wrong.get(wrong, ()):
                 if pair_right == right and not (accent_only and no_accent_keyboard):
                     found.setdefault(point.pk, point)

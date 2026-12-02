@@ -94,6 +94,7 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
             user_answer=str(given_value),
             expected_answer=str(item["correct"]),
             points=points,
+            spot=item.get("spot", True),
         )
         session.answers = {**(session.answers or {}), item_id: result}
         session.save(update_fields=["answers"])

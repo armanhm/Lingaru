@@ -35,12 +35,15 @@ def record_attempt(
     expected_answer: str = "",
     points: Iterable[MapPoint] = (),
     created_at: datetime | None = None,
+    spot: bool = True,
 ) -> Attempt | None:
     """Record an attempt; idempotent on (source, source_ref).
 
     Returns None, writing nothing, for users who are not learning French.
     An existing attempt is kept as is, except that a missing score or
     correctness is filled in (late grading) and new points are added.
+    A new wrong typed answer also counts on the traps it fell for, unless spot is
+    False (an answer that is not the right form, such as a spot-the-error drill).
     """
     if getattr(user, "target_language", None) != "fr":
         return None
@@ -76,7 +79,7 @@ def record_attempt(
                 fresh_result = True
             if update_fields:
                 attempt.save(update_fields=update_fields)
-        if created and is_correct is False and source in spotting.SPOT_SOURCES:
+        if spot and created and is_correct is False and source in spotting.SPOT_SOURCES:
             points += _spotted(attempt)
         if points:
             attempt.points.add(*points)
@@ -92,10 +95,18 @@ def record_attempt(
     return attempt
 
 
+def spot_attempt(attempt: Attempt) -> list[MapPoint]:
+    """The traps a stored wrong answer fell for. A text cut at TEXT_LIMIT marks nothing:
+    its last word may be cut short ("sont" kept as "son")."""
+    if len(attempt.user_answer) >= TEXT_LIMIT or len(attempt.expected_answer) >= TEXT_LIMIT:
+        return []
+    return spotting.spot_traps(attempt.user_answer, attempt.expected_answer)
+
+
 def _spotted(attempt: Attempt) -> list[MapPoint]:
-    """The traps a wrong answer fell for; a failure is logged and marks nothing."""
+    """spot_attempt for the answer path: a failure is logged and marks nothing."""
     try:
-        return spotting.spot_traps(attempt.user_answer, attempt.expected_answer)
+        return spot_attempt(attempt)
     except Exception:
         logger.exception("trap spotting failed", extra={"source": attempt.source})
         return []

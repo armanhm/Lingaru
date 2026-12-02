@@ -69,6 +69,7 @@ def _grammar_answers(counts) -> None:
             expected_answer=drill.correct_answer if drill else "",
             points=points_for_drill_item(drill) if drill else [],
             created_at=row.answered_at,
+            spot=not (drill and drill.type == "error_detect"),
         )
 
 

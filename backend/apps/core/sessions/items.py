@@ -205,12 +205,13 @@ def _grammar_items(targets):
         item = {"kind": "short", "prompt": drill.prompt, "correct": answer, "accept": [answer]}
         if len(options) >= 2 and answer in options:
             item = {"kind": "mcq", "prompt": drill.prompt, "options": options, "correct": answer}
-        yield {
-            **item,
-            "explanation": drill.explanation,
-            "points": [point.key],
-            "skill": "structures",
-        }
+        item.update(
+            {"explanation": drill.explanation, "points": [point.key], "skill": "structures"}
+        )
+        if drill.type == "error_detect":
+            # The answer is the wrong word to find, not a right form: no trap spotting.
+            item["spot"] = False
+        yield item
 
 
 def _question_item(question, points, skill="structures"):

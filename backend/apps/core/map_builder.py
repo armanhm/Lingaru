@@ -182,14 +182,14 @@ def _build_traps(path: Path | None) -> int:
     return len(entries)
 
 
+@transaction.atomic
 def build_map(csv_path: Path | None = None, traps_path: Path | None = None) -> dict[str, int]:
     """Create or refresh map points from French content. Never deletes a point."""
     path = Path(csv_path) if csv_path else _default_csv_path()
-    with transaction.atomic():
-        themes = _build_themes()
-        grammar = _build_grammar()
-        words = _build_words(path, themes)
-        traps = _build_traps(traps_path)
-    # Outside the build's transaction, so spotting does not keep the old traps cached.
-    clear_lure_cache()
+    themes = _build_themes()
+    grammar = _build_grammar()
+    words = _build_words(path, themes)
+    traps = _build_traps(traps_path)
+    # Once the build is saved, so spotting does not keep the old traps cached.
+    transaction.on_commit(clear_lure_cache)
     return {"theme": len(themes), "grammar": grammar, "word": words, "trap": traps}

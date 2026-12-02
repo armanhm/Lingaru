@@ -323,6 +323,7 @@ class SubmitAnswerView(APIView):
             user_answer=answer.user_answer,
             expected_answer=drill.correct_answer if drill else "",
             points=lambda: points_for_drill_item(drill) if drill else [],
+            spot=not (drill and drill.type == "error_detect"),
         )
 
         return Response({"ok": True, "running_score": session.score})

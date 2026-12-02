@@ -77,11 +77,9 @@ export default function DictationInline() {
   return (
     <InlineRoundWidget
       title="Dictée express"
-      emoji="🎧"
       loading={loading}
       empty={!clip && !loading}
       emptyMessage={error || "Pas de dictée pour le moment."}
-      emptyEmoji={error ? "⚠️" : "🎧"}
       emptyHint={error ? undefined : "Les dictées sont générées au fur et à mesure de tes leçons."}
       emptyCtaTo={error ? undefined : "/practice/dictation"}
       emptyCtaLabel={error ? undefined : "Aller à Dictée →"}

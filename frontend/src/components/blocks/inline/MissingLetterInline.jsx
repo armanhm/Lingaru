@@ -68,7 +68,6 @@ export default function MissingLetterInline() {
   return (
     <InlineRoundWidget
       title="Missing Letter"
-      emoji="🔡"
       loading={loading}
       empty={!word && !loading}
       emptyMessage="Pas encore de mots à compléter."
@@ -128,7 +127,7 @@ export default function MissingLetterInline() {
 
           {result === "correct" && (
             <p className="text-[12px] text-center font-semibold text-success-700 dark:text-success-300">
-              ✓ Parfait, c'est bien <span className="font-bold">{target}</span> !
+              Parfait, c'est bien <span className="font-bold">{target}</span> !
             </p>
           )}
           {result === "wrong" && (

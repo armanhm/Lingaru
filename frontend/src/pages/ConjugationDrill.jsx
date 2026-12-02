@@ -5,6 +5,7 @@ import { getConjugationVerbs, checkConjugation } from "../api/progress";
 import { staggerDelay } from "../hooks/useAnimations";
 import { PageHeader, EmptyState } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
+import { CheckIcon, CloseIcon } from "../components/icons";
 
 export default function ConjugationDrill() {
   const { user } = useAuth();
@@ -88,14 +89,13 @@ export default function ConjugationDrill() {
         <PageHeader
           eyebrow="Verb practice"
           title="Conjugation drill"
-          icon="✏️"
           backTo="/"
           backLabel="Back to dashboard"
           gradient
         />
         <div className="card p-6">
           <EmptyState
-            icon="🇬🇧"
+            icon={null}
             title={t("common.comingSoonForEnglish")}
             subtitle={t("common.askAssistantInstead")}
             action={
@@ -132,7 +132,6 @@ export default function ConjugationDrill() {
     const correct = results.filter((r) => r.is_correct).length;
     const pct = Math.round((correct / results.length) * 100);
     const tone = pct >= 80 ? "success" : pct >= 50 ? "warn" : "danger";
-    const toneEmoji = pct === 100 ? "🌟" : pct >= 80 ? "🎯" : pct >= 50 ? "💪" : "📚";
 
     return (
       <div className="max-w-2xl mx-auto">
@@ -140,7 +139,6 @@ export default function ConjugationDrill() {
           eyebrow="Drill complete"
           title={`${selectedVerb} · ${selectedTense}`}
           subtitle={`${correct} of ${results.length} correct`}
-          icon="✏️"
           backTo="/"
           backLabel="Back to dashboard"
           gradient
@@ -154,7 +152,6 @@ export default function ConjugationDrill() {
           }`} />
 
           <div className="text-center mb-6">
-            <p className="text-5xl mb-3 animate-bounce-in">{toneEmoji}</p>
             <p className="eyebrow-primary mb-1">Score</p>
             <p className={`text-display-xl font-extrabold tracking-tight ${
               tone === "success" ? "text-success-600 dark:text-success-400" :
@@ -181,7 +178,7 @@ export default function ConjugationDrill() {
                   <span className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold ${
                     r.is_correct ? "bg-success-600 text-white" : "bg-danger-600 text-white"
                   }`}>
-                    {r.is_correct ? "✓" : "✕"}
+                    {r.is_correct ? <CheckIcon size={16} /> : <CloseIcon size={16} />}
                   </span>
                   <span className="font-semibold text-surface-700 dark:text-surface-200">{r.subject}</span>
                 </div>
@@ -218,7 +215,6 @@ export default function ConjugationDrill() {
           eyebrow="Verb practice"
           title="Conjugation drill"
           subtitle="Pick a verb and tense, we'll quiz all six pronouns."
-          icon="✏️"
           backTo="/"
           backLabel="Back to dashboard"
           gradient
@@ -276,7 +272,6 @@ export default function ConjugationDrill() {
       <PageHeader
         eyebrow={`${selectedVerb} · ${selectedTense}`}
         title={`Question ${currentSubjectIndex + 1} of ${SUBJECTS.length}`}
-        icon="✏️"
         gradient
       />
 
@@ -336,7 +331,7 @@ export default function ConjugationDrill() {
               }`}
             >
               <p className={`text-h3 font-extrabold ${feedback.is_correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>
-                {feedback.is_correct ? "✓ Correct!" : "✕ Not quite"}
+                {feedback.is_correct ? "Correct!" : "Not quite"}
               </p>
               {!feedback.is_correct && (
                 <p className="text-sm text-danger-700 dark:text-danger-300 mt-1.5">

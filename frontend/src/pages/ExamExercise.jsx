@@ -26,6 +26,7 @@ import useVoiceRecorder from "../hooks/useVoiceRecorder";
 import { useCountUp, staggerDelay } from "../hooks/useAnimations";
 import { useToast } from "../contexts/ToastContext";
 import { TriumphHero } from "../components/ui";
+import { ErrorIcon, SuccessIcon } from "../components/icons";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 function resolveAudioUrl(rawUrl) {
@@ -230,7 +231,6 @@ export default function ExamExercise() {
   /* ── Done screen ────────────────────────────────────── */
   if (done && summary) {
     const pct = summary.percentage || 0;
-    const emoji = pct >= 85 ? "🌟" : pct >= 65 ? "🎉" : pct >= 50 ? "👍" : "💪";
     const headline = pct >= 85 ? "Excellent!" : pct >= 65 ? "Great job!" : pct >= 50 ? "Good effort!" : "Keep practicing!";
     const subline = pct >= 85 ? "You're performing at exam standard, nearly ready."
       : pct >= 65 ? "Strong progress. Another session or two at this level should cement it."
@@ -249,7 +249,6 @@ export default function ExamExercise() {
 
     return (
       <TriumphHero
-        emoji={emoji}
         headline={headline}
         subline={subline}
         tone={pct >= 65 ? "celebratory" : pct >= 50 ? "neutral" : "retry"}
@@ -600,7 +599,7 @@ export default function ExamExercise() {
                 : "bg-danger-50 dark:bg-danger-700/20 border border-danger-200 dark:border-danger-700"
             }`}>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-lg">{feedback.is_correct ? "✅" : "❌"}</span>
+                <span className="text-lg">{feedback.is_correct ? <SuccessIcon size={20} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={20} className="text-danger-600 dark:text-danger-400" />}</span>
                 <span className={`font-bold ${feedback.is_correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>
                   {feedback.is_correct ? "Correct!" : "Incorrect"}
                 </span>

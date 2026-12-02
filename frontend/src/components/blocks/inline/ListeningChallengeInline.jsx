@@ -89,7 +89,6 @@ export default function ListeningChallengeInline() {
   return (
     <InlineRoundWidget
       title="Listening Challenge"
-      emoji="🔊"
       loading={loading}
       empty={!word && !loading}
       emptyMessage="Pas encore de mots à écouter."
@@ -109,7 +108,7 @@ export default function ListeningChallengeInline() {
               disabled={!audioUrl}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl mode-grad-bg text-white text-[13px] font-bold shadow-xs active:scale-95 transition-all focus-ring disabled:opacity-40"
             >
-              🔊 Rejouer
+              Rejouer
             </button>
           </div>
           {!result ? (
@@ -137,7 +136,7 @@ export default function ListeningChallengeInline() {
           ) : (
             <div className="space-y-1.5 text-center">
               <p className={`text-[14px] font-bold ${result === "correct" ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>
-                {result === "correct" ? "✓ Parfaitement entendu !" : "Pas tout à fait."}
+                {result === "correct" ? "Parfaitement entendu !" : "Pas tout à fait."}
               </p>
               <p className="text-[12px] text-surface-500 dark:text-surface-400">
                 Le mot était <span className="font-bold text-surface-900 dark:text-surface-50">{word.french}</span>

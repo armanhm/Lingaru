@@ -6,6 +6,7 @@ import useScoreSubmitErrorToast from "../hooks/useScoreSubmitErrorToast";
 import { generateTTS } from "../api/media";
 import { useCountUp, staggerDelay } from "../hooks/useAnimations";
 import { useAuth } from "../contexts/AuthContext";
+import { ErrorIcon, SuccessIcon } from "../components/icons";
 
 const DEFAULT_ROUNDS = 8;
 const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
@@ -59,7 +60,7 @@ function HintDisplay({ word, hintsUsed }) {
   }
   return (
     <p className="text-sm text-warn-600 dark:text-warn-400 font-mono animate-fade-in">
-      💡 {hint}
+      {hint}
     </p>
   );
 }
@@ -213,9 +214,6 @@ export default function ListeningChallenge() {
     const pct = words.length > 0 ? Math.round((score / words.length) * 100) : 0;
     return (
       <div className="max-w-xl mx-auto py-8 space-y-6 text-center">
-        <div className="animate-bounce-in text-6xl mb-2">
-          {pct === 100 ? "🎧" : pct >= 60 ? "🎉" : "💪"}
-        </div>
         <h2 className="text-2xl font-bold text-surface-900 dark:text-surface-100 animate-fade-in-up">
           {pct === 100 ? "Perfect Ears!" : pct >= 60 ? "Great Listening!" : "Keep Practicing!"}
         </h2>
@@ -242,14 +240,14 @@ export default function ListeningChallenge() {
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="shrink-0">{r.correct ? "✅" : "❌"}</span>
+                  <span className="shrink-0">{r.correct ? <SuccessIcon size={18} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={18} className="text-danger-600 dark:text-danger-400" />}</span>
                   <span className="font-semibold text-surface-800 dark:text-surface-200 truncate">{r.word.french}</span>
                   {!r.correct && (
                     <span className="text-xs text-danger-400 truncate">"{r.guess}"</span>
                   )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  {r.hintsUsed > 0 && <span className="text-xs text-warn-400">💡×{r.hintsUsed}</span>}
+                  {r.hintsUsed > 0 && <span className="text-xs text-warn-400">hint x{r.hintsUsed}</span>}
                   <span className="text-xs text-surface-500 dark:text-surface-400">{r.word.english}</span>
                 </div>
               </div>
@@ -338,7 +336,7 @@ export default function ListeningChallenge() {
                 onClick={handleHint}
                 className="mt-1 text-xs text-warn-500 hover:text-warn-600 dark:hover:text-warn-400 transition-colors"
               >
-                💡 Use hint ({2 - hintsUsed} left)
+                Use hint ({2 - hintsUsed} left)
               </button>
             )}
           </div>
@@ -386,7 +384,7 @@ export default function ListeningChallenge() {
               : "bg-danger-50 dark:bg-danger-900/20 border border-danger-200 dark:border-danger-800"
           }`}>
             <div className="flex items-center justify-center gap-2">
-              <span className="text-xl animate-pop-in">{resultState === "correct" ? "✅" : "❌"}</span>
+              <span className="text-xl animate-pop-in">{resultState === "correct" ? <SuccessIcon size={18} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={18} className="text-danger-600 dark:text-danger-400" />}</span>
               <span className={`text-sm font-bold ${
                 resultState === "correct" ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"
               }`}>

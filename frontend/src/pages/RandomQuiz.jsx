@@ -17,7 +17,6 @@ export default function RandomQuiz() {
   if (error) {
     return (
       <div className="max-w-xl mx-auto py-12 text-center space-y-4">
-        <span className="text-5xl">📝</span>
         <p className="text-surface-600 dark:text-surface-400">{error}</p>
         <Link to="/" className="btn-primary btn-md inline-block">Back to Dashboard</Link>
       </div>

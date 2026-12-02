@@ -8,10 +8,10 @@ import { ComingSoonBadge } from "../components/ui/ComingSoonBadge";
 import { isAvailable } from "../lib/featureAvailability";
 
 const SECTION_CONFIG = {
-  CO: { name: "Compréhension orale", sub: "Listening Comprehension", emoji: "🎧", gradient: "from-info-500 via-info-600 to-primary-600" },
-  CE: { name: "Compréhension écrite", sub: "Reading Comprehension", emoji: "📖", gradient: "from-success-500 via-success-600 to-info-600" },
-  EE: { name: "Expression écrite",    sub: "Writing",                 emoji: "✏️", gradient: "from-primary-500 via-primary-600 to-purple-600" },
-  EO: { name: "Expression orale",     sub: "Speaking",                emoji: "🎤", gradient: "from-accent-500 via-accent-600 to-danger-500" },
+  CO: { name: "Compréhension orale", sub: "Listening Comprehension", gradient: "from-info-500 via-info-600 to-primary-600" },
+  CE: { name: "Compréhension écrite", sub: "Reading Comprehension", gradient: "from-success-500 via-success-600 to-info-600" },
+  EE: { name: "Expression écrite",    sub: "Writing",                 gradient: "from-primary-500 via-primary-600 to-purple-600" },
+  EO: { name: "Expression orale",     sub: "Speaking",                gradient: "from-accent-500 via-accent-600 to-danger-500" },
 };
 
 const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
@@ -65,7 +65,6 @@ export default function ExamPrepHub() {
         eyebrow="TEF / TCF exam prep"
         title="Exam Preparation"
         subtitle="Practice the four skills of the French proficiency exams, at your own pace."
-        icon="🎓"
         gradient
       />
 
@@ -86,10 +85,7 @@ export default function ExamPrepHub() {
               <div className={`h-1.5 bg-linear-to-r ${cfg.gradient}`} />
 
               <div className="p-5">
-                <div className="flex items-start justify-between mb-3">
-                  <div className={`w-14 h-14 bg-linear-to-br ${cfg.gradient} rounded-2xl flex items-center justify-center text-3xl shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300`}>
-                    {cfg.emoji}
-                  </div>
+                <div className="flex items-start justify-end mb-3">
                   {s.estimated_cefr ? (
                     <span className="badge-primary">{s.estimated_cefr}</span>
                   ) : (
@@ -136,7 +132,6 @@ export default function ExamPrepHub() {
           <div className="p-5">
             <div className="flex items-baseline justify-between gap-2 mb-3">
               <div className="flex items-center gap-2.5">
-                <span className="w-10 h-10 rounded-xl bg-linear-to-br from-info-500 to-primary-600 text-white flex items-center justify-center text-lg shadow-xs">🇨🇦</span>
                 <div>
                   <h3 className="text-h4 text-surface-900 dark:text-surface-100">TEF</h3>
                   <p className="text-[11px] text-surface-500 dark:text-surface-400 leading-tight">Test d'évaluation de français</p>
@@ -171,7 +166,6 @@ export default function ExamPrepHub() {
           <div className="p-5">
             <div className="flex items-baseline justify-between gap-2 mb-3">
               <div className="flex items-center gap-2.5">
-                <span className="w-10 h-10 rounded-xl bg-linear-to-br from-accent-500 to-danger-500 text-white flex items-center justify-center text-lg shadow-xs">🇫🇷</span>
                 <div>
                   <h3 className="text-h4 text-surface-900 dark:text-surface-100">TCF</h3>
                   <p className="text-[11px] text-surface-500 dark:text-surface-400 leading-tight">Test de connaissance du français</p>

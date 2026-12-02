@@ -46,7 +46,6 @@ export default function ExamSection() {
     EO: "Speak French and get AI feedback on pronunciation, fluency, and grammar.",
   }[section] || "";
 
-  const sectionIcon = { CE: "📖", CO: "🎧", EE: "✏️", EO: "🎤" }[section] || "🎓";
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -56,7 +55,6 @@ export default function ExamSection() {
         eyebrow="TEF / TCF"
         title={SECTION_NAMES[section] || section}
         subtitle={subtitle}
-        icon={sectionIcon}
       />
 
       {/* CEFR level tabs, segmented control style */}
@@ -91,7 +89,7 @@ export default function ExamSection() {
         </div>
       ) : exercises.length === 0 ? (
         <EmptyState
-          icon="📚"
+          icon={null}
           title={`No exercises at ${level} yet`}
           subtitle="Try a different level, or check back later for new content."
         />

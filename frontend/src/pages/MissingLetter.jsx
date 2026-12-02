@@ -6,6 +6,7 @@ import useScoreSubmitErrorToast from "../hooks/useScoreSubmitErrorToast";
 import AudioPlayButton from "../components/AudioPlayButton";
 import { useCountUp, staggerDelay } from "../hooks/useAnimations";
 import { useAuth } from "../contexts/AuthContext";
+import { ErrorIcon, SuccessIcon } from "../components/icons";
 
 const DEFAULT_ROUNDS = 8;
 
@@ -69,11 +70,9 @@ function LetterSlot({ char, isBlank, userChar, focused, correct, wrong, onClick 
 /* ── Lives display ────────────────────────────────────── */
 function Lives({ lives, max }) {
   return (
-    <div className="flex items-center gap-0.5">
+    <div className="flex items-center gap-1" role="img" aria-label={`Lives: ${lives} of ${max}`}>
       {Array.from({ length: max }).map((_, i) => (
-        <span key={i} className={`text-base transition-all duration-300 ${i < lives ? "" : "grayscale opacity-30"}`}>
-          ❤️
-        </span>
+        <span key={i} className={`w-3 h-3 rounded-full bg-danger-500 transition-all duration-300 ${i < lives ? "" : "opacity-30"}`} />
       ))}
     </div>
   );
@@ -278,9 +277,6 @@ export default function MissingLetter() {
     const ranOut = lives <= 0;
     return (
       <div className="max-w-xl mx-auto py-8 space-y-6 text-center">
-        <div className="animate-bounce-in text-6xl mb-2">
-          {pct === 100 ? "🌟" : pct >= 60 ? "🎉" : ranOut ? "💔" : "💪"}
-        </div>
         <h2 className="text-2xl font-bold text-surface-900 dark:text-surface-100 animate-fade-in-up">
           {ranOut ? "Out of Lives!" : pct === 100 ? "Perfect Spelling!" : pct >= 60 ? "Well Done!" : "Keep Practicing!"}
         </h2>
@@ -311,7 +307,7 @@ export default function MissingLetter() {
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <span>{r.correct ? "✅" : "❌"}</span>
+                  <span>{r.correct ? <SuccessIcon size={18} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={18} className="text-danger-600 dark:text-danger-400" />}</span>
                   <span className="font-semibold text-surface-800 dark:text-surface-200">{r.word.french}</span>
                 </div>
                 <span className="text-xs text-surface-500 dark:text-surface-400">{r.word.english}</span>
@@ -415,7 +411,7 @@ export default function MissingLetter() {
               : "bg-danger-50 dark:bg-danger-900/20 border border-danger-200 dark:border-danger-800"
           }`}>
             <div className="flex items-center justify-center gap-2">
-              <span className="text-xl animate-pop-in">{resultState === "correct" ? "✅" : "❌"}</span>
+              <span className="text-xl animate-pop-in">{resultState === "correct" ? <SuccessIcon size={18} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={18} className="text-danger-600 dark:text-danger-400" />}</span>
               <span className={`text-sm font-bold ${
                 resultState === "correct" ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"
               }`}>
@@ -460,7 +456,7 @@ export default function MissingLetter() {
                 tabIndex={-1}
                 className="flex-1 py-2.5 border border-surface-300 dark:border-surface-600 rounded-xl text-sm font-medium text-surface-600 dark:text-surface-300 hover:bg-surface-50 dark:hover:bg-surface-700 transition-colors"
               >
-                Skip (−❤️)
+                Skip (lose a life)
               </button>
               <button
                 onClick={() => {

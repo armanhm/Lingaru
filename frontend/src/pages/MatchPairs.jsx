@@ -5,6 +5,7 @@ import { submitMiniGameScore } from "../api/gamification";
 import useScoreSubmitErrorToast from "../hooks/useScoreSubmitErrorToast";
 import { useCountUp } from "../hooks/useAnimations";
 import { useAuth } from "../contexts/AuthContext";
+import { CheckIcon } from "../components/icons";
 
 const DEFAULT_PAIR_COUNT = 6;
 const DEFAULT_PREVIEW = 3;
@@ -72,7 +73,7 @@ function Card({ card, flipped, matched, onClick, preview }) {
           }`}>
             {card.text}
           </span>
-          {matched && <span className="text-base mt-1 animate-pop-in">✓</span>}
+          {matched && <CheckIcon size={18} className="mt-1 animate-pop-in" />}
         </div>
       </button>
     </div>
@@ -232,9 +233,6 @@ export default function MatchPairs() {
     const stars = moves <= PAIR_COUNT + 2 ? 3 : moves <= PAIR_COUNT + 5 ? 2 : 1;
     return (
       <div className="max-w-xl mx-auto py-8 space-y-6 text-center">
-        <div className="animate-bounce-in text-6xl mb-2">
-          {stars === 3 ? "🌟" : stars === 2 ? "🎉" : "💪"}
-        </div>
         <h2 className="text-2xl font-bold text-surface-900 dark:text-surface-100 animate-fade-in-up">
           {stars === 3 ? "Perfect Memory!" : stars === 2 ? "Well Done!" : "Keep Practicing!"}
         </h2>
@@ -253,14 +251,6 @@ export default function MatchPairs() {
               <p className="text-3xl font-bold text-warn-500">+{animatedXP}</p>
               <p className="text-xs text-surface-400">XP earned</p>
             </div>
-          </div>
-
-          {/* Stars */}
-          <div className="flex justify-center gap-1 mb-4">
-            {[1, 2, 3].map((s) => (
-              <span key={s} className={`text-2xl transition-all duration-500 ${s <= stars ? "animate-pop-in" : "grayscale opacity-30"}`}
-                style={{ animationDelay: `${s * 150}ms`, animationFillMode: "both" }}>⭐</span>
-            ))}
           </div>
 
           {/* Word review */}

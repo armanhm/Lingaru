@@ -409,9 +409,9 @@
     "streakLabel": "jours d'affilée",
     "xpLabel": "XP",
     "modeChip": {
-      "general": "🎒 Apprentissage",
-      "exam": "🎯 Prépa examen",
-      "agentic": "🤖 Mode agent"
+      "general": "Apprentissage",
+      "exam": "Prépa examen",
+      "agentic": "Mode agent"
     },
     "hero": {
       "recommendedEyebrow": "Recommandé · axe sélectionné · {{axis}}",

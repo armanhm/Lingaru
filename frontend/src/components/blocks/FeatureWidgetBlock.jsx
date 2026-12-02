@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { PlayIcon } from "../icons";
 import client from "../../api/client";
 import WordScrambleInline from "./inline/WordScrambleInline";
 import GenderSnapInline from "./inline/GenderSnapInline";
@@ -165,7 +166,8 @@ function DictationWidget({ title }) {
         to="/practice/dictation"
         className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-bold mode-grad-bg text-white shadow-xs hover:shadow-glow-primary active:scale-95 transition-all focus-ring"
       >
-        ▶ Démarrer
+        <PlayIcon size={14} />
+        Démarrer
       </Link>
     </WidgetCard>
   );

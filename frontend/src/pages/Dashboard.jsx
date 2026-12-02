@@ -247,7 +247,6 @@ function HybridHeader({ user, stats, animatedXP }) {
           </span>
         )}
       <div className="flex items-center gap-2 px-3 py-2 rounded-full bg-white dark:bg-surface-900/60 border border-surface-200 dark:border-surface-800 shadow-xs">
-        <span className="animate-flame inline-block origin-bottom">🔥</span>
         <span className="text-[13px] font-bold text-surface-900 dark:text-surface-50 num">{stats?.current_streak ?? 0}</span>
         <span className="text-[12px] text-surface-500 dark:text-surface-400">{t("dashboard.streakLabel")}</span>
         <span className="w-px h-4 bg-surface-200 dark:bg-surface-700 mx-1" />
@@ -610,7 +609,7 @@ function RecentActivity({ trend }) {
     events.push({
       t: t("dashboard.activity.today"),
       txt: t("dashboard.activity.streakDays", { count: trend.streak }),
-      score: "🔥",
+      score: "",
       tone: "success",
     });
   }

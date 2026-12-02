@@ -112,6 +112,33 @@ def test_bad_entries_are_skipped_with_a_warning(caplog):
 
 
 @override_settings(**KEYS)
+def test_non_string_key_setting_or_base_url_is_skipped(caplog):
+    models = [
+        _entry(id="good"),
+        _entry(id="badkey", provider="openai_compat", base_url="https://x.test", key_setting=5),
+        _entry(id="badurl", provider="openai_compat", base_url=7, key_setting="GROQ_API_KEY"),
+    ]
+    with override_settings(AI_POOL_MODELS=models):
+        with caplog.at_level("WARNING"):
+            assert list(catalog.enabled_models()) == ["good"]
+    assert "badkey" in caplog.text and "badurl" in caplog.text
+
+
+@override_settings(**KEYS)
+def test_bad_job_lists_never_raise(caplog):
+    jobs = {"light": [["x"], 5, "gemma-4-31b"], "chat": 5, "writing": None}
+    with override_settings(AI_POOL_JOBS=jobs):
+        with caplog.at_level("WARNING"):
+            assert [s.id for s in catalog.job_models("light")] == ["gemma-4-31b"]
+            assert catalog.job_models("chat") == []
+            assert catalog.job_models("writing") == []
+            assert catalog.job_models("vision") == []  # missing from the override
+    assert "chat" in caplog.text and "vision" in caplog.text
+    with pytest.raises(ValueError):
+        catalog.job_models("other")
+
+
+@override_settings(**KEYS)
 def test_omitted_limits_mean_no_limit():
     with override_settings(AI_POOL_MODELS=[{"id": "free", "provider": "gemini", "model": "m"}]):
         spec = catalog.enabled_models()["free"]
@@ -123,6 +150,25 @@ def test_no_key_warning_logs_once_per_model(caplog):
         catalog.enabled_models()
         catalog.enabled_models()
     assert caplog.text.count("gemma-4-31b dropped") == 1
+
+
+@override_settings(GEMINI_API_KEY="fake-g", GROQ_API_KEY="")
+def test_skipped_job_model_warning_logs_once(caplog):
+    with caplog.at_level("WARNING"):
+        catalog.job_models("light")
+        catalog.job_models("light")
+    assert caplog.text.count("job light skips") == 1
+
+
+def test_json_env_of_the_wrong_type_falls_back(monkeypatch, caplog):
+    from config.settings import base
+
+    monkeypatch.setenv("AI_POOL_JOBS_JSON", "[]")
+    with caplog.at_level("ERROR"):
+        assert base._json_setting("AI_POOL_JOBS_JSON", {"d": 1}) == {"d": 1}
+    assert "AI_POOL_JOBS_JSON" in caplog.text
+    monkeypatch.setenv("AI_POOL_MODELS_JSON", '{"id": "x"}')
+    assert base._json_setting("AI_POOL_MODELS_JSON", [{"d": 1}]) == [{"d": 1}]
 
 
 def test_bad_json_env_falls_back_to_defaults(monkeypatch, caplog):

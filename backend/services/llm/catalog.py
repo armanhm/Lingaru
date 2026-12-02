@@ -53,6 +53,9 @@ def _build_spec(raw, position: int) -> ModelSpec | None:
             value = getattr(spec, name)
             if value is not None and (isinstance(value, bool) or not isinstance(value, int)):
                 raise ValueError(f"{name} must be a number")
+        for name in ("base_url", "key_setting"):
+            if not isinstance(getattr(spec, name), str):
+                raise ValueError(f"{name} must be a string")
         ZoneInfo(spec.day_zone)
     except (TypeError, ValueError, KeyError, OSError) as exc:
         _warn_once(f"bad:{label}", "AI pool: model %s skipped, bad entry (%s)", label, exc)
@@ -89,14 +92,25 @@ def enabled_models() -> dict[str, ModelSpec]:
 
 
 def job_models(job: str) -> list[ModelSpec]:
-    if job not in settings.AI_POOL_JOBS:
+    """The job's enabled models in order. A bad job list warns, never raises."""
+    if job not in JOBS:
         raise ValueError(f"Unknown AI job: {job!r}")
+    jobs = settings.AI_POOL_JOBS
+    listed = jobs.get(job) if isinstance(jobs, dict) else None
+    if not isinstance(listed, list):
+        _warn_once(f"nojob:{job}", "AI pool: job %s has no model list, so no model", job)
+        return []
     models = enabled_models()
     specs: list[ModelSpec] = []
-    for model_id in settings.AI_POOL_JOBS[job]:
-        spec = models.get(model_id)
+    for model_id in listed:
+        spec = models.get(model_id) if isinstance(model_id, str) else None
         if spec is None:
-            logger.warning("AI pool: job %s skips unknown or disabled model %s", job, model_id)
+            _warn_once(
+                f"skip:{job}:{model_id!r}",
+                "AI pool: job %s skips unknown or disabled model %s",
+                job,
+                model_id,
+            )
             continue
         specs.append(spec)
     return specs

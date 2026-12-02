@@ -232,17 +232,26 @@ _AI_POOL_JOBS_DEFAULT = {
 
 
 def _json_setting(env_name, default):
-    """Parse a JSON env override; a bad value logs the name and uses the default."""
+    """Parse a JSON env override; a bad value or the wrong type logs the name
+    and uses the default."""
     raw = config(env_name, default="")
     if not raw:
         return default
     try:
-        return json.loads(raw)
+        value = json.loads(raw)
     except ValueError:
         logging.getLogger(__name__).error(
             "%s is not valid JSON; using the built-in defaults", env_name
         )
         return default
+    if not isinstance(value, type(default)):
+        logging.getLogger(__name__).error(
+            "%s is not a JSON %s; using the built-in defaults",
+            env_name,
+            "list" if isinstance(default, list) else "object",
+        )
+        return default
+    return value
 
 
 AI_POOL_MODELS = _json_setting("AI_POOL_MODELS_JSON", _AI_POOL_MODELS_DEFAULT)

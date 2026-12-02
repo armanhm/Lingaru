@@ -77,6 +77,7 @@ beforeEach(async () => {
   answerToday.mockReset();
   sendFeedback.mockReset();
   saveInterests.mockReset();
+  localStorage.clear();
   getToday.mockResolvedValue(reply());
   authValue.user.target_language = "fr";
   await i18n.changeLanguage("en");
@@ -369,6 +370,133 @@ describe("Today", () => {
     renderToday();
     expect(await screen.findByText("dashboard page")).toBeInTheDocument();
     expect(getToday).not.toHaveBeenCalled();
+  });
+});
+
+describe("Today shows the work", () => {
+  const fourSteps = [
+    "Chose 2 to practise: a, b",
+    "Added a trap: actuellement means currently",
+    "Picked an article about sport",
+    "Wrote 3 questions",
+  ];
+
+  it("writes in the first three steps under the date the first time a session opens, not on a later visit", async () => {
+    getToday.mockResolvedValue(reply({ steps: fourSteps }));
+    const first = renderToday();
+    const made = await screen.findByRole("list", { name: "Made for you" });
+    const lines = within(made).getAllByRole("listitem");
+    expect(lines.map((li) => li.textContent)).toEqual(fourSteps.slice(0, 3));
+    lines.forEach((li, i) => {
+      expect(li).toHaveClass("motion-pen");
+      expect(li.style.getPropertyValue("--motion-delay")).toBe(`${i * 90}ms`);
+    });
+    // The full list stays under "How this was made".
+    expect(within(screen.getByRole("list", { name: "How this was made" })).getAllByRole("listitem")).toHaveLength(4);
+    first.unmount();
+
+    renderToday();
+    const again = await screen.findByRole("list", { name: "Made for you" });
+    for (const li of within(again).getAllByRole("listitem")) {
+      expect(li).not.toHaveClass("motion-pen");
+    }
+  });
+
+  it("writes the steps in again for the next session", async () => {
+    const first = renderToday();
+    await screen.findByRole("list", { name: "Made for you" });
+    first.unmount();
+    getToday.mockResolvedValue(reply({ id: 8 }));
+    renderToday();
+    const made = await screen.findByRole("list", { name: "Made for you" });
+    expect(within(made).getAllByRole("listitem")[0]).toHaveClass("motion-pen");
+  });
+
+  it("has no steps block when the session has no steps", async () => {
+    getToday.mockResolvedValue(reply({ steps: [] }));
+    renderToday();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("list", { name: "Made for you" })).not.toBeInTheDocument();
+  });
+
+  it("brings the questions in one after another", async () => {
+    renderToday();
+    const practice = await screen.findByRole("list", { name: "Practice" });
+    const questions = within(practice).getAllByRole("listitem");
+    expect(questions).toHaveLength(3);
+    questions.forEach((li, i) => {
+      expect(li).toHaveClass("motion-rise");
+      expect(li.style.getPropertyValue("--motion-delay")).toBe(`${i * 60}ms`);
+    });
+  });
+
+  it("marks an answer given now with the pen, but not one stored before", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(
+      reply({
+        items: [
+          { id: "q1", kind: "mcq", prompt: "P1", options: ["a", "b"], answer: { given: "b", correct: false, expected: "a", explanation: "Stored." } },
+          { id: "q2", kind: "mcq", prompt: "P2", options: ["c", "d"] },
+        ],
+        total: 2,
+      }),
+    );
+    answerToday.mockResolvedValue({
+      data: {
+        correct: false,
+        expected: "c",
+        explanation: "Actually is en fait.",
+        trap_title: "actuellement means currently",
+        answered: 2,
+        total: 2,
+        score: 0,
+      },
+    });
+    renderToday();
+    expect(await screen.findByText("b", { selector: "s" })).not.toHaveClass("motion-strike");
+    expect(screen.getByText("Stored.").closest(".motion-unfold")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "d" }));
+    expect(await screen.findByText("d", { selector: "s" })).toHaveClass("motion-strike");
+    expect(screen.getByText("Actually is en fait.").closest(".motion-unfold")).not.toBeNull();
+    expect(screen.getByText("actuellement means currently")).toBeInTheDocument();
+    expect(screen.getByText("b", { selector: "s" })).not.toHaveClass("motion-strike");
+  });
+
+  it("writes the end line in only when the last question is answered on this visit", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(
+      reply({
+        items: [
+          { id: "q1", kind: "mcq", prompt: "P1", options: ["a", "b"] },
+          { id: "q2", kind: "mcq", prompt: "P2", options: ["c", "d"] },
+        ],
+        total: 2,
+      }),
+    );
+    answerToday
+      .mockResolvedValueOnce({ data: { correct: true, expected: "a", explanation: "", answered: 1, total: 2, score: 1 } })
+      .mockResolvedValueOnce({ data: { correct: true, expected: "c", explanation: "", answered: 2, total: 2, score: 2 } });
+    renderToday();
+    await user.click(await screen.findByRole("button", { name: "a" }));
+    await screen.findByText("1/2");
+    const status = () => screen.getAllByRole("status").find((r) => r.matches("p.font-editorial"));
+    expect(status()).not.toHaveClass("motion-pen");
+    await user.click(screen.getByRole("button", { name: "c" }));
+    const line = await screen.findByText("2 of 2 answered, 2 right");
+    expect(line).toHaveClass("motion-pen");
+  });
+
+  it("shows the end line of a session finished earlier at once", async () => {
+    getToday.mockResolvedValue(
+      reply({
+        items: [
+          { id: "q1", kind: "mcq", prompt: "P1", options: ["a", "b"], answer: { given: "a", correct: true, expected: "a", explanation: "" } },
+        ],
+        total: 1,
+      }),
+    );
+    renderToday();
+    expect(await screen.findByText("1 of 1 answered, 1 right")).not.toHaveClass("motion-pen");
   });
 });
 

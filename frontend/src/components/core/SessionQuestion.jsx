@@ -9,9 +9,15 @@ import FeedbackToggle from "./FeedbackToggle";
  * (buttons for an mcq and for true or false, an input and a Check button for
  * a short answer). Answered: what the learner gave (a tick when right; struck
  * through in `err` with the right answer beside it in `ok` when wrong) and
- * the explanation beneath. `onAnswer(item, value)` returns a promise; an answered question also offers
+ * the explanation beneath (under the trap's title for a trap question).
+ * `onAnswer(item, value)` returns a promise; an answered question also offers
  * "Not useful" (`onNotUseful(item, value)`, flag in `notUseful`); a true
  * or false answer is a boolean, and a blank short answer is never sent.
+ *
+ * `justAnswered` marks an answer given on this visit: the red pen draws the
+ * tick or strikes the wrong answer through, and the explanation unfolds. An
+ * answer stored before the page opened is simply shown. `className` and
+ * `style` go to the list item (the page staggers the questions in).
  */
 
 function useShown() {
@@ -22,10 +28,34 @@ function useShown() {
   };
 }
 
-function Answered({ item, ref, notUseful, onNotUseful, promptId }) {
+// The check icon's drawing, as a stroke the pen can draw in (pathLength 1
+// lets `motion-stroke` run the dash over the whole line).
+function Tick({ draw }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={18}
+      height={18}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      focusable="false"
+      aria-hidden="true"
+    >
+      {CheckIcon.nodes.map(([Tag, attrs], i) => (
+        <Tag key={i} {...attrs} pathLength={1} className={draw ? "motion-stroke" : undefined} />
+      ))}
+    </svg>
+  );
+}
+
+function Answered({ item, ref, notUseful, onNotUseful, promptId, justAnswered }) {
   const { t } = useTranslation();
   const shown = useShown();
-  const { given, correct, expected, explanation } = item.answer;
+  const { given, correct, expected, explanation, trap_title: trapTitle } = item.answer;
   // Only mcq options are known to be French; a true or false label follows
   // the interface, and a short answer may be English (a translation).
   const lang = item.kind === "mcq" ? "fr" : undefined;
@@ -33,19 +63,27 @@ function Answered({ item, ref, notUseful, onNotUseful, promptId }) {
     <div ref={ref} tabIndex={-1} className="mt-2 focus:outline-hidden">
       {correct ? (
         <p lang={lang} className="m-0 flex items-center gap-2 text-ok">
-          <CheckIcon size={18} aria-hidden="true" />
+          <Tick draw={justAnswered} />
           <span className="sr-only">{t("today.correct")}</span>
           <span>{shown(item, given)}</span>
         </p>
       ) : (
         <p className="m-0 flex flex-wrap items-baseline gap-x-3">
           <span className="sr-only">{t("today.yourAnswer")}</span>
-          <s lang={lang} className="text-err">{shown(item, given)}</s>
+          <s lang={lang} className={cx("text-err", justAnswered && "motion-strike")}>{shown(item, given)}</s>
           <span className="sr-only">{t("today.rightAnswer")}</span>
           <span lang={lang} className="text-ok">{shown(item, expected)}</span>
         </p>
       )}
-      {explanation ? <p className="m-0 mt-1 max-w-[70ch] text-small leading-[1.5] text-fg-2">{explanation}</p> : null}
+      {trapTitle || explanation ? (
+        <div
+          className={cx("mt-1 max-w-[70ch]", justAnswered && "motion-unfold")}
+          style={justAnswered ? { "--motion-delay": "120ms" } : undefined}
+        >
+          {trapTitle ? <p className="m-0 text-small font-medium leading-[1.5] text-fg">{trapTitle}</p> : null}
+          {explanation ? <p className="m-0 text-small leading-[1.5] text-fg-2">{explanation}</p> : null}
+        </div>
+      ) : null}
       {onNotUseful && (
         <FeedbackToggle
           on={notUseful}
@@ -61,7 +99,15 @@ function Answered({ item, ref, notUseful, onNotUseful, promptId }) {
 
 const CHOICE = "min-h-11 w-full justify-start whitespace-normal text-left sm:w-auto";
 
-export default function SessionQuestion({ item, onAnswer, notUseful = false, onNotUseful }) {
+export default function SessionQuestion({
+  item,
+  onAnswer,
+  notUseful = false,
+  onNotUseful,
+  justAnswered = false,
+  className,
+  style,
+}) {
   const { t } = useTranslation();
   const promptId = useId();
   const [text, setText] = useState("");
@@ -101,14 +147,21 @@ export default function SessionQuestion({ item, onAnswer, notUseful = false, onN
   };
 
   return (
-    <li className={cx("min-w-0 border-b border-line-soft py-4 first:pt-0 last:border-b-0")}>
+    <li className={cx("min-w-0 border-b border-line-soft py-4 first:pt-0 last:border-b-0", className)} style={style}>
       <SheetLine>
         <p id={promptId} className="m-0 mb-2 max-w-[70ch] text-body leading-[1.5] text-fg">
           {item.prompt}
         </p>
       </SheetLine>
       {item.answer ? (
-        <Answered item={item} ref={answeredRef} promptId={promptId} notUseful={notUseful} onNotUseful={onNotUseful} />
+        <Answered
+          item={item}
+          ref={answeredRef}
+          promptId={promptId}
+          notUseful={notUseful}
+          onNotUseful={onNotUseful}
+          justAnswered={justAnswered}
+        />
       ) : (
         <div>
           {item.kind === "mcq" && (

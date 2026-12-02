@@ -1,0 +1,69 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import i18n from "../../i18n";
+import SessionQuestion from "../core/SessionQuestion";
+
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+});
+
+const item = (answer, over = {}) => ({
+  id: "q1",
+  kind: "mcq",
+  prompt: "Quel est le bon article ?",
+  options: ["le", "la"],
+  answer,
+  ...over,
+});
+const right = { given: "le", correct: true, expected: "le", explanation: "Soleil is masculine." };
+const wrong = { given: "la", correct: false, expected: "le", explanation: "Soleil is masculine." };
+
+const renderQuestion = (props) =>
+  render(
+    <ol>
+      <SessionQuestion onAnswer={vi.fn()} {...props} />
+    </ol>,
+  );
+
+describe("SessionQuestion motion", () => {
+  it("draws the tick and unfolds the explanation for an answer given just now", () => {
+    const { container } = renderQuestion({ item: item(right), justAnswered: true });
+    const tick = container.querySelector("svg path");
+    expect(tick).toHaveClass("motion-stroke");
+    expect(screen.getByText("Soleil is masculine.").closest(".motion-unfold")).not.toBeNull();
+  });
+
+  it("strikes a wrong answer through with a drawn line for an answer given just now", () => {
+    renderQuestion({ item: item(wrong), justAnswered: true });
+    expect(screen.getByText("la", { selector: "s" })).toHaveClass("motion-strike", "text-err");
+    expect(screen.getByText("Soleil is masculine.").closest(".motion-unfold")).not.toBeNull();
+  });
+
+  it("shows an answer stored before the page opened at once, with no motion", () => {
+    for (const answer of [right, wrong]) {
+      const { container, unmount } = renderQuestion({ item: item(answer) });
+      expect(container.querySelector(".motion-stroke, .motion-strike, .motion-unfold")).toBeNull();
+      expect(screen.getByText("Soleil is masculine.")).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("keeps the tick drawing the same as the check icon", () => {
+    const { container } = renderQuestion({ item: item(right) });
+    const svg = container.querySelector("svg");
+    expect(svg).toHaveAttribute("aria-hidden", "true");
+    expect(svg.querySelector("path")).toHaveAttribute("d", "M5 12.5l4.5 4.5 9.5-10");
+  });
+
+  it("names the trap above its explanation", () => {
+    renderQuestion({
+      item: item({ ...wrong, trap_title: "actuellement means currently", explanation: "Actually is en fait." }),
+      justAnswered: true,
+    });
+    const title = screen.getByText("actuellement means currently");
+    const explanation = screen.getByText("Actually is en fait.");
+    expect(title.compareDocumentPosition(explanation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.closest(".motion-unfold")).not.toBeNull();
+  });
+
+});

@@ -15,6 +15,7 @@ MISTAKE_DAYS = 30
 ARTICLE_REUSE_DAYS = 14
 MAX_MISTAKE_TARGETS = 3
 MAX_WORD_TARGETS = 3
+ARTICLE_SCAN_LIMIT = 50  # newest eligible cards looked at per learner per night
 
 
 def learner_level(user) -> str:
@@ -70,15 +71,17 @@ def choose_article(user, targets, now) -> DiscoverCard | None:
         date__gte=now.date() - timedelta(days=ARTICLE_REUSE_DAYS),
         article__isnull=False,
     ).values_list("article_id", flat=True)
-    cards = list(
+    cards = (
         DiscoverCard.objects.filter(type="news", language="fr")
         .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
         .exclude(pk__in=recent)
-        .order_by("-generated_at", "-id")
+        .order_by("-generated_at", "-id")[:ARTICLE_SCAN_LIMIT]
     )
     labels = [t.label_fr for t in targets if t.kind == "word" and t.label_fr]
-    if labels:
-        for card in cards:
-            if _mentions(card, labels):
-                return card
-    return cards[0] if cards else None
+    newest = None
+    for card in cards.iterator():
+        if newest is None:
+            newest = card
+        if labels and _mentions(card, labels):
+            return card
+    return newest

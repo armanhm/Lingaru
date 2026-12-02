@@ -137,3 +137,18 @@ def test_one_session_per_user_and_date(user):
     DailySession.objects.create(user=user, date=date(2026, 12, 2), status="full")
     with pytest.raises(IntegrityError), transaction.atomic():
         DailySession.objects.create(user=user, date=date(2026, 12, 2), status="fallback")
+
+
+def test_article_scan_is_capped_at_the_newest_cards(user, django_assert_max_num_queries):
+    from apps.core.sessions.selection import ARTICLE_SCAN_LIMIT
+
+    now = timezone.now()
+    word = _point("word", "rareté", label_fr="rareté")
+    oldest = _card("oldest", article="Une rareté.", generated_at=now - timedelta(days=100))
+    for i in range(ARTICLE_SCAN_LIMIT + 9):
+        _card(f"c{i}", generated_at=now - timedelta(minutes=i))
+    with django_assert_max_num_queries(2):
+        chosen = choose_article(user, [word], now)
+    # The match is older than the scanned window, so the newest card is the fallback.
+    assert chosen.title == "c0"
+    assert chosen != oldest

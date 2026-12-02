@@ -20,10 +20,6 @@ def _default_csv_path() -> Path:
     return Path(settings.BASE_DIR).parent / "data" / "dictionary_seed_fr.csv"
 
 
-def _default_traps_path() -> Path:
-    return Path(settings.BASE_DIR).parent / "data" / "traps_fr.json"
-
-
 def _read_csv(path: Path) -> list[tuple[int, str]]:
     if not path.exists():
         return []
@@ -158,7 +154,7 @@ def _build_words(csv_path: Path, themes: dict[int, MapPoint]) -> int:
     return len(words)
 
 
-def _build_traps(path: Path) -> int:
+def _build_traps(path: Path | None) -> int:
     entries = load_traps(path)
     for e in entries:
         point, _ = MapPoint.objects.update_or_create(
@@ -192,5 +188,5 @@ def build_map(csv_path: Path | None = None, traps_path: Path | None = None) -> d
     themes = _build_themes()
     grammar = _build_grammar()
     words = _build_words(path, themes)
-    traps = _build_traps(Path(traps_path) if traps_path else _default_traps_path())
+    traps = _build_traps(traps_path)
     return {"theme": len(themes), "grammar": grammar, "word": words, "trap": traps}

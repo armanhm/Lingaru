@@ -7,10 +7,11 @@ from django.conf import settings
 KINDS = {"false_friend", "structure", "confusable"}
 LEVELS = {"A1", "A2", "B1", "B2"}
 KEY_RE = re.compile(r"^[a-z0-9_-]{2,60}$")
-EM_DASH = "—"
+EM_DASH = "\u2014"
+TEXT_MAX = 300
 
 
-def _default_path() -> Path:
+def default_traps_path() -> Path:
     return Path(settings.BASE_DIR).parent / "data" / "traps_fr.json"
 
 
@@ -29,6 +30,10 @@ def _text(value) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+def _texts(value) -> bool:
+    return isinstance(value, list) and all(_text(v) for v in value)
+
+
 def _check_question(q) -> str | None:
     if not isinstance(q, dict) or q.get("kind") not in ("mcq", "short"):
         return "a question must be an mcq or a short"
@@ -37,16 +42,18 @@ def _check_question(q) -> str | None:
     if q["kind"] == "mcq":
         options = q.get("options")
         if (
-            not isinstance(options, list)
+            not _texts(options)
             or not 2 <= len(options) <= 4
             or len(set(options)) != len(options)
             or q["correct"] not in options
         ):
-            return "an mcq needs 2 to 4 distinct options containing the correct one"
+            return (
+                "an mcq needs 2 to 4 distinct non-empty string options containing the correct one"
+            )
     else:
         accept = q.get("accept")
-        if not isinstance(accept, list) or q["correct"] not in accept:
-            return "a short question needs accept containing the correct answer"
+        if not _texts(accept) or q["correct"] not in accept:
+            return "a short question needs accept (non-empty strings) containing the correct answer"
     return None
 
 
@@ -58,13 +65,16 @@ def _check_entry(e, seen: set) -> str | None:
         return "invalid key"
     if key in seen:
         return "duplicate key"
-    if e.get("kind") not in KINDS:
+    if not isinstance(e.get("kind"), str) or e["kind"] not in KINDS:
         return "invalid kind"
-    if e.get("level") not in LEVELS:
+    if not isinstance(e.get("level"), str) or e["level"] not in LEVELS:
         return "invalid level"
     for field in ("title", "label_fr", "explanation"):
         if not _text(e.get(field)):
             return f"{field} is required"
+    for field in ("title", "label_fr"):
+        if len(e[field]) > TEXT_MAX:
+            return f"{field} is longer than {TEXT_MAX} characters"
     pairs = e.get("pairs")
     if not isinstance(pairs, list) or (not pairs and e["kind"] != "structure"):
         return "pairs needs at least one pair (a structure trap may have none)"
@@ -91,7 +101,7 @@ def _check_entry(e, seen: set) -> str | None:
 
 def load_traps(path: Path | None = None) -> list[dict]:
     """Read and validate the trap file. A missing file gives no traps."""
-    path = Path(path) if path else _default_path()
+    path = Path(path) if path else default_traps_path()
     if not path.exists():
         return []
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -113,10 +123,10 @@ def trap_item(trap, index: int = 0) -> dict:
     q = trap.questions[index]
     item = {"kind": q["kind"], "prompt": q["prompt"]}
     if q["kind"] == "mcq":
-        item["options"] = q["options"]
+        item["options"] = list(q["options"])
     item["correct"] = q["correct"]
     if q["kind"] == "short":
-        item["accept"] = q["accept"]
+        item["accept"] = list(q["accept"])
     item.update(
         {
             "explanation": q["explanation"],

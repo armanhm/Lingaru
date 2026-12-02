@@ -1,6 +1,6 @@
 """Query-count regression for /api/content/topics/.
 
-Before the fix, `lesson_count` was `source="lessons.count"` — a separate
+Before the fix, `lesson_count` was `source="lessons.count"`, a separate
 COUNT() per topic. With 20+ topics that's 20+ queries. After the fix the
 view annotates lesson_count_annotated in one aggregate, so the response
 size doesn't drive the query count.

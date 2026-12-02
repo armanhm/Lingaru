@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 /**
  * Shared shell for all inline practice widgets in the agentic chat.
  *
- * Each round happens entirely in this card — load → answer → result →
+ * Each round happens entirely in this card: load → answer → result →
  * (optionally) next round → ... With Option A semantics: the next round
  * mutates this card in place rather than stacking new ones below.
  *

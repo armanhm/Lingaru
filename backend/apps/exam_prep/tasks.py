@@ -4,7 +4,7 @@ The EE (production écrite) and EO (production orale) sections grade
 student writing/speaking with an LLM. That call blocks for 2-3s, so we
 run it as a Celery task and let the frontend poll for the result.
 
-Auto-graded sections (CO / CE — multiple choice) stay synchronous in
+Auto-graded sections (CO / CE, multiple choice) stay synchronous in
 the view; they don't need this path.
 """
 
@@ -29,7 +29,7 @@ def _parse_grading_json(text: str) -> dict | None:
     """Strip markdown fences and parse the LLM's grading JSON.
 
     Mirrors the shape used by the dictionary parser. Returns None on
-    any failure — caller decides whether to mark the response as failed.
+    any failure, caller decides whether to mark the response as failed.
     """
     text = text.strip()
     text = re.sub(r"^```(?:json)?\s*", "", text)
@@ -79,7 +79,7 @@ def _validated_score(grading, max_score: float) -> tuple[float, float]:
 def grade_response(self, response_id: int) -> dict:
     """Grade an EE/EO ExamResponse via the LLM and persist the result.
 
-    Idempotent on retry — re-running on a completed row is a no-op so
+    Idempotent on retry, re-running on a completed row is a no-op so
     Celery autoretry can't corrupt state.
 
     Returns the grading dict for the polling endpoint to surface.
@@ -91,7 +91,7 @@ def grade_response(self, response_id: int) -> dict:
         return {"error": "response_not_found"}
 
     if response.grading_status == ExamResponse.GRADING_DONE:
-        # A previous attempt already finished — return the existing grading.
+        # A previous attempt already finished, return the existing grading.
         try:
             return json.loads(response.ai_feedback) if response.ai_feedback else {}
         except json.JSONDecodeError:

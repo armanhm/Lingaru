@@ -64,7 +64,7 @@ class NewsListSerializer(serializers.ModelSerializer):
         # Memoize the content_json dict on the obj for the lifetime of the
         # serializer pass. Without this, each of the three derived fields
         # below re-reads obj.content_json from the row (it's a JSONField, so
-        # the dict is in-process — but the .get() chain was still firing for
+        # the dict is in-process, but the .get() chain was still firing for
         # every field × every row). One read per row instead of three.
         cached = getattr(obj, "_content_cache", None)
         if cached is None:

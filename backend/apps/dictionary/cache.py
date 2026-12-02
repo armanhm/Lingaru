@@ -16,7 +16,7 @@ from apps.dictionary.models import DictionaryCache
 class CacheMissResult(Exception):
     """Raised when an llm_fn could not produce a usable result.
 
-    Views catch this and translate to a 502/503 — we never persist it.
+    Views catch this and translate to a 502/503, we never persist it.
     """
 
 
@@ -40,7 +40,7 @@ def cached_or_call(
               1. Raise any exception (network error, timeout, etc.).
               2. Return {"result": None, "provider": "..."} to signal a clean
                  parse failure without a traceback.
-            Either way, no row is persisted on failure — the wrapper raises
+            Either way, no row is persisted on failure, the wrapper raises
             CacheMissResult that the view translates to a 502.
         default_cefr: CEFR level to tag the new row with on miss (e.g. the
             requesting user's target_level). Ignored when the row already
@@ -66,7 +66,7 @@ def cached_or_call(
         raise CacheMissResult(f"LLM returned no usable result for {kind}:{language}:{key}")
 
     # get_or_create (not update_or_create): if a concurrent winner already
-    # wrote, return their row unchanged — we do not overwrite an existing
+    # wrote, return their row unchanged, we do not overwrite an existing
     # row's cefr_level / source from a runtime path.
     row, created = DictionaryCache.objects.get_or_create(
         kind=kind,

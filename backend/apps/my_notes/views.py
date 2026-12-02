@@ -62,7 +62,7 @@ class MyNoteViewSet(viewsets.ModelViewSet):
 
 
 class PublicMyNoteView(generics.RetrieveAPIView):
-    """GET /api/my-notes/public/<id>/ — read-only access to a publicly
+    """GET /api/my-notes/public/<id>/: read-only access to a publicly
     shared note by id. Requires login but works across users."""
 
     permission_classes = (IsAuthenticated,)
@@ -142,7 +142,7 @@ def _build_ai_prompt(note, action):
             "clarity. Add headings where structure warrants, turn loose "
             "lines into bullets or numbered lists when appropriate, fix "
             "broken tables, and correct obvious typos. PRESERVE all "
-            "meaning and content — do not add new information or remove "
+            "meaning and content, do not add new information or remove "
             "anything substantive. Return ONLY the reformatted markdown, "
             "no preamble. " + write_in
         )

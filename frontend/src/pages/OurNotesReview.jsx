@@ -167,7 +167,7 @@ export default function OurNotesReview() {
     if (!start.committed) {
       // Wait until the user has moved at least 10px in some direction.
       // If the dominant axis is vertical, let the browser scroll the
-      // page naturally — bail out of swipe tracking entirely.
+      // page naturally, bail out of swipe tracking entirely.
       if (Math.abs(deltaX) < 10 && Math.abs(deltaY) < 10) return;
       if (Math.abs(deltaY) > Math.abs(deltaX)) {
         startRef.current = null;

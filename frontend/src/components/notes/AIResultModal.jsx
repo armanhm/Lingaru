@@ -66,7 +66,7 @@ export default function AIResultModal({
               {originalText?.trim() ? (
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{originalText}</ReactMarkdown>
               ) : (
-                <p className="text-surface-400 italic text-sm not-prose">—</p>
+                <p className="text-surface-400 italic text-sm not-prose">-</p>
               )}
             </div>
           </div>
@@ -79,7 +79,7 @@ export default function AIResultModal({
               {aiText?.trim() ? (
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{aiText}</ReactMarkdown>
               ) : (
-                <p className="text-surface-400 italic text-sm not-prose">—</p>
+                <p className="text-surface-400 italic text-sm not-prose">-</p>
               )}
             </div>
           </div>

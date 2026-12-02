@@ -63,7 +63,7 @@ export default function GrammarTopicInline({ config = {} }) {
               {examples.map((ex, i) => (
                 <li key={i}>
                   <span className="italic text-surface-900 dark:text-surface-100">{ex.french || ex.text || ex}</span>
-                  {ex.english && <span> — {ex.english}</span>}
+                  {ex.english && <span>: {ex.english}</span>}
                 </li>
               ))}
             </ul>

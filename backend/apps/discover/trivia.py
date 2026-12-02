@@ -66,7 +66,7 @@ def generate_trivia_card_from_bank(user, language: str = "fr") -> DiscoverCard |
 
 def generate_daily_trivia_card(language: str = "fr") -> DiscoverCard | None:
     """Pick a random active template for `language` and materialize it. Used
-    by the daily Celery task to seed one shared trivia card per language —
+    by the daily Celery task to seed one shared trivia card per language,
     no per-user tracking here, since this card is the "today's trivia" for
     everyone on that language. Returns None if the bank is empty.
     """

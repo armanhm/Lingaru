@@ -3,7 +3,7 @@ from hand-authored JSON files in data/.
 
 One JSON per CEFR level: topics_fr_a1.json, topics_fr_a2.json, ...
 The command takes a --level flag to pick which one to import. No LLM
-calls — the JSON is the source of truth.
+calls, the JSON is the source of truth.
 """
 
 import json
@@ -84,7 +84,7 @@ class Command(BaseCommand):
 
         self._validate(topics_data)
         total = len(topics_data)
-        self.stdout.write(f"\n=== Level {level.upper()} — {total} topics from {path.name} ===")
+        self.stdout.write(f"\n=== Level {level.upper()}: {total} topics from {path.name} ===")
 
         if opts["dry_run"]:
             for i, t in enumerate(topics_data, 1):
@@ -95,7 +95,7 @@ class Command(BaseCommand):
                     f"  [{i}/{total}] {t['name_fr']} "
                     f"(vocab={vocab_n}, phrases={phrases_n}, reading={has_reading})"
                 )
-            self.stdout.write(self.style.WARNING("Dry run — no DB writes."))
+            self.stdout.write(self.style.WARNING("Dry run: no DB writes."))
             return
 
         if opts["reset"]:

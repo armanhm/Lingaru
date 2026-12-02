@@ -114,7 +114,7 @@ export default function MyNotesPublic() {
       {!user && (
         <div className="mt-6 text-center text-sm text-surface-500 dark:text-surface-400">
           <Link to="/register" className="text-primary-600 dark:text-primary-400 hover:underline font-medium">
-            See more practice sessions like this — sign up for Lingaru
+            See more practice sessions like this, sign up for Lingaru
           </Link>
         </div>
       )}

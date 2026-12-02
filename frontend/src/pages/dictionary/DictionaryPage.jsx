@@ -116,6 +116,7 @@ export default function DictionaryPage() {
             loadingText={t("dictionary.lookingUp")}
             failedText={t("dictionary.lookupFailed")}
             onRetry={dict.run}
+            titleRef={titleRef}
           />
           {dict.status === "done" && (
             <div className="mt-8">
@@ -160,6 +161,7 @@ export default function DictionaryPage() {
                 loadingText={t("dictionary.conjugating")}
                 failedText={t("dictionary.conjugationFailed")}
                 onRetry={conj.run}
+                titleRef={titleRef}
               />
               {conj.status === "done" && (
                 <div className="mt-8">

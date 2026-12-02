@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import {
   Sheet,
   SheetLine,
@@ -17,6 +17,7 @@ import {
   CoverLink,
   NotebookCover,
   Shelf,
+  Postcard,
   Prose,
   Example,
   TranslationToggle,
@@ -198,6 +199,31 @@ export function ShelfSection() {
           />
         ))}
       </Shelf>
+    </section>
+  );
+}
+
+export function PostcardSection() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="mb-8">
+      <h3 className="text-h3 text-fg">Postcard</h3>
+      <p className="mb-3 text-small text-fg-3">
+        A flat card on the desk: the word on the left, a thin divider, the red dashed stamp on the right. No shadow,
+        no lines on the paper. &quot;More details&quot; turns it over in place; the button keeps focus.
+      </p>
+      <div className="grid max-w-3xl grid-cols-1 items-start gap-4 md:grid-cols-2">
+        <Postcard
+          title="la voiture"
+          summary="the car"
+          stamp="Mot"
+          stampLabel="Word"
+          back={<Example text="La voiture roule vite." lang="fr" />}
+          expanded={open}
+          onToggle={() => setOpen(!open)}
+        />
+        <Postcard title="Le saviez-vous ?" summary="The Eiffel Tower grows in summer." stamp="Culture" stampLabel="Culture" />
+      </div>
     </section>
   );
 }

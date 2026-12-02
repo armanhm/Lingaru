@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getTopics } from "../api/content";
 import { useAuth } from "../contexts/AuthContext";
 import { coverColor } from "../lib/coverColor";
-import { Button, NotebookCover, PageHeader, Shelf, Skeleton, cx } from "../components/ui";
+import { Button, FilterChips, NotebookCover, PageHeader, Shelf, Skeleton } from "../components/ui";
 
 // The seed content bundles C1 and C2 as one difficulty_level 5, so the two
 // share one chip. The en dash is part of the fixed label, like the CEFR names.
@@ -30,7 +31,7 @@ export default function Topics() {
   // corrects the chip once target_level is known.
   const [activeLevel, setActiveLevel] = useState(() => levelKeyFor(user?.target_level) ?? "B2");
   const messageRef = useRef(null);
-  const retrying = useRef(false);
+  const titleRef = useRef(null);
 
   useEffect(() => {
     const key = levelKeyFor(user?.target_level);
@@ -51,20 +52,15 @@ export default function Topics() {
     };
   }, [attempt]);
 
-  // After Retry fails again, focus returns to the message.
-  useEffect(() => {
-    if (failed && retrying.current) {
-      messageRef.current?.focus();
-      retrying.current = false;
-    }
-  }, [failed]);
+  // After Retry, focus goes to the title (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed, ready: topics !== null, titleRef, messageRef });
 
   const retry = useCallback(() => {
-    retrying.current = true;
+    markRetry();
     setFailed(false);
     setTopics(null);
     setAttempt((a) => a + 1);
-  }, []);
+  }, [markRetry]);
 
   const level = LEVELS.find((l) => l.key === activeLevel);
   const visible = useMemo(
@@ -74,7 +70,7 @@ export default function Topics() {
 
   return (
     <div className="max-w-6xl mx-auto">
-      <PageHeader title={t("topics.title")} subtitle={t("topics.description")} />
+      <PageHeader titleRef={titleRef} title={t("topics.title")} subtitle={t("topics.description")} />
 
       {failed ? (
         <div>
@@ -94,28 +90,13 @@ export default function Topics() {
         </div>
       ) : (
         <>
-          <div role="group" aria-label={t("topics.levelsLabel")} className="mb-5 flex flex-wrap gap-2">
-            {LEVELS.map((l) => {
-              const selected = l.key === activeLevel;
-              return (
-                <button
-                  key={l.key}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setActiveLevel(l.key)}
-                  className={cx(
-                    "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-4 text-body font-medium transition-colors duration-150 ease-out",
-                    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
-                    selected
-                      ? "border-accent bg-accent/10 text-accent"
-                      : "border-line text-fg-2 hover:border-line-strong hover:text-fg",
-                  )}
-                >
-                  {l.label}
-                </button>
-              );
-            })}
-          </div>
+          <FilterChips
+            label={t("topics.levelsLabel")}
+            options={LEVELS}
+            value={activeLevel}
+            onChange={setActiveLevel}
+            className="mb-5"
+          />
           {visible.length === 0 ? (
             <p className="text-body text-fg-2">{t("topics.empty", { level: level.label })}</p>
           ) : (

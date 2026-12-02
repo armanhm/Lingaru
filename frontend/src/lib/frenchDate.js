@@ -16,3 +16,10 @@ function toDate(value) {
 export function marginDate(date, { short = false } = {}) {
   return (short ? SHORT : LONG).format(toDate(date));
 }
+
+// The masthead's date: "lundi 30 novembre 2026".
+const FULL = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+export function fullDate(date) {
+  return FULL.format(toDate(date));
+}

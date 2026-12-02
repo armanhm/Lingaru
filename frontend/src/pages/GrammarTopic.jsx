@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getGrammarTopic, startGrammarSession } from "../api/grammar";
 import { useAuth } from "../contexts/AuthContext";
 import {
@@ -61,7 +62,7 @@ function TopicSheet({ slug }) {
   const [starting, setStarting] = useState(false);
   const [drillFailed, setDrillFailed] = useState(false);
   const messageRef = useRef(null);
-  const retrying = useRef(false);
+  const titleRef = useRef(null);
 
   useEffect(() => {
     let live = true;
@@ -77,20 +78,15 @@ function TopicSheet({ slug }) {
     };
   }, [slug, attempt]);
 
-  // After Retry fails again, focus returns to the message.
-  useEffect(() => {
-    if (failed && retrying.current) {
-      messageRef.current?.focus();
-      retrying.current = false;
-    }
-  }, [failed]);
+  // After Retry, focus goes to the title (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed, ready: topic !== null, titleRef, messageRef });
 
   const retry = useCallback(() => {
-    retrying.current = true;
+    markRetry();
     setFailed(false);
     setTopic(null);
     setAttempt((a) => a + 1);
-  }, []);
+  }, [markRetry]);
 
   const handleStartDrill = async () => {
     setStarting(true);
@@ -148,7 +144,7 @@ function TopicSheet({ slug }) {
   return (
     <Sheet>
       {backLink}
-      <SheetTitle note={topic.cefr_level}>{topic.title}</SheetTitle>
+      <SheetTitle ref={titleRef} note={topic.cefr_level}>{topic.title}</SheetTitle>
       <div className="-mt-3 mb-6 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
         {topic.category_name && <MarginNote full={topic.category_name} />}
         <MarginNote full={masteryNote(topic, t)} />

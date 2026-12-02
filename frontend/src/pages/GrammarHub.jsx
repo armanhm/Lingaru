@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getGrammarHub } from "../api/grammar";
 import { useAuth } from "../contexts/AuthContext";
 import { coverColor } from "../lib/coverColor";
@@ -19,7 +20,7 @@ export default function GrammarHub() {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const messageRef = useRef(null);
-  const retrying = useRef(false);
+  const titleRef = useRef(null);
 
   useEffect(() => {
     let live = true;
@@ -35,20 +36,15 @@ export default function GrammarHub() {
     };
   }, [attempt]);
 
-  // After Retry fails again, focus returns to the message.
-  useEffect(() => {
-    if (failed && retrying.current) {
-      messageRef.current?.focus();
-      retrying.current = false;
-    }
-  }, [failed]);
+  // After Retry, focus goes to the title (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed, ready: hub !== null, titleRef, messageRef });
 
   const retry = useCallback(() => {
-    retrying.current = true;
+    markRetry();
     setFailed(false);
     setHub(null);
     setAttempt((a) => a + 1);
-  }, []);
+  }, [markRetry]);
 
   const available = isAvailable("grammar_booster", user?.target_language);
   const categories = hub?.categories || [];
@@ -137,7 +133,7 @@ export default function GrammarHub() {
 
   return (
     <div className="max-w-6xl mx-auto">
-      <PageHeader title={t("grammar.title")} subtitle={t("grammar.description")} />
+      <PageHeader titleRef={titleRef} title={t("grammar.title")} subtitle={t("grammar.description")} />
       {body}
     </div>
   );

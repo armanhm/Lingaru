@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getLesson } from "../api/content";
 import { useAuth } from "../contexts/AuthContext";
 import AudioPlayButton from "../components/AudioPlayButton";
@@ -178,7 +179,7 @@ function LessonSheet({ id }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const messageRef = useRef(null);
-  const retrying = useRef(false);
+  const titleRef = useRef(null);
 
   useEffect(() => {
     let live = true;
@@ -194,20 +195,15 @@ function LessonSheet({ id }) {
     };
   }, [id, attempt]);
 
-  // After Retry fails again, focus returns to the message.
-  useEffect(() => {
-    if (failed && retrying.current) {
-      messageRef.current?.focus();
-      retrying.current = false;
-    }
-  }, [failed]);
+  // After Retry, focus goes to the title (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed, ready: lesson !== null, titleRef, messageRef });
 
   const retry = useCallback(() => {
-    retrying.current = true;
+    markRetry();
     setFailed(false);
     setLesson(null);
     setAttempt((a) => a + 1);
-  }, []);
+  }, [markRetry]);
 
   const backLink = (to, label) => (
     <SheetLine>
@@ -255,7 +251,7 @@ function LessonSheet({ id }) {
   return (
     <Sheet>
       {topic ? backLink(`/topics/${topic.id}`, topic.name_fr) : backLink("/topics", t("lesson.allTopics"))}
-      <SheetTitle>{lesson.title}</SheetTitle>
+      <SheetTitle ref={titleRef}>{lesson.title}</SheetTitle>
       <VideoSection
         video={lesson.video}
         lessonId={id}

@@ -1,23 +1,23 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui";
+import { useRetryFocus } from "../../hooks/useRetryFocus";
 
 /*
  * What a search shows besides a result: waiting, one sentence when the word
  * is not found, or a message with Retry when the request failed. After a
- * Retry fails again, focus returns to the message.
+ * Retry, focus goes to the result's title, or back to the message if it fails again.
  */
-export function LookupStatus({ status, term, message, loadingText, failedText, onRetry }) {
+export function LookupStatus({ status, term, message, loadingText, failedText, onRetry, titleRef }) {
   const { t } = useTranslation();
   const messageRef = useRef(null);
-  const retrying = useRef(false);
-
-  useEffect(() => {
-    if (status === "failed" && retrying.current) {
-      messageRef.current?.focus();
-      retrying.current = false;
-    }
-  }, [status]);
+  // After Retry, focus goes to the result's title (success) or the message.
+  const markRetry = useRetryFocus({
+    failed: status === "failed",
+    ready: status === "done",
+    titleRef,
+    messageRef,
+  });
 
   if (status === "loading") {
     return (
@@ -51,7 +51,7 @@ export function LookupStatus({ status, term, message, loadingText, failedText, o
         <Button
           variant="secondary"
           onClick={() => {
-            retrying.current = true;
+            markRetry();
             onRetry(term);
           }}
         >

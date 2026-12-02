@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getGrammarTopics } from "../api/grammar";
 import {
   Button,
+  FilterChips,
   MarginNote,
   MarkWord,
   SHEET_FOCUS,
@@ -19,33 +21,6 @@ import {
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const STATUSES = ["not_started", "learning", "practiced", "mastered"];
-
-function Chips({ label, options, value, onChange }) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
-      {options.map((o) => {
-        const selected = o.key === value;
-        return (
-          <button
-            key={o.key}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => onChange(o.key)}
-            className={cx(
-              "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-4 text-body font-medium transition-colors duration-150 ease-out",
-              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sheet",
-              selected
-                ? "border-accent bg-accent/10 text-accent"
-                : "border-line text-fg-2 hover:border-line-strong hover:text-fg",
-            )}
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function Row({ t, topic }) {
   const mastered = topic.status === "mastered";
@@ -89,7 +64,7 @@ export default function GrammarLibrary() {
   // Categories seen so far, so choosing one does not remove the others.
   const [known, setKnown] = useState({});
   const messageRef = useRef(null);
-  const retrying = useRef(false);
+  const titleRef = useRef(null);
 
   const category = params.get("category") || "";
   const level = params.get("level") || "";
@@ -116,20 +91,15 @@ export default function GrammarLibrary() {
     };
   }, [category, level, attempt]);
 
-  // After Retry fails again, focus returns to the message.
-  useEffect(() => {
-    if (failed && retrying.current) {
-      messageRef.current?.focus();
-      retrying.current = false;
-    }
-  }, [failed]);
+  // After Retry, focus goes to the title (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed, ready: topics !== null, titleRef, messageRef });
 
   const retry = useCallback(() => {
-    retrying.current = true;
+    markRetry();
     setFailed(false);
     setTopics(null);
     setAttempt((a) => a + 1);
-  }, []);
+  }, [markRetry]);
 
   const visible = useMemo(
     () => (topics || []).filter((tp) => statusFilter === "all" || tp.status === statusFilter),
@@ -187,13 +157,15 @@ export default function GrammarLibrary() {
               ))}
             </Select>
           </label>
-          <Chips
+          <FilterChips
+            surface="sheet"
             label={t("grammar.library.levelsLabel")}
             value={level || "all"}
             onChange={(k) => setParam("level", k === "all" ? "" : k)}
             options={[{ key: "all", label: all }, ...LEVELS.map((l) => ({ key: l, label: l }))]}
           />
-          <Chips
+          <FilterChips
+            surface="sheet"
             label={t("grammar.library.statusLabel")}
             value={statusFilter}
             onChange={setStatusFilter}
@@ -218,7 +190,7 @@ export default function GrammarLibrary() {
   return (
     <Sheet>
       {back}
-      <SheetTitle>{t("grammar.library.title")}</SheetTitle>
+      <SheetTitle ref={titleRef}>{t("grammar.library.title")}</SheetTitle>
       <SheetLine className="-mt-3 mb-2 md:-mt-5">
         <p className="m-0 text-fg-2">{t("grammar.library.description")}</p>
       </SheetLine>

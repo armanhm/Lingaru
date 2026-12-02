@@ -1,28 +1,53 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { generateTTS } from "../api/media";
+import { splitForTts } from "../lib/splitForTts";
 import { PlayIcon, SpinnerIcon } from "./icons";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 
-export default function AudioPlayButton({ text, size = "sm", tone = "default" }) {
+// The accessible name: the caller's `label`, else the word or a short start of
+// the text. Never the whole text (a long message would be read out as a name).
+const NAME_MAX = 40;
+
+export default function AudioPlayButton({ text, label: labelProp, size = "sm", tone = "default" }) {
   const { t } = useTranslation();
   const [state, setState] = useState("idle"); // idle | loading | playing
   const audioRef = useRef(null);
-  const cachedUrlRef = useRef(null);
+  const urlsRef = useRef([]);
+  const runRef = useRef(0);
 
   // Reset cache whenever the text changes
   useEffect(() => {
+    runRef.current += 1;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
-    cachedUrlRef.current = null;
+    urlsRef.current = [];
     setState("idle");
+    // On unmount or a new text: end the run, so no chunk is fetched or played after.
+    return () => {
+      runRef.current += 1;
+      audioRef.current?.pause();
+    };
   }, [text]);
+
+  const urlFor = async (chunks, i) => {
+    if (!urlsRef.current[i]) {
+      const res = await generateTTS(chunks[i]);
+      // audio_url may be relative (/media/audio/...) or absolute
+      const rawUrl = res.data.audio_url;
+      urlsRef.current[i] = rawUrl.startsWith("http")
+        ? rawUrl
+        : `${API_BASE_URL.replace(/\/api$/, "")}${rawUrl}`;
+    }
+    return urlsRef.current[i];
+  };
 
   const handleClick = useCallback(async () => {
     if (state === "playing") {
+      runRef.current += 1; // Stop also cancels the chunks still to come
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.currentTime = 0;
@@ -33,30 +58,28 @@ export default function AudioPlayButton({ text, size = "sm", tone = "default" })
 
     if (state === "loading") return;
 
+    const run = ++runRef.current;
+    const chunks = splitForTts(text);
     try {
       setState("loading");
-
-      let audioUrl = cachedUrlRef.current;
-      if (!audioUrl) {
-        const res = await generateTTS(text);
-        // audio_url may be relative (/media/audio/...) or absolute
-        const rawUrl = res.data.audio_url;
-        audioUrl = rawUrl.startsWith("http")
-          ? rawUrl
-          : `${API_BASE_URL.replace(/\/api$/, "")}${rawUrl}`;
-        cachedUrlRef.current = audioUrl;
+      for (let i = 0; i < chunks.length; i++) {
+        const url = await urlFor(chunks, i);
+        if (run !== runRef.current) return;
+        const audio = new Audio(url);
+        audioRef.current = audio;
+        const finished = new Promise((resolve) => {
+          audio.addEventListener("ended", resolve);
+          audio.addEventListener("error", resolve);
+        });
+        await audio.play();
+        if (run !== runRef.current) return;
+        setState("playing");
+        await finished;
+        if (run !== runRef.current) return;
       }
-
-      const audio = new Audio(audioUrl);
-      audioRef.current = audio;
-
-      audio.addEventListener("ended", () => setState("idle"));
-      audio.addEventListener("error", () => setState("idle"));
-
-      await audio.play();
-      setState("playing");
-    } catch {
       setState("idle");
+    } catch {
+      if (run === runRef.current) setState("idle");
     }
   }, [text, state]);
 
@@ -76,14 +99,14 @@ export default function AudioPlayButton({ text, size = "sm", tone = "default" })
         ? "text-accent-strong bg-accent/15"
         : "text-fg-2 hover:text-accent-strong");
 
-  const label = state === "playing" ? t("reading.stopAudio") : t("reading.listen", { text });
+  const short = text.length > NAME_MAX ? `${text.slice(0, NAME_MAX).trimEnd()}…` : text;
+  const label = state === "playing" ? t("reading.stopAudio") : labelProp || t("reading.listen", { text: short });
 
   return (
     <button
       onClick={handleClick}
       disabled={state === "loading"}
       className={`sheet-hit inline-flex items-center justify-center transition-colors ${sizeClasses} ${colorClasses} disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas`}
-      title={label}
       aria-label={label}
     >
       {state === "loading" ? (

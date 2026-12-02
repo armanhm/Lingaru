@@ -14,6 +14,7 @@ export default function PageHeader({
   backLabel = "Back",
   actions,
   icon,
+  titleRef,
 }) {
   return (
     <div className="mb-7 animate-fade-in">
@@ -39,7 +40,7 @@ export default function PageHeader({
             </div>
           )}
           <div className="min-w-0">
-            <h1 className="text-h1 text-fg">{title}</h1>
+            <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="text-h1 text-fg focus:outline-hidden">{title}</h1>
             {subtitle && (
               <p className="text-body text-fg-2 mt-1">
                 {subtitle}

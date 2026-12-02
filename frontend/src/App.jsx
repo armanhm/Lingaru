@@ -94,6 +94,7 @@ export default function App() {
           <Route path="grammar/library" element={<GrammarLibrary />} />
           <Route path="grammar/topics/:slug" element={<GrammarTopic />} />
           <Route path="dictionary" element={<Dictionary />} />
+          <Route path="news/:id" element={<NewsArticle />} />
           <Route path="assistant" element={<Assistant />} />
           {/* Every other page keeps the centred column. */}
           <Route element={<ColumnPage />}>
@@ -107,7 +108,6 @@ export default function App() {
             <Route path="documents" element={<Documents />} />
             <Route path="discover" element={<Discover />} />
             <Route path="news" element={<News />} />
-            <Route path="news/:id" element={<NewsArticle />} />
             <Route path="agents" element={<Agents />} />
             <Route path="agents/:slug" element={<AgentRun />} />
             <Route path="practice/srs" element={<SRSReview />} />

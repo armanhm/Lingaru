@@ -123,6 +123,7 @@ describe("Topics", () => {
     expect(api.getTopics).toHaveBeenCalledTimes(2);
     expect(await shelf()).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
 
   it("has no emoji", async () => {

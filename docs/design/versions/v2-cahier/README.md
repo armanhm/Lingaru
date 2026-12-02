@@ -1,6 +1,6 @@
 # v2: Cahier
 
-**Status:** in progress. The kit is built (colours, icons, the sheet, Progress, sign-in); the other pages follow in families. On 30 November 2026 the owner replaced the ruled sheet with a clean sheet on the desk and the warm dark theme with a neutral one (see below).
+**Status:** in progress. The kit is built (colours, icons, the sheet, Progress, sign-in) and the learning pages are done (three stages); the other pages follow in families. On 30 November 2026 the owner replaced the ruled sheet with a clean sheet on the desk and the warm dark theme with a neutral one (see below).
 **Started:** 29 November 2026.
 **Last commit checked for these screenshots:** `76eaf9e` (branch `design/cahier-3-cover`, the last of the three stages of the kit, after the owner's review of the page surface; not on `main` until its pull request is merged).
 
@@ -153,7 +153,7 @@ The first project, the Cahier kit (design: [`docs/superpowers/specs/2026-11-29-c
 
 **What comes next**, one project per family, in this order unless the owner changes it:
 
-1. Learning: Topics, lessons, grammar, dictionary, news, discover.
+1. Learning: Topics, lessons, grammar, dictionary, news, discover (done, in three stages).
 2. Practice: flashcards, dictation, pronunciation, conjugation, quizzes, mini games, exam practice.
 3. Conversation and notes: assistant, agents, my notes, our notes.
 4. Home: the home page with the daily session (route code-splitting, #81, comes first).
@@ -193,7 +193,7 @@ Taken from the app at the commit above with the screenshot sweep (`npm run sweep
 
 ## Learning pages, stage 2
 
-**Built:** 30 November 2026, branch `design/learning-2-reading` (stage 2 of three; news and discover follow). Taken with a script against the seeded account in French and English; the lesson shot combines the seeded lessons 1 to 3 (no seeded lesson has vocabulary, grammar and reading together) and the dictionary entry is the cached word "bonjour".
+**Built:** 30 November 2026, branch `design/learning-2-reading` (stage 2 of three; news and discover came in stage 3). Taken with a script against the seeded account in French and English; the lesson shot combines the seeded lessons 1 to 3 (no seeded lesson has vocabulary, grammar and reading together) and the dictionary entry is the cached word "bonjour".
 
 - **A lesson is a sheet**: back link named after the topic, the title, then video, vocabulary (word in serif, its note in red pen, the example sentence with a play button), grammar rules, reading with a "Show the translation" toggle, and one practice button.
 - **A grammar topic is a sheet**: level and mastery in red pen, the explanation, the formula with a rule on its left, examples, common mistakes (wrong struck through, right in green) and one drill button; a failed start shows on the page.
@@ -206,6 +206,46 @@ Taken from the app at the commit above with the screenshot sweep (`npm run sweep
 | A grammar topic, dark, phone, French | ![A grammar topic](learning2-grammar-topic-dark-phone.png) |
 | A dictionary entry, dark, desktop, French | ![A dictionary entry](learning2-dictionary-dark-desktop.png) |
 | A dictionary entry, dark, 320 px, English | ![A dictionary entry at 320 px](learning2-dictionary-dark-narrow.png) |
+
+## Learning pages: decisions
+
+The owner's choices for the learning pages, in one place (the dated table above has the words):
+
+- **Topics and the grammar hub: a shelf of notebooks** (option C). Each topic keeps its own cover colour, always the same for that topic; progress is written in red pen on the label, never by colour.
+- **News: a front page** (option A), with a masthead, a lead story and a side column. Clippings on the sheet (B) stays as an option.
+- **Discover: postcards** (option B). The index cards were rejected because of their ruled lines; no surface of the app has ruled or grid backgrounds.
+- **Reading pages** (a lesson, a grammar topic, the dictionary, a news article) are sheets like Progress.
+- Done in three stages: shelves (stage 1), reading pages (stage 2), News and Discover (stage 3).
+
+## Learning pages, stage 3
+
+**Built:** 30 November 2026, branch `design/learning-3-news` (stage 3 of three: the learning pages are complete). Taken with a script against the seeded account in French; the article shot is a mocked response (the seeded articles have no vocabulary, expressions or grammar points) and the Discover shot marks every third card as opened with a patched response, so the "Vu" stamp shows. Nothing was written to the backend.
+
+- **News is a front page** on newsprint (a warm paper tone by day, a dark one by night): the masthead "Le Journal de Lingaru", the French date and level, ten topic filters that look like tabs but are filter buttons, a lead story, a side column and the rest in two columns.
+- **An article is a sheet**: back link, title with its level in red pen, summary, the text with a translation toggle, and tabs for vocabulary, expressions and grammar. The old topic chip is gone. For learners of English the French-only examples show as a quiet translation line.
+- **Discover is postcards**: flat cards with a French stamp in a red dashed frame (Mot, Grammaire, Culture), no address lines, "More details" turning the card over in place, and a red "Vu" on cards already opened. The "+3 XP" chip is gone; the XP is still awarded.
+- **Found while checking:** at 320 px the third article tab (Grammar) sat behind a sideways scroll; the tabs now wrap.
+
+| View | File |
+|---|---|
+| News, light, desktop, French | ![News](learning3-news-light-desktop-fr.png) |
+| An article, light, desktop, French | ![An article](learning3-article-light-desktop-fr.png) |
+| Discover, light, desktop, French | ![Discover](learning3-discover-light-desktop-fr.png) |
+| Discover, dark, 320 px, English | ![Discover at 320 px](learning3-discover-dark-narrow.png) |
+
+## After the learning pages
+
+The same seven standard views as in the Screenshots table, retaken at the end of stage 3 (30 November 2026) with the screenshot sweep against the seeded account. The earlier set stays above untouched.
+
+| View | File |
+|---|---|
+| Dashboard, light | ![Dashboard](learning3-std-dashboard-light-desktop.png) |
+| Dashboard, dark | ![Dashboard dark](learning3-std-dashboard-dark-desktop.png) |
+| Dashboard, phone | ![Dashboard phone](learning3-std-dashboard-light-mobile.png) |
+| Topics (a shelf of notebooks) | ![Topics](learning3-std-topics-light-desktop.png) |
+| Progress | ![Progress](learning3-std-progress-light-desktop.png) |
+| Settings | ![Settings](learning3-std-settings-light-desktop.png) |
+| Login | ![Login](learning3-std-login-light-desktop.png) |
 
 ## What v2 will cover
 

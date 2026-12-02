@@ -318,6 +318,19 @@
   }
 }
 
+/* The news front page: newsprint is paper, so it keeps its own tone by day
+   and by night. A warm light tone, and a dark tone that suits the blue-black
+   canvas. fg, fg-2 and fg-3 hold 5.0:1 or more on both. The rule colour is
+   decoration only. This is the second place the kit uses fixed colours. */
+:root {
+  --newsprint: #EFE8D6;
+  --newsprint-line: #CBC2AA;
+}
+.dark {
+  --newsprint: #1C1F26;
+  --newsprint-line: #353A46;
+}
+
 /* The notebook's cover (sign-in and registration). The cover is an object,
    so it is the same by day and by night: fixed values, not theme tokens, and
    no dark rule. The label's text uses the light theme's values so it stays

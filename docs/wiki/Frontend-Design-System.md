@@ -135,7 +135,7 @@ Cost note: `Dialog`, `Drawer`, `Tabs` and `Switch` use Radix and add about 15 kB
 
 ### Cahier: the notebook
 
-Cahier is the app's identity on top of Paper: the French school notebook. A working page is one clean sheet of paper on the desk, with a pale margin line and small notes in red pen beside what they belong to; sign-in is the notebook's cover; icons are one pen line in ink blue, and a learner's marks are written by a red-pen teacher. Today Progress, sign-in and registration are Cahier; the other pages follow in families. The rules (colours, geometry, what is allowed) are in the [spec](../specs/design-system.md#310-cahier-the-notebook); this is how to build with it.
+Cahier is the app's identity on top of Paper: the French school notebook. A working page is one clean sheet of paper on the desk, with a pale margin line and small notes in red pen beside what they belong to; sign-in is the notebook's cover; icons are one pen line in ink blue, and a learner's marks are written by a red-pen teacher. Today Progress, sign-in, registration and all the learning pages are Cahier; the other pages follow in families. The rules (colours, geometry, what is allowed) are in the [spec](../specs/design-system.md#310-cahier-the-notebook); this is how to build with it.
 
 Two rules to remember:
 
@@ -146,7 +146,7 @@ New role utilities: `bg-sheet` (the sheet; use `ring-offset-sheet` for a focus r
 
 #### Making a page a sheet
 
-1. In `frontend/src/App.jsx`, declare its route outside the `<Route element={<ColumnPage />}>` group, next to `progress`, `topics/:id`, `grammar/library`, `lesson/:id`, `grammar/topics/:slug` and `dictionary`. Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
+1. In `frontend/src/App.jsx`, declare its route outside the `<Route element={<ColumnPage />}>` group, next to `progress`, `topics/:id`, `grammar/library`, `lesson/:id`, `grammar/topics/:slug`, `dictionary` and `news/:id`. Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
 2. Make the page render a `Sheet` as its root. The `Sheet` draws the canvas and the sheet on it; put the content inside.
 
 ```jsx
@@ -197,6 +197,7 @@ All are exported from `components/ui` (the language pill and the icons are impor
 | `Example` | `text`, `translation?`, `lang` | A sentence in the language being learned (ink-blue, with `lang`) and its translation beneath in `fg-2`. No translation, no second line. |
 | `TranslationToggle` | children | A closed `details`: "Show the translation" opens it, "Hide the translation" closes it. |
 | `ReadingMarkdown` | children (a string) | Markdown with GFM tables set for a sheet: plain tables with hairline row lines, a quote with a left rule, no fills. |
+| `Postcard` | `title`, `summary`, `stamp`, `stampLabel`, `seenLabel`, `back`, `expanded`, `onToggle` | A flat postcard for Discover: title and summary, a hairline divider and a red dashed stamp, a "Vu" mark when already opened, one button that turns it over in place. No shadow, no lines on the paper. |
 | `Formula` | children | A grammar formula: indented, a 2 px rule on its left, mono. It wraps at any width and never scrolls sideways. |
 | `NotebookCover` | `to`, `title`, `subtitle?`, `meta`, `done`, `total`, `colorKey`, `unit` (`lessons` or `topics`) | One notebook seen from the front, a single link. A 3:4 cover in its colour with a spine and stitch, the cream label holding the title (three lines) and subtitle, `meta` beneath it ("3 lessons"). Progress is red pen on the label: "2/3" once started, "Vu" when finished, nothing before. No shadow. |
 | `Shelf` | `label`, children (covers) | A list of covers on the canvas. The count across follows the shelf's own width: 2 below 512 px, 3, 4 from 672 px, 5 from 896 px, 6 from 1024 px. |
@@ -283,6 +284,24 @@ A lesson, a grammar topic and a dictionary entry are sheets built from `Prose`, 
 - **No fills.** A formula is a `Formula` (an indented block with a 2 px left rule that wraps, never scrolls sideways); tables are plain with hairline row lines; code has a hairline border.
 - **`AudioPlayButton`** now uses the drawn Play icon and the sheet focus ring and 44 px target (`sheet-hit`); it takes `size` (`xs`, `sm`, `md`) and `tone="on-dark"` for chat bubbles.
 - **The dictionary uses the real `Tabs`** (Dictionary and Conjugator are two panels), which added about 7.6 KB gzipped to the bundle. Use `Tabs` for panels and the filter group (above) for filters.
+
+#### The front page, the postcard and the newsprint tones
+
+News (`pages/News.jsx`, built from `components/news/FrontPage.jsx`) is a front page on newsprint, in the page column: the masthead "Le Journal de Lingaru", a French date and the level, topic filters, a lead story, a side column of up to three, and the rest in two columns. Discover (`pages/Discover.jsx`) is a grid of `Postcard`s, one column on phones and two from `md`. The full rules are in the [spec](../specs/design-system.md#31012-the-front-page-the-postcard-and-the-newsprint-tones).
+
+```jsx
+<FrontPage date={new Date()} level="B1" filters={{ items: NEWS_TOPICS, active, onSelect }}
+  articles={articles} onGenerate={generate} generating={busy} />
+
+<Postcard title="un reportage" summary="report" stamp="Mot" stampLabel={t("discover.stamp.word")}
+  seenLabel={card.interacted ? t("discover.seen") : undefined}
+  back={<Example text={card.example} lang="fr" />} expanded={open} onToggle={() => setOpen(!open)} />
+```
+
+- **The newsprint tones are the third set of fixed colours**, `--newsprint` and `--newsprint-line` in `index.css`: warm `#EFE8D6` by day, `#1C1F26` by night. Use only `fg`, `fg-2`, `fg-3` or `accent` text on them (5.0:1 or more on both); the rule colour is decoration. Use them only for the front page.
+- **The filters look like tabs but are filter buttons** (`role="group"`, `aria-pressed`), like the level chips above.
+- **A postcard has no address lines and no shadow**, and its stamp is a short French word in a red dashed frame, named for screen readers by `stampLabel`. "Vu" marks a card already opened.
+- **An article is a sheet** with a kit `Tabs` for Vocabulary, Expressions and Grammar; the tabs wrap at 320 px. For a learner of English the French-only examples show as a quiet translation line, because the news generator writes French examples only.
 
 #### Icons
 
@@ -399,7 +418,7 @@ Not applicable. Tokens are static files; theme and mode come from the saved `the
 - No page uses `Dialog`/`Drawer` yet. Six overlays are still hand-built: `OnboardingModal`, `AIResultModal`, `MyNotesEdit`, `Settings`, `AgentRun` and a local `Drawer` in `Assistant.jsx`.
 - Not built yet: `Popover`/`Menu`, `Tooltip`, `ErrorState`, `Stepper`, toast actions (see the T-item table in the spec).
 - Visual regression covers `/login` and `/register` (the cover); the gallery is not snapshotted.
-- Cahier today: Progress, sign-in, registration, and the learning pages of stages 1 and 2 (Topics and the grammar hub as shelves; a topic page, the grammar library, a lesson, a grammar topic and the dictionary as sheets). The other pages keep their layout, emoji and inline icons until their family's project (news and discover, practice, conversation and notes, home, account).
+- Cahier today: Progress, sign-in, registration, and all the learning pages (Topics and the grammar hub as shelves; a topic page, the grammar library, a lesson, a grammar topic, the dictionary and a news article as sheets; News as a front page; Discover as postcards). The other pages keep their layout, emoji and inline icons until their family's project (practice, conversation and notes, home, account).
 - At 768 px with the sidebar open, the label's detail lines on Progress can end in an ellipsis (the values stay whole).
 - At 320 px the activity names in the recent-XP list on Progress are cut short with an ellipsis.
 - Notes in red pen no longer truncate themselves: a note much longer than about 12 characters would overflow the sheet at 320 px. Today's notes are all short; keep new ones short too.

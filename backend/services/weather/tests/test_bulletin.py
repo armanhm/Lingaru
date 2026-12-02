@@ -53,7 +53,7 @@ def test_three_words_and_no_dash(code):
     assert len(b["words"]) == 3
     for w in b["words"]:
         assert w["fr"] and w["en"]
-    assert "—" not in b["text_fr"] + b["text_en"]
+    assert chr(0x2014) not in b["text_fr"] + b["text_en"]
 
 
 def test_rain_words():

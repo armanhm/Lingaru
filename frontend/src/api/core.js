@@ -8,3 +8,15 @@ export const getToday = () => client.get("/core/today/");
 // `sessionId` is the id GET /core/today/ returned; a true_false answer is a boolean.
 export const answerToday = (sessionId, itemId, answer) =>
   client.post("/core/today/answer/", { session_id: sessionId, item_id: itemId, answer });
+
+// kind "not_useful": { item_id, value }; "rating": { value }; "less_topic": { value }.
+// Answers { not_useful, rating, less_topic }.
+export const sendFeedback = (sessionId, kind, extra = {}) =>
+  client.post("/core/today/feedback/", { session_id: sessionId, kind, ...extra });
+
+export const getInterests = () => client.get("/core/interests/");
+
+// Either { picked: [topics] } (not empty) or { skip: true }.
+export const saveInterests = (body) => client.post("/core/interests/", body);
+
+export const toggleInterest = (topic, picked) => client.patch("/core/interests/", { topic, picked });

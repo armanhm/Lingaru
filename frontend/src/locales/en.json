@@ -98,7 +98,37 @@
     "answeredOf_one": "{{answered}} of {{total}} answered",
     "answeredOf_other": "{{answered}} of {{total}} answered",
     "scoreLine_one": "{{answered}} of {{total}} answered, {{count}} right",
-    "scoreLine_other": "{{answered}} of {{total}} answered, {{count}} right"
+    "scoreLine_other": "{{answered}} of {{total}} answered, {{count}} right",
+    "feedbackError": "We could not save that. Try again.",
+    "sessionClosed": "This session is closed.",
+    "notUseful": "Not useful",
+    "notUsefulDone": "Marked not useful",
+    "undo": "Undo",
+    "lessTopic": "Less of this topic",
+    "lessTopicDone": "We will show less {{topic}}",
+    "ratingLabel": "This session was:",
+    "rating": {
+      "too_easy": "too easy",
+      "about_right": "about right",
+      "too_hard": "too hard"
+    },
+    "interests": {
+      "title": "What do you like to read about? Pick a few.",
+      "topics": "Topics",
+      "save": "Save",
+      "skip": "Skip"
+    },
+    "topics": {
+      "politics": "Politics",
+      "sports": "Sport",
+      "culture": "Culture",
+      "economy": "Economy",
+      "science": "Science",
+      "tech": "Technology",
+      "society": "Society",
+      "environ": "Environment",
+      "world": "World"
+    }
   },
 
   "nav": {

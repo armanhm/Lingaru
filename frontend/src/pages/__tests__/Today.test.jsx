@@ -6,11 +6,16 @@ import i18n from "../../i18n";
 
 const authValue = { user: { username: "ada", target_language: "fr" } };
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
-vi.mock("../../api/core", () => ({ getToday: vi.fn(), answerToday: vi.fn() }));
+vi.mock("../../api/core", () => ({
+  getToday: vi.fn(),
+  answerToday: vi.fn(),
+  sendFeedback: vi.fn(),
+  saveInterests: vi.fn(),
+}));
 vi.mock("../../components/AudioPlayButton", () => ({ default: () => null }));
 
 import Today from "../Today";
-import { getToday, answerToday } from "../../api/core";
+import { getToday, answerToday, sendFeedback, saveInterests } from "../../api/core";
 
 const session = (over = {}) => ({
   id: 7,
@@ -70,6 +75,8 @@ function renderToday() {
 beforeEach(async () => {
   getToday.mockReset();
   answerToday.mockReset();
+  sendFeedback.mockReset();
+  saveInterests.mockReset();
   getToday.mockResolvedValue(reply());
   authValue.user.target_language = "fr";
   await i18n.changeLanguage("en");
@@ -356,5 +363,153 @@ describe("Today", () => {
     renderToday();
     expect(await screen.findByText("dashboard page")).toBeInTheDocument();
     expect(getToday).not.toHaveBeenCalled();
+  });
+});
+
+const answeredItems = (n) => [
+  { id: "q1", kind: "mcq", prompt: "P1", options: ["le", "la"], answer: { given: "le", correct: true, expected: "le", explanation: "" } },
+  { id: "q2", kind: "true_false", prompt: "P2", answer: { given: true, correct: false, expected: false, explanation: "" } },
+  { id: "q3", kind: "short", prompt: "P3", ...(n > 2 ? { answer: { given: "x", correct: true, expected: "x", explanation: "" } } : {}) },
+];
+const fb = (over) => ({ not_useful: [], rating: null, less_topic: false, ...over });
+
+describe("Today feedback and interests", () => {
+  it("interests card shows when not set, saves picks and disappears", async () => {
+    getToday.mockResolvedValue(reply({ interests_set: false, feedback: fb() }));
+    saveInterests.mockResolvedValue({ data: { set: true, topics: [] } });
+    renderToday();
+    await screen.findByText("What do you like to read about? Pick a few.");
+    await userEvent.click(screen.getByRole("button", { name: "Culture" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.queryByText("What do you like to read about? Pick a few.")).not.toBeInTheDocument(),
+    );
+    expect(saveInterests).toHaveBeenCalledWith({ picked: ["culture"] });
+  });
+
+  it("does not show the card once interests are set", async () => {
+    getToday.mockResolvedValue(reply({ interests_set: true, feedback: fb() }));
+    renderToday();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText("What do you like to read about? Pick a few.")).not.toBeInTheDocument();
+  });
+
+  it("skip hides the card", async () => {
+    getToday.mockResolvedValue(reply({ interests_set: false, feedback: fb() }));
+    saveInterests.mockResolvedValue({ data: { set: true, topics: [] } });
+    renderToday();
+    await userEvent.click(await screen.findByRole("button", { name: "Skip" }));
+    await waitFor(() =>
+      expect(screen.queryByText("What do you like to read about? Pick a few.")).not.toBeInTheDocument(),
+    );
+    expect(saveInterests).toHaveBeenCalledWith({ skip: true });
+  });
+
+  it("not useful toggles and undoes, only on answered questions", async () => {
+    getToday.mockResolvedValue(reply({ items: answeredItems(2), feedback: fb(), interests_set: true }));
+    sendFeedback
+      .mockResolvedValueOnce({ data: fb({ not_useful: ["q1"] }) })
+      .mockResolvedValueOnce({ data: fb() });
+    renderToday();
+    const links = await screen.findAllByRole("button", { name: "Not useful" });
+    expect(links).toHaveLength(2);
+    await userEvent.click(links[0]);
+    expect(sendFeedback).toHaveBeenLastCalledWith(7, "not_useful", { item_id: "q1", value: true });
+    expect(await screen.findByText("Marked not useful")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(sendFeedback).toHaveBeenLastCalledWith(7, "not_useful", { item_id: "q1", value: false });
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Not useful" })).toHaveLength(2));
+    expect(screen.queryByText("Marked not useful")).not.toBeInTheDocument();
+  });
+
+  it("less of this topic toggles and undoes", async () => {
+    getToday.mockResolvedValue(
+      reply({
+        article: { ...session().article, topic: "sports" },
+        feedback: fb(),
+        interests_set: true,
+      }),
+    );
+    sendFeedback
+      .mockResolvedValueOnce({ data: fb({ less_topic: true }) })
+      .mockResolvedValueOnce({ data: fb() });
+    renderToday();
+    await userEvent.click(await screen.findByRole("button", { name: "Less of this topic" }));
+    expect(sendFeedback).toHaveBeenLastCalledWith(7, "less_topic", { value: true });
+    expect(await screen.findByText("We will show less Sport")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(sendFeedback).toHaveBeenLastCalledWith(7, "less_topic", { value: false });
+    expect(await screen.findByRole("button", { name: "Less of this topic" })).toBeInTheDocument();
+  });
+
+  it("hides less of this topic for misc or blank topics", async () => {
+    for (const topic of ["misc", ""]) {
+      getToday.mockResolvedValue(
+        reply({ article: { ...session().article, topic }, feedback: fb(), interests_set: true }),
+      );
+      const { unmount } = renderToday();
+      await screen.findByRole("heading", { level: 1 });
+      expect(screen.queryByRole("button", { name: "Less of this topic" })).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("rating row appears only when every question is answered and toggles", async () => {
+    getToday.mockResolvedValue(reply({ items: answeredItems(2), feedback: fb(), interests_set: true }));
+    renderToday();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText("This session was:")).not.toBeInTheDocument();
+  });
+
+  it("rating toggles from the response once all are answered", async () => {
+    getToday.mockResolvedValue(reply({ items: answeredItems(3), feedback: fb(), interests_set: true }));
+    sendFeedback
+      .mockResolvedValueOnce({ data: fb({ rating: "too_hard" }) })
+      .mockResolvedValueOnce({ data: fb() });
+    renderToday();
+    const hard = await screen.findByRole("button", { name: "too hard" });
+    await userEvent.click(hard);
+    expect(sendFeedback).toHaveBeenLastCalledWith(7, "rating", { value: "too_hard" });
+    await waitFor(() => expect(hard).toHaveAttribute("aria-pressed", "true"));
+    await userEvent.click(hard);
+    expect(sendFeedback).toHaveBeenLastCalledWith(7, "rating", { value: null });
+    await waitFor(() => expect(hard).toHaveAttribute("aria-pressed", "false"));
+  });
+
+  it("failed feedback shows an alert and keeps state", async () => {
+    getToday.mockResolvedValue(reply({ items: answeredItems(2), feedback: fb(), interests_set: true }));
+    sendFeedback.mockRejectedValue(new Error("x"));
+    renderToday();
+    const links = await screen.findAllByRole("button", { name: "Not useful" });
+    await userEvent.click(links[0]);
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not save that. Try again.");
+    expect(screen.getAllByRole("button", { name: "Not useful" })).toHaveLength(2);
+    expect(screen.queryByText("Marked not useful")).not.toBeInTheDocument();
+  });
+
+  it("speaks French in the French interface", async () => {
+    await i18n.changeLanguage("fr");
+    getToday.mockResolvedValue(
+      reply({
+        items: answeredItems(3),
+        article: { ...session().article, topic: "sports" },
+        feedback: fb({ not_useful: ["q1"], less_topic: true }),
+        interests_set: true,
+      }),
+    );
+    renderToday();
+    expect(await screen.findByText("Marqué pas utile")).toBeInTheDocument();
+    expect(screen.getByText("Nous montrerons moins de Sport")).toBeInTheDocument();
+    expect(screen.getByText("Cette séance était :")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "à mon niveau" })).toBeInTheDocument();
+  });
+
+  it("learners of English never see these controls", async () => {
+    authValue.user.target_language = "en";
+    renderToday();
+    expect(await screen.findByText("dashboard page")).toBeInTheDocument();
+    expect(screen.queryByText("What do you like to read about? Pick a few.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Not useful" })).not.toBeInTheDocument();
+    expect(sendFeedback).not.toHaveBeenCalled();
   });
 });

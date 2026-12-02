@@ -10,7 +10,7 @@ const FOCUS = "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:r
 
 /**
  * A group of toggle buttons that filter a list. One is pressed at a time
- * (aria-pressed). `options` is [{ key, label, lang? }].
+ * (aria-pressed); give `value` an array to let several be pressed. `options` is [{ key, label, lang? }].
  * - variant "chips": rounded pills, the pressed one tinted.
  * - variant "tabs": plain text with an underline, for the newspaper.
  * `surface` is what the group lies on: it sets the focus ring's offset colour.
@@ -21,7 +21,7 @@ export function FilterChips({ label, options, value, onChange, surface = "canvas
   return (
     <div role="group" aria-label={label} className={cx("flex flex-wrap", tabs ? "gap-x-1" : "gap-2", className)}>
       {options.map((o) => {
-        const selected = o.key === value;
+        const selected = Array.isArray(value) ? value.includes(o.key) : o.key === value;
         return (
           <button
             key={o.key}

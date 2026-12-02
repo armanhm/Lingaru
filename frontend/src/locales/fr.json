@@ -98,7 +98,37 @@
     "answeredOf_one": "{{answered}} sur {{total}} répondue",
     "answeredOf_other": "{{answered}} sur {{total}} répondues",
     "scoreLine_one": "{{answered}} sur {{total}} répondues, {{count}} juste",
-    "scoreLine_other": "{{answered}} sur {{total}} répondues, {{count}} justes"
+    "scoreLine_other": "{{answered}} sur {{total}} répondues, {{count}} justes",
+    "feedbackError": "Nous n'avons pas pu enregistrer. Réessaie.",
+    "sessionClosed": "Cette séance est terminée.",
+    "notUseful": "Pas utile",
+    "notUsefulDone": "Marqué pas utile",
+    "undo": "Annuler",
+    "lessTopic": "Moins de ce thème",
+    "lessTopicDone": "Nous montrerons moins de {{topic}}",
+    "ratingLabel": "Cette séance était :",
+    "rating": {
+      "too_easy": "trop facile",
+      "about_right": "à mon niveau",
+      "too_hard": "trop difficile"
+    },
+    "interests": {
+      "title": "Qu'aimes-tu lire ? Choisis quelques thèmes.",
+      "topics": "Thèmes",
+      "save": "Enregistrer",
+      "skip": "Passer"
+    },
+    "topics": {
+      "politics": "Politique",
+      "sports": "Sport",
+      "culture": "Culture",
+      "economy": "Économie",
+      "science": "Science",
+      "tech": "Technologie",
+      "society": "Société",
+      "environ": "Environnement",
+      "world": "Monde"
+    }
   },
 
   "nav": {

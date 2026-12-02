@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-EM_DASH = "—"
+EM_DASH = chr(0x2014)
 REPO_ROOT = Path(__file__).resolve().parents[4]
 
 _FILES = sorted(

@@ -6,7 +6,14 @@ from google.genai import errors as genai_errors
 from google.genai import types
 
 from .base import BaseProvider, LLMResponse
-from .errors import ProviderFailed, ProviderTimeout, ProviderUnreachable, QuotaExceeded
+from .errors import (
+    AccessDenied,
+    ProviderFailed,
+    ProviderTimeout,
+    ProviderUnreachable,
+    QuotaExceeded,
+    RequestRejected,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +88,10 @@ class GeminiProvider(BaseProvider):
                     f"gemini {self.model} quota exceeded",
                     scope=_quota_scope(exc.details),
                 ) from exc
+            if exc.code == 400:
+                raise RequestRejected(f"gemini {self.model} returned 400") from exc
+            if exc.code in (401, 403, 404):
+                raise AccessDenied(f"gemini {self.model} returned {exc.code}") from exc
             raise ProviderFailed(f"gemini {self.model} returned {exc.code}") from exc
         except genai_errors.APIError as exc:
             raise ProviderFailed(f"gemini {self.model} returned {exc.code}") from exc

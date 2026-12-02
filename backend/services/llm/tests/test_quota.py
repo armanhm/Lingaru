@@ -94,6 +94,17 @@ def test_park_and_unpark():
     assert quota.parked(spec, until) is None
 
 
+def test_park_keeps_the_later_until():
+    spec = make()
+    day_end = NOW + timedelta(hours=10)
+    quota.park(spec, until=day_end, reason="day limit")
+    quota.park(spec, until=NOW + timedelta(minutes=3), reason="timeout")
+    assert quota.parked(spec, NOW) == (day_end, "day limit")
+    later = day_end + timedelta(hours=1)
+    quota.park(spec, until=later, reason="refused")
+    assert quota.parked(spec, NOW) == (later, "refused")
+
+
 def test_park_ignores_the_real_clock():
     spec = make()
     old = datetime(2020, 1, 1, tzinfo=timezone.utc)

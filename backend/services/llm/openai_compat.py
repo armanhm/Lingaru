@@ -6,7 +6,14 @@ import re
 import httpx
 
 from .base import BaseProvider, LLMResponse
-from .errors import ProviderFailed, ProviderTimeout, ProviderUnreachable, QuotaExceeded
+from .errors import (
+    AccessDenied,
+    ProviderFailed,
+    ProviderTimeout,
+    ProviderUnreachable,
+    QuotaExceeded,
+    RequestRejected,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -14,8 +21,10 @@ logger = logging.getLogger(__name__)
 # short for a model reply.
 DEFAULT_TIMEOUT = 60.0
 
-_DAY_QUOTA = re.compile(r"per day|RPD|TPD|daily", re.IGNORECASE)
-_MINUTE_QUOTA = re.compile(r"per minute|RPM|TPM", re.IGNORECASE)
+# Groq names the limit as "(RPD)" or "(TPD)": matched as written, so an
+# organization id that happens to hold "rpd" does not read as a day limit.
+_DAY_QUOTA = re.compile(r"(?i:per day|daily)|\((?:RPD|TPD)\)")
+_MINUTE_QUOTA = re.compile(r"(?i:per minute)|\((?:RPM|TPM)\)")
 
 
 class OpenAICompatibleProvider(BaseProvider):
@@ -93,6 +102,10 @@ class OpenAICompatibleProvider(BaseProvider):
                 scope=_quota_scope(response.text),
                 retry_after=_retry_after(response.headers.get("retry-after")),
             )
+        if response.status_code == 400:
+            raise RequestRejected(f"{label} returned 400")
+        if response.status_code in (401, 403, 404):
+            raise AccessDenied(f"{label} returned {response.status_code}")
         if response.status_code >= 400:
             raise ProviderFailed(f"{label} returned {response.status_code}")
         return response

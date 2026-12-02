@@ -4,10 +4,12 @@ import httpx
 import pytest
 
 from services.llm.errors import (
+    AccessDenied,
     ProviderFailed,
     ProviderTimeout,
     ProviderUnreachable,
     QuotaExceeded,
+    RequestRejected,
 )
 from services.llm.openai_compat import OpenAICompatibleProvider
 
@@ -91,6 +93,34 @@ def test_quota_scopes():
     with pytest.raises(QuotaExceeded) as caught:
         _provider(unclear).generate(MESSAGES, "Tutor.")
     assert caught.value.scope is None
+
+
+def test_quota_markers_ignore_lowercase_ids():
+    org = "Rate limit reached in organization `org_01hrpdtpd9`. Too many requests."
+    with pytest.raises(QuotaExceeded) as caught:
+        _provider(_quota_error(org)).generate(MESSAGES, "Tutor.")
+    assert caught.value.scope is None
+
+    minute = "In organization `org_01hrpd`: requests per minute (RPM): Limit 30."
+    with pytest.raises(QuotaExceeded) as caught:
+        _provider(_quota_error(minute)).generate(MESSAGES, "Tutor.")
+    assert caught.value.scope == "minute"
+
+
+def _status(code):
+    return lambda request: httpx.Response(code, json={"error": {"message": "no"}})
+
+
+def test_client_errors_are_typed():
+    with pytest.raises(RequestRejected):
+        _provider(_status(400)).generate(MESSAGES, "Tutor.")
+    for code in (401, 403, 404):
+        with pytest.raises(AccessDenied):
+            _provider(_status(code)).generate(MESSAGES, "Tutor.")
+    for code in (409, 500):
+        with pytest.raises(ProviderFailed) as caught:
+            _provider(_status(code)).generate(MESSAGES, "Tutor.")
+        assert not isinstance(caught.value, (RequestRejected, AccessDenied))
 
 
 def test_server_error_and_timeout():

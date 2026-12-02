@@ -2,12 +2,15 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from .base import BaseProvider
-from .catalog import ModelSpec, api_key
+from .catalog import ModelSpec, api_key, enabled_models
 from .gemini import GeminiProvider
 from .openai_compat import OpenAICompatibleProvider
 
 if TYPE_CHECKING:
     from .pool import AIPool
+
+# apps.assistant Message.provider holds at most 10 characters.
+PROVIDER_NAME_MAX = 10
 
 
 def build_provider(spec: ModelSpec) -> BaseProvider:
@@ -18,7 +21,7 @@ def build_provider(spec: ModelSpec) -> BaseProvider:
         api_key=api_key(spec),
         model=spec.model,
         base_url=spec.base_url,
-        name=spec.id.split("-", 1)[0],
+        name=spec.id.split("-", 1)[0][:PROVIDER_NAME_MAX],
     )
 
 
@@ -42,5 +45,9 @@ def create_llm_router(
 
     pool = AIPool(job, priority, check, in_request=in_request)
     if not pool.models:
-        raise RuntimeError("No LLM API keys configured. Set GEMINI_API_KEY or GROQ_API_KEY.")
+        if enabled_models():
+            raise RuntimeError(f"No AI model is enabled for the {job} job.")
+        raise RuntimeError(
+            "No LLM API keys configured. Set GEMINI_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY."
+        )
     return pool

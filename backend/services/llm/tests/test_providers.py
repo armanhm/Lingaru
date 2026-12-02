@@ -7,10 +7,12 @@ from google.genai import types
 
 from services.llm.base import BaseProvider, LLMResponse
 from services.llm.errors import (
+    AccessDenied,
     ProviderFailed,
     ProviderTimeout,
     ProviderUnreachable,
     QuotaExceeded,
+    RequestRejected,
 )
 from services.llm.gemini import GeminiProvider
 
@@ -150,6 +152,23 @@ class TestGeminiTypedErrors:
         provider, _ = _gemini(MockClient, error=not_found)
         with pytest.raises(ProviderFailed):
             provider.generate(MESSAGES, "Tutor.")
+
+    @patch("services.llm.gemini.genai.Client")
+    def test_gemini_client_errors_are_typed(self, MockClient):
+        def client_error(code):
+            return genai_errors.ClientError(code, {"error": {"code": code, "message": "no"}})
+
+        provider, _ = _gemini(MockClient, error=client_error(400))
+        with pytest.raises(RequestRejected):
+            provider.generate(MESSAGES, "Tutor.")
+        for code in (401, 403, 404):
+            provider, _ = _gemini(MockClient, error=client_error(code))
+            with pytest.raises(AccessDenied):
+                provider.generate(MESSAGES, "Tutor.")
+        provider, _ = _gemini(MockClient, error=client_error(409))
+        with pytest.raises(ProviderFailed) as caught:
+            provider.generate(MESSAGES, "Tutor.")
+        assert not isinstance(caught.value, (RequestRejected, AccessDenied))
 
     @patch("services.llm.gemini.genai.Client")
     def test_gemini_network_errors(self, MockClient):

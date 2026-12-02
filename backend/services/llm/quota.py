@@ -111,6 +111,10 @@ def _parked_key(spec: ModelSpec) -> str:
 
 
 def park(spec: ModelSpec, *, until: datetime, reason: str) -> None:
+    """Park a model until a time; a later park already in place stays."""
+    current = cache.get(_parked_key(spec))
+    if current and current[0] >= until:
+        return
     cache.set(_parked_key(spec), (until, reason), PARK_TTL)
 
 

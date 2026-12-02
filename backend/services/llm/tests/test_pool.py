@@ -9,13 +9,15 @@ from django.core.cache import cache
 from apps.aipool.models import AICall
 from services.llm import quota
 from services.llm.base import LLMResponse
-from services.llm.catalog import enabled_models
+from services.llm.catalog import ModelSpec, enabled_models
 from services.llm.clean import EM_DASH_RULE
 from services.llm.errors import (
+    AccessDenied,
     ProviderFailed,
     ProviderTimeout,
     ProviderUnreachable,
     QuotaExceeded,
+    RequestRejected,
 )
 from services.llm.factory import build_provider, create_llm_router
 from services.llm.gemini import GeminiProvider
@@ -227,6 +229,24 @@ def test_timeout_and_server_error_park_3_minutes():
     for model_id in (FLASH_LITE, FLASH_LITE_2):
         assert quota.parked(spec(model_id), NOW)[0] == NOW + timedelta(minutes=3)
     assert [outcome for _, outcome in outcomes()] == ["timeout", "error", "answered"]
+
+
+def test_bad_request_is_an_error_without_parking():
+    fakes = Fakes(**{FLASH_LITE: [RequestRejected("400")]})
+    assert make_pool(fakes).generate(USER, "Tutor.").model == FLASH_LITE_2
+    assert quota.parked(spec(FLASH_LITE), NOW) is None
+    assert outcomes() == [(FLASH_LITE, "error"), (FLASH_LITE_2, "answered")]
+
+
+def test_refused_key_or_model_parks_until_the_provider_day_ends():
+    fakes = Fakes(**{FLASH_LITE: [AccessDenied("403")], FLASH_LITE_2: [AccessDenied("404")]})
+    fakes.script(GROQ, AccessDenied("401"))
+    with pytest.raises(PoolExhausted):
+        make_pool(fakes).generate(USER, "Tutor.")
+    for model_id in (FLASH_LITE, FLASH_LITE_2):
+        assert quota.parked(spec(model_id), NOW)[0] == NEXT_PACIFIC_DAY
+    assert quota.parked(spec(GROQ), NOW)[0] == datetime(2026, 12, 3, tzinfo=timezone.utc)
+    assert [outcome for _, outcome in outcomes()] == ["error"] * 3
 
 
 def test_any_other_provider_exception_counts_as_an_error():
@@ -497,14 +517,21 @@ def test_exhausted_raises():
     assert AICall.objects.count() == 0
 
 
-def test_no_models_raises_runtime_error(settings):
-    message = "No LLM API keys configured. Set GEMINI_API_KEY or GROQ_API_KEY."
+def test_no_keys_raises_runtime_error(settings):
     settings.GEMINI_API_KEY = ""
-    with pytest.raises(RuntimeError, match=message):
-        create_llm_router("vision")
     settings.GROQ_API_KEY = ""
-    with pytest.raises(RuntimeError, match=message):
+    with pytest.raises(RuntimeError) as raised:
         create_llm_router()
+    assert str(raised.value) == (
+        "No LLM API keys configured. Set GEMINI_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY."
+    )
+
+
+def test_job_with_no_enabled_model_says_so(settings):
+    settings.GEMINI_API_KEY = ""  # Groq still has a key, but it cannot see images
+    with pytest.raises(RuntimeError) as raised:
+        create_llm_router("vision")
+    assert str(raised.value) == "No AI model is enabled for the vision job."
 
 
 def test_create_llm_router_defaults_to_chat_live():
@@ -521,6 +548,22 @@ def test_create_llm_router_defaults_to_chat_live():
     assert background.in_request is False
     assert create_llm_router("writing", "live", in_request=False).in_request is False
     assert create_llm_router("light", "background", in_request=True).in_request is True
+
+
+def test_provider_name_fits_the_message_column(settings):
+    from apps.assistant.models import Message
+
+    settings.LONGNAME_API_KEY = "fake-l"
+    long_spec = ModelSpec(
+        id="openroutermirror-llama",
+        provider="openai_compat",
+        model="llama",
+        base_url="https://llm.example.test/v1",
+        key_setting="LONGNAME_API_KEY",
+    )
+    name = build_provider(long_spec).name
+    assert name == "openrouter"
+    assert len(name) <= Message._meta.get_field("provider").max_length
 
 
 def test_build_provider():

@@ -35,3 +35,14 @@ class ProviderUnreachable(ProviderError):
 
 class ProviderFailed(ProviderError):
     """A server error (5xx) or any other provider error."""
+
+
+class RequestRejected(ProviderFailed):
+    """HTTP 400: this request was bad. The model is fine for other requests."""
+
+
+class AccessDenied(ProviderFailed):
+    """HTTP 401, 403 or 404: the key or the model name is refused.
+
+    It will not work again before the provider's next day.
+    """

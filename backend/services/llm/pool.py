@@ -20,7 +20,14 @@ from . import quota
 from .base import BaseProvider, LLMResponse
 from .catalog import ModelSpec, job_models, next_day_start
 from .clean import EM_DASH_RULE, strip_em_dashes
-from .errors import ProviderFailed, ProviderTimeout, ProviderUnreachable, QuotaExceeded
+from .errors import (
+    AccessDenied,
+    ProviderFailed,
+    ProviderTimeout,
+    ProviderUnreachable,
+    QuotaExceeded,
+    RequestRejected,
+)
 from .factory import build_provider
 
 logger = logging.getLogger(__name__)
@@ -172,6 +179,11 @@ class AIPool:
         except ProviderUnreachable:
             quota.release(spec, tokens=tokens, now=reserved_at)
             self._park(spec, FAILURE_PARK, "unreachable")
+            return self._failed(spec, "error", started)
+        except RequestRejected:  # this request was bad; the model is fine
+            return self._failed(spec, "error", started)
+        except AccessDenied:  # key or model refused: no use before tomorrow
+            quota.park(spec, until=next_day_start(spec, self._clock()), reason="refused")
             return self._failed(spec, "error", started)
         except ProviderFailed:
             self._park(spec, FAILURE_PARK, "error")

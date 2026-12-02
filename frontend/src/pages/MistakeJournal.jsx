@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getMistakes, markMistakesReviewed } from "../api/progress";
 import { staggerDelay } from "../hooks/useAnimations";
 import { PageHeader } from "../components/ui";
+import { useAuth } from "../contexts/AuthContext";
 import MistakesByPoint from "../components/core/MistakesByPoint";
 
 const TYPE_LABELS = {
@@ -21,6 +22,7 @@ const TYPE_BADGE = {
 };
 
 export default function MistakeJournal() {
+  const { user } = useAuth();
   const [mistakes, setMistakes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState({ type: "", reviewed: "" });
@@ -73,7 +75,7 @@ export default function MistakeJournal() {
         gradient
       />
 
-      <MistakesByPoint />
+      {user?.target_language === "fr" && <MistakesByPoint />}
 
       <div className="flex flex-wrap gap-3 mb-6">
         <select

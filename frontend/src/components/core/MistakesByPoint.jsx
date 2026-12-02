@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getMistakesByPoint } from "../../api/core";
 import { useRetryFocus } from "../../hooks/useRetryFocus";
-import { Button, RuledList } from "../ui";
+import { Button } from "../ui";
 
 const DAYS = 30;
 
@@ -38,26 +38,7 @@ export default function MistakesByPoint() {
     setAttempt((a) => a + 1);
   }, [markRetry]);
 
-  const rows = (data?.points ?? []).map(({ point, mistakes, correct_since_last_mistake: right }) => ({
-    key: point.key,
-    name: (
-      <>
-        <span lang="fr" className="font-editorial text-[18px] text-fg">
-          {point.label_fr}
-        </span>
-        {point.label_en && <span className="ml-2 text-small text-fg-2">{point.label_en}</span>}
-        <span className="ml-2 text-small text-fg-3">{t(`mistakesByPoint.kind.${point.kind}`)}</span>
-      </>
-    ),
-    value: (
-      <>
-        {right > 0 && (
-          <span className="mr-3 text-small text-ok">{t("mistakesByPoint.rightSince", { count: right })}</span>
-        )}
-        <span className="text-pen">{t("mistakesByPoint.count", { count: mistakes })}</span>
-      </>
-    ),
-  }));
+  const points = data?.points ?? [];
   const untagged = data?.untagged_mistakes ?? 0;
 
   let body;
@@ -81,8 +62,30 @@ export default function MistakesByPoint() {
   } else {
     body = (
       <>
-        {rows.length === 0 && untagged === 0 && <p className="m-0 text-body text-fg-2">{t("mistakesByPoint.empty")}</p>}
-        {rows.length > 0 && <RuledList rows={rows} label={t("mistakesByPoint.title")} />}
+        {points.length === 0 && untagged === 0 && <p className="m-0 text-body text-fg-2">{t("mistakesByPoint.empty")}</p>}
+        {points.length > 0 && (
+          // role="list": Safari drops list semantics when list styling is removed.
+          <ol role="list" aria-label={t("mistakesByPoint.title")} className="m-0 list-none p-0">
+            {points.map(({ point, mistakes, correct_since_last_mistake: right }) => (
+              <li key={point.key} className="flex items-baseline gap-3 py-1.5">
+                {/* The French label wraps, never truncates. On narrow widths the notes drop beneath it. */}
+                <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+                  <span lang="fr" className="basis-full break-words font-editorial text-[18px] text-fg sm:basis-auto">
+                    {point.label_fr}
+                  </span>
+                  {point.label_en && <span className="text-small text-fg-2">{point.label_en}</span>}
+                  <span className="text-small text-fg-3">{t(`mistakesByPoint.kind.${point.kind}`)}</span>
+                  {right > 0 && (
+                    <span className="text-small text-ok">{t("mistakesByPoint.rightSince", { count: right })}</span>
+                  )}
+                </div>
+                <span className="shrink-0 whitespace-nowrap tabular-nums text-pen">
+                  {t("mistakesByPoint.count", { count: mistakes })}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
         {untagged > 0 && (
           <p className="m-0 mt-3 text-small text-fg-2">{t("mistakesByPoint.untagged", { count: untagged })}</p>
         )}

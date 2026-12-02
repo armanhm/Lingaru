@@ -39,6 +39,14 @@ describe("MistakesByPoint", () => {
     expect(getMistakesByPoint).toHaveBeenCalledWith({ days: 30 });
   });
 
+  it("lets the French label wrap instead of truncating", async () => {
+    render(<MistakesByPoint />);
+    const label = await screen.findByText("maison");
+    expect(label.className).not.toMatch(/truncate|text-ellipsis|overflow-hidden/);
+    expect(label.className).toMatch(/break-words/);
+    expect(screen.getByText("4 mistakes").className).toMatch(/shrink-0/);
+  });
+
   it("marks the French label with lang fr", async () => {
     render(<MistakesByPoint />);
     expect(await screen.findByText("maison")).toHaveAttribute("lang", "fr");

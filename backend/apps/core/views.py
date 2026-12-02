@@ -148,6 +148,8 @@ class TodayFeedbackView(APIView):
     def post(self, request):
         if request.user.target_language != "fr":
             raise NotFound()
+        if not isinstance(request.data, dict):
+            return Response({"detail": "A JSON object is required."}, status=400)
         session_id = request.data.get("session_id")
         if not isinstance(session_id, int) or isinstance(session_id, bool):
             return Response({"detail": "session_id is required."}, status=400)
@@ -191,11 +193,13 @@ class InterestsView(APIView):
         return Response(_interests_payload(request.user))
 
     def post(self, request):
+        if not isinstance(request.data, dict):
+            return Response({"detail": "A JSON object is required."}, status=400)
         if request.data.get("skip") is True:
             skip_interests(request.user)
             return Response(_interests_payload(request.user))
         picked = request.data.get("picked")
-        if not isinstance(picked, list) or not all(t in TOPICS for t in picked):
+        if not isinstance(picked, list) or not picked or not all(t in TOPICS for t in picked):
             return Response(
                 {"detail": "picked must be a list of known topics, or skip must be true."},
                 status=400,
@@ -204,6 +208,8 @@ class InterestsView(APIView):
         return Response(_interests_payload(request.user))
 
     def patch(self, request):
+        if not isinstance(request.data, dict):
+            return Response({"detail": "A JSON object is required."}, status=400)
         topic = request.data.get("topic")
         picked = request.data.get("picked")
         if topic not in TOPICS or not isinstance(picked, bool):

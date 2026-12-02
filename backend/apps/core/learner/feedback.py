@@ -60,16 +60,18 @@ def _not_useful(user, session, feedback, item_id, value):
             state, _ = LearnerPointState.objects.select_for_update().get_or_create(
                 user=user, point=point
             )
+            previous = state.cooldown_until
             state.cooldown_until = until
             state.save(update_fields=["cooldown_until"])
-            cooled[item_id] = [key, until.isoformat()]
+            cooled[item_id] = [key, until.isoformat(), previous.isoformat() if previous else None]
     elif not value and item_id in flagged:
         flagged.remove(item_id)
-        key, until = cooled.pop(item_id, (None, None))
+        key, until, previous = cooled.pop(item_id, (None, None, None))
         if key:
+            # Restore what this item replaced, unless something else changed it since.
             LearnerPointState.objects.select_for_update().filter(
                 user=user, point__key=key, cooldown_until=datetime.fromisoformat(until)
-            ).update(cooldown_until=None)
+            ).update(cooldown_until=datetime.fromisoformat(previous) if previous else None)
     feedback["not_useful"] = flagged
     feedback["cooled"] = cooled
 
@@ -79,12 +81,18 @@ def _less_topic(user, session, feedback, value):
     if value == was:
         return
     topic = session.article.topic if session.article else ""
-    adjust_interest(user, topic, LESS_TOPIC_DELTA if value else -LESS_TOPIC_DELTA)
+    if value:
+        # The weight stops at its lower bound; remember what was really taken off.
+        feedback["less_applied"] = adjust_interest(user, topic, LESS_TOPIC_DELTA)
+    else:
+        adjust_interest(user, topic, -(feedback.pop("less_applied", 0.0)))
     feedback["less_topic"] = value
 
 
 def apply_feedback(user, session_id: int, kind, data: dict) -> dict:
     """Apply one feedback action to the learner's session; returns the feedback shown."""
+    if kind not in ("not_useful", "rating", "less_topic"):
+        raise InvalidFeedback("kind must be not_useful, rating or less_topic.")
     value = data.get("value")
     with transaction.atomic():
         try:

@@ -254,3 +254,46 @@ def test_today_payload_has_feedback_interests_set_topic(user, points):
     data = client.get(TODAY).data
     assert data["interests_set"] is True
     assert data["feedback"] == {"not_useful": ["q1"], "rating": "too_easy", "less_topic": False}
+
+
+@pytest.mark.parametrize("start", [0.05, 0.1])
+def test_less_topic_undo_is_exact_near_the_lower_bound(user, points, start):
+    TopicInterest.objects.create(user=user, topic="sports", weight=start)
+    session = _session(user, topic="sports")
+    client = _client(user)
+    _fb(client, session, "less_topic", value=True)
+    _fb(client, session, "less_topic", value=False)
+    assert interest_weights(user)["sports"] == pytest.approx(start)
+
+
+def test_undo_restores_the_cooldown_it_replaced_when_items_share_a_point(user, points):
+    items = ITEMS + [{**ITEMS[0], "id": "q4"}]
+    session = _session(user, answers={**ANSWERED, "q4": {"given": "b", "correct": True}})
+    session.items = items
+    session.save()
+    client = _client(user)
+    _fb(client, session, "not_useful", item_id="q1", value=True)
+    first = LearnerPointState.objects.get(user=user, point=points).cooldown_until
+    _fb(client, session, "not_useful", item_id="q4", value=True)
+    _fb(client, session, "not_useful", item_id="q4", value=False)
+    assert LearnerPointState.objects.get(user=user, point=points).cooldown_until == first
+
+
+def test_undo_restores_a_cooldown_from_before(user, points):
+    earlier = timezone.now() + timedelta(days=3)
+    LearnerPointState.objects.create(user=user, point=points, cooldown_until=earlier)
+    session = _session(user)
+    client = _client(user)
+    _fb(client, session, "not_useful", item_id="q1", value=True)
+    _fb(client, session, "not_useful", item_id="q1", value=False)
+    assert LearnerPointState.objects.get(user=user, point=points).cooldown_until == earlier
+
+
+def test_empty_pick_and_non_object_bodies_are_400(user):
+    client = _client(user)
+    assert client.post(INTERESTS, {"picked": []}, format="json").status_code == 400
+    for method in (client.post, client.patch):
+        assert method(INTERESTS, [], format="json").status_code == 400
+        assert method(INTERESTS, "x", format="json").status_code == 400
+    assert client.post(FEEDBACK, [], format="json").status_code == 400
+    assert client.post(FEEDBACK, "x", format="json").status_code == 400

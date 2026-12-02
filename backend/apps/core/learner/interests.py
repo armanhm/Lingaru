@@ -83,11 +83,15 @@ def toggle_interest(user, topic, picked: bool) -> None:
         row.save(update_fields=["weight", "picked"])
 
 
-def adjust_interest(user, topic, delta: float) -> None:
-    """Nudge one topic's weight within [0.05, 1.5]; misc, blank and unknown topics are ignored."""
+def adjust_interest(user, topic, delta: float) -> float:
+    """Nudge one topic's weight within [0.05, 1.5]; misc, blank and unknown topics are ignored.
+
+    Returns the change actually applied (0.0 when ignored), which can be smaller than delta."""
     if topic not in TOPICS:
-        return
+        return 0.0
     with transaction.atomic():
         row = _locked_row(user, topic)
-        row.weight = min(max(row.weight + delta, MIN_WEIGHT), MAX_WEIGHT)
+        before = row.weight
+        row.weight = min(max(before + delta, MIN_WEIGHT), MAX_WEIGHT)
         row.save(update_fields=["weight"])
+        return row.weight - before

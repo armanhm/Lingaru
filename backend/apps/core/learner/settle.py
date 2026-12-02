@@ -18,7 +18,9 @@ _STEPS = {"harder": "We made it a little harder", "easier": "We made it a little
 def _settle_one(user, session_id: int) -> str | None:
     with transaction.atomic():
         session = (
-            DailySession.objects.select_for_update().select_related("article").get(pk=session_id)
+            DailySession.objects.select_for_update(of=("self",))
+            .select_related("article")
+            .get(pk=session_id)
         )
         if session.settled:
             return None

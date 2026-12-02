@@ -44,6 +44,18 @@ def public_item(item: dict, answer: dict | None) -> dict:
     return shown
 
 
+def spot_flag(item: dict, is_correct: bool) -> bool:
+    """Whether a wrong answer to this item may be spotted for traps: the item's "spot"
+    flag (False for spot-the-error and reorder drills)."""
+    if "spot" in item:
+        return item["spot"]
+    if is_correct is not False:
+        return True
+    # Items stored before they carried the flag: look the drill up.
+    answer = (item["prompt"], str(item["correct"]).strip())
+    return answer not in unspotted_drill_answers(item["prompt"])
+
+
 def minutes(session: DailySession) -> int:
     return (2 if session.article_id else 0) + (1 if session.weather else 0) + len(session.items)
 
@@ -84,11 +96,6 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
             "explanation": item.get("explanation", ""),
         }
         points = MapPoint.objects.filter(key__in=item.get("points") or [])
-        spot = item.get("spot", True)
-        if "spot" not in item and is_correct is False:
-            # Items stored before they carried the flag: look the drill up.
-            answer = (item["prompt"], str(item["correct"]).strip())
-            spot = answer not in unspotted_drill_answers(item["prompt"])
         record_attempt(
             user,
             source="core_session",
@@ -100,7 +107,7 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
             user_answer=str(given_value),
             expected_answer=str(item["correct"]),
             points=points,
-            spot=spot,
+            spot=spot_flag(item, is_correct),
         )
         session.answers = {**(session.answers or {}), item_id: result}
         session.save(update_fields=["answers"])

@@ -267,12 +267,19 @@ def _question_item(question, points, skill="structures"):
     return {**item, "explanation": question.explanation, "points": points, "skill": skill}
 
 
-def _target_word_items(targets):
+def word_forms(targets) -> dict[str, MapPoint]:
+    """Each word target under the lemmas a bank question's answer may match: its key and
+    its French label."""
     words = {}
     for t in targets:
         if t.kind == "word":
             for form in (t.key.removeprefix("word:"), t.label_fr):
                 words.setdefault(normalize_lemma(form), t)
+    return words
+
+
+def _target_word_items(targets):
+    words = word_forms(targets)
     if not words:
         return
     rows = (

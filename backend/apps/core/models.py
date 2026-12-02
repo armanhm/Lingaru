@@ -239,3 +239,30 @@ class Trap(models.Model):
 
     def __str__(self):
         return self.point.key
+
+
+class ReviewSession(models.Model):
+    """A review the learner started from Today: due points (or their weakest), no AI."""
+
+    MODE_CHOICES = [("due", "Due"), ("weakest", "Weakest")]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="review_sessions",
+    )
+    date = models.DateField()  # the learner's session day (from 03:00 local)
+    mode = models.CharField(max_length=10, choices=MODE_CHOICES)
+    items = models.JSONField(default=list)
+    answers = models.JSONField(default=dict, blank=True)
+    feedback = models.JSONField(default=dict, blank=True)
+    steps = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "core_review_sessions"
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "date"], name="core_review_user_date_idx")]
+
+    def __str__(self):
+        return f"{self.user_id}:{self.date}:{self.pk}"

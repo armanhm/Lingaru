@@ -37,13 +37,13 @@ _BUDGET_TTL_SECONDS = 2 * 24 * 60 * 60
 DAY_START_HOUR = 3  # a learner's session day runs from 03:00 to 02:59 local
 
 
-def local_now(user) -> datetime:
-    """The current time in the learner's zone; an invalid zone means Europe/Paris."""
+def local_now(user, now: datetime | None = None) -> datetime:
+    """The current time (or `now`) in the learner's zone; an invalid zone means Europe/Paris."""
     try:
         zone = ZoneInfo(user.timezone)
     except Exception:
         zone = ZoneInfo(DEFAULT_ZONE)
-    return timezone.now().astimezone(zone)
+    return (now or timezone.now()).astimezone(zone)
 
 
 def session_date(user, now: datetime | None = None) -> date:

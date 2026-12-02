@@ -38,14 +38,17 @@ def feedback_view(session) -> dict:
     }
 
 
-def _first_point(item):
-    """The item's first word or grammar point, or None."""
+def _first_point(item, kinds):
+    """The item's first point of one of these kinds, or None."""
     keys = item.get("points") or []
-    kinds = dict(MapPoint.objects.filter(key__in=keys).values_list("key", "kind"))
-    return next((k for k in keys if kinds.get(k) in ("word", "grammar")), None)
+    found = dict(MapPoint.objects.filter(key__in=keys).values_list("key", "kind"))
+    return next((k for k in keys if found.get(k) in kinds), None)
 
 
-def _not_useful(user, session, feedback, item_id, value):
+def set_not_useful(user, session, feedback, item_id, value, kinds=("word", "grammar")):
+    """Flag (or unflag) an answered item of a session or review as not useful: its first
+    point of these kinds cools down for 14 days; unflagging restores the cooldown it
+    replaced. `feedback` is changed in place."""
     item = next((i for i in session.items or [] if i.get("id") == item_id), None)
     if item is None or item_id not in (session.answers or {}):
         raise InvalidFeedback("Answer this question first.")
@@ -53,7 +56,7 @@ def _not_useful(user, session, feedback, item_id, value):
     cooled = dict(feedback.get("cooled") or {})
     if value and item_id not in flagged:
         flagged.append(item_id)
-        key = _first_point(item)
+        key = _first_point(item, kinds)
         if key:
             until = timezone.now() + timedelta(days=COOLDOWN_DAYS)
             point = MapPoint.objects.get(key=key)
@@ -108,7 +111,7 @@ def apply_feedback(user, session_id: int, kind, data: dict) -> dict:
             item_id = data.get("item_id")
             if not isinstance(item_id, str) or not isinstance(value, bool):
                 raise InvalidFeedback("item_id and a true or false value are required.")
-            _not_useful(user, session, feedback, item_id, value)
+            set_not_useful(user, session, feedback, item_id, value)
         elif kind == "rating":
             if "value" not in data or (value is not None and value not in RATINGS):
                 raise InvalidFeedback("value must be too_easy, about_right, too_hard or null.")

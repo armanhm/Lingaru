@@ -16,6 +16,8 @@ import re
 from celery import shared_task
 from django.utils import timezone
 
+from apps.core.attempts import safe_record_attempt
+from apps.core.skills import exam_skill
 from apps.exam_prep.models import ExamResponse
 from services.llm.factory import create_llm_router
 from services.llm.prompts import get_system_prompt
@@ -156,5 +158,17 @@ def grade_response(self, response_id: int) -> dict:
             "grading_status",
             "grading_completed_at",
         ]
+    )
+
+    ratio = ai_score / ai_max if ai_max else 0.0
+    safe_record_attempt(
+        response.session.user,
+        source="exam",
+        source_ref=f"exam_response:{response.id}",
+        skill=exam_skill(section),
+        is_correct=ratio >= 0.5,
+        score=ratio,
+        prompt=task_prompt,
+        user_answer=response.user_answer,
     )
     return grading

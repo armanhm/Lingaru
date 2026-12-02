@@ -9,6 +9,8 @@ from rest_framework.views import APIView
 from services.tts.service import get_or_create_audio
 from services.stt.groq_whisper import GroqWhisperProvider
 from services.stt.scoring import calculate_accuracy, generate_feedback
+from apps.core.attempts import new_ref, safe_record_attempt
+from apps.core.tagging import points_for_missed_words
 from apps.gamification.services import award_xp, check_streak
 from .models import AudioClip, PronunciationAttempt
 from apps.content.models import Vocabulary
@@ -91,6 +93,21 @@ class PronunciationCheckView(APIView):
             source_id=f"pronunciation_{phrase_key}_{timezone.localdate().isoformat()}",
         )
         check_streak(request.user)
+
+        safe_record_attempt(
+            request.user,
+            source="pronunciation",
+            source_ref=f"pronunciation:{attempt.id}",
+            skill="speaking",
+            is_correct=accuracy >= 0.9,
+            score=accuracy,
+            prompt=expected_text,
+            user_answer=stt_result.transcription,
+            expected_answer=expected_text,
+            points=lambda: points_for_missed_words(
+                expected_text, stt_result.transcription, accuracy >= 0.9
+            ),
+        )
 
         return Response(
             PronunciationResultSerializer(attempt).data,
@@ -186,6 +203,19 @@ class DictationCheckView(APIView):
             source_id=f"dictation_clip_{clip.id}_{timezone.localdate().isoformat()}",
         )
         check_streak(request.user)
+
+        safe_record_attempt(
+            request.user,
+            source="dictation",
+            source_ref=new_ref("dictation"),
+            skill="listening",
+            is_correct=is_correct,
+            score=accuracy,
+            prompt=expected,
+            user_answer=user_text,
+            expected_answer=expected,
+            points=lambda: points_for_missed_words(expected, user_text, is_correct),
+        )
 
         return Response({
             "correct": is_correct,

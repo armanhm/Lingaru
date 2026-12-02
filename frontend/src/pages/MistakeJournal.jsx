@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { getMistakes, markMistakesReviewed } from "../api/progress";
 import { staggerDelay } from "../hooks/useAnimations";
 import { PageHeader } from "../components/ui";
+import { useAuth } from "../contexts/AuthContext";
+import MistakesByPoint from "../components/core/MistakesByPoint";
+import { CheckIcon } from "../components/icons";
 
 const TYPE_LABELS = {
   gender: "Gender",
@@ -20,6 +23,7 @@ const TYPE_BADGE = {
 };
 
 export default function MistakeJournal() {
+  const { user } = useAuth();
   const [mistakes, setMistakes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState({ type: "", reviewed: "" });
@@ -68,9 +72,10 @@ export default function MistakeJournal() {
         eyebrow="Learn from slip-ups"
         title="Mistake journal"
         subtitle="Every mistake you've made, review them and they stop coming back."
-        icon="📓"
         gradient
       />
+
+      {user?.target_language === "fr" && <MistakesByPoint />}
 
       <div className="flex flex-wrap gap-3 mb-6">
         <select
@@ -107,7 +112,7 @@ export default function MistakeJournal() {
         </div>
       ) : mistakes.length === 0 ? (
         <div className="text-center py-16 animate-fade-in-up">
-          <span className="text-5xl mb-3 block">🎉</span>
+          <CheckIcon size={40} className="mx-auto mb-3 text-ok" />
           <p className="text-lg font-medium text-surface-600 dark:text-surface-400 mb-1">No mistakes found</p>
           <p className="text-sm text-surface-400 dark:text-surface-500">Keep practicing, you're doing great!</p>
         </div>

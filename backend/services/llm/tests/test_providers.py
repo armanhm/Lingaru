@@ -171,6 +171,30 @@ class TestGeminiTypedErrors:
         assert not isinstance(caught.value, (RequestRejected, AccessDenied))
 
     @patch("services.llm.gemini.genai.Client")
+    def test_gemini_invalid_key_400_is_access_denied(self, MockClient):
+        body = {
+            "error": {
+                "code": 400,
+                "status": "INVALID_ARGUMENT",
+                "details": [
+                    {
+                        "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                        "reason": "API_KEY_INVALID",
+                    }
+                ],
+            }
+        }
+        provider, _ = _gemini(MockClient, error=genai_errors.ClientError(400, body))
+        with pytest.raises(AccessDenied):
+            provider.generate(MESSAGES, "Tutor.")
+
+        plain = {"error": {"code": 400, "status": "INVALID_ARGUMENT", "message": "Bad image."}}
+        provider, _ = _gemini(MockClient, error=genai_errors.ClientError(400, plain))
+        with pytest.raises(RequestRejected) as caught:
+            provider.generate(MESSAGES, "Tutor.")
+        assert not isinstance(caught.value, AccessDenied)
+
+    @patch("services.llm.gemini.genai.Client")
     def test_gemini_network_errors(self, MockClient):
         request = httpx.Request("POST", "https://gemini.example.test")
         provider, _ = _gemini(MockClient, error=httpx.ReadTimeout("slow", request=request))

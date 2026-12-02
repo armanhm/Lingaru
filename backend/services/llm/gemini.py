@@ -88,6 +88,9 @@ class GeminiProvider(BaseProvider):
                     f"gemini {self.model} quota exceeded",
                     scope=_quota_scope(exc.details),
                 ) from exc
+            if exc.code == 400 and "API_KEY_INVALID" in _field_values(exc.details, "reason"):
+                # Gemini answers a bad or expired key with a 400.
+                raise AccessDenied(f"gemini {self.model} key refused") from exc
             if exc.code == 400:
                 raise RequestRejected(f"gemini {self.model} returned 400") from exc
             if exc.code in (401, 403, 404):
@@ -127,7 +130,7 @@ def _count(value) -> int:
 
 def _quota_scope(details) -> str | None:
     """Which limit a 429 names: "day", "minute", or None when it does not say."""
-    quota_ids = list(_quota_ids(details))
+    quota_ids = _field_values(details, "quotaId")
     if any("PerDay" in quota_id for quota_id in quota_ids):
         return "day"
     if any("PerMinute" in quota_id for quota_id in quota_ids):
@@ -135,14 +138,16 @@ def _quota_scope(details) -> str | None:
     return None
 
 
-def _quota_ids(node):
-    """Every quotaId value anywhere in the error body."""
+def _field_values(node, field: str) -> list[str]:
+    """Every string value of `field` anywhere in the error body."""
     if isinstance(node, dict):
+        found = []
         for key, value in node.items():
-            if key == "quotaId" and isinstance(value, str):
-                yield value
+            if key == field and isinstance(value, str):
+                found.append(value)
             else:
-                yield from _quota_ids(value)
-    elif isinstance(node, list):
-        for item in node:
-            yield from _quota_ids(item)
+                found.extend(_field_values(value, field))
+        return found
+    if isinstance(node, list):
+        return [value for item in node for value in _field_values(item, field)]
+    return []

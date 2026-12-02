@@ -7,14 +7,11 @@ from django.db.models import Q
 
 from apps.discover.models import DiscoverCard
 
-from ..mistakes import mistakes_by_point
+from ..learner.ranking import rank_targets
 from ..models import DailySession, MapPoint
 
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
-MISTAKE_DAYS = 30
 ARTICLE_REUSE_DAYS = 14
-MAX_MISTAKE_TARGETS = 3
-MAX_WORD_TARGETS = 3
 ARTICLE_SCAN_LIMIT = 50  # newest eligible cards looked at per learner per night
 
 
@@ -27,23 +24,9 @@ def learner_level(user) -> str:
 
 
 def choose_target_groups(user, now) -> tuple[list[MapPoint], list[MapPoint]]:
-    """(mistake points, new words): up to 3 recent mistakes (least repaired first), then
-    up to 3 unseen words at the level."""
-    # Every point, not the top 20 by mistakes: the least repaired may sit further down.
-    grouped = mistakes_by_point(user, now - timedelta(days=MISTAKE_DAYS), limit=None)
-    worst = sorted(
-        (g for g in grouped if g["point"].kind != "theme"),
-        key=lambda g: (g["correct_since_last_mistake"], -g["mistakes"]),
-    )
-    targets = [g["point"] for g in worst[:MAX_MISTAKE_TARGETS]]
-
-    words = (
-        MapPoint.objects.filter(kind="word", cefr_level=learner_level(user))
-        .exclude(attempts__user=user)
-        .exclude(pk__in=[p.pk for p in targets])
-        .order_by("frequency_rank", "key")[:MAX_WORD_TARGETS]
-    )
-    return targets, list(words)
+    """(recurring points, new words), ranked by learner/ranking.py."""
+    recurring, words = rank_targets(user, now, learner_level(user))
+    return [t.point for t in recurring], [t.point for t in words]
 
 
 def choose_targets(user, now) -> list[MapPoint]:

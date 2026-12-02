@@ -67,7 +67,7 @@ def test_level_uses_proficiency_then_one_below_target(user):
     assert learner_level(user) == "A1"
 
 
-def test_targets_prefer_unrepaired_mistakes(user):
+def test_targets_rank_unrepaired_mistakes_first(user):
     a = _point("grammar", "a")
     b = _point("grammar", "b")
     c = _point("grammar", "c")
@@ -76,11 +76,12 @@ def test_targets_prefer_unrepaired_mistakes(user):
     _attempt(user, [a], ago=timedelta(days=1))  # a: 2 mistakes, 0 repaired
     _attempt(user, [b], ago=timedelta(days=2))
     _attempt(user, [b], ok=True, ago=timedelta(days=1))  # b: repaired once
-    _attempt(user, [c], ago=timedelta(days=40))  # outside the window
+    _attempt(user, [c], ago=timedelta(days=40))  # long ago: only overdue now
     _attempt(user, [old_theme], ago=timedelta(days=3))
     targets = choose_targets(user, timezone.now())
-    assert targets == [a, b]
-    assert c not in targets and old_theme not in targets
+    assert targets.index(a) < targets.index(b)
+    assert set(targets) == {a, b, c}
+    assert old_theme not in targets
 
 
 def test_targets_fill_with_unseen_words_at_level(user):

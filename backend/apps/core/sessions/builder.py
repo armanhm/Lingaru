@@ -12,9 +12,10 @@ from django.utils import timezone
 from services.weather.bulletin import round_degrees, weather_bulletin
 from services.weather.forecast import fetch_forecast
 
+from ..learner.ranking import rank_targets
 from ..models import Attempt, DailySession
 from .items import fallback_items, write_items_with_ai
-from .selection import _mentions, choose_article, choose_target_groups, learner_level
+from .selection import _mentions, choose_article, learner_level
 
 logger = logging.getLogger(__name__)
 
@@ -95,15 +96,24 @@ def _label(point) -> str:
     return point.label_fr or point.key
 
 
-def _target_steps(mistakes, words) -> list[str]:
+_REASON_TEXT = {"due": "due for review", "weak": "still weak"}
+
+
+def _reason_text(target) -> str:
+    if target.reason == "came_back":
+        return f"came back {target.times} time" + ("" if target.times == 1 else "s")
+    return _REASON_TEXT[target.reason]
+
+
+def _target_steps(recurring, words) -> list[str]:
     steps = []
-    if mistakes:
-        labels = ", ".join(_label(p) for p in mistakes)
-        steps.append(f"Chose {len(mistakes)} of your recurring mistakes: {labels}")
+    if recurring:
+        labels = ", ".join(f"{_label(t.point)} ({_reason_text(t)})" for t in recurring)
+        steps.append(f"Chose {len(recurring)} to practise: {labels}")
     else:
         steps.append("No recurring mistakes yet")
     if words:
-        labels = ", ".join(_label(p) for p in words)
+        labels = ", ".join(_label(t.point) for t in words)
         steps.append(f"Added {len(words)} new words at your level: {labels}")
     return steps
 
@@ -173,9 +183,9 @@ def build_session(user, local_date: date, *, allow_ai: bool = True) -> DailySess
 def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> DailySession:
     now = local_now(user)
     steps: list[str] = []
-    mistakes, words = choose_target_groups(user, now)
-    targets = mistakes + words
-    steps.extend(_target_steps(mistakes, words))
+    recurring, new_words = rank_targets(user, now, learner_level(user))
+    targets = [t.point for t in recurring + new_words]
+    steps.extend(_target_steps(recurring, new_words))
     article = choose_article(user, targets, now)
     steps.append(_article_step(article, targets))
     weather = _weather(user, local_date, steps)
@@ -194,7 +204,7 @@ def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> Daily
                 items=items,
                 examples=examples,
                 steps=steps,
-                returning_mistakes=len(mistakes),
+                returning_mistakes=len(recurring),
             )
             session.targets.set(targets)
     except IntegrityError:

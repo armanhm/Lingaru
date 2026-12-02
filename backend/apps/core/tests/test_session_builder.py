@@ -289,7 +289,7 @@ def test_steps_and_count_split_mistakes_from_new_words():
     with patch(AI, return_value=(ITEMS, [])):
         session = build_session(user, date(2026, 6, 1))
     assert session.returning_mistakes == 2
-    chosen = [s for s in session.steps if s.startswith("Chose 2 of your recurring mistakes: ")]
+    chosen = [s for s in session.steps if s.startswith("Chose 2 to practise: ")]
     assert len(chosen) == 1
     assert "gram-a" in chosen[0] and "gram-b" in chosen[0]
     assert "Added 3 new words at your level: mot-x, mot-y, mot-z" in session.steps

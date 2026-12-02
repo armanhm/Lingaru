@@ -7,16 +7,6 @@ import { getPublicMyNote } from "../api/myNotes";
 import { useAuth } from "../contexts/AuthContext";
 import { EmptyState } from "../components/ui";
 
-const KIND_EMOJI = {
-  grammar: "📐",
-  dialog: "💬",
-  vocabulary: "📝",
-  listening: "🎧",
-  writing: "✍️",
-  reading: "📖",
-  freeform: "✨",
-};
-
 export default function MyNotesPublic() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -49,7 +39,6 @@ export default function MyNotesPublic() {
     return (
       <div className="max-w-xl mx-auto">
         <EmptyState
-          icon="🔍"
           title={t("myNotes.loadError")}
           tone="warn"
           action={
@@ -62,7 +51,6 @@ export default function MyNotesPublic() {
     );
   }
 
-  const kindEmoji = KIND_EMOJI[note.kind] || "✨";
   const tags = note.tags || [];
 
   const handleBack = () => {
@@ -86,10 +74,9 @@ export default function MyNotesPublic() {
       <div className="mb-5">
         <div className="flex items-center gap-2 mb-2">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300">
-            <span aria-hidden>{kindEmoji}</span>
             {t(`myNotes.kinds.${note.kind}`)}
           </span>
-          <span className="badge-info">🌐 {t("myNotes.sharedBadge")}</span>
+          <span className="badge-info">{t("myNotes.sharedBadge")}</span>
         </div>
         <h1 className="text-h1 text-surface-900 dark:text-surface-100">
           {note.title || t("myNotes.untitled")}
@@ -127,7 +114,7 @@ export default function MyNotesPublic() {
       {!user && (
         <div className="mt-6 text-center text-sm text-surface-500 dark:text-surface-400">
           <Link to="/register" className="text-primary-600 dark:text-primary-400 hover:underline font-medium">
-            ✨ See more practice sessions like this — sign up for Lingaru
+            See more practice sessions like this — sign up for Lingaru
           </Link>
         </div>
       )}

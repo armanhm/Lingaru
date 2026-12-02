@@ -3,15 +3,6 @@ import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-const ACTION_META = {
-  summarize: { emoji: "📝" },
-  enhance_format: { emoji: "✨" },
-  fix_grammar: { emoji: "✏️" },
-  more_examples: { emoji: "➕" },
-  ice_breakers: { emoji: "🧊" },
-  practice_questions: { emoji: "🎯" },
-};
-
 export default function AIResultModal({
   action,
   originalText,
@@ -33,7 +24,6 @@ export default function AIResultModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [onDiscard]);
 
-  const meta = ACTION_META[action] || { emoji: "✨" };
   const title = t(`myNotes.ai.actions.${action}`);
 
   const proseClasses =
@@ -55,7 +45,6 @@ export default function AIResultModal({
       <div className="card p-0 w-full max-w-4xl max-h-[85vh] flex flex-col animate-fade-in-up overflow-hidden">
         <div className="flex items-center justify-between px-5 py-3 border-b border-surface-100 dark:border-surface-800">
           <h3 className="text-h4 text-surface-900 dark:text-surface-100 flex items-center gap-2">
-            <span aria-hidden>{meta.emoji}</span>
             {title}
           </h3>
           <button

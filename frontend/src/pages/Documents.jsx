@@ -123,7 +123,6 @@ export default function Documents() {
         eyebrow="Your library"
         title="Documents"
         subtitle="Upload your French textbooks and notes, the AI assistant will use them for grounded answers."
-        icon="📄"
         gradient
       />
 
@@ -169,7 +168,6 @@ export default function Documents() {
         </div>
       ) : documents.length === 0 ? (
         <div className="text-center py-16 animate-fade-in-up">
-          <span className="text-5xl mb-3 block">📄</span>
           <p className="text-lg font-medium text-surface-600 dark:text-surface-400 mb-1">No documents yet</p>
           <p className="text-sm text-surface-400 dark:text-surface-500">
             Upload a French textbook or notes to get context-aware AI responses.

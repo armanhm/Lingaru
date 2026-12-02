@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import { getAgent, startAgentRun, getAgentRuns } from "../api/agents";
 import { sendChatMessage, getConversation } from "../api/assistant";
 import { PageHeader } from "../components/ui";
+import { CheckIcon } from "../components/icons";
 import AudioPlayButton from "../components/AudioPlayButton";
 import QuizBlock, { splitChatMessage } from "../components/QuizBlock";
 
@@ -43,15 +44,6 @@ function Bubble({ msg, agent }) {
   const isUser = msg.role === "user";
   return (
     <div className={`flex gap-3 ${isUser ? "flex-row-reverse" : ""} animate-fade-in-up`}>
-      <span
-        className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-[16px] shadow-xs ${
-          isUser
-            ? "bg-linear-to-br from-accent-500 to-warn-500 text-white"
-            : `bg-linear-to-br ${agent?.tint || "from-primary-500 to-purple-600"} text-white`
-        }`}
-      >
-        {isUser ? "🧑" : (agent?.emoji || "🤖")}
-      </span>
       <div className={`max-w-[78%] flex flex-col ${isUser ? "items-end" : "items-start"}`}>
         <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] font-semibold text-surface-400 dark:text-surface-500 mb-1">
           <span>{isUser ? "Vous" : (agent?.name || "Agent")}</span>
@@ -112,9 +104,6 @@ function Bubble({ msg, agent }) {
 function TypingIndicator({ agent }) {
   return (
     <div className="flex gap-3 animate-fade-in-up">
-      <span className={`shrink-0 w-9 h-9 rounded-full bg-linear-to-br ${agent?.tint || "from-primary-500 to-purple-600"} text-white flex items-center justify-center text-[16px] shadow-xs`}>
-        {agent?.emoji || "🤖"}
-      </span>
       <div className="bg-white dark:bg-surface-900/80 border border-surface-100 dark:border-surface-800 rounded-2xl rounded-bl-xs px-4 py-3 flex items-center gap-1 shadow-xs">
         <span className="w-1.5 h-1.5 rounded-full bg-surface-400 animate-pulse" style={{ animationDelay: "0ms" }} />
         <span className="w-1.5 h-1.5 rounded-full bg-surface-400 animate-pulse" style={{ animationDelay: "150ms" }} />
@@ -301,9 +290,6 @@ export default function AgentRun() {
           <div className="card relative overflow-hidden p-5 sm:p-6 animate-fade-in-up">
             <div className={`absolute inset-x-0 top-0 h-1 bg-linear-to-r ${agent.tint}`} />
             <div className="flex items-start gap-4 flex-wrap">
-              <div className={`shrink-0 w-16 h-16 rounded-2xl bg-linear-to-br ${agent.tint} text-white flex items-center justify-center text-3xl shadow-glow-primary`}>
-                {agent.emoji}
-              </div>
               <div className="flex-1 min-w-0">
                 {agent.tagline && (
                   <p className="text-[15px] text-surface-700 dark:text-surface-200 leading-snug font-medium">
@@ -326,7 +312,7 @@ export default function AgentRun() {
                     <ul className="space-y-1">
                       {agent.capabilities.map((c) => (
                         <li key={c} className="flex items-start gap-1.5 text-[12.5px] text-surface-700 dark:text-surface-200">
-                          <span className="text-success-500 mt-0.5">✓</span>
+                          <CheckIcon size={14} className="text-success-500 mt-0.5 shrink-0" />
                           {c}
                         </li>
                       ))}

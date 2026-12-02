@@ -8,6 +8,7 @@ import NoteAssistant from "../components/notes/NoteAssistant";
 import NoteActions from "../components/notes/NoteActions";
 import { staggerDelay } from "../hooks/useAnimations";
 import { PageHeader, EmptyState, SkeletonCard } from "../components/ui";
+import { WarningIcon } from "../components/icons";
 
 function formatDate(dateStr, locale) {
   if (!dateStr) return null;
@@ -27,7 +28,6 @@ function VocabGrid({ items, t }) {
   return (
     <div className="mb-8">
       <div className="flex items-center gap-2.5 mb-4">
-        <span className="text-lg">📝</span>
         <h2 className="text-lg font-bold text-surface-900 dark:text-surface-100">
           {t("news.tabs.vocabulary")}
         </h2>
@@ -109,14 +109,12 @@ export default function OurNotesDetail() {
         <PageHeader
           eyebrow="Our Notes"
           title={t("ourNotes.pageTitle")}
-          icon="🗒️"
           backTo="/our-notes"
           backLabel={t("ourNotes.detail.backToList")}
           gradient
         />
         <div className="card p-6">
           <EmptyState
-            icon="🇫🇷"
             title={t("ourNotes.comingSoonForFrench")}
             action={
               <Link to="/settings" className="btn-primary btn-lg">
@@ -148,7 +146,6 @@ export default function OurNotesDetail() {
     return (
       <div className="max-w-xl mx-auto">
         <EmptyState
-          icon="🔍"
           title={t("ourNotes.detail.notFound")}
           action={
             <Link to="/our-notes" className="btn-primary btn-lg">
@@ -163,7 +160,7 @@ export default function OurNotesDetail() {
   if (error) {
     return (
       <div className="max-w-xl mx-auto">
-        <EmptyState icon="⚠️" title="Couldn't load note" subtitle={error} tone="warn" />
+        <EmptyState icon={WarningIcon} title="Couldn't load note" subtitle={error} tone="warn" />
       </div>
     );
   }
@@ -187,14 +184,11 @@ export default function OurNotesDetail() {
           {t("ourNotes.detail.backToList")}
         </Link>
         <Link to={`/our-notes/review/${note.id}`} className="btn-primary btn-md">
-          🎭 {t("ourNotes.review.ctaSingleNote")}
+          {t("ourNotes.review.ctaSingleNote")}
         </Link>
       </div>
 
       <div className="mb-8 flex items-start gap-3">
-        <div className="shrink-0 w-12 h-12 rounded-2xl bg-linear-to-br from-primary-500 to-primary-700 text-white flex items-center justify-center text-2xl shadow-glow-primary">
-          🗒️
-        </div>
         <div className="min-w-0">
           <h1 className="text-h1 text-surface-900 dark:text-surface-100">
             {t("ourNotes.detail.noteHeader", { number })}

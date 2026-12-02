@@ -96,7 +96,7 @@ Content rules (spec 5.1): A1 to B2; about 60 false friends, about 30 structures,
   - `test_traps_table_lists_every_trap` (call_command output has one row per trap)
 - [ ] **Step 2: Run** them; they fail on the empty file.
 - [ ] **Step 3: Write the content and the command.** Re-read each entry once for French correctness before committing; list in the report any entry you are unsure of.
-- [ ] **Step 4: Run** the tests, ruff, and `grep -c $'—' data/traps_fr.json` (expect 0).
+- [ ] **Step 4: Run** the tests, ruff, and a search of `data/traps_fr.json` for U+2014 (expect none; the validation test also checks it).
 - [ ] **Step 5: Commit** `feat(core): first English-to-French traps for review`.
 
 ---
@@ -275,5 +275,5 @@ ReviewLine sits directly under the date line on Today and fades in with `motion-
 
 - [ ] **Step 1:** Describe traps (file, loading, spotting rule and sources, morning slot), review (candidates, endpoints, resume rule, weakest mode) and the motion rules, matching the code.
 - [ ] **Step 2:** Deploy order after this release: `migrate`, `build_map`, `spot_traps` (which rebuilds learner state for the learners it changes). Editing `data/traps_fr.json` later: `build_map` then `spot_traps`.
-- [ ] **Step 3:** `grep -c $'—'` on the changed docs gives 0.
+- [ ] **Step 3:** A search of the changed docs for U+2014 finds none.
 - [ ] **Step 4: Commit** `docs(core): review sessions and traps`.

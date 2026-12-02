@@ -35,9 +35,7 @@ class MapPoint(models.Model):
         on_delete=models.SET_NULL,
         related_name="map_points",
     )
-    themes = models.ManyToManyField(
-        "self", symmetrical=False, blank=True, related_name="members"
-    )
+    themes = models.ManyToManyField("self", symmetrical=False, blank=True, related_name="members")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

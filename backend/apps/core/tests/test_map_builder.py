@@ -33,7 +33,11 @@ def content(db, tmp_path):
     _vocab(work, "La Maison", "house")
     _vocab(en, "house", "house")
     cat = GrammarCategory.objects.create(name="Tenses", slug="tenses")
-    for slug, lang, active in [("present", "fr", True), ("present-en", "en", True), ("old", "fr", False)]:
+    for slug, lang, active in [
+        ("present", "fr", True),
+        ("present-en", "en", True),
+        ("old", "fr", False),
+    ]:
         GrammarTopic.objects.create(
             category=cat, title=slug, slug=slug, explanation="x", language=lang, is_active=active
         )

@@ -72,18 +72,20 @@ def _build_grammar() -> int:
 def _build_words(csv_path: Path, themes: dict[int, MapPoint]) -> int:
     # lemma -> {"fr", "en", "level" (int or None), "rank", "topic_ids"}
     words: dict[str, dict] = {}
-    vocab = (
-        Vocabulary.objects.filter(language="fr")
-        .select_related("lesson__topic")
-        .order_by("id")
-    )
+    vocab = Vocabulary.objects.filter(language="fr").select_related("lesson__topic").order_by("id")
     for v in vocab:
         lemma = normalize_lemma(v.french)
         if not lemma or len(f"word:{lemma}") > KEY_MAX:
             continue
         entry = words.setdefault(
             lemma,
-            {"fr": v.french.strip(), "en": v.english, "level": None, "rank": None, "topic_ids": set()},
+            {
+                "fr": v.french.strip(),
+                "en": v.english,
+                "level": None,
+                "rank": None,
+                "topic_ids": set(),
+            },
         )
         if not entry["en"]:
             entry["en"] = v.english
@@ -127,7 +129,9 @@ def _build_words(csv_path: Path, themes: dict[int, MapPoint]) -> int:
     MapPoint.objects.bulk_create(to_create, batch_size=500)
     if to_update:
         MapPoint.objects.bulk_update(
-            to_update, ["label_fr", "label_en", "cefr_level", "frequency_rank", "updated_at"], batch_size=500
+            to_update,
+            ["label_fr", "label_en", "cefr_level", "frequency_rank", "updated_at"],
+            batch_size=500,
         )
 
     # Theme links: add the missing ones, never remove.

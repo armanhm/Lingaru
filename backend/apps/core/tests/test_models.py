@@ -28,16 +28,12 @@ def test_attempt_source_ref_unique_per_source(user):
         Attempt.objects.create(
             user=user, source="lesson_quiz", source_ref="quiz_answer:1", skill="reading"
         )
-    Attempt.objects.create(
-        user=user, source="exam", source_ref="quiz_answer:1", skill="reading"
-    )
+    Attempt.objects.create(user=user, source="exam", source_ref="quiz_answer:1", skill="reading")
 
 
 @pytest.mark.django_db
 def test_attempt_defaults(user):
-    a = Attempt.objects.create(
-        user=user, source="flashcard", source_ref="x:1", skill="structures"
-    )
+    a = Attempt.objects.create(user=user, source="flashcard", source_ref="x:1", skill="structures")
     assert a.is_correct is None
     assert a.score is None
     assert a.created_at is not None

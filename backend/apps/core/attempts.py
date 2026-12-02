@@ -90,7 +90,5 @@ def safe_record_attempt(user, **kwargs) -> Attempt | None:
                 kwargs["points"] = points()
             return record_attempt(user, **kwargs)
     except Exception:
-        logger.exception(
-            "record_attempt failed", extra={"source": kwargs.get("source")}
-        )
+        logger.exception("record_attempt failed", extra={"source": kwargs.get("source")})
         return None

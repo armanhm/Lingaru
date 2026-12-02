@@ -23,9 +23,7 @@ def point(db):
 
 
 def _rec(user, **kw):
-    base = dict(
-        source="lesson_quiz", source_ref="quiz_answer:1", skill="reading", is_correct=True
-    )
+    base = dict(source="lesson_quiz", source_ref="quiz_answer:1", skill="reading", is_correct=True)
     base.update(kw)
     return record_attempt(user, **base)
 
@@ -121,9 +119,7 @@ def test_safe_record_uses_module_level_record_attempt(user, monkeypatch):
 
     monkeypatch.setattr("apps.core.attempts.record_attempt", boom)
     assert (
-        safe_record_attempt(
-            user, source="exam", source_ref="x:1", skill="reading", is_correct=True
-        )
+        safe_record_attempt(user, source="exam", source_ref="x:1", skill="reading", is_correct=True)
         is None
     )
 
@@ -134,9 +130,7 @@ def test_safe_record_does_not_break_surrounding_transaction(user, monkeypatch):
 
     def db_error(u, **kw):
         for _ in range(2):  # second create violates the unique constraint
-            Attempt.objects.create(
-                user=u, source="exam", source_ref="dup:1", skill="reading"
-            )
+            Attempt.objects.create(user=u, source="exam", source_ref="dup:1", skill="reading")
 
     monkeypatch.setattr("apps.core.attempts.record_attempt", db_error)
     with transaction.atomic():

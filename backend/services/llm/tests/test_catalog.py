@@ -5,6 +5,7 @@ from django.test import override_settings
 
 from services.llm import catalog
 
+
 @pytest.fixture(autouse=True)
 def _reset_warned():
     catalog._warned.clear()

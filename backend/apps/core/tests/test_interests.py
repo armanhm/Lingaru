@@ -133,8 +133,6 @@ def _simulate_nights(user, seeds=range(5), nights=30, per_topic=5):
 
 
 def test_article_prefers_liked_topic_but_not_always(user):
-    skip_interests(user)
-    return _x(user)
     pick_interests(user, ["sports"])
     counts = _simulate_nights(user)
     assert counts.most_common(1)[0][0] == "sports"

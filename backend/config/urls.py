@@ -5,6 +5,8 @@ from django.db import connection
 from django.http import JsonResponse
 from django.urls import include, path
 
+from apps.aipool.views import usage_page
+
 
 def health(_request):
     """Liveness + readiness probe. Returns 200 if Django can reach the DB,
@@ -23,6 +25,7 @@ def health(_request):
 
 
 urlpatterns = [
+    path("admin/ai-pool/", usage_page, name="aipool-usage"),
     path("admin/", admin.site.urls),
     path("api/health/", health, name="health"),
     path("api/users/", include("apps.users.urls")),

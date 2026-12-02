@@ -161,7 +161,7 @@ def generate_news_card(topic: Optional[str] = None, language: str = "fr") -> Opt
 
     data = None
     try:
-        router = create_llm_router()
+        router = create_llm_router("light", "background", check=_parses_as_json)
         response = router.generate(
             messages=[{"role": "user", "content": user_msg}],
             system_prompt=get_system_prompt(language, "news_generator"),
@@ -197,6 +197,15 @@ def generate_news_card(topic: Optional[str] = None, language: str = "fr") -> Opt
         expires_at=now + timedelta(hours=CARD_EXPIRY_HOURS * 7),  # news lives for a week
     )
     return card
+
+
+def _parses_as_json(text: str) -> bool:
+    """The pool's check on a news reply: it is plain JSON, as parsed above."""
+    try:
+        json.loads(text)
+    except ValueError:
+        return False
+    return True
 
 
 def _curated_news_mock(topic: Optional[str]) -> dict:

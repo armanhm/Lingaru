@@ -144,6 +144,17 @@ def test_ai_prose_around_json_is_tolerated(user):
         assert len(write_items_with_ai([], None, "A2")[0]) == 8
 
 
+def test_session_writer_asks_for_writing_background(user):
+    with patch(ROUTER, return_value=_reply([_mcq(i) for i in range(8)])) as factory:
+        write_items_with_ai([], None, "B1")
+    assert factory.call_args.args == ("writing", "background")
+    check = factory.call_args.kwargs["check"]
+    assert check('Voici: ```json\n{"questions": []}\n```') is True
+    assert check('{"questions": "none"}') is False
+    assert check('{"examples": []}') is False
+    assert check("no json") is False
+
+
 def test_fallback_prefers_grammar_drills_then_questions_then_vocabulary(user, lesson):
     cat = GrammarCategory.objects.create(name="c", slug="c")
     gt = GrammarTopic.objects.create(category=cat, title="G", slug="g", explanation="x")

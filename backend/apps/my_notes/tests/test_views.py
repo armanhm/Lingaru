@@ -484,3 +484,15 @@ def test_extract_suggested_tags_caps_at_five_and_drops_overlong():
 def test_extract_suggested_tags_empty_input():
     assert _extract_suggested_tags("") == []
     assert _extract_suggested_tags("   ,  ,\n\n") == []
+
+
+@pytest.mark.django_db
+def test_ai_action_asks_for_light_live(note_with_body):
+    note, user = note_with_body
+    client = APIClient()
+    client.force_authenticate(user)
+    fake = mock.Mock()
+    fake.generate.return_value = _llm("A summary.")
+    with mock.patch("apps.my_notes.views.create_llm_router", return_value=fake) as factory:
+        client.post(f"/api/my-notes/{note.id}/ai-action/", {"action": "summarize"}, format="json")
+    factory.assert_called_once_with("light", "live")

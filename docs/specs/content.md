@@ -217,7 +217,7 @@ Defined in `apps/content/tasks.py` (`bind=True`, `max_retries=2`). Triggered by 
 | Dependency | Use |
 |------------|-----|
 | `apps.users` | `LANGUAGE_CHOICES`, `request.user.target_language` |
-| `services.llm.factory.create_llm_router` | Gemini with Groq fallback for video extraction |
+| `services.llm.factory.create_llm_router` | The AI pool (`writing` job, background) for video extraction |
 | `youtube-transcript-api` | Transcript listing and download |
 | Celery + Redis | Video task |
 | `data/` directory (`/data` in Docker) | JSON seeds |

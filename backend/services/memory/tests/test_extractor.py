@@ -35,7 +35,7 @@ def test_explicit_remember_saves_note_and_log(user):
         '{"remember": true, "content": "User is preparing for the TCF on June 15", "category": "goal"}'
     )
 
-    with mock.patch("services.memory.extractor._build_router", return_value=fake_router):
+    with mock.patch("services.memory.extractor.create_llm_router", return_value=fake_router):
         note = maybe_extract_note(
             user=user,
             user_message="Remember I'm prepping for TCF June 15",
@@ -54,6 +54,21 @@ def test_explicit_remember_saves_note_and_log(user):
 
 
 @pytest.mark.django_db
+def test_extractor_uses_the_background_share_inside_the_request(user):
+    """It blocks the chat reply, so it keeps the live deadline."""
+    fake_router = mock.Mock()
+    fake_router.generate.return_value = _llm_response('{"remember": false}')
+
+    with mock.patch(
+        "services.memory.extractor.create_llm_router", return_value=fake_router
+    ) as factory:
+        maybe_extract_note(user=user, user_message="Salut", assistant_response="Salut !")
+
+    assert factory.call_args.args == ("light", "background")
+    assert factory.call_args.kwargs["in_request"] is True
+
+
+@pytest.mark.django_db
 def test_volunteered_fact_returns_none_and_logs(user):
     """LLM returns remember=false: no note, but a log row is still written."""
     fake_router = mock.Mock()
@@ -61,7 +76,7 @@ def test_volunteered_fact_returns_none_and_logs(user):
         '{"remember": false, "content": null, "category": null}'
     )
 
-    with mock.patch("services.memory.extractor._build_router", return_value=fake_router):
+    with mock.patch("services.memory.extractor.create_llm_router", return_value=fake_router):
         note = maybe_extract_note(
             user=user,
             user_message="I love jazz, by the way.",
@@ -79,7 +94,7 @@ def test_malformed_json_returns_none_and_logs(user):
     fake_router = mock.Mock()
     fake_router.generate.return_value = _llm_response("this is not json")
 
-    with mock.patch("services.memory.extractor._build_router", return_value=fake_router):
+    with mock.patch("services.memory.extractor.create_llm_router", return_value=fake_router):
         note = maybe_extract_note(
             user=user,
             user_message="remember something",
@@ -97,7 +112,7 @@ def test_router_failure_returns_none_and_logs(user):
     fake_router = mock.Mock()
     fake_router.generate.side_effect = RuntimeError("groq exploded")
 
-    with mock.patch("services.memory.extractor._build_router", return_value=fake_router):
+    with mock.patch("services.memory.extractor.create_llm_router", return_value=fake_router):
         note = maybe_extract_note(
             user=user,
             user_message="remember something",
@@ -123,7 +138,7 @@ def test_daily_cap_prevents_new_extractions(user):
         '{"remember": true, "content": "should not be saved", "category": "other"}'
     )
 
-    with mock.patch("services.memory.extractor._build_router", return_value=fake_router):
+    with mock.patch("services.memory.extractor.create_llm_router", return_value=fake_router):
         note = maybe_extract_note(
             user=user,
             user_message="remember X",
@@ -152,7 +167,7 @@ def test_cap_only_counts_last_24h(user):
         '{"remember": true, "content": "User likes mornings", "category": "preference"}'
     )
 
-    with mock.patch("services.memory.extractor._build_router", return_value=fake_router):
+    with mock.patch("services.memory.extractor.create_llm_router", return_value=fake_router):
         note = maybe_extract_note(
             user=user,
             user_message="remember I prefer mornings",
@@ -170,7 +185,7 @@ def test_remember_true_but_missing_content_returns_none(user):
         '{"remember": true, "content": null, "category": "goal"}'
     )
 
-    with mock.patch("services.memory.extractor._build_router", return_value=fake_router):
+    with mock.patch("services.memory.extractor.create_llm_router", return_value=fake_router):
         note = maybe_extract_note(
             user=user,
             user_message="remember",
@@ -180,3 +195,26 @@ def test_remember_true_but_missing_content_returns_none(user):
     assert note is None
     log = MemoryExtractionLog.objects.get(user=user)
     assert log.extracted is False
+
+
+@pytest.mark.django_db
+def test_extractor_uses_the_pool(user):
+    fake_router = mock.Mock()
+    fake_router.generate.return_value = _llm_response(
+        '{"remember": true, "content": "User likes jazz", "category": "preference"}'
+    )
+
+    with mock.patch(
+        "services.memory.extractor.create_llm_router", return_value=fake_router
+    ) as factory:
+        note = maybe_extract_note(
+            user=user,
+            user_message="remember I like jazz",
+            assistant_response="ok",
+        )
+
+    assert note is not None
+    assert factory.call_args.args == ("light", "background")
+    check = factory.call_args.kwargs["check"]
+    assert check('```json\n{"remember": false}\n```') is True
+    assert check("this is not json") is False

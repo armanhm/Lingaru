@@ -105,6 +105,12 @@ def _extract_json(text: str) -> dict | None:
     return None
 
 
+def _has_questions(text: str) -> bool:
+    """The pool's check on a reply: it holds a JSON object with a list of questions."""
+    data = _extract_json(text)
+    return data is not None and isinstance(data.get("questions"), list)
+
+
 def _to_item(raw: dict, valid_keys: set[str], has_article: bool = True) -> dict | None:
     if raw.get("kind") not in SESSION_KINDS:
         return None
@@ -143,7 +149,7 @@ def write_items_with_ai(targets, article, level) -> tuple[list[dict], list[dict]
     try:
         vocabulary = _vocabulary(article)
         prompt = build_prompt(targets, article, level, vocabulary)
-        router = create_llm_router()
+        router = create_llm_router("writing", "background", check=_has_questions)
         reply = router.generate([{"role": "user", "content": prompt}], SYSTEM_PROMPT)
         data = _extract_json(reply.content)
         if data is None or not isinstance(data.get("questions"), list):

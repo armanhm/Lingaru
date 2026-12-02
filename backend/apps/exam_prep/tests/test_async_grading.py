@@ -127,6 +127,32 @@ def test_grade_response_task_writes_back(ee_setup):
     assert _json.loads(response.ai_feedback) == grading_payload
 
 
+@pytest.mark.django_db
+def test_grading_asks_for_writing_live_with_a_json_check(ee_setup):
+    user, exercise, session = ee_setup
+    response = ExamResponse.objects.create(
+        session=session,
+        exercise=exercise,
+        user_answer="Le climat change.",
+        grading_status=ExamResponse.GRADING_PENDING,
+        score=0,
+        max_score=20,
+    )
+
+    with patch("apps.exam_prep.tasks.create_llm_router") as mock_router:
+        mock_router.return_value.generate.return_value = _fake_llm_result(
+            '{"score": 10, "max_score": 20}'
+        )
+        grade_response(response.id)
+
+    assert mock_router.call_args.args == ("writing", "live")
+    # A polled Celery task: the live share, but no 20 s request deadline.
+    assert mock_router.call_args.kwargs["in_request"] is False
+    check = mock_router.call_args.kwargs["check"]
+    assert check('```json\n{"score": 10}\n```') is True
+    assert check("no grade here") is False
+
+
 # ---- task is idempotent on retry --------------------------------------------
 
 

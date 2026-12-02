@@ -202,6 +202,41 @@ class TestGenerateNewsCard:
 
 
 @pytest.mark.django_db
+class TestNewsPool:
+    @patch("apps.discover.news_fetcher.fetch_one_fresh_card", return_value=None)
+    @patch("apps.discover.services.create_llm_router")
+    def test_news_card_asks_for_light_background_with_a_json_check(self, factory, _rss):
+        factory.return_value.generate.return_value = MagicMock(content='{"title": "T"}')
+
+        generate_news_card()
+
+        assert factory.call_args.args == ("light", "background")
+        check = factory.call_args.kwargs["check"]
+        assert check('{"title": "T"}') is True
+        assert check("not json") is False
+
+    @patch("apps.discover.news_fetcher.create_llm_router")
+    def test_news_adaptation_asks_for_light_background_with_a_json_check(self, factory):
+        from apps.discover.news_fetcher import adapt_news_for_learners
+
+        factory.return_value.generate.return_value = MagicMock(content='{"title": "T"}')
+        item = {
+            "source_name": "Source",
+            "source_id": "src-1",
+            "topic": "world",
+            "title": "Titre",
+            "summary": "",
+        }
+
+        adapt_news_for_learners(item)
+
+        assert factory.call_args.args == ("light", "background")
+        check = factory.call_args.kwargs["check"]
+        assert check('```json\n{"title": "T"}\n```') is True
+        assert check("not json") is False
+
+
+@pytest.mark.django_db
 class TestGenerateDailyCards:
     # News has its own /api/news/ flow now; the daily Discover feed
     # only generates word + grammar + trivia.

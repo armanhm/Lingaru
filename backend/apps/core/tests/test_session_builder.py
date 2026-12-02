@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from datetime import timezone as dt_tz
 from io import StringIO
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -89,6 +89,20 @@ def test_fallback_when_ai_fails_with_reason_in_steps(allow_ai, ai_result, reason
     assert session.examples == []
     assert f"Used saved questions ({reason})" in session.steps
     assert ai.called is allow_ai
+
+
+def test_session_falls_back_to_saved_questions_when_pool_is_exhausted():
+    from services.llm.pool import PoolExhausted
+
+    user = _user("exhausted")
+    router = MagicMock()
+    router.generate.side_effect = PoolExhausted("writing")
+    with patch("apps.core.sessions.items.create_llm_router", return_value=router):
+        session = build_session(user, date(2026, 6, 1))
+    assert router.generate.called
+    assert session.status == "fallback"
+    assert session.examples == []
+    assert "Used saved questions (AI unavailable)" in session.steps
 
 
 def test_fallback_when_budget_reached():

@@ -43,7 +43,7 @@ sequenceDiagram
     participant AG as Agent table
     participant RAG as services.rag.context
     participant MEM as services.memory
-    participant LLM as ProviderRouter (Gemini then Groq)
+    participant LLM as AIPool (chat job)
     participant BL as blocks.extract_blocks
     participant GM as gamification
 
@@ -74,7 +74,7 @@ sequenceDiagram
     CV->>DB: insert Message(role=assistant, content=prose, blocks, provider, tokens_used)
     opt LINGARU_MEMORY_ENABLED
         CV->>MEM: maybe_extract_note(user, message, prose)
-        Note over MEM: second LLM call (Groq first), may save a MemoryNote
+        Note over MEM: second LLM call (light job), may save a MemoryNote
     end
     CV->>DB: count user messages
     opt count == 5
@@ -95,7 +95,7 @@ How the system prompt is assembled. Order matters:
 
 Error handling:
 - An unknown or foreign `conversation_id` returns **404**.
-- An LLM failure from both providers returns **503** `{"detail": "AI service is temporarily unavailable. Please try again."}`. The user message has already been saved by then.
+- If no pool model answers, the view returns **503** `{"detail": "AI service is temporarily unavailable. Please try again."}`. The user message has already been saved by then.
 - RAG and memory failures are logged and skipped. They never fail the turn.
 
 ### Voice chat (`VoiceChatView.post`)
@@ -112,7 +112,7 @@ Response: `{transcription, ai_response_text, blocks, ai_response_audio_url, conv
 ### Image query (`ImageQueryView.post`)
 
 1. Resolve or create the conversation (title `Image: <question[:40]>` or `Image query`).
-2. Read the image bytes and call `router.generate_with_image(...)` with the `image_query` prompt. Gemini only. No conversation history, agent, memory or footer.
+2. Read the image bytes and call `router.generate_with_image(...)` with the `image_query` prompt. Vision job, Gemini models only. No conversation history, agent, memory or footer.
 3. Save an `ImageQuery` row (file under `image_queries/`) and two messages: `[Image uploaded] <question>` (or `[Image uploaded for analysis]`) and the raw reply.
 4. Return `{image_query_id, ai_response, conversation_id, provider, tokens_used}`.
 

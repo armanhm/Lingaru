@@ -90,7 +90,7 @@ class MyNoteAIActionView(APIView):
 
         system_prompt, user_message = _build_ai_prompt(note, action)
         try:
-            router = create_llm_router()
+            router = create_llm_router("light", "live")
             response = router.generate(
                 messages=[{"role": "user", "content": user_message}],
                 system_prompt=system_prompt,

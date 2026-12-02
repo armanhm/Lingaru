@@ -1,12 +1,10 @@
 from .base import BaseProvider, LLMResponse
 from .gemini import GeminiProvider
-from .groq_provider import GroqProvider
-from .router import ProviderRouter
+from .openai_compat import OpenAICompatibleProvider
 
 __all__ = [
     "BaseProvider",
     "LLMResponse",
     "GeminiProvider",
-    "GroqProvider",
-    "ProviderRouter",
+    "OpenAICompatibleProvider",
 ]

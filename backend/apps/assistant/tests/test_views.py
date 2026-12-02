@@ -371,3 +371,35 @@ class TestConversationDetailView:
             "/api/assistant/conversations/99999/",
         )
         assert response.status_code == 404
+
+
+@pytest.mark.django_db
+class TestChatPool:
+    @patch("apps.assistant.views.create_llm_router")
+    def test_chat_asks_for_chat_live(self, mock_factory, authenticated_client, mock_llm_response):
+        mock_factory.return_value.generate.return_value = mock_llm_response
+
+        authenticated_client.post(
+            "/api/assistant/chat/",
+            {"message": "Bonjour!", "mode": "conversation"},
+            format="json",
+        )
+
+        mock_factory.assert_called_once_with("chat", "live")
+
+    @patch("apps.assistant.views.create_llm_router")
+    def test_chat_reply_when_pool_is_exhausted(self, mock_factory, authenticated_client):
+        from services.llm.pool import PoolExhausted
+
+        mock_factory.return_value.generate.side_effect = PoolExhausted("chat")
+
+        response = authenticated_client.post(
+            "/api/assistant/chat/",
+            {"message": "Bonjour!", "mode": "conversation"},
+            format="json",
+        )
+
+        assert response.status_code == 503
+        assert response.data["detail"] == (
+            "AI service is temporarily unavailable. Please try again."
+        )

@@ -1,6 +1,6 @@
 # LLM Providers and Prompts
 
-> The shared LLM layer behind every AI feature in Lingaru (assistant chat, agents, image questions, dictionary, news, exam grading, memory extraction, Telegram bot). It wraps Google Gemini and Groq behind one interface, falls back from one to the other, and keeps the per-language system prompts in one file.
+> The shared LLM layer behind every AI feature in Lingaru (assistant chat, agents, image questions, dictionary, news, exam grading, memory extraction, Telegram bot). It spreads requests over a pool of free-tier models (Gemini, Groq and any OpenAI-compatible provider) and keeps the per-language system prompts in one file.
 
 **Code:** `backend/services/llm/` · **Spec:** [specs/llm-layer.md](../specs/llm-layer.md)
 
@@ -8,61 +8,103 @@
 
 ```mermaid
 flowchart LR
-    V[Views / tasks / bot handlers] -->|create_llm_router| F[factory.py]
-    F --> R[ProviderRouter]
-    R -->|primary| G[GeminiProvider<br/>google-genai]
-    R -.->|fallback on any exception| Q[GroqProvider<br/>groq SDK]
-    V -->|get_system_prompt lang, mode| P[prompts.py<br/>SYSTEM_PROMPTS]
-    E[services/memory/extractor.py] -->|own router| R2[ProviderRouter<br/>Groq primary, Gemini fallback]
+    V[Views / tasks / bot handlers] -->|create_llm_router job, priority| F[factory.py]
+    F --> P[AIPool<br/>pool.py]
+    P --> C[catalog.py<br/>models and jobs]
+    P --> Q[quota.py<br/>counters and health]
+    P -->|gemini| G[GeminiProvider<br/>google-genai]
+    P -->|openai_compat| O[OpenAICompatibleProvider<br/>Groq, OpenRouter, ...]
+    P --> L[AICall log]
+    V -->|get_system_prompt lang, mode| S[prompts.py<br/>SYSTEM_PROMPTS]
 ```
 
 - **One interface:** every provider implements `generate(messages, system_prompt) -> LLMResponse`.
-- **Gemini first for chat:** Gemini is the primary provider and Groq is the text fallback.
-- **Gemini only for vision:** image input goes to Gemini, with no fallback.
+- **A pool, not a chain:** each caller names a job (`light`, `writing`, `chat` or `vision`) and a priority (`live` or `background`). The pool picks a model from that job's list.
+- **Vision:** image input goes only to models marked `vision`.
 - **Prompts are data:** system prompts sit in a two-level dict keyed by `target_language` and then by `mode`.
 
 ## Key concepts
 
 | Term | Meaning |
 |---|---|
-| `LLMResponse` | Dataclass `(content: str, provider: "gemini" \| "groq", tokens_used: int)`. Every caller gets this back. |
+| `LLMResponse` | Dataclass with `content`, `provider`, `tokens_used`, `input_tokens`, `output_tokens` and `model` (the pool id that answered). Every caller gets this back. |
 | `BaseProvider` | Abstract class with `generate()`. Its `generate_with_image()` raises `NotImplementedError` unless a provider overrides it. |
-| `ProviderRouter` | Holds a `primary` and an optional `fallback`. `generate()` tries the primary and calls the fallback once if the primary raises. `generate_with_image()` uses the primary only. |
+| `AIPool` | What `create_llm_router(job, priority, check, in_request=None)` returns. It has `generate()` and `generate_with_image()`. |
+| Job | What the call is for: `light`, `writing`, `chat` or `vision`. Each job has an ordered list of models. |
+| Priority | `live` or `background`. It decides only the share of each model's daily requests: background calls leave 30 percent for live calls. |
+| `in_request` | Whether someone waits on the HTTP request. `True`: a 20 second deadline and 15 second sends. `False`: 60 second sends and no deadline. Left out, it is `True` for live and `False` for background. |
+| `check` | Optional function that says whether a reply is usable, for example "is valid JSON". A reply that fails is logged as `bad_output` and the next model is tried. |
 | Mode | The key of a system prompt: `conversation`, `grammar_correction`, `roleplay_hotel`, and so on. |
 | Target language | `User.target_language` (`fr` or `en`). It is the first-level key in `SYSTEM_PROMPTS`. |
 
 ## How it works
 
-### Router construction (`services/llm/factory.py`)
+### How the pool chooses
 
-`create_llm_router()` reads Django settings each time it is called:
+`create_llm_router(job, priority, check, in_request=None)` returns a pool for one job. With no job it means `chat`, `live`. It raises `RuntimeError` when no API key is set, or when keys are set but no model of the job is enabled. For each request the pool walks the job's list in order and uses four signals:
 
-| Keys present | Primary | Fallback |
-|---|---|---|
-| `GEMINI_API_KEY` and `GROQ_API_KEY` | Gemini (`GEMINI_MODEL`) | Groq (`GROQ_MODEL`) |
-| Only `GEMINI_API_KEY` | Gemini | none |
-| Only `GROQ_API_KEY` | Groq | none |
-| Neither | raises `RuntimeError` | |
+1. **Room left.** Per-model counters (requests per minute, tokens per minute, requests per day) are kept in the cache. A model with no room is skipped, and skipping costs nothing.
+2. **Health.** A model that hit its limit, timed out or failed is parked for a while and skipped until then: a minute limit until the next minute, a day limit or a refused key or model (HTTP 401, 403, 404) until the provider's next day, other failures for 3 minutes. A 400 is about that request, so the model is not parked, except Gemini's 400 for a bad or expired key (reason `API_KEY_INVALID`), which parks the model until the next day like a 401. A timeout is not held against the model when the deadline had cut that send short. A new park never shortens a longer one.
+3. **Quality.** A blank reply, or one that fails the caller's `check`, is bad output and the next model is tried. A model that sends bad output 3 times in a day for one job moves to the end of that job's list for the rest of the day.
+4. **Priority.** Background calls may use only 70 percent of a model's daily requests.
 
-Callers build a new router (and new SDK clients) on every request.
+A request is sent to at most 3 models. In a request (`in_request`) the pool gives up after 20 seconds in total, each send gets at most 15 seconds, and no send starts with under 3 seconds left. Outside a request each send gets 60 seconds and there is no total limit. If nothing answers, the pool raises `PoolExhausted` and each caller keeps its own fallback: most views return 503, the dictionary returns 502, and background callers fall back in their own way. Every send is logged in the `AICall` table (job, priority, model, outcome, tokens, time; never the prompt or the reply). Rows older than 30 days are deleted by a Celery task.
 
-The memory extractor builds its own router with the opposite order: Groq first and Gemini second (`services/memory/extractor.py`). See [Memory](Memory.md).
+### Default models and jobs
+
+The numbers are the free-tier limits. Day limits for Gemini models reset at midnight Pacific time, others at midnight UTC.
+
+| Pool id | Provider | RPM | TPM | RPD |
+|---|---|---|---|---|
+| `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-4-hydrogen` | Gemini | 5 | 250000 | 20 |
+| `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` | Gemini | 15 | 250000 | 500 |
+| `gemma-4-31b`, `gemma-4-26b` | Gemini (no system prompt, no vision) | 30 | 16000 | 14400 |
+| `groq-gpt-oss-120b` | OpenAI-compatible (Groq) | 30 | 8000 | 1000 |
+
+| Job | Order |
+|---|---|
+| `writing` | the three Gemini flash models, the two flash-lite models, `groq-gpt-oss-120b` |
+| `light` | `gemma-4-31b`, `gemma-4-26b`, the two flash-lite models, `groq-gpt-oss-120b` |
+| `chat` | the two flash-lite models, `groq-gpt-oss-120b`, `gemma-4-31b` |
+| `vision` | the two flash-lite models |
+
+Callers: chat, voice chat and the Telegram bot use `chat`; image questions use `vision`; dictionary, notes, news and the memory extractor use `light`; exam grading, content extraction and session items use `writing`. Two callers set `in_request`: exam grading (live share, but a polled Celery task, so `in_request=False`) and the memory extractor (background share, but it holds up the chat reply, so `in_request=True`).
+
+A model without an API key is dropped from the pool with one warning.
+
+### Changing the numbers and models
+
+The numbers come from the Google AI Studio dashboard and each provider's own page. They change, so check them by hand from time to time.
+
+- `AI_POOL_MODELS_JSON`: a JSON list that replaces the whole model list. Each entry has `id`, `provider`, `model`, `rpm`, `tpm`, `rpd`, and optionally `day_zone`, `system_prompt`, `vision`, `base_url`, `key_setting`.
+- `AI_POOL_JOBS_JSON`: a JSON object that replaces the job lists, for example `{"light": ["gemma-4-31b"], ...}`. Keep all four jobs.
+- A bad entry is skipped with a log line, and bad JSON or JSON of the wrong type falls back to the defaults.
+
+### Adding an OpenAI-compatible provider
+
+Add an entry with `provider` set to `openai_compat`, a `base_url` and a `key_setting` (the name of the Django setting that holds the key). Example for OpenRouter:
+
+```json
+{"id": "openrouter-llama", "provider": "openai_compat",
+ "model": "meta-llama/llama-3.3-70b-instruct:free",
+ "base_url": "https://openrouter.ai/api/v1",
+ "key_setting": "OPENROUTER_API_KEY", "rpm": 20, "tpm": 8000, "rpd": 200}
+```
+
+Set `OPENROUTER_API_KEY` in `.env`, then put the id in the jobs that should use it through `AI_POOL_JOBS_JSON`. `OPENROUTER_API_KEY` is already a setting. For another provider, add a setting for its key in `config/settings/base.py`.
+
+### Staff page
+
+Staff users can open `/admin/ai-pool/`. It is read only. It shows, for each model, requests this minute against RPM, tokens this minute against TPM, requests today against RPD, and its state: `ok`, `parked until YYYY-MM-DD HH:MM UTC (reason)` or `demoted for <jobs>`. Below that it shows today's calls per job and outcome. Anyone who is not staff is sent to the admin login.
 
 ### Providers
 
 | Provider | File | Request mapping | Notes |
 |---|---|---|---|
-| Gemini | `services/llm/gemini.py` | Role `user` stays `user` and every other role becomes `model`. `system_prompt` is sent as `system_instruction`. | Sends only `system_instruction`, no temperature or max-token settings. `tokens_used` comes from `usage_metadata.total_token_count`. `generate_with_image` sends one inline image blob plus the **last** message's text only. |
-| Groq | `services/llm/groq_provider.py` | Adds `{"role": "system"}` as the first message, then `chat.completions.create`. | `tokens_used` comes from `usage.total_tokens`. No vision support. |
+| Gemini | `services/llm/gemini.py` | Role `user` stays `user` and every other role becomes `model`. `system_prompt` is sent as `system_instruction`. | `generate_with_image` sends one inline image blob plus the **last** message's text only. Gemma models take no system prompt, so the pool puts it at the start of the first user message. |
+| OpenAI-compatible | `services/llm/openai_compat.py` | Adds `{"role": "system"}` as the first message and posts to `<base_url>/chat/completions`. | Used for Groq and OpenRouter. No vision. |
 
-### Fallback
-
-`ProviderRouter.generate()`:
-1. Calls `primary.generate(...)`.
-2. If that raises **any** exception and a fallback exists, it logs a WARNING (`Primary provider failed (<ExcType>), falling back`) and returns `fallback.generate(...)`.
-3. If the fallback also raises, the exception reaches the caller. Views turn it into HTTP 503.
-
-There is no retry, backoff or circuit breaker. A response that is empty or `None` without an exception is returned as-is.
+Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnreachable`, `ProviderFailed`, and the `ProviderFailed` kinds `RequestRejected` for a 400 and `AccessDenied` for 401, 403 and 404), and the pool decides what each one means.
 
 ### Prompt inventory (`services/llm/prompts.py`)
 
@@ -119,10 +161,14 @@ The LLM layer has no models of its own. Per-message `provider` and `tokens_used`
 
 | Setting / env var | Default | Effect |
 |---|---|---|
-| `GEMINI_API_KEY` | `""` | Enables Gemini (chat, vision, embeddings, TTS). |
-| `GEMINI_MODEL` | `gemini-2.0-flash` | Chat and vision model. |
-| `GROQ_API_KEY` | `""` | Enables Groq (chat fallback, memory extractor primary, Whisper STT). |
-| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Groq chat model. |
+| `GEMINI_API_KEY` | `""` | Enables the Gemini models in the pool (also embeddings and TTS). |
+| `GEMINI_MODEL` | `gemini-3.1-flash-lite` | Renames the API model name of the `gemini-3.1-flash-lite` pool model. |
+| `GROQ_API_KEY` | `""` | Enables `groq-gpt-oss-120b` (also Whisper STT). |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Replaces the model name of `groq-gpt-oss-120b`. |
+| `OPENROUTER_API_KEY` | `""` | Key for an OpenRouter entry. |
+| `AI_POOL_MODELS_JSON`, `AI_POOL_JOBS_JSON` | unset | Replace the model list and the job lists. |
+
+Tuning values in `config/settings/base.py`: `AI_POOL_BACKGROUND_RESERVE` (0.3), `AI_POOL_MAX_SENDS` (3), `AI_POOL_LIVE_DEADLINE_SECONDS` (20), `AI_POOL_TIMEOUT_LIVE` (15), `AI_POOL_TIMEOUT_BACKGROUND` (60).
 
 All of these are read through `python-decouple` in `config/settings/base.py`, so values in the repo-root `.env` apply to every settings module, including tests.
 
@@ -131,15 +177,15 @@ All of these are read through `python-decouple` in `config/settings/base.py`, so
 - **Run the tests:** `cd backend && python -m pytest services/llm -q`. `pytest.ini` sets `testpaths = apps`, so a plain `pytest` does **not** collect `services/`. Pass the path explicitly.
 - **Mock at the factory:** views import `create_llm_router` into their own module, so patch it there, for example `@patch("apps.assistant.views.create_llm_router")`.
 - **Add a mode:** add the key under **every** language in `SYSTEM_PROMPTS` (the parity test fails otherwise). If it is a chat mode, also add it to `ChatRequestSerializer.MODE_CHOICES`.
-- **Add a provider:** subclass `BaseProvider`, return an `LLMResponse`, and wire it in `factory.py`.
+- **Add a provider:** for an OpenAI-compatible API, add a model entry (see above). For anything else, subclass `BaseProvider`, return an `LLMResponse`, and wire it in `build_provider` in `factory.py`.
 - **House style:** the FR prompts tell the model not to use the em-dash.
 
 ## Known gaps
 
-- Provider calls use the SDK default timeouts. There is no retry with backoff for 429 or 5xx responses.
-- An empty or `None` provider response does not trigger the fallback.
-- Routers and SDK clients are rebuilt on every call, so connections are not reused.
-- JSON output parsing is duplicated across about seven modules. Native JSON mode (Gemini `response_mime_type`, Groq `response_format`) is not used.
+- Counters live in the cache. If the cache is cleared, they start again from zero.
+- Pools and SDK clients are rebuilt on every call, so connections are not reused.
+- The limits are typed in by hand and can drift from the providers' real limits.
+- JSON output parsing is duplicated across about seven modules. Native JSON mode is not used; the `check` function rejects bad JSON instead.
 - `trivia_generator` is unused.
 - The LLM cache helper lives in `apps/dictionary/cache.py`, not in `services/llm/cache.py` as the design spec described.
 - Default models (`gemini-2.0-flash`, `text-embedding-004`, `gemini-2.5-flash-preview-tts`) should be checked against Google's current deprecation schedule.

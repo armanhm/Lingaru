@@ -7,6 +7,9 @@ class LLMResponse:
     content: str
     provider: str
     tokens_used: int
+    model: str = ""
+    input_tokens: int = 0
+    output_tokens: int = 0
 
 
 class BaseProvider(ABC):
@@ -19,15 +22,21 @@ class BaseProvider(ABC):
         self,
         messages: list[dict],
         system_prompt: str,
+        *,
+        timeout: float | None = None,
     ) -> LLMResponse:
         """Generate a response from the LLM.
 
         Args:
             messages: List of {"role": "user"|"assistant", "content": "..."} dicts.
             system_prompt: System instruction for the model.
+            timeout: Seconds to wait for the provider; None uses the provider default.
 
         Returns:
             LLMResponse with the generated content, provider name, and token usage.
+
+        Raises:
+            services.llm.errors.ProviderError (a subclass) when no reply came back.
         """
 
     def generate_with_image(
@@ -36,6 +45,8 @@ class BaseProvider(ABC):
         image_data: bytes,
         image_mime_type: str,
         system_prompt: str,
+        *,
+        timeout: float | None = None,
     ) -> LLMResponse:
         """Generate a response from the LLM given an image + text.
 
@@ -47,6 +58,7 @@ class BaseProvider(ABC):
             image_data: Raw image bytes (JPEG, PNG, etc.).
             image_mime_type: MIME type of the image (e.g. "image/jpeg").
             system_prompt: System instruction for the model.
+            timeout: Seconds to wait for the provider; None uses the provider default.
 
         Returns:
             LLMResponse with the generated content, provider name, and token usage.

@@ -1,0 +1,183 @@
+from datetime import datetime, timezone
+
+import pytest
+from django.test import override_settings
+
+from services.llm import catalog
+
+
+@pytest.fixture(autouse=True)
+def _reset_warned():
+    catalog._warned.clear()
+
+
+KEYS = {"GEMINI_API_KEY": "fake-g", "GROQ_API_KEY": "fake-q"}
+
+
+def utc(*args):
+    return datetime(*args, tzinfo=timezone.utc)
+
+
+@override_settings(**KEYS)
+def test_defaults_match_the_dashboard():
+    gemma = catalog.enabled_models()["gemma-4-31b"]
+    assert gemma.model == "gemma-4-31b-it"
+    assert (gemma.rpm, gemma.tpm, gemma.rpd) == (30, 16000, 14400)
+    assert gemma.system_prompt is False
+    ids = [s.id for s in catalog.job_models("writing")]
+    assert ids == [
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-4-hydrogen",
+        "gemini-3.1-flash-lite",
+        "gemini-3.5-flash-lite",
+        "groq-gpt-oss-120b",
+    ]
+    assert not any("gemma" in i for i in ids)
+
+
+@override_settings(**KEYS)
+def test_missing_key_and_unknown_ids_are_dropped():
+    with override_settings(GROQ_API_KEY=""):
+        assert "groq-gpt-oss-120b" not in catalog.enabled_models()
+        assert "groq-gpt-oss-120b" not in [s.id for s in catalog.job_models("light")]
+    jobs = {"light": ["nope", "gemma-4-31b"], "writing": [], "chat": [], "vision": []}
+    with override_settings(AI_POOL_JOBS=jobs):
+        assert [s.id for s in catalog.job_models("light")] == ["gemma-4-31b"]
+    with pytest.raises(ValueError):
+        catalog.job_models("other")
+
+
+@override_settings(**KEYS)
+def test_model_name_overrides():
+    with override_settings(GEMINI_MODEL="gemini-3.5-flash-lite", GROQ_MODEL="openai/gpt-oss-20b"):
+        models = catalog.enabled_models()
+    assert models["gemini-3.1-flash-lite"].model == "gemini-3.5-flash-lite"
+    assert models["groq-gpt-oss-120b"].model == "openai/gpt-oss-20b"
+
+
+@override_settings(**KEYS)
+def test_groq_entry_and_api_key():
+    groq = catalog.enabled_models()["groq-gpt-oss-120b"]
+    assert groq.base_url == "https://api.groq.com/openai/v1"
+    assert catalog.api_key(groq) == "fake-q"
+    assert catalog.api_key(catalog.enabled_models()["gemma-4-31b"]) == "fake-g"
+
+
+@override_settings(**KEYS)
+def test_day_key_and_next_day_start():
+    pacific = catalog.enabled_models()["gemma-4-31b"]
+    now = utc(2026, 12, 2, 8, 30)
+    assert catalog.day_key(pacific, now) == "2026-12-02"
+    nxt = catalog.next_day_start(pacific, now)
+    assert nxt == datetime.fromisoformat("2026-12-03T00:00:00-08:00")
+    assert nxt.tzinfo is not None
+    assert catalog.day_key(pacific, utc(2026, 12, 2, 7, 59)) == "2026-12-01"
+    groq = catalog.enabled_models()["groq-gpt-oss-120b"]
+    assert catalog.next_day_start(groq, now) == utc(2026, 12, 3)
+
+
+@override_settings(**KEYS)
+def test_next_day_start_follows_pacific_dst():
+    pacific = catalog.enabled_models()["gemma-4-31b"]
+    a = catalog.next_day_start(pacific, utc(2027, 3, 14, 7, 30))
+    assert a == datetime.fromisoformat("2027-03-14T00:00:00-08:00")
+    b = catalog.next_day_start(pacific, utc(2027, 3, 15, 6, 30))
+    assert b == datetime.fromisoformat("2027-03-15T00:00:00-07:00")
+
+
+def _entry(**over):
+    base = {"id": "x", "provider": "gemini", "model": "m", "rpm": 5, "tpm": 10, "rpd": 20}
+    base.update(over)
+    return base
+
+
+@override_settings(**KEYS)
+def test_bad_entries_are_skipped_with_a_warning(caplog):
+    models = [
+        _entry(id="good"),
+        _entry(id="badprov", provider="nope"),
+        _entry(id="badtype", rpm="five"),
+        {"provider": "gemini", "model": "m"},
+        "not a dict",
+        {"id": "nomodel", "provider": "gemini"},
+        _entry(id="badzone", day_zone="Mars/Base"),
+    ]
+    with override_settings(AI_POOL_MODELS=models):
+        with caplog.at_level("WARNING"):
+            assert list(catalog.enabled_models()) == ["good"]
+    text = caplog.text
+    assert "badprov" in text and "badtype" in text and "nomodel" in text
+    assert "#3" in text and "#4" in text and "badzone" in text
+
+
+@override_settings(**KEYS)
+def test_non_string_key_setting_or_base_url_is_skipped(caplog):
+    models = [
+        _entry(id="good"),
+        _entry(id="badkey", provider="openai_compat", base_url="https://x.test", key_setting=5),
+        _entry(id="badurl", provider="openai_compat", base_url=7, key_setting="GROQ_API_KEY"),
+    ]
+    with override_settings(AI_POOL_MODELS=models):
+        with caplog.at_level("WARNING"):
+            assert list(catalog.enabled_models()) == ["good"]
+    assert "badkey" in caplog.text and "badurl" in caplog.text
+
+
+@override_settings(**KEYS)
+def test_bad_job_lists_never_raise(caplog):
+    jobs = {"light": [["x"], 5, "gemma-4-31b"], "chat": 5, "writing": None}
+    with override_settings(AI_POOL_JOBS=jobs):
+        with caplog.at_level("WARNING"):
+            assert [s.id for s in catalog.job_models("light")] == ["gemma-4-31b"]
+            assert catalog.job_models("chat") == []
+            assert catalog.job_models("writing") == []
+            assert catalog.job_models("vision") == []  # missing from the override
+    assert "chat" in caplog.text and "vision" in caplog.text
+    with pytest.raises(ValueError):
+        catalog.job_models("other")
+
+
+@override_settings(**KEYS)
+def test_omitted_limits_mean_no_limit():
+    with override_settings(AI_POOL_MODELS=[{"id": "free", "provider": "gemini", "model": "m"}]):
+        spec = catalog.enabled_models()["free"]
+    assert (spec.rpm, spec.tpm, spec.rpd) == (None, None, None)
+
+
+def test_no_key_warning_logs_once_per_model(caplog):
+    with caplog.at_level("WARNING"):
+        catalog.enabled_models()
+        catalog.enabled_models()
+    assert caplog.text.count("gemma-4-31b dropped") == 1
+
+
+@override_settings(GEMINI_API_KEY="fake-g", GROQ_API_KEY="")
+def test_skipped_job_model_warning_logs_once(caplog):
+    with caplog.at_level("WARNING"):
+        catalog.job_models("light")
+        catalog.job_models("light")
+    assert caplog.text.count("job light skips") == 1
+
+
+def test_json_env_of_the_wrong_type_falls_back(monkeypatch, caplog):
+    from config.settings import base
+
+    monkeypatch.setenv("AI_POOL_JOBS_JSON", "[]")
+    with caplog.at_level("ERROR"):
+        assert base._json_setting("AI_POOL_JOBS_JSON", {"d": 1}) == {"d": 1}
+    assert "AI_POOL_JOBS_JSON" in caplog.text
+    monkeypatch.setenv("AI_POOL_MODELS_JSON", '{"id": "x"}')
+    assert base._json_setting("AI_POOL_MODELS_JSON", [{"d": 1}]) == [{"d": 1}]
+
+
+def test_bad_json_env_falls_back_to_defaults(monkeypatch, caplog):
+    from config.settings import base
+
+    monkeypatch.setenv("AI_POOL_JOBS_JSON", "{secret-not-json")
+    with caplog.at_level("ERROR"):
+        assert base._json_setting("AI_POOL_JOBS_JSON", {"d": 1}) == {"d": 1}
+    assert "AI_POOL_JOBS_JSON" in caplog.text
+    assert "secret-not-json" not in caplog.text
+    monkeypatch.setenv("AI_POOL_JOBS_JSON", '{"light": ["a"]}')
+    assert base._json_setting("AI_POOL_JOBS_JSON", {}) == {"light": ["a"]}

@@ -211,3 +211,27 @@ def test_generate_quiz_returns_503_when_llm_fails(authed_client, en_note):
     with mock.patch("apps.notes.views.create_llm_router", return_value=fake):
         response = client.post(f"/api/notes/{en_note.id}/generate-quiz/")
     assert response.status_code == 503
+
+
+@pytest.mark.django_db
+def test_ask_asks_for_light_live(authed_client, en_note):
+    client, _ = authed_client("en")
+    fake = mock.Mock()
+    fake.generate.return_value = _llm("An answer.")
+    with mock.patch("apps.notes.views.create_llm_router", return_value=fake) as factory:
+        client.post(f"/api/notes/{en_note.id}/ask/", {"question": "why?"}, format="json")
+    factory.assert_called_once_with("light", "live")
+
+
+@pytest.mark.django_db
+def test_generate_quiz_asks_for_light_live_with_a_quiz_check(authed_client, en_note):
+    client, _ = authed_client("en")
+    fake = mock.Mock()
+    fake.generate.return_value = _llm('[{"prompt": "p", "correct_answer": "c"}]')
+    with mock.patch("apps.notes.views.create_llm_router", return_value=fake) as factory:
+        client.post(f"/api/notes/{en_note.id}/generate-quiz/")
+    assert factory.call_args.args == ("light", "live")
+    check = factory.call_args.kwargs["check"]
+    assert check('```json\n[{"prompt": "p"}]\n```') is True
+    assert check("[]") is False
+    assert check("not json at all") is False

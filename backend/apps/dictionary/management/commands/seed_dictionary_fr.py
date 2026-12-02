@@ -91,7 +91,9 @@ class Command(BaseCommand):
                 self.stdout.write(f"  ... ({len(rows) - 10} more)")
             return
 
-        router = create_llm_router()
+        router = create_llm_router(
+            "light", "background", check=lambda text: parse_json_response(text) is not None
+        )
         failures: list[str] = []
 
         # Pre-fetch all existing LOOKUP keys in one query so the per-lemma

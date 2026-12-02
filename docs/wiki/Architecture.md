@@ -24,7 +24,7 @@ flowchart TB
     end
     subgraph External
         G[Google Gemini<br/>text, vision, embeddings, TTS]
-        Q[Groq<br/>text fallback, Whisper STT]
+        Q[Groq<br/>pool model, Whisper STT]
         RSS[News RSS feeds]
         GT[gTTS<br/>TTS fallback]
     end
@@ -78,7 +78,7 @@ Plus `GET /api/health/` (DB liveness probe) defined in `config/urls.py`.
 
 | Package | What it does | Wiki |
 |---------|--------------|------|
-| `services/llm` | `BaseProvider`, Gemini and Groq providers, `ProviderRouter` (primary then fallback), per-language system prompts | [LLM Providers and Prompts](LLM-Providers-and-Prompts.md) |
+| `services/llm` | `BaseProvider`, Gemini and OpenAI-compatible providers, `AIPool` (picks a model by job, room, health and priority), per-language system prompts | [LLM Providers and Prompts](LLM-Providers-and-Prompts.md) |
 | `services/memory` | Builds the LEARNER CONTEXT block; extracts "remember this" notes from chat | [Memory](Memory.md) |
 | `services/rag` | Chunking, Gemini embeddings, cosine retrieval over the user's documents | [Documents and RAG](Documents-and-RAG.md) |
 | `services/stt` | Groq Whisper transcription | [Audio: TTS and STT](Audio-TTS-STT.md) |
@@ -99,7 +99,7 @@ React 18 + Vite 5 + Tailwind 3 + React Router 6 + Axios + i18next. One file per 
 | **XP and streaks** | All features report activity via `apps/gamification/services.py` (`award_xp`, `check_streak`). | [Gamification](Gamification.md) |
 | **Spaced repetition** | SM-2 lives in `apps/progress/services.py`. Grammar Booster has its own copy of the algorithm for topic mastery. | [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md), [Grammar Booster](Grammar-Booster.md) |
 | **Auth** | JWT (SimpleJWT). Web sign-ups start inactive until an admin approves them. The bot identifies people by `User.telegram_id`. | [Users and Auth](Users-and-Auth.md), [Telegram Bot](Telegram-Bot.md) |
-| **LLM routing** | Gemini first, Groq on failure for text; vision only on Gemini. Some features use static banks or caches instead of the LLM. | [LLM Providers and Prompts](LLM-Providers-and-Prompts.md) |
+| **LLM routing** | A pool of free-tier models picked per job; vision only on Gemini models. Some features use static banks or caches instead of the LLM. | [LLM Providers and Prompts](LLM-Providers-and-Prompts.md) |
 | **Content** | Hand-authored banks in `data/` plus seed commands; LLM output is cached where reused (dictionary). | [Content Data Pipeline](Content-Data-Pipeline.md) |
 | **Time** | UTC everywhere in storage; the frontend formats locally. | [Conventions](Conventions.md) |
 
@@ -108,7 +108,7 @@ React 18 + Vite 5 + Tailwind 3 + React Router 6 + Axios + i18next. One file per 
 1. `Assistant.jsx` posts `/api/assistant/chat/` with `{message, mode, conversation_id?, agent_slug?}`.
 2. `ChatView` loads or creates the `Conversation`, stores the user `Message`, loads the history.
 3. It builds the system prompt: the agent's persona or the mode prompt, then the agentic footer, then RAG excerpts (conversation mode), then the LEARNER CONTEXT block (when memory is enabled).
-4. `ProviderRouter` calls Gemini, then Groq on error.
+4. `AIPool` picks a model for the job and calls it, then tries the next one on failure.
 5. `blocks.extract_blocks` strips structured JSON blocks from the reply. The text and the blocks are saved on the assistant `Message`; XP is awarded.
 6. The frontend renders the prose plus a card per block.
 

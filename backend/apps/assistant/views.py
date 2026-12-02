@@ -143,7 +143,7 @@ class ChatView(APIView):
 
         # Call LLM
         try:
-            router = create_llm_router()
+            router = create_llm_router("chat", "live")
             llm_response = router.generate(
                 messages=messages,
                 system_prompt=system_prompt,
@@ -172,9 +172,9 @@ class ChatView(APIView):
             tokens_used=llm_response.tokens_used,
         )
 
-        # Memory layer (Phase B): post-turn extraction. Synchronous,
-        # ~300-500ms. Never raises -- maybe_extract_note swallows
-        # exceptions and writes a MemoryExtractionLog row instead.
+        # Memory layer (Phase B): post-turn extraction. Synchronous: one
+        # more AI call inside this request. Never raises -- maybe_extract_note
+        # swallows exceptions and writes a MemoryExtractionLog row instead.
         memory_saved = None
         if is_memory_enabled():
             try:
@@ -268,7 +268,7 @@ class ImageQueryView(APIView):
 
         # Call Gemini Vision
         try:
-            router = create_llm_router()
+            router = create_llm_router("vision", "live")
             llm_response = router.generate_with_image(
                 messages=messages,
                 image_data=image_data,
@@ -397,7 +397,7 @@ class VoiceChatView(APIView):
 
         # 2. LLM: generate response
         try:
-            router = create_llm_router()
+            router = create_llm_router("chat", "live")
             llm_response = router.generate(
                 messages=messages,
                 system_prompt=system_prompt,

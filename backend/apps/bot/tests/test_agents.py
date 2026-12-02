@@ -183,6 +183,14 @@ class TestRunAgentSync:
         assert result == "ok"
 
     @patch("apps.bot.handlers.agents.create_llm_router")
+    def test_agent_asks_for_chat_live(self, mock_create_router, sample_agents):
+        mock_create_router.return_value.generate.return_value = MagicMock(content="ok")
+
+        _run_agent_sync(sample_agents[0], "input text")
+
+        mock_create_router.assert_called_once_with("chat", "live")
+
+    @patch("apps.bot.handlers.agents.create_llm_router")
     def test_swallows_llm_errors(self, mock_create_router, sample_agents):
         mock_create_router.side_effect = RuntimeError("no api key")
         result = _run_agent_sync(sample_agents[0], "x")

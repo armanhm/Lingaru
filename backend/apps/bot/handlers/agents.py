@@ -59,7 +59,7 @@ def _run_agent_sync(agent: Agent, user_text: str) -> str:
     from apps.assistant.blocks import extract_blocks
 
     try:
-        router = create_llm_router()
+        router = create_llm_router("chat", "live")
         response = router.generate(
             messages=[{"role": "user", "content": user_text}],
             system_prompt=agent.system_prompt,

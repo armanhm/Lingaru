@@ -13,7 +13,6 @@ User = get_user_model()
 REAL_PROVIDER_CLIENTS = [
     "google.genai.Client",
     "groq.Groq",
-    "services.llm.groq_provider.Groq",
     "services.stt.groq_whisper.Groq",
     "services.tts.gtts_provider.gTTS",
 ]

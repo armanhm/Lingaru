@@ -112,3 +112,21 @@ class TestChatEnd:
 
         assert result == ConversationHandler.END
         assert "conversation_id" not in context.user_data
+
+
+class TestChatPool:
+    @patch("apps.bot.handlers.chat.create_llm_router")
+    def test_bot_chat_asks_for_chat_live(self, mock_factory):
+        from apps.bot.handlers.chat import _generate_sync
+
+        _generate_sync([{"role": "user", "content": "Bonjour"}], "system")
+
+        mock_factory.assert_called_once_with("chat", "live")
+
+    @patch("apps.bot.handlers.chat.create_llm_router")
+    def test_bot_photo_asks_for_vision_live(self, mock_factory):
+        from apps.bot.handlers.chat import _generate_with_image
+
+        _generate_with_image([], b"image", "image/jpeg", "system")
+
+        mock_factory.assert_called_once_with("vision", "live")

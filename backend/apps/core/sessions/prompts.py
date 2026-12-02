@@ -8,6 +8,19 @@ SYSTEM_PROMPT = (
     "Reply with a single JSON object and nothing else: no prose, no commentary."
 )
 
+JSON_SHAPE = (
+    '{"questions": ['
+    '{"kind": "mcq", "prompt": "Choose the correct form: Il ___ au marche.", '
+    '"options": ["va", "vont", "allez"], "answer": "va", "explanation": "...", '
+    '"point": "grammar:aller", "about_article": false}, '
+    '{"kind": "true_false", "prompt": "The article says the museum is closed on Monday.", '
+    '"answer": true, "explanation": "...", "point": "", "about_article": true}, '
+    '{"kind": "short", "prompt": "Translate: it is raining", '
+    '"accept": ["il pleut", "Il pleut."], "explanation": "...", '
+    '"point": "word:pleuvoir", "about_article": false}'
+    '], "examples": [{"fr": "...", "en": "...", "point": "..."}]}'
+)
+
 
 def build_prompt(targets, article, level: str, vocabulary: list[tuple[str, str]]) -> str:
     lines = [f"Learner level: {level} (CEFR).", ""]
@@ -26,18 +39,24 @@ def build_prompt(targets, article, level: str, vocabulary: list[tuple[str, str]]
             lines.append("")
     lines += [
         "Write exactly 8 questions and 3 example sentences.",
-        "Each question has a kind: mcq, true_false or short.",
-        "- mcq: 3 or 4 short options and `answer` equal to the correct option text.",
-        "- true_false: `answer` is true or false (a JSON boolean).",
+        "Each question has a kind: mcq, true_false or short. Vary the kinds across the 8 questions.",
+        "- mcq: 3 or 4 short options, exactly one of them correct, and `answer` equal to that option",
+        "  text. The wrong options must be plausible, distinct from each other, and unambiguously wrong.",
+        "- true_false: `answer` is a JSON boolean. The statement must be clearly true or clearly false",
+        "  from the article or from standard French. One idea per statement, no double negatives,",
+        "  no opinions.",
         "- short: `accept` is a list of acceptable French answers (the first is the model answer).",
-        "Every question needs a `prompt` (it may be in English or French, whichever teaches best),",
-        "a one-sentence `explanation`, a `point` (the target key it practises, copied exactly from",
-        "the list above, or an empty string), and `about_article` (true when it is about the article).",
+        "Rules for every question:",
+        "- The `prompt` must not contain the answer or hint at it.",
+        "- Spread the 8 questions across the targets above, so each target is practised.",
+        "- A question with `about_article` true must be answerable from the article text shown above.",
+        "  A question with `about_article` false must not depend on the article.",
+        "- Every question needs a `prompt` (English or French, whichever teaches best), a",
+        "  one-sentence `explanation`, and a `point`: the target key it practises, copied exactly",
+        "  from the list above, or an empty string.",
         "Each example sentence is natural French with an English translation and a `point` key.",
         "",
-        "JSON shape:",
-        '{"questions": [{"kind": "mcq", "prompt": "...", "options": ["..."], "answer": "...",'
-        ' "explanation": "...", "point": "...", "about_article": false}],'
-        ' "examples": [{"fr": "...", "en": "...", "point": "..."}]}',
+        "JSON shape (one example of each kind):",
+        JSON_SHAPE,
     ]
     return "\n".join(lines)

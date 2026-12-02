@@ -244,3 +244,34 @@ def test_ai_short_keeps_every_accepted_answer(user):
     short = items[-1]
     assert short["correct"] == "il pleut"
     assert short["accept"] == ["il pleut", "Il pleut."]
+
+
+def test_prompt_pins_quality_rules_and_example_shapes():
+    from apps.core.sessions.prompts import JSON_SHAPE, build_prompt
+
+    prompt = build_prompt([], None, "B1", [])
+    assert "must not contain the answer" in prompt
+    assert "clearly true or clearly false" in prompt
+    assert "exactly one of them correct" in prompt
+    assert "no double negatives" in prompt
+    assert "answerable from the article" in prompt
+    shape = json.loads(JSON_SHAPE)
+    by_kind = {q["kind"]: q for q in shape["questions"]}
+    assert set(by_kind) == {"mcq", "true_false", "short"}
+    assert {"options", "answer", "point", "about_article"} <= set(by_kind["mcq"])
+    assert isinstance(by_kind["true_false"]["answer"], bool)
+    assert isinstance(by_kind["short"]["accept"], list)
+
+
+def test_reply_in_the_example_shapes_parses_to_three_items(user):
+    from apps.core.sessions.prompts import JSON_SHAPE
+
+    shape = json.loads(JSON_SHAPE)
+    router = MagicMock()
+    router.generate.return_value = MagicMock(content=JSON_SHAPE)
+    _point("grammar", "aller")
+    with patch(ROUTER, return_value=router), patch("apps.core.sessions.items.MIN_VALID_ITEMS", 3):
+        items, _ = write_items_with_ai(MapPoint.objects.all(), None, "B1")
+    assert [i["kind"] for i in items] == ["mcq", "true_false", "short"]
+    assert items[0]["points"] == ["grammar:aller"]
+    assert items[2]["accept"] == shape["questions"][2]["accept"]

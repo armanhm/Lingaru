@@ -20,7 +20,7 @@ flowchart TB
       G[(grammar.GrammarMastery)] --> A
       Y[(LessonCompletion, ExamSession, SRSCard)] --> A
     end
-    X -->|"Groq-first LLM call, strict JSON"| D{remember?}
+    X -->|"LLM call (light job), strict JSON"| D{remember?}
     D -->|yes| W[(MemoryNote source=assistant_detected)]
     X --> LOG[(MemoryExtractionLog, every call)]
     S[Settings > Memory tab] -->|/api/memory/notes/| N
@@ -73,7 +73,7 @@ Example:
 ### Note extraction (`services/memory/extractor.py`)
 
 1. **Cap check.** If 3 or more `MemoryExtractionLog(extracted=True)` rows exist in the last 24 h, log `cap reached` and return `None` without calling the LLM.
-2. **LLM call.** A dedicated router is used: Groq is primary when `GROQ_API_KEY` is set, with Gemini as fallback. The input is the system prompt `EXTRACTOR_SYSTEM_PROMPT` plus one user message containing the user text and the first 400 chars of the reply.
+2. **LLM call.** The call goes through the AI pool as a background `light` job, and a reply that is not valid JSON is rejected so the next model is tried. The input is the system prompt `EXTRACTOR_SYSTEM_PROMPT` plus one user message containing the user text and the first 400 chars of the reply.
 3. **Parse.** `_parse_json` tries a fenced block, then the whole string, then the span from the first `{` to the last `}`. A parse or LLM error writes a log row with the error and returns `None`.
 4. **Decide.** If `remember` is false, or `content` is empty, write a log row and return `None`.
 5. **Save.** The category is normalised (unknown values become `other`) and the content is truncated to 500 chars. The note is created as `MemoryNote(source="assistant_detected", language=user.target_language)` and a log row with `extracted=True` and the note link is written.
@@ -109,7 +109,7 @@ Both are registered in Django admin.
 | Setting | Default | Effect |
 |---|---|---|
 | `LINGARU_MEMORY_ENABLED` | `False` | Chat-side injection and extraction. Read on each call via `is_memory_enabled()`. |
-| `GROQ_API_KEY` / `GEMINI_API_KEY` | | Extractor providers (Groq preferred) |
+| `GROQ_API_KEY` / `GEMINI_API_KEY` | | Keys for the AI pool models the extractor can use |
 | `DAILY_EXTRACTION_CAP` (constant in `extractor.py`) | 3 | Successful extractions per rolling 24 h |
 | `MAX_NOTE_CONTENT_LENGTH` (constant in `apps/memory/models.py`) | 500 | Note length cap |
 

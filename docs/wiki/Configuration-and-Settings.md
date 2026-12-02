@@ -105,11 +105,14 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `CELERY_BROKER_URL` | `base.py` | `REDIS_URL` | Celery broker. |
 | `CELERY_RESULT_BACKEND` | `base.py` | `REDIS_URL` | Celery result store. |
 | `TELEGRAM_BOT_TOKEN` | `base.py` -> `apps/bot/bot.py` | empty | Required for the `bot` service; `run_bot` exits with an error if empty. |
-| `GEMINI_API_KEY` | `base.py` | empty | Primary LLM provider, embeddings. |
-| `GEMINI_MODEL` | `base.py` | `gemini-2.0-flash` | Chat/generation model. |
+| `GEMINI_API_KEY` | `base.py` | empty | Enables the Gemini models in the AI pool, embeddings. |
+| `GEMINI_MODEL` | `base.py` | empty | Optional. Replaces the model name of `gemini-3.1-flash-lite` in the pool. |
 | `GEMINI_EMBEDDING_MODEL` | `base.py` | `models/text-embedding-004` | RAG embeddings. |
-| `GROQ_API_KEY` | `base.py` | empty | Fallback LLM provider. |
-| `GROQ_MODEL` | `base.py` | `llama-3.3-70b-versatile` | Groq model. |
+| `GROQ_API_KEY` | `base.py` | empty | Enables `groq-gpt-oss-120b` in the AI pool, and Whisper STT. |
+| `GROQ_MODEL` | `base.py` | `openai/gpt-oss-120b` | Model name of `groq-gpt-oss-120b`. |
+| `OPENROUTER_API_KEY` | `base.py` | empty | Key for an OpenRouter entry in the AI pool. |
+| `AI_POOL_MODELS_JSON` | `base.py` | unset | JSON list that replaces the pool's model list (ids, limits, providers). See [LLM Providers and Prompts](LLM-Providers-and-Prompts.md). |
+| `AI_POOL_JOBS_JSON` | `base.py` | unset | JSON object that replaces the model order per job (`light`, `writing`, `chat`, `vision`). |
 | `LINGARU_MEMORY_ENABLED` | `base.py` -> `services/memory/__init__.py` | `False` | Kill switch for chat-memory injection/extraction. The `/api/memory/` REST endpoints work either way. |
 | `CSRF_TRUSTED_ORIGINS` | `prod.py` (`os.environ`) | empty | Comma-separated, scheme included, e.g. `https://lingaru.app`. Needed for admin login behind nginx. |
 | `SESSION_COOKIE_SECURE` | `prod.py` (`os.environ`) | `False` | Accepts `1/true/yes`. Set to true once served over HTTPS. |

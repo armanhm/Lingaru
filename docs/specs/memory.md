@@ -29,7 +29,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 **Extraction**
 - **FR-4** `maybe_extract_note(*, user, user_message, assistant_response, message=None)` never raises and writes exactly one `MemoryExtractionLog` row per call.
 - **FR-5** If the user already has 3 or more `extracted=True` logs in the last 24 h, it returns `None` without an LLM call. The log has `raw_output="cap reached: ..."`.
-- **FR-6** Otherwise it calls an LLM (Groq primary when configured, Gemini fallback) with `EXTRACTOR_SYSTEM_PROMPT` and one user message containing the user text and the first 400 characters of the assistant response.
+- **FR-6** Otherwise it calls an LLM (through the AI pool, job `light`, background priority, with a JSON check) with `EXTRACTOR_SYSTEM_PROMPT` and one user message containing the user text and the first 400 characters of the assistant response.
 - **FR-7** Output is parsed as JSON (fenced, whole string, or first `{` to last `}`). An LLM or parse error is logged with `extracted=False` and the error text, and the function returns `None`.
 - **FR-8** If `remember` is falsy or `content` is empty after strip, it logs `extracted=False` and returns `None`.
 - **FR-9** Otherwise it creates `MemoryNote(content[:500], category if valid else "other", source="assistant_detected", language=user.target_language)`, logs `extracted=True` with the note link, and returns the note.
@@ -104,7 +104,7 @@ None. Extraction runs synchronously in the chat request. Migration `0003` backfi
 
 | Dependency | Use |
 |---|---|
-| `services.llm` (`GeminiProvider`, `GroqProvider`, `ProviderRouter`) | extractor LLM call |
+| `services.llm.factory.create_llm_router` | extractor LLM call (job `light`, background) |
 | `apps.progress` (`MistakeEntry`, `LessonCompletion`, `SRSCard`) | context sections |
 | `apps.grammar.GrammarMastery` | weakest topics |
 | `apps.exam_prep.ExamSession` | mock exam count |

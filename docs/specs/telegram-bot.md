@@ -99,7 +99,7 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 
 - `python-telegram-bot` 21.
 - `asgiref.sync.sync_to_async`.
-- `services.llm.factory.create_llm_router`: Gemini primary, Groq fallback; vision is Gemini only.
+- `services.llm.factory.create_llm_router`: the AI pool (`chat` job; `vision` job for images, Gemini models only).
 - `services.llm.prompts.get_system_prompt`.
 - `services.stt.groq_whisper.GroqWhisperProvider`.
 - `services.stt.scoring`.

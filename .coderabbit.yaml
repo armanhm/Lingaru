@@ -48,7 +48,7 @@ reviews:
         - No comments unless the WHY is non-obvious.
         - No em-dashes (the unicode "—" character) in user-facing strings.
         - SRS / SM-2 logic lives in apps/progress/services/srs.py and must not be forked.
-        - LLM calls go through services/llm/router.ProviderRouter; never call providers directly from a view.
+        - LLM calls go through services/llm/factory.create_llm_router (the AI pool); never call providers directly from a view.
         - Code is formatted by Ruff; flag formatting only if `ruff format --check` would fail.
     - path: "frontend/**/*.{js,jsx}"
       instructions: |

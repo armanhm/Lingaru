@@ -6,9 +6,10 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 
 **In scope:** `backend/services/llm/`:
 - the provider interface (`base.py`)
-- the Gemini and Groq providers
-- primary/fallback routing (`router.py`)
-- router construction from settings (`factory.py`)
+- the Gemini and OpenAI-compatible providers
+- the model catalog (`catalog.py`), quota counters and health marks (`quota.py`)
+- the pool that picks a model (`pool.py`) and its factory (`factory.py`)
+- the call log and staff page (`apps/aipool`)
 - the per-language system prompt registry (`prompts.py`)
 
 **Out of scope:**
@@ -20,17 +21,19 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 ## 2. Requirements
 
 - **FR-1** Every text provider exposes `generate(messages: list[{"role": "user"|"assistant", "content": str}], system_prompt: str) -> LLMResponse`.
-- **FR-2** `LLMResponse` carries `content: str`, `provider: str` (`"gemini"` or `"groq"`), `tokens_used: int` (0 when the provider reports no usage).
+- **FR-2** `LLMResponse` carries `content: str`, `provider: str` (`"gemini"` or `"groq"`), `tokens_used: int` (0 when the provider reports no usage), `model: str` (the pool id that answered), `input_tokens: int` and `output_tokens: int`.
 - **FR-3** `GeminiProvider.generate` maps role `user` to Gemini `user` and every other role to `model`, and passes `system_prompt` as `system_instruction`.
-- **FR-4** `GroqProvider.generate` sends `[{"role": "system", "content": system_prompt}, *messages]` to `chat.completions.create`.
+- **FR-4** `OpenAICompatibleProvider.generate` sends `[{"role": "system", "content": system_prompt}, *messages]` to `<base_url>/chat/completions`.
 - **FR-5** `GeminiProvider.generate_with_image(messages, image_data, image_mime_type, system_prompt)` sends one user turn: an inline image blob followed by the text of the last message (if any).
 - **FR-6** Providers that do not support vision raise `NotImplementedError` from `generate_with_image`.
-- **FR-7** `ProviderRouter.generate` returns the primary's response. If the primary raises any exception and a fallback is configured, it logs a WARNING and returns the fallback's response. If there is no fallback, or the fallback also raises, the exception propagates.
-- **FR-8** `ProviderRouter.generate_with_image` calls only the primary and propagates exceptions.
-- **FR-9** `create_llm_router()`:
-  - Gemini primary + Groq fallback when both keys are set.
-  - The single available provider as primary with no fallback when only one key is set.
-  - Raises `RuntimeError` when neither key is set.
+- **FR-7** Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnreachable`, `ProviderFailed`) and never return an error object.
+- **FR-8** `AIPool.generate` walks the job's model list in order and returns the first usable reply. It skips a model that is parked, has no room (RPM, TPM, or RPD with the background reserve) or lacks vision when an image is sent. It sends to at most `AI_POOL_MAX_SENDS` models and stops a live request after `AI_POOL_LIVE_DEADLINE_SECONDS`. If no model answers it raises `PoolExhausted`.
+- **FR-8a** A model that hits a limit, times out or fails is parked (minute limit until the next minute, day limit until the model's next day, other failures for 3 minutes). A reply that fails the caller's `check` is logged as `bad_output`. After 3 bad outputs for one job in a day, the model moves to the end of that job's list until the next day.
+- **FR-8b** `AIPool.generate_with_image` follows the same rules and uses only models with `vision`.
+- **FR-9** `create_llm_router(job="chat", priority="live", check=None)` returns an `AIPool`. It raises `RuntimeError` when no model of the job has an API key and `ValueError` for an unknown job or priority.
+- **FR-9a** The catalog comes from `AI_POOL_MODELS` and `AI_POOL_JOBS`, which `AI_POOL_MODELS_JSON` and `AI_POOL_JOBS_JSON` can replace. A bad entry is skipped; a model without a key is dropped.
+- **FR-9b** Every send is saved as one `AICall` row (job, priority, model, outcome, tokens, duration), never with prompt or reply text. Rows older than 30 days are deleted by a Celery task.
+- **FR-9c** `/admin/ai-pool/` is a read-only page for staff users. It lists each enabled model with its usage and state, and today's calls per job and outcome.
 - **FR-10** `get_system_prompt(language, mode)` returns `SYSTEM_PROMPTS[language][mode]`. An unknown `language` resolves to `fr`, and an unknown `mode` resolves to that language's `conversation`.
 - **FR-11** Every language in `SYSTEM_PROMPTS` defines the same set of modes (parity enforced by `services/llm/tests/test_prompts.py`).
 - **FR-12** The `rag_conversation` prompt contains exactly one `{context}` placeholder and no other `str.format` fields.
@@ -59,9 +62,9 @@ There are no HTTP endpoints. The Python API is:
 
 | Symbol | Signature |
 |---|---|
-| `services.llm.factory.create_llm_router` | `() -> ProviderRouter` |
-| `ProviderRouter.generate` | `(messages, system_prompt) -> LLMResponse` |
-| `ProviderRouter.generate_with_image` | `(messages, image_data: bytes, image_mime_type: str, system_prompt) -> LLMResponse` |
+| `services.llm.factory.create_llm_router` | `(job="chat", priority="live", check=None) -> AIPool` |
+| `AIPool.generate` | `(messages, system_prompt) -> LLMResponse` |
+| `AIPool.generate_with_image` | `(messages, image_data: bytes, image_mime_type: str, system_prompt) -> LLMResponse` |
 | `services.llm.prompts.get_system_prompt` | `(language: str, mode: str) -> str` |
 
 Callers include:
@@ -74,13 +77,13 @@ Callers include:
 - `apps/my_notes/views.py`
 - `apps/dictionary/views.py` and its seed command
 - `apps/bot/handlers/{chat,agents}.py`
-- `services/memory/extractor.py` (builds its own `ProviderRouter`)
+- `services/memory/extractor.py` (job `light`, background)
 
 ## 5. Business rules & invariants
 
-- Gemini is the primary for chat and vision. Groq is the text fallback only.
-- The memory extractor intentionally inverts the order (Groq primary) for latency.
-- Callers turn router exceptions into user-facing HTTP 503s. The router itself never returns an error object.
+- Each job has its own ordered model list. Vision uses only Gemini models.
+- The memory extractor uses the `light` job at background priority.
+- Callers turn `PoolExhausted` into user-facing HTTP 503s. The pool never returns an error object.
 - No call sets temperature, max output tokens or a response format. Provider defaults apply.
 - FR prompts instruct the model never to use the em-dash (house style).
 
@@ -93,14 +96,14 @@ None in this layer. Celery tasks in other apps (`exam_prep`, `content`, `discove
 | Dependency | Version pin (`requirements.txt`) | Used for |
 |---|---|---|
 | `google-genai` | `>=1.0.0,<2.0` | Gemini chat and vision |
-| `groq` | `>=0.11.0,<1.0` | Groq chat |
-| Settings | | `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.1-flash-lite`), `GROQ_API_KEY`, `GROQ_MODEL` (default `openai/gpt-oss-120b`) |
+| `httpx` | `==0.28.1` | OpenAI-compatible chat (Groq, OpenRouter) |
+| Settings | | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`, `OPENROUTER_API_KEY`, `AI_POOL_*` |
 
 ## 8. Deviations / open questions
 
-- No explicit request timeout and no retry or backoff for transient (429/5xx) errors. The fallback fires on every exception class, including client errors.
-- A `None` or empty `content` (for example Gemini safety-blocked output) is returned as a success and does not trigger the fallback.
-- The router and SDK clients are constructed on every call, so HTTP connections are not reused.
+- Counters live in the cache and restart from zero if it is cleared.
+- The free-tier numbers are typed in by hand from the AI Studio dashboard and provider pages. Check them by hand.
+- Pools and SDK clients are constructed on every call, so HTTP connections are not reused.
 - `generate_with_image` ignores all but the last message (no history).
 - `trivia_generator` has no remaining caller.
 - LLM JSON parsing is reimplemented in about seven modules. There is no shared helper, and the providers' native JSON modes are not used.

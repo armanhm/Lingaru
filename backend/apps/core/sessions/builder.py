@@ -146,14 +146,15 @@ def _target_steps(recurring, words) -> list[str]:
     return steps
 
 
-def _with_trap_items(items: list[dict], targets) -> list[dict]:
+def _with_trap_items(items: list[dict], targets) -> tuple[list[dict], int]:
     """The AI's items with the trap targets' approved questions after them, at most 8 in all:
-    the last AI items make room."""
+    the last AI items make room. Also returns how many of the AI's items were kept."""
     traps = trap_items(targets)
     if not traps:
-        return items
+        return items, len(items)
     kept = [{k: v for k, v in item.items() if k != "id"} for item in items]
-    return _number(kept[: max(ITEM_COUNT - len(traps), 0)] + traps)
+    kept = kept[: max(ITEM_COUNT - len(traps), 0)]
+    return _number(kept + traps), len(kept)
 
 
 def _article_step(article, word, interests) -> str:
@@ -202,8 +203,10 @@ def _items(user, local_date, targets, article, level, now, allow_ai, steps, clai
             written = write_items_with_ai(others, article, level)
             if written is not None:
                 items, examples = written
-                steps.append(f"Wrote {len(items)} questions")
-                return "full", _with_trap_items(items, targets), examples
+                items, written_count = _with_trap_items(items, targets)
+                plural = "" if written_count == 1 else "s"
+                steps.append(f"Wrote {written_count} question{plural}")
+                return "full", items, examples
             reason = "AI unavailable"
     steps.append(f"Used saved questions ({reason})")
     return "fallback", fallback_items(targets, article, level), []

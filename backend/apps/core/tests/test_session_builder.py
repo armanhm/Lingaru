@@ -576,6 +576,9 @@ def test_ai_is_not_asked_for_trap_questions():
     assert targets and all(t.kind != "trap" for t in targets)
     assert "Added a trap: librairie means something else" in session.steps
     assert "Chose 1 to practise: actuellement (came back 2 times)" in session.steps
+    # Two trap questions take the last places, so 6 of the AI's 8 questions are kept.
+    assert "Wrote 6 questions" in session.steps
+    assert "Wrote 8 questions" not in session.steps
     items = session.items
     assert len(items) == 8
     assert [i["id"] for i in items] == [f"q{n}" for n in range(1, 9)]

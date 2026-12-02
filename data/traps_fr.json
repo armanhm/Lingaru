@@ -394,7 +394,10 @@
             "at the corner of the street",
             "on the corner of the street",
             "at the street corner",
-            "on the street corner"
+            "on the street corner",
+            "at the corner",
+            "on the corner",
+            "round the corner"
           ],
           "explanation": "Un coin is a corner."
         }
@@ -422,10 +425,11 @@
       "questions": [
         {
           "kind": "short",
-          "prompt": "\"I don't have any money.\" Fill the gap: Je n'ai pas d'___.",
-          "correct": "argent",
+          "prompt": "\"Can you lend me some money?\" Fill the gap: Tu peux me prêter ___ ?",
+          "correct": "de l'argent",
           "accept": [
-            "argent"
+            "de l'argent",
+            "de la monnaie"
           ],
           "explanation": "L'argent is money in general; la monnaie is change."
         },
@@ -512,6 +516,17 @@
             "How disappointing"
           ],
           "explanation": "Une déception is a disappointment, with no trickery involved."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"It was a deception (a trick).\" Fill the gap: C'était une ___.",
+          "correct": "tromperie",
+          "accept": [
+            "tromperie",
+            "supercherie",
+            "ruse"
+          ],
+          "explanation": "A trick is une tromperie; une déception is a disappointment."
         }
       ]
     },
@@ -650,7 +665,7 @@
       "level": "B1",
       "label_fr": "supporter",
       "title": "supporter means to stand, to put up with",
-      "explanation": "Supporter usually means to put up with: Je ne supporte pas le bruit (I can't stand noise). To support someone is soutenir; supporter means to support only for a sports team.",
+      "explanation": "Supporter usually means to put up with: Je ne supporte pas le bruit (I can't stand noise). To support a person or a cause is soutenir; supporter has that sense only for a sports team.",
       "pairs": [
         {
           "wrong": "supporte",
@@ -716,7 +731,8 @@
           "prompt": "\"He demands an answer right now.\" Fill the gap: Il ___ une réponse tout de suite.",
           "correct": "exige",
           "accept": [
-            "exige"
+            "exige",
+            "réclame"
           ],
           "explanation": "Exiger is to demand; demander is only to ask."
         },
@@ -796,10 +812,11 @@
       "questions": [
         {
           "kind": "short",
-          "prompt": "\"She studies at college (university) in Lyon.\" Fill the gap: Elle étudie à l'___ à Lyon.",
-          "correct": "université",
+          "prompt": "\"She studies at college (university) in Lyon.\" Fill the gap: Elle étudie à ___ à Lyon.",
+          "correct": "l'université",
           "accept": [
-            "université"
+            "l'université",
+            "la fac"
           ],
           "explanation": "Higher education is l'université; le collège is for young teenagers."
         },
@@ -828,7 +845,7 @@
       "pairs": [
         {
           "wrong": "sympathique",
-          "right": "compatissante",
+          "right": "compréhensive",
           "lang": "fr"
         },
         {
@@ -841,12 +858,12 @@
         {
           "kind": "short",
           "prompt": "\"She was very sympathetic when I was ill.\" Fill the gap: Elle a été très ___ quand j'étais malade.",
-          "correct": "compatissante",
+          "correct": "compréhensive",
           "accept": [
-            "compatissante",
-            "compréhensive"
+            "compréhensive",
+            "compatissante"
           ],
-          "explanation": "Compatissante shares your pain; sympathique only means nice."
+          "explanation": "Compréhensive shows she understood; sympathique only means nice."
         },
         {
           "kind": "short",
@@ -1145,12 +1162,12 @@
       "questions": [
         {
           "kind": "short",
-          "prompt": "\"a cake with raisins\" Fill the gap: un gâteau aux ___",
+          "prompt": "\"I snack on raisins (dried grapes).\" Fill the gap: Je grignote des ___.",
           "correct": "raisins secs",
           "accept": [
             "raisins secs"
           ],
-          "explanation": "Dried grapes are des raisins secs."
+          "explanation": "Dried grapes are des raisins secs; des raisins alone are fresh grapes."
         },
         {
           "kind": "short",
@@ -1186,7 +1203,7 @@
       "questions": [
         {
           "kind": "short",
-          "prompt": "\"I'm taking a French course.\" Fill the gap: Je suis un ___ de français.",
+          "prompt": "\"I have a French course tonight.\" Fill the gap: J'ai un ___ de français ce soir.",
           "correct": "cours",
           "accept": [
             "cours"
@@ -1363,7 +1380,8 @@
           "accept": [
             "suppose",
             "présume",
-            "imagine"
+            "imagine",
+            "pense"
           ],
           "explanation": "Supposer is to assume; assumer is to take responsibility."
         },
@@ -1543,7 +1561,8 @@
           "prompt": "\"We resume after the break.\" Fill the gap: On ___ après la pause.",
           "correct": "reprend",
           "accept": [
-            "reprend"
+            "reprend",
+            "recommence"
           ],
           "explanation": "Reprendre is to resume; résumer is to summarise."
         },
@@ -1611,7 +1630,7 @@
       "level": "B1",
       "label_fr": "costume",
       "title": "un costume is a suit",
-      "explanation": "Un costume is a man's suit, the kind worn to work or a wedding. A costume for a party is un déguisement.",
+      "explanation": "Un costume is a man's suit, the kind worn to work or a wedding. A costume for a party is un déguisement; stage, film and traditional costumes are costumes in French too.",
       "pairs": [
         {
           "wrong": "costume",
@@ -2015,7 +2034,8 @@
           "prompt": "\"I want to quit smoking.\" Fill the gap: Je veux ___ de fumer.",
           "correct": "arrêter",
           "accept": [
-            "arrêter"
+            "arrêter",
+            "cesser"
           ],
           "explanation": "Arrêter de is to stop doing something."
         },
@@ -2319,7 +2339,8 @@
           "prompt": "\"a tentative date\" Fill the gap: une date ___",
           "correct": "provisoire",
           "accept": [
-            "provisoire"
+            "provisoire",
+            "à confirmer"
           ],
           "explanation": "Provisoire means not final; une tentative is an attempt."
         },
@@ -2359,10 +2380,10 @@
       "questions": [
         {
           "kind": "short",
-          "prompt": "\"The car needs petrol.\" Fill the gap: La voiture a besoin d'___.",
-          "correct": "essence",
+          "prompt": "\"I'm putting petrol in the car.\" Fill the gap: Je mets ___ dans la voiture.",
+          "correct": "de l'essence",
           "accept": [
-            "essence"
+            "de l'essence"
           ],
           "explanation": "Petrol is l'essence; le pétrole is crude oil."
         },
@@ -2665,7 +2686,8 @@
             "Quel âge as-tu",
             "Tu as quel âge",
             "Quel âge tu as",
-            "T'as quel âge"
+            "T'as quel âge",
+            "Quel âge est-ce que tu as"
           ],
           "explanation": "The question also uses avoir and âge."
         }
@@ -3176,7 +3198,7 @@
       "level": "A2",
       "label_fr": "en voiture, à pied",
       "title": "by car is en voiture",
-      "explanation": "For vehicles you sit inside, French uses en: en voiture, en train, en avion. On foot is à pied, and by bike is usually à vélo. Par voiture is wrong.",
+      "explanation": "For vehicles you sit inside, French uses en: en voiture, en train, en avion. On foot is à pied, and by bike is à vélo (en vélo is also very common). Par voiture is wrong.",
       "pairs": [
         {
           "wrong": "par voiture",
@@ -3402,7 +3424,7 @@
       "level": "A2",
       "label_fr": "avoir mal à",
       "title": "my head hurts is j'ai mal à la tête",
-      "explanation": "For pain in a part of the body, French says avoir mal à: J'ai mal à la tête, J'ai mal au dos. Ma tête fait mal copies the English word order.",
+      "explanation": "For pain in a part of the body, French says avoir mal à: J'ai mal à la tête, J'ai mal au dos. Ma tête fait mal copies the English; Ma tête me fait mal, with me, is correct too.",
       "pairs": [],
       "questions": [
         {
@@ -3506,6 +3528,11 @@
           "wrong": "visiter",
           "right": "rendre visite à",
           "lang": "fr"
+        },
+        {
+          "wrong": "visitons",
+          "right": "rendons visite à",
+          "lang": "fr"
         }
       ],
       "questions": [
@@ -3514,9 +3541,10 @@
           "prompt": "\"I'm going to visit my grandmother.\" Fill the gap: Je vais ___ ma grand-mère.",
           "correct": "rendre visite à",
           "accept": [
-            "rendre visite à"
+            "rendre visite à",
+            "voir"
           ],
-          "explanation": "People get rendre visite à; places get visiter."
+          "explanation": "People get rendre visite à (or simply voir); places get visiter."
         },
         {
           "kind": "mcq",
@@ -3611,7 +3639,8 @@
           "prompt": "\"I worked there for five years.\" Fill the gap: J'ai travaillé là-bas ___ cinq ans.",
           "correct": "pendant",
           "accept": [
-            "pendant"
+            "pendant",
+            "durant"
           ],
           "explanation": "A finished length of time takes pendant."
         },
@@ -4375,7 +4404,7 @@
       "level": "B1",
       "label_fr": "quand, quant à",
       "title": "quand (when) and quant à (as for)",
-      "explanation": "Quand means when: Quand arrives-tu ? Quant appears only in quant à, meaning as for: Quant à moi, je reste.",
+      "explanation": "Quand means when: Quand arrives-tu ? Quant appears only in quant à (quant au, quant aux), meaning as for: Quant à moi, je reste.",
       "pairs": [
         {
           "wrong": "quand",
@@ -4706,6 +4735,11 @@
         {
           "wrong": "désert",
           "right": "dessert",
+          "lang": "fr"
+        },
+        {
+          "wrong": "desert",
+          "right": "désert",
           "lang": "fr"
         }
       ],

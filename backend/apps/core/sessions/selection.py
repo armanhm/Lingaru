@@ -26,8 +26,9 @@ def learner_level(user) -> str:
     return LEVELS[max(LEVELS.index(target) - 1, 0)]
 
 
-def choose_targets(user, now) -> list[MapPoint]:
-    """Up to 3 recent mistakes (least repaired first), then up to 3 unseen words at the level."""
+def choose_target_groups(user, now) -> tuple[list[MapPoint], list[MapPoint]]:
+    """(mistake points, new words): up to 3 recent mistakes (least repaired first), then
+    up to 3 unseen words at the level."""
     grouped = mistakes_by_point(user, now - timedelta(days=MISTAKE_DAYS))
     worst = sorted(
         (g for g in grouped if g["point"].kind != "theme"),
@@ -41,7 +42,13 @@ def choose_targets(user, now) -> list[MapPoint]:
         .exclude(pk__in=[p.pk for p in targets])
         .order_by("frequency_rank", "key")[:MAX_WORD_TARGETS]
     )
-    return targets + list(words)
+    return targets, list(words)
+
+
+def choose_targets(user, now) -> list[MapPoint]:
+    """The mistake points followed by the new words."""
+    mistakes, words = choose_target_groups(user, now)
+    return mistakes + words
 
 
 def _french_entries(card) -> list[str]:

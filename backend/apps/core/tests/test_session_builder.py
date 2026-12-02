@@ -240,3 +240,45 @@ def test_command_all_skips_inactive():
     with patch(AI, return_value=(ITEMS, [])):
         call_command("build_sessions", stdout=out)
     assert DailySession.objects.count() == 1
+
+
+def test_steps_and_count_split_mistakes_from_new_words():
+    from apps.core.attempts import new_ref, record_attempt
+    from apps.core.models import MapPoint
+
+    user = _user("split", proficiency_level="B1")
+    for slug in ("a", "b"):
+        point = MapPoint.objects.create(
+            kind="grammar", key=f"grammar:{slug}", label_fr=f"gram-{slug}", cefr_level="B1"
+        )
+        record_attempt(
+            user,
+            source="lesson_quiz",
+            source_ref=new_ref("t"),
+            skill="structures",
+            is_correct=False,
+            points=[point],
+        )
+    for n, slug in enumerate(("x", "y", "z")):
+        MapPoint.objects.create(
+            kind="word",
+            key=f"word:{slug}",
+            label_fr=f"mot-{slug}",
+            cefr_level="B1",
+            frequency_rank=n,
+        )
+    with patch(AI, return_value=(ITEMS, [])):
+        session = build_session(user, date(2026, 6, 1))
+    assert session.returning_mistakes == 2
+    chosen = [s for s in session.steps if s.startswith("Chose 2 of your recurring mistakes: ")]
+    assert len(chosen) == 1
+    assert "gram-a" in chosen[0] and "gram-b" in chosen[0]
+    assert "Added 3 new words at your level: mot-x, mot-y, mot-z" in session.steps
+
+
+def test_no_mistakes_says_so_with_zero_count():
+    user = _user("none")
+    with patch(AI, return_value=(ITEMS, [])):
+        session = build_session(user, date(2026, 6, 1))
+    assert session.returning_mistakes == 0
+    assert "No recurring mistakes yet" in session.steps

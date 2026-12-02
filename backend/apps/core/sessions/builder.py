@@ -14,7 +14,7 @@ from services.weather.forecast import fetch_forecast
 
 from ..models import Attempt, DailySession
 from .items import fallback_items, write_items_with_ai
-from .selection import _mentions, choose_article, choose_targets, learner_level
+from .selection import _mentions, choose_article, choose_target_groups, learner_level
 
 logger = logging.getLogger(__name__)
 
@@ -55,11 +55,21 @@ def take_ai_budget(now) -> bool:
     return used <= AI_BUDGET_PER_NIGHT
 
 
-def _targets_step(targets) -> str:
-    if not targets:
-        return "No recurring mistakes yet"
-    labels = ", ".join(t.label_fr or t.key for t in targets)
-    return f"Chose {len(targets)} of your recurring mistakes: {labels}"
+def _label(point) -> str:
+    return point.label_fr or point.key
+
+
+def _target_steps(mistakes, words) -> list[str]:
+    steps = []
+    if mistakes:
+        labels = ", ".join(_label(p) for p in mistakes)
+        steps.append(f"Chose {len(mistakes)} of your recurring mistakes: {labels}")
+    else:
+        steps.append("No recurring mistakes yet")
+    if words:
+        labels = ", ".join(_label(p) for p in words)
+        steps.append(f"Added {len(words)} new words at your level: {labels}")
+    return steps
 
 
 def _article_step(article, targets) -> str:
@@ -110,8 +120,9 @@ def build_session(user, local_date: date, *, allow_ai: bool = True) -> DailySess
 
     now = local_now(user)
     steps: list[str] = []
-    targets = choose_targets(user, now)
-    steps.append(_targets_step(targets))
+    mistakes, words = choose_target_groups(user, now)
+    targets = mistakes + words
+    steps.extend(_target_steps(mistakes, words))
     article = choose_article(user, targets, now)
     steps.append(_article_step(article, targets))
     weather = _weather(user, local_date, steps)
@@ -128,6 +139,7 @@ def build_session(user, local_date: date, *, allow_ai: bool = True) -> DailySess
                 items=items,
                 examples=examples,
                 steps=steps,
+                returning_mistakes=len(mistakes),
             )
             session.targets.set(targets)
     except IntegrityError:

@@ -21,7 +21,7 @@ The owner's goal for the core is fewer repeated mistakes: "It's really important
 **Goals**
 - A learner with something due can start a review from Today in one tap. It is ready at once, at any hour, and as often as they like.
 - Each review answer updates the point's state, so right answers push the next review further away and wrong ones bring it back soon.
-- About 120 owner-approved traps exist as map points, with practice questions.
+- About 120 traps, reviewed by the owner before release, exist as map points, with practice questions.
 - A learner meets new traps at their level in morning sessions, and the traps they actually fall for, in any exercise, come back.
 
 **Non-goals (later slices)**
@@ -123,7 +123,7 @@ The Today line reads "Nothing due. Next review on Thursday" when a point will fa
 
 - **New traps:** one slot of each morning session can go to a trap the learner has not met yet, at or below their effective level. It is chosen from the trap kinds the learner has met least, with a fixed seed per learner and day. The step log says so ("Added a trap: actuellement means currently").
 - **Traps that came back:** traps with mistakes are scored with words and grammar in slice 3a's recurring targets, with the same reasons ("came back 3 times").
-- **Questions:** a trap target always uses its own approved questions, in both the AI and the fallback session. The AI is not asked to write questions for traps. *(My call: keeps every trap question owner-approved.)*
+- **Questions:** a trap target always uses its own approved questions, in both the AI and the fallback session. The AI is not asked to write questions for traps. *(My call: keeps every trap question in the file the owner reviews before release.)*
 - **Slots:** the trap slot replaces one new-word slot when a trap is available, so the session size does not change.
 
 ### 5.3 Spotting
@@ -133,7 +133,7 @@ When a wrong typed answer is recorded, the core checks it against the traps. The
 Then the trap is added to the attempt's points, which updates its state like any other mistake.
 
 - **Which answers:** typed answers from the morning session, review, grammar drills, conjugation, lesson quizzes and dictation. Dictation is included because it tests exactly these homophones. Pronunciation is left out, because the words come from speech recognition, which cannot hear *a* / *à*. Exam writing is left out, because long free text against a model answer cannot be lined up word by word. *(My call.)*
-- **Keyboards without accents:** when the whole answer has no accented letter while the expected answer has two or more, accent-only pairs (*a* / *à*, *ou* / *où*) are not counted; the learner is probably typing without French accents. *(My call.)*
+- **Keyboards without accents:** when the whole answer has no accented letter while the expected answer has at least one, accent-only pairs (*a* / *à*, *ou* / *où*) are not counted; the learner is probably typing without French accents. *(My call; changed during the build from two or more to at least one.)*
 - **Past answers:** when the traps first load, a command runs spotting over every past wrong typed answer, then the learner state is rebuilt, so traps you already fell for come back from day one. It is safe to run again after the trap file changes. *(My call.)*
 - **No double counting:** a session or review never holds a trap and a word point whose word is one of that trap's wrong forms. *(My call.)*
 
@@ -226,7 +226,7 @@ The owner asked (2026-12-03) for light animations, so the learner feels that eac
 5. Review has "Not useful" but no difficulty rating and no topic signal.
 6. Trap questions always come from the approved file, never the AI.
 7. A trap takes one new-word slot in the morning session when available.
-8. Spotting counts a trap only when your wrong form stands exactly where its right form belongs. It covers typed answers (not pronunciation or exam writing), single words and fixed phrases only, and skips accent-only pairs when you seem to type without accents. Past answers are checked once when the traps load.
+8. Spotting counts a trap only when your wrong form stands exactly where its right form belongs. It covers typed answers (not pronunciation or exam writing), single words and fixed phrases only, and skips accent-only pairs when you seem to type without accents (the answer has no accented letter and the expected answer has at least one; changed during the build from two or more). Past answers are checked once when the traps load.
 9. The trap file is covered by the repository's MIT licence.
 10. Flashcards and the Mistake Journal are unchanged in 3b.
 11. The animation moments and timings in 6.1.

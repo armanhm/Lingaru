@@ -9,7 +9,9 @@ from apps.content.models import Topic, Vocabulary
 from apps.grammar.models import GrammarTopic
 
 from .lemmas import normalize_lemma
-from .models import MapPoint
+from .models import MapPoint, Trap
+from .spotting import clear_lure_cache
+from .traps import load_traps
 
 LEVELS = {1: "A1", 2: "A2", 3: "B1", 4: "B2", 5: "C1"}
 KEY_MAX = 200
@@ -153,11 +155,41 @@ def _build_words(csv_path: Path, themes: dict[int, MapPoint]) -> int:
     return len(words)
 
 
+def _build_traps(path: Path | None) -> int:
+    entries = load_traps(path)
+    for e in entries:
+        point, _ = MapPoint.objects.update_or_create(
+            key=f"trap:{e['key']}",
+            defaults={
+                "kind": "trap",
+                "label_fr": e["label_fr"],
+                "label_en": e["title"],
+                "cefr_level": e["level"],
+            },
+        )
+        Trap.objects.update_or_create(
+            point=point,
+            defaults={
+                "trap_kind": e["kind"],
+                "title": e["title"],
+                "explanation": e["explanation"],
+                "pairs": e["pairs"],
+                "questions": e["questions"],
+                "active": True,
+            },
+        )
+    Trap.objects.exclude(point__key__in=[f"trap:{e['key']}" for e in entries]).update(active=False)
+    return len(entries)
+
+
 @transaction.atomic
-def build_map(csv_path: Path | None = None) -> dict[str, int]:
+def build_map(csv_path: Path | None = None, traps_path: Path | None = None) -> dict[str, int]:
     """Create or refresh map points from French content. Never deletes a point."""
     path = Path(csv_path) if csv_path else _default_csv_path()
     themes = _build_themes()
     grammar = _build_grammar()
     words = _build_words(path, themes)
-    return {"theme": len(themes), "grammar": grammar, "word": words}
+    traps = _build_traps(traps_path)
+    # Once the build is saved, so spotting does not keep the old traps cached.
+    transaction.on_commit(clear_lure_cache)
+    return {"theme": len(themes), "grammar": grammar, "word": words, "trap": traps}

@@ -119,6 +119,36 @@ def test_not_useful_without_a_word_or_grammar_point_only_flags(user, points):
     assert not LearnerPointState.objects.exists()
 
 
+def test_not_useful_cools_a_trap_point_and_undo_restores_it(user, points):
+    trap = MapPoint.objects.create(kind="trap", key="trap:librairie", label_fr="librairie")
+    item = {
+        "id": "q1",
+        "kind": "mcq",
+        "prompt": "Where do you borrow books?",
+        "options": ["la bibliothèque", "la librairie"],
+        "correct": "la bibliothèque",
+        "points": ["trap:librairie"],
+        "skill": "structures",
+        "trap_title": "librairie means bookshop",
+    }
+    session = DailySession.objects.create(
+        user=user,
+        date=session_date(user),
+        status="fallback",
+        items=[item],
+        answers={"q1": {"given": "x", "correct": False}},
+    )
+    previous = timezone.now() + timedelta(days=2)
+    LearnerPointState.objects.create(user=user, point=trap, cooldown_until=previous)
+    client = _client(user)
+    before = timezone.now()
+    assert _fb(client, session, "not_useful", item_id="q1", value=True).status_code == 200
+    until = LearnerPointState.objects.get(user=user, point=trap).cooldown_until
+    assert before + timedelta(days=14) <= until <= timezone.now() + timedelta(days=14)
+    _fb(client, session, "not_useful", item_id="q1", value=False)
+    assert LearnerPointState.objects.get(user=user, point=trap).cooldown_until == previous
+
+
 def test_not_useful_on_unanswered_item_is_400(user, points):
     session = _session(user)
     client = _client(user)

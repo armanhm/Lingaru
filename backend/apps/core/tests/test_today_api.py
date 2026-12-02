@@ -169,6 +169,43 @@ def test_answer_records_attempt_with_ref_and_points(user):
     assert list(attempt.points.all()) == [point]
 
 
+TRAP_ITEM = {
+    "id": "q4",
+    "kind": "mcq",
+    "prompt": "Actuellement, je travaille à Lyon. « Actuellement » veut dire :",
+    "options": ["actually", "currently"],
+    "correct": "currently",
+    "explanation": "Actuellement means currently; actually is en fait.",
+    "points": ["trap:actuellement"],
+    "skill": "structures",
+    "trap_title": "actuellement means currently",
+}
+
+
+def test_trap_answer_carries_the_trap_title(user):
+    session = _session(user, items=[*ITEMS, TRAP_ITEM])
+    client = _client(user)
+    # Before it is answered, the title would hint at the answer: it is not shown.
+    unanswered = next(i for i in client.get(URL).data["items"] if i["id"] == "q4")
+    assert "answer" not in unanswered
+    assert "trap_title" not in unanswered
+    assert "actuellement means currently" not in str(unanswered)
+    response = _post(client, session, "q4", "actually")
+    assert response.status_code == 200
+    assert response.data["trap_title"] == "actuellement means currently"
+    stored = next(i for i in client.get(URL).data["items"] if i["id"] == "q4")
+    assert stored["answer"]["trap_title"] == "actuellement means currently"
+
+
+def test_normal_answer_has_no_trap_title(user):
+    session = _session(user)
+    client = _client(user)
+    response = _post(client, session, "q1", "a")
+    assert "trap_title" not in response.data
+    stored = next(i for i in client.get(URL).data["items"] if i["id"] == "q1")
+    assert "trap_title" not in stored["answer"]
+
+
 def test_answer_twice_keeps_one_attempt_and_same_result(user):
     session = _session(user)
     client = _client(user)

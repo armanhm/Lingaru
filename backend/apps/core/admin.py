@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Attempt, MapPoint
+from .models import Attempt, MapPoint, Trap
 
 
 @admin.register(MapPoint)
@@ -17,3 +17,19 @@ class AttemptAdmin(admin.ModelAdmin):
     list_filter = ("source", "skill", "is_correct")
     search_fields = ("source_ref", "points__key", "points__label_fr")
     raw_id_fields = ("user",)
+
+
+@admin.register(Trap)
+class TrapAdmin(admin.ModelAdmin):
+    list_display = ("point", "trap_kind", "title", "active")
+    list_filter = ("trap_kind", "active")
+    search_fields = ("point__key", "title")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

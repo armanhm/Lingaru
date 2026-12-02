@@ -1,0 +1,5003 @@
+{
+  "version": 1,
+  "traps": [
+    {
+      "key": "ff-actuellement",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "actuellement",
+      "title": "actuellement means currently",
+      "explanation": "Actuellement means currently or at the moment: Actuellement, je travaille à Lyon. To say actually, in the sense of in fact, use en fait.",
+      "pairs": [
+        {
+          "wrong": "actuellement",
+          "right": "en fait",
+          "lang": "fr"
+        },
+        {
+          "wrong": "actually",
+          "right": "currently",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Actually, I prefer tea.\" Fill the gap: ___, je préfère le thé.",
+          "correct": "en fait",
+          "accept": [
+            "en fait",
+            "en réalité",
+            "à vrai dire"
+          ],
+          "explanation": "En fait means actually; actuellement would mean currently."
+        },
+        {
+          "kind": "short",
+          "prompt": "What does \"actuellement\" mean in English?",
+          "correct": "currently",
+          "accept": [
+            "currently",
+            "at the moment",
+            "now",
+            "right now",
+            "at present",
+            "presently"
+          ],
+          "explanation": "Actuellement is about the present moment, not about what is true."
+        }
+      ]
+    },
+    {
+      "key": "ff-librairie",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "librairie",
+      "title": "une librairie is a bookshop",
+      "explanation": "Une librairie sells books: it is a bookshop. A library, where you borrow books, is une bibliothèque.",
+      "pairs": [
+        {
+          "wrong": "librairie",
+          "right": "bibliothèque",
+          "lang": "fr"
+        },
+        {
+          "wrong": "library",
+          "right": "bookshop",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I borrow books from the library.\" Fill the gap: J'emprunte des livres à la ___.",
+          "correct": "bibliothèque",
+          "accept": [
+            "bibliothèque",
+            "médiathèque"
+          ],
+          "explanation": "You borrow books at la bibliothèque; at la librairie you buy them."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"une librairie\" in English?",
+          "correct": "bookshop",
+          "accept": [
+            "bookshop",
+            "a bookshop",
+            "bookstore",
+            "a bookstore",
+            "book shop",
+            "a book shop"
+          ],
+          "explanation": "Une librairie is a shop that sells books."
+        }
+      ]
+    },
+    {
+      "key": "ff-eventuellement",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "éventuellement",
+      "title": "éventuellement means possibly",
+      "explanation": "Éventuellement means possibly or if need be: Je pourrais éventuellement venir. For eventually, in the sense of in the end, say finalement.",
+      "pairs": [
+        {
+          "wrong": "éventuellement",
+          "right": "finalement",
+          "lang": "fr"
+        },
+        {
+          "wrong": "eventually",
+          "right": "possibly",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Eventually, he found a job.\" Fill the gap: ___, il a trouvé du travail.",
+          "correct": "finalement",
+          "accept": [
+            "finalement",
+            "enfin",
+            "au final",
+            "en fin de compte"
+          ],
+          "explanation": "Finalement means in the end; éventuellement would mean possibly."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: Je pourrais éventuellement venir.",
+          "correct": "I could possibly come",
+          "accept": [
+            "I could possibly come",
+            "I might possibly come",
+            "I could perhaps come",
+            "I could maybe come",
+            "I might come",
+            "I could come if need be"
+          ],
+          "explanation": "Éventuellement adds a maybe, not an in the end."
+        }
+      ]
+    },
+    {
+      "key": "ff-sensible",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "sensible",
+      "title": "sensible means sensitive",
+      "explanation": "In French, sensible means sensitive: Il est très sensible. Someone sensible in the English sense is raisonnable.",
+      "pairs": [
+        {
+          "wrong": "sensible",
+          "right": "raisonnable",
+          "lang": "fr"
+        },
+        {
+          "wrong": "sensible",
+          "right": "sensitive",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"She is sensible: she saves her money.\" Fill the gap: Elle est ___ : elle économise son argent.",
+          "correct": "raisonnable",
+          "accept": [
+            "raisonnable",
+            "sensée"
+          ],
+          "explanation": "Raisonnable means sensible; sensible would mean sensitive."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: Il est très sensible.",
+          "correct": "He is very sensitive",
+          "accept": [
+            "He is very sensitive",
+            "He's very sensitive"
+          ],
+          "explanation": "Sensible describes someone easily moved or hurt."
+        }
+      ]
+    },
+    {
+      "key": "ff-attendre",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "attendre",
+      "title": "attendre means to wait",
+      "explanation": "Attendre means to wait or to wait for: J'attends le bus. To attend an event is assister à: J'assiste à la réunion.",
+      "pairs": [
+        {
+          "wrong": "attendre",
+          "right": "assister",
+          "lang": "fr"
+        },
+        {
+          "wrong": "attend",
+          "right": "wait",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I want to attend the concert.\" Fill the gap: Je veux ___ au concert.",
+          "correct": "assister",
+          "accept": [
+            "assister",
+            "aller"
+          ],
+          "explanation": "Assister à means to attend; attendre would mean to wait."
+        },
+        {
+          "kind": "short",
+          "prompt": "What does \"attendre\" mean in English?",
+          "correct": "to wait",
+          "accept": [
+            "to wait",
+            "wait",
+            "to wait for",
+            "wait for"
+          ],
+          "explanation": "Attendre is to wait, as in J'attends le bus."
+        }
+      ]
+    },
+    {
+      "key": "ff-rester",
+      "kind": "false_friend",
+      "level": "A1",
+      "label_fr": "rester",
+      "title": "rester means to stay",
+      "explanation": "Rester means to stay or to remain: Je reste à la maison. To rest is se reposer.",
+      "pairs": [
+        {
+          "wrong": "rester",
+          "right": "reposer",
+          "lang": "fr"
+        },
+        {
+          "wrong": "rest",
+          "right": "stay",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I need to rest.\" Fill the gap: J'ai besoin de me ___.",
+          "correct": "reposer",
+          "accept": [
+            "reposer"
+          ],
+          "explanation": "Se reposer means to rest; rester means to stay."
+        },
+        {
+          "kind": "short",
+          "prompt": "What does \"rester\" mean in English?",
+          "correct": "to stay",
+          "accept": [
+            "to stay",
+            "stay",
+            "to remain",
+            "remain"
+          ],
+          "explanation": "Rester is to stay somewhere."
+        }
+      ]
+    },
+    {
+      "key": "ff-location",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "location",
+      "title": "une location is a rental",
+      "explanation": "Une location is a rental, as in une location de voiture. A place or location is un endroit or un lieu.",
+      "pairs": [
+        {
+          "wrong": "location",
+          "right": "endroit",
+          "lang": "fr"
+        },
+        {
+          "wrong": "location",
+          "right": "rental",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"It's a quiet location.\" Fill the gap: C'est un ___ calme.",
+          "correct": "endroit",
+          "accept": [
+            "endroit",
+            "lieu",
+            "coin"
+          ],
+          "explanation": "Un endroit is a place; une location is a rental."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"une location de voiture\" in English?",
+          "correct": "car rental",
+          "accept": [
+            "car rental",
+            "a car rental",
+            "car hire",
+            "a car hire"
+          ],
+          "explanation": "Une location is something you rent."
+        }
+      ]
+    },
+    {
+      "key": "ff-blesser",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "blesser",
+      "title": "blesser means to injure",
+      "explanation": "Blesser means to injure or to hurt, so il est blessé means he is injured. To bless is bénir.",
+      "pairs": [
+        {
+          "wrong": "blesser",
+          "right": "bénir",
+          "lang": "fr"
+        },
+        {
+          "wrong": "blessed",
+          "right": "injured",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"The priest will bless the couple.\" Fill the gap: Le prêtre va ___ le couple.",
+          "correct": "bénir",
+          "accept": [
+            "bénir"
+          ],
+          "explanation": "Bénir means to bless; blesser would mean to injure."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: Il est blessé.",
+          "correct": "He is injured",
+          "accept": [
+            "He is injured",
+            "He's injured",
+            "He is hurt",
+            "He's hurt",
+            "He is wounded",
+            "He's wounded"
+          ],
+          "explanation": "Blessé means injured or hurt."
+        }
+      ]
+    },
+    {
+      "key": "ff-coin",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "coin",
+      "title": "un coin is a corner",
+      "explanation": "Un coin is a corner: au coin de la rue. A coin you pay with is une pièce.",
+      "pairs": [
+        {
+          "wrong": "coin",
+          "right": "pièce",
+          "lang": "fr"
+        },
+        {
+          "wrong": "coin",
+          "right": "corner",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I found a two-euro coin.\" Fill the gap: J'ai trouvé une ___ de deux euros.",
+          "correct": "pièce",
+          "accept": [
+            "pièce"
+          ],
+          "explanation": "Une pièce is a coin; un coin is a corner."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: au coin de la rue",
+          "correct": "at the corner of the street",
+          "accept": [
+            "at the corner of the street",
+            "on the corner of the street",
+            "at the street corner",
+            "on the street corner",
+            "at the corner",
+            "on the corner",
+            "round the corner"
+          ],
+          "explanation": "Un coin is a corner."
+        }
+      ]
+    },
+    {
+      "key": "ff-monnaie",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "monnaie",
+      "title": "la monnaie is change or currency",
+      "explanation": "La monnaie is the change you get back, or a currency: Gardez la monnaie. Money in general is l'argent.",
+      "pairs": [
+        {
+          "wrong": "monnaie",
+          "right": "argent",
+          "lang": "fr"
+        },
+        {
+          "wrong": "money",
+          "right": "change",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Can you lend me some money?\" Fill the gap: Tu peux me prêter ___ ?",
+          "correct": "de l'argent",
+          "accept": [
+            "de l'argent",
+            "de la monnaie",
+            "des sous"
+          ],
+          "explanation": "L'argent is money in general; la monnaie is change."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: Gardez la monnaie.",
+          "correct": "Keep the change",
+          "accept": [
+            "Keep the change"
+          ],
+          "explanation": "La monnaie is the change from a payment."
+        }
+      ]
+    },
+    {
+      "key": "ff-preservatif",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "préservatif",
+      "title": "un préservatif is a condom",
+      "explanation": "Un préservatif is a condom. A preservative in food is un conservateur: sans conservateurs.",
+      "pairs": [
+        {
+          "wrong": "préservatifs",
+          "right": "conservateurs",
+          "lang": "fr"
+        },
+        {
+          "wrong": "preservative",
+          "right": "condom",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"No preservatives.\" Fill the gap: Sans ___.",
+          "correct": "conservateurs",
+          "accept": [
+            "conservateurs",
+            "conservateur"
+          ],
+          "explanation": "Food labels say sans conservateurs."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"un préservatif\" in English?",
+          "correct": "condom",
+          "accept": [
+            "condom",
+            "a condom"
+          ],
+          "explanation": "Un préservatif is a condom."
+        }
+      ]
+    },
+    {
+      "key": "ff-deception",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "déception",
+      "title": "une déception is a disappointment",
+      "explanation": "Une déception is a disappointment: Quelle déception ! Deception, tricking someone, is la tromperie.",
+      "pairs": [
+        {
+          "wrong": "déception",
+          "right": "tromperie",
+          "lang": "fr"
+        },
+        {
+          "wrong": "deception",
+          "right": "disappointment",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into English: Quelle déception !",
+          "correct": "What a disappointment",
+          "accept": [
+            "What a disappointment",
+            "Such a disappointment",
+            "How disappointing"
+          ],
+          "explanation": "Une déception is a disappointment, with no trickery involved."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"It was a deception (a trick).\" Fill the gap: C'était une ___.",
+          "correct": "tromperie",
+          "accept": [
+            "tromperie",
+            "supercherie",
+            "ruse",
+            "duperie",
+            "arnaque"
+          ],
+          "explanation": "A trick is une tromperie; une déception is a disappointment."
+        }
+      ]
+    },
+    {
+      "key": "ff-decu",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "déçu",
+      "title": "déçu means disappointed",
+      "explanation": "Décevoir means to disappoint, so je suis déçu means I am disappointed. To deceive someone is tromper: Il m'a trompé.",
+      "pairs": [
+        {
+          "wrong": "déçu",
+          "right": "trompé",
+          "lang": "fr"
+        },
+        {
+          "wrong": "deceived",
+          "right": "disappointed",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"He deceived me.\" Fill the gap: Il m'a ___.",
+          "correct": "trompé",
+          "accept": [
+            "trompé",
+            "trompée",
+            "dupé",
+            "dupée"
+          ],
+          "explanation": "Tromper means to deceive; décevoir means to disappoint."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: Je suis déçu.",
+          "correct": "I am disappointed",
+          "accept": [
+            "I am disappointed",
+            "I'm disappointed"
+          ],
+          "explanation": "Déçu means disappointed."
+        }
+      ]
+    },
+    {
+      "key": "ff-passer-un-examen",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "passer un examen",
+      "title": "passer un examen means to take an exam",
+      "explanation": "Passer un examen means to take or sit an exam, not to pass it. If you pass, you say J'ai réussi mon examen.",
+      "pairs": [
+        {
+          "wrong": "passé",
+          "right": "réussi",
+          "lang": "fr"
+        },
+        {
+          "wrong": "passed",
+          "right": "took",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I passed my exam!\" Fill the gap: J'ai ___ mon examen !",
+          "correct": "réussi",
+          "accept": [
+            "réussi",
+            "eu"
+          ],
+          "explanation": "Réussir un examen is to pass it; passer un examen is only to take it."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: J'ai passé un examen hier.",
+          "correct": "I took an exam yesterday",
+          "accept": [
+            "I took an exam yesterday",
+            "I sat an exam yesterday",
+            "I had an exam yesterday",
+            "I did an exam yesterday"
+          ],
+          "explanation": "Passer un examen says nothing about the result."
+        }
+      ]
+    },
+    {
+      "key": "ff-pretendre",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "prétendre",
+      "title": "prétendre means to claim",
+      "explanation": "Prétendre means to claim something that may not be true: Il prétend être médecin. To pretend, to act as if, is faire semblant de.",
+      "pairs": [
+        {
+          "wrong": "prétend",
+          "right": "fait semblant",
+          "lang": "fr"
+        },
+        {
+          "wrong": "pretends",
+          "right": "claims",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"He is pretending to sleep.\" Fill the gap: Il ___ de dormir.",
+          "correct": "fait semblant",
+          "accept": [
+            "fait semblant",
+            "fait mine"
+          ],
+          "explanation": "Faire semblant de means to pretend."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: Il prétend être médecin.",
+          "correct": "He claims to be a doctor",
+          "accept": [
+            "He claims to be a doctor",
+            "He claims he is a doctor",
+            "He claims he's a doctor",
+            "He says he is a doctor",
+            "He says he's a doctor"
+          ],
+          "explanation": "Prétendre is to claim."
+        }
+      ]
+    },
+    {
+      "key": "ff-supporter",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "supporter",
+      "title": "supporter means to stand, to put up with",
+      "explanation": "Supporter usually means to put up with: Je ne supporte pas le bruit (I can't stand noise). To support a person or a cause is soutenir; supporter has that sense only for a sports team.",
+      "pairs": [
+        {
+          "wrong": "supporte",
+          "right": "soutiens",
+          "lang": "fr"
+        },
+        {
+          "wrong": "support",
+          "right": "stand",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I support you, whatever you decide.\" Fill the gap: Je te ___, quoi que tu décides.",
+          "correct": "soutiens",
+          "accept": [
+            "soutiens"
+          ],
+          "explanation": "Soutenir is to support; je te supporte would mean I put up with you."
+        },
+        {
+          "kind": "short",
+          "prompt": "In \"Je ne supporte pas le bruit\", what does \"supporter\" mean in English?",
+          "correct": "to stand",
+          "accept": [
+            "to stand",
+            "stand",
+            "to put up with",
+            "put up with",
+            "to bear",
+            "bear",
+            "to tolerate",
+            "tolerate"
+          ],
+          "explanation": "Ne pas supporter is not to be able to stand something."
+        }
+      ]
+    },
+    {
+      "key": "ff-demander",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "demander",
+      "title": "demander means to ask",
+      "explanation": "Demander means to ask or to ask for: Je demande l'heure. To demand something firmly is exiger.",
+      "pairs": [
+        {
+          "wrong": "demande",
+          "right": "exige",
+          "lang": "fr"
+        },
+        {
+          "wrong": "demand",
+          "right": "ask",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"He demands an answer right now.\" Fill the gap: Il ___ une réponse tout de suite.",
+          "correct": "exige",
+          "accept": [
+            "exige",
+            "réclame"
+          ],
+          "explanation": "Exiger is to demand; demander is only to ask."
+        },
+        {
+          "kind": "short",
+          "prompt": "What does \"demander\" mean in English?",
+          "correct": "to ask",
+          "accept": [
+            "to ask",
+            "ask",
+            "to ask for",
+            "ask for"
+          ],
+          "explanation": "Demander is the everyday verb for asking."
+        }
+      ]
+    },
+    {
+      "key": "ff-lecture",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "lecture",
+      "title": "la lecture is reading",
+      "explanation": "La lecture is reading: J'aime la lecture. A university lecture is un cours or une conférence.",
+      "pairs": [
+        {
+          "wrong": "lecture",
+          "right": "cours",
+          "lang": "fr"
+        },
+        {
+          "wrong": "lecture",
+          "right": "reading",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"The lecture starts at nine.\" Fill the gap: Le ___ commence à neuf heures.",
+          "correct": "cours",
+          "accept": [
+            "cours",
+            "cours magistral"
+          ],
+          "explanation": "A lecture is un cours; la lecture is reading."
+        },
+        {
+          "kind": "short",
+          "prompt": "What does \"la lecture\" mean in English?",
+          "correct": "reading",
+          "accept": [
+            "reading"
+          ],
+          "explanation": "La lecture is the act of reading."
+        }
+      ]
+    },
+    {
+      "key": "ff-college",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "collège",
+      "title": "le collège is a secondary school",
+      "explanation": "In France, le collège is the school for children aged about 11 to 15. College in the sense of higher education is l'université or la fac.",
+      "pairs": [
+        {
+          "wrong": "collège",
+          "right": "université",
+          "lang": "fr"
+        },
+        {
+          "wrong": "college",
+          "right": "secondary school",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"She studies at college (university) in Lyon.\" Fill the gap: Elle étudie à ___ à Lyon.",
+          "correct": "l'université",
+          "accept": [
+            "l'université",
+            "la fac",
+            "la faculté"
+          ],
+          "explanation": "Higher education is l'université; le collège is for young teenagers."
+        },
+        {
+          "kind": "short",
+          "prompt": "In France, what is \"le collège\" in English?",
+          "correct": "secondary school",
+          "accept": [
+            "secondary school",
+            "middle school",
+            "junior high",
+            "junior high school",
+            "lower secondary school"
+          ],
+          "explanation": "Le collège comes before le lycée."
+        }
+      ]
+    },
+    {
+      "key": "ff-sympathique",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "sympathique",
+      "title": "sympathique means nice",
+      "explanation": "Sympathique, often shortened to sympa, means nice or friendly: Ton frère est sympa. Sympathetic, sharing someone's pain, is compatissant or compréhensif.",
+      "pairs": [
+        {
+          "wrong": "sympathique",
+          "right": "compréhensive",
+          "lang": "fr"
+        },
+        {
+          "wrong": "sympathetic",
+          "right": "nice",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"She was very sympathetic when I was ill.\" Fill the gap: Elle a été très ___ quand j'étais malade.",
+          "correct": "compréhensive",
+          "accept": [
+            "compréhensive",
+            "compatissante"
+          ],
+          "explanation": "Compréhensive shows she understood; sympathique only means nice."
+        },
+        {
+          "kind": "short",
+          "prompt": "What does \"sympathique\" mean in English?",
+          "correct": "nice",
+          "accept": [
+            "nice",
+            "friendly",
+            "likeable",
+            "likable",
+            "pleasant"
+          ],
+          "explanation": "Sympathique is about being pleasant company."
+        }
+      ]
+    },
+    {
+      "key": "ff-formidable",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "formidable",
+      "title": "formidable means great",
+      "explanation": "In French, formidable is praise: C'est formidable ! means it's great. A formidable, frightening opponent is redoutable.",
+      "pairs": [
+        {
+          "wrong": "formidable",
+          "right": "redoutable",
+          "lang": "fr"
+        },
+        {
+          "wrong": "formidable",
+          "right": "great",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"a formidable opponent\" Fill the gap: un adversaire ___",
+          "correct": "redoutable",
+          "accept": [
+            "redoutable"
+          ],
+          "explanation": "Redoutable means feared; formidable would mean wonderful."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: C'est formidable !",
+          "correct": "It's great",
+          "accept": [
+            "It's great",
+            "It is great",
+            "It's wonderful",
+            "It is wonderful",
+            "It's fantastic",
+            "It's terrific",
+            "That's great",
+            "It's amazing"
+          ],
+          "explanation": "Formidable means great or wonderful."
+        }
+      ]
+    },
+    {
+      "key": "ff-car",
+      "kind": "false_friend",
+      "level": "A1",
+      "label_fr": "car",
+      "title": "car means because",
+      "explanation": "Car is a linking word meaning because or as: Je reste, car il pleut. A car is une voiture.",
+      "pairs": [
+        {
+          "wrong": "car",
+          "right": "voiture",
+          "lang": "fr"
+        },
+        {
+          "wrong": "car",
+          "right": "because",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"My car is red.\" Fill the gap: Ma ___ est rouge.",
+          "correct": "voiture",
+          "accept": [
+            "voiture"
+          ],
+          "explanation": "A car is une voiture."
+        },
+        {
+          "kind": "short",
+          "prompt": "In \"Je reste à la maison, car il pleut\", what does \"car\" mean in English?",
+          "correct": "because",
+          "accept": [
+            "because",
+            "as",
+            "since",
+            "for"
+          ],
+          "explanation": "Car links a reason, like parce que."
+        }
+      ]
+    },
+    {
+      "key": "ff-pain",
+      "kind": "false_friend",
+      "level": "A1",
+      "label_fr": "pain",
+      "title": "le pain is bread",
+      "explanation": "Le pain is bread: une baguette de pain. Pain, the feeling, is la douleur; for an ache you can also say j'ai mal.",
+      "pairs": [
+        {
+          "wrong": "pain",
+          "right": "douleur",
+          "lang": "fr"
+        },
+        {
+          "wrong": "pain",
+          "right": "bread",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I have a pain in my back.\" Fill the gap: J'ai une ___ dans le dos.",
+          "correct": "douleur",
+          "accept": [
+            "douleur"
+          ],
+          "explanation": "La douleur is pain; le pain is bread."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"le pain\" in English?",
+          "correct": "bread",
+          "accept": [
+            "bread"
+          ],
+          "explanation": "Le pain is bread."
+        }
+      ]
+    },
+    {
+      "key": "ff-rude",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "rude",
+      "title": "rude means harsh or tough",
+      "explanation": "Rude in French means harsh, rough or tough: un hiver rude. Rude in the English sense, impolite, is impoli or mal élevé.",
+      "pairs": [
+        {
+          "wrong": "rude",
+          "right": "impoli",
+          "lang": "fr"
+        },
+        {
+          "wrong": "rude",
+          "right": "harsh",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"He is rude to the waiters.\" Fill the gap: Il est ___ avec les serveurs.",
+          "correct": "impoli",
+          "accept": [
+            "impoli",
+            "grossier",
+            "mal élevé",
+            "malpoli"
+          ],
+          "explanation": "Impoli means rude; rude in French means harsh."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: un hiver rude",
+          "correct": "a harsh winter",
+          "accept": [
+            "a harsh winter",
+            "a hard winter",
+            "a tough winter",
+            "a severe winter",
+            "a rough winter"
+          ],
+          "explanation": "Rude describes hard conditions."
+        }
+      ]
+    },
+    {
+      "key": "ff-large",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "large",
+      "title": "large means wide",
+      "explanation": "Large means wide: une rue large. For a large house, meaning a big one, say une grande maison.",
+      "pairs": [
+        {
+          "wrong": "large",
+          "right": "grande",
+          "lang": "fr"
+        },
+        {
+          "wrong": "large",
+          "right": "wide",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"They live in a large house.\" Fill the gap: Ils habitent dans une ___ maison.",
+          "correct": "grande",
+          "accept": [
+            "grande",
+            "vaste",
+            "grosse"
+          ],
+          "explanation": "Grand(e) means big; large means wide."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: une rue large",
+          "correct": "a wide street",
+          "accept": [
+            "a wide street",
+            "a broad street",
+            "a wide road"
+          ],
+          "explanation": "Large is about width."
+        }
+      ]
+    },
+    {
+      "key": "ff-habits",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "les habits",
+      "title": "les habits are clothes",
+      "explanation": "Les habits are clothes, a common word next to les vêtements. A habit, something you do often, is une habitude.",
+      "pairs": [
+        {
+          "wrong": "habit",
+          "right": "habitude",
+          "lang": "fr"
+        },
+        {
+          "wrong": "habits",
+          "right": "clothes",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"It's a bad habit.\" Fill the gap: C'est une mauvaise ___.",
+          "correct": "habitude",
+          "accept": [
+            "habitude"
+          ],
+          "explanation": "Une habitude is a habit; les habits are clothes."
+        },
+        {
+          "kind": "short",
+          "prompt": "What are \"les habits\" in English?",
+          "correct": "clothes",
+          "accept": [
+            "clothes",
+            "clothing",
+            "the clothes"
+          ],
+          "explanation": "Les habits are what you wear."
+        }
+      ]
+    },
+    {
+      "key": "ff-raisin",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "raisin",
+      "title": "le raisin is grapes",
+      "explanation": "Le raisin is grapes, the fruit on the vine: une grappe de raisin. Raisins, the dried fruit, are des raisins secs.",
+      "pairs": [
+        {
+          "wrong": "raisins",
+          "right": "raisins secs",
+          "lang": "fr"
+        },
+        {
+          "wrong": "raisins",
+          "right": "grapes",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I snack on raisins (dried grapes).\" Fill the gap: Je grignote des ___.",
+          "correct": "raisins secs",
+          "accept": [
+            "raisins secs"
+          ],
+          "explanation": "Dried grapes are des raisins secs; des raisins alone are fresh grapes."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"le raisin\" in English?",
+          "correct": "grapes",
+          "accept": [
+            "grapes",
+            "grape"
+          ],
+          "explanation": "Le raisin is fresh grapes."
+        }
+      ]
+    },
+    {
+      "key": "ff-course",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "course",
+      "title": "une course is a race",
+      "explanation": "Une course is a race (une course à pied), and faire les courses means to do the shopping. A course of lessons is un cours.",
+      "pairs": [
+        {
+          "wrong": "course",
+          "right": "cours",
+          "lang": "fr"
+        },
+        {
+          "wrong": "course",
+          "right": "race",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I have a French course tonight.\" Fill the gap: J'ai un ___ de français ce soir.",
+          "correct": "cours",
+          "accept": [
+            "cours"
+          ],
+          "explanation": "Lessons are un cours; une course is a race."
+        },
+        {
+          "kind": "short",
+          "prompt": "In \"une course à pied\", what is \"une course\" in English?",
+          "correct": "race",
+          "accept": [
+            "race",
+            "a race",
+            "run",
+            "a run"
+          ],
+          "explanation": "Une course is a race."
+        }
+      ]
+    },
+    {
+      "key": "ff-magasin",
+      "kind": "false_friend",
+      "level": "A1",
+      "label_fr": "magasin",
+      "title": "un magasin is a shop",
+      "explanation": "Un magasin is a shop or store: un magasin de chaussures. A magazine is un magazine.",
+      "pairs": [
+        {
+          "wrong": "magasin",
+          "right": "magazine",
+          "lang": "fr"
+        },
+        {
+          "wrong": "magazine",
+          "right": "shop",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I'm reading a magazine.\" Fill the gap: Je lis un ___.",
+          "correct": "magazine",
+          "accept": [
+            "magazine"
+          ],
+          "explanation": "Un magazine is a magazine; un magasin is a shop."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"un magasin\" in English?",
+          "correct": "shop",
+          "accept": [
+            "shop",
+            "a shop",
+            "store",
+            "a store"
+          ],
+          "explanation": "Un magasin is a place where you buy things."
+        }
+      ]
+    },
+    {
+      "key": "ff-photographe",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "photographe",
+      "title": "un photographe is a photographer",
+      "explanation": "Un photographe is a person, a photographer. A photograph, the picture, is une photo or une photographie.",
+      "pairs": [
+        {
+          "wrong": "photographe",
+          "right": "photo",
+          "lang": "fr"
+        },
+        {
+          "wrong": "photograph",
+          "right": "photographer",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"She took a beautiful photograph.\" Fill the gap: Elle a pris une belle ___.",
+          "correct": "photo",
+          "accept": [
+            "photo",
+            "photographie"
+          ],
+          "explanation": "The picture is une photo; un photographe is the person."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"un photographe\" in English?",
+          "correct": "photographer",
+          "accept": [
+            "photographer",
+            "a photographer"
+          ],
+          "explanation": "Un photographe takes photos."
+        }
+      ]
+    },
+    {
+      "key": "ff-medecin",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "médecin",
+      "title": "un médecin is a doctor; a medicine is un médicament",
+      "explanation": "Un médecin is a doctor, and la médecine is the science of medicine. A medicine you take is un médicament.",
+      "pairs": [
+        {
+          "wrong": "médecine",
+          "right": "médicament",
+          "lang": "fr"
+        },
+        {
+          "wrong": "medicine",
+          "right": "doctor",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Take your medicine.\" Fill the gap: Prends ton ___.",
+          "correct": "médicament",
+          "accept": [
+            "médicament",
+            "traitement"
+          ],
+          "explanation": "Un médicament is what you take; la médecine is the science."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"un médecin\" in English?",
+          "correct": "doctor",
+          "accept": [
+            "doctor",
+            "a doctor",
+            "physician",
+            "a physician",
+            "GP"
+          ],
+          "explanation": "Un médecin is a doctor."
+        }
+      ]
+    },
+    {
+      "key": "ff-assumer",
+      "kind": "false_friend",
+      "level": "B2",
+      "label_fr": "assumer",
+      "title": "assumer means to take responsibility for",
+      "explanation": "Assumer means to accept or take on something, often a responsibility: J'assume mes choix. To assume, to suppose, is supposer.",
+      "pairs": [
+        {
+          "wrong": "assume",
+          "right": "suppose",
+          "lang": "fr"
+        },
+        {
+          "wrong": "assume",
+          "right": "accept",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I assume he's coming.\" Fill the gap: Je ___ qu'il vient.",
+          "correct": "suppose",
+          "accept": [
+            "suppose",
+            "présume",
+            "imagine",
+            "pense",
+            "crois"
+          ],
+          "explanation": "Supposer is to assume; assumer is to take responsibility."
+        },
+        {
+          "kind": "short",
+          "prompt": "In \"J'assume mes erreurs\", what does \"assumer\" mean in English?",
+          "correct": "to accept",
+          "accept": [
+            "to accept",
+            "accept",
+            "to own",
+            "own",
+            "to take responsibility for",
+            "take responsibility for",
+            "to own up to",
+            "own up to",
+            "to face up to",
+            "face up to"
+          ],
+          "explanation": "Assumer is to own what you did or chose."
+        }
+      ]
+    },
+    {
+      "key": "ff-achever",
+      "kind": "false_friend",
+      "level": "B2",
+      "label_fr": "achever",
+      "title": "achever means to finish",
+      "explanation": "Achever means to finish or complete: achever un travail. To achieve a goal is atteindre or réaliser.",
+      "pairs": [
+        {
+          "wrong": "achevé",
+          "right": "atteint",
+          "lang": "fr"
+        },
+        {
+          "wrong": "achieve",
+          "right": "finish",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"He achieved his goal.\" Fill the gap: Il a ___ son but.",
+          "correct": "atteint",
+          "accept": [
+            "atteint",
+            "réalisé",
+            "accompli"
+          ],
+          "explanation": "Atteindre un but is to achieve a goal; achever is to finish."
+        },
+        {
+          "kind": "short",
+          "prompt": "What does \"achever\" mean in English?",
+          "correct": "to finish",
+          "accept": [
+            "to finish",
+            "finish",
+            "to complete",
+            "complete"
+          ],
+          "explanation": "Achever is to bring something to an end."
+        }
+      ]
+    },
+    {
+      "key": "ff-injure",
+      "kind": "false_friend",
+      "level": "B2",
+      "label_fr": "injure",
+      "title": "une injure is an insult",
+      "explanation": "Une injure is an insult, and injurier means to insult someone. An injury is une blessure.",
+      "pairs": [
+        {
+          "wrong": "injure",
+          "right": "blessure",
+          "lang": "fr"
+        },
+        {
+          "wrong": "injury",
+          "right": "insult",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"a knee injury\" Fill the gap: une ___ au genou",
+          "correct": "blessure",
+          "accept": [
+            "blessure"
+          ],
+          "explanation": "Une blessure is an injury; une injure is an insult."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"une injure\" in English?",
+          "correct": "insult",
+          "accept": [
+            "insult",
+            "an insult",
+            "abuse"
+          ],
+          "explanation": "Une injure is an insult."
+        }
+      ]
+    },
+    {
+      "key": "ff-issue",
+      "kind": "false_friend",
+      "level": "B2",
+      "label_fr": "issue",
+      "title": "une issue is a way out",
+      "explanation": "Une issue is a way out or an outcome: une issue de secours is an emergency exit. An issue, a problem, is un problème or un souci.",
+      "pairs": [
+        {
+          "wrong": "issue",
+          "right": "problème",
+          "lang": "fr"
+        },
+        {
+          "wrong": "issue",
+          "right": "exit",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"We have an issue with the printer.\" Fill the gap: On a un ___ avec l'imprimante.",
+          "correct": "problème",
+          "accept": [
+            "problème",
+            "souci",
+            "pépin"
+          ],
+          "explanation": "Un problème or un souci is an issue; une issue is a way out."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: une issue de secours",
+          "correct": "an emergency exit",
+          "accept": [
+            "an emergency exit",
+            "emergency exit",
+            "a fire exit",
+            "fire exit"
+          ],
+          "explanation": "Une issue is a way out."
+        }
+      ]
+    },
+    {
+      "key": "ff-resumer",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "résumer",
+      "title": "résumer means to summarise",
+      "explanation": "Résumer means to summarise, and un résumé is a summary. To resume, to start again, is reprendre: On reprend après la pause.",
+      "pairs": [
+        {
+          "wrong": "résume",
+          "right": "reprend",
+          "lang": "fr"
+        },
+        {
+          "wrong": "resume",
+          "right": "summarise",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"We resume after the break.\" Fill the gap: On ___ après la pause.",
+          "correct": "reprend",
+          "accept": [
+            "reprend",
+            "recommence",
+            "continue"
+          ],
+          "explanation": "Reprendre is to resume; résumer is to summarise."
+        },
+        {
+          "kind": "short",
+          "prompt": "What does \"résumer\" mean in English?",
+          "correct": "to summarise",
+          "accept": [
+            "to summarise",
+            "summarise",
+            "to summarize",
+            "summarize",
+            "to sum up",
+            "sum up"
+          ],
+          "explanation": "Résumer is to give the short version."
+        }
+      ]
+    },
+    {
+      "key": "ff-surnom",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "surnom",
+      "title": "un surnom is a nickname",
+      "explanation": "Un surnom is a nickname. Your surname, your family name, is votre nom de famille or simply votre nom.",
+      "pairs": [
+        {
+          "wrong": "surnom",
+          "right": "nom de famille",
+          "lang": "fr"
+        },
+        {
+          "wrong": "surname",
+          "right": "nickname",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"What is your surname?\" Fill the gap: Quel est votre ___ ?",
+          "correct": "nom de famille",
+          "accept": [
+            "nom de famille",
+            "nom"
+          ],
+          "explanation": "A surname is le nom de famille; un surnom is a nickname."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"un surnom\" in English?",
+          "correct": "nickname",
+          "accept": [
+            "nickname",
+            "a nickname"
+          ],
+          "explanation": "Un surnom is a nickname."
+        }
+      ]
+    },
+    {
+      "key": "ff-costume",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "costume",
+      "title": "un costume is a suit",
+      "explanation": "Un costume is a man's suit, the kind worn to work or a wedding. A costume for a party is un déguisement; stage, film and traditional costumes are costumes in French too.",
+      "pairs": [
+        {
+          "wrong": "costume",
+          "right": "déguisement",
+          "lang": "fr"
+        },
+        {
+          "wrong": "costume",
+          "right": "suit",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"a Halloween costume\" Fill the gap: un ___ d'Halloween",
+          "correct": "déguisement",
+          "accept": [
+            "déguisement"
+          ],
+          "explanation": "A party costume is un déguisement."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"un costume\" that a man wears to work, in English?",
+          "correct": "suit",
+          "accept": [
+            "suit",
+            "a suit"
+          ],
+          "explanation": "Un costume is a suit."
+        }
+      ]
+    },
+    {
+      "key": "ff-robe",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "robe",
+      "title": "une robe is a dress",
+      "explanation": "Une robe is a dress: une robe rouge. A bathrobe or dressing gown is un peignoir or une robe de chambre.",
+      "pairs": [
+        {
+          "wrong": "robe",
+          "right": "peignoir",
+          "lang": "fr"
+        },
+        {
+          "wrong": "robe",
+          "right": "dress",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"He is wearing a bathrobe.\" Fill the gap: Il porte un ___.",
+          "correct": "peignoir",
+          "accept": [
+            "peignoir"
+          ],
+          "explanation": "A bathrobe is un peignoir; une robe is a dress."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"une robe\" in English?",
+          "correct": "dress",
+          "accept": [
+            "dress",
+            "a dress"
+          ],
+          "explanation": "Une robe is a dress."
+        }
+      ]
+    },
+    {
+      "key": "ff-caution",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "caution",
+      "title": "une caution is a deposit",
+      "explanation": "Une caution is a deposit or guarantee, for example when you rent a flat. Caution, being careful, is la prudence.",
+      "pairs": [
+        {
+          "wrong": "caution",
+          "right": "prudence",
+          "lang": "fr"
+        },
+        {
+          "wrong": "caution",
+          "right": "deposit",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Drive with caution.\" Fill the gap: Conduisez avec ___.",
+          "correct": "prudence",
+          "accept": [
+            "prudence",
+            "précaution"
+          ],
+          "explanation": "La prudence is caution; une caution is a deposit."
+        },
+        {
+          "kind": "short",
+          "prompt": "When you rent a flat, what is \"la caution\" in English?",
+          "correct": "deposit",
+          "accept": [
+            "deposit",
+            "the deposit",
+            "a deposit",
+            "security deposit",
+            "the security deposit"
+          ],
+          "explanation": "La caution is money held as a guarantee."
+        }
+      ]
+    },
+    {
+      "key": "ff-gentil",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "gentil",
+      "title": "gentil means kind",
+      "explanation": "Gentil means kind or nice: Elle est très gentille. Gentle, soft and calm, is doux (douce).",
+      "pairs": [
+        {
+          "wrong": "gentille",
+          "right": "douce",
+          "lang": "fr"
+        },
+        {
+          "wrong": "gentle",
+          "right": "kind",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"She has a gentle voice.\" Fill the gap: Elle a une voix ___.",
+          "correct": "douce",
+          "accept": [
+            "douce"
+          ],
+          "explanation": "Doux, douce means gentle; gentil means kind."
+        },
+        {
+          "kind": "short",
+          "prompt": "What does \"gentil\" mean in English?",
+          "correct": "kind",
+          "accept": [
+            "kind",
+            "nice"
+          ],
+          "explanation": "Gentil is about being kind to others."
+        }
+      ]
+    },
+    {
+      "key": "ff-hasard",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "hasard",
+      "title": "le hasard is chance",
+      "explanation": "Le hasard is chance, things happening at random: par hasard means by chance. A hazard, a danger, is un danger or un risque.",
+      "pairs": [
+        {
+          "wrong": "hasard",
+          "right": "danger",
+          "lang": "fr"
+        },
+        {
+          "wrong": "hazard",
+          "right": "chance",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Smoking is a health hazard.\" Fill the gap: Fumer est un ___ pour la santé.",
+          "correct": "danger",
+          "accept": [
+            "danger",
+            "risque"
+          ],
+          "explanation": "A hazard is un danger or un risque; le hasard is chance."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: par hasard",
+          "correct": "by chance",
+          "accept": [
+            "by chance",
+            "by accident",
+            "by coincidence",
+            "accidentally"
+          ],
+          "explanation": "Le hasard is chance."
+        }
+      ]
+    },
+    {
+      "key": "ff-crier",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "crier",
+      "title": "crier means to shout",
+      "explanation": "Crier means to shout or to scream: Il crie. To cry, with tears, is pleurer.",
+      "pairs": [
+        {
+          "wrong": "crie",
+          "right": "pleure",
+          "lang": "fr"
+        },
+        {
+          "wrong": "crying",
+          "right": "shouting",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"The baby is crying.\" Fill the gap: Le bébé ___.",
+          "correct": "pleure",
+          "accept": [
+            "pleure"
+          ],
+          "explanation": "Pleurer is to cry with tears; crier is to shout."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: Il crie.",
+          "correct": "He is shouting",
+          "accept": [
+            "He is shouting",
+            "He's shouting",
+            "He shouts",
+            "He is yelling",
+            "He's yelling",
+            "He yells",
+            "He is screaming",
+            "He's screaming",
+            "He screams"
+          ],
+          "explanation": "Crier is to shout."
+        }
+      ]
+    },
+    {
+      "key": "ff-introduire",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "introduire",
+      "title": "introduire means to insert",
+      "explanation": "Introduire means to put in or insert: Introduisez votre carte. To introduce one person to another is présenter.",
+      "pairs": [
+        {
+          "wrong": "introduis",
+          "right": "présente",
+          "lang": "fr"
+        },
+        {
+          "wrong": "introduce",
+          "right": "insert",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Let me introduce my wife.\" Fill the gap: Je vous ___ ma femme.",
+          "correct": "présente",
+          "accept": [
+            "présente"
+          ],
+          "explanation": "Présenter is to introduce a person."
+        },
+        {
+          "kind": "short",
+          "prompt": "In \"Introduisez votre carte\", what does \"introduire\" mean in English?",
+          "correct": "to insert",
+          "accept": [
+            "to insert",
+            "insert",
+            "to put in",
+            "put in"
+          ],
+          "explanation": "Introduire is to put something in."
+        }
+      ]
+    },
+    {
+      "key": "ff-avertissement",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "avertissement",
+      "title": "un avertissement is a warning",
+      "explanation": "Un avertissement is a warning. An advertisement is une publicité, often shortened to une pub.",
+      "pairs": [
+        {
+          "wrong": "avertissement",
+          "right": "publicité",
+          "lang": "fr"
+        },
+        {
+          "wrong": "advertisement",
+          "right": "warning",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I saw an advertisement on TV.\" Fill the gap: J'ai vu une ___ à la télé.",
+          "correct": "publicité",
+          "accept": [
+            "publicité",
+            "pub"
+          ],
+          "explanation": "An advertisement is une publicité."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"un avertissement\" in English?",
+          "correct": "warning",
+          "accept": [
+            "warning",
+            "a warning"
+          ],
+          "explanation": "Un avertissement is a warning."
+        }
+      ]
+    },
+    {
+      "key": "ff-comprehensif",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "compréhensif",
+      "title": "compréhensif means understanding",
+      "explanation": "Compréhensif describes a person who is understanding: Mon chef est compréhensif. A comprehensive list or guide is complet or exhaustif.",
+      "pairs": [
+        {
+          "wrong": "compréhensif",
+          "right": "complet",
+          "lang": "fr"
+        },
+        {
+          "wrong": "comprehensive",
+          "right": "understanding",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"a comprehensive guide\" Fill the gap: un guide ___",
+          "correct": "complet",
+          "accept": [
+            "complet",
+            "exhaustif"
+          ],
+          "explanation": "Complet means comprehensive; compréhensif means understanding."
+        },
+        {
+          "kind": "short",
+          "prompt": "In \"Mon chef est très compréhensif\", what does \"compréhensif\" mean in English?",
+          "correct": "understanding",
+          "accept": [
+            "understanding"
+          ],
+          "explanation": "Compréhensif describes someone who understands others."
+        }
+      ]
+    },
+    {
+      "key": "ff-quitter",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "quitter",
+      "title": "quitter means to leave",
+      "explanation": "Quitter means to leave a place or a person: Je quitte Paris demain. To quit a habit is arrêter: J'arrête de fumer.",
+      "pairs": [
+        {
+          "wrong": "quitter",
+          "right": "arrêter",
+          "lang": "fr"
+        },
+        {
+          "wrong": "quit",
+          "right": "leave",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I want to quit smoking.\" Fill the gap: Je veux ___ de fumer.",
+          "correct": "arrêter",
+          "accept": [
+            "arrêter",
+            "cesser"
+          ],
+          "explanation": "Arrêter de is to stop doing something."
+        },
+        {
+          "kind": "short",
+          "prompt": "In \"Je quitte Paris demain\", what does \"quitter\" mean in English?",
+          "correct": "to leave",
+          "accept": [
+            "to leave",
+            "leave"
+          ],
+          "explanation": "Quitter is to leave."
+        }
+      ]
+    },
+    {
+      "key": "ff-reporter",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "reporter",
+      "title": "reporter means to postpone",
+      "explanation": "As a verb, reporter means to postpone: On reporte la réunion à lundi. To report a problem or a theft is signaler.",
+      "pairs": [
+        {
+          "wrong": "reporter",
+          "right": "signaler",
+          "lang": "fr"
+        },
+        {
+          "wrong": "report",
+          "right": "postpone",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I want to report a theft.\" Fill the gap: Je veux ___ un vol.",
+          "correct": "signaler",
+          "accept": [
+            "signaler",
+            "déclarer"
+          ],
+          "explanation": "Signaler is to report; reporter is to postpone."
+        },
+        {
+          "kind": "short",
+          "prompt": "In \"On reporte la réunion\", what does \"reporter\" mean in English?",
+          "correct": "to postpone",
+          "accept": [
+            "to postpone",
+            "postpone",
+            "to put off",
+            "put off",
+            "to delay",
+            "delay",
+            "to reschedule",
+            "reschedule"
+          ],
+          "explanation": "Reporter is to move to a later date."
+        }
+      ]
+    },
+    {
+      "key": "ff-cave",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "cave",
+      "title": "une cave is a cellar",
+      "explanation": "Une cave is a cellar, for example where wine is kept. A cave in a hill or a cliff is une grotte.",
+      "pairs": [
+        {
+          "wrong": "cave",
+          "right": "grotte",
+          "lang": "fr"
+        },
+        {
+          "wrong": "cave",
+          "right": "cellar",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"We visited a cave in the mountains.\" Fill the gap: Nous avons visité une ___ dans la montagne.",
+          "correct": "grotte",
+          "accept": [
+            "grotte",
+            "caverne"
+          ],
+          "explanation": "Une grotte is a cave; une cave is a cellar."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"la cave\" of a house in English?",
+          "correct": "cellar",
+          "accept": [
+            "cellar",
+            "the cellar",
+            "basement",
+            "the basement"
+          ],
+          "explanation": "La cave is the cellar."
+        }
+      ]
+    },
+    {
+      "key": "ff-entree",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "entrée",
+      "title": "l'entrée is the starter",
+      "explanation": "In a French meal, l'entrée is the starter, which comes before the main course. The main course is le plat principal, or simply le plat.",
+      "pairs": [
+        {
+          "wrong": "entrée",
+          "right": "plat principal",
+          "lang": "fr"
+        },
+        {
+          "wrong": "main course",
+          "right": "starter",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"For the main course, I'll have the fish.\" Fill the gap: Comme ___, je prends le poisson.",
+          "correct": "plat principal",
+          "accept": [
+            "plat principal",
+            "plat",
+            "plat de résistance"
+          ],
+          "explanation": "The main course is le plat principal."
+        },
+        {
+          "kind": "short",
+          "prompt": "On a French menu, what is \"l'entrée\" in English?",
+          "correct": "starter",
+          "accept": [
+            "starter",
+            "the starter",
+            "appetizer",
+            "appetiser",
+            "first course",
+            "the first course"
+          ],
+          "explanation": "L'entrée opens the meal."
+        }
+      ]
+    },
+    {
+      "key": "ff-nouvelle",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "nouvelle",
+      "title": "une nouvelle is news or a short story",
+      "explanation": "Une nouvelle is a piece of news or, in literature, a short story. A novel is un roman.",
+      "pairs": [
+        {
+          "wrong": "nouvelle",
+          "right": "roman",
+          "lang": "fr"
+        },
+        {
+          "wrong": "novel",
+          "right": "short story",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"She is writing a novel.\" Fill the gap: Elle écrit un ___.",
+          "correct": "roman",
+          "accept": [
+            "roman"
+          ],
+          "explanation": "A novel is un roman."
+        },
+        {
+          "kind": "short",
+          "prompt": "In literature, what is \"une nouvelle\" in English?",
+          "correct": "short story",
+          "accept": [
+            "short story",
+            "a short story"
+          ],
+          "explanation": "Une nouvelle is much shorter than a novel."
+        }
+      ]
+    },
+    {
+      "key": "ff-patron",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "patron",
+      "title": "le patron is the boss",
+      "explanation": "Le patron, la patronne, is the boss or the owner of a business. The patrons, the customers, of a café or a shop are les clients.",
+      "pairs": [
+        {
+          "wrong": "patrons",
+          "right": "clients",
+          "lang": "fr"
+        },
+        {
+          "wrong": "patron",
+          "right": "boss",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"The café's patrons love the terrace.\" Fill the gap: Les ___ du café adorent la terrasse.",
+          "correct": "clients",
+          "accept": [
+            "clients",
+            "habitués"
+          ],
+          "explanation": "Customers are les clients; le patron runs the place."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"le patron\" in English?",
+          "correct": "boss",
+          "accept": [
+            "boss",
+            "the boss",
+            "owner",
+            "the owner",
+            "manager"
+          ],
+          "explanation": "Le patron is the boss."
+        }
+      ]
+    },
+    {
+      "key": "ff-valable",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "valable",
+      "title": "valable means valid",
+      "explanation": "Valable means valid: Ce billet est valable un an. Something valuable is précieux or de valeur.",
+      "pairs": [
+        {
+          "wrong": "valable",
+          "right": "précieuse",
+          "lang": "fr"
+        },
+        {
+          "wrong": "valuable",
+          "right": "valid",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"a valuable ring\" Fill the gap: une bague ___",
+          "correct": "précieuse",
+          "accept": [
+            "précieuse",
+            "de valeur"
+          ],
+          "explanation": "Précieux, précieuse means valuable; valable means valid."
+        },
+        {
+          "kind": "short",
+          "prompt": "In \"Ce billet est valable un an\", what does \"valable\" mean in English?",
+          "correct": "valid",
+          "accept": [
+            "valid"
+          ],
+          "explanation": "Valable means it can still be used."
+        }
+      ]
+    },
+    {
+      "key": "ff-tentative",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "tentative",
+      "title": "une tentative is an attempt",
+      "explanation": "Une tentative is an attempt: une tentative de record. For tentative, meaning not final, say provisoire.",
+      "pairs": [
+        {
+          "wrong": "tentative",
+          "right": "provisoire",
+          "lang": "fr"
+        },
+        {
+          "wrong": "tentative",
+          "right": "attempt",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"a tentative date\" Fill the gap: une date ___",
+          "correct": "provisoire",
+          "accept": [
+            "provisoire",
+            "à confirmer"
+          ],
+          "explanation": "Provisoire means not final; une tentative is an attempt."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"une tentative\" in English?",
+          "correct": "attempt",
+          "accept": [
+            "attempt",
+            "an attempt",
+            "try",
+            "a try"
+          ],
+          "explanation": "Une tentative is an attempt."
+        }
+      ]
+    },
+    {
+      "key": "ff-petrole",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "pétrole",
+      "title": "le pétrole is crude oil",
+      "explanation": "Le pétrole is crude oil, pumped from the ground. Petrol for a car is l'essence.",
+      "pairs": [
+        {
+          "wrong": "pétrole",
+          "right": "essence",
+          "lang": "fr"
+        },
+        {
+          "wrong": "petrol",
+          "right": "oil",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I'm putting petrol in the car.\" Fill the gap: Je mets ___ dans la voiture.",
+          "correct": "de l'essence",
+          "accept": [
+            "de l'essence",
+            "du carburant",
+            "du sans-plomb",
+            "du sans plomb"
+          ],
+          "explanation": "Petrol is l'essence; le pétrole is crude oil."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"le pétrole\" in English?",
+          "correct": "oil",
+          "accept": [
+            "oil",
+            "crude oil",
+            "petroleum",
+            "crude"
+          ],
+          "explanation": "Le pétrole is crude oil."
+        }
+      ]
+    },
+    {
+      "key": "ff-fournitures",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "fournitures",
+      "title": "les fournitures are supplies",
+      "explanation": "Les fournitures are supplies, as in les fournitures scolaires. Furniture is les meubles; one piece of furniture is un meuble.",
+      "pairs": [
+        {
+          "wrong": "fournitures",
+          "right": "meubles",
+          "lang": "fr"
+        },
+        {
+          "wrong": "furniture",
+          "right": "supplies",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"We bought new furniture.\" Fill the gap: Nous avons acheté de nouveaux ___.",
+          "correct": "meubles",
+          "accept": [
+            "meubles"
+          ],
+          "explanation": "Furniture is les meubles."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: les fournitures scolaires",
+          "correct": "school supplies",
+          "accept": [
+            "school supplies",
+            "the school supplies",
+            "school stationery"
+          ],
+          "explanation": "Les fournitures are supplies such as pens and notebooks."
+        }
+      ]
+    },
+    {
+      "key": "ff-evidence",
+      "kind": "false_friend",
+      "level": "B2",
+      "label_fr": "évidence",
+      "title": "une évidence is something obvious",
+      "explanation": "Une évidence is something obvious: C'est une évidence means it's obvious. Evidence, proof, is une preuve or des preuves.",
+      "pairs": [
+        {
+          "wrong": "évidence",
+          "right": "preuve",
+          "lang": "fr"
+        },
+        {
+          "wrong": "evidence",
+          "right": "obvious",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"There is no evidence.\" Fill the gap: Il n'y a aucune ___.",
+          "correct": "preuve",
+          "accept": [
+            "preuve"
+          ],
+          "explanation": "Evidence is une preuve; une évidence is something obvious."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into English: C'est une évidence.",
+          "correct": "It's obvious",
+          "accept": [
+            "It's obvious",
+            "It is obvious",
+            "That's obvious",
+            "That is obvious",
+            "It's self-evident"
+          ],
+          "explanation": "Une évidence is something nobody needs to prove."
+        }
+      ]
+    },
+    {
+      "key": "ff-fastidieux",
+      "kind": "false_friend",
+      "level": "B2",
+      "label_fr": "fastidieux",
+      "title": "fastidieux means tedious",
+      "explanation": "Fastidieux means tedious or boring: un travail fastidieux. A fastidious person, very careful about details, is méticuleux or pointilleux.",
+      "pairs": [
+        {
+          "wrong": "fastidieux",
+          "right": "méticuleux",
+          "lang": "fr"
+        },
+        {
+          "wrong": "fastidious",
+          "right": "tedious",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"He is very fastidious.\" Fill the gap: Il est très ___.",
+          "correct": "méticuleux",
+          "accept": [
+            "méticuleux",
+            "pointilleux",
+            "maniaque"
+          ],
+          "explanation": "Méticuleux means fastidious; fastidieux means tedious."
+        },
+        {
+          "kind": "short",
+          "prompt": "In \"un travail fastidieux\", what does \"fastidieux\" mean in English?",
+          "correct": "tedious",
+          "accept": [
+            "tedious",
+            "boring",
+            "dull",
+            "tiresome",
+            "laborious"
+          ],
+          "explanation": "Fastidieux describes dull, repetitive work."
+        }
+      ]
+    },
+    {
+      "key": "ff-comedien",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "comédien",
+      "title": "un comédien is an actor",
+      "explanation": "Un comédien, une comédienne, is an actor, and not only in comedies. A comedian who tells jokes is un humoriste.",
+      "pairs": [
+        {
+          "wrong": "comédien",
+          "right": "humoriste",
+          "lang": "fr"
+        },
+        {
+          "wrong": "comedian",
+          "right": "actor",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"He is a stand-up comedian.\" Fill the gap: Il est ___.",
+          "correct": "humoriste",
+          "accept": [
+            "humoriste"
+          ],
+          "explanation": "A comedian is un humoriste; un comédien is an actor."
+        },
+        {
+          "kind": "short",
+          "prompt": "What is \"un comédien\" in English?",
+          "correct": "actor",
+          "accept": [
+            "actor",
+            "an actor",
+            "stage actor"
+          ],
+          "explanation": "Un comédien is an actor."
+        }
+      ]
+    },
+    {
+      "key": "ff-billion",
+      "kind": "false_friend",
+      "level": "B1",
+      "label_fr": "billion",
+      "title": "un billion is a trillion",
+      "explanation": "In French, a billion (1,000,000,000) is un milliard. Un billion is a million millions, what English calls a trillion.",
+      "pairs": [
+        {
+          "wrong": "billion",
+          "right": "milliard",
+          "lang": "fr"
+        },
+        {
+          "wrong": "billion",
+          "right": "trillion",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"one billion euros\" Fill the gap: un ___ d'euros",
+          "correct": "milliard",
+          "accept": [
+            "milliard"
+          ],
+          "explanation": "A billion is un milliard."
+        },
+        {
+          "kind": "short",
+          "prompt": "In French numbers, how much is \"un billion\" in English?",
+          "correct": "a trillion",
+          "accept": [
+            "a trillion",
+            "trillion",
+            "one trillion"
+          ],
+          "explanation": "Un billion has twelve zeros."
+        }
+      ]
+    },
+    {
+      "key": "ff-embrasser",
+      "kind": "false_friend",
+      "level": "A2",
+      "label_fr": "embrasser",
+      "title": "embrasser means to kiss",
+      "explanation": "Embrasser usually means to kiss: Il embrasse sa femme. To embrace or hug someone is serrer or prendre dans ses bras.",
+      "pairs": [
+        {
+          "wrong": "embrassé",
+          "right": "serré",
+          "lang": "fr"
+        },
+        {
+          "wrong": "embrace",
+          "right": "kiss",
+          "lang": "en"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"She hugged her son tightly.\" Fill the gap: Elle a ___ son fils dans ses bras.",
+          "correct": "serré",
+          "accept": [
+            "serré",
+            "pris"
+          ],
+          "explanation": "Serrer dans ses bras is to hug; embrasser is to kiss."
+        },
+        {
+          "kind": "short",
+          "prompt": "In \"Il embrasse sa femme\", what does \"embrasser\" mean in English?",
+          "correct": "to kiss",
+          "accept": [
+            "to kiss",
+            "kiss"
+          ],
+          "explanation": "Embrasser is to kiss."
+        }
+      ]
+    },
+    {
+      "key": "st-age-avoir",
+      "kind": "structure",
+      "level": "A1",
+      "label_fr": "avoir 20 ans",
+      "title": "age uses avoir: j'ai 20 ans",
+      "explanation": "French gives age with avoir, as if you have years: J'ai 20 ans, Quel âge as-tu ? Je suis 20 ans copies the English I am.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: I am 20 years old.",
+          "correct": "J'ai 20 ans",
+          "accept": [
+            "J'ai 20 ans",
+            "J'ai vingt ans"
+          ],
+          "explanation": "Age takes avoir."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into French: How old are you? (informal)",
+          "correct": "Quel âge as-tu",
+          "accept": [
+            "Quel âge as-tu",
+            "Tu as quel âge",
+            "Quel âge tu as",
+            "T'as quel âge",
+            "Quel âge est-ce que tu as"
+          ],
+          "explanation": "The question also uses avoir and âge."
+        }
+      ]
+    },
+    {
+      "key": "st-avoir-faim",
+      "kind": "structure",
+      "level": "A1",
+      "label_fr": "avoir faim, avoir froid",
+      "title": "I am hungry is j'ai faim",
+      "explanation": "Hunger, thirst, feeling hot or cold and fear use avoir: j'ai faim, j'ai soif, j'ai chaud, j'ai froid, j'ai peur. Je suis faim is wrong, and je suis chaud does not mean you feel hot.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: I am cold.",
+          "correct": "J'ai froid",
+          "accept": [
+            "J'ai froid"
+          ],
+          "explanation": "Feeling cold is avoir froid."
+        },
+        {
+          "kind": "mcq",
+          "prompt": "Which means \"I am hungry\"?",
+          "options": [
+            "J'ai faim",
+            "Je suis faim"
+          ],
+          "correct": "J'ai faim",
+          "explanation": "Hunger takes avoir."
+        }
+      ]
+    },
+    {
+      "key": "st-depuis-present",
+      "kind": "structure",
+      "level": "B1",
+      "label_fr": "depuis",
+      "title": "depuis takes the present tense",
+      "explanation": "For something that began in the past and is still true, French uses the present with depuis: J'habite ici depuis trois ans. Copying the English I have lived as j'ai habité ici depuis is a typical mistake.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I have been learning French for two years.\" Fill the gap: J'___ le français depuis deux ans. (apprendre)",
+          "correct": "apprends",
+          "accept": [
+            "apprends"
+          ],
+          "explanation": "It is still going on, so the present goes with depuis."
+        },
+        {
+          "kind": "mcq",
+          "prompt": "Which means \"I have lived here for three years\" (and still do)?",
+          "options": [
+            "J'habite ici depuis trois ans",
+            "J'ai habité ici depuis trois ans"
+          ],
+          "correct": "J'habite ici depuis trois ans",
+          "explanation": "Present tense with depuis for what still goes on."
+        }
+      ]
+    },
+    {
+      "key": "st-il-y-a-ago",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "il y a",
+      "title": "ago is il y a, before the time",
+      "explanation": "To say ago, put il y a before the length of time: Je suis arrivé il y a deux jours. Keeping the English order, deux jours il y a, does not work.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: two days ago",
+          "correct": "il y a deux jours",
+          "accept": [
+            "il y a deux jours",
+            "il y a 2 jours"
+          ],
+          "explanation": "Il y a comes first."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"I arrived three weeks ago.\" Fill the gap: Je suis arrivé ___ trois semaines.",
+          "correct": "il y a",
+          "accept": [
+            "il y a"
+          ],
+          "explanation": "Ago is il y a, placed before the time."
+        }
+      ]
+    },
+    {
+      "key": "st-chez",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "chez",
+      "title": "at someone's house is chez",
+      "explanation": "To say at or to someone's home, French uses chez: Je vais chez Marie, Je suis chez moi. À la maison de Marie copies the English word for word and sounds unnatural.",
+      "pairs": [
+        {
+          "wrong": "à la maison de",
+          "right": "chez",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I'm going to Marie's house.\" Fill the gap: Je vais ___ Marie.",
+          "correct": "chez",
+          "accept": [
+            "chez"
+          ],
+          "explanation": "Chez means at or to someone's place."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"I'm at the doctor's.\" Fill the gap: Je suis ___ le médecin.",
+          "correct": "chez",
+          "accept": [
+            "chez"
+          ],
+          "explanation": "Chez also works for shops and professionals: chez le médecin."
+        }
+      ]
+    },
+    {
+      "key": "st-manquer",
+      "kind": "structure",
+      "level": "B1",
+      "label_fr": "tu me manques",
+      "title": "I miss you is tu me manques",
+      "explanation": "With manquer, the person who is missed is the subject: tu me manques means I miss you. Je te manque means you miss me, the opposite of what English speakers often mean.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: I miss you. (informal)",
+          "correct": "Tu me manques",
+          "accept": [
+            "Tu me manques"
+          ],
+          "explanation": "The one who is missed comes first: tu me manques."
+        },
+        {
+          "kind": "mcq",
+          "prompt": "Which means \"I miss Paris\"?",
+          "options": [
+            "Paris me manque",
+            "Je manque Paris"
+          ],
+          "correct": "Paris me manque",
+          "explanation": "Paris is what is missed, so Paris is the subject."
+        }
+      ]
+    },
+    {
+      "key": "st-prendre-decision",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "prendre une décision",
+      "title": "make a decision is prendre une décision",
+      "explanation": "French takes a decision: prendre une décision. Faire une décision copies the English make.",
+      "pairs": [
+        {
+          "wrong": "faire une décision",
+          "right": "prendre une décision",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: to make a decision",
+          "correct": "prendre une décision",
+          "accept": [
+            "prendre une décision"
+          ],
+          "explanation": "Décision goes with prendre."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"I have made a decision.\" Fill the gap: J'ai ___ une décision.",
+          "correct": "pris",
+          "accept": [
+            "pris"
+          ],
+          "explanation": "Prendre une décision, so j'ai pris une décision."
+        }
+      ]
+    },
+    {
+      "key": "st-adjective-after-noun",
+      "kind": "structure",
+      "level": "A1",
+      "label_fr": "une voiture rouge",
+      "title": "most adjectives come after the noun",
+      "explanation": "Most French adjectives follow the noun: une voiture rouge, un film intéressant. A few short common ones, such as grand, petit, bon, beau, jeune and vieux, come before.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: a red car",
+          "correct": "une voiture rouge",
+          "accept": [
+            "une voiture rouge"
+          ],
+          "explanation": "Colours come after the noun."
+        },
+        {
+          "kind": "mcq",
+          "prompt": "Which is right for \"an interesting book\"?",
+          "options": [
+            "un livre intéressant",
+            "un intéressant livre"
+          ],
+          "correct": "un livre intéressant",
+          "explanation": "Intéressant follows the noun."
+        }
+      ]
+    },
+    {
+      "key": "st-body-parts",
+      "kind": "structure",
+      "level": "B1",
+      "label_fr": "se laver les mains",
+      "title": "body parts take le, la, les, not my",
+      "explanation": "With body parts, French usually uses a reflexive verb and le, la or les: Je me lave les mains, Il s'est cassé la jambe. J'ai lavé mes mains copies the English my.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: I am washing my hands.",
+          "correct": "Je me lave les mains",
+          "accept": [
+            "Je me lave les mains",
+            "Je suis en train de me laver les mains"
+          ],
+          "explanation": "Se laver plus les mains, not mes mains."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"She broke her arm.\" Fill the gap: Elle s'est cassé ___ bras.",
+          "correct": "le",
+          "accept": [
+            "le"
+          ],
+          "explanation": "The reflexive already says whose arm it is, so le bras."
+        }
+      ]
+    },
+    {
+      "key": "st-il-fait",
+      "kind": "structure",
+      "level": "A1",
+      "label_fr": "il fait froid",
+      "title": "weather uses il fait",
+      "explanation": "French describes the weather with il fait: il fait froid, il fait beau, il fait 20 degrés. C'est froid describes a thing, such as cold soup, not the weather.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: It is cold today.",
+          "correct": "Il fait froid aujourd'hui",
+          "accept": [
+            "Il fait froid aujourd'hui",
+            "Aujourd'hui, il fait froid",
+            "Aujourd'hui il fait froid"
+          ],
+          "explanation": "Weather takes il fait."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"The weather is nice.\" Fill the gap: Il ___ beau.",
+          "correct": "fait",
+          "accept": [
+            "fait"
+          ],
+          "explanation": "Il fait beau."
+        }
+      ]
+    },
+    {
+      "key": "st-countries",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "en France, au Japon, à Paris",
+      "title": "in a country is en or au; in a city is à",
+      "explanation": "With countries, French uses en for feminine names and those starting with a vowel (en France, en Iran), and au or aux for the others (au Japon, aux États-Unis). With cities it uses à: à Paris. Dans France is wrong.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I live in France.\" Fill the gap: J'habite ___ France.",
+          "correct": "en",
+          "accept": [
+            "en"
+          ],
+          "explanation": "La France is feminine, so en France."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"She works in Japan.\" Fill the gap: Elle travaille ___ Japon.",
+          "correct": "au",
+          "accept": [
+            "au"
+          ],
+          "explanation": "Le Japon is masculine, so au Japon."
+        }
+      ]
+    },
+    {
+      "key": "st-no-preposition",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "chercher, attendre, écouter, regarder",
+      "title": "look for, wait for, listen to: no preposition in French",
+      "explanation": "Chercher (look for), attendre (wait for), écouter (listen to), regarder (look at) and payer (pay for) take their object directly: J'attends le bus, Je cherche mes clés. Adding pour or à copies the English preposition.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I'm waiting for the bus.\" Fill the gap: J'attends ___ bus.",
+          "correct": "le",
+          "accept": [
+            "le"
+          ],
+          "explanation": "Attendre already contains the for."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into French: I am looking for my keys.",
+          "correct": "Je cherche mes clés",
+          "accept": [
+            "Je cherche mes clés",
+            "Je cherche mes clefs",
+            "Je suis en train de chercher mes clés",
+            "Je suis en train de chercher mes clefs"
+          ],
+          "explanation": "Chercher already contains the for."
+        }
+      ]
+    },
+    {
+      "key": "st-verbs-with-a",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "répondre à, téléphoner à",
+      "title": "answer, phone: répondre à, téléphoner à",
+      "explanation": "Some verbs take à where English has no preposition: répondre à une question, téléphoner à sa mère, obéir à ses parents. Je réponds la question is wrong.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I'm answering the question.\" Fill the gap: Je réponds ___ question.",
+          "correct": "à la",
+          "accept": [
+            "à la"
+          ],
+          "explanation": "Répondre à: you answer to the question."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"She phones her mother every day.\" Fill the gap: Elle téléphone ___ sa mère tous les jours.",
+          "correct": "à",
+          "accept": [
+            "à"
+          ],
+          "explanation": "Téléphoner à someone."
+        }
+      ]
+    },
+    {
+      "key": "st-profession-no-article",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "il est médecin",
+      "title": "jobs after être take no article",
+      "explanation": "After il est or elle est, a job takes no article: Elle est avocate, Il est médecin. With c'est you need one: C'est un médecin.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: He is a doctor.",
+          "correct": "Il est médecin",
+          "accept": [
+            "Il est médecin",
+            "C'est un médecin"
+          ],
+          "explanation": "No un after il est."
+        },
+        {
+          "kind": "mcq",
+          "prompt": "Which means \"She is a lawyer\"?",
+          "options": [
+            "Elle est avocate",
+            "Elle est une avocate"
+          ],
+          "correct": "Elle est avocate",
+          "explanation": "Elle est plus a job, with no article."
+        }
+      ]
+    },
+    {
+      "key": "st-partitive",
+      "kind": "structure",
+      "level": "A1",
+      "label_fr": "du, de la, des",
+      "title": "French needs du or de la where English has nothing",
+      "explanation": "Where English says I drink coffee, French needs an article: Je bois du café, Je mange de la soupe. Je bois café leaves it out.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I drink coffee in the morning.\" Fill the gap: Je bois ___ café le matin.",
+          "correct": "du",
+          "accept": [
+            "du"
+          ],
+          "explanation": "Some coffee: du café."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"She is eating soup.\" Fill the gap: Elle mange ___ soupe.",
+          "correct": "de la",
+          "accept": [
+            "de la"
+          ],
+          "explanation": "Soupe is feminine, so de la soupe."
+        }
+      ]
+    },
+    {
+      "key": "st-beaucoup-de",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "beaucoup de",
+      "title": "a lot of is beaucoup de",
+      "explanation": "Quantity words take de alone: beaucoup de livres, trop de sucre, peu de temps. Beaucoup des livres means many of the books, from a group you already named.",
+      "pairs": [
+        {
+          "wrong": "beaucoup des",
+          "right": "beaucoup de",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: a lot of books",
+          "correct": "beaucoup de livres",
+          "accept": [
+            "beaucoup de livres"
+          ],
+          "explanation": "Beaucoup takes de alone."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"I read a lot of books.\" Fill the gap: Je lis beaucoup ___ livres.",
+          "correct": "de",
+          "accept": [
+            "de"
+          ],
+          "explanation": "Beaucoup de, not beaucoup des."
+        }
+      ]
+    },
+    {
+      "key": "st-le-matin",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "le matin",
+      "title": "in the morning is le matin",
+      "explanation": "Parts of the day take le with no preposition: Je travaille le matin, Je cours le soir. Dans le matin copies the English in the morning.",
+      "pairs": [
+        {
+          "wrong": "dans le matin",
+          "right": "le matin",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: in the morning",
+          "correct": "le matin",
+          "accept": [
+            "le matin",
+            "dans la matinée"
+          ],
+          "explanation": "Just le matin."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"I run in the evening.\" Fill the gap: Je cours ___ soir.",
+          "correct": "le",
+          "accept": [
+            "le"
+          ],
+          "explanation": "Le soir, with no dans."
+        }
+      ]
+    },
+    {
+      "key": "st-en-voiture",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "en voiture, à pied",
+      "title": "by car is en voiture",
+      "explanation": "For vehicles you sit inside, French uses en: en voiture, en train, en avion. On foot is à pied, and by bike is à vélo (en vélo is also very common). Par voiture is wrong.",
+      "pairs": [
+        {
+          "wrong": "par voiture",
+          "right": "en voiture",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: by car",
+          "correct": "en voiture",
+          "accept": [
+            "en voiture"
+          ],
+          "explanation": "Travelling inside a vehicle takes en."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"I go to work on foot.\" Fill the gap: Je vais au travail ___ pied.",
+          "correct": "à",
+          "accept": [
+            "à"
+          ],
+          "explanation": "À pied."
+        }
+      ]
+    },
+    {
+      "key": "st-etre-auxiliary",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "je suis allé",
+      "title": "aller takes être in the past: je suis allé",
+      "explanation": "Aller, venir, partir, arriver, rester and a few other verbs form the passé composé with être: Je suis allé à Paris. English always says have, but j'ai allé is wrong.",
+      "pairs": [
+        {
+          "wrong": "j'ai allé",
+          "right": "je suis allé",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: I went to Paris. (a man speaking)",
+          "correct": "Je suis allé à Paris",
+          "accept": [
+            "Je suis allé à Paris"
+          ],
+          "explanation": "Aller takes être."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"She arrived yesterday.\" Fill the gap: Elle ___ arrivée hier.",
+          "correct": "est",
+          "accept": [
+            "est"
+          ],
+          "explanation": "Arriver takes être, and the participle agrees: elle est arrivée."
+        }
+      ]
+    },
+    {
+      "key": "st-si-imparfait",
+      "kind": "structure",
+      "level": "B1",
+      "label_fr": "si j'avais",
+      "title": "after si, no conditional: si j'avais",
+      "explanation": "In if sentences about something imagined, si takes the imparfait and the other half takes the conditional: Si j'avais le temps, je viendrais. Si j'aurais is a common mistake.",
+      "pairs": [
+        {
+          "wrong": "si j'aurais",
+          "right": "si j'avais",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: if I had time",
+          "correct": "si j'avais le temps",
+          "accept": [
+            "si j'avais le temps",
+            "si j'avais du temps"
+          ],
+          "explanation": "Si plus the imparfait."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"If I had money, I would travel.\" Fill the gap: Si j'___ de l'argent, je voyagerais.",
+          "correct": "avais",
+          "accept": [
+            "avais"
+          ],
+          "explanation": "The imparfait goes after si; the conditional goes in the other half."
+        }
+      ]
+    },
+    {
+      "key": "st-venir-de",
+      "kind": "structure",
+      "level": "B1",
+      "label_fr": "venir de",
+      "title": "have just done is venir de",
+      "explanation": "To say you have just done something, French uses venir de with an infinitive: Je viens de manger. J'ai juste mangé usually means I only ate.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I have just arrived.\" Fill the gap: Je ___ d'arriver.",
+          "correct": "viens",
+          "accept": [
+            "viens"
+          ],
+          "explanation": "Venir de plus infinitive means have just."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into French: We have just eaten.",
+          "correct": "Nous venons de manger",
+          "accept": [
+            "Nous venons de manger",
+            "On vient de manger"
+          ],
+          "explanation": "Venir de for something that just happened."
+        }
+      ]
+    },
+    {
+      "key": "st-dates",
+      "kind": "structure",
+      "level": "A1",
+      "label_fr": "le 3 mai",
+      "title": "dates: le 3 mai",
+      "explanation": "French dates put le and the number before the month, with no de and no th: le 3 mai, le 14 juillet. Only the first day is different: le 1er (premier) mai. Months take no capital letter.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: May 3rd",
+          "correct": "le 3 mai",
+          "accept": [
+            "le 3 mai",
+            "le trois mai"
+          ],
+          "explanation": "Le, then the number, then the month."
+        },
+        {
+          "kind": "mcq",
+          "prompt": "Which is right for \"on July 14th\"?",
+          "options": [
+            "le 14 juillet",
+            "juillet 14",
+            "le 14ème de juillet"
+          ],
+          "correct": "le 14 juillet",
+          "explanation": "Le plus number plus month, nothing else."
+        }
+      ]
+    },
+    {
+      "key": "st-jouer",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "jouer à, jouer de",
+      "title": "play a sport is jouer à; play an instrument is jouer de",
+      "explanation": "French says jouer à for sports and games (jouer au tennis) and jouer de for instruments (jouer du piano). Jouer le piano copies the English.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"He plays the piano.\" Fill the gap: Il joue ___ piano.",
+          "correct": "du",
+          "accept": [
+            "du"
+          ],
+          "explanation": "Instruments take de."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"We play football on Sundays.\" Fill the gap: On joue ___ foot le dimanche.",
+          "correct": "au",
+          "accept": [
+            "au"
+          ],
+          "explanation": "Sports take à."
+        }
+      ]
+    },
+    {
+      "key": "st-aimer-le",
+      "kind": "structure",
+      "level": "A1",
+      "label_fr": "j'aime le chocolat",
+      "title": "likes and dislikes take le, la, les",
+      "explanation": "After aimer, adorer, détester and préférer, French uses le, la or les for things in general: J'aime le chocolat, Je déteste les araignées. J'aime chocolat leaves it out.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I love cats.\" Fill the gap: J'adore ___ chats.",
+          "correct": "les",
+          "accept": [
+            "les"
+          ],
+          "explanation": "Cats in general: les chats."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"I like chocolate.\" Fill the gap: J'aime ___ chocolat.",
+          "correct": "le",
+          "accept": [
+            "le"
+          ],
+          "explanation": "After aimer, the general le, not du."
+        }
+      ]
+    },
+    {
+      "key": "st-avoir-mal",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "avoir mal à",
+      "title": "my head hurts is j'ai mal à la tête",
+      "explanation": "For pain in a part of the body, French says avoir mal à: J'ai mal à la tête, J'ai mal au dos. Ma tête fait mal copies the English; Ma tête me fait mal, with me, is correct too.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: I have a headache.",
+          "correct": "J'ai mal à la tête",
+          "accept": [
+            "J'ai mal à la tête"
+          ],
+          "explanation": "Avoir mal à plus the body part."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"My back hurts.\" Fill the gap: J'ai mal ___ dos.",
+          "correct": "au",
+          "accept": [
+            "au"
+          ],
+          "explanation": "À plus le dos makes au dos."
+        }
+      ]
+    },
+    {
+      "key": "st-quand-futur",
+      "kind": "structure",
+      "level": "B1",
+      "label_fr": "quand je serai",
+      "title": "future after quand: quand je serai",
+      "explanation": "When quand points to the future, French puts the future after it too: Je t'appellerai quand je serai à Paris. English uses the present (when I am), but quand je suis is wrong here.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I'll call you when I'm in Paris.\" Fill the gap: Je t'appellerai quand je ___ à Paris. (être)",
+          "correct": "serai",
+          "accept": [
+            "serai"
+          ],
+          "explanation": "Both halves are in the future."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"We will eat when he arrives.\" Fill the gap: Nous mangerons quand il ___. (arriver)",
+          "correct": "arrivera",
+          "accept": [
+            "arrivera"
+          ],
+          "explanation": "The arrival is in the future, so arrivera."
+        }
+      ]
+    },
+    {
+      "key": "st-avoir-lieu",
+      "kind": "structure",
+      "level": "B1",
+      "label_fr": "avoir lieu",
+      "title": "take place is avoir lieu",
+      "explanation": "An event takes place with avoir lieu: Le concert a lieu samedi. Prendre place means to take a seat.",
+      "pairs": [
+        {
+          "wrong": "prend place",
+          "right": "a lieu",
+          "lang": "fr"
+        },
+        {
+          "wrong": "prendre place",
+          "right": "avoir lieu",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"The concert takes place on Saturday.\" Fill the gap: Le concert ___ samedi.",
+          "correct": "a lieu",
+          "accept": [
+            "a lieu",
+            "se déroule"
+          ],
+          "explanation": "Avoir lieu: le concert a lieu."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into French: to take place (an event)",
+          "correct": "avoir lieu",
+          "accept": [
+            "avoir lieu",
+            "se dérouler"
+          ],
+          "explanation": "Events avoir lieu."
+        }
+      ]
+    },
+    {
+      "key": "st-rendre-visite",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "rendre visite à",
+      "title": "visit a person is rendre visite à",
+      "explanation": "Visiter is for places: visiter un musée. To visit a person, French says rendre visite à: Je rends visite à ma grand-mère.",
+      "pairs": [
+        {
+          "wrong": "visiter",
+          "right": "rendre visite à",
+          "lang": "fr"
+        },
+        {
+          "wrong": "visitons",
+          "right": "rendons visite à",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I'm going to visit my grandmother.\" Fill the gap: Je vais ___ ma grand-mère.",
+          "correct": "rendre visite à",
+          "accept": [
+            "rendre visite à",
+            "voir"
+          ],
+          "explanation": "People get rendre visite à (or simply voir); places get visiter."
+        },
+        {
+          "kind": "mcq",
+          "prompt": "Which means \"We are visiting our friends\"?",
+          "options": [
+            "Nous rendons visite à nos amis",
+            "Nous visitons nos amis"
+          ],
+          "correct": "Nous rendons visite à nos amis",
+          "explanation": "Rendre visite à for people."
+        }
+      ]
+    },
+    {
+      "key": "st-no-progressive",
+      "kind": "structure",
+      "level": "A1",
+      "label_fr": "je mange",
+      "title": "I am eating is je mange",
+      "explanation": "French has one present tense for both I eat and I am eating: je mange. Je suis mangeant does not exist; to stress that it is happening now, say je suis en train de manger.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: I am eating.",
+          "correct": "Je mange",
+          "accept": [
+            "Je mange",
+            "Je suis en train de manger"
+          ],
+          "explanation": "The simple present covers both."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"What are you doing? I'm reading.\" Fill the gap: Je ___. (lire)",
+          "correct": "lis",
+          "accept": [
+            "lis",
+            "suis en train de lire"
+          ],
+          "explanation": "Je lis covers I am reading."
+        }
+      ]
+    },
+    {
+      "key": "st-dependre-de",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "ça dépend de",
+      "title": "depend on is dépendre de",
+      "explanation": "Dépendre takes de: Ça dépend du temps, Ça dépend de toi. Dépendre sur copies the English depend on.",
+      "pairs": [
+        {
+          "wrong": "dépend sur",
+          "right": "dépend de",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "Translate into French: It depends on you. (informal)",
+          "correct": "Ça dépend de toi",
+          "accept": [
+            "Ça dépend de toi",
+            "Cela dépend de toi"
+          ],
+          "explanation": "Dépendre de."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"It depends on the weather.\" Fill the gap: Ça dépend ___ temps.",
+          "correct": "du",
+          "accept": [
+            "du"
+          ],
+          "explanation": "De plus le temps makes du temps."
+        }
+      ]
+    },
+    {
+      "key": "st-pendant",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "pendant",
+      "title": "for a length of time is pendant",
+      "explanation": "For how long something lasted, French uses pendant: J'ai habité à Lyon pendant deux ans. Pour with a time is mostly for a planned stay: Je pars pour une semaine.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I worked there for five years.\" Fill the gap: J'ai travaillé là-bas ___ cinq ans.",
+          "correct": "pendant",
+          "accept": [
+            "pendant",
+            "durant"
+          ],
+          "explanation": "A finished length of time takes pendant."
+        },
+        {
+          "kind": "mcq",
+          "prompt": "Which means \"I slept for ten hours\"?",
+          "options": [
+            "J'ai dormi pendant dix heures",
+            "J'ai dormi pour dix heures"
+          ],
+          "correct": "J'ai dormi pendant dix heures",
+          "explanation": "Pendant for how long it lasted."
+        }
+      ]
+    },
+    {
+      "key": "st-entrer-dans",
+      "kind": "structure",
+      "level": "A2",
+      "label_fr": "entrer dans",
+      "title": "enter a room is entrer dans",
+      "explanation": "Entrer needs dans before the place: Il entre dans la cuisine. Il entre la cuisine copies the English enter the kitchen.",
+      "pairs": [],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"She enters the shop.\" Fill the gap: Elle entre ___ le magasin.",
+          "correct": "dans",
+          "accept": [
+            "dans"
+          ],
+          "explanation": "Entrer dans."
+        },
+        {
+          "kind": "short",
+          "prompt": "Translate into French: I enter the room.",
+          "correct": "J'entre dans la pièce",
+          "accept": [
+            "J'entre dans la pièce",
+            "J'entre dans la salle",
+            "J'entre dans la chambre"
+          ],
+          "explanation": "Entrer dans."
+        }
+      ]
+    },
+    {
+      "key": "cf-a-a",
+      "kind": "confusable",
+      "level": "A1",
+      "label_fr": "a, à",
+      "title": "a (has) and à (to, at)",
+      "explanation": "A without an accent is a form of avoir: Il a un chien. À with an accent is the preposition: Je vais à Paris. If avait fits, write a.",
+      "pairs": [
+        {
+          "wrong": "a",
+          "right": "à",
+          "lang": "fr"
+        },
+        {
+          "wrong": "à",
+          "right": "a",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"She has a cat.\" Fill the gap: Elle ___ un chat.",
+          "correct": "a",
+          "accept": [
+            "a"
+          ],
+          "explanation": "Has is a, from avoir."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"We are going to Lyon.\" Fill the gap: Nous allons ___ Lyon.",
+          "correct": "à",
+          "accept": [
+            "à"
+          ],
+          "explanation": "To is à, with an accent."
+        }
+      ]
+    },
+    {
+      "key": "cf-ou-ou",
+      "kind": "confusable",
+      "level": "A1",
+      "label_fr": "ou, où",
+      "title": "ou (or) and où (where)",
+      "explanation": "Ou without an accent means or: du thé ou du café. Où with an accent means where: Où habites-tu ?",
+      "pairs": [
+        {
+          "wrong": "ou",
+          "right": "où",
+          "lang": "fr"
+        },
+        {
+          "wrong": "où",
+          "right": "ou",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Where do you live?\" Fill the gap: ___ habites-tu ?",
+          "correct": "où",
+          "accept": [
+            "où"
+          ],
+          "explanation": "Where is où."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"Tea or coffee?\" Fill the gap: Du thé ___ du café ?",
+          "correct": "ou",
+          "accept": [
+            "ou"
+          ],
+          "explanation": "Or is ou, with no accent."
+        }
+      ]
+    },
+    {
+      "key": "cf-et-est",
+      "kind": "confusable",
+      "level": "A1",
+      "label_fr": "et, est",
+      "title": "et (and) and est (is)",
+      "explanation": "Et means and: Paul et Marie. Est is a form of être: Elle est française. They sound the same, so ask whether you mean is.",
+      "pairs": [
+        {
+          "wrong": "et",
+          "right": "est",
+          "lang": "fr"
+        },
+        {
+          "wrong": "est",
+          "right": "et",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"She is French.\" Fill the gap: Elle ___ française.",
+          "correct": "est",
+          "accept": [
+            "est"
+          ],
+          "explanation": "Is is est."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"Paul and Marie are here.\" Fill the gap: Paul ___ Marie sont là.",
+          "correct": "et",
+          "accept": [
+            "et"
+          ],
+          "explanation": "And is et."
+        }
+      ]
+    },
+    {
+      "key": "cf-son-sont",
+      "kind": "confusable",
+      "level": "A1",
+      "label_fr": "son, sont",
+      "title": "son (his, her) and sont (are)",
+      "explanation": "Son is a possessive: son livre, his or her book. Sont is a form of être: Ils sont partis. If étaient fits, write sont.",
+      "pairs": [
+        {
+          "wrong": "son",
+          "right": "sont",
+          "lang": "fr"
+        },
+        {
+          "wrong": "sont",
+          "right": "son",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"They are tired.\" Fill the gap: Ils ___ fatigués.",
+          "correct": "sont",
+          "accept": [
+            "sont"
+          ],
+          "explanation": "Are is sont."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"He lost his phone.\" Fill the gap: Il a perdu ___ téléphone.",
+          "correct": "son",
+          "accept": [
+            "son"
+          ],
+          "explanation": "His is son."
+        }
+      ]
+    },
+    {
+      "key": "cf-ce-se",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "ce, se",
+      "title": "ce (this, it) and se (himself, herself)",
+      "explanation": "Se is the reflexive pronoun that goes with a verb: Il se lève. Ce goes before a noun or stands for a thing: ce livre, ce que je veux.",
+      "pairs": [
+        {
+          "wrong": "ce",
+          "right": "se",
+          "lang": "fr"
+        },
+        {
+          "wrong": "se",
+          "right": "ce",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"He gets up early.\" Fill the gap: Il ___ lève tôt.",
+          "correct": "se",
+          "accept": [
+            "se"
+          ],
+          "explanation": "Se lever: il se lève."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"This book is good.\" Fill the gap: ___ livre est bon.",
+          "correct": "ce",
+          "accept": [
+            "ce"
+          ],
+          "explanation": "This is ce."
+        }
+      ]
+    },
+    {
+      "key": "cf-ces-ses",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "ces, ses",
+      "title": "ces (these) and ses (his, her)",
+      "explanation": "Ces means these or those: ces chaussures. Ses means his or her, for more than one thing: Marie a perdu ses clés.",
+      "pairs": [
+        {
+          "wrong": "ces",
+          "right": "ses",
+          "lang": "fr"
+        },
+        {
+          "wrong": "ses",
+          "right": "ces",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Marie lost her keys.\" Fill the gap: Marie a perdu ___ clés.",
+          "correct": "ses",
+          "accept": [
+            "ses"
+          ],
+          "explanation": "Her keys: ses clés."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"I love these shoes.\" Fill the gap: J'adore ___ chaussures.",
+          "correct": "ces",
+          "accept": [
+            "ces"
+          ],
+          "explanation": "These shoes: ces chaussures."
+        }
+      ]
+    },
+    {
+      "key": "cf-cest-sest",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "c'est, s'est",
+      "title": "c'est (it is) and s'est (reflexive past)",
+      "explanation": "C'est means it is or this is: C'est mon frère. S'est is se with être in a reflexive past tense: Il s'est trompé.",
+      "pairs": [
+        {
+          "wrong": "c'est",
+          "right": "s'est",
+          "lang": "fr"
+        },
+        {
+          "wrong": "s'est",
+          "right": "c'est",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"He made a mistake.\" Fill the gap: Il ___ trompé.",
+          "correct": "s'est",
+          "accept": [
+            "s'est"
+          ],
+          "explanation": "Se tromper in the past: il s'est trompé."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"It's my brother.\" Fill the gap: ___ mon frère.",
+          "correct": "c'est",
+          "accept": [
+            "c'est"
+          ],
+          "explanation": "It is: c'est."
+        }
+      ]
+    },
+    {
+      "key": "cf-serai-serais",
+      "kind": "confusable",
+      "level": "B1",
+      "label_fr": "serai, serais",
+      "title": "serai (will be) and serais (would be)",
+      "explanation": "Je serai is the future: Je serai là demain. Je serais is the conditional: Je serais content de venir. Other verbs work the same way: j'irai and j'irais, j'aurai and j'aurais.",
+      "pairs": [
+        {
+          "wrong": "serai",
+          "right": "serais",
+          "lang": "fr"
+        },
+        {
+          "wrong": "serais",
+          "right": "serai",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I will be there tomorrow.\" Fill the gap: Je ___ là demain.",
+          "correct": "serai",
+          "accept": [
+            "serai"
+          ],
+          "explanation": "Will be is the future, serai."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"I would be happy to help.\" Fill the gap: Je ___ content d'aider.",
+          "correct": "serais",
+          "accept": [
+            "serais"
+          ],
+          "explanation": "Would be is the conditional, serais."
+        }
+      ]
+    },
+    {
+      "key": "cf-er-e",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "-er, -é",
+      "title": "-er (infinitive) and -é (past participle)",
+      "explanation": "After verbs like aller, vouloir and pouvoir, and after a preposition, use the infinitive in -er: Je vais manger. After avoir or être, use the participle in -é: J'ai mangé. A quick test: if vendre fits in its place, write -er; if vendu fits, write -é.",
+      "pairs": [
+        {
+          "wrong": "manger",
+          "right": "mangé",
+          "lang": "fr"
+        },
+        {
+          "wrong": "mangé",
+          "right": "manger",
+          "lang": "fr"
+        },
+        {
+          "wrong": "parler",
+          "right": "parlé",
+          "lang": "fr"
+        },
+        {
+          "wrong": "parlé",
+          "right": "parler",
+          "lang": "fr"
+        },
+        {
+          "wrong": "travailler",
+          "right": "travaillé",
+          "lang": "fr"
+        },
+        {
+          "wrong": "travaillé",
+          "right": "travailler",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I'm going to eat an apple.\" Fill the gap: Je vais ___ une pomme. (manger)",
+          "correct": "manger",
+          "accept": [
+            "manger"
+          ],
+          "explanation": "After aller, the infinitive: je vais manger."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"We spoke to the teacher.\" Fill the gap: Nous avons ___ au professeur. (parler)",
+          "correct": "parlé",
+          "accept": [
+            "parlé"
+          ],
+          "explanation": "After avoir, the participle: nous avons parlé."
+        }
+      ]
+    },
+    {
+      "key": "cf-du-du",
+      "kind": "confusable",
+      "level": "B1",
+      "label_fr": "du, dû",
+      "title": "du (some, of the) and dû (had to)",
+      "explanation": "Du is an article: du pain, le livre du professeur. Dû, with a circumflex, is the past participle of devoir: J'ai dû partir, I had to leave.",
+      "pairs": [
+        {
+          "wrong": "du",
+          "right": "dû",
+          "lang": "fr"
+        },
+        {
+          "wrong": "dû",
+          "right": "du",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I had to leave early.\" Fill the gap: J'ai ___ partir tôt.",
+          "correct": "dû",
+          "accept": [
+            "dû"
+          ],
+          "explanation": "Had to is the participle of devoir, dû."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"He drinks milk.\" Fill the gap: Il boit ___ lait.",
+          "correct": "du",
+          "accept": [
+            "du"
+          ],
+          "explanation": "Some milk: du lait."
+        }
+      ]
+    },
+    {
+      "key": "cf-sur-sur",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "sur, sûr",
+      "title": "sur (on) and sûr (sure)",
+      "explanation": "Sur means on: sur la table. Sûr, with a circumflex, means sure: Tu es sûr ?",
+      "pairs": [
+        {
+          "wrong": "sur",
+          "right": "sûr",
+          "lang": "fr"
+        },
+        {
+          "wrong": "sûr",
+          "right": "sur",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Are you sure?\" Fill the gap: Tu es ___ ?",
+          "correct": "sûr",
+          "accept": [
+            "sûr",
+            "sûre"
+          ],
+          "explanation": "Sure is sûr."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"The book is on the table.\" Fill the gap: Le livre est ___ la table.",
+          "correct": "sur",
+          "accept": [
+            "sur"
+          ],
+          "explanation": "On is sur."
+        }
+      ]
+    },
+    {
+      "key": "cf-la-la",
+      "kind": "confusable",
+      "level": "A1",
+      "label_fr": "la, là",
+      "title": "la (the) and là (there)",
+      "explanation": "La is an article or a pronoun: la maison, je la vois. Là, with an accent, means there or here: Je suis là.",
+      "pairs": [
+        {
+          "wrong": "la",
+          "right": "là",
+          "lang": "fr"
+        },
+        {
+          "wrong": "là",
+          "right": "la",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I'm here!\" Fill the gap: Je suis ___ !",
+          "correct": "là",
+          "accept": [
+            "là",
+            "ici"
+          ],
+          "explanation": "Here or there is là."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"The house is big.\" Fill the gap: ___ maison est grande.",
+          "correct": "la",
+          "accept": [
+            "la"
+          ],
+          "explanation": "The is la."
+        }
+      ]
+    },
+    {
+      "key": "cf-peu-peut",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "peu, peut, peux",
+      "title": "peu (little) and peut (can)",
+      "explanation": "Peu means little or not much: un peu de sucre. Peut and peux are forms of pouvoir: Il peut venir, je peux venir.",
+      "pairs": [
+        {
+          "wrong": "peu",
+          "right": "peut",
+          "lang": "fr"
+        },
+        {
+          "wrong": "peut",
+          "right": "peu",
+          "lang": "fr"
+        },
+        {
+          "wrong": "peu",
+          "right": "peux",
+          "lang": "fr"
+        },
+        {
+          "wrong": "peux",
+          "right": "peu",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"He can come tomorrow.\" Fill the gap: Il ___ venir demain.",
+          "correct": "peut",
+          "accept": [
+            "peut"
+          ],
+          "explanation": "Can is a form of pouvoir: il peut."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"A little sugar, please.\" Fill the gap: Un ___ de sucre, s'il vous plaît.",
+          "correct": "peu",
+          "accept": [
+            "peu"
+          ],
+          "explanation": "A little is un peu."
+        }
+      ]
+    },
+    {
+      "key": "cf-quelle-qu-elle",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "quelle, qu'elle",
+      "title": "quelle (which) and qu'elle (that she)",
+      "explanation": "Quelle asks which or what before a feminine noun: Quelle heure est-il ? Qu'elle is que plus elle: Je pense qu'elle viendra.",
+      "pairs": [
+        {
+          "wrong": "quelle",
+          "right": "qu'elle",
+          "lang": "fr"
+        },
+        {
+          "wrong": "qu'elle",
+          "right": "quelle",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I think that she is right.\" Fill the gap: Je pense ___ a raison.",
+          "correct": "qu'elle",
+          "accept": [
+            "qu'elle"
+          ],
+          "explanation": "That she is que plus elle."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"What time is it?\" Fill the gap: ___ heure est-il ?",
+          "correct": "quelle",
+          "accept": [
+            "quelle"
+          ],
+          "explanation": "Which or what before heure is quelle."
+        }
+      ]
+    },
+    {
+      "key": "cf-leur-leurs",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "leur, leurs",
+      "title": "leur before a verb never takes s",
+      "explanation": "Before a verb, leur is a pronoun meaning to them and never takes an s: Je leur parle. Before a noun it means their, and takes an s in the plural: leurs enfants.",
+      "pairs": [
+        {
+          "wrong": "leur",
+          "right": "leurs",
+          "lang": "fr"
+        },
+        {
+          "wrong": "leurs",
+          "right": "leur",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I'm speaking to them.\" Fill the gap: Je ___ parle.",
+          "correct": "leur",
+          "accept": [
+            "leur"
+          ],
+          "explanation": "To them, before a verb, is leur."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"They love their children.\" Fill the gap: Ils aiment ___ enfants.",
+          "correct": "leurs",
+          "accept": [
+            "leurs"
+          ],
+          "explanation": "Their, before a plural noun, is leurs."
+        }
+      ]
+    },
+    {
+      "key": "cf-on-ont",
+      "kind": "confusable",
+      "level": "A1",
+      "label_fr": "on, ont",
+      "title": "on (we, one) and ont (have)",
+      "explanation": "On is a subject pronoun: On va au cinéma ? Ont is a form of avoir: Ils ont faim. If avaient fits, write ont.",
+      "pairs": [
+        {
+          "wrong": "on",
+          "right": "ont",
+          "lang": "fr"
+        },
+        {
+          "wrong": "ont",
+          "right": "on",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"They are hungry.\" Fill the gap: Ils ___ faim.",
+          "correct": "ont",
+          "accept": [
+            "ont"
+          ],
+          "explanation": "Avoir faim: ils ont faim."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"Shall we go to the cinema?\" Fill the gap: ___ va au cinéma ?",
+          "correct": "on",
+          "accept": [
+            "on"
+          ],
+          "explanation": "We, as a subject, is on."
+        }
+      ]
+    },
+    {
+      "key": "cf-tout-tous",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "tout, tous",
+      "title": "tout (singular) and tous (plural)",
+      "explanation": "Tout goes with a masculine singular noun: tout le monde, tout le temps. Tous goes with a masculine plural noun: tous les jours.",
+      "pairs": [
+        {
+          "wrong": "tout",
+          "right": "tous",
+          "lang": "fr"
+        },
+        {
+          "wrong": "tous",
+          "right": "tout",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"every day\" Fill the gap: ___ les jours",
+          "correct": "tous",
+          "accept": [
+            "tous"
+          ],
+          "explanation": "Les jours is plural, so tous."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"everybody\" Fill the gap: ___ le monde",
+          "correct": "tout",
+          "accept": [
+            "tout"
+          ],
+          "explanation": "Le monde is singular, so tout."
+        }
+      ]
+    },
+    {
+      "key": "cf-quand-quant",
+      "kind": "confusable",
+      "level": "B1",
+      "label_fr": "quand, quant à",
+      "title": "quand (when) and quant à (as for)",
+      "explanation": "Quand means when: Quand arrives-tu ? Quant appears only in quant à (quant au, quant aux), meaning as for: Quant à moi, je reste.",
+      "pairs": [
+        {
+          "wrong": "quand",
+          "right": "quant",
+          "lang": "fr"
+        },
+        {
+          "wrong": "quant",
+          "right": "quand",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"As for me, I'm staying.\" Fill the gap: ___ à moi, je reste.",
+          "correct": "quant",
+          "accept": [
+            "quant"
+          ],
+          "explanation": "As for is quant à."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"When are you arriving?\" Fill the gap: ___ arrives-tu ?",
+          "correct": "quand",
+          "accept": [
+            "quand"
+          ],
+          "explanation": "When is quand."
+        }
+      ]
+    },
+    {
+      "key": "cf-pres-pret",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "près, prêt",
+      "title": "près (near) and prêt (ready)",
+      "explanation": "Près means near: près de la gare. Prêt, prête, means ready: Je suis prêt.",
+      "pairs": [
+        {
+          "wrong": "près",
+          "right": "prêt",
+          "lang": "fr"
+        },
+        {
+          "wrong": "prêt",
+          "right": "près",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Are you ready?\" Fill the gap: Tu es ___ ?",
+          "correct": "prêt",
+          "accept": [
+            "prêt",
+            "prête"
+          ],
+          "explanation": "Ready is prêt."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"The hotel is near the station.\" Fill the gap: L'hôtel est ___ de la gare.",
+          "correct": "près",
+          "accept": [
+            "près",
+            "à côté",
+            "proche"
+          ],
+          "explanation": "Near is près de."
+        }
+      ]
+    },
+    {
+      "key": "cf-bon-bien",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "bon, bien",
+      "title": "bon (good) and bien (well)",
+      "explanation": "Bon is an adjective and describes a noun: un bon repas. Bien is an adverb and describes a verb: Tu chantes bien.",
+      "pairs": [
+        {
+          "wrong": "bon",
+          "right": "bien",
+          "lang": "fr"
+        },
+        {
+          "wrong": "bien",
+          "right": "bon",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"You sing well.\" Fill the gap: Tu chantes ___.",
+          "correct": "bien",
+          "accept": [
+            "bien"
+          ],
+          "explanation": "Well, with a verb, is bien."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"It's a good restaurant.\" Fill the gap: C'est un ___ restaurant.",
+          "correct": "bon",
+          "accept": [
+            "bon"
+          ],
+          "explanation": "Good, with a noun, is bon."
+        }
+      ]
+    },
+    {
+      "key": "cf-meilleur-mieux",
+      "kind": "confusable",
+      "level": "B1",
+      "label_fr": "meilleur, mieux",
+      "title": "meilleur (better, adjective) and mieux (better, adverb)",
+      "explanation": "Meilleur is the adjective, from bon: C'est le meilleur restaurant. Mieux is the adverb, from bien: Il chante mieux que moi, Je vais mieux.",
+      "pairs": [
+        {
+          "wrong": "meilleur",
+          "right": "mieux",
+          "lang": "fr"
+        },
+        {
+          "wrong": "mieux",
+          "right": "meilleur",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I feel better today.\" Fill the gap: Je vais ___ aujourd'hui.",
+          "correct": "mieux",
+          "accept": [
+            "mieux"
+          ],
+          "explanation": "Aller bien becomes aller mieux."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"It's the best cake.\" Fill the gap: C'est le ___ gâteau.",
+          "correct": "meilleur",
+          "accept": [
+            "meilleur"
+          ],
+          "explanation": "Best, with a noun, is le meilleur."
+        }
+      ]
+    },
+    {
+      "key": "cf-savoir-connaitre",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "savoir, connaître",
+      "title": "savoir (facts, how to) and connaître (people, places)",
+      "explanation": "Connaître is for people, places and things you are familiar with: Je connais Paris. Savoir is for facts and skills: Je sais nager, Je sais où il habite.",
+      "pairs": [
+        {
+          "wrong": "sais",
+          "right": "connais",
+          "lang": "fr"
+        },
+        {
+          "wrong": "connais",
+          "right": "sais",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I know Paris well.\" Fill the gap: Je ___ bien Paris.",
+          "correct": "connais",
+          "accept": [
+            "connais"
+          ],
+          "explanation": "A place you are familiar with takes connaître."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"I know how to swim.\" Fill the gap: Je ___ nager.",
+          "correct": "sais",
+          "accept": [
+            "sais"
+          ],
+          "explanation": "A skill takes savoir."
+        }
+      ]
+    },
+    {
+      "key": "cf-an-annee",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "an, année",
+      "title": "an (counting years) and année (the year as a stretch)",
+      "explanation": "Use an to count years: J'ai vingt ans, dans trois ans. Use année for the year as a stretch of time, often with bonne, toute or chaque: Bonne année !, toute l'année.",
+      "pairs": [
+        {
+          "wrong": "an",
+          "right": "année",
+          "lang": "fr"
+        },
+        {
+          "wrong": "années",
+          "right": "ans",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Happy New Year!\" Fill the gap: Bonne ___ !",
+          "correct": "année",
+          "accept": [
+            "année"
+          ],
+          "explanation": "Bonne année."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"I am twenty years old.\" Fill the gap: J'ai vingt ___.",
+          "correct": "ans",
+          "accept": [
+            "ans"
+          ],
+          "explanation": "Counting years: ans."
+        }
+      ]
+    },
+    {
+      "key": "cf-jour-journee",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "jour, journée",
+      "title": "jour (a day as a unit) and journée (the day as a span)",
+      "explanation": "Jour counts days or names one: sept jours, quel jour. Journée is the day as a stretch of time you live through: Bonne journée !, toute la journée.",
+      "pairs": [
+        {
+          "wrong": "jour",
+          "right": "journée",
+          "lang": "fr"
+        },
+        {
+          "wrong": "journées",
+          "right": "jours",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Have a nice day!\" Fill the gap: Bonne ___ !",
+          "correct": "journée",
+          "accept": [
+            "journée"
+          ],
+          "explanation": "Bonne journée."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"There are seven days in a week.\" Fill the gap: Il y a sept ___ dans une semaine.",
+          "correct": "jours",
+          "accept": [
+            "jours"
+          ],
+          "explanation": "Counting days: jours."
+        }
+      ]
+    },
+    {
+      "key": "cf-poisson-poison",
+      "kind": "confusable",
+      "level": "A1",
+      "label_fr": "poisson, poison",
+      "title": "poisson (fish) and poison (poison)",
+      "explanation": "Poisson, with ss and an s sound, is fish: Je mange du poisson. Poison, with one s and a z sound, is poison.",
+      "pairs": [
+        {
+          "wrong": "poisson",
+          "right": "poison",
+          "lang": "fr"
+        },
+        {
+          "wrong": "poison",
+          "right": "poisson",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"I eat fish on Fridays.\" Fill the gap: Je mange du ___ le vendredi.",
+          "correct": "poisson",
+          "accept": [
+            "poisson"
+          ],
+          "explanation": "Fish is poisson, with ss."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"Snake venom is a poison.\" Fill the gap: Le venin de serpent est un ___.",
+          "correct": "poison",
+          "accept": [
+            "poison"
+          ],
+          "explanation": "Poison has one s."
+        }
+      ]
+    },
+    {
+      "key": "cf-dessert-desert",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "dessert, désert",
+      "title": "dessert (sweet course) and désert (desert)",
+      "explanation": "Dessert, with ss, is the sweet course at the end of a meal. Désert, with one s and an accent, is a desert like the Sahara; as an adjective it means empty: une rue déserte.",
+      "pairs": [
+        {
+          "wrong": "dessert",
+          "right": "désert",
+          "lang": "fr"
+        },
+        {
+          "wrong": "désert",
+          "right": "dessert",
+          "lang": "fr"
+        },
+        {
+          "wrong": "desert",
+          "right": "désert",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"What's for dessert?\" Fill the gap: Qu'est-ce qu'il y a comme ___ ?",
+          "correct": "dessert",
+          "accept": [
+            "dessert"
+          ],
+          "explanation": "The sweet course is dessert, with ss."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"the Sahara desert\" Fill the gap: le ___ du Sahara",
+          "correct": "désert",
+          "accept": [
+            "désert"
+          ],
+          "explanation": "A desert is désert, with one s."
+        }
+      ]
+    },
+    {
+      "key": "cf-cheveux-chevaux",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "cheveux, chevaux",
+      "title": "cheveux (hair) and chevaux (horses)",
+      "explanation": "Les cheveux is the hair on your head: Elle a les cheveux longs. Les chevaux is the plural of un cheval, horses.",
+      "pairs": [
+        {
+          "wrong": "cheveux",
+          "right": "chevaux",
+          "lang": "fr"
+        },
+        {
+          "wrong": "chevaux",
+          "right": "cheveux",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"She has long hair.\" Fill the gap: Elle a les ___ longs.",
+          "correct": "cheveux",
+          "accept": [
+            "cheveux"
+          ],
+          "explanation": "Hair is les cheveux."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"The horses are in the field.\" Fill the gap: Les ___ sont dans le pré.",
+          "correct": "chevaux",
+          "accept": [
+            "chevaux"
+          ],
+          "explanation": "Horses are les chevaux."
+        }
+      ]
+    },
+    {
+      "key": "cf-ca-sa",
+      "kind": "confusable",
+      "level": "A1",
+      "label_fr": "ça, sa",
+      "title": "ça (that) and sa (his, her)",
+      "explanation": "Ça means that or it: Ça va ?, J'aime ça. Sa is a possessive before a feminine noun: sa mère, his or her mother.",
+      "pairs": [
+        {
+          "wrong": "ça",
+          "right": "sa",
+          "lang": "fr"
+        },
+        {
+          "wrong": "sa",
+          "right": "ça",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"How are you?\" Fill the gap: ___ va ?",
+          "correct": "ça",
+          "accept": [
+            "ça"
+          ],
+          "explanation": "Ça va ?"
+        },
+        {
+          "kind": "short",
+          "prompt": "\"He calls his mother.\" Fill the gap: Il appelle ___ mère.",
+          "correct": "sa",
+          "accept": [
+            "sa"
+          ],
+          "explanation": "His mother: sa mère."
+        }
+      ]
+    },
+    {
+      "key": "cf-plutot",
+      "kind": "confusable",
+      "level": "B1",
+      "label_fr": "plutôt, plus tôt",
+      "title": "plutôt (rather) and plus tôt (earlier)",
+      "explanation": "Plutôt, in one word, means rather: Je prendrais plutôt du thé. Plus tôt, in two words, means earlier, the opposite of plus tard: Viens plus tôt.",
+      "pairs": [
+        {
+          "wrong": "plutôt",
+          "right": "plus tôt",
+          "lang": "fr"
+        },
+        {
+          "wrong": "plus tôt",
+          "right": "plutôt",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"Come earlier tomorrow.\" Fill the gap: Viens ___ demain.",
+          "correct": "plus tôt",
+          "accept": [
+            "plus tôt"
+          ],
+          "explanation": "Earlier is plus tôt, in two words."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"I'd rather have tea.\" Fill the gap: Je prendrais ___ du thé.",
+          "correct": "plutôt",
+          "accept": [
+            "plutôt"
+          ],
+          "explanation": "Rather is plutôt, in one word."
+        }
+      ]
+    },
+    {
+      "key": "cf-parler-dire",
+      "kind": "confusable",
+      "level": "A2",
+      "label_fr": "parler, dire",
+      "title": "parler (speak, talk) and dire (say, tell)",
+      "explanation": "Dire is for the words or the message: Il dit qu'il est fatigué. Parler is for speaking itself or a language: Il parle français, Je parle à Marie.",
+      "pairs": [
+        {
+          "wrong": "parle",
+          "right": "dit",
+          "lang": "fr"
+        },
+        {
+          "wrong": "dit",
+          "right": "parle",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"He says he is tired.\" Fill the gap: Il ___ qu'il est fatigué.",
+          "correct": "dit",
+          "accept": [
+            "dit"
+          ],
+          "explanation": "Says, with what was said, is dire."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"She speaks French.\" Fill the gap: Elle ___ français.",
+          "correct": "parle",
+          "accept": [
+            "parle"
+          ],
+          "explanation": "Speaking a language is parler."
+        }
+      ]
+    },
+    {
+      "key": "cf-sois-soit",
+      "kind": "confusable",
+      "level": "B1",
+      "label_fr": "sois, soit",
+      "title": "sois (you be) and soit (he, she be)",
+      "explanation": "In the subjunctive of être, sois goes with je and tu: Il faut que tu sois là. Soit goes with il, elle and on: Il faut qu'il soit là.",
+      "pairs": [
+        {
+          "wrong": "sois",
+          "right": "soit",
+          "lang": "fr"
+        },
+        {
+          "wrong": "soit",
+          "right": "sois",
+          "lang": "fr"
+        }
+      ],
+      "questions": [
+        {
+          "kind": "short",
+          "prompt": "\"You have to be there.\" Fill the gap: Il faut que tu ___ là.",
+          "correct": "sois",
+          "accept": [
+            "sois"
+          ],
+          "explanation": "With tu: que tu sois."
+        },
+        {
+          "kind": "short",
+          "prompt": "\"I want him to be happy.\" Fill the gap: Je veux qu'il ___ heureux.",
+          "correct": "soit",
+          "accept": [
+            "soit"
+          ],
+          "explanation": "With il: qu'il soit."
+        }
+      ]
+    }
+  ]
+}

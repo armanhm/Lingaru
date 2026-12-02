@@ -58,6 +58,7 @@ class Attempt(models.Model):
         ("pronunciation", "Pronunciation"),
         ("exam", "Exam"),
         ("core_session", "Daily session"),
+        ("core_review", "Review"),
     ]
     SKILL_CHOICES = [
         ("listening", "Listening"),
@@ -214,3 +215,57 @@ class TopicInterest(models.Model):
                 fields=["user", "topic"], name="core_interest_user_topic_unique"
             ),
         ]
+
+
+class Trap(models.Model):
+    """An English-to-French trap: a false friend, a structure or a confusable pair."""
+
+    KIND_CHOICES = [
+        ("false_friend", "False friend"),
+        ("structure", "Structure"),
+        ("confusable", "Confusable"),
+    ]
+
+    point = models.OneToOneField(MapPoint, on_delete=models.CASCADE, related_name="trap")
+    trap_kind = models.CharField(max_length=15, choices=KIND_CHOICES)
+    title = models.CharField(max_length=300)
+    explanation = models.TextField()
+    pairs = models.JSONField(default=list)
+    questions = models.JSONField(default=list)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "core_traps"
+
+    def __str__(self):
+        return self.point.key
+
+
+class ReviewSession(models.Model):
+    """A review the learner started from Today: due points (or their weakest), no AI."""
+
+    MODE_CHOICES = [("due", "Due"), ("weakest", "Weakest")]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="review_sessions",
+    )
+    date = models.DateField()  # the learner's session day (from 03:00 local)
+    mode = models.CharField(max_length=10, choices=MODE_CHOICES)
+    items = models.JSONField(default=list)
+    answers = models.JSONField(default=dict, blank=True)
+    feedback = models.JSONField(default=dict, blank=True)
+    steps = models.JSONField(default=list)
+    # How many due points a question existed for when a due review was built; the
+    # review holds at most 8 of them. Empty for a review of the weakest points.
+    due_found = models.PositiveIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "core_review_sessions"
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "date"], name="core_review_user_date_idx")]
+
+    def __str__(self):
+        return f"{self.user_id}:{self.date}:{self.pk}"

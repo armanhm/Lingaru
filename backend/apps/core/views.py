@@ -17,13 +17,14 @@ from .learner.interests import (
     toggle_interest,
 )
 from .mistakes import MAX_POINTS, mistakes_by_point
-from .models import Attempt, LearnerProfile, TopicInterest
+from .models import Attempt, LearnerProfile, ReviewSession, TopicInterest
 from .serializers import (
     LastMistakeSerializer,
     MapPointSerializer,
     key_vocabulary,
     today_payload,
 )
+from .sessions import review
 from .sessions.builder import build_session, mark_seen, session_date
 from .sessions.today import InvalidAnswer, UnknownItem, UnknownSession, answer_item, summary
 
@@ -140,6 +141,7 @@ class TodayAnswerView(APIView):
                 "correct": result["correct"],
                 "expected": result["expected"],
                 "explanation": result["explanation"],
+                **({"trap_title": result["trap_title"]} if result.get("trap_title") else {}),
                 **summary(session),
                 # The vocabulary as it may be shown now: an answer can reveal translations.
                 "key_vocabulary": key_vocabulary(session),
@@ -223,3 +225,82 @@ class InterestsView(APIView):
             return Response({"detail": "topic must be known and picked true or false."}, status=400)
         toggle_interest(request.user, topic, picked)
         return Response(_interests_payload(request.user))
+
+
+class FrenchLearnerView(APIView):
+    """An endpoint for learners of French only; everyone else gets 404, as on Today."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        if request.user.target_language != "fr":
+            raise NotFound()
+        review_id = kwargs.get("review_id")
+        if review_id is not None and not 1 <= review_id <= MAX_ID:
+            raise NotFound()
+
+
+class ReviewView(FrenchLearnerView):
+    """GET /api/core/review/, what Today's review line needs;
+    POST {"mode": "due" | "weakest"} starts a review, or resumes today's unfinished one."""
+
+    def get(self, request):
+        return Response(review.due_summary(request.user, timezone.now()))
+
+    def post(self, request):
+        mode = request.data.get("mode") if isinstance(request.data, dict) else None
+        if mode not in review.MODES:
+            return Response({"detail": "mode must be due or weakest."}, status=400)
+        try:
+            started = review.start_review(request.user, mode)
+        except review.NothingToReview:
+            return Response({"detail": "Nothing to review."}, status=409)
+        return Response(review.review_payload(started, request.user))
+
+
+class ReviewDetailView(FrenchLearnerView):
+    """GET /api/core/review/<id>/, one of the learner's reviews."""
+
+    def get(self, request, review_id):
+        found = ReviewSession.objects.filter(pk=review_id, user=request.user).first()
+        if found is None:
+            raise NotFound()
+        return Response(review.review_payload(found, request.user))
+
+
+class ReviewAnswerView(FrenchLearnerView):
+    """POST /api/core/review/<id>/answer/ {"item_id", "answer"}, checked on the server."""
+
+    def post(self, request, review_id):
+        data = request.data if isinstance(request.data, dict) else {}
+        item_id = data.get("item_id")
+        if not isinstance(item_id, str) or "answer" not in data:
+            return Response({"detail": "item_id and answer are required."}, status=400)
+        try:
+            found, result = review.answer_review_item(
+                review_id, request.user, item_id, data["answer"]
+            )
+        except (review.UnknownReview, UnknownItem):
+            raise NotFound() from None
+        except InvalidAnswer:
+            return Response({"detail": "That is not a valid answer for this question."}, status=400)
+        return Response({"correct": result["correct"], "result": result, "summary": summary(found)})
+
+
+class ReviewFeedbackView(FrenchLearnerView):
+    """POST /api/core/review/<id>/feedback/ {"item_id", "value"}, "Not useful" and its undo."""
+
+    def post(self, request, review_id):
+        data = request.data if isinstance(request.data, dict) else {}
+        item_id, value = data.get("item_id"), data.get("value")
+        if not isinstance(item_id, str) or not isinstance(value, bool):
+            return Response(
+                {"detail": "item_id and a true or false value are required."}, status=400
+            )
+        try:
+            return Response(review.review_feedback(review_id, request.user, item_id, value))
+        except review.UnknownReview:
+            raise NotFound() from None
+        except InvalidFeedback as error:
+            return Response({"detail": str(error)}, status=400)

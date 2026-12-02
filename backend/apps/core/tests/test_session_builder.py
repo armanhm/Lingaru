@@ -493,3 +493,124 @@ def test_single_mistake_yesterday_counts_as_returning():
         session = build_session(user, date(2026, 6, 1))
     assert session.returning_mistakes == 1
     assert "Chose 1 to practise: y (came back 1 time)" in session.steps
+
+
+def _trap_point(slug, level="A1", wrong=None, kind="false_friend"):
+    from apps.core.models import MapPoint, Trap
+
+    point = MapPoint.objects.create(
+        kind="trap", key=f"trap:{slug}", label_fr=slug, label_en=f"{slug} trap", cefr_level=level
+    )
+    Trap.objects.create(
+        point=point,
+        trap_kind=kind,
+        title=f"{slug} means something else",
+        explanation="e",
+        pairs=[{"wrong": wrong or slug, "right": "en fait", "lang": "fr"}],
+        questions=[
+            {
+                "kind": "short",
+                "prompt": f"Approved question about {slug}",
+                "correct": "en fait",
+                "accept": ["en fait"],
+                "explanation": "approved",
+            }
+        ],
+    )
+    return point
+
+
+def _words(*slugs, level="A2"):
+    from apps.core.models import MapPoint
+
+    for n, slug in enumerate(slugs):
+        MapPoint.objects.create(
+            kind="word", key=f"word:{slug}", label_fr=slug, cefr_level=level, frequency_rank=n
+        )
+
+
+def _target_keys(session):
+    return sorted(session.targets.values_list("key", flat=True))
+
+
+def test_session_gives_a_trap_one_new_word_slot():
+    user = _user("trapslot", proficiency_level="A2")
+    _words("maison", "chat", "pain")
+    _trap_point("librairie", level="A1")
+    _trap_point("hard", level="B2")
+    with patch(AI, return_value=(ITEMS, [])):
+        session = build_session(user, date(2026, 6, 1))
+    assert _target_keys(session) == ["trap:librairie", "word:chat", "word:maison"]
+    assert "Added 2 new words at your level: maison, chat" in session.steps
+    assert "Added a trap: librairie means something else" in session.steps
+
+
+def test_trap_is_a_target_even_without_new_words():
+    user = _user("traponly", proficiency_level="A2")
+    _trap_point("librairie")
+    with patch(AI, return_value=(ITEMS, [])):
+        session = build_session(user, date(2026, 6, 1))
+    assert _target_keys(session) == ["trap:librairie"]
+    assert session.items[-1]["prompt"] == "Approved question about librairie"
+
+
+def test_ai_is_not_asked_for_trap_questions():
+    from django.utils import timezone
+
+    from apps.core.models import LearnerPointState
+
+    user = _user("trapai", proficiency_level="A2")
+    _words("maison", "chat", "pain")
+    _trap_point("librairie")
+    came_back = _trap_point("actuellement", kind="confusable")
+    LearnerPointState.objects.create(
+        user=user,
+        point=came_back,
+        attempts=2,
+        mistake_weight=2.0,
+        last_mistake_at=timezone.now(),
+    )
+    with patch(AI, return_value=(ITEMS, EXAMPLES)) as ai:
+        session = build_session(user, date(2026, 6, 1))
+    targets = ai.call_args.args[0]
+    assert targets and all(t.kind != "trap" for t in targets)
+    assert "Added a trap: librairie means something else" in session.steps
+    assert "Chose 1 to practise: actuellement (came back 2 times)" in session.steps
+    # Two trap questions take the last places, so 6 of the AI's 8 questions are kept.
+    assert "Wrote 6 questions" in session.steps
+    assert "Wrote 8 questions" not in session.steps
+    items = session.items
+    assert len(items) == 8
+    assert [i["id"] for i in items] == [f"q{n}" for n in range(1, 9)]
+    assert [i["prompt"] for i in items[:6]] == [f"p{n}" for n in range(6)]
+    trap_items = items[6:]
+    assert [i["prompt"] for i in trap_items] == [
+        "Approved question about actuellement",
+        "Approved question about librairie",
+    ]
+    assert trap_items[1]["points"] == ["trap:librairie"]
+    assert trap_items[1]["trap_title"] == "librairie means something else"
+    assert trap_items[1]["accept"] == ["en fait"]
+
+
+def test_fallback_session_uses_the_trap_question_first():
+    user = _user("trapfb", proficiency_level="A2")
+    _trap_point("librairie")
+    with patch(AI) as ai:
+        session = build_session(user, date(2026, 6, 1), allow_ai=False)
+    assert not ai.called
+    assert session.status == "fallback"
+    first = session.items[0]
+    assert (first["id"], first["prompt"]) == ("q1", "Approved question about librairie")
+    assert first["trap_title"] == "librairie means something else"
+
+
+def test_trap_and_its_word_never_appear_together():
+    user = _user("trapword", proficiency_level="A2")
+    _words("actuellement", "chat", "pain")
+    _trap_point("ff-actuellement", wrong="Actuellement")
+    with patch(AI, return_value=(ITEMS, [])) as ai:
+        session = build_session(user, date(2026, 6, 1))
+    assert _target_keys(session) == ["trap:ff-actuellement", "word:chat"]
+    assert "word:actuellement" not in {t.key for t in ai.call_args.args[0]}
+    assert "Added 1 new word at your level: chat" in session.steps

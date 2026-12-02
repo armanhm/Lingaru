@@ -14,6 +14,7 @@ from .interests import adjust_interest
 COOLDOWN_DAYS = 14
 LESS_TOPIC_DELTA = -0.15
 RATINGS = ("too_easy", "about_right", "too_hard")
+COOLED_KINDS = ("word", "grammar", "trap")  # the point kinds "Not useful" cools down
 
 
 class UnknownSession(Exception):
@@ -39,13 +40,16 @@ def feedback_view(session) -> dict:
 
 
 def _first_point(item):
-    """The item's first word or grammar point, or None."""
+    """The item's first word, grammar or trap point, or None."""
     keys = item.get("points") or []
     kinds = dict(MapPoint.objects.filter(key__in=keys).values_list("key", "kind"))
-    return next((k for k in keys if kinds.get(k) in ("word", "grammar")), None)
+    return next((k for k in keys if kinds.get(k) in COOLED_KINDS), None)
 
 
-def _not_useful(user, session, feedback, item_id, value):
+def set_not_useful(user, session, feedback, item_id, value):
+    """Flag (or unflag) an answered item of a session or review as not useful: its first
+    word, grammar or trap point cools down for 14 days; unflagging restores the cooldown
+    it replaced. `feedback` is changed in place."""
     item = next((i for i in session.items or [] if i.get("id") == item_id), None)
     if item is None or item_id not in (session.answers or {}):
         raise InvalidFeedback("Answer this question first.")
@@ -108,7 +112,7 @@ def apply_feedback(user, session_id: int, kind, data: dict) -> dict:
             item_id = data.get("item_id")
             if not isinstance(item_id, str) or not isinstance(value, bool):
                 raise InvalidFeedback("item_id and a true or false value are required.")
-            _not_useful(user, session, feedback, item_id, value)
+            set_not_useful(user, session, feedback, item_id, value)
         elif kind == "rating":
             if "value" not in data or (value is not None and value not in RATINGS):
                 raise InvalidFeedback("value must be too_easy, about_right, too_hard or null.")

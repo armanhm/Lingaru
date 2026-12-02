@@ -8,6 +8,7 @@ from uuid import uuid4
 from django.db import transaction
 from django.utils import timezone
 
+from . import spotting
 from .learner.state import safe_update_state
 from .models import Attempt, MapPoint
 
@@ -34,12 +35,16 @@ def record_attempt(
     expected_answer: str = "",
     points: Iterable[MapPoint] = (),
     created_at: datetime | None = None,
+    spot: bool = True,
 ) -> Attempt | None:
     """Record an attempt; idempotent on (source, source_ref).
 
     Returns None, writing nothing, for users who are not learning French.
     An existing attempt is kept as is, except that a missing score or
     correctness is filled in (late grading) and new points are added.
+    A new wrong typed answer also counts on the traps it fell for, unless spot is
+    False (an answer that is not the right form, such as a spot-the-error or reorder
+    drill).
     """
     if getattr(user, "target_language", None) != "fr":
         return None
@@ -75,6 +80,8 @@ def record_attempt(
                 fresh_result = True
             if update_fields:
                 attempt.save(update_fields=update_fields)
+        if spot and created and is_correct is False and source in spotting.SPOT_SOURCES:
+            points += [trap.pk for trap in _spotted(attempt)]  # add() takes pks too
         if points:
             attempt.points.add(*points)
         if fresh_result:
@@ -87,6 +94,23 @@ def record_attempt(
                     attempt.created_at or timezone.now(),
                 )
     return attempt
+
+
+def spot_attempt(attempt: Attempt) -> list[spotting.SpottedTrap]:
+    """The traps a stored wrong answer fell for. A text cut at TEXT_LIMIT marks nothing:
+    its last word may be cut short ("sont" kept as "son")."""
+    if len(attempt.user_answer) >= TEXT_LIMIT or len(attempt.expected_answer) >= TEXT_LIMIT:
+        return []
+    return spotting.spot_traps(attempt.user_answer, attempt.expected_answer)
+
+
+def _spotted(attempt: Attempt) -> list[spotting.SpottedTrap]:
+    """spot_attempt for the answer path: a failure is logged and marks nothing."""
+    try:
+        return spot_attempt(attempt)
+    except Exception:
+        logger.exception("trap spotting failed", extra={"source": attempt.source})
+        return []
 
 
 def safe_record_attempt(user, **kwargs) -> Attempt | None:

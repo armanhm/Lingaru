@@ -795,6 +795,96 @@
   }
 }
 
+/* ── Showing the work: light motion for the core pages ──────────────
+   Each sequence plays once per event and never makes anyone wait: the
+   element is in place and usable while it animates. Only opacity,
+   transform, clip-path, stroke and (for a struck answer) the colour of its
+   own line-through change, so nothing shifts the layout.
+   A sequence is staggered with --motion-delay (set inline). */
+@keyframes motion-pen {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes motion-stroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* Only a start: the end is the element's own line-through. */
+@keyframes motion-strike {
+  from {
+    text-decoration-color: transparent;
+  }
+}
+@keyframes motion-unfold {
+  from {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+@layer utilities {
+  /* A line written in left to right, like a pen. */
+  .motion-pen {
+    animation: motion-pen 420ms ease-out var(--motion-delay, 0ms) backwards;
+  }
+  /* Fades and rises into place. */
+  .motion-rise {
+    animation: motion-rise 300ms ease-out var(--motion-delay, 0ms) both;
+  }
+  /* An SVG line drawn as a stroke; the path needs pathLength="1". */
+  .motion-stroke {
+    stroke-dasharray: 1;
+    animation: motion-stroke 280ms ease-out var(--motion-delay, 0ms) both;
+  }
+  /* The text's own line-through, inked in: only its colour animates, so
+     the strike is always the real one. It stays in forced colours and print,
+     crosses every line of an answer that wraps, and with no animation at
+     all (or once it ends) the answer is simply struck. */
+  .motion-strike {
+    text-decoration-line: line-through;
+    animation: motion-strike 240ms ease-out var(--motion-delay, 0ms) backwards;
+  }
+  /* Opens downward under what came before. */
+  .motion-unfold {
+    animation: motion-unfold 320ms ease-out var(--motion-delay, 0ms) backwards;
+  }
+
+  /* With reduced motion the global rule below ends every animation at
+     once; dropping the delays too means a staggered sequence shows all at
+     once instead of line by line. */
+  @media (prefers-reduced-motion: reduce) {
+    .motion-pen,
+    .motion-rise,
+    .motion-stroke,
+    .motion-strike,
+    .motion-unfold {
+      animation-delay: 0ms;
+    }
+  }
+}
+
 /* Reduced motion: unlayered on purpose, so it beats the animation and
    transition utilities and component classes in @layer utilities. Animations
    end at once instead of being removed, so animation-fill states still land

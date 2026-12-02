@@ -11,7 +11,9 @@ from apps.grammar.models import GrammarDrillItem
 from services.llm.factory import create_llm_router
 
 from ..lemmas import normalize_lemma
-from ..models import MapPoint
+from ..models import MapPoint, Trap
+from ..spotting import spots_drill
+from ..traps import trap_item
 from .prompts import SYSTEM_PROMPT, build_prompt
 from .today import normalize
 
@@ -176,6 +178,41 @@ def write_items_with_ai(targets, article, level) -> tuple[list[dict], list[dict]
         return None
 
 
+# ---------------------------------------------------------------- traps
+
+
+def trap_items(targets) -> list[dict]:
+    """One approved question for each active trap among the targets, in target order.
+
+    Trap questions always come from the approved trap file, never from the AI.
+    """
+    ids = [t.pk for t in targets if t.kind == "trap"]
+    if not ids:
+        return []
+    traps = {
+        trap.point_id: trap
+        for trap in Trap.objects.filter(point_id__in=ids, active=True).select_related("point")
+    }
+    return [trap_item(traps[pk], 0) for pk in ids if pk in traps]
+
+
+def without_trap_words(targets) -> list[MapPoint]:
+    """The targets without the word points whose word is a French wrong form of an active
+    trap among them: a session never practises a trap and its lure as a word."""
+    ids = [t.pk for t in targets if t.kind == "trap"]
+    if not ids:
+        return list(targets)
+    lures = {
+        normalize_lemma(pair["wrong"])
+        for pairs in Trap.objects.filter(point_id__in=ids, active=True).values_list(
+            "pairs", flat=True
+        )
+        for pair in pairs
+        if pair.get("lang") == "fr"
+    }
+    return [t for t in targets if not (t.kind == "word" and t.key.removeprefix("word:") in lures)]
+
+
 # ---------------------------------------------------------------- fallback
 
 
@@ -204,16 +241,25 @@ def _grammar_items(targets):
         answer = drill.correct_answer.strip()
         item = {"kind": "short", "prompt": drill.prompt, "correct": answer, "accept": [answer]}
         if len(options) >= 2 and answer in options:
-            item = {"kind": "mcq", "prompt": drill.prompt, "options": options, "correct": answer}
-        yield {
-            **item,
-            "explanation": drill.explanation,
-            "points": [point.key],
-            "skill": "structures",
-        }
+            item = {
+                "kind": "mcq",
+                "prompt": drill.prompt,
+                "options": options,
+                "correct": answer,
+                "lang": "fr",
+            }
+        item.update(
+            {"explanation": drill.explanation, "points": [point.key], "skill": "structures"}
+        )
+        if not spots_drill(drill):
+            # The answer is not a right form in place of a wrong one: no trap spotting.
+            item["spot"] = False
+        yield item
 
 
-def _question_item(question, points, skill="structures"):
+def _question_item(question, points, skill="structures", lang=None):
+    """A bank question as an item. `lang` names its options' language when it is known
+    (a bank question may have English options, as in "What does 'chambre' mean?")."""
     answer = question.correct_answer.strip()
     if question.type == "mcq":
         wrong = [
@@ -224,17 +270,26 @@ def _question_item(question, points, skill="structures"):
         options = [answer, *wrong[:3]]
         random.shuffle(options)
         item = {"kind": "mcq", "prompt": question.prompt, "options": options, "correct": answer}
+        if lang:
+            item["lang"] = lang
     else:
         item = {"kind": "short", "prompt": question.prompt, "correct": answer, "accept": [answer]}
     return {**item, "explanation": question.explanation, "points": points, "skill": skill}
 
 
-def _target_word_items(targets):
+def word_forms(targets) -> dict[str, MapPoint]:
+    """Each word target under the lemmas a bank question's answer may match: its key and
+    its French label."""
     words = {}
     for t in targets:
         if t.kind == "word":
             for form in (t.key.removeprefix("word:"), t.label_fr):
                 words.setdefault(normalize_lemma(form), t)
+    return words
+
+
+def _target_word_items(targets):
+    words = word_forms(targets)
     if not words:
         return
     rows = (
@@ -250,7 +305,8 @@ def _target_word_items(targets):
         if len(matched) >= ITEM_COUNT:
             break
     for question in Question.objects.filter(id__in=matched).order_by("id"):
-        item = _question_item(question, [matched[question.id].key])
+        # The answer is the French word itself, so the options are French.
+        item = _question_item(question, [matched[question.id].key], lang="fr")
         if item:
             yield item
 
@@ -287,7 +343,8 @@ def _random_items(level, need):
 
 
 def fallback_items(targets, article, level) -> list[dict]:
-    """Up to 8 questions from existing content: drills, target-word questions, vocabulary, random."""
+    """Up to 8 questions: the trap targets' approved questions first, then existing content
+    (drills, target-word questions, vocabulary, random)."""
     items, seen = [], set()
 
     def take(source):
@@ -299,6 +356,7 @@ def fallback_items(targets, article, level) -> list[dict]:
             seen.add(item["prompt"])
             items.append(item)
 
+    take(trap_items(targets))
     take(_grammar_items(targets))
     take(_target_word_items(targets))
     take(_vocabulary_items(article))

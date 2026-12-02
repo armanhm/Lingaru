@@ -3,6 +3,7 @@ import pytest
 from apps.content.models import Lesson, Topic, Vocabulary
 from apps.core.map_builder import build_map
 from apps.core.models import MapPoint
+from apps.core.traps import load_traps
 from apps.grammar.models import GrammarCategory, GrammarTopic
 
 
@@ -94,7 +95,8 @@ def test_build_is_idempotent(content):
     keys = sorted(MapPoint.objects.values_list("key", flat=True))
     links = MapPoint.themes.through.objects.count()
     second = build_map(content)
-    assert first == second == {"theme": 2, "grammar": 1, "word": 2}
+    shipped = len(load_traps())
+    assert first == second == {"theme": 2, "grammar": 1, "word": 2, "trap": shipped}
     assert sorted(MapPoint.objects.values_list("key", flat=True)) == keys
     assert len(keys) == len(set(keys))
     assert MapPoint.themes.through.objects.count() == links

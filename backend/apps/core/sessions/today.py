@@ -1,26 +1,11 @@
 """The Today page: what the learner may see, and checking the answers they give."""
 
-import re
-import unicodedata
-
 from django.db import transaction
 
 from ..attempts import record_attempt
 from ..models import DailySession, MapPoint
-
-_SPACES = re.compile(r"\s+")
-_APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'"})
-_AROUND_APOSTROPHE = re.compile(r"\s*'\s*")
-_FINAL_PUNCTUATION = re.compile(r"[\s.!?\u2026]+$")
-
-
-def normalize(text: str) -> str:
-    """Lowercase, trim, collapse spaces, drop final . ! ? and … with any space before them
-    ("Il pleut !" is "il pleut"); accents stay."""
-    text = unicodedata.normalize("NFC", str(text)).translate(_APOSTROPHES)
-    text = _AROUND_APOSTROPHE.sub("'", text)
-    text = _SPACES.sub(" ", text.strip().lower())
-    return _FINAL_PUNCTUATION.sub("", text)
+from ..spotting import unspotted_drill_answers
+from ..text import normalize
 
 
 def parse_boolean(value) -> bool | None:
@@ -53,10 +38,22 @@ def summary(session: DailySession) -> dict:
 
 def public_item(item: dict, answer: dict | None) -> dict:
     """An item as the learner sees it: no solution until it has been answered."""
-    shown = {k: item[k] for k in ("id", "kind", "prompt", "options") if k in item}
+    shown = {k: item[k] for k in ("id", "kind", "prompt", "options", "lang") if k in item}
     if answer is not None:
         shown["answer"] = answer
     return shown
+
+
+def spot_flag(item: dict, is_correct: bool) -> bool:
+    """Whether a wrong answer to this item may be spotted for traps: the item's "spot"
+    flag (False for spot-the-error and reorder drills)."""
+    if "spot" in item:
+        return item["spot"]
+    if is_correct is not False:
+        return True
+    # Items stored before they carried the flag: look the drill up.
+    answer = (item["prompt"], str(item["correct"]).strip())
+    return answer not in unspotted_drill_answers(item["prompt"])
 
 
 def minutes(session: DailySession) -> int:
@@ -98,6 +95,8 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
             "expected": item["correct"],
             "explanation": item.get("explanation", ""),
         }
+        if item.get("trap_title"):
+            result["trap_title"] = item["trap_title"]
         points = MapPoint.objects.filter(key__in=item.get("points") or [])
         record_attempt(
             user,
@@ -110,6 +109,7 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
             user_answer=str(given_value),
             expected_answer=str(item["correct"]),
             points=points,
+            spot=spot_flag(item, is_correct),
         )
         session.answers = {**(session.answers or {}), item_id: result}
         session.save(update_fields=["answers"])

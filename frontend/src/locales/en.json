@@ -67,6 +67,7 @@
     "weather": "The weather",
     "practice": "Practice",
     "examples": "Examples",
+    "madeForYou": "Made for you",
     "howMade": "How this was made",
     "start": "Start",
     "keyWords": "Key words",
@@ -140,6 +141,33 @@
       "environ": "Environment",
       "world": "World"
     }
+  },
+
+  "review": {
+    "title": "Review",
+    "due_one": "{{count}} item due for review",
+    "due_other": "{{count}} items due for review",
+    "dueNote": "{{count}} due",
+    "start": "Start",
+    "continue": "Continue review",
+    "nothingDue": "Nothing due. Next review {{when}}",
+    "nothingDueNoNext": "Nothing due.",
+    "when": {
+      "later": "later today",
+      "tomorrow": "tomorrow",
+      "weekday": "on {{weekday}}",
+      "date": "on {{date}}"
+    },
+    "weakest": "Practise your weakest points anyway",
+    "nothingNow": "Nothing to review right now.",
+    "startError": "We could not start the review. Try again.",
+    "again": "Review again",
+    "stillDue_one": "{{count}} still due",
+    "stillDue_other": "{{count}} still due",
+    "howMade": "How this review was made",
+    "questions": "Questions",
+    "loading": "Loading the review…",
+    "error": "We could not load this review."
   },
 
   "nav": {

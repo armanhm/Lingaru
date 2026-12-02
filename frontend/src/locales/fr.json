@@ -67,6 +67,7 @@
     "weather": "La météo",
     "practice": "Exercices",
     "examples": "Exemples",
+    "madeForYou": "Préparé pour vous",
     "howMade": "Comment cette séance a été préparée",
     "start": "Commencer",
     "keyWords": "Mots clés",
@@ -140,6 +141,33 @@
       "environ": "Environnement",
       "world": "Monde"
     }
+  },
+
+  "review": {
+    "title": "Révision",
+    "due_one": "{{count}} élément à revoir",
+    "due_other": "{{count}} éléments à revoir",
+    "dueNote": "{{count}} à revoir",
+    "start": "Commencer",
+    "continue": "Reprendre la révision",
+    "nothingDue": "Rien à revoir. Prochaine révision {{when}}",
+    "nothingDueNoNext": "Rien à revoir.",
+    "when": {
+      "later": "plus tard aujourd'hui",
+      "tomorrow": "demain",
+      "weekday": "{{weekday}}",
+      "date": "le {{date}}"
+    },
+    "weakest": "Travailler quand même vos points faibles",
+    "nothingNow": "Rien à revoir pour le moment.",
+    "startError": "Impossible de commencer la révision. Réessayez.",
+    "again": "Réviser encore",
+    "stillDue_one": "encore {{count}} à revoir",
+    "stillDue_other": "encore {{count}} à revoir",
+    "howMade": "Comment cette révision a été préparée",
+    "questions": "Questions",
+    "loading": "Chargement de la révision…",
+    "error": "Impossible de charger cette révision."
   },
 
   "nav": {

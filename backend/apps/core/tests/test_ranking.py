@@ -6,8 +6,8 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from apps.core.learner.ranking import Target, rank_targets
-from apps.core.models import DailySession, LearnerPointState, MapPoint
+from apps.core.learner.ranking import Target, new_trap, rank_targets, score_state
+from apps.core.models import DailySession, LearnerPointState, MapPoint, Trap
 from apps.core.sessions.builder import _target_steps
 
 User = get_user_model()
@@ -148,3 +148,103 @@ def test_single_mistake_yesterday_came_back_once(user):
     )
     (target,) = _recurring(user)
     assert (target.reason, target.times) == ("came_back", 1)
+
+
+def test_score_state_matches_the_old_ranking(user):
+    # Slice 3a's formula, by hand: 3 * 3/3 + 1.5 * (1 - 0.5) = 3.75; 2 * 7/7 + 1.5 * 0.5 = 2.75.
+    bad = _point("bad")
+    due = _point("due")
+    weak = _point("weak")
+    bad_state = _state(user, bad, mistake_weight=3.0, last_mistake_at=NOW, strength=0.5, due_at=NOW)
+    due_state = _state(user, due, due_at=NOW - timedelta(days=9), strength=0.5)
+    weak_state = _state(user, weak, mistake_weight=0.3, last_mistake_at=NOW, strength=0.5)
+    assert score_state(bad_state, NOW) == (pytest.approx(3.75), "came_back")
+    assert score_state(bad_state, NOW, {bad.pk}) == (pytest.approx(1.75), "came_back")
+    assert score_state(due_state, NOW) == (pytest.approx(2.75), "due")
+    assert score_state(weak_state, NOW) == (pytest.approx(1.05), "weak")
+    assert [t.point for t in _recurring(user)] == [bad, due, weak]
+
+
+def _trap(slug, kind="false_friend", level="A2", active=True, wrong=None):
+    point = MapPoint.objects.create(
+        kind="trap", key=f"trap:{slug}", label_fr=slug, label_en=f"{slug} title", cefr_level=level
+    )
+    question = {
+        "kind": "short",
+        "prompt": f"Fill the gap for {slug}",
+        "correct": "x",
+        "accept": ["x"],
+        "explanation": "e",
+    }
+    return Trap.objects.create(
+        point=point,
+        trap_kind=kind,
+        title=f"{slug} title",
+        explanation="e",
+        pairs=[{"wrong": wrong or slug, "right": "right", "lang": "fr"}],
+        questions=[question],
+        active=active,
+    )
+
+
+def test_trap_with_mistakes_comes_back_like_a_word(user):
+    trap = _trap("actuellement")
+    gone = _trap("gone", active=False)
+    _state(user, trap.point, mistake_weight=2.0, last_mistake_at=NOW)
+    _state(user, gone.point, mistake_weight=3.0, last_mistake_at=NOW)
+    (target,) = _recurring(user)
+    assert (target.point, target.reason, target.times) == (trap.point, "came_back", 2)
+
+
+def _new_trap(user, level="A2", seed="s"):
+    target = new_trap(user, NOW, level, seed)
+    return None if target is None else target.point.key
+
+
+def test_new_trap_respects_level_and_unseen(user):
+    met = _trap("met", level="A1")
+    _state(user, met.point, attempts=0, cooldown_until=NOW + timedelta(days=3))
+    _trap("hard", level="B2")
+    _trap("gone", level="A1", active=False)
+    assert _new_trap(user) is None
+    _trap("easy", level="A1")
+    target = new_trap(user, NOW, "A2", "s")
+    assert (target.point.key, target.reason) == ("trap:easy", "new_trap")
+    assert _new_trap(user, level="B2", seed="s") in {"trap:easy", "trap:hard"}
+
+
+def test_new_trap_prefers_the_least_met_kind(user):
+    for slug, kind in [("f1", "false_friend"), ("f2", "false_friend"), ("c1", "confusable")]:
+        _state(user, _trap(slug, kind).point, mistake_weight=1.0, last_mistake_at=NOW)
+    _trap("f3", "false_friend")
+    _trap("c2", "confusable")
+    _trap("s1", "structure")
+    assert _new_trap(user) == "trap:s1"
+    # With structure met too, confusable (1 met) beats false_friend (2 met).
+    _state(user, MapPoint.objects.get(key="trap:s1"), attempts=1)
+    assert _new_trap(user) == "trap:c2"
+
+
+def test_new_trap_ties_go_false_friend_then_confusable_then_structure(user):
+    _trap("s1", "structure")
+    _trap("c1", "confusable")
+    assert _new_trap(user) == "trap:c1"
+    _trap("f1", "false_friend")
+    assert _new_trap(user) == "trap:f1"
+
+
+def test_new_trap_is_stable_for_a_seed(user):
+    for n in range(10):
+        _trap(f"f{n}")
+    assert len({_new_trap(user, seed="7:2026-06-01") for _ in range(5)}) == 1
+    assert len({_new_trap(user, seed=f"7:2026-06-{day:02}") for day in range(1, 29)}) > 1
+
+
+def test_new_trap_reads_a_fixed_number_of_queries(user):
+    for n in range(12):
+        _trap(f"t{n}", kind=("false_friend", "confusable", "structure")[n % 3])
+        if n % 2:
+            _state(user, MapPoint.objects.get(key=f"trap:t{n}"), attempts=1)
+    with CaptureQueriesContext(connection) as ctx:
+        new_trap(user, NOW, "B2", "s")
+    assert len(ctx) <= 2

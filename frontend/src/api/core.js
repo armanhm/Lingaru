@@ -23,3 +23,19 @@ export const getInterests = () => client.get("/core/interests/");
 export const saveInterests = (body) => client.post("/core/interests/", body);
 
 export const toggleInterest = (topic, picked) => client.patch("/core/interests/", { topic, picked });
+
+// Review: { due, next_due_at, has_practised, open_review_id } for Today's line.
+export const getReviewSummary = () => client.get("/core/review/");
+
+// mode "due" or "weakest"; resumes today's unfinished review. 409 when there is nothing to review.
+export const startReview = (mode) => client.post("/core/review/", { mode });
+
+export const getReview = (id) => client.get(`/core/review/${id}/`);
+
+// Answers { correct, result, summary }.
+export const answerReview = (id, itemId, answer) =>
+  client.post(`/core/review/${id}/answer/`, { item_id: itemId, answer });
+
+// "Not useful" (value true) and its undo; answers { not_useful }.
+export const reviewFeedback = (id, itemId, value) =>
+  client.post(`/core/review/${id}/feedback/`, { item_id: itemId, value });

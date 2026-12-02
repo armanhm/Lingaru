@@ -6,9 +6,12 @@ import { answerToday, getToday, sendFeedback } from "../api/core";
 import { useAuth } from "../contexts/AuthContext";
 import FeedbackToggle from "../components/core/FeedbackToggle";
 import InterestsCard from "../components/core/InterestsCard";
+import ReviewLine from "../components/core/ReviewLine";
 import SessionQuestion from "../components/core/SessionQuestion";
 import SessionRating from "../components/core/SessionRating";
+import WrittenLines from "../components/core/WrittenLines";
 import { fullDate } from "../lib/frenchDate";
+import { playOnce } from "../lib/playOnce";
 import {
   Button,
   Example,
@@ -22,6 +25,7 @@ import {
   SheetTitle,
   Skeleton,
   TranslationToggle,
+  cx,
 } from "../components/ui";
 
 /*
@@ -30,7 +34,17 @@ import {
  * how the session was made. The server
  * never sends a solution before a question is answered; an answered question
  * comes back with its correction. French learners only.
+ *
+ * Light motion shows the work that went into the session, never more: the
+ * first steps are written in under the date once per session, the questions
+ * rise in, answers given on this visit are marked by the pen, and the end
+ * line is written in when the last answer arrives. Nothing waits for it.
  */
+
+// The first steps, written in under the date; the rest stay under "How this
+// was made". Questions rise in this far apart (ms).
+const MADE_STEPS = 3;
+const QUESTION_STAGGER = 60;
 
 function Section({ id, title, note, children }) {
   return (
@@ -123,6 +137,10 @@ function TodaySheet() {
   const [session, setSession] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Whether the steps are written in (once per session, across visits), and
+  // the questions answered on this visit, which the pen marks.
+  const [playSteps, setPlaySteps] = useState(false);
+  const [answeredHere, setAnsweredHere] = useState(() => new Set());
   const messageRef = useRef(null);
   const titleRef = useRef(null);
   const queue = useRef(Promise.resolve());
@@ -131,7 +149,9 @@ function TodaySheet() {
     let live = true;
     getToday({ open: true })
       .then((res) => {
-        if (live) setSession(res.data);
+        if (!live) return;
+        setSession(res.data);
+        setPlaySteps(playOnce("today-steps", res.data.id));
       })
       .catch(() => {
         if (live) setFailed(true);
@@ -168,11 +188,13 @@ function TodaySheet() {
                 correct: data.correct,
                 expected: data.expected,
                 explanation: data.explanation,
+                ...(data.trap_title ? { trap_title: data.trap_title } : {}),
               },
             }
           : it,
       ),
     }));
+    setAnsweredHere((ids) => new Set(ids).add(item.id));
   };
 
   // The new state always comes from the response, never from a guess.
@@ -226,12 +248,19 @@ function TodaySheet() {
   // The topic as it reads mid-sentence ("l'économie", "the economy"), for the "less of" line.
   const topicPhrase = topic && topic !== "misc" ? t(`today.topicPhrase.${topic}`, { defaultValue: "" }) : "";
   const weatherLine = weather ? weatherSummary(t, weather) : null;
+  const madeSteps = (steps || []).slice(0, MADE_STEPS);
 
   return (
     <Sheet>
       <SheetTitle ref={titleRef} note={<span lang="fr">{fullDate(session.date)}</span>}>
         <span lang="fr">{t("today.title")}</span>
       </SheetTitle>
+      {/* The review line and the weather line hug the date; the block
+          collapses when neither has anything to say. */}
+      <div className="-mt-3 mb-6 flex flex-col empty:hidden">
+        <ReviewLine />
+        {weatherLine && <p className="m-0 text-small text-fg-2">{weatherLine}</p>}
+      </div>
       {session.interests_set === false && (
         <InterestsCard
           onDone={() => {
@@ -240,7 +269,17 @@ function TodaySheet() {
           }}
         />
       )}
-      {weatherLine && <p className="-mt-3 mb-6 text-small text-fg-2">{weatherLine}</p>}
+      {madeSteps.length > 0 && (
+        <div className="mb-6">
+          <p className="m-0 mb-1 text-small text-fg-3">{t("today.madeForYou")}</p>
+          <WrittenLines
+            lines={madeSteps}
+            play={playSteps}
+            aria-label={t("today.madeForYou")}
+            className="text-small leading-[1.6] text-fg-2"
+          />
+        </div>
+      )}
 
       {article && (
         <Section id="today-read" title={t("today.read")}>
@@ -279,18 +318,25 @@ function TodaySheet() {
       {items.length > 0 && (
         <Section id="today-practice" title={t("today.practice")} note={`${answered}/${total}`}>
           <ol role="list" aria-labelledby="today-practice" className="m-0 list-none p-0">
-            {items.map((item) => (
+            {items.map((item, i) => (
               <SessionQuestion
                 key={item.id}
                 item={item}
+                justAnswered={answeredHere.has(item.id)}
+                className="motion-rise"
+                style={{ "--motion-delay": `${i * QUESTION_STAGGER}ms` }}
                 onAnswer={answer}
                 notUseful={(fb.not_useful || []).includes(item.id)}
                 onNotUseful={(it, value) => feedback("not_useful", { item_id: it.id, value })}
               />
             ))}
           </ol>
-          {/* Always mounted, so the score is announced when it is filled. */}
-          <p role="status" className="m-0 mt-4 font-editorial text-[20px] text-pen">
+          {/* Always mounted, so the score is announced when it is filled;
+              written in only when the last answer arrives on this visit. */}
+          <p
+            role="status"
+            className={cx("m-0 mt-4 w-fit max-w-full font-editorial text-[20px] text-pen", done && answeredHere.size > 0 && "motion-pen")}
+          >
             {done
               ? t("today.scoreLine", { answered, total, count: score })
               : null}

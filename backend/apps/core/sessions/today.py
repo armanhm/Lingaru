@@ -4,6 +4,7 @@ from django.db import transaction
 
 from ..attempts import record_attempt
 from ..models import DailySession, MapPoint
+from ..spotting import spot_the_error_answers
 from ..text import normalize
 
 
@@ -83,6 +84,11 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
             "explanation": item.get("explanation", ""),
         }
         points = MapPoint.objects.filter(key__in=item.get("points") or [])
+        spot = item.get("spot", True)
+        if "spot" not in item and is_correct is False:
+            # Items stored before they carried the flag: look the drill up.
+            answer = (item["prompt"], str(item["correct"]).strip())
+            spot = answer not in spot_the_error_answers(item["prompt"])
         record_attempt(
             user,
             source="core_session",
@@ -94,7 +100,7 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
             user_answer=str(given_value),
             expected_answer=str(item["correct"]),
             points=points,
-            spot=item.get("spot", True),
+            spot=spot,
         )
         session.answers = {**(session.answers or {}), item_id: result}
         session.save(update_fields=["answers"])

@@ -331,6 +331,31 @@ def test_spot_the_error_today_item_is_not_spotted(traps, user, grammar_topic):
     assert not attempt.points.filter(kind="trap").exists()
 
 
+@pytest.mark.parametrize(("kind", "spotted"), [("error_detect", []), ("fill_blank", ["leur"])])
+def test_old_today_item_without_the_flag_looks_the_drill_up(
+    traps, user, grammar_topic, kind, spotted
+):
+    # Sessions stored before items carried "spot" hold the drill's item as it was.
+    _drill(grammar_topic, kind)
+    item = {
+        "id": "q1",
+        "kind": "short",
+        "prompt": "Je leurs ai parlé hier",
+        "correct": "leurs",
+        "accept": ["leurs"],
+        "points": [],
+        "skill": "structures",
+    }
+    session = DailySession.objects.create(
+        user=user, date="2026-12-02", status="fallback", items=[item]
+    )
+    answer_item(session.id, user, "q1", "leur")
+    attempt = Attempt.objects.get(source="core_session")
+    assert attempt.is_correct is False
+    expected = [f"trap:cf-{k}-leurs" for k in spotted]
+    assert _keys(attempt.points.filter(kind="trap")) == expected
+
+
 @pytest.mark.parametrize("source", ["grammar_drill", "core_session"])
 def test_spot_traps_command_skips_spot_the_error_answers(traps, user, grammar_topic, source):
     drill = _drill(grammar_topic, "error_detect")

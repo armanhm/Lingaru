@@ -7,20 +7,7 @@ from django.db import transaction
 from apps.core.attempts import TEXT_LIMIT, spot_attempt
 from apps.core.learner.state import rebuild_learner_state
 from apps.core.models import Attempt
-from apps.core.spotting import SPOT_SOURCES
-from apps.grammar.models import GrammarDrillItem
-
-
-def _spot_the_error_answers() -> set[tuple[str, str]]:
-    """(prompt, expected answer) of spot-the-error drills, whose answer is the wrong word.
-
-    Matched on the stored texts, so it covers drill answers and Today items built from
-    those drills alike, including sessions built before items carried a spot flag.
-    """
-    drills = GrammarDrillItem.objects.filter(type="error_detect").values_list(
-        "prompt", "correct_answer"
-    )
-    return {(prompt[:TEXT_LIMIT], answer.strip()) for prompt, answer in drills}
+from apps.core.spotting import SPOT_SOURCES, spot_the_error_answers
 
 
 class Command(BaseCommand):
@@ -31,7 +18,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         through = Attempt.points.through
-        skip = _spot_the_error_answers()
+        # Matched on the stored texts: covers drill answers and Today items alike.
+        skip = {(prompt[:TEXT_LIMIT], answer) for prompt, answer in spot_the_error_answers()}
         wrong = (
             Attempt.objects.filter(is_correct=False, source__in=SPOT_SOURCES)
             .only("id", "user_id", "prompt", "user_answer", "expected_answer")

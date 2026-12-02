@@ -7,6 +7,8 @@ from difflib import SequenceMatcher
 from django.core.cache import cache
 from django.db import transaction
 
+from apps.grammar.models import GrammarDrillItem
+
 from .models import MapPoint, Trap
 from .text import normalize
 
@@ -74,6 +76,15 @@ def _lures() -> list[tuple[tuple, tuple, bool, MapPoint]]:
 
 def clear_lure_cache() -> None:
     cache.delete(LURE_CACHE_KEY)
+
+
+def spot_the_error_answers(prompt: str | None = None) -> set[tuple[str, str]]:
+    """(prompt, stripped answer) of spot-the-error drills, whose answer is the wrong word
+    to find, not a right form: answers to them are never spotted. One query."""
+    drills = GrammarDrillItem.objects.filter(type="error_detect")
+    if prompt is not None:
+        drills = drills.filter(prompt=prompt)
+    return {(p, answer.strip()) for p, answer in drills.values_list("prompt", "correct_answer")}
 
 
 def _equal_run(a, b, i: int, j: int, step: int) -> int:

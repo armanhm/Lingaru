@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.my_notes",
     "apps.notes",
     "apps.core",
+    "apps.aipool",
 ]
 
 MIDDLEWARE = [
@@ -270,6 +271,10 @@ CELERY_BEAT_SCHEDULE = {
     "core-build-due-sessions": {
         "task": "core.build_due_sessions",
         "schedule": crontab(minute=5),
+    },
+    "aipool-delete-old-calls": {
+        "task": "aipool.delete_old_calls",
+        "schedule": crontab(hour=4, minute=30),
     },
     "generate-daily-discover-feed": {
         "task": "discover.generate_daily_feed",

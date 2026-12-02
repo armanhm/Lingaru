@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.attempts import safe_record_attempt
+from apps.core.skills import exam_skill
 from apps.gamification.services import award_xp, check_streak
 
 from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
@@ -210,7 +211,7 @@ class SessionRespondView(APIView):
                 request.user,
                 source="exam",
                 source_ref=f"exam_response:{response.id}",
-                skill="listening" if session.section == "CO" else "reading",
+                skill=exam_skill(session.section),
                 is_correct=is_correct,
                 score=response.score / response.max_score,
                 prompt=question.get("question", ""),
@@ -262,7 +263,7 @@ class SessionRespondView(APIView):
                 request.user,
                 source="exam",
                 source_ref=f"exam_response:{response.id}",
-                skill="writing" if session.section == "EE" else "speaking",
+                skill=exam_skill(session.section),
                 is_correct=None,
                 score=None,
                 prompt=exercise.content.get("prompt_fr", exercise.content.get("prompt_en", "")),

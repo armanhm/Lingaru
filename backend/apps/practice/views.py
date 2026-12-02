@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 
 from apps.content.models import Lesson, Question
 from apps.core.attempts import safe_record_attempt
+from apps.core.skills import quiz_skill
 from apps.core.tagging import points_for_question
 from apps.gamification.services import award_xp, check_streak
 
@@ -178,7 +179,7 @@ class QuizAnswerView(APIView):
             request.user,
             source="lesson_quiz",
             source_ref=f"quiz_answer:{answer.id}",
-            skill="listening" if question.type == "listen" else "structures",
+            skill=quiz_skill(question.type),
             is_correct=is_correct,
             score=1.0 if is_correct else 0.0,
             prompt=question.prompt,

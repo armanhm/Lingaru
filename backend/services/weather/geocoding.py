@@ -28,5 +28,5 @@ def geocode_city(name: str) -> tuple[float, float, str] | None:
         first = results[0]
         return float(first["latitude"]), float(first["longitude"]), str(first["name"])
     except Exception as exc:
-        logger.warning("Geocoding failed for %r: %s", name, exc)
+        logger.warning("Geocoding failed: %s", type(exc).__name__)
         return None

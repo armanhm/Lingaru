@@ -76,3 +76,28 @@ def test_city_coordinates_are_read_only(client, user):
     assert resp.status_code == 200
     user.refresh_from_db()
     assert user.city_lat is None
+    assert user.city_lon is None
+
+
+def test_unchanged_city_is_not_regeocoded(client, user):
+    user.city, user.city_lat, user.city_lon = "Lyon", 45.76, 4.84
+    user.save()
+    with patch(GEOCODE, return_value=None) as geo:
+        resp = _patch(client, {"city": "Lyon", "daily_goal_minutes": 30})
+    assert resp.status_code == 200
+    geo.assert_not_called()
+    user.refresh_from_db()
+    assert user.daily_goal_minutes == 30
+    assert (user.city, user.city_lat, user.city_lon) == ("Lyon", 45.76, 4.84)
+
+
+def test_patch_without_city_does_not_geocode(client, user):
+    user.city, user.city_lat, user.city_lon = "Lyon", 45.76, 4.84
+    user.save()
+    with patch(GEOCODE) as geo:
+        resp = _patch(client, {"timezone": "Europe/Berlin"})
+    assert resp.status_code == 200
+    geo.assert_not_called()
+    user.refresh_from_db()
+    assert user.timezone == "Europe/Berlin"
+    assert (user.city, user.city_lat, user.city_lon) == ("Lyon", 45.76, 4.84)

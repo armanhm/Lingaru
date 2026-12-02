@@ -66,7 +66,9 @@ class UserSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if "city" in attrs:
             name = attrs["city"].strip()
-            if not name:
+            if self.instance is not None and name == self.instance.city:
+                attrs.pop("city")
+            elif not name:
                 attrs.update(city="", city_lat=None, city_lon=None)
             else:
                 found = geocode_city(name)

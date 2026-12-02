@@ -8,8 +8,9 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from rest_framework.test import APIClient
 
-from apps.core.models import Attempt, DailySession
+from apps.core.models import Attempt, DailySession, LearnerProfile, TopicInterest
 from apps.core.sessions.builder import build_session, local_now, take_ai_budget
 from apps.core.tasks import build_due_sessions
 from apps.discover.models import DiscoverCard
@@ -199,6 +200,41 @@ def test_due_task_skips_inactive_and_english_learners():
     with patch(NOW, return_value=_at(2026, 6, 1, 2, 5)), patch(AI, return_value=(ITEMS, [])):
         assert build_due_sessions() == {"built": 1, "failed": 0}
     assert DailySession.objects.filter(date=date(2026, 6, 1)).get().user == opened
+
+
+def test_widget_only_learner_stays_active_without_a_topic_penalty():
+    """Seeing the widget is activity, not opening (Ruling 10): built at night, no -0.05."""
+    user = _user("glance", active=False)
+    for n in range(4):
+        DiscoverCard.objects.create(
+            type="news", language="fr", title=f"Match {n}", topic="sports", content_json={}
+        )
+    client = APIClient()
+    client.force_authenticate(user=user)
+    for day in (1, 2, 3):
+        with patch(NOW, return_value=_at(2026, 6, day, 10)), patch(AI) as ai, patch(WEATHER):
+            assert client.get("/api/core/today/").status_code == 200
+        ai.assert_not_called()
+    assert DailySession.objects.filter(user=user).count() == 3
+    assert not DailySession.objects.filter(user=user, last_opened_at__isnull=False).exists()
+    assert LearnerProfile.objects.get(user=user).last_seen_at == _at(2026, 6, 3, 10)
+    with patch(NOW, return_value=_at(2026, 6, 4, 1, 5)), patch(AI, return_value=(ITEMS, [])):
+        assert build_due_sessions() == {"built": 1, "failed": 0}
+    assert DailySession.objects.filter(user=user, settled=True).count() == 3
+    assert not TopicInterest.objects.filter(user=user).exists()
+
+
+def test_seen_fifteen_days_ago_is_inactive():
+    old = _user("seen_old", active=False)
+    recent = _user("seen_recent", active=False)
+    LearnerProfile.objects.create(
+        user=old, last_seen_at=_at(2026, 5, 17, 1, 5)
+    )  # 15 days before the run
+    LearnerProfile.objects.create(user=recent, last_seen_at=_at(2026, 5, 19, 2))
+    with patch(NOW, return_value=_at(2026, 6, 1, 1, 5)), patch(AI, return_value=(ITEMS, [])):
+        assert build_due_sessions() == {"built": 1, "failed": 0}
+    assert not DailySession.objects.filter(user=old).exists()
+    assert DailySession.objects.filter(user=recent).exists()
 
 
 def test_second_run_same_night_builds_nothing():

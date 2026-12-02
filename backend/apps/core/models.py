@@ -188,6 +188,8 @@ class LearnerProfile(models.Model):
     level_offset = models.SmallIntegerField(default=0)
     pending_signal = models.SmallIntegerField(default=0)
     interests_set = models.BooleanField(default=False)
+    # Any GET /api/core/today/ (the dashboard widget or the Today page); decides "active".
+    last_seen_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "core_learner_profiles"

@@ -179,7 +179,7 @@ A learner with no city gets a session without the weather part.
 | `returning_mistakes` | How many of the targets are mistakes that came back. Since slice 3a only targets with the reason `came_back` count (see Ranking below); new words never do. |
 | `steps` | The step log shown in "How this was made". |
 | `answers` | The learner's answers by item id: what was given, whether it was right, the expected answer and the explanation. |
-| `last_opened_at` | When the learner last opened the Today page (`GET /api/core/today/?open=1`). The dashboard widget does not set it. Used for "active" and, since slice 3a, for settling. |
+| `last_opened_at` | When the learner last opened the Today page (`GET /api/core/today/?open=1`). The dashboard widget does not set it. Since slice 3a it drives the "opened, no answers" interest signal when settling. |
 
 ## How a session is built
 
@@ -201,7 +201,7 @@ At most 1 AI call per learner per session day and at most 30 AI calls per UTC ni
 
 `core.build_due_sessions` (`apps/core/tasks.py`) runs every hour at minute 5 (`core-build-due-sessions` in `CELERY_BEAT_SCHEDULE`). For each active French learner it builds the session when the learner's local time is 03:00 to 05:59 and no session exists for the session day. In that window the session day is the calendar date, so the run starts the new day. The date is computed from the learner's own zone, so UTC+13 and UTC-11 each get the right date. A failure for one learner is logged and never stops the others. Only one run goes at a time: a run takes a cache lock (`core:build-due-sessions`, 55 minutes) and a run that finds it taken does nothing.
 
-An **active learner** recorded an attempt, or opened the Today page (`GET /api/core/today/?open=1`), in the last 14 days. Sign-in is not used, because `last_login` is never written.
+An **active learner** recorded an attempt, or was seen, in the last 14 days. Seen means any `GET /api/core/today/`, from the dashboard widget or the Today page; it sets `LearnerProfile.last_seen_at` with a single UPDATE (migration `0007_learnerprofile_last_seen_at`). A session opened on the Today page (`last_opened_at`) also still counts. Activity and opening are separate: seeing keeps a learner in the nightly run, and only opening feeds the interest signal. Sign-in is not used, because `last_login` is never written.
 
 Celery beat must be running for the nightly run. Without it nothing breaks: the first request of the session day builds a fallback session.
 
@@ -211,7 +211,7 @@ Celery beat must be running for the nightly run. Without it nothing breaks: the 
 
 All endpoints need authentication (401 otherwise) and a learner of French (404 otherwise).
 
-`GET /api/core/today/`: the learner's session for their session day (from 03:00 local). Between midnight and 02:59 it is still the evening's session, so opening the app late never replaces it and never takes the place of the coming nightly session. If none exists it is built at once as a fallback, without AI, and stays for the day (it is never swapped later). With `?open=1`, which only the Today page sends, it also stamps `last_opened_at`. The dashboard widget's plain GET does not, so a glance at the dashboard is not an opened session. The response has `id`, `date`, `status`, `minutes`, `article` (title, French and English text, key vocabulary), `weather`, `items`, `examples`, `steps`, `answered`, `total`, `score`, `targets` and `returning_mistakes`.
+`GET /api/core/today/`: the learner's session for their session day (from 03:00 local). Between midnight and 02:59 it is still the evening's session, so opening the app late never replaces it and never takes the place of the coming nightly session. If none exists it is built at once as a fallback, without AI, and stays for the day (it is never swapped later). Every call marks the learner as seen (`LearnerProfile.last_seen_at`), which keeps them active. With `?open=1`, which only the Today page sends, it also stamps `last_opened_at`. The dashboard widget's plain GET does not, so a glance at the dashboard is not an opened session. The response has `id`, `date`, `status`, `minutes`, `article` (title, French and English text, key vocabulary), `weather`, `items`, `examples`, `steps`, `answered`, `total`, `score`, `targets` and `returning_mistakes`.
 
 - `items` never carry a solution. Each has `id`, `kind`, `prompt`, `options` (mcq only) and, once answered, an `answer` with what was given, whether it was right, the expected answer and the explanation.
 - No answers on the page: the article's vocabulary hides the English of an entry while any unanswered question's prompt or options name it (the French with or without its article, or the English, as a whole word, ignoring case). The page shows the example sentences only once every question is answered.

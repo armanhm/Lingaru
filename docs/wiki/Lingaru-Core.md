@@ -33,7 +33,7 @@ To try it locally: practise a few conjugations at `/practice/conjugation`, then 
 
 ## Each morning
 
-Every night the core builds a short session for each active learner of French. A learner is active when they recorded an attempt or opened Today in the last 14 days. The session is ready by 06:00 your local time. It has:
+Every night the core builds a short session for each active learner of French. A learner is active when they recorded an attempt, or saw their session on the dashboard or the Today page, in the last 14 days. The session is ready by 06:00 your local time. It has:
 
 - **An article** from the news, in French, with its key vocabulary and a translation you can show. It is never an article you had in the last 14 days. It follows your interests with some chance and favours one that uses a word you need (see "What it learns about you" below).
 - **The weather** in your city: a short French bulletin and three weather words. Set your city in Settings. Without a city, the weather part is left out.

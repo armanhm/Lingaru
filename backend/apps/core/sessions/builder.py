@@ -17,7 +17,7 @@ from ..learner.difficulty import effective_level
 from ..learner.interests import interest_weights
 from ..learner.ranking import rank_targets
 from ..learner.settle import settle_previous
-from ..models import Attempt, DailySession
+from ..models import Attempt, DailySession, LearnerProfile
 from .items import fallback_items, write_items_with_ai
 from .selection import choose_article_and_word
 
@@ -48,11 +48,27 @@ def session_date(user, now: datetime | None = None) -> date:
     return (local - timedelta(hours=DAY_START_HOUR)).date()
 
 
+def mark_seen(user) -> None:
+    """Record that the learner loaded their session (widget or Today page): one UPDATE."""
+    now = timezone.now()
+    if not LearnerProfile.objects.filter(user=user).update(last_seen_at=now):
+        profile, created = LearnerProfile.objects.get_or_create(
+            user=user, defaults={"last_seen_at": now}
+        )
+        if not created:  # created by a concurrent request in between
+            LearnerProfile.objects.filter(pk=profile.pk).update(last_seen_at=now)
+
+
 def is_active(user, now) -> bool:
-    """An attempt, or an opened session, in the last 14 days."""
+    """An attempt, or a seen or opened session, in the last 14 days.
+
+    "Seen" is any GET /api/core/today/ (the dashboard widget counts); opened sessions
+    are kept so learners who opened Today before `last_seen_at` existed stay active.
+    """
     since = now - timedelta(days=ACTIVE_DAYS)
     return (
         Attempt.objects.filter(user=user, created_at__gte=since).exists()
+        or LearnerProfile.objects.filter(user=user, last_seen_at__gte=since).exists()
         or DailySession.objects.filter(user=user, last_opened_at__gte=since).exists()
     )
 

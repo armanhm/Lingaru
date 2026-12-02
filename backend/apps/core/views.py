@@ -24,7 +24,7 @@ from .serializers import (
     key_vocabulary,
     today_payload,
 )
-from .sessions.builder import build_session, session_date
+from .sessions.builder import build_session, mark_seen, session_date
 from .sessions.today import InvalidAnswer, UnknownItem, UnknownSession, answer_item, summary
 
 DEFAULT_DAYS = 30
@@ -94,14 +94,16 @@ def _todays_session(user):
 class TodayView(APIView):
     """GET /api/core/today/, the learner's session for today; French learners only.
 
+    Every GET marks the learner as seen, which keeps them active for the nightly run.
     Only the Today page counts as opening the session: it sends `?open=1`, which stamps
-    `last_opened_at`. The dashboard widget's plain GET leaves it alone.
+    `last_opened_at` (the interest signal). The dashboard widget's plain GET does not.
     """
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
         session = _todays_session(request.user)
+        mark_seen(request.user)
         if request.query_params.get("open") == "1":
             session.last_opened_at = timezone.now()
             session.save(update_fields=["last_opened_at"])

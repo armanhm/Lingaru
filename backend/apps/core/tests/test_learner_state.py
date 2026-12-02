@@ -187,3 +187,28 @@ def test_rebuild_keeps_cooldown_on_a_point_with_no_attempts(fr_user, point):
     s = LearnerPointState.objects.get()
     assert s.cooldown_until == until
     assert s.attempts == 0
+
+
+@pytest.mark.django_db
+def test_rebuild_commits_each_learner_on_its_own(fr_user, point):
+    """One transaction per learner: a failure on the second keeps the first's rebuild."""
+    second = User.objects.create_user(
+        username="ls_fr2", email="ls_fr2@example.com", password="pw12345!x", target_language="fr"
+    )
+    _rec(fr_user, point, "a", True)
+    _rec(second, point, "b", True)
+    LearnerPointState.objects.update(attempts=99)  # stale rows the rebuild will replace
+    real = rebuild_learner_state.__globals__["update_state"]
+
+    def fail_for_second(user, *args):
+        if user.pk == second.pk:
+            raise RuntimeError("boom")
+        return real(user, *args)
+
+    with (
+        patch("apps.core.learner.state.update_state", side_effect=fail_for_second),
+        pytest.raises(RuntimeError),
+    ):
+        rebuild_learner_state()
+    assert LearnerPointState.objects.get(user=fr_user).attempts == 1
+    assert LearnerPointState.objects.get(user=second).attempts == 99

@@ -57,37 +57,39 @@ def safe_update_state(user, points, is_correct: bool, at: datetime) -> None:
         )
 
 
-def rebuild_learner_state(user=None) -> int:
-    """Rebuild states from graded attempts, oldest first. Keeps cooldowns. Returns row count."""
-    users = get_user_model().objects.filter(target_language="fr")
-    if user is not None:
-        users = users.filter(pk=user.pk)
-    user_ids = list(users.values_list("pk", flat=True))
-
+def _rebuild_one(learner) -> int:
+    """Rebuild one learner's states in one transaction; returns their row count."""
     with transaction.atomic():
-        states = LearnerPointState.objects.filter(user_id__in=user_ids)
-        cooldowns = {
-            (s["user_id"], s["point_id"]): s["cooldown_until"]
-            for s in states.filter(cooldown_until__isnull=False).values(
-                "user_id", "point_id", "cooldown_until"
-            )
-        }
+        states = LearnerPointState.objects.filter(user=learner)
+        cooldowns = dict(
+            states.filter(cooldown_until__isnull=False).values_list("point_id", "cooldown_until")
+        )
         states.delete()
 
         attempts = (
-            Attempt.objects.filter(user_id__in=user_ids, is_correct__isnull=False)
-            .select_related("user")
+            Attempt.objects.filter(user=learner, is_correct__isnull=False)
             .prefetch_related("points")
-            .only("id", "is_correct", "created_at", "user")
+            .only("id", "is_correct", "created_at")
             .order_by("created_at", "id")
         )
         for attempt in attempts.iterator(chunk_size=500):
             points = list(attempt.points.all())
             if points:
-                update_state(attempt.user, points, attempt.is_correct, attempt.created_at)
+                update_state(learner, points, attempt.is_correct, attempt.created_at)
 
-        for (user_id, point_id), until in cooldowns.items():
+        for point_id, until in cooldowns.items():
             LearnerPointState.objects.update_or_create(
-                user_id=user_id, point_id=point_id, defaults={"cooldown_until": until}
+                user=learner, point_id=point_id, defaults={"cooldown_until": until}
             )
-        return LearnerPointState.objects.filter(user_id__in=user_ids).count()
+        return LearnerPointState.objects.filter(user=learner).count()
+
+
+def rebuild_learner_state(user=None) -> int:
+    """Rebuild states from graded attempts, oldest first. Keeps cooldowns. Returns row count.
+
+    One transaction per learner, so a live answer waits for at most one learner's rebuild.
+    """
+    learners = get_user_model().objects.filter(target_language="fr").order_by("pk")
+    if user is not None:
+        learners = learners.filter(pk=user.pk)
+    return sum(_rebuild_one(learner) for learner in learners.only("pk").iterator(chunk_size=200))

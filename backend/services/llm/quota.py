@@ -15,6 +15,7 @@ from services.llm.catalog import JOBS, ModelSpec, day_key, next_day_start
 PREFIX = "aipool:v1:"
 MINUTE_TTL = 120
 DEFAULT_BAD_OUTPUT_LIMIT = 3
+PARK_TTL = 2 * 24 * 3600  # parked() decides by the stored until; this only bounds cleanup
 
 
 def _minute(now: datetime) -> str:
@@ -36,17 +37,20 @@ def _dkey(spec: ModelSpec, kind: str, now: datetime) -> str:
 def _incr(key: str, amount: int, ttl: int) -> int:
     cache.add(key, 0, ttl)
     try:
-        return cache.incr(key, amount)
+        value = cache.incr(key, amount)
     except ValueError:  # expired between add and incr
         cache.add(key, 0, ttl)
-        return cache.incr(key, amount)
+        value = cache.incr(key, amount)
+    cache.touch(key, ttl)  # a key recreated by INCR must never live without expiry
+    return value
 
 
-def _decr(key: str, amount: int) -> None:
+def _decr(key: str, amount: int, ttl: int) -> None:
     try:
         cache.decr(key, amount)
     except ValueError:
-        pass
+        return
+    cache.touch(key, ttl)
 
 
 def _get(key: str) -> int:
@@ -74,16 +78,16 @@ def try_reserve(spec: ModelSpec, *, tokens: int, priority: str, now: datetime) -
 
     cap = _day_cap(spec, priority)
     if _incr(day_req, 1, day_ttl) > (cap if cap is not None else math.inf):
-        _decr(day_req, 1)
+        _decr(day_req, 1, day_ttl)
         return False
     if _incr(min_req, 1, MINUTE_TTL) > (spec.rpm if spec.rpm is not None else math.inf):
-        _decr(min_req, 1)
-        _decr(day_req, 1)
+        _decr(min_req, 1, MINUTE_TTL)
+        _decr(day_req, 1, day_ttl)
         return False
     if _incr(min_tok, tokens, MINUTE_TTL) > (spec.tpm if spec.tpm is not None else math.inf):
-        _decr(min_tok, tokens)
-        _decr(min_req, 1)
-        _decr(day_req, 1)
+        _decr(min_tok, tokens, MINUTE_TTL)
+        _decr(min_req, 1, MINUTE_TTL)
+        _decr(day_req, 1, day_ttl)
         return False
     return True
 
@@ -93,13 +97,13 @@ def settle(spec: ModelSpec, *, estimated: int, actual: int, now: datetime) -> No
     if delta > 0:
         _incr(_mkey(spec, "tokens", now), delta, MINUTE_TTL)
     elif delta < 0:
-        _decr(_mkey(spec, "tokens", now), -delta)
+        _decr(_mkey(spec, "tokens", now), -delta, MINUTE_TTL)
 
 
 def release(spec: ModelSpec, *, tokens: int, now: datetime) -> None:
-    _decr(_dkey(spec, "requests", now), 1)
-    _decr(_mkey(spec, "requests", now), 1)
-    _decr(_mkey(spec, "tokens", now), tokens)
+    _decr(_dkey(spec, "requests", now), 1, _day_ttl(spec, now))
+    _decr(_mkey(spec, "requests", now), 1, MINUTE_TTL)
+    _decr(_mkey(spec, "tokens", now), tokens, MINUTE_TTL)
 
 
 def _parked_key(spec: ModelSpec) -> str:
@@ -107,8 +111,7 @@ def _parked_key(spec: ModelSpec) -> str:
 
 
 def park(spec: ModelSpec, *, until: datetime, reason: str) -> None:
-    ttl = max(1, int((until - datetime.now(timezone.utc)).total_seconds()) + 1)
-    cache.set(_parked_key(spec), (until, reason), ttl)
+    cache.set(_parked_key(spec), (until, reason), PARK_TTL)
 
 
 def parked(spec: ModelSpec, now: datetime) -> tuple[datetime, str] | None:
@@ -118,16 +121,25 @@ def parked(spec: ModelSpec, now: datetime) -> tuple[datetime, str] | None:
     return value
 
 
-def _unclear_key(spec: ModelSpec) -> str:
-    return f"{PREFIX}{spec.id}:unclear"
+def _unclear_key(spec: ModelSpec, day: str) -> str:
+    return f"{PREFIX}{spec.id}:unclear:{day}"
+
+
+def _unclear_day_key(spec: ModelSpec) -> str:
+    return f"{PREFIX}{spec.id}:unclear-day"
 
 
 def note_unclear_quota(spec: ModelSpec, now: datetime) -> int:
-    return _incr(_unclear_key(spec), 1, _day_ttl(spec, now))
+    ttl = _day_ttl(spec, now)
+    day = day_key(spec, now)
+    cache.set(_unclear_day_key(spec), day, ttl)
+    return _incr(_unclear_key(spec, day), 1, ttl)
 
 
 def note_success(spec: ModelSpec) -> None:
-    cache.delete(_unclear_key(spec))
+    day = cache.get(_unclear_day_key(spec))
+    if day:
+        cache.delete(_unclear_key(spec, day))
 
 
 def _bad_key(spec: ModelSpec, job: str, now: datetime) -> str:
@@ -136,7 +148,7 @@ def _bad_key(spec: ModelSpec, job: str, now: datetime) -> str:
 
 def note_bad_output(spec: ModelSpec, job: str, now: datetime) -> bool:
     count = _incr(_bad_key(spec, job, now), 1, _day_ttl(spec, now))
-    return count >= DEFAULT_BAD_OUTPUT_LIMIT
+    return count == DEFAULT_BAD_OUTPUT_LIMIT
 
 
 def demoted(spec: ModelSpec, job: str, now: datetime) -> bool:

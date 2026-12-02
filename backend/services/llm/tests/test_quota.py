@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 
 import pytest
 from django.core.cache import cache
@@ -86,17 +87,40 @@ def test_settle_and_release():
 
 def test_park_and_unpark():
     spec = make()
-    now = datetime.now(timezone.utc)
-    until = now + timedelta(minutes=3)
+    until = NOW + timedelta(minutes=3)
     quota.park(spec, until=until, reason="timeout")
-    assert quota.parked(spec, now) == (until, "timeout")
-    assert quota.usage(spec, now)["parked"] == (until, "timeout")
+    assert quota.parked(spec, NOW) == (until, "timeout")
+    assert quota.usage(spec, NOW)["parked"] == (until, "timeout")
     assert quota.parked(spec, until) is None
+
+
+def test_park_ignores_the_real_clock():
+    spec = make()
+    old = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    until = old + timedelta(minutes=3)
+    with patch.object(cache, "set", wraps=cache.set) as spy:
+        quota.park(spec, until=until, reason="timeout")
+    assert spy.call_args.args[2] == quota.PARK_TTL
+    assert quota.parked(spec, old) == (until, "timeout")
+    assert quota.parked(spec, until + timedelta(seconds=1)) is None
+
+
+def test_ttl_is_reapplied_after_incr_and_decr():
+    spec = make()
+    with patch.object(cache, "touch", wraps=cache.touch) as spy:
+        assert reserve(spec)
+        quota.release(spec, tokens=10, now=NOW)
+    assert spy.call_count >= 6
 
 
 def test_bad_outputs_demote_for_the_day():
     spec = make()
-    assert [quota.note_bad_output(spec, "light", NOW) for _ in range(3)] == [False, False, True]
+    assert [quota.note_bad_output(spec, "light", NOW) for _ in range(4)] == [
+        False,
+        False,
+        True,
+        False,
+    ]
     assert quota.demoted(spec, "light", NOW) is True
     assert quota.demoted(spec, "chat", NOW) is False
     assert quota.usage(spec, NOW)["demoted_jobs"] == ["light"]
@@ -108,3 +132,11 @@ def test_unclear_quota_count_and_reset():
     assert [quota.note_unclear_quota(spec, NOW) for _ in range(3)] == [1, 2, 3]
     quota.note_success(spec)
     assert quota.note_unclear_quota(spec, NOW) == 1
+
+
+def test_unclear_quota_starts_at_zero_on_a_new_provider_day():
+    spec = make()
+    assert [quota.note_unclear_quota(spec, NOW) for _ in range(2)] == [1, 2]
+    assert quota.note_unclear_quota(spec, NOW + timedelta(days=1)) == 1
+    quota.note_success(spec)
+    assert quota.note_unclear_quota(spec, NOW + timedelta(days=1)) == 1

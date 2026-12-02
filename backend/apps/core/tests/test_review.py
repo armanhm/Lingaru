@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest import mock
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -188,6 +189,7 @@ def test_buildable_picks_drill_question_translation_or_trap(user, category, less
     assert built[trap.pk]["prompt"] == "librairie question"
     assert built[trap.pk]["trap_title"] == "librairie title"
     assert built[trap.pk]["points"] == ["trap:librairie"]
+    assert all(item["spot"] is True for item in built.values())
 
 
 def test_word_without_label_or_question_is_skipped(user, lesson):
@@ -247,6 +249,15 @@ def test_due_summary_counts_only_buildable_points(user, category):
     started = review.start_review(user, "due")
     assert len(started.items) == 1
     assert review.due_summary(user, now)["open_review_id"] == started.id
+
+
+def test_next_due_at_is_when_a_buildable_point_falls_due(user):
+    now = timezone.now()
+    _state(user, _point("word", "nu"), mistake=True, due=1, now=now)  # nothing to ask
+    later = _state(user, _point("word", "chat", label_en="cat"), mistake=True, due=3, now=now)
+    assert review.due_summary(user, now)["next_due_at"] == later.due_at.isoformat()
+    LearnerPointState.objects.filter(pk=later.pk).delete()
+    assert review.due_summary(user, now)["next_due_at"] is None
 
 
 def test_due_summary_without_practised_points(user):
@@ -432,6 +443,24 @@ def test_answer_errors(user):
 
 
 # ---------------------------------------------------------------- spotting
+
+
+def test_wrong_answers_to_built_items_skip_the_drill_lookup(user, category, lesson):
+    grammar = _grammar(category, "g", prompts=("Il ___",))
+    asked = _point("word", "chat")
+    Question.objects.create(
+        lesson=lesson, type="fill_blank", prompt="Un ___ noir", correct_answer="chat", difficulty=1
+    )
+    started = _review_of(user, grammar, asked, _point("word", "chien", label_en="dog"), _trap("t"))
+    assert len(started.items) == 4
+    assert all(item["spot"] is True for item in started.items)
+    with mock.patch(
+        "apps.core.sessions.today.unspotted_drill_answers", side_effect=AssertionError
+    ) as lookup:
+        for item in started.items:
+            review.answer_review_item(started.id, user, item["id"], "zzz")
+    lookup.assert_not_called()
+    assert Attempt.objects.filter(source="core_review", is_correct=False).count() == 4
 
 
 @pytest.fixture

@@ -14,6 +14,7 @@ from .interests import adjust_interest
 COOLDOWN_DAYS = 14
 LESS_TOPIC_DELTA = -0.15
 RATINGS = ("too_easy", "about_right", "too_hard")
+COOLED_KINDS = ("word", "grammar", "trap")  # the point kinds "Not useful" cools down
 
 
 class UnknownSession(Exception):
@@ -38,17 +39,17 @@ def feedback_view(session) -> dict:
     }
 
 
-def _first_point(item, kinds):
-    """The item's first point of one of these kinds, or None."""
+def _first_point(item):
+    """The item's first word, grammar or trap point, or None."""
     keys = item.get("points") or []
-    found = dict(MapPoint.objects.filter(key__in=keys).values_list("key", "kind"))
-    return next((k for k in keys if found.get(k) in kinds), None)
+    kinds = dict(MapPoint.objects.filter(key__in=keys).values_list("key", "kind"))
+    return next((k for k in keys if kinds.get(k) in COOLED_KINDS), None)
 
 
-def set_not_useful(user, session, feedback, item_id, value, kinds=("word", "grammar")):
+def set_not_useful(user, session, feedback, item_id, value):
     """Flag (or unflag) an answered item of a session or review as not useful: its first
-    point of these kinds cools down for 14 days; unflagging restores the cooldown it
-    replaced. `feedback` is changed in place."""
+    word, grammar or trap point cools down for 14 days; unflagging restores the cooldown
+    it replaced. `feedback` is changed in place."""
     item = next((i for i in session.items or [] if i.get("id") == item_id), None)
     if item is None or item_id not in (session.answers or {}):
         raise InvalidFeedback("Answer this question first.")
@@ -56,7 +57,7 @@ def set_not_useful(user, session, feedback, item_id, value, kinds=("word", "gram
     cooled = dict(feedback.get("cooled") or {})
     if value and item_id not in flagged:
         flagged.append(item_id)
-        key = _first_point(item, kinds)
+        key = _first_point(item)
         if key:
             until = timezone.now() + timedelta(days=COOLDOWN_DAYS)
             point = MapPoint.objects.get(key=key)

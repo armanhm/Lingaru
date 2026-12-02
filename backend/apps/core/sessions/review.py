@@ -9,7 +9,7 @@ server, as in the morning session.
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Min, Q
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.content.models import Question
@@ -18,8 +18,7 @@ from ..attempts import record_attempt
 from ..learner.feedback import set_not_useful
 from ..learner.ranking import score_state
 from ..lemmas import normalize_lemma
-from ..models import DailySession, LearnerPointState, MapPoint, ReviewSession, Trap
-from ..traps import trap_item
+from ..models import DailySession, LearnerPointState, MapPoint, ReviewSession
 from .builder import local_now, session_date
 from .items import (
     QUESTION_SCAN_LIMIT,
@@ -28,6 +27,7 @@ from .items import (
     _number,
     _question_item,
     english_variants,
+    trap_items,
     without_trap_words,
     word_forms,
 )
@@ -43,12 +43,12 @@ from .today import (
 
 MAX_REVIEW_ITEMS = 8
 WEAKEST_POOL = 50
+UPCOMING_POOL = 50
 MODES = ("due", "weakest")
 QUESTIONS_PER_WORD = 3  # bank questions kept per word, in case the first is unusable
 REVIEW_KINDS = Q(point__kind__in=("word", "grammar")) | Q(
     point__kind="trap", point__trap__active=True
 )
-NOT_USEFUL_KINDS = ("word", "grammar", "trap")
 
 
 class NothingToReview(Exception):
@@ -157,13 +157,16 @@ def _word_questions(points) -> dict[int, dict]:
 
 def _trap_questions(points) -> dict[int, dict]:
     """Each active trap's first approved question. One query."""
-    traps = Trap.objects.filter(point_id__in=[p.pk for p in points], active=True)
-    return {trap.point_id: trap_item(trap) for trap in traps.select_related("point")}
+    by_key = {p.key: p.pk for p in points}
+    return {by_key[item["points"][0]]: item for item in trap_items(points)}
 
 
 def buildable(points) -> dict[int, dict]:
     """Point pk to its first question, for the points a question exists for. At most four
-    queries, whatever the number of points."""
+    queries, whatever the number of points.
+
+    Every item carries its "spot" flag (False only for spot-the-error and reorder drills),
+    so answering never needs the drill lookup kept for items stored without it."""
     by_kind: dict[str, list[MapPoint]] = {}
     for point in points:
         by_kind.setdefault(point.kind, []).append(point)
@@ -175,6 +178,8 @@ def buildable(points) -> dict[int, dict]:
     ):
         if by_kind.get(kind):
             built.update(build(by_kind[kind]))
+    for item in built.values():
+        item.setdefault("spot", True)
     return built
 
 
@@ -198,10 +203,24 @@ def _due_count(user, now) -> int:
     return len(buildable([s.point for s in states]))
 
 
+def _next_due_at(user, now):
+    """When the next point a question can be built for falls due, looking at the first
+    UPCOMING_POOL eligible points to fall due. At most five queries."""
+    upcoming = list(
+        _eligible(user, now)
+        .filter(due_at__gt=now)
+        .select_related("point")
+        .order_by("due_at", "point__key")[:UPCOMING_POOL]
+    )
+    built = buildable([s.point for s in upcoming])
+    return next((s.due_at for s in upcoming if s.point.pk in built), None)
+
+
 def due_summary(user, now) -> dict:
     """What Today's review line needs. `due` counts only points a question can be built
-    for; `has_practised` says whether a review of the weakest points could be built."""
-    upcoming = _eligible(user, now).filter(due_at__gt=now).aggregate(next=Min("due_at"))["next"]
+    for, and `next_due_at` is when the next such point falls due; `has_practised` says
+    whether a review of the weakest points could be built."""
+    upcoming = _next_due_at(user, now)
     weakest = _weakest(user, now)
     open_review = _open_review(user, now)
     return {
@@ -333,7 +352,7 @@ def review_feedback(review_id: int, user, item_id: str, value: bool) -> dict:
     with transaction.atomic():
         review = _locked_review(review_id, user)
         feedback = dict(review.feedback or {})
-        set_not_useful(user, review, feedback, item_id, value, kinds=NOT_USEFUL_KINDS)
+        set_not_useful(user, review, feedback, item_id, value)
         review.feedback = feedback
         review.save(update_fields=["feedback"])
         return feedback_view(review)

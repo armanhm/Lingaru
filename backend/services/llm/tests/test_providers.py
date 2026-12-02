@@ -1,10 +1,18 @@
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
+from google.genai import errors as genai_errors
+from google.genai import types
 
 from services.llm.base import BaseProvider, LLMResponse
+from services.llm.errors import (
+    ProviderFailed,
+    ProviderTimeout,
+    ProviderUnreachable,
+    QuotaExceeded,
+)
 from services.llm.gemini import GeminiProvider
-from services.llm.groq_provider import GroqProvider
 from services.llm.router import ProviderRouter
 
 
@@ -18,6 +26,7 @@ class TestLLMResponse:
         assert resp.content == "Bonjour!"
         assert resp.provider == "gemini"
         assert resp.tokens_used == 42
+        assert (resp.model, resp.input_tokens, resp.output_tokens) == ("", 0, 0)
 
 
 class TestBaseProvider:
@@ -62,41 +71,133 @@ class TestGeminiProvider:
             )
 
 
-class TestGroqProvider:
-    @patch("services.llm.groq_provider.Groq")
-    def test_generate_success(self, MockGroq):
-        mock_client = MagicMock()
-        MockGroq.return_value = mock_client
+def _gemini(mock_client_cls, *, reply=None, error=None):
+    client = MagicMock()
+    mock_client_cls.return_value = client
+    if error is not None:
+        client.models.generate_content.side_effect = error
+    else:
+        client.models.generate_content.return_value = reply
+    return GeminiProvider(api_key="fake-key", model="gemini-3.1-flash-lite"), client
 
-        mock_choice = MagicMock()
-        mock_choice.message.content = "Voici la correction."
-        mock_response = MagicMock()
-        mock_response.choices = [mock_choice]
-        mock_response.usage.total_tokens = 30
-        mock_client.chat.completions.create.return_value = mock_response
 
-        provider = GroqProvider(api_key="fake-key", model="llama-3.3-70b-versatile")
-        result = provider.generate(
-            messages=[{"role": "user", "content": "Correct this"}],
-            system_prompt="You are a grammar corrector.",
+def _gemini_reply(text="Bonjour.", prompt_tokens=11, output_tokens=4):
+    reply = MagicMock()
+    reply.text = text
+    reply.usage_metadata = types.GenerateContentResponseUsageMetadata(
+        prompt_token_count=prompt_tokens,
+        candidates_token_count=output_tokens,
+        total_token_count=prompt_tokens + output_tokens,
+    )
+    return reply
+
+
+def _quota_error(quota_id):
+    return genai_errors.ClientError(
+        429,
+        {
+            "error": {
+                "code": 429,
+                "message": "You exceeded your current quota.",
+                "status": "RESOURCE_EXHAUSTED",
+                "details": [
+                    {
+                        "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                        "violations": [
+                            {
+                                "quotaMetric": "generativelanguage.googleapis.com/requests",
+                                "quotaId": quota_id,
+                            }
+                        ],
+                    }
+                ],
+            }
+        },
+    )
+
+
+MESSAGES = [{"role": "user", "content": "Hello"}]
+
+
+class TestGeminiTypedErrors:
+    @patch("services.llm.gemini.genai.Client")
+    def test_gemini_quota_scope_from_quota_id(self, MockClient):
+        day_id = "GenerateRequestsPerDayPerProjectPerModel-FreeTier"
+        provider, _ = _gemini(MockClient, error=_quota_error(day_id))
+        with pytest.raises(QuotaExceeded) as caught:
+            provider.generate(MESSAGES, "Tutor.")
+        assert caught.value.scope == "day"
+
+        minute_id = "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"
+        provider, _ = _gemini(MockClient, error=_quota_error(minute_id))
+        with pytest.raises(QuotaExceeded) as caught:
+            provider.generate(MESSAGES, "Tutor.")
+        assert caught.value.scope == "minute"
+
+        bare = genai_errors.ClientError(429, {"error": {"code": 429, "message": "Slow down."}})
+        provider, _ = _gemini(MockClient, error=bare)
+        with pytest.raises(QuotaExceeded) as caught:
+            provider.generate(MESSAGES, "Tutor.")
+        assert caught.value.scope is None
+
+    @patch("services.llm.gemini.genai.Client")
+    def test_gemini_server_error(self, MockClient):
+        error = genai_errors.ServerError(503, {"error": {"code": 503, "message": "Overloaded."}})
+        provider, _ = _gemini(MockClient, error=error)
+        with pytest.raises(ProviderFailed):
+            provider.generate(MESSAGES, "Tutor.")
+
+        not_found = genai_errors.ClientError(404, {"error": {"code": 404, "message": "No model."}})
+        provider, _ = _gemini(MockClient, error=not_found)
+        with pytest.raises(ProviderFailed):
+            provider.generate(MESSAGES, "Tutor.")
+
+    @patch("services.llm.gemini.genai.Client")
+    def test_gemini_network_errors(self, MockClient):
+        request = httpx.Request("POST", "https://gemini.example.test")
+        provider, _ = _gemini(MockClient, error=httpx.ReadTimeout("slow", request=request))
+        with pytest.raises(ProviderTimeout):
+            provider.generate(MESSAGES, "Tutor.")
+
+        provider, _ = _gemini(MockClient, error=httpx.ConnectError("refused", request=request))
+        with pytest.raises(ProviderUnreachable):
+            provider.generate_with_image(MESSAGES, b"img", "image/jpeg", "Tutor.")
+
+    @patch("services.llm.gemini.genai.Client")
+    def test_gemini_response_tokens_and_model(self, MockClient):
+        provider, _ = _gemini(MockClient, reply=_gemini_reply())
+        result = provider.generate(MESSAGES, "Tutor.")
+
+        assert result.content == "Bonjour."
+        assert result.provider == "gemini"
+        assert result.model == "gemini-3.1-flash-lite"
+        assert result.input_tokens == 11
+        assert result.output_tokens == 4
+        assert result.tokens_used == 15
+
+        vision = provider.generate_with_image(MESSAGES, b"img", "image/jpeg", "Tutor.")
+        assert (vision.model, vision.input_tokens, vision.output_tokens) == (
+            "gemini-3.1-flash-lite",
+            11,
+            4,
         )
 
-        assert result.content == "Voici la correction."
-        assert result.provider == "groq"
-        assert result.tokens_used == 30
+    @patch("services.llm.gemini.genai.Client")
+    def test_gemini_timeout_in_request_config(self, MockClient):
+        provider, client = _gemini(MockClient, reply=_gemini_reply())
 
-    @patch("services.llm.groq_provider.Groq")
-    def test_generate_raises_on_api_error(self, MockGroq):
-        mock_client = MagicMock()
-        MockGroq.return_value = mock_client
-        mock_client.chat.completions.create.side_effect = Exception("Service unavailable")
+        provider.generate(MESSAGES, "Tutor.", timeout=15)
+        config = client.models.generate_content.call_args.kwargs["config"]
+        assert config.http_options.timeout == 15000
+        assert config.system_instruction == "Tutor."
 
-        provider = GroqProvider(api_key="fake-key", model="llama-3.3-70b-versatile")
-        with pytest.raises(Exception, match="Service unavailable"):
-            provider.generate(
-                messages=[{"role": "user", "content": "Hello"}],
-                system_prompt="Tutor prompt.",
-            )
+        provider.generate_with_image(MESSAGES, b"img", "image/jpeg", "Tutor.", timeout=2.5)
+        config = client.models.generate_content.call_args.kwargs["config"]
+        assert config.http_options.timeout == 2500
+
+        provider.generate(MESSAGES, "Tutor.")
+        config = client.models.generate_content.call_args.kwargs["config"]
+        assert config.http_options is None
 
 
 class TestProviderRouter:

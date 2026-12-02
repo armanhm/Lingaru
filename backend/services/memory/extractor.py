@@ -22,7 +22,7 @@ from django.utils import timezone
 from apps.memory.models import MAX_NOTE_CONTENT_LENGTH, MemoryExtractionLog, MemoryNote
 from services.llm.base import BaseProvider
 from services.llm.gemini import GeminiProvider
-from services.llm.groq_provider import GroqProvider
+from services.llm.openai_compat import OpenAICompatibleProvider
 from services.llm.router import ProviderRouter
 
 from .prompts import EXTRACTOR_SYSTEM_PROMPT, build_extractor_user_message
@@ -144,7 +144,12 @@ def _build_router() -> ProviderRouter:
     primary: BaseProvider | None = None
     fallback: BaseProvider | None = None
     if settings.GROQ_API_KEY:
-        primary = GroqProvider(api_key=settings.GROQ_API_KEY, model=settings.GROQ_MODEL)
+        primary = OpenAICompatibleProvider(
+            api_key=settings.GROQ_API_KEY,
+            model=settings.GROQ_MODEL,
+            base_url="https://api.groq.com/openai/v1",
+            name="groq",
+        )
     if settings.GEMINI_API_KEY:
         if primary is None:
             primary = GeminiProvider(api_key=settings.GEMINI_API_KEY, model=settings.GEMINI_MODEL)

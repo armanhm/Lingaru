@@ -1,7 +1,7 @@
 from django.conf import settings
 
 from .gemini import GeminiProvider
-from .groq_provider import GroqProvider
+from .openai_compat import OpenAICompatibleProvider
 from .router import ProviderRouter
 
 
@@ -21,9 +21,11 @@ def create_llm_router() -> ProviderRouter:
         )
 
     if settings.GROQ_API_KEY:
-        fallback = GroqProvider(
+        fallback = OpenAICompatibleProvider(
             api_key=settings.GROQ_API_KEY,
             model=settings.GROQ_MODEL,
+            base_url="https://api.groq.com/openai/v1",
+            name="groq",
         )
 
     # If no Gemini key, promote Groq to primary

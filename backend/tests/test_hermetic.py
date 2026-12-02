@@ -36,12 +36,6 @@ def _gemini_llm():
     GeminiProvider(api_key="fake", model="gemini-test")
 
 
-def _groq_llm():
-    from services.llm.groq_provider import GroqProvider
-
-    GroqProvider(api_key="fake", model="llama-test")
-
-
 def _gemini_embedder():
     from services.rag.embedder import GeminiEmbedder
 
@@ -62,8 +56,8 @@ def _gtts():
 
 @pytest.mark.parametrize(
     "build",
-    [_gemini_llm, _groq_llm, _gemini_embedder, _groq_whisper, _gtts],
-    ids=["gemini-llm", "groq-llm", "gemini-embedder", "groq-whisper", "gtts"],
+    [_gemini_llm, _gemini_embedder, _groq_whisper, _gtts],
+    ids=["gemini-llm", "gemini-embedder", "groq-whisper", "gtts"],
 )
 def test_constructing_a_real_provider_client_fails_loudly(build, real_provider_guard):
     with pytest.raises(RuntimeError, match="real provider client"):
@@ -71,6 +65,17 @@ def test_constructing_a_real_provider_client_fails_loudly(build, real_provider_g
     assert real_provider_guard.hits, "the guard should record the attempt"
     # Clear so this deliberate hit does not fail the test at teardown.
     real_provider_guard.hits.clear()
+
+
+def test_openai_compatible_call_without_a_transport_is_blocked():
+    from services.llm.openai_compat import OpenAICompatibleProvider
+
+    # 192.0.2.1 is TEST-NET-1 (RFC 5737): never routable, no DNS lookup.
+    provider = OpenAICompatibleProvider(
+        "fake", "model-test", base_url="http://192.0.2.1/v1", name="groq"
+    )
+    with pytest.raises(RuntimeError, match="socket"):
+        provider.generate([{"role": "user", "content": "Bonjour"}], "Tutor.", timeout=1)
 
 
 def test_outbound_network_is_blocked():

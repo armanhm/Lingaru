@@ -53,6 +53,10 @@ class User(AbstractUser):
         ),
     )
     preferences = models.JSONField(default=dict, blank=True)
+    city = models.CharField(max_length=120, blank=True)
+    city_lat = models.FloatField(null=True, blank=True)
+    city_lon = models.FloatField(null=True, blank=True)
+    timezone = models.CharField(max_length=64, default="Europe/Paris")
     mode = models.CharField(
         max_length=12,
         choices=MODE_CHOICES,

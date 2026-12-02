@@ -1,5 +1,9 @@
+from zoneinfo import available_timezones
+
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
+
+from services.weather.geocoding import geocode_city
 
 User = get_user_model()
 
@@ -45,7 +49,29 @@ class UserSerializer(serializers.ModelSerializer):
             "mode",
             "proficiency_level",
             "ui_language",
+            "city",
+            "city_lat",
+            "city_lon",
+            "timezone",
             "date_joined",
             "is_staff",
         )
-        read_only_fields = ("id", "date_joined", "is_staff")
+        read_only_fields = ("id", "date_joined", "is_staff", "city_lat", "city_lon")
+
+    def validate_timezone(self, value):
+        if value not in available_timezones():
+            raise serializers.ValidationError("Unknown timezone.")
+        return value
+
+    def validate(self, attrs):
+        if "city" in attrs:
+            name = attrs["city"].strip()
+            if not name:
+                attrs.update(city="", city_lat=None, city_lon=None)
+            else:
+                found = geocode_city(name)
+                if found is None:
+                    raise serializers.ValidationError({"city": ["City not found."]})
+                lat, lon, display = found
+                attrs.update(city=display, city_lat=lat, city_lon=lon)
+        return attrs

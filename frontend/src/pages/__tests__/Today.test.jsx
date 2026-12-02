@@ -416,10 +416,14 @@ describe("Today feedback and interests", () => {
     await userEvent.click(links[0]);
     expect(sendFeedback).toHaveBeenLastCalledWith(7, "not_useful", { item_id: "q1", value: true });
     expect(await screen.findByText("Marked not useful")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    const undo = screen.getByRole("button", { name: "Undo: Marked not useful" });
+    expect(undo).toHaveAccessibleDescription("P1");
+    expect(undo).toHaveFocus();
+    await userEvent.click(undo);
     expect(sendFeedback).toHaveBeenLastCalledWith(7, "not_useful", { item_id: "q1", value: false });
     await waitFor(() => expect(screen.getAllByRole("button", { name: "Not useful" })).toHaveLength(2));
     expect(screen.queryByText("Marked not useful")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Not useful" })[0]).toHaveFocus();
   });
 
   it("less of this topic toggles and undoes", async () => {
@@ -437,7 +441,7 @@ describe("Today feedback and interests", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Less of this topic" }));
     expect(sendFeedback).toHaveBeenLastCalledWith(7, "less_topic", { value: true });
     expect(await screen.findByText("We will show less Sport")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Undo: We will show less Sport" }));
     expect(sendFeedback).toHaveBeenLastCalledWith(7, "less_topic", { value: false });
     expect(await screen.findByRole("button", { name: "Less of this topic" })).toBeInTheDocument();
   });
@@ -511,5 +515,42 @@ describe("Today feedback and interests", () => {
     expect(screen.queryByText("What do you like to read about? Pick a few.")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Not useful" })).not.toBeInTheDocument();
     expect(sendFeedback).not.toHaveBeenCalled();
+  });
+
+  it("moves focus to the title when the interests card closes", async () => {
+    getToday.mockResolvedValue(reply({ interests_set: false, feedback: fb() }));
+    saveInterests.mockResolvedValue({ data: { set: true, topics: [] } });
+    renderToday();
+    await userEvent.click(await screen.findByRole("button", { name: "Skip" }));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+  });
+
+  it("two quick rating presses send one request", async () => {
+    getToday.mockResolvedValue(reply({ items: answeredItems(3), feedback: fb(), interests_set: true }));
+    let resolve;
+    sendFeedback.mockReturnValue(new Promise((r) => { resolve = r; }));
+    renderToday();
+    const hard = await screen.findByRole("button", { name: "too hard" });
+    await userEvent.click(hard);
+    await userEvent.click(hard);
+    expect(sendFeedback).toHaveBeenCalledTimes(1);
+    resolve({ data: fb({ rating: "too_hard" }) });
+    await waitFor(() => expect(hard).toHaveAttribute("aria-pressed", "true"));
+    expect(hard).toHaveFocus();
+  });
+
+  it("serialises feedback so the last response sent is the last applied", async () => {
+    getToday.mockResolvedValue(reply({ items: answeredItems(2), feedback: fb(), interests_set: true }));
+    const resolvers = [];
+    sendFeedback.mockImplementation(() => new Promise((r) => resolvers.push(r)));
+    renderToday();
+    const links = await screen.findAllByRole("button", { name: "Not useful" });
+    await userEvent.click(links[0]);
+    await userEvent.click(links[1]);
+    expect(sendFeedback).toHaveBeenCalledTimes(1);
+    resolvers[0]({ data: fb({ not_useful: ["q1"] }) });
+    await waitFor(() => expect(sendFeedback).toHaveBeenCalledTimes(2));
+    resolvers[1]({ data: fb({ not_useful: ["q1", "q2"] }) });
+    await waitFor(() => expect(screen.getAllByText("Marked not useful")).toHaveLength(2));
   });
 });

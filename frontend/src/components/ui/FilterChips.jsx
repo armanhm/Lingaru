@@ -14,9 +14,10 @@ const FOCUS = "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:r
  * - variant "chips": rounded pills, the pressed one tinted.
  * - variant "tabs": plain text with an underline, for the newspaper.
  * `surface` is what the group lies on: it sets the focus ring's offset colour.
+ * `busy` aria-disables every chip (still focusable) while a request is out.
  * Nothing animates.
  */
-export function FilterChips({ label, options, value, onChange, surface = "canvas", variant = "chips", className }) {
+export function FilterChips({ label, options, value, onChange, surface = "canvas", busy = false, variant = "chips", className }) {
   const tabs = variant === "tabs";
   return (
     <div role="group" aria-label={label} className={cx("flex flex-wrap", tabs ? "gap-x-1" : "gap-2", className)}>
@@ -27,8 +28,11 @@ export function FilterChips({ label, options, value, onChange, surface = "canvas
             key={o.key}
             type="button"
             aria-pressed={selected}
+            aria-disabled={busy || undefined}
             lang={o.lang}
-            onClick={() => onChange(o.key)}
+            onClick={() => {
+              if (!busy) onChange(o.key);
+            }}
             className={cx(
               "min-h-11 cursor-pointer text-body",
               FOCUS,

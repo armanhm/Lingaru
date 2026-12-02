@@ -125,6 +125,7 @@ function TodaySheet() {
   const [attempt, setAttempt] = useState(0);
   const messageRef = useRef(null);
   const titleRef = useRef(null);
+  const queue = useRef(Promise.resolve());
 
   useEffect(() => {
     let live = true;
@@ -175,9 +176,14 @@ function TodaySheet() {
   };
 
   // The new state always comes from the response, never from a guess.
-  const feedback = async (kind, extra) => {
-    const { data } = await sendFeedback(session.id, kind, extra);
-    setSession((s) => ({ ...s, feedback: data }));
+  // Calls run one after another, so responses apply in the order sent.
+  const feedback = (kind, extra) => {
+    const run = queue.current.then(async () => {
+      const { data } = await sendFeedback(session.id, kind, extra);
+      setSession((s) => ({ ...s, feedback: data }));
+    });
+    queue.current = run.catch(() => {});
+    return run;
   };
 
   if (failed) {
@@ -226,7 +232,12 @@ function TodaySheet() {
         <span lang="fr">{t("today.title")}</span>
       </SheetTitle>
       {session.interests_set === false && (
-        <InterestsCard onDone={() => setSession((s) => ({ ...s, interests_set: true }))} />
+        <InterestsCard
+          onDone={() => {
+            titleRef.current?.focus();
+            setSession((s) => ({ ...s, interests_set: true }));
+          }}
+        />
       )}
       {weatherLine && <p className="-mt-3 mb-6 text-small text-fg-2">{weatherLine}</p>}
 

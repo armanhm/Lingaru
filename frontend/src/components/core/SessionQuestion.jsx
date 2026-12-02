@@ -22,7 +22,7 @@ function useShown() {
   };
 }
 
-function Answered({ item, ref, notUseful, onNotUseful }) {
+function Answered({ item, ref, notUseful, onNotUseful, promptId }) {
   const { t } = useTranslation();
   const shown = useShown();
   const { given, correct, expected, explanation } = item.answer;
@@ -51,6 +51,7 @@ function Answered({ item, ref, notUseful, onNotUseful }) {
           on={notUseful}
           offLabel={t("today.notUseful")}
           onLabel={t("today.notUsefulDone")}
+          describedBy={promptId}
           onToggle={(value) => onNotUseful(item, value)}
         />
       )}
@@ -107,7 +108,7 @@ export default function SessionQuestion({ item, onAnswer, notUseful = false, onN
         </p>
       </SheetLine>
       {item.answer ? (
-        <Answered item={item} ref={answeredRef} notUseful={notUseful} onNotUseful={onNotUseful} />
+        <Answered item={item} ref={answeredRef} promptId={promptId} notUseful={notUseful} onNotUseful={onNotUseful} />
       ) : (
         <div>
           {item.kind === "mcq" && (

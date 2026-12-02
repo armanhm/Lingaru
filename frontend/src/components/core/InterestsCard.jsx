@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { saveInterests } from "../../api/core";
 import { Button, FilterChips, SheetBlock } from "../ui";
@@ -15,11 +15,14 @@ export default function InterestsCard({ onDone }) {
   const [picked, setPicked] = useState([]);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const busyRef = useRef(false);
 
   const toggle = (topic) =>
     setPicked((p) => (p.includes(topic) ? p.filter((x) => x !== topic) : [...p, topic]));
 
   const send = async (body) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setFailed(false);
     try {
@@ -27,6 +30,7 @@ export default function InterestsCard({ onDone }) {
       onDone();
     } catch {
       setFailed(true);
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -43,12 +47,13 @@ export default function InterestsCard({ onDone }) {
         value={picked}
         onChange={toggle}
         surface="sheet"
+        busy={busy}
       />
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button disabled={busy || picked.length === 0} onClick={() => send({ picked })}>
+        <Button disabled={picked.length === 0} aria-disabled={busy || undefined} onClick={() => send({ picked })}>
           {t("today.interests.save")}
         </Button>
-        <Button variant="secondary" disabled={busy} onClick={() => send({ skip: true })}>
+        <Button variant="secondary" aria-disabled={busy || undefined} onClick={() => send({ skip: true })}>
           {t("today.interests.skip")}
         </Button>
       </div>

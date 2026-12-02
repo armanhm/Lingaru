@@ -98,7 +98,7 @@ Today only the lesson quiz and one progress view write to `MistakeEntry`, whose 
 - existing `MistakeEntry` rows are migrated, keeping their history;
 - the existing per-attempt rows listed above are backfilled into the record wherever they can be tagged to map points, so learners do not start cold. *(My call.)*
 - every attempt also carries its **skill**: listening, reading, writing, speaking (the four TCF Canada sections), or language structures (grammar and vocabulary, which every learner practises but the TCF Canada does not score as its own section). This lets the report estimate each section. *(My call.)*
-- the record is written through the shared `record_activity` service that issue #91 introduces, so XP, streaks and attempts are written in one place. Slice 1 lands #91 first, or lands it as part of the slice. *(My call.)*
+- the record is written by its own service, `record_attempt`. Issue #91 (`record_activity` for XP, streaks and badges) stays a separate Phase 1 issue: XP is awarded per session or per item with its own rules, while attempts are per answer. *(Changed while planning slice 1.)*
 
 ### 5.3 The learner model
 

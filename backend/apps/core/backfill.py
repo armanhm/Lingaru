@@ -4,16 +4,21 @@ Uses the same source, source_ref, skill, correctness, score and text as the
 live recording, so a row recorded live and then backfilled stays one attempt.
 """
 
+from datetime import timedelta
+
+from django.db.models import Exists, F, OuterRef
+
 from apps.core.attempts import record_attempt
 from apps.core.models import Attempt
 from apps.core.skills import exam_skill, quiz_skill
-from apps.core.tagging import points_for_drill_item, points_for_question, points_for_text
+from apps.core.tagging import points_for_drill_item, points_for_missed_words, points_for_question
 from apps.exam_prep.models import ExamResponse
 from apps.grammar.models import GrammarAnswer
 from apps.media.models import PronunciationAttempt
 from apps.practice.models import QuizAnswer
 from apps.progress.models import MistakeEntry
 
+_TWIN_SECONDS = 10
 SOURCES = ("lesson_quiz", "grammar_drill", "exam", "pronunciation", "conjugation")
 
 
@@ -116,15 +121,32 @@ def _pronunciation_attempts(counts) -> None:
             prompt=row.expected_text,
             user_answer=row.transcription,
             expected_answer=row.expected_text,
-            points=points_for_text(row.expected_text),
+            points=points_for_missed_words(
+                row.expected_text, row.transcription, row.accuracy_score >= 0.9
+            ),
             created_at=row.created_at,
         )
 
 
 def _conjugation_mistakes(counts) -> None:
     """Only conjugation drills: other mistakes duplicate wrong QuizAnswer rows."""
-    rows = MistakeEntry.objects.filter(question__type="conjugation").select_related(
-        "user", "question__lesson"
+    # A wrong lesson-quiz answer writes a QuizAnswer and a MistakeEntry: keep the quiz one.
+    twin = QuizAnswer.objects.filter(
+        session__user=OuterRef("user"),
+        question=OuterRef("question"),
+        is_correct=False,
+        user_answer=OuterRef("user_answer"),
+        answered_at__gte=OuterRef("window_start"),
+        answered_at__lte=OuterRef("window_end"),
+    )
+    rows = (
+        MistakeEntry.objects.filter(question__type="conjugation")
+        .annotate(
+            window_start=F("created_at") - timedelta(seconds=_TWIN_SECONDS),
+            window_end=F("created_at") + timedelta(seconds=_TWIN_SECONDS),
+        )
+        .exclude(Exists(twin))
+        .select_related("user", "question__lesson")
     )
     for row in rows.iterator():
         question = row.question

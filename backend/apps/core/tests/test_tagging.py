@@ -4,6 +4,7 @@ from apps.content.models import Lesson, Question, Topic, Vocabulary
 from apps.core.models import MapPoint
 from apps.core.tagging import (
     points_for_drill_item,
+    points_for_missed_words,
     points_for_question,
     points_for_text,
     points_for_vocabulary,
@@ -124,3 +125,64 @@ def test_empty_map_returns_empty_everywhere(lesson):
     assert points_for_vocabulary(v) == []
     assert points_for_text("Il pleut sur la ville") == []
     assert points_for_text("") == []
+
+
+def _conj(lesson, prompt, answer="x"):
+    return Question.objects.create(
+        lesson=lesson, type="conjugation", prompt=prompt, correct_answer=answer, difficulty=1
+    )
+
+
+@pytest.mark.django_db
+def test_conjugation_verb_resolves_ignoring_accents_to_most_frequent(lesson, theme):
+    noisy = _word("etre", rank=1048)
+    etre = _word("être", rank=5)
+    q = _conj(lesson, "Conjugate etre (present, nous)", "sommes")
+    assert noisy.pk != etre.pk
+    assert points_for_question(q) == [theme, etre]
+
+
+@pytest.mark.django_db
+def test_conjugation_accentless_verbs_find_accented_points(lesson):
+    ecrire = _word("écrire", rank=300)
+    connaitre = _word("connaître", rank=400)
+    assert points_for_question(_conj(lesson, "Conjugate ecrire (present, je)")) == [ecrire]
+    assert points_for_question(_conj(lesson, "Conjugate connaitre (present, je)")) == [connaitre]
+
+
+@pytest.mark.django_db
+def test_conjugation_answer_is_not_tagged_as_a_word(lesson, theme):
+    _word("lit", rank=2000)
+    lire = _word("lire", rank=200)
+    q = _conj(lesson, "Conjugate lire (present, il)", "lit")
+    assert points_for_question(q) == [theme, lire]
+
+
+@pytest.mark.django_db
+def test_non_conjugation_question_still_tags_its_answer(lesson):
+    lit = _word("lit", rank=2000)
+    q = Question.objects.create(
+        lesson=lesson, type="fill_blank", prompt="Le ___", correct_answer="lit", difficulty=1
+    )
+    assert points_for_question(q) == [lit]
+
+
+@pytest.mark.django_db
+def test_missed_words_only_when_wrong():
+    maison, ville, jardin = _word("maison"), _word("ville"), _word("jardin")
+    expected = "La maison, la ville et le jardin"
+    wrong = points_for_missed_words(expected, "la maison et le", is_correct=False)
+    assert wrong == [ville, jardin] or set(wrong) == {ville, jardin}
+    assert maison not in wrong
+    right = points_for_missed_words(expected, expected, is_correct=True)
+    assert set(right) == {maison, ville, jardin}
+
+
+@pytest.mark.django_db
+def test_missed_words_skip_function_words_unknown_words_and_cap():
+    _word("de", rank=2)
+    words = [_word(f"mot{c}") for c in "abcdefghij"]
+    expected = "de " + " ".join(f"mot{c}" for c in "abcdefghij") + " inconnu"
+    got = points_for_missed_words(expected, "", is_correct=False)
+    assert got == words[:8]
+    assert points_for_missed_words(expected, "", is_correct=False, limit=2) == words[:2]

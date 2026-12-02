@@ -1,6 +1,11 @@
 """Find the map points an exercise item or a text touches."""
 
 import re
+import unicodedata
+
+from django.db.models import F
+
+from services.stt.scoring import normalize_text
 
 from .lemmas import normalize_lemma
 from .models import MapPoint
@@ -34,16 +39,51 @@ def _theme_point(lesson) -> MapPoint | None:
     return MapPoint.objects.filter(kind="theme", topic_id=topic_id).first()
 
 
+_ACCENT_CLASSES = {
+    "a": "aàâä",
+    "c": "cç",
+    "e": "eéèêë",
+    "i": "iîï",
+    "o": "oôö",
+    "u": "uùûü",
+}
+
+
+def _strip_accents(text: str) -> str:
+    decomposed = unicodedata.normalize("NFD", text)
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def _accent_pattern(lemma: str) -> str:
+    """A regex matching the lemma with any accents on its letters."""
+    parts = []
+    for ch in _strip_accents(lemma):
+        cls = _ACCENT_CLASSES.get(ch)
+        parts.append(f"[{cls}]" if cls else re.escape(ch))
+    return "^word:" + "".join(parts) + "$"
+
+
+def _verb_point(verb: str) -> MapPoint | None:
+    """The word point for a verb written with or without accents, most frequent first."""
+    lemma = normalize_lemma(verb)
+    if not lemma:
+        return None
+    return (
+        MapPoint.objects.filter(kind="word", key__regex=_accent_pattern(lemma))
+        .order_by(F("frequency_rank").asc(nulls_last=True), "pk")
+        .first()
+    )
+
+
 def points_for_question(question) -> list[MapPoint]:
-    lemmas = [normalize_lemma(question.correct_answer)]
     if question.type == "conjugation":
+        # The answer is an inflected form (lit, sort, part): tag only the theme and the verb.
         match = _CONJUGATE_RE.match(question.prompt or "")
-        if match:
-            lemmas.append(normalize_lemma(match.group(1)))
-    words = _word_points(lemmas)
-    points = [_theme_point(question.lesson)]
-    points += [words.get(f"word:{lemma}") for lemma in lemmas]
-    return _dedupe(points)
+        verb = _verb_point(match.group(1)) if match else None
+        return _dedupe([_theme_point(question.lesson), verb])
+    lemma = normalize_lemma(question.correct_answer)
+    words = _word_points([lemma])
+    return _dedupe([_theme_point(question.lesson), words.get(f"word:{lemma}")])
 
 
 def points_for_drill_item(item) -> list[MapPoint]:
@@ -77,3 +117,17 @@ def points_for_text(text: str, limit: int = 8) -> list[MapPoint]:
         if len(result) >= limit:
             break
     return result
+
+
+def points_for_missed_words(
+    expected: str, given: str, is_correct: bool, limit: int = 8
+) -> list[MapPoint]:
+    """Points for a spoken or dictated text: all content words when right, else the missed ones."""
+    if is_correct:
+        return points_for_text(expected, limit)
+    heard = set(normalize_text(given or "").split())
+    missed = []
+    for token in normalize_text(expected or "").split():
+        if token not in heard and token not in missed:
+            missed.append(token)
+    return points_for_text(" ".join(missed), limit)

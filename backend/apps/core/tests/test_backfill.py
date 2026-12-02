@@ -216,6 +216,20 @@ def test_conjugation_mistake_backfilled_and_quiz_mistake_skipped(fr_user, lesson
 
 
 @pytest.mark.django_db
+def test_lesson_quiz_wrong_conjugation_backfills_as_one_attempt(fr_user, lesson):
+    conj = _question(lesson, qtype="conjugation", answer="mange", prompt="Conjugate manger (je)")
+    _quiz_answer(fr_user, conj, answer="manges")
+    entry = MistakeEntry.objects.create(
+        user=fr_user, question=conj, user_answer="manges", correct_answer="mange"
+    )
+    MistakeEntry.objects.filter(pk=entry.pk).update(created_at=LONG_AGO + timedelta(seconds=3))
+    counts = backfill_attempts()
+    assert counts["lesson_quiz"] == 1
+    assert counts["conjugation"] == 0
+    assert Attempt.objects.count() == 1
+
+
+@pytest.mark.django_db
 def test_second_run_creates_nothing(fr_user, lesson):
     _quiz_answer(fr_user, _question(lesson))
     assert sum(backfill_attempts().values()) == 1

@@ -97,6 +97,18 @@ def test_counts_correct_attempts_since_last_mistake(client, user):
     assert entry["correct_since_last_mistake"] == 2
 
 
+def test_other_users_correct_answers_do_not_count(client, user):
+    other = User.objects.create_user(
+        username="ot2", email="ot2@example.com", password="pw12345!x", target_language="fr"
+    )
+    p = _point("word", "p")
+    _attempt(user, [p], ok=False, ago=timedelta(hours=5))
+    _attempt(other, [p], ok=True, ago=timedelta(hours=3))
+    _attempt(other, [p], ok=True, ago=timedelta(hours=1))
+    entry = client.get(URL).json()["points"][0]
+    assert entry["correct_since_last_mistake"] == 0
+
+
 def test_untagged_mistakes_are_counted(client, user):
     p = _point("word", "p")
     _attempt(user, [p])

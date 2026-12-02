@@ -173,6 +173,17 @@ def test_dictation_records_attempt(fr_user, clip):
 
 
 @pytest.mark.django_db
+def test_dictation_wrong_tags_only_missed_words(fr_user, clip):
+    bonjour = MapPoint.objects.create(kind="word", key="word:bonjour", label_fr="bonjour")
+    monde = MapPoint.objects.create(kind="word", key="word:monde", label_fr="monde")
+    _dictation(fr_user, clip, "Bonjour mond")
+    attempt = Attempt.objects.get()
+    assert attempt.is_correct is False
+    assert list(attempt.points.all()) == [monde]
+    assert bonjour not in attempt.points.all()
+
+
+@pytest.mark.django_db
 def test_dictation_perfect_is_correct(fr_user, clip):
     _dictation(fr_user, clip, "Bonjour monde")
     attempt = Attempt.objects.get()
@@ -236,6 +247,17 @@ def test_pronunciation_poor_is_incorrect(fr_user):
     attempt = Attempt.objects.get()
     assert attempt.is_correct is False
     assert attempt.score < 0.9
+
+
+@pytest.mark.django_db
+def test_pronunciation_wrong_tags_only_missed_words(fr_user):
+    bonjour = MapPoint.objects.create(kind="word", key="word:bonjour", label_fr="bonjour")
+    monde = MapPoint.objects.create(kind="word", key="word:monde", label_fr="monde")
+    _pronounce(fr_user, expected_text="Bonjour monde", heard="bonjour")
+    attempt = Attempt.objects.get()
+    assert attempt.is_correct is False
+    assert list(attempt.points.all()) == [monde]
+    assert bonjour not in attempt.points.all()
 
 
 @pytest.mark.django_db

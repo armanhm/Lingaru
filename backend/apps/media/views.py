@@ -10,7 +10,7 @@ from services.tts.service import get_or_create_audio
 from services.stt.groq_whisper import GroqWhisperProvider
 from services.stt.scoring import calculate_accuracy, generate_feedback
 from apps.core.attempts import new_ref, safe_record_attempt
-from apps.core.tagging import points_for_text
+from apps.core.tagging import points_for_missed_words
 from apps.gamification.services import award_xp, check_streak
 from .models import AudioClip, PronunciationAttempt
 from apps.content.models import Vocabulary
@@ -104,7 +104,9 @@ class PronunciationCheckView(APIView):
             prompt=expected_text,
             user_answer=stt_result.transcription,
             expected_answer=expected_text,
-            points=lambda: points_for_text(expected_text),
+            points=lambda: points_for_missed_words(
+                expected_text, stt_result.transcription, accuracy >= 0.9
+            ),
         )
 
         return Response(
@@ -212,7 +214,7 @@ class DictationCheckView(APIView):
             prompt=expected,
             user_answer=user_text,
             expected_answer=expected,
-            points=lambda: points_for_text(expected),
+            points=lambda: points_for_missed_words(expected, user_text, is_correct),
         )
 
         return Response({

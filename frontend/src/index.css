@@ -798,7 +798,8 @@
 /* ── Showing the work: light motion for the core pages ──────────────
    Each sequence plays once per event and never makes anyone wait: the
    element is in place and usable while it animates. Only opacity,
-   transform, clip-path and stroke change, so nothing shifts the layout.
+   transform, clip-path, stroke and (for a struck answer) the colour of its
+   own line-through change, so nothing shifts the layout.
    A sequence is staggered with --motion-delay (set inline). */
 @keyframes motion-pen {
   from {
@@ -826,12 +827,10 @@
     stroke-dashoffset: 0;
   }
 }
+/* Only a start: the end is the element's own line-through. */
 @keyframes motion-strike {
   from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
+    text-decoration-color: transparent;
   }
 }
 @keyframes motion-unfold {
@@ -848,7 +847,7 @@
 @layer utilities {
   /* A line written in left to right, like a pen. */
   .motion-pen {
-    animation: motion-pen 420ms ease-out var(--motion-delay, 0ms) both;
+    animation: motion-pen 420ms ease-out var(--motion-delay, 0ms) backwards;
   }
   /* Fades and rises into place. */
   .motion-rise {
@@ -859,27 +858,17 @@
     stroke-dasharray: 1;
     animation: motion-stroke 280ms ease-out var(--motion-delay, 0ms) both;
   }
-  /* Struck through with a drawn line, left to right, in the text colour:
-     the line replaces the text's own line-through. */
+  /* The text's own line-through, inked in: only its colour animates, so
+     the strike is always the real one. It stays in forced colours and print,
+     crosses every line of an answer that wraps, and with no animation at
+     all (or once it ends) the answer is simply struck. */
   .motion-strike {
-    position: relative;
-    text-decoration-line: none;
-  }
-  .motion-strike::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 55%;
-    height: 1.5px;
-    background-color: currentColor;
-    transform-origin: left center;
-    pointer-events: none;
-    animation: motion-strike 240ms ease-out var(--motion-delay, 0ms) both;
+    text-decoration-line: line-through;
+    animation: motion-strike 240ms ease-out var(--motion-delay, 0ms) backwards;
   }
   /* Opens downward under what came before. */
   .motion-unfold {
-    animation: motion-unfold 320ms ease-out var(--motion-delay, 0ms) both;
+    animation: motion-unfold 320ms ease-out var(--motion-delay, 0ms) backwards;
   }
 
   /* With reduced motion the global rule below ends every animation at
@@ -889,7 +878,7 @@
     .motion-pen,
     .motion-rise,
     .motion-stroke,
-    .motion-strike::after,
+    .motion-strike,
     .motion-unfold {
       animation-delay: 0ms;
     }

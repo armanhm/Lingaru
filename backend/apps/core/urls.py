@@ -1,7 +1,9 @@
 from django.urls import path
 
-from .views import MistakesByPointView
+from .views import MistakesByPointView, TodayAnswerView, TodayView
 
 urlpatterns = [
     path("mistakes/by-point/", MistakesByPointView.as_view(), name="core-mistakes-by-point"),
+    path("today/", TodayView.as_view(), name="core-today"),
+    path("today/answer/", TodayAnswerView.as_view(), name="core-today-answer"),
 ]

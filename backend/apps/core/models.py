@@ -128,6 +128,7 @@ class DailySession(models.Model):
     targets = models.ManyToManyField(MapPoint, blank=True, related_name="daily_sessions")
     steps = models.JSONField(default=list)
     returning_mistakes = models.PositiveSmallIntegerField(default=0)
+    answers = models.JSONField(default=dict, blank=True)
     built_at = models.DateTimeField(auto_now_add=True)
     last_opened_at = models.DateTimeField(null=True, blank=True)
 

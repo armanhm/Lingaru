@@ -3,12 +3,15 @@ from datetime import timedelta
 from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import permissions
+from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .mistakes import MAX_POINTS, mistakes_by_point
 from .models import Attempt
-from .serializers import LastMistakeSerializer, MapPointSerializer
+from .serializers import LastMistakeSerializer, MapPointSerializer, today_payload
+from .sessions.builder import build_session, local_now
+from .sessions.today import InvalidAnswer, UnknownItem, answer_item, summary
 
 DEFAULT_DAYS = 30
 
@@ -61,5 +64,50 @@ class MistakesByPointView(APIView):
                     }
                     for r in ranked
                 ],
+            }
+        )
+
+
+def _todays_session(user):
+    """The learner's session for their local date, built on demand without AI."""
+    if user.target_language != "fr":
+        raise NotFound()
+    return build_session(user, local_now(user).date(), allow_ai=False)
+
+
+class TodayView(APIView):
+    """GET /api/core/today/, the learner's session for today; French learners only."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        session = _todays_session(request.user)
+        session.last_opened_at = timezone.now()
+        session.save(update_fields=["last_opened_at"])
+        return Response(today_payload(session))
+
+
+class TodayAnswerView(APIView):
+    """POST /api/core/today/answer/ {"item_id", "answer"}, checked on the server."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request):
+        session = _todays_session(request.user)
+        item_id = request.data.get("item_id")
+        if not isinstance(item_id, str) or "answer" not in request.data:
+            return Response({"detail": "item_id and answer are required."}, status=400)
+        try:
+            session, result = answer_item(session.id, request.user, item_id, request.data["answer"])
+        except UnknownItem:
+            raise NotFound() from None
+        except InvalidAnswer:
+            return Response({"detail": "That is not a valid answer for this question."}, status=400)
+        return Response(
+            {
+                "correct": result["correct"],
+                "expected": result["expected"],
+                "explanation": result["explanation"],
+                **summary(session),
             }
         )

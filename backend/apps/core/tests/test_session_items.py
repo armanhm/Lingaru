@@ -1,0 +1,228 @@
+import json
+from unittest.mock import MagicMock, patch
+
+import pytest
+from django.contrib.auth import get_user_model
+
+from apps.content.models import Lesson, Question, Topic
+from apps.core.models import MapPoint
+from apps.core.sessions.items import fallback_items, write_items_with_ai
+from apps.discover.models import DiscoverCard
+from apps.grammar.models import GrammarCategory, GrammarDrillItem, GrammarTopic
+
+User = get_user_model()
+ROUTER = "apps.core.sessions.items.create_llm_router"
+
+
+@pytest.fixture
+def user(db):
+    return User.objects.create_user(
+        username="itm",
+        email="itm@example.com",
+        password="pw12345!x",
+        target_language="fr",
+        target_level="B2",
+        proficiency_level="B1",
+    )
+
+
+@pytest.fixture
+def lesson(db):
+    topic = Topic.objects.create(name_fr="t", name_en="t", order=1, difficulty_level=1)
+    return Lesson.objects.create(topic=topic, type="vocab", title="l", order=1, difficulty=2)
+
+
+def _point(kind, slug, **kw):
+    return MapPoint.objects.create(
+        kind=kind, key=f"{kind}:{slug}", label_fr=kw.pop("label_fr", slug), cefr_level="B1", **kw
+    )
+
+
+def _card(vocab=()):
+    return DiscoverCard.objects.create(
+        type="news",
+        title="Titre",
+        language="fr",
+        content_json={"article_fr": "Un texte.", "key_vocabulary": list(vocab)},
+    )
+
+
+def _mcq(i, point="grammar:a", about=False):
+    return {
+        "kind": "mcq",
+        "prompt": f"Question {i}?",
+        "options": ["a", "b", "c"],
+        "answer": "b",
+        "explanation": "parce que",
+        "point": point,
+        "about_article": about,
+    }
+
+
+def _reply(questions, examples=None):
+    if examples is None:
+        examples = [
+            {"fr": f"Phrase {i}.", "en": f"Sentence {i}.", "point": "grammar:a"} for i in range(3)
+        ]
+    router = MagicMock()
+    router.generate.return_value = MagicMock(
+        content="```json\n" + json.dumps({"questions": questions, "examples": examples}) + "\n```"
+    )
+    return router
+
+
+def test_ai_items_are_validated_and_tagged(user):
+    a = _point("grammar", "a")
+    questions = [_mcq(i, about=(i == 0)) for i in range(7)]
+    questions.append({"kind": "mcq", "prompt": "broken", "options": ["x"], "answer": "x"})
+    questions[1]["point"] = "grammar:unknown"
+    questions[2] = {"kind": "true_false", "prompt": "Vrai ?", "answer": True, "point": "grammar:a"}
+    questions[3] = {
+        "kind": "short",
+        "prompt": "Ecris",
+        "accept": ["chat", "le chat"],
+        "point": "grammar:a",
+    }
+    with patch(ROUTER, return_value=_reply(questions)):
+        items, examples = write_items_with_ai([a], _card(), "B1")
+    assert len(items) == 7
+    assert [i["id"] for i in items] == [f"q{n}" for n in range(1, 8)]
+    assert items[0]["skill"] == "reading" and items[1]["skill"] == "structures"
+    assert items[0]["kind"] == "mcq" and items[0]["options"] == ["a", "b", "c"]
+    assert items[0]["correct"] == "b" and items[0]["points"] == ["grammar:a"]
+    assert items[1]["points"] == []
+    assert items[2]["correct"] is True and "options" not in items[2]
+    assert items[3]["kind"] == "short" and items[3]["correct"] == "chat"
+    assert len(examples) == 3 and examples[0] == {
+        "fr": "Phrase 0.",
+        "en": "Sentence 0.",
+        "point": "grammar:a",
+    }
+
+
+def test_ai_too_few_valid_returns_none(user):
+    with patch(ROUTER, return_value=_reply([_mcq(i) for i in range(4)])):
+        assert write_items_with_ai([], None, "A2") is None
+
+
+def test_ai_exception_returns_none(user):
+    router = MagicMock()
+    router.generate.side_effect = RuntimeError("boom")
+    with patch(ROUTER, return_value=router):
+        assert write_items_with_ai([], None, "A2") is None
+
+
+def test_ai_garbage_returns_none(user):
+    router = MagicMock()
+    router.generate.return_value = MagicMock(content="Sorry, I cannot do that.")
+    with patch(ROUTER, return_value=router):
+        assert write_items_with_ai([], None, "A2") is None
+
+
+def test_one_router_call(user):
+    router = _reply([_mcq(i) for i in range(8)])
+    with patch(ROUTER, return_value=router):
+        items, _ = write_items_with_ai([], _card(), "A2")
+    assert router.generate.call_count == 1
+    assert len(items) == 8
+
+
+def test_ai_prose_around_json_is_tolerated(user):
+    router = _reply([_mcq(i) for i in range(8)])
+    payload = router.generate.return_value.content.replace("```json", "").replace("```", "")
+    router.generate.return_value.content = "Voici:\n" + payload + "\nBonne chance"
+    with patch(ROUTER, return_value=router):
+        assert len(write_items_with_ai([], None, "A2")[0]) == 8
+
+
+def test_fallback_prefers_grammar_drills_then_questions_then_vocabulary(user, lesson):
+    cat = GrammarCategory.objects.create(name="c", slug="c")
+    gt = GrammarTopic.objects.create(category=cat, title="G", slug="g", explanation="x")
+    gp = _point("grammar", "g", grammar_topic=gt)
+    GrammarDrillItem.objects.create(
+        topic=gt, type="mcq", prompt="Choisis", correct_answer="va", options=["va", "vais"]
+    )
+    GrammarDrillItem.objects.create(
+        topic=gt, type="fill_blank", prompt="Il ___", correct_answer="est"
+    )
+    word = _point("word", "chat", label_fr="chat")
+    Question.objects.create(
+        lesson=lesson,
+        type="mcq",
+        prompt="Quel animal ?",
+        correct_answer="le chat",
+        wrong_answers=["chien", "vache"],
+        difficulty=1,
+    )
+    Question.objects.create(
+        lesson=lesson, type="fill_blank", prompt="Un ___ noir", correct_answer="chat", difficulty=1
+    )
+    Question.objects.create(
+        lesson=lesson,
+        type="mcq",
+        prompt="Hors cible",
+        correct_answer="x",
+        wrong_answers=["y"],
+        difficulty=1,
+    )
+    card = _card([{"fr": "la maison", "en": "house"}, {"french": "le jardin", "english": "garden"}])
+    items = fallback_items([gp, word], card, user)
+    prompts = [i["prompt"] for i in items]
+    assert prompts[:4] == ["Choisis", "Il ___", "Quel animal ?", "Un ___ noir"]
+    first = items[0]
+    assert (
+        first["kind"] == "mcq" and first["options"] == ["va", "vais"] and first["correct"] == "va"
+    )
+    assert first["points"] == ["grammar:g"]
+    assert items[1]["kind"] == "short" and items[1]["correct"] == "est"
+    assert items[2]["points"] == ["word:chat"] and set(items[2]["options"]) == {
+        "le chat",
+        "chien",
+        "vache",
+    }
+    vocab = [i for i in items if i["prompt"].startswith("Translate:")]
+    assert [v["correct"] for v in vocab] == ["house", "garden"]
+    assert vocab[0]["skill"] == "reading"
+    assert prompts.index("Translate: la maison") > prompts.index("Un ___ noir")
+    assert prompts[-1] != "Hors cible" or len(items) == 7
+    assert len(set(prompts)) == len(prompts)
+    assert [i["id"] for i in items] == [f"q{n}" for n in range(1, len(items) + 1)]
+
+
+def test_fallback_gives_eight_without_targets_or_article(user, lesson):
+    for n in range(12):
+        Question.objects.create(
+            lesson=lesson,
+            type="mcq",
+            prompt=f"P{n}",
+            correct_answer="a",
+            wrong_answers=["b", "c"],
+            difficulty=2,
+        )
+    Question.objects.create(
+        lesson=lesson,
+        type="mcq",
+        prompt="en",
+        correct_answer="a",
+        wrong_answers=["b"],
+        difficulty=2,
+        language="en",
+    )
+    items = fallback_items([], None, user)
+    assert len(items) == 8
+    assert all(i["prompt"] != "en" for i in items)
+    assert len({i["prompt"] for i in items}) == 8
+
+
+def test_items_never_include_more_than_eight(user, lesson):
+    cat = GrammarCategory.objects.create(name="c", slug="c")
+    gt = GrammarTopic.objects.create(category=cat, title="G", slug="g", explanation="x")
+    gp = _point("grammar", "g", grammar_topic=gt)
+    for n in range(12):
+        GrammarDrillItem.objects.create(
+            topic=gt, type="fill_blank", prompt=f"D{n}", correct_answer="a"
+        )
+    assert len(fallback_items([gp], _card(), user)) == 8
+    with patch(ROUTER, return_value=_reply([_mcq(i) for i in range(11)])):
+        items, _ = write_items_with_ai([], None, "B1")
+    assert len(items) == 8

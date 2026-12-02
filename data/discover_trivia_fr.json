@@ -1,7 +1,7 @@
 {
   "_meta": {
     "language": "fr",
-    "title": "Lingaru — Discover trivia bank (FR)",
+    "title": "Lingaru: Discover trivia bank (FR)",
     "description": "Hand-authored French trivia cards. Loaded into TriviaTemplate by seed_discover_trivia_fr; daily picks come from this bank instead of an LLM call."
   },
   "entries": [
@@ -11,8 +11,8 @@
       "level": "A1",
       "title": "Pourquoi « l'Hexagone » ?",
       "summary": "Le surnom géographique de la France.",
-      "fact_fr": "On surnomme la France « l'Hexagone » parce que sa forme, vue sur une carte, se rapproche d'un hexagone régulier — six côtés naturels formés par les frontières terrestres et maritimes du pays.",
-      "fact_en": "France is nicknamed 'the Hexagon' because its shape on a map roughly resembles a regular hexagon — six natural sides formed by its land and sea borders."
+      "fact_fr": "On surnomme la France « l'Hexagone » parce que sa forme, vue sur une carte, se rapproche d'un hexagone régulier, six côtés naturels formés par les frontières terrestres et maritimes du pays.",
+      "fact_en": "France is nicknamed 'the Hexagon' because its shape on a map roughly resembles a regular hexagon, six natural sides formed by its land and sea borders."
     },
     {
       "slug": "geo-mont-blanc",
@@ -92,8 +92,8 @@
       "level": "A2",
       "title": "« Si » au lieu de « oui »",
       "summary": "Une exception polie à la règle.",
-      "fact_fr": "Pour répondre « oui » à une question posée à la forme négative, le français utilise « si » à la place de « oui ». Exemple : « Tu n'as pas faim ? — Si, j'ai faim. »",
-      "fact_en": "To answer 'yes' to a negative question, French uses 'si' instead of 'oui'. For example: 'Aren't you hungry? — Yes, I am.'"
+      "fact_fr": "Pour répondre « oui » à une question posée à la forme négative, le français utilise « si » à la place de « oui ». Exemple : « Tu n'as pas faim ? / Si, j'ai faim. »",
+      "fact_en": "To answer 'yes' to a negative question, French uses 'si' instead of 'oui'. For example: 'Aren't you hungry? / Yes, I am.'"
     },
     {
       "slug": "lang-feminine-noun-rule",
@@ -281,8 +281,8 @@
       "level": "B1",
       "title": "Le guide Michelin a plus de 120 ans",
       "summary": "À l'origine, un cadeau pour les automobilistes.",
-      "fact_fr": "Le célèbre guide Michelin, qui décerne aujourd'hui les étoiles aux meilleurs restaurants du monde, a été créé en 1900 par les frères Michelin pour encourager les automobilistes à voyager — et donc à user leurs pneus.",
-      "fact_en": "The famous Michelin guide, which today awards stars to the world's finest restaurants, was created in 1900 by the Michelin brothers to encourage drivers to travel — and so wear out their tyres."
+      "fact_fr": "Le célèbre guide Michelin, qui décerne aujourd'hui les étoiles aux meilleurs restaurants du monde, a été créé en 1900 par les frères Michelin pour encourager les automobilistes à voyager, et donc à user leurs pneus.",
+      "fact_en": "The famous Michelin guide, which today awards stars to the world's finest restaurants, was created in 1900 by the Michelin brothers to encourage drivers to travel, and so wear out their tyres."
     },
     {
       "slug": "food-meal-three-courses",
@@ -371,8 +371,8 @@
       "level": "B2",
       "title": "Le « e » règne en français",
       "summary": "La lettre la plus utilisée.",
-      "fact_fr": "La lettre la plus fréquente du français est le « e ». Elle apparaît dans environ 15 % de toutes les lettres écrites en français — bien plus que dans l'anglais, où le « e » règne aussi mais avec moins d'avance.",
-      "fact_en": "The most common letter in French is 'e'. It accounts for roughly 15% of all letters written in French — far ahead of its share in English, where 'e' also leads but with a smaller margin."
+      "fact_fr": "La lettre la plus fréquente du français est le « e ». Elle apparaît dans environ 15 % de toutes les lettres écrites en français, bien plus que dans l'anglais, où le « e » règne aussi mais avec moins d'avance.",
+      "fact_en": "The most common letter in French is 'e'. It accounts for roughly 15% of all letters written in French, far ahead of its share in English, where 'e' also leads but with a smaller margin."
     },
     {
       "slug": "hist-louis-xiv-72-years",
@@ -389,8 +389,8 @@
       "level": "B2",
       "title": "Le Code civil de Napoléon",
       "summary": "Un texte au rayonnement mondial.",
-      "fact_fr": "Le Code civil, promulgué par Napoléon en 1804, a profondément influencé les législations du monde entier. Il reste, deux siècles plus tard, le fondement du droit civil français — moyennant de nombreuses révisions.",
-      "fact_en": "The Civil Code, enacted by Napoleon in 1804, has profoundly influenced legal systems around the world. Two centuries later it remains the foundation of French civil law — after many revisions."
+      "fact_fr": "Le Code civil, promulgué par Napoléon en 1804, a profondément influencé les législations du monde entier. Il reste, deux siècles plus tard, le fondement du droit civil français, moyennant de nombreuses révisions.",
+      "fact_en": "The Civil Code, enacted by Napoleon in 1804, has profoundly influenced legal systems around the world. Two centuries later it remains the foundation of French civil law, after many revisions."
     },
     {
       "slug": "hist-marie-curie-twice",
@@ -677,8 +677,8 @@
       "level": "B2",
       "title": "Les truffes noires du Périgord",
       "summary": "Un trésor souterrain.",
-      "fact_fr": "Les truffes noires du Périgord, dans le sud-ouest de la France, sont parmi les plus chères au monde — le prix peut dépasser mille euros le kilo. Elles sont récoltées en hiver avec l'aide de chiens spécialement dressés.",
-      "fact_en": "The black truffles of the Périgord, in south-west France, are among the most expensive in the world — their price can top one thousand euros per kilo. They are gathered in winter with the help of specially trained dogs."
+      "fact_fr": "Les truffes noires du Périgord, dans le sud-ouest de la France, sont parmi les plus chères au monde, le prix peut dépasser mille euros le kilo. Elles sont récoltées en hiver avec l'aide de chiens spécialement dressés.",
+      "fact_en": "The black truffles of the Périgord, in south-west France, are among the most expensive in the world, their price can top one thousand euros per kilo. They are gathered in winter with the help of specially trained dogs."
     },
     {
       "slug": "lang-bonjour-everywhere",
@@ -759,7 +759,7 @@
       "title": "Marseille, plus vieille que Paris",
       "summary": "2 600 ans d'histoire.",
       "fact_fr": "Marseille a été fondée vers 600 avant Jésus-Christ par des marins grecs venus de Phocée. C'est donc l'une des plus anciennes villes d'Europe, bien plus ancienne que Paris ou Lyon.",
-      "fact_en": "Marseille was founded around 600 BCE by Greek sailors from Phocaea. That makes it one of the oldest cities in Europe — far older than Paris or Lyon."
+      "fact_en": "Marseille was founded around 600 BCE by Greek sailors from Phocaea. That makes it one of the oldest cities in Europe, far older than Paris or Lyon."
     },
     {
       "slug": "cult-mona-lisa-paris",

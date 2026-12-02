@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "apps.memory",
     "apps.my_notes",
     "apps.notes",
+    "apps.core",
 ]
 
 MIDDLEWARE = [

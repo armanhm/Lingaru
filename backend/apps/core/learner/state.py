@@ -25,8 +25,10 @@ def current_mistake_weight(state: LearnerPointState, now: datetime) -> float:
 
 def update_state(user, points, is_correct: bool, at: datetime) -> None:
     """Fold one graded answer into the learner's state for each point."""
-    for point in points:
-        state, _ = LearnerPointState.objects.get_or_create(user=user, point=point)
+    for point in sorted(points, key=lambda p: p.pk):
+        state, _ = LearnerPointState.objects.select_for_update().get_or_create(
+            user=user, point=point
+        )
         state.attempts += 1
         state.correct += 1 if is_correct else 0
         state.strength = STRENGTH_KEEP * state.strength + (1 - STRENGTH_KEEP) * (
@@ -49,7 +51,10 @@ def safe_update_state(user, points, is_correct: bool, at: datetime) -> None:
         with transaction.atomic():
             update_state(user, points, is_correct, at)
     except Exception:
-        logger.exception("update_state failed")
+        logger.exception(
+            "update_state failed",
+            extra={"user_id": getattr(user, "pk", None), "point_ids": [p.pk for p in points]},
+        )
 
 
 def rebuild_learner_state(user=None) -> int:
@@ -82,7 +87,7 @@ def rebuild_learner_state(user=None) -> int:
                 update_state(attempt.user, points, attempt.is_correct, attempt.created_at)
 
         for (user_id, point_id), until in cooldowns.items():
-            LearnerPointState.objects.filter(user_id=user_id, point_id=point_id).update(
-                cooldown_until=until
+            LearnerPointState.objects.update_or_create(
+                user_id=user_id, point_id=point_id, defaults={"cooldown_until": until}
             )
         return LearnerPointState.objects.filter(user_id__in=user_ids).count()

@@ -138,8 +138,9 @@ def test_state_error_does_not_fail_the_answer(fr_user):
         )
 
     expected = answer(q1)
-    with patch("apps.core.learner.state.update_state", side_effect=RuntimeError("boom")):
+    with patch("apps.core.learner.state.update_state", side_effect=RuntimeError("boom")) as patched:
         resp = answer(q2)
+    patched.assert_called_once()
     assert resp.status_code == expected.status_code == 200
     assert resp.json() == expected.json()
     from apps.core.models import Attempt
@@ -176,3 +177,13 @@ def test_rebuild_keeps_cooldown(fr_user, point):
     s = LearnerPointState.objects.get()
     assert s.cooldown_until == until
     assert s.attempts == 1
+
+
+@pytest.mark.django_db
+def test_rebuild_keeps_cooldown_on_a_point_with_no_attempts(fr_user, point):
+    until = timezone.now() + timedelta(days=14)
+    LearnerPointState.objects.create(user=fr_user, point=point, cooldown_until=until)
+    assert rebuild_learner_state() == 1
+    s = LearnerPointState.objects.get()
+    assert s.cooldown_until == until
+    assert s.attempts == 0

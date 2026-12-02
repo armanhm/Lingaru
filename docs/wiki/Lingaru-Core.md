@@ -70,7 +70,7 @@ To rebuild the state from your recorded answers, run `python manage.py rebuild_l
 Review is a short practice of what is due, started from Today at any time. It is built at once with no AI, so it never waits and never fails when the AI is busy.
 
 - **The line on Today**, under the date: "8 items due for review · Start". An unfinished review today shows "Continue review". When nothing is due it reads "Nothing due. Next review on Thursday", with "Practise your weakest points anyway". If you have practised nothing yet, the line is hidden.
-- **What goes in.** Points that are due and that you got wrong at least once, plus the words and traps a morning session taught you on purpose. Words you only met in passing are not reviewed. A point resting after "Not useful" is left out. Up to 8 questions, one per point, from content that already exists: grammar drills, a quiz question or a translation for a word, and a trap's own questions. A point with no question is skipped, and the count only counts points a question exists for.
+- **What goes in.** Points that are due and that you got wrong at least once, plus the words and traps a morning session taught you on purpose. Words you only met in passing are not reviewed. A point resting after "Not useful" is left out. Up to 8 questions, one per point, from content that already exists: grammar drills, a quiz question or a translation for a word, and a trap's own questions. A point with no question is skipped, and the count only counts points a question exists for. The review page shows the same count as the line on Today: with 15 due it says "15 due" and "Found 15 due points, practising 8".
 - **Weakest points.** "Practise your weakest points anyway" builds the same kind of review from your lowest-strength points, due or not.
 - **Answers** are checked and recorded like the morning session, and update the point at once: right answers push it further away, wrong ones bring it back soon. "Not useful" rests the point for 14 days (word, grammar or trap), on Today and in review. There is no rating and no topic signal: review does not change your interests or level.
 - **Resume.** A review left half way waits; starting again the same day continues it. After the last answer you see "8 of 8 answered, 6 right", and "Review again" if more is due, or the next review date.
@@ -78,7 +78,7 @@ Review is a short practice of what is due, started from Today at any time. It is
 
 ## Traps
 
-A trap is something English speakers get wrong in French: a false friend (*actuellement* is not "actually"), a structure carried over (*je suis 20 ans* for *j'ai 20 ans*), or a form that is easy to confuse (*a* / *à*, *ou* / *où*). There are 124, from A1 to B2, in `data/traps_fr.json` (MIT licence). Each has a title, an explanation, the wrong and right forms and one or two practice questions. The owner checked them as a table in the pull request (`python manage.py traps_table`). A bad file is refused whole.
+A trap is something English speakers get wrong in French: a false friend (*actuellement* is not "actually"), a structure carried over (*je suis 20 ans* for *j'ai 20 ans*), or a form that is easy to confuse (*a* / *à*, *ou* / *où*). There are 124, from A1 to B2, in `data/traps_fr.json` (MIT licence). Each has a title, an explanation, the wrong and right forms and one or two practice questions. They are reviewed by the owner before release, as a table (`python manage.py traps_table`). A bad file is refused whole.
 
 - **Loading.** `build_map` loads them as map points of kind `trap`. A trap removed from the file stops being used; its history stays.
 - **In the morning.** One slot of the session can go to a trap you have not met, at or below your level, from the kind you have met least. It replaces a new word, so the session keeps its size. "How this was made" says "Added a trap: ...". Traps you fell for come back like mistakes. A trap always uses its own approved questions, never the AI's. The answer shows the trap's title with its explanation, which opens softly.
@@ -91,7 +91,7 @@ A trap is something English speakers get wrong in French: a false friend (*actue
   - spot-the-error and reorder grammar drills are never spotted;
   - pronunciation and exam writing are never spotted.
   It uses no AI and no network call, and never slows or fails an answer.
-- **Past answers.** `python manage.py spot_traps` runs spotting over every past wrong typed answer, then rebuilds the state of the learners it changed. Safe to re-run.
+- **Past answers.** `python manage.py spot_traps` runs spotting over every past wrong typed answer, then rebuilds the state of the learners it changed. Safe to re-run. It only adds: narrowing or removing a pair in the file later does not remove the trap mistakes it found before.
 
 ## Motion
 

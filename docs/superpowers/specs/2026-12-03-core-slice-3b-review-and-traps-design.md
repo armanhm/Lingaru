@@ -21,7 +21,7 @@ The owner's goal for the core is fewer repeated mistakes: "It's really important
 **Goals**
 - A learner with something due can start a review from Today in one tap. It is ready at once, at any hour, and as often as they like.
 - Each review answer updates the point's state, so right answers push the next review further away and wrong ones bring it back soon.
-- About 120 owner-approved traps exist as map points, with practice questions.
+- About 120 traps, reviewed by the owner before release, exist as map points, with practice questions.
 - A learner meets new traps at their level in morning sessions, and the traps they actually fall for, in any exercise, come back.
 
 **Non-goals (later slices)**
@@ -123,7 +123,7 @@ The Today line reads "Nothing due. Next review on Thursday" when a point will fa
 
 - **New traps:** one slot of each morning session can go to a trap the learner has not met yet, at or below their effective level. It is chosen from the trap kinds the learner has met least, with a fixed seed per learner and day. The step log says so ("Added a trap: actuellement means currently").
 - **Traps that came back:** traps with mistakes are scored with words and grammar in slice 3a's recurring targets, with the same reasons ("came back 3 times").
-- **Questions:** a trap target always uses its own approved questions, in both the AI and the fallback session. The AI is not asked to write questions for traps. *(My call: keeps every trap question owner-approved.)*
+- **Questions:** a trap target always uses its own approved questions, in both the AI and the fallback session. The AI is not asked to write questions for traps. *(My call: keeps every trap question in the file the owner reviews before release.)*
 - **Slots:** the trap slot replaces one new-word slot when a trap is available, so the session size does not change.
 
 ### 5.3 Spotting

@@ -213,7 +213,7 @@ All endpoints need authentication (401 otherwise) and a learner of French (404 o
 
 `GET /api/core/today/`: the learner's session for their session day (from 03:00 local). Between midnight and 02:59 it is still the evening's session, so opening the app late never replaces it and never takes the place of the coming nightly session. If none exists it is built at once as a fallback, without AI, and stays for the day (it is never swapped later). Every call marks the learner as seen (`LearnerProfile.last_seen_at`), which keeps them active. With `?open=1`, which only the Today page sends, it also stamps `last_opened_at`. The dashboard widget's plain GET does not, so a glance at the dashboard is not an opened session. The response has `id`, `date`, `status`, `minutes`, `article` (title, French and English text, key vocabulary), `weather`, `items`, `examples`, `steps`, `answered`, `total`, `score`, `targets` and `returning_mistakes`.
 
-- `items` never carry a solution. Each has `id`, `kind`, `prompt`, `options` (mcq only) and, once answered, an `answer` with what was given, whether it was right, the expected answer and the explanation.
+- `items` never carry a solution. Each has `id`, `kind`, `prompt`, `options` (mcq only), `lang` (`fr` on an mcq whose options are known to be French: drills, traps and bank questions whose answer is the word; absent when they may be English) and, once answered, an `answer` with what was given, whether it was right, the expected answer and the explanation.
 - No answers on the page: the article's vocabulary hides the English of an entry while any unanswered question's prompt or options name it (the French with or without its article, or the English, as a whole word, ignoring case). The page shows the example sentences only once every question is answered.
 - `minutes` is computed: 2 for an article, 1 for the weather and 1 per question.
 
@@ -364,7 +364,7 @@ Design: `docs/superpowers/specs/2026-12-03-core-slice-3b-review-and-traps-design
 
 ## Traps
 
-**The file.** `data/traps_fr.json` holds 124 owner-approved traps (61 false friends, 32 structures, 31 confusable forms; levels A1 to B2). It is covered by the repository's MIT licence. `apps/core/traps.py` (`load_traps`) validates it strictly and refuses the whole file on the first problem: a missing file gives no traps, but a bad one raises. An entry has:
+**The file.** `data/traps_fr.json` holds 124 traps, reviewed by the owner before release (61 false friends, 32 structures, 31 confusable forms; levels A1 to B2). It is covered by the repository's MIT licence. `apps/core/traps.py` (`load_traps`) validates it strictly and refuses the whole file on the first problem: a missing file gives no traps, but a bad one raises. An entry has:
 
 - `key` (`[a-z0-9_-]`, 2 to 60 characters, unique), `kind` (`false_friend`, `structure`, `confusable`), `level` (`A1` to `B2`);
 - `title` and `label_fr` (up to 300 characters), and `explanation`;
@@ -382,7 +382,7 @@ Design: `docs/superpowers/specs/2026-12-03-core-slice-3b-review-and-traps-design
 
 ## Spotting
 
-`spotting.spot_traps(answer, expected)` returns the traps a wrong typed answer fell for. `record_attempt` calls it for a new wrong attempt from the sources `core_session`, `core_review`, `grammar_drill`, `conjugation`, `lesson_quiz` and `dictation`, and adds the traps to the attempt's points, so their state updates like any mistake. Pronunciation and exam writing are never spotted. It runs inside the safe recording: a failure is logged and marks nothing. It reads a lure list cached for 600 seconds (`core:trap_lures:v1`) and adds no network call and no per-answer query. A right answer never marks a trap.
+`spotting.spot_traps(answer, expected)` returns the traps a wrong typed answer fell for. `record_attempt` calls it for a new wrong attempt from the sources `core_session`, `core_review`, `grammar_drill`, `conjugation`, `lesson_quiz` and `dictation`, and adds the traps to the attempt's points, so their state updates like any mistake. Pronunciation and exam writing are never spotted. It runs inside the safe recording: a failure is logged and marks nothing. It reads a lure list cached for 600 seconds (`core:trap_lures:v2`, plain values: the tokens, the accent-only flag and the trap point's pk and key, never model objects; `build_map` clears it once its transaction commits) and adds no network call and no per-answer query. A right answer never marks a trap.
 
 The rule is strict, to avoid blaming a learner for a trap they did not fall for:
 
@@ -395,11 +395,11 @@ The rule is strict, to avoid blaming a learner for a trap they did not fall for:
 - Skipped altogether when either stored text reached the 2000 character limit (it may be cut mid-word).
 - Never spotted, on every path (the Today and review items, the drill endpoint, and the `spot_traps` command): spot-the-error (`error_detect`) and reorder grammar drills. Their expected answer is not the right form, or the words are only reordered. Items carry a `spot` flag (false for these); items stored before the flag are looked up by prompt and answer.
 
-**The command.** `python manage.py spot_traps` runs spotting over every past wrong typed answer from those sources, skipping the drill types above, adds the missing trap links, and then rebuilds the learner state (`rebuild_learner_state`) for each learner whose attempts changed. Links and rebuild go together in one transaction per learner, so it is safe to re-run. It prints "Spotted N trap mistakes for M learners".
+**The command.** `python manage.py spot_traps` runs spotting over every past wrong typed answer from those sources, skipping the drill types above, adds the missing trap links, and then rebuilds the learner state (`rebuild_learner_state`) for each learner whose attempts changed. Links and rebuild go together in one transaction per learner, so it is safe to re-run. It prints "Spotted N trap mistakes for M learners". It only adds links: when a pair is later narrowed or removed from the file, the links it made before stay, and so do the mistakes they count on that trap. Removing them is a manual job.
 
 ## Review sessions
 
-**The model.** `ReviewSession` (table `core_review_sessions`, index on `(user, date)`) holds `date` (the learner's session day), `mode` (`due` or `weakest`), `items`, `answers`, `steps` and `feedback`. Attempts use the source `core_review`, ref `review:<id>:<item>`.
+**The model.** `ReviewSession` (table `core_review_sessions`, index on `(user, date)`) holds `date` (the learner's session day), `mode` (`due` or `weakest`), `items`, `answers`, `steps`, `feedback` and `due_found` (in a due review, how many due points a question existed for when it was built; empty in a weakest review). Attempts use the source `core_review`, ref `review:<id>:<item>`.
 
 **Candidates** (`sessions/review.py`). A review holds words, grammar points and active traps, not cooling down. In `due` mode, a point is a candidate when its state is due (`due_at` now or earlier) and either the learner got it wrong at least once, or (words and traps only) it was a target of one of the learner's morning sessions. Words met only in passing are not reviewed. They are scored as slice 3a ranks recurring targets, without the recent-session penalty, ties by key. A review holds up to 8 questions, one per point, with unique prompts, and no trap together with its lure word.
 
@@ -409,7 +409,7 @@ The rule is strict, to avoid blaming a learner for a trap they did not fall for:
 
 **Resume.** Starting takes a lock on the learner, so a double tap builds one review. If the learner has an unfinished review from the same session day, in either mode, it is returned instead of a new one; otherwise a new one is built. A finished review is followed by a new one on the next start.
 
-**Steps.** A due review logs "Found N due points", "N came back from your mistakes" and "N traps to practise again"; a weakest review logs "Picked your N weakest points".
+**Steps.** A due review logs "Found N due points", "N came back from your mistakes" and "N traps to practise again"; a weakest review logs "Picked your N weakest points". N in "Found N due points" is every due point a question exists for, the number Today's review line shows; when the review holds fewer, the step says so: "Found 15 due points, practising 8".
 
 **Answering and feedback.** The answer is checked on the server as on Today, recorded through `record_attempt` (source `core_review`, with spotting unless the item's `spot` flag is false), and stored. Repeating an answer returns the first result. "Not useful" works as on Today: it cools the point down for 14 days and undo is exact (`feedback.set_not_useful`). There is no rating and no topic signal: review changes neither interests nor level. Since this slice "Not useful" cools word, grammar and trap points, on Today and in review.
 
@@ -425,12 +425,12 @@ All need authentication (401) and a learner of French (404). A `review_id` outsi
 - `POST /api/core/review/<id>/answer/` with `{"item_id", "answer"}`: returns `correct`, `result` (`given`, `correct`, `expected`, `explanation`, and `trap_title` for a trap) and `summary` (`answered`, `total`, `score`). A missing field or an invalid answer gives 400.
 - `POST /api/core/review/<id>/feedback/` with `{"item_id", "value"}` (a boolean): "Not useful" and its undo. Returns `{"not_useful": [...]}`. Not answered yet gives 400.
 
-The review payload has `id`, `mode`, `date`, `items` (no solution until answered, as on Today), `steps`, `summary`, `feedback` and `still_due` (the due count now, for "Review again").
+The review payload has `id`, `mode`, `date`, `items` (no solution until answered, as on Today), `steps`, `summary`, `feedback`, `still_due` (the due count now, for "Review again") and `due_found` (the due count when the review was built, for the header).
 
 ## Screens (slice 3b)
 
 - **Today** (`pages/Today.jsx`): the review line (`components/core/ReviewLine.jsx`) under the date, fed by `GET /api/core/review/`. "N items due for review · Start", "Continue review" when there is an open review, or "Nothing due. Next review <when> · Practise your weakest points anyway" (`lib/nextReview.js`: later today, tomorrow, a weekday within six days, else a date, in the interface language). It is hidden while loading, on error, and when nothing is due, nothing is open and nothing is practised. A 409 on start is said in the line.
-- **Review** (`/today/review?id=<id>`, `pages/Review.jsx`, lazy-loaded): a header with the count, the steps, the questions (`SessionQuestion`), the end line ("8 of 8 answered, 6 right"), then "Review again" while points are still due, or the next review date. A 404 sends the learner to Today.
+- **Review** (`/today/review?id=<id>`, `pages/Review.jsx`, lazy-loaded): a header with the due count when the review was built ("15 due", even when it holds 8; none in a weakest review), the steps, the questions (`SessionQuestion`), the end line ("8 of 8 answered, 6 right"), then "Review again" while points are still due, or the next review date. A 404 sends the learner to Today.
 - **Trap answers** show the trap's title with its explanation.
 
 ## Motion: showing the work
@@ -442,19 +442,19 @@ The motion shows work the core really did, never fakes it. Classes are in `front
 | `motion-pen` (420 ms) | A line revealed left to right (clip-path) | The steps (`components/core/WrittenLines.jsx`) and the end line |
 | `motion-rise` (300 ms) | Fades and rises 6 px | The questions (60 ms apart), the review line |
 | `motion-stroke` (280 ms) | An SVG line drawn as a stroke (`pathLength="1"`) | The tick of a right answer |
-| `motion-strike` (240 ms) | A line drawn through the text | A wrong answer |
+| `motion-strike` (240 ms) | The text's own line-through, its colour inked in | A wrong answer |
 | `motion-unfold` (320 ms) | Opens downward | A trap's explanation, 120 ms after the answer |
 
 Rules:
 
-- Only opacity, transform, clip-path and stroke change, so nothing shifts the layout. Durations are 150 to 450 ms, ease-out, staggers of 60 to 90 ms, and a sequence stays under about 1.5 s.
+- Only opacity, transform, clip-path, stroke and the colour of a struck answer's own line-through change, so nothing shifts the layout. The strike is always the real `line-through`, so it stays in forced colours and in print, crosses every line of a wrapped answer, and is there with no animation at all. The pen and unfold effects fill backwards only, so no clip stays on the text once they end. Durations are 150 to 450 ms, ease-out, staggers of 60 to 90 ms, and a sequence stays under about 1.5 s.
 - Nothing waits for motion: the content is loaded and usable while it plays.
 - Each sequence plays once per event. `lib/playOnce.js` remembers the last id per name in local storage (`lingaru-played:<name>`): the steps of a session (`today-steps`, once per session) and of a review (`review-steps`, once per review). If storage cannot be read, the motion plays. The pen, strike and unfold effects play only for answers given on this visit.
 - `prefers-reduced-motion: reduce` shows everything at once: the global rule ends animations at once and the motion classes drop their delays. No confetti, no looping, no emoji.
 
 ## The commands
 
-`python manage.py traps_table` and `python manage.py spot_traps`, above. Deploy order after this release: `migrate`, `build_map`, `spot_traps`. After editing `data/traps_fr.json` later: `build_map` then `spot_traps`.
+`python manage.py traps_table` and `python manage.py spot_traps`, above. Deploy order after this release: `migrate`, `build_map`, `spot_traps`. After editing `data/traps_fr.json` later: `build_map` then `spot_traps`, which adds the links that new or widened pairs find but never removes past ones (see the command, above).
 
 ## Deviations and later work (slice 3b)
 

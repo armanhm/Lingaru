@@ -124,7 +124,8 @@ def _article_step(article, word, interests) -> str:
     if article is None:
         return "No article available"
     names = dict(DiscoverCard.NEWS_TOPICS)
-    text = f"Picked a {names.get(article.topic) or 'news'} article"
+    topic = names.get(article.topic) or "news"
+    text = f"Picked {'an' if topic[0] in 'AEIOU' else 'a'} {topic} article"
     if article.topic in interests and interests[article.topic] >= 1.0:
         text += ", a topic you like"
     if word:
@@ -191,8 +192,9 @@ def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> Daily
     recurring, new_words = rank_targets(user, now, learner_level(user))
     targets = [t.point for t in recurring + new_words]
     steps.extend(_target_steps(recurring, new_words))
-    article, word = choose_article_and_word(user, targets, now)
-    steps.append(_article_step(article, word, interest_weights(user)))
+    interests = interest_weights(user)
+    article, word = choose_article_and_word(user, targets, now, interests)
+    steps.append(_article_step(article, word, interests))
     weather = _weather(user, local_date, steps)
     status, items, examples = _items(
         user, local_date, targets, article, now, allow_ai, steps, claimed

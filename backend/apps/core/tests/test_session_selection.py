@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -119,19 +120,41 @@ def test_article_skips_expired_and_other_languages(user):
     assert choose_article(user, [], now) == ok
 
 
-def test_article_prefers_one_with_a_target_word(user):
+def _captured_weights(user, targets, now):
+    """(cards in scan order, weights) as handed to the random choice."""
+    captured = {}
+
+    def fake_choices(population, weights):
+        captured["weights"] = list(weights)
+        return [population[0]]
+
+    with patch("apps.core.sessions.selection.random.Random") as rnd:
+        rnd.return_value.choices.side_effect = fake_choices
+        chosen = choose_article(user, targets, now)
+    return chosen, captured.get("weights")
+
+
+def test_matching_a_target_word_is_a_bonus_on_the_weight(user):
     now = timezone.now()
     word = _point("word", "marché", label_fr="marché")
-    _card("newest")
-    in_text = _card("in text", article="Le Marché ouvre tôt.")
+    plain = _card("plain")
     in_vocab = _card("in vocab", vocab=[{"fr": "le marché", "en": "market"}])
-    _card("substring", article="Le supermarchés ferme.")
-    # A bonus, not a rule: over 30 nights the matching cards win clearly more than 2 in 4.
-    wins = 0
-    for day in range(30):
-        card = choose_article(user, [word], now + timedelta(days=day))
-        wins += card in (in_text, in_vocab)
-    assert wins >= 18
+    in_text = _card("in text", article="Le Marché ouvre tôt.")
+    # Newest first: in_text, in_vocab, plain; every topic is blank, so interest is 0.5.
+    _, weights = _captured_weights(user, [word], now)
+    assert weights == [1.0, 1.0, 0.5]
+    assert plain.pk < in_vocab.pk < in_text.pk
+
+
+def test_a_target_word_must_match_whole_words(user):
+    from apps.core.sessions.selection import _matched_word
+
+    substring = _card("substring", article="Le supermarchés ferme.")
+    assert _matched_word(substring, ["marché"]) is None
+    _, weights = _captured_weights(
+        user, [_point("word", "marché", label_fr="marché")], timezone.now()
+    )
+    assert weights == [0.5]
 
 
 def test_no_article_returns_none(user):
@@ -153,9 +176,12 @@ def test_article_scan_is_capped_at_the_newest_cards(user, django_assert_max_num_
     for i in range(ARTICLE_SCAN_LIMIT + 9):
         _card(f"c{i}", generated_at=now - timedelta(minutes=i))
     with django_assert_max_num_queries(4):
-        chosen = choose_article(user, [word], now)
-    # The match is older than the scanned window, so it cannot be chosen.
+        chosen, weights = _captured_weights(user, [word], now)
+    # The match is older than the scanned window: it is not among the candidates.
+    assert chosen is not None
+    assert len(weights) == ARTICLE_SCAN_LIMIT
     assert chosen != oldest
+    assert set(weights) == {0.5}  # no candidate carries the word bonus
 
 
 def test_unrepaired_mistake_beyond_the_top_twenty_is_chosen(user):

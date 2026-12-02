@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -104,17 +105,27 @@ def test_adjust_works_before_interests_are_set(user):
     assert interest_weights(user)["sports"] == pytest.approx(0.6)
 
 
-def test_article_prefers_liked_topic_but_not_always(user):
-    pick_interests(user, ["sports"])
+def _simulate_nights(user, nights=30, per_topic=5):
+    """Each night the builder's way: choose, then store a session with that article."""
     for topic in TOPICS:
-        _card(topic)
+        for n in range(per_topic):
+            _card(topic, f"{topic}{n}")
     start = timezone.now()
     chosen = []
-    for day in range(30):
-        card = choose_article(user, [], start + timedelta(days=day))
+    for day in range(nights):
+        now = start + timedelta(days=day)
+        card = choose_article(user, [], now)
+        DailySession.objects.create(user=user, date=now.date(), status="full", article=card)
         chosen.append(card.topic)
-    assert chosen.count("sports") > 8
-    assert len(set(chosen)) >= 3
+    return Counter(chosen)
+
+
+def test_article_prefers_liked_topic_but_not_always(user):
+    pick_interests(user, ["sports"])
+    counts = _simulate_nights(user)
+    assert counts.most_common(1)[0][0] == "sports"
+    assert all(counts["sports"] > n for t, n in counts.items() if t != "sports")
+    assert len(counts) >= 3
 
 
 def _weights_by_card(user, targets, now, cards):
@@ -175,4 +186,6 @@ def test_article_step_says_why(user):
         "Picked a Sports article, a topic you like, which uses 'marché'"
     )
     assert _article_step(misc, None, {}) == "Picked a Miscellaneous article"
+    assert _article_step(_card("economy", "E"), None, {}) == "Picked an Economy article"
+    assert _article_step(_card("environ", "V"), None, {}) == "Picked an Environment article"
     assert _article_step(None, None, {}) == "No article available"

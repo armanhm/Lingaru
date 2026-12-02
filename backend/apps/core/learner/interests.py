@@ -61,16 +61,26 @@ def skip_interests(user) -> None:
         _mark_set(user)
 
 
+def _locked_row(user, topic) -> TopicInterest:
+    """The topic's row, created at 0.5 when missing, locked until the transaction ends."""
+    row, _ = TopicInterest.objects.select_for_update().get_or_create(
+        user=user, topic=topic, defaults={"weight": DEFAULT_WEIGHT}
+    )
+    return row
+
+
 def toggle_interest(user, topic, picked: bool) -> None:
     """Mark or unmark one topic without touching the others' learned weights."""
     if topic not in TOPICS:
         return
     with transaction.atomic():
-        current = interest_weights(user)[topic]
+        row = _locked_row(user, topic)
         if picked:
-            _put(user, topic, max(current, PICKED_WEIGHT), picked=True)
+            row.weight = max(row.weight, PICKED_WEIGHT)
         else:
-            _put(user, topic, min(current, UNPICKED_WEIGHT), picked=False)
+            row.weight = min(row.weight, UNPICKED_WEIGHT)
+        row.picked = picked
+        row.save(update_fields=["weight", "picked"])
 
 
 def adjust_interest(user, topic, delta: float) -> None:
@@ -78,5 +88,6 @@ def adjust_interest(user, topic, delta: float) -> None:
     if topic not in TOPICS:
         return
     with transaction.atomic():
-        current = interest_weights(user)[topic]
-        _put(user, topic, min(max(current + delta, MIN_WEIGHT), MAX_WEIGHT))
+        row = _locked_row(user, topic)
+        row.weight = min(max(row.weight + delta, MIN_WEIGHT), MAX_WEIGHT)
+        row.save(update_fields=["weight"])

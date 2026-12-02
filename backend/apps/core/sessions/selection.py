@@ -60,11 +60,14 @@ def _matched_word(card, labels) -> str | None:
     return None
 
 
-def choose_article_and_word(user, targets, now) -> tuple[DiscoverCard | None, str | None]:
+def choose_article_and_word(
+    user, targets, now, interests=None
+) -> tuple[DiscoverCard | None, str | None]:
     """A fresh French news card by weighted chance, and the target word it mentions, if any.
 
     Weight: the topic's interest (0.5 for misc or blank), +0.5 for a target word,
     -0.4 when the topic was in the learner's last 2 sessions; never below 0.05.
+    Pass `interests` (from interest_weights) to avoid reading it twice.
     """
     recent = DailySession.objects.filter(
         user=user,
@@ -79,7 +82,8 @@ def choose_article_and_word(user, targets, now) -> tuple[DiscoverCard | None, st
     )
     if not cards:
         return None, None
-    interests = interest_weights(user)
+    if interests is None:
+        interests = interest_weights(user)
     last_topics = set(
         DailySession.objects.filter(user=user, article__isnull=False)
         .order_by("-date")

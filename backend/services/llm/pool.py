@@ -29,6 +29,7 @@ PRIORITIES = ("live", "background")
 FAILURE_PARK = timedelta(minutes=3)
 UNCLEAR_QUOTA_PARK = timedelta(seconds=60)
 UNCLEAR_QUOTA_LIMIT = 3
+MIN_SEND_SECONDS = 3  # a live send needs this much of the deadline left to start
 
 # (provider, messages, system prompt, timeout) -> reply
 Send = Callable[[BaseProvider, list[dict], str, float], LLMResponse]
@@ -51,6 +52,7 @@ class AIPool:
         priority: str = "live",
         check: Callable[[str], bool] | None = None,
         *,
+        in_request: bool | None = None,
         clock: Callable[[], datetime] = timezone.now,
         monotonic: Callable[[], float] = time.monotonic,
         provider_for: Callable[[ModelSpec], BaseProvider] = build_provider,
@@ -60,6 +62,9 @@ class AIPool:
         self.job = job
         self.priority = priority
         self.check = check
+        # Someone waits on this HTTP request: the live deadline and the short
+        # per-send cap. Priority only decides the share of the daily quota.
+        self.in_request = priority == "live" if in_request is None else in_request
         self.models = job_models(job)
         self._clock = clock
         self._monotonic = monotonic
@@ -107,7 +112,8 @@ class AIPool:
             if not quota.try_reserve(spec, tokens=tokens, priority=self.priority, now=now):
                 continue
             sends += 1
-            reply = self._send(spec, send, messages, system, tokens, timeout, now)
+            clipped = timeout < self._full_timeout()
+            reply = self._send(spec, send, messages, system, tokens, timeout, clipped, now)
             if reply is not None:
                 return reply
         raise PoolExhausted(self.job)
@@ -117,14 +123,23 @@ class AIPool:
         demoted = [spec for spec in self.models if quota.demoted(spec, self.job, now)]
         return [spec for spec in self.models if spec not in demoted] + demoted
 
+    def _full_timeout(self) -> float:
+        if self.in_request:
+            return settings.AI_POOL_TIMEOUT_LIVE
+        return settings.AI_POOL_TIMEOUT_BACKGROUND
+
     def _timeout(self, started: float) -> float | None:
-        """Seconds for the next send; None when a live request is out of time."""
-        if self.priority == "background":
-            return settings.AI_POOL_TIMEOUT_BACKGROUND
+        """Seconds for the next send; None when a request is out of time.
+
+        In a request the deadline may cut the send short; under
+        MIN_SEND_SECONDS left, no send starts.
+        """
+        if not self.in_request:
+            return self._full_timeout()
         left = settings.AI_POOL_LIVE_DEADLINE_SECONDS - (self._monotonic() - started)
-        if left <= 0:
+        if left < MIN_SEND_SECONDS:
             return None
-        return min(settings.AI_POOL_TIMEOUT_LIVE, left)
+        return min(self._full_timeout(), left)
 
     def _send(
         self,
@@ -134,9 +149,14 @@ class AIPool:
         system: str,
         tokens: int,
         timeout: float,
+        clipped: bool,
         reserved_at: datetime,
     ) -> LLMResponse | None:
-        """One request to one model. The reply, or None to try the next model."""
+        """One request to one model. The reply, or None to try the next model.
+
+        A timeout on a send the deadline cut short does not park the model:
+        the deadline, not the model, ran out.
+        """
         if not spec.system_prompt:
             messages, system = _fold_system(messages, system), ""
         started = self._monotonic()
@@ -146,7 +166,8 @@ class AIPool:
             self._park_for_quota(spec, exc.scope)
             return self._failed(spec, "quota", started)
         except ProviderTimeout:
-            self._park(spec, FAILURE_PARK, "timeout")
+            if not clipped:
+                self._park(spec, FAILURE_PARK, "timeout")
             return self._failed(spec, "timeout", started)
         except ProviderUnreachable:
             quota.release(spec, tokens=tokens, now=reserved_at)
@@ -156,7 +177,8 @@ class AIPool:
             self._park(spec, FAILURE_PARK, "error")
             return self._failed(spec, "error", started)
         except Exception as exc:  # a provider bug must not crash the learner's request
-            logger.error("AI pool: %s raised %s", spec.id, type(exc).__name__, exc_info=True)
+            # The type only: a traceback can carry prompt or reply text.
+            logger.error("AI pool: %s raised %s", spec.id, type(exc).__name__)
             self._park(spec, FAILURE_PARK, "error")
             return self._failed(spec, "error", started)
 
@@ -164,7 +186,7 @@ class AIPool:
             quota.settle(spec, estimated=tokens, actual=response.input_tokens, now=reserved_at)
         quota.note_success(spec)
         content = strip_em_dashes(response.content or "")
-        answered = self._passes_check(content)
+        answered = bool(content.strip()) and self._passes_check(content)
         if not answered:
             logger.warning("AI pool: %s sent bad output for job %s", spec.id, self.job)
             if quota.note_bad_output(spec, self.job, self._clock()):

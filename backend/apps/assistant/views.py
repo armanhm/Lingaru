@@ -172,9 +172,9 @@ class ChatView(APIView):
             tokens_used=llm_response.tokens_used,
         )
 
-        # Memory layer (Phase B): post-turn extraction. Synchronous,
-        # ~300-500ms. Never raises -- maybe_extract_note swallows
-        # exceptions and writes a MemoryExtractionLog row instead.
+        # Memory layer (Phase B): post-turn extraction. Synchronous: one
+        # more AI call inside this request. Never raises -- maybe_extract_note
+        # swallows exceptions and writes a MemoryExtractionLog row instead.
         memory_saved = None
         if is_memory_enabled():
             try:

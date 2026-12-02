@@ -20,7 +20,7 @@ from services.llm.errors import (
 from services.llm.factory import build_provider, create_llm_router
 from services.llm.gemini import GeminiProvider
 from services.llm.openai_compat import OpenAICompatibleProvider
-from services.llm.pool import AIPool, PoolExhausted
+from services.llm.pool import MIN_SEND_SECONDS, AIPool, PoolExhausted
 
 pytestmark = pytest.mark.django_db
 
@@ -131,11 +131,14 @@ class Fakes(dict):
         return self[spec.id]
 
 
-def make_pool(fakes, job="chat", priority="live", check=None, clock=None, ticker=None):
+def make_pool(
+    fakes, job="chat", priority="live", check=None, clock=None, ticker=None, in_request=None
+):
     return AIPool(
         job,
         priority,
         check,
+        in_request=in_request,
         clock=clock or Clock(),
         monotonic=ticker or Ticker(),
         provider_for=fakes.provider_for,
@@ -269,22 +272,105 @@ def test_at_most_three_sends():
     assert AICall.objects.count() == 3
 
 
+def slow_timeout(ticker, seconds):
+    """A send that takes `seconds` on the ticker, then times out."""
+
+    def run():
+        ticker.t += seconds
+        return ProviderTimeout("slow")
+
+    return run
+
+
 def test_live_deadline_caps_timeout_and_stops():
     ticker = Ticker()
-
-    def slow(seconds):
-        def run():
-            ticker.t += seconds
-            return ProviderTimeout("slow")
-
-        return run
-
-    fakes = Fakes(**{FLASH_LITE: [slow(18)], FLASH_LITE_2: [slow(2)]})
+    fakes = Fakes(
+        **{FLASH_LITE: [slow_timeout(ticker, 16)], FLASH_LITE_2: [slow_timeout(ticker, 2)]}
+    )
     with pytest.raises(PoolExhausted):
         make_pool(fakes, ticker=ticker).generate(USER, "Tutor.")
     assert fakes[FLASH_LITE].calls[0]["timeout"] == 15
-    assert fakes[FLASH_LITE_2].calls[0]["timeout"] == pytest.approx(2)
+    assert fakes[FLASH_LITE_2].calls[0]["timeout"] == pytest.approx(4)
+    # 2 s left is under MIN_SEND_SECONDS: the walk stops before Groq.
     assert fakes.log == [FLASH_LITE, FLASH_LITE_2]
+
+
+def test_a_live_send_needs_min_send_seconds_left():
+    assert MIN_SEND_SECONDS == 3
+    ticker = Ticker()
+    fakes = Fakes(**{FLASH_LITE: [slow_timeout(ticker, 17)]})
+    assert make_pool(fakes, ticker=ticker).generate(USER, "Tutor.").model == FLASH_LITE_2
+    assert fakes[FLASH_LITE_2].calls[0]["timeout"] == pytest.approx(3)
+
+    cache.clear()
+    ticker = Ticker()
+    fakes = Fakes(**{FLASH_LITE: [slow_timeout(ticker, 17.5)]})
+    with pytest.raises(PoolExhausted):
+        make_pool(fakes, ticker=ticker).generate(USER, "Tutor.")
+    assert fakes.log == [FLASH_LITE]
+
+
+def test_clipped_timeout_does_not_park_and_full_one_does():
+    ticker = Ticker()
+    fakes = Fakes(
+        **{FLASH_LITE: [slow_timeout(ticker, 15)], FLASH_LITE_2: [slow_timeout(ticker, 2)]}
+    )
+    assert make_pool(fakes, ticker=ticker).generate(USER, "Tutor.").model == GROQ
+    assert fakes[FLASH_LITE_2].calls[0]["timeout"] == pytest.approx(5)
+    assert quota.parked(spec(FLASH_LITE), NOW)[0] == NOW + timedelta(minutes=3)
+    assert quota.parked(spec(FLASH_LITE_2), NOW) is None
+    assert outcomes() == [(FLASH_LITE, "timeout"), (FLASH_LITE_2, "timeout"), (GROQ, "answered")]
+
+
+def test_live_not_in_request_gets_background_timeouts_and_no_deadline(settings):
+    ticker = Ticker()
+    fakes = Fakes(
+        **{model_id: [slow_timeout(ticker, 30)] for model_id in WRITING} | {FLASH_LITE: ["ok"]}
+    )
+    settings.AI_POOL_MAX_SENDS = 4
+    pool = make_pool(fakes, job="writing", ticker=ticker, in_request=False)
+    assert pool.generate(USER, "Grade.").model == FLASH_LITE
+    assert [fakes[m].calls[0]["timeout"] for m in WRITING + [FLASH_LITE]] == [60] * 4
+    assert pool.priority == "live"
+    assert quota.parked(spec(WRITING[0]), NOW)[0] == NOW + timedelta(minutes=3)
+
+
+def test_background_in_request_gets_the_live_deadline():
+    ticker = Ticker()
+    fakes = Fakes(**{GEMMA_31: [slow_timeout(ticker, 16)]})
+    pool = make_pool(fakes, job="light", priority="background", ticker=ticker, in_request=True)
+    assert pool.generate(USER, "Classify.").model == GEMMA_26
+    assert fakes[GEMMA_31].calls[0]["timeout"] == 15
+    assert fakes[GEMMA_26].calls[0]["timeout"] == pytest.approx(4)
+    rows = AICall.objects.values_list("priority", flat=True)
+    assert set(rows) == {"background"}
+
+
+def test_in_request_defaults_follow_priority():
+    fakes = Fakes()
+    assert make_pool(fakes).in_request is True
+    assert make_pool(fakes, priority="background").in_request is False
+    assert make_pool(fakes, in_request=False).in_request is False
+
+
+def test_blank_reply_counts_as_bad_output():
+    fakes = Fakes(**{FLASH_LITE: ["  \n "], FLASH_LITE_2: [None]})
+    assert make_pool(fakes).generate(USER, "Tutor.").model == GROQ
+    assert outcomes() == [
+        (FLASH_LITE, "bad_output"),
+        (FLASH_LITE_2, "bad_output"),
+        (GROQ, "answered"),
+    ]
+
+
+def test_provider_bug_logs_the_type_only(caplog):
+    fakes = Fakes(**{FLASH_LITE: [ValueError("secret prompt text")]})
+    with caplog.at_level("ERROR", logger="services.llm.pool"):
+        make_pool(fakes).generate(USER, "Tutor.")
+    (record,) = [r for r in caplog.records if r.levelname == "ERROR"]
+    assert record.exc_info is None
+    assert "ValueError" in record.getMessage()
+    assert "secret" not in caplog.text
 
 
 def test_background_uses_60s_timeout():
@@ -425,12 +511,16 @@ def test_create_llm_router_defaults_to_chat_live():
     pool = create_llm_router()
     assert isinstance(pool, AIPool)
     assert (pool.job, pool.priority) == ("chat", "live")
+    assert pool.in_request is True
     background = create_llm_router(job="light", priority="background", check=bool)
     assert (background.job, background.priority, background.check) == (
         "light",
         "background",
         bool,
     )
+    assert background.in_request is False
+    assert create_llm_router("writing", "live", in_request=False).in_request is False
+    assert create_llm_router("light", "background", in_request=True).in_request is True
 
 
 def test_build_provider():

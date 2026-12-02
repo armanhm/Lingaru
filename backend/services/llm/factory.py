@@ -26,15 +26,21 @@ def create_llm_router(
     job: str = "chat",
     priority: str = "live",
     check: Callable[[str], bool] | None = None,
+    *,
+    in_request: bool | None = None,
 ) -> "AIPool":
     """The AI pool for one job. No job means chat, live (what callers did before).
+
+    priority picks the share of each model's daily quota; in_request says
+    whether someone waits on the HTTP request (live deadline, short sends).
+    None means True for live and False for background.
 
     Raises RuntimeError when the job has no model with a key.
     """
     # Imported here: pool.py imports build_provider from this module.
     from .pool import AIPool
 
-    pool = AIPool(job, priority, check)
+    pool = AIPool(job, priority, check, in_request=in_request)
     if not pool.models:
         raise RuntimeError("No LLM API keys configured. Set GEMINI_API_KEY or GROQ_API_KEY.")
     return pool

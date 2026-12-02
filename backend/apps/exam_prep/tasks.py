@@ -122,8 +122,13 @@ def grade_response(self, response_id: int) -> dict:
     # and leave the row stuck in GRADING_PENDING forever.
     llm_result = None
     try:
+        # Live share of the quota, but a polled Celery task: no one waits on
+        # an HTTP request, so no 20 s deadline and full-length sends.
         router = create_llm_router(
-            "writing", "live", check=lambda text: _parse_grading_json(text) is not None
+            "writing",
+            "live",
+            check=lambda text: _parse_grading_json(text) is not None,
+            in_request=False,
         )
         llm_result = router.generate(
             messages=[{"role": "user", "content": user_msg}],

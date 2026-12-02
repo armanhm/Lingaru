@@ -146,6 +146,8 @@ def test_grading_asks_for_writing_live_with_a_json_check(ee_setup):
         grade_response(response.id)
 
     assert mock_router.call_args.args == ("writing", "live")
+    # A polled Celery task: the live share, but no 20 s request deadline.
+    assert mock_router.call_args.kwargs["in_request"] is False
     check = mock_router.call_args.kwargs["check"]
     assert check('```json\n{"score": 10}\n```') is True
     assert check("no grade here") is False

@@ -1,11 +1,12 @@
 """Post-turn memory extractor. Detects 'remember X' intent in a chat
 turn and persists a MemoryNote with source='assistant_detected'.
 
-Runs SYNCHRONOUSLY in the chat request. Adds ~300-500ms per turn.
-Never raises, always writes a MemoryExtractionLog audit row.
+Runs SYNCHRONOUSLY in the chat request, so it adds one more AI call to
+the turn. Never raises, always writes a MemoryExtractionLog audit row.
 
 Routing: the AI pool's light job at background priority, so this thin
-classification call never takes a learner's room on a model.
+classification call never takes a learner's room on a model. It still runs
+inside the chat request (in_request=True), so it keeps the live deadline.
 """
 
 from __future__ import annotations
@@ -62,7 +63,7 @@ def maybe_extract_note(
 
     raw_output = ""
     try:
-        router = create_llm_router("light", "background", check=_parses_as_json)
+        router = create_llm_router("light", "background", check=_parses_as_json, in_request=True)
         response = router.generate(
             messages=[
                 {

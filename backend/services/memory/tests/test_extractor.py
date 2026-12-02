@@ -54,6 +54,21 @@ def test_explicit_remember_saves_note_and_log(user):
 
 
 @pytest.mark.django_db
+def test_extractor_uses_the_background_share_inside_the_request(user):
+    """It blocks the chat reply, so it keeps the live deadline."""
+    fake_router = mock.Mock()
+    fake_router.generate.return_value = _llm_response('{"remember": false}')
+
+    with mock.patch(
+        "services.memory.extractor.create_llm_router", return_value=fake_router
+    ) as factory:
+        maybe_extract_note(user=user, user_message="Salut", assistant_response="Salut !")
+
+    assert factory.call_args.args == ("light", "background")
+    assert factory.call_args.kwargs["in_request"] is True
+
+
+@pytest.mark.django_db
 def test_volunteered_fact_returns_none_and_logs(user):
     """LLM returns remember=false: no note, but a log row is still written."""
     fake_router = mock.Mock()

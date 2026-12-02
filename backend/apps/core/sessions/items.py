@@ -21,6 +21,7 @@ MIN_VALID_ITEMS = 5
 SESSION_KINDS = {"mcq", "true_false", "short"}
 LEVEL_DIFFICULTY = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5, "C2": 5}
 QUESTION_SCAN_LIMIT = 5000
+TRANSLATE_PREFIX = "Translate: "
 
 
 def _vocabulary(article) -> list[tuple[str, str]]:
@@ -214,7 +215,7 @@ def _vocabulary_items(article):
         key = f"word:{normalize_lemma(fr)}"
         yield {
             "kind": "short",
-            "prompt": f"Translate: {fr}",
+            "prompt": f"{TRANSLATE_PREFIX}{fr}",
             "correct": en,
             "accept": [en],
             "explanation": "",

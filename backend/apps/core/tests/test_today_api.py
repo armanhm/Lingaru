@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -65,6 +65,15 @@ def _session(user, **kw):
     return DailySession.objects.create(user=user, date=local_now(user).date(), **kw)
 
 
+def _post(client, session, item_id=None, answer=None, **extra):
+    body = {"session_id": session.id, **extra}
+    if item_id is not None:
+        body["item_id"] = item_id
+    if answer is not None:
+        body["answer"] = answer
+    return client.post(ANSWER_URL, body, format="json")
+
+
 @pytest.fixture
 def user(db):
     return _user("learner")
@@ -93,14 +102,14 @@ def test_today_returns_existing_session(user):
 
 
 def test_items_hide_answers_until_answered(user):
-    _session(user)
+    session = _session(user)
     client = _client(user)
     items = client.get(URL).data["items"]
     for item in items:
         for hidden in ("correct", "explanation", "accept", "answer"):
             assert hidden not in item
     assert items[0]["options"] == ["a", "b", "c"]
-    client.post(ANSWER_URL, {"item_id": "q1", "answer": "a"}, format="json")
+    _post(client, session, "q1", "a")
     items = client.get(URL).data["items"]
     assert items[0]["answer"] == {
         "given": "a",
@@ -115,7 +124,7 @@ def test_items_hide_answers_until_answered(user):
 def test_answer_records_attempt_with_ref_and_points(user):
     point = MapPoint.objects.create(kind="grammar", key="grammar:x", label_fr="X")
     session = _session(user)
-    response = _client(user).post(ANSWER_URL, {"item_id": "q1", "answer": "b"}, format="json")
+    response = _post(_client(user), session, "q1", "b")
     assert response.status_code == 200
     assert response.data == {
         "correct": True,
@@ -138,10 +147,10 @@ def test_answer_records_attempt_with_ref_and_points(user):
 
 
 def test_answer_twice_keeps_one_attempt_and_same_result(user):
-    _session(user)
+    session = _session(user)
     client = _client(user)
-    first = client.post(ANSWER_URL, {"item_id": "q1", "answer": "a"}, format="json")
-    second = client.post(ANSWER_URL, {"item_id": "q1", "answer": "b"}, format="json")
+    first = _post(client, session, "q1", "a")
+    second = _post(client, session, "q1", "b")
     assert first.data == second.data
     assert second.data["correct"] is False
     assert Attempt.objects.count() == 1
@@ -149,40 +158,61 @@ def test_answer_twice_keeps_one_attempt_and_same_result(user):
 
 
 def test_unknown_item_is_404(user):
-    _session(user)
-    response = _client(user).post(ANSWER_URL, {"item_id": "nope", "answer": "a"}, format="json")
+    session = _session(user)
+    response = _post(_client(user), session, "nope", "a")
     assert response.status_code == 404
     assert Attempt.objects.count() == 0
 
 
 def test_cannot_answer_another_users_session(user):
     other = _user("other")
-    session = _session(other)
-    # the requester has a session of their own with no such item id
-    _session(user, items=[ITEMS[0]])
-    response = _client(user).post(ANSWER_URL, {"item_id": "q3", "answer": True}, format="json")
+    theirs = _session(other)
+    _session(user)
+    response = _post(_client(user), theirs, "q1", "b")
     assert response.status_code == 404
-    session.refresh_from_db()
-    assert session.answers == {}
+    theirs.refresh_from_db()
+    assert theirs.answers == {}
     assert Attempt.objects.count() == 0
+
+
+def test_missing_session_is_404_and_builds_nothing(user):
+    assert (
+        _client(user)
+        .post(ANSWER_URL, {"session_id": 9999, "item_id": "q1", "answer": "a"}, format="json")
+        .status_code
+        == 404
+    )
+    assert DailySession.objects.count() == 0
+
+
+def test_answer_after_midnight_goes_to_yesterdays_session(user):
+    yesterday = DailySession.objects.create(
+        user=user, date=local_now(user).date() - timedelta(days=1), status="fallback", items=ITEMS
+    )
+    response = _post(_client(user), yesterday, "q1", "b")
+    assert response.status_code == 200
+    assert response.data["correct"] is True
+    assert DailySession.objects.count() == 1
 
 
 def test_english_learner_gets_404_and_nothing_built(db):
     learner = _user("english", target_language="en")
     client = _client(learner)
     assert client.get(URL).status_code == 404
-    assert (
-        client.post(ANSWER_URL, {"item_id": "q1", "answer": "a"}, format="json").status_code == 404
+    response = client.post(
+        ANSWER_URL, {"session_id": 1, "item_id": "q1", "answer": "a"}, format="json"
     )
+    assert response.status_code == 404
     assert DailySession.objects.count() == 0
 
 
 def test_anonymous_is_401(db):
     client = APIClient()
     assert client.get(URL).status_code == 401
-    assert (
-        client.post(ANSWER_URL, {"item_id": "q1", "answer": "a"}, format="json").status_code == 401
+    response = client.post(
+        ANSWER_URL, {"session_id": 1, "item_id": "q1", "answer": "a"}, format="json"
     )
+    assert response.status_code == 401
 
 
 def test_minutes_and_returning_mistakes(user):
@@ -209,15 +239,46 @@ def test_minutes_and_returning_mistakes(user):
 
 @pytest.mark.parametrize("given", ["Il pleut.", "  il   PLEUT ", "il pleut beaucoup."])
 def test_short_answer_normalization(user, given):
-    _session(user)
-    response = _client(user).post(ANSWER_URL, {"item_id": "q2", "answer": given}, format="json")
+    session = _session(user)
+    response = _post(_client(user), session, "q2", given)
     assert response.data["correct"] is True
     assert response.data["expected"] == "Il pleut"
 
 
+@pytest.mark.parametrize(
+    "given,expected",
+    [
+        ("l\u2019\u00e9cole", "l'\u00e9cole"),
+        ("j\u2019ai", "j'ai"),
+        ("j' ai", "j'ai"),
+        ("qu\u2019il", "qu'il"),
+        ("e\u0301te\u0301", "\u00e9t\u00e9"),
+        ("l'\u00e9cole", "l\u2019\u00e9cole"),
+    ],
+)
+def test_short_answer_apostrophes_and_unicode(user, given, expected):
+    session = _session(user, items=[{**ITEMS[1], "correct": expected, "accept": [expected]}])
+    assert _post(_client(user), session, "q2", given).data["correct"] is True
+
+
+def test_vocabulary_translation_hidden_until_answered(user):
+    vocabulary = [{"fr": "le marché", "en": "the market"}, {"fr": "la pluie", "en": "the rain"}]
+    article = DiscoverCard.objects.create(
+        type="news", language="fr", title="T", content_json={"key_vocabulary": vocabulary}
+    )
+    item = {**ITEMS[1], "id": "q9", "prompt": "Translate: le marché", "correct": "the market"}
+    session = _session(user, article=article, items=[item])
+    client = _client(user)
+    shown = client.get(URL).data["article"]["key_vocabulary"]
+    assert shown == [{"fr": "le marché"}, {"fr": "la pluie", "en": "the rain"}]
+    _post(client, session, "q9", "the market")
+    shown = client.get(URL).data["article"]["key_vocabulary"]
+    assert shown == vocabulary
+
+
 def test_short_answer_keeps_accents(user):
-    _session(user, items=[{**ITEMS[1], "correct": "été", "accept": ["été"]}])
-    response = _client(user).post(ANSWER_URL, {"item_id": "q2", "answer": "ete"}, format="json")
+    session = _session(user, items=[{**ITEMS[1], "correct": "été", "accept": ["été"]}])
+    response = _post(_client(user), session, "q2", "ete")
     assert response.data["correct"] is False
 
 
@@ -226,29 +287,27 @@ def test_short_answer_keeps_accents(user):
     [(True, True), (False, False), ("true", True), ("false", False), ("True", True)],
 )
 def test_true_false_answers(user, given, expected):
-    _session(user)
-    response = _client(user).post(ANSWER_URL, {"item_id": "q3", "answer": given}, format="json")
+    session = _session(user)
+    response = _post(_client(user), session, "q3", given)
     assert response.data["correct"] is expected
     assert response.data["expected"] is True
 
 
 def test_bad_payload_is_400(user):
-    _session(user)
+    session = _session(user)
     client = _client(user)
-    assert client.post(ANSWER_URL, {"answer": "a"}, format="json").status_code == 400
-    assert client.post(ANSWER_URL, {"item_id": "q1"}, format="json").status_code == 400
-    assert (
-        client.post(ANSWER_URL, {"item_id": "q3", "answer": "maybe"}, format="json").status_code
-        == 400
-    )
+    assert client.post(ANSWER_URL, {"session_id": session.id, "answer": "a"}).status_code == 400
+    assert client.post(ANSWER_URL, {"session_id": session.id, "item_id": "q1"}).status_code == 400
+    assert client.post(ANSWER_URL, {"item_id": "q1", "answer": "a"}).status_code == 400
+    assert _post(client, session, "q3", "maybe").status_code == 400
     assert Attempt.objects.count() == 0
 
 
 def test_score_counts_correct_answers(user):
-    _session(user)
+    session = _session(user)
     client = _client(user)
-    client.post(ANSWER_URL, {"item_id": "q1", "answer": "b"}, format="json")
-    client.post(ANSWER_URL, {"item_id": "q2", "answer": "non"}, format="json")
+    _post(client, session, "q1", "b")
+    _post(client, session, "q2", "non")
     data = client.get(URL).data
     assert (data["answered"], data["total"], data["score"]) == (2, 3, 1)
 

@@ -1,6 +1,7 @@
 """The Today page: what the learner may see, and checking the answers they give."""
 
 import re
+import unicodedata
 
 from django.db import transaction
 
@@ -8,11 +9,15 @@ from ..attempts import record_attempt
 from ..models import DailySession, MapPoint
 
 _SPACES = re.compile(r"\s+")
+_APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'"})
+_AROUND_APOSTROPHE = re.compile(r"\s*'\s*")
 
 
 def normalize(text: str) -> str:
     """Lowercase, trim, collapse spaces, drop one final period; accents stay."""
-    text = _SPACES.sub(" ", str(text).strip().lower())
+    text = unicodedata.normalize("NFC", str(text)).translate(_APOSTROPHES)
+    text = _AROUND_APOSTROPHE.sub("'", text)
+    text = _SPACES.sub(" ", text.strip().lower())
     if text.endswith("."):
         text = text[:-1].rstrip()
     return text
@@ -66,10 +71,17 @@ class InvalidAnswer(Exception):
     pass
 
 
+class UnknownSession(Exception):
+    pass
+
+
 def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySession, dict]:
     """Check and store one answer; a repeated answer returns the first result untouched."""
     with transaction.atomic():
-        session = DailySession.objects.select_for_update().get(pk=session_id, user=user)
+        try:
+            session = DailySession.objects.select_for_update().get(pk=session_id, user=user)
+        except DailySession.DoesNotExist:
+            raise UnknownSession(session_id) from None
         item = next((i for i in session.items if i.get("id") == item_id), None)
         if item is None:
             raise UnknownItem(item_id)

@@ -11,7 +11,7 @@ from .mistakes import MAX_POINTS, mistakes_by_point
 from .models import Attempt
 from .serializers import LastMistakeSerializer, MapPointSerializer, today_payload
 from .sessions.builder import build_session, local_now
-from .sessions.today import InvalidAnswer, UnknownItem, answer_item, summary
+from .sessions.today import InvalidAnswer, UnknownItem, UnknownSession, answer_item, summary
 
 DEFAULT_DAYS = 30
 
@@ -88,18 +88,25 @@ class TodayView(APIView):
 
 
 class TodayAnswerView(APIView):
-    """POST /api/core/today/answer/ {"item_id", "answer"}, checked on the server."""
+    """POST /api/core/today/answer/ {"session_id", "item_id", "answer"}, checked on the server."""
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def post(self, request):
-        session = _todays_session(request.user)
+        if request.user.target_language != "fr":
+            raise NotFound()
+        session_id = request.data.get("session_id")
         item_id = request.data.get("item_id")
-        if not isinstance(item_id, str) or "answer" not in request.data:
-            return Response({"detail": "item_id and answer are required."}, status=400)
+        if (
+            not isinstance(session_id, int)
+            or isinstance(session_id, bool)
+            or not isinstance(item_id, str)
+            or "answer" not in request.data
+        ):
+            return Response({"detail": "session_id, item_id and answer are required."}, status=400)
         try:
-            session, result = answer_item(session.id, request.user, item_id, request.data["answer"])
-        except UnknownItem:
+            session, result = answer_item(session_id, request.user, item_id, request.data["answer"])
+        except (UnknownSession, UnknownItem):
             raise NotFound() from None
         except InvalidAnswer:
             return Response({"detail": "That is not a valid answer for this question."}, status=400)

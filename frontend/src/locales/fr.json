@@ -409,9 +409,9 @@
     "streakLabel": "jours d'affilée",
     "xpLabel": "XP",
     "modeChip": {
-      "general": "🎒 Apprentissage",
-      "exam": "🎯 Prépa examen",
-      "agentic": "🤖 Mode agent"
+      "general": "Apprentissage",
+      "exam": "Prépa examen",
+      "agentic": "Mode agent"
     },
     "hero": {
       "recommendedEyebrow": "Recommandé · axe sélectionné · {{axis}}",
@@ -833,6 +833,8 @@
     "pageSubtitle": "Votre espace de pratique privé — grammaire, dialogues, vocabulaire, tout ce que vous étudiez.",
     "newSession": "+ Nouvelle session",
     "searchPlaceholder": "Chercher dans vos notes…",
+    "toolbar": { "quote": "Citation", "link": "Lien" },
+    "favoriteBadge": "Favori",
     "favoritesOnly": "Favoris",
     "languageAll": "Toutes",
     "kindAll": "Tous",

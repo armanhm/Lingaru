@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useAuth } from "../../contexts/AuthContext";
+import { CheckIcon } from "../icons";
 
 /**
  * Match Pairs question: connect target-language words to native translations.
@@ -93,7 +94,7 @@ export default function MatchPairsQuestion({ pairs, onAnswer, disabled }) {
                 }`}
               >
                 {isEn ? pair.english : pair.french}
-                {isMatched && <span className="float-right">✓</span>}
+                {isMatched && <CheckIcon size={16} className="float-right" />}
               </button>
             );
           })}
@@ -122,7 +123,7 @@ export default function MatchPairsQuestion({ pairs, onAnswer, disabled }) {
                 }`}
               >
                 {isEn ? pairs[pairIdx].french : pairs[pairIdx].english}
-                {isMatched && <span className="float-right">✓</span>}
+                {isMatched && <CheckIcon size={16} className="float-right" />}
               </button>
             );
           })}

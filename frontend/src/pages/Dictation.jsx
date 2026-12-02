@@ -5,6 +5,7 @@ import { startDictation, checkDictation } from "../api/media";
 import { useCountUp } from "../hooks/useAnimations";
 import { PageHeader, EmptyState } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
+import { CheckIcon, CloseIcon, DictationIcon } from "../components/icons";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 
@@ -97,14 +98,13 @@ export default function Dictation() {
         <PageHeader
           eyebrow="Listen carefully"
           title="Dictation"
-          icon="🎧"
           backTo="/"
           backLabel="Back to dashboard"
           gradient
         />
         <div className="card p-6">
           <EmptyState
-            icon="🇬🇧"
+            icon={null}
             title={t("common.comingSoonForEnglish")}
             subtitle={t("common.askAssistantInstead")}
             action={
@@ -124,7 +124,6 @@ export default function Dictation() {
         eyebrow="Listen carefully"
         title="Dictation"
         subtitle="Listen to a French sentence and type what you hear, accents and all."
-        icon="🎧"
         backTo="/"
         backLabel="Back to dashboard"
         gradient
@@ -132,7 +131,6 @@ export default function Dictation() {
 
       {totalXP > 0 && (
         <div className="mb-5 inline-flex items-center gap-2 bg-linear-to-br from-warn-50 to-accent-50 dark:from-warn-900/30 dark:to-accent-900/30 border border-warn-200 dark:border-warn-800 text-warn-800 dark:text-warn-200 rounded-xl px-4 py-2 text-sm font-bold animate-pop-in shadow-xs">
-          <span>⚡</span>
           <span>XP this session</span>
           <span className="text-warn-700 dark:text-warn-300">{animatedXP}</span>
         </div>
@@ -152,7 +150,7 @@ export default function Dictation() {
 
           <div className="relative inline-block mb-6 animate-bounce-in">
             <div className="w-20 h-20 mx-auto rounded-2xl bg-linear-to-br from-info-500 to-primary-600 text-white flex items-center justify-center text-4xl shadow-glow-primary animate-float">
-              🎧
+              <DictationIcon size={40} />
             </div>
           </div>
           <p className="eyebrow-primary mb-2">Ready when you are</p>
@@ -228,7 +226,7 @@ export default function Dictation() {
                   ? "bg-linear-to-br from-success-500 to-info-500"
                   : "bg-linear-to-br from-danger-500 to-accent-500"
               }`}>
-                {result.correct ? "✓" : "✕"}
+                {result.correct ? <CheckIcon size={24} /> : <CloseIcon size={24} />}
               </div>
               <div className="flex-1">
                 <p className="eyebrow-primary mb-0.5">{result.correct ? "Bravo!" : "Not quite"}</p>
@@ -261,7 +259,7 @@ export default function Dictation() {
 
             {result.xp_earned > 0 && (
               <div className="mt-4 inline-flex items-center gap-1.5 bg-warn-100 dark:bg-warn-900/30 text-warn-800 dark:text-warn-200 rounded-lg px-3 py-1.5 text-sm font-bold animate-pop-in">
-                <span>⚡</span>+{result.xp_earned} XP
+                +{result.xp_earned} XP
               </div>
             )}
           </div>

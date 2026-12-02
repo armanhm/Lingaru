@@ -92,7 +92,6 @@ export default function WordScrambleInline() {
   return (
     <InlineRoundWidget
       title="Word Scramble"
-      emoji="🔤"
       loading={loading}
       empty={!word && !loading}
       emptyMessage="Pas de mot à mélanger pour le moment."
@@ -162,7 +161,7 @@ export default function WordScrambleInline() {
           {/* Result message */}
           {phase === "correct" && (
             <p className="text-[12px] text-center font-semibold text-success-700 dark:text-success-300">
-              ✓ Bravo ! C'est bien <span className="font-bold">{word.french}</span>.
+              Bravo ! C'est bien <span className="font-bold">{word.french}</span>.
             </p>
           )}
           {phase === "wrong" && (

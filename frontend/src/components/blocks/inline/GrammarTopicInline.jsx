@@ -36,7 +36,6 @@ export default function GrammarTopicInline({ config = {} }) {
   return (
     <InlineRoundWidget
       title="Grammaire"
-      emoji="📐"
       loading={loading}
       empty={empty}
       emptyMessage={error || "Pose une question plus précise pour que je trouve le bon sujet."}

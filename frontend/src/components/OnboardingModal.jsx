@@ -17,9 +17,9 @@ import client from "../api/client";
  */
 
 const MODES = [
-  { key: "general", emoji: "🎒", tint: "from-primary-500 to-purple-600" },
-  { key: "exam",    emoji: "🎯", tint: "from-info-500 to-primary-600" },
-  { key: "agentic", emoji: "🤖", tint: "from-accent-500 to-purple-600" },
+  { key: "general" },
+  { key: "exam" },
+  { key: "agentic" },
 ];
 
 const LEVEL_KEYS = ["A1", "A2", "B1", "B2", "C1", "C2"];
@@ -74,8 +74,8 @@ export default function OnboardingModal() {
           {step === 1 && (
             <div className="grid grid-cols-2 gap-4">
               {[
-                { code: "fr", flag: "🇫🇷", labelKey: "onboarding.languageFrLabel" },
-                { code: "en", flag: "🇬🇧", labelKey: "onboarding.languageEnLabel" },
+                { code: "fr", labelKey: "onboarding.languageFrLabel" },
+                { code: "en", labelKey: "onboarding.languageEnLabel" },
               ].map((opt) => {
                 const selected = targetLanguage === opt.code;
                 return (
@@ -89,7 +89,6 @@ export default function OnboardingModal() {
                         : "border-surface-200 dark:border-surface-700 hover:border-surface-300"
                     }`}
                   >
-                    <div aria-hidden="true" className="text-5xl mb-2">{opt.flag}</div>
                     <div className="font-bold">{t(opt.labelKey)}</div>
                   </button>
                 );
@@ -112,9 +111,6 @@ export default function OnboardingModal() {
                     }`}
                   >
                     <div className="flex items-start gap-4">
-                      <span className={`shrink-0 w-12 h-12 rounded-2xl bg-linear-to-br ${m.tint} text-white flex items-center justify-center text-2xl shadow-xs`}>
-                        {m.emoji}
-                      </span>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-baseline gap-2 flex-wrap">
                           <h3 className="text-[15.5px] font-bold text-surface-900 dark:text-surface-50">
@@ -256,10 +252,7 @@ export default function OnboardingModal() {
         <div className="fixed inset-0 z-110 flex items-center justify-center px-4 bg-black/60 backdrop-blur-xs">
           <div className="w-full max-w-md bg-white dark:bg-surface-900 rounded-2xl shadow-2xl border border-surface-100 dark:border-surface-700 p-6 animate-fade-in-up">
             <div className="text-center">
-              <span className="inline-flex w-14 h-14 rounded-2xl bg-linear-to-br from-primary-500 to-purple-600 text-white items-center justify-center text-2xl shadow-xs">
-                🧪
-              </span>
-              <h3 className="font-editorial text-[22px] mt-4 text-surface-900 dark:text-surface-50">
+              <h3 className="font-editorial text-[22px] text-surface-900 dark:text-surface-50">
                 {t("onboarding.placementTitle")}
               </h3>
               <p className="text-[13px] text-surface-600 dark:text-surface-400 mt-2 leading-relaxed">

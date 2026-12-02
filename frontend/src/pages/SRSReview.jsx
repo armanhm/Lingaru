@@ -5,6 +5,7 @@ import AudioPlayButton from "../components/AudioPlayButton";
 import { useAuth } from "../contexts/AuthContext";
 import { TriumphHero, EmptyState } from "../components/ui";
 import { markActivity, clearActivity } from "../hooks/useResumeSession";
+import { SuccessIcon } from "../components/icons";
 
 /* ── swipe config ─────────────────────────────────── */
 const SWIPE_THRESHOLD = 80;         // px to commit
@@ -12,9 +13,9 @@ const FLY_DISTANCE    = 600;        // px off-screen
 const FLY_DURATION    = 300;        // ms exit animation
 
 const QUALITY_MAP = {
-  right: { value: 5, label: "Easy",  emoji: "😎", color: "success" },
-  left:  { value: 1, label: "Again", emoji: "🔄", color: "danger" },
-  down:  { value: 3, label: "Hard",  emoji: "😤", color: "warn" },
+  right: { value: 5, label: "Easy", color: "success" },
+  left:  { value: 1, label: "Again", color: "danger" },
+  down:  { value: 3, label: "Hard", color: "warn" },
 };
 
 function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
@@ -36,7 +37,6 @@ function SwipeOverlay({ dx, dy, threshold }) {
         style={{ background: `rgba(16,185,129,${rightOp * 0.25})`, opacity: rightOp }}
       >
         <div className="flex flex-col items-center gap-1">
-          <span className="text-5xl">😎</span>
           <span className="text-h4 font-extrabold text-success-600 dark:text-success-400">Easy</span>
         </div>
       </div>
@@ -46,7 +46,6 @@ function SwipeOverlay({ dx, dy, threshold }) {
         style={{ background: `rgba(244,63,94,${leftOp * 0.25})`, opacity: leftOp }}
       >
         <div className="flex flex-col items-center gap-1">
-          <span className="text-5xl">🔄</span>
           <span className="text-h4 font-extrabold text-danger-600 dark:text-danger-400">Again</span>
         </div>
       </div>
@@ -56,7 +55,6 @@ function SwipeOverlay({ dx, dy, threshold }) {
         style={{ background: `rgba(245,158,11,${downOp * 0.25})`, opacity: downOp }}
       >
         <div className="flex flex-col items-center gap-1">
-          <span className="text-5xl">😤</span>
           <span className="text-h4 font-extrabold text-warn-600 dark:text-warn-400">Hard</span>
         </div>
       </div>
@@ -230,7 +228,7 @@ export default function SRSReview() {
     if (reviewedCount === 0) {
       return (
         <EmptyState
-          icon="✅"
+          icon={<SuccessIcon size={40} className="text-success-600 dark:text-success-400" />}
           title="All caught up!"
           subtitle="No cards are due right now. Come back later to keep your streak going, or take a quiz to stay sharp."
           tone="success"
@@ -252,7 +250,6 @@ export default function SRSReview() {
 
     return (
       <TriumphHero
-        emoji="🎉"
         headline="Session complete!"
         subline={subline}
         tone="celebratory"

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CheckIcon, CloseIcon } from "../icons";
 
 /**
  * Polymorphic quiz block, handles all five `kind`s defined by
@@ -121,7 +122,7 @@ function TrueFalseAnswer({ question, answer, onChange, locked }) {
         return (
           <OptionButton
             key={String(value)}
-            letter={value ? "✓" : "✕"}
+            letter={value ? <CheckIcon size={14} /> : <CloseIcon size={14} />}
             label={value ? "Vrai" : "Faux"}
             selected={isSelected}
             disabled={locked}
@@ -305,7 +306,6 @@ export default function QuizBlockV2({ block }) {
       warn: "from-warn-500 to-accent-500",
       danger: "from-danger-500 to-accent-500",
     }[tone];
-    const emoji = pct === 100 ? "🌟" : pct >= 80 ? "🎯" : pct >= 50 ? "💪" : "📚";
 
     return (
       <div className="not-prose rounded-2xl border border-surface-200 dark:border-surface-700 bg-surface-50/60 dark:bg-surface-900/60 overflow-hidden">
@@ -319,7 +319,6 @@ export default function QuizBlockV2({ block }) {
             </p>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-3xl">{emoji}</span>
             <p className="text-[28px] font-extrabold leading-none">{pct}%</p>
           </div>
         </div>
@@ -356,7 +355,7 @@ export default function QuizBlockV2({ block }) {
       <div className="px-5 py-3 border-b border-surface-100 dark:border-surface-800 bg-white/60 dark:bg-surface-800/60">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-primary-600 dark:text-primary-400">
-            🎯 Quiz · {kindLabel(q.kind)}
+            Quiz · {kindLabel(q.kind)}
           </p>
           <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-surface-500 dark:text-surface-400">
             {idx + 1} / {total}
@@ -409,7 +408,7 @@ export default function QuizBlockV2({ block }) {
                 correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"
               }`}
             >
-              {correct ? "✓ Correct" : "✕ Pas tout à fait"}
+              {correct ? "Correct" : "Pas tout à fait"}
             </p>
             {q.explanation && (
               <p className="text-[12.5px] text-surface-600 dark:text-surface-300 mt-1 leading-snug">

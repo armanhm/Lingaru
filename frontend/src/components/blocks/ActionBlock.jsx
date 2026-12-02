@@ -9,7 +9,7 @@ import { Link } from "react-router-dom";
  * surrounding chat bubble.
  */
 export default function ActionBlock({ block }) {
-  const { route, label, emoji } = block;
+  const { route, label } = block;
   if (!route || !label) return null;
 
   return (
@@ -21,7 +21,6 @@ export default function ActionBlock({ block }) {
         to={route}
         className="mode-grad-bg shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-bold text-white shadow-xs hover:shadow-glow-primary active:scale-95 transition-all focus-ring"
       >
-        {emoji && <span>{emoji}</span>}
         <span>{label}</span>
         <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />

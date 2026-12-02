@@ -41,25 +41,25 @@ function plainText(s) {
  * ────────────────────────────────────────────────────────────── */
 const MODE_OPTIONS = [
   {
-    value: "conversation", emoji: "💬",
+    value: "conversation",
     labelKey: "assistant.modes.conversation.label",
     descriptionKey: "assistant.modes.conversation.description",
     taglineKey: "assistant.modes.conversation.tagline",
   },
   {
-    value: "grammar_correction", emoji: "✍️",
+    value: "grammar_correction",
     labelKey: "assistant.modes.grammar_correction.label",
     descriptionKey: "assistant.modes.grammar_correction.description",
     taglineKey: "assistant.modes.grammar_correction.tagline",
   },
   {
-    value: "grammar_explanation", emoji: "📚",
+    value: "grammar_explanation",
     labelKey: "assistant.modes.grammar_explanation.label",
     descriptionKey: "assistant.modes.grammar_explanation.description",
     taglineKey: "assistant.modes.grammar_explanation.tagline",
   },
   {
-    value: "roleplay", emoji: "🎭",
+    value: "roleplay",
     labelKey: "assistant.modes.roleplay.label",
     descriptionKey: "assistant.modes.roleplay.description",
     taglineKey: "assistant.modes.roleplay.tagline",
@@ -68,7 +68,7 @@ const MODE_OPTIONS = [
 
 const ROLEPLAY_SCENARIOS_FR = [
   {
-    value: "roleplay_market", emoji: "🥖", label: "Au marché",
+    value: "roleplay_market", label: "Au marché",
     sub: "Vous êtes au marché des Enfants Rouges, à Paris. Vous voulez acheter un fromage et des fruits pour ce soir.",
     blurb: "Acheter du fromage et des fruits",
     level: "B1", minutes: 8,
@@ -81,7 +81,7 @@ const ROLEPLAY_SCENARIOS_FR = [
     ],
   },
   {
-    value: "roleplay_doctor", emoji: "🩺", label: "Chez le médecin",
+    value: "roleplay_doctor", label: "Chez le médecin",
     sub: "Vous consultez votre médecin généraliste. Vous avez mal à la tête depuis trois jours.",
     blurb: "Décrire un symptôme",
     level: "B1", minutes: 10,
@@ -94,7 +94,7 @@ const ROLEPLAY_SCENARIOS_FR = [
     ],
   },
   {
-    value: "roleplay_hotel", emoji: "🏨", label: "À l'hôtel",
+    value: "roleplay_hotel", label: "À l'hôtel",
     sub: "Vous arrivez à votre hôtel à Lyon. Vous avez réservé une chambre pour deux nuits.",
     blurb: "Check-in et services de l'hôtel",
     level: "A2+", minutes: 6,
@@ -107,7 +107,7 @@ const ROLEPLAY_SCENARIOS_FR = [
     ],
   },
   {
-    value: "roleplay_restaurant", emoji: "🍽️", label: "Au restaurant",
+    value: "roleplay_restaurant", label: "Au restaurant",
     sub: "Vous êtes en terrasse d'un bistrot parisien. Vous regardez la carte et vous voulez commander.",
     blurb: "Commander un plat et un dessert",
     level: "A2", minutes: 6,
@@ -120,7 +120,7 @@ const ROLEPLAY_SCENARIOS_FR = [
     ],
   },
   {
-    value: "roleplay_train", emoji: "🚆", label: "À la gare",
+    value: "roleplay_train", label: "À la gare",
     sub: "Vous êtes à la gare de Lyon. Vous voulez acheter un billet de TGV pour Marseille.",
     blurb: "Acheter un billet de train",
     level: "A2+", minutes: 5,
@@ -133,7 +133,7 @@ const ROLEPLAY_SCENARIOS_FR = [
     ],
   },
   {
-    value: "roleplay_pharmacy", emoji: "💊", label: "À la pharmacie",
+    value: "roleplay_pharmacy", label: "À la pharmacie",
     sub: "Vous entrez dans une pharmacie. Vous avez mal à la gorge et vous cherchez un médicament.",
     blurb: "Demander un médicament sans ordonnance",
     level: "A2+", minutes: 6,
@@ -146,7 +146,7 @@ const ROLEPLAY_SCENARIOS_FR = [
     ],
   },
   {
-    value: "roleplay_bank", emoji: "🏦", label: "À la banque",
+    value: "roleplay_bank", label: "À la banque",
     sub: "Vous voulez ouvrir un compte bancaire pour étudiants à la BNP Paribas.",
     blurb: "Ouvrir un compte étudiant",
     level: "B1", minutes: 9,
@@ -159,7 +159,7 @@ const ROLEPLAY_SCENARIOS_FR = [
     ],
   },
   {
-    value: "roleplay_school", emoji: "🏫", label: "À l'école",
+    value: "roleplay_school", label: "À l'école",
     sub: "Vous parlez avec un professeur après un cours de français. Vous avez des questions sur le devoir.",
     blurb: "Parler à un enseignant après le cours",
     level: "B1", minutes: 8,
@@ -172,7 +172,7 @@ const ROLEPLAY_SCENARIOS_FR = [
     ],
   },
   {
-    value: "roleplay_job_interview", emoji: "💼", label: "Entretien d'embauche",
+    value: "roleplay_job_interview", label: "Entretien d'embauche",
     sub: "Vous passez un entretien pour un stage de design à Paris. La recruteuse vous pose des questions.",
     blurb: "Stage / poste · entretien professionnel",
     level: "B2", minutes: 14,
@@ -185,7 +185,7 @@ const ROLEPLAY_SCENARIOS_FR = [
     ],
   },
   {
-    value: "roleplay_airport", emoji: "✈️", label: "À l'aéroport",
+    value: "roleplay_airport", label: "À l'aéroport",
     sub: "Vous êtes au comptoir d'enregistrement à Roissy CDG. Vous partez pour Montréal.",
     blurb: "Enregistrement et bagages",
     level: "A2+", minutes: 7,
@@ -201,7 +201,7 @@ const ROLEPLAY_SCENARIOS_FR = [
 
 const ROLEPLAY_SCENARIOS_EN = [
   {
-    value: "roleplay_deli", emoji: "🥪", label: "At the deli",
+    value: "roleplay_deli", label: "At the deli",
     sub: "You're at a busy NYC deli at lunchtime. You want a sandwich and an iced coffee.",
     blurb: "Order a sandwich and coffee",
     level: "B1", minutes: 6,
@@ -214,7 +214,7 @@ const ROLEPLAY_SCENARIOS_EN = [
     ],
   },
   {
-    value: "roleplay_doctor", emoji: "🩺", label: "At the doctor's",
+    value: "roleplay_doctor", label: "At the doctor's",
     sub: "You've had a headache for three days. You're visiting your primary care doctor.",
     blurb: "Describe your symptoms",
     level: "B1", minutes: 10,
@@ -227,7 +227,7 @@ const ROLEPLAY_SCENARIOS_EN = [
     ],
   },
   {
-    value: "roleplay_hotel", emoji: "🏨", label: "Hotel check-in",
+    value: "roleplay_hotel", label: "Hotel check-in",
     sub: "You arrive at your hotel in San Francisco for a two-night stay.",
     blurb: "Check in and ask about amenities",
     level: "A2", minutes: 6,
@@ -240,7 +240,7 @@ const ROLEPLAY_SCENARIOS_EN = [
     ],
   },
   {
-    value: "roleplay_restaurant", emoji: "🍽️", label: "At the restaurant",
+    value: "roleplay_restaurant", label: "At the restaurant",
     sub: "You're at a casual restaurant in Austin. You want to order dinner and dessert.",
     blurb: "Order dinner and dessert",
     level: "A2", minutes: 6,
@@ -253,7 +253,7 @@ const ROLEPLAY_SCENARIOS_EN = [
     ],
   },
   {
-    value: "roleplay_airport", emoji: "✈️", label: "At the airport",
+    value: "roleplay_airport", label: "At the airport",
     sub: "You're at JFK checking in for a flight to Los Angeles.",
     blurb: "Check in and drop off your bag",
     level: "B1", minutes: 7,
@@ -318,7 +318,6 @@ const TUTOR = {
   name: "Claire",
   region: "Paris",
   style: "amicale",
-  emoji: "👩‍🦰",
   desc: "Trentenaire parisienne. Tutoie, parle vite, taquine gentiment.",
 };
 
@@ -369,23 +368,23 @@ const PRON_EXAMPLE =
   '[{"type":"audio","text":"<le mot ou la phrase>","lang":"fr"}]\n```';
 
 const AGENTS = [
-  { key: "grammar",   emoji: "🧠", label: "Grammar",      hint: "Explique un point de grammaire", mode: "grammar_explanation",
+  { key: "grammar",   label: "Grammar",      hint: "Explique un point de grammaire", mode: "grammar_explanation",
     directive: "Explique le point de grammaire suivant en français, avec des exemples concrets B1-B2." + BLOCKS_FOOTER },
-  { key: "correct",   emoji: "✍️", label: "Correct",      hint: "Corrige un texte français",       mode: "grammar_correction",
+  { key: "correct",   label: "Correct",      hint: "Corrige un texte français",       mode: "grammar_correction",
     directive: "Corrige ce texte en français et explique chaque erreur." },
-  { key: "vocab",     emoji: "📚", label: "Vocab",        hint: "Définition d'un mot",              mode: "conversation",
+  { key: "vocab",     label: "Vocab",        hint: "Définition d'un mot",              mode: "conversation",
     directive: "Donne la définition, le genre, la prononciation IPA et 2 exemples du mot suivant." + VOCAB_EXAMPLE },
-  { key: "conjugate", emoji: "✏️", label: "Conjugate",    hint: "Conjugue un verbe",                 mode: "conversation",
+  { key: "conjugate", label: "Conjugate",    hint: "Conjugue un verbe",                 mode: "conversation",
     directive: "Conjugue le verbe suivant aux 8 temps principaux (présent, imparfait, passé composé, futur simple, conditionnel présent, subjonctif présent, impératif, plus-que-parfait)." + CONJUGATE_EXAMPLE },
-  { key: "translate", emoji: "🌐", label: "Translate",    hint: "Traduit FR ↔ EN",                  mode: "conversation",
+  { key: "translate", label: "Translate",    hint: "Traduit FR ↔ EN",                  mode: "conversation",
     directive: "Traduis ce texte. Détecte la langue source et donne la traduction dans l'autre langue, avec une note sur les choix difficiles." + BLOCKS_FOOTER },
-  { key: "idiom",     emoji: "💬", label: "Idiom",        hint: "Explique une expression française", mode: "conversation",
+  { key: "idiom",     label: "Idiom",        hint: "Explique une expression française", mode: "conversation",
     directive: "Explique cette expression idiomatique française : sens littéral, sens réel, registre, et un exemple d'usage." + IDIOM_EXAMPLE },
-  { key: "culture",   emoji: "🇫🇷", label: "Culture",      hint: "Note culturelle sur la France",    mode: "conversation",
+  { key: "culture",   label: "Culture",      hint: "Note culturelle sur la France",    mode: "conversation",
     directive: "Donne une note culturelle française liée au sujet suivant : contexte, anecdote, mots-clés." + BLOCKS_FOOTER },
-  { key: "pron",      emoji: "🔊", label: "Pronunciation", hint: "Prononciation + IPA",              mode: "conversation",
+  { key: "pron",      label: "Pronunciation", hint: "Prononciation + IPA",              mode: "conversation",
     directive: "Donne la prononciation phonétique (IPA) et un conseil concret pour bien prononcer ce mot/phrase." + PRON_EXAMPLE },
-  { key: "exam",      emoji: "🎯", label: "Exam",         hint: "Coach TCF / TEF",                  mode: "conversation",
+  { key: "exam",      label: "Exam",         hint: "Coach TCF / TEF",                  mode: "conversation",
     directive: "Tu es un coach TCF / TEF. Réponds avec : (1) format ou stratégie selon la demande, (2) un exemple concret tiré de l'examen, (3) une mini-action à faire dans les 10 prochaines minutes. Ton ferme et bienveillant. Sujet :" + BLOCKS_FOOTER },
 ];
 const AGENTS_BY_KEY = Object.fromEntries(AGENTS.map((a) => [a.key, a]));
@@ -534,7 +533,6 @@ function HistoryDrawer({
               }`}
               title={t(m.descriptionKey)}
             >
-              <span className="text-[14px] leading-none">{m.emoji}</span>
               <p className="text-[11.5px] font-semibold text-surface-900 dark:text-surface-50 truncate mt-1">{t(m.labelKey)}</p>
             </button>
           );
@@ -559,7 +557,6 @@ function HistoryDrawer({
                       : "border-surface-100 dark:border-surface-800 hover:border-surface-300 dark:hover:border-surface-700"
                   }`}
                 >
-                  <span className="text-[14px] leading-none">{s.emoji}</span>
                   <p className="text-[11.5px] font-semibold text-surface-900 dark:text-surface-50 truncate mt-1">{s.label}</p>
                   <p className="text-[10px] text-surface-400 dark:text-surface-500 num">{s.level} · {s.minutes} min</p>
                 </button>
@@ -590,7 +587,6 @@ function HistoryDrawer({
                   : "hover:bg-surface-50 dark:hover:bg-surface-800/40"
               }`}
             >
-              <span className="text-[13px] leading-none mt-0.5 shrink-0">💬</span>
               <span className="flex-1 min-w-0">
                 <span className="block text-[12.5px] font-semibold text-surface-900 dark:text-surface-50 truncate">{c.title || t("assistant.drawer.untitled")}</span>
                 <span className="block text-[10.5px] text-surface-400 dark:text-surface-500 truncate">
@@ -623,7 +619,6 @@ function TuteurDrawer({ open, onClose, mode, onModeChange, scenario, onScenarioC
     <Drawer open={open} onClose={onClose} side="right" title={t("assistant.drawer.tuteurTitle")}>
       <div className="p-5 space-y-5">
         <div className="flex items-center gap-3">
-          <span className="w-14 h-14 rounded-full bg-linear-to-br from-primary-400 to-primary-600 flex items-center justify-center text-[26px] shadow-glow-primary shrink-0">{TUTOR.emoji}</span>
           <div className="min-w-0">
             <p className="text-[16px] font-bold text-surface-900 dark:text-surface-50">{TUTOR.name}</p>
             <p className="text-[12px] text-surface-500 dark:text-surface-400">{TUTOR.region} · {TUTOR.style}</p>
@@ -646,7 +641,6 @@ function TuteurDrawer({ open, onClose, mode, onModeChange, scenario, onScenarioC
                       : "border-surface-200 dark:border-surface-700 hover:border-primary-300 dark:hover:border-primary-700"
                   }`}
                 >
-                  <span className="text-[20px]">{m.emoji}</span>
                   <div className="text-left min-w-0">
                     <p className="text-[12.5px] font-bold text-surface-900 dark:text-surface-50 truncate">{t(m.labelKey)}</p>
                     <p className="text-[10px] text-surface-500 truncate">{t(m.descriptionKey)}</p>
@@ -661,7 +655,6 @@ function TuteurDrawer({ open, onClose, mode, onModeChange, scenario, onScenarioC
           <div className="border-t border-surface-100 dark:border-surface-800 pt-4">
             <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-primary-600 mb-2">{t("assistant.drawer.activeScenario")}</p>
             <div className="flex items-center gap-3 mb-3">
-              <span className="text-[28px]">{sc.emoji}</span>
               <div>
                 <p className="text-[14px] font-bold text-surface-900 dark:text-surface-50">{sc.label}</p>
                 <p className="text-[11px] text-surface-500 dark:text-surface-400">{sc.blurb || sc.sub} · {sc.level} · {sc.minutes} min</p>
@@ -680,7 +673,6 @@ function TuteurDrawer({ open, onClose, mode, onModeChange, scenario, onScenarioC
                         : "border-surface-100 dark:border-surface-800 text-surface-600 dark:text-surface-300 hover:border-primary-300 dark:hover:border-primary-700"
                     }`}
                   >
-                    <span className="text-[14px]">{s.emoji}</span>
                     <span className="truncate">{s.label}</span>
                   </button>
                 );
@@ -843,7 +835,6 @@ function ChatBubble({ msg, onUndoMemorySave, t }) {
         {/* Memory-save chip */}
         {!isUser && msg.memory_saved && !msg.memory_undone && (
           <div className="mt-2 flex items-center gap-2 text-xs text-surface-500 dark:text-surface-400">
-            <span aria-hidden>💾</span>
             <span>
               {t("assistant.memory.saved")}: <em>{msg.memory_saved.content}</em>
             </span>
@@ -872,7 +863,6 @@ function ChatBubble({ msg, onUndoMemorySave, t }) {
 function TypingIndicator() {
   return (
     <div className="flex gap-3 animate-fade-in-up">
-      <span className="shrink-0 w-9 h-9 rounded-full bg-linear-to-br from-primary-500 to-purple-600 text-white flex items-center justify-center text-[16px] shadow-xs">{TUTOR.emoji}</span>
       <div className="bg-white dark:bg-surface-900/80 border border-surface-100 dark:border-surface-800 rounded-2xl rounded-bl-xs px-4 py-3 flex items-center gap-1 shadow-xs">
         <span className="w-1.5 h-1.5 rounded-full bg-surface-400 animate-pulse" style={{ animationDelay: "0ms" }} />
         <span className="w-1.5 h-1.5 rounded-full bg-surface-400 animate-pulse" style={{ animationDelay: "150ms" }} />
@@ -950,9 +940,6 @@ function MentionPopover({ open, query, onPick, onClose, activeIndex, setActiveIn
                     : "hover:bg-surface-50 dark:hover:bg-surface-800/40"
                 }`}
               >
-                <span className="shrink-0 w-8 h-8 rounded-lg bg-linear-to-br from-primary-500 to-purple-600 text-white flex items-center justify-center text-base shadow-xs">
-                  {a.emoji}
-                </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-bold text-surface-900 dark:text-surface-50 flex items-center gap-1.5">
                     @{a.key}
@@ -1003,7 +990,6 @@ function MentionedText({ text, tone = "default" }) {
         className={pillClass}
         title={agent.hint}
       >
-        <span className="text-[11px]">{agent.emoji}</span>
         {tag}
       </span>
     );
@@ -1397,7 +1383,6 @@ export default function Assistant() {
           <div className="w-px h-6 bg-surface-200 dark:bg-surface-700 mx-1 hidden sm:block" />
 
           {/* Active mode/scenario chip */}
-          <span className="text-[22px] shrink-0">{mode === "roleplay" ? sc.emoji : activeMode.emoji}</span>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="font-editorial text-[20px] leading-none text-surface-900 dark:text-surface-50">
@@ -1421,7 +1406,6 @@ export default function Assistant() {
             title={t("assistant.header.tutor")}
             className="flex items-center gap-2 h-9 pl-1.5 pr-2 sm:pr-3 rounded-lg border border-surface-200 dark:border-surface-700 hover:border-primary-300 dark:hover:border-primary-700 bg-white dark:bg-surface-900 transition-colors focus-ring"
           >
-            <span className="w-6 h-6 rounded-full bg-linear-to-br from-primary-500 to-purple-600 flex items-center justify-center text-[14px] shadow-xs">{TUTOR.emoji}</span>
             <span className="hidden sm:inline text-[12px] font-semibold text-surface-700 dark:text-surface-200">{TUTOR.name}</span>
             <Ic.chevDown className="w-3 h-3 text-surface-400 hidden sm:inline" />
           </button>
@@ -1434,7 +1418,6 @@ export default function Assistant() {
                 onClick={openMemoryPopover}
                 className="inline-flex items-center gap-1 text-xs text-surface-500 hover:text-surface-700 dark:hover:text-surface-200"
               >
-                <span aria-hidden>🧠</span>
                 <span className="hidden sm:inline">{t("assistant.memory.notesActive", { count: memoryCount })}</span>
               </button>
               {memoryPopoverOpen && (
@@ -1502,9 +1485,6 @@ export default function Assistant() {
           <div className="max-w-3xl mx-auto space-y-6 animate-fade-in-up">
             {/* Scene setup card */}
             <div className="rounded-2xl border border-dashed border-surface-300 dark:border-surface-700 bg-white/60 dark:bg-surface-900/40 p-5 text-center">
-              <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-linear-to-br from-primary-500 to-purple-600 text-white flex items-center justify-center text-2xl shadow-glow-primary">
-                {mode === "roleplay" ? sc.emoji : activeMode.emoji}
-              </div>
               <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-surface-400 dark:text-surface-500 mb-1">
                 {mode === "roleplay" ? t("assistant.empty.scenarioEyebrow") : t(activeMode.labelKey)}
               </p>

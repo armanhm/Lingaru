@@ -14,9 +14,6 @@ function AgentCard({ agent, i }) {
       <div className={`absolute inset-x-0 top-0 h-1 bg-linear-to-r ${agent.tint}`} />
 
       <div className="flex items-center gap-3">
-        <div className={`shrink-0 w-12 h-12 rounded-2xl bg-linear-to-br ${agent.tint} text-white flex items-center justify-center text-2xl shadow-xs group-hover:scale-110 group-hover:rotate-3 transition-transform`}>
-          {agent.emoji}
-        </div>
         <div className="min-w-0 flex-1">
           <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-surface-400 dark:text-surface-500">@{agent.slug}</p>
           <h3 className="text-[15px] font-bold text-surface-900 dark:text-surface-50 truncate">{agent.name}</h3>
@@ -73,7 +70,6 @@ export default function Agents() {
         eyebrow="Outils qui te concentrent"
         title="Agents"
         subtitle="Des assistants spécialisés pour chaque tâche : grammaire, correction, vocabulaire, prononciation. Choisis-en un pour commencer."
-        icon="🤖"
         gradient
       />
 
@@ -90,7 +86,6 @@ export default function Agents() {
         </div>
       ) : agents.length === 0 ? (
         <EmptyState
-          icon="🤖"
           title="Aucun agent disponible"
           subtitle="L'administrateur peut en ajouter via le panneau Django."
         />

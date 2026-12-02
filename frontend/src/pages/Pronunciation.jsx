@@ -135,14 +135,13 @@ export default function Pronunciation() {
         <PageHeader
           eyebrow="Speak it out"
           title="Pronunciation"
-          icon="🎤"
           backTo="/"
           backLabel="Back to dashboard"
           gradient
         />
         <div className="card p-6">
           <EmptyState
-            icon="🇬🇧"
+            icon={null}
             title={t("common.comingSoonForEnglish")}
             subtitle={t("common.askAssistantInstead")}
             action={
@@ -162,19 +161,12 @@ export default function Pronunciation() {
     return "text-danger-600 dark:text-danger-400";
   };
 
-  const accuracyTone = (score) => {
-    if (score >= 0.8) return { ring: "ring-success-200 dark:ring-success-800/40", grad: "from-success-500 to-info-500", emoji: "🎯" };
-    if (score >= 0.5) return { ring: "ring-warn-200 dark:ring-warn-800/40", grad: "from-warn-500 to-accent-500", emoji: "👍" };
-    return { ring: "ring-danger-200 dark:ring-danger-800/40", grad: "from-danger-500 to-accent-500", emoji: "💪" };
-  };
-
   return (
     <div className="max-w-2xl mx-auto">
       <PageHeader
         eyebrow="Speak it out"
         title="Pronunciation"
         subtitle="Listen, then record yourself. We'll score your accent and give feedback."
-        icon="🎤"
         backTo="/"
         backLabel="Back to dashboard"
         gradient
@@ -277,11 +269,9 @@ export default function Pronunciation() {
 
           {/* Results */}
           {result && (() => {
-            const tone = accuracyTone(result.accuracy_score);
             return (
               <div className="relative space-y-6 animate-fade-in-up">
                 <div className="text-center">
-                  <p className="text-4xl mb-2 animate-bounce-in">{tone.emoji}</p>
                   <p className="section-label mb-2">Accuracy</p>
                   <p className={`text-display-xl font-extrabold tracking-tight ${accuracyColor(result.accuracy_score)} animate-count-up`}>
                     {animatedAccuracy}%

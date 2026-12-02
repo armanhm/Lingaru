@@ -50,7 +50,7 @@ export default function OddOneOutQuestion({ words, category, onAnswer, disabled 
               <span className="text-lg block mb-1">{w.text}</span>
               {showResult && w.isOdd && (
                 <span className="text-xs block mt-1 animate-fade-in">
-                  {isSelected ? "✅ Correct!" : "⬅ This was the odd one"}
+                  {isSelected ? "Correct!" : "← This was the odd one"}
                 </span>
               )}
             </button>

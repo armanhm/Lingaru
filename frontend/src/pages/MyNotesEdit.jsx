@@ -14,19 +14,20 @@ import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { createSaveQueue } from "../lib/saveQueue";
 import { EmptyState } from "../components/ui";
+import { WarningIcon } from "../components/icons";
 import AIResultModal from "../components/notes/AIResultModal";
 
 const AI_ACTIONS = {
   transform: [
-    { key: "summarize", emoji: "📝" },
-    { key: "enhance_format", emoji: "✨" },
-    { key: "fix_grammar", emoji: "✏️" },
+    { key: "summarize" },
+    { key: "enhance_format" },
+    { key: "fix_grammar" },
   ],
   generate: [
-    { key: "more_examples", emoji: "➕" },
-    { key: "ice_breakers", emoji: "🧊" },
-    { key: "practice_questions", emoji: "🎯" },
-    { key: "suggest_tags", emoji: "🏷️" },
+    { key: "more_examples" },
+    { key: "ice_breakers" },
+    { key: "practice_questions" },
+    { key: "suggest_tags" },
   ],
 };
 
@@ -182,8 +183,8 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
       <span className="w-px h-5 bg-surface-300 dark:bg-surface-600 mx-1" />
       <Btn onClick={list(false)} title="Bullet list">•</Btn>
       <Btn onClick={list(true)} title="Numbered list"><span className="text-xs">1.</span></Btn>
-      <Btn onClick={quote} title="Quote">❝</Btn>
-      <Btn onClick={link} title="Link"><span className="text-xs">🔗</span></Btn>
+      <Btn onClick={quote} title={t("myNotes.toolbar.quote")}>{">"}</Btn>
+      <Btn onClick={link} title={t("myNotes.toolbar.link")}><span className="text-xs">URL</span></Btn>
 
       <div className="relative ml-auto">
         <button
@@ -198,7 +199,6 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
           aria-haspopup="menu"
           className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-sm font-semibold text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/30 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          <span aria-hidden>✨</span>
           {t("myNotes.ai.aiButton")}
           <svg className="w-3 h-3 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
@@ -228,7 +228,6 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
                       disabled={!!aiLoadingAction}
                       className="w-full flex items-start gap-2.5 px-3 py-2 text-left hover:bg-surface-100 dark:hover:bg-surface-700/60 disabled:opacity-60 disabled:cursor-wait transition-colors"
                     >
-                      <span className="text-base leading-5 mt-0.5" aria-hidden>{item.emoji}</span>
                       <span className="flex-1 min-w-0">
                         <span className="block text-sm font-medium text-surface-900 dark:text-surface-100">
                           {t(`myNotes.ai.actions.${item.key}`)}
@@ -253,13 +252,13 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
 }
 
 const KINDS = [
-  { value: "grammar",    emoji: "📐" },
-  { value: "dialog",     emoji: "💬" },
-  { value: "vocabulary", emoji: "📝" },
-  { value: "listening",  emoji: "🎧" },
-  { value: "writing",    emoji: "✍️" },
-  { value: "reading",    emoji: "📖" },
-  { value: "freeform",   emoji: "✨" },
+  { value: "grammar" },
+  { value: "dialog" },
+  { value: "vocabulary" },
+  { value: "listening" },
+  { value: "writing" },
+  { value: "reading" },
+  { value: "freeform" },
 ];
 
 function formatRelative(iso) {
@@ -639,7 +638,7 @@ function MyNotesEditor({ onCreated }) {
     return (
       <div className="max-w-xl mx-auto">
         <EmptyState
-          icon="⚠️"
+          icon={WarningIcon}
           title={t("myNotes.loadError")}
           tone="warn"
           action={
@@ -686,15 +685,15 @@ function MyNotesEditor({ onCreated }) {
           <button
             type="button"
             onClick={() => setIsFavorite((v) => !v)}
-            className={`p-2 rounded-xl text-lg transition-colors ${
+            className={`px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
               isFavorite
                 ? "bg-warn-100 dark:bg-warn-700/30 text-warn-600 dark:text-warn-300"
                 : "bg-surface-100 dark:bg-surface-800 text-surface-400 hover:text-warn-500"
             }`}
             aria-pressed={isFavorite}
-            aria-label="Favorite"
+            aria-label={t("myNotes.favoriteBadge")}
           >
-            {isFavorite ? "⭐" : "☆"}
+            {t("myNotes.favoriteBadge")}
           </button>
 
           <button
@@ -707,7 +706,6 @@ function MyNotesEditor({ onCreated }) {
             }`}
             aria-pressed={isPublic}
           >
-            <span aria-hidden>🌐</span>
             {t("myNotes.publicToggle")}
           </button>
 
@@ -788,7 +786,7 @@ function MyNotesEditor({ onCreated }) {
         >
           {KINDS.map((k) => (
             <option key={k.value} value={k.value}>
-              {k.emoji} {t(`myNotes.kinds.${k.value}`)}
+              {t(`myNotes.kinds.${k.value}`)}
             </option>
           ))}
         </select>

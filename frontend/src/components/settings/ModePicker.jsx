@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
 
-// One Paper card for every mode; modes differ by icon and copy only.
+// One Paper card for every mode; modes differ by copy only.
 export const MODE_CARDS = [
-  { key: "general", icon: "📚" },
-  { key: "exam", icon: "🎯" },
-  { key: "agentic", icon: "💬" },
+  { key: "general" },
+  { key: "exam" },
+  { key: "agentic" },
 ];
 
 export default function ModePicker({ mode, onSelect }) {
@@ -30,13 +30,7 @@ export default function ModePicker({ mode, onSelect }) {
                 </svg>
               </span>
             )}
-            <span
-              aria-hidden="true"
-              className="inline-flex w-11 h-11 rounded-xl border border-line-soft bg-canvas items-center justify-center text-xl"
-            >
-              {m.icon}
-            </span>
-            <h3 className="mt-3 text-h3 text-fg">{t(`modes.${m.key}.title`)}</h3>
+            <h3 className="text-h3 text-fg">{t(`modes.${m.key}.title`)}</h3>
             <p className="text-small font-medium text-accent mt-1">{t(`modes.${m.key}.tagline`)}</p>
             <p className="text-small text-fg-2 mt-2">{t(`modes.${m.key}.description`)}</p>
           </button>

@@ -4,7 +4,7 @@ import InlineRoundWidget from "../InlineRoundWidget";
 
 /**
  * Inline Speed Round (single question variant): show a French word and a
- * proposed English translation. User taps ✓ Correct or ✗ Wrong.
+ * proposed English translation. User taps Correct or Wrong.
  *
  * The full-page version chains 12 questions with a global timer; inline
  * we do exactly one so it fits in chat.
@@ -69,7 +69,6 @@ export default function SpeedRoundInline() {
   return (
     <InlineRoundWidget
       title="Speed Round"
-      emoji="⚡"
       loading={loading}
       empty={!question && !loading}
       emptyMessage="Pas assez de vocabulaire pour générer une question."
@@ -111,7 +110,7 @@ export default function SpeedRoundInline() {
                   : "border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 opacity-50"
               }`}
             >
-              ✓ Correct
+              Correct
             </button>
             <button
               type="button"
@@ -125,7 +124,7 @@ export default function SpeedRoundInline() {
                   : "border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 opacity-50"
               }`}
             >
-              ✗ Faux
+              Faux
             </button>
           </div>
 
@@ -136,7 +135,7 @@ export default function SpeedRoundInline() {
           )}
           {picked && correct && (
             <p className="text-[12px] text-center font-semibold text-success-700 dark:text-success-300">
-              ✓ Bonne réponse !
+              Bonne réponse !
             </p>
           )}
         </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { startDictation, checkDictation } from "../../../api/media";
+import { PlayIcon } from "../../icons";
 import InlineRoundWidget from "../InlineRoundWidget";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
@@ -77,11 +78,9 @@ export default function DictationInline() {
   return (
     <InlineRoundWidget
       title="Dictée express"
-      emoji="🎧"
       loading={loading}
       empty={!clip && !loading}
       emptyMessage={error || "Pas de dictée pour le moment."}
-      emptyEmoji={error ? "⚠️" : "🎧"}
       emptyHint={error ? undefined : "Les dictées sont générées au fur et à mesure de tes leçons."}
       emptyCtaTo={error ? undefined : "/practice/dictation"}
       emptyCtaLabel={error ? undefined : "Aller à Dictée →"}
@@ -97,7 +96,8 @@ export default function DictationInline() {
               onClick={replay}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl mode-grad-bg text-white text-[13px] font-bold shadow-xs active:scale-95 transition-all focus-ring"
             >
-              ▶ Rejouer l'audio
+              <PlayIcon size={14} />
+              Rejouer l'audio
             </button>
           </div>
           <textarea

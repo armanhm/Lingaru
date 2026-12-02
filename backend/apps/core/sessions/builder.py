@@ -1,0 +1,135 @@
+"""Building one learner's nightly session, step by step, within a nightly AI budget."""
+
+import logging
+from datetime import date, datetime, timedelta
+from datetime import timezone as dt_timezone
+from zoneinfo import ZoneInfo
+
+from django.core.cache import cache
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from services.weather.bulletin import weather_bulletin
+from services.weather.forecast import fetch_forecast
+
+from ..models import Attempt, DailySession
+from .items import fallback_items, write_items_with_ai
+from .selection import _mentions, choose_article, choose_targets, learner_level
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_ZONE = "Europe/Paris"
+ACTIVE_DAYS = 14
+AI_BUDGET_PER_NIGHT = 30
+_BUDGET_TTL_SECONDS = 2 * 24 * 60 * 60
+
+
+def local_now(user) -> datetime:
+    """The current time in the learner's zone; an invalid zone means Europe/Paris."""
+    try:
+        zone = ZoneInfo(user.timezone)
+    except Exception:
+        zone = ZoneInfo(DEFAULT_ZONE)
+    return timezone.now().astimezone(zone)
+
+
+def is_active(user, now) -> bool:
+    """An attempt, or an opened session, in the last 14 days."""
+    since = now - timedelta(days=ACTIVE_DAYS)
+    return (
+        Attempt.objects.filter(user=user, created_at__gte=since).exists()
+        or DailySession.objects.filter(user=user, last_opened_at__gte=since).exists()
+    )
+
+
+def take_ai_budget(now) -> bool:
+    """Take one of the night's AI calls (counted per UTC date); False once 30 are gone."""
+    day = now.astimezone(dt_timezone.utc).date().isoformat()
+    key = f"core:ai-budget:{day}"
+    cache.add(key, 0, _BUDGET_TTL_SECONDS)
+    try:
+        used = cache.incr(key)
+    except ValueError:  # expired between add and incr
+        cache.add(key, 0, _BUDGET_TTL_SECONDS)
+        used = cache.incr(key)
+    return used <= AI_BUDGET_PER_NIGHT
+
+
+def _targets_step(targets) -> str:
+    if not targets:
+        return "No recurring mistakes yet"
+    labels = ", ".join(t.label_fr or t.key for t in targets)
+    return f"Chose {len(targets)} of your recurring mistakes: {labels}"
+
+
+def _article_step(article, targets) -> str:
+    if article is None:
+        return "No article available"
+    for t in targets:
+        if t.kind == "word" and t.label_fr and _mentions(article, [t.label_fr]):
+            return f"Picked '{article.title}' because it uses {t.label_fr}"
+    return "Picked the newest article"
+
+
+def _weather(user, local_date: date, steps: list[str]) -> dict | None:
+    if user.city_lat is None or user.city_lon is None:
+        steps.append("No city set")
+        return None
+    city = user.city or "your city"
+    forecast = fetch_forecast(user.city_lat, user.city_lon, user.timezone, local_date)
+    if forecast is None:
+        steps.append("Weather unavailable")
+        return None
+    bulletin = weather_bulletin(forecast, city)
+    low, high = round(forecast["low"]), round(forecast["high"])
+    steps.append(f"Weather in {city}: {bulletin['condition']}, {low}-{high} °C")
+    return {**bulletin, "city": city, "low": forecast["low"], "high": forecast["high"]}
+
+
+def _items(user, targets, article, now, allow_ai, steps):
+    reason = "on demand"
+    if allow_ai:
+        if not take_ai_budget(now):
+            reason = "budget reached"
+        else:
+            written = write_items_with_ai(targets, article, learner_level(user))
+            if written is not None:
+                items, examples = written
+                steps.append(f"Wrote {len(items)} questions")
+                return "full", items, examples
+            reason = "AI unavailable"
+    steps.append(f"Used saved questions ({reason})")
+    return "fallback", fallback_items(targets, article, user), []
+
+
+def build_session(user, local_date: date, *, allow_ai: bool = True) -> DailySession:
+    """The learner's session for a local date; built once, later calls return it."""
+    existing = DailySession.objects.filter(user=user, date=local_date).first()
+    if existing is not None:
+        return existing
+
+    now = local_now(user)
+    steps: list[str] = []
+    targets = choose_targets(user, now)
+    steps.append(_targets_step(targets))
+    article = choose_article(user, targets, now)
+    steps.append(_article_step(article, targets))
+    weather = _weather(user, local_date, steps)
+    status, items, examples = _items(user, targets, article, now, allow_ai, steps)
+
+    try:
+        with transaction.atomic():
+            session = DailySession.objects.create(
+                user=user,
+                date=local_date,
+                status=status,
+                article=article,
+                weather=weather,
+                items=items,
+                examples=examples,
+                steps=steps,
+            )
+            session.targets.set(targets)
+    except IntegrityError:
+        return DailySession.objects.get(user=user, date=local_date)
+    return session

@@ -174,6 +174,11 @@ LINGARU_MEMORY_ENABLED = config("LINGARU_MEMORY_ENABLED", default=False, cast=bo
 from celery.schedules import crontab  # noqa: E402
 
 CELERY_BEAT_SCHEDULE = {
+    # Hourly: builds sessions for learners whose local time is 03:00-05:59.
+    "core-build-due-sessions": {
+        "task": "core.build_due_sessions",
+        "schedule": crontab(minute=5),
+    },
     "generate-daily-discover-feed": {
         "task": "discover.generate_daily_feed",
         "schedule": 86400.0,  # every 24 hours (in seconds)

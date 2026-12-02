@@ -1,0 +1,242 @@
+from datetime import date, datetime
+from datetime import timezone as dt_tz
+from io import StringIO
+from unittest.mock import patch
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.core.management import call_command
+
+from apps.core.models import Attempt, DailySession
+from apps.core.sessions.builder import build_session, local_now, take_ai_budget
+from apps.core.tasks import build_due_sessions
+from apps.discover.models import DiscoverCard
+
+User = get_user_model()
+
+AI = "apps.core.sessions.builder.write_items_with_ai"
+WEATHER = "apps.core.sessions.builder.fetch_forecast"
+NOW = "django.utils.timezone.now"
+
+ITEMS = [
+    {"id": f"q{n}", "kind": "true_false", "prompt": f"p{n}", "correct": True} for n in range(8)
+]
+EXAMPLES = [{"fr": "Il pleut.", "en": "It rains.", "point": ""}]
+
+
+@pytest.fixture(autouse=True)
+def _clean(db):
+    cache.clear()
+    DiscoverCard.objects.create(type="news", language="fr", title="Le marché", content_json={})
+    yield
+    cache.clear()
+
+
+def _user(name, tz="Europe/Paris", lang="fr", active=True, **kw):
+    user = User.objects.create_user(
+        username=name,
+        email=f"{name}@example.com",
+        password="pw12345!x",
+        target_language=lang,
+        timezone=tz,
+        **kw,
+    )
+    if active:
+        Attempt.objects.create(
+            user=user, source="lesson_quiz", source_ref=f"r:{name}", skill="reading"
+        )
+    return user
+
+
+def _at(*args):
+    return datetime(*args, tzinfo=dt_tz.utc)
+
+
+def test_build_is_idempotent():
+    user = _user("idem")
+    with patch(AI, return_value=(ITEMS, EXAMPLES)) as ai:
+        first = build_session(user, date(2026, 6, 1))
+        second = build_session(user, date(2026, 6, 1))
+    assert first.pk == second.pk
+    assert ai.call_count == 1
+    assert DailySession.objects.count() == 1
+
+
+def test_full_session_when_ai_succeeds():
+    user = _user("full")
+    with patch(AI, return_value=(ITEMS, EXAMPLES)):
+        session = build_session(user, date(2026, 6, 1))
+    assert session.status == "full"
+    assert session.items == ITEMS
+    assert session.examples == EXAMPLES
+    assert "Wrote 8 questions" in session.steps
+    assert session.article.title == "Le marché"
+    assert "Picked the newest article" in session.steps
+
+
+@pytest.mark.parametrize(
+    ("allow_ai", "ai_result", "reason"),
+    [(True, None, "AI unavailable"), (False, None, "on demand")],
+)
+def test_fallback_when_ai_fails_with_reason_in_steps(allow_ai, ai_result, reason):
+    user = _user("fb")
+    with patch(AI, return_value=ai_result) as ai:
+        session = build_session(user, date(2026, 6, 1), allow_ai=allow_ai)
+    assert session.status == "fallback"
+    assert session.examples == []
+    assert f"Used saved questions ({reason})" in session.steps
+    assert ai.called is allow_ai
+
+
+def test_fallback_when_budget_reached():
+    users = [_user(f"b{n}") for n in range(31)]
+    with patch(AI, return_value=(ITEMS, EXAMPLES)):
+        sessions = [build_session(u, date(2026, 6, 1)) for u in users]
+    assert [s.status for s in sessions[:30]] == ["full"] * 30
+    assert sessions[30].status == "fallback"
+    assert "Used saved questions (budget reached)" in sessions[30].steps
+
+
+def test_budget_is_per_utc_date():
+    day1, day2 = _at(2026, 6, 1, 23), _at(2026, 6, 2, 1)
+    assert all(take_ai_budget(day1) for _ in range(30))
+    assert not take_ai_budget(day1)
+    assert take_ai_budget(day2)
+
+
+def test_no_city_session_has_no_weather_and_says_so():
+    user = _user("nocity")
+    with patch(AI, return_value=(ITEMS, [])), patch(WEATHER) as weather:
+        session = build_session(user, date(2026, 6, 1))
+    assert session.weather is None
+    assert "No city set" in session.steps
+    weather.assert_not_called()
+
+
+def test_weather_down_session_still_built():
+    user = _user("down", city="Lyon", city_lat=45.76, city_lon=4.84)
+    with patch(AI, return_value=(ITEMS, [])), patch(WEATHER, return_value=None):
+        session = build_session(user, date(2026, 6, 1))
+    assert session.weather is None
+    assert session.status == "full"
+    assert "Weather unavailable" in session.steps
+
+
+def test_weather_is_stored_with_step():
+    user = _user("sun", city="Lyon", city_lat=45.76, city_lon=4.84)
+    forecast = {"code": 0, "high": 24.4, "low": 12.6}
+    with patch(AI, return_value=(ITEMS, [])), patch(WEATHER, return_value=forecast) as weather:
+        session = build_session(user, date(2026, 6, 1))
+    weather.assert_called_once_with(45.76, 4.84, "Europe/Paris", date(2026, 6, 1))
+    assert session.weather["condition"] == "clear"
+    assert "Weather in Lyon: clear, 13-24 °C" in session.steps
+
+
+def test_invalid_zone_falls_back_to_paris():
+    user = _user("badzone", tz="Not/AZone")
+    with patch(NOW, return_value=_at(2026, 1, 1, 12)):
+        assert local_now(user).hour == 13
+
+
+def test_due_task_builds_only_in_local_03_to_06():
+    kiri = _user("kiri", tz="Pacific/Kiritimati")  # UTC+14
+    pago = _user("pago", tz="Pacific/Pago_Pago")  # UTC-11
+    paris = _user("paris")  # UTC+2 in June
+    # 14:05 UTC: Kiritimati 04:05 (2026-06-02), Pago Pago 03:05, Paris 16:05
+    with patch(NOW, return_value=_at(2026, 6, 1, 14, 5)), patch(AI, return_value=(ITEMS, [])):
+        assert build_due_sessions() == {"built": 2, "failed": 0}
+    assert DailySession.objects.get(user=kiri).date == date(2026, 6, 2)
+    assert DailySession.objects.get(user=pago).date == date(2026, 6, 1)
+    assert not DailySession.objects.filter(user=paris).exists()
+    # 06:05 local in Paris is outside the window
+    with patch(NOW, return_value=_at(2026, 6, 2, 4, 5)), patch(AI, return_value=(ITEMS, [])):
+        assert build_due_sessions()["built"] == 0
+    with patch(NOW, return_value=_at(2026, 6, 2, 1, 5)), patch(AI, return_value=(ITEMS, [])):
+        assert build_due_sessions()["built"] == 1
+    assert DailySession.objects.get(user=paris).date == date(2026, 6, 2)
+
+
+def test_due_task_skips_inactive_and_english_learners():
+    _user("english", lang="en")
+    _user("idle", active=False)
+    stale = _user("stale", active=False)
+    Attempt.objects.create(
+        user=stale,
+        source="lesson_quiz",
+        source_ref="old",
+        skill="reading",
+        created_at=_at(2026, 5, 1),
+    )
+    gone = _user("gone")
+    User.objects.filter(pk=gone.pk).update(is_active=False)
+    opened = _user("opened", active=False)
+    DailySession.objects.create(
+        user=opened,
+        date=date(2026, 5, 25),
+        status="full",
+        last_opened_at=_at(2026, 5, 30),
+    )
+    with patch(NOW, return_value=_at(2026, 6, 1, 2, 5)), patch(AI, return_value=(ITEMS, [])):
+        assert build_due_sessions() == {"built": 1, "failed": 0}
+    assert DailySession.objects.filter(date=date(2026, 6, 1)).get().user == opened
+
+
+def test_second_run_same_night_builds_nothing():
+    _user("twice")
+    with patch(AI, return_value=(ITEMS, [])) as ai:
+        with patch(NOW, return_value=_at(2026, 6, 1, 1, 5)):
+            assert build_due_sessions()["built"] == 1
+        with patch(NOW, return_value=_at(2026, 6, 1, 2, 5)):
+            assert build_due_sessions()["built"] == 0
+    assert ai.call_count == 1
+
+
+def test_dst_change_night_builds_once():
+    _user("dst")
+    # 2026-03-29: Paris jumps 02:00 -> 03:00 (UTC+1 -> UTC+2)
+    with patch(AI, return_value=(ITEMS, [])):
+        for hour in (0, 1, 2, 3, 4):
+            with patch(NOW, return_value=_at(2026, 3, 29, hour, 5)):
+                build_due_sessions()
+    assert DailySession.objects.count() == 1
+    assert DailySession.objects.get().date == date(2026, 3, 29)
+
+
+def test_one_learner_failure_does_not_stop_others():
+    bad = _user("bad")
+    good = _user("good")
+    real = build_session
+
+    def flaky(user, local_date, **kw):
+        if user.pk == bad.pk:
+            raise RuntimeError("boom")
+        return real(user, local_date, **kw)
+
+    with (
+        patch(NOW, return_value=_at(2026, 6, 1, 2, 5)),
+        patch(AI, return_value=(ITEMS, [])),
+        patch("apps.core.tasks.build_session", side_effect=flaky),
+    ):
+        assert build_due_sessions() == {"built": 1, "failed": 1}
+    assert DailySession.objects.get().user == good
+
+
+def test_command_prints_steps_and_honours_no_ai():
+    _user("cmd")
+    out = StringIO()
+    with patch(AI) as ai:
+        call_command("build_sessions", "--user", "cmd", "--no-ai", stdout=out)
+    ai.assert_not_called()
+    text = out.getvalue()
+    assert "cmd" in text
+    assert "Used saved questions (on demand)" in text
+
+
+def test_command_all_skips_inactive():
+    _user("on")
+    _user("off", active=False)
+    out = StringIO()
+    with patch(AI, return_value=(ITEMS, [])):
+        call_command("build_sessions", stdout=out)
+    assert DailySession.objects.count() == 1

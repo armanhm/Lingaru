@@ -76,7 +76,7 @@ Model `Attempt` (table `core_attempts`).
 | `lesson_quiz` | `listening` for listen questions, else `structures` | `quiz_answer:<id>` | practice answer view |
 | `conjugation` | `structures` | `mistake_entry:<id>` when wrong, else `conjugation:<uuid>` | conjugation drill view |
 | `grammar_drill` | `structures` | `grammar_answer:<id>` | grammar answer view |
-| `flashcard` | per card | `srs_review:<uuid>` | SRS review view |
+| `flashcard` | `structures` | `srs_review:<uuid>` | SRS review view |
 | `dictation` | `listening` | `dictation:<uuid>` | media dictation view |
 | `pronunciation` | `speaking` | `pronunciation:<id>` | media pronunciation view |
 | `exam` | `listening`, `reading`, `writing`, `speaking` for CO, CE, EE, EO | `exam_response:<id>` | exam views and the grading task |
@@ -143,5 +143,5 @@ The frontend shows this in `frontend/src/components/core/MistakesByPoint.jsx`, o
 ## Deviations and later work
 
 - No per-review history exists for flashcards and dictation, so they start empty.
-- Exam answers graded by the AI get their `is_correct` and `score` when grading ends (late-grade rule).
+- Exam answers are recorded without map points; written and spoken ones graded by the AI get their `is_correct` and `score` when grading ends (late-grade rule).
 - Later slices: AI tagging of free-text corrections, mini game attempts, traps, the learner model, review sessions.

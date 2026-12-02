@@ -7,15 +7,24 @@ from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .learner.feedback import InvalidFeedback, SessionClosed, apply_feedback
+from .learner.feedback import UnknownSession as UnknownFeedbackSession
+from .learner.interests import (
+    TOPICS,
+    interest_weights,
+    pick_interests,
+    skip_interests,
+    toggle_interest,
+)
 from .mistakes import MAX_POINTS, mistakes_by_point
-from .models import Attempt
+from .models import Attempt, LearnerProfile, TopicInterest
 from .serializers import (
     LastMistakeSerializer,
     MapPointSerializer,
     key_vocabulary,
     today_payload,
 )
-from .sessions.builder import build_session, session_date
+from .sessions.builder import build_session, mark_seen, session_date
 from .sessions.today import InvalidAnswer, UnknownItem, UnknownSession, answer_item, summary
 
 DEFAULT_DAYS = 30
@@ -83,14 +92,21 @@ def _todays_session(user):
 
 
 class TodayView(APIView):
-    """GET /api/core/today/, the learner's session for today; French learners only."""
+    """GET /api/core/today/, the learner's session for today; French learners only.
+
+    Every GET marks the learner as seen, which keeps them active for the nightly run.
+    Only the Today page counts as opening the session: it sends `?open=1`, which stamps
+    `last_opened_at` (the interest signal). The dashboard widget's plain GET does not.
+    """
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
         session = _todays_session(request.user)
-        session.last_opened_at = timezone.now()
-        session.save(update_fields=["last_opened_at"])
+        mark_seen(request.user)
+        if request.query_params.get("open") == "1":
+            session.last_opened_at = timezone.now()
+            session.save(update_fields=["last_opened_at"])
         return Response(today_payload(session))
 
 
@@ -129,3 +145,81 @@ class TodayAnswerView(APIView):
                 "key_vocabulary": key_vocabulary(session),
             }
         )
+
+
+class TodayFeedbackView(APIView):
+    """POST /api/core/today/feedback/ {"session_id", "kind", "value", ...}, undoable feedback."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request):
+        if request.user.target_language != "fr":
+            raise NotFound()
+        if not isinstance(request.data, dict):
+            return Response({"detail": "A JSON object is required."}, status=400)
+        session_id = request.data.get("session_id")
+        if not isinstance(session_id, int) or isinstance(session_id, bool):
+            return Response({"detail": "session_id is required."}, status=400)
+        if not 1 <= session_id <= MAX_ID:
+            raise NotFound()
+        try:
+            feedback = apply_feedback(
+                request.user, session_id, request.data.get("kind"), request.data
+            )
+        except UnknownFeedbackSession:
+            raise NotFound() from None
+        except InvalidFeedback as error:
+            return Response({"detail": str(error)}, status=400)
+        except SessionClosed:
+            return Response({"detail": "This session is closed."}, status=409)
+        return Response(feedback)
+
+
+def _interests_payload(user):
+    picked = set(
+        TopicInterest.objects.filter(user=user, picked=True).values_list("topic", flat=True)
+    )
+    weights = interest_weights(user)
+    return {
+        "set": LearnerProfile.objects.filter(user=user, interests_set=True).exists(),
+        "topics": [{"topic": t, "picked": t in picked, "weight": weights[t]} for t in TOPICS],
+    }
+
+
+class InterestsView(APIView):
+    """The learner's topic interests: GET to read, POST to pick or skip, PATCH to toggle one."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        if request.user.target_language != "fr":
+            raise NotFound()
+
+    def get(self, request):
+        return Response(_interests_payload(request.user))
+
+    def post(self, request):
+        if not isinstance(request.data, dict):
+            return Response({"detail": "A JSON object is required."}, status=400)
+        if request.data.get("skip") is True:
+            skip_interests(request.user)
+            return Response(_interests_payload(request.user))
+        picked = request.data.get("picked")
+        if not isinstance(picked, list) or not picked or not all(t in TOPICS for t in picked):
+            return Response(
+                {"detail": "picked must be a list of known topics, or skip must be true."},
+                status=400,
+            )
+        pick_interests(request.user, picked)
+        return Response(_interests_payload(request.user))
+
+    def patch(self, request):
+        if not isinstance(request.data, dict):
+            return Response({"detail": "A JSON object is required."}, status=400)
+        topic = request.data.get("topic")
+        picked = request.data.get("picked")
+        if topic not in TOPICS or not isinstance(picked, bool):
+            return Response({"detail": "topic must be known and picked true or false."}, status=400)
+        toggle_interest(request.user, topic, picked)
+        return Response(_interests_payload(request.user))

@@ -84,7 +84,7 @@ def user(db):
 
 def test_today_builds_fallback_on_demand(user):
     DiscoverCard.objects.create(type="news", language="fr", title="Le marché", content_json={})
-    response = _client(user).get(URL)
+    response = _client(user).get(URL, {"open": "1"})
     assert response.status_code == 200
     session = DailySession.objects.get(user=user)
     assert session.status == "fallback"
@@ -92,6 +92,25 @@ def test_today_builds_fallback_on_demand(user):
     assert response.data["id"] == session.id
     assert response.data["article"]["title"] == "Le marché"
     assert response.data["total"] == len(session.items)
+
+
+def test_widget_get_does_not_open_the_session(user):
+    """The dashboard widget's plain GET is a glance, not an opened session (Ruling 6)."""
+    session = _session(user)
+    assert _client(user).get(URL).status_code == 200
+    session.refresh_from_db()
+    assert session.last_opened_at is None
+
+
+def test_today_page_get_opens_the_session(user):
+    session = _session(user)
+    client = _client(user)
+    assert client.get(URL, {"open": "0"}).status_code == 200
+    session.refresh_from_db()
+    assert session.last_opened_at is None
+    assert client.get(URL, {"open": "1"}).status_code == 200
+    session.refresh_from_db()
+    assert session.last_opened_at is not None
 
 
 def test_today_returns_existing_session(user):

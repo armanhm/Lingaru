@@ -176,10 +176,10 @@ A learner with no city gets a session without the weather part.
 | `items` | Up to 8 questions, with their solutions. Kinds are only `mcq`, `true_false`, `short`. |
 | `examples` | The AI's example sentences (`fr`, `en`, `point`). Empty for a fallback. |
 | `targets` | The map points the session practises. |
-| `returning_mistakes` | How many of the targets are recurring mistakes (not new words). |
+| `returning_mistakes` | How many of the targets are mistakes that came back. Since slice 3a only targets with the reason `came_back` count (see Ranking below); new words never do. |
 | `steps` | The step log shown in "How this was made". |
 | `answers` | The learner's answers by item id: what was given, whether it was right, the expected answer and the explanation. |
-| `last_opened_at` | When the learner last opened Today. Used for "active". |
+| `last_opened_at` | When the learner last opened the Today page (`GET /api/core/today/?open=1`). The dashboard widget does not set it. Since slice 3a it drives the "opened, no answers" interest signal when settling. |
 
 ## How a session is built
 
@@ -201,7 +201,7 @@ At most 1 AI call per learner per session day and at most 30 AI calls per UTC ni
 
 `core.build_due_sessions` (`apps/core/tasks.py`) runs every hour at minute 5 (`core-build-due-sessions` in `CELERY_BEAT_SCHEDULE`). For each active French learner it builds the session when the learner's local time is 03:00 to 05:59 and no session exists for the session day. In that window the session day is the calendar date, so the run starts the new day. The date is computed from the learner's own zone, so UTC+13 and UTC-11 each get the right date. A failure for one learner is logged and never stops the others. Only one run goes at a time: a run takes a cache lock (`core:build-due-sessions`, 55 minutes) and a run that finds it taken does nothing.
 
-An **active learner** recorded an attempt, or opened `GET /api/core/today/`, in the last 14 days. Sign-in is not used, because `last_login` is never written.
+An **active learner** recorded an attempt, or was seen, in the last 14 days. Seen means any `GET /api/core/today/`, from the dashboard widget or the Today page; it sets `LearnerProfile.last_seen_at` with a single UPDATE (migration `0007_learnerprofile_last_seen_at`). A session opened on the Today page (`last_opened_at`) also still counts. Activity and opening are separate: seeing keeps a learner in the nightly run, and only opening feeds the interest signal. Sign-in is not used, because `last_login` is never written.
 
 Celery beat must be running for the nightly run. Without it nothing breaks: the first request of the session day builds a fallback session.
 
@@ -211,7 +211,7 @@ Celery beat must be running for the nightly run. Without it nothing breaks: the 
 
 All endpoints need authentication (401 otherwise) and a learner of French (404 otherwise).
 
-`GET /api/core/today/`: the learner's session for their session day (from 03:00 local). Between midnight and 02:59 it is still the evening's session, so opening the app late never replaces it and never takes the place of the coming nightly session. If none exists it is built at once as a fallback, without AI, and stays for the day (it is never swapped later). It also stamps `last_opened_at`. The response has `id`, `date`, `status`, `minutes`, `article` (title, French and English text, key vocabulary), `weather`, `items`, `examples`, `steps`, `answered`, `total`, `score`, `targets` and `returning_mistakes`.
+`GET /api/core/today/`: the learner's session for their session day (from 03:00 local). Between midnight and 02:59 it is still the evening's session, so opening the app late never replaces it and never takes the place of the coming nightly session. If none exists it is built at once as a fallback, without AI, and stays for the day (it is never swapped later). Every call marks the learner as seen (`LearnerProfile.last_seen_at`), which keeps them active. With `?open=1`, which only the Today page sends, it also stamps `last_opened_at`. The dashboard widget's plain GET does not, so a glance at the dashboard is not an opened session. The response has `id`, `date`, `status`, `minutes`, `article` (title, French and English text, key vocabulary), `weather`, `items`, `examples`, `steps`, `answered`, `total`, `score`, `targets` and `returning_mistakes`.
 
 - `items` never carry a solution. Each has `id`, `kind`, `prompt`, `options` (mcq only) and, once answered, an `answer` with what was given, whether it was right, the expected answer and the explanation.
 - No answers on the page: the article's vocabulary hides the English of an entry while any unanswered question's prompt or options name it (the French with or without its article, or the English, as a whole word, ignoring case). The page shows the example sentences only once every question is answered.
@@ -230,7 +230,7 @@ All endpoints need authentication (401 otherwise) and a learner of French (404 o
 ## Screens
 
 - **Today** (`/today`, `pages/Today.jsx`): a Cahier sheet with the date and a weather line, the article with a translation toggle and its vocabulary, the weather bulletin with three words, the questions (`components/core/SessionQuestion.jsx`), the example sentences once every question is answered, and a folded "How this was made". Corrections show in place. Lists wrap and are never truncated. Focus and live announcements follow answers and Retry.
-- **Widget** (`components/core/TodayWidget.jsx`): at the top of the dashboard. It shows the article, the weather word, the time, how many mistakes come back, progress, the score when done, and a Start link. It renders nothing for learners of English, while loading, or on an error.
+- **Widget** (`components/core/TodayWidget.jsx`): at the top of the dashboard. It shows the article, the weather word, the time, how many mistakes come back, progress, the score when done, and a Start link. It renders nothing for learners of English, while loading, or on an error. Its request has no `open=1`, so it never counts as opening the session (slice 3a).
 - **Nav**: "Today" is the first item in every mode.
 - **Settings**: a city field and a timezone field.
 - **News front page** (`components/news/FrontPage.jsx`): the article of today's session gets a note, "dans ta séance du jour", linking to `/today`.
@@ -248,4 +248,112 @@ All endpoints need authentication (401 otherwise) and a learner of French (404 o
 
 - No async rebuild: an on-demand fallback stays all day.
 - The article is used as the news pipeline adapted it. There is no per-level rewrite.
-- Learner-model weights, the feedback signal, review sessions and traps are slice 3. Follow-up questions are slice 4, the TCF report slice 5, books, role plays and games slice 6.
+- The learner model, interests and feedback came in slice 3a (below). Review sessions and traps are slice 3b. Follow-up questions are slice 4, the TCF report slice 5, books, role plays and games slice 6.
+
+# Slice 3a: the learner model, feedback and interests
+
+Design: `docs/superpowers/specs/2026-12-02-core-slice-3a-learner-model-design.md`. It replaces steps 2 and 3 of "How a session is built" above: targets are now ranked from a stored state, and the article follows the learner's interests. Everything here is for learners of French only. Learners of English get no state rows, no interests and no feedback, and the new endpoints answer them with 404.
+
+## The learner state
+
+`LearnerPointState` (table `core_learner_point_states`), unique on `(user, point)`. It is created on the first graded answer tagged with the point, or by "Not useful" to hold a cool-down on a point with no state yet; `rebuild_learner_state` recreates it from the attempts and keeps such cool-down rows. It holds the counts of attempts and correct answers, `mistake_weight`, `strength`, `last_practised_at`, `last_mistake_at`, the spacing fields (`repetitions`, `ease`, `interval_days`, `due_at`) and `cooldown_until`.
+
+- Every graded attempt written by `record_attempt` updates the state of each point it is tagged with (`learner/state.py`, `safe_update_state`). It runs in its own savepoint, errors are logged with `logger.exception`, and it never changes or fails the exercise's response. An attempt with no grade yet (`is_correct` null) updates nothing; when a late grade arrives, it updates the state then, once.
+- A mistake adds 1 to the weight, after the old weight has decayed. The weight halves every 14 days without a new mistake (`current_mistake_weight`, computed on read from `last_mistake_at`).
+- `strength` is `0.7 * old + 0.3 * (1 if right else 0)`, starting at 0.5.
+- Spacing uses the existing `sm2_update` from `apps/progress/services.py`: a right answer is quality 4, a wrong one quality 1. `due_at` is the answer time plus the interval.
+- State rows are locked (`select_for_update`) while they are updated, in point order, so two answers at once do not lose a count.
+- Theme points get a state row too. It is stored and drives nothing yet.
+
+## Ranking
+
+`rank_targets(user, now, level)` in `learner/ranking.py`. It scores the learner's word and grammar points that have state, skipping points in a cool-down. A point is a candidate when its current mistake weight is 0.2 or more, or it is due. The score is a sum, with the weights in one commented constants block:
+
+| Term | Weight | Value |
+|---|---|---|
+| Mistakes | 3.0 | current weight, capped at 3, over 3 |
+| Overdue | 2.0 | days overdue, capped at 7, over 7 (0 when not due) |
+| Weakness | 1.5 | 1 minus strength |
+| TCF importance | 1.0 | `tcf_weight` minus 1, kept between 0 and 1 |
+| Frequency | 0.5 | 1 minus the frequency rank over 3000 |
+| Variety | -2.0 | the point was a target in the last 3 sessions |
+
+The top 3 are the recurring targets. Up to 3 new words fill the rest: words at the learner's effective level with no state, by frequency rank. A brand-new learner still gets 3 words and an article. Each target has a reason:
+
+- `came_back`: the current mistake weight is 0.5 or more (any mistake in roughly the last 14 days);
+- `due`: not that, but overdue;
+- `weak`: neither;
+- `new_word`.
+
+`returning_mistakes` counts only the targets whose reason is `came_back`, not every recurring target. The step log says "Chose N to practise: ..." for the recurring targets.
+
+## Interests
+
+The 9 topics are `politics, sports, culture, economy, science, tech, society, environ, world` (the news topics minus `misc`). `TopicInterest` (table `core_topic_interests`, unique on `(user, topic)`) holds a weight and a `picked` mark. `LearnerProfile.interests_set` records that the learner chose or skipped the card. A topic without a row weighs 0.5.
+
+| Event | Weight |
+|---|---|
+| Picked | 1.0 |
+| Not picked | 0.3 |
+| Skipped card | 0.5 for all, none marked |
+| Finished session | +0.1 |
+| "Less of this topic" | -0.15 |
+| Opened, no answers | -0.05 |
+| Bounds | 0.05 to 1.5 |
+
+Settings toggles mark a topic and raise its weight to at least 1.0, or unmark it and lower it to at most 0.3; the other topics keep what was learned. A toggle also sets `interests_set`, so Today no longer shows the card, which would replace the toggles with a fresh pick. Articles with topic `misc` or blank use a fixed 0.5 and are never adjusted. Rows are locked while they change. A change is clamped, and the amount really applied is what undo gives back.
+
+**The article** (`selection.choose_article_and_word`). Among the eligible cards (slice 2's rules), each card's weight starts from its topic's interest divided by the number of cards of that topic among the 50 scanned. A topic's chance therefore follows the learner's interests, not how many stories the feed has: the real feed carries about twice as many society stories as any other topic. Then each card gets plus 0.5 when it mentions a target word, and minus 0.4 when its topic was in the learner's last 2 sessions. The floor is 0.05, or the card's interest share when that is smaller: a 0.05 floor on each of 15 cards of a busy topic would lift it above its share and undo the division. The pick is weighted random, seeded by the learner and the day, so a rerun gives the same card. A liked topic does not win every night. In the tests (30 nights, five seeds), one liked topic among nine is the most frequent topic, at roughly 2 to 3 mornings in 10, far from a majority, and other topics still appear. This holds both with an even pool and with an uneven one (15 society cards, 5 culture, 3 of each other topic), where a culture-only learner reads culture more than society. The step log says, for example, "Picked a Culture article, a topic you like, which uses 'acteur'".
+
+## Feedback
+
+`DailySession.feedback` (JSON) holds what the learner said: `not_useful` (item ids), `rating` and `less_topic`, plus private bookkeeping for undo that is never sent to the page. `DailySession.settled` marks a session already turned into interest and difficulty signals.
+
+- **Not useful** (on an answered question): the item's first word or grammar point is cooled down for 14 days (`cooldown_until`), so ranking skips it. An item with no such point is only marked. Answering first is required (400 otherwise).
+- **Rating** ("too easy", "about right", "too hard", or null to clear): stored on the session.
+- **Less of this topic** (on the article): lowers that topic's weight by 0.15.
+- **Idempotent and exactly undoable.** Sending the same value twice changes nothing more. Undo restores the previous state exactly for every kind: the applied interest change and the cool-down that was replaced are recorded privately and put back (a cool-down is restored only if nothing else changed it since).
+- **After settling:** a rating on a settled session gets 409 "This session is closed.", because it can no longer change the difficulty. "Not useful" and "Less of this topic" stay available.
+
+## Settling and difficulty
+
+`settle_previous(user, before)` in `learner/settle.py` runs at the start of `build_session`. It settles each of the learner's unsettled sessions dated before the session day, oldest first, once each. A failure on one session is logged and skips that session. The session row is locked with `select_for_update(of=("self",))`, which is safe on Postgres with the article join.
+
+- A finished session (every question answered) raises its article's topic by 0.1 and gives one difficulty signal.
+- A session opened on the Today page (`last_opened_at` set) with no answers lowers its topic by 0.05. Seeing it only in the dashboard widget does not count as opening it.
+- A session partly answered changes nothing: no interest change and no difficulty signal.
+- A session never opened changes nothing.
+
+Sessions that existed before this release are marked settled by the data migration `0006_settle_existing_sessions`, so the first build after deploy does not replay them all into interests and difficulty at once. They feed nothing into the new model.
+
+The signal is the learner's rating when there is one. Otherwise the score decides: every question right is "too easy", and a share of 3 in 8 or less is "too hard". Anything else is "about right".
+
+`LearnerProfile.level_offset` is -1, 0 or +1 whole CEFR levels, and `pending_signal` holds the last signal. The offset moves one step only after two signals in a row in the same direction. "About right" or a change of direction resets the count. `effective_level(user)` is the learner's level shifted by the offset and kept within A1 to C2, and the builder aims targets, new words and questions at it. The step "We made it a little harder" (or "easier") appears only when the effective level really changes, so not at the A1 or C2 edges.
+
+## API (slice 3a)
+
+`GET /api/core/today/` also returns `feedback` (`not_useful`, `rating`, `less_topic`) and `interests_set`.
+
+`POST /api/core/today/feedback/` with `{"session_id": int, "kind": "not_useful" | "rating" | "less_topic", "value": ..., "item_id": "q1"}`. `item_id` is for `not_useful` only; its `value` is true or false. For `rating`, `value` is a rating or null. For `less_topic`, `value` is true or false. It returns the feedback as shown on the page. The checks run in this order: a body that is not a JSON object, or a missing or non-integer `session_id`, gives 400; a `session_id` outside 1 to 2**63-1 gives 404; an unknown `kind` gives 400 before the session is looked up; an unknown session or another learner's session gives 404; then a bad `value` or `item_id` gives 400 (so does "not useful" on an unanswered question); and a rating on a settled session gives 409.
+
+`GET /api/core/interests/` returns `{"set": bool, "topics": [{"topic", "picked", "weight"}]}` for the 9 topics.
+
+`POST /api/core/interests/` with `{"picked": [topics]}` sets the first-time pick, or `{"skip": true}` skips. Either one resets every topic's weight (1.0 and 0.3, or 0.5 for all), so what was learned from earlier sessions is lost; the page sends it only from the first-time card. Use PATCH to change one topic later. An empty `picked` list is 400; skip is the way to skip. Unknown topics give 400.
+
+`PATCH /api/core/interests/` with `{"topic": "culture", "picked": true}` toggles one topic. POST and PATCH return the same payload as GET.
+
+## The command
+
+`python manage.py rebuild_learner_state [--user USERNAME]` rebuilds the state of every learner of French from the graded attempts, oldest first, and prints `Rows: N`. It starts from scratch, so it is safe to re-run, but it keeps every cool-down. Each learner is rebuilt in their own transaction, so a live answer waits for at most one learner's rebuild. Run it once after this release, after `backfill_attempts`.
+
+## Screens (slice 3a)
+
+- **Today** (`pages/Today.jsx`): the interests card (`components/core/InterestsCard.jsx`, shown once, with Save and Skip), "Not useful" with Undo on each answered question, "Less of this topic" under the article (`components/core/FeedbackToggle.jsx`), and the rating row at the end, after the score (`components/core/SessionRating.jsx`). A closed session shows "This session is closed." on the rating. "How this was made" gives the reasons.
+- **Settings** (`components/settings/InterestsGroup.jsx`): an "Interests" group with the 9 topics as toggles, for learners of French.
+- All strings are in `en.json` and `fr.json`. No emoji.
+
+## Deviations and later work (slice 3a)
+
+- The AI's note on a not-useful item in the step log (design section 5) is not done; the item is only marked.
+- Lesson themes are not mapped onto news topics, so interests use the 9 news topics.
+- Review sessions and traps are slice 3b. Showing the repeat-mistake rate is slice 5.

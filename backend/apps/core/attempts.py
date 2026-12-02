@@ -6,7 +6,9 @@ from datetime import datetime
 from uuid import uuid4
 
 from django.db import transaction
+from django.utils import timezone
 
+from .learner.state import safe_update_state
 from .models import Attempt, MapPoint
 
 logger = logging.getLogger(__name__)
@@ -61,6 +63,7 @@ def record_attempt(
         attempt, created = Attempt.objects.get_or_create(
             source=source, source_ref=source_ref, defaults=defaults
         )
+        fresh_result = created and is_correct is not None
         if not created:
             update_fields = []
             if attempt.score is None and score is not None:
@@ -69,10 +72,20 @@ def record_attempt(
             if attempt.is_correct is None and is_correct is not None:
                 attempt.is_correct = is_correct
                 update_fields.append("is_correct")
+                fresh_result = True
             if update_fields:
                 attempt.save(update_fields=update_fields)
         if points:
             attempt.points.add(*points)
+        if fresh_result:
+            all_points = list(attempt.points.all())
+            if all_points:
+                safe_update_state(
+                    attempt.user,
+                    all_points,
+                    bool(attempt.is_correct),
+                    attempt.created_at or timezone.now(),
+                )
     return attempt
 
 

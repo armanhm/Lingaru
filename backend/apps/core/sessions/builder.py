@@ -9,12 +9,17 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.discover.models import DiscoverCard
 from services.weather.bulletin import round_degrees, weather_bulletin
 from services.weather.forecast import fetch_forecast
 
-from ..models import Attempt, DailySession
+from ..learner.difficulty import effective_level
+from ..learner.interests import interest_weights
+from ..learner.ranking import rank_targets
+from ..learner.settle import settle_previous
+from ..models import Attempt, DailySession, LearnerProfile
 from .items import fallback_items, write_items_with_ai
-from .selection import _mentions, choose_article, choose_target_groups, learner_level
+from .selection import choose_article_and_word
 
 logger = logging.getLogger(__name__)
 
@@ -43,11 +48,27 @@ def session_date(user, now: datetime | None = None) -> date:
     return (local - timedelta(hours=DAY_START_HOUR)).date()
 
 
+def mark_seen(user) -> None:
+    """Record that the learner loaded their session (widget or Today page): one UPDATE."""
+    now = timezone.now()
+    if not LearnerProfile.objects.filter(user=user).update(last_seen_at=now):
+        profile, created = LearnerProfile.objects.get_or_create(
+            user=user, defaults={"last_seen_at": now}
+        )
+        if not created:  # created by a concurrent request in between
+            LearnerProfile.objects.filter(pk=profile.pk).update(last_seen_at=now)
+
+
 def is_active(user, now) -> bool:
-    """An attempt, or an opened session, in the last 14 days."""
+    """An attempt, or a seen or opened session, in the last 14 days.
+
+    "Seen" is any GET /api/core/today/ (the dashboard widget counts); opened sessions
+    are kept so learners who opened Today before `last_seen_at` existed stay active.
+    """
     since = now - timedelta(days=ACTIVE_DAYS)
     return (
         Attempt.objects.filter(user=user, created_at__gte=since).exists()
+        or LearnerProfile.objects.filter(user=user, last_seen_at__gte=since).exists()
         or DailySession.objects.filter(user=user, last_opened_at__gte=since).exists()
     )
 
@@ -95,26 +116,39 @@ def _label(point) -> str:
     return point.label_fr or point.key
 
 
-def _target_steps(mistakes, words) -> list[str]:
+_REASON_TEXT = {"due": "due for review", "weak": "still weak"}
+
+
+def _reason_text(target) -> str:
+    if target.reason == "came_back":
+        return f"came back {target.times} time" + ("" if target.times == 1 else "s")
+    return _REASON_TEXT[target.reason]
+
+
+def _target_steps(recurring, words) -> list[str]:
     steps = []
-    if mistakes:
-        labels = ", ".join(_label(p) for p in mistakes)
-        steps.append(f"Chose {len(mistakes)} of your recurring mistakes: {labels}")
+    if recurring:
+        labels = ", ".join(f"{_label(t.point)} ({_reason_text(t)})" for t in recurring)
+        steps.append(f"Chose {len(recurring)} to practise: {labels}")
     else:
         steps.append("No recurring mistakes yet")
     if words:
-        labels = ", ".join(_label(p) for p in words)
+        labels = ", ".join(_label(t.point) for t in words)
         steps.append(f"Added {len(words)} new words at your level: {labels}")
     return steps
 
 
-def _article_step(article, targets) -> str:
+def _article_step(article, word, interests) -> str:
     if article is None:
         return "No article available"
-    for t in targets:
-        if t.kind == "word" and t.label_fr and _mentions(article, [t.label_fr]):
-            return f"Picked '{article.title}' because it uses {t.label_fr}"
-    return "Picked the newest article"
+    names = dict(DiscoverCard.NEWS_TOPICS)
+    topic = names.get(article.topic) or "news"
+    text = f"Picked {'an' if topic[0] in 'AEIOU' else 'a'} {topic} article"
+    if article.topic in interests and interests[article.topic] >= 1.0:
+        text += ", a topic you like"
+    if word:
+        text += f", which uses '{word}'"
+    return text
 
 
 def _weather(user, local_date: date, steps: list[str]) -> dict | None:
@@ -133,7 +167,7 @@ def _weather(user, local_date: date, steps: list[str]) -> dict | None:
     return {**bulletin, "city": city, "low": forecast["low"], "high": forecast["high"]}
 
 
-def _items(user, local_date, targets, article, now, allow_ai, steps, claimed):
+def _items(user, local_date, targets, article, level, now, allow_ai, steps, claimed):
     """`claimed` gets True once this build holds the learner's AI slot for the day."""
     reason = "on demand"
     if allow_ai:
@@ -145,14 +179,14 @@ def _items(user, local_date, targets, article, now, allow_ai, steps, claimed):
             reason = "AI already used for this day"
         else:
             claimed.append(True)
-            written = write_items_with_ai(targets, article, learner_level(user))
+            written = write_items_with_ai(targets, article, level)
             if written is not None:
                 items, examples = written
                 steps.append(f"Wrote {len(items)} questions")
                 return "full", items, examples
             reason = "AI unavailable"
     steps.append(f"Used saved questions ({reason})")
-    return "fallback", fallback_items(targets, article, user), []
+    return "fallback", fallback_items(targets, article, level), []
 
 
 def build_session(user, local_date: date, *, allow_ai: bool = True) -> DailySession:
@@ -170,17 +204,29 @@ def build_session(user, local_date: date, *, allow_ai: bool = True) -> DailySess
         raise
 
 
+def _settle(user, local_date: date) -> list[str]:
+    """Settle earlier sessions in a savepoint; a failure is logged and the build goes on."""
+    try:
+        with transaction.atomic():
+            return settle_previous(user, local_date)
+    except Exception:
+        logger.exception("Settling the previous session failed", extra={"user_id": user.pk})
+        return []
+
+
 def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> DailySession:
     now = local_now(user)
-    steps: list[str] = []
-    mistakes, words = choose_target_groups(user, now)
-    targets = mistakes + words
-    steps.extend(_target_steps(mistakes, words))
-    article = choose_article(user, targets, now)
-    steps.append(_article_step(article, targets))
+    steps = _settle(user, local_date)
+    level = effective_level(user)
+    recurring, new_words = rank_targets(user, now, level)
+    targets = [t.point for t in recurring + new_words]
+    steps.extend(_target_steps(recurring, new_words))
+    interests = interest_weights(user)
+    article, word = choose_article_and_word(user, targets, now, interests)
+    steps.append(_article_step(article, word, interests))
     weather = _weather(user, local_date, steps)
     status, items, examples = _items(
-        user, local_date, targets, article, now, allow_ai, steps, claimed
+        user, local_date, targets, article, level, now, allow_ai, steps, claimed
     )
 
     try:
@@ -194,7 +240,7 @@ def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> Daily
                 items=items,
                 examples=examples,
                 steps=steps,
-                returning_mistakes=len(mistakes),
+                returning_mistakes=sum(1 for t in recurring if t.reason == "came_back"),
             )
             session.targets.set(targets)
     except IntegrityError:

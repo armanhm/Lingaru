@@ -2,13 +2,15 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckIcon } from "../icons";
 import { Button, Input, SheetLine, cx } from "../ui";
+import FeedbackToggle from "./FeedbackToggle";
 
 /*
  * One question of today's session. Unanswered: the prompt and its controls
  * (buttons for an mcq and for true or false, an input and a Check button for
  * a short answer). Answered: what the learner gave (a tick when right; struck
  * through in `err` with the right answer beside it in `ok` when wrong) and
- * the explanation beneath. `onAnswer(item, value)` returns a promise; a true
+ * the explanation beneath. `onAnswer(item, value)` returns a promise; an answered question also offers
+ * "Not useful" (`onNotUseful(item, value)`, flag in `notUseful`); a true
  * or false answer is a boolean, and a blank short answer is never sent.
  */
 
@@ -20,7 +22,7 @@ function useShown() {
   };
 }
 
-function Answered({ item, ref }) {
+function Answered({ item, ref, notUseful, onNotUseful, promptId }) {
   const { t } = useTranslation();
   const shown = useShown();
   const { given, correct, expected, explanation } = item.answer;
@@ -44,13 +46,22 @@ function Answered({ item, ref }) {
         </p>
       )}
       {explanation ? <p className="m-0 mt-1 max-w-[70ch] text-small leading-[1.5] text-fg-2">{explanation}</p> : null}
+      {onNotUseful && (
+        <FeedbackToggle
+          on={notUseful}
+          offLabel={t("today.notUseful")}
+          onLabel={t("today.notUsefulDone")}
+          describedBy={promptId}
+          onToggle={(value) => onNotUseful(item, value)}
+        />
+      )}
     </div>
   );
 }
 
 const CHOICE = "min-h-11 w-full justify-start whitespace-normal text-left sm:w-auto";
 
-export default function SessionQuestion({ item, onAnswer }) {
+export default function SessionQuestion({ item, onAnswer, notUseful = false, onNotUseful }) {
   const { t } = useTranslation();
   const promptId = useId();
   const [text, setText] = useState("");
@@ -97,7 +108,7 @@ export default function SessionQuestion({ item, onAnswer }) {
         </p>
       </SheetLine>
       {item.answer ? (
-        <Answered item={item} ref={answeredRef} />
+        <Answered item={item} ref={answeredRef} promptId={promptId} notUseful={notUseful} onNotUseful={onNotUseful} />
       ) : (
         <div>
           {item.kind === "mcq" && (

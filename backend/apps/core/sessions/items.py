@@ -271,10 +271,8 @@ def _vocabulary_items(article):
         }
 
 
-def _random_items(user, need):
-    from .selection import learner_level
-
-    target = LEVEL_DIFFICULTY.get(learner_level(user), 3)
+def _random_items(level, need):
+    target = LEVEL_DIFFICULTY.get(level, 3)
     base = Question.objects.filter(language="fr", type__in=["mcq", "fill_blank"])
     for queryset in (
         base.filter(difficulty__gte=target - 1, difficulty__lte=target + 1),
@@ -288,7 +286,7 @@ def _random_items(user, need):
                 yield item
 
 
-def fallback_items(targets, article, user) -> list[dict]:
+def fallback_items(targets, article, level) -> list[dict]:
     """Up to 8 questions from existing content: drills, target-word questions, vocabulary, random."""
     items, seen = [], set()
 
@@ -305,5 +303,5 @@ def fallback_items(targets, article, user) -> list[dict]:
     take(_target_word_items(targets))
     take(_vocabulary_items(article))
     if len(items) < ITEM_COUNT:
-        take(_random_items(user, ITEM_COUNT - len(items)))
+        take(_random_items(level, ITEM_COUNT - len(items)))
     return _number(items)

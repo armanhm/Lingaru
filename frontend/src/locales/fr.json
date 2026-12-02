@@ -98,7 +98,48 @@
     "answeredOf_one": "{{answered}} sur {{total}} répondue",
     "answeredOf_other": "{{answered}} sur {{total}} répondues",
     "scoreLine_one": "{{answered}} sur {{total}} répondues, {{count}} juste",
-    "scoreLine_other": "{{answered}} sur {{total}} répondues, {{count}} justes"
+    "scoreLine_other": "{{answered}} sur {{total}} répondues, {{count}} justes",
+    "feedbackError": "Nous n'avons pas pu enregistrer. Réessaie.",
+    "sessionClosed": "Cette séance est terminée.",
+    "notUseful": "Pas utile",
+    "notUsefulDone": "Marqué comme pas utile",
+    "undo": "Annuler",
+    "lessTopic": "Moins de ce thème",
+    "lessTopicDone": "Nous montrerons moins d'articles sur {{topic}}",
+    "topicPhrase": {
+      "politics": "la politique",
+      "sports": "le sport",
+      "culture": "la culture",
+      "economy": "l'économie",
+      "science": "la science",
+      "tech": "la technologie",
+      "society": "la société",
+      "environ": "l'environnement",
+      "world": "l'actualité internationale"
+    },
+    "ratingLabel": "Cette séance était :",
+    "rating": {
+      "too_easy": "trop facile",
+      "about_right": "à mon niveau",
+      "too_hard": "trop difficile"
+    },
+    "interests": {
+      "title": "Qu'aimes-tu lire ? Choisis quelques thèmes.",
+      "topics": "Thèmes",
+      "save": "Enregistrer",
+      "skip": "Passer"
+    },
+    "topics": {
+      "politics": "Politique",
+      "sports": "Sport",
+      "culture": "Culture",
+      "economy": "Économie",
+      "science": "Science",
+      "tech": "Technologie",
+      "society": "Société",
+      "environ": "Environnement",
+      "world": "Monde"
+    }
   },
 
   "nav": {
@@ -139,6 +180,13 @@
       "security": "Sécurité",
       "mode": "Mode",
       "memory": "Mémoire"
+    },
+    "interests": {
+      "title": "Centres d'intérêt",
+      "hint": "Ce que tu aimes lire. Lingaru apprend aussi de tes séances.",
+      "loadError": "Impossible de charger tes centres d'intérêt.",
+      "retry": "Réessayer",
+      "saveError": "Impossible d'enregistrer ce changement. Réessaie."
     },
     "profile": {
       "title": "Profil",

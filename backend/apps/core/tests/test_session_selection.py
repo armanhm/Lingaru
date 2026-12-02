@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -67,7 +68,7 @@ def test_level_uses_proficiency_then_one_below_target(user):
     assert learner_level(user) == "A1"
 
 
-def test_targets_prefer_unrepaired_mistakes(user):
+def test_targets_rank_unrepaired_mistakes_first(user):
     a = _point("grammar", "a")
     b = _point("grammar", "b")
     c = _point("grammar", "c")
@@ -76,11 +77,12 @@ def test_targets_prefer_unrepaired_mistakes(user):
     _attempt(user, [a], ago=timedelta(days=1))  # a: 2 mistakes, 0 repaired
     _attempt(user, [b], ago=timedelta(days=2))
     _attempt(user, [b], ok=True, ago=timedelta(days=1))  # b: repaired once
-    _attempt(user, [c], ago=timedelta(days=40))  # outside the window
+    _attempt(user, [c], ago=timedelta(days=40))  # long ago: only overdue now
     _attempt(user, [old_theme], ago=timedelta(days=3))
     targets = choose_targets(user, timezone.now())
-    assert targets == [a, b]
-    assert c not in targets and old_theme not in targets
+    assert targets.index(a) < targets.index(b)
+    assert set(targets) == {a, b, c}
+    assert old_theme not in targets
 
 
 def test_targets_fill_with_unseen_words_at_level(user):
@@ -118,15 +120,42 @@ def test_article_skips_expired_and_other_languages(user):
     assert choose_article(user, [], now) == ok
 
 
-def test_article_prefers_one_with_a_target_word(user):
+def _captured_weights(user, targets, now):
+    """(cards in scan order, weights) as handed to the random choice."""
+    captured = {}
+
+    def fake_choices(population, weights):
+        captured["weights"] = list(weights)
+        return [population[0]]
+
+    with patch("apps.core.sessions.selection.random.Random") as rnd:
+        rnd.return_value.choices.side_effect = fake_choices
+        chosen = choose_article(user, targets, now)
+    return chosen, captured.get("weights")
+
+
+def test_matching_a_target_word_is_a_bonus_on_the_weight(user):
     now = timezone.now()
     word = _point("word", "marché", label_fr="marché")
-    _card("newest")
-    in_text = _card("in text", article="Le Marché ouvre tôt.")
+    plain = _card("plain")
     in_vocab = _card("in vocab", vocab=[{"fr": "le marché", "en": "market"}])
-    _card("substring", article="Le supermarchés ferme.")
-    assert choose_article(user, [word], now) in (in_text, in_vocab)
-    assert choose_article(user, [word], now).title != "substring"
+    in_text = _card("in text", article="Le Marché ouvre tôt.")
+    # Newest first: in_text, in_vocab, plain; every topic is blank, so interest is 0.5,
+    # shared by the 3 blank cards; the bonus is per card.
+    _, weights = _captured_weights(user, [word], now)
+    assert weights == pytest.approx([0.5 / 3 + 0.5, 0.5 / 3 + 0.5, 0.5 / 3])
+    assert plain.pk < in_vocab.pk < in_text.pk
+
+
+def test_a_target_word_must_match_whole_words(user):
+    from apps.core.sessions.selection import _matched_word
+
+    substring = _card("substring", article="Le supermarchés ferme.")
+    assert _matched_word(substring, ["marché"]) is None
+    _, weights = _captured_weights(
+        user, [_point("word", "marché", label_fr="marché")], timezone.now()
+    )
+    assert weights == [0.5]
 
 
 def test_no_article_returns_none(user):
@@ -147,11 +176,14 @@ def test_article_scan_is_capped_at_the_newest_cards(user, django_assert_max_num_
     oldest = _card("oldest", article="Une rareté.", generated_at=now - timedelta(days=100))
     for i in range(ARTICLE_SCAN_LIMIT + 9):
         _card(f"c{i}", generated_at=now - timedelta(minutes=i))
-    with django_assert_max_num_queries(2):
-        chosen = choose_article(user, [word], now)
-    # The match is older than the scanned window, so the newest card is the fallback.
-    assert chosen.title == "c0"
+    with django_assert_max_num_queries(4):
+        chosen, weights = _captured_weights(user, [word], now)
+    # The match is older than the scanned window: it is not among the candidates.
+    assert chosen is not None
+    assert len(weights) == ARTICLE_SCAN_LIMIT
     assert chosen != oldest
+    # No candidate carries the word bonus: each has its share of 0.5 over 50 blank cards.
+    assert weights == pytest.approx([0.5 / ARTICLE_SCAN_LIMIT] * ARTICLE_SCAN_LIMIT)
 
 
 def test_unrepaired_mistake_beyond_the_top_twenty_is_chosen(user):

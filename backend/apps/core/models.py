@@ -129,6 +129,8 @@ class DailySession(models.Model):
     steps = models.JSONField(default=list)
     returning_mistakes = models.PositiveSmallIntegerField(default=0)
     answers = models.JSONField(default=dict, blank=True)
+    feedback = models.JSONField(default=dict, blank=True)
+    settled = models.BooleanField(default=False)
     built_at = models.DateTimeField(auto_now_add=True)
     last_opened_at = models.DateTimeField(null=True, blank=True)
 
@@ -141,3 +143,74 @@ class DailySession(models.Model):
 
     def __str__(self):
         return f"{self.user_id}:{self.date}"
+
+
+class LearnerPointState(models.Model):
+    """What the app knows about one learner and one map point, updated on every answer."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="point_states",
+    )
+    point = models.ForeignKey(MapPoint, on_delete=models.CASCADE, related_name="learner_states")
+    attempts = models.PositiveIntegerField(default=0)
+    correct = models.PositiveIntegerField(default=0)
+    mistake_weight = models.FloatField(default=0.0)
+    strength = models.FloatField(default=0.5)
+    last_practised_at = models.DateTimeField(null=True, blank=True)
+    last_mistake_at = models.DateTimeField(null=True, blank=True)
+    due_at = models.DateTimeField(null=True, blank=True)
+    cooldown_until = models.DateTimeField(null=True, blank=True)
+    repetitions = models.PositiveIntegerField(default=0)
+    ease = models.FloatField(default=2.5)
+    interval_days = models.PositiveIntegerField(default=1)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "core_learner_point_states"
+        constraints = [
+            models.UniqueConstraint(fields=["user", "point"], name="core_state_user_point_unique"),
+        ]
+
+    def __str__(self):
+        return f"{self.user_id}:{self.point_id}"
+
+
+class LearnerProfile(models.Model):
+    """Per-learner settings the nightly builder reads."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="learner_profile",
+    )
+    level_offset = models.SmallIntegerField(default=0)
+    pending_signal = models.SmallIntegerField(default=0)
+    interests_set = models.BooleanField(default=False)
+    # Any GET /api/core/today/ (the dashboard widget or the Today page); decides "active".
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "core_learner_profiles"
+
+
+class TopicInterest(models.Model):
+    """How much a learner likes one news topic."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="topic_interests",
+    )
+    topic = models.CharField(max_length=12)
+    weight = models.FloatField()
+    picked = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "core_topic_interests"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "topic"], name="core_interest_user_topic_unique"
+            ),
+        ]

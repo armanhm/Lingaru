@@ -1,20 +1,23 @@
 """Choosing what a nightly session is about: the learner's level, targets and article."""
 
+import random
 import re
+from collections import Counter
 from datetime import timedelta
 
 from django.db.models import Q
 
 from apps.discover.models import DiscoverCard
 
-from ..mistakes import mistakes_by_point
+from ..learner.interests import MIN_WEIGHT, interest_weights
+from ..learner.ranking import rank_targets
 from ..models import DailySession, MapPoint
 
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
-MISTAKE_DAYS = 30
 ARTICLE_REUSE_DAYS = 14
-MAX_MISTAKE_TARGETS = 3
-MAX_WORD_TARGETS = 3
+MISC_WEIGHT = 0.5
+TARGET_WORD_BONUS = 0.5
+RECENT_TOPIC_PENALTY = 0.4
 ARTICLE_SCAN_LIMIT = 50  # newest eligible cards looked at per learner per night
 
 
@@ -27,23 +30,11 @@ def learner_level(user) -> str:
 
 
 def choose_target_groups(user, now) -> tuple[list[MapPoint], list[MapPoint]]:
-    """(mistake points, new words): up to 3 recent mistakes (least repaired first), then
-    up to 3 unseen words at the level."""
-    # Every point, not the top 20 by mistakes: the least repaired may sit further down.
-    grouped = mistakes_by_point(user, now - timedelta(days=MISTAKE_DAYS), limit=None)
-    worst = sorted(
-        (g for g in grouped if g["point"].kind != "theme"),
-        key=lambda g: (g["correct_since_last_mistake"], -g["mistakes"]),
-    )
-    targets = [g["point"] for g in worst[:MAX_MISTAKE_TARGETS]]
+    """(recurring points, new words), ranked by learner/ranking.py."""
+    from ..learner.difficulty import effective_level  # difficulty imports this module
 
-    words = (
-        MapPoint.objects.filter(kind="word", cefr_level=learner_level(user))
-        .exclude(attempts__user=user)
-        .exclude(pk__in=[p.pk for p in targets])
-        .order_by("frequency_rank", "key")[:MAX_WORD_TARGETS]
-    )
-    return targets, list(words)
+    recurring, words = rank_targets(user, now, effective_level(user))
+    return [t.point for t in recurring], [t.point for t in words]
 
 
 def choose_targets(user, now) -> list[MapPoint]:
@@ -63,33 +54,64 @@ def _french_entries(card) -> list[str]:
     return [t for t in texts if isinstance(t, str)]
 
 
-def _mentions(card, labels) -> bool:
+def _matched_word(card, labels) -> str | None:
     texts = _french_entries(card)
     for label in labels:
         pattern = re.compile(rf"(?<!\w){re.escape(label)}(?!\w)", re.IGNORECASE)
         if any(pattern.search(t) for t in texts):
-            return True
-    return False
+            return label
+    return None
 
 
-def choose_article(user, targets, now) -> DiscoverCard | None:
-    """A fresh French news card, preferring one that mentions a target word; else the newest."""
+def choose_article_and_word(
+    user, targets, now, interests=None
+) -> tuple[DiscoverCard | None, str | None]:
+    """A fresh French news card by weighted chance, and the target word it mentions, if any.
+
+    Weight per card: the topic's interest (0.5 for misc or blank) divided by the number of
+    cards of that topic among those scanned, so a topic's chance follows the learner's
+    interests and not how many stories the feed has; then +0.5 for a target word and
+    -0.4 when the topic was in the learner's last 2 sessions. The floor is 0.05, or the
+    card's interest share when that is smaller: a floor of 0.05 on each of 15 cards of a
+    busy topic would give it more than its share and undo the division.
+    Pass `interests` (from interest_weights) to avoid reading it twice.
+    """
     recent = DailySession.objects.filter(
         user=user,
         date__gte=now.date() - timedelta(days=ARTICLE_REUSE_DAYS),
         article__isnull=False,
     ).values_list("article_id", flat=True)
-    cards = (
+    cards = list(
         DiscoverCard.objects.filter(type="news", language="fr")
         .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
         .exclude(pk__in=recent)
         .order_by("-generated_at", "-id")[:ARTICLE_SCAN_LIMIT]
     )
+    if not cards:
+        return None, None
+    if interests is None:
+        interests = interest_weights(user)
+    last_topics = set(
+        DailySession.objects.filter(user=user, article__isnull=False)
+        .order_by("-date")
+        .values_list("article__topic", flat=True)[:2]
+    )
     labels = [t.label_fr for t in targets if t.kind == "word" and t.label_fr]
-    newest = None
-    for card in cards.iterator():
-        if newest is None:
-            newest = card
-        if labels and _mentions(card, labels):
-            return card
-    return newest
+    words = [_matched_word(card, labels) if labels else None for card in cards]
+    per_topic = Counter(card.topic for card in cards)
+    weights = []
+    for card, word in zip(cards, words, strict=True):
+        share = interests.get(card.topic, MISC_WEIGHT) / per_topic[card.topic]
+        weight = share
+        if word:
+            weight += TARGET_WORD_BONUS
+        if card.topic in last_topics:
+            weight -= RECENT_TOPIC_PENALTY
+        weights.append(max(weight, min(MIN_WEIGHT, share)))
+    rng = random.Random(f"{user.pk}:{now.date()}")
+    index = rng.choices(range(len(cards)), weights=weights)[0]
+    return cards[index], words[index]
+
+
+def choose_article(user, targets, now) -> DiscoverCard | None:
+    return choose_article_and_word(user, targets, now)[0]

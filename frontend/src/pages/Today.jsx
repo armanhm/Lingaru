@@ -2,9 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
-import { answerToday, getToday } from "../api/core";
+import { answerToday, getToday, sendFeedback } from "../api/core";
 import { useAuth } from "../contexts/AuthContext";
+import FeedbackToggle from "../components/core/FeedbackToggle";
+import InterestsCard from "../components/core/InterestsCard";
 import SessionQuestion from "../components/core/SessionQuestion";
+import SessionRating from "../components/core/SessionRating";
 import { fullDate } from "../lib/frenchDate";
 import {
   Button,
@@ -116,16 +119,17 @@ export default function Today() {
 }
 
 function TodaySheet() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [session, setSession] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const messageRef = useRef(null);
   const titleRef = useRef(null);
+  const queue = useRef(Promise.resolve());
 
   useEffect(() => {
     let live = true;
-    getToday()
+    getToday({ open: true })
       .then((res) => {
         if (live) setSession(res.data);
       })
@@ -171,6 +175,17 @@ function TodaySheet() {
     }));
   };
 
+  // The new state always comes from the response, never from a guess.
+  // Calls run one after another, so responses apply in the order sent.
+  const feedback = (kind, extra) => {
+    const run = queue.current.then(async () => {
+      const { data } = await sendFeedback(session.id, kind, extra);
+      setSession((s) => ({ ...s, feedback: data }));
+    });
+    queue.current = run.catch(() => {});
+    return run;
+  };
+
   if (failed) {
     return (
       <Sheet>
@@ -206,6 +221,10 @@ function TodaySheet() {
   const answered = items.filter((it) => it.answer).length;
   const score = items.filter((it) => it.answer?.correct).length;
   const done = total > 0 && answered >= total;
+  const fb = session.feedback || {};
+  const topic = article?.topic;
+  // The topic as it reads mid-sentence ("l'économie", "the economy"), for the "less of" line.
+  const topicPhrase = topic && topic !== "misc" ? t(`today.topicPhrase.${topic}`, { defaultValue: "" }) : "";
   const weatherLine = weather ? weatherSummary(t, weather) : null;
 
   return (
@@ -213,6 +232,14 @@ function TodaySheet() {
       <SheetTitle ref={titleRef} note={<span lang="fr">{fullDate(session.date)}</span>}>
         <span lang="fr">{t("today.title")}</span>
       </SheetTitle>
+      {session.interests_set === false && (
+        <InterestsCard
+          onDone={() => {
+            titleRef.current?.focus();
+            setSession((s) => ({ ...s, interests_set: true }));
+          }}
+        />
+      )}
       {weatherLine && <p className="-mt-3 mb-6 text-small text-fg-2">{weatherLine}</p>}
 
       {article && (
@@ -222,6 +249,17 @@ function TodaySheet() {
           {article.key_vocabulary?.length > 0 && (
             <div className="mt-4">
               <WordList label={t("today.keyWords")} rows={vocabularyRows(article.key_vocabulary)} />
+            </div>
+          )}
+          {topicPhrase && (
+            <div className="mt-2">
+              <FeedbackToggle
+                on={Boolean(fb.less_topic)}
+                offLabel={t("today.lessTopic")}
+                onLabel={t("today.lessTopicDone", { topic: topicPhrase })}
+                lang={i18n.language?.startsWith("fr") ? "fr" : undefined}
+                onToggle={(value) => feedback("less_topic", { value })}
+              />
             </div>
           )}
         </Section>
@@ -242,7 +280,13 @@ function TodaySheet() {
         <Section id="today-practice" title={t("today.practice")} note={`${answered}/${total}`}>
           <ol role="list" aria-labelledby="today-practice" className="m-0 list-none p-0">
             {items.map((item) => (
-              <SessionQuestion key={item.id} item={item} onAnswer={answer} />
+              <SessionQuestion
+                key={item.id}
+                item={item}
+                onAnswer={answer}
+                notUseful={(fb.not_useful || []).includes(item.id)}
+                onNotUseful={(it, value) => feedback("not_useful", { item_id: it.id, value })}
+              />
             ))}
           </ol>
           {/* Always mounted, so the score is announced when it is filled. */}
@@ -251,6 +295,9 @@ function TodaySheet() {
               ? t("today.scoreLine", { answered, total, count: score })
               : null}
           </p>
+          {done && (
+            <SessionRating value={fb.rating ?? null} onRate={(value) => feedback("rating", { value })} />
+          )}
         </Section>
       )}
 

@@ -8,8 +8,9 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from rest_framework.test import APIClient
 
-from apps.core.models import Attempt, DailySession
+from apps.core.models import Attempt, DailySession, LearnerProfile, TopicInterest
 from apps.core.sessions.builder import build_session, local_now, take_ai_budget
 from apps.core.tasks import build_due_sessions
 from apps.discover.models import DiscoverCard
@@ -73,7 +74,7 @@ def test_full_session_when_ai_succeeds():
     assert session.examples == EXAMPLES
     assert "Wrote 8 questions" in session.steps
     assert session.article.title == "Le marché"
-    assert "Picked the newest article" in session.steps
+    assert any(step.startswith("Picked a ") for step in session.steps)
 
 
 @pytest.mark.parametrize(
@@ -201,6 +202,41 @@ def test_due_task_skips_inactive_and_english_learners():
     assert DailySession.objects.filter(date=date(2026, 6, 1)).get().user == opened
 
 
+def test_widget_only_learner_stays_active_without_a_topic_penalty():
+    """Seeing the widget is activity, not opening (Ruling 10): built at night, no -0.05."""
+    user = _user("glance", active=False)
+    for n in range(4):
+        DiscoverCard.objects.create(
+            type="news", language="fr", title=f"Match {n}", topic="sports", content_json={}
+        )
+    client = APIClient()
+    client.force_authenticate(user=user)
+    for day in (1, 2, 3):
+        with patch(NOW, return_value=_at(2026, 6, day, 10)), patch(AI) as ai, patch(WEATHER):
+            assert client.get("/api/core/today/").status_code == 200
+        ai.assert_not_called()
+    assert DailySession.objects.filter(user=user).count() == 3
+    assert not DailySession.objects.filter(user=user, last_opened_at__isnull=False).exists()
+    assert LearnerProfile.objects.get(user=user).last_seen_at == _at(2026, 6, 3, 10)
+    with patch(NOW, return_value=_at(2026, 6, 4, 1, 5)), patch(AI, return_value=(ITEMS, [])):
+        assert build_due_sessions() == {"built": 1, "failed": 0}
+    assert DailySession.objects.filter(user=user, settled=True).count() == 3
+    assert not TopicInterest.objects.filter(user=user).exists()
+
+
+def test_seen_fifteen_days_ago_is_inactive():
+    old = _user("seen_old", active=False)
+    recent = _user("seen_recent", active=False)
+    LearnerProfile.objects.create(
+        user=old, last_seen_at=_at(2026, 5, 17, 1, 5)
+    )  # 15 days before the run
+    LearnerProfile.objects.create(user=recent, last_seen_at=_at(2026, 5, 19, 2))
+    with patch(NOW, return_value=_at(2026, 6, 1, 1, 5)), patch(AI, return_value=(ITEMS, [])):
+        assert build_due_sessions() == {"built": 1, "failed": 0}
+    assert not DailySession.objects.filter(user=old).exists()
+    assert DailySession.objects.filter(user=recent).exists()
+
+
 def test_second_run_same_night_builds_nothing():
     _user("twice")
     with patch(AI, return_value=(ITEMS, [])) as ai:
@@ -289,7 +325,7 @@ def test_steps_and_count_split_mistakes_from_new_words():
     with patch(AI, return_value=(ITEMS, [])):
         session = build_session(user, date(2026, 6, 1))
     assert session.returning_mistakes == 2
-    chosen = [s for s in session.steps if s.startswith("Chose 2 of your recurring mistakes: ")]
+    chosen = [s for s in session.steps if s.startswith("Chose 2 to practise: ")]
     assert len(chosen) == 1
     assert "gram-a" in chosen[0] and "gram-b" in chosen[0]
     assert "Added 3 new words at your level: mot-x, mot-y, mot-z" in session.steps
@@ -403,3 +439,57 @@ def test_exhausted_budget_does_not_take_the_learner_slot():
     assert not ai.called
     assert "Used saved questions (budget reached)" in session.steps
     assert cache.get(f"core:ai-learner:{user.pk}:2026-06-01") is None
+
+
+def test_returning_mistakes_counts_only_came_back_targets():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.core.models import LearnerPointState, MapPoint
+
+    user = _user("reasons")
+    now = timezone.now()
+    for slug, kw in (
+        ("back", {"mistake_weight": 2.0, "last_mistake_at": now}),
+        ("due", {"due_at": now - timedelta(days=2)}),
+        ("weak", {"mistake_weight": 0.3, "last_mistake_at": now}),
+    ):
+        point = MapPoint.objects.create(
+            kind="grammar", key=f"grammar:{slug}", label_fr=slug, cefr_level="B1"
+        )
+        LearnerPointState.objects.create(
+            user=user,
+            point=point,
+            attempts=2,
+            due_at=kw.pop("due_at", now + timedelta(days=5)),
+            **kw,
+        )
+    with patch(AI, return_value=(ITEMS, [])):
+        session = build_session(user, date(2026, 6, 1))
+    assert session.returning_mistakes == 1
+    assert session.targets.count() == 3
+
+
+def test_single_mistake_yesterday_counts_as_returning():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.core.models import LearnerPointState, MapPoint
+
+    user = _user("yesterday")
+    now = timezone.now()
+    point = MapPoint.objects.create(kind="grammar", key="grammar:y", label_fr="y", cefr_level="B1")
+    LearnerPointState.objects.create(
+        user=user,
+        point=point,
+        attempts=1,
+        mistake_weight=1.0,
+        last_mistake_at=now - timedelta(days=1),
+        due_at=now + timedelta(days=3),
+    )
+    with patch(AI, return_value=(ITEMS, [])):
+        session = build_session(user, date(2026, 6, 1))
+    assert session.returning_mistakes == 1
+    assert "Chose 1 to practise: y (came back 1 time)" in session.steps

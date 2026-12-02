@@ -267,6 +267,16 @@ The first sessions the core prepares (2 December 2026). Each morning a learner o
 | Dashboard widget, light, desktop | ![The Today widget](core2-dashboard-widget-light-desktop.png) |
 | News note, light, desktop | ![The News note](core2-news-note-light-desktop.png) |
 
+## Lingaru core, slice 3a: what it learns about you
+
+The core starts learning each learner (2 December 2026). The first time a learner opens Today, a small card asks what they like to read about. Each answered question offers a quiet "Not useful", the article offers "Less of this topic", and a finished session asks whether it was too easy, about right or too hard. The same interests can be changed in Settings. Shots taken with the demo account and an AI-written session from real news.
+
+| View | File |
+|---|---|
+| Interests card on Today, light, desktop | ![The interests card](core3a-interests-card-light-desktop.png) |
+| End of a session with the rating row, light, desktop | ![The rating row](core3a-today-rating-light-desktop.png) |
+| Interests in Settings, light, desktop | ![Interests in Settings](core3a-settings-interests-light-desktop.png) |
+
 ## What v2 will cover
 
 - An identity: colours, icon set, the recurring idea, and rules for using them.

@@ -1,6 +1,6 @@
 # Lingaru Core
 
-The core keeps two things for learners of French: a **map** of what there is to learn, and a **record of every practice attempt**. This is slice 1. It shows one thing in the app: the mistake journal grouped by what the mistakes are about. Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
+The core keeps two things for learners of French: a **map** of what there is to learn, and a **record of every practice attempt**. Slice 1 is the map and the attempt record, shown as the mistake journal grouped by what the mistakes are about. Slice 2 adds a daily session and the Today page (see "Each morning" below). Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
 
 ## The map
 
@@ -31,8 +31,27 @@ Open the mistake journal at `/progress/mistakes`. For learners of French, a pane
 
 To try it locally: practise a few conjugations at `/practice/conjugation`, then open `/progress/mistakes`.
 
+## Each morning
+
+Every night the core builds a short session for each active learner of French. A learner is active when they recorded an attempt or opened Today in the last 14 days. The session is ready when your local time reaches 06:00. It has:
+
+- **An article** from the news, in French, with its key vocabulary and a translation you can show. It is never an article you had in the last 14 days, and it prefers one that uses a word you need.
+- **The weather** in your city: a short French bulletin and three weather words. Set your city in Settings. Without a city, the weather part is left out.
+- **Eight questions** (multiple choice, true or false, short answer). They bring back up to three of your recurring mistakes from the last 30 days and add up to three new words at your level. The answer is shown, with an explanation, as soon as you answer. Your answers are recorded like any other practice, so they feed the mistake journal.
+- **Example sentences**, when the AI wrote the session.
+- **How this was made**, folded: which mistakes and new words were chosen, why the article, the weather, and how the questions were written.
+
+Find it as **Today** in the navigation, or in the widget at the top of the dashboard. The News front page marks the article your session uses with a note, "dans ta séance du jour".
+
+If the AI is unavailable or the night's budget (30 AI calls in total, 1 per learner) is used up, you get a session built from saved questions instead. It still has 8 questions. If you open Today before the night run has built yours, a saved-question session is built at once and kept for the day.
+
+Your timezone decides when your day starts. The app sets it from your browser once, and you can change it in Settings. Only your city's coordinates go to the free Open-Meteo weather service, and the forecast day follows the city's zone. Nothing else about you goes there. Learners of English see none of this.
+
+To build one now, run `python manage.py build_sessions --user USERNAME` (add `--no-ai` to skip the AI). It needs no AI keys with `--no-ai`.
+
 ## Code
 
 - Backend: `backend/apps/core` (`models.py`, `map_builder.py`, `lemmas.py`, `tagging.py`, `attempts.py`, `skills.py`, `backfill.py`, `views.py`).
-- Frontend: `frontend/src/components/core/MistakesByPoint.jsx`.
+- Sessions: `backend/apps/core/sessions/` (`selection.py`, `items.py`, `prompts.py`, `builder.py`, `today.py`), `tasks.py`, `backend/services/weather`.
+- Frontend: `frontend/src/components/core/MistakesByPoint.jsx`, `frontend/src/pages/Today.jsx`, `frontend/src/components/core/TodayWidget.jsx`, `SessionQuestion.jsx`.
 - Operations: see [Deployment and Operations](Deployment-and-Operations.md#seeding-content).

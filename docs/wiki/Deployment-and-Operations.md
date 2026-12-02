@@ -188,9 +188,12 @@ Celery Beat schedule (`CELERY_BEAT_SCHEDULE` in `base.py`):
 
 | Entry | Task | Schedule |
 |---|---|---|
+| `core-build-due-sessions` | `core.build_due_sessions` | every hour at minute 5 |
 | `generate-daily-discover-feed` | `discover.generate_daily_feed` | every 86400s |
 | `fetch-real-news-morning` | `discover.fetch_real_news_pipeline` (`max_total=10`) | 07:00 UTC |
 | `fetch-real-news-evening` | `discover.fetch_real_news_pipeline` (`max_total=10`) | 19:00 UTC |
+
+`core.build_due_sessions` builds the nightly Today session for each active learner of French whose local time is 03:00 to 05:59. It needs `celery-beat` and `celery` running. If they are down, learners still get a saved-question session on their first visit of the day, but no AI-written one. The AI budget is 30 calls per UTC night. The weather part needs outbound HTTPS from the host to `api.open-meteo.com` and `geocoding-api.open-meteo.com`; without it sessions are built with no weather. No extra key is needed for Open-Meteo, and the AI keys are only needed for AI-written questions. To check a learner by hand: `docker compose exec django python manage.py build_sessions --user USERNAME` (add `--no-ai` for saved questions only). It prints the status and the step log.
 
 On-demand tasks: `documents.process_document` (RAG ingestion after upload), `exam_prep.grade_response` (EE/EO grading; the frontend polls `/api/exam-prep/responses/<id>/grading/`), `content.process_video_lesson`. Beat keeps its schedule state in `celerybeat-schedule` inside the container's working directory.
 

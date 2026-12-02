@@ -43,6 +43,13 @@ function Story({ article, lead = false }) {
         {topic && minutes && " · "}
         {minutes}
       </p>
+      {article.in_today_session && (
+        <p className="m-0 mt-1 text-small">
+          <Link to="/today" lang="fr" className={cx("rounded-sm font-editorial italic text-pen underline decoration-pen/60 underline-offset-2", FOCUS)}>
+            dans ta séance du jour
+          </Link>
+        </p>
+      )}
     </article>
   );
 }

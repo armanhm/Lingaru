@@ -1,0 +1,61 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+
+const client = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }));
+vi.mock("../../api/client", () => ({ default: client }));
+
+import { AuthProvider, useAuth } from "../AuthContext";
+
+function Probe() {
+  const { user } = useAuth();
+  return <p>{user ? user.username : "none"}</p>;
+}
+
+const me = (timezone) => ({ data: { username: "ada", target_language: "fr", timezone } });
+
+function detected(zone) {
+  vi.spyOn(Intl, "DateTimeFormat").mockImplementation(() => ({
+    resolvedOptions: () => ({ timeZone: zone }),
+  }));
+}
+
+describe("timezone detection", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    localStorage.setItem("access_token", "t");
+    client.patch.mockResolvedValue({ data: {} });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("detects and saves the timezone once", async () => {
+    detected("Asia/Tokyo");
+    client.get.mockResolvedValue(me("Europe/Paris"));
+    const { unmount } = render(<AuthProvider><Probe /></AuthProvider>);
+    await screen.findByText("ada");
+    await waitFor(() => expect(client.patch).toHaveBeenCalledWith("/users/me/", { timezone: "Asia/Tokyo" }));
+    expect(localStorage.getItem("lingaru-tz-detected")).toBeTruthy();
+    unmount();
+    client.patch.mockClear();
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await screen.findByText("ada");
+    expect(client.patch).not.toHaveBeenCalled();
+  });
+
+  it("never overrides a chosen timezone", async () => {
+    detected("Asia/Tokyo");
+    client.get.mockResolvedValue(me("America/Toronto"));
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await screen.findByText("ada");
+    expect(client.patch).not.toHaveBeenCalled();
+  });
+
+  it("does nothing for a logged-out visitor", async () => {
+    localStorage.clear();
+    detected("Asia/Tokyo");
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await screen.findByText("none");
+    expect(client.get).not.toHaveBeenCalled();
+    expect(client.patch).not.toHaveBeenCalled();
+  });
+});

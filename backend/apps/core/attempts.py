@@ -8,6 +8,7 @@ from uuid import uuid4
 from django.db import transaction
 from django.utils import timezone
 
+from . import spotting
 from .learner.state import safe_update_state
 from .models import Attempt, MapPoint
 
@@ -75,6 +76,8 @@ def record_attempt(
                 fresh_result = True
             if update_fields:
                 attempt.save(update_fields=update_fields)
+        if created and is_correct is False and source in spotting.SPOT_SOURCES:
+            points += _spotted(attempt)
         if points:
             attempt.points.add(*points)
         if fresh_result:
@@ -87,6 +90,15 @@ def record_attempt(
                     attempt.created_at or timezone.now(),
                 )
     return attempt
+
+
+def _spotted(attempt: Attempt) -> list[MapPoint]:
+    """The traps a wrong answer fell for; a failure is logged and marks nothing."""
+    try:
+        return spotting.spot_traps(attempt.user_answer, attempt.expected_answer)
+    except Exception:
+        logger.exception("trap spotting failed", extra={"source": attempt.source})
+        return []
 
 
 def safe_record_attempt(user, **kwargs) -> Attempt | None:

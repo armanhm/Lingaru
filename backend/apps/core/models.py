@@ -58,6 +58,7 @@ class Attempt(models.Model):
         ("pronunciation", "Pronunciation"),
         ("exam", "Exam"),
         ("core_session", "Daily session"),
+        ("core_review", "Review"),
     ]
     SKILL_CHOICES = [
         ("listening", "Listening"),

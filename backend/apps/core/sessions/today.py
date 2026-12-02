@@ -1,26 +1,10 @@
 """The Today page: what the learner may see, and checking the answers they give."""
 
-import re
-import unicodedata
-
 from django.db import transaction
 
 from ..attempts import record_attempt
 from ..models import DailySession, MapPoint
-
-_SPACES = re.compile(r"\s+")
-_APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'"})
-_AROUND_APOSTROPHE = re.compile(r"\s*'\s*")
-_FINAL_PUNCTUATION = re.compile(r"[\s.!?\u2026]+$")
-
-
-def normalize(text: str) -> str:
-    """Lowercase, trim, collapse spaces, drop final . ! ? and … with any space before them
-    ("Il pleut !" is "il pleut"); accents stay."""
-    text = unicodedata.normalize("NFC", str(text)).translate(_APOSTROPHES)
-    text = _AROUND_APOSTROPHE.sub("'", text)
-    text = _SPACES.sub(" ", text.strip().lower())
-    return _FINAL_PUNCTUATION.sub("", text)
+from ..text import normalize
 
 
 def parse_boolean(value) -> bool | None:

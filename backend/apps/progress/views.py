@@ -240,16 +240,19 @@ class ConjugationCheckView(APIView):
 
         is_correct = answer.lower() == question.correct_answer.strip().lower()
 
+        source_ref = new_ref("conjugation")
         if not is_correct:
             from apps.progress.services import record_mistake
 
-            record_mistake(
+            entry = record_mistake(
                 user=request.user,
                 question=question,
                 user_answer=answer,
                 correct_answer=question.correct_answer,
                 mistake_type="conjugation",
             )
+            # The backfill reads wrong answers from MistakeEntry; share its ref.
+            source_ref = f"mistake_entry:{entry.id}"
 
         # Award XP for conjugation drill
         if is_correct:
@@ -264,7 +267,7 @@ class ConjugationCheckView(APIView):
         safe_record_attempt(
             request.user,
             source="conjugation",
-            source_ref=new_ref("conjugation"),
+            source_ref=source_ref,
             skill="structures",
             is_correct=is_correct,
             score=1.0 if is_correct else 0.0,

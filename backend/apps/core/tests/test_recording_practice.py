@@ -7,7 +7,7 @@ from rest_framework.test import APIClient
 from apps.content.models import Lesson, Question, Topic, Vocabulary
 from apps.core.models import Attempt, MapPoint
 from apps.practice.models import QuizAnswer, QuizSession
-from apps.progress.models import SRSCard
+from apps.progress.models import MistakeEntry, SRSCard
 
 User = get_user_model()
 
@@ -157,7 +157,7 @@ def test_conjugation_wrong_answer_records_attempt(fr_user, conj_question, theme)
     assert resp.status_code == 200
     attempt = Attempt.objects.get()
     assert attempt.source == "conjugation"
-    assert attempt.source_ref.startswith("conjugation:")
+    assert attempt.source_ref == f"mistake_entry:{MistakeEntry.objects.get().id}"
     assert attempt.skill == "structures"
     assert attempt.is_correct is False
     assert attempt.score == 0.0
@@ -171,6 +171,7 @@ def test_conjugation_wrong_answer_records_attempt(fr_user, conj_question, theme)
 def test_conjugation_right_answer_is_correct(fr_user, conj_question):
     _check_conj(fr_user, "mange")
     attempt = Attempt.objects.get()
+    assert attempt.source_ref.startswith("conjugation:")
     assert attempt.is_correct is True
     assert attempt.score == 1.0
 

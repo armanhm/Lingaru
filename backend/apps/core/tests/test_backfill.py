@@ -251,3 +251,21 @@ def test_command_prints_counts(fr_user, lesson, capsys):
     call_command("backfill_attempts")
     out = capsys.readouterr().out
     assert "lesson_quiz: 1" in out
+
+
+@pytest.mark.django_db
+def test_live_wrong_conjugation_then_backfill_stays_one_attempt(fr_user, lesson):
+    from rest_framework.test import APIClient
+
+    _question(lesson, qtype="conjugation", answer="mange", prompt="Conjugate manger (present, je)")
+    client = APIClient()
+    client.force_authenticate(user=fr_user)
+    resp = client.post(
+        "/api/progress/conjugation/check/",
+        {"verb": "manger", "tense": "present", "subject": "je", "answer": "manges"},
+        format="json",
+    )
+    assert resp.status_code == 200
+    assert Attempt.objects.count() == 1
+    assert backfill_attempts()["conjugation"] == 0
+    assert Attempt.objects.count() == 1

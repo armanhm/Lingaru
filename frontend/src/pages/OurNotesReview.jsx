@@ -363,7 +363,7 @@ export default function OurNotesReview() {
             </div>
           ) : (
             <div className="space-y-4">
-              {words.map((w, idx) => (
+              {words.map((w) => (
                 <div key={w.id}>
                   <p className="text-[15px] leading-relaxed">
                     <span className="font-bold underline decoration-primary-400/60 underline-offset-2">{w.word}</span>

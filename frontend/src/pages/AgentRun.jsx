@@ -101,7 +101,7 @@ function Bubble({ msg, agent }) {
   );
 }
 
-function TypingIndicator({ agent }) {
+function TypingIndicator() {
   return (
     <div className="flex gap-3 animate-fade-in-up">
       <div className="bg-white dark:bg-surface-900/80 border border-surface-100 dark:border-surface-800 rounded-2xl rounded-bl-xs px-4 py-3 flex items-center gap-1 shadow-xs">
@@ -361,7 +361,7 @@ export default function AgentRun() {
           {messages.length > 0 && (
             <div className="flex-1 min-h-0 overflow-y-auto space-y-5 pr-1 -mr-1">
               {messages.map((m, i) => <Bubble key={i} msg={m} agent={agent} />)}
-              {sending && <TypingIndicator agent={agent} />}
+              {sending && <TypingIndicator />}
               {error && (
                 <div className="bg-danger-50 dark:bg-danger-900/20 border border-danger-200 dark:border-danger-800 rounded-xl px-4 py-3 text-sm text-danger-700 dark:text-danger-300 animate-shake flex items-start gap-2">
                   <svg className="w-4 h-4 mt-0.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-5a1 1 0 102 0v-1a1 1 0 10-2 0v1zm0-7a1 1 0 012 0v3a1 1 0 11-2 0V6z" clipRule="evenodd" /></svg>

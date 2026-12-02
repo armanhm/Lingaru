@@ -3,6 +3,7 @@
 import logging
 from datetime import UTC, datetime, timedelta
 
+from django.db import transaction
 from django.utils import timezone
 
 from .models import AICall
@@ -22,15 +23,17 @@ def record_call(
 ) -> None:
     """Save one row. A logging failure must never break an AI request."""
     try:
-        AICall.objects.create(
-            job=job,
-            priority=priority,
-            model_id=model_id,
-            outcome=outcome,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-            duration_ms=duration_ms,
-        )
+        # Own savepoint: a failed insert must not poison the caller's transaction.
+        with transaction.atomic():
+            AICall.objects.create(
+                job=job[:16],
+                priority=priority[:16],
+                model_id=model_id[:64],
+                outcome=outcome,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                duration_ms=duration_ms,
+            )
     except Exception:
         logger.exception("Could not record AI call")
 

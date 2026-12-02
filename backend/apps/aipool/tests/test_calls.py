@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
+from django.db import transaction
 
 from apps.aipool.calls import calls_today, delete_old_calls, record_call
 from apps.aipool.models import AICall
@@ -57,3 +58,15 @@ def test_calls_today():
     row = AICall.objects.create(job="light", priority="normal", model_id="m", outcome="error")
     AICall.objects.filter(pk=row.pk).update(created_at=start - timedelta(seconds=1))
     assert calls_today(start + timedelta(hours=12)) == {"light": {"answered": 2, "quota": 1}}
+
+
+def test_record_call_failure_keeps_outer_transaction_usable():
+    with transaction.atomic():
+        record_call(job="light", priority="normal", model_id="m", outcome=None)
+        assert AICall.objects.count() == 0
+
+
+def test_record_call_clamps_long_values():
+    record_call(job="j" * 40, priority="p" * 40, model_id="m" * 100, outcome="answered")
+    row = AICall.objects.get()
+    assert (len(row.job), len(row.priority), len(row.model_id)) == (16, 16, 64)

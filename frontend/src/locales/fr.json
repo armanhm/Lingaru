@@ -9,6 +9,8 @@
     "saving": "Enregistrement…",
     "cancel": "Annuler",
     "loading": "Chargement…",
+    "pageError": "Cette page n'a pas pu se charger.",
+    "reload": "Recharger",
     "error": "Erreur",
     "retry": "Réessayer",
     "back": "Retour",
@@ -79,6 +81,7 @@
     "rightAnswer": "Bonne réponse : ",
     "answerError": "Impossible d'enregistrer cette réponse. Réessayez.",
     "weatherLine": "{{city}} : {{condition}}, de {{low}} à {{high}} °C",
+    "weatherLineOne": "{{city}} : {{condition}}, {{temp}} °C",
     "conditions": {
       "clear": "Dégagé",
       "cloudy": "Nuageux",

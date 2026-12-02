@@ -43,6 +43,30 @@ describe("timezone detection", () => {
     expect(client.patch).not.toHaveBeenCalled();
   });
 
+  it("tries again on the next visit when the save fails", async () => {
+    detected("Asia/Tokyo");
+    client.get.mockResolvedValue(me("Europe/Paris"));
+    client.patch.mockRejectedValueOnce(new Error("offline"));
+    const { unmount } = render(<AuthProvider><Probe /></AuthProvider>);
+    await screen.findByText(/^ada /);
+    await waitFor(() => expect(client.patch).toHaveBeenCalledTimes(1));
+    expect(localStorage.getItem("lingaru-tz-detected")).toBeNull();
+    unmount();
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(client.patch).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("ada Asia/Tokyo")).toBeInTheDocument();
+    expect(localStorage.getItem("lingaru-tz-detected")).toBeTruthy();
+  });
+
+  it("marks a browser already in Paris as detected without saving", async () => {
+    detected("Europe/Paris");
+    client.get.mockResolvedValue(me("Europe/Paris"));
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await screen.findByText("ada Europe/Paris");
+    expect(client.patch).not.toHaveBeenCalled();
+    expect(localStorage.getItem("lingaru-tz-detected")).toBeTruthy();
+  });
+
   it("never overrides a chosen timezone", async () => {
     detected("Asia/Tokyo");
     client.get.mockResolvedValue(me("America/Toronto"));

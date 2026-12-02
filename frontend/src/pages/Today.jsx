@@ -23,7 +23,8 @@ import {
 
 /*
  * Today's session, as one sheet: the article to read, the weather in French,
- * eight questions, the examples, and how the session was made. The server
+ * up to eight questions, the examples (once every question is answered), and
+ * how the session was made. The server
  * never sends a solution before a question is answered; an answered question
  * comes back with its correction. French learners only.
  */
@@ -40,18 +41,10 @@ function Section({ id, title, note, children }) {
   );
 }
 
-const TRANSLATE_PREFIX = "Translate: ";
-
-// Key vocabulary entries are strings or objects; the English may be missing
-// (hidden until its translation question is answered). Once a "Translate:"
-// item is answered, its expected English fills the gap without a reload.
-function vocabularyRows(entries, items) {
-  const revealed = new Map();
-  for (const item of items || []) {
-    if (item.answer && item.prompt?.startsWith(TRANSLATE_PREFIX)) {
-      revealed.set(item.prompt.slice(TRANSLATE_PREFIX.length).trim(), String(item.answer.expected ?? ""));
-    }
-  }
+// Key vocabulary entries are strings or objects; the English may be missing:
+// the server hides it while an open question names the word, and sends the
+// list again with each answer, so a translation appears without a reload.
+function vocabularyRows(entries) {
   return (entries || [])
     .map((entry) => {
       if (typeof entry === "string") return { fr: entry, en: "" };
@@ -60,8 +53,7 @@ function vocabularyRows(entries, items) {
         en: entry?.en || entry?.english || "",
       };
     })
-    .filter((row) => row.fr)
-    .map((row) => ({ ...row, en: row.en || revealed.get(row.fr.trim()) || "" }));
+    .filter((row) => row.fr);
 }
 
 // A quiet list that wraps: the French in ink, the English in fg-2 after it
@@ -107,6 +99,16 @@ function Translated({ fr, en }) {
   );
 }
 
+// Rounded half up like the server's bulletin; one value when low equals high.
+function weatherSummary(t, weather) {
+  const low = Math.round(weather.low);
+  const high = Math.round(weather.high);
+  const condition = t(`today.conditions.${weather.condition}`, { defaultValue: weather.condition });
+  return low === high
+    ? t("today.weatherLineOne", { city: weather.city, condition, temp: low })
+    : t("today.weatherLine", { city: weather.city, condition, low, high });
+}
+
 export default function Today() {
   const { user } = useAuth();
   if ((user?.target_language || "fr") === "en") return <Navigate to="/dashboard" replace />;
@@ -149,9 +151,10 @@ function TodaySheet() {
     const { data } = await answerToday(session.id, item.id, value);
     setSession((s) => ({
       ...s,
-      answered: data.answered,
-      total: data.total,
-      score: data.score,
+      article:
+        s.article && Array.isArray(data.key_vocabulary)
+          ? { ...s.article, key_vocabulary: data.key_vocabulary }
+          : s.article,
       items: s.items.map((it) =>
         it.id === item.id
           ? {
@@ -197,20 +200,18 @@ function TodaySheet() {
   }
 
   const { article, weather, items, examples, steps } = session;
-  const done = session.total > 0 && session.answered >= session.total;
-  const weatherLine = weather
-    ? t("today.weatherLine", {
-        city: weather.city,
-        condition: t(`today.conditions.${weather.condition}`, { defaultValue: weather.condition }),
-        low: Math.round(weather.low),
-        high: Math.round(weather.high),
-      })
-    : null;
+  // The counters come from the items themselves, so answers that return out
+  // of order can never leave them stale.
+  const total = items.length;
+  const answered = items.filter((it) => it.answer).length;
+  const score = items.filter((it) => it.answer?.correct).length;
+  const done = total > 0 && answered >= total;
+  const weatherLine = weather ? weatherSummary(t, weather) : null;
 
   return (
     <Sheet>
       <SheetTitle ref={titleRef} note={<span lang="fr">{fullDate(session.date)}</span>}>
-        {t("today.title")}
+        <span lang="fr">{t("today.title")}</span>
       </SheetTitle>
       {weatherLine && <p className="-mt-3 mb-6 text-small text-fg-2">{weatherLine}</p>}
 
@@ -220,7 +221,7 @@ function TodaySheet() {
           <Translated fr={article.article_fr} en={article.article_en} />
           {article.key_vocabulary?.length > 0 && (
             <div className="mt-4">
-              <WordList label={t("today.keyWords")} rows={vocabularyRows(article.key_vocabulary, items)} />
+              <WordList label={t("today.keyWords")} rows={vocabularyRows(article.key_vocabulary)} />
             </div>
           )}
         </Section>
@@ -238,7 +239,7 @@ function TodaySheet() {
       )}
 
       {items.length > 0 && (
-        <Section id="today-practice" title={t("today.practice")} note={`${session.answered}/${session.total}`}>
+        <Section id="today-practice" title={t("today.practice")} note={`${answered}/${total}`}>
           <ol role="list" aria-labelledby="today-practice" className="m-0 list-none p-0">
             {items.map((item) => (
               <SessionQuestion key={item.id} item={item} onAnswer={answer} />
@@ -247,13 +248,15 @@ function TodaySheet() {
           {/* Always mounted, so the score is announced when it is filled. */}
           <p role="status" className="m-0 mt-4 font-editorial text-[20px] text-pen">
             {done
-              ? t("today.scoreLine", { answered: session.answered, total: session.total, count: session.score })
+              ? t("today.scoreLine", { answered, total, count: score })
               : null}
           </p>
         </Section>
       )}
 
-      {examples?.length > 0 && (
+      {/* The examples practise the same targets, so they wait until every
+          question is answered: nothing on the page gives an answer away. */}
+      {done && examples?.length > 0 && (
         <Section id="today-examples" title={t("today.examples")}>
           <ul role="list" className="m-0 flex list-none flex-col gap-3 p-0">
             {examples.map((ex, i) => (

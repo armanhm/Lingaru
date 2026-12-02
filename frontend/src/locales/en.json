@@ -9,6 +9,8 @@
     "saving": "Saving…",
     "cancel": "Cancel",
     "loading": "Loading…",
+    "pageError": "This page could not load.",
+    "reload": "Reload",
     "error": "Error",
     "retry": "Retry",
     "back": "Back",
@@ -79,6 +81,7 @@
     "rightAnswer": "Right answer: ",
     "answerError": "We could not save that answer. Try again.",
     "weatherLine": "{{city}}: {{condition}}, {{low}} to {{high}} °C",
+    "weatherLineOne": "{{city}}: {{condition}}, {{temp}} °C",
     "conditions": {
       "clear": "Clear",
       "cloudy": "Cloudy",

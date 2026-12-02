@@ -78,7 +78,8 @@ beforeEach(async () => {
 describe("Today", () => {
   it("renders article, weather, questions and steps", async () => {
     renderToday();
-    expect(await screen.findByRole("heading", { level: 1, name: "Aujourd'hui" })).toBeInTheDocument();
+    const title = await screen.findByRole("heading", { level: 1, name: "Aujourd'hui" });
+    expect(within(title).getByText("Aujourd'hui")).toHaveAttribute("lang", "fr");
     expect(screen.getByText("mardi 1 décembre 2026")).toHaveAttribute("lang", "fr");
     expect(screen.getByRole("heading", { name: "Read" })).toBeInTheDocument();
     expect(screen.getByText("Le marché du matin")).toBeInTheDocument();
@@ -94,7 +95,9 @@ describe("Today", () => {
     expect(screen.getByRole("button", { name: "True" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "False" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Écrivez : the sun" })).toBeInTheDocument();
-    expect(screen.getByText("Il pleut.")).toBeInTheDocument();
+    // The examples wait until every question is answered.
+    expect(screen.queryByText("Il pleut.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Examples" })).not.toBeInTheDocument();
     const details = screen.getByText("How this was made").closest("details");
     expect(details).not.toHaveAttribute("open");
     expect(within(details).getByText("Wrote 3 questions")).toBeInTheDocument();
@@ -120,21 +123,103 @@ describe("Today", () => {
     expect(within(words).getByText("le marché")).toHaveAttribute("lang", "fr");
   });
 
-  it("shows a word's translation once its Translate question is answered", async () => {
+  it("shows a word's translation when the answer response reveals it", async () => {
     const user = userEvent.setup();
     getToday.mockResolvedValue(
-      reply({ items: [{ id: "q1", kind: "short", prompt: "Translate: ouvrir" }], total: 1 }),
+      reply({ items: [{ id: "q1", kind: "short", prompt: "What does ouvrir mean?" }], total: 1 }),
     );
     answerToday.mockResolvedValue({
-      data: { correct: true, expected: "to open", explanation: "", answered: 1, total: 1, score: 1 },
+      data: {
+        correct: true,
+        expected: "to open",
+        explanation: "",
+        answered: 1,
+        total: 1,
+        score: 1,
+        key_vocabulary: [
+          { fr: "le marché", en: "market" },
+          { fr: "ouvrir", en: "to open" },
+        ],
+      },
     });
     renderToday();
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByText("to open", { selector: "span" })).not.toBeInTheDocument();
-    await user.type(screen.getByRole("textbox", { name: "Translate: ouvrir" }), "to open");
-    await user.click(screen.getByRole("button", { name: "Check" }));
     const words = screen.getByRole("list", { name: "Key words" });
+    expect(within(words).queryByText("to open")).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "What does ouvrir mean?" }), "to open");
+    await user.click(screen.getByRole("button", { name: "Check" }));
     expect(await within(words).findByText("to open")).toBeInTheDocument();
+  });
+
+  it("puts lang=fr on mcq options only, not on prompts, inputs, True or False", async () => {
+    renderToday();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.getByText("Quel est le bon article ?")).not.toHaveAttribute("lang");
+    expect(screen.getByRole("textbox", { name: "Écrivez : the sun" })).not.toHaveAttribute("lang");
+    expect(screen.getByRole("button", { name: "True" }).closest("[lang]")).toBeNull();
+    expect(screen.getByText("le", { selector: "span" })).toHaveAttribute("lang", "fr");
+  });
+
+  it("does not mark a short answer or True and False as French", async () => {
+    getToday.mockResolvedValue(
+      reply({
+        answered: 2,
+        items: [
+          { id: "q2", kind: "true_false", prompt: "P", answer: { given: true, correct: false, expected: false, explanation: "" } },
+          { id: "q3", kind: "short", prompt: "Translate: le soleil", answer: { given: "the moon", correct: false, expected: "the sun", explanation: "" } },
+        ],
+        total: 2,
+      }),
+    );
+    renderToday();
+    for (const text of ["True", "False", "the moon", "the sun"]) {
+      const el = await screen.findByText(text, { selector: "s, span" });
+      expect(el.closest("[lang]")?.getAttribute("lang")).not.toBe("fr");
+    }
+  });
+
+  it("shows the examples once every question is answered", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(
+      reply({ items: [{ id: "q1", kind: "mcq", prompt: "P1", options: ["a", "b"] }], total: 1 }),
+    );
+    answerToday.mockResolvedValue({
+      data: { correct: true, expected: "a", explanation: "", answered: 1, total: 1, score: 1 },
+    });
+    renderToday();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText("Il pleut.")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "a" }));
+    expect(await screen.findByRole("heading", { name: "Examples" })).toBeInTheDocument();
+    expect(screen.getByText("Il pleut.")).toBeInTheDocument();
+  });
+
+  it("derives the counters from the items, whatever order the replies arrive in", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(
+      reply({
+        items: [
+          { id: "q1", kind: "mcq", prompt: "P1", options: ["a", "b"] },
+          { id: "q2", kind: "mcq", prompt: "P2", options: ["c", "d"] },
+        ],
+        total: 2,
+      }),
+    );
+    // The second reply carries stale counters, as if it had been overtaken.
+    answerToday
+      .mockResolvedValueOnce({ data: { correct: true, expected: "a", explanation: "", answered: 1, total: 2, score: 1 } })
+      .mockResolvedValueOnce({ data: { correct: false, expected: "c", explanation: "", answered: 1, total: 2, score: 0 } });
+    renderToday();
+    await user.click(await screen.findByRole("button", { name: "a" }));
+    await user.click(await screen.findByRole("button", { name: "d" }));
+    expect(await screen.findByText("2 of 2 answered, 1 right")).toBeInTheDocument();
+    expect(screen.getByText("2/2")).toBeInTheDocument();
+  });
+
+  it("writes one temperature when low equals high", async () => {
+    getToday.mockResolvedValue(reply({ weather: { ...session().weather, low: 6.6, high: 7.4 } }));
+    renderToday();
+    expect(await screen.findByText("Paris: Rain, 7 °C")).toBeInTheDocument();
   });
 
   it("hides the weather section when weather is null", async () => {

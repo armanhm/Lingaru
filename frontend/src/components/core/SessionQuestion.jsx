@@ -24,10 +24,13 @@ function Answered({ item, ref }) {
   const { t } = useTranslation();
   const shown = useShown();
   const { given, correct, expected, explanation } = item.answer;
+  // Only mcq options are known to be French; a true or false label follows
+  // the interface, and a short answer may be English (a translation).
+  const lang = item.kind === "mcq" ? "fr" : undefined;
   return (
     <div ref={ref} tabIndex={-1} className="mt-2 focus:outline-hidden">
       {correct ? (
-        <p lang="fr" className="m-0 flex items-center gap-2 text-ok">
+        <p lang={lang} className="m-0 flex items-center gap-2 text-ok">
           <CheckIcon size={18} aria-hidden="true" />
           <span className="sr-only">{t("today.correct")}</span>
           <span>{shown(item, given)}</span>
@@ -35,9 +38,9 @@ function Answered({ item, ref }) {
       ) : (
         <p className="m-0 flex flex-wrap items-baseline gap-x-3">
           <span className="sr-only">{t("today.yourAnswer")}</span>
-          <s lang="fr" className="text-err">{shown(item, given)}</s>
+          <s lang={lang} className="text-err">{shown(item, given)}</s>
           <span className="sr-only">{t("today.rightAnswer")}</span>
-          <span lang="fr" className="text-ok">{shown(item, expected)}</span>
+          <span lang={lang} className="text-ok">{shown(item, expected)}</span>
         </p>
       )}
       {explanation ? <p className="m-0 mt-1 max-w-[70ch] text-small leading-[1.5] text-fg-2">{explanation}</p> : null}
@@ -89,7 +92,7 @@ export default function SessionQuestion({ item, onAnswer }) {
   return (
     <li className={cx("min-w-0 border-b border-line-soft py-4 first:pt-0 last:border-b-0")}>
       <SheetLine>
-        <p id={promptId} lang="fr" className="m-0 mb-2 max-w-[70ch] text-body leading-[1.5] text-fg">
+        <p id={promptId} className="m-0 mb-2 max-w-[70ch] text-body leading-[1.5] text-fg">
           {item.prompt}
         </p>
       </SheetLine>
@@ -115,7 +118,6 @@ export default function SessionQuestion({ item, onAnswer }) {
           {item.kind === "short" && (
             <form onSubmit={submit} className="flex flex-wrap items-start gap-2">
               <Input
-                lang="fr"
                 aria-labelledby={promptId}
                 value={text}
                 onChange={(e) => setText(e.target.value)}

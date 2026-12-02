@@ -14,6 +14,7 @@ import OddOneOutQuestion from "../components/quiz/OddOneOutQuestion";
 import ReorderQuestion from "../components/quiz/ReorderQuestion";
 import ErrorDetectQuestion from "../components/quiz/ErrorDetectQuestion";
 import ListenChooseQuestion from "../components/quiz/ListenChooseQuestion";
+import { ErrorIcon, SuccessIcon } from "../components/icons";
 
 function ProgressBar({ current, total }) {
   const pct = total > 0 ? Math.round((current / total) * 100) : 0;
@@ -125,7 +126,7 @@ function FeedbackBanner({ result, onContinue }) {
     >
       <div className={`absolute inset-x-0 top-0 h-1 bg-linear-to-r ${result.is_correct ? "from-success-500 to-info-500" : "from-danger-500 to-accent-500"}`} />
       <div className="flex items-center gap-2.5 mb-2">
-        <span className="text-2xl">{result.is_correct ? "✅" : "❌"}</span>
+        <span className="text-2xl">{result.is_correct ? <SuccessIcon size={18} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={18} className="text-danger-600 dark:text-danger-400" />}</span>
         <span
           className={`font-extrabold text-h4 ${
             result.is_correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"
@@ -178,7 +179,7 @@ function ReviewList({ answers }) {
               }`}
             >
               <div className="flex items-start gap-2">
-                <span className="text-base mt-0.5">{a.is_correct ? "✅" : "❌"}</span>
+                <span className="text-base mt-0.5">{a.is_correct ? <SuccessIcon size={18} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={18} className="text-danger-600 dark:text-danger-400" />}</span>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-surface-800 dark:text-surface-200 truncate">
                     {a.prompt}
@@ -207,16 +208,15 @@ function ScoreSummary({ result, lessonId, answers }) {
       ? Math.round((result.score / result.total_questions) * 100)
       : 0;
 
-  const { emoji, headline, subline, tone, celebrate } =
-    pct === 100 ? { emoji: "🌟", headline: "Perfect!",       subline: "Flawless run. That's exam-level work.",   tone: "celebratory", celebrate: true  } :
-    pct >= 80   ? { emoji: "🎉", headline: "Great job!",     subline: "Strong performance, nearly there.",      tone: "celebratory", celebrate: true  } :
-    pct >= 60   ? { emoji: "👍", headline: "Good effort!",   subline: "You're building real momentum.",           tone: "neutral",     celebrate: false } :
-                  { emoji: "💪", headline: "Keep practicing",subline: "Every mistake is a step forward.",         tone: "retry",       celebrate: false };
+  const { headline, subline, tone, celebrate } =
+    pct === 100 ? { headline: "Perfect!",       subline: "Flawless run. That's exam-level work.",   tone: "celebratory", celebrate: true  } :
+    pct >= 80   ? { headline: "Great job!",     subline: "Strong performance, nearly there.",      tone: "celebratory", celebrate: true  } :
+    pct >= 60   ? { headline: "Good effort!",   subline: "You're building real momentum.",           tone: "neutral",     celebrate: false } :
+                  { headline: "Keep practicing",subline: "Every mistake is a step forward.",         tone: "retry",       celebrate: false };
 
   return (
     <>
       <TriumphHero
-        emoji={emoji}
         headline={headline}
         subline={`${subline} · ${result.lesson_title}`}
         tone={tone}

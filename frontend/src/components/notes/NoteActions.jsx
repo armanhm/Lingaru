@@ -73,7 +73,6 @@ export default function NoteActions({ noteId }) {
             </>
           ) : (
             <>
-              <span aria-hidden>📚</span>
               {t("ourNotes.actions.addToSrs")}
             </>
           )}
@@ -91,7 +90,6 @@ export default function NoteActions({ noteId }) {
             </>
           ) : (
             <>
-              <span aria-hidden>🎯</span>
               {t("ourNotes.actions.generateQuiz")}
             </>
           )}

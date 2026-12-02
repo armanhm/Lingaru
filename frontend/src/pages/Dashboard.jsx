@@ -247,7 +247,6 @@ function HybridHeader({ user, stats, animatedXP }) {
           </span>
         )}
       <div className="flex items-center gap-2 px-3 py-2 rounded-full bg-white dark:bg-surface-900/60 border border-surface-200 dark:border-surface-800 shadow-xs">
-        <span className="animate-flame inline-block origin-bottom">🔥</span>
         <span className="text-[13px] font-bold text-surface-900 dark:text-surface-50 num">{stats?.current_streak ?? 0}</span>
         <span className="text-[12px] text-surface-500 dark:text-surface-400">{t("dashboard.streakLabel")}</span>
         <span className="w-px h-4 bg-surface-200 dark:bg-surface-700 mx-1" />
@@ -610,7 +609,7 @@ function RecentActivity({ trend }) {
     events.push({
       t: t("dashboard.activity.today"),
       txt: t("dashboard.activity.streakDays", { count: trend.streak }),
-      score: "🔥",
+      score: "",
       tone: "success",
     });
   }
@@ -639,11 +638,13 @@ function RecentActivity({ trend }) {
               <p className="text-[13px] text-surface-800 dark:text-surface-100 truncate">{e.txt}</p>
               <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-surface-400 dark:text-surface-500">{e.t}</p>
             </div>
-            <span className={`text-[11px] font-mono num font-semibold shrink-0 ${
-              e.tone === "success" ? "text-success-600 dark:text-success-400" :
-              e.tone === "primary" ? "text-primary-600 dark:text-primary-400" :
-                                     "text-danger-600 dark:text-danger-400"
-            }`}>{e.score}</span>
+            {e.score && (
+              <span className={`text-[11px] font-mono num font-semibold shrink-0 ${
+                e.tone === "success" ? "text-success-600 dark:text-success-400" :
+                e.tone === "primary" ? "text-primary-600 dark:text-primary-400" :
+                                       "text-danger-600 dark:text-danger-400"
+              }`}>{e.score}</span>
+            )}
           </li>
         ))}
       </ul>

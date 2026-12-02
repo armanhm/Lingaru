@@ -4,6 +4,7 @@ import { submitGrammarAnswer, completeGrammarSession } from "../api/grammar";
 import { useToast } from "../contexts/ToastContext";
 import { TriumphHero, EmptyState } from "../components/ui";
 import { markActivity, clearActivity } from "../hooks/useResumeSession";
+import { ErrorIcon, SuccessIcon, WarningIcon } from "../components/icons";
 
 const FEEDBACK_DELAY = 350;
 
@@ -201,7 +202,7 @@ export default function GrammarDrill() {
   }, [feedback, handleNext]);
 
   if (error) {
-    return <EmptyState icon="⚠️" title="Drill unavailable" subtitle={error} tone="warn" action={
+    return <EmptyState icon={<WarningIcon size={40} className="text-warn-600 dark:text-warn-400" />} title="Drill unavailable" subtitle={error} tone="warn" action={
       <Link to="/grammar" className="btn-primary btn-md">Back to Grammar</Link>
     } />;
   }
@@ -217,7 +218,6 @@ export default function GrammarDrill() {
   /* ── Done ────────────────────────────────────────────── */
   if (done && summary) {
     const acc = summary.accuracy ?? 0;
-    const emoji = acc === 100 ? "🌟" : acc >= 70 ? "🎉" : acc >= 50 ? "👍" : "💪";
     const headline = acc === 100 ? "Perfect drill!" : acc >= 70 ? "Strong work" : acc >= 50 ? "Keep going" : "Practice pays off";
     const subline = summary.new_status === "mastered"
       ? "Topic mastered, it'll resurface for review in a few weeks."
@@ -227,7 +227,6 @@ export default function GrammarDrill() {
 
     return (
       <TriumphHero
-        emoji={emoji}
         headline={headline}
         subline={subline}
         tone={acc >= 70 ? "celebratory" : acc >= 50 ? "neutral" : "retry"}
@@ -320,7 +319,7 @@ export default function GrammarDrill() {
             : "border-danger-200 dark:border-danger-800 bg-danger-50 dark:bg-danger-700/15"
         }`}>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xl">{feedback.is_correct ? "✅" : "❌"}</span>
+            <span className="text-xl">{feedback.is_correct ? <SuccessIcon size={20} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={20} className="text-danger-600 dark:text-danger-400" />}</span>
             <span className={`font-bold ${feedback.is_correct ? "text-success-700 dark:text-success-200" : "text-danger-700 dark:text-danger-200"}`}>
               {feedback.is_correct ? "Correct!" : "Not quite"}
             </span>

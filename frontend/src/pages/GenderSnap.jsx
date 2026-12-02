@@ -6,6 +6,7 @@ import useScoreSubmitErrorToast from "../hooks/useScoreSubmitErrorToast";
 import AudioPlayButton from "../components/AudioPlayButton";
 import { useCountUp, staggerDelay } from "../hooks/useAnimations";
 import { useAuth } from "../contexts/AuthContext";
+import { ErrorIcon, SuccessIcon } from "../components/icons";
 
 const DEFAULT_ROUNDS = 10;
 const SWIPE_THRESHOLD = 60;
@@ -195,9 +196,6 @@ export default function GenderSnap() {
     const pct = words.length > 0 ? Math.round((score / words.length) * 100) : 0;
     return (
       <div className="max-w-xl mx-auto py-8 space-y-6 text-center">
-        <div className="animate-bounce-in text-6xl mb-2">
-          {pct === 100 ? "🌟" : pct >= 60 ? "🎉" : "💪"}
-        </div>
         <h2 className="text-2xl font-bold text-surface-900 dark:text-surface-100 animate-fade-in-up">
           {pct === 100 ? "Gender Master!" : pct >= 60 ? "Well Done!" : "Keep Practicing!"}
         </h2>
@@ -224,7 +222,7 @@ export default function GenderSnap() {
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <span>{r.correct ? "✅" : "❌"}</span>
+                  <span>{r.correct ? <SuccessIcon size={18} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={18} className="text-danger-600 dark:text-danger-400" />}</span>
                   <span className={`font-bold ${r.word.isM ? "text-info-600 dark:text-info-400" : "text-pink-600 dark:text-pink-400"}`}>
                     {r.word.isM ? "le" : "la"}
                   </span>
@@ -332,7 +330,7 @@ export default function GenderSnap() {
                 : "bg-danger-50 dark:bg-danger-900/20 border border-danger-200 dark:border-danger-800"
             }`}>
               <div className="flex items-center justify-center gap-2">
-                <span className="text-xl animate-pop-in">{resultFlash === "correct" ? "✅" : "❌"}</span>
+                <span className="text-xl animate-pop-in">{resultFlash === "correct" ? <SuccessIcon size={18} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={18} className="text-danger-600 dark:text-danger-400" />}</span>
                 <span className={`text-sm font-bold ${
                   resultFlash === "correct"
                     ? "text-success-700 dark:text-success-300"

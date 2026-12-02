@@ -6,6 +6,7 @@ import useScoreSubmitErrorToast from "../hooks/useScoreSubmitErrorToast";
 import AudioPlayButton from "../components/AudioPlayButton";
 import { useCountUp, staggerDelay } from "../hooks/useAnimations";
 import { useAuth } from "../contexts/AuthContext";
+import { ErrorIcon, SuccessIcon } from "../components/icons";
 
 const DEFAULT_ROUNDS = 8;
 const DEFAULT_TIMER = 30;
@@ -325,9 +326,6 @@ export default function WordScramble() {
     const pct = words.length > 0 ? Math.round((score / words.length) * 100) : 0;
     return (
       <div className="max-w-xl mx-auto py-8 space-y-6 text-center">
-        <div className="animate-bounce-in text-6xl mb-2">
-          {pct === 100 ? "🌟" : pct >= 60 ? "🎉" : "💪"}
-        </div>
         <h2 className="text-2xl font-bold text-surface-900 dark:text-surface-100 animate-fade-in-up">
           {pct === 100 ? "Perfect!" : pct >= 60 ? "Great job!" : "Keep practicing!"}
         </h2>
@@ -357,7 +355,7 @@ export default function WordScramble() {
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <span>{r.correct ? "✅" : "❌"}</span>
+                  <span>{r.correct ? <SuccessIcon size={18} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={18} className="text-danger-600 dark:text-danger-400" />}</span>
                   <span className="font-semibold text-surface-800 dark:text-surface-200">{r.word.french}</span>
                 </div>
                 <span className="text-xs text-surface-500 dark:text-surface-400">{r.word.english}</span>
@@ -481,7 +479,7 @@ export default function WordScramble() {
                 : "bg-danger-50 dark:bg-danger-900/20"
             }`}>
               <div className="flex items-center justify-center gap-2 mb-1">
-                <span className="text-2xl">{resultState === "correct" ? "✅" : "❌"}</span>
+                <span className="text-2xl">{resultState === "correct" ? <SuccessIcon size={18} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={18} className="text-danger-600 dark:text-danger-400" />}</span>
                 <span className={`text-lg font-bold ${
                   resultState === "correct"
                     ? "text-success-700 dark:text-success-300"

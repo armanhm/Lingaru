@@ -46,9 +46,7 @@ export default function GenderSnapInline() {
     return (
       <InlineRoundWidget
         title="Gender Snap"
-        emoji="⚧"
         empty
-        emptyEmoji="🇬🇧"
         emptyMessage={t("common.comingSoonForEnglish")}
         emptyHint={t("common.askAssistantInstead")}
       />
@@ -58,7 +56,6 @@ export default function GenderSnapInline() {
   return (
     <InlineRoundWidget
       title="Gender Snap"
-      emoji="⚧"
       loading={loading}
       empty={!word && !loading}
       emptyMessage="Pas encore de noms genrés à pratiquer."
@@ -119,7 +116,7 @@ export default function GenderSnapInline() {
           {picked && (
             <p className={`text-[12px] text-center font-semibold ${correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>
               {correct
-                ? `✓ Bien joué ! C'est ${word.gender === "m" ? "le" : "la"} ${word.displayText}.`
+                ? `Bien joué ! C'est ${word.gender === "m" ? "le" : "la"} ${word.displayText}.`
                 : `La réponse était ${word.gender === "m" ? "le" : "la"} ${word.displayText}.`}
             </p>
           )}

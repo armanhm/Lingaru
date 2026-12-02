@@ -63,9 +63,7 @@ export default function ConjugationInline() {
     return (
       <InlineRoundWidget
         title="Conjugation"
-        emoji="📝"
         empty
-        emptyEmoji="🇬🇧"
         emptyMessage={t("common.comingSoonForEnglish")}
         emptyHint={t("common.askAssistantInstead")}
       />
@@ -92,11 +90,9 @@ export default function ConjugationInline() {
   return (
     <InlineRoundWidget
       title="Conjugaison"
-      emoji="📝"
       loading={loading}
       empty={(!verbs.length || !tenses.length) && !loading}
       emptyMessage={error || "Pas de verbe à conjuguer pour le moment."}
-      emptyEmoji={error ? "⚠️" : "📝"}
       emptyHint={error ? undefined : "Les verbes seront ajoutés au fur et à mesure de tes leçons."}
       emptyCtaTo={error ? undefined : "/practice/conjugation"}
       emptyCtaLabel={error ? undefined : "Aller à Conjugaison →"}
@@ -148,7 +144,7 @@ export default function ConjugationInline() {
           ) : (
             <div className="space-y-1 text-center">
               <p className={`text-[12px] font-semibold ${feedback.is_correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>
-                {feedback.is_correct ? "✓ Bonne réponse !" : `Forme correcte : ${feedback.correct_answer}`}
+                {feedback.is_correct ? "Bonne réponse !" : `Forme correcte : ${feedback.correct_answer}`}
               </p>
               {feedback.explanation && (
                 <p className="text-[11px] text-surface-500 dark:text-surface-400">

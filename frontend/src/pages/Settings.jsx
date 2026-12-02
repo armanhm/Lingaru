@@ -13,10 +13,11 @@ import {
 } from "../api/memory";
 import { PageHeader } from "../components/ui";
 import ModePicker from "../components/settings/ModePicker";
+import { WarningIcon } from "../components/icons";
 
 const UI_LANGUAGE_OPTIONS = [
-  { value: "en", label: "English",   flag: "🇬🇧" },
-  { value: "fr", label: "Français",  flag: "🇫🇷" },
+  { value: "en", label: "English" },
+  { value: "fr", label: "Français" },
 ];
 
 const LEVEL_OPTIONS = [
@@ -52,26 +53,21 @@ const DEFAULT_PREFS = {
 };
 
 const TABS = [
-  { id: "profile",    labelKey: "settings.tabs.profile",    icon: "👤", tint: "from-primary-500 to-purple-600" },
-  { id: "appearance", labelKey: "settings.tabs.appearance", icon: "🎨", tint: "from-accent-500 to-warn-500" },
-  { id: "learning",   labelKey: "settings.tabs.learning",   icon: "📚", tint: "from-info-500 to-primary-600" },
-  { id: "games",      labelKey: "settings.tabs.games",      icon: "🎮", tint: "from-success-500 to-info-500" },
-  { id: "security",   labelKey: "settings.tabs.security",   icon: "🔒", tint: "from-danger-500 to-accent-600" },
-  { id: "memory",     labelKey: "settings.tabs.memory",     icon: "🧠", tint: "from-info-500 to-emerald-500" },
-  { id: "mode",       labelKey: "settings.tabs.mode",       icon: "🧭", tint: "from-rose-500 to-purple-600" },
+  { id: "profile",    labelKey: "settings.tabs.profile", tint: "from-primary-500 to-purple-600" },
+  { id: "appearance", labelKey: "settings.tabs.appearance", tint: "from-accent-500 to-warn-500" },
+  { id: "learning",   labelKey: "settings.tabs.learning", tint: "from-info-500 to-primary-600" },
+  { id: "games",      labelKey: "settings.tabs.games", tint: "from-success-500 to-info-500" },
+  { id: "security",   labelKey: "settings.tabs.security", tint: "from-danger-500 to-accent-600" },
+  { id: "memory",     labelKey: "settings.tabs.memory", tint: "from-info-500 to-emerald-500" },
+  { id: "mode",       labelKey: "settings.tabs.mode", tint: "from-rose-500 to-purple-600" },
 ];
 
-function SectionCard({ title, description, icon, tint = "from-primary-500 to-purple-600", children }) {
+function SectionCard({ title, description, tint = "from-primary-500 to-purple-600", children }) {
   return (
     <div className="card relative overflow-hidden mb-5 animate-fade-in-up">
       <div className={`absolute inset-x-0 top-0 h-1 bg-linear-to-r ${tint}`} />
       <div className="px-6 pt-5 pb-4 border-b border-surface-100 dark:border-surface-700/50">
         <div className="flex items-center gap-3">
-          {icon && (
-            <div className={`shrink-0 w-10 h-10 rounded-xl bg-linear-to-br ${tint} text-white flex items-center justify-center text-lg shadow-glow-primary`}>
-              {icon}
-            </div>
-          )}
           <div className="min-w-0">
             <h2 className="text-h4 text-surface-900 dark:text-surface-100">{title}</h2>
             {description && <p className="text-caption text-surface-500 dark:text-surface-400 mt-0.5">{description}</p>}
@@ -137,10 +133,9 @@ function SelectInput({ value, onChange, options, className = "" }) {
   );
 }
 
-function GroupHeader({ icon, title }) {
+function GroupHeader({ title }) {
   return (
     <div className="flex items-center gap-2 pt-2 first:pt-0">
-      <span className="text-base">{icon}</span>
       <p className="text-eyebrow uppercase font-bold text-surface-500 dark:text-surface-400 tracking-wider">{title}</p>
       <div className="flex-1 h-px bg-surface-200 dark:bg-surface-700" />
     </div>
@@ -273,9 +268,6 @@ function MemoryPanel() {
     <div className="space-y-8">
       {/* Panel header with brain mark for visual anchor */}
       <div className="flex items-start gap-3">
-        <div aria-hidden="true" className="hidden sm:flex shrink-0 w-10 h-10 items-center justify-center rounded-lg bg-linear-to-br from-info-500 to-emerald-500 text-white text-lg">
-          🧠
-        </div>
         <div>
           <h2 className="text-xl font-bold text-surface-900 dark:text-surface-50 leading-tight">
             {t("settings.memory.title")}
@@ -340,7 +332,6 @@ function MemoryPanel() {
         <div className="text-sm text-surface-500">…</div>
       ) : notes.length === 0 ? (
         <div className="rounded-xl border border-dashed border-surface-200 dark:border-surface-800 px-6 py-8 text-center">
-          <div aria-hidden="true" className="text-3xl mb-2">📝</div>
           <p className="text-sm text-surface-600 dark:text-surface-300 max-w-sm mx-auto">
             {t("settings.memory.empty")}
           </p>
@@ -710,7 +701,6 @@ export default function Settings() {
         eyebrow={t("settings.pageEyebrow")}
         title={t("settings.pageTitle")}
         subtitle={t("settings.pageSubtitle")}
-        icon="⚙️"
         gradient
       />
 
@@ -726,7 +716,6 @@ export default function Settings() {
         aria-haspopup="dialog"
       >
         <span className="flex items-center gap-2 text-sm font-semibold">
-          <span aria-hidden="true" className="text-base">{activeTabConfig?.icon}</span>
           <span>{activeTabConfig ? t(activeTabConfig.labelKey) : ""}</span>
         </span>
         <svg className="w-5 h-5 text-surface-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -783,7 +772,6 @@ export default function Settings() {
                     }`}
                   >
                     {isActive && <span className={`absolute inset-0 rounded-lg bg-linear-to-br ${tab.tint}`} />}
-                    <span aria-hidden="true" className="relative z-10 text-base">{tab.icon}</span>
                     <span className="relative z-10">{t(tab.labelKey)}</span>
                   </button>
                 );
@@ -820,7 +808,6 @@ export default function Settings() {
                     className={`absolute left-1 top-2 bottom-2 w-[3px] rounded-full bg-linear-to-b ${tab.tint} opacity-0 group-hover:opacity-100 transition-opacity`}
                   />
                 )}
-                <span className="relative z-10 text-base transition-transform group-hover:scale-110">{tab.icon}</span>
                 <span className="relative z-10">{t(tab.labelKey)}</span>
               </button>
             );
@@ -830,7 +817,7 @@ export default function Settings() {
         <div className="flex-1 min-w-0">
           {/* Profile tab */}
           {activeTab === "profile" && (
-        <SectionCard title="Profile" description="Your account information and learning goals" icon="👤" tint="from-primary-500 to-purple-600">
+        <SectionCard title="Profile" description="Your account information and learning goals" tint="from-primary-500 to-purple-600">
           <form onSubmit={handleProfileSave} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -850,8 +837,8 @@ export default function Settings() {
                   onChange={(e) => handleTargetLanguageChange(e.target.value)}
                   className="input"
                 >
-                  <option value="fr">🇫🇷 {t("languages.fr")}</option>
-                  <option value="en">🇬🇧 {t("languages.en")}</option>
+                  <option value="fr">{t("languages.fr")}</option>
+                  <option value="en">{t("languages.en")}</option>
                 </select>
               </div>
               <div>
@@ -879,7 +866,6 @@ export default function Settings() {
         <SectionCard
           title={t("settings.language.title")}
           description={t("settings.language.description")}
-          icon="🌐"
           tint="from-info-500 to-primary-600"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
@@ -897,7 +883,6 @@ export default function Settings() {
                       : "border-surface-200 dark:border-surface-700 hover:border-primary-300 dark:hover:border-primary-700"
                   }`}
                 >
-                  <span className="text-2xl">{opt.flag}</span>
                   <span className="flex-1">
                     <span className="block text-[14px] font-bold text-surface-900 dark:text-surface-50">{opt.label}</span>
                     <span className="block text-[11px] font-mono uppercase tracking-wider text-surface-500 dark:text-surface-400 mt-0.5">{opt.value}</span>
@@ -922,7 +907,6 @@ export default function Settings() {
           <SectionCard
             title={t("settings.mode.title")}
             description={t("settings.mode.description")}
-            icon="🧭"
             tint="from-rose-500 to-purple-600"
           >
             <ModePicker mode={mode} onSelect={setMode} />
@@ -931,7 +915,6 @@ export default function Settings() {
           <SectionCard
             title={t("settings.mode.currentLevelTitle")}
             description={t("settings.mode.currentLevelDescription")}
-            icon="📐"
             tint="from-info-500 to-primary-600"
           >
             <select
@@ -964,10 +947,10 @@ export default function Settings() {
 
       {/* Appearance tab */}
       {activeTab === "appearance" && (
-        <SectionCard title="Appearance" description="Theme and visual preferences" icon="🎨" tint="from-accent-500 to-warn-500">
+        <SectionCard title="Appearance" description="Theme and visual preferences" tint="from-accent-500 to-warn-500">
           <FieldRow label="Theme" description="Switch between light and dark mode">
             <div className="flex items-center gap-3">
-              <span className="text-sm font-medium text-surface-600 dark:text-surface-400">{dark ? "🌙 Dark" : "☀️ Light"}</span>
+              <span className="text-sm font-medium text-surface-600 dark:text-surface-400">{dark ? "Dark" : "Light"}</span>
               <Toggle checked={dark} onChange={toggleTheme} />
             </div>
           </FieldRow>
@@ -977,7 +960,7 @@ export default function Settings() {
       {/* Learning tab */}
       {activeTab === "learning" && (
         <>
-          <SectionCard title="Flashcards" description="Customize your daily flashcard review sessions" icon="🃏" tint="from-info-500 to-primary-600">
+          <SectionCard title="Flashcards" description="Customize your daily flashcard review sessions" tint="from-info-500 to-primary-600">
             <FieldRow label="Cards per session" description="How many flashcards to review each time">
               <NumberStepper value={prefs.flashcard_count} onChange={(v) => setPref("flashcard_count", v)} min={5} max={100} step={5} />
             </FieldRow>
@@ -1004,7 +987,7 @@ export default function Settings() {
             </FieldRow>
           </SectionCard>
 
-          <SectionCard title="Practice" description="Question counts and difficulty for practice modes" icon="🎯" tint="from-primary-500 to-info-500">
+          <SectionCard title="Practice" description="Question counts and difficulty for practice modes" tint="from-primary-500 to-info-500">
             <FieldRow label="Quiz questions" description="Number of questions per quiz session">
               <NumberStepper value={prefs.quiz_questions} onChange={(v) => setPref("quiz_questions", v)} min={5} max={50} step={5} />
             </FieldRow>
@@ -1027,7 +1010,7 @@ export default function Settings() {
             </FieldRow>
           </SectionCard>
 
-          <SectionCard title="Coaching" description="Feedback and notification preferences" icon="🎓" tint="from-success-500 to-info-500">
+          <SectionCard title="Coaching" description="Feedback and notification preferences" tint="from-success-500 to-info-500">
             <FieldRow label="Coach tips" description="Show personalized coaching insights on the dashboard">
               <Toggle checked={prefs.coaching_tips} onChange={(v) => setPref("coaching_tips", v)} />
             </FieldRow>
@@ -1047,8 +1030,8 @@ export default function Settings() {
       {/* Mini Games tab */}
       {activeTab === "games" && (
         <>
-          <SectionCard title="Mini games" description="Customize difficulty and length of each mini game" icon="🎮" tint="from-success-500 to-info-500">
-            <GroupHeader icon="🔤" title="Word Scramble" />
+          <SectionCard title="Mini games" description="Customize difficulty and length of each mini game" tint="from-success-500 to-info-500">
+            <GroupHeader title="Word Scramble" />
             <FieldRow label="Words per game" description="Number of words to unscramble each round">
               <NumberStepper value={prefs.word_scramble_rounds} onChange={(v) => setPref("word_scramble_rounds", v)} min={3} max={20} step={1} />
             </FieldRow>
@@ -1056,7 +1039,7 @@ export default function Settings() {
               <NumberStepper value={prefs.word_scramble_timer} onChange={(v) => setPref("word_scramble_timer", v)} min={10} max={60} step={5} />
             </FieldRow>
 
-            <GroupHeader icon="🃏" title="Match Pairs" />
+            <GroupHeader title="Match Pairs" />
             <FieldRow label="Number of pairs" description="French–English pairs to match (more = harder)">
               <NumberStepper value={prefs.match_pairs_count} onChange={(v) => setPref("match_pairs_count", v)} min={4} max={10} step={1} />
             </FieldRow>
@@ -1064,17 +1047,17 @@ export default function Settings() {
               <NumberStepper value={prefs.match_pairs_preview} onChange={(v) => setPref("match_pairs_preview", v)} min={1} max={10} step={1} />
             </FieldRow>
 
-            <GroupHeader icon="⚡" title="Gender Snap" />
+            <GroupHeader title="Gender Snap" />
             <FieldRow label="Words per game" description="Number of le/la questions each round">
               <NumberStepper value={prefs.gender_snap_rounds} onChange={(v) => setPref("gender_snap_rounds", v)} min={5} max={20} step={1} />
             </FieldRow>
 
-            <GroupHeader icon="✏️" title="Missing Letter" />
+            <GroupHeader title="Missing Letter" />
             <FieldRow label="Words per game" description="Number of fill-in-the-blank words">
               <NumberStepper value={prefs.missing_letter_rounds} onChange={(v) => setPref("missing_letter_rounds", v)} min={3} max={20} step={1} />
             </FieldRow>
 
-            <GroupHeader icon="🚀" title="Speed Round" />
+            <GroupHeader title="Speed Round" />
             <FieldRow label="Questions per game" description="Number of true/false questions">
               <NumberStepper value={prefs.speed_round_questions} onChange={(v) => setPref("speed_round_questions", v)} min={5} max={30} step={1} />
             </FieldRow>
@@ -1082,7 +1065,7 @@ export default function Settings() {
               <NumberStepper value={prefs.speed_round_timer} onChange={(v) => setPref("speed_round_timer", v)} min={15} max={120} step={5} />
             </FieldRow>
 
-            <GroupHeader icon="🎧" title="Listening Challenge" />
+            <GroupHeader title="Listening Challenge" />
             <FieldRow label="Words per game" description="Number of listen-and-type rounds">
               <NumberStepper value={prefs.listening_challenge_rounds} onChange={(v) => setPref("listening_challenge_rounds", v)} min={3} max={20} step={1} />
             </FieldRow>
@@ -1099,7 +1082,7 @@ export default function Settings() {
       {/* Security tab */}
       {activeTab === "security" && (
         <>
-          <SectionCard title="Change password" description="Pick a strong password you don't reuse" icon="🔒" tint="from-primary-500 to-info-500">
+          <SectionCard title="Change password" description="Pick a strong password you don't reuse" tint="from-primary-500 to-info-500">
             <form onSubmit={handlePasswordChange} className="space-y-4">
               <div>
                 <label className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">Current password</label>
@@ -1122,10 +1105,10 @@ export default function Settings() {
             </form>
           </SectionCard>
 
-          <SectionCard title="Telegram bot" description="Get reminders and quick practice on Telegram" icon="🤖" tint="from-info-500 to-primary-600">
+          <SectionCard title="Telegram bot" description="Get reminders and quick practice on Telegram" tint="from-info-500 to-primary-600">
             {user?.telegram_id ? (
               <div className="flex items-center gap-3 flex-wrap">
-                <span className="badge-success">✓ Linked</span>
+                <span className="badge-success">Linked</span>
                 <span className="text-sm text-surface-500 dark:text-surface-400">
                   ID: <code className="bg-surface-100 dark:bg-surface-700 px-1.5 py-0.5 rounded-sm text-xs font-mono">{user.telegram_id}</code>
                 </span>
@@ -1137,7 +1120,7 @@ export default function Settings() {
             )}
           </SectionCard>
 
-          <SectionCard title="Documents" description="Upload French textbooks and notes, the AI assistant uses them to give grounded answers." icon="📄" tint="from-accent-500 to-warn-500">
+          <SectionCard title="Documents" description="Upload French textbooks and notes, the AI assistant uses them to give grounded answers." tint="from-accent-500 to-warn-500">
             <Link to="/documents" className="btn-primary btn-md">
               <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
@@ -1152,7 +1135,7 @@ export default function Settings() {
             <div className="px-6 pt-5 pb-4 border-b border-danger-100 dark:border-danger-900/40">
               <div className="flex items-center gap-3">
                 <div className="shrink-0 w-10 h-10 rounded-xl bg-linear-to-br from-danger-500 to-accent-600 text-white flex items-center justify-center text-lg shadow-glow-danger">
-                  ⚠️
+                  <WarningIcon size={20} />
                 </div>
                 <div>
                   <h2 className="text-h4 text-danger-700 dark:text-danger-300">Danger zone</h2>

@@ -7,6 +7,7 @@ import { listMyNotes } from "../api/myNotes";
 import { useAuth } from "../contexts/AuthContext";
 import { staggerDelay } from "../hooks/useAnimations";
 import { PageHeader, SkeletonCard, EmptyState } from "../components/ui";
+import { NotesIcon, WarningIcon } from "../components/icons";
 
 const CARD_PROSE = "prose prose-sm dark:prose-invert max-w-none " +
   "prose-p:my-0 prose-p:leading-snug prose-p:text-surface-500 dark:prose-p:text-surface-400 " +
@@ -20,13 +21,13 @@ const CARD_PROSE = "prose prose-sm dark:prose-invert max-w-none " +
   "prose-hr:my-2";
 
 const KINDS = [
-  { value: "grammar",    emoji: "📐", tint: "bg-info-100 dark:bg-info-700/30 text-info-700 dark:text-info-300" },
-  { value: "dialog",     emoji: "💬", tint: "bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300" },
-  { value: "vocabulary", emoji: "📝", tint: "bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300" },
-  { value: "listening",  emoji: "🎧", tint: "bg-success-100 dark:bg-success-700/30 text-success-700 dark:text-success-300" },
-  { value: "writing",    emoji: "✍️", tint: "bg-warn-100 dark:bg-warn-700/30 text-warn-700 dark:text-warn-300" },
-  { value: "reading",    emoji: "📖", tint: "bg-danger-100 dark:bg-danger-700/30 text-danger-700 dark:text-danger-300" },
-  { value: "freeform",   emoji: "✨", tint: "bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400" },
+  { value: "grammar",    tint: "bg-info-100 dark:bg-info-700/30 text-info-700 dark:text-info-300" },
+  { value: "dialog",     tint: "bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300" },
+  { value: "vocabulary", tint: "bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300" },
+  { value: "listening",  tint: "bg-success-100 dark:bg-success-700/30 text-success-700 dark:text-success-300" },
+  { value: "writing",    tint: "bg-warn-100 dark:bg-warn-700/30 text-warn-700 dark:text-warn-300" },
+  { value: "reading",    tint: "bg-danger-100 dark:bg-danger-700/30 text-danger-700 dark:text-danger-300" },
+  { value: "freeform",   tint: "bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400" },
 ];
 
 function kindMeta(value) {
@@ -44,8 +45,8 @@ function formatRelative(iso) {
 }
 
 const LANGUAGE_OPTIONS = [
-  { value: "fr", label: "🇫🇷" },
-  { value: "en", label: "🇬🇧" },
+  { value: "fr", label: "FR" },
+  { value: "en", label: "EN" },
   { value: "all", label: "All" },
 ];
 
@@ -108,7 +109,6 @@ export default function MyNotes() {
       <PageHeader
         title={t("myNotes.pageTitle")}
         subtitle={t("myNotes.pageSubtitle")}
-        icon="📝"
         gradient
         actions={newSessionBtn}
       />
@@ -140,7 +140,6 @@ export default function MyNotes() {
             }`}
             aria-pressed={favoritesOnly}
           >
-            <span aria-hidden>{favoritesOnly ? "⭐" : "☆"}</span>
             {t("myNotes.favoritesOnly")}
           </button>
 
@@ -192,7 +191,6 @@ export default function MyNotes() {
                     : `${k.tint} hover:opacity-80`
                 }`}
               >
-                <span className="mr-1" aria-hidden>{k.emoji}</span>
                 {t(`myNotes.kinds.${k.value}`)}
               </button>
             );
@@ -227,10 +225,10 @@ export default function MyNotes() {
           {[...Array(6)].map((_, i) => <SkeletonCard key={i} height="h-44" />)}
         </div>
       ) : error ? (
-        <EmptyState icon="⚠️" title="Couldn't load notes" subtitle={error} tone="warn" />
+        <EmptyState icon={WarningIcon} title="Couldn't load notes" subtitle={error} tone="warn" />
       ) : notes.length === 0 ? (
         <EmptyState
-          icon="📝"
+          icon={NotesIcon}
           title={t("myNotes.emptyTitle")}
           subtitle={t("myNotes.emptySubtitle")}
           action={
@@ -256,11 +254,10 @@ export default function MyNotes() {
               >
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${meta.tint}`}>
-                    <span aria-hidden>{meta.emoji}</span>
                     {t(`myNotes.kinds.${note.kind}`)}
                   </span>
                   {note.is_favorite && (
-                    <span className="text-warn-500 text-sm" aria-hidden>⭐</span>
+                    <span className="text-warn-700 dark:text-warn-300 text-[11px] font-semibold">{t("myNotes.favoriteBadge")}</span>
                   )}
                 </div>
 
@@ -297,7 +294,7 @@ export default function MyNotes() {
 
                 <div className="mt-3 pt-3 flex items-center justify-between text-xs text-surface-400 dark:text-surface-500 border-t border-surface-100 dark:border-surface-800/60">
                   {note.is_public ? (
-                    <span className="badge-info">🌐 {t("myNotes.sharedBadge")}</span>
+                    <span className="badge-info">{t("myNotes.sharedBadge")}</span>
                   ) : <span />}
                   <span>{formatRelative(note.updated_at)}</span>
                 </div>

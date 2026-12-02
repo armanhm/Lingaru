@@ -409,9 +409,9 @@
     "streakLabel": "day streak",
     "xpLabel": "XP",
     "modeChip": {
-      "general": "🎒 Learning",
-      "exam": "🎯 Exam prep",
-      "agentic": "🤖 Agent mode"
+      "general": "Learning",
+      "exam": "Exam prep",
+      "agentic": "Agent mode"
     },
     "hero": {
       "recommendedEyebrow": "Recommended · selected axis · {{axis}}",
@@ -833,6 +833,8 @@
     "pageSubtitle": "Your private practice space — capture grammar, dialogs, vocab, anything you're studying.",
     "newSession": "+ New session",
     "searchPlaceholder": "Search your notes...",
+    "toolbar": { "quote": "Quote", "link": "Link" },
+    "favoriteBadge": "Favorite",
     "favoritesOnly": "Favorites",
     "languageAll": "All",
     "kindAll": "All kinds",

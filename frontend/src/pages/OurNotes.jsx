@@ -5,6 +5,7 @@ import { listNotes } from "../api/notes";
 import { useAuth } from "../contexts/AuthContext";
 import { staggerDelay } from "../hooks/useAnimations";
 import { PageHeader, SkeletonCard, EmptyState } from "../components/ui";
+import { NotesIcon, WarningIcon } from "../components/icons";
 
 function formatDate(dateStr, locale) {
   if (!dateStr) return null;
@@ -52,12 +53,10 @@ export default function OurNotes() {
         <PageHeader
           eyebrow="Our Notes"
           title={t("ourNotes.pageTitle")}
-          icon="🗒️"
           gradient
         />
         <div className="card p-6">
           <EmptyState
-            icon="🇫🇷"
             title={t("ourNotes.comingSoonForFrench")}
             subtitle={t("common.askAssistantInstead")}
             action={
@@ -89,7 +88,7 @@ export default function OurNotes() {
     return (
       <div className="max-w-xl mx-auto">
         <EmptyState
-          icon="⚠️"
+          icon={WarningIcon}
           title="Couldn't load notes"
           subtitle={error}
           tone="warn"
@@ -104,19 +103,18 @@ export default function OurNotes() {
         eyebrow="Our Notes"
         title={t("ourNotes.pageTitle")}
         subtitle={t("ourNotes.pageSubtitle")}
-        icon="🗒️"
         gradient
         actions={
           notes.length > 0 ? (
             <Link to="/our-notes/review" className="btn-primary btn-md">
-              🎭 {t("ourNotes.review.cta")}
+              {t("ourNotes.review.cta")}
             </Link>
           ) : null
         }
       />
 
       {notes.length === 0 ? (
-        <EmptyState icon="🗒️" title={t("ourNotes.empty")} />
+        <EmptyState icon={NotesIcon} title={t("ourNotes.empty")} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {notes.map((note, i) => {

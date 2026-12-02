@@ -76,7 +76,6 @@ export default function MatchPairsInline() {
   return (
     <InlineRoundWidget
       title="Match Pairs"
-      emoji="🧩"
       loading={loading}
       empty={cards.length === 0 && !loading}
       emptyMessage="Pas assez de vocabulaire pour faire des paires."
@@ -115,7 +114,7 @@ export default function MatchPairsInline() {
           </p>
           {done && (
             <p className="text-[12px] text-center font-semibold text-success-700 dark:text-success-300">
-              ✓ Toutes les paires trouvées !
+              Toutes les paires trouvées !
             </p>
           )}
         </div>

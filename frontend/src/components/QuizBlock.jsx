@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CheckIcon, CloseIcon } from "./icons";
 
 /**
  * Split an assistant message into [{type:"prose"|"quiz", content}] segments
@@ -145,7 +146,6 @@ export default function QuizBlock({ data }) {
       warn:    "from-warn-500 to-accent-500",
       danger:  "from-danger-500 to-accent-500",
     }[tone];
-    const emoji = pct === 100 ? "🌟" : pct >= 80 ? "🎯" : pct >= 50 ? "💪" : "📚";
 
     return (
       <div className="not-prose my-3 rounded-2xl border border-surface-200 dark:border-surface-700 bg-surface-50/60 dark:bg-surface-900/60 overflow-hidden">
@@ -155,7 +155,6 @@ export default function QuizBlock({ data }) {
             <p className="text-[10px] font-mono uppercase tracking-[0.14em] opacity-80 num">{score}/{data.questions.length}</p>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-3xl">{emoji}</span>
             <p className="text-[28px] font-extrabold leading-none num">{pct}%</p>
           </div>
         </div>
@@ -173,7 +172,7 @@ export default function QuizBlock({ data }) {
                 }`}
               >
                 <span className={`shrink-0 w-5 h-5 rounded-full text-white flex items-center justify-center text-[10px] font-bold ${ok ? "bg-success-600" : "bg-danger-600"}`}>
-                  {ok ? "✓" : "✕"}
+                  {ok ? <CheckIcon size={12} /> : <CloseIcon size={12} />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-surface-800 dark:text-surface-100 font-medium leading-snug">{qq.question}</p>
@@ -218,7 +217,7 @@ export default function QuizBlock({ data }) {
       <div className="px-5 py-3 border-b border-surface-100 dark:border-surface-800 bg-white/60 dark:bg-surface-800/60">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-primary-600 dark:text-primary-400">
-            🎯 {data.title || "Drill"}
+            {data.title || "Drill"}
           </p>
           <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-surface-500 dark:text-surface-400 num">
             Question {idx + 1} / {total}
@@ -309,7 +308,7 @@ export default function QuizBlock({ data }) {
             <p className={`text-[12px] uppercase tracking-[0.14em] font-bold ${
               correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"
             }`}>
-              {correct ? "✓ Correct" : "✕ Pas tout à fait"}
+              {correct ? "Correct" : "Pas tout à fait"}
             </p>
             {!correct && (
               <p className="text-[13px] text-surface-700 dark:text-surface-200 mt-1">

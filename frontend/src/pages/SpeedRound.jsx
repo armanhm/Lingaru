@@ -5,6 +5,7 @@ import { submitMiniGameScore } from "../api/gamification";
 import useScoreSubmitErrorToast from "../hooks/useScoreSubmitErrorToast";
 import { useCountUp, staggerDelay } from "../hooks/useAnimations";
 import { useAuth } from "../contexts/AuthContext";
+import { ErrorIcon, SuccessIcon } from "../components/icons";
 
 const DEFAULT_QUESTIONS = 12;
 const DEFAULT_TIMER = 45;
@@ -217,9 +218,6 @@ export default function SpeedRound() {
     const speed = answered > 0 ? ((TIME_LIMIT - timeLeft) / answered).toFixed(1) : "-";
     return (
       <div className="max-w-xl mx-auto py-8 space-y-6 text-center">
-        <div className="animate-bounce-in text-6xl mb-2">
-          {pct === 100 ? "⚡" : pct >= 70 ? "🎉" : "💪"}
-        </div>
         <h2 className="text-2xl font-bold text-surface-900 dark:text-surface-100 animate-fade-in-up">
           {pct === 100 ? "Lightning Fast!" : pct >= 70 ? "Great Reflexes!" : "Keep Practicing!"}
         </h2>
@@ -250,7 +248,7 @@ export default function SpeedRound() {
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="shrink-0">{r.correct ? "✅" : "❌"}</span>
+                  <span className="shrink-0">{r.correct ? <SuccessIcon size={18} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={18} className="text-danger-600 dark:text-danger-400" />}</span>
                   <span className="font-semibold text-surface-800 dark:text-surface-200 truncate">{r.french}</span>
                   <span className="text-xs text-surface-400">=</span>
                   <span className="text-xs text-surface-500 dark:text-surface-400 truncate">{r.shownTranslation}</span>
@@ -344,7 +342,7 @@ export default function SpeedRound() {
               : "bg-danger-50 dark:bg-danger-900/20 text-danger-700 dark:text-danger-300"
           }`}>
             <span className="text-sm font-bold">
-              {flash === "correct" ? "✅ Correct!" : `❌ It was ${q.isCorrect ? "TRUE" : "FALSE"}`}
+              {flash === "correct" ? "Correct!" : `It was ${q.isCorrect ? "TRUE" : "FALSE"}`}
             </span>
             {!q.isCorrect && flash === "wrong" && (
               <p className="text-xs text-surface-500 dark:text-surface-400 mt-0.5">
@@ -362,14 +360,14 @@ export default function SpeedRound() {
           disabled={!!flash}
           className="py-4 rounded-xl text-base font-bold bg-danger-50 dark:bg-danger-900/20 text-danger-600 dark:text-danger-400 border-2 border-danger-200 dark:border-danger-800 hover:bg-danger-100 dark:hover:bg-danger-900/30 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-40"
         >
-          ✕ False
+          False
         </button>
         <button
           onClick={() => handleAnswer(true)}
           disabled={!!flash}
           className="py-4 rounded-xl text-base font-bold bg-success-50 dark:bg-success-900/20 text-success-600 dark:text-success-400 border-2 border-success-200 dark:border-success-800 hover:bg-success-100 dark:hover:bg-success-900/30 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-40"
         >
-          ✓ True
+          True
         </button>
       </div>
 

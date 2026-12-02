@@ -4,12 +4,12 @@ import { useTranslation } from "react-i18next";
 import { listNotes, getNote, generateNoteQuiz } from "../api/notes";
 import { useAuth } from "../contexts/AuthContext";
 import { PageHeader, EmptyState } from "../components/ui";
+import { NotesIcon, WarningIcon } from "../components/icons";
 
 const SWIPE_THRESHOLD = 80;
 const FLY_DISTANCE = 600;
 const FLY_DURATION = 300;
 
-const WORD_EMOJIS = ["✨", "🌱", "📚", "🔑", "💡", "🪐", "🌊", "🎯", "🪶", "🌿", "🍀", "🧩", "🔥", "🌸", "🍂", "🌟", "⚡", "🎨", "🪴", "🌈", "🐚", "🪷", "🌻", "🔮"];
 
 function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 
@@ -217,12 +217,10 @@ export default function OurNotesReview() {
         <PageHeader
           eyebrow="Our Notes"
           title={t("ourNotes.pageTitle")}
-          icon="🗒️"
           gradient
         />
         <div className="card p-6">
           <EmptyState
-            icon="🇫🇷"
             title={t("ourNotes.comingSoonForFrench")}
             action={
               <Link to="/settings" className="btn-primary btn-lg">
@@ -246,7 +244,7 @@ export default function OurNotesReview() {
   if (listError) {
     return (
       <div className="max-w-xl mx-auto">
-        <EmptyState icon="⚠️" title="Couldn't load notes" subtitle={listError} tone="warn" />
+        <EmptyState icon={WarningIcon} title="Couldn't load notes" subtitle={listError} tone="warn" />
       </div>
     );
   }
@@ -254,7 +252,7 @@ export default function OurNotesReview() {
   if (!notes.length) {
     return (
       <div className="max-w-xl mx-auto">
-        <EmptyState icon="🗒️" title={t("ourNotes.empty")} />
+        <EmptyState icon={NotesIcon} title={t("ourNotes.empty")} />
       </div>
     );
   }
@@ -275,9 +273,9 @@ export default function OurNotesReview() {
   const rightHintOp = dragging ? clamp(-dx / SWIPE_THRESHOLD, 0, 1) : 0;
 
   const actionButtons = [
-    { key: "shuffle", icon: "🔀", label: t("ourNotes.review.shuffle"), onClick: shuffleToRandom, disabled: notes.length <= 1 },
-    { key: "quiz", icon: "🎯", label: quizLoading ? t("ourNotes.actions.generatingQuiz") : t("ourNotes.actions.generateQuiz"), onClick: handleGenerateQuiz, disabled: quizLoading || !wordsLoaded },
-    { key: "full", icon: "👁️", label: t("ourNotes.review.fullNote"), onClick: () => navigate(`/our-notes/${headNote?.id}`), disabled: !headNote },
+    { key: "shuffle", label: t("ourNotes.review.shuffle"), onClick: shuffleToRandom, disabled: notes.length <= 1 },
+    { key: "quiz", label: quizLoading ? t("ourNotes.actions.generatingQuiz") : t("ourNotes.actions.generateQuiz"), onClick: handleGenerateQuiz, disabled: quizLoading || !wordsLoaded },
+    { key: "full", label: t("ourNotes.review.fullNote"), onClick: () => navigate(`/our-notes/${headNote?.id}`), disabled: !headNote },
   ];
 
   return (
@@ -304,11 +302,10 @@ export default function OurNotesReview() {
                   type="button"
                   onClick={btn.onClick}
                   disabled={btn.disabled}
-                  className="group relative w-14 h-14 flex items-center justify-center rounded-xl bg-surface-50 dark:bg-surface-700/60 border border-surface-100 dark:border-surface-600/40 text-2xl shadow-xs hover:bg-primary-50 dark:hover:bg-primary-900/30 hover:border-primary-200 dark:hover:border-primary-700 hover:shadow-md hover:scale-110 active:scale-95 transition-all duration-200 ease-out focus-ring disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
+                  className="group relative w-20 h-14 px-1 flex items-center justify-center rounded-xl bg-surface-50 dark:bg-surface-700/60 border border-surface-100 dark:border-surface-600/40 text-2xl shadow-xs hover:bg-primary-50 dark:hover:bg-primary-900/30 hover:border-primary-200 dark:hover:border-primary-700 hover:shadow-md hover:scale-110 active:scale-95 transition-all duration-200 ease-out focus-ring disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
                   aria-label={btn.label}
                 >
-                  <span aria-hidden>{btn.icon}</span>
-                  <span className="pointer-events-none absolute right-full mr-3 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-md bg-surface-900 dark:bg-surface-700 text-white text-xs font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 shadow-lg">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide leading-tight text-center text-surface-700 dark:text-surface-200">
                     {btn.label}
                   </span>
                 </button>
@@ -366,10 +363,9 @@ export default function OurNotesReview() {
             </div>
           ) : (
             <div className="space-y-4">
-              {words.map((w, idx) => (
+              {words.map((w) => (
                 <div key={w.id}>
                   <p className="text-[15px] leading-relaxed">
-                    <span aria-hidden>{WORD_EMOJIS[((Number(noteNumber) || 0) * 7 + idx) % WORD_EMOJIS.length]} </span>
                     <span className="font-bold underline decoration-primary-400/60 underline-offset-2">{w.word}</span>
                     {w.definition && (
                       <>
@@ -424,7 +420,6 @@ export default function OurNotesReview() {
               className="flex flex-col items-center justify-center gap-1 py-2.5 text-surface-700 dark:text-surface-200 hover:bg-primary-50 dark:hover:bg-primary-900/30 active:bg-primary-100 dark:active:bg-primary-900/50 transition-colors focus-ring disabled:opacity-40 disabled:cursor-not-allowed"
               aria-label={btn.label}
             >
-              <span className="text-2xl leading-none" aria-hidden>{btn.icon}</span>
               <span className="text-[10px] font-semibold uppercase tracking-wide leading-none">
                 {btn.label}
               </span>

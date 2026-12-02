@@ -40,7 +40,6 @@ export default function NoteAssistant({ noteId }) {
   return (
     <div className="card p-5 sm:p-6">
       <div className="flex items-center gap-2.5 mb-1">
-        <span className="text-lg" aria-hidden>🤖</span>
         <h2 className="text-lg font-bold text-surface-900 dark:text-surface-100">
           {t("ourNotes.assistant.title")}
         </h2>

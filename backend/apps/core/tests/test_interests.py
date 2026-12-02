@@ -87,6 +87,17 @@ def test_toggle_keeps_learned_weights_of_others(user):
     assert _marked(user) == {"politics"}
 
 
+def test_toggle_marks_interests_set(user):
+    assert not LearnerProfile.objects.filter(user=user, interests_set=True).exists()
+    toggle_interest(user, "culture", True)
+    assert LearnerProfile.objects.get(user=user).interests_set is True
+
+
+def test_toggle_of_an_unknown_topic_marks_nothing(user):
+    toggle_interest(user, "nope", True)
+    assert not LearnerProfile.objects.filter(user=user).exists()
+
+
 def test_adjust_clamps_to_bounds(user):
     for _ in range(20):
         adjust_interest(user, "sports", -0.15)

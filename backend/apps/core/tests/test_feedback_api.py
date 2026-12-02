@@ -227,6 +227,17 @@ def test_interests_pick_skip_toggle(user):
     assert by["culture"]["picked"] is True and by["culture"]["weight"] == 1.0
 
 
+def test_a_settings_toggle_counts_as_setting_interests(user):
+    """After a toggle in Settings, Today stops asking, so the card cannot wipe the toggle."""
+    client = _client(user)
+    assert client.get(INTERESTS).data["set"] is False
+    assert (
+        client.patch(INTERESTS, {"topic": "culture", "picked": True}, format="json").status_code
+        == 200
+    )
+    assert client.get(INTERESTS).data["set"] is True
+
+
 def test_unknown_topic_is_400(user):
     client = _client(user)
     assert client.post(INTERESTS, {"picked": ["tech", "misc"]}, format="json").status_code == 400

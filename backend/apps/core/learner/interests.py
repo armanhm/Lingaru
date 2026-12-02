@@ -70,7 +70,9 @@ def _locked_row(user, topic) -> TopicInterest:
 
 
 def toggle_interest(user, topic, picked: bool) -> None:
-    """Mark or unmark one topic without touching the others' learned weights."""
+    """Mark or unmark one topic without touching the others' learned weights.
+
+    A toggle is a choice too: it marks interests as set, so Today no longer asks."""
     if topic not in TOPICS:
         return
     with transaction.atomic():
@@ -81,6 +83,7 @@ def toggle_interest(user, topic, picked: bool) -> None:
             row.weight = min(row.weight, UNPICKED_WEIGHT)
         row.picked = picked
         row.save(update_fields=["weight", "picked"])
+        _mark_set(user)
 
 
 def adjust_interest(user, topic, delta: float) -> float:

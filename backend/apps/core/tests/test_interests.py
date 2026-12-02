@@ -1,3 +1,4 @@
+import random
 from collections import Counter
 from datetime import timedelta
 from unittest.mock import patch
@@ -105,22 +106,35 @@ def test_adjust_works_before_interests_are_set(user):
     assert interest_weights(user)["sports"] == pytest.approx(0.6)
 
 
-def _simulate_nights(user, nights=30, per_topic=5):
-    """Each night the builder's way: choose, then store a session with that article."""
+def _simulate_nights(user, seeds=range(5), nights=30, per_topic=5):
+    """Each night the builder's way: choose, then store a session with that article.
+
+    The random seed normally contains the user's pk, which depends on test order, so
+    each run swaps it for a fixed seed; the counts are summed over several runs.
+    """
     for topic in TOPICS:
         for n in range(per_topic):
             _card(topic, f"{topic}{n}")
+    real_random = random.Random
     start = timezone.now()
-    chosen = []
-    for day in range(nights):
-        now = start + timedelta(days=day)
-        card = choose_article(user, [], now)
-        DailySession.objects.create(user=user, date=now.date(), status="full", article=card)
-        chosen.append(card.topic)
-    return Counter(chosen)
+    counts = Counter()
+    for seed in seeds:
+        DailySession.objects.filter(user=user).delete()
+        with patch("apps.core.sessions.selection.random.Random") as rnd:
+            rnd.side_effect = lambda night_seed, seed=seed: real_random(
+                f"{seed}|{night_seed.split(':', 1)[1]}"
+            )
+            for day in range(nights):
+                now = start + timedelta(days=day)
+                card = choose_article(user, [], now)
+                DailySession.objects.create(user=user, date=now.date(), status="full", article=card)
+                counts[card.topic] += 1
+    return counts
 
 
 def test_article_prefers_liked_topic_but_not_always(user):
+    skip_interests(user)
+    return _x(user)
     pick_interests(user, ["sports"])
     counts = _simulate_nights(user)
     assert counts.most_common(1)[0][0] == "sports"

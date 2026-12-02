@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from apps.content.models import Lesson, Question, Topic
 from apps.core.models import MapPoint
 from apps.core.sessions.items import english_variants, fallback_items, write_items_with_ai
+from apps.core.sessions.selection import learner_level
 from apps.core.sessions.today import check_answer
 from apps.discover.models import DiscoverCard
 from apps.grammar.models import GrammarCategory, GrammarDrillItem, GrammarTopic
@@ -168,7 +169,7 @@ def test_fallback_prefers_grammar_drills_then_questions_then_vocabulary(user, le
         difficulty=1,
     )
     card = _card([{"fr": "la maison", "en": "house"}, {"french": "le jardin", "english": "garden"}])
-    items = fallback_items([gp, word], card, user)
+    items = fallback_items([gp, word], card, learner_level(user))
     prompts = [i["prompt"] for i in items]
     assert prompts[:4] == ["Choisis", "Il ___", "Quel animal ?", "Un ___ noir"]
     first = items[0]
@@ -211,7 +212,7 @@ def test_fallback_gives_eight_without_targets_or_article(user, lesson):
         difficulty=2,
         language="en",
     )
-    items = fallback_items([], None, user)
+    items = fallback_items([], None, learner_level(user))
     assert len(items) == 8
     assert all(i["prompt"] != "en" for i in items)
     assert len({i["prompt"] for i in items}) == 8
@@ -225,7 +226,7 @@ def test_items_never_include_more_than_eight(user, lesson):
         GrammarDrillItem.objects.create(
             topic=gt, type="fill_blank", prompt=f"D{n}", correct_answer="a"
         )
-    assert len(fallback_items([gp], _card(), user)) == 8
+    assert len(fallback_items([gp], _card(), learner_level(user))) == 8
     with patch(ROUTER, return_value=_reply([_mcq(i) for i in range(11)])):
         items, _ = write_items_with_ai([], None, "B1")
     assert len(items) == 8
@@ -286,7 +287,7 @@ def test_reply_in_the_example_shapes_parses_to_three_items(user):
 
 def _translate_item(user, english):
     card = _card([{"fr": "adopter", "en": english}])
-    items = fallback_items([], card, user)
+    items = fallback_items([], card, learner_level(user))
     return next(i for i in items if i["prompt"] == "Translate: adopter")
 
 
@@ -348,6 +349,6 @@ def test_fallback_mcq_options_are_distinct(user, lesson):
         wrong_answers=["Va", "vont", "vont ", "allez"],
         difficulty=3,
     )
-    items = fallback_items([], None, user)
+    items = fallback_items([], None, learner_level(user))
     mcq = next(i for i in items if i["prompt"] == "Choisis")
     assert sorted(mcq["options"]) == ["allez", "va", "vont"]

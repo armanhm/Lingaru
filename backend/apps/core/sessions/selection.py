@@ -30,7 +30,9 @@ def learner_level(user) -> str:
 
 def choose_target_groups(user, now) -> tuple[list[MapPoint], list[MapPoint]]:
     """(recurring points, new words), ranked by learner/ranking.py."""
-    recurring, words = rank_targets(user, now, learner_level(user))
+    from ..learner.difficulty import effective_level  # difficulty imports this module
+
+    recurring, words = rank_targets(user, now, effective_level(user))
     return [t.point for t in recurring], [t.point for t in words]
 
 

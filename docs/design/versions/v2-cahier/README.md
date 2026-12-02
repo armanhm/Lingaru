@@ -277,6 +277,17 @@ The core starts learning each learner (2 December 2026). The first time a learne
 | End of a session with the rating row, light, desktop | ![The rating row](core3a-today-rating-light-desktop.png) |
 | Interests in Settings, light, desktop | ![Interests in Settings](core3a-settings-interests-light-desktop.png) |
 
+## Lingaru core, slice 3b: review and traps
+
+Review on demand and English-to-French traps (2 December 2026). Today shows a quiet line when points are due ("6 items due for review · Start"), and the review page lists what it found before the questions. A wrong answer on a trap shows the trap's title above the explanation, so the learner sees the pattern, not only the fix. Once nothing is due, the line names the next review day and offers the weakest points anyway. The steps write themselves in one by one and wrong answers are struck through in red pen, once, and never with reduced motion. Shots taken with the demo account on a copy of the local data, with saved questions.
+
+| View | File |
+|---|---|
+| Today with the review line and a new trap, light, desktop | ![Today with the review line](core3b-today-trap-light-desktop.png) |
+| A review answered, with trap titles, light, desktop | ![A review answered](core3b-review-answered-light-desktop.png) |
+| A review answered, dark, phone | ![A review on a phone](core3b-review-dark-phone.png) |
+| Today once nothing is due, light, desktop | ![Nothing due](core3b-today-nothing-due-light-desktop.png) |
+
 ## What v2 will cover
 
 - An identity: colours, icon set, the recurring idea, and rules for using them.

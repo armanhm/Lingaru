@@ -12,9 +12,18 @@ from django.conf import settings
 
 def test_llm_and_bot_keys_are_blank():
     # Compare booleans only so a failure never prints a real key.
-    keys = ["GEMINI_API_KEY", "GROQ_API_KEY", "TELEGRAM_BOT_TOKEN"]
+    keys = ["GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "TELEGRAM_BOT_TOKEN"]
     blank = {key: getattr(settings, key) == "" for key in keys}
     assert blank == dict.fromkeys(keys, True)
+
+
+def test_ai_pool_lists_are_the_built_in_defaults():
+    from config.settings import base
+
+    assert settings.AI_POOL_MODELS == base._AI_POOL_MODELS_DEFAULT
+    assert settings.AI_POOL_JOBS == base._AI_POOL_JOBS_DEFAULT
+    assert settings.GEMINI_MODEL == "gemini-3.1-flash-lite"
+    assert settings.GROQ_MODEL == "openai/gpt-oss-120b"
 
 
 def test_chat_memory_wiring_is_off():

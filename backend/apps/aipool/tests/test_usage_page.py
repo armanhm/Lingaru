@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import UTC, timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from apps.aipool.models import AICall
 from services.llm import quota
-from services.llm.catalog import enabled_models
+from services.llm.catalog import enabled_models, next_day_start
 
 pytestmark = pytest.mark.django_db
 
@@ -61,6 +61,18 @@ def test_parked_and_demoted_model_shows_both(staff_client):
 
     assert "parked until" in body
     assert "demoted for light" in body
+
+
+def test_parked_until_is_shown_in_utc_with_the_date(staff_client):
+    spec = enabled_models()["gemini-3.1-flash-lite"]
+    until = next_day_start(spec, timezone.now())  # midnight Pacific
+    quota.park(spec, until=until, reason="day limit")
+
+    body = staff_client.get(URL).content.decode()
+
+    shown = until.astimezone(UTC).strftime("%Y-%m-%d %H:%M")
+    assert shown.endswith(("07:00", "08:00"))
+    assert f"parked until {shown} UTC (day limit)" in body
 
 
 def test_page_with_no_keys(staff_client, settings):

@@ -1,3 +1,5 @@
+from datetime import UTC
+
 from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
 from django.utils import timezone
@@ -12,7 +14,7 @@ def _state(info: dict) -> str:
     parts = []
     if info["parked"]:
         until, reason = info["parked"]
-        parts.append(f"parked until {until:%H:%M} UTC ({reason})")
+        parts.append(f"parked until {until.astimezone(UTC):%Y-%m-%d %H:%M} UTC ({reason})")
     if info["demoted_jobs"]:
         parts.append("demoted for " + ", ".join(info["demoted_jobs"]))
     return "; ".join(parts) or "ok"

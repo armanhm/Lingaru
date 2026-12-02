@@ -1,6 +1,7 @@
 import os
 
 from .base import *  # noqa: F401, F403
+from .base import _AI_POOL_JOBS_DEFAULT, _AI_POOL_MODELS_DEFAULT
 
 DEBUG = True
 
@@ -33,7 +34,15 @@ CACHES = {
 # a bare `pytest` stays offline no matter what the developer's .env says.
 GEMINI_API_KEY = ""
 GROQ_API_KEY = ""
+OPENROUTER_API_KEY = ""
 TELEGRAM_BOT_TOKEN = ""
+
+# The AI pool's model and job lists, and the model-name overrides, stay the
+# built-in defaults whatever AI_POOL_*_JSON or *_MODEL the .env sets.
+AI_POOL_MODELS = _AI_POOL_MODELS_DEFAULT
+AI_POOL_JOBS = _AI_POOL_JOBS_DEFAULT
+GEMINI_MODEL = "gemini-3.1-flash-lite"
+GROQ_MODEL = "openai/gpt-oss-120b"
 LINGARU_MEMORY_ENABLED = False
 
 CELERY_BROKER_URL = "memory://"

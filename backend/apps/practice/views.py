@@ -7,6 +7,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.content.models import Lesson, Question
+from apps.core.attempts import safe_record_attempt
+from apps.core.tagging import points_for_question
 from apps.gamification.services import award_xp, check_streak
 
 from .models import QuizAnswer, QuizSession
@@ -171,6 +173,19 @@ class QuizAnswerView(APIView):
                 user_answer=user_answer,
                 correct_answer=question.correct_answer,
             )
+
+        safe_record_attempt(
+            request.user,
+            source="lesson_quiz",
+            source_ref=f"quiz_answer:{answer.id}",
+            skill="listening" if question.type == "listen" else "structures",
+            is_correct=is_correct,
+            score=1.0 if is_correct else 0.0,
+            prompt=question.prompt,
+            user_answer=user_answer,
+            expected_answer=question.correct_answer,
+            points=lambda: points_for_question(question),
+        )
 
         return Response(AnswerResultSerializer(answer).data)
 

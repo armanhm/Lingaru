@@ -19,7 +19,7 @@ MISTAKE_CAP = 3
 OVERDUE_CAP_DAYS = 7
 FREQUENCY_CAP = 3000
 MIN_MISTAKE_WEIGHT = 0.2  # a point below this and not due is not a candidate
-CAME_BACK_WEIGHT = 1.0
+CAME_BACK_MIN_WEIGHT = 0.5  # any mistake in roughly the last 14 days
 RECENT_SESSIONS = 3
 MAX_RECURRING = 3
 MAX_NEW_WORDS = 3
@@ -67,8 +67,8 @@ def _recurring(user, now: datetime) -> list[Target]:
             * (1 - min(point.frequency_rank or FREQUENCY_CAP, FREQUENCY_CAP) / FREQUENCY_CAP)
             - (PENALTY_RECENT if point.pk in recent else 0)
         )
-        reason = "came_back" if weight >= CAME_BACK_WEIGHT else "due" if overdue else "weak"
-        scored.append((score, point.key, Target(point, reason, round(weight))))
+        reason = "came_back" if weight >= CAME_BACK_MIN_WEIGHT else "due" if overdue else "weak"
+        scored.append((score, point.key, Target(point, reason, max(1, round(weight)))))
     scored.sort(key=lambda s: (-s[0], s[1]))
     return [t for _, _, t in scored[:MAX_RECURRING]]
 

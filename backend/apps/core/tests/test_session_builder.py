@@ -270,15 +270,14 @@ def test_steps_and_count_split_mistakes_from_new_words():
         point = MapPoint.objects.create(
             kind="grammar", key=f"grammar:{slug}", label_fr=f"gram-{slug}", cefr_level="B1"
         )
-        for _ in range(2):  # two mistakes: the point came back
-            record_attempt(
-                user,
-                source="lesson_quiz",
-                source_ref=new_ref("t"),
-                skill="structures",
-                is_correct=False,
-                points=[point],
-            )
+        record_attempt(
+            user,
+            source="lesson_quiz",
+            source_ref=new_ref("t"),
+            skill="structures",
+            is_correct=False,
+            points=[point],
+        )
     for n, slug in enumerate(("x", "y", "z")):
         MapPoint.objects.create(
             kind="word",
@@ -418,7 +417,7 @@ def test_returning_mistakes_counts_only_came_back_targets():
     for slug, kw in (
         ("back", {"mistake_weight": 2.0, "last_mistake_at": now}),
         ("due", {"due_at": now - timedelta(days=2)}),
-        ("weak", {"mistake_weight": 0.5, "last_mistake_at": now}),
+        ("weak", {"mistake_weight": 0.3, "last_mistake_at": now}),
     ):
         point = MapPoint.objects.create(
             kind="grammar", key=f"grammar:{slug}", label_fr=slug, cefr_level="B1"
@@ -434,3 +433,27 @@ def test_returning_mistakes_counts_only_came_back_targets():
         session = build_session(user, date(2026, 6, 1))
     assert session.returning_mistakes == 1
     assert session.targets.count() == 3
+
+
+def test_single_mistake_yesterday_counts_as_returning():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.core.models import LearnerPointState, MapPoint
+
+    user = _user("yesterday")
+    now = timezone.now()
+    point = MapPoint.objects.create(kind="grammar", key="grammar:y", label_fr="y", cefr_level="B1")
+    LearnerPointState.objects.create(
+        user=user,
+        point=point,
+        attempts=1,
+        mistake_weight=1.0,
+        last_mistake_at=now - timedelta(days=1),
+        due_at=now + timedelta(days=3),
+    )
+    with patch(AI, return_value=(ITEMS, [])):
+        session = build_session(user, date(2026, 6, 1))
+    assert session.returning_mistakes == 1
+    assert "Chose 1 to practise: y (came back 1 time)" in session.steps

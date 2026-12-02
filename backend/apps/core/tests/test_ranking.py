@@ -60,7 +60,7 @@ def test_due_point_is_chosen_with_reason_due(user):
 
 def test_weak_reason_for_small_mistake_weight(user):
     p = _point("weak")
-    _state(user, p, mistake_weight=0.5, last_mistake_at=NOW, due_at=NOW + timedelta(days=4))
+    _state(user, p, mistake_weight=0.3, last_mistake_at=NOW, due_at=NOW + timedelta(days=4))
     (target,) = _recurring(user)
     assert target.reason == "weak"
 
@@ -135,3 +135,16 @@ def test_step_text_names_reasons(user):
     one = _target_steps([Target(a, "came_back", 1)], [])
     assert one[0] == "Chose 1 to practise: etre (came back 1 time)"
     assert _target_steps([], [])[0] == "No recurring mistakes yet"
+
+
+def test_single_mistake_yesterday_came_back_once(user):
+    p = _point("yesterday")
+    _state(
+        user,
+        p,
+        mistake_weight=1.0,
+        last_mistake_at=NOW - timedelta(days=1),
+        due_at=NOW + timedelta(days=3),
+    )
+    (target,) = _recurring(user)
+    assert (target.reason, target.times) == ("came_back", 1)

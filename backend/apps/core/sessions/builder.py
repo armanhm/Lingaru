@@ -65,13 +65,30 @@ def take_ai_budget(now) -> bool:
     return used <= AI_BUDGET_PER_NIGHT
 
 
+def _learner_ai_key(user, local_date: date) -> str:
+    return f"core:ai-learner:{user.pk}:{local_date.isoformat()}"
+
+
+def learner_ai_used(user, local_date: date) -> bool:
+    """True when a build already took the learner's AI call for this session day."""
+    return cache.get(_learner_ai_key(user, local_date)) is not None
+
+
 def take_learner_ai_call(user, local_date: date) -> bool:
     """The learner's one AI call for a session day; False when another build already took it.
 
     Two overlapping builds for the same learner (a slow night, a manual run) never both
     spend an AI call.
     """
-    return cache.add(f"core:ai-learner:{user.pk}:{local_date.isoformat()}", 1, _BUDGET_TTL_SECONDS)
+    return cache.add(_learner_ai_key(user, local_date), 1, _BUDGET_TTL_SECONDS)
+
+
+def release_learner_ai_call(user, local_date: date) -> None:
+    """Give the day's AI call back, because the build failed before a session was saved."""
+    try:
+        cache.delete(_learner_ai_key(user, local_date))
+    except Exception:
+        logger.warning("Could not release the AI slot for user %s", user.pk, exc_info=True)
 
 
 def _label(point) -> str:
@@ -116,14 +133,18 @@ def _weather(user, local_date: date, steps: list[str]) -> dict | None:
     return {**bulletin, "city": city, "low": forecast["low"], "high": forecast["high"]}
 
 
-def _items(user, local_date, targets, article, now, allow_ai, steps):
+def _items(user, local_date, targets, article, now, allow_ai, steps, claimed):
+    """`claimed` gets True once this build holds the learner's AI slot for the day."""
     reason = "on demand"
     if allow_ai:
-        if not take_learner_ai_call(user, local_date):
+        if learner_ai_used(user, local_date):
             reason = "AI already used for this day"
         elif not take_ai_budget(now):
             reason = "budget reached"
+        elif not take_learner_ai_call(user, local_date):
+            reason = "AI already used for this day"
         else:
+            claimed.append(True)
             written = write_items_with_ai(targets, article, learner_level(user))
             if written is not None:
                 items, examples = written
@@ -140,6 +161,16 @@ def build_session(user, local_date: date, *, allow_ai: bool = True) -> DailySess
     if existing is not None:
         return existing
 
+    claimed: list[bool] = []
+    try:
+        return _build(user, local_date, allow_ai, claimed)
+    except Exception:
+        if claimed:  # no session row was saved, so the next run may still use the AI call
+            release_learner_ai_call(user, local_date)
+        raise
+
+
+def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> DailySession:
     now = local_now(user)
     steps: list[str] = []
     mistakes, words = choose_target_groups(user, now)
@@ -148,7 +179,9 @@ def build_session(user, local_date: date, *, allow_ai: bool = True) -> DailySess
     article = choose_article(user, targets, now)
     steps.append(_article_step(article, targets))
     weather = _weather(user, local_date, steps)
-    status, items, examples = _items(user, local_date, targets, article, now, allow_ai, steps)
+    status, items, examples = _items(
+        user, local_date, targets, article, now, allow_ai, steps, claimed
+    )
 
     try:
         with transaction.atomic():

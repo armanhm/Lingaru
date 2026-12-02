@@ -1,4 +1,5 @@
 import { Component } from "react";
+import * as Sentry from "@sentry/react";
 import { useTranslation } from "react-i18next";
 import { Button } from "./ui";
 
@@ -28,6 +29,12 @@ export default class PageErrorBoundary extends Component {
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch(error, info) {
+    // React 19 only logs caught errors; send them on. A no-op when Sentry has no client.
+    if (!Sentry.getClient()) return;
+    Sentry.captureException(error, { extra: { componentStack: info?.componentStack } });
   }
 
   componentDidUpdate(prev) {

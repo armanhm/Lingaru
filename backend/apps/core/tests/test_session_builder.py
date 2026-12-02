@@ -381,3 +381,25 @@ def test_command_uses_the_session_day():
     with patch(NOW, return_value=_at(2026, 6, 1, 23, 0)), patch(AI, return_value=(ITEMS, [])):
         call_command("build_sessions", "--user", "night", stdout=StringIO())  # 01:00 Paris
     assert DailySession.objects.get(user=user).date == date(2026, 6, 1)
+
+
+def test_failed_build_releases_the_learner_ai_slot():
+    user = _user("release")
+    with patch(AI, return_value=(ITEMS, EXAMPLES)) as ai:
+        with patch.object(DailySession.objects, "create", side_effect=RuntimeError("db down")):
+            with pytest.raises(RuntimeError):
+                build_session(user, date(2026, 6, 1))
+        assert ai.call_count == 1
+        retry = build_session(user, date(2026, 6, 1))
+    assert ai.call_count == 2
+    assert retry.status == "full"
+
+
+def test_exhausted_budget_does_not_take_the_learner_slot():
+    user = _user("nobudget")
+    with patch("apps.core.sessions.builder.take_ai_budget", return_value=False):
+        with patch(AI, return_value=(ITEMS, EXAMPLES)) as ai:
+            session = build_session(user, date(2026, 6, 1))
+    assert not ai.called
+    assert "Used saved questions (budget reached)" in session.steps
+    assert cache.get(f"core:ai-learner:{user.pk}:2026-06-01") is None

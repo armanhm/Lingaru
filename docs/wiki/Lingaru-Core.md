@@ -27,7 +27,7 @@ Every answer in a quiz, conjugation drill, grammar drill, flashcard review, dict
 
 ## What you see
 
-Open the mistake journal at `/progress/mistakes`. A panel lists the points you got wrong most in the last 30 days, with the last mistake and how many times you were right since. Themes are hidden when a word or grammar point explains the same mistakes. The data comes from `GET /api/core/mistakes/by-point/?days=30`, which only returns your own attempts.
+Open the mistake journal at `/progress/mistakes`. For learners of French, a panel lists the points you got wrong most in the last 30 days, with how many times you were right since. A wrong dictation or pronunciation attempt counts only the words you missed. Themes are hidden when a word or grammar point explains the same mistakes. The data comes from `GET /api/core/mistakes/by-point/?days=30`, which only returns your own attempts.
 
 To try it locally: practise a few conjugations at `/practice/conjugation`, then open `/progress/mistakes`.
 

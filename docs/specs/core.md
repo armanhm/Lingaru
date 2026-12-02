@@ -85,7 +85,7 @@ Model `Attempt` (table `core_attempts`).
 
 ### Tagging
 
-`tagging.py` finds the points an item touches: a quiz question gets its theme and its answer word (and, for conjugation prompts of the form `Conjugate <verb> (...)`, the verb); a grammar drill item gets its grammar point; vocabulary gets its word and theme; free text (pronunciation) gets its words, skipping the 100 most frequent function words and capped at 8. Only points that already exist in the map are used. Tagging is never made up: if the map is empty, attempts are recorded with no points.
+`tagging.py` finds the points an item touches: a quiz question gets its theme and its answer word; a conjugation question (prompt of the form `Conjugate <verb> (...)`) gets only its theme and its verb, never the inflected answer (`lit`, `sort` and `part` are not the words they look like). The verb is matched ignoring accents (`etre` finds `être`, `ecrire` finds `écrire`) and the most frequent matching word wins. A grammar drill item gets its grammar point; vocabulary gets its word and theme. Free text (pronunciation and dictation) gets its content words when the answer was right. When it was wrong (accuracy below 0.9) it gets only the words the learner missed: the normalised words of the expected text that are not among the learner's. Function words means words ranked 1 to 100 in the frequency list; they are skipped, and at most 8 words are tagged. Only points that already exist in the map are used. Tagging is never made up: if the map is empty, attempts are recorded with no points.
 
 ### Backfill
 
@@ -143,5 +143,9 @@ The frontend shows this in `frontend/src/components/core/MistakesByPoint.jsx`, o
 ## Deviations and later work
 
 - No per-review history exists for flashcards and dictation, so they start empty.
+- A re-answered exam question keeps its first answer and its first grade.
+- `MistakeEntry` rows whose question was deleted are not migrated by the backfill. This narrows design spec 5.2, which says existing `MistakeEntry` rows are migrated.
+- A conjugation `MistakeEntry` that has a wrong `QuizAnswer` twin (same user, question and answer, within 10 seconds) is skipped by the backfill, so the answer stays one attempt.
+- The by-point panel in the mistake journal is shown to learners of French only.
 - Exam answers are recorded without map points; written and spoken ones graded by the AI get their `is_correct` and `score` when grading ends (late-grade rule).
 - Later slices: AI tagging of free-text corrections, mini game attempts, traps, the learner model, review sessions.

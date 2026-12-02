@@ -27,7 +27,8 @@
           "correct": "en fait",
           "accept": [
             "en fait",
-            "en réalité"
+            "en réalité",
+            "à vrai dire"
           ],
           "explanation": "En fait means actually; actuellement would mean currently."
         },
@@ -72,7 +73,8 @@
           "prompt": "\"I borrow books from the library.\" Fill the gap: J'emprunte des livres à la ___.",
           "correct": "bibliothèque",
           "accept": [
-            "bibliothèque"
+            "bibliothèque",
+            "médiathèque"
           ],
           "explanation": "You borrow books at la bibliothèque; at la librairie you buy them."
         },
@@ -119,7 +121,8 @@
           "accept": [
             "finalement",
             "enfin",
-            "au final"
+            "au final",
+            "en fin de compte"
           ],
           "explanation": "Finalement means in the end; éventuellement would mean possibly."
         },
@@ -206,7 +209,8 @@
           "prompt": "\"I want to attend the concert.\" Fill the gap: Je veux ___ au concert.",
           "correct": "assister",
           "accept": [
-            "assister"
+            "assister",
+            "aller"
           ],
           "explanation": "Assister à means to attend; attendre would mean to wait."
         },
@@ -429,7 +433,8 @@
           "correct": "de l'argent",
           "accept": [
             "de l'argent",
-            "de la monnaie"
+            "de la monnaie",
+            "des sous"
           ],
           "explanation": "L'argent is money in general; la monnaie is change."
         },
@@ -524,7 +529,9 @@
           "accept": [
             "tromperie",
             "supercherie",
-            "ruse"
+            "ruse",
+            "duperie",
+            "arnaque"
           ],
           "explanation": "A trick is une tromperie; une déception is a disappointment."
         }
@@ -556,7 +563,9 @@
           "correct": "trompé",
           "accept": [
             "trompé",
-            "trompée"
+            "trompée",
+            "dupé",
+            "dupée"
           ],
           "explanation": "Tromper means to deceive; décevoir means to disappoint."
         },
@@ -597,7 +606,8 @@
           "prompt": "\"I passed my exam!\" Fill the gap: J'ai ___ mon examen !",
           "correct": "réussi",
           "accept": [
-            "réussi"
+            "réussi",
+            "eu"
           ],
           "explanation": "Réussir un examen is to pass it; passer un examen is only to take it."
         },
@@ -640,7 +650,8 @@
           "prompt": "\"He is pretending to sleep.\" Fill the gap: Il ___ de dormir.",
           "correct": "fait semblant",
           "accept": [
-            "fait semblant"
+            "fait semblant",
+            "fait mine"
           ],
           "explanation": "Faire semblant de means to pretend."
         },
@@ -775,7 +786,8 @@
           "prompt": "\"The lecture starts at nine.\" Fill the gap: Le ___ commence à neuf heures.",
           "correct": "cours",
           "accept": [
-            "cours"
+            "cours",
+            "cours magistral"
           ],
           "explanation": "A lecture is un cours; la lecture is reading."
         },
@@ -816,7 +828,8 @@
           "correct": "l'université",
           "accept": [
             "l'université",
-            "la fac"
+            "la fac",
+            "la faculté"
           ],
           "explanation": "Higher education is l'université; le collège is for young teenagers."
         },
@@ -1037,7 +1050,8 @@
           "accept": [
             "impoli",
             "grossier",
-            "mal élevé"
+            "mal élevé",
+            "malpoli"
           ],
           "explanation": "Impoli means rude; rude in French means harsh."
         },
@@ -1081,7 +1095,9 @@
           "prompt": "\"They live in a large house.\" Fill the gap: Ils habitent dans une ___ maison.",
           "correct": "grande",
           "accept": [
-            "grande"
+            "grande",
+            "vaste",
+            "grosse"
           ],
           "explanation": "Grand(e) means big; large means wide."
         },
@@ -1334,7 +1350,8 @@
           "prompt": "\"Take your medicine.\" Fill the gap: Prends ton ___.",
           "correct": "médicament",
           "accept": [
-            "médicament"
+            "médicament",
+            "traitement"
           ],
           "explanation": "Un médicament is what you take; la médecine is the science."
         },
@@ -1381,7 +1398,8 @@
             "suppose",
             "présume",
             "imagine",
-            "pense"
+            "pense",
+            "crois"
           ],
           "explanation": "Supposer is to assume; assumer is to take responsibility."
         },
@@ -1518,7 +1536,8 @@
           "correct": "problème",
           "accept": [
             "problème",
-            "souci"
+            "souci",
+            "pépin"
           ],
           "explanation": "Un problème or un souci is an issue; une issue is a way out."
         },
@@ -1562,7 +1581,8 @@
           "correct": "reprend",
           "accept": [
             "reprend",
-            "recommence"
+            "recommence",
+            "continue"
           ],
           "explanation": "Reprendre is to resume; résumer is to summarise."
         },
@@ -1731,7 +1751,8 @@
           "prompt": "\"Drive with caution.\" Fill the gap: Conduisez avec ___.",
           "correct": "prudence",
           "accept": [
-            "prudence"
+            "prudence",
+            "précaution"
           ],
           "explanation": "La prudence is caution; une caution is a deposit."
         },
@@ -2124,7 +2145,8 @@
           "prompt": "\"We visited a cave in the mountains.\" Fill the gap: Nous avons visité une ___ dans la montagne.",
           "correct": "grotte",
           "accept": [
-            "grotte"
+            "grotte",
+            "caverne"
           ],
           "explanation": "Une grotte is a cave; une cave is a cellar."
         },
@@ -2168,7 +2190,8 @@
           "correct": "plat principal",
           "accept": [
             "plat principal",
-            "plat"
+            "plat",
+            "plat de résistance"
           ],
           "explanation": "The main course is le plat principal."
         },
@@ -2254,7 +2277,8 @@
           "prompt": "\"The café's patrons love the terrace.\" Fill the gap: Les ___ du café adorent la terrasse.",
           "correct": "clients",
           "accept": [
-            "clients"
+            "clients",
+            "habitués"
           ],
           "explanation": "Customers are les clients; le patron runs the place."
         },
@@ -2383,7 +2407,10 @@
           "prompt": "\"I'm putting petrol in the car.\" Fill the gap: Je mets ___ dans la voiture.",
           "correct": "de l'essence",
           "accept": [
-            "de l'essence"
+            "de l'essence",
+            "du carburant",
+            "du sans-plomb",
+            "du sans plomb"
           ],
           "explanation": "Petrol is l'essence; le pétrole is crude oil."
         },
@@ -2927,7 +2954,8 @@
           "prompt": "Translate into French: I am washing my hands.",
           "correct": "Je me lave les mains",
           "accept": [
-            "Je me lave les mains"
+            "Je me lave les mains",
+            "Je suis en train de me laver les mains"
           ],
           "explanation": "Se laver plus les mains, not mes mains."
         },
@@ -3026,7 +3054,9 @@
           "correct": "Je cherche mes clés",
           "accept": [
             "Je cherche mes clés",
-            "Je cherche mes clefs"
+            "Je cherche mes clefs",
+            "Je suis en train de chercher mes clés",
+            "Je suis en train de chercher mes clefs"
           ],
           "explanation": "Chercher already contains the for."
         }
@@ -3501,7 +3531,8 @@
           "prompt": "\"The concert takes place on Saturday.\" Fill the gap: Le concert ___ samedi.",
           "correct": "a lieu",
           "accept": [
-            "a lieu"
+            "a lieu",
+            "se déroule"
           ],
           "explanation": "Avoir lieu: le concert a lieu."
         },
@@ -3510,7 +3541,8 @@
           "prompt": "Translate into French: to take place (an event)",
           "correct": "avoir lieu",
           "accept": [
-            "avoir lieu"
+            "avoir lieu",
+            "se dérouler"
           ],
           "explanation": "Events avoir lieu."
         }
@@ -4173,7 +4205,8 @@
           "prompt": "\"I'm here!\" Fill the gap: Je suis ___ !",
           "correct": "là",
           "accept": [
-            "là"
+            "là",
+            "ici"
           ],
           "explanation": "Here or there is là."
         },
@@ -4473,7 +4506,9 @@
           "prompt": "\"The hotel is near the station.\" Fill the gap: L'hôtel est ___ de la gare.",
           "correct": "près",
           "accept": [
-            "près"
+            "près",
+            "à côté",
+            "proche"
           ],
           "explanation": "Near is près de."
         }

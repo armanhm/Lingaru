@@ -52,3 +52,54 @@ def test_traps_table_lists_every_trap():
     assert len(rows) == len(traps)
     for row, trap in zip(rows, traps, strict=True):
         assert row.startswith(f"| {trap['key']} |")
+
+
+# Right answers to a trap's own question that are not its lure: each must be accepted,
+# or the learner is blamed for a trap they did not fall for.
+RIGHT_ANSWERS = [
+    ("ff-actuellement", 0, "à vrai dire"),
+    ("ff-petrole", 0, "du carburant"),
+    ("ff-petrole", 0, "du sans-plomb"),
+    ("ff-patron", 0, "habitués"),
+    ("ff-assumer", 0, "crois"),
+    ("ff-librairie", 0, "médiathèque"),
+    ("ff-eventuellement", 0, "en fin de compte"),
+    ("ff-attendre", 0, "aller"),
+    ("ff-monnaie", 0, "des sous"),
+    ("ff-deception", 1, "duperie"),
+    ("ff-deception", 1, "arnaque"),
+    ("ff-decu", 0, "dupé"),
+    ("ff-passer-un-examen", 0, "eu"),
+    ("ff-pretendre", 0, "fait mine"),
+    ("ff-lecture", 0, "cours magistral"),
+    ("ff-college", 0, "la faculté"),
+    ("ff-rude", 0, "malpoli"),
+    ("ff-large", 0, "vaste"),
+    ("ff-large", 0, "grosse"),
+    ("ff-medecin", 0, "traitement"),
+    ("ff-issue", 0, "pépin"),
+    ("ff-resumer", 0, "continue"),
+    ("ff-caution", 0, "précaution"),
+    ("ff-cave", 0, "caverne"),
+    ("ff-entree", 0, "plat de résistance"),
+    ("st-body-parts", 0, "Je suis en train de me laver les mains"),
+    ("st-no-preposition", 1, "Je suis en train de chercher mes clés"),
+    ("st-avoir-lieu", 0, "se déroule"),
+    ("st-avoir-lieu", 1, "se dérouler"),
+    ("cf-la-la", 0, "ici"),
+    ("cf-pres-pret", 1, "à côté"),
+    ("cf-pres-pret", 1, "proche"),
+]
+
+
+def test_right_answers_to_a_traps_own_question_are_accepted():
+    from apps.core.sessions.today import check_answer
+
+    traps = {entry["key"]: entry for entry in _traps()}
+    missing = []
+    for key, index, answer in RIGHT_ANSWERS:
+        question = traps[key]["questions"][index]
+        assert question["kind"] == "short"
+        if not check_answer(question, answer):
+            missing.append((key, index, answer))
+    assert missing == []

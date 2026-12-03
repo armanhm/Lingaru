@@ -9,7 +9,7 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
-JOBS = ("light", "writing", "chat", "vision")
+JOBS = ("light", "writing", "chat", "vision", "tools")
 
 
 @dataclass(frozen=True)
@@ -23,6 +23,7 @@ class ModelSpec:
     day_zone: str = "UTC"
     system_prompt: bool = True
     vision: bool = False
+    tools: bool = False
     base_url: str = ""
     key_setting: str = ""
 

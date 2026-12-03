@@ -181,3 +181,12 @@ def test_bad_json_env_falls_back_to_defaults(monkeypatch, caplog):
     assert "secret-not-json" not in caplog.text
     monkeypatch.setenv("AI_POOL_JOBS_JSON", '{"light": ["a"]}')
     assert base._json_setting("AI_POOL_JOBS_JSON", {}) == {"light": ["a"]}
+
+
+@override_settings(**KEYS)
+def test_tools_job_defaults():
+    models = catalog.enabled_models()
+    ids = [s.id for s in catalog.job_models("tools")]
+    assert ids == ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"]
+    assert all(models[i].tools is True for i in ids)
+    assert models["gemma-4-31b"].tools is False

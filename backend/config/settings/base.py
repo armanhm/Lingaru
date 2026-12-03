@@ -169,7 +169,7 @@ GROQ_MODEL = config("GROQ_MODEL", default="openai/gpt-oss-120b")
 OPENROUTER_API_KEY = config("OPENROUTER_API_KEY", default="")
 
 
-def _gemini(pool_id, model, rpm, tpm, rpd, *, gemma=False):
+def _gemini(pool_id, model, rpm, tpm, rpd, *, gemma=False, tools=False):
     return {
         "id": pool_id,
         "provider": "gemini",
@@ -180,6 +180,7 @@ def _gemini(pool_id, model, rpm, tpm, rpd, *, gemma=False):
         "day_zone": "America/Los_Angeles",
         "system_prompt": not gemma,
         "vision": not gemma,
+        "tools": tools,
     }
 
 
@@ -187,8 +188,8 @@ _AI_POOL_MODELS_DEFAULT = [
     _gemini("gemini-3.8-flash", "gemini-3.8-flash", 5, 250000, 20),
     _gemini("gemini-3.6-flash", "gemini-3.6-flash", 5, 250000, 20),
     _gemini("gemini-4-hydrogen", "gemini-4-hydrogen", 5, 250000, 20),
-    _gemini("gemini-3.1-flash-lite", "gemini-3.1-flash-lite", 15, 250000, 500),
-    _gemini("gemini-3.5-flash-lite", "gemini-3.5-flash-lite", 15, 250000, 500),
+    _gemini("gemini-3.1-flash-lite", "gemini-3.1-flash-lite", 15, 250000, 500, tools=True),
+    _gemini("gemini-3.5-flash-lite", "gemini-3.5-flash-lite", 15, 250000, 500, tools=True),
     _gemini("gemma-4-31b", "gemma-4-31b-it", 30, 16000, 14400, gemma=True),
     _gemini("gemma-4-26b", "gemma-4-26b-a4b-it", 30, 16000, 14400, gemma=True),
     {
@@ -201,6 +202,7 @@ _AI_POOL_MODELS_DEFAULT = [
         "day_zone": "UTC",
         "system_prompt": True,
         "vision": False,
+        "tools": True,
         "base_url": "https://api.groq.com/openai/v1",
         "key_setting": "GROQ_API_KEY",
     },
@@ -228,6 +230,7 @@ _AI_POOL_JOBS_DEFAULT = {
         "gemma-4-31b",
     ],
     "vision": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],
+    "tools": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"],
 }
 
 

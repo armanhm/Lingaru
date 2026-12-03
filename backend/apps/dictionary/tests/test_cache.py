@@ -143,7 +143,7 @@ def test_lookup_view_cache_hit_returns_seeded_row(authenticated_client):
         source=DictionaryCache.SEED,
     )
 
-    with patch("apps.dictionary.views.create_llm_router") as mock_router:
+    with patch("apps.dictionary.lookup.create_llm_router") as mock_router:
         response = authenticated_client.post(
             "/api/dictionary/lookup/", {"word": "merci"}, format="json"
         )
@@ -194,7 +194,7 @@ def test_lookup_view_scopes_cache_by_user_language(authenticated_client, create_
     create_user.target_language = "en"
     create_user.save()
 
-    with patch("apps.dictionary.views.create_llm_router") as mock_router:
+    with patch("apps.dictionary.lookup.create_llm_router") as mock_router:
         mock_router.return_value.generate.return_value = type(
             "R", (), {"content": '{"word": "chat", "definitions": []}', "provider": "gemini"}
         )()
@@ -249,7 +249,7 @@ def _llm_reply(content):
     ],
 )
 def test_dictionary_asks_for_light_live_with_a_json_check(authenticated_client, url, body):
-    with patch("apps.dictionary.views.create_llm_router") as mock_router:
+    with patch("apps.dictionary.lookup.create_llm_router") as mock_router:
         mock_router.return_value.generate.return_value = _llm_reply('{"word": "x"}')
         authenticated_client.post(url, body, format="json")
 

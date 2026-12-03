@@ -16,9 +16,9 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.dictionary.cefr import cefr_from_rank
+from apps.dictionary.lookup import LOOKUP_SYSTEM_PROMPT_FR
 from apps.dictionary.models import DictionaryCache
 from apps.dictionary.parsing import parse_json_response
-from apps.dictionary.views import LOOKUP_SYSTEM_PROMPT_FR
 from services.llm.factory import create_llm_router
 
 logger = logging.getLogger(__name__)

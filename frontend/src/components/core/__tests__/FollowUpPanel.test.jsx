@@ -186,11 +186,85 @@ describe("FollowUpPanel", () => {
 
   it("names a failed look-up without its arguments", async () => {
     askFollowUp.mockResolvedValue(
-      reply({ steps: [{ tool: "error", arg: "dictionary", done: true }], answer: "Here." }),
+      reply({ steps: [{ tool: "error", arg: "dictionary", done: true, ok: false }], answer: "Here." }),
     );
     renderPanel();
     await ask();
     expect(screen.getByText("A look-up did not work")).toBeInTheDocument();
+  });
+
+  it("marks failed, declined and unfinished steps without a tick", async () => {
+    askFollowUp.mockResolvedValue(
+      reply({
+        status: "failed",
+        steps: [
+          { tool: "dictionary", arg: "jardin", done: true },
+          { tool: "dictionary", arg: "neige", done: true, ok: false },
+          { tool: "error", arg: "weather", done: true, ok: false },
+          { tool: "conjugate", arg: "aller", done: false },
+        ],
+      }),
+    );
+    renderPanel();
+    await ask();
+    const lines = within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem");
+    expect(lines[0].querySelector("svg")).not.toBeNull();
+    for (const line of lines.slice(1)) {
+      expect(line.querySelector("svg")).toBeNull();
+      expect(line.querySelector("[data-mark='dash']")).not.toBeNull();
+      expect(line.querySelector(".rounded-full")).toBeNull();
+      expect(line.textContent).not.toMatch(/In progress/);
+    }
+    expect(lines.map((li) => li.textContent)).toEqual([
+      "Looked up \"jardin\" in the dictionary",
+      "No result: Looked up \"neige\" in the dictionary",
+      "No result: A look-up did not work",
+      "Not finished: Looked up how to conjugate \"aller\"",
+    ]);
+    expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}|\u2014/u);
+  });
+
+  it("reads a running unknown tool as a look-up, not a failure", async () => {
+    askFollowUp.mockResolvedValue(reply({ status: "running", steps: [{ tool: "weather", arg: "", done: false }] }));
+    getFollowUp.mockResolvedValue(reply({ status: "running", steps: [{ tool: "weather", arg: "", done: false }] }));
+    renderPanel();
+    await ask();
+    const line = within(screen.getByRole("list", { name: "Steps" })).getByRole("listitem");
+    expect(line.textContent).toBe("In progress: Looked something up");
+    expect(line.querySelector(".rounded-full")).not.toBeNull();
+  });
+
+  it("names each tool plainly when its argument is hidden", async () => {
+    askFollowUp.mockResolvedValue(
+      reply({
+        steps: [
+          { tool: "dictionary", arg: "", done: true },
+          { tool: "conjugate", arg: "", done: true },
+          { tool: "map_point", arg: "", done: true },
+          { tool: "my_mistakes", arg: "", done: true, count: 2 },
+          { tool: "session_text", arg: "", done: true },
+        ],
+      }),
+    );
+    renderPanel();
+    await ask();
+    const lines = within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem");
+    expect(lines.map((li) => li.textContent)).toEqual([
+      "Looked a word up in the dictionary",
+      "Looked up how a verb conjugates",
+      "Read the notes on a point",
+      "Checked your mistakes: 2 this week",
+      "Read today's text",
+    ]);
+  });
+
+  it("renders the answer's markdown", async () => {
+    askFollowUp.mockResolvedValue(reply({ answer: "Use **le** here, *not* la." }));
+    renderPanel();
+    await ask();
+    expect(screen.getByText("le").tagName).toBe("STRONG");
+    expect(screen.getByText("not").tagName).toBe("EM");
+    expect(screen.queryByText(/\*\*/)).not.toBeInTheDocument();
   });
 
   it("renders the answer and its cards", async () => {
@@ -260,15 +334,25 @@ describe("FollowUpPanel", () => {
     );
   });
 
-  it("shows the failure line on a 429", async () => {
+  it("says another answer is on its way on a 429 running", async () => {
     askFollowUp.mockRejectedValue({
       response: { status: 429, data: { detail: "A follow-up is already running.", code: "running" } },
     });
     const { props } = renderPanel();
     await ask();
+    const BUSY = "Another answer is still on its way. Ask again when it is ready.";
+    expect(screen.getAllByText(BUSY).find((el) => !el.hasAttribute("aria-live"))).toBeInTheDocument();
+    expect(failureLine()).toBeUndefined();
+    expect(announced()).toBe(BUSY);
+    expect(props.onRemaining).not.toHaveBeenCalled();
+  });
+
+  it("shows the failure line when asking fails", async () => {
+    askFollowUp.mockRejectedValue({ response: { status: 500, data: {} } });
+    renderPanel();
+    await ask();
     expect(failureLine()).toBeInTheDocument();
     expect(announced()).toBe(FAILED);
-    expect(props.onRemaining).not.toHaveBeenCalled();
   });
 
   it("goes to 0 left when the day's limit is reached", async () => {

@@ -5,7 +5,7 @@ import { answerFollowUp, askFollowUp, getFollowUp } from "../../api/core";
 import { REVIEW_LINK as LINK } from "../../hooks/useStartReview";
 import MessageBlocks from "../blocks/MessageBlocks";
 import { CheckIcon } from "../icons";
-import { Button, Input, cx } from "../ui";
+import { Button, Input, ReadingMarkdown, cx } from "../ui";
 import SessionQuestion from "./SessionQuestion";
 
 /*
@@ -16,6 +16,11 @@ import SessionQuestion from "./SessionQuestion";
  * threads (each with its look-up steps, the answer and its cards, and any
  * "three more" practice questions, answered in place), how many questions
  * are left today, and the input; at 0 left, a line to the Assistant instead.
+ *
+ * A step that found nothing, failed or was declined (`ok: false`), or that never
+ * finished in a finished thread, gets a quiet dash instead of a tick. A step's
+ * argument may come back empty (the server hides it while it could give an
+ * open answer away); its line then names the tool alone.
  *
  * A follow-up that is not finished is asked for again every second until it
  * is done or failed, for 90 seconds at most. One polite live region says
@@ -45,14 +50,44 @@ function stepLine(t, step, sessionKind) {
   } else if (tool === "session_text") {
     line = t(sessionKind === "review" ? "followUp.step.session_textReview" : "followUp.step.session_text");
   } else if (ARG_TOOLS.has(tool)) {
-    line = arg ? t(`followUp.step.${tool}`, { arg }) : t("followUp.step.lookup");
+    line = arg ? t(`followUp.step.${tool}`, { arg }) : t(`followUp.step.${tool}Any`);
+  } else if (tool !== "error" && !step.done) {
+    // A call still running under a name we do not know: it is not a failure yet.
+    line = t("followUp.step.lookup");
   } else {
     line = t("followUp.step.error");
   }
   return line;
 }
 
-function Steps({ steps, sessionKind, live }) {
+// A short pen stroke: the step ended without a result.
+function Dash({ label }) {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        data-mark="dash"
+        className="inline-block w-2.5 shrink-0 -translate-y-[0.3em] border-t-[1.5px] border-current text-fg-3"
+      />
+      <span className="sr-only">{label}</span>
+    </>
+  );
+}
+
+function StepMark({ step, finished }) {
+  const { t } = useTranslation();
+  if (step.ok === false) return <Dash label={t("followUp.notOk")} />;
+  if (step.done) return <CheckIcon size={14} className="shrink-0 translate-y-0.5 text-ok" />;
+  if (finished) return <Dash label={t("followUp.unfinished")} />;
+  return (
+    <>
+      <span aria-hidden="true" className="inline-block size-2.5 shrink-0 rounded-full border border-fg-3" />
+      <span className="sr-only">{t("followUp.running")}</span>
+    </>
+  );
+}
+
+function Steps({ steps, sessionKind, live, finished }) {
   const { t } = useTranslation();
   return (
     <ol role="list" aria-label={t("followUp.steps")} className="m-0 mt-2 list-none p-0">
@@ -61,14 +96,7 @@ function Steps({ steps, sessionKind, live }) {
           key={i}
           className={cx("flex w-fit max-w-full items-baseline gap-2 py-0.5 text-small text-fg-2", live && "motion-pen")}
         >
-          {step.done ? (
-            <CheckIcon size={14} className="shrink-0 translate-y-0.5 text-ok" />
-          ) : (
-            <>
-              <span aria-hidden="true" className="inline-block size-2.5 shrink-0 rounded-full border border-fg-3" />
-              <span className="sr-only">{t("followUp.running")}</span>
-            </>
-          )}
+          <StepMark step={step} finished={finished} />
           <span className="min-w-0 break-words">{stepLine(t, step, sessionKind)}</span>
         </li>
       ))}
@@ -84,11 +112,17 @@ function Thread({ followUp, sessionKind, live, practiced, onPractice }) {
       <p className="m-0 break-words text-small text-fg">
         {kind === "more" ? t("followUp.more") : t("followUp.quoted", { question })}
       </p>
-      {steps?.length > 0 && <Steps steps={steps} sessionKind={sessionKind} live={live} />}
+      {steps?.length > 0 && (
+        <Steps steps={steps} sessionKind={sessionKind} live={live} finished={FINISHED.has(status)} />
+      )}
       {status === "failed" && <p className="m-0 mt-2 text-small text-err">{t("followUp.failed")}</p>}
       {status === "done" && (
         <div className={cx("mt-2", live && "motion-rise")}>
-          {answer && <p className="m-0 max-w-[70ch] whitespace-pre-line break-words text-body leading-[1.5] text-fg">{answer}</p>}
+          {answer && (
+            <div className="break-words [&_p]:leading-[1.5] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0">
+              <ReadingMarkdown>{answer}</ReadingMarkdown>
+            </div>
+          )}
           <MessageBlocks blocks={blocks} />
           {practice?.length > 0 && (
             <ol role="list" aria-label={t("followUp.practice")} className="m-0 mt-3 list-none p-0">
@@ -117,7 +151,8 @@ function Panel({ sessionKind, sessionId, itemId, answered, threads = [], remaini
   const [seen, setSeen] = useState({});
   const [asked, setAsked] = useState([]);
   const [sending, setSending] = useState(false);
-  const [askFailed, setAskFailed] = useState(false);
+  // Why the last ask was refused: "busy" (another answer is on its way) or "failed".
+  const [askFailed, setAskFailed] = useState(null);
   const [announced, setAnnounced] = useState("");
   const [practiced, setPracticed] = useState(() => new Set());
   const sendingRef = useRef(false);
@@ -189,7 +224,7 @@ function Panel({ sessionKind, sessionId, itemId, answered, threads = [], remaini
     if (sendingRef.current || watching != null) return false;
     sendingRef.current = true;
     setSending(true);
-    setAskFailed(false);
+    setAskFailed(null);
     setAnnounced(t("followUp.working"));
     try {
       const { data } = await askFollowUp({
@@ -205,9 +240,11 @@ function Panel({ sessionKind, sessionId, itemId, answered, threads = [], remaini
       else if (data.status === "failed") setAnnounced(t("followUp.failed"));
       return true;
     } catch (error) {
-      if (error?.response?.data?.code === "daily_limit") report(0);
-      setAskFailed(true);
-      setAnnounced(t("followUp.failed"));
+      const code = error?.response?.data?.code;
+      if (code === "daily_limit") report(0);
+      const why = code === "running" ? "busy" : "failed";
+      setAskFailed(why);
+      setAnnounced(t(`followUp.${why}`));
       return false;
     } finally {
       sendingRef.current = false;
@@ -267,7 +304,8 @@ function Panel({ sessionKind, sessionId, itemId, answered, threads = [], remaini
           {current.map((f) => (
             <Thread key={f.id} followUp={f} live {...threadProps} />
           ))}
-          {askFailed && <p className="m-0 mt-2 text-small text-err">{t("followUp.failed")}</p>}
+          {askFailed === "failed" && <p className="m-0 mt-2 text-small text-err">{t("followUp.failed")}</p>}
+          {askFailed === "busy" && <p className="m-0 mt-2 text-small text-fg-2">{t("followUp.busy")}</p>}
           {(left != null || (itemId && !exhausted)) && (
             <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 text-small text-fg-2">
               {left != null && <span>{t("followUp.remaining", { count: left })}</span>}

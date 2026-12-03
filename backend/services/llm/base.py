@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
+from .tools import ToolCall, ToolSpec
+
 
 @dataclass
 class LLMResponse:
@@ -10,6 +12,7 @@ class LLMResponse:
     model: str = ""
     input_tokens: int = 0
     output_tokens: int = 0
+    tool_calls: tuple[ToolCall, ...] = ()
 
 
 class BaseProvider(ABC):
@@ -64,3 +67,30 @@ class BaseProvider(ABC):
             LLMResponse with the generated content, provider name, and token usage.
         """
         raise NotImplementedError(f"{self.__class__.__name__} does not support vision/image input.")
+
+    def generate_with_tools(
+        self,
+        messages: list[dict],
+        system_prompt: str,
+        tools: list[ToolSpec],
+        *,
+        timeout: float | None = None,
+    ) -> LLMResponse:
+        """Generate a reply that may call tools (see services.llm.tools).
+
+        Args:
+            messages: The neutral messages: text turns, assistant turns with
+                "tool_calls", and "tool" result turns.
+            system_prompt: System instruction for the model.
+            tools: The tools the model may call. An empty list means "answer
+                without tools": no tool declarations are sent.
+            timeout: Seconds to wait for the provider; None uses the provider default.
+
+        Returns:
+            LLMResponse whose tool_calls holds the calls the model asked for,
+            or is empty when the model answered in text.
+
+        Raises:
+            services.llm.errors.ProviderError (a subclass) when no reply came back.
+        """
+        raise NotImplementedError(f"{self.__class__.__name__} does not support tool calling.")

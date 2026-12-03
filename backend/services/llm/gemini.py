@@ -1,3 +1,5 @@
+import base64
+import binascii
 import logging
 
 import httpx
@@ -14,6 +16,9 @@ from .errors import (
     QuotaExceeded,
     RequestRejected,
 )
+from .tools import ToolCall, ToolSpec, dump_arguments
+
+PROVIDER = "gemini"
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +71,44 @@ class GeminiProvider(BaseProvider):
         response = self._send([types.Content(role="user", parts=parts)], system_prompt, timeout)
         return self._reply(response, "Gemini vision response")
 
-    def _send(self, contents, system_prompt: str, timeout: float | None):
+    def generate_with_tools(
+        self,
+        messages: list[dict],
+        system_prompt: str,
+        tools: list[ToolSpec],
+        *,
+        timeout: float | None = None,
+    ) -> LLMResponse:
+        """Function calling: the neutral messages become Gemini parts.
+
+        Calls Gemini made itself go back as function_call parts with their
+        thought signature; calls another provider made are folded into text.
+        """
+        declarations = None
+        if tools:
+            declarations = [
+                types.Tool(
+                    function_declarations=[
+                        types.FunctionDeclaration(
+                            name=tool.name,
+                            description=tool.description,
+                            parameters_json_schema=tool.parameters,
+                        )
+                        for tool in tools
+                    ]
+                )
+            ]
+        response = self._send(_tool_contents(messages), system_prompt, timeout, tools=declarations)
+
+        parts = _reply_parts(response)
+        text = "".join(part.text for part in parts if part.text and not part.thought)
+        calls = tuple(
+            _tool_call(part, index)
+            for index, part in enumerate(p for p in parts if p.function_call is not None)
+        )
+        return self._reply(response, "Gemini tools response", content=text, tool_calls=calls)
+
+    def _send(self, contents, system_prompt: str, timeout: float | None, *, tools=None):
         """One generate_content call, with SDK and network errors made typed."""
         http_options = None
         if timeout is not None:
@@ -75,6 +117,11 @@ class GeminiProvider(BaseProvider):
         config = types.GenerateContentConfig(
             system_instruction=system_prompt or None,
             http_options=http_options,
+            tools=tools,
+            # The declarations carry no Python code: the caller runs the calls.
+            automatic_function_calling=(
+                types.AutomaticFunctionCallingConfig(disable=True) if tools else None
+            ),
         )
         try:
             return self._client.models.generate_content(
@@ -105,7 +152,14 @@ class GeminiProvider(BaseProvider):
         except httpx.HTTPError as exc:
             raise ProviderFailed(f"gemini {self.model} request failed") from exc
 
-    def _reply(self, response, log_label: str) -> LLMResponse:
+    def _reply(
+        self,
+        response,
+        log_label: str,
+        *,
+        content: str | None = None,
+        tool_calls: tuple[ToolCall, ...] = (),
+    ) -> LLMResponse:
         usage = getattr(response, "usage_metadata", None)
         tokens_used = _count(getattr(usage, "total_token_count", 0))
         input_tokens = _count(getattr(usage, "prompt_token_count", 0))
@@ -114,13 +168,98 @@ class GeminiProvider(BaseProvider):
         logger.info("%s: model=%s, tokens=%d", log_label, self.model, tokens_used)
 
         return LLMResponse(
-            content=response.text,
-            provider="gemini",
+            content=response.text if content is None else content,
+            provider=PROVIDER,
             tokens_used=tokens_used,
             model=self.model,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
+            tool_calls=tool_calls,
         )
+
+
+def _reply_parts(response) -> list:
+    """The parts of the first candidate; empty when the reply has none."""
+    candidates = getattr(response, "candidates", None) or []
+    content = candidates[0].content if candidates else None
+    return list(getattr(content, "parts", None) or [])
+
+
+def _tool_call(part, index: int) -> ToolCall:
+    """A neutral ToolCall from a function_call part; the signature kept base64."""
+    call = part.function_call
+    provider_data = {}
+    if part.thought_signature:
+        signature = base64.b64encode(part.thought_signature).decode("ascii")
+        provider_data["thought_signature"] = signature
+    return ToolCall(
+        id=call.id or f"call_{index}",
+        name=call.name or "",
+        arguments=dict(call.args or {}),
+        provider=PROVIDER,
+        provider_data=provider_data,
+    )
+
+
+def _tool_contents(messages: list[dict]) -> list[types.Content]:
+    """The neutral messages as Gemini contents.
+
+    Results of consecutive tool turns share one user content, as Gemini
+    expects for parallel calls.
+    """
+    contents = []
+    calls = {}
+    after_result = False
+    for message in messages:
+        role = message["role"]
+        if role == "tool":
+            part = _result_part(message, calls.get(message["tool_call_id"]))
+            if after_result:
+                contents[-1].parts.append(part)
+            else:
+                contents.append(types.Content(role="user", parts=[part]))
+            after_result = True
+            continue
+        after_result = False
+        parts = []
+        if message.get("content"):
+            parts.append(types.Part(text=message["content"]))
+        for call in message.get("tool_calls") or ():
+            calls[call.id] = call
+            parts.append(_call_part(call))
+        role = "user" if role == "user" else "model"
+        contents.append(types.Content(role=role, parts=parts or [types.Part(text="")]))
+    return contents
+
+
+def _call_part(call: ToolCall) -> types.Part:
+    if call.provider != PROVIDER:
+        return types.Part(text=f"Looked up: {call.name}({dump_arguments(call.arguments)})")
+    return types.Part(
+        function_call=types.FunctionCall(id=call.id, name=call.name, args=call.arguments),
+        thought_signature=_signature(call),
+    )
+
+
+def _result_part(message: dict, call: ToolCall | None) -> types.Part:
+    name = message.get("name") or (call.name if call else "")
+    if call is None or call.provider != PROVIDER:
+        return types.Part(text=f"Result of {name}: {message['content']}")
+    return types.Part(
+        function_response=types.FunctionResponse(
+            id=call.id, name=name, response={"output": message["content"]}
+        )
+    )
+
+
+def _signature(call: ToolCall) -> bytes | None:
+    encoded = call.provider_data.get("thought_signature")
+    if not encoded:
+        return None
+    try:
+        return base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError):
+        return None
 
 
 def _count(value) -> int:

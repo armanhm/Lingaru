@@ -248,7 +248,7 @@ All endpoints need authentication (401 otherwise) and a learner of French (404 o
 
 - No async rebuild: an on-demand fallback stays all day.
 - The article is used as the news pipeline adapted it. There is no per-level rewrite.
-- The learner model, interests and feedback came in slice 3a (below). Review sessions and traps are slice 3b. Follow-up questions are slice 4, the TCF report slice 5, books, role plays and games slice 6.
+- The learner model, interests and feedback came in slice 3a (below). Review sessions and traps are slice 3b. Follow-up questions are slice 4 (below), the TCF report slice 5, books, role plays and games slice 6.
 
 # Slice 3a: the learner model, feedback and interests
 
@@ -462,4 +462,85 @@ Rules:
 - Spot-the-error and reorder drills are never spotted, and insert or delete pairs never match.
 - Review has no difficulty rating and no topic signal.
 - The dashboard widget does not show the review count.
-- Flashcards and the mistake journal are unchanged. Follow-up questions are slice 4, the TCF report slice 5, books, role plays and games slice 6.
+- Flashcards and the mistake journal are unchanged. Follow-up questions are slice 4 (below), the TCF report slice 5, books, role plays and games slice 6.
+
+# Slice 4: the follow-up loop
+
+## What it is
+
+On a Today session or a review, a learner can ask a short question about one question or about the session's text, and get an answer in their own language with French examples. The AI looks things up with five tools and the page shows each step. "Three more like this" gives three practice questions on the same points. Only learners of French see it. The Assistant stays the place for general questions.
+
+## Anchors and hints
+
+A follow-up is anchored to a question (session, item id) or to the text (session, no item id). It belongs to one session and is deleted with it.
+
+- **Hint mode** is on when the anchor is a question the learner has not answered yet. The system prompt then forbids giving the answer, the correct option or the translation of the asked word, and asks for a nudge.
+- **On the text**, the prompt forbids answering the session's unanswered questions. Nothing is marked.
+- **With help.** When the learner then answers a question that has a hint follow-up on it (a failed one does not count), the answer is stored with `helped` set, on the `Attempt` and in the session's `answers`. The check and the answer lock the session row, so a hint and an answer cannot race.
+- **After the answer**, hint mode is off for new questions and the AI may explain fully. A new question on the same anchor carries the last 3 questions and answers of its thread (each answer cut to 600 characters).
+
+## With help in the learner model
+
+- A wrong answer with help counts as wrong, as usual.
+- A right answer with help raises `attempts` and `last_practised_at` only. `correct`, `strength`, `mistake_weight` and the SM-2 fields stay as they are. `due_at` becomes the earlier of its value and the answer time plus 1 day, so review brings the point back the next day. A point with no state row gets one with that `due_at`.
+- `rebuild_learner_state` replays the same rule.
+- A right answer with help does not count as right for the session signal, so a session got through on hints never raises the level.
+- Today responses give the count of right answers with help as `helped_right`; review responses keep `summary.helped`. Each answer's own flag is `helped`.
+
+## The loop
+
+`apps/core/followups/loop.py`, run by the Celery task `core.run_followup`. The page polls once a second.
+
+1. The system prompt says who the learner is (level, interface language), the anchored question and its points, the hint rule, the reply format and the house rules.
+2. The loop calls the pool's `tools` job (`generate_with_tools`, live priority). Calls the model asks for run, at most 2 per step; an extra call gets the answer "Too many calls in one step". Each step is saved as it goes.
+3. Limits: 4 tool steps, 6 AI calls and 60 seconds per follow-up. No new tool step starts after 45 seconds. At a limit the model is called once more with no tools and told to answer with what it has.
+4. The final reply is cleaned with the Assistant's block validators. An answer keeps only `audio`, `vocab_card`, `expression` and `conjugation_table` blocks; others are dropped. A reply with no prose and no kept block is bad output, so the pool tries the next model.
+
+A run is claimed once (`pending` to `running` in one update), so a repeated task does nothing. If the AI fails, the follow-up ends `failed`. Logs carry the follow-up id, the status and an error type, never the question or the reply.
+
+## The tools
+
+| Tool | Returns | Notes |
+|---|---|---|
+| `dictionary` | The saved entry for a word | Same lookup as the Dictionary page; a miss saves it for everyone. |
+| `conjugate` | The saved table, or one tense | Same lookup as the Conjugator; refuses learners of English, as that page does. |
+| `map_point` | A point's kind, labels, level, and a grammar topic's short explanation | No AI. Unknown keys say "not found". |
+| `my_mistakes` | This learner's last 10 wrong answers on the anchor's points (or one key), with counts | No AI. Only the asking learner's data. |
+| `session_text` | The session's text and weather lines; for a review, the question's own prompt | No AI. |
+
+Tools write nothing except the dictionary cache. Each result is cut to 2,000 characters. A tool never raises; a failure comes back as text.
+
+**Open questions stay closed.** While a question is unanswered, every tool hides the English of the words it asks about: `dictionary` declines ("This word is asked in one of today's questions; answer it first."), `map_point` leaves out `label_en`, `my_mistakes` skips those points, and `session_text` leaves out the article's and the weather's full English. Once answered, the tools work normally.
+
+## "Three more like this"
+
+A follow-up of kind `more` asks for exactly one quiz block of three multiple-choice questions on the anchor's points. The question that repeats the anchor is dropped. They are stored as `practice` items numbered "1" to "3" and answered in place. An answer is recorded as an attempt with source `core_followup`, ref `followup:<id>:<number>` and skill `structures`, tagged to the anchor's points, and updates the learner model as usual. Repeating an answer returns the first result.
+
+## Limits
+
+- 10 follow-ups per learner per session day (the day starts at 03:00 local). "Three more" counts as one.
+- One in-flight follow-up per learner; a second request gets 429 with code `running`. At the limit, 429 with code `daily_limit`.
+- A failed follow-up does not count. A `pending` or `running` row older than 120 seconds is shown as `failed`, does not block the learner and does not count.
+- The question is 1 to 300 characters. Follow-ups older than 30 days are deleted by `core.delete_old_followups`, daily at 04:40.
+- The question and answer live only in the learner's own `FollowUp` row (table `core_followups`). They are never logged.
+
+## API (slice 4)
+
+All need authentication (401) and a learner of French (404). An unknown or foreign session, item or follow-up gives 404.
+
+- `POST /api/core/followups/` with `{session_kind: "daily" | "review", session_id, item_id (or null for the text), kind: "ask" | "more", question}`: starts a follow-up and returns its payload (201). `more` needs an `item_id` and no question. 400 for a bad field, 429 as above.
+- `GET /api/core/followups/<id>/`: the payload: `id`, `item_id`, `kind`, `question`, `hint`, `status` (`pending`, `running`, `done`, `failed`), `steps` (each `{tool, arg, done}`), `answer`, `blocks`, `practice` (no solution until answered) and `remaining`.
+- `GET /api/core/followups/?session_kind=&session_id=`: `{followups, remaining}`, oldest first, to reopen threads.
+- `POST /api/core/followups/<id>/answer/` with `{number, answer}`: `{correct, expected, explanation}` for one practice question.
+
+## Screen
+
+`components/core/FollowUpPanel.jsx`, used by Today and Review. Each question and the text has a quiet "Ask" link; earlier threads show collapsed ("2 questions asked"). Open, the panel shows the hint notice while the question is open, the steps as they come, the answer with its cards, "Three more like this", and "N of 10 questions left today". At 0 it points to the Assistant. On failure it says "Could not answer right now. Try again in a minute."
+
+## Deviations and later work (slice 4)
+
+- No follow-ups on the practice pages or in the Telegram bot, and no voice.
+- The loop calls the pool with `in_request=True` (the 60 second cap bounds it), not `False` as first designed, and adds the 45 second cutoff for new tool steps.
+- Answers keep four block types, not the Assistant's whole set; quizzes become practice items only.
+- A follow-up row has one foreign key per session kind (`daily_session`, `review_session`) and an `item_id` string, not a kind, id and index.
+- A follow-up on the text marks nothing as helped.

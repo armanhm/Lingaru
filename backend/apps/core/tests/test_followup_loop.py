@@ -5,12 +5,13 @@ from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import DatabaseError
 from django.utils import timezone
 
 from apps.core.followups import loop, prompts
 from apps.core.followups.limits import HISTORY_ANSWER_MAX, MAX_AI_CALLS
 from apps.core.followups.tools import TOOL_SPECS
-from apps.core.models import DailySession, FollowUp, MapPoint
+from apps.core.models import DailySession, FollowUp, MapPoint, ReviewSession
 from apps.discover.models import DiscoverCard
 from services.llm.base import LLMResponse
 from services.llm.pool import PoolExhausted
@@ -489,3 +490,159 @@ def test_task_runs_the_loop(user, daily):
         run_followup_task(42)
     runner.assert_called_once_with(42)
     assert run_followup_task.name == "core.run_followup"
+
+
+def test_answers_keep_only_lesson_cards(user, daily):
+    fu = followup(user, daily)
+    blocks = [
+        {"type": "action", "route": "/news", "label": "News"},
+        {"type": "feature_widget", "widget": "news"},
+        {"type": "vocab_card", "french": "aller", "english": "to go"},
+    ]
+    run(fu, FakePool([text("Prose.\n```blocks\n" + json.dumps(blocks) + "\n```")]))
+
+    assert fu.status == "done"
+    assert fu.blocks == [{"type": "vocab_card", "french": "aller", "english": "to go"}]
+
+
+def test_check_for_ask_refuses_only_action_blocks(user, daily):
+    fu = followup(user, daily)
+    router = run(fu, FakePool([text("ok")]))
+    check = router.call_args.kwargs["check"]
+    blocks = [
+        {"type": "action", "route": "/news", "label": "News"},
+        {"type": "feature_widget", "widget": "news"},
+    ]
+
+    assert not check("```blocks\n" + json.dumps(blocks) + "\n```")
+
+
+def test_running_followup_is_not_run_again(user, daily):
+    fu = followup(user, daily, status="running")
+    pool = FakePool([])
+    run(fu, pool)
+
+    assert pool.sent == []
+    assert fu.status == "running"
+    assert fu.ai_calls == 0
+
+
+# Transactional: like a real run, no test transaction wraps the loop's failed save.
+@pytest.mark.django_db(transaction=True)
+def test_session_deleted_mid_run_does_not_raise(user, daily, caplog):
+    fu = followup(user, daily)
+
+    class DeletingPool(FakePool):
+        def generate_with_tools(self, messages, system_prompt, tools):
+            DailySession.objects.filter(pk=daily.pk).delete()
+            return super().generate_with_tools(messages, system_prompt, tools)
+
+    pool = DeletingPool([calls(("session_text", {})), text("never")])
+    with patch.object(loop, "create_llm_router", return_value=pool):
+        loop.run_followup(fu.pk)
+
+    assert not FollowUp.objects.filter(pk=fu.pk).exists()
+    assert str(fu.pk) in caplog.text
+
+
+def test_claim_error_does_not_raise(user, daily):
+    fu = followup(user, daily)
+    with patch.object(loop.FollowUp.objects, "filter", side_effect=DatabaseError("db")):
+        loop.run_followup(fu.pk)
+    fu.refresh_from_db()
+
+    assert fu.status == "pending"
+
+
+def test_tool_call_turn_keeps_the_reply_text(user, daily):
+    fu = followup(user, daily)
+    reply = LLMResponse(
+        content="Let me check.",
+        provider="fake",
+        tokens_used=0,
+        tool_calls=(ToolCall(id="c", name="session_text", arguments={}, provider="fake"),),
+    )
+    pool = FakePool([reply, text("Done.")])
+    run(fu, pool)
+
+    assert pool.sent[1]["messages"][-2]["content"] == "Let me check."
+
+
+def test_unknown_item_fails(user, daily):
+    fu = followup(user, daily, item_id="gone")
+    pool = FakePool([text("An answer.")])
+    run(fu, pool)
+
+    assert fu.status == "failed"
+    assert pool.sent == []
+
+
+def test_review_anchor_prompt_and_history(user, daily):
+    review = ReviewSession.objects.create(
+        user=user, date=timezone.localdate(), mode="due", items=[OPEN_ITEM]
+    )
+    FollowUp.objects.create(
+        user=user,
+        review_session=review,
+        item_id="q1",
+        kind="ask",
+        question="earlier review question",
+        status="done",
+        answer="earlier review answer",
+    )
+    followup(user, daily, question="daily question", status="done", answer="daily answer")
+    fu = FollowUp.objects.create(
+        user=user, review_session=review, item_id="q1", kind="ask", question="and now?", hint=True
+    )
+    pool = FakePool([calls(("session_text", {})), text("A nudge.")])
+    run(fu, pool)
+
+    assert fu.status == "done"
+    system = pool.sent[0]["system"]
+    assert OPEN_ITEM["prompt"] in system
+    assert prompts.HINT_RULE in system
+    assert "Le marché ouvre." not in system
+    assert [m["content"] for m in pool.sent[0]["messages"]] == [
+        "earlier review question",
+        "earlier review answer",
+        "and now?",
+    ]
+    result = pool.sent[1]["messages"][-1]["content"]
+    assert json.loads(result)["prompt"] == OPEN_ITEM["prompt"]
+
+
+def test_review_text_anchor_prompt(user):
+    review = ReviewSession.objects.create(
+        user=user, date=timezone.localdate(), mode="due", items=[OPEN_ITEM]
+    )
+    fu = FollowUp.objects.create(
+        user=user, review_session=review, item_id="", kind="ask", question="what?"
+    )
+    pool = FakePool([text("This review is about aller.")])
+    run(fu, pool)
+
+    system = pool.sent[0]["system"]
+    assert "review session as a whole" in system
+    assert prompts.TEXT_ANCHOR_RULE in system
+    assert OPEN_ITEM["prompt"] in system
+
+
+def test_closing_call_after_refused_extra_calls(user, daily):
+    fu = followup(user, daily)
+    clock = [0.0]
+    three = calls(("session_text", {}), ("session_text", {}), ("map_point", {"key": "x"}))
+    pool = FakePool(
+        [three, calls(("session_text", {})), text("Closing.")], clock=clock, advance=[0, 50, 1]
+    )
+    run(fu, pool, monotonic=lambda: clock[0])
+
+    assert fu.status == "done"
+    assert fu.answer == "Closing."
+    closing = pool.sent[-1]
+    assert closing["tools"] == []
+    messages = closing["messages"]
+    assert messages[-1] == {"role": "user", "content": "Answer now with what you have."}
+    asked = [c.id for m in messages if m["role"] == "assistant" for c in m.get("tool_calls", ())]
+    answered = [m["tool_call_id"] for m in messages if m["role"] == "tool"]
+    assert asked == answered == ["s1c1", "s1c2", "s1c3"]
+    assert messages[-2]["content"] == "Too many calls in one step"

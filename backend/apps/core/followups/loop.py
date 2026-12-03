@@ -28,6 +28,8 @@ logger = logging.getLogger(__name__)
 
 TOO_MANY_CALLS = "Too many calls in one step"
 PRACTICE_SIZE = 3
+# The lesson cards an answer may show; quizzes become practice, other types are dropped.
+KEPT_BLOCK_TYPES = ("audio", "vocab_card", "expression", "conjugation_table")
 
 
 class _OutOfTime(Exception):
@@ -64,7 +66,7 @@ def practice_items(blocks: list[dict], anchor_prompt: str) -> list[dict]:
 
 
 def _kept_blocks(blocks: list[dict]) -> list[dict]:
-    return [b for b in blocks if b.get("type") != "quiz"]
+    return [b for b in blocks if b.get("type") in KEPT_BLOCK_TYPES]
 
 
 def reply_check(kind: str, anchor_prompt: str):
@@ -93,6 +95,8 @@ class _Run:
         self.monotonic = monotonic
         self.started = monotonic()
         self.ctx = context_for(followup)
+        if followup.item_id and self.ctx.item is None:
+            raise LookupError("the anchored question is gone")
         self.system, self.messages = build_messages(self.ctx)
         anchor_prompt = str((self.ctx.item or {}).get("prompt", ""))
         self.check = reply_check(followup.kind, anchor_prompt)
@@ -113,13 +117,16 @@ class _Run:
     def save_steps(self) -> None:
         self.followup.save(update_fields=["steps"])
 
-    def step(self, tool_calls) -> None:
+    def step(self, reply) -> None:
         """Run one step's calls; every call gets a result, the extra ones a refusal."""
         self.steps += 1
         calls = [
-            replace(call, id=f"s{self.steps}c{n}") for n, call in enumerate(tool_calls, start=1)
+            replace(call, id=f"s{self.steps}c{n}")
+            for n, call in enumerate(reply.tool_calls, start=1)
         ]
-        self.messages.append({"role": "assistant", "content": "", "tool_calls": calls})
+        self.messages.append(
+            {"role": "assistant", "content": reply.content or "", "tool_calls": calls}
+        )
         ran = calls[:MAX_CALLS_PER_STEP]
         first = len(self.followup.steps)
         self.followup.steps = [
@@ -147,7 +154,7 @@ class _Run:
             and self.followup.ai_calls < MAX_AI_CALLS - 1
             and self.elapsed() < TOOL_STEP_CUTOFF_SECONDS
         ):
-            self.step(reply.tool_calls)
+            self.step(reply)
             reply = self.call(TOOL_SPECS)
         if reply.tool_calls:
             self.messages.append({"role": "user", "content": ANSWER_NOW})
@@ -156,13 +163,20 @@ class _Run:
 
 
 def run_followup(followup_id: int, *, monotonic=time.monotonic) -> None:
-    """Answer one follow-up; it ends `done` or `failed`, never raising."""
-    followup = FollowUp.objects.filter(pk=followup_id).first()
-    if followup is None or followup.status in ("done", "failed"):
+    """Answer one pending follow-up; it ends `done` or `failed`. Never raises."""
+    try:
+        _run_followup(followup_id, monotonic)
+    except Exception:
+        # The id only: the row may be gone (its session deleted mid-run).
+        logger.warning("Follow-up %s could not be stored", followup_id)
+
+
+def _run_followup(followup_id: int, monotonic) -> None:
+    claimed = FollowUp.objects.filter(pk=followup_id, status="pending").update(status="running")
+    if not claimed:
         logger.info("Follow-up %s: nothing to run", followup_id)
         return
-    followup.status = "running"
-    followup.save(update_fields=["status"])
+    followup = FollowUp.objects.get(pk=followup_id)
     try:
         run = _Run(followup, monotonic)
         content = run.answer()

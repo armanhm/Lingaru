@@ -299,6 +299,19 @@ def _eight(user, helped_ids=()):
 def test_summary_counts_helped(user):
     session = _eight(user, helped_ids={"q3"})
     assert summary(session) == {"answered": 8, "total": 8, "score": 8, "helped": 1}
+    # A wrong answer with help is not a right answer with help.
+    session.answers["q5"] = {**session.answers["q5"], "correct": False, "helped": True}
+    assert summary(session) == {"answered": 8, "total": 8, "score": 7, "helped": 1}
+
+
+def test_today_get_names_the_count_helped_right(user):
+    client = APIClient()
+    client.force_authenticate(user=user)
+    _eight(user, helped_ids={"q3"})
+    data = client.get("/api/core/today/").data
+    assert data["helped_right"] == 1
+    assert data["score"] == 8
+    assert "helped" not in data
 
 
 def test_summary_of_old_answers_without_the_flag(user):

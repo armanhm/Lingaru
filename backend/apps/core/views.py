@@ -26,7 +26,14 @@ from .serializers import (
 )
 from .sessions import review
 from .sessions.builder import build_session, mark_seen, session_date
-from .sessions.today import InvalidAnswer, UnknownItem, UnknownSession, answer_item, summary
+from .sessions.today import (
+    InvalidAnswer,
+    UnknownItem,
+    UnknownSession,
+    answer_item,
+    flat_summary,
+    summary,
+)
 
 DEFAULT_DAYS = 30
 MAX_ID = 2**63 - 1
@@ -136,17 +143,13 @@ class TodayAnswerView(APIView):
             raise NotFound() from None
         except InvalidAnswer:
             return Response({"detail": "That is not a valid answer for this question."}, status=400)
-        # The response is flat: "helped" is this answer's flag, so the summary's count of
-        # right answers with help goes out as "helped_right".
-        counts = summary(session)
-        counts["helped_right"] = counts.pop("helped")
         return Response(
             {
                 "correct": result["correct"],
                 "expected": result["expected"],
                 "explanation": result["explanation"],
                 **({"trap_title": result["trap_title"]} if result.get("trap_title") else {}),
-                **counts,
+                **flat_summary(session),
                 "helped": bool(result.get("helped")),
                 # The vocabulary as it may be shown now: an answer can reveal translations.
                 "key_vocabulary": key_vocabulary(session),

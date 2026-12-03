@@ -39,6 +39,14 @@ def summary(session) -> dict:
     }
 
 
+def flat_summary(session: DailySession) -> dict:
+    """summary() for the flat Today responses, where "helped" is the answer's own flag:
+    the count of right answers with help goes out as "helped_right"."""
+    counts = summary(session)
+    counts["helped_right"] = counts.pop("helped")
+    return counts
+
+
 def public_item(item: dict, answer: dict | None) -> dict:
     """An item as the learner sees it: no solution until it has been answered."""
     shown = {k: item[k] for k in ("id", "kind", "prompt", "options", "lang") if k in item}

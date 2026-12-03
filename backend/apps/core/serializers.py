@@ -5,7 +5,7 @@ from rest_framework import serializers
 from .learner.feedback import feedback_view
 from .models import Attempt, LearnerProfile, MapPoint
 from .sessions.items import GLOSS_SEPARATORS, strip_english_lead
-from .sessions.today import minutes, public_item, summary
+from .sessions.today import flat_summary, minutes, public_item
 
 _APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'"})
 _FRENCH_LEAD = re.compile(r"^(?:(?:le|la|les|un|une|des|se)\s+|(?:l|s)')", re.IGNORECASE)
@@ -110,7 +110,7 @@ def today_payload(session):
         "items": [public_item(i, answers.get(i.get("id"))) for i in session.items],
         "examples": session.examples,
         "steps": session.steps,
-        **summary(session),
+        **flat_summary(session),
         "targets": [
             {"key": p.key, "label_fr": p.label_fr, "label_en": p.label_en, "kind": p.kind}
             for p in session.targets.all()

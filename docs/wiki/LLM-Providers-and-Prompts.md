@@ -19,8 +19,9 @@ flowchart LR
 ```
 
 - **One interface:** every provider implements `generate(messages, system_prompt) -> LLMResponse`.
-- **A pool, not a chain:** each caller names a job (`light`, `writing`, `chat` or `vision`) and a priority (`live` or `background`). The pool picks a model from that job's list.
+- **A pool, not a chain:** each caller names a job (`light`, `writing`, `chat`, `vision` or `tools`) and a priority (`live` or `background`). The pool picks a model from that job's list.
 - **Vision:** image input goes only to models marked `vision`.
+- **Tools:** a call that may use tools goes only to models marked `tools`.
 - **Prompts are data:** system prompts sit in a two-level dict keyed by `target_language` and then by `mode`.
 
 ## Key concepts
@@ -30,7 +31,7 @@ flowchart LR
 | `LLMResponse` | Dataclass with `content`, `provider`, `tokens_used`, `input_tokens`, `output_tokens` and `model` (the pool id that answered). Every caller gets this back. |
 | `BaseProvider` | Abstract class with `generate()`. Its `generate_with_image()` raises `NotImplementedError` unless a provider overrides it. |
 | `AIPool` | What `create_llm_router(job, priority, check, in_request=None)` returns. It has `generate()` and `generate_with_image()`. |
-| Job | What the call is for: `light`, `writing`, `chat` or `vision`. Each job has an ordered list of models. |
+| Job | What the call is for: `light`, `writing`, `chat`, `vision` or `tools`. Each job has an ordered list of models. |
 | Priority | `live` or `background`. It decides only the share of each model's daily requests: background calls leave 30 percent for live calls. |
 | `in_request` | Whether someone waits on the HTTP request. `True`: a 20 second deadline and 15 second sends. `False`: 60 second sends and no deadline. Left out, it is `True` for live and `False` for background. |
 | `check` | Optional function that says whether a reply is usable, for example "is valid JSON". A reply that fails is logged as `bad_output` and the next model is tried. |
@@ -67,8 +68,9 @@ The numbers are the free-tier limits. Day limits for Gemini models reset at midn
 | `light` | `gemma-4-31b`, `gemma-4-26b`, the two flash-lite models, `groq-gpt-oss-120b` |
 | `chat` | the two flash-lite models, `groq-gpt-oss-120b`, `gemma-4-31b` |
 | `vision` | the two flash-lite models |
+| `tools` | the two flash-lite models, `groq-gpt-oss-120b` |
 
-Callers: chat, voice chat and the Telegram bot use `chat`; image questions use `vision`; dictionary, notes, news and the memory extractor use `light`; exam grading, content extraction and session items use `writing`. Two callers set `in_request`: exam grading (live share, but a polled Celery task, so `in_request=False`) and the memory extractor (background share, but it holds up the chat reply, so `in_request=True`).
+Callers: chat, voice chat and the Telegram bot use `chat`; image questions use `vision`; dictionary, notes, news and the memory extractor use `light`; exam grading, content extraction and session items use `writing`; the follow-up loop on Today uses `tools`. Two callers set `in_request`: exam grading (live share, but a polled Celery task, so `in_request=False`) and the memory extractor (background share, but it holds up the chat reply, so `in_request=True`).
 
 A model without an API key is dropped from the pool with one warning.
 
@@ -76,8 +78,8 @@ A model without an API key is dropped from the pool with one warning.
 
 The numbers come from the Google AI Studio dashboard and each provider's own page. They change, so check them by hand from time to time.
 
-- `AI_POOL_MODELS_JSON`: a JSON list that replaces the whole model list. Each entry has `id`, `provider`, `model`, `rpm`, `tpm`, `rpd`, and optionally `day_zone`, `system_prompt`, `vision`, `base_url`, `key_setting`.
-- `AI_POOL_JOBS_JSON`: a JSON object that replaces the job lists, for example `{"light": ["gemma-4-31b"], ...}`. Keep all four jobs.
+- `AI_POOL_MODELS_JSON`: a JSON list that replaces the whole model list. Each entry has `id`, `provider`, `model`, `rpm`, `tpm`, `rpd`, and optionally `day_zone`, `system_prompt`, `vision`, `tools`, `base_url`, `key_setting`.
+- `AI_POOL_JOBS_JSON`: a JSON object that replaces the job lists, for example `{"light": ["gemma-4-31b"], ...}`. Keep all five jobs.
 - A bad entry is skipped with a log line, and bad JSON or JSON of the wrong type falls back to the defaults.
 
 ### Adding an OpenAI-compatible provider
@@ -105,6 +107,15 @@ Staff users can open `/admin/ai-pool/`. It is read only. It shows, for each mode
 | OpenAI-compatible | `services/llm/openai_compat.py` | Adds `{"role": "system"}` as the first message and posts to `<base_url>/chat/completions`. | Used for Groq and OpenRouter. No vision. |
 
 Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnreachable`, `ProviderFailed`, and the `ProviderFailed` kinds `RequestRejected` for a 400 and `AccessDenied` for 401, 403 and 404), and the pool decides what each one means.
+
+### Tool calling
+
+`AIPool.generate_with_tools(messages, system_prompt, tools)` returns either final text or tool calls. It goes through the same triage, counting, parking and call log as `generate`, and uses only models marked `tools` (the two flash-lite models and `groq-gpt-oss-120b`; Gemma and the big Flash models are not). Today's follow-up loop is the one caller.
+
+- **Neutral format** (`services/llm/tools.py`). Tools are described once as `ToolSpec` (name, description, JSON schema). The conversation has plain turns, an assistant turn with `tool_calls` (id, name, arguments, the provider that made the call, opaque `provider_data`) and `tool` turns with the result. Arguments that are not a JSON object come back as `{"_invalid": ...}`.
+- **Translation.** Gemini gets `function_call` and `function_response` parts with automatic function calling off. The OpenAI-compatible provider gets `tool_calls` and `role: "tool"` messages through the `tools` field.
+- **Thought signature.** Gemini 3 models return a signature with each function call and reject a later turn (HTTP 400) that lacks it. It is kept in the call's `provider_data` and sent back on that call. A call another provider made goes to Gemini as plain text, so one conversation may move between models.
+- **No tools.** An empty tool list sends no tool declarations, which is how the loop asks for a final answer.
 
 ### Prompt inventory (`services/llm/prompts.py`)
 

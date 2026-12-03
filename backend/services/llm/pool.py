@@ -5,10 +5,11 @@ Skipping a model is free; each request sent counts toward AI_POOL_MAX_SENDS.
 Every send is logged as one AICall row, never with prompt or reply text.
 """
 
+import json
 import logging
 import time
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 
 from django.conf import settings
@@ -29,6 +30,7 @@ from .errors import (
     RequestRejected,
 )
 from .factory import build_provider
+from .tools import ToolSpec
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +84,7 @@ class AIPool:
         def send(provider, msgs, system, timeout):
             return provider.generate(msgs, system, timeout=timeout)
 
-        return self._run(messages, system_prompt, send, needs_image=False)
+        return self._run(messages, system_prompt, send, needs_image=False, needs_tools=False)
 
     def generate_with_image(
         self,
@@ -96,10 +98,26 @@ class AIPool:
                 msgs, image_data, image_mime_type, system, timeout=timeout
             )
 
-        return self._run(messages, system_prompt, send, needs_image=True)
+        return self._run(messages, system_prompt, send, needs_image=True, needs_tools=False)
+
+    def generate_with_tools(
+        self, messages: list[dict], system_prompt: str, tools: list[ToolSpec]
+    ) -> LLMResponse:
+        """A reply that is either final text or one or more tool calls."""
+
+        def send(provider, msgs, system, timeout):
+            return provider.generate_with_tools(msgs, system, tools, timeout=timeout)
+
+        return self._run(messages, system_prompt, send, needs_image=False, needs_tools=True)
 
     def _run(
-        self, messages: list[dict], system_prompt: str, send: Send, *, needs_image: bool
+        self,
+        messages: list[dict],
+        system_prompt: str,
+        send: Send,
+        *,
+        needs_image: bool,
+        needs_tools: bool,
     ) -> LLMResponse:
         system = f"{system_prompt}\n\n{EM_DASH_RULE}" if system_prompt else EM_DASH_RULE
         tokens = _estimate_tokens(system, messages)
@@ -109,7 +127,7 @@ class AIPool:
             if sends >= settings.AI_POOL_MAX_SENDS:
                 break
             now = self._clock()
-            if needs_image and not spec.vision:
+            if (needs_image and not spec.vision) or (needs_tools and not spec.tools):
                 continue
             if quota.parked(spec, now) or not quota.fits(spec, tokens):
                 continue
@@ -198,7 +216,10 @@ class AIPool:
             quota.settle(spec, estimated=tokens, actual=response.input_tokens, now=reserved_at)
         quota.note_success(spec)
         content = strip_em_dashes(response.content or "")
-        answered = bool(content.strip()) and self._passes_check(content)
+        # A reply that calls tools is not final text: no blank or check test.
+        answered = bool(response.tool_calls) or (
+            bool(content.strip()) and self._passes_check(content)
+        )
         if not answered:
             logger.warning("AI pool: %s sent bad output for job %s", spec.id, self.job)
             if quota.note_bad_output(spec, self.job, self._clock()):
@@ -266,7 +287,11 @@ class AIPool:
 
 
 def _estimate_tokens(system: str, messages: list[dict]) -> int:
-    chars = len(system) + sum(len(str(m.get("content", ""))) for m in messages)
+    chars = len(system)
+    for message in messages:
+        chars += len(str(message.get("content", "")))
+        for call in message.get("tool_calls") or ():
+            chars += len(json.dumps(asdict(call), ensure_ascii=False, default=str))
     return chars // 4
 
 

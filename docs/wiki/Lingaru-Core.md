@@ -93,6 +93,18 @@ A trap is something English speakers get wrong in French: a false friend (*actue
   It uses no AI and no network call, and never slows or fails an answer.
 - **Past answers.** `python manage.py spot_traps` runs spotting over every past wrong typed answer, then rebuilds the state of the learners it changed. Safe to re-run. It only adds: narrowing or removing a pair in the file later does not remove the trap mistakes it found before.
 
+## Ask about a question
+
+On Today and in a review, each question and the session's text has a small "Ask" link. Type a short question (up to 300 characters) and the AI answers in your language, with French examples. While it works it looks things up, and the page shows each step: the dictionary, a verb's conjugation, a point of the map, your own recent mistakes, the session's text. It cannot change anything except saving a dictionary entry.
+
+- **Before you answer.** You get a hint, never the answer, and the page says so. When you then answer that question, it counts "with help": a wrong answer is wrong as usual, but a right one is not taken as proof you know the point. It comes back for review the next day, and a session got through on hints never raises your level. While a question is open, the lookups also keep back the English of the words it asks about, and the steps do not say what was looked up until you answer.
+- **After you answer.** The AI may explain fully, with cards for words, expressions, conjugations or audio where they help.
+- **Three more like this.** Three multiple-choice questions on the same points, answered in place. They count as practice.
+- **Limits.** 10 follow-ups a day ("7 of 10 questions left today"; "Three more" counts as one), one at a time. A follow-up that fails does not count; the panel says "Could not answer right now. Try again in a minute." and the session works as before. There is also a limit of 10 failed follow-ups a day; after that, no more follow-ups that day. A follow-up that waited more than two minutes to start is never run.
+- Your questions and the answers are kept only for you, for up to 30 days, and are never logged. Learners of English do not see this.
+
+The API is under `/api/core/followups/`. Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
+
 ## Motion
 
 The pages show the work the core did, lightly. The steps of a session or review are written in one by one, like a pen (once per session or review, not on every visit). Questions rise in a few at a time. A right answer draws a tick, a wrong one is struck through, a trap's explanation unfolds, and the end line is written in. Nothing waits for it, nothing shifts the layout, and with "reduce motion" on in your system everything appears at once.
@@ -102,6 +114,7 @@ The pages show the work the core did, lightly. The steps of a session or review 
 - Backend: `backend/apps/core` (`models.py`, `map_builder.py`, `lemmas.py`, `tagging.py`, `attempts.py`, `skills.py`, `backfill.py`, `views.py`).
 - Sessions: `backend/apps/core/sessions/` (`selection.py`, `items.py`, `prompts.py`, `builder.py`, `today.py`), `tasks.py`, `backend/services/weather`.
 - Traps and review: `backend/apps/core/` (`traps.py`, `spotting.py`, `sessions/review.py`), commands `spot_traps` and `traps_table`, data `data/traps_fr.json`.
+- Follow-ups: `backend/apps/core/followups/` (`limits.py`, `hints.py`, `tools.py`, `prompts.py`, `loop.py`, `views.py`, `serializers.py`), tasks `core.run_followup` and `core.delete_old_followups`, tool calling in `backend/services/llm/` (`tools.py`, `pool.py`).
 - Learner model: `backend/apps/core/learner/` (`state.py`, `ranking.py`, `interests.py`, `difficulty.py`, `settle.py`, `feedback.py`), command `rebuild_learner_state`.
-- Frontend: `frontend/src/components/core/MistakesByPoint.jsx`, `frontend/src/pages/Today.jsx`, `frontend/src/components/core/TodayWidget.jsx`, `SessionQuestion.jsx`, `ReviewLine.jsx`, `WrittenLines.jsx`, `frontend/src/pages/Review.jsx`, `frontend/src/lib/playOnce.js`, `nextReview.js`, `InterestsCard.jsx`, `SessionRating.jsx`, `FeedbackToggle.jsx`, `frontend/src/components/settings/InterestsGroup.jsx`.
+- Frontend: `frontend/src/components/core/MistakesByPoint.jsx`, `frontend/src/pages/Today.jsx`, `frontend/src/components/core/TodayWidget.jsx`, `SessionQuestion.jsx`, `ReviewLine.jsx`, `WrittenLines.jsx`, `frontend/src/pages/Review.jsx`, `frontend/src/lib/playOnce.js`, `nextReview.js`, `InterestsCard.jsx`, `SessionRating.jsx`, `FeedbackToggle.jsx`, `FollowUpPanel.jsx`, `frontend/src/components/settings/InterestsGroup.jsx`.
 - Operations: see [Deployment and Operations](Deployment-and-Operations.md#seeding-content).

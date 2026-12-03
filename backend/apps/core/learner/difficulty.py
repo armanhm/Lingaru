@@ -47,7 +47,13 @@ def session_signal(session) -> int | None:
     rating = (session.feedback or {}).get("rating")
     if rating in RATING_SIGNALS:
         return RATING_SIGNALS[rating]
-    right = sum(1 for item_id in items if (answers[item_id] or {}).get("correct") is True)
+    # A right answer given with help does not count: hints never raise the level.
+    right = sum(
+        1
+        for item_id in items
+        if (answers[item_id] or {}).get("correct") is True
+        and not (answers[item_id] or {}).get("helped")
+    )
     if right == len(items):
         return 1
     if right / len(items) <= EASY_SHARE:

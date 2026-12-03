@@ -18,6 +18,8 @@ import FeedbackToggle from "./FeedbackToggle";
  * tick or strikes the wrong answer through, and the explanation unfolds. An
  * answer stored before the page opened is simply shown. `className` and
  * `style` go to the list item (the page staggers the questions in).
+ * `after(promptId)`, when given, renders under the question (the follow-up
+ * panel), told the id of the prompt it is about.
  */
 
 function useShown() {
@@ -108,6 +110,7 @@ export default function SessionQuestion({
   justAnswered = false,
   className,
   style,
+  after,
 }) {
   const { t } = useTranslation();
   const promptId = useId();
@@ -201,6 +204,7 @@ export default function SessionQuestion({
           )}
         </div>
       )}
+      {after?.(promptId)}
     </li>
   );
 }

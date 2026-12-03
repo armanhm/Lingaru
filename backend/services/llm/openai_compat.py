@@ -14,6 +14,7 @@ from .errors import (
     QuotaExceeded,
     RequestRejected,
 )
+from .tools import ToolCall, ToolSpec, dump_arguments, parse_arguments
 
 logger = logging.getLogger(__name__)
 
@@ -55,15 +56,75 @@ class OpenAICompatibleProvider(BaseProvider):
             "model": self.model,
             "messages": [{"role": "system", "content": system_prompt}, *messages],
         }
-        response = self._post(body, DEFAULT_TIMEOUT if timeout is None else timeout)
+        message, usage = self._read(self._post(body, _timeout(timeout)))
+        try:
+            content = message["content"]
+        except (KeyError, TypeError) as exc:
+            raise ProviderFailed(f"{self.name} {self.model} sent an unreadable reply") from exc
+        return self._response(content, usage)
 
+    def generate_with_tools(
+        self,
+        messages: list[dict],
+        system_prompt: str,
+        tools: list[ToolSpec],
+        *,
+        timeout: float | None = None,
+    ) -> LLMResponse:
+        """Function calling through the OpenAI `tools` field.
+
+        Calls from any provider go back as `tool_calls` with their ids kept.
+        """
+        body = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                *(_wire_message(message) for message in messages),
+            ],
+        }
+        if tools:
+            body["tools"] = [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": tool.name,
+                        "description": tool.description,
+                        "parameters": tool.parameters,
+                    },
+                }
+                for tool in tools
+            ]
+        message, usage = self._read(self._post(body, _timeout(timeout)))
+        try:
+            content = message.get("content") or ""
+            calls = tuple(
+                ToolCall(
+                    id=call["id"],
+                    name=call["function"]["name"],
+                    arguments=parse_arguments(call["function"].get("arguments")),
+                    provider=self.name,
+                )
+                for call in message.get("tool_calls") or ()
+            )
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise ProviderFailed(f"{self.name} {self.model} sent an unreadable reply") from exc
+        return self._response(content, usage, calls)
+
+    def _read(self, response: httpx.Response) -> tuple[dict, dict]:
+        """The reply's first message and its usage, or ProviderFailed."""
         try:
             data = response.json()
-            content = data["choices"][0]["message"]["content"]
+            message = data["choices"][0]["message"]
             usage = data.get("usage") or {}
+            if not isinstance(message, dict) or not isinstance(usage, dict):
+                raise TypeError("unexpected reply shape")
         except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
             raise ProviderFailed(f"{self.name} {self.model} sent an unreadable reply") from exc
+        return message, usage
 
+    def _response(
+        self, content: str, usage: dict, tool_calls: tuple[ToolCall, ...] = ()
+    ) -> LLMResponse:
         input_tokens = _count(usage.get("prompt_tokens"))
         output_tokens = _count(usage.get("completion_tokens"))
         tokens_used = _count(usage.get("total_tokens")) or input_tokens + output_tokens
@@ -77,6 +138,7 @@ class OpenAICompatibleProvider(BaseProvider):
             model=self.model,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
+            tool_calls=tool_calls,
         )
 
     def _post(self, body: dict, timeout: float) -> httpx.Response:
@@ -113,6 +175,31 @@ class OpenAICompatibleProvider(BaseProvider):
 
 def _count(value) -> int:
     return value if isinstance(value, int) else 0
+
+
+def _timeout(timeout: float | None) -> float:
+    return DEFAULT_TIMEOUT if timeout is None else timeout
+
+
+def _wire_message(message: dict) -> dict:
+    """A neutral message in the OpenAI chat format."""
+    if message["role"] == "tool":
+        return {
+            "role": "tool",
+            "tool_call_id": message["tool_call_id"],
+            "content": message["content"],
+        }
+    wire = {"role": message["role"], "content": message["content"]}
+    if message.get("tool_calls"):
+        wire["tool_calls"] = [
+            {
+                "id": call.id,
+                "type": "function",
+                "function": {"name": call.name, "arguments": dump_arguments(call.arguments)},
+            }
+            for call in message["tool_calls"]
+        ]
+    return wire
 
 
 def _quota_scope(body: str) -> str | None:

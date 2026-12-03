@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .followups.views import FollowUpAnswerView, FollowUpDetailView, FollowUpsView
 from .views import (
     InterestsView,
     MistakesByPointView,
@@ -24,6 +25,13 @@ urlpatterns = [
         "review/<int:review_id>/feedback/",
         ReviewFeedbackView.as_view(),
         name="core-review-feedback",
+    ),
+    path("followups/", FollowUpsView.as_view(), name="core-followups"),
+    path("followups/<int:followup_id>/", FollowUpDetailView.as_view(), name="core-followup"),
+    path(
+        "followups/<int:followup_id>/answer/",
+        FollowUpAnswerView.as_view(),
+        name="core-followup-answer",
     ),
     path("interests/", InterestsView.as_view(), name="core-interests"),
 ]

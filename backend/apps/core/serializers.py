@@ -5,7 +5,7 @@ from rest_framework import serializers
 from .learner.feedback import feedback_view
 from .models import Attempt, LearnerProfile, MapPoint
 from .sessions.items import GLOSS_SEPARATORS, strip_english_lead
-from .sessions.today import minutes, public_item, summary
+from .sessions.today import flat_summary, minutes, public_item
 
 _APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'"})
 _FRENCH_LEAD = re.compile(r"^(?:(?:le|la|les|un|une|des|se)\s+|(?:l|s)')", re.IGNORECASE)
@@ -75,6 +75,28 @@ def _vocabulary(content, open_texts):
     return shown
 
 
+def hidden_words(session) -> set[str]:
+    """The French forms (lower case) of the key vocabulary that an open question names.
+
+    Empty for a review, which has no article."""
+    article = getattr(session, "article", None)
+    if article is None:
+        return set()
+    open_texts = open_question_texts(session)
+    content = article.content_json or {}
+    hidden = set()
+    for entry in content.get("key_vocabulary") or content.get("vocabulary") or []:
+        if not isinstance(entry, dict):
+            continue
+        fr = entry.get("fr") or entry.get("french") or entry.get("word") or ""
+        en = entry.get("en") or entry.get("english") or ""
+        if not isinstance(fr, str) or not fr.strip():
+            continue
+        if _named_in(_forms(fr, en if isinstance(en, str) else ""), open_texts):
+            hidden |= {f.lower() for f in _forms(fr, "")}
+    return hidden
+
+
 def article_payload(article, open_texts=()):
     """The session article as the Today page needs it."""
     if article is None:
@@ -110,7 +132,7 @@ def today_payload(session):
         "items": [public_item(i, answers.get(i.get("id"))) for i in session.items],
         "examples": session.examples,
         "steps": session.steps,
-        **summary(session),
+        **flat_summary(session),
         "targets": [
             {"key": p.key, "label_fr": p.label_fr, "label_en": p.label_en, "kind": p.kind}
             for p in session.targets.all()

@@ -403,7 +403,13 @@ def test_answer_records_core_review_attempt_and_moves_due_date(user):
     now = timezone.now()
 
     _, result = review.answer_review_item(started.id, user, by_point["word:chat"], "the cat")
-    assert result == {"given": "the cat", "correct": True, "expected": "cat", "explanation": ""}
+    assert result == {
+        "given": "the cat",
+        "correct": True,
+        "expected": "cat",
+        "explanation": "",
+        "helped": False,
+    }
     review.answer_review_item(started.id, user, by_point["word:chien"], "cat")
 
     attempts = Attempt.objects.filter(source="core_review").order_by("source_ref")

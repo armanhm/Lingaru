@@ -15,6 +15,7 @@ from django.utils import timezone
 from apps.content.models import Question
 
 from ..attempts import record_attempt
+from ..followups.hints import hint_given
 from ..learner.feedback import set_not_useful
 from ..learner.ranking import score_state
 from ..lemmas import normalize_lemma
@@ -328,11 +329,13 @@ def answer_review_item(review_id: int, user, item_id: str, given) -> tuple[Revie
         if is_correct is None:
             raise InvalidAnswer(item_id)
         given_value = parse_boolean(given) if item["kind"] == "true_false" else given
+        helped = hint_given(user, review_session=review, item_id=item_id)
         result = {
             "given": given_value,
             "correct": is_correct,
             "expected": item["correct"],
             "explanation": item.get("explanation", ""),
+            "helped": helped,
         }
         if item.get("trap_title"):
             result["trap_title"] = item["trap_title"]
@@ -348,6 +351,7 @@ def answer_review_item(review_id: int, user, item_id: str, given) -> tuple[Revie
             expected_answer=str(item["correct"]),
             points=MapPoint.objects.filter(key__in=item.get("points") or []),
             spot=spot_flag(item, is_correct),
+            helped=helped,
         )
         review.answers = {**(review.answers or {}), item_id: result}
         review.save(update_fields=["answers"])

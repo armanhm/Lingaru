@@ -59,6 +59,7 @@ class Attempt(models.Model):
         ("exam", "Exam"),
         ("core_session", "Daily session"),
         ("core_review", "Review"),
+        ("core_followup", "Follow-up practice"),
     ]
     SKILL_CHOICES = [
         ("listening", "Listening"),
@@ -82,6 +83,8 @@ class Attempt(models.Model):
     user_answer = models.TextField(blank=True)
     expected_answer = models.TextField(blank=True)
     points = models.ManyToManyField(MapPoint, blank=True, related_name="attempts")
+    # True when the learner answered after asking for a hint in a follow-up.
+    helped = models.BooleanField(default=False)
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:
@@ -269,3 +272,70 @@ class ReviewSession(models.Model):
 
     def __str__(self):
         return f"{self.user_id}:{self.date}:{self.pk}"
+
+
+class FollowUp(models.Model):
+    """A learner's question about a Today or review session, and the AI's answer.
+
+    Exactly one of daily_session / review_session is set. `steps` is a list of
+    {"tool": str, "arg": str, "done": bool}, each entry optionally with "count": int.
+    `practice` items are {"id", "kind": "mcq", "prompt", "options", "correct", "explanation"}.
+    """
+
+    KIND_CHOICES = [("ask", "Ask"), ("more", "More")]
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("running", "Running"),
+        ("done", "Done"),
+        ("failed", "Failed"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="followups",
+    )
+    daily_session = models.ForeignKey(
+        DailySession,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="followups",
+    )
+    review_session = models.ForeignKey(
+        ReviewSession,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="followups",
+    )
+    item_id = models.CharField(max_length=40, blank=True)  # empty = the text
+    kind = models.CharField(max_length=8, choices=KIND_CHOICES)
+    question = models.TextField()
+    hint = models.BooleanField(default=False)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending")
+    steps = models.JSONField(default=list, blank=True)
+    answer = models.TextField(blank=True)
+    blocks = models.JSONField(default=list, blank=True)
+    practice = models.JSONField(default=list, blank=True)
+    practice_answers = models.JSONField(default=dict, blank=True)
+    ai_calls = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "core_followups"
+        ordering = ["created_at"]
+        indexes = [models.Index(fields=["user", "created_at"], name="core_followup_user_idx")]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(daily_session__isnull=False, review_session__isnull=True)
+                    | models.Q(daily_session__isnull=True, review_session__isnull=False)
+                ),
+                name="core_followup_one_session",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user_id}:{self.status}:{self.pk}"

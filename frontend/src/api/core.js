@@ -39,3 +39,20 @@ export const answerReview = (id, itemId, answer) =>
 // "Not useful" (value true) and its undo; answers { not_useful }.
 export const reviewFeedback = (id, itemId, value) =>
   client.post(`/core/review/${id}/feedback/`, { item_id: itemId, value });
+
+// Follow-ups. body: { session_kind: "daily" | "review", session_id, item_id (null for
+// the text), kind: "ask" | "more", question (for "ask") }. 201 with the follow-up; 429
+// { detail, code: "running" | "daily_limit" }.
+export const askFollowUp = (body) => client.post("/core/followups/", body);
+
+// { id, item_id, kind, question, hint, status, steps, answer, blocks, practice, remaining }.
+export const getFollowUp = (id) => client.get(`/core/followups/${id}/`);
+
+// { followups: [...], remaining }, in the order they were asked.
+export const listFollowUps = (sessionKind, sessionId) =>
+  client.get("/core/followups/", { params: { session_kind: sessionKind, session_id: sessionId } });
+
+// One "three more" practice question: `number` is its id as a string. Answers
+// { correct, expected, explanation }.
+export const answerFollowUp = (id, number, answer) =>
+  client.post(`/core/followups/${id}/answer/`, { number, answer });

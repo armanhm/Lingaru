@@ -13,11 +13,23 @@ vi.mock("../../api/core", () => ({
   saveInterests: vi.fn(),
   getReviewSummary: vi.fn(),
   startReview: vi.fn(),
+  listFollowUps: vi.fn(),
+  askFollowUp: vi.fn(),
+  getFollowUp: vi.fn(),
+  answerFollowUp: vi.fn(),
 }));
 vi.mock("../../components/AudioPlayButton", () => ({ default: () => null }));
 
 import Today from "../Today";
-import { getToday, answerToday, sendFeedback, saveInterests, getReviewSummary } from "../../api/core";
+import {
+  getToday,
+  answerToday,
+  sendFeedback,
+  saveInterests,
+  getReviewSummary,
+  listFollowUps,
+  askFollowUp,
+} from "../../api/core";
 
 const session = (over = {}) => ({
   id: 7,
@@ -85,6 +97,8 @@ beforeEach(async () => {
   getReviewSummary.mockResolvedValue({
     data: { due: 0, next_due_at: null, has_practised: false, open_review_id: null },
   });
+  listFollowUps.mockReset();
+  listFollowUps.mockResolvedValue({ data: { followups: [], remaining: 10 } });
   authValue.user.target_language = "fr";
   await i18n.changeLanguage("en");
 });
@@ -725,5 +739,122 @@ describe("Today feedback and interests", () => {
     await waitFor(() => expect(sendFeedback).toHaveBeenCalledTimes(2));
     resolvers[1]({ data: fb({ not_useful: ["q1", "q2"] }) });
     await waitFor(() => expect(screen.getAllByText("Marked not useful")).toHaveLength(2));
+  });
+});
+
+const followUp = (over = {}) => ({
+  id: 1,
+  item_id: "q1",
+  kind: "ask",
+  question: "Why le?",
+  hint: true,
+  status: "done",
+  steps: [],
+  answer: "Marché is masculine.",
+  blocks: [],
+  practice: [],
+  remaining: 6,
+  ...over,
+});
+
+describe("Today follow-ups", () => {
+  it("has an Ask panel under each question and one under the text", async () => {
+    renderToday();
+    const practice = await screen.findByRole("list", { name: "Practice" });
+    expect(listFollowUps).toHaveBeenCalledWith("daily", 7);
+    expect(within(practice).getAllByRole("button", { name: "Ask" })).toHaveLength(3);
+    const read = screen.getByRole("region", { name: "Read" });
+    expect(within(read).getAllByRole("button", { name: "Ask" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Ask" })).toHaveLength(4);
+    expect(within(practice).getAllByRole("button", { name: "Ask" })[0]).toHaveAccessibleDescription(
+      "Quel est le bon article ?",
+    );
+  });
+
+  it("puts the text panel under the weather when there is no article", async () => {
+    getToday.mockResolvedValue(reply({ article: null }));
+    renderToday();
+    const weather = await screen.findByRole("region", { name: "The weather" });
+    expect(within(weather).getAllByRole("button", { name: "Ask" })).toHaveLength(1);
+  });
+
+  it("gives each anchor its own earlier threads", async () => {
+    listFollowUps.mockResolvedValue({
+      data: {
+        followups: [
+          followUp(),
+          followUp({ id: 2, item_id: null, question: "What does tôt mean?" }),
+          followUp({ id: 3, question: "Simpler please" }),
+        ],
+        remaining: 6,
+      },
+    });
+    renderToday();
+    const practice = await screen.findByRole("list", { name: "Practice" });
+    const first = within(practice).getAllByRole("listitem")[0];
+    expect(await within(first).findByText("2 questions asked")).toBeInTheDocument();
+    const read = screen.getByRole("region", { name: "Read" });
+    expect(within(read).getByText("1 question asked")).toBeInTheDocument();
+    expect(within(read).getByText(/What does tôt mean\?/)).toBeInTheDocument();
+  });
+
+  it("drops the hint notice once the question is answered", async () => {
+    const user = userEvent.setup();
+    answerToday.mockResolvedValue({
+      data: { correct: true, expected: "le", explanation: "", answered: 1, total: 3, score: 1, helped: false },
+    });
+    renderToday();
+    const practice = await screen.findByRole("list", { name: "Practice" });
+    await user.click(within(practice).getAllByRole("button", { name: "Ask" })[0]);
+    expect(screen.getByText(/you have not answered yet/)).toBeInTheDocument();
+    expect(await screen.findByText("10 of 10 questions left today")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "le" }));
+    await waitFor(() => expect(screen.queryByText(/you have not answered yet/)).not.toBeInTheDocument());
+  });
+
+  it("keeps one count of questions left for every panel", async () => {
+    const user = userEvent.setup();
+    askFollowUp.mockResolvedValue({ data: followUp({ id: 9, remaining: 9 }) });
+    renderToday();
+    const practice = await screen.findByRole("list", { name: "Practice" });
+    const [first, second] = within(practice).getAllByRole("listitem");
+    await user.click(within(first).getByRole("button", { name: "Ask" }));
+    await user.type(within(first).getByRole("textbox"), "Why le?");
+    await user.click(within(first).getByRole("button", { name: "Ask" }));
+    expect(await within(first).findByText("Marché is masculine.")).toBeInTheDocument();
+    await user.click(within(second).getByRole("button", { name: "Ask" }));
+    expect(within(second).getByText("9 of 10 questions left today")).toBeInTheDocument();
+  });
+
+  it("shows right answers given with help apart in the end line", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(
+      reply({
+        items: [
+          { id: "q1", kind: "mcq", prompt: "P1", options: ["a", "b"] },
+          { id: "q2", kind: "mcq", prompt: "P2", options: ["c", "d"], answer: { given: "c", correct: true, expected: "c", explanation: "", helped: false } },
+        ],
+        total: 2,
+      }),
+    );
+    answerToday.mockResolvedValue({
+      data: { correct: true, expected: "a", explanation: "", answered: 2, total: 2, score: 2, helped: true, helped_right: 1 },
+    });
+    renderToday();
+    await user.click(await screen.findByRole("button", { name: "a" }));
+    expect(await screen.findByText("2 of 2 answered, 2 right, 1 with help")).toBeInTheDocument();
+  });
+
+  it("shows a stored answer with help apart when the session reopens", async () => {
+    getToday.mockResolvedValue(
+      reply({
+        items: [
+          { id: "q1", kind: "mcq", prompt: "P1", options: ["a", "b"], answer: { given: "a", correct: true, expected: "a", explanation: "", helped: true } },
+        ],
+        total: 1,
+      }),
+    );
+    renderToday();
+    expect(await screen.findByText("1 of 1 answered, 1 right, 1 with help")).toBeInTheDocument();
   });
 });

@@ -30,6 +30,9 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-8** `AIPool.generate` walks the job's model list in order and returns the first usable reply. It skips a model that is parked, has no room (RPM, TPM, or RPD with the background reserve) or lacks vision when an image is sent. It sends to at most `AI_POOL_MAX_SENDS` models. When someone waits on the HTTP request (`in_request`), each send gets at most `AI_POOL_TIMEOUT_LIVE` seconds, cut to what is left of `AI_POOL_LIVE_DEADLINE_SECONDS`, and no send starts with under 3 seconds left; otherwise each send gets `AI_POOL_TIMEOUT_BACKGROUND` seconds and there is no overall deadline. If no model answers it raises `PoolExhausted`.
 - **FR-8a** A model that hits a limit, times out or fails is parked: a minute limit until the next minute, a day limit until the model's next day, a refused key or model (401, 403, 404) until the model's next day, other failures for 3 minutes. A 400 is about that request, so it is logged as `error` and the model is not parked. A timeout on a send the deadline cut short is logged as `timeout` and the model is not parked. A new park never shortens a later one already in place. A blank reply, or one that fails the caller's `check`, is logged as `bad_output`. After 3 bad outputs for one job in a day, the model moves to the end of that job's list until the next day.
 - **FR-8b** `AIPool.generate_with_image` follows the same rules and uses only models with `vision`.
+- **FR-8c** `AIPool.generate_with_tools(messages, system_prompt, tools)` follows the same rules and uses only models with `tools`. The reply is final text or one or more tool calls (`LLMResponse.tool_calls`); a reply that calls tools is not tested for blank or by `check`. An empty `tools` list means "answer without tools".
+- **FR-8d** Tool calling uses a neutral format (`services/llm/tools.py`). Besides plain turns, an assistant turn may carry `tool_calls` (`ToolCall`: id, name, JSON arguments, the provider that made it, and opaque `provider_data`), and a `tool` turn carries a result with the call's id and name. Tools are described once as `ToolSpec` (name, description, JSON schema). Arguments that are not a JSON object come back as `{"_invalid": <raw text>}`; no arguments at all (none, or empty or blank text) is `{}`. Each provider translates, so each step of one conversation may go to a different model.
+- **FR-8e** Gemini turns the neutral format into `function_call` and `function_response` parts, with automatic function calling off, and returns each call's thought signature (base64) in `provider_data`. Gemini 3 models reject a later turn that lacks the signature of an earlier call, so the signature is sent back on that call. A call another provider made is sent as plain text ("Looked up: ..." and "Result of ..."), because Gemini would not accept it without its own signature. The OpenAI-compatible provider sends `tool_calls` and `role: "tool"` messages through the `tools` field and accepts calls from any provider.
 - **FR-9** `create_llm_router(job="chat", priority="live", check=None, *, in_request=None)` returns an `AIPool`. `priority` picks the share of each model's daily requests (background leaves 30 percent for live). `in_request` says whether someone waits on the HTTP request; `None` means `True` for live and `False` for background. It raises `RuntimeError` when no key is set at all, or when keys are set but the job has no enabled model, and `ValueError` for an unknown job or priority.
 - **FR-9a** The catalog comes from `AI_POOL_MODELS` and `AI_POOL_JOBS`, which `AI_POOL_MODELS_JSON` and `AI_POOL_JOBS_JSON` can replace. Bad JSON, or JSON of the wrong type, falls back to the defaults. A bad entry, or a job list that is not a list, is skipped with a warning; a model without a key is dropped.
 - **FR-9b** Every send is saved as one `AICall` row (job, priority, model, outcome, tokens, duration), never with prompt or reply text. Rows older than 30 days are deleted by a Celery task.
@@ -65,6 +68,7 @@ There are no HTTP endpoints. The Python API is:
 | `services.llm.factory.create_llm_router` | `(job="chat", priority="live", check=None, *, in_request=None) -> AIPool` |
 | `AIPool.generate` | `(messages, system_prompt) -> LLMResponse` |
 | `AIPool.generate_with_image` | `(messages, image_data: bytes, image_mime_type: str, system_prompt) -> LLMResponse` |
+| `AIPool.generate_with_tools` | `(messages, system_prompt, tools: list[ToolSpec]) -> LLMResponse` |
 | `services.llm.prompts.get_system_prompt` | `(language: str, mode: str) -> str` |
 
 Callers include:
@@ -78,10 +82,11 @@ Callers include:
 - `apps/dictionary/views.py` and its seed command
 - `apps/bot/handlers/{chat,agents}.py`
 - `services/memory/extractor.py` (job `light`, background, `in_request=True`)
+- `apps/core/followups/loop.py` (job `tools`, live, `in_request=True`)
 
 ## 5. Business rules & invariants
 
-- Each job has its own ordered model list. Vision uses only Gemini models.
+- Each job has its own ordered model list. Vision uses only Gemini models. The `tools` job lists `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` and `groq-gpt-oss-120b`, the models marked `tools` in the catalog; the Gemma models and the Flash models are not.
 - The memory extractor uses the `light` job at background priority, but inside the chat request (`in_request=True`), so it keeps the live deadline.
 - Exam grading uses the `writing` job at live priority, but it is a polled Celery task (`in_request=False`), so it gets full-length sends and no deadline.
 - Each caller keeps its own fallback when the pool raises: most views return 503, the dictionary returns 502, and background callers (tasks, the bot, the memory extractor) fall back in their own way. The pool never returns an error object.
@@ -106,6 +111,7 @@ None in this layer. Celery tasks in other apps (`exam_prep`, `content`, `discove
 - The free-tier numbers are typed in by hand from the AI Studio dashboard and provider pages. Check them by hand.
 - Pools and SDK clients are constructed on every call, so HTTP connections are not reused.
 - `generate_with_image` ignores all but the last message (no history).
+- Tool calling is used only by the follow-up loop.
 - `trivia_generator` has no remaining caller.
 - LLM JSON parsing is reimplemented in about seven modules. There is no shared helper, and the providers' native JSON modes are not used.
 - The cache-first helper described in `docs/superpowers/specs/2026-06-27-llm-cache-layer-design.md` as `services/llm/cache.py` lives in `apps/dictionary/cache.py`.

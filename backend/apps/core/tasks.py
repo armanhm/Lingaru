@@ -1,4 +1,4 @@
-"""Celery tasks for the core: the hourly builder of nightly sessions."""
+"""Celery tasks for the core: the hourly builder of nightly sessions, and follow-ups."""
 
 import logging
 
@@ -6,6 +6,7 @@ from celery import shared_task
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 
+from .followups.loop import run_followup
 from .models import DailySession
 from .sessions.builder import build_session, is_active, local_now, session_date
 
@@ -50,3 +51,9 @@ def _build_due_sessions():
             failed += 1
             logger.exception("Building the session failed for user %s", user.pk)
     return {"built": built, "failed": failed}
+
+
+@shared_task(name="core.run_followup")
+def run_followup_task(followup_id):
+    """Answer one follow-up (see followups/loop.py); it ends done or failed."""
+    run_followup(followup_id)

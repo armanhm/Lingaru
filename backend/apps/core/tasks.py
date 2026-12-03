@@ -1,13 +1,16 @@
 """Celery tasks for the core: the hourly builder of nightly sessions, and follow-ups."""
 
 import logging
+from datetime import timedelta
 
 from celery import shared_task
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.utils import timezone
 
+from .followups.limits import KEEP_DAYS
 from .followups.loop import run_followup
-from .models import DailySession
+from .models import DailySession, FollowUp
 from .sessions.builder import build_session, is_active, local_now, session_date
 
 logger = logging.getLogger(__name__)
@@ -57,3 +60,11 @@ def _build_due_sessions():
 def run_followup_task(followup_id):
     """Answer one follow-up (see followups/loop.py); it ends done or failed."""
     run_followup(followup_id)
+
+
+@shared_task(name="core.delete_old_followups")
+def delete_old_followups() -> int:
+    """Delete follow-ups older than KEEP_DAYS; returns how many went."""
+    cutoff = timezone.now() - timedelta(days=KEEP_DAYS)
+    deleted, _ = FollowUp.objects.filter(created_at__lt=cutoff).delete()
+    return deleted

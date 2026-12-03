@@ -284,6 +284,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "core.build_due_sessions",
         "schedule": crontab(minute=5),
     },
+    "core-delete-old-followups": {
+        "task": "core.delete_old_followups",
+        "schedule": crontab(hour=4, minute=40),
+    },
     "aipool-delete-old-calls": {
         "task": "aipool.delete_old_calls",
         "schedule": crontab(hour=4, minute=30),

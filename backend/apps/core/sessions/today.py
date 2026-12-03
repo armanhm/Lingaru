@@ -3,6 +3,7 @@
 from django.db import transaction
 
 from ..attempts import record_attempt
+from ..followups.hints import hint_given
 from ..models import DailySession, MapPoint
 from ..spotting import unspotted_drill_answers
 from ..text import normalize
@@ -27,12 +28,14 @@ def check_answer(item: dict, given) -> bool | None:
     return normalize(given) in {normalize(a) for a in accepted}
 
 
-def summary(session: DailySession) -> dict:
+def summary(session) -> dict:
+    """Answered, total and right answers; "helped" is how many right answers had help."""
     answers = session.answers or {}
     return {
         "answered": len(answers),
         "total": len(session.items),
         "score": sum(1 for a in answers.values() if a.get("correct")),
+        "helped": sum(1 for a in answers.values() if a.get("correct") and a.get("helped")),
     }
 
 
@@ -89,11 +92,13 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
         if is_correct is None:
             raise InvalidAnswer(item_id)
         given_value = parse_boolean(given) if item["kind"] == "true_false" else given
+        helped = hint_given(user, daily_session=session, item_id=item_id)
         result = {
             "given": given_value,
             "correct": is_correct,
             "expected": item["correct"],
             "explanation": item.get("explanation", ""),
+            "helped": helped,
         }
         if item.get("trap_title"):
             result["trap_title"] = item["trap_title"]
@@ -110,6 +115,7 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
             expected_answer=str(item["correct"]),
             points=points,
             spot=spot_flag(item, is_correct),
+            helped=helped,
         )
         session.answers = {**(session.answers or {}), item_id: result}
         session.save(update_fields=["answers"])

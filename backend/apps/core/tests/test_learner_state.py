@@ -200,10 +200,10 @@ def test_rebuild_commits_each_learner_on_its_own(fr_user, point):
     LearnerPointState.objects.update(attempts=99)  # stale rows the rebuild will replace
     real = rebuild_learner_state.__globals__["update_state"]
 
-    def fail_for_second(user, *args):
+    def fail_for_second(user, *args, **kwargs):
         if user.pk == second.pk:
             raise RuntimeError("boom")
-        return real(user, *args)
+        return real(user, *args, **kwargs)
 
     with (
         patch("apps.core.learner.state.update_state", side_effect=fail_for_second),

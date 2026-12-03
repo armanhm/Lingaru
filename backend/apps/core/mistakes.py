@@ -66,6 +66,7 @@ def mistakes_by_point(user, since, limit=MAX_POINTS) -> list[dict]:
             mappoint_id__in=point_ids,
             attempt__user=user,
             attempt__is_correct=True,
+            attempt__helped=False,  # a right answer with help is not evidence
             attempt__created_at__gt=earliest,
         ).values_list("mappoint_id", "attempt__created_at")
         for point_id, created_at in correct_rows:

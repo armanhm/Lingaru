@@ -36,6 +36,7 @@ def record_attempt(
     points: Iterable[MapPoint] = (),
     created_at: datetime | None = None,
     spot: bool = True,
+    helped: bool = False,
 ) -> Attempt | None:
     """Record an attempt; idempotent on (source, source_ref).
 
@@ -44,7 +45,7 @@ def record_attempt(
     correctness is filled in (late grading) and new points are added.
     A new wrong typed answer also counts on the traps it fell for, unless spot is
     False (an answer that is not the right form, such as a spot-the-error or reorder
-    drill).
+    drill). `helped` marks an answer given after a hint; it is stored on a new attempt.
     """
     if getattr(user, "target_language", None) != "fr":
         return None
@@ -62,6 +63,7 @@ def record_attempt(
             "prompt": (prompt or "")[:TEXT_LIMIT],
             "user_answer": (user_answer or "")[:TEXT_LIMIT],
             "expected_answer": (expected_answer or "")[:TEXT_LIMIT],
+            "helped": helped,
         }
         if created_at is not None:
             defaults["created_at"] = created_at
@@ -92,6 +94,7 @@ def record_attempt(
                     all_points,
                     bool(attempt.is_correct),
                     attempt.created_at or timezone.now(),
+                    helped=attempt.helped,
                 )
     return attempt
 

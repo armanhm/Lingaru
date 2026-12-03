@@ -138,6 +138,7 @@ def test_items_hide_answers_until_answered(user):
         "correct": False,
         "expected": "b",
         "explanation": "Because b.",
+        "helped": False,
     }
     assert "correct" not in items[0]
     assert "answer" not in items[1]
@@ -155,6 +156,8 @@ def test_answer_records_attempt_with_ref_and_points(user):
         "answered": 1,
         "total": 3,
         "score": 1,
+        "helped_right": 0,
+        "helped": False,
         "key_vocabulary": None,
     }
     attempt = Attempt.objects.get(user=user)

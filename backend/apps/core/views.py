@@ -136,13 +136,18 @@ class TodayAnswerView(APIView):
             raise NotFound() from None
         except InvalidAnswer:
             return Response({"detail": "That is not a valid answer for this question."}, status=400)
+        # The response is flat: "helped" is this answer's flag, so the summary's count of
+        # right answers with help goes out as "helped_right".
+        counts = summary(session)
+        counts["helped_right"] = counts.pop("helped")
         return Response(
             {
                 "correct": result["correct"],
                 "expected": result["expected"],
                 "explanation": result["explanation"],
                 **({"trap_title": result["trap_title"]} if result.get("trap_title") else {}),
-                **summary(session),
+                **counts,
+                "helped": bool(result.get("helped")),
                 # The vocabulary as it may be shown now: an answer can reveal translations.
                 "key_vocabulary": key_vocabulary(session),
             }
@@ -285,7 +290,14 @@ class ReviewAnswerView(FrenchLearnerView):
             raise NotFound() from None
         except InvalidAnswer:
             return Response({"detail": "That is not a valid answer for this question."}, status=400)
-        return Response({"correct": result["correct"], "result": result, "summary": summary(found)})
+        return Response(
+            {
+                "correct": result["correct"],
+                "helped": bool(result.get("helped")),
+                "result": result,
+                "summary": summary(found),
+            }
+        )
 
 
 class ReviewFeedbackView(FrenchLearnerView):

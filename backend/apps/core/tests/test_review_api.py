@@ -146,7 +146,7 @@ def test_payload_hides_solutions_until_answered(user):
         "due_found",
     }
     assert (data["mode"], data["date"]) == ("due", session_date(user).isoformat())
-    assert data["summary"] == {"answered": 0, "total": 2, "score": 0}
+    assert data["summary"] == {"answered": 0, "total": 2, "score": 0, "helped": 0}
     assert data["feedback"] == {"not_useful": []}
     assert data["still_due"] == 2
     assert data["due_found"] == 2
@@ -173,20 +173,22 @@ def test_answer_and_feedback_round_trip(user):
     assert resp.status_code == 200
     assert resp.json() == {
         "correct": False,
+        "helped": False,
         "result": {
             "given": "la librairie",
             "correct": False,
             "expected": "la bibliothèque",
             "explanation": "A librairie sells books.",
             "trap_title": "librairie means bookshop",
+            "helped": False,
         },
-        "summary": {"answered": 1, "total": 2, "score": 0},
+        "summary": {"answered": 1, "total": 2, "score": 0, "helped": 0},
     }
     resp = client.post(
         f"{URL}{data['id']}/answer/", {"item_id": word_id, "answer": "cat"}, format="json"
     )
     assert resp.json()["correct"] is True
-    assert resp.json()["summary"] == {"answered": 2, "total": 2, "score": 1}
+    assert resp.json()["summary"] == {"answered": 2, "total": 2, "score": 1, "helped": 0}
     assert Attempt.objects.filter(source="core_review").count() == 2
 
     shown = client.get(f"{URL}{data['id']}/").json()

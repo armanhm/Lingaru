@@ -476,7 +476,7 @@ A follow-up is anchored to a question (session, item id) or to the text (session
 
 - **Hint mode** is on when the anchor is a question the learner has not answered yet. The system prompt then forbids giving the answer, the correct option or the translation of the asked word, and asks for a nudge.
 - **On the text**, the prompt forbids answering the session's unanswered questions. Nothing is marked.
-- **With help.** When the learner then answers a question that has a hint follow-up on it (a failed one does not count), the answer is stored with `helped` set, on the `Attempt` and in the session's `answers`. The check and the answer lock the session row, so a hint and an answer cannot race.
+- **With help.** When the learner then answers a question that has a hint follow-up on it, the answer is stored with `helped` set, on the `Attempt` and in the session's `answers`. Only a `done` hint, or a `pending` or `running` one younger than 120 seconds, counts; a failed or stale one does not. The check and the answer lock the session row, so a hint and an answer cannot race.
 - **After the answer**, hint mode is off for new questions and the AI may explain fully. A new question on the same anchor carries the last 3 questions and answers of its thread (each answer cut to 600 characters).
 
 ## With help in the learner model
@@ -496,7 +496,7 @@ A follow-up is anchored to a question (session, item id) or to the text (session
 3. Limits: 4 tool steps, 6 AI calls and 60 seconds per follow-up. No new tool step starts after 45 seconds. At a limit the model is called once more with no tools and told to answer with what it has.
 4. The final reply is cleaned with the Assistant's block validators. An answer keeps only `audio`, `vocab_card`, `expression` and `conjugation_table` blocks; others are dropped. A reply with no prose and no kept block is bad output, so the pool tries the next model.
 
-A run is claimed once (`pending` to `running` in one update), so a repeated task does nothing. If the AI fails, the follow-up ends `failed`. Logs carry the follow-up id, the status and an error type, never the question or the reply.
+A run is claimed once (`pending` to `running` in one update), so a repeated task does nothing. Only a `pending` row younger than 120 seconds is claimed: a stale one is never run and is set to `failed`. If the AI fails, the follow-up ends `failed`. Logs carry the follow-up id, the status and an error type, never the question or the reply.
 
 ## The tools
 
@@ -508,9 +508,9 @@ A run is claimed once (`pending` to `running` in one update), so a repeated task
 | `my_mistakes` | This learner's last 10 wrong answers on the anchor's points (or one key), with counts | No AI. Only the asking learner's data. |
 | `session_text` | The session's text and weather lines; for a review, the question's own prompt | No AI. |
 
-Tools write nothing except the dictionary cache. Each result is cut to 2,000 characters. A tool never raises; a failure comes back as text.
+Tools write nothing except the dictionary cache. Each result is cut to 2,000 characters. A tool never raises; a failure comes back as text, and its step is marked `ok: false` (a failed, declined or not-found lookup, an unknown tool, bad arguments). A step's `arg` is at most 60 characters, with no em-dash.
 
-**Open questions stay closed.** While a question is unanswered, every tool hides the English of the words it asks about: `dictionary` declines ("This word is asked in one of today's questions; answer it first."), `map_point` leaves out `label_en`, `my_mistakes` skips those points, and `session_text` leaves out the article's and the weather's full English. Once answered, the tools work normally.
+**Open questions stay closed.** While a question is unanswered, every tool hides the English of the words it asks about: `dictionary` declines ("This word is asked in one of today's questions; answer it first."), `map_point` leaves out `label_en`, `my_mistakes` skips those points and does not name them in its step, and `session_text` leaves out the article's and the weather's full English. Once answered, the tools work normally.
 
 ## "Three more like this"
 
@@ -521,6 +521,7 @@ A follow-up of kind `more` asks for exactly one quiz block of three multiple-cho
 - 10 follow-ups per learner per session day (the day starts at 03:00 local). "Three more" counts as one.
 - One in-flight follow-up per learner; a second request gets 429 with code `running`. At the limit, 429 with code `daily_limit`.
 - A failed follow-up does not count. A `pending` or `running` row older than 120 seconds is shown as `failed`, does not block the learner and does not count.
+- At most 10 failed follow-ups a day (those that made at least one AI call, stale ones included). When that is reached, `remaining` is 0 and a new follow-up gets 429 with code `daily_limit`.
 - The question is 1 to 300 characters. Follow-ups older than 30 days are deleted by `core.delete_old_followups`, daily at 04:40.
 - The question and answer live only in the learner's own `FollowUp` row (table `core_followups`). They are never logged.
 
@@ -529,13 +530,14 @@ A follow-up of kind `more` asks for exactly one quiz block of three multiple-cho
 All need authentication (401) and a learner of French (404). An unknown or foreign session, item or follow-up gives 404.
 
 - `POST /api/core/followups/` with `{session_kind: "daily" | "review", session_id, item_id (or null for the text), kind: "ask" | "more", question}`: starts a follow-up and returns its payload (201). `more` needs an `item_id` and no question. 400 for a bad field, 429 as above.
-- `GET /api/core/followups/<id>/`: the payload: `id`, `item_id`, `kind`, `question`, `hint`, `status` (`pending`, `running`, `done`, `failed`), `steps` (each `{tool, arg, done}`), `answer`, `blocks`, `practice` (no solution until answered) and `remaining`.
+- `GET /api/core/followups/<id>/`: the payload: `id`, `item_id`, `kind`, `question`, `hint`, `status` (`pending`, `running`, `done`, `failed`), `steps` (each `{tool, arg, done}`, plus `ok: false` for a step without a result, and `count` for `my_mistakes`), `answer`, `blocks`, `practice` (no solution until answered) and `remaining`.
 - `GET /api/core/followups/?session_kind=&session_id=`: `{followups, remaining}`, oldest first, to reopen threads.
+- **Step arguments while an answer is open.** Every payload (create, detail, list) hides a step's `arg` (sent as `""`) when it could give an open answer away: all of them on a hint follow-up while its question is unanswered, and, on any anchor, one that names a word an open question asks about (the word, with or without its article, or a point key's part after `:`). They come back once the question is answered.
 - `POST /api/core/followups/<id>/answer/` with `{number, answer}`: `{correct, expected, explanation}` for one practice question.
 
 ## Screen
 
-`components/core/FollowUpPanel.jsx`, used by Today and Review. Each question and the text has a quiet "Ask" link; earlier threads show collapsed ("2 questions asked"). Open, the panel shows the hint notice while the question is open, the steps as they come, the answer with its cards, "Three more like this", and "N of 10 questions left today". At 0 it points to the Assistant. On failure it says "Could not answer right now. Try again in a minute."
+`components/core/FollowUpPanel.jsx`, used by Today and Review. Each question and the text has a quiet "Ask" link; earlier threads show collapsed ("2 questions asked"). Open, the panel shows the hint notice while the question is open, the steps as they come (a tick when a step found something, a quiet dash when it did not), the answer (markdown) with its cards, "Three more like this", and "N of 10 questions left today". At 0 it points to the Assistant. On failure it says "Could not answer right now. Try again in a minute."; while another answer is running, "Another answer is still on its way. Ask again when it is ready."
 
 ## Deviations and later work (slice 4)
 

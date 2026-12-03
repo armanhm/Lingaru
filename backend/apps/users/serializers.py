@@ -53,6 +53,8 @@ class UserSerializer(serializers.ModelSerializer):
             "city_lat",
             "city_lon",
             "timezone",
+            "tcf_target_nclc",
+            "tcf_exam_date",
             "date_joined",
             "is_staff",
         )

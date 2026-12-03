@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from apps.users.constants import LANGUAGE_CHOICES
@@ -88,8 +89,21 @@ class User(AbstractUser):
         ),
     )
 
+    tcf_target_nclc = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(4), MaxValueValidator(10)],
+        help_text="Target NCLC level (4 to 10) for the TCF. Null means no TCF target.",
+    )
+    tcf_exam_date = models.DateField(null=True, blank=True)
+
     class Meta:
         db_table = "users"
 
     def __str__(self):
         return self.username
+
+
+def is_tcf_learner(user) -> bool:
+    """True when the user learns French and has set a TCF target."""
+    return user.target_language == "fr" and user.tcf_target_nclc is not None

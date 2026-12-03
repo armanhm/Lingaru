@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .followups.views import FollowUpAnswerView, FollowUpDetailView, FollowUpsView
+from .report.views import ReportView
 from .views import (
     InterestsView,
     MistakesByPointView,
@@ -33,5 +34,6 @@ urlpatterns = [
         FollowUpAnswerView.as_view(),
         name="core-followup-answer",
     ),
+    path("report/", ReportView.as_view(), name="core-report"),
     path("interests/", InterestsView.as_view(), name="core-interests"),
 ]

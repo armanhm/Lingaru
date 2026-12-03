@@ -124,6 +124,14 @@ def _is_hidden(ctx: FollowUpContext, word: str) -> bool:
     return word in ctx.hidden or _FRENCH_LEAD.sub("", word).strip() in ctx.hidden
 
 
+def _point_hidden(ctx: FollowUpContext, point: MapPoint) -> bool:
+    """True when the point is a word that an open question asks about."""
+    if not ctx.hidden:
+        return False
+    suffix = point.key.split(":", 1)[-1]
+    return any(_is_hidden(ctx, w) for w in (point.label_fr, suffix) if w)
+
+
 def _dictionary(ctx, call) -> tuple[str, str]:
     word = _text_arg(call, "word")
     if not word:
@@ -131,7 +139,9 @@ def _dictionary(ctx, call) -> tuple[str, str]:
     if _is_hidden(ctx, word):
         return HIDDEN_WORD_TEXT, word
     try:
-        found = lookup_word(word, ctx.user.target_language)
+        found = lookup_word(
+            word, ctx.user.target_language, default_cefr=getattr(ctx.user, "target_level", None)
+        )
     except (CacheMissResult, ValueError):
         return LOOKUP_FAILED, word
     return _dump(found["result"]), word
@@ -141,8 +151,12 @@ def _conjugate(ctx, call) -> tuple[str, str]:
     verb = _text_arg(call, "verb")
     if not verb:
         return "A verb is required", verb
+    if ctx.user.target_language == "en":
+        return "Conjugation is not available for English", verb
     try:
-        found = conjugate_verb(verb, ctx.user.target_language)
+        found = conjugate_verb(
+            verb, ctx.user.target_language, default_cefr=getattr(ctx.user, "target_level", None)
+        )
     except (CacheMissResult, ValueError):
         return LOOKUP_FAILED, verb
     table = found["result"]
@@ -174,12 +188,10 @@ def _map_point(ctx, call) -> tuple[str, str]:
     point = _find_point(call)
     if point is None:
         return "not found", arg
-    data = {
-        "kind": point.kind,
-        "label_fr": point.label_fr,
-        "label_en": point.label_en,
-        "cefr_level": point.cefr_level,
-    }
+    data = {"kind": point.kind, "label_fr": point.label_fr}
+    if not _point_hidden(ctx, point):
+        data["label_en"] = point.label_en
+    data["cefr_level"] = point.cefr_level
     topic = point.grammar_topic
     if topic is not None:
         data["explanation"] = topic.summary or topic.explanation
@@ -189,7 +201,10 @@ def _map_point(ctx, call) -> tuple[str, str]:
 def _my_mistakes(ctx, call) -> tuple[str, str, dict]:
     key = _text_arg(call, "key")
     keys = [key] if key else ctx.point_keys
-    wrong = Attempt.objects.filter(user=ctx.user, is_correct=False, points__key__in=keys).distinct()
+    points = list(MapPoint.objects.filter(key__in=keys))
+    hidden = [p for p in points if _point_hidden(ctx, p)]
+    wrong = Attempt.objects.filter(user=ctx.user, is_correct=False, points__key__in=keys)
+    wrong = wrong.exclude(points__in=hidden).distinct()
     week = wrong.filter(created_at__gte=timezone.now() - timedelta(days=7)).count()
     recent = [
         {
@@ -200,8 +215,13 @@ def _my_mistakes(ctx, call) -> tuple[str, str, dict]:
         }
         for a in wrong.order_by("-created_at")[:MISTAKES_SHOWN]
     ]
-    point = MapPoint.objects.filter(key=keys[0]).first() if keys else None
-    arg = (point.label_en or point.key) if point else (key or "")
+    point = next((p for p in points if p.key == keys[0]), None) if keys else None
+    if point is None:
+        arg = key
+    elif point in hidden:
+        arg = point.label_fr
+    else:
+        arg = point.label_en or point.key
     data = {"wrong_answers": recent, "this_week": week, "total": wrong.count()}
     return _dump(data), arg, {"count": week}
 

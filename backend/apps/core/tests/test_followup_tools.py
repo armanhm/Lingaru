@@ -110,6 +110,8 @@ def test_dictionary_miss_uses_lookup(user, daily):
         out = tools.run_tool(ctx_for(user, daily), call("dictionary", word="neige"))
     assert json.loads(out.text) == {"word": "neige"}
     assert DictionaryCache.objects.filter(key="neige").exists()
+    args, kwargs = router.call_args
+    assert args == ("light", "live") and callable(kwargs["check"])
 
 
 def test_dictionary_declines_hidden_word(user, daily):
@@ -160,8 +162,15 @@ def test_map_point(user, daily, point):
         "cefr_level": "B1",
         "explanation": "Short rule",
     }
+    # "le marché" is asked in an open question: no English while it is open.
     by_word = json.loads(tools.run_tool(ctx, call("map_point", word="le marché")).text)
-    assert by_word["label_en"] == "market"
+    assert "label_en" not in by_word and by_word["label_fr"] == "le marché"
+    by_key = json.loads(tools.run_tool(ctx, call("map_point", key="word:marche")).text)
+    assert "label_en" not in by_key
+    daily.answers = {"q1": {"answer": "x"}}
+    daily.save()
+    answered = tools.run_tool(ctx_for(user, daily), call("map_point", word="le marché"))
+    assert json.loads(answered.text)["label_en"] == "market"
     assert tools.run_tool(ctx, call("map_point", key="nope")).text == "not found"
 
 
@@ -189,6 +198,8 @@ def test_my_mistakes_only_this_learner(user, other, daily, point):
     Attempt.objects.filter(pk=old.pk).update(
         created_at=timezone.now() - timezone.timedelta(days=30)
     )
+    daily.answers = {"q1": {"answer": "x"}}
+    daily.save()
     out = tools.run_tool(ctx_for(user, daily, "q1"), call("my_mistakes"))
     data = json.loads(out.text)
     assert (data["this_week"], data["total"]) == (2, 3)
@@ -248,3 +259,99 @@ def test_specs_named():
         "my_mistakes",
         "session_text",
     ]
+
+
+def test_my_mistakes_hides_hidden_points(user, daily, point):
+    wrong(user, point, "h1")
+    other_point = MapPoint.objects.create(
+        kind="word", key="word:chat", label_fr="le chat", label_en="cat", cefr_level="A1"
+    )
+    wrong(user, other_point, "h2")
+    ctx = ctx_for(user, daily, "q1")
+    out = tools.run_tool(ctx, call("my_mistakes"))
+    assert json.loads(out.text)["wrong_answers"] == []
+    assert "market" not in json.dumps(out.step)
+    assert out.step["arg"] == "le marché"
+    visible = tools.run_tool(ctx, call("my_mistakes", key="word:chat"))
+    assert json.loads(visible.text)["total"] == 1
+    assert visible.step["arg"] == "cat"
+    daily.answers = {"q1": {"answer": "x"}}
+    daily.save()
+    shown = tools.run_tool(ctx_for(user, daily, "q1"), call("my_mistakes"))
+    assert json.loads(shown.text)["total"] == 1 and shown.step["arg"] == "market"
+
+
+def test_conjugate_refused_for_english(user, daily):
+    user.target_language = "en"
+    user.save()
+    with patch("apps.dictionary.lookup.create_llm_router") as router:
+        out = tools.run_tool(ctx_for(user, daily), call("conjugate", verb="aller"))
+    assert out.text == "Conjugation is not available for English"
+    assert not router.called and not DictionaryCache.objects.exists()
+
+
+def test_default_cefr_passed(user, daily):
+    user.target_level = "B1"
+    user.save()
+    ctx = ctx_for(user, daily)
+    with patch(
+        "apps.core.followups.tools.lookup_word", return_value={"result": {"w": 1}}
+    ) as lookup:
+        tools.run_tool(ctx, call("dictionary", word="neige"))
+    assert lookup.call_args.kwargs["default_cefr"] == "B1"
+    with patch(
+        "apps.core.followups.tools.conjugate_verb", return_value={"result": {"v": 1}}
+    ) as conj:
+        tools.run_tool(ctx, call("conjugate", verb="aller"))
+    assert conj.call_args.kwargs["default_cefr"] == "B1"
+
+
+@pytest.mark.parametrize("bad", [5, ["a"], None])
+def test_wrong_typed_arguments(user, daily, bad):
+    ctx = ctx_for(user, daily)
+    for name, arg in (
+        ("dictionary", "word"),
+        ("conjugate", "verb"),
+        ("map_point", "key"),
+        ("my_mistakes", "key"),
+    ):
+        out = tools.run_tool(ctx, call(name, **{arg: bad}))
+        assert isinstance(out.text, str) and out.step["done"] is True
+
+
+def test_tools_in_a_review(user, point):
+    review = ReviewSession.objects.create(
+        user=user, date=timezone.localdate(), mode="due", items=[OPEN_ITEM]
+    )
+    ctx = ctx_for(user, review, "q1")
+    assert ctx.hidden == set()
+    assert (
+        json.loads(tools.run_tool(ctx, call("map_point", key=point.key)).text)["label_en"]
+        == "market"
+    )
+    wrong(user, point, "r1")
+    mine = tools.run_tool(ctx, call("my_mistakes"))
+    assert json.loads(mine.text)["total"] == 1 and mine.step["arg"] == "market"
+    DictionaryCache.objects.create(
+        kind=DictionaryCache.LOOKUP, language="fr", key="chaise", result={"word": "chaise"}
+    )
+    assert json.loads(tools.run_tool(ctx, call("dictionary", word="chaise")).text) == {
+        "word": "chaise"
+    }
+    DictionaryCache.objects.create(
+        kind=DictionaryCache.CONJUGATION, language="fr", key="aller", result={"verb": "aller"}
+    )
+    assert json.loads(tools.run_tool(ctx, call("conjugate", verb="aller")).text) == {
+        "verb": "aller"
+    }
+
+
+def test_hidden_word_in_weather_words(user, daily):
+    daily.weather = {
+        "text_fr": "x",
+        "text_en": "y",
+        "words": [{"fr": "le marché", "en": "the market"}, {"fr": "la neige", "en": "the snow"}],
+    }
+    daily.save()
+    data = json.loads(tools.run_tool(ctx_for(user, daily, "q1"), call("session_text")).text)
+    assert data["weather"]["words"] == [{"fr": "la neige", "en": "the snow"}]

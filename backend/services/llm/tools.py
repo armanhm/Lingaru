@@ -44,9 +44,14 @@ class ToolCall:
 
 
 def parse_arguments(raw) -> dict:
-    """The arguments a model sent, as a dict; anything else is marked invalid."""
+    """The arguments a model sent, as a dict; anything else is marked invalid.
+
+    No arguments at all (None, or empty or blank text) is an empty dict.
+    """
     if isinstance(raw, dict):
         return raw
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return {}
     try:
         parsed = json.loads(raw)
     except (TypeError, ValueError):

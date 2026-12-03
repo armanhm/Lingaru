@@ -9,7 +9,7 @@ from django.db import DatabaseError
 from django.utils import timezone
 
 from apps.core.followups import loop, prompts
-from apps.core.followups.limits import HISTORY_ANSWER_MAX, MAX_AI_CALLS
+from apps.core.followups.limits import HISTORY_ANSWER_MAX, MAX_AI_CALLS, STALE_SECONDS
 from apps.core.followups.tools import TOOL_SPECS
 from apps.core.models import DailySession, FollowUp, MapPoint, ReviewSession
 from apps.discover.models import DiscoverCard
@@ -515,6 +515,37 @@ def test_check_for_ask_refuses_only_action_blocks(user, daily):
     ]
 
     assert not check("```blocks\n" + json.dumps(blocks) + "\n```")
+
+
+def test_stale_pending_followup_is_never_run(user, daily):
+    fu = followup(user, daily)
+    FollowUp.objects.filter(pk=fu.pk).update(
+        created_at=timezone.now() - timezone.timedelta(seconds=STALE_SECONDS + 5)
+    )
+    pool = FakePool([text("never")])
+    run(fu, pool)
+
+    assert pool.sent == []
+    assert fu.status == "failed"
+    assert fu.ai_calls == 0
+    assert fu.finished_at is not None
+
+
+def test_provisional_step_arg_is_cut_and_cleaned(user, daily):
+    fu = followup(user, daily)
+    seen = []
+    real_run_tool = loop.run_tool
+
+    def spy(ctx, call):
+        seen.append(copy.deepcopy(FollowUp.objects.get(pk=fu.pk).steps))
+        return real_run_tool(ctx, call)
+
+    dash = chr(0x2014)
+    pool = FakePool([calls(("map_point", {"key": f"a {dash} b" + "z" * 100})), text("Done.")])
+    with patch.object(loop, "run_tool", side_effect=spy):
+        run(fu, pool)
+
+    assert seen[0][0]["arg"] == ("a, b" + "z" * 100)[:60]
 
 
 def test_running_followup_is_not_run_again(user, daily):

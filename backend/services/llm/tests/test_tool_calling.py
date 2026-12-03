@@ -276,6 +276,13 @@ def test_openai_compat_bad_arguments_marked_invalid():
         assert call.arguments == {"_invalid": raw}
 
 
+def test_openai_compat_empty_arguments_are_no_arguments():
+    for raw in (None, "", "   \n"):
+        handler, _ = _recording(_openai_call(raw))
+        (call,) = _compat(handler).generate_with_tools(QUESTION, "Tutor.", TOOLS).tool_calls
+        assert call.arguments == {}
+
+
 def test_openai_compat_sends_history():
     signature = {"thought_signature": base64.b64encode(SIGNATURE).decode("ascii")}
     groq_call = ToolCall("call_1", "conjugate", {"verb": "aller"}, provider="groq")

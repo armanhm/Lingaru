@@ -6,6 +6,7 @@ from rest_framework.response import Response
 
 from apps.core.attempts import record_attempt
 from apps.core.models import DailySession, FollowUp, MapPoint, ReviewSession
+from apps.core.serializers import hidden_words
 from apps.core.sessions.today import check_answer
 from apps.core.tasks import run_followup_task
 from apps.core.views import MAX_ID, FrenchLearnerView
@@ -97,7 +98,9 @@ class FollowUpsView(FrenchLearnerView):
                 **{_field(session_kind): session},
             )
             transaction.on_commit(lambda: run_followup_task.delay(followup.id))
-        return Response(followup_payload(followup), status=201)
+        # An eager task may have run already: reply with the row as it is now.
+        followup.refresh_from_db()
+        return Response(followup_payload(followup, session=session), status=201)
 
     def get(self, request):
         model, session_id = _session_ref(
@@ -106,19 +109,19 @@ class FollowUpsView(FrenchLearnerView):
         )
         if model is None or "session_id" not in request.query_params:
             return _bad("session_kind and session_id are required.")
-        if (
-            session_id is None
-            or not model.objects.filter(pk=session_id, user=request.user).exists()
-        ):
+        session = None
+        if session_id is not None:
+            session = model.objects.filter(pk=session_id, user=request.user).first()
+        if session is None:
             raise NotFound()
         kind = request.query_params["session_kind"]
         remaining = remaining_today(request.user)
+        hidden = hidden_words(session)
         rows = FollowUp.objects.filter(
             user=request.user, **{f"{_field(kind)}_id": session_id}
         ).order_by("created_at", "id")
-        return Response(
-            {"followups": [followup_payload(f, remaining) for f in rows], "remaining": remaining}
-        )
+        payloads = [followup_payload(f, remaining, session, hidden) for f in rows]
+        return Response({"followups": payloads, "remaining": remaining})
 
 
 def _int(raw):

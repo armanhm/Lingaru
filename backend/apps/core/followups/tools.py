@@ -1,7 +1,8 @@
 """The five tools the AI may call while answering a follow-up.
 
 Tools read only; the one write is the dictionary cache, through the same lookup the
-Dictionary page runs. A tool never raises: a failure comes back as text the model can read.
+Dictionary page runs. A tool never raises: a failure comes back as text the model can read,
+and its step is marked "ok": False so the page does not tick it.
 """
 
 import json
@@ -11,11 +12,12 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from apps.core.followups.limits import TOOL_RESULT_MAX
+from apps.core.followups.limits import STEP_ARG_MAX, TOOL_RESULT_MAX
 from apps.core.models import Attempt, DailySession, FollowUp, MapPoint, ReviewSession
 from apps.core.serializers import _FRENCH_LEAD, hidden_words, key_vocabulary
 from apps.dictionary.cache import CacheMissResult
 from apps.dictionary.lookup import conjugate_verb, lookup_word
+from services.llm.clean import strip_em_dashes
 from services.llm.tools import INVALID_ARGUMENTS, ToolCall, ToolSpec
 
 logger = logging.getLogger(__name__)
@@ -119,9 +121,19 @@ def _text_arg(call: ToolCall, name: str) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
-def _is_hidden(ctx: FollowUpContext, word: str) -> bool:
+def step_arg(text: str) -> str:
+    """A step's argument as the page shows it: no em-dash, at most STEP_ARG_MAX characters."""
+    return strip_em_dashes(text)[:STEP_ARG_MAX]
+
+
+def is_hidden_word(hidden: set[str], word: str) -> bool:
+    """True when the word, with or without its article, is one of the hidden words."""
     word = word.lower()
-    return word in ctx.hidden or _FRENCH_LEAD.sub("", word).strip() in ctx.hidden
+    return word in hidden or _FRENCH_LEAD.sub("", word).strip() in hidden
+
+
+def _is_hidden(ctx: FollowUpContext, word: str) -> bool:
+    return is_hidden_word(ctx.hidden, word)
 
 
 def _point_hidden(ctx: FollowUpContext, point: MapPoint) -> bool:
@@ -132,33 +144,37 @@ def _point_hidden(ctx: FollowUpContext, point: MapPoint) -> bool:
     return any(_is_hidden(ctx, w) for w in (point.label_fr, suffix) if w)
 
 
-def _dictionary(ctx, call) -> tuple[str, str]:
+# Each runner returns (text for the model, step arg, extra step fields).
+NOT_OK = {"ok": False}
+
+
+def _dictionary(ctx, call) -> tuple[str, str, dict]:
     word = _text_arg(call, "word")
     if not word:
-        return "A word is required", word
+        return "A word is required", word, NOT_OK
     if _is_hidden(ctx, word):
-        return HIDDEN_WORD_TEXT, word
+        return HIDDEN_WORD_TEXT, word, NOT_OK
     try:
         found = lookup_word(
             word, ctx.user.target_language, default_cefr=getattr(ctx.user, "target_level", None)
         )
     except (CacheMissResult, ValueError):
-        return LOOKUP_FAILED, word
-    return _dump(found["result"]), word
+        return LOOKUP_FAILED, word, NOT_OK
+    return _dump(found["result"]), word, {}
 
 
-def _conjugate(ctx, call) -> tuple[str, str]:
+def _conjugate(ctx, call) -> tuple[str, str, dict]:
     verb = _text_arg(call, "verb")
     if not verb:
-        return "A verb is required", verb
+        return "A verb is required", verb, NOT_OK
     if ctx.user.target_language == "en":
-        return "Conjugation is not available for English", verb
+        return "Conjugation is not available for English", verb, NOT_OK
     try:
         found = conjugate_verb(
             verb, ctx.user.target_language, default_cefr=getattr(ctx.user, "target_level", None)
         )
     except (CacheMissResult, ValueError):
-        return LOOKUP_FAILED, verb
+        return LOOKUP_FAILED, verb, NOT_OK
     table = found["result"]
     tense = _text_arg(call, "tense").lower()
     tenses = table.get("tenses") if isinstance(table, dict) else None
@@ -167,7 +183,7 @@ def _conjugate(ctx, call) -> tuple[str, str]:
             if name.lower() == tense:
                 table = {"verb": table.get("verb", verb), "tense": name, "forms": forms}
                 break
-    return _dump(table), verb
+    return _dump(table), verb, {}
 
 
 def _find_point(call) -> MapPoint | None:
@@ -183,11 +199,11 @@ def _find_point(call) -> MapPoint | None:
     return None
 
 
-def _map_point(ctx, call) -> tuple[str, str]:
+def _map_point(ctx, call) -> tuple[str, str, dict]:
     arg = _text_arg(call, "key") or _text_arg(call, "word")
     point = _find_point(call)
     if point is None:
-        return "not found", arg
+        return "not found", arg, NOT_OK
     data = {"kind": point.kind, "label_fr": point.label_fr}
     if not _point_hidden(ctx, point):
         data["label_en"] = point.label_en
@@ -195,10 +211,11 @@ def _map_point(ctx, call) -> tuple[str, str]:
     topic = point.grammar_topic
     if topic is not None:
         data["explanation"] = topic.summary or topic.explanation
-    return _dump(data), arg
+    return _dump(data), arg, {}
 
 
 def _my_mistakes(ctx, call) -> tuple[str, str, dict]:
+    """The learner's wrong answers. A point an open question asks about is never named."""
     key = _text_arg(call, "key")
     keys = [key] if key else ctx.point_keys
     points = list(MapPoint.objects.filter(key__in=keys))
@@ -219,20 +236,21 @@ def _my_mistakes(ctx, call) -> tuple[str, str, dict]:
     if point is None:
         arg = key
     elif point in hidden:
-        arg = point.label_fr
+        arg = ""
     else:
         arg = point.label_en or point.key
     data = {"wrong_answers": recent, "this_week": week, "total": wrong.count()}
     return _dump(data), arg, {"count": week}
 
 
-def _session_text(ctx, call) -> tuple[str, str]:
+def _session_text(ctx, call) -> tuple[str, str, dict]:
     session = ctx.session
     if isinstance(session, ReviewSession):
         item = ctx.item
         if item is None:
-            return "There is no question to show", ""
-        return _dump({"prompt": item.get("prompt", ""), "options": item.get("options") or []}), ""
+            return "There is no question to show", "", NOT_OK
+        question = {"prompt": item.get("prompt", ""), "options": item.get("options") or []}
+        return _dump(question), "", {}
     data = {}
     article = session.article
     if article is not None:
@@ -253,19 +271,22 @@ def _session_text(ctx, call) -> tuple[str, str]:
         if not ctx.hidden:
             lines["text_en"] = weather.get("text_en", "")
         data["weather"] = lines
-    return (_dump(data) if data else "This session has no text"), ""
+    if not data:
+        return "This session has no text", "", NOT_OK
+    return _dump(data), "", {}
 
 
 _RUNNERS = {
     "dictionary": _dictionary,
     "conjugate": _conjugate,
     "map_point": _map_point,
+    "my_mistakes": _my_mistakes,
     "session_text": _session_text,
 }
 
 
 def _error(text: str, arg: str) -> ToolResult:
-    return ToolResult(text, {"tool": "error", "arg": arg, "done": True})
+    return ToolResult(text, {"tool": "error", "arg": step_arg(arg), "done": True, **NOT_OK})
 
 
 def run_tool(ctx: FollowUpContext, call: ToolCall) -> ToolResult:
@@ -273,16 +294,11 @@ def run_tool(ctx: FollowUpContext, call: ToolCall) -> ToolResult:
     try:
         if INVALID_ARGUMENTS in call.arguments:
             return _error("Arguments were not valid JSON", call.name)
-        extra = {}
-        if call.name == "my_mistakes":
-            text, arg, extra = _my_mistakes(ctx, call)
-        elif call.name in _RUNNERS:
-            text, arg = _RUNNERS[call.name](ctx, call)
-        else:
+        if call.name not in _RUNNERS:
             return _error("Unknown tool", call.name)
-        return ToolResult(
-            text[:TOOL_RESULT_MAX], {"tool": call.name, "arg": arg, "done": True, **extra}
-        )
+        text, arg, extra = _RUNNERS[call.name](ctx, call)
+        step = {"tool": call.name, "arg": step_arg(arg), "done": True, **extra}
+        return ToolResult(text[:TOOL_RESULT_MAX], step)
     except Exception as exc:
         logger.error("Follow-up tool %s failed: %s", call.name, type(exc).__name__)
         return _error(

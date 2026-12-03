@@ -8,6 +8,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.core.attempts import new_ref, record_attempt
+from apps.core.followups.limits import STALE_SECONDS
 from apps.core.learner.difficulty import session_signal
 from apps.core.learner.state import rebuild_learner_state
 from apps.core.mistakes import mistakes_by_point
@@ -247,6 +248,24 @@ def test_text_followup_does_not_mark(user, point):
 def test_answer_during_running_hint_is_helped(user, point):
     session = _session(user)
     _hint(user, daily_session=session, item_id="q1", status="running")
+    _, result = answer_item(session.id, user, "q1", "b")
+    assert result["helped"] is True
+
+
+@pytest.mark.parametrize("status", ["pending", "running"])
+def test_stale_unfinished_hint_does_not_mark(user, point, status):
+    session = _session(user)
+    hint = _hint(user, daily_session=session, item_id="q1", status=status)
+    FollowUp.objects.filter(pk=hint.pk).update(
+        created_at=timezone.now() - timedelta(seconds=STALE_SECONDS + 5)
+    )
+    _, result = answer_item(session.id, user, "q1", "b")
+    assert result["helped"] is False
+
+
+def test_fresh_pending_hint_marks(user, point):
+    session = _session(user)
+    _hint(user, daily_session=session, item_id="q1", status="pending")
     _, result = answer_item(session.id, user, "q1", "b")
     assert result["helped"] is True
 

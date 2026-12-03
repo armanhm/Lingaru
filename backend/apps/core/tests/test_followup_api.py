@@ -6,10 +6,11 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.core.followups.limits import DAILY_LIMIT, KEEP_DAYS, STALE_SECONDS
+from apps.core.followups.limits import DAILY_LIMIT, FAILED_DAILY_LIMIT, KEEP_DAYS, STALE_SECONDS
 from apps.core.models import Attempt, DailySession, FollowUp, MapPoint, ReviewSession
 from apps.core.sessions.builder import session_date
 from apps.core.tasks import delete_old_followups
+from apps.discover.models import DiscoverCard
 
 User = get_user_model()
 
@@ -69,13 +70,6 @@ def _client(user):
     client = APIClient()
     client.force_authenticate(user=user)
     return client
-
-
-@pytest.fixture(autouse=True)
-def run_commit_hooks(django_capture_on_commit_callbacks):
-    """The tests run in a transaction, so on_commit hooks are run when each test ends its call."""
-    with django_capture_on_commit_callbacks(execute=True):
-        yield
 
 
 @pytest.fixture
@@ -149,9 +143,9 @@ def test_hint_set_only_for_unanswered_item(user, session):
     assert hints == {"q1": True, "q2": False, None: False}
 
 
-def test_other_learners_session_404(user, session):
+def test_other_learners_session_404(user, session, django_capture_on_commit_callbacks):
     other = _user("other")
-    with patch(DELAY) as delay:
+    with patch(DELAY) as delay, django_capture_on_commit_callbacks(execute=True):
         response = _ask(_client(other), session)
     assert response.status_code == 404
     delay.assert_not_called()
@@ -162,12 +156,12 @@ def test_unknown_item_404(user, session):
         assert _ask(_client(user), session, item_id="nope").status_code == 404
 
 
-def test_daily_limit_429(user, session):
+def test_daily_limit_429(user, session, django_capture_on_commit_callbacks):
     for _ in range(DAILY_LIMIT):
         FollowUp.objects.create(
             user=user, daily_session=session, kind="ask", question="q", status="done"
         )
-    with patch(DELAY) as delay:
+    with patch(DELAY) as delay, django_capture_on_commit_callbacks(execute=True):
         response = _ask(_client(user), session)
     assert response.status_code == 429
     assert response.data["code"] == "daily_limit"
@@ -193,6 +187,43 @@ def test_failed_does_not_use_a_question(user, session):
         response = _ask(_client(user), session)
     assert response.status_code == 201
     assert response.data["remaining"] == 9
+
+
+def test_failed_followups_capped_at_ten_a_day(user, session, django_capture_on_commit_callbacks):
+    for _ in range(FAILED_DAILY_LIMIT):
+        FollowUp.objects.create(
+            user=user, daily_session=session, kind="ask", question="q", status="failed", ai_calls=0
+        )
+    with patch(DELAY):
+        response = _ask(_client(user), session)
+    assert response.status_code == 201
+    assert response.data["remaining"] == DAILY_LIMIT - 1
+    FollowUp.objects.all().delete()
+    for _ in range(FAILED_DAILY_LIMIT):
+        FollowUp.objects.create(
+            user=user, daily_session=session, kind="ask", question="q", status="failed", ai_calls=1
+        )
+    with patch(DELAY) as delay, django_capture_on_commit_callbacks(execute=True):
+        response = _ask(_client(user), session)
+    assert response.status_code == 429
+    assert response.data["code"] == "daily_limit"
+    assert response.data["detail"] == f"You have used your {DAILY_LIMIT} follow-ups for today."
+    delay.assert_not_called()
+    listed = _client(user).get(URL, {"session_kind": "daily", "session_id": session.id})
+    assert listed.data["remaining"] == 0
+
+
+# Transactional: the view's atomic block really commits, so eager Celery runs before the reply.
+@pytest.mark.django_db(transaction=True)
+def test_created_body_is_fresh_after_an_eager_run(user, session):
+    def finish(followup_id):
+        FollowUp.objects.filter(pk=followup_id).update(status="done", answer="Fast.")
+
+    with patch(DELAY, side_effect=finish):
+        response = _ask(_client(user), session)
+    assert response.status_code == 201
+    assert response.data["status"] == "done"
+    assert response.data["answer"] == "Fast."
 
 
 def test_question_too_long_400(user, session):
@@ -369,7 +400,103 @@ def test_followups_deleted_with_session(user, session):
 
 
 def test_beat_entry():
+    from celery.schedules import crontab
     from django.conf import settings
 
     entry = settings.CELERY_BEAT_SCHEDULE["core-delete-old-followups"]
     assert entry["task"] == "core.delete_old_followups"
+    assert entry["schedule"] == crontab(hour=4, minute=40)
+
+
+# Step arguments while the answer is still open (Ruling 14)
+
+
+def _steps():
+    return [
+        {"tool": "dictionary", "arg": "le marché", "done": True},
+        {"tool": "map_point", "arg": "word:marché", "done": True},
+        {"tool": "dictionary", "arg": "chaise", "done": True},
+    ]
+
+
+@pytest.fixture
+def text_session(user):
+    article = DiscoverCard.objects.create(
+        type="news",
+        language="fr",
+        title="Le marché",
+        content_json={
+            "article_fr": "Le marché ouvre.",
+            "article_en": "The market opens.",
+            "key_vocabulary": [{"fr": "le marché", "en": "the market"}],
+        },
+    )
+    items = [{**ITEMS[0], "prompt": "Translate: le marché", "options": ["the market", "the rain"]}]
+    return DailySession.objects.create(
+        user=user, date=session_date(user), status="full", article=article, items=items
+    )
+
+
+def _args(data):
+    return [s["arg"] for s in data["steps"]]
+
+
+def test_hint_thread_shows_no_step_args_until_answered(user, session):
+    fu = FollowUp.objects.create(
+        user=user,
+        daily_session=session,
+        item_id="q1",
+        kind="ask",
+        question="q",
+        hint=True,
+        status="running",
+        steps=[
+            {"tool": "dictionary", "arg": "b", "done": True},
+            {"tool": "conjugate", "arg": "aller", "done": False},
+        ],
+    )
+    data = _client(user).get(f"{URL}{fu.id}/").data
+    assert _args(data) == ["", ""]
+    assert [s["tool"] for s in data["steps"]] == ["dictionary", "conjugate"]
+    listed = _client(user).get(URL, {"session_kind": "daily", "session_id": session.id}).data
+    assert _args(listed["followups"][0]) == ["", ""]
+    session.answers = {"q1": {"given": "b", "correct": True}}
+    session.save()
+    assert _args(_client(user).get(f"{URL}{fu.id}/").data) == ["b", "aller"]
+    fu.refresh_from_db()
+    assert _args({"steps": fu.steps}) == ["b", "aller"]
+
+
+def test_text_thread_hides_args_naming_an_open_word(user, text_session):
+    fu = FollowUp.objects.create(
+        user=user,
+        daily_session=text_session,
+        item_id="",
+        kind="ask",
+        question="q",
+        status="done",
+        steps=_steps(),
+    )
+    client = _client(user)
+    assert _args(client.get(f"{URL}{fu.id}/").data) == ["", "", "chaise"]
+    listed = client.get(URL, {"session_kind": "daily", "session_id": text_session.id}).data
+    assert _args(listed["followups"][0]) == ["", "", "chaise"]
+    text_session.answers = {"q1": {"given": "the market", "correct": True}}
+    text_session.save()
+    assert _args(client.get(f"{URL}{fu.id}/").data) == ["le marché", "word:marché", "chaise"]
+
+
+def test_answered_question_thread_hides_args_naming_another_open_word(user, text_session):
+    text_session.items = [*text_session.items, {**ITEMS[1], "id": "q9"}]
+    text_session.answers = {"q9": {"given": "a", "correct": True}}
+    text_session.save()
+    fu = FollowUp.objects.create(
+        user=user,
+        daily_session=text_session,
+        item_id="q9",
+        kind="ask",
+        question="q",
+        status="done",
+        steps=_steps(),
+    )
+    assert _args(_client(user).get(f"{URL}{fu.id}/").data) == ["", "", "chaise"]

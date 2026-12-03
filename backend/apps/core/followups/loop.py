@@ -18,9 +18,10 @@ from apps.core.followups.limits import (
     MAX_SECONDS,
     MAX_TOOL_STEPS,
     TOOL_STEP_CUTOFF_SECONDS,
+    stale_cutoff,
 )
 from apps.core.followups.prompts import ANSWER_NOW, build_messages
-from apps.core.followups.tools import TOOL_SPECS, context_for, run_tool
+from apps.core.followups.tools import TOOL_SPECS, context_for, run_tool, step_arg
 from apps.core.models import FollowUp
 from services.llm.factory import create_llm_router
 
@@ -85,7 +86,7 @@ def _provisional_arg(call) -> str:
     for name in ("word", "verb", "key"):
         value = call.arguments.get(name)
         if isinstance(value, str) and value.strip():
-            return value.strip()
+            return step_arg(value.strip())
     return ""
 
 
@@ -172,9 +173,17 @@ def run_followup(followup_id: int, *, monotonic=time.monotonic) -> None:
 
 
 def _run_followup(followup_id: int, monotonic) -> None:
-    claimed = FollowUp.objects.filter(pk=followup_id, status="pending").update(status="running")
+    # Only a fresh pending row is run; a stale one (a task that waited too long) never is.
+    cutoff = stale_cutoff()
+    pending = FollowUp.objects.filter(pk=followup_id, status="pending")
+    claimed = pending.filter(created_at__gt=cutoff).update(status="running")
     if not claimed:
-        logger.info("Follow-up %s: nothing to run", followup_id)
+        if pending.filter(created_at__lte=cutoff).update(
+            status="failed", finished_at=timezone.now()
+        ):
+            logger.info("Follow-up %s: stale, failed", followup_id)
+        else:
+            logger.info("Follow-up %s: nothing to run", followup_id)
         return
     followup = FollowUp.objects.get(pk=followup_id)
     try:

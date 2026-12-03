@@ -271,7 +271,7 @@ def test_my_mistakes_hides_hidden_points(user, daily, point):
     out = tools.run_tool(ctx, call("my_mistakes"))
     assert json.loads(out.text)["wrong_answers"] == []
     assert "market" not in json.dumps(out.step)
-    assert out.step["arg"] == "le marché"
+    assert out.step["arg"] == ""
     visible = tools.run_tool(ctx, call("my_mistakes", key="word:chat"))
     assert json.loads(visible.text)["total"] == 1
     assert visible.step["arg"] == "cat"
@@ -355,3 +355,47 @@ def test_hidden_word_in_weather_words(user, daily):
     daily.save()
     data = json.loads(tools.run_tool(ctx_for(user, daily, "q1"), call("session_text")).text)
     assert data["weather"]["words"] == [{"fr": "la neige", "en": "the snow"}]
+
+
+def test_my_mistakes_english_to_french_question_names_no_point(user, daily, point):
+    daily.items = [
+        {**OPEN_ITEM, "prompt": "Translate: the market", "options": ["le marché", "la pluie"]}
+    ]
+    daily.save()
+    wrong(user, point, "e1")
+    out = tools.run_tool(ctx_for(user, daily, "q1"), call("my_mistakes"))
+    assert out.step["arg"] == ""
+    assert "march" not in json.dumps(out.step, ensure_ascii=False)
+    keyed = tools.run_tool(ctx_for(user, daily, "q1"), call("my_mistakes", key="word:marche"))
+    assert keyed.step["arg"] == ""
+
+
+def test_failed_declined_and_not_found_steps_are_not_ok(user, daily):
+    ctx = ctx_for(user, daily, "q1")
+    declined = tools.run_tool(ctx, call("dictionary", word="le marché"))
+    assert declined.step["ok"] is False and declined.step["done"] is True
+    assert tools.run_tool(ctx, call("map_point", key="nope")).step["ok"] is False
+    assert tools.run_tool(ctx, call("dictionary")).step["ok"] is False
+    with patch("apps.core.followups.tools.lookup_word", side_effect=CacheMissResult()):
+        assert tools.run_tool(ctx, call("dictionary", word="neige")).step["ok"] is False
+    with patch("apps.core.followups.tools.lookup_word", side_effect=RuntimeError("boom")):
+        assert tools.run_tool(ctx, call("dictionary", word="neige")).step["ok"] is False
+    assert tools.run_tool(ctx, call("nope")).step["ok"] is False
+    bad = ToolCall(id="1", name="dictionary", arguments={"_invalid": "{x"})
+    assert tools.run_tool(ctx, bad).step["ok"] is False
+    user.target_language = "en"
+    assert tools.run_tool(ctx, call("conjugate", verb="aller")).step["ok"] is False
+    found = tools.run_tool(ctx, call("session_text"))
+    assert "ok" not in found.step
+
+
+def test_step_arg_is_cut_and_has_no_em_dash(user, daily):
+    dash = chr(0x2014)
+    long_word = "x" * 80
+    with patch("apps.core.followups.tools.lookup_word", return_value={"result": {"w": 1}}):
+        ctx = ctx_for(user, daily)
+        out = tools.run_tool(ctx, call("dictionary", word=long_word))
+        dashed = tools.run_tool(ctx, call("dictionary", word=f"pomme {dash} poire"))
+    assert out.step["arg"] == "x" * 60
+    assert dashed.step["arg"] == "pomme, poire"
+    assert tools.step_arg(f"a{dash}b" + "y" * 100) == ("a, b" + "y" * 100)[:60]

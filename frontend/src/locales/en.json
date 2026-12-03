@@ -62,6 +62,7 @@
   },
 
   "today": {
+    "tcfReport": "Your TCF report",
     "title": "Aujourd'hui",
     "read": "Read",
     "weather": "The weather",
@@ -217,6 +218,7 @@
 
   "nav": {
     "today": "Today",
+    "report": "TCF report",
     "dashboard": "Dashboard",
     "topics": "Topics",
     "discover": "Discover",
@@ -260,6 +262,13 @@
       "loadError": "Could not load your interests.",
       "retry": "Retry",
       "saveError": "Could not save that change. Try again."
+    },
+    "tcf": {
+      "none": "No TCF target",
+      "target": "TCF Canada target",
+      "date": "TCF exam date (optional)",
+      "hint": "Choosing a target turns on your TCF report.",
+      "option": "NCLC {{nclc}} ({{band}})"
     },
     "profile": {
       "title": "Profile",

@@ -62,6 +62,7 @@
   },
 
   "today": {
+    "tcfReport": "Ton rapport TCF",
     "title": "Aujourd'hui",
     "read": "Lire",
     "weather": "La météo",
@@ -217,6 +218,7 @@
 
   "nav": {
     "today": "Aujourd'hui",
+    "report": "Rapport TCF",
     "dashboard": "Tableau de bord",
     "topics": "Sujets",
     "discover": "Découvrir",
@@ -260,6 +262,13 @@
       "loadError": "Impossible de charger tes centres d'intérêt.",
       "retry": "Réessayer",
       "saveError": "Impossible d'enregistrer ce changement. Réessaie."
+    },
+    "tcf": {
+      "none": "Pas d'objectif TCF",
+      "target": "Objectif TCF Canada",
+      "date": "Date de l'examen TCF (facultatif)",
+      "hint": "Choisir un objectif active ton rapport TCF.",
+      "option": "NCLC {{nclc}} ({{band}})"
     },
     "profile": {
       "title": "Profil",

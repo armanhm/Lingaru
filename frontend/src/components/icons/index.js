@@ -25,6 +25,7 @@ export const FlashcardsIcon = /* @__PURE__ */ createIcon("FlashcardsIcon", d.fla
 export const GamesIcon = /* @__PURE__ */ createIcon("GamesIcon", d.games);
 export const GrammarIcon = /* @__PURE__ */ createIcon("GrammarIcon", d.grammar);
 export const ExamIcon = /* @__PURE__ */ createIcon("ExamIcon", d.exam);
+export const ReportIcon = /* @__PURE__ */ createIcon("ReportIcon", d.report);
 export const VocabularyIcon = /* @__PURE__ */ createIcon("VocabularyIcon", d.vocabulary);
 export const TextIcon = /* @__PURE__ */ createIcon("TextIcon", d.text);
 export const VideoIcon = /* @__PURE__ */ createIcon("VideoIcon", d.video);

@@ -12,10 +12,21 @@ vi.mock("../../api/core", () => ({
   reviewFeedback: vi.fn(),
   getReviewSummary: vi.fn(),
   startReview: vi.fn(),
+  listFollowUps: vi.fn(),
+  askFollowUp: vi.fn(),
+  getFollowUp: vi.fn(),
+  answerFollowUp: vi.fn(),
 }));
 
 import Review from "../Review";
-import { answerReview, getReview, getReviewSummary, reviewFeedback, startReview } from "../../api/core";
+import {
+  answerReview,
+  getReview,
+  getReviewSummary,
+  reviewFeedback,
+  startReview,
+  listFollowUps,
+} from "../../api/core";
 
 const review = (over = {}) => ({
   id: 5,
@@ -69,6 +80,8 @@ beforeEach(async () => {
   getReviewSummary.mockResolvedValue({
     data: { due: 3, next_due_at: null, has_practised: true, open_review_id: null },
   });
+  listFollowUps.mockReset();
+  listFollowUps.mockResolvedValue({ data: { followups: [], remaining: 10 } });
   authValue.user.target_language = "fr";
   await i18n.changeLanguage("en");
 });
@@ -266,5 +279,63 @@ describe("Review", () => {
     renderReview();
     expect(await screen.findByRole("heading", { level: 1, name: "Révision" })).toBeInTheDocument();
     expect(screen.getByText("2 à revoir")).toBeInTheDocument();
+  });
+});
+
+describe("Review follow-ups", () => {
+  it("has an Ask panel under each question and none for a text", async () => {
+    renderReview();
+    const questions = await screen.findByRole("list", { name: "Questions" });
+    expect(listFollowUps).toHaveBeenCalledWith("review", 5);
+    expect(within(questions).getAllByRole("button", { name: "Ask" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Ask" })).toHaveLength(2);
+  });
+
+  it("shows the question's earlier threads collapsed", async () => {
+    listFollowUps.mockResolvedValue({
+      data: {
+        followups: [
+          {
+            id: 1,
+            item_id: "q2",
+            kind: "ask",
+            question: "Le or la?",
+            hint: true,
+            status: "done",
+            steps: [],
+            answer: "Pain is masculine.",
+            blocks: [],
+            practice: [],
+            remaining: 9,
+          },
+        ],
+        remaining: 9,
+      },
+    });
+    renderReview();
+    const questions = await screen.findByRole("list", { name: "Questions" });
+    const second = within(questions).getAllByRole("listitem")[1];
+    expect(await within(second).findByText("1 question asked")).toBeInTheDocument();
+    expect(within(within(questions).getAllByRole("listitem")[0]).queryByText(/asked/)).not.toBeInTheDocument();
+  });
+
+  it("shows right answers given with help apart in the end line", async () => {
+    getReview.mockResolvedValue(
+      reply({
+        items: [{ id: "q1", kind: "true_false", prompt: "Le pain est masculin." }],
+        summary: { answered: 0, total: 1, score: 0, helped: 0 },
+      }),
+    );
+    answerReview.mockResolvedValue({
+      data: {
+        correct: true,
+        helped: true,
+        result: answered(true, true, true, { helped: true }),
+        summary: { answered: 1, total: 1, score: 1, helped: 1 },
+      },
+    });
+    renderReview();
+    await userEvent.click(await screen.findByRole("button", { name: "True" }));
+    expect(await screen.findByText("1 of 1 answered, 1 right, 1 with help")).toBeInTheDocument();
   });
 });

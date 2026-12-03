@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
-import { answerToday, getToday, sendFeedback } from "../api/core";
+import { answerToday, getToday, listFollowUps, sendFeedback } from "../api/core";
 import { useAuth } from "../contexts/AuthContext";
 import FeedbackToggle from "../components/core/FeedbackToggle";
+import FollowUpPanel from "../components/core/FollowUpPanel";
 import InterestsCard from "../components/core/InterestsCard";
 import ReviewLine from "../components/core/ReviewLine";
 import SessionQuestion from "../components/core/SessionQuestion";
@@ -12,6 +13,7 @@ import SessionRating from "../components/core/SessionRating";
 import WrittenLines from "../components/core/WrittenLines";
 import { fullDate } from "../lib/frenchDate";
 import { playOnce } from "../lib/playOnce";
+import { scoreLine } from "../lib/scoreLine";
 import {
   Button,
   Example,
@@ -31,7 +33,8 @@ import {
 /*
  * Today's session, as one sheet: the article to read, the weather in French,
  * up to eight questions, the examples (once every question is answered), and
- * how the session was made. The server
+ * how the session was made. Each question, and the text, has an "Ask" panel
+ * for a follow-up question to the AI. The server
  * never sends a solution before a question is answered; an answered question
  * comes back with its correction. French learners only.
  *
@@ -141,6 +144,9 @@ function TodaySheet() {
   // the questions answered on this visit, which the pen marks.
   const [playSteps, setPlaySteps] = useState(false);
   const [answeredHere, setAnsweredHere] = useState(() => new Set());
+  // The session's follow-ups, loaded once, and how many are left today.
+  const [followUps, setFollowUps] = useState([]);
+  const [followUpsLeft, setFollowUpsLeft] = useState(null);
   const messageRef = useRef(null);
   const titleRef = useRef(null);
   const queue = useRef(Promise.resolve());
@@ -160,6 +166,22 @@ function TodaySheet() {
       live = false;
     };
   }, [attempt]);
+
+  const sessionId = session?.id;
+  useEffect(() => {
+    if (!sessionId) return undefined;
+    let live = true;
+    listFollowUps("daily", sessionId)
+      .then((res) => {
+        if (!live) return;
+        setFollowUps(res.data.followups || []);
+        setFollowUpsLeft(res.data.remaining);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [sessionId]);
 
   // After Retry, focus goes to the title (success) or the message (failure).
   const markRetry = useRetryFocus({ failed, ready: session !== null, titleRef, messageRef });
@@ -188,6 +210,7 @@ function TodaySheet() {
                 correct: data.correct,
                 expected: data.expected,
                 explanation: data.explanation,
+                helped: Boolean(data.helped),
                 ...(data.trap_title ? { trap_title: data.trap_title } : {}),
               },
             }
@@ -242,6 +265,7 @@ function TodaySheet() {
   const total = items.length;
   const answered = items.filter((it) => it.answer).length;
   const score = items.filter((it) => it.answer?.correct).length;
+  const helped = items.filter((it) => it.answer?.correct && it.answer?.helped).length;
   const done = total > 0 && answered >= total;
   const fb = session.feedback || {};
   const topic = article?.topic;
@@ -249,6 +273,18 @@ function TodaySheet() {
   const topicPhrase = topic && topic !== "misc" ? t(`today.topicPhrase.${topic}`, { defaultValue: "" }) : "";
   const weatherLine = weather ? weatherSummary(t, weather) : null;
   const madeSteps = (steps || []).slice(0, MADE_STEPS);
+  const followUp = (itemId, answeredAnchor, describedBy) => (
+    <FollowUpPanel
+      sessionKind="daily"
+      sessionId={session.id}
+      itemId={itemId}
+      answered={answeredAnchor}
+      threads={followUps.filter((f) => (f.item_id ?? null) === itemId)}
+      remaining={followUpsLeft}
+      onRemaining={setFollowUpsLeft}
+      describedBy={describedBy}
+    />
+  );
 
   return (
     <Sheet>
@@ -301,6 +337,7 @@ function TodaySheet() {
               />
             </div>
           )}
+          {followUp(null, false, "today-read")}
         </Section>
       )}
 
@@ -312,6 +349,7 @@ function TodaySheet() {
               <WordList label={t("today.weatherWords")} rows={weather.words} />
             </div>
           )}
+          {!article && followUp(null, false, "today-weather")}
         </Section>
       )}
 
@@ -328,6 +366,7 @@ function TodaySheet() {
                 onAnswer={answer}
                 notUseful={(fb.not_useful || []).includes(item.id)}
                 onNotUseful={(it, value) => feedback("not_useful", { item_id: it.id, value })}
+                after={(promptId) => followUp(item.id, Boolean(item.answer), promptId)}
               />
             ))}
           </ol>
@@ -337,9 +376,7 @@ function TodaySheet() {
             role="status"
             className={cx("m-0 mt-4 w-fit max-w-full font-editorial text-[20px] text-pen", done && answeredHere.size > 0 && "motion-pen")}
           >
-            {done
-              ? t("today.scoreLine", { answered, total, count: score })
-              : null}
+            {done ? scoreLine(t, { answered, total, score, helped }) : null}
           </p>
           {done && (
             <SessionRating value={fb.rating ?? null} onRate={(value) => feedback("rating", { value })} />

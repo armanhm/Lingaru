@@ -1,20 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { answerReview, getReview, getReviewSummary, reviewFeedback } from "../api/core";
+import { answerReview, getReview, getReviewSummary, listFollowUps, reviewFeedback } from "../api/core";
 import { useAuth } from "../contexts/AuthContext";
+import FollowUpPanel from "../components/core/FollowUpPanel";
 import SessionQuestion from "../components/core/SessionQuestion";
 import WrittenLines from "../components/core/WrittenLines";
 import { REVIEW_LINK, useStartReview } from "../hooks/useStartReview";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { nothingDueText } from "../lib/nextReview";
 import { playOnce } from "../lib/playOnce";
+import { scoreLine } from "../lib/scoreLine";
 import { Button, Sheet, SheetBlock, SheetTitle, Skeleton, cx } from "../components/ui";
 
 /*
  * One review, at /today/review?id=<id>: the title and how many points were
  * due when it was built (it holds at most 8 of them), the steps the core took (written in once per review), the questions in
- * the morning session's style, the end line, and then "Review again" while
+ * the morning session's style (each with an "Ask" panel for a follow-up
+ * question to the AI), the end line, and then "Review again" while
  * points are still due, or when the next review is. The server never sends a
  * solution before a question is answered. A review that is not the learner's
  * (404) sends them back to Today. French learners only.
@@ -43,6 +46,9 @@ function ReviewSheet({ id }) {
   const [answeredHere, setAnsweredHere] = useState(() => new Set());
   // What is due once every question is answered: { due, next_due_at }.
   const [after, setAfter] = useState(null);
+  // The review's follow-ups, loaded once, and how many are left today.
+  const [followUps, setFollowUps] = useState([]);
+  const [followUpsLeft, setFollowUpsLeft] = useState(null);
   const { start, pending, message } = useStartReview();
   const messageRef = useRef(null);
   const titleRef = useRef(null);
@@ -65,6 +71,20 @@ function ReviewSheet({ id }) {
       live = false;
     };
   }, [id, attempt, navigate]);
+
+  useEffect(() => {
+    let live = true;
+    listFollowUps("review", id)
+      .then((res) => {
+        if (!live) return;
+        setFollowUps(res.data.followups || []);
+        setFollowUpsLeft(res.data.remaining);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [id]);
 
   const markRetry = useRetryFocus({ failed, ready: review !== null, titleRef, messageRef });
 
@@ -89,6 +109,7 @@ function ReviewSheet({ id }) {
   // of order can never leave them stale.
   const answered = items.filter((it) => it.answer).length;
   const score = items.filter((it) => it.answer?.correct).length;
+  const helped = items.filter((it) => it.answer?.correct && it.answer?.helped).length;
   const done = total > 0 && answered >= total;
 
   // Once the last answer is in, ask what is still due and when the next
@@ -186,6 +207,18 @@ function ReviewSheet({ id }) {
             onAnswer={answer}
             notUseful={notUsefulIds.includes(item.id)}
             onNotUseful={notUseful}
+            after={(promptId) => (
+              <FollowUpPanel
+                sessionKind="review"
+                sessionId={id}
+                itemId={item.id}
+                answered={Boolean(item.answer)}
+                threads={followUps.filter((f) => f.item_id === item.id)}
+                remaining={followUpsLeft}
+                onRemaining={setFollowUpsLeft}
+                describedBy={promptId}
+              />
+            )}
           />
         ))}
       </ol>
@@ -196,7 +229,7 @@ function ReviewSheet({ id }) {
         role="status"
         className={cx("m-0 mt-4 w-fit max-w-full font-editorial text-[20px] text-pen", done && answeredHere.size > 0 && "motion-pen")}
       >
-        {done ? t("today.scoreLine", { answered, total, count: score }) : null}
+        {done ? scoreLine(t, { answered, total, score, helped }) : null}
       </p>
 
       {done && after && (

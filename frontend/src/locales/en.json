@@ -100,6 +100,8 @@
     "answeredOf_other": "{{answered}} of {{total}} answered",
     "scoreLine_one": "{{answered}} of {{total}} answered, {{count}} right",
     "scoreLine_other": "{{answered}} of {{total}} answered, {{count}} right",
+    "scoreLineHelped_one": "{{answered}} of {{total}} answered, {{count}} right, {{helped}} with help",
+    "scoreLineHelped_other": "{{answered}} of {{total}} answered, {{count}} right, {{helped}} with help",
     "feedbackError": "We could not save that. Try again.",
     "sessionClosed": "This session is closed.",
     "notUseful": "Not useful",
@@ -168,6 +170,43 @@
     "questions": "Questions",
     "loading": "Loading the review…",
     "error": "We could not load this review."
+  },
+
+  "followUp": {
+    "ask": "Ask",
+    "close": "Close",
+    "send": "Ask",
+    "label": "Your question about this question",
+    "labelText": "Your question about the text",
+    "placeholder": "Ask something about this question",
+    "placeholderText": "Ask something about the text",
+    "hint": "Hint: you have not answered yet, so no answer is given. This question will count as answered with help.",
+    "more": "Three more like this",
+    "asked_one": "{{count}} question asked",
+    "asked_other": "{{count}} questions asked",
+    "quoted": "“{{question}}”",
+    "steps": "Steps",
+    "practice": "Practice questions",
+    "running": "In progress: ",
+    "remaining_one": "{{count}} of 10 questions left today",
+    "remaining_other": "{{count}} of 10 questions left today",
+    "noneLeft": "No questions left today.",
+    "assistant": "The Assistant is open for anything else.",
+    "failed": "Could not answer right now. Try again in a minute.",
+    "working": "Working on it",
+    "ready": "Answer ready",
+    "step": {
+      "dictionary": "Looked up \"{{arg}}\" in the dictionary",
+      "conjugate": "Looked up how to conjugate \"{{arg}}\"",
+      "map_point": "Read the notes on \"{{arg}}\"",
+      "my_mistakes": "Checked your mistakes on {{arg}}",
+      "my_mistakesAll": "Checked your mistakes",
+      "thisWeek": ": {{count}} this week",
+      "session_text": "Read today's text",
+      "session_textReview": "Read the question again",
+      "lookup": "Looked something up",
+      "error": "A look-up did not work"
+    }
   },
 
   "nav": {

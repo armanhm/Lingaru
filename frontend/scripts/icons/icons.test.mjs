@@ -33,7 +33,7 @@ test('every icon keeps 1 unit of padding', () => {
 });
 
 test('the set is complete', () => {
-  assert.equal(Object.keys(defs).length, 39);
+  assert.equal(Object.keys(defs).length, 40);
 });
 
 test('numbers are written without trailing zeros', () => {

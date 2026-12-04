@@ -15,6 +15,7 @@ import NotFound from "./pages/NotFound";
 
 const Today = lazy(() => import("./pages/Today"));
 const Review = lazy(() => import("./pages/Review"));
+const Report = lazy(() => import("./pages/Report"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Topics = lazy(() => import("./pages/Topics"));
 const TopicDetail = lazy(() => import("./pages/TopicDetail"));
@@ -93,6 +94,7 @@ export default function App() {
              area edge to edge. The Assistant has its own full-height region. */}
           <Route path="today" element={<Today />} />
           <Route path="today/review" element={<Review />} />
+          <Route path="report" element={<Report />} />
           <Route path="progress" element={<Progress />} />
           <Route path="topics/:id" element={<TopicDetail />} />
           <Route path="lesson/:id" element={<LessonDetail />} />

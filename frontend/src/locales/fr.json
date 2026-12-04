@@ -774,6 +774,82 @@
     }
   },
 
+  "report": {
+    "title": "Ton rapport TCF",
+    "loading": "Chargement de ton rapport…",
+    "error": "Ton rapport n'a pas pu se charger.",
+    "noTarget": "Ton rapport a besoin d'un objectif TCF.",
+    "noTargetLink": "Choisis un objectif TCF dans les Paramètres",
+    "target": "objectif NCLC {{nclc}} ({{band}})",
+    "examIn_one": "examen dans {{count}} semaine",
+    "examIn_other": "examen dans {{count}} semaines",
+    "examThisWeek": "examen cette semaine",
+    "examPassed": "date de l'examen passée",
+    "examPassedLink": "modifie-la dans les Paramètres",
+    "overall": {
+      "behind": "En retard en {{sections}}.",
+      "notEnough": "Pas encore assez d'entraînement à l'examen en {{sections}}.",
+      "onTrack": "Sur la bonne voie."
+    },
+    "upperOfBand": "Le NCLC {{nclc}} demande le haut du {{band}} ; l'entraînement à l'examen au niveau {{next}} t'en dira plus.",
+    "bySection": "Par épreuve",
+    "section": {
+      "listening": "Compréhension orale",
+      "reading": "Compréhension écrite",
+      "writing": "Expression écrite",
+      "speaking": "Expression orale"
+    },
+    "sectionInLine": {
+      "listening": "compréhension orale",
+      "reading": "compréhension écrite",
+      "writing": "expression écrite",
+      "speaking": "expression orale"
+    },
+    "below": "sous {{band}}",
+    "tests_one": "{{count}} test",
+    "tests_other": "{{count}} tests",
+    "examLine": "{{range}} ({{tests}})",
+    "testsNeeded_one": "{{count}} test, il en faut 3",
+    "testsNeeded_other": "{{count}} tests, il en faut 3",
+    "daily": {
+      "band": "Travail quotidien : environ {{band}}",
+      "notEnough": "Travail quotidien : pas encore assez de réponses",
+      "notPractised": "Travail quotidien : pas encore pratiqué"
+    },
+    "status": {
+      "at_target": "Au niveau visé",
+      "below_target": "Sous le niveau visé",
+      "not_enough": "Pas encore assez d'entraînement à l'examen"
+    },
+    "range": {
+      "A1": "sous NCLC 4",
+      "A2": "environ NCLC 4",
+      "B1": "environ NCLC 5 à 6",
+      "B2": "environ NCLC 7 à 8",
+      "C1": "environ NCLC 9 à 10",
+      "C2": "environ NCLC 10 ou plus"
+    },
+    "cameBack": {
+      "title": "Les erreurs qui reviennent",
+      "window": "Les 8 dernières semaines, sur les points que tu avais corrigés",
+      "byWeek": "Les erreurs qui reviennent, par semaine",
+      "week": "Semaine du {{date}} : {{rate}} %",
+      "weekEmpty": "Semaine du {{date}} : pas assez de réponses",
+      "thisWeek": "Cette semaine",
+      "latestWeek": "Dernière semaine",
+      "down": "{{when}} {{rate}} %, en baisse par rapport à {{first}} %.",
+      "up": "{{when}} {{rate}} %, en hausse par rapport à {{first}} %.",
+      "same": "{{when}} {{rate}} %, comme {{first}} %.",
+      "notEnough": "Pas encore assez de réponses pour voir une tendance."
+    },
+    "points": {
+      "title": "Points forts et points faibles",
+      "strong": "fort",
+      "weak": "faible",
+      "notEnough": "Pas encore assez de réponses."
+    }
+  },
+
   "mistakesByPoint": {
     "title": "Par sujet",
     "window": "30 derniers jours",

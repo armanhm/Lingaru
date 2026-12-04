@@ -774,6 +774,82 @@
     }
   },
 
+  "report": {
+    "title": "Ton rapport TCF",
+    "loading": "Loading your report…",
+    "error": "Your report could not load.",
+    "noTarget": "Your report needs a TCF target.",
+    "noTargetLink": "Choose a TCF target in Settings",
+    "target": "target NCLC {{nclc}} ({{band}})",
+    "examIn_one": "exam in {{count}} week",
+    "examIn_other": "exam in {{count}} weeks",
+    "examThisWeek": "exam this week",
+    "examPassed": "exam date passed",
+    "examPassedLink": "change it in Settings",
+    "overall": {
+      "behind": "Behind on {{sections}}.",
+      "notEnough": "Not enough exam practice yet in {{sections}}.",
+      "onTrack": "On track."
+    },
+    "upperOfBand": "NCLC {{nclc}} needs the top of {{band}}; exam practice at {{next}} level will tell you more.",
+    "bySection": "By section",
+    "section": {
+      "listening": "Listening",
+      "reading": "Reading",
+      "writing": "Writing",
+      "speaking": "Speaking"
+    },
+    "sectionInLine": {
+      "listening": "listening",
+      "reading": "reading",
+      "writing": "writing",
+      "speaking": "speaking"
+    },
+    "below": "below {{band}}",
+    "tests_one": "{{count}} test",
+    "tests_other": "{{count}} tests",
+    "examLine": "{{range}} ({{tests}})",
+    "testsNeeded_one": "{{count}} test, 3 needed",
+    "testsNeeded_other": "{{count}} tests, 3 needed",
+    "daily": {
+      "band": "Daily work: about {{band}}",
+      "notEnough": "Daily work: not enough answers yet",
+      "notPractised": "Daily work: not practised yet"
+    },
+    "status": {
+      "at_target": "At target",
+      "below_target": "Below target",
+      "not_enough": "Not enough exam practice yet"
+    },
+    "range": {
+      "A1": "below NCLC 4",
+      "A2": "about NCLC 4",
+      "B1": "about NCLC 5 to 6",
+      "B2": "about NCLC 7 to 8",
+      "C1": "about NCLC 9 to 10",
+      "C2": "about NCLC 10 or more"
+    },
+    "cameBack": {
+      "title": "Mistakes that came back",
+      "window": "Last 8 weeks, on points you had fixed",
+      "byWeek": "Mistakes that came back, by week",
+      "week": "Week of {{date}}: {{rate}}%",
+      "weekEmpty": "Week of {{date}}: not enough answers",
+      "thisWeek": "This week",
+      "latestWeek": "Latest week",
+      "down": "{{when}} {{rate}}%, down from {{first}}%.",
+      "up": "{{when}} {{rate}}%, up from {{first}}%.",
+      "same": "{{when}} {{rate}}%, the same as {{first}}%.",
+      "notEnough": "Not enough answers yet to see a trend."
+    },
+    "points": {
+      "title": "Strongest and weakest",
+      "strong": "strong",
+      "weak": "weak",
+      "notEnough": "Not enough answers yet."
+    }
+  },
+
   "mistakesByPoint": {
     "title": "By what it's about",
     "window": "Last 30 days",

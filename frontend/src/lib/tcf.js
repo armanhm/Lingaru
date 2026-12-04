@@ -14,3 +14,10 @@ export function targetBand(nclc) {
 export function isTcfLearner(user) {
   return (user?.target_language || "fr") === "fr" && user?.tcf_target_nclc != null;
 }
+
+const RANGED_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
+
+// The locale key of a band's NCLC range ("about NCLC 7 to 8"), or null.
+export function nclcRangeKey(level) {
+  return RANGED_LEVELS.includes(level) ? `report.range.${level}` : null;
+}

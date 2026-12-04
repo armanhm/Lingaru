@@ -1,15 +1,24 @@
-import { describe, it, expect } from "vitest";
-import { NCLC_TARGETS, targetBand, isTcfLearner } from "./tcf";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { NCLC_TARGETS, targetBand, isTcfLearner, nclcRangeKey } from "./tcf.js";
 
-describe("tcf", () => {
-  it("maps NCLC to a band", () => {
-    expect(NCLC_TARGETS.map(targetBand)).toEqual(["A2", "B1", "B1", "B2", "B2", "C1", "C1"]);
-    expect(targetBand(null)).toBeNull();
-  });
-  it("knows a TCF learner", () => {
-    expect(isTcfLearner({ target_language: "fr", tcf_target_nclc: 7 })).toBe(true);
-    expect(isTcfLearner({ target_language: "fr", tcf_target_nclc: null })).toBe(false);
-    expect(isTcfLearner({ target_language: "en", tcf_target_nclc: 7 })).toBe(false);
-    expect(isTcfLearner(null)).toBe(false);
-  });
+test("maps NCLC to a band", () => {
+  assert.deepEqual(NCLC_TARGETS.map(targetBand), ["A2", "B1", "B1", "B2", "B2", "C1", "C1"]);
+  assert.equal(targetBand(null), null);
+});
+
+test("knows a TCF learner", () => {
+  assert.equal(isTcfLearner({ target_language: "fr", tcf_target_nclc: 7 }), true);
+  assert.equal(isTcfLearner({ target_language: "fr", tcf_target_nclc: null }), false);
+  assert.equal(isTcfLearner({ target_language: "en", tcf_target_nclc: 7 }), false);
+  assert.equal(isTcfLearner(null), false);
+});
+
+test("names the NCLC range of a band", () => {
+  assert.deepEqual(
+    ["A1", "A2", "B1", "B2", "C1", "C2"].map(nclcRangeKey),
+    ["report.range.A1", "report.range.A2", "report.range.B1", "report.range.B2", "report.range.C1", "report.range.C2"],
+  );
+  assert.equal(nclcRangeKey(null), null);
+  assert.equal(nclcRangeKey("Z9"), null);
 });

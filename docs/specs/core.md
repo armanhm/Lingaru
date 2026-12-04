@@ -546,3 +546,103 @@ All need authentication (401) and a learner of French (404). An unknown or forei
 - Answers keep four block types, not the Assistant's whole set; quizzes become practice items only.
 - A follow-up row has one foreign key per session kind (`daily_session`, `review_session`) and an `item_id` string, not a kind, id and index.
 - A follow-up on the text marks nothing as helped.
+
+
+# Slice 5: the TCF target and report
+
+Design: `docs/superpowers/specs/2026-12-03-core-slice-5-tcf-report-design.md`. A learner of French can set a TCF Canada target and see where they stand, section by section. The report is arithmetic over the learner's own records. It makes no AI call, stores nothing, and is computed each time it is opened.
+
+## The target
+
+`User` has two nullable fields, editable through `PATCH /api/users/me/` and returned by `GET /api/users/me/`:
+
+- `tcf_target_nclc`: a whole number from 4 to 10, or null for no target.
+- `tcf_exam_date`: a date, or null. It is kept when the target is turned off but is not used.
+
+A **TCF learner** is a user whose `target_language` is `fr` and whose `tcf_target_nclc` is set (`is_tcf_learner` in `apps/users/models.py`). The report is on only for them. Learners of English never see it.
+
+## Bands
+
+NCLC maps to a CEFR band: 4 is A2, 5 and 6 are B1, 7 and 8 are B2, 9 and 10 are C1. The target band is the band of the target NCLC. A band is shown with a range label: A1 "below NCLC 4", A2 "about NCLC 4", B1 "about NCLC 5 to 6", B2 "about NCLC 7 to 8", C1 "about NCLC 9 to 10", C2 "about NCLC 10 or more". The app never claims one NCLC number. When the target is the upper NCLC of its band (6, 8 or 10), the payload sets `upper_of_band` and the page adds a line saying the target needs the top of that band, with the next band's name.
+
+## The exam practice band
+
+One per section: listening is CO, reading is CE, writing is EE, speaking is EO. It is the only thing that decides the status.
+
+- Counted: the learner's `ExamSession` rows in that section, practice and mock, completed in the last 60 days, with `score` set and `max_score` above 0. Writing and speaking count once graded.
+- A session passes at 70% or more of its score. Its level is its `cefr_level`. Every try counts, retakes of the same test included.
+- Fewer than 3 counted sessions: no band (`band` null), with the count in `tests`.
+- Otherwise the band is the highest level L where at least 2 counted sessions at level L or above passed.
+- If no level qualifies, `below` is true and `band` is the lowest level among the counted sessions ("below B1").
+
+## The daily work band
+
+For listening and reading only. It is shown beside the exam band and never sets the status.
+
+- Counted: attempts from any source except exam prep, with skill listening or reading, in the last 60 days, not `helped`, with a result, and with at least one word, grammar or trap point that has a `cefr_level`. Theme points are ignored. An attempt's level is the highest `cefr_level` among those points.
+- Fewer than 15 counted answers: no band (`band` null, with `answers`).
+- Otherwise the highest level L where the answers at L or above number at least 15 and at least 75% are right. If none qualifies, the band is A1 ("about A1").
+- Writing and speaking: `practised` is false. Daily sessions have no writing or speaking items yet, so the tiles say "not practised yet".
+
+## Status and the overall line
+
+Per section, from the exam practice band:
+
+- `at_target`: the band is at or above the target band.
+- `below_target`: the band is below the target band, or it is "below X" with X at or below the target band.
+- `not_enough`: no band, or "below X" with X above the target band (only harder tests tried).
+
+`overall` has a `status` and the section names. In this order: any section `below_target` gives `behind` with those sections; else any `not_enough` gives `not_enough` with those sections; else `on_track`. The page builds the sentence in English or French from these parts.
+
+## Weeks left
+
+`weeks_left` is null with no exam date. Otherwise `{weeks, passed}`: whole weeks rounded down, with `passed` true when the date is in the past. The page shows "this week" under 7 days, and a link to Settings once the date has passed.
+
+## Mistakes that came back
+
+A point is **fixed** once the learner got it wrong and later got it right. A mistake comes back when the point goes wrong again after that.
+
+- Eight weeks, each starting on Monday in the learner's timezone, the last one being this week.
+- A week counts the learner's answers that week on word, grammar and trap points (not themes), not `helped`, on a point fixed before that week began. The week's `rate` is the share of those that are wrong.
+- A week with fewer than 10 such answers has `rate` null (an empty bar). Each week also carries `start` and `answers`.
+- `enough` is true when at least 2 weeks have a rate. Otherwise the page says "Not enough answers yet to see a trend."
+- The caption names this week's rate and the first counted week's rate, "up from" or "down from". When this week has no rate, the latest counted week is named.
+
+## Strongest and weakest
+
+From the learner's point states for word, grammar and trap points with at least 5 attempts: the 3 with the highest `strength` are strongest, and the 3 lowest that are not already strongest are weakest. Each is `{key, label}` with the French label. With fewer than 2 such points, `enough` is false.
+
+## API (slice 5)
+
+`GET /api/core/report/` needs authentication (401). Other learners get 404, as on Today. A learner of French without a target gets 404 with `{"detail": ..., "code": "no_target"}`; the page uses that code to show a line pointing to Settings.
+
+The payload: `target` (`nclc`, `band`, `upper_of_band`, `next_band`), `exam_date`, `weeks_left`, `overall`, `sections` (four, in order listening, reading, writing, speaking; each `skill`, `exam` with `band`, `below` and `tests`, `daily` with `band`, `answers` and `practised`, and `status`), `came_back` (`weeks`, `enough`) and `points` (`strongest`, `weakest`, `enough`). It is built by `build_report(user, now)` in `apps/core/report/build.py`, which the API and the staff pages share. A report is a handful of queries.
+
+## Staff pages
+
+Both need a staff login (`staff_member_required`) and show data read-only.
+
+- `/admin/tcf-reports/`: one line per TCF learner: username, target NCLC, weeks left ("no date", "this week", "passed"), the exam band per section ("?" when none), the came-back rate over the last 4 weeks as "first counted to latest counted" ("31% to 12%", or "not enough"), and the overall status.
+- `/admin/tcf-reports/<user id>/`: the same report for one learner, in a plain Django template. An unknown id, or a user who is not a TCF learner, gives 404.
+
+## Screens (slice 5)
+
+- `pages/Report.jsx` at `/report`: the title with the target and weeks left, the overall line, four tiles (`components/core/report/SectionTile.jsx`, two by two from the small breakpoint, one column below), the weekly chart (`CameBackChart.jsx`) and the strongest and weakest points. English and French strings throughout.
+- Settings has a "TCF Canada" block for learners of French: a target select ("No TCF target", then NCLC 4 to 10 each with its band) and an optional date.
+- Links, for TCF learners only: "Report" in the sidebar under Today, and "Your TCF report" on Today.
+- `lib/tcf.js` holds the NCLC options, the band of a target and the range label keys.
+
+## Rules (slice 5)
+
+- No AI call, no network call and no stored report. Opening the page recomputes it.
+- Only exam practice decides at or below target. Daily questions are easier than the exam.
+- A band needs enough data: below the minimums the report says "not enough" and never guesses.
+- A learner sees only their own report. Only staff see others.
+
+## Deviations and later work (slice 5)
+
+- No predicted level at the exam date, no stored band history and no per-section target.
+- Writing and speaking get no daily work band until daily sessions practise them.
+- "Daily work" is every answer outside exam prep, not only the morning session.
+- From B1 up there is one test per section per level, so a remembered retake can count. This is accepted.
+- Exams other than the TCF Canada are not covered.

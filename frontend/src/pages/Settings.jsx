@@ -921,13 +921,13 @@ export default function Settings() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="profile-tcf-target" className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">{t("settings.tcf.target")}</label>
-                  <select id="profile-tcf-target" value={tcfTarget} onChange={(e) => setTcfTarget(e.target.value)} className="input">
+                  <select id="profile-tcf-target" value={tcfTarget} onChange={(e) => setTcfTarget(e.target.value)} aria-describedby="profile-tcf-hint" className="input">
                     <option value="">{t("settings.tcf.none")}</option>
                     {NCLC_TARGETS.map((n) => (
                       <option key={n} value={String(n)}>{t("settings.tcf.option", { nclc: n, band: targetBand(n) })}</option>
                     ))}
                   </select>
-                  <p className="mt-1 text-caption text-surface-500">{t("settings.tcf.hint")}</p>
+                  <p id="profile-tcf-hint" className="mt-1 text-caption text-surface-500">{t("settings.tcf.hint")}</p>
                 </div>
                 <div>
                   <label htmlFor="profile-tcf-date" className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">{t("settings.tcf.date")}</label>

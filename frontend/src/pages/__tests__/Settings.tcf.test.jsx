@@ -38,6 +38,7 @@ describe("Settings TCF target", () => {
     const user = userEvent.setup();
     renderPage();
     const select = screen.getByLabelText(en.settings.tcf.target);
+    expect(select).toHaveAccessibleDescription(en.settings.tcf.hint);
     expect(screen.getByRole("option", { name: "No TCF target" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "NCLC 4 (A2)" })).toBeInTheDocument();
     await user.selectOptions(select, "NCLC 7 (B2)");

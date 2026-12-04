@@ -19,7 +19,7 @@ import { Button, Sheet, SheetBlock, SheetGap, SheetHeading, SheetTitle, SHEET_FO
 
 const LINK = cx("sheet-hit text-accent-strong underline", SHEET_FOCUS);
 
-const OVERALL_TONE = { behind: "text-warn", not_enough: "text-fg-2", on_track: "text-ok" };
+const OVERALL_TONE = { behind: "text-warn", not_enough: "text-fg-3", on_track: "text-ok" };
 const OVERALL_KEY = { behind: "behind", not_enough: "notEnough", on_track: "onTrack" };
 
 export default function Report() {

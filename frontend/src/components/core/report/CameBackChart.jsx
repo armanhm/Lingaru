@@ -11,8 +11,8 @@ function shortDate(start, lang) {
 
 /*
  * "Mistakes that came back": eight weekly bars, oldest first, from plain
- * divs. Every week has a track; a counted week fills it to its rate (the
- * highest rate fills it all), a week without enough answers leaves it
+ * divs. Every week has a track; a counted week fills it to its rate (a rate
+ * of 50% or more fills it, lower rates are drawn against 50%), a week without enough answers leaves it
  * empty. The bars are hidden from assistive technology, which reads a list
  * of the weeks instead; the caption compares the latest counted week (this
  * week when it counts) with the first counted one.
@@ -36,7 +36,7 @@ export default function CameBackChart({ weeks, enough }) {
     const trend = rate < from ? "down" : rate > from ? "up" : "same";
     caption = t(`report.cameBack.${trend}`, { when, rate, first: from });
   }
-  const top = Math.max(0, ...counted.map((w) => w.rate));
+  const top = Math.max(0.5, ...counted.map((w) => w.rate));
 
   return (
     <section>
@@ -55,7 +55,7 @@ export default function CameBackChart({ weeks, enough }) {
                 {w.rate != null && (
                   <div
                     className={cx("absolute inset-x-0 bottom-0", i === latestIndex ? "bg-accent" : "bg-accent/35")}
-                    style={{ height: top > 0 ? `${(w.rate / top) * 100}%` : 0, minHeight: 2 }}
+                    style={{ height: `${(w.rate / top) * 100}%`, minHeight: 2 }}
                   />
                 )}
               </div>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
 
@@ -207,8 +207,8 @@ describe("Report", () => {
       data: report({ exam_date: "2026-11-01", weeks_left: { weeks: 0, passed: true } }),
     });
     renderReport();
-    expect(await screen.findByText(/exam date passed/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "change it in Settings" })).toHaveAttribute("href", "/settings");
+    expect(await screen.findByText(/target NCLC 7 \(B2\), exam date passed\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Change it in Settings." })).toHaveAttribute("href", "/settings");
     expect(screen.queryByText(/exam in/)).not.toBeInTheDocument();
   });
 
@@ -218,7 +218,7 @@ describe("Report", () => {
     });
     renderReport();
     expect(await screen.findByText("target NCLC 7 (B2), exam this week")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "change it in Settings" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Change it in Settings." })).not.toBeInTheDocument();
   });
 
   it("came back caption up and down", async () => {
@@ -238,6 +238,36 @@ describe("Report", () => {
     });
     renderReport();
     expect(await screen.findByText("Latest week 40%, up from 10%.")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["a 500 response", { response: { status: 500 } }],
+    ["a network error", new Error("net")],
+  ])("shows the error alert and Retry after %s", async (_name, error) => {
+    getReport.mockRejectedValueOnce(error);
+    renderReport();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    getReport.mockResolvedValue({ data: report() });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Ton rapport TCF" })).toBeInTheDocument();
+  });
+
+  it("draws low rates low", async () => {
+    const rates = [0.03, 0.02, null, null, null, null, null, null];
+    getReport.mockResolvedValue({
+      data: report({ came_back: { weeks: STARTS.map((s, i) => week(s, rates[i])), enough: true } }),
+    });
+    renderReport();
+    const bars = await screen.findAllByTestId("came-back-bar");
+    const fill = bars[0].firstElementChild;
+    expect(parseFloat(fill.style.height)).toBeLessThan(10);
+  });
+
+  it("says not enough data in the quiet tone", async () => {
+    getReport.mockResolvedValue({ data: empty() });
+    renderReport();
+    const line = await screen.findByText(/^Not enough exam practice yet in/);
+    expect(line.className).toContain("text-fg-3");
   });
 
   it("no target shows the settings line", async () => {

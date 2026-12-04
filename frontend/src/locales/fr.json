@@ -784,8 +784,8 @@
     "examIn_one": "examen dans {{count}} semaine",
     "examIn_other": "examen dans {{count}} semaines",
     "examThisWeek": "examen cette semaine",
-    "examPassed": "date de l'examen passée",
-    "examPassedLink": "modifie-la dans les Paramètres",
+    "examPassed": "date de l'examen passée.",
+    "examPassedLink": "Modifie-la dans les Paramètres.",
     "overall": {
       "behind": "En retard en {{sections}}.",
       "notEnough": "Pas encore assez d'entraînement à l'examen en {{sections}}.",

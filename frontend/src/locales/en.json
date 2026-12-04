@@ -784,8 +784,8 @@
     "examIn_one": "exam in {{count}} week",
     "examIn_other": "exam in {{count}} weeks",
     "examThisWeek": "exam this week",
-    "examPassed": "exam date passed",
-    "examPassedLink": "change it in Settings",
+    "examPassed": "exam date passed.",
+    "examPassedLink": "Change it in Settings.",
     "overall": {
       "behind": "Behind on {{sections}}.",
       "notEnough": "Not enough exam practice yet in {{sections}}.",

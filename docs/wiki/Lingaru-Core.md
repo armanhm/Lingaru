@@ -117,7 +117,7 @@ With a target, "Report" appears in the sidebar under Today, and Today shows a li
 - **Status** per tile: "At target", "Below target" or "Not enough exam practice yet" (for example "1 test, 3 needed").
 - **The top line** says "On track", "Behind on writing and speaking", or "Not enough exam practice yet in speaking", and the weeks left to your exam ("exam in 19 weeks", "this week", or a link to update a date that has passed). If your target is the top of its band (NCLC 6, 8 or 10), a line adds that it needs the top of the band.
 - **Mistakes that came back.** For each of the last 8 weeks (Monday to Sunday), of your answers on points you had once fixed, how many were wrong. A week needs at least 10 such answers to show a bar, and the chart needs 2 such weeks. The caption reads "This week 12%, down from 31%."
-- **Strongest and weakest.** Your 3 strongest and 3 weakest points, from points you answered at least 5 times.
+- **Strongest and weakest.** Your 3 strongest and 3 weakest points, from points you answered at least 5 times. With fewer than 6 such points they are split in half instead.
 
 The report uses no AI. It is worked out from your own records each time you open it, so it is always current. Staff see every TCF learner on `/admin/tcf-reports/` (one line each: target, weeks left, exam band per section, the came-back rate over the last 4 weeks, the status), and each line opens that learner's report read-only. The API is `GET /api/core/report/`; without a target it answers 404 with the code `no_target`. Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
 

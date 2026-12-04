@@ -147,3 +147,47 @@ def test_invalid_timezone_uses_paris(user):
     _att(user, [p], False, datetime(2026, 11, 29, 23, 30, tzinfo=UTC))
     data = came_back_weeks(user, NOW)
     assert data["weeks"][-1]["answers"] == 1
+
+
+def test_dst_week_boundaries(user):
+    """The week of 2026-10-25 (clocks go back) still starts at local Monday 00:00."""
+    p = _point()
+    _fix(user, [p], datetime(2026, 9, 1, 10, 0, tzinfo=UTC))
+    paris = ZoneInfo("Europe/Paris")
+    sunday_late = datetime(2026, 10, 25, 23, 30, tzinfo=paris)
+    monday_early = datetime(2026, 10, 26, 0, 30, tzinfo=paris)
+    _att(user, [p], False, sunday_late)
+    _att(user, [p], False, monday_early)
+    now = datetime(2026, 10, 28, 12, 0, tzinfo=UTC)
+    weeks = came_back_weeks(user, now)["weeks"]
+    assert weeks[-1]["start"].startswith("2026-10-26")
+    assert weeks[-1]["answers"] == 1
+    assert weeks[-2]["answers"] == 1
+
+
+def test_helped_right_answer_does_not_fix(user):
+    p = _point()
+    _att(user, [p], False, datetime(2026, 11, 1, 10, 0, tzinfo=UTC))
+    _att(user, [p], True, datetime(2026, 11, 2, 10, 0, tzinfo=UTC), helped=True)
+    _att(user, [p], False, datetime(2026, 12, 1, 10, 0, tzinfo=UTC))
+    assert _current(came_back_weeks(user, NOW))["answers"] == 0
+
+
+def test_monday_midnight_belongs_to_the_new_week(user):
+    p = _point()
+    paris = ZoneInfo("Europe/Paris")
+    midnight = datetime(2026, 11, 30, 0, 0, tzinfo=paris)
+    _fix(user, [p], datetime(2026, 11, 10, 10, 0, tzinfo=UTC))
+    _att(user, [p], False, midnight)
+    assert _current(came_back_weeks(user, NOW))["answers"] == 1
+    assert came_back_weeks(user, NOW)["weeks"][-2]["answers"] == 0
+
+
+def test_fix_at_monday_midnight_is_not_fixed_before_the_week(user):
+    p = _point()
+    paris = ZoneInfo("Europe/Paris")
+    midnight = datetime(2026, 11, 30, 0, 0, tzinfo=paris)
+    _att(user, [p], False, midnight - timedelta(hours=1))
+    _att(user, [p], True, midnight)
+    _att(user, [p], False, datetime(2026, 12, 1, 10, 0, tzinfo=UTC))
+    assert _current(came_back_weeks(user, NOW))["answers"] == 0

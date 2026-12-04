@@ -68,3 +68,23 @@ def test_staff_detail_renders(staff_client, learner):
         assert name in body
     assert "about NCLC 7 to 8" in body
     assert chr(0x2014) not in body
+
+
+def test_below_band_shows_no_nclc_range(staff_client, learner):
+    from django.utils import timezone
+
+    from apps.exam_prep.models import ExamSession
+
+    for _ in range(3):
+        ExamSession.objects.create(
+            user=learner,
+            section="CE",
+            cefr_level="B2",
+            completed_at=timezone.now(),
+            score=2,
+            max_score=10,
+        )
+    body = staff_client.get(f"{LIST}{learner.id}/").content.decode()
+    assert "below B2" in body
+    row = body.split("below B2", 1)[1].split("</td>", 1)[0]
+    assert "about NCLC" not in row

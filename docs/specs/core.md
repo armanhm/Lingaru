@@ -606,11 +606,11 @@ A point is **fixed** once the learner got it wrong and later got it right. A mis
 - A week counts the learner's answers that week on word, grammar and trap points (not themes), not `helped`, on a point fixed before that week began. The week's `rate` is the share of those that are wrong.
 - A week with fewer than 10 such answers has `rate` null (an empty bar). Each week also carries `start` and `answers`.
 - `enough` is true when at least 2 weeks have a rate. Otherwise the page says "Not enough answers yet to see a trend."
-- The caption names this week's rate and the first counted week's rate, "up from" or "down from". When this week has no rate, the latest counted week is named.
+- The caption names this week's rate and the first counted week's rate, "up from" or "down from", or "the same as" when the rate did not change. When this week has no rate, the latest counted week is named.
 
 ## Strongest and weakest
 
-From the learner's point states for word, grammar and trap points with at least 5 attempts: the 3 with the highest `strength` are strongest, and the 3 lowest that are not already strongest are weakest. Each is `{key, label}` with the French label. With fewer than 2 such points, `enough` is false.
+From the learner's point states for word, grammar and trap points with at least 5 attempts: sorted by `strength` (ties by key), with n of them: for 6 or more the 3 highest are strongest and the 3 lowest of the rest are weakest; for 2 to 5 the top half (rounded up) is strongest and the rest is weakest. Weakest is listed weakest first. Each is `{key, label}` with the French label. With fewer than 2 such points, `enough` is false.
 
 ## API (slice 5)
 

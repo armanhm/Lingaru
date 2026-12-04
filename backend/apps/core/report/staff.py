@@ -80,7 +80,9 @@ def tcf_report_page(request, user_id):
                 "name": s["skill"].capitalize(),
                 "status": STATUS_TEXT[s["status"]],
                 "exam_band": exam_band_text(exam),
-                "exam_range": nclc_range(exam["band"]) if exam["band"] else "",
+                "exam_range": nclc_range(exam["band"])
+                if exam["band"] and not exam["below"]
+                else "",
                 "tests": exam["tests"],
                 "practised": daily["practised"],
                 "daily_band": daily["band"] or "?",

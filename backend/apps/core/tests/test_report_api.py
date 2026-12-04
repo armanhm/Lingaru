@@ -146,7 +146,9 @@ def test_english_learner_404(user):
     user.save()
     c = APIClient()
     c.force_authenticate(user)
-    assert c.get(URL).status_code == 404
+    r = c.get(URL)
+    assert r.status_code == 404
+    assert "code" not in r.json()
 
 
 def test_report_api_ok(user):
@@ -165,3 +167,68 @@ def test_query_count(user, django_assert_max_num_queries):
     LearnerPointState.objects.filter(user=user, point=p).update(attempts=6, strength=0.4)
     with django_assert_max_num_queries(12):
         build_report(user, NOW)
+
+
+@pytest.mark.parametrize(
+    ("n", "strong", "weak"),
+    [
+        (2, ["word:p1"], ["word:p0"]),
+        (3, ["word:p2", "word:p1"], ["word:p0"]),
+        (5, ["word:p4", "word:p3", "word:p2"], ["word:p0", "word:p1"]),
+        (
+            7,
+            ["word:p6", "word:p5", "word:p4"],
+            ["word:p0", "word:p1", "word:p2"],
+        ),
+    ],
+)
+def test_points_split_by_count(user, n, strong, weak):
+    for i in range(n):
+        p = _point("word", f"p{i}")
+        LearnerPointState.objects.create(user=user, point=p, attempts=5, strength=i / 10)
+    data = build_report(user, NOW)["points"]
+    assert [p["key"] for p in data["strongest"]] == strong
+    assert [p["key"] for p in data["weakest"]] == weak
+    assert data["enough"] is True
+
+
+def test_points_ties_ascending_by_key(user):
+    for slug in ("c", "a", "b", "d"):
+        LearnerPointState.objects.create(
+            user=user, point=_point("word", slug), attempts=5, strength=0.5
+        )
+    data = build_report(user, NOW)["points"]
+    assert [p["key"] for p in data["strongest"]] == ["word:a", "word:b"]
+    assert [p["key"] for p in data["weakest"]] == ["word:c", "word:d"]
+
+
+def test_other_learner_data_does_not_leak(user):
+    c = APIClient()
+    c.force_authenticate(user)
+    before_data = build_report(user, NOW)
+    before_api = c.get(URL).json()
+
+    other = User.objects.create_user(
+        username="other",
+        email="other@example.com",
+        password="pw12345!x",
+        target_language="fr",
+        timezone="Europe/Paris",
+        tcf_target_nclc=9,
+    )
+    for d in (1, 2, 3):
+        _session(other, ratio=0.9, days=d)
+    pts = [_point("word", f"o{i}", "B1") for i in range(8)]
+    for i, p in enumerate(pts):
+        LearnerPointState.objects.create(user=other, point=p, attempts=9, strength=i / 10)
+    for i in range(30):
+        _att(other, [pts[0]], ok=i % 2 == 0, i=i + 100)
+    for i in range(12):
+        _att(other, [pts[1]], ok=i >= 3, i=i + 200)
+
+    assert build_report(user, NOW) == before_data
+    after = build_report(user, NOW)
+    assert all(s["exam"]["tests"] == 0 for s in after["sections"])
+    assert after["points"] == {"strongest": [], "weakest": [], "enough": False}
+    assert all(w["answers"] == 0 for w in after["came_back"]["weeks"])
+    assert c.get(URL).json() == before_api

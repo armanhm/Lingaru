@@ -74,9 +74,13 @@ def _points(user) -> dict:
     )
     if len(states) < 2:
         return {"strongest": [], "weakest": [], "enough": False}
-    strongest = states[:PICK]
-    rest = states[PICK:]
-    weakest = list(reversed(rest))[:PICK]
+    if len(states) >= 2 * PICK:
+        count = PICK
+    else:
+        count = (len(states) + 1) // 2
+    strongest = states[:count]
+    rest = sorted(states[count:], key=lambda s: (s.strength, s.point.key))
+    weakest = rest[:PICK]
 
     def item(state):
         return {"key": state.point.key, "label": state.point.label_fr}

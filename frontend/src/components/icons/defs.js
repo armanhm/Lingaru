@@ -144,6 +144,13 @@ export const exam = [
   ["path", { d: "M10 3.5h4M12 3.5v3" }],
 ];
 
+// A page with a rising line chart, the last stroke in red pen.
+export const report = [
+  ["path", { d: "M6 3.5h12v17H6z" }],
+  ["path", { d: "M9 16.5v-3M12 16.5v-5" }],
+  ["path", { d: "M9 9.5l3-2 3 1.5", pen: true }],
+];
+
 // The letters "Aa": a capital and a small a, words as they are written.
 export const vocabulary = [
   ["path", { d: "M3.5 18.5 8 5.5l4.5 13M5.2 14h5.6" }],

@@ -1,6 +1,6 @@
 # Lingaru Core
 
-The core keeps two things for learners of French: a **map** of what there is to learn, and a **record of every practice attempt**. Slice 1 is the map and the attempt record, shown as the mistake journal grouped by what the mistakes are about. Slice 2 adds a daily session and the Today page (see "Each morning" below). Slice 3a makes it learn from you (see "What it learns about you"). Slice 3b adds review sessions and English-to-French traps (see "Review" and "Traps"). Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
+The core keeps two things for learners of French: a **map** of what there is to learn, and a **record of every practice attempt**. Slice 1 is the map and the attempt record, shown as the mistake journal grouped by what the mistakes are about. Slice 2 adds a daily session and the Today page (see "Each morning" below). Slice 3a makes it learn from you (see "What it learns about you"). Slice 3b adds review sessions and English-to-French traps (see "Review" and "Traps"). Slice 4 adds follow-up questions (see "Ask about a question"). Slice 5 adds the TCF target and report (see "Your TCF report"). Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
 
 ## The map
 
@@ -105,6 +105,22 @@ On Today and in a review, each question and the session's text has a small "Ask"
 
 The API is under `/api/core/followups/`. Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
 
+## Your TCF report
+
+If you are preparing for the TCF Canada, set a target in Settings, under "TCF Canada": an NCLC level from 4 to 10 (each shows its CEFR band, "NCLC 7 (B2)") and, if you like, your exam date. Choosing "No TCF target" turns the report off. The report is for learners of French only.
+
+With a target, "Report" appears in the sidebar under Today, and Today shows a line "Your TCF report". The page is `/report`.
+
+- **Four tiles**: listening, reading, writing and speaking. Each shows a band with its NCLC range ("B2, about NCLC 7 to 8"). The app never claims one exact NCLC number.
+- **Exam practice decides.** The big band comes from your exam tests of the last 60 days. Every try counts, retakes too. A test is passed at 70%. You need 3 tests in a section to get a band. The band is the highest level at which you passed at least 2 tests at that level or above. If you passed none, it reads "below B1" (the lowest level you tried).
+- **Daily work** is shown under it for listening and reading: "Daily work: about B2". It comes from your answers of the last 60 days outside exam prep (without hints), at least 15 of them, at the highest level where 75% are right. It never decides your status, because daily questions are easier than the exam. Writing and speaking say "not practised yet".
+- **Status** per tile: "At target", "Below target" or "Not enough exam practice yet" (for example "1 test, 3 needed").
+- **The top line** says "On track", "Behind on writing and speaking", or "Not enough exam practice yet in speaking", and the weeks left to your exam ("exam in 19 weeks", "this week", or a link to update a date that has passed). If your target is the top of its band (NCLC 6, 8 or 10), a line adds that it needs the top of the band.
+- **Mistakes that came back.** For each of the last 8 weeks (Monday to Sunday), of your answers on points you had once fixed, how many were wrong. A week needs at least 10 such answers to show a bar, and the chart needs 2 such weeks. The caption reads "This week 12%, down from 31%."
+- **Strongest and weakest.** Your 3 strongest and 3 weakest points, from points you answered at least 5 times. With fewer than 6 such points they are split in half instead.
+
+The report uses no AI. It is worked out from your own records each time you open it, so it is always current. Staff see every TCF learner on `/admin/tcf-reports/` (one line each: target, weeks left, exam band per section, the came-back rate over the last 4 weeks, the status), and each line opens that learner's report read-only. The API is `GET /api/core/report/`; without a target it answers 404 with the code `no_target`. Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
+
 ## Motion
 
 The pages show the work the core did, lightly. The steps of a session or review are written in one by one, like a pen (once per session or review, not on every visit). Questions rise in a few at a time. A right answer draws a tick, a wrong one is struck through, a trap's explanation unfolds, and the end line is written in. Nothing waits for it, nothing shifts the layout, and with "reduce motion" on in your system everything appears at once.
@@ -117,4 +133,5 @@ The pages show the work the core did, lightly. The steps of a session or review 
 - Follow-ups: `backend/apps/core/followups/` (`limits.py`, `hints.py`, `tools.py`, `prompts.py`, `loop.py`, `views.py`, `serializers.py`), tasks `core.run_followup` and `core.delete_old_followups`, tool calling in `backend/services/llm/` (`tools.py`, `pool.py`).
 - Learner model: `backend/apps/core/learner/` (`state.py`, `ranking.py`, `interests.py`, `difficulty.py`, `settle.py`, `feedback.py`), command `rebuild_learner_state`.
 - Frontend: `frontend/src/components/core/MistakesByPoint.jsx`, `frontend/src/pages/Today.jsx`, `frontend/src/components/core/TodayWidget.jsx`, `SessionQuestion.jsx`, `ReviewLine.jsx`, `WrittenLines.jsx`, `frontend/src/pages/Review.jsx`, `frontend/src/lib/playOnce.js`, `nextReview.js`, `InterestsCard.jsx`, `SessionRating.jsx`, `FeedbackToggle.jsx`, `FollowUpPanel.jsx`, `frontend/src/components/settings/InterestsGroup.jsx`.
+- TCF report: `backend/apps/core/report/` (`bands.py`, `came_back.py`, `build.py`, `views.py`, `staff.py`), staff templates under `backend/apps/core/templates/core/`, `frontend/src/pages/Report.jsx`, `frontend/src/components/core/report/`, `frontend/src/lib/tcf.js`.
 - Operations: see [Deployment and Operations](Deployment-and-Operations.md#seeding-content).

@@ -171,6 +171,7 @@ From `LearnerPointState` for this learner, word, grammar and trap points (not th
 - strongest: the 3 highest `strength`;
 - weakest: the 3 lowest `strength`, not already listed as strongest.
 Each shows the point's French label. Fewer than 2 qualifying points: "Not enough answers yet."
+With 2 to 5 qualifying points the list splits in half (top half rounded up is strongest, the rest weakest, weakest first); this is the builder's call after the final review.
 
 ### 5.8 API
 

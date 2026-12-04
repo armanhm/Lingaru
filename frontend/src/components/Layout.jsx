@@ -2,7 +2,7 @@ import { Suspense, useState, useRef, useEffect, useMemo, useCallback } from "rea
 import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  HomeIcon, TodayIcon, NotesIcon, TopicsIcon, DiscoverIcon, NewsIcon, AssistantIcon, AgentsIcon,
+  HomeIcon, TodayIcon, ReportIcon, NotesIcon, TopicsIcon, DiscoverIcon, NewsIcon, AssistantIcon, AgentsIcon,
   DictionaryIcon, OurNotesIcon, ProgressIcon, DictationIcon, PronunciationIcon,
   ConjugationIcon, FlashcardsIcon, GamesIcon, GrammarIcon, ExamIcon, MenuIcon, CloseIcon,
   ChevronDownIcon, SettingsIcon, LogOutIcon, SidebarCollapseIcon, SidebarExpandIcon,
@@ -10,6 +10,7 @@ import {
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { filterNavForMode } from "../lib/modeConfig";
+import { isTcfLearner } from "../lib/tcf";
 import { navIcon } from "../lib/navIcon";
 import { Badge, IconButton, cx } from "./ui";
 import { SCRIM } from "./ui/overlay";
@@ -22,6 +23,7 @@ const NAV_SECTIONS = [
     label: null,
     items: [
       { to: "/today", labelKey: "nav.today", languages: ["fr"], icon: navIcon(TodayIcon) },
+      { to: "/report", labelKey: "nav.report", languages: ["fr"], tcf: true, icon: navIcon(ReportIcon) },
       { to: "/", labelKey: "nav.dashboard", icon: navIcon(HomeIcon) },
       { to: "/my-notes", labelKey: "nav.myNotes", icon: navIcon(NotesIcon) },
       { to: "/topics", labelKey: "nav.topics", icon: navIcon(TopicsIcon) },
@@ -313,10 +315,13 @@ export default function Layout() {
   // Filter the nav by the user's mode. New signups (mode === null) get the
   // general nav until they finish onboarding, keeps the layout stable
   // while the modal is up.
-  const navSections = useMemo(
-    () => filterNavForMode(NAV_SECTIONS, user?.mode || "general", user?.target_language),
-    [user?.mode, user?.target_language],
-  );
+  const tcfLearner = isTcfLearner(user);
+  const navSections = useMemo(() => {
+    const sections = filterNavForMode(NAV_SECTIONS, user?.mode || "general", user?.target_language);
+    return sections
+      .map((section) => ({ ...section, items: section.items.filter((it) => !it.tcf || tcfLearner) }))
+      .filter((section) => section.items.length > 0);
+  }, [user?.mode, user?.target_language, tcfLearner]);
 
   const toggleSection = (label) => {
     setCollapsedSections((prev) => {

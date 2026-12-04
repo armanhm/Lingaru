@@ -97,6 +97,32 @@ describe("Layout shell", () => {
     expect(labels).toEqual(GENERAL_LABELS);
   });
 
+  it("shows the report link for a TCF learner", () => {
+    Object.assign(authValue.user, { target_language: "fr", mode: "general", tcf_target_nclc: 7 });
+    try {
+      renderAt("/");
+      const nav = screen.getByRole("navigation", { name: en.layout.mainNav });
+      const links = within(nav).getAllByRole("link");
+      expect(links[0]).toHaveTextContent(en.nav.today);
+      expect(links[1]).toHaveTextContent(en.nav.report);
+      expect(links[1]).toHaveAttribute("href", "/report");
+    } finally {
+      authValue.user.target_language = "en";
+      delete authValue.user.tcf_target_nclc;
+    }
+  });
+
+  it("hides the report link without a target, and for an English learner", () => {
+    for (const [lang, nclc] of [["fr", null], ["en", 7]]) {
+      Object.assign(authValue.user, { target_language: lang, mode: "general", tcf_target_nclc: nclc });
+      const { unmount } = renderAt("/");
+      expect(screen.queryByRole("link", { name: en.nav.report })).not.toBeInTheDocument();
+      unmount();
+    }
+    authValue.user.target_language = "en";
+    delete authValue.user.tcf_target_nclc;
+  });
+
   it("Today is the first item in every mode for a learner of French, and absent for English", () => {
     for (const mode of ["general", "exam", "agentic"]) {
       authValue.user.target_language = "fr";

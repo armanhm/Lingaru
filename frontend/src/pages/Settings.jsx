@@ -14,6 +14,7 @@ import {
 import { PageHeader } from "../components/ui";
 import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
+import { NCLC_TARGETS, targetBand } from "../lib/tcf";
 import { WarningIcon } from "../components/icons";
 
 const UI_LANGUAGE_OPTIONS = [
@@ -551,6 +552,8 @@ export default function Settings() {
   const [city, setCity] = useState("");
   const [cityError, setCityError] = useState(null);
   const [timezone, setTimezone] = useState("Europe/Paris");
+  const [tcfTarget, setTcfTarget] = useState("");
+  const [tcfDate, setTcfDate] = useState("");
   // What the server holds now, so a change back to an older value is sent.
   const [saved, setSaved] = useState({ city: "", timezone: "Europe/Paris" });
 
@@ -583,6 +586,8 @@ export default function Settings() {
       setTargetLanguage(user.target_language || "fr");
       setCity(user.city || "");
       setTimezone(user.timezone || "Europe/Paris");
+      setTcfTarget(user.tcf_target_nclc == null ? "" : String(user.tcf_target_nclc));
+      setTcfDate(user.tcf_exam_date || "");
       setSaved({ city: user.city || "", timezone: user.timezone || "Europe/Paris" });
       setMode(user.mode || "general");
       setProficiency(user.proficiency_level || "B1");
@@ -601,6 +606,10 @@ export default function Settings() {
       const body = { username, email, daily_goal_minutes: dailyGoal, target_level: targetLevel };
       if (city.trim() !== saved.city) body.city = city.trim();
       if (timezone !== saved.timezone) body.timezone = timezone;
+      if (targetLanguage === "fr") {
+        body.tcf_target_nclc = tcfTarget === "" ? null : Number(tcfTarget);
+        body.tcf_exam_date = tcfDate || null;
+      }
       const res = await client.patch("/users/me/", body);
       // The server may correct the name ("lyon" becomes "Lyon, ...").
       const savedCity = typeof res?.data?.city === "string" ? res.data.city : city.trim();
@@ -905,6 +914,24 @@ export default function Settings() {
                     {timezoneOptions(timezone).map((z) => <option key={z} value={z}>{z}</option>)}
                   </select>
                   <p className="mt-1 text-caption text-surface-500">{t("settings.profile.timezoneHint")}</p>
+                </div>
+              </div>
+            )}
+            {targetLanguage === "fr" && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="profile-tcf-target" className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">{t("settings.tcf.target")}</label>
+                  <select id="profile-tcf-target" value={tcfTarget} onChange={(e) => setTcfTarget(e.target.value)} aria-describedby="profile-tcf-hint" className="input">
+                    <option value="">{t("settings.tcf.none")}</option>
+                    {NCLC_TARGETS.map((n) => (
+                      <option key={n} value={String(n)}>{t("settings.tcf.option", { nclc: n, band: targetBand(n) })}</option>
+                    ))}
+                  </select>
+                  <p id="profile-tcf-hint" className="mt-1 text-caption text-surface-500">{t("settings.tcf.hint")}</p>
+                </div>
+                <div>
+                  <label htmlFor="profile-tcf-date" className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">{t("settings.tcf.date")}</label>
+                  <input id="profile-tcf-date" type="date" value={tcfDate} onChange={(e) => setTcfDate(e.target.value)} className="input" />
                 </div>
               </div>
             )}

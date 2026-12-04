@@ -27,6 +27,10 @@ export const toggleInterest = (topic, picked) => client.patch("/core/interests/"
 // Review: { due, next_due_at, has_practised, open_review_id } for Today's line.
 export const getReviewSummary = () => client.get("/core/review/");
 
+// The TCF report (target, sections, came back, points). 404 { code: "no_target" } for a
+// learner of French without a target.
+export const getReport = () => client.get("/core/report/");
+
 // mode "due" or "weakest"; resumes today's unfinished review. 409 when there is nothing to review.
 export const startReview = (mode) => client.post("/core/review/", { mode });
 

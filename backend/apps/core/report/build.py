@@ -1,0 +1,129 @@
+"""Assemble the TCF report from exam sessions, daily answers and point states."""
+
+from datetime import datetime, timedelta
+
+from apps.core.models import Attempt, LearnerPointState
+from apps.core.sessions.builder import local_now
+from apps.exam_prep.models import ExamSession
+
+from .bands import (
+    EXAM_SECTION,
+    LEVELS,
+    SECTIONS,
+    daily_band,
+    exam_band,
+    next_band,
+    overall,
+    section_status,
+    target_band,
+    upper_of_band,
+    weeks_left,
+)
+from .came_back import came_back_weeks
+
+WINDOW_DAYS = 60
+DAILY_SKILLS = ("listening", "reading")
+MIN_POINT_ATTEMPTS = 5
+PICK = 3
+_LEVEL_KINDS = ("word", "grammar", "trap")
+
+
+def _exam_sessions(user, since) -> dict[str, list[tuple[str, float]]]:
+    rows = ExamSession.objects.filter(
+        user=user,
+        completed_at__gte=since,
+        score__isnull=False,
+        max_score__gt=0,
+        cefr_level__in=LEVELS,
+    ).values_list("section", "cefr_level", "score", "max_score")
+    by_code: dict[str, list[tuple[str, float]]] = {}
+    for code, level, score, max_score in rows:
+        by_code.setdefault(code, []).append((level, score / max_score))
+    return {skill: by_code.get(code, []) for skill, code in EXAM_SECTION.items()}
+
+
+def _daily_answers(user, since) -> dict[str, list[tuple[str, bool]]]:
+    attempts = (
+        Attempt.objects.filter(
+            user=user,
+            created_at__gte=since,
+            helped=False,
+            is_correct__isnull=False,
+            skill__in=DAILY_SKILLS,
+        )
+        .exclude(source="exam")
+        .prefetch_related("points")
+    )
+    out: dict[str, list[tuple[str, bool]]] = {skill: [] for skill in DAILY_SKILLS}
+    for attempt in attempts:
+        levels = [
+            p.cefr_level for p in attempt.points.all() if p.kind in _LEVEL_KINDS and p.cefr_level
+        ]
+        if levels:
+            out[attempt.skill].append((max(levels, key=LEVELS.index), attempt.is_correct))
+    return out
+
+
+def _points(user) -> dict:
+    states = list(
+        LearnerPointState.objects.filter(
+            user=user, attempts__gte=MIN_POINT_ATTEMPTS, point__kind__in=_LEVEL_KINDS
+        )
+        .select_related("point")
+        .order_by("-strength", "point__key")
+    )
+    if len(states) < 2:
+        return {"strongest": [], "weakest": [], "enough": False}
+    if len(states) >= 2 * PICK:
+        count = PICK
+    else:
+        count = (len(states) + 1) // 2
+    strongest = states[:count]
+    rest = sorted(states[count:], key=lambda s: (s.strength, s.point.key))
+    weakest = rest[:PICK]
+
+    def item(state):
+        return {"key": state.point.key, "label": state.point.label_fr}
+
+    return {
+        "strongest": [item(s) for s in strongest],
+        "weakest": [item(s) for s in weakest],
+        "enough": True,
+    }
+
+
+def build_report(user, now: datetime | None = None) -> dict:
+    local = local_now(user, now)
+    since = local - timedelta(days=WINDOW_DAYS)
+    nclc = user.tcf_target_nclc
+    band = target_band(nclc)
+    exams = _exam_sessions(user, since)
+    daily = _daily_answers(user, since)
+
+    sections = []
+    statuses = {}
+    for skill in SECTIONS:
+        exam = exam_band(exams[skill])
+        status = section_status(exam, band)
+        statuses[skill] = status
+        if skill in DAILY_SKILLS:
+            day = {**daily_band(daily[skill]), "practised": True}
+        else:
+            day = {"band": None, "answers": 0, "practised": False}
+        sections.append({"skill": skill, "exam": exam, "daily": day, "status": status})
+
+    exam_date = user.tcf_exam_date
+    return {
+        "target": {
+            "nclc": nclc,
+            "band": band,
+            "upper_of_band": upper_of_band(nclc),
+            "next_band": next_band(band),
+        },
+        "exam_date": exam_date.isoformat() if exam_date else None,
+        "weeks_left": weeks_left(exam_date, local.date()),
+        "overall": overall(statuses),
+        "sections": sections,
+        "came_back": came_back_weeks(user, now),
+        "points": _points(user),
+    }

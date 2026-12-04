@@ -55,7 +55,7 @@ A thin subclass of SimpleJWT's `TokenObtainPairView`. Before delegating to Simpl
 
 ### Profile (`MeView`)
 
-`GET /api/users/me/` returns the current user via `UserSerializer`. `PATCH` updates profile fields; the frontend uses it for onboarding (mode, levels), settings, and switching `target_language`. Changing `target_language` instantly changes what every content endpoint returns; per-user progress rows (SRS cards, completions, mistakes) are kept.
+`GET /api/users/me/` returns the current user via `UserSerializer`. `PATCH` updates profile fields; the frontend uses it for onboarding (mode, levels), settings, and switching `target_language`. The two TCF fields, `tcf_target_nclc` and `tcf_exam_date`, are set here too (Settings). A learner of French with a target is a TCF learner (`is_tcf_learner`), and the report in [Lingaru Core](Lingaru-Core.md#your-tcf-report) turns on for them. Changing `target_language` instantly changes what every content endpoint returns; per-user progress rows (SRS cards, completions, mistakes) are kept.
 
 ### Change password (`ChangePasswordView`)
 
@@ -76,7 +76,7 @@ A thin subclass of SimpleJWT's `TokenObtainPairView`. Before delegating to Simpl
 
 | Model | Purpose | Key fields |
 |-------|---------|------------|
-| `User` (`users` table, extends `AbstractUser`) | Account + learner profile | `username`, `email` (unique), `is_active`, `telegram_id` (unique, nullable), `native_language`, `target_language`, `target_level`, `proficiency_level`, `daily_goal_minutes`, `mode`, `ui_language`, `preferences` (JSON) |
+| `User` (`users` table, extends `AbstractUser`) | Account + learner profile | `username`, `email` (unique), `is_active`, `telegram_id` (unique, nullable), `native_language`, `target_language`, `target_level`, `proficiency_level`, `daily_goal_minutes`, `mode`, `ui_language`, `preferences` (JSON), `tcf_target_nclc` (4 to 10, nullable), `tcf_exam_date` (nullable) |
 
 `LANGUAGE_CHOICES` (`fr`, `en`) live in `apps/users/constants.py`, not in `models.py`, so other apps and their migrations can import them without a model import cycle. Every content model's `language` field uses them.
 

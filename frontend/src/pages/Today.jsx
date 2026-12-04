@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { answerToday, getToday, listFollowUps, sendFeedback } from "../api/core";
@@ -8,9 +8,11 @@ import FeedbackToggle from "../components/core/FeedbackToggle";
 import FollowUpPanel from "../components/core/FollowUpPanel";
 import InterestsCard from "../components/core/InterestsCard";
 import ReviewLine from "../components/core/ReviewLine";
+import { REVIEW_LINK } from "../hooks/useStartReview";
 import SessionQuestion from "../components/core/SessionQuestion";
 import SessionRating from "../components/core/SessionRating";
 import WrittenLines from "../components/core/WrittenLines";
+import { isTcfLearner } from "../lib/tcf";
 import { fullDate } from "../lib/frenchDate";
 import { playOnce } from "../lib/playOnce";
 import { scoreLine } from "../lib/scoreLine";
@@ -137,6 +139,7 @@ export default function Today() {
 
 function TodaySheet() {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
   const [session, setSession] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -295,6 +298,11 @@ function TodaySheet() {
           collapses when neither has anything to say. */}
       <div className="-mt-3 mb-6 flex flex-col empty:hidden">
         <ReviewLine />
+        {isTcfLearner(user) && (
+          <Link to="/report" className={REVIEW_LINK}>
+            {t("today.tcfReport")}
+          </Link>
+        )}
         {weatherLine && <p className="m-0 text-small text-fg-2">{weatherLine}</p>}
       </div>
       {session.interests_set === false && (

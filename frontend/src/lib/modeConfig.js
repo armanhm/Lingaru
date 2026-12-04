@@ -34,7 +34,7 @@ export const MODE_CONFIG = {
   general: {
     landing: "/dashboard",
     visible: [
-      "/", "/today", "/dashboard", "/topics", "/discover", "/news",
+      "/", "/today", "/report", "/dashboard", "/topics", "/discover", "/news",
       "/practice/dictation", "/practice/pronunciation",
       "/practice/conjugation", "/practice/srs",
       "/mini-games", "/grammar",
@@ -53,7 +53,7 @@ export const MODE_CONFIG = {
     // Exam learners get ALL features (per spec), exam-prep just leads
     // the dashboard. Same allow-list as general PLUS exam-prep.
     visible: [
-      "/", "/today", "/dashboard", "/topics", "/discover", "/news",
+      "/", "/today", "/report", "/dashboard", "/topics", "/discover", "/news",
       "/practice/dictation", "/practice/pronunciation",
       "/practice/conjugation", "/practice/srs",
       "/mini-games", "/grammar", "/exam-prep",
@@ -73,7 +73,7 @@ export const MODE_CONFIG = {
     // can jump to any feature directly. The personality lives in WHERE
     // they land and the visual theme.
     visible: [
-      "/", "/today", "/dashboard", "/topics", "/discover", "/news",
+      "/", "/today", "/report", "/dashboard", "/topics", "/discover", "/news",
       "/practice/dictation", "/practice/pronunciation",
       "/practice/conjugation", "/practice/srs",
       "/mini-games", "/grammar", "/exam-prep",

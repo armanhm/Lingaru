@@ -100,10 +100,24 @@ beforeEach(async () => {
   listFollowUps.mockReset();
   listFollowUps.mockResolvedValue({ data: { followups: [], remaining: 10 } });
   authValue.user.target_language = "fr";
+  delete authValue.user.tcf_target_nclc;
   await i18n.changeLanguage("en");
 });
 
 describe("Today", () => {
+  it("links the report for a TCF learner", async () => {
+    authValue.user.tcf_target_nclc = 7;
+    renderToday();
+    const link = await screen.findByRole("link", { name: "Your TCF report" });
+    expect(link).toHaveAttribute("href", "/report");
+  });
+
+  it("does not link the report without a target", async () => {
+    renderToday();
+    await screen.findByRole("heading", { level: 1, name: "Aujourd'hui" });
+    expect(screen.queryByRole("link", { name: "Your TCF report" })).not.toBeInTheDocument();
+  });
+
   it("renders article, weather, questions and steps", async () => {
     renderToday();
     const title = await screen.findByRole("heading", { level: 1, name: "Aujourd'hui" });

@@ -6,6 +6,7 @@ from django.http import JsonResponse
 from django.urls import include, path
 
 from apps.aipool.views import usage_page
+from apps.core.report.staff import tcf_report_page, tcf_reports_page
 
 
 def health(_request):
@@ -26,6 +27,8 @@ def health(_request):
 
 urlpatterns = [
     path("admin/ai-pool/", usage_page, name="aipool-usage"),
+    path("admin/tcf-reports/", tcf_reports_page, name="tcf-reports"),
+    path("admin/tcf-reports/<int:user_id>/", tcf_report_page, name="tcf-report"),
     path("admin/", admin.site.urls),
     path("api/health/", health, name="health"),
     path("api/users/", include("apps.users.urls")),

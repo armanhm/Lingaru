@@ -68,7 +68,14 @@ def spot_flag(item: dict, is_correct: bool) -> bool:
 
 
 def minutes(session: DailySession) -> int:
-    return (2 if session.article_id else 0) + (1 if session.weather else 0) + len(session.items)
+    kinds = {i.get("id") for i in session.practice or []}
+    return (
+        (2 if session.article_id else 0)
+        + (1 if session.weather else 0)
+        + len(session.items)
+        + (5 if "w1" in kinds else 0)
+        + (2 if "s1" in kinds else 0)
+    )
 
 
 class UnknownItem(Exception):

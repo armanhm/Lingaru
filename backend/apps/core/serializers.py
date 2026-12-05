@@ -119,6 +119,10 @@ def key_vocabulary(session):
     return _vocabulary(session.article.content_json or {}, open_question_texts(session))
 
 
+def practice_payload(item, answer=None) -> dict:
+    return {"id": item["id"], "kind": item["kind"], "prompt": item["prompt"], "answer": answer}
+
+
 def today_payload(session):
     """The whole Today response for a session."""
     answers = session.answers or {}
@@ -131,6 +135,7 @@ def today_payload(session):
         "weather": session.weather,
         "items": [public_item(i, answers.get(i.get("id"))) for i in session.items],
         "examples": session.examples,
+        "practice": [practice_payload(i) for i in session.practice or []],
         "steps": session.steps,
         **flat_summary(session),
         "targets": [

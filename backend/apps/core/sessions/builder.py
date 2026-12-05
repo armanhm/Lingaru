@@ -18,6 +18,7 @@ from ..learner.interests import interest_weights
 from ..learner.ranking import new_trap, rank_targets
 from ..learner.settle import settle_previous
 from ..models import Attempt, DailySession, LearnerProfile
+from ..practice.prompts import fallback_practice
 from .items import (
     ITEM_COUNT,
     _number,
@@ -202,14 +203,24 @@ def _items(user, local_date, targets, article, level, now, allow_ai, steps, clai
             others = [t for t in targets if t.kind != "trap"]
             written = write_items_with_ai(others, article, level)
             if written is not None:
-                items, examples = written
+                items, examples, practice = written
                 items, written_count = _with_trap_items(items, targets)
                 plural = "" if written_count == 1 else "s"
                 steps.append(f"Wrote {written_count} question{plural}")
-                return "full", items, examples
+                return (
+                    "full",
+                    items,
+                    examples,
+                    practice or fallback_practice(targets, article, level),
+                )
             reason = "AI unavailable"
     steps.append(f"Used saved questions ({reason})")
-    return "fallback", fallback_items(targets, article, level), []
+    return (
+        "fallback",
+        fallback_items(targets, article, level),
+        [],
+        fallback_practice(targets, article, level),
+    )
 
 
 def build_session(user, local_date: date, *, allow_ai: bool = True) -> DailySession:
@@ -258,7 +269,7 @@ def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> Daily
     article, word = choose_article_and_word(user, targets, now, interests)
     steps.append(_article_step(article, word, interests))
     weather = _weather(user, local_date, steps)
-    status, items, examples = _items(
+    status, items, examples, practice = _items(
         user, local_date, targets, article, level, now, allow_ai, steps, claimed
     )
 
@@ -272,6 +283,7 @@ def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> Daily
                 weather=weather,
                 items=items,
                 examples=examples,
+                practice=practice,
                 steps=steps,
                 returning_mistakes=sum(1 for t in recurring if t.reason == "came_back"),
             )

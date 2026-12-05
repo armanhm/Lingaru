@@ -1,0 +1,71 @@
+{
+  "_meta": {
+    "language": "fr",
+    "title": "Lingaru writing and speaking prompts: French",
+    "note": "Hand-written templates for the morning writing and speaking items. {topic} is the article title or 'ta journée'; {point} is the target's French label."
+  },
+  "write": {
+    "A1": [
+      "Écris 3 phrases simples sur {topic}. Utilise : {point}.",
+      "Parle de {topic} en 3 phrases courtes. Utilise : {point}.",
+      "Écris 3 à 4 phrases sur {topic}. Utilise : {point}.",
+      "Raconte en 3 phrases simples : {topic}. Utilise : {point}."
+    ],
+    "A2": [
+      "Écris 3 à 5 phrases sur {topic}. Utilise : {point}.",
+      "Décris {topic} en 4 phrases. Utilise : {point}.",
+      "Écris un petit message à un ami sur {topic}, en 3 à 5 phrases. Utilise : {point}.",
+      "Raconte ce que tu penses de {topic} en 4 ou 5 phrases. Utilise : {point}."
+    ],
+    "B1": [
+      "Écris 4 à 5 phrases pour donner ton avis sur {topic}. Utilise : {point}.",
+      "Raconte une expérience liée à {topic} en 4 ou 5 phrases. Utilise : {point}.",
+      "Explique pourquoi {topic} t'intéresse, en 4 à 5 phrases. Utilise : {point}.",
+      "Écris un court paragraphe de 4 à 5 phrases sur {topic}. Utilise : {point}."
+    ],
+    "B2": [
+      "Écris 4 à 5 phrases pour défendre une opinion sur {topic}. Utilise : {point}.",
+      "Présente les avantages et les limites de {topic} en 4 à 5 phrases. Utilise : {point}.",
+      "Rédige un court paragraphe argumenté sur {topic}, en 4 à 5 phrases. Utilise : {point}.",
+      "Explique ce que {topic} change dans la vie de tous les jours, en 4 à 5 phrases. Utilise : {point}."
+    ],
+    "C1": [
+      "Rédige 4 à 5 phrases nuancées sur {topic}. Utilise : {point}.",
+      "Analyse {topic} en 4 à 5 phrases bien construites. Utilise : {point}.",
+      "Écris un court paragraphe de 4 à 5 phrases qui prend du recul sur {topic}. Utilise : {point}.",
+      "Discute une idée reçue sur {topic} en 4 à 5 phrases. Utilise : {point}."
+    ]
+  },
+  "speak": {
+    "A1": [
+      "Parle pendant 30 secondes de {topic}. Utilise : {point}.",
+      "Dis 3 phrases simples sur {topic}, pendant 30 secondes. Utilise : {point}.",
+      "Présente {topic} à voix haute, 30 secondes. Utilise : {point}.",
+      "Parle doucement de {topic} pendant 30 secondes. Utilise : {point}."
+    ],
+    "A2": [
+      "Parle pendant 30 à 45 secondes de {topic}. Utilise : {point}.",
+      "Décris {topic} à voix haute, pendant 30 à 45 secondes. Utilise : {point}.",
+      "Raconte à un ami ce que tu sais sur {topic}, pendant 30 à 45 secondes. Utilise : {point}.",
+      "Dis ce que tu penses de {topic} pendant 30 à 45 secondes. Utilise : {point}."
+    ],
+    "B1": [
+      "Parle pendant 45 secondes pour donner ton avis sur {topic}. Utilise : {point}.",
+      "Raconte une expérience liée à {topic}, pendant 45 secondes. Utilise : {point}.",
+      "Explique à voix haute pourquoi {topic} t'intéresse, pendant 45 secondes. Utilise : {point}.",
+      "Parle de {topic} pendant 45 à 60 secondes. Utilise : {point}."
+    ],
+    "B2": [
+      "Parle pendant 45 à 60 secondes pour défendre une opinion sur {topic}. Utilise : {point}.",
+      "Présente les avantages et les limites de {topic} à voix haute, pendant 60 secondes. Utilise : {point}.",
+      "Argumente à voix haute sur {topic} pendant 45 à 60 secondes. Utilise : {point}.",
+      "Explique ce que {topic} change au quotidien, pendant 60 secondes. Utilise : {point}."
+    ],
+    "C1": [
+      "Parle pendant 60 secondes de {topic} avec des nuances. Utilise : {point}.",
+      "Analyse {topic} à voix haute pendant 60 secondes. Utilise : {point}.",
+      "Prends du recul sur {topic} et parle pendant 60 secondes. Utilise : {point}.",
+      "Discute une idée reçue sur {topic} pendant 60 secondes. Utilise : {point}."
+    ]
+  }
+}

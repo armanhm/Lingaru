@@ -37,6 +37,7 @@ def record_attempt(
     created_at: datetime | None = None,
     spot: bool = True,
     helped: bool = False,
+    level: str = "",
 ) -> Attempt | None:
     """Record an attempt; idempotent on (source, source_ref).
 
@@ -46,6 +47,8 @@ def record_attempt(
     A new wrong typed answer also counts on the traps it fell for, unless spot is
     False (an answer that is not the right form, such as a spot-the-error or reorder
     drill). `helped` marks an answer given after a hint; it is stored on a new attempt.
+    `level` is the CEFR level an answer was judged at (writing and speaking); stored on a
+    new attempt.
     """
     if getattr(user, "target_language", None) != "fr":
         return None
@@ -64,6 +67,7 @@ def record_attempt(
             "user_answer": (user_answer or "")[:TEXT_LIMIT],
             "expected_answer": (expected_answer or "")[:TEXT_LIMIT],
             "helped": helped,
+            "level": level or "",
         }
         if created_at is not None:
             defaults["created_at"] = created_at

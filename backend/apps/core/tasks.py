@@ -11,6 +11,7 @@ from django.utils import timezone
 from .followups.limits import KEEP_DAYS
 from .followups.loop import run_followup
 from .models import DailySession, FollowUp
+from .practice.tasks import mark_practice_answer  # noqa: F401 (registers the task with Celery)
 from .sessions.builder import build_session, is_active, local_now, session_date
 
 logger = logging.getLogger(__name__)

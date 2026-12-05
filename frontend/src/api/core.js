@@ -17,6 +17,15 @@ export const answerToday = (sessionId, itemId, answer) =>
 export const sendFeedback = (sessionId, kind, extra = {}) =>
   client.post("/core/today/feedback/", { session_id: sessionId, kind, ...extra });
 
+// Writing and speaking. body: { text } or { skip: true }. Answers the item
+// { id, kind, prompt, answer: { id, status, given, mark } }; 400 { detail } for a
+// text too short or too long. The first answer wins: a repeat returns it.
+export const sendPractice = (sessionId, itemId, body) =>
+  client.post("/core/today/practice/", { session_id: sessionId, item_id: itemId, ...body });
+
+// The same item payload, to check whether a pending answer is marked yet.
+export const getPractice = (answerId) => client.get(`/core/today/practice/${answerId}/`);
+
 export const getInterests = () => client.get("/core/interests/");
 
 // Either { picked: [topics] } (not empty) or { skip: true }.

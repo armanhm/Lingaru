@@ -11,6 +11,8 @@ import ReviewLine from "../components/core/ReviewLine";
 import { REVIEW_LINK } from "../hooks/useStartReview";
 import SessionQuestion from "../components/core/SessionQuestion";
 import SessionRating from "../components/core/SessionRating";
+import SpeakItem from "../components/core/practice/SpeakItem";
+import WriteItem from "../components/core/practice/WriteItem";
 import WrittenLines from "../components/core/WrittenLines";
 import { isTcfLearner } from "../lib/tcf";
 import { fullDate } from "../lib/frenchDate";
@@ -34,8 +36,9 @@ import {
 
 /*
  * Today's session, as one sheet: the article to read, the weather in French,
- * up to eight questions, the examples (once every question is answered), and
- * how the session was made. Each question, and the text, has an "Ask" panel
+ * up to eight questions, the examples (once every question is answered), the
+ * writing and speaking items (in any order, beside the questions: they never
+ * count towards the score or "done"), and how the session was made. Each question, and the text, has an "Ask" panel
  * for a follow-up question to the AI. The server
  * never sends a solution before a question is answered; an answered question
  * comes back with its correction. French learners only.
@@ -50,6 +53,9 @@ import {
 // was made". Questions rise in this far apart (ms).
 const MADE_STEPS = 3;
 const QUESTION_STAGGER = 60;
+
+// The writing and speaking items, by kind; an old session has none.
+const PRACTICE_KINDS = { write: WriteItem, speak: SpeakItem };
 
 function Section({ id, title, note, children }) {
   return (
@@ -405,6 +411,22 @@ function TodaySheet() {
           </ul>
         </Section>
       )}
+
+      {(session.practice || [])
+        .filter((item) => PRACTICE_KINDS[item.kind])
+        .map((item) => {
+          const Item = PRACTICE_KINDS[item.kind];
+          return (
+            <Section
+              key={item.id}
+              id={`today-${item.kind}-${item.id}`}
+              title={t(`today.${item.kind}.title`)}
+              note={t(`today.${item.kind}.time`)}
+            >
+              <Item sessionId={session.id} item={item} />
+            </Section>
+          );
+        })}
 
       {steps?.length > 0 && (
         <SheetLine>

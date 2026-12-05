@@ -143,6 +143,39 @@
       "society": "Society",
       "environ": "Environment",
       "world": "World"
+    },
+    "write": {
+      "title": "Write",
+      "time": "about 5 minutes",
+      "hint": "{{n}} characters, from 20 to 1,200"
+    },
+    "speak": {
+      "title": "Speak",
+      "time": "30 to 60 seconds",
+      "record": "Record",
+      "stop": "Stop",
+      "recording": "Recording {{time}}",
+      "transcribing": "Writing down what you said...",
+      "heard": "What we heard:",
+      "recordAgain": "Record again",
+      "empty": "We could not hear anything. Please record again.",
+      "throttled": "Too many recordings for now, try again later.",
+      "noMic": "We could not use your microphone. Check that the browser may use it."
+    },
+    "mark": {
+      "send": "Send for marking",
+      "skip": "Not today",
+      "skipped": "Not today. Nothing was sent.",
+      "marking": "Marking your answer...",
+      "pending": "We could not mark this yet. It will be marked later; come back to this sheet.",
+      "level": "about {{level}}",
+      "score": "{{score}}/20",
+      "corrections": "Corrections",
+      "yourWords": "Your words: ",
+      "fix": "Correction: ",
+      "targetUsed": "Target point used correctly.",
+      "sendError": "We could not send that. Try again.",
+      "lengthError": "That answer is too short or too long for this exercise."
     }
   },
 

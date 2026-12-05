@@ -119,8 +119,54 @@ def key_vocabulary(session):
     return _vocabulary(session.article.content_json or {}, open_question_texts(session))
 
 
-def practice_payload(item, answer=None) -> dict:
-    return {"id": item["id"], "kind": item["kind"], "prompt": item["prompt"], "answer": answer}
+def _mark_view(result, labels):
+    corrections = [
+        {**c, "label_fr": labels.get(c.get("point"))}
+        for c in (result.get("corrections") or [])
+        if isinstance(c, dict)
+    ]
+    return {
+        "score": result.get("score"),
+        "level": result.get("level"),
+        "corrections": corrections,
+        "target_used": result.get("target_used"),
+    }
+
+
+def point_labels(answers):
+    """label_fr by key for the points named in the marked answers' corrections (one query)."""
+    keys = {
+        c.get("point")
+        for a in answers
+        if a.status == "marked" and isinstance(a.result, dict)
+        for c in a.result.get("corrections") or []
+        if isinstance(c, dict) and c.get("point")
+    }
+    if not keys:
+        return {}
+    return dict(MapPoint.objects.filter(key__in=keys).values_list("key", "label_fr"))
+
+
+def practice_payload(item, answer=None, labels=None) -> dict:
+    """A writing or speaking item with the learner's answer (None before one is sent)."""
+    view = None
+    if answer is not None:
+        mark = None
+        if answer.status == "marked" and isinstance(answer.result, dict):
+            mark = _mark_view(answer.result, labels or {})
+        view = {"id": answer.id, "status": answer.status, "given": answer.given, "mark": mark}
+    return {"id": item["id"], "kind": item["kind"], "prompt": item["prompt"], "answer": view}
+
+
+def practice_items(session):
+    """The session's practice items with their answers, in a fixed number of queries."""
+    items = session.practice or []
+    if not items:
+        return []
+    answers = list(session.practice_answers.all())
+    by_item = {a.item_id: a for a in answers}
+    labels = point_labels(answers)
+    return [practice_payload(i, by_item.get(i["id"]), labels) for i in items]
 
 
 def today_payload(session):
@@ -135,7 +181,7 @@ def today_payload(session):
         "weather": session.weather,
         "items": [public_item(i, answers.get(i.get("id"))) for i in session.items],
         "examples": session.examples,
-        "practice": [practice_payload(i) for i in session.practice or []],
+        "practice": practice_items(session),
         "steps": session.steps,
         **flat_summary(session),
         "targets": [

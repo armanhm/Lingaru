@@ -11,6 +11,8 @@ from .views import (
     ReviewView,
     TodayAnswerView,
     TodayFeedbackView,
+    TodayPracticeDetailView,
+    TodayPracticeView,
     TodayView,
 )
 
@@ -18,6 +20,12 @@ urlpatterns = [
     path("mistakes/by-point/", MistakesByPointView.as_view(), name="core-mistakes-by-point"),
     path("today/", TodayView.as_view(), name="core-today"),
     path("today/answer/", TodayAnswerView.as_view(), name="core-today-answer"),
+    path("today/practice/", TodayPracticeView.as_view(), name="core-today-practice"),
+    path(
+        "today/practice/<int:answer_id>/",
+        TodayPracticeDetailView.as_view(),
+        name="core-today-practice-detail",
+    ),
     path("today/feedback/", TodayFeedbackView.as_view(), name="core-today-feedback"),
     path("review/", ReviewView.as_view(), name="core-review"),
     path("review/<int:review_id>/", ReviewDetailView.as_view(), name="core-review-detail"),

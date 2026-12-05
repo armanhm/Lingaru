@@ -17,11 +17,27 @@ from .learner.interests import (
     toggle_interest,
 )
 from .mistakes import MAX_POINTS, mistakes_by_point
-from .models import Attempt, LearnerProfile, ReviewSession, TopicInterest
+from .models import (
+    Attempt,
+    DailySession,
+    LearnerProfile,
+    PracticeAnswer,
+    ReviewSession,
+    TopicInterest,
+)
+from .practice.answers import (
+    InvalidText,
+    UnknownPracticeItem,
+    find_item,
+    requeue_stale,
+    send_answer,
+)
 from .serializers import (
     LastMistakeSerializer,
     MapPointSerializer,
     key_vocabulary,
+    point_labels,
+    practice_payload,
     today_payload,
 )
 from .sessions import review
@@ -115,7 +131,75 @@ class TodayView(APIView):
         if request.query_params.get("open") == "1":
             session.last_opened_at = timezone.now()
             session.save(update_fields=["last_opened_at"])
+            requeue_stale(session)
         return Response(today_payload(session))
+
+
+def _answer_response(session, answer):
+    item = find_item(session, answer.item_id)
+    return practice_payload(item, answer, point_labels([answer]))
+
+
+class TodayPracticeView(APIView):
+    """POST /api/core/today/practice/ {"session_id", "item_id", "text" | "skip": true}.
+
+    The first answer to an item wins; a repeat returns the stored one. A text answer is
+    marked in the background: poll the detail URL.
+    """
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request):
+        if request.user.target_language != "fr":
+            raise NotFound()
+        data = request.data
+        session_id = data.get("session_id")
+        item_id = data.get("item_id")
+        skip = data.get("skip") is True
+        if (
+            not isinstance(session_id, int)
+            or isinstance(session_id, bool)
+            or not isinstance(item_id, str)
+            or (not skip and "text" not in data)
+        ):
+            return Response(
+                {"detail": "session_id, item_id and text or skip are required."}, status=400
+            )
+        if not 1 <= session_id <= MAX_ID:
+            raise NotFound()
+        session = DailySession.objects.filter(pk=session_id, user=request.user).first()
+        if session is None:
+            raise NotFound()
+        try:
+            item = find_item(session, item_id)
+        except UnknownPracticeItem:
+            raise NotFound() from None
+        try:
+            answer = send_answer(request.user, session, item, text=data.get("text"), skip=skip)
+        except InvalidText:
+            return Response(
+                {"detail": "That answer is too short or too long for this exercise."}, status=400
+            )
+        return Response(practice_payload(item, answer, point_labels([answer])))
+
+
+class TodayPracticeDetailView(APIView):
+    """GET /api/core/today/practice/<id>/, one of the learner's own answers (the poll)."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request, answer_id):
+        answer = (
+            PracticeAnswer.objects.select_related("session")
+            .filter(pk=answer_id, user=request.user)
+            .first()
+        )
+        if answer is None:
+            raise NotFound()
+        try:
+            return Response(_answer_response(answer.session, answer))
+        except UnknownPracticeItem:
+            raise NotFound() from None
 
 
 class TodayAnswerView(APIView):

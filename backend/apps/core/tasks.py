@@ -11,6 +11,7 @@ from django.utils import timezone
 from .followups.limits import KEEP_DAYS
 from .followups.loop import run_followup
 from .models import DailySession, FollowUp
+from .practice.answers import retry_pending_for
 from .practice.tasks import mark_practice_answer  # noqa: F401 (registers the task with Celery)
 from .sessions.builder import build_session, is_active, local_now, session_date
 
@@ -51,6 +52,7 @@ def _build_due_sessions():
                 continue
             build_session(user, local_date)
             built += 1
+            retry_pending_for(user)
         except Exception:
             failed += 1
             logger.exception("Building the session failed for user %s", user.pk)

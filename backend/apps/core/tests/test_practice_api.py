@@ -139,6 +139,7 @@ def test_send_text_marks(session, django_capture_on_commit_callbacks):
     assert mark["target_used"] is True
     assert mark["corrections"][0]["point"] == "grammar:subj"
     assert mark["corrections"][0]["label_fr"] == "le subjonctif"
+    assert body["target"] == {"key": "grammar:subj", "label_fr": "le subjonctif"}
 
 
 def test_send_twice_one_row(session):
@@ -214,6 +215,13 @@ def test_english_learner_404(db):
     assert _post(_client(en), session, text=TEXT).status_code == 404
 
 
+def test_poll_english_learner_404(session):
+    answer = _pending(session)
+    session.user.target_language = "en"
+    session.user.save(update_fields=["target_language"])
+    assert _client(session.user).get(f"{URL}{answer.id}/").status_code == 404
+
+
 def test_poll_own_only(session):
     answer = _pending(session)
     other = _user("luc_test")
@@ -274,6 +282,8 @@ def test_today_payload_has_practice(session):
     assert practice[0]["answer"]["id"] == answer.id
     assert practice[0]["answer"]["status"] == "pending"
     assert practice[1]["answer"] is None
+    target = {"key": "grammar:subj", "label_fr": "le subjonctif"}
+    assert [p["target"] for p in practice] == [target, target]
 
 
 def test_transcribe_throttled(user):

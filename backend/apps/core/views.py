@@ -137,7 +137,7 @@ class TodayView(APIView):
 
 def _answer_response(session, answer):
     item = find_item(session, answer.item_id)
-    return practice_payload(item, answer, point_labels([answer]))
+    return practice_payload(item, answer, point_labels([answer], [item]))
 
 
 class TodayPracticeView(APIView):
@@ -180,7 +180,7 @@ class TodayPracticeView(APIView):
             return Response(
                 {"detail": "That answer is too short or too long for this exercise."}, status=400
             )
-        return Response(practice_payload(item, answer, point_labels([answer])))
+        return Response(practice_payload(item, answer, point_labels([answer], [item])))
 
 
 class TodayPracticeDetailView(APIView):
@@ -189,6 +189,8 @@ class TodayPracticeDetailView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request, answer_id):
+        if request.user.target_language != "fr":
+            raise NotFound()
         answer = (
             PracticeAnswer.objects.select_related("session")
             .filter(pk=answer_id, user=request.user)

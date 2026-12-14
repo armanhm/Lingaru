@@ -133,8 +133,14 @@ def _mark_view(result, labels):
     }
 
 
-def point_labels(answers):
-    """label_fr by key for the points named in the marked answers' corrections (one query)."""
+def _target_key(item):
+    points = item.get("points") or []
+    return points[0] if points and isinstance(points[0], str) else None
+
+
+def point_labels(answers, items=()):
+    """label_fr by key for the items' target points and the points named in the marked
+    answers' corrections (one query)."""
     keys = {
         c.get("point")
         for a in answers
@@ -142,20 +148,30 @@ def point_labels(answers):
         for c in a.result.get("corrections") or []
         if isinstance(c, dict) and c.get("point")
     }
+    keys |= {key for key in map(_target_key, items) if key}
     if not keys:
         return {}
     return dict(MapPoint.objects.filter(key__in=keys).values_list("key", "label_fr"))
 
 
 def practice_payload(item, answer=None, labels=None) -> dict:
-    """A writing or speaking item with the learner's answer (None before one is sent)."""
+    """A writing or speaking item with its target point and the learner's answer (None
+    before one is sent)."""
     view = None
     if answer is not None:
         mark = None
         if answer.status == "marked" and isinstance(answer.result, dict):
             mark = _mark_view(answer.result, labels or {})
         view = {"id": answer.id, "status": answer.status, "given": answer.given, "mark": mark}
-    return {"id": item["id"], "kind": item["kind"], "prompt": item["prompt"], "answer": view}
+    key = _target_key(item)
+    target = {"key": key, "label_fr": (labels or {}).get(key)} if key else None
+    return {
+        "id": item["id"],
+        "kind": item["kind"],
+        "prompt": item["prompt"],
+        "target": target,
+        "answer": view,
+    }
 
 
 def practice_items(session):
@@ -165,7 +181,7 @@ def practice_items(session):
         return []
     answers = list(session.practice_answers.all())
     by_item = {a.item_id: a for a in answers}
-    labels = point_labels(answers)
+    labels = point_labels(answers, items)
     return [practice_payload(i, by_item.get(i["id"]), labels) for i in items]
 
 

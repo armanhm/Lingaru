@@ -9,12 +9,13 @@ import { sendErrorKey, usePracticeAnswer } from "./usePracticeAnswer";
  * for marking" (from 20 characters after trimming; the box takes at most
  * 1,200) and "Not today". Once sent the text stays as written and the mark
  * follows (PracticeMark). No follow-up panel and no "not useful" toggle.
+ * `onAnswer(itemId, answer)` hears of each stored answer (sent or skipped).
  */
 
 export const MIN_CHARS = 20;
 export const MAX_CHARS = 1200;
 
-export default function WriteItem({ sessionId, item }) {
+export default function WriteItem({ sessionId, item, onAnswer }) {
   const { t } = useTranslation();
   const promptId = useId();
   const hintId = useId();
@@ -32,6 +33,11 @@ export default function WriteItem({ sessionId, item }) {
     if (answer && wasOpen.current) sentRef.current?.focus();
     wasOpen.current = !answer;
   }, [answer]);
+
+  // The page follows the answer too (Today's line and plan).
+  useEffect(() => {
+    if (answer) onAnswer?.(item.id, answer);
+  }, [answer, item.id, onAnswer]);
 
   useEffect(() => {
     if (error) alertRef.current?.focus();

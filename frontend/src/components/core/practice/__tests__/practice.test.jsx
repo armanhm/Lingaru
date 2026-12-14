@@ -20,6 +20,13 @@ vi.mock("../../../../api/core", () => ({
   getPractice: vi.fn(),
 }));
 vi.mock("../../../../api/media", () => ({ transcribeAudio: vi.fn() }));
+// Today's home panels: never answered here, so they stay hidden.
+vi.mock("../../../../api/gamification", () => ({ getStats: () => new Promise(() => {}) }));
+vi.mock("../../../../api/progress", () => ({ getSRSDueCards: () => new Promise(() => {}) }));
+vi.mock("../../../../api/content", () => ({
+  getRandomVocabulary: () => new Promise(() => {}),
+  normalizeVocabResponse: () => [],
+}));
 // A recorder without a microphone: start and stop flip the state, stop gives a
 // blob (null when not recording), and the functions are stable like the real hook's.
 // `mic.gate` holds the start back (the browser asking for the microphone);

@@ -100,6 +100,49 @@
 
   "today": {
     "tcfReport": "Ton rapport TCF",
+    "greeting": {
+      "morning": "Bonjour",
+      "morning_name": "Bonjour {{name}}",
+      "back": "Bon retour",
+      "back_name": "Bon retour {{name}}",
+      "afternoon": "Bon après-midi",
+      "afternoon_name": "Bon après-midi {{name}}",
+      "evening": "Bonsoir",
+      "evening_name": "Bonsoir {{name}}"
+    },
+    "line": {
+      "start": "{{minutes}} minutes ce matin.",
+      "questions_one": "Encore {{count}} question, puis l'écriture.",
+      "questions_other": "Encore {{count}} questions, puis l'écriture.",
+      "practice": "Il reste l'écriture et l'oral.",
+      "done": "Ta matinée est faite. Un petit extra ?",
+      "english": "Voici ta journée."
+    },
+    "plan": {
+      "title": "Le plan du jour",
+      "read": "Lis l'article",
+      "readWeather": "Lis la météo",
+      "questions": "Questions rapides",
+      "write": "Écris quelques lignes",
+      "speak": "Parle une minute",
+      "minutes": "{{count}} min",
+      "progress": "{{answered}} sur {{total}}",
+      "done": "Fait",
+      "skipped": "Pas aujourd'hui"
+    },
+    "extra": {
+      "weakest": "Travaille tes points faibles",
+      "read": "Lis un autre article"
+    },
+    "home": {
+      "streak": "Ta série",
+      "streakDays_one": "{{count}} jour",
+      "streakDays_other": "{{count}} jours",
+      "cards": "Cartes à revoir",
+      "cardsReview": "Révise-les",
+      "cardsNone": "Rien à revoir",
+      "word": "Le mot du jour"
+    },
     "title": "Aujourd'hui",
     "read": "Lire",
     "weather": "La météo",

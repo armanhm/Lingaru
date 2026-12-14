@@ -100,6 +100,49 @@
 
   "today": {
     "tcfReport": "Your TCF report",
+    "greeting": {
+      "morning": "Good morning",
+      "morning_name": "Good morning, {{name}}",
+      "back": "Welcome back",
+      "back_name": "Welcome back, {{name}}",
+      "afternoon": "Good afternoon",
+      "afternoon_name": "Good afternoon, {{name}}",
+      "evening": "Good evening",
+      "evening_name": "Good evening, {{name}}"
+    },
+    "line": {
+      "start": "{{minutes}} minutes this morning.",
+      "questions_one": "{{count}} question left, then writing.",
+      "questions_other": "{{count}} questions left, then writing.",
+      "practice": "Writing and speaking left.",
+      "done": "Your morning is done. Something extra?",
+      "english": "Here is your day."
+    },
+    "plan": {
+      "title": "Today's plan",
+      "read": "Read the article",
+      "readWeather": "Read the weather",
+      "questions": "Quick questions",
+      "write": "Write a few lines",
+      "speak": "Speak for a minute",
+      "minutes": "{{count}} min",
+      "progress": "{{answered}} of {{total}}",
+      "done": "Done",
+      "skipped": "Not today"
+    },
+    "extra": {
+      "weakest": "Practise your weakest points",
+      "read": "Read another article"
+    },
+    "home": {
+      "streak": "Streak",
+      "streakDays_one": "{{count}} day",
+      "streakDays_other": "{{count}} days",
+      "cards": "Flashcards due",
+      "cardsReview": "Review them",
+      "cardsNone": "Nothing due",
+      "word": "Word of the day"
+    },
     "title": "Aujourd'hui",
     "read": "Read",
     "weather": "The weather",

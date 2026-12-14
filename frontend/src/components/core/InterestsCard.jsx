@@ -39,7 +39,7 @@ export default function InterestsCard({ onDone }) {
   const lang = i18n.language?.startsWith("fr") ? "fr" : undefined;
 
   return (
-    <SheetBlock className="mb-6">
+    <SheetBlock className="glass rounded-panel p-5 sm:p-6">
       <p className="m-0 mb-3 font-editorial text-[20px] leading-[1.3] text-fg">{t("today.interests.title")}</p>
       <FilterChips
         label={t("today.interests.topics")}

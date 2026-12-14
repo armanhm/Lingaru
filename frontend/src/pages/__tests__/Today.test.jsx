@@ -1,11 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
 
-const authValue = { user: { username: "ada", target_language: "fr" } };
+const authValue = { user: { username: "camille", first_name: "Camille", target_language: "fr" } };
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
+const skyValue = { phase: "morning", weather: "clear", dark: false };
+vi.mock("../../contexts/SkyContext", () => ({ useSky: () => skyValue }));
+vi.mock("../../api/gamification", () => ({ getStats: vi.fn() }));
+vi.mock("../../api/progress", () => ({ getSRSDueCards: vi.fn() }));
+vi.mock("../../api/content", async (importOriginal) => ({
+  ...(await importOriginal()),
+  getRandomVocabulary: vi.fn(),
+}));
 vi.mock("../../api/core", () => ({
   getToday: vi.fn(),
   answerToday: vi.fn(),
@@ -17,6 +25,8 @@ vi.mock("../../api/core", () => ({
   askFollowUp: vi.fn(),
   getFollowUp: vi.fn(),
   answerFollowUp: vi.fn(),
+  sendPractice: vi.fn(),
+  getPractice: vi.fn(),
 }));
 vi.mock("../../components/AudioPlayButton", () => ({ default: () => null }));
 
@@ -29,7 +39,13 @@ import {
   getReviewSummary,
   listFollowUps,
   askFollowUp,
+  sendPractice,
+  getPractice,
+  startReview,
 } from "../../api/core";
+import { getStats } from "../../api/gamification";
+import { getSRSDueCards } from "../../api/progress";
+import { getRandomVocabulary } from "../../api/content";
 
 const session = (over = {}) => ({
   id: 7,
@@ -80,6 +96,7 @@ function renderToday() {
     <MemoryRouter initialEntries={["/today"]}>
       <Routes>
         <Route path="/today" element={<Today />} />
+        <Route path="/today/review" element={<p>review page</p>} />
         <Route path="/dashboard" element={<p>dashboard page</p>} />
       </Routes>
     </MemoryRouter>,
@@ -100,8 +117,25 @@ beforeEach(async () => {
   listFollowUps.mockReset();
   listFollowUps.mockResolvedValue({ data: { followups: [], remaining: 10 } });
   authValue.user.target_language = "fr";
+  authValue.user.first_name = "Camille";
   delete authValue.user.tcf_target_nclc;
+  skyValue.phase = "morning";
+  getStats.mockReset();
+  getStats.mockResolvedValue({ data: { current_streak: 5 } });
+  getSRSDueCards.mockReset();
+  getSRSDueCards.mockResolvedValue({ data: { cards: [], count: 6 } });
+  getRandomVocabulary.mockReset();
+  getRandomVocabulary.mockResolvedValue({
+    data: { french: "flâner", english: "to stroll", pronunciation: "flɑ.ne", example: "J'aime flâner le soir." },
+  });
+  sendPractice.mockReset();
+  getPractice.mockReset();
+  startReview.mockReset();
   await i18n.changeLanguage("en");
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("Today", () => {
@@ -114,14 +148,13 @@ describe("Today", () => {
 
   it("does not link the report without a target", async () => {
     renderToday();
-    await screen.findByRole("heading", { level: 1, name: "Aujourd'hui" });
+    await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("link", { name: "Your TCF report" })).not.toBeInTheDocument();
   });
 
   it("renders article, weather, questions and steps", async () => {
     renderToday();
-    const title = await screen.findByRole("heading", { level: 1, name: "Aujourd'hui" });
-    expect(within(title).getByText("Aujourd'hui")).toHaveAttribute("lang", "fr");
+    await screen.findByRole("heading", { level: 1 });
     expect(screen.getByText("mardi 1 décembre 2026")).toHaveAttribute("lang", "fr");
     expect(screen.getByRole("heading", { name: "Read" })).toBeInTheDocument();
     expect(screen.getByText("Le marché du matin")).toBeInTheDocument();
@@ -146,16 +179,18 @@ describe("Today", () => {
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
-  it("shows the review line under the date, above the weather line", async () => {
+  it("shows the review line under the greeting, and the weather beside it in the header", async () => {
     getReviewSummary.mockResolvedValue({
       data: { due: 8, next_due_at: null, has_practised: true, open_review_id: null },
     });
     renderToday();
     const line = await screen.findByText("8 items due for review");
     expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
-    const weather = screen.getByText("Paris: Rain, 4 to 9 °C");
-    expect(line.compareDocumentPosition(weather) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(line.parentElement.parentElement).toBe(weather.parentElement);
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const header = title.closest("header");
+    expect(header).toContainElement(line);
+    expect(header).toContainElement(screen.getByText("Paris: Rain, 4 to 9 °C"));
   });
 
   it("asks for the session as opened, so only this page counts as opening it", async () => {
@@ -400,7 +435,7 @@ describe("Today", () => {
     renderToday();
     expect(await screen.findByRole("alert")).toHaveTextContent("We could not load today's session.");
     await user.click(screen.getByRole("button", { name: "Retry" }));
-    const title = await screen.findByRole("heading", { level: 1, name: "Aujourd'hui" });
+    const title = await screen.findByRole("heading", { level: 1, name: /Camille/ });
     await waitFor(() => expect(title).toHaveFocus());
     expect(getToday).toHaveBeenCalledTimes(2);
   });
@@ -411,10 +446,11 @@ describe("Today", () => {
     expect(screen.getByRole("status")).toBeInTheDocument();
   });
 
-  it("redirects learners of English", async () => {
+  it("no longer redirects learners of English", async () => {
     authValue.user.target_language = "en";
     renderToday();
-    expect(await screen.findByText("dashboard page")).toBeInTheDocument();
+    expect(await screen.findByText("Here is your day.")).toBeInTheDocument();
+    expect(screen.queryByText("dashboard page")).not.toBeInTheDocument();
     expect(getToday).not.toHaveBeenCalled();
   });
 });
@@ -712,7 +748,7 @@ describe("Today feedback and interests", () => {
   it("learners of English never see these controls", async () => {
     authValue.user.target_language = "en";
     renderToday();
-    expect(await screen.findByText("dashboard page")).toBeInTheDocument();
+    expect(await screen.findByText("Here is your day.")).toBeInTheDocument();
     expect(screen.queryByText("What do you like to read about? Pick a few.")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Not useful" })).not.toBeInTheDocument();
     expect(sendFeedback).not.toHaveBeenCalled();
@@ -870,5 +906,219 @@ describe("Today follow-ups", () => {
     );
     renderToday();
     expect(await screen.findByText("1 of 1 answered, 1 right, 1 with help")).toBeInTheDocument();
+  });
+});
+
+describe("Today on the sky", () => {
+  // Only Date is faked, so user events and promises run as usual.
+  const at = (hour, minute = 0) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 1, hour, minute));
+  };
+  const answered = (given = "le") => ({ given, correct: true, expected: given, explanation: "" });
+  const allAnswered = () => session().items.map((it) => ({ ...it, answer: answered() }));
+  const writeOpen = { id: "w1", kind: "write", prompt: "Écris trois phrases sur ton quartier.", answer: null };
+  const writeSent = { ...writeOpen, answer: { id: 31, status: "pending", given: "Mon quartier est calme.", mark: null } };
+  const title = () => screen.findByRole("heading", { level: 1 });
+
+  it("greets by time and progress", async () => {
+    at(9);
+    const first = renderToday();
+    expect(await title()).toHaveTextContent("Good morning, Camille");
+    first.unmount();
+
+    getToday.mockResolvedValue(reply({ items: [{ ...session().items[0], answer: answered() }, ...session().items.slice(1)] }));
+    const second = renderToday();
+    expect(await title()).toHaveTextContent("Welcome back, Camille");
+    second.unmount();
+
+    // A practice answer alone also counts as started.
+    getToday.mockResolvedValue(reply({ practice: [writeSent] }));
+    const third = renderToday();
+    expect(await title()).toHaveTextContent("Welcome back, Camille");
+    third.unmount();
+
+    getToday.mockResolvedValue(reply());
+    at(15);
+    skyValue.phase = "day";
+    const fourth = renderToday();
+    expect(await title()).toHaveTextContent("Good afternoon, Camille");
+    fourth.unmount();
+
+    at(21, 30);
+    skyValue.phase = "night";
+    const fifth = renderToday();
+    expect(await title()).toHaveTextContent("Good evening, Camille");
+    fifth.unmount();
+
+    // No first name: the greeting alone.
+    authValue.user.first_name = "";
+    at(9);
+    skyValue.phase = "morning";
+    const sixth = renderToday();
+    expect(await title()).toHaveTextContent(/^Good morning$/);
+    sixth.unmount();
+
+    authValue.user.first_name = "Camille";
+    await i18n.changeLanguage("fr");
+    renderToday();
+    expect(await title()).toHaveTextContent(/^Bonjour Camille$/);
+  });
+
+  it("the line follows the session", async () => {
+    at(9);
+    const cases = [
+      [reply(), "6 minutes this morning."],
+      [reply({ items: [{ ...session().items[0], answer: answered() }, ...session().items.slice(1)] }), "2 questions left, then writing."],
+      [reply({ items: [...allAnswered().slice(0, 2), session().items[2]] }), "1 question left, then writing."],
+      [reply({ items: allAnswered(), practice: [writeOpen] }), "Writing and speaking left."],
+      [reply({ items: allAnswered(), practice: [writeSent] }), "Your morning is done. Something extra?"],
+      [reply({ items: allAnswered(), practice: [{ ...writeOpen, answer: { id: 32, status: "skipped", given: "", mark: null } }] }), "Your morning is done. Something extra?"],
+    ];
+    for (const [data, line] of cases) {
+      getToday.mockResolvedValue(data);
+      const view = renderToday();
+      await title();
+      expect(screen.getByText(line)).toBeInTheDocument();
+      view.unmount();
+    }
+
+    await i18n.changeLanguage("fr");
+    getToday.mockResolvedValue(reply({ items: [{ ...session().items[0], answer: answered() }, ...session().items.slice(1)] }));
+    renderToday();
+    await title();
+    expect(screen.getByText("Encore 2 questions, puis l'écriture.")).toBeInTheDocument();
+  });
+
+  it("the line and the plan follow a practice answer sent on this visit", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(reply({ items: allAnswered(), practice: [writeOpen] }));
+    getPractice.mockReturnValue(new Promise(() => {}));
+    sendPractice.mockResolvedValue({ data: writeSent });
+    renderToday();
+    expect(await screen.findByText("Writing and speaking left.")).toBeInTheDocument();
+    const plan = screen.getByRole("region", { name: "Today's plan" });
+    expect(within(plan).getByText("5 min")).toBeInTheDocument();
+    const write = screen.getByRole("region", { name: "Write" });
+    await user.type(within(write).getByRole("textbox"), "Mon quartier est calme et vert.");
+    await user.click(within(write).getByRole("button", { name: "Send for marking" }));
+    expect(await screen.findByText("Your morning is done. Something extra?")).toBeInTheDocument();
+    expect(within(plan).getByText("Done")).toBeInTheDocument();
+  });
+
+  it("shows the plan with time or progress", async () => {
+    getToday.mockResolvedValue(
+      reply({
+        items: [{ ...session().items[0], answer: answered() }, ...session().items.slice(1)],
+        practice: [writeOpen, { id: "s1", kind: "speak", prompt: "Parle de ta journée.", answer: null }],
+      }),
+    );
+    renderToday();
+    const plan = await screen.findByRole("region", { name: "Today's plan" });
+    const list = within(plan).getByRole("list", { name: "Today's plan" });
+    const rows = within(list).getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows).toEqual([
+      "Read the article2 min",
+      "Quick questions1 of 3",
+      "Write a few lines5 min",
+      "Speak for a minute1 min",
+    ]);
+    expect(plan).toHaveClass("glass");
+  });
+
+  it("puts every part of the session on a glass panel, never on the notebook sheet", async () => {
+    getToday.mockResolvedValue(reply({ items: allAnswered(), practice: [writeOpen] }));
+    renderToday();
+    await title();
+    for (const name of ["Read", "The weather", "Practice", "Examples", "Write"]) {
+      expect(screen.getByRole("region", { name })).toHaveClass("glass");
+    }
+    expect(screen.getByText("How this was made").closest(".glass")).not.toBeNull();
+    expect(screen.queryByTestId("sheet-margin")).not.toBeInTheDocument();
+  });
+
+  it("done shows the two extra links", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(reply({ items: allAnswered(), practice: [writeOpen] }));
+    const view = renderToday();
+    await title();
+    expect(screen.queryByRole("link", { name: "Read another article" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Practise your weakest points" })).not.toBeInTheDocument();
+    view.unmount();
+
+    getToday.mockResolvedValue(reply({ items: allAnswered(), practice: [writeSent] }));
+    startReview.mockResolvedValue({ data: { id: 5 } });
+    renderToday();
+    await title();
+    // The score and the rating stay as they were.
+    expect(screen.getByText("3 of 3 answered, 3 right")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "This session was:" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Read another article" })).toHaveAttribute("href", "/news");
+    await user.click(screen.getByRole("button", { name: "Practise your weakest points" }));
+    expect(startReview).toHaveBeenCalledWith("weakest");
+    expect(await screen.findByText("review page")).toBeInTheDocument();
+  });
+
+  it("English learner sees panels and no session call", async () => {
+    at(9);
+    authValue.user.target_language = "en";
+    getRandomVocabulary.mockResolvedValue({
+      data: { french: "to borrow", english: "to take something you will give back", example: "Can I borrow it?" },
+    });
+    renderToday();
+    expect(await title()).toHaveTextContent("Good morning, Camille");
+    expect(screen.getByText("Here is your day.")).toBeInTheDocument();
+    const streak = await screen.findByRole("region", { name: "Streak" });
+    expect(streak).toHaveTextContent("5 days");
+    const cards = screen.getByRole("link", { name: /Flashcards due/ });
+    expect(cards).toHaveAttribute("href", "/practice/srs");
+    expect(cards).toHaveTextContent("6");
+    const word = await screen.findByRole("region", { name: "Word of the day" });
+    expect(within(word).getByText("to borrow")).toHaveAttribute("lang", "en");
+    expect(within(word).getByText("to take something you will give back")).toBeInTheDocument();
+    expect(getToday).not.toHaveBeenCalled();
+    expect(listFollowUps).not.toHaveBeenCalled();
+    expect(screen.queryByText("dashboard page")).not.toBeInTheDocument();
+  });
+
+  it("home panels sit below the plan for French learners and never hold up the session", async () => {
+    getStats.mockReturnValue(new Promise(() => {}));
+    renderToday();
+    const plan = await screen.findByRole("region", { name: "Today's plan" });
+    expect(screen.getByText("Le marché du matin")).toBeInTheDocument();
+    const word = await screen.findByRole("region", { name: "Word of the day" });
+    expect(within(word).getByText("flâner")).toHaveAttribute("lang", "fr");
+    expect(plan.compareDocumentPosition(word) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Streak" })).not.toBeInTheDocument();
+    expect(getSRSDueCards).toHaveBeenCalled();
+  });
+
+  it("home panels hide on failure", async () => {
+    getStats.mockRejectedValue(new Error("down"));
+    getSRSDueCards.mockRejectedValue(new Error("down"));
+    getRandomVocabulary.mockResolvedValue({ data: [] });
+    renderToday();
+    await title();
+    await waitFor(() => expect(getRandomVocabulary).toHaveBeenCalled());
+    await screen.findByRole("region", { name: "Today's plan" });
+    // Let the failed calls settle.
+    await waitFor(() => expect(getStats).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByRole("region", { name: "Streak" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Flashcards due/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Word of the day" })).not.toBeInTheDocument();
+    expect(screen.getByText("Le marché du matin")).toBeInTheDocument();
+  });
+
+  it("an English learner whose panels all fail still sees the greeting", async () => {
+    authValue.user.target_language = "en";
+    getStats.mockRejectedValue(new Error("down"));
+    getSRSDueCards.mockRejectedValue(new Error("down"));
+    getRandomVocabulary.mockRejectedValue(new Error("down"));
+    renderToday();
+    expect(await screen.findByText("Here is your day.")).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByRole("region", { name: "Word of the day" })).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(String.fromCodePoint(0x2014));
   });
 });

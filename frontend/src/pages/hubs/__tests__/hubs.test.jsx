@@ -1,0 +1,105 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import en from "../../../locales/en.json";
+
+const authValue = { user: null, logout: vi.fn() };
+vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
+
+import PracticeHub from "../PracticeHub";
+import ReadHub from "../ReadHub";
+import AskHub from "../AskHub";
+import YouHub from "../YouHub";
+
+function renderHub(Hub) {
+  return render(
+    <MemoryRouter initialEntries={["/hub"]}>
+      <Routes>
+        <Route path="/hub" element={<Hub />} />
+        <Route path="/login" element={<p>login page</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const tileNames = () =>
+  within(screen.getByRole("list"))
+    .getAllByRole("listitem")
+    .map((li) => li.querySelector("[data-tile-label]").textContent);
+
+describe("hub pages", () => {
+  beforeEach(() => {
+    authValue.user = { username: "camille", mode: "general", target_language: "fr", tcf_target_nclc: 7 };
+    authValue.logout.mockReset();
+  });
+
+  it("each hub is titled with its place and lists glass tiles with a drawn icon and one line", () => {
+    for (const [Hub, place] of [[PracticeHub, "practice"], [ReadHub, "read"], [AskHub, "ask"], [YouHub, "you"]]) {
+      const { unmount } = renderHub(Hub);
+      expect(screen.getByRole("heading", { level: 1, name: en.shell.places[place] })).toBeInTheDocument();
+      const items = within(screen.getByRole("list")).getAllByRole("listitem");
+      expect(items.length).toBeGreaterThan(1);
+      for (const li of items) {
+        const tile = li.firstChild;
+        expect(tile).toHaveClass("glass");
+        expect(tile.querySelector("svg")).not.toBeNull();
+        expect(tile.querySelector("[data-tile-line]").textContent.length).toBeGreaterThan(0);
+      }
+      unmount();
+    }
+  });
+
+  it("hubs filter by language and tcf", () => {
+    // A learner of French with a TCF target: the report, no Our notes.
+    let view = renderHub(YouHub);
+    expect(screen.getByRole("link", { name: new RegExp(en.nav.report) })).toHaveAttribute("href", "/report");
+    view.unmount();
+    view = renderHub(ReadHub);
+    expect(screen.queryByRole("link", { name: new RegExp(en.nav.ourNotes) })).not.toBeInTheDocument();
+    view.unmount();
+
+    // A learner of English: no report, Our notes in Read.
+    authValue.user = { username: "sam", mode: "general", target_language: "en", tcf_target_nclc: 7 };
+    view = renderHub(YouHub);
+    expect(screen.queryByRole("link", { name: new RegExp(en.nav.report) })).not.toBeInTheDocument();
+    view.unmount();
+    view = renderHub(ReadHub);
+    expect(screen.getByRole("link", { name: new RegExp(en.nav.ourNotes) })).toHaveAttribute("href", "/our-notes");
+    view.unmount();
+
+    // French without a target: no report.
+    authValue.user = { username: "camille", mode: "general", target_language: "fr", tcf_target_nclc: null };
+    renderHub(YouHub);
+    expect(screen.queryByRole("link", { name: new RegExp(en.nav.report) })).not.toBeInTheDocument();
+  });
+
+  it("exam mode leads Practice with exam practice", () => {
+    authValue.user.mode = "exam";
+    let view = renderHub(PracticeHub);
+    expect(tileNames()[0]).toBe(en.nav.examPrep);
+    view.unmount();
+    authValue.user.mode = "general";
+    view = renderHub(PracticeHub);
+    expect(tileNames()[0]).toBe(en.nav.dictation);
+    expect(tileNames().at(-1)).toBe(en.nav.examPrep);
+  });
+
+  it("You holds settings and logs out", async () => {
+    const user = userEvent.setup();
+    renderHub(YouHub);
+    expect(screen.getByRole("link", { name: new RegExp(en.nav.settings) })).toHaveAttribute("href", "/settings");
+    await user.click(screen.getByRole("button", { name: new RegExp(en.nav.logout) }));
+    expect(authValue.logout).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("login page")).toBeInTheDocument();
+  });
+
+  it("shows no emoji", () => {
+    for (const Hub of [PracticeHub, ReadHub, AskHub, YouHub]) {
+      const { container, unmount } = renderHub(Hub);
+      expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+      expect(container.textContent).not.toContain(String.fromCodePoint(0x2014));
+      unmount();
+    }
+  });
+});

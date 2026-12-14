@@ -30,6 +30,7 @@ export const VocabularyIcon = /* @__PURE__ */ createIcon("VocabularyIcon", d.voc
 export const TextIcon = /* @__PURE__ */ createIcon("TextIcon", d.text);
 export const VideoIcon = /* @__PURE__ */ createIcon("VideoIcon", d.video);
 export const PracticeIcon = /* @__PURE__ */ createIcon("PracticeIcon", d.practice);
+export const YouIcon = /* @__PURE__ */ createIcon("YouIcon", d.you);
 
 /* Controls */
 export const MenuIcon = /* @__PURE__ */ createIcon("MenuIcon", d.menu);

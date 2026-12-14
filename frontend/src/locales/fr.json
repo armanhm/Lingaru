@@ -54,11 +54,48 @@
     "learningLanguageAria": "Apprentissage en cours : {{language}}",
     "learningLanguageTooltip": "Tu apprends {{language}}. Change dans les Réglages.",
     "mainNav": "Principale",
-    "skipToContent": "Aller au contenu",
-    "collapseSidebar": "Réduire la barre latérale",
-    "expandSidebar": "Déplier la barre latérale",
-    "openMenu": "Ouvrir le menu",
-    "menu": "Menu"
+    "skipToContent": "Aller au contenu"
+  },
+
+  "shell": {
+    "places": {
+      "today": "Aujourd'hui",
+      "practice": "S'entraîner",
+      "read": "Lire",
+      "ask": "Demander",
+      "you": "Toi"
+    },
+    "placesShort": {
+      "today": "Auj.",
+      "practice": "Pratique",
+      "read": "Lire",
+      "ask": "Demander",
+      "you": "Toi"
+    },
+    "searchDictionary": "Chercher dans le dictionnaire",
+    "search": "Chercher",
+    "openDictionary": "Ouvrir le dictionnaire",
+    "lines": {
+      "examPrep": "Entraînement chronométré au TCF et au TEF, épreuve par épreuve.",
+      "dictation": "Écoute, puis écris ce que tu entends.",
+      "pronunciation": "Dis des mots à voix haute et vois si tu es proche.",
+      "conjugation": "Les formes des verbes, un temps à la fois.",
+      "flashcards": "Les mots que tu dois réviser.",
+      "miniGames": "De petits jeux avec tes mots.",
+      "grammar": "De courts exercices sur les points que tu rates.",
+      "news": "L'actualité du jour, à ton niveau.",
+      "discover": "Articles, vidéos et anecdotes, nouveaux chaque jour.",
+      "topics": "Des leçons regroupées par thème.",
+      "ourNotes": "Des fiches avec du vocabulaire et des exemples.",
+      "assistant": "Pose tes questions, en français ou en anglais.",
+      "agents": "Des tuteurs pour la grammaire, l'écrit et le vocabulaire.",
+      "progress": "Ton niveau, ta série et le chemin parcouru.",
+      "report": "Où tu en es par rapport à ton objectif TCF.",
+      "mistakes": "Tes erreurs, à revoir jusqu'à ce qu'elles disparaissent.",
+      "myNotes": "Tes propres notes, privées ou partagées.",
+      "settings": "Ton compte, le ciel, ton mode et ta langue.",
+      "logout": "Te déconnecter de Lingaru sur cet appareil."
+    }
   },
 
   "today": {
@@ -253,18 +290,16 @@
   "nav": {
     "today": "Aujourd'hui",
     "report": "Rapport TCF",
-    "dashboard": "Tableau de bord",
     "topics": "Sujets",
     "discover": "Découvrir",
     "news": "Actualités",
     "assistant": "Assistant",
     "agents": "Agents",
-    "home": "Accueil",
     "dictionary": "Dictionnaire",
     "ourNotes": "Nos notes",
     "myNotes": "Mes notes",
+    "mistakes": "Mes erreurs",
     "progress": "Progression",
-    "practice": "Entraînement",
     "dictation": "Dictée",
     "pronunciation": "Prononciation",
     "conjugation": "Conjugaison",

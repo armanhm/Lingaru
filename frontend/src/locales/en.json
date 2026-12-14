@@ -54,11 +54,48 @@
     "learningLanguageAria": "Currently learning {{language}}",
     "learningLanguageTooltip": "Learning {{language}}. Change in Settings.",
     "mainNav": "Main",
-    "skipToContent": "Skip to content",
-    "collapseSidebar": "Collapse sidebar",
-    "expandSidebar": "Expand sidebar",
-    "openMenu": "Open menu",
-    "menu": "Menu"
+    "skipToContent": "Skip to content"
+  },
+
+  "shell": {
+    "places": {
+      "today": "Today",
+      "practice": "Practice",
+      "read": "Read",
+      "ask": "Ask",
+      "you": "You"
+    },
+    "placesShort": {
+      "today": "Today",
+      "practice": "Practice",
+      "read": "Read",
+      "ask": "Ask",
+      "you": "You"
+    },
+    "searchDictionary": "Search the dictionary",
+    "search": "Search",
+    "openDictionary": "Open the dictionary",
+    "lines": {
+      "examPrep": "Timed TCF and TEF practice, section by section.",
+      "dictation": "Listen, then write what you hear.",
+      "pronunciation": "Say words aloud and hear how close you are.",
+      "conjugation": "Verb forms, one tense at a time.",
+      "flashcards": "The words that are due for review.",
+      "miniGames": "Short games with your words.",
+      "grammar": "Short drills on the points you miss.",
+      "news": "Today's news, at your level.",
+      "discover": "Short articles, videos and facts, new every day.",
+      "topics": "Lessons grouped by theme.",
+      "ourNotes": "Study notes with vocabulary and examples.",
+      "assistant": "Ask anything, in English or French.",
+      "agents": "Tutors for grammar, writing and vocabulary.",
+      "progress": "Your level, your streak and how far you have come.",
+      "report": "Where you stand against your TCF target.",
+      "mistakes": "The mistakes you made, to review until they stop.",
+      "myNotes": "Your own notes, private or shared.",
+      "settings": "Your account, the sky, your mode and language.",
+      "logout": "Sign out of Lingaru on this device."
+    }
   },
 
   "today": {
@@ -253,18 +290,16 @@
   "nav": {
     "today": "Today",
     "report": "TCF report",
-    "dashboard": "Dashboard",
     "topics": "Topics",
     "discover": "Discover",
     "news": "News",
     "assistant": "Assistant",
     "agents": "Agents",
-    "home": "Home",
     "dictionary": "Dictionary",
     "ourNotes": "Our Notes",
     "myNotes": "My Notes",
+    "mistakes": "Mistakes",
     "progress": "Progress",
-    "practice": "Practice",
     "dictation": "Dictation",
     "pronunciation": "Pronunciation",
     "conjugation": "Conjugation",

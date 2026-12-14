@@ -64,15 +64,13 @@ describe("Settings mode picker", () => {
   });
 });
 
-describe("modeConfig per-mode navigation", () => {
-  it("gives each mode its own landing route", () => {
-    const landings = MODES.map(landingRouteForMode);
-    expect(new Set(landings).size).toBe(3);
-    expect(landings).toEqual(["/dashboard", "/exam-prep", "/assistant"]);
+describe("modeConfig landing", () => {
+  it("landing: general and exam to /today, agentic to /assistant", () => {
+    expect(MODES.map(landingRouteForMode)).toEqual(["/today", "/today", "/assistant"]);
+    expect(landingRouteForMode(undefined)).toBe("/today");
   });
 
-  it("exposes a different visible nav set for exam than general", () => {
-    expect(MODE_CONFIG.exam.visible).toContain("/exam-prep");
-    expect(MODE_CONFIG.general.visible).not.toContain("/exam-prep");
+  it("no longer filters the menu by mode", () => {
+    for (const mode of MODES) expect(MODE_CONFIG[mode].visible).toBeUndefined();
   });
 });

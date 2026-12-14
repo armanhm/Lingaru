@@ -177,6 +177,12 @@ export const practice = [
   ["rect", { x: 15, y: 6, width: 3, height: 12, rx: 1.5 }],
 ];
 
+// A person: the head and the shoulders, for the learner's own place.
+export const you = [
+  ["circle", { cx: 12, cy: 8.5, r: 3.5 }],
+  ["path", { d: "M5 20c.75-3.75 3.5-5.75 7-5.75s6.25 2 7 5.75" }],
+];
+
 /* Controls */
 
 export const menu = [["path", { d: "M4 7.5h16M4 12h16M4 16.5h10" }]];

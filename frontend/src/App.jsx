@@ -58,6 +58,10 @@ const GrammarHub = lazy(() => import("./pages/GrammarHub"));
 const GrammarLibrary = lazy(() => import("./pages/GrammarLibrary"));
 const GrammarTopic = lazy(() => import("./pages/GrammarTopic"));
 const GrammarDrill = lazy(() => import("./pages/GrammarDrill"));
+const PracticeHub = lazy(() => import("./pages/hubs/PracticeHub"));
+const ReadHub = lazy(() => import("./pages/hubs/ReadHub"));
+const AskHub = lazy(() => import("./pages/hubs/AskHub"));
+const YouHub = lazy(() => import("./pages/hubs/YouHub"));
 
 // Dev-only component gallery: the import.meta.env.DEV guard is replaced by
 // `false` in production builds, so the lazy chunk is never emitted.
@@ -92,9 +96,17 @@ export default function App() {
             </ProtectedRoute>
           }
         >
-          {/* Sheet pages: declared outside the column, they fill the content
-             area edge to edge. The Assistant has its own full-height region. */}
+          {/* The index leads to the learner's landing page (by mode). */}
+          <Route index element={<ModeLanding />} />
+          {/* Today and the four hubs sit on the sky (shell/places.js, REDESIGNED). */}
           <Route path="today" element={<Today />} />
+          <Route path="practice" element={<PracticeHub />} />
+          <Route path="read" element={<ReadHub />} />
+          <Route path="ask" element={<AskHub />} />
+          <Route path="you" element={<YouHub />} />
+          {/* Every other page sits on the glass sheet. Declared outside the
+             column, these fill the sheet edge to edge; the Assistant has its
+             own full-height region. */}
           <Route path="today/review" element={<Review />} />
           <Route path="report" element={<Report />} />
           <Route path="progress" element={<Progress />} />
@@ -105,9 +117,8 @@ export default function App() {
           <Route path="dictionary" element={<Dictionary />} />
           <Route path="news/:id" element={<NewsArticle />} />
           <Route path="assistant" element={<Assistant />} />
-          {/* Every other page keeps the centred column. */}
+          {/* The rest keep the padded column inside the sheet. */}
           <Route element={<ColumnPage />}>
-            <Route index element={<ModeLanding />} />
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="topics" element={<Topics />} />
             <Route path="practice/quiz/random" element={<RandomQuiz />} />

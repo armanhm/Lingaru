@@ -3,16 +3,12 @@ import { useTranslation } from "react-i18next";
 import { cx } from "../ui";
 import { PLACES, PLACE_ICONS, placeFor } from "./places";
 
-// The space the main area keeps free at its bottom so the floating menu never
-// hides content: the menu (about 60 px), its 16 px offset, a 20 px gap, and
-// the phone's home indicator area.
-export const MENU_CLEARANCE = "pb-[calc(6rem+env(safe-area-inset-bottom))]";
-
 /*
  * The floating glass menu: five places at the bottom centre on every screen
  * size, the current place a lighter pill. On phones each place shows its icon
  * over its label (a short label below 400 px); from the md breakpoint the
  * icon sits beside the label. The link's name is always the full label.
+ * The shell keeps --menu-clearance (index.css) free below its scroll area.
  */
 export default function GlassMenu() {
   const { t } = useTranslation();

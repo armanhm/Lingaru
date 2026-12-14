@@ -467,6 +467,27 @@
     inset 0 1px 0 var(--glass-edge),
     0 8px 28px -8px rgba(10, 20, 50, 0.18);
 }
+/* The sheet behind pages not yet redesigned (Layout.jsx): the near-solid
+   sheet fill with the glass edge, and deliberately no backdrop-filter,
+   overflow clip, z-index, isolation, transform, filter, contain or
+   will-change. Any of those would make it the containing block of the
+   pages' fixed overlays (confirms, drawers, toasts) or a stacking context,
+   trapping them under the glass menu. Dialog and Drawer panels, which are
+   portaled, keep glass-sheet. */
+@utility page-sheet {
+  background-color: var(--sheet-fill);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-panel);
+}
+
+/* The space the shell keeps free below its scroll area for the floating
+   glass menu (1rem from the bottom, about 3.75rem tall), so sticky-bottom
+   page UI lands above the menu. Page-local fixed bottom bars sit at
+   bottom: var(--menu-clearance). */
+:root {
+  --menu-clearance: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
 @utility glass-control {
   background-color: color-mix(in srgb, var(--glass-fill) 65%, transparent);
   backdrop-filter: blur(var(--glass-blur)) saturate(160%);
@@ -685,6 +706,9 @@
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
+    .page-sheet {
+      background-color: var(--pp-card);
+    }
   }
   @media (prefers-reduced-transparency: reduce) {
     .glass,
@@ -693,6 +717,9 @@
       background-color: var(--pp-card);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
+    }
+    .page-sheet {
+      background-color: var(--pp-card);
     }
   }
 

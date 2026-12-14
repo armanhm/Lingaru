@@ -58,7 +58,7 @@ function renderAt(path) {
   );
 }
 
-const sheet = () => screen.getByRole("main").querySelector(".glass-sheet");
+const sheet = () => screen.getByRole("main").querySelector(".page-sheet");
 const column = () => screen.getByRole("main").querySelector("[data-column]");
 
 describe("App routes: lazy pages", () => {
@@ -92,7 +92,7 @@ describe("App routes: the glass sheet and the column", () => {
   it("puts a column page on the glass sheet with the column's padding", async () => {
     renderAt("/topics");
     expect(await screen.findByText("Topics page")).toBeInTheDocument();
-    expect(sheet()).toHaveClass("glass-sheet", "rounded-panel");
+    expect(sheet()).toHaveClass("page-sheet", "rounded-panel");
     expect(column()).toHaveClass("px-4", "sm:px-6", "lg:px-8", "py-8");
     expect(sheet()).toContainElement(column());
     expect(column()).toContainElement(screen.getByText("Topics page"));

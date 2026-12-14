@@ -6,7 +6,7 @@ import { cx } from "./ui";
 import { LearningLanguageFlag } from "./ui/LearningLanguageFlag";
 import OnboardingModal from "./OnboardingModal";
 import PageErrorBoundary from "./PageErrorBoundary";
-import GlassMenu, { MENU_CLEARANCE } from "./shell/GlassMenu";
+import GlassMenu from "./shell/GlassMenu";
 import DictionarySearch from "./shell/DictionarySearch";
 import { normalisePath, onGlassSheet } from "./shell/places";
 
@@ -36,8 +36,9 @@ function PageOutlet() {
  * row with the wordmark and the dictionary search, the routed page, and the
  * floating glass menu. Nothing here paints an opaque fill, so the sky shows.
  * Redesigned pages (the four hubs and Today) sit on the sky; every other page
- * sits on one large glass sheet, inside which it keeps the column or fills
- * the sheet as its route says (App.jsx, ColumnPage).
+ * sits on one large sheet (page-sheet), inside which it keeps the column or
+ * fills the sheet as its route says (App.jsx, ColumnPage). The scroll area
+ * ends above the floating menu (the --menu-clearance spacer).
  */
 export default function Layout() {
   const { user } = useAuth();
@@ -91,12 +92,13 @@ export default function Layout() {
           className={cx(
             "min-h-0 flex-1 focus:outline-hidden",
             fullHeight ? "flex flex-col overflow-hidden" : "overflow-y-auto",
-            MENU_CLEARANCE,
           )}
         >
           {sheeted ? (
-            <div className={cx("mx-auto w-full max-w-7xl px-2 pt-2 sm:px-4 sm:pt-3", fullHeight && "min-h-0 flex-1")}>
-              <div className={cx("glass-sheet rounded-panel overflow-clip", fullHeight && "h-full")}>
+            <div className={cx("mx-auto w-full max-w-7xl px-2 py-2 sm:px-4 sm:pt-3", fullHeight && "min-h-0 flex-1")}>
+              {/* page-sheet, not glass-sheet: no blur and no clip, so the
+                 pages' fixed overlays stay on the viewport (index.css). */}
+              <div className={cx("page-sheet rounded-panel", fullHeight && "h-full")}>
                 <PageOutlet />
               </div>
             </div>
@@ -104,6 +106,9 @@ export default function Layout() {
             <PageOutlet />
           )}
         </main>
+        {/* The floating menu's space: the scroll area ends above the menu, so
+           sticky-bottom page UI is never hidden behind it. */}
+        <div aria-hidden="true" className="h-(--menu-clearance) shrink-0" />
       </div>
 
       <GlassMenu />

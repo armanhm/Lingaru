@@ -3,7 +3,8 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import en from "../../../locales/en.json";
 import fr from "../../../locales/fr.json";
-import GlassMenu, { MENU_CLEARANCE } from "../GlassMenu";
+import { readFileSync } from "node:fs";
+import GlassMenu from "../GlassMenu";
 
 function renderAt(path) {
   return render(
@@ -75,7 +76,15 @@ describe("GlassMenu", () => {
     expect(short).toEqual(["today", "practice", "read", "ask", "you"].map((k) => en.shell.placesShort[k]));
   });
 
-  it("exports the bottom space pages keep free for it", () => {
-    expect(MENU_CLEARANCE).toMatch(/^pb-/);
+  it("sits inside the space the shell keeps free for it (--menu-clearance)", () => {
+    const css = readFileSync("src/index.css", "utf8");
+    const clearance = css.match(/--menu-clearance:\s*calc\((\d+(?:\.\d+)?)rem \+ env\(safe-area-inset-bottom\)\)/);
+    expect(clearance).not.toBeNull();
+    // The menu: 1rem from the bottom, about 3.75rem tall; the space covers both.
+    expect(Number(clearance[1])).toBeGreaterThanOrEqual(5);
+    renderAt("/today");
+    expect(screen.getByRole("navigation", { name: en.layout.mainNav })).toHaveClass(
+      "bottom-[calc(1rem+env(safe-area-inset-bottom))]",
+    );
   });
 });

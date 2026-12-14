@@ -15,7 +15,6 @@ vi.mock("../../contexts/SkyContext", () => ({
 vi.mock("../OnboardingModal", () => ({ default: () => null }));
 
 import Layout from "../Layout";
-import { MENU_CLEARANCE } from "../shell/GlassMenu";
 
 function renderAt(path = "/today") {
   return render(
@@ -29,7 +28,7 @@ function renderAt(path = "/today") {
   );
 }
 
-const sheet = () => screen.getByRole("main").querySelector(".glass-sheet");
+const sheet = () => screen.getByRole("main").querySelector(".page-sheet");
 
 describe("Layout shell", () => {
   it("non-redesigned pages sit on the glass sheet", () => {
@@ -61,17 +60,34 @@ describe("Layout shell", () => {
     }
   });
 
-  it("keeps the menu clear of the content with bottom padding on the main area", () => {
+  // The sheet must not become the containing block of the pages' fixed
+  // overlays (confirms, drawers, toasts) nor clip them: no backdrop-filter
+  // (glass-sheet has one) and no overflow clip.
+  it("draws the page sheet without glass blur or clipping, so page overlays stay on the viewport", () => {
     renderAt("/settings");
-    expect(screen.getByRole("main")).toHaveClass(MENU_CLEARANCE.split(" ")[0]);
-    expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
+    expect(sheet()).toHaveClass("page-sheet");
+    expect(sheet()).not.toHaveClass("glass-sheet");
+    expect(sheet().className).not.toMatch(/overflow|isolate|(^|\s)z-|transform|filter|contain|will-change/);
+    expect(screen.getByRole("main").querySelector(".glass-sheet")).toBeNull();
+  });
+
+  // The scroll area ends above the floating menu, so sticky-bottom page UI
+  // (the agent composer) lands above it; the space is a sibling of main.
+  it("ends the scroll area above the menu with a spacer, not padding inside main", () => {
+    renderAt("/settings");
+    const main = screen.getByRole("main");
+    expect(main).toHaveClass("overflow-y-auto");
+    expect(main.className).not.toMatch(/(^|\s)pb-/);
+    const spacer = main.nextElementSibling;
+    expect(spacer).toHaveAttribute("aria-hidden", "true");
+    expect(spacer).toHaveClass("h-(--menu-clearance)", "shrink-0");
   });
 
   it("gives the Assistant a full-height sheet with its own scrolling region", () => {
     renderAt("/assistant");
     expect(screen.getByRole("main")).toHaveClass("overflow-hidden");
     expect(sheet()).toHaveClass("h-full");
-    expect(screen.getByRole("main")).toHaveClass(MENU_CLEARANCE.split(" ")[0]);
+    expect(screen.getByRole("main").nextElementSibling).toHaveClass("h-(--menu-clearance)");
   });
 
   it("shows the five places in the floating menu, the current one marked", () => {

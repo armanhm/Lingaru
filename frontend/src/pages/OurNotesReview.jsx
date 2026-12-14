@@ -407,8 +407,7 @@ export default function OurNotesReview() {
       </p>
 
       <div
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-surface-900/95 backdrop-blur-md border-t border-surface-200 dark:border-surface-700"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        className="lg:hidden fixed bottom-(--menu-clearance) inset-x-0 z-30 bg-white/95 dark:bg-surface-900/95 backdrop-blur-md border-t border-surface-200 dark:border-surface-700"
       >
         <div className="grid grid-cols-3 max-w-md mx-auto">
           {actionButtons.map((btn) => (

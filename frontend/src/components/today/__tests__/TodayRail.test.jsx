@@ -17,7 +17,7 @@ vi.mock("../../AudioPlayButton", () => ({ default: () => null }));
 import { TodayRail } from "../TodayRail";
 import { PlanPanel } from "../PlanPanel";
 import { FocusPanel } from "../FocusPanel";
-import { ExamPanel } from "../ExamPanel";
+import { RailStats } from "../RailStats";
 import { getStats } from "../../../api/gamification";
 import { getSRSDueCards } from "../../../api/progress";
 import { getRandomVocabulary } from "../../../api/content";
@@ -48,7 +48,9 @@ beforeEach(async () => {
   getSRSDueCards.mockReset();
   getSRSDueCards.mockResolvedValue({ data: { cards: [], count: 12 } });
   getRandomVocabulary.mockReset();
-  getRandomVocabulary.mockResolvedValue({ data: { french: "flâner", english: "to stroll" } });
+  getRandomVocabulary.mockResolvedValue({
+    data: { french: "flâner", english: "to stroll", pronunciation: "flɑ.ne", example: "J'aime flâner le soir." },
+  });
   await i18n.changeLanguage("en");
 });
 
@@ -58,7 +60,7 @@ afterEach(() => {
 });
 
 describe("TodayRail", () => {
-  it("the rail holds plan, focus, streak and cards, exam, word in order", async () => {
+  it("the rail holds plan, focus, the numbers (streak, cards, exam), word in order", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 13, 10));
     authValue.user.tcf_exam_date = "2027-01-29";
@@ -71,18 +73,25 @@ describe("TodayRail", () => {
     );
     const rail = screen.getByRole("complementary", { name: "Your day" });
     const word = await within(rail).findByRole("region", { name: "Word of the day" });
-    const streak = within(rail).getByRole("region", { name: "Streak" });
-    const cards = within(rail).getByRole("link", { name: /Flashcards due/ });
+    const stats = within(rail).getByRole("region", { name: "Your numbers" });
+    await within(stats).findByRole("link", { name: /Flashcards due/ });
     expectInOrder([
       within(rail).getByRole("region", { name: "Today's plan" }),
       within(rail).getByRole("region", { name: "Practising today" }),
-      streak,
-      cards,
-      within(rail).getByRole("region", { name: "TCF exam" }),
+      stats,
       word,
     ]);
-    // Streak and flashcards share one row.
-    expect(streak.parentElement).toBe(cards.parentElement);
+    // Three numbers on the one panel, in this order.
+    expect(within(stats).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "5days in a row",
+      "12Flashcards due",
+      "47days to the TCF exam",
+    ]);
+    // The word in the rail is compact: the word and its meaning, no example or pronunciation.
+    expect(within(word).getByText("flâner")).toHaveAttribute("lang", "fr");
+    expect(within(word).getByText("to stroll")).toBeInTheDocument();
+    expect(within(word).queryByText("J'aime flâner le soir.")).not.toBeInTheDocument();
+    expect(within(word).queryByText("/flɑ.ne/")).not.toBeInTheDocument();
   });
 
   it("the rail is sticky on wide screens only when it fits", async () => {
@@ -112,13 +121,13 @@ describe("TodayRail", () => {
     expect(rail).toHaveClass("lg:sticky");
     expect(rail).toHaveAttribute("data-sticky", "true");
 
-    // Taller than the visible height minus the margins: it scrolls with the page.
-    railHeight = 790;
+    // Taller than the visible height less 16 px above and below: it scrolls with the page.
+    railHeight = 769;
     notify();
     expect(rail).not.toHaveClass("lg:sticky");
     expect(rail).toHaveAttribute("data-sticky", "false");
 
-    railHeight = 600;
+    railHeight = 768;
     notify();
     expect(rail).toHaveClass("lg:sticky");
     height.mockRestore();
@@ -137,8 +146,8 @@ describe("PlanPanel", () => {
       <PlanPanel article={ARTICLE} answered={3} total={8} practice={[open("w1", "write"), open("s1", "speak")]} />,
     );
     const plan = screen.getByRole("region", { name: "Today's plan" });
-    // Read is done (a question is answered), the questions are not: 1 of 4.
-    expect(within(plan).getByRole("progressbar", { name: "Your progress today" })).toHaveAttribute("aria-valuenow", "25");
+    // Read is done, and the current questions step counts 3 of 8: (1 + 3/8) / 4.
+    expect(within(plan).getByRole("progressbar", { name: "Your progress today" })).toHaveAttribute("aria-valuenow", "34");
     const rows = within(within(plan).getByRole("list", { name: "Today's plan" })).getAllByRole("listitem");
     expect(rows.map((li) => li.textContent)).toEqual([
       "Read the article2 min",
@@ -221,28 +230,40 @@ describe("FocusPanel", () => {
   });
 });
 
-describe("ExamPanel", () => {
-  it("exam panel shows days and hides without a date or when past", async () => {
+describe("RailStats", () => {
+  it("shows the streak, the cards due as a link and the days to the exam, and leaves out what it lacks", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 13, 22, 30));
-    const view = wrap(<ExamPanel examDate="2027-01-29" />);
-    const panel = screen.getByRole("region", { name: "TCF exam" });
-    expect(panel).toHaveTextContent("47 days");
-    expect(panel).toHaveClass("glass");
+    const view = wrap(<RailStats streak={1} due={60} examDate="2026-12-14" />);
+    const stats = screen.getByRole("region", { name: "Your numbers" });
+    expect(stats).toHaveClass("glass");
+    expect(within(stats).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "1day in a row",
+      "50+Flashcards due",
+      "1day to the TCF exam",
+    ]);
+    expect(within(stats).getByRole("link", { name: /Flashcards due/ })).toHaveAttribute("href", "/practice/srs");
     view.unmount();
 
-    const tomorrow = wrap(<ExamPanel examDate="2026-12-14" />);
-    expect(screen.getByRole("region", { name: "TCF exam" })).toHaveTextContent("1 day");
-    tomorrow.unmount();
-
+    // No exam stat without a date, or once the day has passed.
     for (const examDate of [null, "", "2026-12-12"]) {
-      const hidden = wrap(<ExamPanel examDate={examDate} />);
-      expect(screen.queryByRole("region", { name: "TCF exam" })).not.toBeInTheDocument();
-      hidden.unmount();
+      const noExam = wrap(<RailStats streak={5} due={0} examDate={examDate} />);
+      expect(screen.queryByText(/TCF/)).not.toBeInTheDocument();
+      expect(screen.getAllByRole("listitem")).toHaveLength(2);
+      noExam.unmount();
     }
 
+    // Nothing at all: hidden.
+    const empty = wrap(<RailStats streak={null} due={null} examDate={null} />);
+    expect(screen.queryByRole("region", { name: "Your numbers" })).not.toBeInTheDocument();
+    empty.unmount();
+
     await i18n.changeLanguage("fr");
-    wrap(<ExamPanel examDate="2027-01-29" />);
-    expect(screen.getByRole("region", { name: "Examen TCF" })).toHaveTextContent("47 jours");
+    wrap(<RailStats streak={5} due={null} examDate="2027-01-29" />);
+    const fr = screen.getByRole("region", { name: "Tes chiffres" });
+    expect(within(fr).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "5jours de suite",
+      "47jours avant l'examen TCF",
+    ]);
   });
 });

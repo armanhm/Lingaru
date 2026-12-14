@@ -4,15 +4,17 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useFitsInView } from "../../hooks/useFitsInView";
 import { useHomeData } from "../../hooks/useHomeData";
 import { cx } from "../ui";
-import { ExamPanel } from "./ExamPanel";
 import { FocusPanel } from "./FocusPanel";
-import { CardsPanel, StreakPanel, WordPanel } from "./HomePanels";
+import { WordPanel } from "./HomePanels";
+import { RailStats } from "./RailStats";
 
 /*
  * Today's rail, beside the session on wide screens: the plan (`plan`, with
- * its progress and "you are here"), the points practised today, the streak
- * and the flashcards due side by side, the TCF exam countdown and the word
- * of the day. Each widget with nothing to show hides itself.
+ * its progress and "you are here"), the points practised today, three
+ * numbers on one panel (the streak, the flashcards due and the days to the
+ * TCF exam) and the word of the day, compact. Each widget with nothing to
+ * show hides itself. The panels are kept small so the rail fits, and
+ * sticks, on an ordinary laptop window.
  *
  * From `lg` the rail stays in view while the session scrolls (sticky), but
  * only when it fits in the visible height of the scroll area less its top
@@ -23,9 +25,9 @@ import { CardsPanel, StreakPanel, WordPanel } from "./HomePanels";
  * in place while the session loads, so they never wait for it or run twice.
  */
 
-// The rail's gap to the top of the scroll area when it sticks (lg:top-6),
+// The rail's gap to the top of the scroll area when it sticks (lg:top-4),
 // and the same again kept free below it.
-const STICKY_GAP = 24;
+const STICKY_GAP = 16;
 
 export function TodayRail({ plan, targets, returningMistakes, className }) {
   const { t } = useTranslation();
@@ -39,18 +41,12 @@ export function TodayRail({ plan, targets, returningMistakes, className }) {
       ref={ref}
       aria-label={t("today.rail.label")}
       data-sticky={sticky ? "true" : "false"}
-      className={cx("flex min-w-0 flex-col gap-4 lg:self-start", sticky && "lg:sticky lg:top-6", className)}
+      className={cx("flex min-w-0 flex-col gap-2.5 lg:self-start", sticky && "lg:sticky lg:top-4", className)}
     >
       {plan}
       <FocusPanel targets={targets} returningMistakes={returningMistakes} />
-      {(streak !== null || due !== null) && (
-        <div className="flex min-w-0 gap-4 [&>*]:flex-1">
-          <StreakPanel streak={streak} />
-          <CardsPanel due={due} />
-        </div>
-      )}
-      <ExamPanel examDate={user?.tcf_exam_date} />
-      <WordPanel word={word} />
+      <RailStats streak={streak} due={due} examDate={user?.tcf_exam_date} />
+      <WordPanel word={word} compact />
     </aside>
   );
 }

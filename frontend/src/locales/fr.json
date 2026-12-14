@@ -161,17 +161,19 @@
       "back_one": "{{count}} ancienne erreur est revenue.",
       "back_other": "{{count}} anciennes erreurs sont revenues."
     },
-    "exam": {
-      "title": "Examen TCF",
-      "days_one": "{{count}} jour",
-      "days_other": "{{count}} jours"
+    "stats": {
+      "label": "Tes chiffres",
+      "streak_one": "jour de suite",
+      "streak_other": "jours de suite",
+      "exam_one": "jour avant l'examen TCF",
+      "exam_other": "jours avant l'examen TCF"
     },
     "title": "Aujourd'hui",
     "read": "Lire",
     "weather": "La météo",
     "practice": "Exercices",
     "examples": "Exemples",
-    "madeForYou": "Préparé pour vous",
+    "madeForYou": "Préparé pour toi",
     "howMade": "Comment cette séance a été préparée",
     "start": "Commencer",
     "keyWords": "Mots clés",

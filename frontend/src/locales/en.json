@@ -161,10 +161,12 @@
       "back_one": "{{count}} old mistake came back.",
       "back_other": "{{count}} old mistakes came back."
     },
-    "exam": {
-      "title": "TCF exam",
-      "days_one": "{{count}} day",
-      "days_other": "{{count}} days"
+    "stats": {
+      "label": "Your numbers",
+      "streak_one": "day in a row",
+      "streak_other": "days in a row",
+      "exam_one": "day to the TCF exam",
+      "exam_other": "days to the TCF exam"
     },
     "title": "Aujourd'hui",
     "read": "Read",

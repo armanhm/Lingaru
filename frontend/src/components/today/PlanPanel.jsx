@@ -16,8 +16,9 @@ import { useStartReview } from "../../hooks/useStartReview";
  * Each row is a step with a done state: reading is done once a question is
  * answered (or, in a session without questions, once a writing or speaking
  * answer is in), the questions once all are answered, writing and speaking
- * once answered or skipped. A bar shows the steps done over all steps, and
- * the first step not done is "you are here" (`aria-current="step"`).
+ * once answered or skipped. A bar shows the steps done over all steps (the
+ * questions step counting its answered part while it is current), and the
+ * first step not done is "you are here" (`aria-current="step"`).
  */
 
 // The writing and speaking rows, by kind, with the time each takes.
@@ -111,16 +112,18 @@ export function PlanPanel({ article, weather, answered, total, practice = [], do
     }
   }
   const current = rows.find((row) => !row.done);
-  const stepsDone = rows.filter((row) => row.done).length;
+  // The questions step counts its answered part while it is the current one.
+  const partial = current?.key === "questions" ? answered / total : 0;
+  const progress = (rows.filter((row) => row.done).length + partial) / (rows.length || 1);
 
   return (
-    <section aria-labelledby={titleId} className="glass min-w-0 rounded-panel p-5">
+    <section aria-labelledby={titleId} className="glass min-w-0 rounded-panel p-4">
       <h2 id={titleId} className="m-0 mb-1 text-small font-semibold text-fg-2">
         {t("today.plan.title")}
       </h2>
       {rows.length > 0 && (
         <>
-          <ProgressBar value={stepsDone / rows.length} label={t("today.plan.progressLabel")} className="mt-2 mb-1" />
+          <ProgressBar value={progress} label={t("today.plan.progressLabel")} className="mt-2 mb-1" />
           <ul role="list" aria-labelledby={titleId} className="m-0 list-none p-0">
             {rows.map((row) => {
               const here = row === current;
@@ -128,7 +131,7 @@ export function PlanPanel({ article, weather, answered, total, practice = [], do
                 <li
                   key={row.key}
                   aria-current={here ? "step" : undefined}
-                  className="flex min-w-0 items-center justify-between gap-3 border-b border-line-soft py-2.5 last:border-b-0"
+                  className="flex min-w-0 items-center justify-between gap-3 border-b border-line-soft py-1.5 last:border-b-0"
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     {/* Done: a drawn tick; here: a dot in the accent. */}

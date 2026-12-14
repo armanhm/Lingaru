@@ -14,8 +14,8 @@ export function FocusPanel({ targets, returningMistakes = 0 }) {
   if (points.length === 0 && !back) return null;
 
   return (
-    <section aria-labelledby={titleId} className="glass min-w-0 rounded-panel p-5">
-      <h2 id={titleId} className="m-0 mb-2.5 text-small font-semibold text-fg-2">
+    <section aria-labelledby={titleId} className="glass min-w-0 rounded-panel p-4">
+      <h2 id={titleId} className="m-0 mb-2 text-small font-semibold text-fg-2">
         {t("today.focus.title")}
       </h2>
       {points.length > 0 && (
@@ -24,7 +24,7 @@ export function FocusPanel({ targets, returningMistakes = 0 }) {
             <li
               key={point.key}
               lang="fr"
-              className="min-w-0 break-words rounded-full border border-(--glass-edge) bg-(--glass-fill) px-3 py-1 text-small text-fg"
+              className="min-w-0 break-words rounded-full border border-(--glass-edge) bg-(--glass-fill) px-2.5 py-0.5 text-small text-fg"
             >
               {point.label_fr}
             </li>
@@ -32,7 +32,7 @@ export function FocusPanel({ targets, returningMistakes = 0 }) {
         </ul>
       )}
       {back && (
-        <p className="m-0 mt-2.5 text-small text-fg-2">{t("today.focus.back", { count: returningMistakes })}</p>
+        <p className="m-0 mt-2 text-small text-fg-2">{t("today.focus.back", { count: returningMistakes })}</p>
       )}
     </section>
   );

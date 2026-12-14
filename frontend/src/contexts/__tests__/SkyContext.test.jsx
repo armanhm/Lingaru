@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen, act } from "@testing-library/react";
 
 const getSky = vi.hoisted(() => vi.fn());
@@ -127,6 +129,65 @@ describe("SkyProvider", () => {
     render(<SkyProvider><Probe /></SkyProvider>);
     expect(getSky).not.toHaveBeenCalled();
     expect(html.getAttribute("data-sky-phase")).toBeTruthy();
+  });
+});
+
+describe("sky body cache", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+    at("2026-06-15T12:00:00Z");
+    localStorage.clear();
+    getSky.mockReset();
+    auth.user = { username: "ada", city: "Lyon" };
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const keyFor = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}|Lyon`;
+
+  it("uses a stored body for today without fetching", () => {
+    localStorage.setItem("sky-body", JSON.stringify({ key: keyFor(new Date()), data: body().data }));
+    render(<SkyProvider><Probe /></SkyProvider>);
+    expect(getSky).not.toHaveBeenCalled();
+    expect(html.getAttribute("data-sky-weather")).toBe("rain");
+  });
+
+  it("ignores a stored body for another date and fetches", async () => {
+    getSky.mockResolvedValue(body());
+    localStorage.setItem("sky-body", JSON.stringify({ key: keyFor(new Date("2026-06-10T12:00:00Z")), data: body({ hourly: [{ at: "2026-06-15T00:00:00Z", code: 95 }] }).data }));
+    render(<SkyProvider><Probe /></SkyProvider>);
+    expect(html.getAttribute("data-sky-weather")).toBe("clear");
+    await act(async () => {});
+    expect(getSky).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(localStorage.getItem("sky-body")).key).toBe(keyFor(new Date()));
+  });
+});
+
+describe("first-paint script in index.html", () => {
+  const src = readFileSync(resolve(process.cwd(), "index.html"), "utf8").match(/<script>([\s\S]*?)<\/script>/)[1];
+  const run = (theme, iso) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(iso));
+    localStorage.clear();
+    if (theme) localStorage.setItem("theme", theme);
+    html.classList.remove("dark");
+    html.removeAttribute("data-sky-phase");
+    new Function(src)();
+    vi.useRealTimers();
+  };
+
+  it.each([
+    ["dark", "2026-06-15T10:00:00", true, "night"],
+    ["night", "2026-06-15T10:00:00", true, "night"],
+    ["day", "2026-06-15T23:00:00", false, "day"],
+    ["sky", "2026-06-15T23:00:00", true, "night"],
+    ["light", "2026-06-15T12:00:00", false, "day"],
+    [null, "2026-06-15T12:00:00", false, "day"],
+    [null, "2026-06-15T07:05:00", false, "dawn"],
+  ])("theme %s at %s", (theme, iso, dark, phase) => {
+    run(theme, iso);
+    expect(html.classList.contains("dark")).toBe(dark);
+    expect(html.getAttribute("data-sky-phase")).toBe(phase);
+    expect(html.getAttribute("data-sky-weather")).toBe("clear");
   });
 });
 

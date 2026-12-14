@@ -9,14 +9,21 @@
     <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
     <title>Lingaru</title>
     <script>
+      // First paint: the stored sky choice and the clock (07:00 and 19:00 sun times, as in
+      // lib/sky.js) set the phase and .dark before the bundle runs; the provider refines it.
       (function () {
         try {
-          var stored = localStorage.getItem("theme");
-          if (stored === "dark" || (!stored && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-            document.documentElement.classList.add("dark");
-          } else {
-            document.documentElement.classList.remove("dark");
-          }
+          var t = localStorage.getItem("theme");
+          var d = new Date();
+          var m = d.getHours() * 60 + d.getMinutes();
+          var phase = m >= 400 && m < 440 ? "dawn" : m >= 440 && m < 660 ? "morning" : m >= 660 && m < 1120 ? "day" : m >= 1120 && m < 1160 ? "evening" : "night";
+          if (t === "night" || t === "dark") phase = "night";
+          else if (t === "day") phase = "day";
+          var r = document.documentElement;
+          r.setAttribute("data-sky-phase", phase);
+          r.setAttribute("data-sky-weather", "clear");
+          if (phase === "night") r.classList.add("dark");
+          else r.classList.remove("dark");
         } catch (e) {}
       })();
     </script>

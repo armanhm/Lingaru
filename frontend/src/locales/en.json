@@ -708,150 +708,6 @@
     "tryIt": "Try it"
   },
 
-  "dashboard": {
-    "welcomeBack": "Welcome back, {{name}}",
-    "todayLabel": "Today",
-    "noActivity": "No recent activity",
-    "youFallback": "you",
-    "streakLabel": "day streak",
-    "xpLabel": "XP",
-    "modeChip": {
-      "general": "Learning",
-      "exam": "Exam prep",
-      "agentic": "Agent mode"
-    },
-    "hero": {
-      "recommendedEyebrow": "Recommended · selected axis · {{axis}}",
-      "title": "Present perfect tense",
-      "subtitle": ": forms you actually use",
-      "description": "12 minutes · 9 targeted questions on irregular verbs (<1>be, have, do</1>). You made <2>3 mistakes</2> on this point this week.",
-      "startCta": "Start · 12 min",
-      "pickAnother": "Pick something else",
-      "objectiveLabel": "{{value}}/100 · target {{target}}"
-    },
-    "compass": {
-      "eyebrow": "The compass",
-      "title": "Skills · B1 to B2",
-      "clickHint": "click an axis",
-      "towards": "to B2"
-    },
-    "skills": {
-      "vocab": "Vocabulary",
-      "grammar": "Grammar",
-      "listen": "Comprehension",
-      "speak": "Speaking",
-      "read": "Reading",
-      "write": "Writing",
-      "hints": {
-        "vocab": "+82 words this week",
-        "grammar": "Review subjunctive",
-        "listen": "Dictation · 4 sessions",
-        "speak": "3 roleplays this week",
-        "read": "Discover · B1 article",
-        "write": "1 dictation reviewed"
-      }
-    },
-    "plan": {
-      "warm": "Warm-up",
-      "focus": "Focused session",
-      "talk": "Speak",
-      "minutes": "min"
-    },
-    "quote": {
-      "eyebrow": "Quote of the day",
-      "next": "Next quote",
-      "showTranslation": "Show translation →",
-      "hideTranslation": "Hide translation",
-      "types": {
-        "proverb": "Proverb",
-        "inspiration": "Inspiration",
-        "poem": "Poetry",
-        "literature": "Literature",
-        "philosophy": "Philosophy"
-      },
-      "authors": {
-        "frenchProverb": "Proverb",
-        "popularWisdom": "Folk wisdom"
-      }
-    },
-    "exam": {
-      "eyebrow": "Exam countdown",
-      "scoreTarget": "Target score · 500",
-      "daysRemainingLine1": "days",
-      "daysRemainingLine2": "remaining",
-      "registration": "registration",
-      "today": "today · D−{{days}}",
-      "exam": "exam",
-      "listening": "Listening",
-      "reading": "Reading",
-      "lexGrammar": "Lex. & gram.",
-      "defaultDate": "June 12, 2026"
-    },
-    "word": {
-      "eyebrow": "Word of the day",
-      "newWord": "New word",
-      "fullDefinition": "Full definition",
-      "fallbackEn": {
-        "french": "to stroll",
-        "english": "to walk leisurely without purpose",
-        "pronunciation": "stroʊl",
-        "example": "We strolled along the river at sunset."
-      }
-    },
-    "rail": {
-      "flashcards": "Flashcards",
-      "roleplay": "Roleplay",
-      "dictation": "Dictation",
-      "miniGames": "Mini-games",
-      "due": "{{count}} due",
-      "upToDate": "up to date",
-      "ai": "AI",
-      "source": "Audio",
-      "games": "6 games"
-    },
-    "activity": {
-      "eyebrow": "Recent journal",
-      "viewAll": "view all →",
-      "types": {
-        "quiz": "Quiz",
-        "flashcard_review": "Flashcards",
-        "conjugation_drill": "Conjugation",
-        "pronunciation": "Pronunciation",
-        "dictation": "Dictation",
-        "mini_game": "Mini-game",
-        "roleplay": "Roleplay",
-        "grammar": "Grammar",
-        "lesson_complete": "Lesson"
-      },
-      "perWeek": "{{count}} this week",
-      "errorText": "Mistake: \"{{text}}\"",
-      "recentError": "Recent mistake",
-      "toReview": "to review",
-      "streakDays": "{{count}}-day streak",
-      "today": "today",
-      "noneYet": "No recent activity"
-    },
-    "resume": {
-      "eyebrow": "Pick up where you left off",
-      "continue": "Continue",
-      "dismiss": "Dismiss"
-    },
-    "timeAgo": {
-      "now": "just now",
-      "minutes": "{{count}} min ago",
-      "hours": "{{count}}h ago",
-      "yesterday": "yesterday",
-      "days": "{{count}} days ago",
-      "recently": "recently"
-    },
-    "greeting": {
-      "morning": "Good morning",
-      "afternoon": "Good afternoon",
-      "evening": "Good evening",
-      "night": "Good night"
-    }
-  },
-
   "news": {
     "newArticle": "New article",
     "filtersLabel": "Topics",
@@ -1378,6 +1234,46 @@
     "mistakes": {
       "waiting_one": "{{n}} mistake is waiting in your mistake journal",
       "waiting_other": "{{n}} mistakes are waiting in your mistake journal"
+    },
+    "overview": {
+      "streak": "day streak",
+      "xp": "XP",
+      "mode": {
+        "general": "Learning",
+        "exam": "Exam prep",
+        "agentic": "Agent mode"
+      },
+      "dial": "Skills",
+      "target": "Target",
+      "skills": {
+        "vocab": "Vocabulary",
+        "grammar": "Grammar",
+        "listen": "Comprehension",
+        "speak": "Speaking",
+        "read": "Reading",
+        "write": "Writing"
+      },
+      "recent": {
+        "title": "Recent activity",
+        "perWeek": "{{count}} this week",
+        "errorText": "Mistake: \"{{text}}\"",
+        "recentError": "Recent mistake",
+        "toReview": "to review",
+        "streakDays": "{{count}}-day streak",
+        "today": "today",
+        "noneYet": "No recent activity",
+        "now": "just now",
+        "minutes": "{{count}} min ago",
+        "hours": "{{count}}h ago",
+        "yesterday": "yesterday",
+        "days": "{{count}} days ago",
+        "recently": "recently"
+      },
+      "exam": {
+        "title": "Exam countdown",
+        "days": "days to go",
+        "bar": "Time to the exam"
+      }
     },
     "history": {
       "title": "Recent XP",

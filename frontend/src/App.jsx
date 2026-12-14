@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ToastProvider } from "./contexts/ToastContext";
 import { SkyProvider } from "./contexts/SkyContext";
@@ -17,7 +17,6 @@ import NotFound from "./pages/NotFound";
 const Today = lazy(() => import("./pages/Today"));
 const Review = lazy(() => import("./pages/Review"));
 const Report = lazy(() => import("./pages/Report"));
-const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Topics = lazy(() => import("./pages/Topics"));
 const TopicDetail = lazy(() => import("./pages/TopicDetail"));
 const LessonDetail = lazy(() => import("./pages/LessonDetail"));
@@ -88,6 +87,8 @@ export default function App({ sky = null }) {
           <Route index element={<ModeLanding />} />
           {/* Today and the four hubs sit on the sky (shell/places.js, REDESIGNED). */}
           <Route path="today" element={<Today />} />
+          {/* The old dashboard is gone: its stats live in Progress. */}
+          <Route path="dashboard" element={<Navigate to="/today" replace />} />
           <Route path="practice" element={<PracticeHub />} />
           <Route path="read" element={<ReadHub />} />
           <Route path="ask" element={<AskHub />} />
@@ -107,7 +108,6 @@ export default function App({ sky = null }) {
           <Route path="assistant" element={<Assistant />} />
           {/* The rest keep the padded column inside the sheet. */}
           <Route element={<ColumnPage />}>
-            <Route path="dashboard" element={<Dashboard />} />
             <Route path="topics" element={<Topics />} />
             <Route path="practice/quiz/random" element={<RandomQuiz />} />
             <Route path="practice/quiz/:lessonId" element={<Quiz />} />

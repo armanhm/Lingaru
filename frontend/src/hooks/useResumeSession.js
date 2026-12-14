@@ -1,5 +1,3 @@
-import { useEffect, useState } from "react";
-
 const KEY = "lingaru:last-activity";
 const EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
 
@@ -31,12 +29,4 @@ export function readActivity() {
   } catch {
     return null;
   }
-}
-
-/** React hook, read last activity on mount. */
-export function useLastActivity() {
-  const [activity, setActivity] = useState(null);
-  useEffect(() => { setActivity(readActivity()); }, []);
-  const dismiss = () => { clearActivity(); setActivity(null); };
-  return [activity, dismiss];
 }

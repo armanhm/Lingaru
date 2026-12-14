@@ -45,10 +45,11 @@ vi.mock("../pages/Assistant", () => page("Assistant"));
 vi.mock("../pages/NewsArticle", () => page("News article"));
 vi.mock("../pages/News", () => page("News"));
 vi.mock("../pages/Today", () => page("Today"));
-vi.mock("../pages/Dashboard", () => page("Dashboard"));
 vi.mock("../pages/Settings", () => page("Settings"));
 
 import App from "../App";
+import { readFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
 
 function renderAt(path) {
   return render(
@@ -160,9 +161,31 @@ describe("App routes: the glass sheet and the column", () => {
     expect(column()).toBeNull();
   });
 
-  it("keeps rendering the Dashboard at /dashboard until it retires", async () => {
-    renderAt("/dashboard");
-    expect(await screen.findByText("Dashboard page")).toBeInTheDocument();
+  it("/dashboard leads to Today in every mode", async () => {
+    for (const mode of ["general", "exam", "agentic"]) {
+      authValue.user = { username: "ada", mode, target_language: "en" };
+      const view = renderAt("/dashboard");
+      expect(await screen.findByText("Today page"), mode).toBeInTheDocument();
+      view.unmount();
+    }
+    authValue.user = { username: "ada", mode: "general", target_language: "en" };
+  });
+
+  it("/ leads to Today in general and exam modes and to the Assistant in agentic mode", async () => {
+    for (const [mode, text] of [["general", "Today page"], ["exam", "Today page"], ["agentic", "Assistant page"]]) {
+      authValue.user = { username: "ada", mode, target_language: "en" };
+      const view = renderAt("/");
+      expect(await screen.findByText(text), mode).toBeInTheDocument();
+      view.unmount();
+    }
+    authValue.user = { username: "ada", mode: "general", target_language: "en" };
+  });
+
+  it("no route imports the Dashboard: its page is gone", () => {
+    const here = resolve(__dirname, "..");
+    expect(existsSync(resolve(here, "pages/Dashboard.jsx"))).toBe(false);
+    expect(readFileSync(resolve(here, "App.jsx"), "utf8")).not.toMatch(/pages\/Dashboard/);
+    expect(readFileSync(resolve(here, "components/ModeLanding.jsx"), "utf8")).not.toMatch(/Dashboard/);
   });
 
   it("matches without case, as the router does: /Progress is still on the sheet, /Practice on the sky", async () => {

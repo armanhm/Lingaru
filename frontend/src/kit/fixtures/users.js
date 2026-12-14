@@ -19,6 +19,13 @@ const base = {
   is_staff: false,
 };
 
+// An exam seven weeks away, so Progress shows its countdown.
+const examDate = (() => {
+  const d = new Date();
+  d.setDate(d.getDate() + 47);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+})();
+
 export const LEARNERS = {
   fr: {
     ...base,
@@ -28,6 +35,7 @@ export const LEARNERS = {
     email: "camille@example.com",
     native_language: "en",
     target_language: "fr",
+    tcf_exam_date: examDate,
   },
   en: {
     ...base,

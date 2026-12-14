@@ -213,6 +213,69 @@ describe("Progress: the label", () => {
   });
 });
 
+describe("Progress: the overview moved from the dashboard", () => {
+  it("shows the stats and the skills dial above the label", async () => {
+    setup();
+    renderPage();
+    const stats = await screen.findByTestId("progress-stats");
+    expect(within(stats).getByText("4")).toBeInTheDocument();
+    expect(within(stats).getByText("120")).toBeInTheDocument();
+    const dial = screen.getByRole("img", { name: "Skills" });
+    expect(within(dial).getByText("Vocabulary")).toBeInTheDocument();
+    expect(within(dial).getByText("Speaking")).toBeInTheDocument();
+    expect(stats.compareDocumentPosition(screen.getByTestId("progress-label")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("recent activity comes from the week's trend", async () => {
+    setup({
+      trend: ok({
+        week: { total_xp: 35 },
+        streak: 4,
+        top_activities: [{ activity_type: "srs_review", count: 6, total_xp: 72 }],
+        sample_mistakes: [{ created_at: new Date().toISOString(), user_text: "au le marche", correct_text: "au marche" }],
+      }),
+    });
+    renderPage();
+    const box = await screen.findByTestId("progress-recent");
+    expect(within(box).getByText("6 this week")).toBeInTheDocument();
+    expect(within(box).getByText("+72 XP")).toBeInTheDocument();
+    expect(within(box).getByText(/au le marche/)).toBeInTheDocument();
+    expect(within(box).getByText("4-day streak")).toBeInTheDocument();
+  });
+
+  it("recent activity says so when there is none", async () => {
+    setup({ trend: ok({ week: { total_xp: 0 } }) });
+    renderPage();
+    const box = await screen.findByTestId("progress-recent");
+    expect(within(box).getByText("No recent activity")).toBeInTheDocument();
+  });
+
+  it("the exam countdown shows only with an exam date", async () => {
+    setup();
+    const { unmount } = renderPage();
+    await screen.findByTestId("progress-stats");
+    expect(screen.queryByTestId("progress-exam")).toBeNull();
+    unmount();
+
+    const d = new Date();
+    d.setDate(d.getDate() + 47);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    auth.user = { username: "camille", tcf_exam_date: iso };
+    setup();
+    renderPage();
+    const exam = await screen.findByTestId("progress-exam");
+    expect(within(exam).getByText("47")).toBeInTheDocument();
+  });
+
+  it("French: the overview speaks French", async () => {
+    await i18n.changeLanguage("fr");
+    setup();
+    renderPage();
+    const dial = await screen.findByRole("img", { name: "Compétences" });
+    expect(within(dial).getByText("Vocabulaire")).toBeInTheDocument();
+  });
+});
+
 describe("Progress: the marks", () => {
   it("shows the earned marks, then three pencil marks closest to completion first", async () => {
     setup();

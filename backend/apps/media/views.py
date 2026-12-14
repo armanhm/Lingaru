@@ -154,13 +154,9 @@ class DictationStartView(APIView):
 
     def get(self, request):
         # Pick a random vocabulary item that has an example sentence
-        vocab = (
-            Vocabulary.objects.exclude(
-                example_sentence="",
-            )
-            .order_by("?")
-            .first()
-        )
+        vocab = Vocabulary.objects.exclude(
+            example_sentence="",
+        ).order_by("?").first()
 
         if vocab is None:
             return Response(
@@ -171,15 +167,12 @@ class DictationStartView(APIView):
         sentence = vocab.example_sentence
         clip = get_or_create_audio(text=sentence, language="fr")
 
-        return Response(
-            {
-                "sentence_id": vocab.id,
-                "audio_clip": AudioClipSerializer(
-                    clip,
-                    context={"request": request},
-                ).data,
-            }
-        )
+        return Response({
+            "sentence_id": vocab.id,
+            "audio_clip": AudioClipSerializer(
+                clip, context={"request": request},
+            ).data,
+        })
 
 
 class DictationCheckView(APIView):
@@ -227,12 +220,10 @@ class DictationCheckView(APIView):
             points=lambda: points_for_missed_words(expected, user_text, is_correct),
         )
 
-        return Response(
-            {
-                "correct": is_correct,
-                "expected": expected,
-                "user_text": user_text,
-                "accuracy": accuracy,
-                "feedback": feedback,
-            }
-        )
+        return Response({
+            "correct": is_correct,
+            "expected": expected,
+            "user_text": user_text,
+            "accuracy": accuracy,
+            "feedback": feedback,
+        })

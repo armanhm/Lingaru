@@ -49,7 +49,13 @@ function Layer({ colors, stars, style }) {
         className="absolute left-1/2 top-[-20%] h-[70%] w-[120%] -translate-x-1/2 rounded-full"
         style={{ background: c.glow, filter: "blur(90px)", opacity: c.glowOpacity }}
       />
-      <div className="absolute inset-x-0 bottom-0 h-[22%]" style={{ background: c.ground }} />
+      {/* The ground: a very wide ellipse centred on the bottom edge and
+          strongly blurred, a soft hill with no visible edge. */}
+      <div
+        data-ground
+        className="absolute bottom-[-24%] left-1/2 h-[48%] w-[150%] -translate-x-1/2 rounded-[50%]"
+        style={{ background: c.ground, filter: "blur(48px)" }}
+      />
       {stars &&
         STARS.map(([x, y]) => (
           <span

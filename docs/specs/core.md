@@ -667,7 +667,7 @@ The items sit after the questions and the examples. The session's `minutes` adds
 
 The AI call that writes the questions (slice 2) also asks for a `write` and a `speak` prompt. Both are in French, quote the target's French label exactly, and stay under 300 characters. The reply's prompts are used only when both pass `valid_prompt`: a string of 20 to 300 characters that contains the target's French label (ignoring case). If either fails, or the session has no AI questions, the session uses the fallback for both.
 
-The fallback (`fallback_practice`) needs no AI. It picks a hand-written template from `data/write_speak_prompts_fr.json` (MIT licence, French) by item kind and level (A1 to C1; C2 uses C1, an unknown level uses A2). The template has `{topic}` and `{point}`. The topic is `l'article « title »`, with the article's title cut to 80 characters and its closing punctuation (`. ! ? : ; …`, commas and spaces) dropped, or "ta journée" when the session has no article. The title sits in guillemets so the template never needs an article or an agreement with it, and every template reads well with both topics. The point is the target's French label.
+The fallback (`fallback_practice`) needs no AI. It picks a hand-written template from `data/write_speak_prompts_fr.json` (MIT licence, French) by item kind and level (A1 to C1; C2 uses C1, an unknown level uses A2). With an article, the template comes from `write` / `speak` and has `{topic}` and `{point}`. The topic is `l'article « title »`, with the article's title cut to 80 characters and its closing punctuation (`. ! ? : ; …`, commas and spaces) dropped. The title sits in guillemets so the template never needs an article or an agreement with it. With no article, the template comes from `write_day` / `speak_day`: about the learner's day, written for a morning session (the day ahead, yesterday, a usual morning), with `{point}` only. The point is the target's French label.
 
 ## Answers
 
@@ -701,14 +701,14 @@ An unusable reply counts as a failed try.
 
 ## The job and its retries
 
-Sending a text answer stores it as `pending` and, once the transaction commits, queues `core.mark_practice_answer`. The job counts a try, marks the answer and records it in one transaction. A failed try is retried after 5, 15 and 45 seconds (3 retries, so 4 tries from one queueing), so one chain ends inside the page's 2 minutes of checking. It logs only the error type, never the learner's text, and it asks for the retry outside the error handler, so no chained error reaches the result backend. After the last try the answer stays `pending`.
+Sending a text answer stores it as `pending` and, once the transaction commits, queues `core.mark_practice_answer`. The job counts a try, marks the answer and records it in one transaction. A failed try is retried after 5, 15 and 45 seconds (3 retries, so 4 tries from one queueing). Fast failures and a normal success fit inside the page's 2 minutes of checking. A slow chain can run longer (one AI try in the background pool can take up to about 180 seconds); the page then shows "Marking pending", and the answer is picked up on the next Today open or by the nightly run. It logs only the error type, never the learner's text, and it asks for the retry outside the error handler, so no chained error reaches the result backend. After the last try the answer stays `pending`.
 
 A pending answer is queued again in two places:
 
 - `GET /api/core/today/?open=1` queues the session's pending answers that are more than 2 minutes old and have `tries` below 8.
 - The nightly run (`build_due_sessions`), for each learner whose session it builds that night, queues the learner's pending answers from the last 7 days, whatever their `tries`. The 7-day window is its bound: at most one chain a night. A failure here is logged on its own and does not count as a failed build.
 
-Every queueing, the first one from the POST included, first takes the cache key `core:practice-queue:<answer id>` for 180 seconds (`cache.add`). An answer whose key is already held is skipped, so a Today open or the nightly run never stacks a second chain on a live one.
+Every queueing, the first one from the POST included, first takes the cache key `core:practice-queue:<answer id>` for 180 seconds (`cache.add`). An answer whose key is already held is skipped, so a Today open or the nightly run never stacks a second chain on a live one. If the cache is down, the hold is skipped with a warning (the answer id only) and the answer is queued anyway, so neither the POST nor Today fails.
 
 If the queue is down, the answer stays pending and these two catch it. An answer whose item is no longer in its session stays pending.
 

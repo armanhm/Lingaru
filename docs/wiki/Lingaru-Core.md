@@ -124,7 +124,7 @@ The report uses no AI. It is worked out from your own records each time you open
 
 ## Write and speak
 
-After the questions, Today has two more tasks on one point you are practising: a short text to write and something to say aloud. The prompts are in French. The AI writes them with the session, and if its prompts are not good enough, a hand-written one for your level is used instead (about the article, named in guillemets, or about "ta journée").
+After the questions, Today has two more tasks on one point you are practising: a short text to write and something to say aloud. The prompts are in French. The AI writes them with the session, and if its prompts are not good enough, a hand-written one for your level is used instead (about the article, named in guillemets, or, with no article, about your day: what you plan today, yesterday, a usual morning).
 
 - **Writing**: 20 to 1200 characters, then "Send for marking". "Not today" skips it.
 - **Speaking**: record up to 90 seconds, read the transcript, record again if you like, then send it for marking. The audio is turned into text and thrown away. Only the text is kept. The speech-to-text step is limited to 60 recordings an hour.

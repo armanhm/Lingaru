@@ -13,7 +13,10 @@ from .recording import record_mark
 
 logger = logging.getLogger(__name__)
 
-COUNTDOWNS = (5, 15, 45)  # seconds before each retry: a chain ends inside 2 minutes
+# Seconds before each retry. Fast failures and a normal success fit inside the page's
+# 2 minutes of checking; a slow AI try can make a chain run longer, and the answer then shows
+# "Marking pending" until the next Today open or the nightly run picks it up.
+COUNTDOWNS = (5, 15, 45)
 
 
 @shared_task(name="core.mark_practice_answer", bind=True, max_retries=3)

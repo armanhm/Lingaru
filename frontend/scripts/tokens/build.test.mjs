@@ -55,7 +55,7 @@ test('every phase x weather has field, glow and ground in the CSS', () => {
       const at = css.indexOf(sel);
       assert.ok(at >= 0, `missing ${sel}`);
       const body = css.slice(at, css.indexOf('}', at));
-      for (const v of ['--sky-field:', '--sky-glow:', '--sky-ground:']) {
+      for (const v of ['--sky-field:', '--sky-glow:', '--sky-ground:', '--sky-glow-opacity:']) {
         assert.ok(body.includes(v), `${sel} lacks ${v}`);
       }
     }

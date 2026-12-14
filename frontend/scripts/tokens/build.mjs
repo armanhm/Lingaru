@@ -79,6 +79,7 @@ export function buildCss(tokens) {
         `  --sky-field: ${tint(p.field)};`,
         `  --sky-glow: ${tint(p.glow)};`,
         `  --sky-ground: ${tint(p.ground)};`,
+        `  --sky-glow-opacity: ${p.glowOpacity};`,
         '}',
         '',
       );

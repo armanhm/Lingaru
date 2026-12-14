@@ -58,18 +58,22 @@ test('composite blends per channel', () => {
   assert.equal(composite('#123456', 1, '#FFFFFF'), '#123456');
 });
 
-// Every sky background: each phase, each weather, and the phase glow.
+// Every sky background: each phase, each weather, and the glow as drawn
+// (the glow colour at its opacity over the field, after the weather mix).
 function skyBackgrounds() {
   const out = [];
   for (const [phase, p] of Object.entries(tokens.sky.phases)) {
-    out.push({ label: `${phase}/glow`, mode: p.mode, hex: p.glow });
     for (const w of ['clear', ...Object.keys(tokens.sky.weather)]) {
       const wx = tokens.sky.weather[w];
-      for (const key of ['field', 'ground']) {
-        const hex = wx ? mixHex(p[key], wx.mix, wx.amount) : p[key];
-        out.push({ label: `${phase}/${w}/${key}`, mode: p.mode, hex });
-      }
-      if (wx) out.push({ label: `${phase}/${w}/glow`, mode: p.mode, hex: mixHex(p.glow, wx.mix, wx.amount) });
+      const tint = (hex) => (wx ? mixHex(hex, wx.mix, wx.amount) : hex);
+      const field = tint(p.field);
+      out.push({ label: `${phase}/${w}/field`, mode: p.mode, hex: field });
+      out.push({ label: `${phase}/${w}/ground`, mode: p.mode, hex: tint(p.ground) });
+      out.push({
+        label: `${phase}/${w}/glow`,
+        mode: p.mode,
+        hex: mixHex(field, tint(p.glow), p.glowOpacity),
+      });
     }
   }
   return out;
@@ -91,3 +95,8 @@ for (const [name, layer] of [['glass', tokens.sky.glass], ['sheet', tokens.sky.s
     assert.deepEqual(failures, []);
   });
 }
+
+test('glass stays see-through', () => {
+  assert.ok(tokens.sky.glass.light.alpha <= 0.65);
+  assert.ok(tokens.sky.glass.dark.alpha <= 0.65);
+});

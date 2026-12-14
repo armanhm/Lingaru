@@ -9,7 +9,8 @@ const CLOCK_MS = 60 * 1000;
 /*
  * The top of Today: a greeting that follows the day ("Good morning", or
  * "Welcome back" once the session is started, then "Good afternoon" and
- * "Good evening" with the sky's phase), with the learner's first name when
+ * "Good evening" with the live phase of the sky: the real clock and the city's
+ * sun times, never the look pinned by "Always day" or "Always night"), with the learner's first name when
  * it is known, and one line under it. The clock is read again every minute,
  * so a page left open turns to the afternoon at noon. The heading is not in
  * the tab order, but the page can move focus to it through `ref` (after a
@@ -18,7 +19,7 @@ const CLOCK_MS = 60 * 1000;
 export function TodayGreeting({ started = false, line, ref }) {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const phase = useSky()?.phase;
+  const phase = useSky()?.livePhase;
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), CLOCK_MS);

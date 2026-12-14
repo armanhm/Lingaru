@@ -53,6 +53,8 @@ function weatherFor(nowMs, sky) {
   let current = null;
   let first = null;
   for (const entry of hourly) {
+    // The body is read back from storage too, so an entry may be anything.
+    if (!entry || typeof entry !== "object") continue;
     const at = Date.parse(entry.at);
     if (!Number.isFinite(at)) continue;
     if (!first || at < first.at) first = { at, code: entry.code };

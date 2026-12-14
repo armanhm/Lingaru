@@ -6,7 +6,7 @@ import i18n from "../../i18n";
 
 const authValue = { user: { username: "camille", first_name: "Camille", target_language: "fr" } };
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
-const skyValue = { phase: "morning", weather: "clear", dark: false };
+const skyValue = { phase: "morning", livePhase: "morning", weather: "clear", dark: false };
 vi.mock("../../contexts/SkyContext", () => ({ useSky: () => skyValue }));
 vi.mock("../../api/gamification", () => ({ getStats: vi.fn() }));
 vi.mock("../../api/progress", () => ({ getSRSDueCards: vi.fn() }));
@@ -120,6 +120,7 @@ beforeEach(async () => {
   authValue.user.first_name = "Camille";
   delete authValue.user.tcf_target_nclc;
   skyValue.phase = "morning";
+  skyValue.livePhase = "morning";
   getStats.mockReset();
   getStats.mockResolvedValue({ data: { current_streak: 5 } });
   getSRSDueCards.mockReset();
@@ -978,12 +979,14 @@ describe("Today on the sky", () => {
     getToday.mockResolvedValue(reply());
     at(15);
     skyValue.phase = "day";
+    skyValue.livePhase = "day";
     const fourth = renderToday();
     expect(await title()).toHaveTextContent("Good afternoon, Camille");
     fourth.unmount();
 
     at(21, 30);
     skyValue.phase = "night";
+    skyValue.livePhase = "night";
     const fifth = renderToday();
     expect(await title()).toHaveTextContent("Good evening, Camille");
     fifth.unmount();
@@ -992,6 +995,7 @@ describe("Today on the sky", () => {
     authValue.user.first_name = "";
     at(9);
     skyValue.phase = "morning";
+    skyValue.livePhase = "morning";
     const sixth = renderToday();
     expect(await title()).toHaveTextContent(/^Good morning$/);
     sixth.unmount();

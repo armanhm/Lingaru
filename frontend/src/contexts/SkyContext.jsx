@@ -25,10 +25,13 @@ function readTheme() {
   }
 }
 
+// The theme pins the look only. `livePhase` keeps the phase of the real clock and
+// sky, for what follows the time of day whatever the look (the greeting).
 function withTheme(theme, sky) {
-  if (theme === "day") return { ...sky, phase: "day", dark: false };
-  if (theme === "night") return { ...sky, phase: "night", dark: true };
-  return sky;
+  const live = { ...sky, livePhase: sky.phase };
+  if (theme === "day") return { ...live, phase: "day", dark: false };
+  if (theme === "night") return { ...live, phase: "night", dark: true };
+  return live;
 }
 
 function resolveSky(theme, nowMs, sky) {
@@ -40,6 +43,19 @@ function pinSky(theme, phase, weather) {
   return withTheme(theme, { phase, weather, dark: phase === "night" });
 }
 
+function localDate(nowMs) {
+  const d = new Date(nowMs);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+function signedInOnDevice() {
+  try {
+    return Boolean(localStorage.getItem("access_token"));
+  } catch {
+    return false;
+  }
+}
+
 function applyToPage({ phase, weather, dark }) {
   const root = document.documentElement;
   root.setAttribute("data-sky-phase", phase);
@@ -49,7 +65,16 @@ function applyToPage({ phase, weather, dark }) {
 
 // Called before React renders, so the first frame already has sky variables.
 export function applyInitialSky() {
-  applyToPage(resolveSky(readTheme(), Date.now(), null));
+  const now = Date.now();
+  applyToPage(resolveSky(readTheme(), now, readCachedToday(readCache(), now)));
+}
+
+// The cached body when it is for today's local date and a learner is signed in on
+// this device, whatever the city in its key: the learner is not loaded yet when the
+// page first paints. index.html makes the same choice before the bundle runs.
+function readCachedToday(cached, nowMs) {
+  if (!cached || cached.key.split("|")[0] !== localDate(nowMs)) return null;
+  return signedInOnDevice() ? cached.data : null;
 }
 
 function readCache() {
@@ -69,16 +94,11 @@ function writeCache(entry) {
   }
 }
 
-function localDate(nowMs) {
-  const d = new Date(nowMs);
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-}
-
 // `override` ({ phase, weather, theme }) is for the UI kit, which drives the sky by
 // hand: its phase and weather stand in for the live sky, its theme for the stored
 // choice. Nothing is fetched or stored then.
 export function SkyProvider({ children, override = null }) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [storedTheme, setThemeState] = useState(readTheme);
   const [now, setNow] = useState(() => Date.now());
   const [fetched, setFetched] = useState(readCache); // { key, data }, kept on the device
@@ -113,7 +133,12 @@ export function SkyProvider({ children, override = null }) {
     };
   }, [pinned, signedIn, key, fetched]);
 
-  const sky = fetched && fetched.key === key ? fetched.data : null;
+  // Until the learner loads, today's cached body stands in (no flip on reload); once
+  // loaded, only a body for their city counts, and another city is fetched above.
+  const waitingForLearner = !signedIn && Boolean(loading);
+  let sky = null;
+  if (signedIn && fetched?.key === key) sky = fetched.data;
+  else if (waitingForLearner) sky = readCachedToday(fetched, now);
   const state = useMemo(
     () => (pinned ? pinSky(theme, pinnedPhase, pinnedWeather) : resolveSky(theme, now, sky)),
     [pinned, pinnedPhase, pinnedWeather, theme, now, sky],

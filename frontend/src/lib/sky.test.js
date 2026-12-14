@@ -165,3 +165,13 @@ test("greetings", () => {
   assert.equal(greetingKey(at(3), "night", true), "today.greeting.back");
 });
 
+
+test("a null or broken hourly entry is skipped, not a crash", () => {
+  const sky = body({
+    sunrise: "2026-06-15T04:00:00Z",
+    sunset: "2026-06-15T20:00:00Z",
+    hourly: [null, { at: "2026-06-15T00:00:00Z", code: 61 }, undefined, 7],
+  });
+  const out = skyFor({ nowMs: z("2026-06-15T12:00:00Z"), sky });
+  assert.equal(out.weather, "rain");
+});

@@ -49,7 +49,7 @@ const sheet = () => screen.getByRole("main").querySelector(".page-sheet");
 
 describe("Layout shell", () => {
   it("pages that declare a plain Surface sit on the glass sheet", () => {
-    for (const path of ["/settings", "/progress", "/topics", "/dashboard"]) {
+    for (const path of ["/settings", "/progress", "/topics", "/today/review"]) {
       const { unmount } = renderAt(path);
       expect(sheet(), path).not.toBeNull();
       expect(sheet()).toHaveClass("rounded-panel");

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { useLayoutEffect } from "react";
+import { lazy, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -27,7 +27,8 @@ vi.mock("../DictionarySearch", async () => {
 });
 
 import Layout from "../../Layout";
-import Surface, { useSurface } from "../Surface";
+import Surface from "../Surface";
+import { useSurface } from "../surfaceContext";
 
 const css = readFileSync("src/index.css", "utf8");
 
@@ -199,6 +200,18 @@ describe("Surface: a page declares where it sits", () => {
     expect(main()).toHaveClass("overflow-hidden");
     expect(sheet()).toHaveClass("h-full");
     expect(sheet().parentElement).toHaveClass("min-h-0", "flex-1");
+  });
+
+  // The fallback sits outside the page's Surface, so on the sky: it must use
+  // the on-sky text token (fg), not the muted fg-2 the sheet allows.
+  it("the loading line, shown before the page's Surface, uses on-sky text", () => {
+    const Pending = lazy(() => new Promise(() => {}));
+    renderPage({}, <Pending />);
+    const loading = screen.getByRole("status");
+    expect(loading).toHaveTextContent(en.common.loading);
+    expect(loading.closest(".page-sheet")).toBeNull();
+    expect(loading).toHaveClass("text-fg");
+    expect(loading).not.toHaveClass("text-fg-2");
   });
 
   it("useSurface reports the declaration, all false outside a Surface", () => {

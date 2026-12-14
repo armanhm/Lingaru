@@ -1,5 +1,6 @@
-import { createContext, useContext, useLayoutEffect, useMemo } from "react";
+import { useContext, useLayoutEffect, useMemo } from "react";
 import { cx } from "../ui";
+import { ChromeContext, SurfaceContext } from "./surfaceContext";
 
 /*
  * Where a page sits, declared at its route in App.jsx:
@@ -12,24 +13,16 @@ import { cx } from "../ui";
  *
  * The sheet is drawn here, while rendering, so a page on the sky never paints
  * a frame on the sheet. `focus` and `fill` change the shell around the page,
- * so they reach the Layout through ShellChromeProvider, written in a layout
- * effect: the Layout re-renders before the browser paints, and the header and
- * menu never flash. Leaving the page (unmount) gives the chrome back.
+ * so they reach the Layout through ShellChromeProvider (surfaceContext.js),
+ * written in a layout effect: the Layout re-renders before the browser
+ * paints, and the header and menu never flash. Leaving the page (unmount)
+ * gives the chrome back.
+ *
+ * One Surface per route, never nested: the last one to declare wins, and an
+ * inner one leaving would give the chrome back while the outer one is still
+ * in focus. The page's own pieces read the declaration with useSurface
+ * (surfaceContext.js).
  */
-
-const NO_SURFACE = Object.freeze({ sky: false, focus: false, fill: false });
-const SurfaceContext = createContext(NO_SURFACE);
-const ChromeContext = createContext(null);
-
-/** The surface the current page declared: `{ sky, focus, fill }`, all false outside a Surface. */
-export function useSurface() {
-  return useContext(SurfaceContext);
-}
-
-/** Given by the Layout: `onChrome({ focus, fill })` hears what the page declares. */
-export function ShellChromeProvider({ onChrome, children }) {
-  return <ChromeContext.Provider value={onChrome}>{children}</ChromeContext.Provider>;
-}
 
 export default function Surface({ sky = false, focus = false, fill = false, children }) {
   const onChrome = useContext(ChromeContext);

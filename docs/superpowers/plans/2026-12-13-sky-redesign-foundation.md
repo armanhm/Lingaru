@@ -343,3 +343,33 @@ it('the production build has no kit', ...);                    // check script f
 - [ ] **Step 1:** Document, as built: the sky (inputs, phases, weather groups, fallback, theme setting), glass and its fallback, radii by role, Onest, the five places and hubs, the dictionary search, the glass sheet rule for pages not yet redesigned, Today as home, the Dashboard's retirement, `GET /api/core/sky/`, and the UI kit (how to open and build it).
 - [ ] **Step 2:** Preview on :8001 / :5174 against a migrated copy of the dev database with made-up learners (French and English) and a faked sky response for each phase and for rain and snow; screenshots of Today, a hub and one non-redesigned page (Settings) at 320 px and desktop, every phase, English and French.
 - [ ] **Step 3:** Commit `docs: the sky redesign foundation`
+
+### Task 11: Today's rail (added after the owner preview)
+
+**Files:**
+- Modify: `frontend/src/pages/Today.jsx`, `frontend/src/components/today/PlanPanel.jsx`, `frontend/src/components/today/HomePanels.jsx`
+- Create: `frontend/src/components/today/TodayRail.jsx`, `frontend/src/components/today/FocusPanel.jsx`, `frontend/src/components/today/ExamPanel.jsx`, tests in `frontend/src/components/today/__tests__/`
+- Modify: kit fixtures in `frontend/src/kit/fixtures/` if a widget needs data the fixtures lack; locales; the Today section of `docs/specs/design-system.md` and the Today wiki text
+
+**Interfaces:**
+- Consumes: the Today payload (`targets: [{key, label_fr, label_en, kind}]`, `returning_mistakes`, `items`, `practice`, `minutes`), `user.tcf_exam_date`, the home panel calls from Task 7.
+- `TodayRail`: an `<aside aria-label>` holding, in order: `PlanPanel` (with a progress bar: answered steps over all steps, and the current step marked with `aria-current="step"`), `FocusPanel` (target chips with French labels; the line `today.focus.back` "{{count}} old mistake came back." / "{{count}} old mistakes came back." with fr "{{count}} ancienne erreur est revenue." / "{{count}} anciennes erreurs sont revenues." when `returning_mistakes > 0`), streak and flashcards side by side, `ExamPanel` (days to `tcf_exam_date`, hidden when unset or past), word of the day. Title copy: `today.focus.title` "Practising today" / "Au programme aujourd'hui"; `today.exam.title` "TCF exam" / "Examen TCF"; `today.exam.days` plurals "{{count}} day" / "{{count}} days", fr "{{count}} jour" / "{{count}} jours".
+- Layout: from `lg`, a two-column grid `minmax(300px, 340px) 1fr` with the rail `position: sticky; top: <header height + gap>` and `align-self: start`; when the rail is taller than the viewport minus header and menu clearance, it is not sticky (measure with a ResizeObserver or use `max-height` with the page's own scroll; the plan picks: not sticky when taller). Below `lg`, one column: rail first, then the session. Learners of English: the widgets in a responsive grid, no rail.
+
+- [ ] **Step 1: Write the failing tests**
+
+```js
+it('the rail holds plan, focus, streak and cards, exam, word in order', ...);
+it('the plan marks the current step and shows progress', ...);   // 3 of 8 answered -> progressbar value; questions row aria-current="step"
+it('focus shows target chips and the came-back line only when > 0', ...);
+it('exam panel shows days and hides without a date or when past', ...);
+it('the rail is sticky on wide screens only when it fits', ...);  // class/style toggled by the measured height
+it('English learners get the widget grid, no rail', ...);
+it('everything the session did before still works', ...);       // existing Today tests pass
+```
+
+- [ ] **Step 2: See them fail.**
+- [ ] **Step 3: Implement;** check in a browser at 320, 768 and 1280 px, day and night, en and fr.
+- [ ] **Step 4: `npm test`, lint, build, `kit:build` pass.**
+- [ ] **Step 5: Commit** `feat(today): a rail that follows you`
+

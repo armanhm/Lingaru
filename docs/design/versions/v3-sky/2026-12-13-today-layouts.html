@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lingaru: two layouts for Today</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F2F2F0; color: #14181F; font-family: "Onest", system-ui, sans-serif; }
+  .intro { max-width: 1180px; margin: 0 auto; padding: 36px 24px 0; }
+  .intro h1 { font-size: 26px; font-weight: 600; margin: 0 0 8px; }
+  .intro p { margin: 0; color: #4a4a4a; line-height: 1.55; max-width: 72ch; }
+  .dir { max-width: 1180px; margin: 32px auto 0; padding: 0 24px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .head h2 { margin: 0; font-size: 20px; font-weight: 600; }
+  .head p { margin: 4px 0 0; color: #555; max-width: 74ch; line-height: 1.5; }
+  .pick { font: inherit; font-weight: 600; font-size: 15px; padding: 10px 18px; border-radius: 999px; border: 1.5px solid #14181F; background: #fff; cursor: pointer; }
+  .pick:hover, .pick.selected { background: #14181F; color: #fff; }
+  .sky { position: relative; border-radius: 16px; overflow: hidden; background: #A9BDCF; padding: 28px 32px 40px; box-shadow: 0 12px 30px -20px rgba(0,0,0,.45); }
+  .glow { position: absolute; width: 420px; height: 420px; border-radius: 50%; background: #F5D9A2; filter: blur(70px); opacity: .7; top: -160px; right: -40px; }
+  .hill { position: absolute; left: -10%; right: -10%; bottom: -260px; height: 380px; border-radius: 50%; background: #E9EEF2; filter: blur(24px); }
+  .rel { position: relative; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+  .date { font-size: 14px; color: #34465E; margin: 0 0 4px; }
+  .greet { font-size: 40px; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+  .line { font-size: 17px; color: #26384F; margin: 6px 0 0; }
+  .wx { text-align: right; font-size: 15px; color: #26384F; }
+  .wx b { display: block; font-size: 24px; color: #14181F; }
+  .glass { background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); border: 1px solid rgba(255,255,255,.65); border-radius: 22px; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 14px 32px -24px rgba(20,24,31,.6); padding: 18px 20px; }
+  .glass h4 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: #3A4C66; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; font-size: 15px; }
+  .row span { color: #46586F; white-space: nowrap; }
+  .row.done { color: #4E6A54; }
+  .row.here { font-weight: 600; }
+  .bar { height: 6px; border-radius: 99px; background: rgba(20,24,31,.12); overflow: hidden; margin: 6px 0 12px; }
+  .bar i { display: block; height: 100%; width: 38%; background: #1F3AA8; border-radius: 99px; }
+  .tag { display: inline-block; font-size: 13.5px; padding: 5px 10px; border-radius: 99px; background: rgba(255,255,255,.7); margin: 0 6px 6px 0; }
+  .big { font-size: 26px; font-weight: 600; margin: 0; }
+  .small { font-size: 14px; color: #46586F; margin: 4px 0 0; }
+  .q { padding: 14px 0; border-top: 1px dotted rgba(20,24,31,.18); font-size: 15.5px; }
+  .q:first-of-type { border-top: 0; }
+  .field { margin-top: 8px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.75); border: 1px solid rgba(20,24,31,.12); }
+  .art h5 { font-size: 20px; margin: 0 0 8px; font-weight: 600; }
+  .art p { margin: 0; font-size: 15.5px; line-height: 1.6; color: #26384F; }
+  .bands { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
+  .bands div { text-align: center; padding: 8px 4px; border-radius: 12px; background: rgba(255,255,255,.6); font-size: 13px; color: #46586F; }
+  .bands b { display: block; font-size: 18px; color: #14181F; }
+  .fade { height: 60px; background: linear-gradient(rgba(169,189,207,0), rgba(169,189,207,1)); margin-top: -60px; position: relative; }
+  .note { font-size: 13.5px; color: #34465E; margin: 14px 0 0; }
+
+  /* A: sticky rail */
+  .a-grid { display: grid; grid-template-columns: 330px 1fr; gap: 18px; margin-top: 22px; align-items: start; }
+  .rail { display: grid; gap: 14px; position: sticky; top: 16px; }
+  .main { display: grid; gap: 16px; }
+
+  /* B: widget board then one column */
+  .bento { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; grid-auto-rows: minmax(96px, auto); gap: 14px; margin-top: 22px; }
+  .b-plan { grid-row: span 2; }
+  .b-tcf { grid-column: span 2; }
+  .slim { position: sticky; top: 12px; display: flex; align-items: center; gap: 14px; padding: 10px 16px; margin: 18px auto 0; max-width: 760px; }
+  .slim .bar { flex: 1; margin: 0; }
+  .slim b { font-size: 14px; }
+  .col { max-width: 760px; margin: 14px auto 0; display: grid; gap: 16px; }
+
+  @media (max-width: 900px) {
+    .a-grid { grid-template-columns: 1fr; }
+    .rail { position: static; }
+    .bento { grid-template-columns: 1fr 1fr; }
+    .b-tcf { grid-column: span 2; }
+  }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Two ways to fill Today</h1>
+  <p>Same session, same real data, two layouts. Every widget here uses something Lingaru already knows: your plan and progress, the points this session practises, the mistakes coming back, your TCF levels and exam date, your streak, flashcards due and the word of the day. Nothing is made up.</p>
+</div>
+
+<section class="dir" aria-labelledby="ha">
+  <div class="head">
+    <div>
+      <h2 id="ha">A. A rail that follows you</h2>
+      <p>The left column stays in view while you scroll through the session: your plan with a live "you are here", the points you are practising, and the small widgets. The session fills the right side. No empty half when you scroll.</p>
+    </div>
+    <button class="pick" data-choice="a" onclick="toggleSelect(this)">I like A</button>
+  </div>
+  <div class="sky">
+    <div class="glow"></div><div class="hill"></div>
+    <div class="rel">
+      <div class="top">
+        <div><p class="date">Sunday 13 December</p><p class="greet">Good afternoon, Camille</p><p class="line">5 questions left, then writing and speaking.</p></div>
+        <div class="wx"><b>−4 °C</b>Light snow in Toronto</div>
+      </div>
+      <div class="a-grid">
+        <aside class="rail">
+          <div class="glass">
+            <h4>Today's plan</h4>
+            <div class="bar"><i></i></div>
+            <div class="row done">Read the article <span>done</span></div>
+            <div class="row here">Quick questions <span>3 of 8</span></div>
+            <div class="row">Write a few lines <span>5 min</span></div>
+            <div class="row">Speak for a minute <span>1 min</span></div>
+          </div>
+          <div class="glass">
+            <h4>Practising today</h4>
+            <span class="tag">le subjonctif présent</span><span class="tag">passer avec être</span><span class="tag">un coin (a corner)</span>
+            <p class="small">2 old mistakes came back this week.</p>
+          </div>
+          <div class="glass" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div><h4>Streak</h4><p class="big">5 days</p></div>
+            <div><h4>Flashcards</h4><p class="big">12</p><p class="small">due now</p></div>
+          </div>
+          <div class="glass"><h4>TCF exam</h4><p class="big">47 days</p><p class="small">Writing about B1, speaking about A2</p></div>
+        </aside>
+        <div class="main">
+          <div class="glass art"><h4>Read</h4><h5>Les Jeux olympiques de Paris</h5><p>Paris a accueilli les Jeux olympiques d'été en 2024, cent ans après les derniers Jeux organisés dans la capitale française.</p></div>
+          <div class="glass"><h4>Quick questions</h4>
+            <div class="q">"I found a two-euro coin." Fill the gap: J'ai trouvé une ___ de deux euros.<div class="field"></div></div>
+            <div class="q">Translate: le patrimoine immatériel<div class="field"></div></div>
+            <div class="q">Translate: le repas gastronomique<div class="field"></div></div>
+          </div>
+          <div class="glass"><h4>Write</h4><p class="small">Explique pourquoi l'article « Les Jeux olympiques de Paris » t'intéresse. Utilise : le subjonctif présent.</p><div class="field" style="height:90px"></div></div>
+        </div>
+      </div>
+      <p class="note">On a phone the rail becomes the top of the page, then the session.</p>
+    </div>
+  </div>
+</section>
+
+<section class="dir" aria-labelledby="hb">
+  <div class="head">
+    <div>
+      <h2 id="hb">B. A board on top, then the session</h2>
+      <p>A board of widgets opens the page, like a calm home screen: the plan, TCF levels, exam countdown, streak, flashcards and the word of the day. Below it, the session runs in one wide column with a slim progress bar that stays at the top as you scroll.</p>
+    </div>
+    <button class="pick" data-choice="b" onclick="toggleSelect(this)">I like B</button>
+  </div>
+  <div class="sky">
+    <div class="glow"></div><div class="hill"></div>
+    <div class="rel">
+      <div class="top">
+        <div><p class="date">Sunday 13 December</p><p class="greet">Good afternoon, Camille</p><p class="line">5 questions left, then writing and speaking.</p></div>
+        <div class="wx"><b>−4 °C</b>Light snow in Toronto</div>
+      </div>
+      <div class="bento">
+        <div class="glass b-plan">
+          <h4>Today's plan</h4>
+          <div class="bar"><i></i></div>
+          <div class="row done">Read the article <span>done</span></div>
+          <div class="row here">Quick questions <span>3 of 8</span></div>
+          <div class="row">Write a few lines <span>5 min</span></div>
+          <div class="row">Speak for a minute <span>1 min</span></div>
+          <p class="small" style="margin-top:10px">Practising: le subjonctif présent, passer avec être, un coin</p>
+        </div>
+        <div class="glass"><h4>Streak</h4><p class="big">5 days</p></div>
+        <div class="glass"><h4>Flashcards</h4><p class="big">12</p><p class="small">due now</p></div>
+        <div class="glass"><h4>TCF exam</h4><p class="big">47 days</p></div>
+        <div class="glass b-tcf"><h4>Your TCF levels</h4><div class="bands"><div><b>B1</b>Listening</div><div><b>B1</b>Reading</div><div><b>B1</b>Writing</div><div><b>A2</b>Speaking</div></div></div>
+        <div class="glass"><h4>Word of the day</h4><p class="big" style="font-size:20px">se brosser les dents</p><p class="small">to brush one's teeth</p></div>
+      </div>
+      <div class="glass slim"><b>Quick questions</b><div class="bar"><i></i></div><span class="small" style="margin:0">3 of 8</span></div>
+      <div class="col">
+        <div class="glass art"><h4>Read</h4><h5>Les Jeux olympiques de Paris</h5><p>Paris a accueilli les Jeux olympiques d'été en 2024, cent ans après les derniers Jeux organisés dans la capitale française.</p></div>
+        <div class="glass"><h4>Quick questions</h4>
+          <div class="q">"I found a two-euro coin." Fill the gap: J'ai trouvé une ___ de deux euros.<div class="field"></div></div>
+          <div class="q">Translate: le patrimoine immatériel<div class="field"></div></div>
+        </div>
+      </div>
+      <p class="note">On a phone the board becomes two columns of widgets, then the session.</p>
+    </div>
+  </div>
+</section>
+<div style="height:60px"></div>
+</body>
+</html>

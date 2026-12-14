@@ -25,7 +25,10 @@
     "language": "Langue",
     "comingSoon": "Bientôt disponible",
     "comingSoonForEnglish": "Bientôt disponible pour l'anglais",
-    "askAssistantInstead": "Pour l'instant, demande à l'assistant."
+    "askAssistantInstead": "Pour l'instant, demande à l'assistant.",
+    "backToPractice": "Retour à l'entraînement",
+    "backToToday": "Retour à Aujourd'hui",
+    "notFound": "Oups, cette page n'existe pas."
   },
 
   "reading": {

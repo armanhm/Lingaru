@@ -98,8 +98,8 @@ export default function Dictation() {
         <PageHeader
           eyebrow="Listen carefully"
           title="Dictation"
-          backTo="/"
-          backLabel="Back to dashboard"
+          backTo="/practice"
+          backLabel={t("common.backToPractice")}
           gradient
         />
         <div className="card p-6">
@@ -124,8 +124,8 @@ export default function Dictation() {
         eyebrow="Listen carefully"
         title="Dictation"
         subtitle="Listen to a French sentence and type what you hear, accents and all."
-        backTo="/"
-        backLabel="Back to dashboard"
+        backTo="/practice"
+        backLabel={t("common.backToPractice")}
         gradient
       />
 

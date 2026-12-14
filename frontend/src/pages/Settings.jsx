@@ -1115,7 +1115,7 @@ export default function Settings() {
           </SectionCard>
 
           <SectionCard title="Coaching" description="Feedback and notification preferences" tint="from-success-500 to-info-500">
-            <FieldRow label="Coach tips" description="Show personalized coaching insights on the dashboard">
+            <FieldRow label="Coach tips" description="Show personalized coaching insights about your week">
               <Toggle checked={prefs.coaching_tips} onChange={(v) => setPref("coaching_tips", v)} />
             </FieldRow>
             <FieldRow label="Daily reminder" description="Receive a reminder to practice each day (requires Telegram)">

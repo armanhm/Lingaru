@@ -1243,16 +1243,6 @@
         "exam": "Prépa examen",
         "agentic": "Mode agent"
       },
-      "dial": "Compétences",
-      "target": "Objectif",
-      "skills": {
-        "vocab": "Vocabulaire",
-        "grammar": "Grammaire",
-        "listen": "Compréhension",
-        "speak": "Expression",
-        "read": "Lecture",
-        "write": "Rédaction"
-      },
       "recent": {
         "title": "Activité récente",
         "perWeek": "{{count}} cette semaine",

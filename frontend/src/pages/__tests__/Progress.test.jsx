@@ -214,15 +214,14 @@ describe("Progress: the label", () => {
 });
 
 describe("Progress: the overview moved from the dashboard", () => {
-  it("shows the stats and the skills dial above the label", async () => {
+  it("shows the stats above the label and no skills dial", async () => {
     setup();
     renderPage();
     const stats = await screen.findByTestId("progress-stats");
     expect(within(stats).getByText("4")).toBeInTheDocument();
     expect(within(stats).getByText("120")).toBeInTheDocument();
-    const dial = screen.getByRole("img", { name: "Skills" });
-    expect(within(dial).getByText("Vocabulary")).toBeInTheDocument();
-    expect(within(dial).getByText("Speaking")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Skills" })).toBeNull();
+    expect(screen.queryByText("Vocabulary")).toBeNull();
     expect(stats.compareDocumentPosition(screen.getByTestId("progress-label")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -265,14 +264,6 @@ describe("Progress: the overview moved from the dashboard", () => {
     renderPage();
     const exam = await screen.findByTestId("progress-exam");
     expect(within(exam).getByText("47")).toBeInTheDocument();
-  });
-
-  it("French: the overview speaks French", async () => {
-    await i18n.changeLanguage("fr");
-    setup();
-    renderPage();
-    const dial = await screen.findByRole("img", { name: "Compétences" });
-    expect(within(dial).getByText("Vocabulaire")).toBeInTheDocument();
   });
 });
 

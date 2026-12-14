@@ -22,7 +22,6 @@ import {
 import { badgeKey, markWord } from "../lib/marks";
 import { marginDate } from "../lib/frenchDate";
 import { activityLabel } from "../lib/activityLabel";
-import CompassDial from "../components/progress/CompassDial";
 import HybridHeader from "../components/progress/HybridHeader";
 import RecentActivity from "../components/progress/RecentActivity";
 import ExamCountdown from "../components/progress/ExamCountdown";
@@ -42,17 +41,6 @@ const TOP_LEVEL = 5;
 const RANKING_ROWS = 5;
 const HISTORY_ROWS = 5;
 const PENCIL_MARKS = 3;
-
-// The skills dial's starting figures (value and target out of 100), as the
-// dashboard drew them: no endpoint reports skills yet.
-const SKILLS = [
-  { key: "vocab", value: 78, target: 90 },
-  { key: "grammar", value: 64, target: 85 },
-  { key: "listen", value: 71, target: 85 },
-  { key: "speak", value: 52, target: 80 },
-  { key: "read", value: 81, target: 90 },
-  { key: "write", value: 58, target: 75 },
-];
 
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -98,8 +86,7 @@ function Failed({ t, onRetry, messageRef }) {
   );
 }
 
-// What the dashboard used to show: the mode, streak and XP, the skills dial,
-// the exam countdown (only with an exam date) and the week's activity.
+// What the dashboard used to show: the mode, streak and XP, the exam countdown (only with an exam date) and the week's activity.
 function Overview({ user, stats, trend }) {
   return (
     <>
@@ -107,7 +94,6 @@ function Overview({ user, stats, trend }) {
         <HybridHeader user={user} stats={stats} />
       </SheetBlock>
       <SheetBlock className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-2">
-        <CompassDial skills={SKILLS} />
         <div className="flex min-w-0 flex-col gap-8">
           <ExamCountdown examDate={user?.tcf_exam_date} />
           <RecentActivity trend={trend} />

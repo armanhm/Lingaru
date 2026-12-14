@@ -13,7 +13,7 @@ from .recording import record_mark
 
 logger = logging.getLogger(__name__)
 
-COUNTDOWNS = (10, 30, 90)  # seconds before each retry
+COUNTDOWNS = (5, 15, 45)  # seconds before each retry: a chain ends inside 2 minutes
 
 
 @shared_task(name="core.mark_practice_answer", bind=True, max_retries=3)
@@ -26,6 +26,7 @@ def mark_practice_answer(self, answer_id: int) -> dict:
     if answer.status != "pending":
         return {"status": answer.status}
     PracticeAnswer.objects.filter(pk=answer.pk).update(tries=F("tries") + 1)
+    failed = False
     try:
         mark = mark_answer(answer)
         with transaction.atomic():
@@ -40,6 +41,10 @@ def mark_practice_answer(self, answer_id: int) -> dict:
     except Exception as exc:
         # The type only: a provider's message may echo the learner's text.
         logger.warning("Marking practice answer %s failed: %s", answer.pk, type(exc).__name__)
+        failed = True
+    if failed:
+        # Outside the except block, so the retry carries no chained exception (and so no
+        # provider message) into the result backend.
         return _retry(self)
     return {"status": "marked"}
 

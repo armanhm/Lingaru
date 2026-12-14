@@ -10,7 +10,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.core.models import DailySession, MapPoint, PracticeAnswer
-from apps.core.practice.answers import requeue_stale, retry_pending_for
+from apps.core.practice.answers import queue_key, requeue_stale, retry_pending_for
 from apps.core.sessions.builder import session_date
 from apps.core.tasks import build_due_sessions
 
@@ -43,6 +43,14 @@ def _item(kind):
         "points": ["grammar:subj"],
         "level": "B1",
     }
+
+
+@pytest.fixture(autouse=True)
+def _clean_cache():
+    # The queue keys live in the cache, and answer ids repeat between tests.
+    cache.clear()
+    yield
+    cache.clear()
 
 
 @pytest.fixture
@@ -282,3 +290,65 @@ def test_transcribe_throttled(user):
         blocked = client.post("/api/media/transcribe/", {"audio": audio}, format="multipart")
     assert blocked.status_code == 429
     cache.clear()
+
+
+def test_send_holds_the_queue_key(session):
+    with patch(QUEUE) as delay, patch("django.db.transaction.on_commit", side_effect=lambda f: f()):
+        response = _post(_client(session.user), session, text=TEXT)
+        answer = PracticeAnswer.objects.get()
+        PracticeAnswer.objects.filter(pk=answer.pk).update(
+            created_at=timezone.now() - timedelta(minutes=3)
+        )
+        assert response.status_code == 200
+        assert requeue_stale(session) == 0
+    delay.assert_called_once_with(answer.id)
+    assert cache.get(queue_key(answer.id)) == 1
+
+
+def test_requeue_stale_skips_a_held_answer(session):
+    held = _pending(session, "w1")
+    free = _pending(session, "s1")
+    cache.add(queue_key(held.id), 1, 180)
+    with patch(QUEUE) as delay, patch("django.db.transaction.on_commit", side_effect=lambda f: f()):
+        assert requeue_stale(session) == 1
+        # A second open within the hold stacks no second chain.
+        assert requeue_stale(session) == 0
+    delay.assert_called_once_with(free.id)
+
+
+def test_nightly_retry_ignores_the_tries_cap(user, point):
+    recent = DailySession.objects.create(
+        user=user, date=session_date(user) - timedelta(days=2), practice=[_item("write")]
+    )
+    tired = _pending(recent, "w1", age=timedelta(days=2), tries=8)
+    with patch(QUEUE) as delay, patch("django.db.transaction.on_commit", side_effect=lambda f: f()):
+        assert requeue_stale(recent) == 0  # Today stops at 8 tries
+        assert retry_pending_for(user) == 1
+    delay.assert_called_once_with(tired.id)
+
+
+def test_nightly_retry_skips_a_held_answer(user, point):
+    recent = DailySession.objects.create(
+        user=user, date=session_date(user) - timedelta(days=1), practice=[_item("write")]
+    )
+    answer = _pending(recent, "w1", age=timedelta(days=1))
+    cache.add(queue_key(answer.id), 1, 180)
+    with patch(QUEUE) as delay, patch("django.db.transaction.on_commit", side_effect=lambda f: f()):
+        assert retry_pending_for(user) == 0
+    delay.assert_not_called()
+
+
+def test_nightly_retry_failure_is_not_a_build_failure(user):
+    learners = User.objects.filter(target_language="fr", is_active=True).count()
+    assert learners >= 1
+    with (
+        patch("apps.core.tasks.retry_pending_for", side_effect=RuntimeError("queue down")) as retry,
+        patch("apps.core.tasks.build_session"),
+        patch("apps.core.tasks.is_active", return_value=True),
+        patch("apps.core.tasks.session_date", return_value=date(2030, 1, 2)),
+        patch("apps.core.tasks.local_now") as now,
+    ):
+        now.return_value.hour = 3
+        result = build_due_sessions()
+    assert result == {"built": learners, "failed": 0}
+    assert user in [c.args[0] for c in retry.call_args_list]

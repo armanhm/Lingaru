@@ -1,5 +1,6 @@
 import json
 import logging
+import sys
 from datetime import date
 from unittest.mock import MagicMock, patch
 
@@ -124,6 +125,14 @@ def test_allowed_points_without_target(accord):
 @pytest.mark.parametrize("score", [25, "x", -1, True, None])
 def test_parse_mark_rejects_bad_score(score):
     mark = parse_mark(json.dumps(_mark(score=score)), {"grammar:subj"})
+    assert mark["score"] is None
+
+
+@pytest.mark.parametrize("literal", ["NaN", "Infinity", "-Infinity", str(10**400)])
+def test_parse_mark_rejects_nan_inf_and_huge(literal):
+    reply = json.dumps(_mark()).replace('"score": 13', f'"score": {literal}')
+    assert literal in reply
+    mark = parse_mark(reply, set())
     assert mark["score"] is None
 
 
@@ -331,7 +340,7 @@ def test_task_retry_countdowns(session):
         patch.object(mark_practice_answer, "retry", side_effect=spy),
     ):
         mark_practice_answer.delay(answer.id)
-    assert seen == [10, 30, 90]
+    assert seen == [5, 15, 45]
 
 
 def test_no_answer_text_in_logs(session, caplog):
@@ -343,3 +352,22 @@ def test_no_answer_text_in_logs(session, caplog):
     assert "prennent le bus" not in caplog.text
     answer.refresh_from_db()
     assert answer.status == "pending"
+
+
+def test_task_retries_outside_the_except_block(session):
+    # Called inside an except block, the retry would chain the provider's error (which may
+    # echo the answer) into the stored result.
+    answer = _answer(session)
+    handling = []
+    real_retry = mark_practice_answer.retry
+
+    def spy(*args, **kwargs):
+        handling.append(sys.exc_info()[1])
+        return real_retry(*args, **kwargs)
+
+    with (
+        patch(ROUTER, return_value=_router(error=RuntimeError(f"echo {ANSWER}"))),
+        patch.object(mark_practice_answer, "retry", side_effect=spy),
+    ):
+        mark_practice_answer.delay(answer.id)
+    assert handling == [None, None, None]

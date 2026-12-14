@@ -55,7 +55,8 @@ def allowed_points(level: str, target: MapPoint | None) -> list[MapPoint]:
 def _score(raw):
     if isinstance(raw, bool) or not isinstance(raw, int | float):
         return None
-    if not math.isfinite(raw) or not 0 <= raw <= MAX_SCORE:
+    # The range first: isfinite() overflows on a huge int, and NaN fails the range anyway.
+    if not 0 <= raw <= MAX_SCORE or not math.isfinite(raw):
         return None
     return raw
 

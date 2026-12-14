@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -13,7 +14,20 @@ MAX_TEXT = 1200
 MIN_SPEAK = 1
 STALE_AFTER = timedelta(minutes=2)
 RETRY_WINDOW = timedelta(days=7)
-MAX_TRIES = 8
+MAX_TRIES = 8  # the Today requeue stops here; the nightly retry is bounded by its window
+QUEUE_HOLD = 180  # seconds one queued chain holds its answer (5 + 15 + 45 s plus AI time)
+
+
+def queue_key(answer_id: int) -> str:
+    return f"core:practice-queue:{answer_id}"
+
+
+def queue_once(answer: PracticeAnswer) -> bool:
+    """Queue the answer's marking unless a chain queued in the last 3 minutes holds it."""
+    if not cache.add(queue_key(answer.id), 1, QUEUE_HOLD):
+        return False
+    queue_marking(answer)
+    return True
 
 
 class UnknownPracticeItem(Exception):
@@ -63,16 +77,12 @@ def send_answer(user, session, item, *, text=None, skip=False) -> PracticeAnswer
     except IntegrityError:
         return PracticeAnswer.objects.get(session=session, item_id=item["id"])
     if not skip:
-        queue_marking(answer)
+        queue_once(answer)
     return answer
 
 
 def _queue_all(answers) -> int:
-    count = 0
-    for answer in answers:
-        queue_marking(answer)
-        count += 1
-    return count
+    return sum(1 for answer in answers if queue_once(answer))
 
 
 def requeue_stale(session) -> int:
@@ -86,10 +96,11 @@ def requeue_stale(session) -> int:
 
 
 def retry_pending_for(user) -> int:
-    """Queue the learner's pending answers from the last 7 days (the nightly retry)."""
+    """Queue the learner's pending answers from the last 7 days (the nightly retry).
+
+    No tries cap: one chain a night for 7 nights at most, so an outage is caught.
+    """
     since = timezone.now() - RETRY_WINDOW
     return _queue_all(
-        PracticeAnswer.objects.filter(
-            user=user, status="pending", created_at__gte=since, tries__lt=MAX_TRIES
-        )
+        PracticeAnswer.objects.filter(user=user, status="pending", created_at__gte=since)
     )

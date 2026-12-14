@@ -51,12 +51,22 @@ def _build_due_sessions():
             if not is_active(user, now):
                 continue
             build_session(user, local_date)
-            built += 1
-            retry_pending_for(user)
         except Exception:
             failed += 1
             logger.exception("Building the session failed for user %s", user.pk)
+            continue
+        built += 1
+        _retry_pending(user)
     return {"built": built, "failed": failed}
+
+
+def _retry_pending(user):
+    """The nightly retry of the learner's pending practice answers; its failure is not a
+    failed build."""
+    try:
+        retry_pending_for(user)
+    except Exception:
+        logger.exception("Retrying pending practice answers failed for user %s", user.pk)
 
 
 @shared_task(name="core.run_followup")

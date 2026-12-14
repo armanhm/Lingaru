@@ -30,6 +30,7 @@ staticfiles/
 # Node / React
 node_modules/
 frontend/dist/
+frontend/dist-kit/
 frontend/build/
 
 # Playwright artifacts (keep e2e/__screenshots__/ committed for visual regression)

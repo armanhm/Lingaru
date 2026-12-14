@@ -2,51 +2,19 @@
 // Usage: node scripts/tokens/build.mjs [--check]
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { mixHex, skyColours } from './sky-colours.mjs';
+
+export { mixHex, skyColours };
 
 const root = new URL('../../', import.meta.url);
 const SOURCE = new URL('src/design/tokens.json', root);
 const CSS_OUT = new URL('src/design/tokens.css', root);
 const ARTIFACT_OUT = new URL('design/paper.tokens.json', root);
 
-const toHex = (n) => n.toString(16).padStart(2, '0').toUpperCase();
-
-// Linear mix of two #RRGGBB colours: `amount` of b, the rest a.
-export function mixHex(a, b, amount) {
-  let out = '#';
-  for (let i = 0; i < 3; i++) {
-    const x = parseInt(a.slice(1 + i * 2, 3 + i * 2), 16);
-    const y = parseInt(b.slice(1 + i * 2, 3 + i * 2), 16);
-    out += toHex(Math.round((1 - amount) * x + amount * y));
-  }
-  return out;
-}
-
 const rgba = (hex, alpha) =>
   `rgba(${[0, 1, 2].map((i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)).join(', ')}, ${alpha})`;
 
 const rem = (px) => `${+(px / 16).toFixed(4)}rem`;
-
-// The shipped sky colours: one entry per phase x weather, with the weather
-// mix taken for the phase's mode (night uses the dark mixes).
-export function skyColours(tokens) {
-  const out = [];
-  for (const [phase, p] of Object.entries(tokens.sky.phases)) {
-    for (const weather of ['clear', ...Object.keys(tokens.sky.weather)]) {
-      const w = tokens.sky.weather[weather]?.[p.mode];
-      const tint = (hex) => (w ? mixHex(hex, w.mix, w.amount) : hex);
-      out.push({
-        phase,
-        weather,
-        mode: p.mode,
-        field: tint(p.field),
-        glow: tint(p.glow),
-        ground: tint(p.ground),
-        glowOpacity: p.glowOpacity,
-      });
-    }
-  }
-  return out;
-}
 
 export function buildCss(tokens) {
   const out = [

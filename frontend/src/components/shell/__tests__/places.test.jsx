@@ -95,7 +95,7 @@ describe("places", () => {
   });
 
   it("placeFor covers every route in App.jsx", () => {
-    const skip = new Set(["/login", "/register", "/dictionary", "/*", "/dev/ui"]);
+    const skip = new Set(["/login", "/register", "/dictionary", "/*"]);
     const routes = appRoutes().filter((p) => !skip.has(p));
     expect(routes.length).toBeGreaterThan(40);
     for (const path of routes) {

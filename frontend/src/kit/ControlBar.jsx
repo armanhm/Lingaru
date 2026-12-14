@@ -1,0 +1,79 @@
+import { useTranslation } from "react-i18next";
+import { cx } from "../components/ui";
+import { LANGUAGES, PHASES, THEMES, WEATHERS } from "./kitState";
+
+// One row of choices as radio chips; the legend names the group.
+function Choice({ name, legend, value, options, onChange }) {
+  return (
+    <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-1.5 border-0 p-0">
+      <legend className="float-left mr-2 text-caption font-medium text-fg-2">{legend}</legend>
+      {options.map(({ key, label, lang }) => (
+        <label key={key} className="relative">
+          <input
+            type="radio"
+            name={`kit-${name}`}
+            value={key}
+            checked={value === key}
+            onChange={() => onChange(key)}
+            className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
+          />
+          <span
+            lang={lang}
+            className={cx(
+              "flex min-h-9 items-center rounded-full px-3 text-small",
+              "transition-colors duration-150 ease-out motion-reduce:transition-none",
+              "peer-focus-visible:ring-2 peer-focus-visible:ring-accent",
+              value === key ? "bg-accent text-on-accent" : "text-fg hover:bg-(--glass-fill)",
+            )}
+          >
+            {label}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+const AUTONYMS = { en: "English", fr: "Français" };
+
+/*
+ * The board's controls: the time of day and the weather (the sky the frames
+ * draw), the theme as Settings offers it, and the app language. Every frame
+ * follows them.
+ */
+export default function ControlBar({ state, onChange }) {
+  const { t } = useTranslation();
+  const set = (key) => (value) => onChange({ ...state, [key]: value });
+  return (
+    <div className="glass-sheet sticky top-3 z-30 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-panel px-4 py-3">
+      <Choice
+        name="phase"
+        legend={t("kit.controls.phase")}
+        value={state.phase}
+        options={PHASES.map((key) => ({ key, label: t(`kit.phases.${key}`) }))}
+        onChange={set("phase")}
+      />
+      <Choice
+        name="weather"
+        legend={t("kit.controls.weather")}
+        value={state.weather}
+        options={WEATHERS.map((key) => ({ key, label: t(`today.conditions.${key}`) }))}
+        onChange={set("weather")}
+      />
+      <Choice
+        name="theme"
+        legend={t("kit.controls.theme")}
+        value={state.theme}
+        options={THEMES.map((key) => ({ key, label: t(`settings.sky.${key === "sky" ? "follow" : key}`) }))}
+        onChange={set("theme")}
+      />
+      <Choice
+        name="lang"
+        legend={t("kit.controls.language")}
+        value={state.lang}
+        options={LANGUAGES.map((key) => ({ key, label: AUTONYMS[key], lang: key }))}
+        onChange={set("lang")}
+      />
+    </div>
+  );
+}

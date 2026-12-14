@@ -1444,5 +1444,50 @@
       "title": "Cartes mémoire",
       "subtitle": "Répétition espacée pour le vocabulaire déjà rencontré."
     }
+  },
+  "kit": {
+    "title": "Kit d'interface Lingaru",
+    "intro": "Les vrais jetons, composants et écrans, avec des données inventées et sans serveur. La barre du haut règle le ciel et la langue partout sur le tableau.",
+    "controls": {
+      "phase": "Moment de la journée",
+      "weather": "Météo",
+      "theme": "Thème",
+      "language": "Langue"
+    },
+    "phases": {
+      "night": "Nuit",
+      "dawn": "Aube",
+      "morning": "Matin",
+      "day": "Journée",
+      "evening": "Soir"
+    },
+    "sections": {
+      "tokens": "Jetons",
+      "tokensIntro": "Chaque ciel selon l'heure et la météo, les rôles de couleur, l'échelle typographique en Onest et les arrondis.",
+      "components": "Composants",
+      "componentsIntro": "Chaque composant du kit dans ses états, sur le ciel du moment.",
+      "screens": "Écrans",
+      "screensIntro": "Les vraies pages dans la vraie coque, en largeur téléphone et ordinateur. Un cadre se charge quand tu le fais défiler jusqu'à lui."
+    },
+    "tokens": {
+      "skies": "Ciels",
+      "colours": "Rôles de couleur",
+      "type": "Échelle typographique",
+      "radii": "Arrondis"
+    },
+    "screens": {
+      "today-fr": "Aujourd'hui, en apprenant le français",
+      "today-en": "Aujourd'hui, en apprenant l'anglais",
+      "practice": "S'entraîner",
+      "read": "Lire",
+      "ask": "Demander",
+      "you": "Toi",
+      "settings": "Paramètres",
+      "progress": "Progrès"
+    },
+    "sizes": {
+      "phone": "{{name}}, téléphone ({{width}} px)",
+      "desktop": "{{name}}, ordinateur ({{width}} px)"
+    }
   }
 }

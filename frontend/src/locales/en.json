@@ -1444,5 +1444,50 @@
       "title": "Flashcards",
       "subtitle": "Spaced repetition for vocabulary you've seen."
     }
+  },
+  "kit": {
+    "title": "Lingaru UI kit",
+    "intro": "The real tokens, components and screens, with made-up data and no server. The bar at the top sets the sky and the language everywhere on the board.",
+    "controls": {
+      "phase": "Time of day",
+      "weather": "Weather",
+      "theme": "Theme",
+      "language": "Language"
+    },
+    "phases": {
+      "night": "Night",
+      "dawn": "Dawn",
+      "morning": "Morning",
+      "day": "Day",
+      "evening": "Evening"
+    },
+    "sections": {
+      "tokens": "Tokens",
+      "tokensIntro": "Every sky by time of day and weather, the colour roles, the type scale in Onest and the radii.",
+      "components": "Components",
+      "componentsIntro": "Every kit component in its states, on the current sky.",
+      "screens": "Screens",
+      "screensIntro": "The real pages in the real shell, at phone and desktop width. A frame loads when it scrolls into view."
+    },
+    "tokens": {
+      "skies": "Skies",
+      "colours": "Colour roles",
+      "type": "Type scale",
+      "radii": "Radii"
+    },
+    "screens": {
+      "today-fr": "Today, learning French",
+      "today-en": "Today, learning English",
+      "practice": "Practice",
+      "read": "Read",
+      "ask": "Ask",
+      "you": "You",
+      "settings": "Settings",
+      "progress": "Progress"
+    },
+    "sizes": {
+      "phone": "{{name}}, phone ({{width}} px)",
+      "desktop": "{{name}}, desktop ({{width}} px)"
+    }
   }
 }

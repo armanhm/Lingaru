@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy } from "react";
 import { Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ToastProvider } from "./contexts/ToastContext";
@@ -63,14 +63,12 @@ const ReadHub = lazy(() => import("./pages/hubs/ReadHub"));
 const AskHub = lazy(() => import("./pages/hubs/AskHub"));
 const YouHub = lazy(() => import("./pages/hubs/YouHub"));
 
-// Dev-only component gallery: the import.meta.env.DEV guard is replaced by
-// `false` in production builds, so the lazy chunk is never emitted.
-const UiGallery = import.meta.env.DEV ? lazy(() => import("./pages/dev/UiGallery")) : null;
-
-export default function App() {
+// `sky` pins the sky by hand (the UI kit's frames, see SkyProvider); the app
+// itself never passes it.
+export default function App({ sky = null }) {
   return (
     <AuthProvider>
-    <SkyProvider>
+    <SkyProvider override={sky}>
     <SkyBackdrop />
       <LanguageProvider>
       <ModeProvider>
@@ -78,16 +76,6 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        {UiGallery && (
-          <Route
-            path="/dev/ui"
-            element={
-              <Suspense fallback={null}>
-                <UiGallery />
-              </Suspense>
-            }
-          />
-        )}
         <Route
           path="/"
           element={

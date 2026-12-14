@@ -160,6 +160,23 @@ describe("sky body cache", () => {
     expect(getSky).toHaveBeenCalledTimes(1);
     expect(JSON.parse(localStorage.getItem("sky-body")).key).toBe(keyFor(new Date()));
   });
+
+  it("an override (the UI kit) pins the sky, fetches nothing and stores nothing", async () => {
+    getSky.mockResolvedValue(body());
+    const { rerender } = render(
+      <SkyProvider override={{ phase: "evening", weather: "fog", theme: "sky" }}><Probe /></SkyProvider>,
+    );
+    await act(async () => {});
+    expect(screen.getByTestId("state")).toHaveTextContent("evening fog false sky");
+    expect(html.getAttribute("data-sky-phase")).toBe("evening");
+    expect(html.getAttribute("data-sky-weather")).toBe("fog");
+    expect(getSky).not.toHaveBeenCalled();
+
+    rerender(<SkyProvider override={{ phase: "evening", weather: "snow", theme: "night" }}><Probe /></SkyProvider>);
+    expect(screen.getByTestId("state")).toHaveTextContent("night snow true night");
+    expect(html.classList.contains("dark")).toBe(true);
+    expect(localStorage.getItem("theme")).toBeNull();
+  });
 });
 
 describe("first-paint script in index.html", () => {

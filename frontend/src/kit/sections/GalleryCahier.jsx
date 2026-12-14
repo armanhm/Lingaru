@@ -35,8 +35,8 @@ const MARKS = [
 ];
 
 const RANKS = [
-  { rank: 1, name: "Camille", value: "2 340 XP" },
-  { rank: 2, name: "Arman", value: "1 240 XP", isSelf: true },
+  { rank: 1, name: "Julien", value: "2 340 XP" },
+  { rank: 2, name: "Camille", value: "1 240 XP", isSelf: true },
   { rank: 3, name: "Marie-Charlotte de Montmorency", value: "12 345 XP" },
 ];
 

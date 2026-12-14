@@ -25,11 +25,19 @@ function readTheme() {
   }
 }
 
+function withTheme(theme, sky) {
+  if (theme === "day") return { ...sky, phase: "day", dark: false };
+  if (theme === "night") return { ...sky, phase: "night", dark: true };
+  return sky;
+}
+
 function resolveSky(theme, nowMs, sky) {
-  const live = skyFor({ nowMs, sky });
-  if (theme === "day") return { ...live, phase: "day", dark: false };
-  if (theme === "night") return { ...live, phase: "night", dark: true };
-  return live;
+  return withTheme(theme, skyFor({ nowMs, sky }));
+}
+
+// The kit's hand-picked sky, with the theme on top as for the live one.
+function pinSky(theme, phase, weather) {
+  return withTheme(theme, { phase, weather, dark: phase === "night" });
 }
 
 function applyToPage({ phase, weather, dark }) {
@@ -66,12 +74,19 @@ function localDate(nowMs) {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
-export function SkyProvider({ children }) {
+// `override` ({ phase, weather, theme }) is for the UI kit, which drives the sky by
+// hand: its phase and weather stand in for the live sky, its theme for the stored
+// choice. Nothing is fetched or stored then.
+export function SkyProvider({ children, override = null }) {
   const { user } = useAuth();
-  const [theme, setThemeState] = useState(readTheme);
+  const [storedTheme, setThemeState] = useState(readTheme);
   const [now, setNow] = useState(() => Date.now());
   const [fetched, setFetched] = useState(readCache); // { key, data }, kept on the device
 
+  const pinned = Boolean(override);
+  const theme = override?.theme ?? storedTheme;
+  const pinnedPhase = override?.phase;
+  const pinnedWeather = override?.weather;
   const signedIn = Boolean(user);
   const city = user?.city || "";
   const date = localDate(now);
@@ -84,7 +99,7 @@ export function SkyProvider({ children }) {
 
   // One request per local date (and per city): a body from yesterday never drives today.
   useEffect(() => {
-    if (!signedIn || fetched?.key === key) return undefined;
+    if (pinned || !signedIn || fetched?.key === key) return undefined;
     let current = true;
     getSky()
       .then((res) => {
@@ -96,22 +111,26 @@ export function SkyProvider({ children }) {
     return () => {
       current = false;
     };
-  }, [signedIn, key, fetched]);
+  }, [pinned, signedIn, key, fetched]);
 
   const sky = fetched && fetched.key === key ? fetched.data : null;
-  const state = useMemo(() => resolveSky(theme, now, sky), [theme, now, sky]);
+  const state = useMemo(
+    () => (pinned ? pinSky(theme, pinnedPhase, pinnedWeather) : resolveSky(theme, now, sky)),
+    [pinned, pinnedPhase, pinnedWeather, theme, now, sky],
+  );
 
   useLayoutEffect(() => {
     applyToPage(state);
   }, [state]);
 
   useEffect(() => {
+    if (pinned) return;
     try {
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       // storage unavailable: the choice lasts for this visit
     }
-  }, [theme]);
+  }, [pinned, theme]);
 
   const setTheme = useCallback((next) => {
     if (THEMES.includes(next)) setThemeState(next);

@@ -15,7 +15,7 @@
 
 @plugin '@tailwindcss/typography';
 
-/* Tailwind 3's `darkMode: "class"`: ThemeContext puts `.dark` on <html>, and
+/* Tailwind 3's `darkMode: "class"`: SkyContext puts `.dark` on <html>, and
    dark: styles apply to its descendants with one class of extra specificity,
    so a dark: colour still beats a plain hover: or focus: one. */
 @custom-variant dark (&:is(.dark *));

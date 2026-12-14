@@ -21,9 +21,9 @@ vi.mock("../contexts/AuthContext", () => ({
     logout: vi.fn(),
   }),
 }));
-vi.mock("../contexts/ThemeContext", () => ({
-  ThemeProvider: passthrough,
-  useTheme: () => ({ dark: false, toggle: vi.fn() }),
+vi.mock("../contexts/SkyContext", () => ({
+  SkyProvider: passthrough,
+  useSky: () => ({ phase: "day", weather: "clear", dark: false, theme: "sky", setTheme: vi.fn() }),
 }));
 vi.mock("../contexts/LanguageContext", () => ({ LanguageProvider: passthrough, useLanguage: () => ({}) }));
 vi.mock("../contexts/ModeContext", () => ({ ModeProvider: passthrough, useMode: () => ({}) }));

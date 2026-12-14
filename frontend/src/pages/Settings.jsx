@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
-import { useTheme } from "../contexts/ThemeContext";
+import { useSky } from "../contexts/SkyContext";
 import { useToast } from "../contexts/ToastContext";
 import client from "../api/client";
 import {
@@ -471,7 +471,7 @@ function timezoneOptions(current) {
 
 export default function Settings() {
   const { user, refreshUser } = useAuth();
-  const { dark, toggle: toggleTheme } = useTheme();
+  const { theme, setTheme } = useSky();
   const { showToast } = useToast();
   const { t, i18n } = useTranslation();
 
@@ -907,6 +907,9 @@ export default function Settings() {
                   <p id="profile-city-note" role={cityError ? "alert" : undefined} className={`mt-1 text-caption ${cityError ? "text-danger-600" : "text-surface-500"}`}>
                     {cityError || t("settings.profile.cityHint")}
                   </p>
+                  {!city.trim() && !cityError && (
+                    <p className="mt-1 text-caption text-surface-500">{t("settings.sky.addCity")}</p>
+                  )}
                 </div>
                 <div>
                   <label htmlFor="profile-timezone" className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">{t("settings.profile.timezone")}</label>
@@ -1029,11 +1032,30 @@ export default function Settings() {
 
       {/* Appearance tab */}
       {activeTab === "appearance" && (
-        <SectionCard title="Appearance" description="Theme and visual preferences" tint="from-accent-500 to-warn-500">
-          <FieldRow label="Theme" description="Switch between light and dark mode">
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-medium text-surface-600 dark:text-surface-400">{dark ? "Dark" : "Light"}</span>
-              <Toggle checked={dark} onChange={toggleTheme} />
+        <SectionCard title={t("settings.appearance.title")} description={t("settings.sky.description")} tint="from-accent-500 to-warn-500">
+          <FieldRow label={t("settings.sky.title")}>
+            <div className="space-y-2">
+              <div role="radiogroup" aria-label={t("settings.sky.title")} className="flex flex-wrap gap-2">
+                {["sky", "day", "night"].map((value) => (
+                  <label
+                    key={value}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer text-sm has-focus-visible:ring-2 has-focus-visible:ring-accent ${theme === value ? "border-primary-600 font-semibold" : "border-surface-200 dark:border-surface-600"}`}
+                  >
+                    <input
+                      type="radio"
+                      name="sky-theme"
+                      value={value}
+                      checked={theme === value}
+                      onChange={() => setTheme(value)}
+                      className="accent-primary-600"
+                    />
+                    {t(`settings.sky.${value === "sky" ? "follow" : value}`)}
+                  </label>
+                ))}
+              </div>
+              {!user?.city && (
+                <p className="text-caption text-surface-500">{t("settings.sky.addCity")}</p>
+              )}
             </div>
           </FieldRow>
         </SectionCard>

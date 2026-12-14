@@ -69,3 +69,7 @@ export const listFollowUps = (sessionKind, sessionId) =>
 // { correct, expected, explanation }.
 export const answerFollowUp = (id, number, answer) =>
   client.post(`/core/followups/${id}/answer/`, { number, answer });
+
+// The learner's sky: { available: false } or { available: true, sunrise, sunset, polar,
+// hourly: [{ at, code }] } (ISO UTC strings).
+export const getSky = () => client.get("/core/sky/");

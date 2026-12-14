@@ -12,7 +12,7 @@ const authValue = {
 const patch = vi.fn();
 
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
-vi.mock("../../contexts/ThemeContext", () => ({ useTheme: () => ({ dark: false, toggle: vi.fn() }) }));
+vi.mock("../../contexts/SkyContext", () => ({ useSky: () => ({ phase: "day", weather: "clear", dark: false, theme: "sky", setTheme: vi.fn() }) }));
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("../../api/client", () => ({
   default: { patch: (...a) => patch(...a), get: vi.fn(() => Promise.resolve({ data: {} })), put: vi.fn() },

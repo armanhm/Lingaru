@@ -2,7 +2,8 @@ import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ToastProvider } from "./contexts/ToastContext";
-import { ThemeProvider } from "./contexts/ThemeContext";
+import { SkyProvider } from "./contexts/SkyContext";
+import SkyBackdrop from "./components/sky/SkyBackdrop";
 import { ModeProvider } from "./contexts/ModeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import Layout from "./components/Layout";
@@ -64,8 +65,9 @@ const UiGallery = import.meta.env.DEV ? lazy(() => import("./pages/dev/UiGallery
 
 export default function App() {
   return (
-    <ThemeProvider>
     <AuthProvider>
+    <SkyProvider>
+    <SkyBackdrop />
       <LanguageProvider>
       <ModeProvider>
       <ToastProvider>
@@ -148,7 +150,7 @@ export default function App() {
       </ToastProvider>
       </ModeProvider>
       </LanguageProvider>
+    </SkyProvider>
     </AuthProvider>
-    </ThemeProvider>
   );
 }

@@ -341,6 +341,14 @@
       "saveButton": "Save mode and level",
       "errorToast": "Failed to save"
     },
+    "sky": {
+      "title": "Sky",
+      "description": "How the sky behind the app looks",
+      "follow": "Follow my sky",
+      "day": "Always day",
+      "night": "Always night",
+      "addCity": "Add your city so the sky follows your weather."
+    },
     "appearance": {
       "title": "Appearance",
       "description": "Theme and visual preferences",

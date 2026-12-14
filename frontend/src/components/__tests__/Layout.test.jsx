@@ -9,8 +9,8 @@ const authValue = {
   logout: vi.fn(),
 };
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
-vi.mock("../../contexts/ThemeContext", () => ({
-  useTheme: () => ({ dark: false, toggle: vi.fn() }),
+vi.mock("../../contexts/SkyContext", () => ({
+  useSky: () => ({ phase: "day", weather: "clear", dark: false, theme: "sky", setTheme: vi.fn() }),
 }));
 vi.mock("../OnboardingModal", () => ({ default: () => null }));
 

@@ -8,8 +8,8 @@ import i18n from "../../i18n";
 vi.mock("../../contexts/AuthContext", () => ({
   useAuth: () => ({ user: { username: "ada", mode: "general", target_language: "fr" }, logout: vi.fn() }),
 }));
-vi.mock("../../contexts/ThemeContext", () => ({
-  useTheme: () => ({ dark: false, toggle: vi.fn() }),
+vi.mock("../../contexts/SkyContext", () => ({
+  useSky: () => ({ phase: "day", weather: "clear", dark: false, theme: "sky", setTheme: vi.fn() }),
 }));
 vi.mock("../OnboardingModal", () => ({ default: () => null }));
 

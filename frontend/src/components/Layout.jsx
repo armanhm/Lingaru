@@ -8,7 +8,7 @@ import {
   ChevronDownIcon, SettingsIcon, LogOutIcon, SidebarCollapseIcon, SidebarExpandIcon,
 } from "./icons";
 import { useAuth } from "../contexts/AuthContext";
-import { useTheme } from "../contexts/ThemeContext";
+import { useSky } from "../contexts/SkyContext";
 import { filterNavForMode } from "../lib/modeConfig";
 import { isTcfLearner } from "../lib/tcf";
 import { navIcon } from "../lib/navIcon";
@@ -62,7 +62,7 @@ const INSET_RING =
 
 // ── UserMenu ─────────────────────────────────────────────────────────────────
 function UserMenu({ user, collapsed, onLogout, onNavigate }) {
-  const { dark, toggle } = useTheme();
+  const { dark, setTheme } = useSky();
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -144,7 +144,7 @@ function UserMenu({ user, collapsed, onLogout, onNavigate }) {
               role="switch"
               aria-checked={dark}
               aria-label={t("settings.appearance.darkMode")}
-              onClick={toggle}
+              onClick={() => setTheme(dark ? "day" : "night")}
               className={cx(
                 "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border",
                 "after:absolute after:-inset-y-2 after:inset-x-0 after:content-['']",

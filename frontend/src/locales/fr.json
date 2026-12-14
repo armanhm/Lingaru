@@ -341,6 +341,14 @@
       "saveButton": "Enregistrer mode et niveau",
       "errorToast": "Échec de l'enregistrement"
     },
+    "sky": {
+      "title": "Ciel",
+      "description": "L'aspect du ciel derrière l'appli",
+      "follow": "Suivre mon ciel",
+      "day": "Toujours le jour",
+      "night": "Toujours la nuit",
+      "addCity": "Ajoute ta ville pour que le ciel suive ta météo."
+    },
     "appearance": {
       "title": "Apparence",
       "description": "Thème et préférences visuelles",

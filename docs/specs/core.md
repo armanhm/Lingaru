@@ -582,7 +582,7 @@ For listening and reading only. It is shown beside the exam band and never sets 
 - Counted: attempts from any source except exam prep, with skill listening or reading, in the last 60 days, not `helped`, with a result, and with at least one word, grammar or trap point that has a `cefr_level`. Theme points are ignored. An attempt's level is the highest `cefr_level` among those points.
 - Fewer than 15 counted answers: no band (`band` null, with `answers`).
 - Otherwise the highest level L where the answers at L or above number at least 15 and at least 75% are right. If none qualifies, the band is A1 ("about A1").
-- Writing and speaking: `practised` is false. Daily sessions have no writing or speaking items yet, so the tiles say "not practised yet".
+- Writing and speaking: the daily band is the median level of the marked morning answers (slice 5b, "The report" below). Without any, `practised` is false and the tiles say "not practised yet".
 
 ## Status and the overall line
 
@@ -642,7 +642,128 @@ Both need a staff login (`staff_member_required`) and show data read-only.
 ## Deviations and later work (slice 5)
 
 - No predicted level at the exam date, no stored band history and no per-section target.
-- Writing and speaking get no daily work band until daily sessions practise them.
+- Writing and speaking got no daily work band until slice 5b added the morning items.
 - "Daily work" is every answer outside exam prep, not only the morning session.
 - From B1 up there is one test per section per level, so a remembered retake can count. This is accepted.
 - Exams other than the TCF Canada are not covered.
+
+# Slice 5b: writing and speaking in the morning session
+
+Design: `docs/superpowers/specs/2026-12-04-core-writing-speaking-design.md`. Each session now carries two more items, one to write and one to speak, marked by the AI in the background. For learners of French only; learners of English get 404 as everywhere else in the core.
+
+## The two items
+
+`DailySession.practice` (JSON list, migration `0013_practice`) holds up to two items. Each is `{id, kind, prompt, skill, points, level}`:
+
+- `w1`: kind `write`, skill `writing`.
+- `s1`: kind `speak`, skill `speaking`.
+- `points` is the one target point the item practises. `level` is the learner's level when the session was built.
+
+The target is the first grammar or trap target of the session, else the first target of any kind (`practice_target` in `practice/prompts.py`). A session with no target has no items. Sessions built before this release have none either (the list defaults to empty).
+
+The items sit after the questions and the examples. The session's `minutes` adds 5 for the writing item and 2 for the speaking item.
+
+## Prompts and fallback
+
+The AI call that writes the questions (slice 2) also asks for a `write` and a `speak` prompt. Both are in French, quote the target's French label exactly, and stay under 300 characters. The reply's prompts are used only when both pass `valid_prompt`: a string of 20 to 300 characters that contains the target's French label (ignoring case). If either fails, or the session has no AI questions, the session uses the fallback for both.
+
+The fallback (`fallback_practice`) needs no AI. It picks a hand-written template from `data/write_speak_prompts_fr.json` (MIT licence, French) by item kind and level (A1 to C1; C2 uses C1, an unknown level uses A2). The template has `{topic}` and `{point}`. The topic is the article's title, cut to 80 characters, or "ta journée" when the session has no article. The point is the target's French label.
+
+## Answers
+
+`PracticeAnswer` (table `core_practice_answers`), unique on `(session, item_id)`:
+
+| Field | Meaning |
+|---|---|
+| `kind`, `item_id` | The item answered. |
+| `given` | The text the learner wrote, or the transcript of what they said. Empty for a skip. |
+| `status` | `pending`, `marked` or `skipped`. |
+| `result` | The mark (below), once marked. |
+| `tries` | How many times marking was tried. |
+| `created_at`, `marked_at` | When it was sent and when it was marked. |
+
+Audio is never stored. The browser records, the server turns it into text through the existing `POST /api/media/transcribe/`, and the page sends only the text. The learner sees the transcript, read only, and can "Record again" before sending.
+
+Lengths: a written answer is 20 to 1200 characters, a spoken one 1 to 1200 characters (after trimming). Recording stops by itself at 90 seconds.
+
+## Marking
+
+`mark_answer` (`practice/marking.py`) makes one AI call, task `writing`, in the background (never in a request). The prompt carries the item's prompt, the target, the learner's level, up to 40 allowed point keys and the answer. The allowed points are the target first, then grammar and trap points at or below the level, heaviest TCF weight first. A spoken answer adds a note not to mark punctuation, capitals or spelling that only a transcript could cause.
+
+The reply is read strictly (`parse_mark`). The mark is:
+
+- `score`: a number from 0 to 20. A mark with no valid score is not usable.
+- `level`: one of A1 to C2, else null.
+- `corrections`: at most 3, most important first. Each has `original`, `corrected` and `reason` (all non-empty) and `point`, which is one of the allowed keys or null.
+- `target_used`: true, false, or null when the learner did not try the target.
+
+An unusable reply counts as a failed try.
+
+## The job and its retries
+
+Sending a text answer stores it as `pending` and, once the transaction commits, queues `core.mark_practice_answer`. The job counts a try, marks the answer and records it in one transaction. A failed try is retried after 10, 30 and 90 seconds (3 retries, so 4 tries from one queueing). It logs only the error type, never the learner's text. After the last try the answer stays `pending`.
+
+A pending answer is queued again, with `tries` below 8 as the bound, in two places:
+
+- `GET /api/core/today/?open=1` queues the session's pending answers that are more than 2 minutes old.
+- The nightly run queues the learner's pending answers from the last 7 days.
+
+If the queue is down, the answer stays pending and these two catch it. An answer whose item is no longer in its session stays pending.
+
+## What is recorded
+
+When an answer is marked, two kinds of attempts are recorded (`practice/recording.py`), each once (the job is safe to repeat):
+
+- One for the whole answer: source `core_write` or `core_speak`, ref `practice:<answer id>`, skill `writing` or `speaking`, right when the score is 14 or more (70% of 20, the report's exam pass mark), `score` as the score over 20, and the `level` the marker gave. It has no map points and no spotting.
+- One per map point the mark touched, ref `practice:<answer id>:<point key>`, skill `structures`. Each correction that names a point is a wrong attempt on it, with the learner's words and the fix. The target is a right attempt when `target_used` is true and a wrong one when it is false; null records none. Each point is recorded once, and a correction on the target wins. These feed the learner model like any attempt.
+
+`Attempt.level` (new, blank by default) stores the level an answer was judged at. A skipped answer records nothing.
+
+## The report
+
+The writing and speaking tiles of the TCF report (slice 5) get a daily work band from these attempts (`level_band` in `report/bands.py`, `_practice_levels` in `report/build.py`):
+
+- Counted: attempts with source `core_write` or `core_speak`, the matching skill and a level, in the last 60 days.
+- Fewer than 5: no band (`band` null, with `answers`).
+- Otherwise the median level (the lower middle one when the count is even).
+- `practised` is true once there is at least one such answer. The exam band still decides the status.
+
+## API (slice 5b)
+
+Both endpoints need authentication (401) and a learner of French (404).
+
+`GET /api/core/today/` gains `practice`: a list of `{id, kind, prompt, answer}`. `answer` is null before one is sent, else `{id, status, given, mark}`. `mark` is null unless the status is `marked`, then `{score, level, corrections, target_used}`, where each correction has `original`, `corrected`, `reason`, `point` and `label_fr` (the point's French label, or null). The items are built in a fixed number of queries.
+
+`POST /api/core/today/practice/` with `{"session_id": int, "item_id": "w1", "text": "..."}` or `{"session_id": int, "item_id": "w1", "skip": true}`.
+
+- A missing field gives 400. Text outside the length rules gives 400.
+- An unknown or foreign session, a `session_id` outside 1 to 2**63-1, or an item the session does not have gives 404.
+- The first answer to an item wins. A repeat returns the stored answer and queues nothing.
+- The response is the item as above: `{id, kind, prompt, answer}`, with the answer `pending` (or `skipped`).
+
+`GET /api/core/today/practice/<answer id>/` returns the same shape for one of the learner's own answers. The page polls it. Another learner's answer gives 404.
+
+`POST /api/media/transcribe/` is now throttled to 60 requests an hour per user (`DEFAULT_THROTTLE_RATES`, scope `transcribe`). Past that it answers 429, and the speaking item says so.
+
+## Screens (slice 5b)
+
+`frontend/src/components/core/practice/` (`WriteItem.jsx`, `SpeakItem.jsx`, `PracticeMark.jsx`, `usePracticeAnswer.js`), used by `pages/Today.jsx`.
+
+- Writing: a text box, "Send for marking" and "Not today" (a skip).
+- Speaking: record, with a running time, then the transcript, "Record again" and "Send for marking".
+- A pending answer is checked every 2 seconds for 2 minutes, then the page says the answer will be marked later. Opening the sheet again checks again.
+- The mark shows the learner's text as written, the level large in ink blue with the score muted, up to 3 corrections as a dotted list, and a line in the ok colour when the target was used right. English and French strings.
+
+## Rules (slice 5b)
+
+- Audio is never stored and never leaves the transcribe call.
+- The learner's text is never logged.
+- The AI is never used in a request; marking runs in the background.
+- A failed marking never breaks the session. The answer stays pending until it is marked.
+- Tests fake the AI and speech-to-text.
+
+## Deviations and later work (slice 5b)
+
+- One writing and one speaking item a day, on one target point.
+- A skipped item stays skipped for that session.
+- No mark history page and no staff page for these answers yet.

@@ -1,6 +1,6 @@
 # Lingaru Core
 
-The core keeps two things for learners of French: a **map** of what there is to learn, and a **record of every practice attempt**. Slice 1 is the map and the attempt record, shown as the mistake journal grouped by what the mistakes are about. Slice 2 adds a daily session and the Today page (see "Each morning" below). Slice 3a makes it learn from you (see "What it learns about you"). Slice 3b adds review sessions and English-to-French traps (see "Review" and "Traps"). Slice 4 adds follow-up questions (see "Ask about a question"). Slice 5 adds the TCF target and report (see "Your TCF report"). Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
+The core keeps two things for learners of French: a **map** of what there is to learn, and a **record of every practice attempt**. Slice 1 is the map and the attempt record, shown as the mistake journal grouped by what the mistakes are about. Slice 2 adds a daily session and the Today page (see "Each morning" below). Slice 3a makes it learn from you (see "What it learns about you"). Slice 3b adds review sessions and English-to-French traps (see "Review" and "Traps"). Slice 4 adds follow-up questions (see "Ask about a question"). Slice 5 adds the TCF target and report (see "Your TCF report"). Slice 5b adds writing and speaking to the morning session (see "Write and speak"). Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
 
 ## The map
 
@@ -39,6 +39,7 @@ Every night the core builds a short session for each active learner of French. A
 - **The weather** in your city: a short French bulletin and three weather words. Set your city in Settings. Without a city, the weather part is left out.
 - **Up to eight questions** (multiple choice, true or false, short answer). They practise up to three points chosen from what the core knows about you (mistakes that came back, then points due for review or still weak) and add up to three new words at your level. The answer is shown, with an explanation, as soon as you answer. Nothing on the page gives an answer away: a word's translation stays hidden while a question still asks about it. Your answers are recorded like any other practice, so they feed the mistake journal.
 - **Example sentences**, when the AI wrote the session. They appear once you have answered every question.
+- **Write and speak**: a short writing task and a short speaking task after the questions (see "Write and speak" below).
 - **How this was made**, folded: which mistakes and new words were chosen, why the article, the weather, and how the questions were written.
 
 Find it as **Today** in the navigation, or in the widget at the top of the dashboard. The News front page marks the article your session uses with a note, "dans ta séance du jour".
@@ -113,13 +114,25 @@ With a target, "Report" appears in the sidebar under Today, and Today shows a li
 
 - **Four tiles**: listening, reading, writing and speaking. Each shows a band with its NCLC range ("B2, about NCLC 7 to 8"). The app never claims one exact NCLC number.
 - **Exam practice decides.** The big band comes from your exam tests of the last 60 days. Every try counts, retakes too. A test is passed at 70%. You need 3 tests in a section to get a band. The band is the highest level at which you passed at least 2 tests at that level or above. If you passed none, it reads "below B1" (the lowest level you tried).
-- **Daily work** is shown under it for listening and reading: "Daily work: about B2". It comes from your answers of the last 60 days outside exam prep (without hints), at least 15 of them, at the highest level where 75% are right. It never decides your status, because daily questions are easier than the exam. Writing and speaking say "not practised yet".
+- **Daily work** is shown under it for listening and reading: "Daily work: about B2". It comes from your answers of the last 60 days outside exam prep (without hints), at least 15 of them, at the highest level where 75% are right. It never decides your status, because daily questions are easier than the exam. Writing and speaking show "Daily work: about B1" once you have at least 5 marked morning answers in the last 60 days (the middle level of your marks), and "not practised yet" before.
 - **Status** per tile: "At target", "Below target" or "Not enough exam practice yet" (for example "1 test, 3 needed").
 - **The top line** says "On track", "Behind on writing and speaking", or "Not enough exam practice yet in speaking", and the weeks left to your exam ("exam in 19 weeks", "this week", or a link to update a date that has passed). If your target is the top of its band (NCLC 6, 8 or 10), a line adds that it needs the top of the band.
 - **Mistakes that came back.** For each of the last 8 weeks (Monday to Sunday), of your answers on points you had once fixed, how many were wrong. A week needs at least 10 such answers to show a bar, and the chart needs 2 such weeks. The caption reads "This week 12%, down from 31%."
 - **Strongest and weakest.** Your 3 strongest and 3 weakest points, from points you answered at least 5 times. With fewer than 6 such points they are split in half instead.
 
 The report uses no AI. It is worked out from your own records each time you open it, so it is always current. Staff see every TCF learner on `/admin/tcf-reports/` (one line each: target, weeks left, exam band per section, the came-back rate over the last 4 weeks, the status), and each line opens that learner's report read-only. The API is `GET /api/core/report/`; without a target it answers 404 with the code `no_target`. Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
+
+## Write and speak
+
+After the questions, Today has two more tasks on one point you are practising: a short text to write and something to say aloud. The prompts are in French. The AI writes them with the session, and if its prompts are not good enough, a hand-written one for your level is used instead (the topic is the article's title, or "ta journée").
+
+- **Writing**: 20 to 1200 characters, then "Send for marking". "Not today" skips it.
+- **Speaking**: record up to 90 seconds, read the transcript, record again if you like, then send it for marking. The audio is turned into text and thrown away. Only the text is kept. The speech-to-text step is limited to 60 recordings an hour.
+- **Marking** is done by the AI in the background, so you do not wait. The page checks every 2 seconds for 2 minutes, then says it will be marked later; open Today again and it checks again. A failed try is repeated after 10, 30 and 90 seconds, and anything still waiting is tried again when you open Today and during the night run.
+- **The mark** shows your text, your level (for example B1) with the score out of 20, up to 3 corrections each with a one-line reason in English, and a line when you used the target point right.
+- **What it feeds.** A score of 14 or more counts as a right answer. Each corrected point counts as a mistake on that point, and the target counts as right or wrong when you tried it. It also feeds the writing and speaking tiles of your TCF report.
+
+The API is `POST /api/core/today/practice/` (send or skip) and `GET /api/core/today/practice/<id>/` (poll). Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).
 
 ## Motion
 
@@ -133,5 +146,6 @@ The pages show the work the core did, lightly. The steps of a session or review 
 - Follow-ups: `backend/apps/core/followups/` (`limits.py`, `hints.py`, `tools.py`, `prompts.py`, `loop.py`, `views.py`, `serializers.py`), tasks `core.run_followup` and `core.delete_old_followups`, tool calling in `backend/services/llm/` (`tools.py`, `pool.py`).
 - Learner model: `backend/apps/core/learner/` (`state.py`, `ranking.py`, `interests.py`, `difficulty.py`, `settle.py`, `feedback.py`), command `rebuild_learner_state`.
 - Frontend: `frontend/src/components/core/MistakesByPoint.jsx`, `frontend/src/pages/Today.jsx`, `frontend/src/components/core/TodayWidget.jsx`, `SessionQuestion.jsx`, `ReviewLine.jsx`, `WrittenLines.jsx`, `frontend/src/pages/Review.jsx`, `frontend/src/lib/playOnce.js`, `nextReview.js`, `InterestsCard.jsx`, `SessionRating.jsx`, `FeedbackToggle.jsx`, `FollowUpPanel.jsx`, `frontend/src/components/settings/InterestsGroup.jsx`.
+- Writing and speaking: `backend/apps/core/practice/` (`prompts.py`, `marking.py`, `recording.py`, `tasks.py`, `answers.py`), data `data/write_speak_prompts_fr.json`, `frontend/src/components/core/practice/`.
 - TCF report: `backend/apps/core/report/` (`bands.py`, `came_back.py`, `build.py`, `views.py`, `staff.py`), staff templates under `backend/apps/core/templates/core/`, `frontend/src/pages/Report.jsx`, `frontend/src/components/core/report/`, `frontend/src/lib/tcf.js`.
 - Operations: see [Deployment and Operations](Deployment-and-Operations.md#seeding-content).

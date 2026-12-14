@@ -173,7 +173,6 @@
     "weather": "La météo",
     "practice": "Exercices",
     "examples": "Exemples",
-    "madeForYou": "Préparé pour toi",
     "howMade": "Comment cette séance a été préparée",
     "start": "Commencer",
     "keyWords": "Mots clés",
@@ -233,7 +232,7 @@
       "too_hard": "trop difficile"
     },
     "interests": {
-      "title": "Qu'aimes-tu lire ? Choisis quelques thèmes.",
+      "title": "Qu'aimes-tu lire ?",
       "topics": "Thèmes",
       "save": "Enregistrer",
       "skip": "Passer"

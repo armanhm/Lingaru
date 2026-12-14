@@ -173,9 +173,10 @@ describe("Today", () => {
     // The examples wait until every question is answered.
     expect(screen.queryByText("Il pleut.")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Examples" })).not.toBeInTheDocument();
-    const details = screen.getByText("How this was made").closest("details");
-    expect(details).not.toHaveAttribute("open");
-    expect(within(details).getByText("Wrote 3 questions")).toBeInTheDocument();
+    // How the session was made waits, collapsed, at the end.
+    const howMade = screen.getByRole("button", { name: "How this was made" });
+    expect(howMade).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("Wrote 3 questions")).not.toBeVisible();
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
@@ -209,7 +210,7 @@ describe("Today", () => {
     getToday.mockResolvedValue(reply());
     renderToday();
     const words = await screen.findByRole("list", { name: "Key words" });
-    const steps = screen.getByRole("list", { name: "How this was made" });
+    const steps = screen.getByRole("list", { name: "How this was made", hidden: true });
     for (const list of [words, steps]) {
       for (const el of [list, ...list.querySelectorAll("*")]) {
         expect(el.className).not.toMatch(/truncate|text-ellipsis|overflow-hidden/);
@@ -463,34 +464,52 @@ describe("Today shows the work", () => {
     "Wrote 3 questions",
   ];
 
-  it("writes in the first three steps under the date the first time a session opens, not on a later visit", async () => {
-    getToday.mockResolvedValue(reply({ steps: fourSteps }));
+  it("keeps how the session was made collapsed at the end, and writes the steps in the first time a session opens", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(
+      reply({ steps: fourSteps, practice: [{ id: "w1", kind: "write", prompt: "Écris trois phrases.", answer: null }] }),
+    );
     const first = renderToday();
-    const made = await screen.findByRole("list", { name: "Made for you" });
-    const lines = within(made).getAllByRole("listitem");
-    expect(lines.map((li) => li.textContent)).toEqual(fourSteps.slice(0, 3));
+    const toggle = await screen.findByRole("button", { name: "How this was made" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("list", { name: "How this was made" })).not.toBeInTheDocument();
+    // Nothing of it near the top: it follows the questions and the writing.
+    const write = screen.getByRole("region", { name: "Write" });
+    expect(write.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText("Made for you")).not.toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const list = screen.getByRole("list", { name: "How this was made" });
+    expect(toggle).toHaveAttribute("aria-controls", list.parentElement.id);
+    const lines = within(list).getAllByRole("listitem");
+    expect(lines).toHaveLength(4);
     lines.forEach((li, i) => {
+      expect(li).toHaveTextContent(fourSteps[i]);
       expect(li).toHaveClass("motion-pen");
       expect(li.style.getPropertyValue("--motion-delay")).toBe(`${i * 90}ms`);
     });
-    // The full list stays under "How this was made".
-    expect(within(screen.getByRole("list", { name: "How this was made" })).getAllByRole("listitem")).toHaveLength(4);
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("list", { name: "How this was made" })).not.toBeInTheDocument();
     first.unmount();
 
     renderToday();
-    const again = await screen.findByRole("list", { name: "Made for you" });
-    for (const li of within(again).getAllByRole("listitem")) {
+    await user.click(await screen.findByRole("button", { name: "How this was made" }));
+    for (const li of within(screen.getByRole("list", { name: "How this was made" })).getAllByRole("listitem")) {
       expect(li).not.toHaveClass("motion-pen");
     }
   });
 
   it("writes the steps in again for the next session", async () => {
+    const user = userEvent.setup();
     const first = renderToday();
-    await screen.findByRole("list", { name: "Made for you" });
+    await screen.findByRole("button", { name: "How this was made" });
     first.unmount();
     getToday.mockResolvedValue(reply({ id: 8 }));
     renderToday();
-    const made = await screen.findByRole("list", { name: "Made for you" });
+    await user.click(await screen.findByRole("button", { name: "How this was made" }));
+    const made = screen.getByRole("list", { name: "How this was made" });
     expect(within(made).getAllByRole("listitem")[0]).toHaveClass("motion-pen");
   });
 
@@ -498,7 +517,7 @@ describe("Today shows the work", () => {
     getToday.mockResolvedValue(reply({ steps: [] }));
     renderToday();
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByRole("list", { name: "Made for you" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "How this was made" })).not.toBeInTheDocument();
   });
 
   it("brings the questions in one after another", async () => {
@@ -594,20 +613,38 @@ describe("Today feedback and interests", () => {
     getToday.mockResolvedValue(reply({ interests_set: false, feedback: fb() }));
     saveInterests.mockResolvedValue({ data: { set: true, topics: [] } });
     renderToday();
-    await screen.findByText("What do you like to read about? Pick a few.");
+    await screen.findByText("What do you like to read?");
     await userEvent.click(screen.getByRole("button", { name: "Culture" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(screen.queryByText("What do you like to read about? Pick a few.")).not.toBeInTheDocument(),
+      expect(screen.queryByText("What do you like to read?")).not.toBeInTheDocument(),
     );
     expect(saveInterests).toHaveBeenCalledWith({ picked: ["culture"] });
+  });
+
+  it("asks for interests in a slim strip at the top of the session: one glass row, the topics in one scrolling row", async () => {
+    getToday.mockResolvedValue(reply({ interests_set: false, feedback: fb() }));
+    renderToday();
+    const strip = await screen.findByRole("region", { name: "What do you like to read?" });
+    expect(strip).toHaveClass("glass");
+    const topics = within(strip).getByRole("group", { name: "Topics" });
+    expect(topics).toHaveClass("w-max");
+    expect(topics.parentElement).toHaveClass("overflow-x-auto");
+    expect(within(strip).getByRole("button", { name: "Save" })).toBeInTheDocument();
+    expect(within(strip).getByRole("button", { name: "Skip" })).toBeInTheDocument();
+    // In the session column, before the article; not in the header or the rail.
+    expect(strip.closest("header")).toBeNull();
+    expect(strip.closest("aside")).toBeNull();
+    const read = screen.getByRole("region", { name: "Read" });
+    expect(strip.compareDocumentPosition(read) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(strip.parentElement).toBe(read.parentElement);
   });
 
   it("does not show the card once interests are set", async () => {
     getToday.mockResolvedValue(reply({ interests_set: true, feedback: fb() }));
     renderToday();
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByText("What do you like to read about? Pick a few.")).not.toBeInTheDocument();
+    expect(screen.queryByText("What do you like to read?")).not.toBeInTheDocument();
   });
 
   it("skip hides the card", async () => {
@@ -616,7 +653,7 @@ describe("Today feedback and interests", () => {
     renderToday();
     await userEvent.click(await screen.findByRole("button", { name: "Skip" }));
     await waitFor(() =>
-      expect(screen.queryByText("What do you like to read about? Pick a few.")).not.toBeInTheDocument(),
+      expect(screen.queryByText("What do you like to read?")).not.toBeInTheDocument(),
     );
     expect(saveInterests).toHaveBeenCalledWith({ skip: true });
   });
@@ -749,7 +786,7 @@ describe("Today feedback and interests", () => {
     authValue.user.target_language = "en";
     renderToday();
     expect(await screen.findByText("Here is your day.")).toBeInTheDocument();
-    expect(screen.queryByText("What do you like to read about? Pick a few.")).not.toBeInTheDocument();
+    expect(screen.queryByText("What do you like to read?")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Not useful" })).not.toBeInTheDocument();
     expect(sendFeedback).not.toHaveBeenCalled();
   });
@@ -1121,11 +1158,11 @@ describe("Today on the sky", () => {
     expect(within(focus).getByText("le subjonctif présent")).toHaveAttribute("lang", "fr");
     expect(within(focus).getByText("2 old mistakes came back.")).toBeInTheDocument();
     expect(await within(rail).findByRole("region", { name: "Word of the day" })).toBeInTheDocument();
-    // The session, and the first steps of how it was made, are not in the rail.
+    // The session, and how it was made, are not in the rail.
     expect(within(rail).queryByText("Le marché du matin")).not.toBeInTheDocument();
     expect(screen.getByText("Le marché du matin")).toBeInTheDocument();
-    expect(within(rail).queryByRole("list", { name: "Made for you" })).not.toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "Made for you" })).toBeInTheDocument();
+    expect(within(rail).queryByRole("button", { name: "How this was made" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "How this was made" })).toBeInTheDocument();
   });
 
   it("home panels sit below the plan for French learners and never hold up the session", async () => {

@@ -173,7 +173,6 @@
     "weather": "The weather",
     "practice": "Practice",
     "examples": "Examples",
-    "madeForYou": "Made for you",
     "howMade": "How this was made",
     "start": "Start",
     "keyWords": "Key words",
@@ -233,7 +232,7 @@
       "too_hard": "too hard"
     },
     "interests": {
-      "title": "What do you like to read about? Pick a few.",
+      "title": "What do you like to read?",
       "topics": "Topics",
       "save": "Save",
       "skip": "Skip"

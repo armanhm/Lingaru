@@ -361,7 +361,7 @@ The signal is the learner's rating when there is one. Otherwise the score decide
 
 ## Screens (slice 3a)
 
-- **Today** (`pages/Today.jsx`): the interests card (`components/core/InterestsCard.jsx`, shown once, with Save and Skip), "Not useful" with Undo on each answered question, "Less of this topic" under the article (`components/core/FeedbackToggle.jsx`), and the rating row at the end, after the score (`components/core/SessionRating.jsx`). A closed session shows "This session is closed." on the rating. "How this was made" gives the reasons.
+- **Today** (`pages/Today.jsx`): the interests strip (`components/core/InterestsCard.jsx`, shown once at the top of the session as one slim glass row, with Save and Skip), "Not useful" with Undo on each answered question, "Less of this topic" under the article (`components/core/FeedbackToggle.jsx`), and the rating row at the end, after the score (`components/core/SessionRating.jsx`). A closed session shows "This session is closed." on the rating. "How this was made", collapsed at the end of the session, gives the reasons.
 - **Settings** (`components/settings/InterestsGroup.jsx`): an "Interests" group with the 9 topics as toggles, for learners of French.
 - All strings are in `en.json` and `fr.json`. No emoji.
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
@@ -13,11 +13,11 @@ import SessionQuestion from "../components/core/SessionQuestion";
 import SessionRating from "../components/core/SessionRating";
 import SpeakItem from "../components/core/practice/SpeakItem";
 import WriteItem from "../components/core/practice/WriteItem";
-import WrittenLines from "../components/core/WrittenLines";
 import { HomePanels } from "../components/today/HomePanels";
 import { PlanPanel } from "../components/today/PlanPanel";
 import { TodayGreeting } from "../components/today/TodayGreeting";
 import { TodayRail } from "../components/today/TodayRail";
+import { ChevronDownIcon } from "../components/icons";
 import { isTcfLearner } from "../lib/tcf";
 import { fullDate } from "../lib/frenchDate";
 import { playOnce } from "../lib/playOnce";
@@ -31,11 +31,11 @@ import { Button, Example, Prose, Skeleton, TranslationToggle, cx } from "../comp
  * `lg`, the rail first below it: the rail holds the plan with its progress,
  * the points practised today, the streak and flashcards, the exam countdown
  * and the word of the day, and stays in view while the session scrolls when
- * it fits. The session is glass panels: the first steps of how it was made,
- * the article to read, the weather in French, up to eight questions, the
+ * it fits. The session is glass panels: on a first visit a slim strip that
+ * asks for the learner's interests, then the article to read, the weather in French, up to eight questions, the
  * examples (once every question is answered), the writing and speaking
  * items (in any order, beside the questions: they never count towards the
- * score or "done"), and how the session was made. Each question, and the text, has an "Ask" panel
+ * score or "done"), and how the session was made (collapsed). Each question, and the text, has an "Ask" panel
  * for a follow-up question to the AI. The server never sends a solution
  * before a question is answered; an answered question comes back with its
  * correction. A learner of English, who has no session yet, gets the
@@ -43,15 +43,15 @@ import { Button, Example, Prose, Skeleton, TranslationToggle, cx } from "../comp
  * a grid, without a rail.
  *
  * Light motion shows the work that went into the session, never more: the
- * first steps are written in at the top of the session once per session,
- * the questions rise in, answers given on this visit are marked by the pen,
+ * steps of how it was made are written in when first opened (once per
+ * session), the questions rise in, answers given on this visit are marked by the pen,
  * and the end line is written in when the last answer arrives. Nothing waits for it.
  */
 
-// The first steps, written in under the plan; the rest stay under "How this
-// was made". Questions rise in this far apart (ms).
-const MADE_STEPS = 3;
+// Questions rise in this far apart, and the steps of how the session was
+// made are written in this far apart (ms).
 const QUESTION_STAGGER = 60;
+const STEP_STAGGER = 90;
 
 // The writing and speaking items, by kind; an old session has none.
 const PRACTICE_KINDS = { write: WriteItem, speak: SpeakItem };
@@ -106,11 +106,44 @@ function WordList({ label, rows }) {
   );
 }
 
-function StepList({ label, steps }) {
+// How the session was made, at the end of it and collapsed: a disclosure
+// button (aria-expanded) over the numbered steps. With `play` (the first
+// time this session is opened) the steps are written in when they show.
+function HowMade({ steps, play }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className={PANEL}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-sm bg-transparent p-0 text-small text-accent-strong underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {t("today.howMade")}
+        <ChevronDownIcon size={16} className={cx("shrink-0", open && "rotate-180")} />
+      </button>
+      <div id={id} hidden={!open} className="max-w-[70ch]">
+        <StepList label={t("today.howMade")} steps={steps} play={play} />
+      </div>
+    </div>
+  );
+}
+
+function StepList({ label, steps, play }) {
   return (
     <ol role="list" aria-label={label} className="m-0 list-none p-0">
       {steps.map((step, i) => (
-        <li key={i} className="flex min-w-0 items-baseline gap-3 border-b border-line-soft py-1.5 last:border-b-0">
+        <li
+          key={i}
+          className={cx(
+            "flex min-w-0 items-baseline gap-3 border-b border-line-soft py-1.5 last:border-b-0",
+            play && "motion-pen",
+          )}
+          style={play ? { "--motion-delay": `${i * STEP_STAGGER}ms` } : undefined}
+        >
           <span className="w-5 shrink-0 text-small tabular-nums text-fg-3">{i + 1}</span>
           <span className="min-w-0 break-words text-fg">{step}</span>
         </li>
@@ -349,7 +382,6 @@ function TodaySession() {
   // The topic as it reads mid-sentence ("l'économie", "the economy"), for the "less of" line.
   const topicPhrase = topic && topic !== "misc" ? t(`today.topicPhrase.${topic}`, { defaultValue: "" }) : "";
   const weatherLine = weather ? weatherSummary(t, weather) : null;
-  const madeSteps = (steps || []).slice(0, MADE_STEPS);
   const followUp = (itemId, answeredAnchor, describedBy) => (
     <FollowUpPanel
       sessionKind="daily"
@@ -364,37 +396,25 @@ function TodaySession() {
   );
 
   const top = (
-    <>
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-x-8 gap-y-3 sm:mb-8">
-        <div className="min-w-0 flex-[1_1_18rem]">
-          <p lang="fr" className="m-0 mb-1.5 text-small font-medium text-fg-2">{fullDate(session.date)}</p>
-          <TodayGreeting ref={titleRef} started={started} line={line} />
-          {/* The review line and the TCF report hug the line; the block
-              collapses when neither has anything to say. */}
-          <div className="mt-1 flex flex-col empty:hidden">
-            <ReviewLine />
-            {isTcfLearner(user) && (
-              <Link to="/report" className={REVIEW_LINK}>
-                {t("today.tcfReport")}
-              </Link>
-            )}
-          </div>
+    <header className="mb-6 flex flex-wrap items-start justify-between gap-x-8 gap-y-3 sm:mb-8">
+      <div className="min-w-0 flex-[1_1_18rem]">
+        <p lang="fr" className="m-0 mb-1.5 text-small font-medium text-fg-2">{fullDate(session.date)}</p>
+        <TodayGreeting ref={titleRef} started={started} line={line} />
+        {/* The review line and the TCF report hug the line; the block
+            collapses when neither has anything to say. */}
+        <div className="mt-1 flex flex-col empty:hidden">
+          <ReviewLine />
+          {isTcfLearner(user) && (
+            <Link to="/report" className={REVIEW_LINK}>
+              {t("today.tcfReport")}
+            </Link>
+          )}
         </div>
-        {weatherLine && (
-          <p className="m-0 max-w-[24ch] text-body text-fg-2 sm:pt-7 sm:text-right">{weatherLine}</p>
-        )}
-      </header>
-      {session.interests_set === false && (
-        <div className="mb-5">
-          <InterestsCard
-            onDone={() => {
-              titleRef.current?.focus();
-              setSession((s) => ({ ...s, interests_set: true }));
-            }}
-          />
-        </div>
+      </div>
+      {weatherLine && (
+        <p className="m-0 max-w-[24ch] text-body text-fg-2 sm:pt-7 sm:text-right">{weatherLine}</p>
       )}
-    </>
+    </header>
   );
 
   const plan = (
@@ -408,20 +428,17 @@ function TodaySession() {
     />
   );
 
-  // The first steps of how the session was made open the session column,
-  // so the rail stays short enough to stay in view.
+  // A first visit asks for the learner's interests in a slim strip at the
+  // top of the session.
   const parts = (
     <>
-      {madeSteps.length > 0 && (
-        <div className={PANEL}>
-          <p className="m-0 mb-1 text-small font-semibold text-fg-2">{t("today.madeForYou")}</p>
-          <WrittenLines
-            lines={madeSteps}
-            play={playSteps}
-            aria-label={t("today.madeForYou")}
-            className="text-small leading-[1.6] text-fg-2"
-          />
-        </div>
+      {session.interests_set === false && (
+        <InterestsCard
+          onDone={() => {
+            titleRef.current?.focus();
+            setSession((s) => ({ ...s, interests_set: true }));
+          }}
+        />
       )}
 
       {article && (
@@ -519,16 +536,7 @@ function TodaySession() {
         );
       })}
 
-      {steps?.length > 0 && (
-        <div className={PANEL}>
-          <details className="max-w-[70ch]">
-            <summary className="flex min-h-[44px] cursor-pointer items-center text-small text-accent-strong underline">
-              {t("today.howMade")}
-            </summary>
-            <StepList label={t("today.howMade")} steps={steps} />
-          </details>
-        </div>
-      )}
+      {steps?.length > 0 && <HowMade key={session.id} steps={steps} play={playSteps} />}
     </>
   );
 

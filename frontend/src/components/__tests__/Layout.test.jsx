@@ -15,13 +15,30 @@ vi.mock("../../contexts/SkyContext", () => ({
 vi.mock("../OnboardingModal", () => ({ default: () => null }));
 
 import Layout from "../Layout";
+import Surface from "../shell/Surface";
+
+// Each page declares its surface at its route (App.jsx); these stand-ins
+// declare what those routes do: Today and the four hubs on the sky, the
+// Assistant filling the height, every other page a plain Surface (the sheet).
+function surfaceFor(path) {
+  if (["/today", "/practice", "/read", "/ask", "/you"].includes(path)) return { sky: true };
+  if (path === "/assistant") return { fill: true };
+  return {};
+}
 
 function renderAt(path = "/today") {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route element={<Layout />}>
-          <Route path="*" element={<p>page body</p>} />
+          <Route
+            path="*"
+            element={
+              <Surface {...surfaceFor(path)}>
+                <p>page body</p>
+              </Surface>
+            }
+          />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -31,7 +48,7 @@ function renderAt(path = "/today") {
 const sheet = () => screen.getByRole("main").querySelector(".page-sheet");
 
 describe("Layout shell", () => {
-  it("non-redesigned pages sit on the glass sheet", () => {
+  it("pages that declare a plain Surface sit on the glass sheet", () => {
     for (const path of ["/settings", "/progress", "/topics", "/dashboard"]) {
       const { unmount } = renderAt(path);
       expect(sheet(), path).not.toBeNull();
@@ -41,7 +58,7 @@ describe("Layout shell", () => {
     }
   });
 
-  it("the places and Today render directly on the sky", () => {
+  it("the places and Today, declared on the sky, render directly on the sky", () => {
     for (const path of ["/today", "/practice", "/read", "/ask", "/you"]) {
       const { unmount } = renderAt(path);
       expect(sheet(), path).toBeNull();

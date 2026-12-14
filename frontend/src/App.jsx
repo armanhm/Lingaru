@@ -8,6 +8,7 @@ import { ModeProvider } from "./contexts/ModeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import Layout from "./components/Layout";
 import ColumnPage from "./components/ColumnPage";
+import Surface from "./components/shell/Surface";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ModeLanding from "./components/ModeLanding";
 import Login from "./pages/Login";
@@ -83,31 +84,35 @@ export default function App({ sky = null }) {
             </ProtectedRoute>
           }
         >
-          {/* The index leads to the learner's landing page (by mode). */}
-          <Route index element={<ModeLanding />} />
-          {/* Today and the four hubs sit on the sky (shell/places.js, REDESIGNED). */}
-          <Route path="today" element={<Today />} />
+          {/* Each page declares where it sits (components/shell/Surface.jsx):
+             <Surface sky> on the sky, a plain <Surface> on the page sheet. */}
+          {/* The index leads to the learner's landing page (by mode); a new
+             learner waits here, on the sky, while picking a mode. */}
+          <Route index element={<Surface sky><ModeLanding /></Surface>} />
+          {/* Today and the four hubs sit on the sky. */}
+          <Route path="today" element={<Surface sky><Today /></Surface>} />
           {/* The old dashboard is gone: its stats live in Progress. */}
           <Route path="dashboard" element={<Navigate to="/today" replace />} />
-          <Route path="practice" element={<PracticeHub />} />
-          <Route path="read" element={<ReadHub />} />
-          <Route path="ask" element={<AskHub />} />
-          <Route path="you" element={<YouHub />} />
+          <Route path="practice" element={<Surface sky><PracticeHub /></Surface>} />
+          <Route path="read" element={<Surface sky><ReadHub /></Surface>} />
+          <Route path="ask" element={<Surface sky><AskHub /></Surface>} />
+          <Route path="you" element={<Surface sky><YouHub /></Surface>} />
           {/* Every other page sits on the glass sheet. Declared outside the
-             column, these fill the sheet edge to edge; the Assistant has its
-             own full-height region. */}
-          <Route path="today/review" element={<Review />} />
-          <Route path="report" element={<Report />} />
-          <Route path="progress" element={<Progress />} />
-          <Route path="topics/:id" element={<TopicDetail />} />
-          <Route path="lesson/:id" element={<LessonDetail />} />
-          <Route path="grammar/library" element={<GrammarLibrary />} />
-          <Route path="grammar/topics/:slug" element={<GrammarTopic />} />
-          <Route path="dictionary" element={<Dictionary />} />
-          <Route path="news/:id" element={<NewsArticle />} />
-          <Route path="assistant" element={<Assistant />} />
-          {/* The rest keep the padded column inside the sheet. */}
-          <Route element={<ColumnPage />}>
+             column, these fill the sheet edge to edge; the Assistant fills
+             the height, with its own scrolling region. */}
+          <Route path="today/review" element={<Surface><Review /></Surface>} />
+          <Route path="report" element={<Surface><Report /></Surface>} />
+          <Route path="progress" element={<Surface><Progress /></Surface>} />
+          <Route path="topics/:id" element={<Surface><TopicDetail /></Surface>} />
+          <Route path="lesson/:id" element={<Surface><LessonDetail /></Surface>} />
+          <Route path="grammar/library" element={<Surface><GrammarLibrary /></Surface>} />
+          <Route path="grammar/topics/:slug" element={<Surface><GrammarTopic /></Surface>} />
+          <Route path="dictionary" element={<Surface><Dictionary /></Surface>} />
+          <Route path="news/:id" element={<Surface><NewsArticle /></Surface>} />
+          <Route path="assistant" element={<Surface fill><Assistant /></Surface>} />
+          {/* The rest keep the padded column inside the sheet: one plain
+             Surface for the group. */}
+          <Route element={<Surface><ColumnPage /></Surface>}>
             <Route path="topics" element={<Topics />} />
             <Route path="practice/quiz/random" element={<RandomQuiz />} />
             <Route path="practice/quiz/:lessonId" element={<Quiz />} />

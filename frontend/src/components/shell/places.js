@@ -6,10 +6,10 @@ import {
 } from "../icons";
 
 /*
- * The five places of the glass menu, what each hub holds, and which pages are
- * already redesigned (they sit on the sky; every other page sits on the glass
- * sheet). Deeper pages keep their URLs: `placeFor` says which place a URL
- * belongs to, so the menu can mark it.
+ * The five places of the glass menu and what each hub holds. Deeper pages
+ * keep their URLs: `placeFor` says which place a URL belongs to, so the menu
+ * can mark it. Where a page sits (sky or sheet) is declared at its route
+ * (Surface.jsx), not here.
  */
 
 export const PLACES = [
@@ -28,9 +28,6 @@ export const PLACE_ICONS = {
   ask: AssistantIcon,
   you: YouIcon,
 };
-
-// The pages that are redesigned and sit directly on the sky (exact paths).
-export const REDESIGNED = ["/today", "/practice", "/read", "/ask", "/you"];
 
 /** A URL path as the router matches it: without case, a trailing slash ignored. */
 export function normalisePath(pathname) {
@@ -56,13 +53,6 @@ export function placeFor(pathname) {
     if (prefixes.some((p) => path === p || path.startsWith(`${p}/`))) return key;
   }
   return null;
-}
-
-/** Whether the page at this URL sits on the glass sheet. The index `/` only
- *  redirects to the learner's landing page, so it draws no sheet of its own. */
-export function onGlassSheet(pathname) {
-  const path = normalisePath(pathname);
-  return path !== "/" && !REDESIGNED.includes(path);
 }
 
 /*

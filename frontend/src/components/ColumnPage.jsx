@@ -1,7 +1,7 @@
 import { Outlet } from "react-router-dom";
 
-// The padded column most pages sit in, inside the glass sheet the shell draws
-// (Layout.jsx), which also sets the width. It is a pathless layout route in
+// The padded column most pages sit in, inside the page sheet their Surface
+// draws (shell/Surface.jsx), which also sets the width. It is a pathless layout route in
 // App.jsx: a page declared under it gets the padding, and a page declared
 // outside it fills the sheet edge to edge.
 export default function ColumnPage() {

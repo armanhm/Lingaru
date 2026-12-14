@@ -40,7 +40,11 @@ describe("page-sheet utility", () => {
     }
   });
 
-  it("defines the menu clearance once, on :root", () => {
-    expect(css.match(/--menu-clearance:/g)).toHaveLength(1);
+  // Once on :root, and once more for a page in focus, where the menu is away
+  // and only the safe area is left to clear.
+  it("defines the menu clearance on :root, and the safe area only under focus", () => {
+    expect(css.match(/--menu-clearance:/g)).toHaveLength(2);
+    expect(css).toMatch(/:root \{\s*--menu-clearance: calc\(5\.5rem \+ env\(safe-area-inset-bottom\)\);\s*\}/);
+    expect(css).toMatch(/:root\[data-chrome="focus"\] \{\s*--menu-clearance: env\(safe-area-inset-bottom\);\s*\}/);
   });
 });

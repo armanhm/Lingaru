@@ -458,7 +458,7 @@
     inset 0 1px 0 var(--glass-edge),
     0 8px 28px -8px rgba(10, 20, 50, 0.18);
 }
-/* The sheet behind pages not yet redesigned (Layout.jsx): the near-solid
+/* The sheet behind pages not yet redesigned (shell/Surface.jsx): the near-solid
    sheet fill with the glass edge, and deliberately no backdrop-filter,
    overflow clip, z-index, isolation, transform, filter, contain or
    will-change. Any of those would make it the containing block of the
@@ -479,6 +479,11 @@
    sticky composers at calc(var(--menu-clearance) + 1rem). */
 :root {
   --menu-clearance: calc(5.5rem + env(safe-area-inset-bottom));
+}
+/* A page in focus (<Surface sky focus>) puts the menu aside (Layout.jsx), so
+   only the safe area is left to clear. */
+:root[data-chrome="focus"] {
+  --menu-clearance: env(safe-area-inset-bottom);
 }
 
 @utility glass-control {

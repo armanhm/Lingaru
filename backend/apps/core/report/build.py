@@ -12,6 +12,7 @@ from .bands import (
     SECTIONS,
     daily_band,
     exam_band,
+    level_band,
     next_band,
     overall,
     section_status,
@@ -64,6 +65,23 @@ def _daily_answers(user, since) -> dict[str, list[tuple[str, bool]]]:
     return out
 
 
+_PRACTICE_SOURCE_SKILL = {"core_write": "writing", "core_speak": "speaking"}
+
+
+def _practice_levels(user, since) -> dict[str, list[str]]:
+    rows = Attempt.objects.filter(
+        user=user,
+        created_at__gte=since,
+        source__in=_PRACTICE_SOURCE_SKILL,
+        skill__in=_PRACTICE_SOURCE_SKILL.values(),
+        level__in=LEVELS,
+    ).values_list("skill", "level")
+    out: dict[str, list[str]] = {skill: [] for skill in _PRACTICE_SOURCE_SKILL.values()}
+    for skill, level in rows:
+        out[skill].append(level)
+    return out
+
+
 def _points(user) -> dict:
     states = list(
         LearnerPointState.objects.filter(
@@ -99,6 +117,7 @@ def build_report(user, now: datetime | None = None) -> dict:
     band = target_band(nclc)
     exams = _exam_sessions(user, since)
     daily = _daily_answers(user, since)
+    practice = _practice_levels(user, since)
 
     sections = []
     statuses = {}
@@ -109,7 +128,8 @@ def build_report(user, now: datetime | None = None) -> dict:
         if skill in DAILY_SKILLS:
             day = {**daily_band(daily[skill]), "practised": True}
         else:
-            day = {"band": None, "answers": 0, "practised": False}
+            found = level_band(practice[skill])
+            day = {**found, "practised": found["answers"] > 0}
         sections.append({"skill": skill, "exam": exam, "daily": day, "status": status})
 
     exam_date = user.tcf_exam_date

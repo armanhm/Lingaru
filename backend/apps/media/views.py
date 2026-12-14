@@ -4,6 +4,7 @@ import logging
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from services.tts.service import get_or_create_audio
@@ -119,6 +120,8 @@ class TranscribeView(APIView):
     """STT only: no LLM turn, no TTS, nothing persisted."""
 
     permission_classes = (permissions.IsAuthenticated,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "transcribe"
 
     def post(self, request):
         serializer = TranscribeSerializer(data=request.data)

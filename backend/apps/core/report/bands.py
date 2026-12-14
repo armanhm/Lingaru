@@ -11,6 +11,7 @@ MIN_EXAM_SESSIONS = 3
 MIN_EXAM_PASSES = 2
 MIN_DAILY_ANSWERS = 15
 DAILY_RIGHT_RATIO = 0.75
+MIN_LEVEL_ANSWERS = 5
 
 _NCLC_BAND = {4: "A2", 5: "B1", 6: "B1", 7: "B2", 8: "B2", 9: "C1", 10: "C1"}
 _NCLC_RANGE = {
@@ -65,6 +66,15 @@ def daily_band(levels_right: list[tuple[str, bool]]) -> dict:
         if len(group) >= MIN_DAILY_ANSWERS and sum(group) / len(group) >= DAILY_RIGHT_RATIO:
             return {"band": level, "answers": answers}
     return {"band": "A1", "answers": answers}
+
+
+def level_band(levels: list[str]) -> dict:
+    """The median level of marked answers (lower middle when even); None under the minimum."""
+    answers = len(levels)
+    if answers < MIN_LEVEL_ANSWERS:
+        return {"band": None, "answers": answers}
+    ordered = sorted(levels, key=_idx)
+    return {"band": ordered[(answers - 1) // 2], "answers": answers}
 
 
 def section_status(exam: dict, target: str) -> str:

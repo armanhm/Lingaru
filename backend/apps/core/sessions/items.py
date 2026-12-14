@@ -12,6 +12,7 @@ from services.llm.factory import create_llm_router
 
 from ..lemmas import normalize_lemma
 from ..models import MapPoint, Trap
+from ..practice.prompts import practice_item, practice_target, valid_prompt
 from ..spotting import spots_drill
 from ..traps import trap_item
 from .prompts import SYSTEM_PROMPT, build_prompt
@@ -144,11 +145,28 @@ def _number(items: list[dict]) -> list[dict]:
     return [{"id": f"q{n}", **item} for n, item in enumerate(items, 1)]
 
 
-def write_items_with_ai(targets, article, level) -> tuple[list[dict], list[dict]] | None:
-    """Ask the model for the session; None when the reply is unusable or the call fails."""
+def _ai_practice(data, target, level) -> list[dict] | None:
+    """The AI's writing and speaking items, only when both prompts pass valid_prompt."""
+    if target is None:
+        return None
+    write, speak = data.get("write"), data.get("speak")
+    if not (valid_prompt(write, target) and valid_prompt(speak, target)):
+        return None
+    return [
+        practice_item("write", write.strip(), target, level),
+        practice_item("speak", speak.strip(), target, level),
+    ]
+
+
+def write_items_with_ai(targets, article, level):
+    """Ask the model for the session: (items, examples, practice or None); None when the
+    reply is unusable or the call fails."""
     try:
         vocabulary = _vocabulary(article)
-        prompt = build_prompt(targets, article, level, vocabulary)
+        target = practice_target(targets)
+        prompt = build_prompt(
+            targets, article, level, vocabulary, target.label_fr if target else ""
+        )
         router = create_llm_router("writing", "background", check=_has_questions)
         reply = router.generate([{"role": "user", "content": prompt}], SYSTEM_PROMPT)
         data = _extract_json(reply.content)
@@ -178,7 +196,11 @@ def write_items_with_ai(targets, article, level) -> tuple[list[dict], list[dict]
                         "point": point if isinstance(point, str) and point in valid_keys else "",
                     }
                 )
-        return _number(items[:ITEM_COUNT]), examples[:EXAMPLE_COUNT]
+        return (
+            _number(items[:ITEM_COUNT]),
+            examples[:EXAMPLE_COUNT],
+            _ai_practice(data, target, level),
+        )
     except Exception:
         logger.exception("Session question writing failed")
         return None

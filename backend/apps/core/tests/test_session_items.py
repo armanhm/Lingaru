@@ -92,7 +92,7 @@ def test_ai_items_are_validated_and_tagged(user):
         "point": "grammar:a",
     }
     with patch(ROUTER, return_value=_reply(questions)):
-        items, examples = write_items_with_ai([a], _card(), "B1")
+        items, examples, _p = write_items_with_ai([a], _card(), "B1")
     assert len(items) == 7
     assert [i["id"] for i in items] == [f"q{n}" for n in range(1, 8)]
     assert items[0]["skill"] == "reading" and items[1]["skill"] == "structures"
@@ -131,7 +131,7 @@ def test_ai_garbage_returns_none(user):
 def test_one_router_call(user):
     router = _reply([_mcq(i) for i in range(8)])
     with patch(ROUTER, return_value=router):
-        items, _ = write_items_with_ai([], _card(), "A2")
+        items, _, _p = write_items_with_ai([], _card(), "A2")
     assert router.generate.call_count == 1
     assert len(items) == 8
 
@@ -245,7 +245,7 @@ def test_items_never_include_more_than_eight(user, lesson):
         )
     assert len(fallback_items([gp], _card(), learner_level(user))) == 8
     with patch(ROUTER, return_value=_reply([_mcq(i) for i in range(11)])):
-        items, _ = write_items_with_ai([], None, "B1")
+        items, _, _p = write_items_with_ai([], None, "B1")
     assert len(items) == 8
 
 
@@ -259,7 +259,7 @@ def test_ai_short_keeps_every_accepted_answer(user):
         }
     )
     with patch(ROUTER, return_value=_reply(questions)):
-        items, _ = write_items_with_ai([], None, "B1")
+        items, _, _p = write_items_with_ai([], None, "B1")
     short = items[-1]
     assert short["correct"] == "il pleut"
     assert short["accept"] == ["il pleut", "Il pleut."]
@@ -293,7 +293,7 @@ def test_reply_in_the_example_shapes_parses_to_three_items(user):
     router.generate.return_value = MagicMock(content=JSON_SHAPE)
     _point("grammar", "aller")
     with patch(ROUTER, return_value=router), patch("apps.core.sessions.items.MIN_VALID_ITEMS", 3):
-        items, _ = write_items_with_ai(MapPoint.objects.all(), None, "B1")
+        items, _, _p = write_items_with_ai(MapPoint.objects.all(), None, "B1")
     assert [i["kind"] for i in items] == ["mcq", "true_false", "short"]
     assert items[0]["points"] == ["grammar:aller"]
     assert items[2]["accept"] == shape["questions"][2]["accept"]
@@ -342,7 +342,7 @@ def test_ai_mcq_with_repeated_options_is_dropped(user):
     questions = [_mcq(i) for i in range(6)]
     questions.append({**_mcq(6), "options": ["va", "Va", "vont"], "answer": "va"})
     with patch(ROUTER, return_value=_reply(questions)):
-        items, _ = write_items_with_ai([], _card(), "B1")
+        items, _, _p = write_items_with_ai([], _card(), "B1")
     assert len(items) == 6
     assert all(len({o.lower() for o in i["options"]}) == len(i["options"]) for i in items)
 
@@ -350,9 +350,9 @@ def test_ai_mcq_with_repeated_options_is_dropped(user):
 def test_about_article_without_an_article_is_structures(user):
     questions = [_mcq(i, about=True) for i in range(6)]
     with patch(ROUTER, return_value=_reply(questions)):
-        without, _ = write_items_with_ai([], None, "B1")
+        without, _, _p = write_items_with_ai([], None, "B1")
     with patch(ROUTER, return_value=_reply(questions)):
-        with_article, _ = write_items_with_ai([], _card(), "B1")
+        with_article, _, _p = write_items_with_ai([], _card(), "B1")
     assert {i["skill"] for i in without} == {"structures"}
     assert {i["skill"] for i in with_article} == {"reading"}
 

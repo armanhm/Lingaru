@@ -18,11 +18,14 @@ JSON_SHAPE = (
     '{"kind": "short", "prompt": "Translate: it is raining", '
     '"accept": ["il pleut", "Il pleut."], "explanation": "...", '
     '"point": "word:pleuvoir", "about_article": false}'
-    '], "examples": [{"fr": "...", "en": "...", "point": "..."}]}'
+    '], "examples": [{"fr": "...", "en": "...", "point": "..."}], '
+    '"write": "...", "speak": "..."}'
 )
 
 
-def build_prompt(targets, article, level: str, vocabulary: list[tuple[str, str]]) -> str:
+def build_prompt(
+    targets, article, level: str, vocabulary: list[tuple[str, str]], practice_label: str = ""
+) -> str:
     lines = [f"Learner level: {level} (CEFR).", ""]
     if targets:
         lines.append("Targets this learner should practise (key | French label | kind):")
@@ -58,6 +61,15 @@ def build_prompt(targets, article, level: str, vocabulary: list[tuple[str, str]]
         "  one-sentence `explanation`, and a `point`: the target key it practises, copied exactly",
         "  from the list above, or an empty string.",
         "Each example sentence is natural French with an English translation and a `point` key.",
+    ]
+    if practice_label:
+        lines += [
+            f'Also write two practice prompts, both in French, both quoting "{practice_label}"',
+            "exactly as given (same spelling) and each under 300 characters:",
+            "- `write`: asks for 3 to 5 sentences about the article.",
+            "- `speak`: asks for 30 to 60 seconds of speaking about the article.",
+        ]
+    lines += [
         "",
         "JSON shape (one example of each kind):",
         JSON_SHAPE,

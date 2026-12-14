@@ -60,6 +60,8 @@ class Attempt(models.Model):
         ("core_session", "Daily session"),
         ("core_review", "Review"),
         ("core_followup", "Follow-up practice"),
+        ("core_write", "Daily writing"),
+        ("core_speak", "Daily speaking"),
     ]
     SKILL_CHOICES = [
         ("listening", "Listening"),
@@ -85,6 +87,8 @@ class Attempt(models.Model):
     points = models.ManyToManyField(MapPoint, blank=True, related_name="attempts")
     # True when the learner answered after asking for a hint in a follow-up.
     helped = models.BooleanField(default=False)
+    # The CEFR level an answer was judged at (writing and speaking); blank when not set.
+    level = models.CharField(max_length=2, blank=True, default="", choices=MapPoint.CEFR_CHOICES)
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:
@@ -128,6 +132,7 @@ class DailySession(models.Model):
     )
     weather = models.JSONField(null=True, blank=True)
     items = models.JSONField(default=list)
+    practice = models.JSONField(default=list)
     examples = models.JSONField(default=list, blank=True)
     targets = models.ManyToManyField(MapPoint, blank=True, related_name="daily_sessions")
     steps = models.JSONField(default=list)
@@ -147,6 +152,47 @@ class DailySession(models.Model):
 
     def __str__(self):
         return f"{self.user_id}:{self.date}"
+
+
+class PracticeAnswer(models.Model):
+    """A learner's writing or speaking answer to a morning session item, and its marking."""
+
+    KIND_CHOICES = [("write", "Write"), ("speak", "Speak")]
+    STATUS_CHOICES = [("pending", "Pending"), ("marked", "Marked"), ("skipped", "Skipped")]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="practice_answers",
+    )
+    session = models.ForeignKey(
+        DailySession,
+        on_delete=models.CASCADE,
+        related_name="practice_answers",
+    )
+    item_id = models.CharField(max_length=8)
+    kind = models.CharField(max_length=5, choices=KIND_CHOICES)
+    given = models.TextField(blank=True)
+    status = models.CharField(max_length=8, choices=STATUS_CHOICES, default="pending")
+    result = models.JSONField(default=dict, blank=True)
+    tries = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(default=timezone.now)
+    marked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "core_practice_answers"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["session", "item_id"],
+                name="core_practice_session_item_unique",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["status", "created_at"], name="core_practice_status_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.session_id}:{self.item_id}"
 
 
 class LearnerPointState(models.Model):

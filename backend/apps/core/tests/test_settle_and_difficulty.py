@@ -211,7 +211,7 @@ def test_no_profile_means_no_offset():
 def test_settle_runs_once():
     user = _user()
     _session(user)
-    with patch(AI, return_value=(ITEMS, [])), patch(WEATHER, return_value=None):
+    with patch(AI, return_value=(ITEMS, [], None)), patch(WEATHER, return_value=None):
         build_session(user, TODAY)
         first = _weight(user, "sports")
         DailySession.objects.filter(date=TODAY).delete()
@@ -224,7 +224,7 @@ def test_settle_error_never_stops_the_build():
     user = _user()
     with (
         patch("apps.core.sessions.builder.settle_previous", side_effect=RuntimeError("boom")),
-        patch(AI, return_value=(ITEMS, [])),
+        patch(AI, return_value=(ITEMS, [], None)),
         patch(WEATHER, return_value=None),
     ):
         session = build_session(user, TODAY)
@@ -235,7 +235,7 @@ def test_build_prepends_difficulty_step():
     user = _user()
     _session(user, day=date(2026, 6, 8), correct=8)
     _session(user, day=date(2026, 6, 9), correct=8)
-    with patch(AI, return_value=(ITEMS, [])), patch(WEATHER, return_value=None):
+    with patch(AI, return_value=(ITEMS, [], None)), patch(WEATHER, return_value=None):
         session = build_session(user, TODAY)
     assert session.steps[0] == "We made it a little harder"
 
@@ -244,7 +244,7 @@ def test_build_uses_effective_level_for_words_and_ai_prompt():
     user = _user()
     LearnerProfile.objects.create(user=user, level_offset=1)
     with (
-        patch(AI, return_value=(ITEMS, [])) as ai,
+        patch(AI, return_value=(ITEMS, [], None)) as ai,
         patch(WEATHER, return_value=None),
         patch("apps.core.sessions.builder.rank_targets", return_value=([], [])) as rank,
     ):

@@ -11,6 +11,8 @@ from django.utils import timezone
 from .followups.limits import KEEP_DAYS
 from .followups.loop import run_followup
 from .models import DailySession, FollowUp
+from .practice.answers import retry_pending_for
+from .practice.tasks import mark_practice_answer  # noqa: F401 (registers the task with Celery)
 from .sessions.builder import build_session, is_active, local_now, session_date
 
 logger = logging.getLogger(__name__)
@@ -49,11 +51,22 @@ def _build_due_sessions():
             if not is_active(user, now):
                 continue
             build_session(user, local_date)
-            built += 1
         except Exception:
             failed += 1
             logger.exception("Building the session failed for user %s", user.pk)
+            continue
+        built += 1
+        _retry_pending(user)
     return {"built": built, "failed": failed}
+
+
+def _retry_pending(user):
+    """The nightly retry of the learner's pending practice answers; its failure is not a
+    failed build."""
+    try:
+        retry_pending_for(user)
+    except Exception:
+        logger.exception("Retrying pending practice answers failed for user %s", user.pk)
 
 
 @shared_task(name="core.run_followup")

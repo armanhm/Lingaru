@@ -1,0 +1,135 @@
+{
+  "_meta": {
+    "language": "fr",
+    "title": "Lingaru writing and speaking prompts: French",
+    "note": "Hand-written templates for the morning writing and speaking items. write and speak are used when the session has an article: {topic} is l'article « title » (the title in guillemets, so it never needs an article or an agreement). write_day and speak_day are used when there is no article: they are about the learner's day (the day ahead, yesterday, a usual day), written for a morning session, and take no {topic}. {point} is the target's French label in every template."
+  },
+  "write": {
+    "A1": [
+      "Écris 3 phrases simples sur {topic}. Utilise : {point}.",
+      "Écris 3 phrases courtes à propos de {topic}. Utilise : {point}.",
+      "Écris 3 à 4 phrases simples sur {topic}. Utilise : {point}.",
+      "Écris en 3 phrases simples ce que tu aimes dans {topic}. Utilise : {point}."
+    ],
+    "A2": [
+      "Écris 3 à 5 phrases sur {topic}. Utilise : {point}.",
+      "Résume {topic} en 4 phrases. Utilise : {point}.",
+      "Écris un petit message à un ami à propos de {topic}, en 3 à 5 phrases. Utilise : {point}.",
+      "Écris en 4 ou 5 phrases ce que tu penses de {topic}. Utilise : {point}."
+    ],
+    "B1": [
+      "Écris 4 à 5 phrases pour donner ton avis sur {topic}. Utilise : {point}.",
+      "Explique en 4 ou 5 phrases ce que tu retiens de {topic}. Utilise : {point}.",
+      "Écris en 4 à 5 phrases ce qui t'a surpris dans {topic}. Utilise : {point}.",
+      "Écris un court paragraphe de 4 à 5 phrases sur {topic}. Utilise : {point}."
+    ],
+    "B2": [
+      "Écris 4 à 5 phrases pour défendre ton point de vue sur {topic}. Utilise : {point}.",
+      "Présente en 4 à 5 phrases ce qui t'a plu et ce qui t'a déplu dans {topic}. Utilise : {point}.",
+      "Rédige un court paragraphe argumenté à propos de {topic}, en 4 à 5 phrases. Utilise : {point}.",
+      "Compare ce que décrit {topic} avec ce que tu vis d'habitude, en 4 à 5 phrases. Utilise : {point}."
+    ],
+    "C1": [
+      "Rédige 4 à 5 phrases nuancées à propos de {topic}. Utilise : {point}.",
+      "Analyse {topic} en 4 à 5 phrases bien construites. Utilise : {point}.",
+      "Écris un court paragraphe de 4 à 5 phrases qui prend du recul sur {topic}. Utilise : {point}.",
+      "En 4 à 5 phrases, tire une leçon de {topic} et nuance-la. Utilise : {point}."
+    ]
+  },
+  "speak": {
+    "A1": [
+      "Parle pendant 30 secondes de {topic}. Utilise : {point}.",
+      "Dis 3 phrases simples sur {topic}, pendant 30 secondes. Utilise : {point}.",
+      "Parle de {topic} à voix haute, 30 secondes. Utilise : {point}.",
+      "Dis en 30 secondes ce que tu aimes dans {topic}. Utilise : {point}."
+    ],
+    "A2": [
+      "Parle pendant 30 à 45 secondes de {topic}. Utilise : {point}.",
+      "Résume {topic} à voix haute, pendant 30 à 45 secondes. Utilise : {point}.",
+      "Parle à un ami de {topic}, pendant 30 à 45 secondes. Utilise : {point}.",
+      "Dis ce que tu penses de {topic} pendant 30 à 45 secondes. Utilise : {point}."
+    ],
+    "B1": [
+      "Parle pendant 45 secondes pour donner ton avis sur {topic}. Utilise : {point}.",
+      "Dis à voix haute ce que tu retiens de {topic}, pendant 45 secondes. Utilise : {point}.",
+      "Explique à voix haute ce qui t'a surpris dans {topic}, pendant 45 secondes. Utilise : {point}.",
+      "Parle de {topic} pendant 45 à 60 secondes. Utilise : {point}."
+    ],
+    "B2": [
+      "Parle pendant 45 à 60 secondes pour défendre ton point de vue sur {topic}. Utilise : {point}.",
+      "Présente à voix haute ce qui t'a plu et ce qui t'a déplu dans {topic}, pendant 60 secondes. Utilise : {point}.",
+      "Argumente à voix haute à propos de {topic} pendant 45 à 60 secondes. Utilise : {point}.",
+      "Compare ce que décrit {topic} avec ce que tu vis d'habitude, pendant 60 secondes. Utilise : {point}."
+    ],
+    "C1": [
+      "Parle pendant 60 secondes de {topic}, avec des nuances. Utilise : {point}.",
+      "Analyse {topic} à voix haute pendant 60 secondes. Utilise : {point}.",
+      "Prends du recul sur {topic} et parle pendant 60 secondes. Utilise : {point}.",
+      "Tire une leçon de {topic} et nuance-la, pendant 60 secondes. Utilise : {point}."
+    ]
+  },
+  "write_day": {
+    "A1": [
+      "Écris 3 phrases simples sur ce que tu vas faire aujourd'hui. Utilise : {point}.",
+      "Écris 3 phrases courtes sur ton petit déjeuner de ce matin. Utilise : {point}.",
+      "Écris 3 à 4 phrases simples sur une journée normale pour toi. Utilise : {point}.",
+      "Écris en 3 phrases simples ce que tu as fait hier. Utilise : {point}."
+    ],
+    "A2": [
+      "Écris 3 à 5 phrases sur tes projets pour aujourd'hui. Utilise : {point}.",
+      "Décris ta journée d'hier en 4 phrases. Utilise : {point}.",
+      "Écris un petit message à un ami sur ton programme du jour, en 3 à 5 phrases. Utilise : {point}.",
+      "Écris en 4 ou 5 phrases comment se passe une matinée normale chez toi. Utilise : {point}."
+    ],
+    "B1": [
+      "Écris 4 à 5 phrases sur ce que tu espères faire aujourd'hui, et pourquoi. Utilise : {point}.",
+      "Raconte en 4 ou 5 phrases un moment de ta journée d'hier. Utilise : {point}.",
+      "Écris un court paragraphe de 4 à 5 phrases sur ta matinée idéale. Utilise : {point}.",
+      "Explique en 4 à 5 phrases comment tu organises une journée chargée. Utilise : {point}."
+    ],
+    "B2": [
+      "Écris 4 à 5 phrases pour expliquer comment tu choisis tes priorités du jour. Utilise : {point}.",
+      "Compare en 4 à 5 phrases une journée de semaine et une journée de week-end. Utilise : {point}.",
+      "Écris 4 à 5 phrases pour dire s'il faut se lever tôt pour réussir sa journée. Utilise : {point}.",
+      "Explique en 4 à 5 phrases ce que tu changerais dans ta routine du matin, et pourquoi. Utilise : {point}."
+    ],
+    "C1": [
+      "Rédige 4 à 5 phrases nuancées sur la place du travail dans tes journées. Utilise : {point}.",
+      "Analyse en 4 à 5 phrases bien construites ce qui rend une journée réussie pour toi. Utilise : {point}.",
+      "Écris un court paragraphe de 4 à 5 phrases qui prend du recul sur ta façon d'organiser tes journées. Utilise : {point}.",
+      "En 4 à 5 phrases, discute l'idée qu'une bonne journée se décide dès le matin. Utilise : {point}."
+    ]
+  },
+  "speak_day": {
+    "A1": [
+      "Parle pendant 30 secondes de ce que tu vas faire aujourd'hui. Utilise : {point}.",
+      "Dis 3 phrases simples sur ton petit déjeuner de ce matin, pendant 30 secondes. Utilise : {point}.",
+      "Parle à voix haute de ce que tu as fait hier, 30 secondes. Utilise : {point}.",
+      "Dis en 30 secondes ce que tu aimes faire le matin. Utilise : {point}."
+    ],
+    "A2": [
+      "Parle pendant 30 à 45 secondes de tes projets pour aujourd'hui. Utilise : {point}.",
+      "Décris ta journée d'hier à voix haute, pendant 30 à 45 secondes. Utilise : {point}.",
+      "Raconte à un ami ton programme du jour, pendant 30 à 45 secondes. Utilise : {point}.",
+      "Dis comment se passe une matinée normale chez toi, pendant 30 à 45 secondes. Utilise : {point}."
+    ],
+    "B1": [
+      "Parle pendant 45 secondes de ce que tu espères faire aujourd'hui, et pourquoi. Utilise : {point}.",
+      "Raconte à voix haute un moment de ta journée d'hier, pendant 45 secondes. Utilise : {point}.",
+      "Décris ta matinée idéale à voix haute, pendant 45 secondes. Utilise : {point}.",
+      "Explique comment tu organises une journée chargée, pendant 45 à 60 secondes. Utilise : {point}."
+    ],
+    "B2": [
+      "Parle pendant 45 à 60 secondes de la façon dont tu choisis tes priorités du jour. Utilise : {point}.",
+      "Compare à voix haute une journée de semaine et une journée de week-end, pendant 60 secondes. Utilise : {point}.",
+      "Dis pendant 45 à 60 secondes s'il faut se lever tôt pour réussir sa journée, et pourquoi. Utilise : {point}.",
+      "Explique ce que tu changerais dans ta routine du matin, pendant 60 secondes. Utilise : {point}."
+    ],
+    "C1": [
+      "Parle pendant 60 secondes, avec des nuances, de la place du travail dans tes journées. Utilise : {point}.",
+      "Analyse à voix haute ce qui rend une journée réussie pour toi, pendant 60 secondes. Utilise : {point}.",
+      "Prends du recul sur ta façon d'organiser tes journées et parle pendant 60 secondes. Utilise : {point}.",
+      "Discute l'idée qu'une bonne journée se décide dès le matin, pendant 60 secondes. Utilise : {point}."
+    ]
+  }
+}

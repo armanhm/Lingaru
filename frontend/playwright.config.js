@@ -8,10 +8,10 @@ import { defineConfig, devices } from "@playwright/test";
  * Run locally:
  *   npm run build && npx playwright test
  *
- * To accept new baselines after an intentional UI change:
- *   npx playwright test --update-snapshots
- *
- * CI invokes the same flow; baselines must be committed to the repo.
+ * To accept new baselines after an intentional UI change, run the
+ * visual-regression workflow with its `update_snapshots` input and commit the
+ * PNGs it uploads: baselines are rendered on Linux in the Playwright image,
+ * never on a laptop. The spec pins the clock and the sky (e2e/visual.spec.js).
  */
 export default defineConfig({
   testDir: "./e2e",

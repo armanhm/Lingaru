@@ -111,11 +111,20 @@
       "evening_name": "Bonsoir {{name}}"
     },
     "line": {
-      "start": "{{minutes}} minutes ce matin.",
-      "questions_one": "Encore {{count}} question, puis l'écriture.",
-      "questions_other": "Encore {{count}} questions, puis l'écriture.",
-      "practice": "Il reste l'écriture et l'oral.",
-      "done": "Ta matinée est faite. Un petit extra ?",
+      "start_one": "{{count}} minute aujourd'hui.",
+      "start_other": "{{count}} minutes aujourd'hui.",
+      "questions_one": "Encore {{count}} question.",
+      "questions_other": "Encore {{count}} questions.",
+      "questionsBoth_one": "Encore {{count}} question, puis l'écriture et l'oral.",
+      "questionsBoth_other": "Encore {{count}} questions, puis l'écriture et l'oral.",
+      "questionsWrite_one": "Encore {{count}} question, puis l'écriture.",
+      "questionsWrite_other": "Encore {{count}} questions, puis l'écriture.",
+      "questionsSpeak_one": "Encore {{count}} question, puis l'oral.",
+      "questionsSpeak_other": "Encore {{count}} questions, puis l'oral.",
+      "both": "Il reste l'écriture et l'oral.",
+      "write": "Il reste l'écriture.",
+      "speak": "Il reste l'oral.",
+      "done": "C'est fait pour aujourd'hui. Un petit extra ?",
       "english": "Voici ta journée."
     },
     "plan": {

@@ -159,12 +159,16 @@ function EnglishToday() {
   );
 }
 
-// The line under the greeting, from where the session stands.
-function sessionLine(t, { started, minutes, questionsLeft, practiceLeft }) {
-  if (!started) return t("today.line.start", { minutes });
-  if (questionsLeft > 0) return t("today.line.questions", { count: questionsLeft });
-  if (practiceLeft > 0) return t("today.line.practice");
-  return t("today.line.done");
+// The line under the greeting, from where the session stands: the questions
+// left, then the writing and speaking still open (neither answered nor
+// skipped). Each case is a whole sentence of its own in the locales.
+const QUESTIONS_LINE = { both: "questionsBoth", write: "questionsWrite", speak: "questionsSpeak", none: "questions" };
+
+function sessionLine(t, { started, minutes, questionsLeft, writeOpen, speakOpen }) {
+  if (!started) return t("today.line.start", { count: minutes });
+  const open = writeOpen && speakOpen ? "both" : writeOpen ? "write" : speakOpen ? "speak" : "none";
+  if (questionsLeft > 0) return t(`today.line.${QUESTIONS_LINE[open]}`, { count: questionsLeft });
+  return open === "none" ? t("today.line.done") : t(`today.line.${open}`);
 }
 
 function TodaySession() {
@@ -331,7 +335,13 @@ function TodaySession() {
   const practiceLeft = practice.filter((item) => !item.answer).length;
   const started = answered > 0 || practiceLeft < practice.length;
   const finished = started && answered >= total && practiceLeft === 0;
-  const line = sessionLine(t, { started, minutes: session.minutes, questionsLeft: total - answered, practiceLeft });
+  const line = sessionLine(t, {
+    started,
+    minutes: session.minutes,
+    questionsLeft: total - answered,
+    writeOpen: practice.some((item) => item.kind === "write" && !item.answer),
+    speakOpen: practice.some((item) => item.kind === "speak" && !item.answer),
+  });
   const fb = session.feedback || {};
   const topic = article?.topic;
   // The topic as it reads mid-sentence ("l'économie", "the economy"), for the "less of" line.

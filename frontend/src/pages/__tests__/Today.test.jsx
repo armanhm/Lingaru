@@ -965,29 +965,50 @@ describe("Today on the sky", () => {
     expect(await title()).toHaveTextContent(/^Bonjour Camille$/);
   });
 
-  it("the line follows the session", async () => {
+  it("the line follows the session, in English and in French", async () => {
     at(9);
+    const oneAnswered = [{ ...session().items[0], answer: answered() }, ...session().items.slice(1)];
+    const twoAnswered = [...allAnswered().slice(0, 2), session().items[2]];
+    const skipped = { id: 33, status: "skipped", given: "", mark: null };
+    const sent = { id: 34, status: "pending", given: "Ma journée était longue.", mark: null };
+    const speakOpen = { id: "s1", kind: "speak", prompt: "Parle de ta journée.", answer: null };
+    const speakSent = { ...speakOpen, answer: sent };
+    // [session, English line, French line]
     const cases = [
-      [reply(), "6 minutes this morning."],
-      [reply({ items: [{ ...session().items[0], answer: answered() }, ...session().items.slice(1)] }), "2 questions left, then writing."],
-      [reply({ items: [...allAnswered().slice(0, 2), session().items[2]] }), "1 question left, then writing."],
-      [reply({ items: allAnswered(), practice: [writeOpen] }), "Writing and speaking left."],
-      [reply({ items: allAnswered(), practice: [writeSent] }), "Your morning is done. Something extra?"],
-      [reply({ items: allAnswered(), practice: [{ ...writeOpen, answer: { id: 32, status: "skipped", given: "", mark: null } }] }), "Your morning is done. Something extra?"],
+      // Not started, by the payload's minutes, singular and plural.
+      [reply(), "6 minutes today.", "6 minutes aujourd'hui."],
+      [reply({ minutes: 1 }), "1 minute today.", "1 minute aujourd'hui."],
+      // Questions left, then whatever practice is still open.
+      [reply({ items: oneAnswered, practice: [writeOpen, speakOpen] }), "2 questions left, then writing and speaking.", "Encore 2 questions, puis l'écriture et l'oral."],
+      [reply({ items: twoAnswered, practice: [writeOpen] }), "1 question left, then writing.", "Encore 1 question, puis l'écriture."],
+      [reply({ items: twoAnswered, practice: [writeOpen, speakOpen] }), "1 question left, then writing and speaking.", "Encore 1 question, puis l'écriture et l'oral."],
+      // Writing done before the questions: only speaking follows, or nothing.
+      [reply({ practice: [writeSent, speakOpen] }), "3 questions left, then speaking.", "Encore 3 questions, puis l'oral."],
+      [reply({ items: oneAnswered, practice: [writeSent] }), "2 questions left.", "Encore 2 questions."],
+      [reply({ items: oneAnswered, practice: [{ ...writeOpen, answer: skipped }, speakOpen] }), "2 questions left, then speaking.", "Encore 2 questions, puis l'oral."],
+      // An older session with no practice items.
+      [reply({ items: oneAnswered }), "2 questions left.", "Encore 2 questions."],
+      [reply({ items: twoAnswered }), "1 question left.", "Encore 1 question."],
+      // Questions done, practice open.
+      [reply({ items: allAnswered(), practice: [writeOpen, speakOpen] }), "Writing and speaking left.", "Il reste l'écriture et l'oral."],
+      [reply({ items: allAnswered(), practice: [writeOpen, speakSent] }), "Writing left.", "Il reste l'écriture."],
+      [reply({ items: allAnswered(), practice: [writeSent, speakOpen] }), "Speaking left.", "Il reste l'oral."],
+      // Done: everything answered or skipped, or no practice at all.
+      [reply({ items: allAnswered(), practice: [writeSent, speakSent] }), "You're done for today. Something extra?", "C'est fait pour aujourd'hui. Un petit extra ?"],
+      [reply({ items: allAnswered(), practice: [{ ...writeOpen, answer: skipped }] }), "You're done for today. Something extra?", "C'est fait pour aujourd'hui. Un petit extra ?"],
+      [reply({ items: allAnswered() }), "You're done for today. Something extra?", "C'est fait pour aujourd'hui. Un petit extra ?"],
     ];
-    for (const [data, line] of cases) {
-      getToday.mockResolvedValue(data);
-      const view = renderToday();
-      await title();
-      expect(screen.getByText(line)).toBeInTheDocument();
-      view.unmount();
+    for (const [lang, column] of [["en", 1], ["fr", 2]]) {
+      await i18n.changeLanguage(lang);
+      for (const row of cases) {
+        getToday.mockResolvedValue(row[0]);
+        const view = renderToday();
+        await title();
+        // The line is the paragraph right under the greeting.
+        expect(screen.getByRole("heading", { level: 1 }).nextElementSibling.textContent).toBe(row[column]);
+        view.unmount();
+      }
     }
-
-    await i18n.changeLanguage("fr");
-    getToday.mockResolvedValue(reply({ items: [{ ...session().items[0], answer: answered() }, ...session().items.slice(1)] }));
-    renderToday();
-    await title();
-    expect(screen.getByText("Encore 2 questions, puis l'écriture.")).toBeInTheDocument();
   });
 
   it("the line and the plan follow a practice answer sent on this visit", async () => {
@@ -996,13 +1017,13 @@ describe("Today on the sky", () => {
     getPractice.mockReturnValue(new Promise(() => {}));
     sendPractice.mockResolvedValue({ data: writeSent });
     renderToday();
-    expect(await screen.findByText("Writing and speaking left.")).toBeInTheDocument();
+    expect(await screen.findByText("Writing left.")).toBeInTheDocument();
     const plan = screen.getByRole("region", { name: "Today's plan" });
     expect(within(plan).getByText("5 min")).toBeInTheDocument();
     const write = screen.getByRole("region", { name: "Write" });
     await user.type(within(write).getByRole("textbox"), "Mon quartier est calme et vert.");
     await user.click(within(write).getByRole("button", { name: "Send for marking" }));
-    expect(await screen.findByText("Your morning is done. Something extra?")).toBeInTheDocument();
+    expect(await screen.findByText("You're done for today. Something extra?")).toBeInTheDocument();
     expect(within(plan).getByText("Done")).toBeInTheDocument();
   });
 

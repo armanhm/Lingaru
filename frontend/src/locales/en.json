@@ -111,11 +111,20 @@
       "evening_name": "Good evening, {{name}}"
     },
     "line": {
-      "start": "{{minutes}} minutes this morning.",
-      "questions_one": "{{count}} question left, then writing.",
-      "questions_other": "{{count}} questions left, then writing.",
-      "practice": "Writing and speaking left.",
-      "done": "Your morning is done. Something extra?",
+      "start_one": "{{count}} minute today.",
+      "start_other": "{{count}} minutes today.",
+      "questions_one": "{{count}} question left.",
+      "questions_other": "{{count}} questions left.",
+      "questionsBoth_one": "{{count}} question left, then writing and speaking.",
+      "questionsBoth_other": "{{count}} questions left, then writing and speaking.",
+      "questionsWrite_one": "{{count}} question left, then writing.",
+      "questionsWrite_other": "{{count}} questions left, then writing.",
+      "questionsSpeak_one": "{{count}} question left, then speaking.",
+      "questionsSpeak_other": "{{count}} questions left, then speaking.",
+      "both": "Writing and speaking left.",
+      "write": "Writing left.",
+      "speak": "Speaking left.",
+      "done": "You're done for today. Something extra?",
       "english": "Here is your day."
     },
     "plan": {

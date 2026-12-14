@@ -362,3 +362,33 @@ def test_nightly_retry_failure_is_not_a_build_failure(user):
         result = build_due_sessions()
     assert result == {"built": learners, "failed": 0}
     assert user in [c.args[0] for c in retry.call_args_list]
+
+
+CACHE_ADD = "apps.core.practice.answers.cache.add"
+
+
+def test_send_survives_a_cache_outage(session, caplog):
+    with (
+        patch(CACHE_ADD, side_effect=ConnectionError("cache down")),
+        patch(QUEUE) as delay,
+        patch("django.db.transaction.on_commit", side_effect=lambda f: f()),
+    ):
+        response = _post(_client(session.user), session, text=TEXT)
+    assert response.status_code == 200
+    answer = PracticeAnswer.objects.get()
+    assert response.data["answer"]["id"] == answer.id
+    assert response.data["answer"]["status"] == "pending"
+    delay.assert_called_once_with(answer.id)
+    assert "prennent le bus" not in caplog.text
+
+
+def test_today_open_survives_a_cache_outage(session):
+    old = _pending(session, "w1", age=timedelta(minutes=3))
+    with (
+        patch(CACHE_ADD, side_effect=ConnectionError("cache down")),
+        patch(QUEUE) as delay,
+        patch("django.db.transaction.on_commit", side_effect=lambda f: f()),
+    ):
+        response = _client(session.user).get("/api/core/today/?open=1")
+    assert response.status_code == 200
+    delay.assert_called_once_with(old.id)

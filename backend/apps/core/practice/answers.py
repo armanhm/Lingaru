@@ -1,5 +1,6 @@
 """Storing a writing or speaking answer, and queueing marking that did not finish."""
 
+import logging
 from datetime import timedelta
 
 from django.core.cache import cache
@@ -9,13 +10,15 @@ from django.utils import timezone
 from ..models import PracticeAnswer
 from .tasks import queue_marking
 
+logger = logging.getLogger(__name__)
+
 MIN_WRITE = 20
 MAX_TEXT = 1200
 MIN_SPEAK = 1
 STALE_AFTER = timedelta(minutes=2)
 RETRY_WINDOW = timedelta(days=7)
 MAX_TRIES = 8  # the Today requeue stops here; the nightly retry is bounded by its window
-QUEUE_HOLD = 180  # seconds one queued chain holds its answer (5 + 15 + 45 s plus AI time)
+QUEUE_HOLD = 180  # seconds a queueing holds its answer: a normal chain ends well inside
 
 
 def queue_key(answer_id: int) -> str:
@@ -23,8 +26,18 @@ def queue_key(answer_id: int) -> str:
 
 
 def queue_once(answer: PracticeAnswer) -> bool:
-    """Queue the answer's marking unless a chain queued in the last 3 minutes holds it."""
-    if not cache.add(queue_key(answer.id), 1, QUEUE_HOLD):
+    """Queue the answer's marking unless a chain queued in the last 3 minutes holds it.
+
+    A cache that is down never breaks the request: the answer is queued without the hold.
+    """
+    try:
+        held = not cache.add(queue_key(answer.id), 1, QUEUE_HOLD)
+    except Exception as exc:
+        logger.warning(
+            "Holding the queue for practice answer %s failed: %s", answer.id, type(exc).__name__
+        )
+        held = False
+    if held:
         return False
     queue_marking(answer)
     return True

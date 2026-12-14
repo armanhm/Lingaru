@@ -43,8 +43,9 @@ import { Button, Example, Prose, Skeleton, TranslationToggle, cx } from "../comp
  * a grid, without a rail.
  *
  * Light motion shows the work that went into the session, never more: the
- * steps of how it was made are written in when first opened (once per
- * session), the questions rise in, answers given on this visit are marked by the pen,
+ * steps of how it was made are written in the first time they are opened
+ * (once per session, whichever visit that is; never again on reopening),
+ * the questions rise in, answers given on this visit are marked by the pen,
  * and the end line is written in when the last answer arrives. Nothing waits for it.
  */
 
@@ -107,19 +108,29 @@ function WordList({ label, rows }) {
 }
 
 // How the session was made, at the end of it and collapsed: a disclosure
-// button (aria-expanded) over the numbered steps. With `play` (the first
-// time this session is opened) the steps are written in when they show.
-function HowMade({ steps, play }) {
+// button (aria-expanded) over the numbered steps. The first time this
+// session's steps are ever opened, they are written in as they show; when
+// reopened, on this visit or a later one, they are simply there.
+function HowMade({ steps, sessionId }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [play, setPlay] = useState(false);
+  const opened = useRef(false);
   const id = useId();
+  const toggle = () => {
+    if (!open) {
+      setPlay(!opened.current && playOnce("today-steps", sessionId));
+      opened.current = true;
+    }
+    setOpen(!open);
+  };
   return (
     <div className={PANEL}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-sm bg-transparent p-0 text-small text-accent-strong underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
       >
         {t("today.howMade")}
@@ -217,7 +228,6 @@ function TodaySession() {
   const [attempt, setAttempt] = useState(0);
   // Whether the steps are written in (once per session, across visits), and
   // the questions answered on this visit, which the pen marks.
-  const [playSteps, setPlaySteps] = useState(false);
   const [answeredHere, setAnsweredHere] = useState(() => new Set());
   // The session's follow-ups, loaded once, and how many are left today.
   const [followUps, setFollowUps] = useState([]);
@@ -232,7 +242,6 @@ function TodaySession() {
       .then((res) => {
         if (!live) return;
         setSession(res.data);
-        setPlaySteps(playOnce("today-steps", res.data.id));
       })
       .catch(() => {
         if (live) setFailed(true);
@@ -538,7 +547,7 @@ function TodaySession() {
         );
       })}
 
-      {steps?.length > 0 && <HowMade key={session.id} steps={steps} play={playSteps} />}
+      {steps?.length > 0 && <HowMade key={session.id} steps={steps} sessionId={session.id} />}
     </>
   );
 

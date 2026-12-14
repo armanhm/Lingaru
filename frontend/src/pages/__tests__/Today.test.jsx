@@ -514,6 +514,11 @@ describe("Today shows the work", () => {
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("list", { name: "How this was made" })).not.toBeInTheDocument();
+    // Opened again on the same visit: the steps are there at once, not written in again.
+    await user.click(toggle);
+    for (const li of within(screen.getByRole("list", { name: "How this was made" })).getAllByRole("listitem")) {
+      expect(li).not.toHaveClass("motion-pen");
+    }
     first.unmount();
 
     renderToday();
@@ -521,6 +526,26 @@ describe("Today shows the work", () => {
     for (const li of within(screen.getByRole("list", { name: "How this was made" })).getAllByRole("listitem")) {
       expect(li).not.toHaveClass("motion-pen");
     }
+  });
+
+  it("writes the steps in on the first opening, even on a later visit", async () => {
+    const user = userEvent.setup();
+    // A visit that never opens them.
+    const first = renderToday();
+    await screen.findByRole("button", { name: "How this was made" });
+    first.unmount();
+    // The next visit opens them: they are written in, once.
+    const second = renderToday();
+    await user.click(await screen.findByRole("button", { name: "How this was made" }));
+    expect(within(screen.getByRole("list", { name: "How this was made" })).getAllByRole("listitem")[0]).toHaveClass(
+      "motion-pen",
+    );
+    second.unmount();
+    renderToday();
+    await user.click(await screen.findByRole("button", { name: "How this was made" }));
+    expect(within(screen.getByRole("list", { name: "How this was made" })).getAllByRole("listitem")[0]).not.toHaveClass(
+      "motion-pen",
+    );
   });
 
   it("writes the steps in again for the next session", async () => {
@@ -1200,7 +1225,9 @@ describe("Today on the sky", () => {
     const word = await screen.findByRole("region", { name: "Word of the day" });
     expect(within(word).getByText("flâner")).toHaveAttribute("lang", "fr");
     expect(plan.compareDocumentPosition(word) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Streak" })).not.toBeInTheDocument();
+    // The streak call never answers: the rail's numbers show no streak.
+    expect(document.querySelector('[data-stat="streak"]')).toBeNull();
+    expect(document.querySelector('[data-stat="cards"]')).not.toBeNull();
     expect(getSRSDueCards).toHaveBeenCalled();
   });
 
@@ -1248,7 +1275,9 @@ describe("Today on the sky", () => {
     // Let the failed calls settle.
     await waitFor(() => expect(getStats).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 0));
-    expect(screen.queryByRole("region", { name: "Streak" })).not.toBeInTheDocument();
+    expect(document.querySelector('[data-stat="streak"]')).toBeNull();
+    // No streak, no cards and no exam date: the numbers panel hides.
+    expect(screen.queryByRole("region", { name: "Your numbers" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Flashcards due/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Word of the day" })).not.toBeInTheDocument();
     expect(screen.getByText("Le marché du matin")).toBeInTheDocument();

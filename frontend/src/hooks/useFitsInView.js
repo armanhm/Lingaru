@@ -11,7 +11,9 @@ function scrollParent(node) {
 
 /*
  * Whether the element in `ref` fits in the visible height of the area that
- * scrolls it (the shell's main, or the window), less `margin` pixels. It is
+ * scrolls it (the shell's main, or the window), less `margin` pixels and
+ * less the area's scroll-padding at the bottom (the shell's main runs on
+ * behind the floating menu and keeps the menu's room as scroll padding). It is
  * measured again whenever the element or that area changes size (panels
  * that load or hide, a window resized). It stays false until the first
  * measurement, and where ResizeObserver is missing.
@@ -24,7 +26,8 @@ export function useFitsInView(ref, margin) {
     if (!node || typeof ResizeObserver === "undefined") return undefined;
     const scroller = scrollParent(node);
     const measure = () => {
-      const visible = scroller ? scroller.clientHeight : window.innerHeight;
+      const inset = scroller ? parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0 : 0;
+      const visible = (scroller ? scroller.clientHeight : window.innerHeight) - inset;
       const height = node.offsetHeight;
       setFits(height > 0 && height <= visible - margin);
     };

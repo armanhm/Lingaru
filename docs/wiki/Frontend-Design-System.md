@@ -375,7 +375,7 @@ What the API gives the page: the stats carry `next_level` and `xp_to_next_level`
 
 ### The app shell (`Layout`)
 
-`components/Layout.jsx` renders the sky backdrop, the page in a scroll area that keeps `--menu-clearance` free, the glass menu and the dictionary search, with a skip link to `<main id="main-content">`. A route declared outside the `ColumnPage` layout route in `App.jsx` is edge to edge; every other route sits in the centred column. Pages that are not redesigned sit on the `page-sheet`. The old sidebar, user menu and phone menu are gone. Details: spec, section 3.6.
+`components/Layout.jsx` renders the sky backdrop, the page in a scroll area that runs on behind the glass menu (the content ends with `--menu-clearance` of padding, which is also the bottom scroll padding; a fixed strip in the sky's ground colour fades the bottom edge; bottom UI in pages is lifted by `--menu-clearance`), the glass menu and the dictionary search, with a skip link to `<main id="main-content">`. A route declared outside the `ColumnPage` layout route in `App.jsx` is edge to edge; every other route sits in the centred column. Pages that are not redesigned sit on the `page-sheet`. The old sidebar, user menu and phone menu are gone. Details: spec, section 3.6.
 
 ### Changing a token
 

@@ -133,6 +133,45 @@ describe("TodayRail", () => {
     height.mockRestore();
   });
 
+  it("leaves out the scroll area's bottom scroll padding (the menu's room) when it measures", () => {
+    const observed = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback) {
+          this.callback = callback;
+          observed.push(this);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const real = window.getComputedStyle.bind(window);
+    vi.stubGlobal("getComputedStyle", (el) =>
+      el.dataset?.scroller ? { overflowY: "auto", scrollPaddingBottom: "88px" } : real(el),
+    );
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function offset() {
+      return this.tagName === "ASIDE" ? 600 : 0;
+    });
+    const client = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function client() {
+      return this.dataset?.scroller ? 744 : 0;
+    });
+    wrap(
+      <div data-scroller="true">
+        <TodayRail plan={null} targets={[]} returningMistakes={0} />
+      </div>,
+    );
+    act(() => observed.forEach((o) => o.callback([])));
+    // 744 visible, less 88 behind the menu, less 16 above and below: 624.
+    expect(screen.getByRole("complementary", { name: "Your day" })).toHaveAttribute("data-sticky", "true");
+    height.mockImplementation(function offset() {
+      return this.tagName === "ASIDE" ? 640 : 0;
+    });
+    act(() => observed.forEach((o) => o.callback([])));
+    expect(screen.getByRole("complementary", { name: "Your day" })).toHaveAttribute("data-sticky", "false");
+    for (const spy of [height, client]) spy.mockRestore();
+  });
+
   it("is never sticky before it can be measured", () => {
     vi.stubGlobal("ResizeObserver", undefined);
     wrap(<TodayRail plan={null} targets={[]} returningMistakes={0} />);

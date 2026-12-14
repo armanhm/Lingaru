@@ -45,7 +45,10 @@ describe("Layout shell", () => {
     for (const path of ["/today", "/practice", "/read", "/ask", "/you"]) {
       const { unmount } = renderAt(path);
       expect(sheet(), path).toBeNull();
-      expect(screen.getByText("page body").parentElement).toBe(screen.getByRole("main"));
+      // Only the end padding (the menu's room) sits between the page and main.
+      const wrapper = screen.getByText("page body").parentElement;
+      expect(wrapper.parentElement).toBe(screen.getByRole("main"));
+      expect(wrapper.className).toBe("pb-(--menu-clearance)");
       unmount();
     }
   });
@@ -71,23 +74,42 @@ describe("Layout shell", () => {
     expect(screen.getByRole("main").querySelector(".glass-sheet")).toBeNull();
   });
 
-  // The scroll area ends above the floating menu, so sticky-bottom page UI
-  // (the agent composer) lands above it; the space is a sibling of main.
-  it("ends the scroll area above the menu with a spacer, not padding inside main", () => {
+  // The scroll area reaches the bottom of the screen and the page scrolls on
+  // behind the floating menu; the menu's room is padding at the end of the
+  // scroll content, so the last of a page can scroll above the menu.
+  it("scrolls the page behind the menu, with the menu's room as padding at the end", () => {
     renderAt("/settings");
     const main = screen.getByRole("main");
-    expect(main).toHaveClass("overflow-y-auto");
-    expect(main.className).not.toMatch(/(^|\s)pb-/);
-    const spacer = main.nextElementSibling;
-    expect(spacer).toHaveAttribute("aria-hidden", "true");
-    expect(spacer).toHaveClass("h-(--menu-clearance)", "shrink-0");
+    expect(main).toHaveClass("overflow-y-auto", "flex-1", "scroll-pb-(--menu-clearance)");
+    expect(main.nextElementSibling).toBeNull();
+    expect(main.firstElementChild).toHaveClass("pb-(--menu-clearance)");
+    expect(document.querySelector(".h-\\(--menu-clearance\\)")).toBeNull();
   });
 
-  it("gives the Assistant a full-height sheet with its own scrolling region", () => {
+  it("pads the end of a page on the sky too", () => {
+    renderAt("/today");
+    expect(screen.getByRole("main").firstElementChild).toHaveClass("pb-(--menu-clearance)");
+  });
+
+  // The fade is a fixed strip outside main: a mask on main would also mask
+  // the pages' fixed overlays (dialogs, drawers, toasts).
+  it("softens the bottom edge with a fixed strip that is no ancestor of the page", () => {
+    renderAt("/settings");
+    const main = screen.getByRole("main");
+    expect(main.className).not.toMatch(/mask/);
+    const fade = document.querySelector("[data-scroll-fade]");
+    expect(fade).toHaveAttribute("aria-hidden", "true");
+    expect(fade).toHaveClass("pointer-events-none", "fixed", "bottom-0");
+    expect(fade.contains(main)).toBe(false);
+    expect(main.contains(fade)).toBe(false);
+  });
+
+  it("gives the Assistant a full-height sheet with its own scrolling region, ending above the menu", () => {
     renderAt("/assistant");
-    expect(screen.getByRole("main")).toHaveClass("overflow-hidden");
+    const main = screen.getByRole("main");
+    expect(main).toHaveClass("overflow-hidden");
     expect(sheet()).toHaveClass("h-full");
-    expect(screen.getByRole("main").nextElementSibling).toHaveClass("h-(--menu-clearance)");
+    expect(main.firstElementChild).toHaveClass("pb-(--menu-clearance)", "min-h-0", "flex-1");
   });
 
   it("shows the five places in the floating menu, the current one marked", () => {

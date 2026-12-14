@@ -77,7 +77,7 @@ export function ToastProvider({ children }) {
           below carry what screen readers announce, once per toast. */}
       <div
         data-paper-toasts=""
-        className="fixed bottom-4 right-4 z-100 flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-2rem)]"
+        className="fixed bottom-(--menu-clearance) right-4 z-100 flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-2rem)]"
       >
         {toasts.map((toast) => (
           <ToastItem

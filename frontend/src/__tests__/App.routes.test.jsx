@@ -250,7 +250,9 @@ describe("App routes: landing", () => {
     authValue.user.mode = null;
     try {
       const view = renderAt("/");
-      expect(screen.getByRole("main")).toBeEmptyDOMElement();
+      // Nothing but the end padding (the menu's room) in the scroll area.
+      expect(screen.getByRole("main").textContent).toBe("");
+      expect(screen.getByRole("main").querySelector("a, button, h1, p")).toBeNull();
       authValue.user.mode = "agentic";
       view.rerender(
         <MemoryRouter initialEntries={["/"]}>

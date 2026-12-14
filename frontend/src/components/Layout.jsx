@@ -38,7 +38,11 @@ function PageOutlet() {
  * Redesigned pages (the four hubs and Today) sit on the sky; every other page
  * sits on one large sheet (page-sheet), inside which it keeps the column or
  * fills the sheet as its route says (App.jsx, ColumnPage). The scroll area
- * ends above the floating menu (the --menu-clearance spacer).
+ * reaches the bottom of the screen, so the page scrolls on behind the glass
+ * menu; its content ends with --menu-clearance of padding, so the last of it
+ * can scroll above the menu. A soft fade, drawn in the sky's ground colour
+ * by a fixed strip that is no ancestor of the page (a mask on main would
+ * also mask the pages' fixed overlays), softens the bottom edge.
  */
 export default function Layout() {
   const { user } = useAuth();
@@ -91,11 +95,18 @@ export default function Layout() {
           tabIndex={-1}
           className={cx(
             "min-h-0 flex-1 focus:outline-hidden",
-            fullHeight ? "flex flex-col overflow-hidden" : "overflow-y-auto",
+            // The menu's room is also scroll padding, so content scrolled
+            // into view (focus, a rail that measures) stays above the menu.
+            fullHeight ? "flex flex-col overflow-hidden" : "overflow-y-auto scroll-pb-(--menu-clearance)",
           )}
         >
           {sheeted ? (
-            <div className={cx("mx-auto w-full max-w-7xl px-2 py-2 sm:px-4 sm:pt-3", fullHeight && "min-h-0 flex-1")}>
+            <div
+              className={cx(
+                "mx-auto w-full max-w-7xl px-2 pt-2 pb-(--menu-clearance) sm:px-4 sm:pt-3",
+                fullHeight && "min-h-0 flex-1",
+              )}
+            >
               {/* page-sheet, not glass-sheet: no blur and no clip, so the
                  pages' fixed overlays stay on the viewport (index.css). */}
               <div className={cx("page-sheet rounded-panel", fullHeight && "h-full")}>
@@ -103,13 +114,21 @@ export default function Layout() {
               </div>
             </div>
           ) : (
-            <PageOutlet />
+            <div className="pb-(--menu-clearance)">
+              <PageOutlet />
+            </div>
           )}
         </main>
-        {/* The floating menu's space: the scroll area ends above the menu, so
-           sticky-bottom page UI is never hidden behind it. */}
-        <div aria-hidden="true" className="h-(--menu-clearance) shrink-0" />
       </div>
+
+      {/* The fade at the bottom edge, under the menu and over the page; it is
+         lower than --menu-clearance, so content scrolled fully into view
+         above the menu is never under it. */}
+      <div
+        aria-hidden="true"
+        data-scroll-fade=""
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-14 bg-linear-to-b from-transparent to-(--sky-ground)/85"
+      />
 
       <GlassMenu />
 

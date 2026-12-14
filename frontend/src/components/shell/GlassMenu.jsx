@@ -8,7 +8,8 @@ import { PLACES, PLACE_ICONS, placeFor } from "./places";
  * size, the current place a lighter pill. On phones each place shows its icon
  * over its label (a short label below 400 px); from the md breakpoint the
  * icon sits beside the label. The link's name is always the full label.
- * The shell keeps --menu-clearance (index.css) free below its scroll area.
+ * The page scrolls on behind it; --menu-clearance (index.css) is the room it
+ * takes, kept as padding at the end of the scroll content.
  */
 export default function GlassMenu() {
   const { t } = useTranslation();

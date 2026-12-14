@@ -443,7 +443,7 @@ function MemoryPanel() {
       </div>
 
       {recentlyDeleted && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-lg bg-surface-900 dark:bg-surface-100 px-4 py-2 text-sm text-white dark:text-surface-900 shadow-lg">
+        <div className="fixed bottom-[calc(var(--menu-clearance)+0.5rem)] right-6 z-50 flex items-center gap-3 rounded-lg bg-surface-900 dark:bg-surface-100 px-4 py-2 text-sm text-white dark:text-surface-900 shadow-lg">
           <span>{t("settings.memory.removed")}</span>
           <button
             onClick={handleUndo}

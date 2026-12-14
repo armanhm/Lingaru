@@ -480,10 +480,12 @@
   border-radius: var(--radius-panel);
 }
 
-/* The space the shell keeps free below its scroll area for the floating
-   glass menu (1rem from the bottom, about 3.75rem tall), so sticky-bottom
-   page UI lands above the menu. Page-local fixed bottom bars sit at
-   bottom: var(--menu-clearance). */
+/* The space the floating glass menu takes at the bottom of the screen (1rem
+   from the bottom, about 3.75rem tall, and a small gap). The scroll area
+   runs on behind the menu and its content ends with this much padding, so
+   the last of a page can scroll above the menu. Page-local bottom UI is
+   lifted by it: fixed bars and toasts sit at bottom: var(--menu-clearance),
+   sticky composers at calc(var(--menu-clearance) + 1rem). */
 :root {
   --menu-clearance: calc(5.5rem + env(safe-area-inset-bottom));
 }

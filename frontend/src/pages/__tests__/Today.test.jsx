@@ -147,6 +147,27 @@ describe("Today", () => {
     expect(link).toHaveAttribute("href", "/report");
   });
 
+  // Ruling 16: the header sits straight on the sky, so its text uses only the
+  // on-sky roles the contrast gate checks (fg, link-sky), never fg-2, fg-3 or
+  // the accents.
+  it("writes the header on the sky in the on-sky text roles only", async () => {
+    authValue.user.tcf_target_nclc = 7;
+    getReviewSummary.mockResolvedValue({
+      data: { due: 3, next_due_at: null, has_practised: true, open_review_id: null },
+    });
+    renderToday();
+    const heading = await screen.findByRole("heading", { level: 1 });
+    await screen.findByRole("button", { name: "Start" });
+    const header = heading.closest("header");
+    expect(within(header).getByText("mardi 1 décembre 2026")).toHaveClass("text-fg");
+    expect(within(header).getByText(/Paris/)).toHaveClass("text-fg");
+    const offSky = /(^|\s)(text-fg-2|text-fg-3|text-accent|text-accent-strong)(\s|$)/;
+    const wrong = [header, ...header.querySelectorAll("*")].filter((el) => offSky.test(el.getAttribute("class") || ""));
+    expect(wrong.map((el) => el.outerHTML.slice(0, 80))).toEqual([]);
+    expect(within(header).getByRole("link", { name: "Your TCF report" })).toHaveClass("text-link-sky");
+    expect(within(header).getByRole("button", { name: "Start" })).toHaveClass("text-link-sky");
+  });
+
   it("does not link the report without a target", async () => {
     renderToday();
     await screen.findByRole("heading", { level: 1 });

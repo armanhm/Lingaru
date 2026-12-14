@@ -101,6 +101,28 @@ for (const [name, layer] of [['glass', tokens.sky.glass], ['sheet', tokens.sky.s
   });
 }
 
+// Ruling 16: text placed straight on the sky (no glass, no sheet: Today's
+// date, greeting line, weather line, review line and report link) uses only
+// the roles in skyTextPairs, and each passes over every phase and weather,
+// the glow included.
+test('has the on-sky text roles: fg and the sky link', () => {
+  const roles = tokens.skyTextPairs.map((p) => p.fg);
+  assert.ok(roles.includes('fg'));
+  assert.ok(roles.includes('link-sky'));
+  for (const { min } of tokens.skyTextPairs) assert.ok(min >= 4.5);
+});
+
+test('text straight on the sky passes over every sky', () => {
+  const failures = [];
+  for (const sky of skyBackgrounds()) {
+    for (const { fg, min } of tokens.skyTextPairs) {
+      const ratio = contrastRatio(tokens.semantic[fg][sky.mode], sky.hex);
+      if (ratio < min) failures.push(`${sky.label} ${fg}: ${ratio.toFixed(2)} < ${min}`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
 test('glass stays see-through', () => {
   assert.ok(tokens.sky.glass.light.alpha <= 0.65);
   assert.ok(tokens.sky.glass.dark.alpha <= 0.65);

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getReviewSummary } from "../../api/core";
-import { REVIEW_LINK, useStartReview } from "../../hooks/useStartReview";
+import { SKY_LINK, useStartReview } from "../../hooks/useStartReview";
 import { nothingDueText } from "../../lib/nextReview";
 import { cx } from "../ui";
 
@@ -12,7 +12,8 @@ import { cx } from "../ui";
  * tomorrow · Practise your weakest points anyway". Hidden while it loads, when
  * it cannot load, and when nothing is due and nothing is practised. It rises
  * in a moment after the header. Starting opens the review page; a 409
- * (nothing to review after all) is said in the line.
+ * (nothing to review after all) is said in the line. It sits straight on
+ * the sky, so it is written in the on-sky roles: fg and link-sky.
  */
 export default function ReviewLine({ className }) {
   const { t, i18n } = useTranslation();
@@ -53,7 +54,7 @@ export default function ReviewLine({ className }) {
 
   return (
     <div
-      className={cx("motion-rise flex flex-wrap items-center gap-x-2 text-small text-fg-2", className)}
+      className={cx("motion-rise flex flex-wrap items-center gap-x-2 text-small text-fg", className)}
       style={{ "--motion-delay": "120ms" }}
     >
       {text && (
@@ -62,7 +63,7 @@ export default function ReviewLine({ className }) {
           <span aria-hidden="true">·</span>{" "}
         </>
       )}
-      <button type="button" className={REVIEW_LINK} aria-disabled={pending || undefined} onClick={onClick}>
+      <button type="button" className={SKY_LINK} aria-disabled={pending || undefined} onClick={onClick}>
         {label}
       </button>
       {/* Mounted from the start, so a message is announced when it is filled. */}

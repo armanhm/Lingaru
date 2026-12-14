@@ -94,6 +94,14 @@
         "usage": "Hover and pressed state of accent; on a Cahier sheet, titles and values written in ink (and the label's values, the cover's wordmark)."
       },
       {
+        "name": "link-sky",
+        "value": {
+          "light": "#172B86",
+          "dark": "#DCE3FF"
+        },
+        "usage": "Links and text actions placed straight on the sky (not on glass or a sheet), such as Today's review line and report link: 4.5:1 or more over every phase and weather."
+      },
+      {
         "name": "on-accent",
         "value": {
           "light": "#FFFFFF",

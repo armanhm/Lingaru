@@ -8,7 +8,7 @@ import FeedbackToggle from "../components/core/FeedbackToggle";
 import FollowUpPanel from "../components/core/FollowUpPanel";
 import InterestsCard from "../components/core/InterestsCard";
 import ReviewLine from "../components/core/ReviewLine";
-import { REVIEW_LINK } from "../hooks/useStartReview";
+import { SKY_LINK } from "../hooks/useStartReview";
 import SessionQuestion from "../components/core/SessionQuestion";
 import SessionRating from "../components/core/SessionRating";
 import SpeakItem from "../components/core/practice/SpeakItem";
@@ -395,24 +395,26 @@ function TodaySession() {
     />
   );
 
+  // The header sits straight on the sky: its text uses only the on-sky roles
+  // (fg, link-sky), which the contrast gate checks over every sky (Ruling 16).
   const top = (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-x-8 gap-y-3 sm:mb-8">
       <div className="min-w-0 flex-[1_1_18rem]">
-        <p lang="fr" className="m-0 mb-1.5 text-small font-medium text-fg-2">{fullDate(session.date)}</p>
+        <p lang="fr" className="m-0 mb-1.5 text-small font-medium text-fg">{fullDate(session.date)}</p>
         <TodayGreeting ref={titleRef} started={started} line={line} />
         {/* The review line and the TCF report hug the line; the block
             collapses when neither has anything to say. */}
         <div className="mt-1 flex flex-col empty:hidden">
           <ReviewLine />
           {isTcfLearner(user) && (
-            <Link to="/report" className={REVIEW_LINK}>
+            <Link to="/report" className={SKY_LINK}>
               {t("today.tcfReport")}
             </Link>
           )}
         </div>
       </div>
       {weatherLine && (
-        <p className="m-0 max-w-[24ch] text-body text-fg-2 sm:pt-7 sm:text-right">{weatherLine}</p>
+        <p className="m-0 max-w-[24ch] text-body text-fg sm:pt-7 sm:text-right">{weatherLine}</p>
       )}
     </header>
   );

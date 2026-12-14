@@ -2,9 +2,16 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { startReview } from "../api/core";
 
-// The quiet text link the review line and the review page use for their actions.
-export const REVIEW_LINK =
-  "inline-flex min-h-11 cursor-pointer items-center bg-transparent p-0 text-small text-accent-strong underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sheet aria-disabled:cursor-default aria-disabled:opacity-60";
+const LINK_BASE =
+  "inline-flex min-h-11 cursor-pointer items-center bg-transparent p-0 text-small underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sheet aria-disabled:cursor-default aria-disabled:opacity-60";
+
+// The quiet text link the review page and the follow-up panels use for their
+// actions, on glass or a sheet.
+export const REVIEW_LINK = `${LINK_BASE} text-accent-strong`;
+
+// The same link straight on the sky (Today's header): link-sky passes on every
+// phase and weather, where accent-strong does not at night (Ruling 16).
+export const SKY_LINK = `${LINK_BASE} text-link-sky`;
 
 /*
  * Starts a review ("due" or "weakest") and opens it. A second press while one

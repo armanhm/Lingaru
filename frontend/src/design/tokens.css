@@ -227,6 +227,7 @@
   --pp-fg-3: #4A5563;
   --pp-accent: #1F3AA8;
   --pp-accent-strong: #172B86;
+  --pp-link-sky: #172B86;
   --pp-on-accent: #FFFFFF;
   --pp-ok: #1E5A3C;
   --pp-ok-bg: #EEF3EC;
@@ -256,6 +257,7 @@
   --pp-fg-3: #9BA4B8;
   --pp-accent: #A3B6FF;
   --pp-accent-strong: #C2CEFF;
+  --pp-link-sky: #DCE3FF;
   --pp-on-accent: #14161B;
   --pp-ok: #86D1A4;
   --pp-ok-bg: #17241E;
@@ -535,6 +537,7 @@
   --color-fg-3: var(--pp-fg-3);
   --color-accent: var(--pp-accent);
   --color-accent-strong: var(--pp-accent-strong);
+  --color-link-sky: var(--pp-link-sky);
   --color-on-accent: var(--pp-on-accent);
   --color-ok: var(--pp-ok);
   --color-ok-bg: var(--pp-ok-bg);

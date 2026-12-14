@@ -55,7 +55,7 @@ Changing the target language in Settings PATCHes **both** `target_language` and 
 const { t } = useTranslation();
 t("settings.memory.title");
 t("assistant.drawer.messagesCount", { count: n });   // {{count}} interpolation
-<Trans i18nKey="today.line.example" components={{ 1: <em/>, 2: <span className="..."/> }} />
+t("today.line.done");                                  // "You're done for today. Something extra?"
 ```
 
 Keys are nested by feature namespace. The files have no plural suffix keys (`_one`/`_other`). Where singular and plural differ, code picks between two explicit keys, for example `assistant.bubble.correctionOne` / `correctionOther`.

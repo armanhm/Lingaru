@@ -46,7 +46,7 @@ flowchart LR
 
 ### Boot
 
-1. `index.html` runs an inline script that sets the sky phase and the `dark` class (night) from the saved theme choice and the clock before React loads, so the first frame has sky colours. It also loads the Onest and JetBrains Mono fonts from Google Fonts.
+1. `index.html` runs an inline script that sets the sky phase, the weather and the `dark` class (night) before React loads, from today's cached sky body (`sky-body`, when a learner is signed in) or the clock, then the saved theme choice, so the first frame already has the right sky. It also loads the Onest and JetBrains Mono fonts from Google Fonts.
 2. `main.jsx` calls `initSentry()`, imports `index.css` and `i18n.js`, and renders `<StrictMode><BrowserRouter><App/></BrowserRouter></StrictMode>`.
 3. `App.jsx` nests the providers in this order:
 

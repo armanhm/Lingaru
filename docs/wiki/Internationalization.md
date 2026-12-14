@@ -58,7 +58,7 @@ t("assistant.drawer.messagesCount", { count: n });   // {{count}} interpolation
 t("today.line.done");                                  // "You're done for today. Something extra?"
 ```
 
-Keys are nested by feature namespace. The files have no plural suffix keys (`_one`/`_other`). Where singular and plural differ, code picks between two explicit keys, for example `assistant.bubble.correctionOne` / `correctionOther`.
+Keys are nested by feature namespace. Newer copy uses i18next plural suffix keys (`_one`/`_other`, chosen by `count`), for example `today.line.start_one` / `start_other` and `today.stats.streak_one` / `streak_other`; both files carry the same suffixed keys. Older copy still picks between two explicit keys, for example `assistant.bubble.correctionOne` / `correctionOther`.
 
 ### Locale files
 
@@ -162,7 +162,7 @@ print('missing in fr:',e-r,'missing in en:',r-e)"
 - Existing locale keys (`auth.*`, `news.*`, `discover.*`, `progress.*`, much of `settings.*`) are not used by the pages they were written for.
 - Hard-coded strings mix English and French regardless of the UI language.
 - The Assistant's @-agent hints, tutor persona and the directives sent to the LLM are French-only, even for English-target learners.
-- No plural keys (`_one`/`_other`); `{{count}}` strings do not pluralise correctly in all cases.
+- Plural suffix keys (`_one`/`_other`) are used only in newer copy (Today, Progress and others); older `{{count}}` strings without them do not pluralise correctly in all cases.
 - The two language settings overlap: changing the target language overwrites `ui_language`, while a separate UI-language picker still exists.
 - Relative-time formatting is implemented separately in six places, some hard-coded in English or French. It should use `Intl.RelativeTimeFormat(i18n.language)`.
 - No lint rule (for example `i18next/no-literal-string`) prevents new hard-coded strings.

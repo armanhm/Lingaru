@@ -141,7 +141,9 @@ This is the current look. The rules are in the [spec](../specs/design-system.md#
 
 - **The sky.** `lib/sky.js` turns the time, the city's sun times and the hourly weather code into a phase and a weather group. With no city, or when the request fails, it uses 07:00 and 19:00 local time and clear weather, so there is always a sky. The server side is `GET /api/core/sky/` ([Core](../specs/core.md)). `SkyContext` asks once per local date and city and keeps the answer in `localStorage`. `SkyBackdrop` draws it behind the app and fades between skies over three seconds (immediately with reduced motion).
 - **The theme setting.** Settings offers "Follow my sky" (`sky`), "Always day" (`day`) and "Always night" (`night`), stored under the old `theme` key. An older stored `dark` reads as `night`, and `light` as `sky`. Read it with `useSky()`: `{ phase, weather, dark, theme, setTheme }`.
-- **The pre-paint script** in `index.html` sets the phase and `.dark` from the clock before React runs. If you change the fallback hours in `lib/sky.js`, change the script too.
+- **The pre-paint script** in `index.html` sets the phase, the weather and `.dark` before React runs: from today's cached sky body when a learner is signed in on the device, else from the clock. `applyInitialSky` and the provider (while the learner loads) use the same cached body, so a reload never switches sky. If you change the engine in `lib/sky.js`, change the script too; a test runs them side by side.
+- **The live phase.** "Always day" and "Always night" pin only the look. `useSky()` also gives `livePhase`, the phase of the real clock and sky; Today's greeting uses it, so it says "Good evening" at night whatever the look.
+- **Text on the sky.** Text straight on the sky (not on glass or a sheet) uses `fg` and, for links, `link-sky` (`SKY_LINK`); the contrast gate checks them on every sky (`skyTextPairs`). `fg-2` and the accents fail at night there.
 - **Glass.** Use `glass` for a panel (with `rounded-panel`), `glass-sheet` for a denser reading surface and `glass-control` for buttons and chips. Do not set your own backgrounds on them. Text on glass uses the usual role utilities (`text-fg`, `text-fg-2`); the contrast test checks them over all 30 skies.
 - **Page sheet.** `Layout` wraps every page that is not redesigned in `page-sheet`. Never add `backdrop-filter`, `overflow` clipping, `z-index`, `transform`, `filter`, `contain` or `will-change` to it or to a wrapper between it and a page: that would trap the page's fixed overlays (confirms, drawers, toasts) under the glass menu. Page-local fixed bottom bars go at `bottom: var(--menu-clearance)`.
 - **Radii.** `rounded-sm` to `rounded-3xl` follow the scale in `tokens.json` (8, 12, 16, 20, 24, 28 px); `rounded-panel` (28 px) is for glass panels; `rounded-full` for the menu, chips and round buttons.
@@ -155,7 +157,7 @@ This is the current look. The rules are in the [spec](../specs/design-system.md#
 
 #### Today and Progress
 
-Today (`pages/Today.jsx`, `components/today/`) is the home page for every learner: a greeting that follows the day (and "Welcome back" once the session is started), one line that names only the practice still open, the weather, then for French learners a rail beside the session. The rail (`TodayRail`) holds the plan with its progress bar and "you are here" (`aria-current="step"`), the points practised today (`FocusPanel`), three numbers on one panel (`RailStats`: the streak, the flashcards due and the days to the TCF exam, the last hidden without a future exam date) and a compact word of the day; from `lg` it stays in view while the session scrolls when it fits in the visible height (`useFitsInView`), and scrolls with the page when it does not. Below `lg` the rail comes first, then the session. A learner of English gets the greeting, the line and the home panels (streak, flashcards due, word of the day) in a grid, with no rail. The old Dashboard is gone and `/dashboard` redirects to `/today`; its stats live in Progress. The skills dial was removed because it showed invented figures.
+Today (`pages/Today.jsx`, `components/today/`) is the home page for every learner: a greeting that follows the day by the live phase, never the pinned look (and "Welcome back" once the session is started), one line that names only the practice still open, the weather, then for French learners a rail beside the session. The rail (`TodayRail`) holds the plan with its progress bar and "you are here" (`aria-current="step"`), the points practised today (`FocusPanel`), three numbers on one panel (`RailStats`: the streak, the flashcards due and the days to the TCF exam, the last hidden without a future exam date) and a compact word of the day; from `lg` it stays in view while the session scrolls when it fits in the visible height (`useFitsInView`), and scrolls with the page when it does not. Below `lg` the rail comes first, then the session. A learner of English gets the greeting, the line and the home panels (streak, flashcards due, word of the day) in a grid, with no rail. The old Dashboard is gone and `/dashboard` redirects to `/today`; its stats live in Progress. The skills dial was removed because it showed invented figures.
 
 #### Making a new page redesigned
 
@@ -247,7 +249,7 @@ A link or button in a line of text still needs a 44 px target: add the class `sh
   selfLabel={t("progress.ranking.you")}
   rows={[
     { rank: 1, name: "Camille", value: "2 340 XP" },
-    { rank: 2, name: "Arman", value: "1 240 XP", isSelf: true },
+    { rank: 2, name: "Léa", value: "1 240 XP", isSelf: true },
   ]}
 />
 
@@ -375,7 +377,7 @@ What the API gives the page: the stats carry `next_level` and `xp_to_next_level`
 
 ### The app shell (`Layout`)
 
-`components/Layout.jsx` renders the sky backdrop, the page in a scroll area that runs on behind the glass menu (the content ends with `--menu-clearance` of padding, which is also the bottom scroll padding; a fixed strip in the sky's ground colour fades the bottom edge; bottom UI in pages is lifted by `--menu-clearance`), the glass menu and the dictionary search, with a skip link to `<main id="main-content">`. A route declared outside the `ColumnPage` layout route in `App.jsx` is edge to edge; every other route sits in the centred column. Pages that are not redesigned sit on the `page-sheet`. The old sidebar, user menu and phone menu are gone. Details: spec, section 3.6.
+`components/Layout.jsx` renders the sky backdrop, the page in a scroll area that runs on behind the glass menu (the content ends with `--menu-clearance` of padding, which is also the bottom scroll padding; a fixed strip in the sky's ground colour fades the bottom edge, and a 20 px strip hung from the bottom of the header fades the top edge, both pointer-events-none and beside the scroll area, never around it; bottom UI in pages is lifted by `--menu-clearance`), the glass menu and the dictionary search, with a skip link to `<main id="main-content">`. A route declared outside the `ColumnPage` layout route in `App.jsx` is edge to edge; every other route sits in the centred column. Pages that are not redesigned sit on the `page-sheet`. The old sidebar, user menu and phone menu are gone. Details: spec, section 3.6.
 
 ### Changing a token
 

@@ -267,7 +267,7 @@ it('landing: general and exam to /today, agentic to /assistant', ...);
 - [ ] **Step 1: Write the failing tests**
 
 ```js
-it('greets by time and progress', ...);              // 09:00 not started "Bonjour Arman"-style key; started -> back; 15:00 afternoon; night -> evening
+it('greets by time and progress', ...);              // 09:00 not started "Bonjour Camille"-style key; started -> back; 15:00 afternoon; night -> evening
 it('the line follows the session', ...);             // not started minutes; 3 of 8 -> 5 questions left; 8 of 8 practice pending -> practice line; all done -> done line
 it('done shows the two extra links', ...);
 it('English learner sees panels and no session call', ...);   // getToday not called; no redirect

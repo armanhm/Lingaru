@@ -59,7 +59,7 @@ The owner chose 1.
 ```
  ┌──────────────────────────────────────────────┐
  │  (soft sun glow)                     −4 °C   │
- │  Bonjour Arman                   Light snow  │
+ │  Bonjour Camille                 Light snow  │
  │  Twelve minutes this morning.                │
  │  ┌─ glass ───────────────┐ ┌─ glass ───────┐ │
  │  │ This morning          │ │ Read          │ │

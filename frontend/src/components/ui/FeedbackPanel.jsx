@@ -2,12 +2,12 @@ import { forwardRef, useEffect, useRef, useState } from "react";
 import { cx } from "./cx";
 
 const STATES = {
-  correct: { panel: "bg-ok-bg border-ok-line", title: "text-ok" },
-  nearly: { panel: "bg-ok-bg border-ok-line", title: "text-ok" },
-  wrong: { panel: "bg-err-bg border-err", title: "text-err" },
+  correct: { panel: "glass border-ok-line!", title: "text-ok" },
+  nearly: { panel: "glass border-ok-line!", title: "text-ok" },
+  wrong: { panel: "glass border-err!", title: "text-err" },
 };
 const CLEAR_AFTER_MS = 1500;
-const NEUTRAL = { panel: "bg-card border-line", title: "text-fg" };
+const NEUTRAL = { panel: "glass", title: "text-fg" };
 
 /**
  * Learning feedback after an answer. The verdict is announced through a
@@ -60,7 +60,7 @@ export const FeedbackPanel = /* @__PURE__ */ forwardRef(function FeedbackPanel(
   }, [announcement]);
 
   return (
-    <div ref={ref} className={cx("rounded-xl border p-4", styles.panel, className)} {...props}>
+    <div ref={ref} className={cx("rounded-lg p-4", styles.panel, className)} {...props}>
       <div role="status" aria-live="polite" className="sr-only">
         {announcement.text}
       </div>

@@ -17,7 +17,7 @@ export const ProgressBar = /* @__PURE__ */ forwardRef(function ProgressBar(
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(v * 100)}
-      className={cx("h-2 w-full overflow-hidden rounded-full bg-line-soft", className)}
+      className={cx("h-2 w-full overflow-hidden rounded-full bg-(--glass-fill)", className)}
       {...props}
     >
       <div

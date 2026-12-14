@@ -4,11 +4,11 @@ import { render, screen } from "@testing-library/react";
 import { Card } from "./Card";
 
 describe("Card", () => {
-  it("renders a bordered div with md padding by default", () => {
+  it("renders a glass div with md padding by default", () => {
     render(<Card data-testid="c">x</Card>);
     const el = screen.getByTestId("c");
     expect(el.tagName).toBe("DIV");
-    expect(el).toHaveClass("bg-card", "border-line", "p-5");
+    expect(el).toHaveClass("glass", "p-5");
   });
 
   it("supports as, padding and none", () => {

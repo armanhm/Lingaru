@@ -7,9 +7,9 @@ import { OVERLAY, PANEL, useFocusRestore, ignoreToastInteraction } from "./overl
 
 export const CLOSE_BUTTON =
   "absolute right-3 top-3 inline-flex size-11 items-center justify-center rounded-full text-fg-2 " +
-  "transition-colors duration-150 ease-out hover:bg-canvas hover:text-fg " +
+  "transition-colors duration-150 ease-out hover:bg-(--glass-fill) hover:text-fg " +
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent " +
-  "focus-visible:ring-offset-2 focus-visible:ring-offset-card";
+  "focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 
 /**
  * Centered modal. Radix handles focus trap, Escape, overlay click, focus
@@ -33,7 +33,7 @@ export const Dialog = /* @__PURE__ */ forwardRef(function Dialog(
           {...(description ? {} : { "aria-describedby": undefined })}
           className={cx(
             PANEL,
-            "left-1/2 top-1/2 w-[calc(100vw-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl p-6",
+            "left-1/2 top-1/2 w-[calc(100vw-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-panel p-6",
             className,
           )}
         >

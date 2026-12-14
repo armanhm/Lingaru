@@ -5,7 +5,7 @@ import { useRef } from "react";
 export const SCRIM = "bg-[rgb(20_18_15/0.55)]";
 export const OVERLAY = `fixed inset-0 z-50 ${SCRIM}`;
 export const PANEL =
-  "fixed z-50 bg-card border border-line shadow-card-elevated flex flex-col " +
+  "glass-sheet fixed z-50 flex flex-col " +
   "focus-visible:outline-hidden";
 
 /**

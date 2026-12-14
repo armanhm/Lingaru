@@ -39,12 +39,6 @@ describe("NotebookCover", () => {
     expect(label).not.toContainElement(screen.getByText("3 lessons"));
   });
 
-  it("takes its cover colour from the colour key", () => {
-    const { container } = renderCover({ colorKey: "forest" });
-    expect(container.querySelector("a")).toHaveClass("bg-(--nb-forest)");
-    expect(container.querySelector("[data-cover-spine]")).toHaveClass("bg-(--nb-forest-spine)");
-  });
-
   it("does not show the subtitle when it repeats the title or is empty", () => {
     renderCover({ title: "Food", subtitle: "Food" });
     expect(screen.getAllByText("Food")).toHaveLength(1);
@@ -67,14 +61,14 @@ describe("NotebookCover", () => {
     const progress = container.querySelector("[data-cover-progress]");
     expect(progress).toHaveTextContent("1/3");
     expect(progress).toHaveAttribute("aria-hidden", "true");
-    expect(progress).toHaveClass("text-(--cover-frame)");
+    expect(progress).toHaveClass("text-pen");
   });
 
   it("marks a finished notebook with the teacher's Vu and says it is finished", () => {
     const { container } = renderCover({ done: 3, total: 3 });
     const progress = container.querySelector("[data-cover-progress]");
     expect(progress).toHaveTextContent("Vu");
-    expect(progress.querySelector("svg path")).toHaveClass("stroke-(--cover-frame)");
+    expect(progress.querySelector("svg path")).toHaveClass("stroke-pen");
     expect(screen.queryByText("3/3")).toBeNull();
     expect(
       screen.getByRole("link", { name: "Les médias et l'actualité, Media and current affairs, 3 lessons, Finished" }),
@@ -100,11 +94,11 @@ describe("NotebookCover", () => {
     expect(screen.getByRole("link", { name: `${title}, 3 lessons` })).toBeInTheDocument();
   });
 
-  it("is flat: no shadow, and corners of 3 px on the spine side and 8 px on the other", () => {
+  it("is a glass card with no spine", () => {
     const { container } = renderCover({});
     const link = container.querySelector("a");
-    expect(link).toHaveClass("rounded-[3px_8px_8px_3px]", "aspect-[3/4]");
-    expect(link.className).not.toMatch(/shadow/);
+    expect(link).toHaveClass("glass", "rounded-lg", "aspect-[3/4]");
+    expect(container.querySelector("[data-cover-spine]")).toBeNull();
   });
 
   it("has no picture or emoji anywhere", () => {

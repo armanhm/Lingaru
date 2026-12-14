@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { cx } from "./cx";
-import { COVER, SPINE } from "../../lib/coverColor";
 import { MarkWord } from "./Mark";
 
 // The cover colours are the fixed --nb-* values in index.css (see
@@ -10,10 +9,8 @@ import { MarkWord } from "./Mark";
 const UNITS = ["lessons", "topics"];
 
 /**
- * A notebook on a shelf, seen from the front: one link to `to`. A flat 3:4
- * cover in its colour (`colorKey`, one of COVER_COLORS from
- * lib/coverColor.js) with a darker spine and its stitch on the left, and the
- * small cream label of the sign-in cover holding `title` in the serif face
+ * A notebook on a shelf, seen from the front: one link to `to`. A glass card,
+ * 3:4 (`colorKey` is accepted for old callers and no longer drawn), with `title` in the serif face
  * (three lines at most, then an ellipsis) and `subtitle` beneath it (left out
  * when empty or the same as the title). Under the label, on the cover:
  * `meta`, a short line written by the caller ("3 lessons").
@@ -30,7 +27,7 @@ const UNITS = ["lessons", "topics"];
  * progress in words. The cover grows taller than 3:4 rather than cut off a
  * label. Hover draws a quiet outline; nothing moves.
  */
-export function NotebookCover({ to, title, subtitle, meta, done = 0, total, colorKey = "navy", unit = "lessons" }) {
+export function NotebookCover({ to, title, subtitle, meta, done = 0, total, colorKey: _colorKey, unit = "lessons" }) {
   const { t } = useTranslation();
   const showSubtitle = Boolean(subtitle) && subtitle !== title;
   const started = Boolean(total) && done > 0;
@@ -47,47 +44,37 @@ export function NotebookCover({ to, title, subtitle, meta, done = 0, total, colo
     <Link
       to={to}
       className={cx(
-        "relative flex aspect-[3/4] grow flex-col rounded-[3px_8px_8px_3px] py-3.5 pr-2.5 pl-[22px] sm:pr-3 sm:pl-6",
+        "glass relative flex aspect-[3/4] grow flex-col rounded-lg p-3.5",
         "hover:outline-1 hover:outline-offset-2 hover:outline-line-strong",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-        COVER[colorKey] ?? COVER.navy,
       )}
     >
       <span
-        aria-hidden="true"
-        data-cover-spine=""
-        className={cx("absolute inset-y-0 left-0 w-[9px] rounded-l-[3px]", SPINE[colorKey] ?? SPINE.navy)}
-      />
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-0 left-[13px] border-l border-dashed border-(--cover-stitch)"
-      />
-      <span
         data-cover-label=""
-        className="relative block min-w-0 rounded-[3px] border border-(--cover-frame) bg-(--cover-label) p-[2px]"
+        className="relative block min-w-0"
       >
-        <span className="block rounded-[1px] border border-(--cover-frame) px-2 pt-1.5 pb-2">
-          <span className="line-clamp-3 font-editorial text-[16px] leading-[1.15] break-words text-(--cover-ink) sm:text-[17px]">
+        <span className="block">
+          <span className="line-clamp-3 font-editorial text-[16px] leading-[1.15] break-words text-fg sm:text-[17px]">
             {title}
           </span>
           {showSubtitle && (
             <>
               <span className="sr-only">,</span>{" "}
-              <span className="mt-1 line-clamp-3 text-[12px] leading-[15px] break-words text-(--cover-text)">{subtitle}</span>
+              <span className="mt-1 line-clamp-3 text-[12px] leading-[15px] break-words text-fg-2">{subtitle}</span>
             </>
           )}
           {started && (
             <span
               aria-hidden="true"
               data-cover-progress=""
-              className="mt-0.5 -mb-1 flex h-[30px] items-end justify-end font-editorial text-[17px] leading-none text-(--cover-frame) italic"
+              className="mt-0.5 -mb-1 flex h-[30px] items-end justify-end font-editorial text-[17px] leading-none text-pen italic"
             >
               {finished ? (
                 <MarkWord
                   word="Vu"
                   className="-mr-1 block size-8"
-                  loopClassName="stroke-(--cover-frame)"
-                  wordClassName="fill-(--cover-frame)"
+                  loopClassName="stroke-pen"
+                  wordClassName="fill-pen"
                 />
               ) : (
                 `${done}/${total}`
@@ -97,7 +84,7 @@ export function NotebookCover({ to, title, subtitle, meta, done = 0, total, colo
         </span>
       </span>
       <span className="sr-only">,</span>{" "}
-      <span className="relative mt-auto block pt-2 text-[12px] leading-4 font-medium text-(--cover-label)">{meta}</span>
+      <span className="relative mt-auto block pt-2 text-[12px] leading-4 font-medium text-fg-2">{meta}</span>
       {progressWords && <span className="sr-only">, {progressWords}</span>}
     </Link>
   );

@@ -94,7 +94,7 @@ describe("Drawer", () => {
       </Drawer>,
     );
     const sheet = screen.getByRole("dialog", { name: "Filters" });
-    expect(sheet).toHaveClass("rounded-t-2xl", "bottom-0");
+    expect(sheet).toHaveClass("rounded-t-panel", "bottom-0");
     rerender(
       <Drawer open onOpenChange={() => {}} title="Filters" side="right">
         x

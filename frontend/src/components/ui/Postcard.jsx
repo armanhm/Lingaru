@@ -4,8 +4,7 @@ import { SHEET_FOCUS } from "./Sheet";
 import { MarkWord } from "./Mark";
 
 /**
- * A postcard lying on the desk: a flat `sheet` card with a hairline border and
- * a small radius. No shadow, no texture, no lines on the paper.
+ * A postcard: a glass card with rounded corners. No texture, no lines.
  *
  * The front holds `title` (serif) and `summary` on the left, then a thin
  * vertical divider, then `stamp` on the right: a red dashed frame in `pen`
@@ -24,7 +23,7 @@ import { MarkWord } from "./Mark";
 export function Postcard({ title, summary, stamp, stampLabel, seenLabel, back, expanded = false, onToggle }) {
   const { t } = useTranslation();
   return (
-    <article className="flex min-w-0 flex-col rounded-sm border border-line bg-sheet p-3 sm:p-4">
+    <article className="glass flex min-w-0 flex-col rounded-lg p-3 sm:p-4">
       <div className={cx("mb-3 grid min-w-0 gap-x-3", stamp ? "grid-cols-[minmax(0,1fr)_1px_auto] sm:gap-x-4" : "grid-cols-1")}>
         <div className="min-w-0">
           <h2 className="m-0 font-editorial text-[22px] leading-[1.2] font-normal text-fg [overflow-wrap:anywhere]">{title}</h2>

@@ -4,7 +4,7 @@ import { SpinnerIcon } from "../icons";
 import { cx } from "./cx";
 
 const BASE =
-  "relative inline-flex items-center justify-center gap-2 rounded-xl border font-medium " +
+  "relative inline-flex items-center justify-center gap-2 rounded-full border font-medium " +
   "whitespace-nowrap select-none cursor-pointer transition-colors duration-150 ease-out " +
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-canvas " +
@@ -12,8 +12,8 @@ const BASE =
 
 const VARIANTS = {
   primary: "bg-accent text-on-accent border-transparent hover:bg-accent-strong",
-  secondary: "bg-card text-fg border-line-strong hover:bg-canvas",
-  quiet: "bg-transparent text-fg-2 border-transparent hover:bg-line-soft hover:text-fg",
+  secondary: "glass-control text-fg hover:bg-(--pp-card)",
+  quiet: "bg-transparent text-fg-2 border-transparent hover:bg-(--glass-fill) hover:text-fg",
   danger: "bg-err-bg text-err border-err hover:bg-card",
 };
 

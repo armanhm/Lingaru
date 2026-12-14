@@ -1,8 +1,110 @@
 # Spec: Design System
 
-Status: Current (the "Paper" design foundation, delivered in five stacked stages, and the "Cahier" kit on top of it, 2026-11) · Owner: @armanhm · Wiki: [Frontend Design System](../wiki/Frontend-Design-System.md)
+Status: Current (the "Sky" look, v3, 2026-12, on the Paper foundation; the "Cahier" notebook of 2026-11 is the previous look and is still used by pages not yet redesigned) · Owner: @armanhm · Wiki: [Frontend Design System](../wiki/Frontend-Design-System.md)
 
-This spec describes the design system as it exists in code. Paper is the base (colours, type, components); Cahier, the French school notebook, is the identity added on top of it (section 3.10). The design of the Cahier kit is in [`docs/superpowers/specs/2026-11-29-cahier-kit-design.md`](../superpowers/specs/2026-11-29-cahier-kit-design.md); where the two differ, this file describes what was built. Section 2.2 records what happened to each target (T-1 to T-14) that the Phase-0 audit set before the overhaul. The audit's original measurements are kept in section 5 as the "before" picture.
+This spec describes the design system as it exists in code. The current look is **Sky** (the section "The sky look", before section 1). Paper is the base (colours, type, components); Cahier, the French school notebook, is the previous look (section 3.10, kept because pages still use its pieces). The design of the Cahier kit is in [`docs/superpowers/specs/2026-11-29-cahier-kit-design.md`](../superpowers/specs/2026-11-29-cahier-kit-design.md); where the two differ, this file describes what was built. Section 2.2 records what happened to each target (T-1 to T-14) that the Phase-0 audit set before the overhaul. The audit's original measurements are kept in section 5 as the "before" picture.
+
+## The sky look (current design)
+
+Sky is v3 of the look, built on the Paper token source and component library. The background is the learner's own sky: it follows their city's real time of day and weather. Content sits on frosted-glass panels with rounded corners, in one typeface (Onest). A floating glass menu with five places replaces the sidebar. The design is in [`docs/superpowers/specs/2026-12-13-sky-redesign-foundation-design.md`](../superpowers/specs/2026-12-13-sky-redesign-foundation-design.md); where the two differ, this section describes what was built. Pages not yet redesigned keep their Cahier or Paper layout on one glass sheet (below).
+
+### The sky engine
+
+`frontend/src/lib/sky.js` is pure: `skyFor({ nowMs, sky })` gives `{ phase, weather, dark }`. Everything is compared as UTC instants.
+
+**Inputs.** The current time, and the body of `GET /api/core/sky/` (sun times as UTC instants, a `polar` flag and the hourly weather codes; see [Core](core.md)). The server answers `{ "available": false }` when the learner has no city or the forecast fails.
+
+**Phases and their boundaries.** Five phases, from the city's sunrise and sunset, with a 20 minute edge on each side of both:
+
+| Phase | From | To |
+|---|---|---|
+| `dawn` | 20 min before sunrise | 20 min after sunrise |
+| `morning` | 20 min after sunrise | one third of the way from sunrise to sunset |
+| `day` | the end of morning | 20 min before sunset |
+| `evening` | 20 min before sunset | 20 min after sunset |
+| `night` | 20 min after sunset | 20 min before the next sunrise |
+
+`dark` is true only at `night`. Night replaces dark mode: there is no separate dark theme.
+
+**Polar days.** When the server flags a day without sunrise or sunset (`polar` is `day` or `night`; it sends no sun times then), the phase is `day` or `night` for the whole day.
+
+**Weather groups.** The hourly code for the current hour (the latest at or before now; the first of the day if none) maps to one group: `clear` (the default, also for a missing code), `cloudy` (WMO 2 and 3), `fog` (45, 48), `rain` (51 to 67, 80 to 82), `snow` (71 to 77, 85, 86) and `storm` (95 to 99). Weather never changes the phase; it tints the sky colours.
+
+**Fallback.** Without a city, after a failed request or with a body that cannot be used, the sun times are 07:00 and 19:00 in the browser's local time and the weather is `clear`. The learner always has a sky.
+
+### The theme setting
+
+`SkyContext` (`frontend/src/contexts/SkyContext.jsx`, which replaced `ThemeContext`) keeps the learner's choice in `localStorage` under the old key `theme`. Values: `sky` (follow the place and the clock, the default), `day` (always the day phase) and `night` (always the night phase). The weather stays live for all three. **Migration:** a stored `dark` reads as `night` and a stored `light` as `sky`; any other value reads as `sky`. The setting is in Settings, with a hint to add a city when there is none.
+
+The provider sets `data-sky-phase` and `data-sky-weather` on `<html>` and toggles `.dark` (true at night); the `--sky-*` variables follow from the tokens. It asks for the sky once per local date and city, keeps the body in `localStorage` (`sky-body`) so a body from yesterday never drives today, and checks the clock every 10 minutes.
+
+**The pre-paint script.** The inline script in `frontend/index.html` runs before the bundle. It reads the stored choice and the browser clock (with the same 07:00 and 19:00 fallback times, so it gives the engine's fallback phase), sets `data-sky-phase`, `data-sky-weather="clear"` and `.dark`, so the first frame already has sky colours. The provider then refines it with the learner's city. Keep the script and `lib/sky.js` in step.
+
+### The backdrop
+
+`components/sky/SkyBackdrop.jsx` draws a fixed layer behind the app (`-z-10`, `aria-hidden`): a field colour, a soft glow near the top and a ground band, plus six fixed stars at night. When the sky changes, the old colours stay on a second layer that fades out over three seconds (one CSS transition, no loop); under reduced motion the change is immediate.
+
+### Sky tokens
+
+All in `tokens.json` (the `sky` group), generated into `tokens.css`.
+
+| Group | Content |
+|---|---|
+| `sky.phases` | Per phase: `field`, `glow`, `ground`, `glowOpacity` and `mode` (`light`, or `dark` for night). |
+| `sky.weather` | Per group (`cloudy`, `rain`, `snow`, `fog`, `storm`): a colour and an amount mixed into the phase colours, one pair for light and one for dark. `clear` is the phase colours untouched. 5 phases times 6 groups gives 30 skies. |
+| `sky.glass` | The glass layer, per mode: `fill`, `alpha` (at most 0.65), `edge` and `blur` (22 px). |
+| `sky.sheet` | The denser reading fill, per mode, `alpha` 0.88. |
+
+`scripts/tokens/sky-colours.mjs` computes the shipped colours of every sky; the token build and the UI kit share it.
+
+### Glass utilities and their fallbacks
+
+Defined as `@utility` rules in `frontend/src/index.css`:
+
+| Utility | Use |
+|---|---|
+| `glass` | A panel: translucent fill (`--glass-fill`), a 22 px blur with saturation, a 1 px edge (`--glass-edge`), an inner top highlight and a soft shadow. The radius is the component's. |
+| `glass-sheet` | The same with the denser `--sheet-fill`, for reading surfaces. `Dialog` and `Drawer` panels use it. |
+| `glass-control` | A lighter fill and a fully rounded shape, for buttons and chips. |
+| `page-sheet` | The sheet behind pages not yet redesigned (next section). |
+
+**Fallbacks.** Where `backdrop-filter` is missing (`@supports not`), and when the learner asks the system to reduce transparency (`prefers-reduced-transparency: reduce`), `glass`, `glass-sheet` and `glass-control` become the solid `card` colour with no blur, and `page-sheet` the solid `card` colour. The rules sit after the utilities, so they win.
+
+### The page sheet and why it has no blur
+
+`Layout` puts every page that is not redesigned on one large `page-sheet` with the `rounded-panel` radius: the near-solid sheet fill and the glass edge. It has **no `backdrop-filter`, no overflow clip, no z-index, no isolation, no transform, no filter, no `contain` and no `will-change`**. Any of these would make the sheet the containing block of the pages' `position: fixed` overlays (confirms, drawers, toasts) or a stacking context, which traps them under the glass menu. `Dialog` and `Drawer` panels are portaled, so they keep `glass-sheet`. The shell keeps `--menu-clearance` (5.5 rem plus the safe area) free below its scroll area for the menu; a page-local fixed bottom bar sits at `bottom: var(--menu-clearance)`.
+
+Redesigned pages (exact paths in `components/shell/places.js`, `REDESIGNED`): `/today` and the four hubs. Every other page except `/` sits on the page sheet; `onGlassSheet(pathname)` says which.
+
+### Shape and type
+
+**Radius scale** (`tokens.json`, `radius`): `sm` 8 px (small controls, pills), `md` 12 px (buttons, inputs, feedback panels), `lg` 16 px (cards), `xl` 20 px (large cards), `2xl` 24 px (big surfaces), `3xl` 28 px (biggest surfaces), `panel` 28 px (page panels and glass panels; `rounded-panel`) and `full` (round buttons, the menu, chips). A unit test checks that the scale is ordered.
+
+**Onest.** One typeface for the whole app: the `sans`, `display` and `editorial` font tokens are all Onest, loaded from Google Fonts in `index.html` (weights 400 to 700), with the system sans stack as fallback. JetBrains Mono stays for code. Instrument Serif and Inter are gone, so the heading utilities are sans.
+
+### The contrast rule over every sky
+
+The gate is in `scripts/tokens/contrast.test.mjs`. It builds every sky as shipped: 30 skies, and for each the field, the ground and the glow as drawn (the glow colour at its opacity over the field), so 90 backgrounds. For both the glass layer and the sheet layer it composites the layer's fill at its alpha over each background, then checks every text pair in `contrastPairs` that sits on `canvas`, `card` or `sheet` (4.5:1 for text, 3:1 for borders), in the mode of that sky (light for every phase except night). It also checks that night fields are dark and that glass alpha stays at 0.65 or less, so glass stays see-through. A token change that fails on any sky fails `npm run test:unit`.
+
+### The shell
+
+The sidebar and the phone menu are gone. `components/shell/` holds the new shell:
+
+- **GlassMenu**: a `glass` navigation bar fixed at the bottom centre on every screen size, five places (Today, Practice, Read, Ask, You) with drawn icons. On phones the icon sits over the label (a short label below 400 px); from `md` the icon sits beside it. The current place is a lighter pill and has `aria-current="page"`. The link's name is the full label.
+- **Places** (`places.js`): `PLACES`, `placeFor(pathname)` (which place a URL belongs to, so deep pages such as `/news/3` or `/lesson/4` mark their place; the dictionary belongs to none) and `HUB_ITEMS`.
+- **Hubs** (`pages/hubs/`, `HubPage`, `HubTile`): `/practice`, `/read`, `/ask` and `/you` are pages of tiles, each with an icon, a label and one line. `hubItemsFor` filters by language (Our Notes for learners of English; the TCF report for learners of French with a TCF target) and orders by mode (exam practice leads the Practice hub in exam mode and closes it otherwise). The You hub holds Progress, the TCF report, mistakes, notes, Settings and Log out.
+- **DictionarySearch**: a glass search button at the top right of every page. It opens a dialog that looks a word up in place and links to the full dictionary at `/dictionary`. Escape closes it and focus returns to the button.
+- The index `/` leads to the learner's landing page by mode: `/today` (general and exam) or `/assistant` (agentic). `/dashboard` redirects to `/today`.
+
+### Today and Progress
+
+**Today** (`/today`) is the home page for every learner, on the sky. A greeting follows the day: "Good morning" before noon ("Welcome back" once the session is started), then "Good afternoon", and "Good evening" at the evening and night phases; the learner's first name follows when it is known. Under it is one line that says where the session stands (minutes today, questions left, writing or speaking still open, done); it names only the practice still open. The city's weather sits beside it. A learner of French then gets the session as glass panels (the plan, the article, the questions and the rest). The small home panels (streak, flashcards due, a word of the day) show for everyone. A learner of English has no session yet and gets the greeting, a line and the home panels only.
+
+**The Dashboard is retired.** The `Dashboard` page and the `TodayWidget` are gone. Its stats moved to **Progress** (`/progress`): the header, the exam countdown and the recent activity (`components/progress/`). The skills dial was removed on purpose: it showed invented figures, not the learner's.
+
+### Pages not yet redesigned
+
+They keep their layout on the page sheet; their Cahier pieces and Paper components pick up the new fills and radii through the tokens. They move to the sky look page group by page group.
 
 ## 1. Purpose & scope
 
@@ -28,12 +130,12 @@ This spec describes the design system as it exists in code. Paper is the base (c
 |---|---|
 | DS-1 | There is one token source, `frontend/src/design/tokens.json`. `npm run tokens` generates `frontend/src/design/tokens.css` (Tailwind 4 `@theme` ramps, fonts and type sizes, the `--pp-*` role variables, the serif heading utilities) and `frontend/design/paper.tokens.json` (the input of the design-system page). Generated files are never edited by hand; CI runs `npm run tokens -- --check`. |
 | DS-2 | Tailwind 4 is configured in CSS, not in `tailwind.config.js` (which no longer exists). `frontend/src/index.css` imports the tokens, declares the animation and shadow tokens, and holds the legacy component classes and the base layer (§3.7). |
-| DS-3 | Dark mode is class-based (`html.dark`). It is applied before first paint by an inline script in `index.html` and toggled by `ThemeContext`. Role utilities (`bg-canvas`, `text-fg`, ...) flip through the `--pp-*` variables, so they need no `dark:` variant. |
+| DS-3 | Night sets `html.dark` (the sky look has no separate dark theme). It is applied before first paint by an inline script in `index.html` and kept by `SkyContext`, which replaced `ThemeContext`. Role utilities (`bg-canvas`, `text-fg`, ...) flip through the `--pp-*` variables, so they need no `dark:` variant. |
 | DS-4 | There is one palette for every audience mode (general, exam, agentic). Modes change content (navigation, landing page), never colours. `ModeContext` still sets `html[data-mode]`; the `--mode-*` variables and `.mode-*` classes remain only so old markup keeps working and are flat Paper colours (§3.7). |
 | DS-5 | Shared primitives live in `frontend/src/components/ui/` and are exported from `components/ui/index.js` (except `ComingSoonBadge` and `LearningLanguageFlag`, which are imported directly from their files). |
 | DS-6 | All interactive controls show the focus ring: 2 px `accent`, 2 px offset (Button, IconButton, Input, Select, Textarea, Switch and Tabs use `ring-offset-canvas` even on cards and dialogs, a known cosmetic gap; the Dialog and Drawer close buttons, the toast dismiss button and the shell's theme switch use `ring-offset-card`; Checkbox uses an outline instead of a ring). Inside clipped scroll containers the ring is drawn inset. |
 | DS-7 | `prefers-reduced-motion: reduce` is honoured globally by an unlayered rule at the end of `index.css`: animation and transition durations drop to 0.01 ms and iteration counts to 1. Components also add `motion-reduce:` utilities. |
-| DS-8 | A dev-only gallery at `/dev/ui` renders every `ui/` component in every state, light and dark side by side, with the Cahier sections (sheet, label, marks, ruled list, the 38 icons, the cover, the language pill). It exists only on the dev server (§3.9). |
+| DS-8 | A UI kit board (`npm run kit`, port 5180) shows the sky tokens, every `ui/` component and screens in frames, with a fake API. It is a separate build and never part of the app (§3.9). |
 | DS-9 | Cahier adds four colour roles (`sheet`, `pen`, `margin`, `pencil`) in `tokens.json`, like any other role. Red (`pen`) is the teacher's pen only (§3.10.1). The `rule` and `rule-soft` roles were removed with the ruling on 30 November 2026. |
 | DS-10 | The app has its own icon set, 38 pen-line icons in `frontend/src/components/icons/`, drawn to one rule that unit tests check (§3.10.7). Nothing in `frontend/src` imports `lucide-react` and it is not a dependency. |
 | DS-11 | A page becomes a sheet by having its route declared outside the `ColumnPage` layout route in `frontend/src/App.jsx` and rendering a `Sheet`. Today that is `/progress`, `/topics/:id`, `/grammar/library`, `/lesson/:id`, `/grammar/topics/:slug`, `/dictionary` and `/news/:id`; `/topics` and `/grammar` stay in the column and hold a shelf (§3.10.2, §3.10.10), and `/news` and `/discover` stay in the column too, holding a front page and a set of postcards (§3.10.12). |
@@ -54,7 +156,7 @@ This spec describes the design system as it exists in code. Paper is the base (c
 | T-9 | One icon set; emoji only for content | **Partly delivered** | The app's own icon set (`components/icons/`, §3.10.7) replaced `lucide-react`, which is gone from the dependencies. The shell, the phone menu, the `ui/` components, the toast and the mode configuration use it; decorative icons are `aria-hidden`. Progress, sign-in and registration have no emoji. Other pages still use emoji and inline SVG icons until their family's project (§3.10.9). |
 | T-10 | Shared patterns (page header, game shell, chat bubble, editor split, settings section) | **Open** | Only `PageHeader` and `TriumphHero` exist. The rest waits for the page redesign. |
 | T-11 | Layouts tolerate strings about 30 % longer | **Open** | No explicit work or check. The sweep's horizontal-overflow count catches the worst cases only at 390 px width in English. |
-| T-12 | Component catalogue (Storybook or Ladle), with visual regression | **Superseded** | Replaced by the dev-only gallery route `/dev/ui` (no Storybook or Ladle), guarded out of production builds by `npm run check:build`. Visual regression is Playwright snapshots of `/login` and `/register` (regenerated on purpose for the notebook cover) plus the manual screenshot sweep (`npm run sweep`); the gallery itself is not snapshotted. |
+| T-12 | Component catalogue (Storybook or Ladle), with visual regression | **Superseded** | Replaced first by a dev-only gallery route and now by the UI kit board (§3.9; no Storybook or Ladle), kept out of production builds by `npm run check:build`. Visual regression is Playwright snapshots of `/login` and `/register` (regenerated on purpose for the notebook cover) plus the manual screenshot sweep (`npm run sweep`); the gallery itself is not snapshotted. |
 | T-13 | Lint against hex literals and off-token palette classes | **Open** | No such lint rule. The aliases (§3.2) make off-token palette classes render in Paper colours instead of being forbidden. |
 | T-14 | Self-hosted, subsetted fonts with `font-display: swap` | **Open** | Fonts still load from Google Fonts through `<link>` tags in `index.html` (with `display=swap` in the URL). |
 
@@ -111,6 +213,8 @@ New code uses the role utilities, not ramps or aliases. Dark-mode ramp steps are
 
 ### 3.3 Typography
 
+> Sky: every font role is now Onest (see "The sky look"); the table below is the Paper and Cahier scale, whose sizes and names still apply but whose serif and Inter faces were replaced.
+
 Source: `tokens.json` `type`.
 
 | Token | Size / line-height | Family | Weight |
@@ -134,6 +238,8 @@ Rules:
 - Eyebrows are uppercase (`text-eyebrow uppercase`).
 
 ### 3.4 Radius, spacing, depth, motion
+
+> Sky: the radius scale is the one in "The sky look" (8 to 28 px, `panel`, `full`), and depth comes from glass; the table below is the Paper values.
 
 | Group | Values |
 |---|---|
@@ -177,10 +283,7 @@ Toasts are not in `ui/`: `ToastContext` (`useToast().showToast(message, type, du
 
 ### 3.6 App shell (`components/Layout.jsx`)
 
-- Desktop (`md`, 48 rem, and up): a sidebar on `canvas` with a right border, 15 rem wide or a 4 rem icon rail when collapsed. The wordmark "Lingaru" is serif (`text-h3`). Navigation icons are the app's own, 20 px in `accent`. Navigation items are 40 px high on desktop and 44 px on phones; the active item has a 2 px accent bar and `aria-current="page"`. The collapsible "Practice" section remembers its state in `localStorage` (`lingaru.sidebar.collapsedSections.v1`). The user menu holds the dark-mode switch, Settings and Log out.
-- Phone: a header with a menu button and the wordmark. The menu opens a modal dialog (hand-built `MobilePanel`): the rest of the app is `inert`, focus is trapped, Escape and the scrim close it, body scroll is locked, focus returns to the opener, and it closes if the viewport grows to desktop width.
-- A skip link ("skip to content") focuses `<main id="main-content">`. The shell renders the page directly in `<main>`; the route table decides the rest. Routes declared under the pathless layout route `<Route element={<ColumnPage />}>` in `App.jsx` sit in a `max-w-7xl` container (`components/ColumnPage.jsx`); routes declared outside it (`progress`, `topics/:id`, `grammar/library`, `lesson/:id`, `grammar/topics/:slug`, `dictionary` and `news/:id`, which are sheet pages, and `assistant`, which also gets a `main` with its own scrolling) render edge to edge. Each route is decided where it is declared, so `progress/mistakes` keeps the container and a route with a parameter becomes a sheet the same way; the router matches without case and ignores a trailing slash.
-- The mode appears as a neutral `Badge` next to the wordmark, and the language being learned as the pill ("FR", "EN"); neither tints the shell.
+The shell is the glass menu, the dictionary search and the sky (see "The sky look", before section 1). `Layout` renders the sky backdrop, the page in a scroll area that keeps `--menu-clearance` free, the `GlassMenu` and the `DictionarySearch` button. A skip link ("skip to content") focuses `<main id="main-content">`. Routes declared under the pathless layout route `<Route element={<ColumnPage />}>` in `App.jsx` sit in a `max-w-7xl` container (`components/ColumnPage.jsx`); routes declared outside it (the sheet pages of Cahier, and `assistant`, which gets a `main` with its own scrolling) render edge to edge. Each route is decided where it is declared; the router matches without case and ignores a trailing slash. Pages that are not redesigned sit on the `page-sheet`. The mode and the language pill no longer appear in the shell. The old sidebar, user menu and hand-built phone menu are gone; the dark-mode switch became the theme setting in Settings.
 
 ### 3.7 Legacy classes and the CSS structure
 
@@ -194,16 +297,24 @@ The order of `index.css` matters (Tailwind 4 layer set-up, preflight, tokens, `@
 |---|---|
 | `npm run tokens` | Regenerate `tokens.css` and `paper.tokens.json` from `tokens.json`. |
 | `npm run tokens -- --check` | Fail if generated files are stale. Run in CI. |
-| `npm run check:build` | Fail if the gallery marker `data-ui-gallery` is in `dist/assets/*.js` (run after `npm run build`). |
+| `npm run check:build` | Fail if the UI kit marker `data-ui-kit` is in `dist/assets/*.js` (run after `npm run build`). |
+| `npm run kit`, `npm run kit:build` | Serve the UI kit on port 5180, or build it to `dist-kit/` (§3.9). |
 | `npm run sweep` | Screenshot, contrast and style-probe sweep (see [Testing and CI](../wiki/Testing-and-CI.md)). |
 
-### 3.9 Dev gallery
+### 3.9 The UI kit
 
-`/dev/ui` is registered in `App.jsx` only when `import.meta.env.DEV` is true, as a lazy chunk, so production builds drop it. It shows each component in light and dark columns, including the Cahier sheet (with its title, a heading, notes beside them), label, marks and ruled list, the icon sheet (all 38 icons under their export names, and a row of the `mono` form), the real `Cover` at half size and the language pill. Dialogs, drawers and toasts portal to the body, so they follow the page theme, not a column.
+The kit replaced the dev gallery (`/dev/ui`, removed). It is a separate board, not a route of the app.
 
-### 3.10 Cahier: the notebook
+- **Open it.** In `frontend/`, `npm run kit` serves it on port 5180 and opens `kit.html`. `npm run kit:build` builds it to `dist-kit/` (git-ignored, with relative paths, so the folder opens from any static server).
+- **What it holds** (`frontend/src/kit/`): a tokens section (the sky colours of every phase and weather, glass, radii, type), a components section (the `ui/` components, the Cahier pieces and the icons), and screens in frames. A control bar picks the phase, the weather, the theme, the learner (Camille, learning French, or Lea, learning English) and the language.
+- **How it fakes the API.** `vite.kit.config.mjs` swaps every import of `src/api/client.js` for `src/kit/fakeClient.js`. The fake client has the same interface: `get`, `post`, `patch`, `put` and `delete` answer `{ data }` from the fixtures (`src/kit/fixtures/`, made-up learners) after 120 ms, so loading states show as in the app. An unknown URL answers `{}`. No request leaves the page. The kit drives the sky by hand through the `override` prop of `SkyProvider`, so no sky is fetched or stored.
+- **How frames work.** A screen on the board is an iframe of the kit page itself (`?frame=<route>`), so it has its own viewport: the phone frame gets the phone breakpoints, and the shell's fixed sky and menu sit inside the frame. A frame loads when it scrolls near and follows the control bar through `postMessage`, so a change never reloads it.
+- **The app build never includes the kit.** `npm run check:build` (after `npm run build`, and in CI) fails if the marker `data-ui-kit` is in `dist/assets/*.js`.
+- **Never serve `dist-kit/` from the app's own origin.** The fake client writes a token (`access_token`, value `ui-kit`) to `localStorage`, which would break the real app's sign-in on that origin. Use another port or host.
 
-Cahier is the app's identity: the French school notebook. Pages where the learner reads, writes or looks at their own record are a clean sheet of paper on the desk, with a pale margin line and notes in red pen; sign-in is the notebook's cover; icons are one pen line in ink blue. This section is what was built; the intent and the options that were not taken are in the [design](../superpowers/specs/2026-11-29-cahier-kit-design.md) and in `docs/design/versions/v2-cahier/`. Wiki page [Frontend Design System](../wiki/Frontend-Design-System.md) has the practical guide.
+### 3.10 Cahier: the notebook (the previous look)
+
+Cahier was the app's identity before Sky (see "The sky look", before section 1). It is kept as built: Progress, the learning pages (their sheets, shelves, front page and postcards) and sign-in and registration (the cover) still use it, on the page sheet, and its pieces (`Sheet`, `Label`, `Mark`, `Cover`, the icons) stay in the library. The sky and Onest replaced the paper canvas and the serif type described below. Cahier is the app's identity: the French school notebook. Pages where the learner reads, writes or looks at their own record are a clean sheet of paper on the desk, with a pale margin line and notes in red pen; sign-in is the notebook's cover; icons are one pen line in ink blue. This section is what was built; the intent and the options that were not taken are in the [design](../superpowers/specs/2026-11-29-cahier-kit-design.md) and in `docs/design/versions/v2-cahier/`. Wiki page [Frontend Design System](../wiki/Frontend-Design-System.md) has the practical guide.
 
 Where it is used today: **Progress** (`/progress`), **sign-in** (`/login`) and **registration** (`/register`), all the learning pages (Topics as a shelf, a topic page as a sheet, the grammar hub as a shelf, the grammar library as a sheet; §3.10.10; a lesson, a grammar topic and the dictionary as sheets; §3.10.11; News as a front page, an article as a sheet and Discover as postcards; §3.10.12), plus the sidebar, the phone menu, the shared components and the toast (icons and the language pill). The other pages keep their layout until their family's project (§3.10.9).
 
@@ -373,7 +484,7 @@ None.
 | `@tailwindcss/typography` | `prose` for Markdown (loaded with `@plugin`) |
 | `@radix-ui/react-dialog`, `-switch`, `-tabs`, `-slot` | Behaviour for `Dialog`, `Drawer`, `Switch`, `Tabs`, `Button asChild`. The toast is hand-built in `ToastContext`. |
 | Google Fonts | Inter, Instrument Serif, JetBrains Mono (see T-14) |
-| `ThemeContext`, `ModeContext` | Runtime theme and `data-mode` |
+| `SkyContext`, `ModeContext` | Runtime sky (phase, weather, theme choice) and `data-mode` |
 | `@axe-core/playwright`, `pixelmatch` | The sweep tool (dev only) |
 
 ## 8. Known gaps

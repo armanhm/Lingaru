@@ -1,6 +1,6 @@
 # v1: Paper
 
-**Status:** current, on `main` since 24 November 2026 (pull requests #181 to #187).
+**Status:** replaced (v2 and then v3 build on its tokens and components); it was current on `main` from 24 November 2026 (pull requests #181 to #187).
 **Last commit checked for these screenshots:** `c048d4c`.
 
 ## What it is

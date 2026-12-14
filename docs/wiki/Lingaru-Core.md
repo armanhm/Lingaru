@@ -33,7 +33,7 @@ To try it locally: practise a few conjugations at `/practice/conjugation`, then 
 
 ## Each morning
 
-Every night the core builds a short session for each active learner of French. A learner is active when they recorded an attempt, or saw their session on the dashboard or the Today page, in the last 14 days. The session is ready by 06:00 your local time. It has:
+Every night the core builds a short session for each active learner of French. A learner is active when they recorded an attempt, or saw their session on the Today page, in the last 14 days. The session is ready by 06:00 your local time. It has:
 
 - **An article** from the news, in French, with its key vocabulary and a translation you can show. It is never an article you had in the last 14 days. It follows your interests with some chance and favours one that uses a word you need (see "What it learns about you" below).
 - **The weather** in your city: a short French bulletin and three weather words. Set your city in Settings. Without a city, the weather part is left out.
@@ -42,7 +42,7 @@ Every night the core builds a short session for each active learner of French. A
 - **Write and speak**: a short writing task and a short speaking task after the questions (see "Write and speak" below).
 - **How this was made**, folded: which mistakes and new words were chosen, why the article, the weather, and how the questions were written.
 
-Find it as **Today** in the navigation, or in the widget at the top of the dashboard. The News front page marks the article your session uses with a note, "dans ta séance du jour".
+Find it as **Today**, the first place of the menu at the bottom of every page. Today is the home page: you land there when you open the app, with a greeting that follows the time of day and one line that says how much of the session is left. (The old dashboard and its widget are gone; its stats are on Progress.) Learners of English have no session yet, so their Today shows the greeting and the small panels for the streak, the flashcards due and a word of the day. The News front page marks the article your session uses with a note, "dans ta séance du jour".
 
 If the AI is unavailable or the night's budget (30 AI calls in total, 1 per learner) is used up, you get a session built from saved questions instead. It has up to 8 questions. If you open Today before the night run has built yours, a saved-question session is built at once and kept for the day. A translation question accepts each meaning given, with or without "to" or "the".
 
@@ -110,7 +110,7 @@ The API is under `/api/core/followups/`. Contract: [`docs/specs/core.md`](https:
 
 If you are preparing for the TCF Canada, set a target in Settings, under "TCF Canada": an NCLC level from 4 to 10 (each shows its CEFR band, "NCLC 7 (B2)") and, if you like, your exam date. Choosing "No TCF target" turns the report off. The report is for learners of French only.
 
-With a target, "Report" appears in the sidebar under Today, and Today shows a line "Your TCF report". The page is `/report`.
+With a target, "Report" appears in the You place of the menu, and Today shows a line "Your TCF report". The page is `/report`.
 
 - **Four tiles**: listening, reading, writing and speaking. Each shows a band with its NCLC range ("B2, about NCLC 7 to 8"). The app never claims one exact NCLC number.
 - **Exam practice decides.** The big band comes from your exam tests of the last 60 days. Every try counts, retakes too. A test is passed at 70%. You need 3 tests in a section to get a band. The band is the highest level at which you passed at least 2 tests at that level or above. If you passed none, it reads "below B1" (the lowest level you tried).
@@ -145,7 +145,7 @@ The pages show the work the core did, lightly. The steps of a session or review 
 - Traps and review: `backend/apps/core/` (`traps.py`, `spotting.py`, `sessions/review.py`), commands `spot_traps` and `traps_table`, data `data/traps_fr.json`.
 - Follow-ups: `backend/apps/core/followups/` (`limits.py`, `hints.py`, `tools.py`, `prompts.py`, `loop.py`, `views.py`, `serializers.py`), tasks `core.run_followup` and `core.delete_old_followups`, tool calling in `backend/services/llm/` (`tools.py`, `pool.py`).
 - Learner model: `backend/apps/core/learner/` (`state.py`, `ranking.py`, `interests.py`, `difficulty.py`, `settle.py`, `feedback.py`), command `rebuild_learner_state`.
-- Frontend: `frontend/src/components/core/MistakesByPoint.jsx`, `frontend/src/pages/Today.jsx`, `frontend/src/components/core/TodayWidget.jsx`, `SessionQuestion.jsx`, `ReviewLine.jsx`, `WrittenLines.jsx`, `frontend/src/pages/Review.jsx`, `frontend/src/lib/playOnce.js`, `nextReview.js`, `InterestsCard.jsx`, `SessionRating.jsx`, `FeedbackToggle.jsx`, `FollowUpPanel.jsx`, `frontend/src/components/settings/InterestsGroup.jsx`.
+- Frontend: `frontend/src/components/core/MistakesByPoint.jsx`, `frontend/src/pages/Today.jsx`, `frontend/src/components/today/`, `SessionQuestion.jsx`, `ReviewLine.jsx`, `WrittenLines.jsx`, `frontend/src/pages/Review.jsx`, `frontend/src/lib/playOnce.js`, `nextReview.js`, `InterestsCard.jsx`, `SessionRating.jsx`, `FeedbackToggle.jsx`, `FollowUpPanel.jsx`, `frontend/src/components/settings/InterestsGroup.jsx`.
 - Writing and speaking: `backend/apps/core/practice/` (`prompts.py`, `marking.py`, `recording.py`, `tasks.py`, `answers.py`), data `data/write_speak_prompts_fr.json`, `frontend/src/components/core/practice/`.
 - TCF report: `backend/apps/core/report/` (`bands.py`, `came_back.py`, `build.py`, `views.py`, `staff.py`), staff templates under `backend/apps/core/templates/core/`, `frontend/src/pages/Report.jsx`, `frontend/src/components/core/report/`, `frontend/src/lib/tcf.js`.
 - Operations: see [Deployment and Operations](Deployment-and-Operations.md#seeding-content).

@@ -79,7 +79,7 @@ Both files have **559 leaf keys** with exact key parity. `_meta` holds `{name, c
 
 | Status | Files |
 |---|---|
-| Fully or mostly translated | `Assistant` (chrome only, see below), `Dashboard`, `Settings` (memory, mode and language sections only), `MyNotes`, `MyNotesEdit`, `MyNotesPublic`, `OurNotes`, `OurNotesDetail`, `OurNotesReview`, `Dictionary`, `NewsArticle`, `OnboardingModal`, `Layout` nav, `components/notes/*`, `LearningLanguageFlag`, `ComingSoonBadge` |
+| Fully or mostly translated | `Assistant` (chrome only, see below), `Today`, `Settings` (memory, mode and language sections only), `MyNotes`, `MyNotesEdit`, `MyNotesPublic`, `OurNotes`, `OurNotesDetail`, `OurNotesReview`, `Dictionary`, `NewsArticle`, `OnboardingModal`, `Layout` nav, `components/notes/*`, `LearningLanguageFlag`, `ComingSoonBadge` |
 | Page titles only | `Pronunciation`, `Dictation`, `ConjugationDrill` |
 | **No `t()` at all (30 pages)** | `Login`, `Register`, `NotFound`, `Topics`, `TopicDetail`, `LessonDetail`, `Quiz`, `RandomQuiz`, `SRSReview`, `MistakeJournal`, `Progress`, `Discover`, `News`, `Documents`, `Agents`, `AgentRun`, `MiniGames` + all 6 games, `ExamPrepHub`, `ExamSection`, `ExamExercise`, `GrammarHub`, `GrammarLibrary`, `GrammarTopic`, `GrammarDrill` |
 | **No `t()` in components** | `components/blocks/**` (chat blocks and inline widgets), `components/quiz/**`, `QuizBlock`, `VideoSection`, `DiscoverCard`, `AudioPlayButton`, `Toast`, `PageHeader`, `EmptyState`, `TriumphHero`, `ProtectedRoute` |
@@ -100,10 +100,10 @@ These switch on `user.target_language`, not on the UI language:
 | Where | What switches |
 |---|---|
 | `Assistant.jsx` | Roleplay scenarios (`ROLEPLAY_SCENARIOS_FR` / `_EN`), prompt starters |
-| `Dashboard.jsx` | Daily quotes, greeting, date locale, fallback word of the day |
+| `Today.jsx`, `components/today/` | Greeting by time of day, the line under it, date locale, the word of the day |
 | `Dictionary.jsx` | Quick-word chips |
 | `lib/featureAvailability.js` | `exam_prep`, `grammar_booster`, `gender_snap` and `conjugation` are available for `fr` only; they show `ComingSoonBadge` for `en` |
-| `filterNavForMode()` | Nav items may declare a `languages` allow-list (today only "Our Notes", shown to `en` learners) |
+| `hubItemsFor()` (`components/shell/places.js`) | Hub items may declare a `languages` allow-list (today only "Our Notes", shown to `en` learners) |
 
 ## Data model
 

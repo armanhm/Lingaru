@@ -1,6 +1,6 @@
 # v2: Cahier
 
-**Status:** in progress. The kit is built (colours, icons, the sheet, Progress, sign-in) and the learning pages are done (three stages); the other pages follow in families. On 30 November 2026 the owner replaced the ruled sheet with a clean sheet on the desk and the warm dark theme with a neutral one (see below).
+**Status:** replaced by v3 (Sky) when the sky foundation merged; its pieces (the sheet, marks, the cover, the icons) are still used by pages not yet redesigned. Until then: The kit is built (colours, icons, the sheet, Progress, sign-in) and the learning pages are done (three stages); the other pages follow in families. On 30 November 2026 the owner replaced the ruled sheet with a clean sheet on the desk and the warm dark theme with a neutral one (see below).
 **Started:** 29 November 2026.
 **Last commit checked for these screenshots:** `76eaf9e` (branch `design/cahier-3-cover`, the last of the three stages of the kit, after the owner's review of the page surface; not on `main` until its pull request is merged).
 

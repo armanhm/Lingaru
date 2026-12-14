@@ -1,6 +1,6 @@
 # v3: Sky
 
-Status: in progress (started 13 December 2026). Design: `docs/superpowers/specs/2026-12-13-sky-redesign-foundation-design.md`.
+Status: current from the merge of the foundation branch (started 13 December 2026). The foundation is built: the sky, glass, the glass menu with five places, the dictionary search, Today as home and the UI kit. Page groups follow. Technical reference: `docs/specs/design-system.md` (section "The sky look"). Design: `docs/superpowers/specs/2026-12-13-sky-redesign-foundation-design.md`.
 
 ## What it is
 

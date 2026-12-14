@@ -179,7 +179,7 @@ A learner with no city gets a session without the weather part.
 | `returning_mistakes` | How many of the targets are mistakes that came back. Since slice 3a only targets with the reason `came_back` count (see Ranking below); new words never do. |
 | `steps` | The step log shown in "How this was made". |
 | `answers` | The learner's answers by item id: what was given, whether it was right, the expected answer and the explanation. |
-| `last_opened_at` | When the learner last opened the Today page (`GET /api/core/today/?open=1`). The dashboard widget does not set it. Since slice 3a it drives the "opened, no answers" interest signal when settling. |
+| `last_opened_at` | When the learner last opened the Today page (`GET /api/core/today/?open=1`). The old dashboard widget (now removed) did not set it. Since slice 3a it drives the "opened, no answers" interest signal when settling. |
 
 ## How a session is built
 
@@ -201,7 +201,7 @@ At most 1 AI call per learner per session day and at most 30 AI calls per UTC ni
 
 `core.build_due_sessions` (`apps/core/tasks.py`) runs every hour at minute 5 (`core-build-due-sessions` in `CELERY_BEAT_SCHEDULE`). For each active French learner it builds the session when the learner's local time is 03:00 to 05:59 and no session exists for the session day. In that window the session day is the calendar date, so the run starts the new day. The date is computed from the learner's own zone, so UTC+13 and UTC-11 each get the right date. A failure for one learner is logged and never stops the others. Only one run goes at a time: a run takes a cache lock (`core:build-due-sessions`, 55 minutes) and a run that finds it taken does nothing.
 
-An **active learner** recorded an attempt, or was seen, in the last 14 days. Seen means any `GET /api/core/today/`, from the dashboard widget or the Today page; it sets `LearnerProfile.last_seen_at` with a single UPDATE (migration `0007_learnerprofile_last_seen_at`). A session opened on the Today page (`last_opened_at`) also still counts. Activity and opening are separate: seeing keeps a learner in the nightly run, and only opening feeds the interest signal. Sign-in is not used, because `last_login` is never written.
+An **active learner** recorded an attempt, or was seen, in the last 14 days. Seen means any `GET /api/core/today/` (the Today page, and the old dashboard widget, now removed); it sets `LearnerProfile.last_seen_at` with a single UPDATE (migration `0007_learnerprofile_last_seen_at`). A session opened on the Today page (`last_opened_at`) also still counts. Activity and opening are separate: seeing keeps a learner in the nightly run, and only opening feeds the interest signal. Sign-in is not used, because `last_login` is never written.
 
 Celery beat must be running for the nightly run. Without it nothing breaks: the first request of the session day builds a fallback session.
 
@@ -230,11 +230,24 @@ All endpoints need authentication (401 otherwise) and a learner of French (404 o
 ## Screens
 
 - **Today** (`/today`, `pages/Today.jsx`): a Cahier sheet with the date and a weather line, the article with a translation toggle and its vocabulary, the weather bulletin with three words, the questions (`components/core/SessionQuestion.jsx`), the example sentences once every question is answered, and a folded "How this was made". Corrections show in place. Lists wrap and are never truncated. Focus and live announcements follow answers and Retry.
-- **Widget** (`components/core/TodayWidget.jsx`): at the top of the dashboard. It shows the article, the weather word, the time, how many mistakes come back, progress, the score when done, and a Start link. It renders nothing for learners of English, while loading, or on an error. Its request has no `open=1`, so it never counts as opening the session (slice 3a).
-- **Nav**: "Today" is the first item in every mode.
+- **Home** (sky redesign, December 2026): Today is the home page for every learner, on the sky, and the index `/` leads to it (general and exam modes; agentic mode lands on the assistant). The page is a greeting that follows the day ("Good morning", "Welcome back" once the session is started, "Good afternoon", "Good evening", with the first name when known), one line from where the session stands (minutes, questions left, writing or speaking still open, done; it names only the practice still open), the weather beside it, and for a learner of French the session as glass panels (plan, article, weather, questions, examples, writing and speaking, how it was made). Below the plan, small home panels show the streak, the flashcards due and a word of the day, each hidden when its call fails or is empty. A learner of English has no session (the session endpoints answer 404 for them), so Today shows the greeting, a line and the home panels only.
+- **The Dashboard is retired.** The `Dashboard` page and the `TodayWidget` (which showed the session at the top of the dashboard) are gone, and `/dashboard` redirects to `/today`. The widget's request had no `open=1`, so it never counted as opening the session; only the Today page does that now. The dashboard's stats moved to Progress (header, exam countdown, recent activity). The skills dial was removed because it showed invented figures.
+- **Nav**: "Today" is the first of the five places of the glass menu (Today, Practice, Read, Ask, You) in every mode.
 - **Settings**: a city field and a timezone field.
 - **News front page** (`components/news/FrontPage.jsx`): the article of today's session gets a note, "dans ta séance du jour", linking to `/today`.
 - **Routes**: pages load on demand with `React.lazy` and `Suspense` in `App.jsx`. The entry chunk went from 335,459 to about 117,150 bytes gzipped. An error boundary around the page (`components/PageErrorBoundary.jsx`, in `Layout`) shows one sentence and Reload when a page cannot load, and a `vite:preloadError` reloads the tab once (`lib/preloadRecovery.js`, guarded in sessionStorage).
+
+## The sky endpoint
+
+`GET /api/core/sky/` gives the sun times and the hourly weather of the learner's city, for the background sky of the app. It needs authentication (401 otherwise). Unlike the endpoints above it is for every learner, French or English. It has no parameters.
+
+- **Request.** None beyond the session. The server reads the learner's city coordinates and the learner's local date (`local_now`, so the date follows the learner's timezone).
+- **What is sent out.** The server asks Open-Meteo for that one day (`services/weather/forecast.py`, `timezone=auto`). Only the coordinates and the date leave the server; nothing else about the learner is sent. The forecast is cached for 6 hours per rounded place and day (key `weather2:<lat>:<lon>:<date>`; only successes are cached). The Today weather bulletin uses the same forecast.
+- **Response, no city or no forecast:** `{ "available": false }`. The page then uses its 07:00 and 19:00 fallback.
+- **Response, otherwise:** `available` (true), `sunrise` and `sunset` (UTC instants such as `2026-12-13T06:42:00Z`, or null on a polar day), `polar` (`"day"` when the daylight lasts the whole day, `"night"` when there is none, else null) and `hourly`, a list of `{ "at": <UTC instant>, "code": <WMO weather code> }` for the 24 hours of the local day. The local times from Open-Meteo are converted with its UTC offset, so the page compares instants only.
+- **Not stored.** No sky data is saved in the database. The page keeps the body in `localStorage` for the local date and city.
+
+The page maps a code to one weather group and the time to a phase; see the [design system](design-system.md#the-sky-look-current-design).
 
 ## Rules (slice 2)
 
@@ -629,7 +642,7 @@ Both need a staff login (`staff_member_required`) and show data read-only.
 
 - `pages/Report.jsx` at `/report`: the title with the target and weeks left, the overall line, four tiles (`components/core/report/SectionTile.jsx`, two by two from the small breakpoint, one column below), the weekly chart (`CameBackChart.jsx`) and the strongest and weakest points. English and French strings throughout.
 - Settings has a "TCF Canada" block for learners of French: a target select ("No TCF target", then NCLC 4 to 10 each with its band) and an optional date.
-- Links, for TCF learners only: "Report" in the sidebar under Today, and "Your TCF report" on Today.
+- Links, for TCF learners only: "Report" in the You hub, and "Your TCF report" on Today.
 - `lib/tcf.js` holds the NCLC options, the band of a target and the range label keys.
 
 ## Rules (slice 5)

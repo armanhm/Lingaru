@@ -45,7 +45,6 @@
   --animate-progress-fill: progress-fill 0.8s ease-out;
   --animate-shimmer: shimmer 2s ease-in-out infinite;
   --animate-float: float 3s ease-in-out infinite;
-  --animate-spin-slow: spin-slow 22s linear infinite;
   --animate-flame: flame 1.6s ease-in-out infinite;
   --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
 
@@ -286,14 +285,6 @@
     }
     50% {
       transform: translateY(-4px);
-    }
-  }
-  @keyframes spin-slow {
-    from {
-      transform: rotate(0deg);
-    }
-    to {
-      transform: rotate(360deg);
     }
   }
   @keyframes flame {
@@ -749,24 +740,6 @@
     background-size: 200% 100%;
   }
 
-  /* Mesh gradient background */
-  .bg-mesh {
-    @apply bg-gradient-mesh;
-  }
-
-  /* Subtle grid pattern */
-  .bg-grid {
-    background-image:
-      linear-gradient(to right, rgb(148 163 184 / 0.08) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(148 163 184 / 0.08) 1px, transparent 1px);
-    background-size: 32px 32px;
-  }
-
-  /* Noise texture overlay for premium feel */
-  .bg-noise {
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
   /* No-select helper for gameplay UIs */
   .no-select {
     user-select: none;
@@ -787,19 +760,6 @@
     text-underline-offset: 4px;
     text-decoration-thickness: 1.5px;
   }
-
-  /* Soft grid background (compass / dashboard hero canvas) */
-  .bg-grid-soft {
-    background-image:
-      linear-gradient(to right, rgb(148 163 184 / 0.1) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(148 163 184 / 0.1) 1px, transparent 1px);
-    background-size: 36px 36px;
-  }
-  .dark .bg-grid-soft {
-    background-image:
-      linear-gradient(to right, rgb(148 163 184 / 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(148 163 184 / 0.06) 1px, transparent 1px);
-  }
 }
 
 @layer base {
@@ -818,7 +778,6 @@
   }
 
   html {
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -860,8 +819,8 @@
     @apply bg-accent-800 text-accent-100;
   }
 
-  /* Headings stay Inter; the serif comes only from the text-display and
-     text-h1..h3 utilities generated in design/tokens.css. */
+  /* Headings use the display face (Onest); the text-display and text-h1..h3
+     utilities generated in design/tokens.css set their own family. */
   h1, h2, h3, h4, h5, h6 {
     /* Plain letter-spacing (not the tracking-tight utility) so text-h1 etc.
        can still set their own tracking, as they did in Tailwind 3. */

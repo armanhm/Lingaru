@@ -69,7 +69,7 @@ export default function Register() {
   if (pending) {
     return (
       <Cover tagline={t("auth.tagline")} documentTitle={t("auth.pendingPageTitle")}>
-        <h2 className="m-0 font-editorial text-[25px] leading-8 font-normal text-(--cover-ink)">
+        <h2 className="m-0 font-editorial text-[25px] leading-8 font-normal text-fg">
           {t("auth.pendingTitle")}
         </h2>
         <p className="mt-2 text-[15px] leading-6">{t("auth.pendingBody", { username: pending.username })}</p>

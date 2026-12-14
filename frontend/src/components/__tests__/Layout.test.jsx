@@ -104,6 +104,24 @@ describe("Layout shell", () => {
     expect(main.contains(fade)).toBe(false);
   });
 
+  // The top edge gets the same kind of strip, at the bottom of the header:
+  // beside main, never around it, so it masks nothing.
+  it("softens the top edge with a strip under the header that is no ancestor of the page", () => {
+    for (const path of ["/today", "/settings"]) {
+      const { unmount } = renderAt(path);
+      const main = screen.getByRole("main");
+      const fade = document.querySelector("[data-scroll-fade-top]");
+      expect(fade, path).toHaveAttribute("aria-hidden", "true");
+      expect(fade).toHaveClass("pointer-events-none", "absolute", "top-full", "z-20", "h-5");
+      expect(fade.parentElement.tagName).toBe("HEADER");
+      expect(fade.parentElement).toHaveClass("relative");
+      expect(fade.contains(main)).toBe(false);
+      expect(main.contains(fade)).toBe(false);
+      expect(main.className).not.toMatch(/mask/);
+      unmount();
+    }
+  });
+
   it("gives the Assistant a full-height sheet with its own scrolling region, ending above the menu", () => {
     renderAt("/assistant");
     const main = screen.getByRole("main");

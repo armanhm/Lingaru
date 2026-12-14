@@ -118,16 +118,17 @@ describe("TodayRail", () => {
     const rail = screen.getByRole("complementary", { name: "Your day" });
     await screen.findByRole("region", { name: "Word of the day" });
     notify();
-    expect(rail).toHaveClass("lg:sticky");
+    expect(rail).toHaveClass("lg:sticky", "lg:top-6");
     expect(rail).toHaveAttribute("data-sticky", "true");
 
-    // Taller than the visible height less 16 px above and below: it scrolls with the page.
-    railHeight = 769;
+    // Taller than the visible height less 24 px above (clear of the top fade)
+    // and 16 px below: it scrolls with the page.
+    railHeight = 761;
     notify();
     expect(rail).not.toHaveClass("lg:sticky");
     expect(rail).toHaveAttribute("data-sticky", "false");
 
-    railHeight = 768;
+    railHeight = 760;
     notify();
     expect(rail).toHaveClass("lg:sticky");
     height.mockRestore();
@@ -162,7 +163,7 @@ describe("TodayRail", () => {
       </div>,
     );
     act(() => observed.forEach((o) => o.callback([])));
-    // 744 visible, less 88 behind the menu, less 16 above and below: 624.
+    // 744 visible, less 88 behind the menu, less 24 above and 16 below: 616.
     expect(screen.getByRole("complementary", { name: "Your day" })).toHaveAttribute("data-sticky", "true");
     height.mockImplementation(function offset() {
       return this.tagName === "ASIDE" ? 640 : 0;

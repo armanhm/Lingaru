@@ -25,23 +25,24 @@ import { RailStats } from "./RailStats";
  * in place while the session loads, so they never wait for it or run twice.
  */
 
-// The rail's gap to the top of the scroll area when it sticks (lg:top-4),
-// and the same again kept free below it.
-const STICKY_GAP = 16;
+// The rail's gap to the top of the scroll area when it sticks (lg:top-6: clear
+// of the shell's 20 px top fade), and the gap kept free below it.
+const STICKY_TOP = 24;
+const STICKY_BOTTOM = 16;
 
 export function TodayRail({ plan, targets, returningMistakes, className }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { streak, due, word } = useHomeData();
   const ref = useRef(null);
-  const sticky = useFitsInView(ref, STICKY_GAP * 2);
+  const sticky = useFitsInView(ref, STICKY_TOP + STICKY_BOTTOM);
 
   return (
     <aside
       ref={ref}
       aria-label={t("today.rail.label")}
       data-sticky={sticky ? "true" : "false"}
-      className={cx("flex min-w-0 flex-col gap-2.5 lg:self-start", sticky && "lg:sticky lg:top-4", className)}
+      className={cx("flex min-w-0 flex-col gap-2.5 lg:self-start", sticky && "lg:sticky lg:top-6", className)}
     >
       {plan}
       <FocusPanel targets={targets} returningMistakes={returningMistakes} />

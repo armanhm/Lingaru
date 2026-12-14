@@ -42,7 +42,10 @@ function PageOutlet() {
  * menu; its content ends with --menu-clearance of padding, so the last of it
  * can scroll above the menu. A soft fade, drawn in the sky's ground colour
  * by a fixed strip that is no ancestor of the page (a mask on main would
- * also mask the pages' fixed overlays), softens the bottom edge.
+ * also mask the pages' fixed overlays), softens the bottom edge. The top
+ * edge, where content scrolls up under the header, gets the same kind of
+ * strip in the sky's colour there (scroll-fade-top), hung from the bottom of
+ * the header: beside main, never around it.
  */
 export default function Layout() {
   const { user } = useAuth();
@@ -76,7 +79,7 @@ export default function Layout() {
           {t("layout.skipToContent")}
         </a>
 
-        <header className="flex shrink-0 items-center justify-between gap-2 px-3 pt-3 sm:px-5">
+        <header className="relative flex shrink-0 items-center justify-between gap-2 px-3 pt-3 sm:px-5">
           <div className="flex min-w-0 items-center">
             <Link
               to="/"
@@ -87,6 +90,13 @@ export default function Layout() {
             {user && <LearningLanguageFlag language={user.target_language} />}
           </div>
           <DictionarySearch />
+          {/* The fade at the top edge of the scroll area, over the page. Its
+             height is in TodayRail's sticky gap, so a stuck rail clears it. */}
+          <div
+            aria-hidden="true"
+            data-scroll-fade-top=""
+            className="scroll-fade-top pointer-events-none absolute inset-x-0 top-full z-20 h-5"
+          />
         </header>
 
         <main

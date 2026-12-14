@@ -694,6 +694,16 @@
     transform: translate(-50%, -50%);
   }
 
+  /* The shell's top fade (Layout): the sky's colour at the top of the screen,
+     the glow over the field as SkyBackdrop paints it, fading out downwards. */
+  .scroll-fade-top {
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--sky-glow) calc(var(--sky-glow-opacity) * 85%), var(--sky-field)),
+      transparent
+    );
+  }
+
   /* ── Generated utilities ── */
   @tailwind utilities;
 

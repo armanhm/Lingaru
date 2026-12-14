@@ -6,7 +6,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 
-from apps.core.models import DailySession, MapPoint
+from apps.core.learner.difficulty import session_signal
+from apps.core.models import DailySession, MapPoint, PracticeAnswer
 from apps.core.serializers import today_payload
 from apps.core.sessions.builder import build_session
 from apps.core.sessions.today import minutes, summary
@@ -113,6 +114,30 @@ def test_summary_ignores_practice(user):
         user=user, date=date(2026, 12, 2), items=items, practice=[{"id": "w1"}, {"id": "s1"}]
     )
     assert summary(a) == summary(b)
+
+
+@pytest.mark.parametrize(("answered", "correct", "signal"), [(8, 8, 1), (8, 2, -1), (7, 7, None)])
+def test_session_signal_ignores_practice(user, answered, correct, signal):
+    items = [{"id": f"q{n}", "kind": "true_false", "prompt": f"p{n}"} for n in range(8)]
+    answers = {f"q{n}": {"correct": n < correct} for n in range(answered)}
+    plain = DailySession.objects.create(
+        user=user, date=date(2026, 12, 1), items=items, answers=answers
+    )
+    with_practice = DailySession.objects.create(
+        user=user,
+        date=date(2026, 12, 2),
+        items=items,
+        answers=answers,
+        practice=[{"id": "w1", "kind": "write"}, {"id": "s1", "kind": "speak"}],
+    )
+    PracticeAnswer.objects.create(
+        user=user, session=with_practice, item_id="w1", kind="write", status="pending"
+    )
+    PracticeAnswer.objects.create(
+        user=user, session=with_practice, item_id="s1", kind="speak", status="skipped"
+    )
+    assert session_signal(plain) == signal
+    assert session_signal(with_practice) == signal
 
 
 def test_old_session_without_practice(user):

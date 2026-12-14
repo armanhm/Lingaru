@@ -59,3 +59,5 @@ def test_new_sources_accepted(user, source, skill):
     )
     assert isinstance(attempt, Attempt)
     assert attempt.source == source
+    assert source in dict(Attempt.SOURCE_CHOICES)
+    attempt.full_clean()

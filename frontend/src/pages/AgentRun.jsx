@@ -405,11 +405,12 @@ export default function AgentRun() {
 
       {/* Sessions drawer, collapsed by default. Slides in from the right.
           Uses a fixed-position overlay so it works at every breakpoint and
-          doesn't fight the new flex layout for space. */}
+          doesn't fight the new flex layout for space. The scrim and the
+          panel are z-50, above the glass menu (z-40), like Dialog and Drawer. */}
       {sessionsOpen && (
         <>
           <div
-            className="fixed inset-0 bg-black/30 dark:bg-black/50 z-40 animate-fade-in-up"
+            className="fixed inset-0 bg-black/30 dark:bg-black/50 z-50 animate-fade-in-up"
             onClick={() => setSessionsOpen(false)}
             aria-hidden="true"
           />

@@ -242,6 +242,15 @@ describe("Progress: the overview moved from the dashboard", () => {
     expect(within(box).getByText("4-day streak")).toBeInTheDocument();
   });
 
+  it("the overview keeps one column: no empty second column beside the week", async () => {
+    setup({ trend: ok({ week: { total_xp: 0 } }) });
+    renderPage();
+    const box = await screen.findByTestId("progress-recent");
+    for (let el = box.parentElement; el && el !== document.body; el = el.parentElement) {
+      expect(el.className, el.outerHTML.slice(0, 60)).not.toMatch(/grid-cols-2/);
+    }
+  });
+
   it("recent activity says so when there is none", async () => {
     setup({ trend: ok({ week: { total_xp: 0 } }) });
     renderPage();

@@ -93,11 +93,9 @@ function Overview({ user, stats, trend }) {
       <SheetBlock>
         <HybridHeader user={user} stats={stats} />
       </SheetBlock>
-      <SheetBlock className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-8">
-          <ExamCountdown examDate={user?.tcf_exam_date} />
-          <RecentActivity trend={trend} />
-        </div>
+      <SheetBlock className="mt-8 flex min-w-0 flex-col gap-8">
+        <ExamCountdown examDate={user?.tcf_exam_date} />
+        <RecentActivity trend={trend} />
       </SheetBlock>
       <SheetGap />
     </>

@@ -57,8 +57,17 @@ export default function SpeakItem({ sessionId, item }) {
     if (transcript) heardRef.current?.focus();
   }, [transcript]);
 
-  // The microphone is let go when the item leaves the page mid-recording.
-  useEffect(() => () => void stopRecording(), [stopRecording]);
+  // The microphone is let go when the item leaves the page mid-recording, and
+  // also when it leaves while the browser still asks for the microphone: the
+  // recording that starts after that is stopped at once.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      void stopRecording();
+    };
+  }, [stopRecording]);
 
   const finish = useCallback(async () => {
     const blob = await stopRecording();
@@ -98,8 +107,10 @@ export default function SpeakItem({ sessionId, item }) {
     try {
       await startRecording();
     } catch {
-      setError("today.speak.noMic");
+      if (mounted.current) setError("today.speak.noMic");
+      return;
     }
+    if (!mounted.current) void stopRecording();
   };
 
   const send = async (body) => {
@@ -174,7 +185,13 @@ export default function SpeakItem({ sessionId, item }) {
         {item.prompt}
       </p>
       {answer ? (
-        <PracticeMark ref={sentRef} answer={answer} stalled={stalled} givenLabel={t("today.speak.heard")} />
+        <PracticeMark
+          ref={sentRef}
+          answer={answer}
+          target={item.target}
+          stalled={stalled}
+          givenLabel={t("today.speak.heard")}
+        />
       ) : (
         <div role="group" aria-labelledby={promptId} className="min-w-0">
           {controls}

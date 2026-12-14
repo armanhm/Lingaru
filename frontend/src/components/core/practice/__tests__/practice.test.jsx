@@ -22,18 +22,24 @@ vi.mock("../../../../api/core", () => ({
 vi.mock("../../../../api/media", () => ({ transcribeAudio: vi.fn() }));
 // A recorder without a microphone: start and stop flip the state, stop gives a
 // blob (null when not recording), and the functions are stable like the real hook's.
+// `mic.gate` holds the start back (the browser asking for the microphone);
+// `mic.live` says whether a recording is running.
+const mic = vi.hoisted(() => ({ gate: null, live: false }));
 vi.mock("../../../../hooks/useVoiceRecorder", async () => {
   const { useCallback, useRef, useState } = await import("react");
   function useFakeRecorder() {
     const [isRecording, setRecording] = useState(false);
     const on = useRef(false);
     const startRecording = useCallback(async () => {
+      if (mic.gate) await mic.gate;
       on.current = true;
+      mic.live = true;
       setRecording(true);
     }, []);
     const stopRecording = useCallback(async () => {
       if (!on.current) return null;
       on.current = false;
+      mic.live = false;
       setRecording(false);
       return new Blob(["sound"], { type: "audio/webm" });
     }, []);
@@ -108,6 +114,8 @@ function renderToday() {
 
 beforeEach(async () => {
   vi.useFakeTimers();
+  mic.gate = null;
+  mic.live = false;
   sendPractice.mockReset();
   getPractice.mockReset();
   transcribeAudio.mockReset();
@@ -196,6 +204,62 @@ describe("Write and speak", () => {
     // Marked: the polling stops.
     await wait(10000);
     expect(getPractice).toHaveBeenCalledTimes(2);
+  });
+
+  it("sets the level in the sans face", () => {
+    render(<WriteItem sessionId={7} item={writeItem(marked())} />);
+    const level = screen.getByText("about B1");
+    expect(level).not.toHaveClass("font-editorial");
+    expect(level).toHaveClass("font-sans", "text-accent-strong");
+  });
+
+  it("names the target point on the used line", () => {
+    const item = { ...writeItem(marked()), target: { key: "subj", label_fr: "le subjonctif présent" } };
+    render(<WriteItem sessionId={7} item={item} />);
+    const line = screen.getByText("le subjonctif présent");
+    expect(line).toHaveAttribute("lang", "fr");
+    expect(line.parentElement).toHaveClass("text-ok");
+    expect(line.parentElement).toHaveTextContent("Target point used correctly. (le subjonctif présent)");
+  });
+
+  it("hides the used line when a correction names the target", () => {
+    const item = { ...writeItem(marked()), target: { key: "elision", label_fr: "l'élision" } };
+    render(<WriteItem sessionId={7} item={item} />);
+    expect(screen.queryByText(/Target point used correctly/)).not.toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Corrections" })).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("counts one character in the singular", () => {
+    render(<WriteItem sessionId={7} item={writeItem()} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: " a " } });
+    expect(screen.getByText("1 character, from 20 to 1,200")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "ab" } });
+    expect(screen.getByText("2 characters, from 20 to 1,200")).toBeInTheDocument();
+  });
+
+  it("stops the recorder when the block leaves during the microphone prompt", async () => {
+    let allow;
+    mic.gate = new Promise((resolve) => {
+      allow = resolve;
+    });
+    const view = render(<SpeakItem sessionId={7} item={speakItem()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Record" }));
+    await flush();
+    expect(mic.live).toBe(false);
+    view.unmount();
+    allow();
+    await flush();
+    expect(mic.live).toBe(false);
+  });
+
+  it("stops the recorder when the block leaves mid-recording", async () => {
+    const view = render(<SpeakItem sessionId={7} item={speakItem()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Record" }));
+    await flush();
+    expect(mic.live).toBe(true);
+    view.unmount();
+    await flush();
+    expect(mic.live).toBe(false);
   });
 
   it("shows no target line when the target was not used", () => {
@@ -358,9 +422,34 @@ describe("Write and speak", () => {
     expect(within(write).getByText("environ B1")).toBeInTheDocument();
     expect(within(write).getByRole("list", { name: "Corrections" })).toBeInTheDocument();
     expect(within(write).getByText("Point visé bien utilisé.")).toBeInTheDocument();
+    expect(within(write).getByText("environ B1")).not.toHaveClass("font-editorial");
     const speak = screen.getByRole("region", { name: "Parler" });
     expect(within(speak).getByText("30 à 60 secondes")).toBeInTheDocument();
     expect(within(speak).getByRole("button", { name: "Enregistrer" })).toBeInTheDocument();
     expect(within(speak).getByRole("button", { name: "Pas aujourd'hui" })).toBeInTheDocument();
+  });
+});
+
+describe("French strings speak to the learner as tu", () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage("fr");
+  });
+
+  it("marking, pending, errors and the hint", async () => {
+    getPractice.mockResolvedValue(itemReply(writeItem(pending())));
+    render(<WriteItem sessionId={7} item={writeItem(pending())} />);
+    expect(screen.getByText("Correction de ta réponse...")).toBeInTheDocument();
+    await wait(120000);
+    expect(
+      screen.getByText(
+        "Nous n'avons pas encore pu corriger cette réponse. Elle sera corrigée plus tard ; reviens sur cette feuille.",
+      ),
+    ).toBeInTheDocument();
+    const bank = i18n.getResourceBundle("fr", "translation").today;
+    const added = JSON.stringify([bank.write, bank.speak, bank.mark]);
+    expect(added).not.toMatch(/\b(vous|votre|vos)\b|ez\b/i);
+    expect(bank.mark.yourWords).toBe("Tes mots : ");
+    expect(i18n.t("today.write.hint", { count: 1 })).toBe("1 caractère, de 20 à 1 200");
+    expect(i18n.t("today.write.hint", { count: 30 })).toBe("30 caractères, de 20 à 1 200");
   });
 });

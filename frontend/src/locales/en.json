@@ -147,7 +147,8 @@
     "write": {
       "title": "Write",
       "time": "about 5 minutes",
-      "hint": "{{n}} characters, from 20 to 1,200"
+      "hint_one": "{{count}} character, from 20 to 1,200",
+      "hint_other": "{{count}} characters, from 20 to 1,200"
     },
     "speak": {
       "title": "Speak",

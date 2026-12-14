@@ -9,10 +9,12 @@ import { CheckIcon } from "../../icons";
  * ink blue with the score muted beside it, then the corrections as a dotted
  * list (the learner's words struck through, the fix in red pen, the reason
  * under it with the point's French label), and one line in the ok colour for
- * a right use of the target point. A skipped item says only that.
+ * a right use of the target point, with its French label (`target`, from the
+ * item). That line is left out when a correction names the target point: the
+ * learner model then records the target as wrong. A skipped item says only
+ * that.
  *
- * The target point's label is not in the payload (the mark has no label for
- * it and the item does not name its point), so that line has no label.
+ * The level is set in the sans face, so "B1" never reads as "Bl".
  */
 
 const MAX_CORRECTIONS = 3;
@@ -56,16 +58,20 @@ function Correction({ correction }) {
   );
 }
 
-function Mark({ mark }) {
+function Mark({ mark, target }) {
   const { t, i18n } = useTranslation();
-  const corrections = (mark.corrections || []).slice(0, MAX_CORRECTIONS);
+  const all = mark.corrections || [];
+  const corrections = all.slice(0, MAX_CORRECTIONS);
   const score = formatScore(mark.score, i18n.language);
-  const targetUsed = mark.target_used === true;
+  const targetKey = target?.key;
+  const targetCorrected = Boolean(targetKey) && all.some((c) => c?.point === targetKey);
+  const targetUsed = mark.target_used === true && !targetCorrected;
+  const targetLabel = target?.label_fr;
   return (
     <div className="mt-3">
       <p className="m-0 flex flex-wrap items-baseline gap-x-3">
         {mark.level ? (
-          <span className="font-editorial text-[28px] leading-[1.15] text-accent-strong">
+          <span className="font-sans text-[28px] font-semibold leading-[1.15] text-accent-strong">
             {t("today.mark.level", { level: mark.level })}
           </span>
         ) : null}
@@ -79,7 +85,14 @@ function Mark({ mark }) {
           {targetUsed ? (
             <li className="flex min-w-0 items-center gap-2 border-b border-dotted border-line py-2 last:border-b-0">
               <CheckIcon size={18} className="shrink-0 text-ok" mono />
-              <span className="text-ok">{t("today.mark.targetUsed")}</span>
+              <span className="min-w-0 break-words text-ok">
+                {t("today.mark.targetUsed")}
+                {targetLabel ? (
+                  <>
+                    {" "}(<span lang="fr">{targetLabel}</span>)
+                  </>
+                ) : null}
+              </span>
             </li>
           ) : null}
         </ul>
@@ -88,7 +101,7 @@ function Mark({ mark }) {
   );
 }
 
-export default function PracticeMark({ answer, stalled = false, givenLabel, ref }) {
+export default function PracticeMark({ answer, target = null, stalled = false, givenLabel, ref }) {
   const { t } = useTranslation();
   if (answer.status === "skipped") {
     return (
@@ -111,7 +124,7 @@ export default function PracticeMark({ answer, stalled = false, givenLabel, ref 
       {/* Always mounted, so the change from marking to the mark is announced. */}
       <div role="status" className="min-w-0">
         {status ? <p className="m-0 mt-3 text-small text-fg-2">{status}</p> : null}
-        {answer.status === "marked" && answer.mark ? <Mark mark={answer.mark} /> : null}
+        {answer.status === "marked" && answer.mark ? <Mark mark={answer.mark} target={target} /> : null}
       </div>
     </div>
   );

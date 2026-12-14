@@ -62,7 +62,7 @@ export default function WriteItem({ sessionId, item }) {
         {item.prompt}
       </p>
       {answer ? (
-        <PracticeMark ref={sentRef} answer={answer} stalled={stalled} />
+        <PracticeMark ref={sentRef} answer={answer} target={item.target} stalled={stalled} />
       ) : (
         <form onSubmit={onSubmit} className="min-w-0">
           <Textarea
@@ -79,7 +79,7 @@ export default function WriteItem({ sessionId, item }) {
             className="w-full max-w-[70ch]"
           />
           <p id={hintId} className="m-0 mt-1 text-small text-fg-3">
-            {t("today.write.hint", { n: trimmed.length })}
+            {t("today.write.hint", { count: trimmed.length })}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button type="submit" disabled={!ready}>

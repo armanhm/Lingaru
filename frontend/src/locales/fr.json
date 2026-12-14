@@ -147,7 +147,8 @@
     "write": {
       "title": "Écrire",
       "time": "environ 5 minutes",
-      "hint": "{{n}} caractères, de 20 à 1 200"
+      "hint_one": "{{count}} caractère, de 20 à 1 200",
+      "hint_other": "{{count}} caractères, de 20 à 1 200"
     },
     "speak": {
       "title": "Parler",
@@ -155,26 +156,26 @@
       "record": "Enregistrer",
       "stop": "Arrêter",
       "recording": "Enregistrement {{time}}",
-      "transcribing": "Transcription de ce que vous avez dit...",
+      "transcribing": "Transcription de ce que tu as dit...",
       "heard": "Ce que nous avons entendu :",
       "recordAgain": "Enregistrer à nouveau",
-      "empty": "Nous n'avons rien entendu. Enregistrez à nouveau.",
-      "throttled": "Trop d'enregistrements pour le moment, réessayez plus tard.",
-      "noMic": "Nous n'avons pas pu utiliser votre micro. Vérifiez que le navigateur y a accès."
+      "empty": "Nous n'avons rien entendu. Enregistre à nouveau.",
+      "throttled": "Trop d'enregistrements pour le moment, réessaie plus tard.",
+      "noMic": "Nous n'avons pas pu utiliser ton micro. Vérifie que le navigateur y a accès."
     },
     "mark": {
       "send": "Envoyer pour correction",
       "skip": "Pas aujourd'hui",
       "skipped": "Pas aujourd'hui. Rien n'a été envoyé.",
-      "marking": "Correction de votre réponse...",
-      "pending": "Nous n'avons pas encore pu corriger cette réponse. Elle sera corrigée plus tard ; revenez sur cette feuille.",
+      "marking": "Correction de ta réponse...",
+      "pending": "Nous n'avons pas encore pu corriger cette réponse. Elle sera corrigée plus tard ; reviens sur cette feuille.",
       "level": "environ {{level}}",
       "score": "{{score}}/20",
       "corrections": "Corrections",
-      "yourWords": "Vos mots : ",
+      "yourWords": "Tes mots : ",
       "fix": "Correction : ",
       "targetUsed": "Point visé bien utilisé.",
-      "sendError": "Nous n'avons pas pu envoyer cela. Réessayez.",
+      "sendError": "Nous n'avons pas pu envoyer cela. Réessaie.",
       "lengthError": "Cette réponse est trop courte ou trop longue pour cet exercice."
     }
   },

@@ -38,10 +38,10 @@ import {
  * Today's session, as one sheet: the article to read, the weather in French,
  * up to eight questions, the examples (once every question is answered), the
  * writing and speaking items (in any order, beside the questions: they never
- * count towards the score or "done"), and how the session was made. Each question, and the text, has an "Ask" panel
- * for a follow-up question to the AI. The server
- * never sends a solution before a question is answered; an answered question
- * comes back with its correction. French learners only.
+ * count towards the score or "done"), and how the session was made. Each
+ * question, and the text, has an "Ask" panel for a follow-up question to the
+ * AI. The server never sends a solution before a question is answered; an
+ * answered question comes back with its correction. French learners only.
  *
  * Light motion shows the work that went into the session, never more: the
  * first steps are written in under the date once per session, the questions

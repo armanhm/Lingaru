@@ -7,9 +7,10 @@ const WORDS = {
     pronunciation: "bi.bli.jɔ.tɛk",
     example: "Je travaille à la bibliothèque le samedi.",
   },
+  // English rows keep the English headword in `english`, its French meaning in `french`.
   en: {
-    french: "to borrow",
-    english: "to take something you will give back",
+    english: "to borrow",
+    french: "emprunter",
     pronunciation: "ˈbɒr.əʊ",
     example: "Can I borrow your umbrella?",
   },

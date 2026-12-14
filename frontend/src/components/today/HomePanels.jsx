@@ -66,25 +66,39 @@ export function WordPanel({ word, compact = false }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   if (!word) return null;
-  // The API names the learned word `french` whatever the language learned.
-  const lang = (user?.target_language || "fr") === "en" ? "en" : "fr";
+  // English rows keep the English headword in `english` and its French meaning
+  // in `french`; French rows the other way round.
+  const learnsEnglish = (user?.target_language || "fr") === "en";
+  const lang = learnsEnglish ? "en" : "fr";
+  const meaningLang = learnsEnglish ? "fr" : undefined;
+  const headword = learnsEnglish ? word.english : word.french;
+  const meaning = learnsEnglish ? word.french : word.english;
+  if (!headword) return null;
   const example = compact ? "" : word.example_sentence || word.example || "";
   const pronunciation = compact ? "" : word.pronunciation || word.ipa || "";
   return (
     <Panel kind="word" title={t("today.home.word")} compact={compact}>
       <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2">
         <p lang={lang} className={cx("m-0 min-w-0 break-words text-fg", compact ? "text-h3" : "text-h2")}>
-          {word.french}
+          {headword}
         </p>
-        <AudioPlayButton text={word.french} />
-        {compact && word.english && <p className="m-0 min-w-0 break-words text-body text-fg-2">{word.english}</p>}
+        <AudioPlayButton text={headword} />
+        {compact && meaning && (
+          <p lang={meaningLang} className="m-0 min-w-0 break-words text-body text-fg-2">
+            {meaning}
+          </p>
+        )}
       </div>
       {pronunciation && (
         <p className="m-0 mt-1 font-mono text-caption text-fg-2">
           {pronunciation.startsWith("/") ? pronunciation : `/${pronunciation}/`}
         </p>
       )}
-      {!compact && word.english && <p className="m-0 mt-1 break-words text-body text-fg">{word.english}</p>}
+      {!compact && meaning && (
+        <p lang={meaningLang} className="m-0 mt-1 break-words text-body text-fg">
+          {meaning}
+        </p>
+      )}
       {example && (
         <p lang={lang} className="m-0 mt-2 break-words text-small text-fg-2">
           {example}

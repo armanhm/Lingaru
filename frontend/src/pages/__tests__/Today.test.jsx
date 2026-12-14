@@ -1124,8 +1124,9 @@ describe("Today on the sky", () => {
   it("English learner sees panels and no session call", async () => {
     at(9);
     authValue.user.target_language = "en";
+    // English rows keep the English headword in `english`, its French meaning in `french`.
     getRandomVocabulary.mockResolvedValue({
-      data: { french: "to borrow", english: "to take something you will give back", example: "Can I borrow it?" },
+      data: { english: "to borrow", french: "emprunter", example: "Can I borrow it?" },
     });
     renderToday();
     expect(await title()).toHaveTextContent("Good morning, Camille");
@@ -1137,7 +1138,8 @@ describe("Today on the sky", () => {
     expect(cards).toHaveTextContent("6");
     const word = await screen.findByRole("region", { name: "Word of the day" });
     expect(within(word).getByText("to borrow")).toHaveAttribute("lang", "en");
-    expect(within(word).getByText("to take something you will give back")).toBeInTheDocument();
+    expect(within(word).getByText("emprunter")).toHaveAttribute("lang", "fr");
+    expect(within(word).getByText("Can I borrow it?")).toHaveAttribute("lang", "en");
     expect(getToday).not.toHaveBeenCalled();
     expect(listFollowUps).not.toHaveBeenCalled();
     expect(screen.queryByText("dashboard page")).not.toBeInTheDocument();
@@ -1179,6 +1181,39 @@ describe("Today on the sky", () => {
     expect(plan.compareDocumentPosition(word) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Streak" })).not.toBeInTheDocument();
     expect(getSRSDueCards).toHaveBeenCalled();
+  });
+
+  it("the word of the day stays the same all day, per learner and language, and changes the next day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 14, 9, 0));
+    const first = renderToday();
+    expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("flâner")).toBeInTheDocument();
+    first.unmount();
+    expect(getRandomVocabulary).toHaveBeenCalledTimes(1);
+
+    // Back later the same day: the same word, no call.
+    getRandomVocabulary.mockResolvedValue({ data: { french: "le soir", english: "the evening" } });
+    vi.setSystemTime(new Date(2026, 11, 14, 21, 0));
+    const second = renderToday();
+    expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("flâner")).toBeInTheDocument();
+    second.unmount();
+    expect(getRandomVocabulary).toHaveBeenCalledTimes(1);
+
+    // The same learner on English keeps a word of its own.
+    authValue.user.target_language = "en";
+    getRandomVocabulary.mockResolvedValue({ data: { english: "a puddle", french: "une flaque" } });
+    const third = renderToday();
+    expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("a puddle")).toBeInTheDocument();
+    third.unmount();
+    expect(getRandomVocabulary).toHaveBeenCalledTimes(2);
+    authValue.user.target_language = "fr";
+
+    // The next day: a new word.
+    getRandomVocabulary.mockResolvedValue({ data: { french: "le soir", english: "the evening" } });
+    vi.setSystemTime(new Date(2026, 11, 15, 9, 0));
+    renderToday();
+    expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("le soir")).toBeInTheDocument();
+    expect(getRandomVocabulary).toHaveBeenCalledTimes(3);
   });
 
   it("home panels hide on failure", async () => {

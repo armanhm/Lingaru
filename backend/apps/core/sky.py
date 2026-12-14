@@ -18,13 +18,24 @@ def _utc(local_iso: str | None, offset: int) -> str | None:
 
 
 def sky_for(user, now: datetime | None = None) -> dict:
-    """{"available": False} without a city or forecast, else sun times, polar flag and 24 hours."""
+    """{"available": False} without a city or forecast, else sun times, polar flag and 24 hours.
+
+    A forecast with a malformed time, offset or hourly list, or with no hourly
+    list at all, is unavailable too: the page then draws its time-only sky.
+    """
     if user.city_lat is None or user.city_lon is None:
         return {"available": False}
     day = local_now(user, now).date()
     forecast = fetch_forecast(user.city_lat, user.city_lon, day)
-    if not forecast:
+    if not forecast or forecast.get("hourly") is None:
         return {"available": False}
+    try:
+        return _sky_body(forecast)
+    except (TypeError, ValueError):
+        return {"available": False}
+
+
+def _sky_body(forecast: dict) -> dict:
     offset = forecast.get("utc_offset") or 0
     daylight = forecast.get("daylight")
     polar = None

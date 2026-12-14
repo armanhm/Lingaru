@@ -24,12 +24,12 @@ def _forecast(daylight=32280.0, sunrise="2026-12-13T07:42", sunset="2026-12-13T1
     }
 
 
-def _client(username, **fields):
+def _client(username, target_language="fr", **fields):
     user = User.objects.create_user(
         username=username,
         email=f"{username}@example.com",
         password="pw12345!x",
-        target_language="fr",
+        target_language=target_language,
         target_level="B2",
         **fields,
     )
@@ -110,3 +110,70 @@ def test_sky_uses_the_learners_local_date(db):
 
 def test_sky_requires_login(db):
     assert APIClient().get(reverse("core-sky")).status_code == 401
+
+
+def test_sky_for_an_english_learner(db):
+    client = _client(
+        "skyen",
+        target_language="en",
+        city="Testville",
+        city_lat=51.5,
+        city_lon=-0.12,
+        timezone="Europe/London",
+    )
+    fc = _forecast(sunrise="2026-12-13T08:00", sunset="2026-12-13T15:52")
+    fc["utc_offset"] = 0
+    with patch(FORECAST, return_value=fc):
+        body = client.get(reverse("core-sky")).json()
+    assert body["available"] is True
+    assert body["sunrise"] == "2026-12-13T08:00:00Z"
+    assert body["sunset"] == "2026-12-13T15:52:00Z"
+    assert len(body["hourly"]) == 24
+
+
+@pytest.mark.parametrize(
+    ("offset", "sunrise", "first_hour"),
+    [
+        # India (+05:30): local 07:00 is 01:30 UTC; local midnight is 18:30 the day before.
+        (19800, "2026-12-13T01:30:00Z", "2026-12-12T18:30:00Z"),
+        # Newfoundland (-03:30): local 07:00 is 10:30 UTC; local midnight is 03:30.
+        (-12600, "2026-12-13T10:30:00Z", "2026-12-13T03:30:00Z"),
+    ],
+)
+def test_sky_half_hour_offsets(toronto, offset, sunrise, first_hour):
+    fc = _forecast(sunrise="2026-12-13T07:00", sunset="2026-12-13T17:00")
+    fc["utc_offset"] = offset
+    with patch(FORECAST, return_value=fc):
+        body = toronto.get(reverse("core-sky")).json()
+    assert body["sunrise"] == sunrise
+    assert body["hourly"][0]["at"] == first_hour
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {"sunrise": "not a time"},
+        {"sunset": "2026-13-45T99:00"},
+        {"sunrise": 1234},
+        {"hourly": [("yesterday-ish", 71)]},
+        {"hourly": [("2026-12-13T00:00", 71, "extra")]},
+        {"hourly": None},
+        {"utc_offset": "five"},
+    ],
+)
+def test_sky_malformed_forecast_is_unavailable(toronto, broken):
+    fc = _forecast()
+    fc.update(broken)
+    with patch(FORECAST, return_value=fc):
+        res = toronto.get(reverse("core-sky"))
+    assert res.status_code == 200
+    assert res.json() == {"available": False}
+
+
+def test_sky_forecast_without_hourly_is_unavailable(toronto):
+    fc = _forecast()
+    del fc["hourly"]
+    with patch(FORECAST, return_value=fc):
+        res = toronto.get(reverse("core-sky"))
+    assert res.status_code == 200
+    assert res.json() == {"available": False}

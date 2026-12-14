@@ -4,7 +4,7 @@ import { cx } from "./cx";
 const PADDING = { none: "", md: "p-5", lg: "p-8" };
 
 const INTERACTIVE =
-  "cursor-pointer transition-colors duration-150 ease-out hover:border-line-strong " +
+  "cursor-pointer transition-colors duration-150 ease-out hover:bg-(--pp-card)/60 " +
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 
@@ -26,7 +26,7 @@ export const Card = /* @__PURE__ */ forwardRef(function Card(
     <Tag
       ref={ref}
       className={cx(
-        "bg-card border border-line rounded-2xl",
+        "glass rounded-lg",
         PADDING[padding],
         interactive && focusable && INTERACTIVE,
         Tag === "button" && "text-left w-full",

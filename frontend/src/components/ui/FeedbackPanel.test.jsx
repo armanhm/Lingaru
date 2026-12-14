@@ -14,7 +14,7 @@ describe("FeedbackPanel", () => {
         Check the accent
       </FeedbackPanel>,
     );
-    expect(panelOf()).toHaveClass("bg-ok-bg", "border-ok-line");
+    expect(panelOf()).toHaveClass("glass", "border-ok-line!");
     expect(screen.getByText("Nearly")).toHaveClass("text-ok");
     expect(screen.getByText("Check the accent")).toHaveClass("text-fg");
   });
@@ -96,7 +96,7 @@ describe("FeedbackPanel", () => {
 
   it("correct uses the ok classes", () => {
     render(<FeedbackPanel title="Correct" />);
-    expect(panelOf()).toHaveClass("bg-ok-bg");
+    expect(panelOf()).toHaveClass("glass");
   });
 
   it("wrong uses the err classes and renders the action", () => {
@@ -105,7 +105,7 @@ describe("FeedbackPanel", () => {
         body
       </FeedbackPanel>,
     );
-    expect(panelOf()).toHaveClass("bg-err-bg", "border-err");
+    expect(panelOf()).toHaveClass("glass", "border-err!");
     expect(screen.getByText("Not quite")).toHaveClass("text-err");
     expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
   });
@@ -113,8 +113,8 @@ describe("FeedbackPanel", () => {
   it("renders a neutral panel and logs for an unknown state", () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     render(<FeedbackPanel state="bogus" title="Hmm" />);
-    expect(panelOf()).toHaveClass("bg-card", "border-line");
-    expect(panelOf()).not.toHaveClass("bg-ok-bg");
+    expect(panelOf()).toHaveClass("glass");
+    expect(panelOf()).not.toHaveClass("border-ok-line!");
     expect(err).toHaveBeenCalled();
     err.mockRestore();
   });

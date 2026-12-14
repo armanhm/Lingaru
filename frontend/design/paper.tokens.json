@@ -32,66 +32,74 @@
       {
         "name": "line",
         "value": {
-          "light": "#E4DDCF",
-          "dark": "#2A2E38"
+          "light": "#D5DBE3",
+          "dark": "#2C3140"
         },
         "usage": "Default borders and dividers."
       },
       {
         "name": "line-soft",
         "value": {
-          "light": "#ECE6DA",
-          "dark": "#22252D"
+          "light": "#E3E8EE",
+          "dark": "#232734"
         },
         "usage": "Subtle dividers inside cards."
       },
       {
         "name": "line-strong",
         "value": {
-          "light": "#8A8374",
-          "dark": "#6E7587"
+          "light": "#667282",
+          "dark": "#7E889D"
         },
         "usage": "Input borders and strong outlines."
       },
       {
         "name": "fg",
         "value": {
-          "light": "#1D1B18",
-          "dark": "#E6E8EE"
+          "light": "#14181F",
+          "dark": "#F1F4FA"
         },
         "usage": "Primary text."
       },
       {
         "name": "fg-2",
         "value": {
-          "light": "#4A463F",
-          "dark": "#B4B9C6"
+          "light": "#2A3340",
+          "dark": "#C5CCDB"
         },
         "usage": "Secondary text."
       },
       {
         "name": "fg-3",
         "value": {
-          "light": "#66615A",
-          "dark": "#8C92A1"
+          "light": "#4A5563",
+          "dark": "#9BA4B8"
         },
         "usage": "Tertiary text, hints and captions."
       },
       {
         "name": "accent",
         "value": {
-          "light": "#2340B8",
-          "dark": "#8FA6FF"
+          "light": "#1F3AA8",
+          "dark": "#A3B6FF"
         },
         "usage": "Links, primary actions and focus rings."
       },
       {
         "name": "accent-strong",
         "value": {
-          "light": "#1B3290",
-          "dark": "#B3C2FF"
+          "light": "#172B86",
+          "dark": "#C2CEFF"
         },
         "usage": "Hover and pressed state of accent; on a Cahier sheet, titles and values written in ink (and the label's values, the cover's wordmark)."
+      },
+      {
+        "name": "link-sky",
+        "value": {
+          "light": "#172B86",
+          "dark": "#DCE3FF"
+        },
+        "usage": "Links and text actions placed straight on the sky (not on glass or a sheet), such as Today's review line and report link: 4.5:1 or more over every phase and weather."
       },
       {
         "name": "on-accent",
@@ -104,8 +112,8 @@
       {
         "name": "ok",
         "value": {
-          "light": "#2D5A3A",
-          "dark": "#7CC49A"
+          "light": "#1E5A3C",
+          "dark": "#86D1A4"
         },
         "usage": "Success text and icons."
       },
@@ -128,8 +136,8 @@
       {
         "name": "err",
         "value": {
-          "light": "#8A3B2E",
-          "dark": "#E58C74"
+          "light": "#9B2C26",
+          "dark": "#F08C78"
         },
         "usage": "Error text and icons."
       },
@@ -144,8 +152,8 @@
       {
         "name": "warn",
         "value": {
-          "light": "#7A5A12",
-          "dark": "#E2C06B"
+          "light": "#76520D",
+          "dark": "#E8C976"
         },
         "usage": "Warning text and icons."
       },
@@ -168,8 +176,8 @@
       {
         "name": "pen",
         "value": {
-          "light": "#B8433D",
-          "dark": "#E0827B"
+          "light": "#B02A25",
+          "dark": "#FF8A80"
         },
         "usage": "Red pen: only the notes beside headings and lines, marks and to-review underlines."
       },
@@ -469,8 +477,8 @@
   "type": {
     "fonts": [],
     "families": {
-      "serif": "\"Instrument Serif\", ui-serif, Georgia, serif",
-      "sans": "\"Inter\", ui-sans-serif, system-ui, sans-serif",
+      "serif": "\"Onest\", ui-sans-serif, system-ui, sans-serif",
+      "sans": "\"Onest\", ui-sans-serif, system-ui, sans-serif",
       "mono": "\"JetBrains Mono\", ui-monospace, monospace"
     },
     "groups": [
@@ -482,19 +490,22 @@
             "name": "display",
             "fontSize": "40px",
             "lineHeight": 1.05,
-            "fontWeight": 400
+            "fontWeight": 600,
+            "letterSpacing": "-0.02em"
           },
           {
             "name": "h1",
             "fontSize": "34px",
             "lineHeight": 1.1,
-            "fontWeight": 400
+            "fontWeight": 600,
+            "letterSpacing": "-0.02em"
           },
           {
             "name": "h2",
             "fontSize": "26px",
             "lineHeight": 1.15,
-            "fontWeight": 400
+            "fontWeight": 600,
+            "letterSpacing": "-0.02em"
           },
           {
             "name": "h3",
@@ -602,7 +613,7 @@
     "tokens": [
       {
         "name": "radius-sm",
-        "value": "10px",
+        "value": "8px",
         "usage": "Small controls, pills."
       },
       {
@@ -614,6 +625,26 @@
         "name": "radius-lg",
         "value": "16px",
         "usage": "Cards."
+      },
+      {
+        "name": "radius-xl",
+        "value": "20px",
+        "usage": "Large cards."
+      },
+      {
+        "name": "radius-2xl",
+        "value": "24px",
+        "usage": "Big surfaces."
+      },
+      {
+        "name": "radius-3xl",
+        "value": "28px",
+        "usage": "Biggest surfaces."
+      },
+      {
+        "name": "radius-panel",
+        "value": "28px",
+        "usage": "Page panels."
       },
       {
         "name": "radius-full",

@@ -7,8 +7,8 @@ import { ShortOnPhone } from "./ShortOnPhone";
  * runs down the sheet near its left edge, the content starts to the right of
  * it, and small notes in red pen sit beside what they belong to.
  *
- * - Sheet: the page. Put it directly in an edge-to-edge page; it draws the
- *   canvas around the sheet.
+ * - Sheet: the page. Put it directly in an edge-to-edge page; the space
+ *   around it has no fill, so the sky (or the shell's glass sheet) shows.
  * - SheetLine: one line of text, with an optional note after it.
  * - SheetBlock: non-text content (a Label, a row of Marks).
  * - SheetTitle, SheetHeading: the page title and a section heading, each with
@@ -34,7 +34,7 @@ const NOTE = "whitespace-nowrap font-editorial text-[15px] font-normal italic le
 // still a page.
 export function Sheet({ children, className }) {
   return (
-    <div className="flex min-h-full flex-col bg-canvas px-2 py-3 md:px-4 md:py-6 lg:px-10 lg:py-10">
+    <div className="flex min-h-full flex-col px-2 py-3 md:px-4 md:py-6 lg:px-10 lg:py-10">
       <div
         className={cx(
           "relative mx-auto box-border w-full max-w-[760px] flex-1 rounded-[6px] border border-line bg-sheet",

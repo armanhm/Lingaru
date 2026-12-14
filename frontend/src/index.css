@@ -15,7 +15,7 @@
 
 @plugin '@tailwindcss/typography';
 
-/* Tailwind 3's `darkMode: "class"`: ThemeContext puts `.dark` on <html>, and
+/* Tailwind 3's `darkMode: "class"`: SkyContext puts `.dark` on <html>, and
    dark: styles apply to its descendants with one class of extra specificity,
    so a dark: colour still beats a plain hover: or focus: one. */
 @custom-variant dark (&:is(.dark *));
@@ -45,7 +45,6 @@
   --animate-progress-fill: progress-fill 0.8s ease-out;
   --animate-shimmer: shimmer 2s ease-in-out infinite;
   --animate-float: float 3s ease-in-out infinite;
-  --animate-spin-slow: spin-slow 22s linear infinite;
   --animate-flame: flame 1.6s ease-in-out infinite;
   --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
 
@@ -65,8 +64,6 @@
   --text-8xl--line-height: 1;
   --text-9xl--line-height: 1;
 
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.25rem;
   --radius-4xl: 2rem;
 
   /* Paper depth comes from borders; these shadows keep existing page classes
@@ -290,14 +287,6 @@
       transform: translateY(-4px);
     }
   }
-  @keyframes spin-slow {
-    from {
-      transform: rotate(0deg);
-    }
-    to {
-      transform: rotate(360deg);
-    }
-  }
   @keyframes flame {
     0%,
     100% {
@@ -444,6 +433,61 @@
     margin-top: calc(var(--spacing) * --value(number));
     margin-bottom: 0;
   }
+}
+
+/* Frosted glass over the sky. `glass` is a panel, `glass-sheet` the denser
+   fill for reading surfaces, `glass-control` a lighter, fully rounded fill
+   for buttons and chips. The radius is the component's (rounded-panel,
+   rounded-lg, rounded-full). Where blur is missing, or "reduce transparency"
+   is on, the rules at the end of the utilities layer make the fill solid. */
+@utility glass {
+  background-color: var(--glass-fill);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 8px 28px -8px rgba(10, 20, 50, 0.18);
+}
+@utility glass-sheet {
+  background-color: var(--sheet-fill);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 8px 28px -8px rgba(10, 20, 50, 0.18);
+}
+/* The sheet behind pages not yet redesigned (Layout.jsx): the near-solid
+   sheet fill with the glass edge, and deliberately no backdrop-filter,
+   overflow clip, z-index, isolation, transform, filter, contain or
+   will-change. Any of those would make it the containing block of the
+   pages' fixed overlays (confirms, drawers, toasts) or a stacking context,
+   trapping them under the glass menu. Dialog and Drawer panels, which are
+   portaled, keep glass-sheet. */
+@utility page-sheet {
+  background-color: var(--sheet-fill);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-panel);
+}
+
+/* The space the floating glass menu takes at the bottom of the screen (1rem
+   from the bottom, about 3.75rem tall, and a small gap). The scroll area
+   runs on behind the menu and its content ends with this much padding, so
+   the last of a page can scroll above the menu. Page-local bottom UI is
+   lifted by it: fixed bars and toasts sit at bottom: var(--menu-clearance),
+   sticky composers at calc(var(--menu-clearance) + 1rem). */
+:root {
+  --menu-clearance: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+@utility glass-control {
+  background-color: color-mix(in srgb, var(--glass-fill) 65%, transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+  border-radius: 9999px;
 }
 
 /* Tailwind 3 had no native cascade layers: its component classes, its
@@ -641,16 +685,45 @@
     transform: translate(-50%, -50%);
   }
 
+  /* The shell's top fade (Layout): the sky's colour at the top of the screen,
+     the glow over the field as SkyBackdrop paints it, fading out downwards. */
+  .scroll-fade-top {
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--sky-glow) calc(var(--sky-glow-opacity) * 85%), var(--sky-field)),
+      transparent
+    );
+  }
+
   /* ── Generated utilities ── */
   @tailwind utilities;
 
   /* ── Custom utilities (Tailwind 3 `@layer utilities`) ── */
-  /* Glass effect */
-  .glass {
-    @apply bg-white/70 dark:bg-surface-900/70 backdrop-blur-xl border border-white/40 dark:border-surface-700/50;
+  /* The glass utilities are @utility rules (before this layer); their solid
+     fallbacks follow here, so they come later in the cascade and win. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass,
+    .glass-sheet,
+    .glass-control {
+      background-color: var(--pp-card);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .page-sheet {
+      background-color: var(--pp-card);
+    }
   }
-  .glass-subtle {
-    @apply bg-white/50 dark:bg-surface-900/50 backdrop-blur-lg border border-white/30 dark:border-surface-700/40;
+  @media (prefers-reduced-transparency: reduce) {
+    .glass,
+    .glass-sheet,
+    .glass-control {
+      background-color: var(--pp-card);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .page-sheet {
+      background-color: var(--pp-card);
+    }
   }
 
   /* Paper has no gradient text: these names now paint the accent, which
@@ -667,24 +740,6 @@
     background-size: 200% 100%;
   }
 
-  /* Mesh gradient background */
-  .bg-mesh {
-    @apply bg-gradient-mesh;
-  }
-
-  /* Subtle grid pattern */
-  .bg-grid {
-    background-image:
-      linear-gradient(to right, rgb(148 163 184 / 0.08) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(148 163 184 / 0.08) 1px, transparent 1px);
-    background-size: 32px 32px;
-  }
-
-  /* Noise texture overlay for premium feel */
-  .bg-noise {
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
   /* No-select helper for gameplay UIs */
   .no-select {
     user-select: none;
@@ -692,13 +747,6 @@
   }
 
   /* ── Editorial / dashboard utilities ───────────────────── */
-  /* Instrument Serif renders French diacritics & ligatures cleanly when liga is off */
-  .font-editorial {
-    font-family: 'Instrument Serif', ui-serif, Georgia, serif;
-    font-feature-settings: 'liga' 0;
-    letter-spacing: -0.005em;
-  }
-
   /* Tabular numerics for stat readouts */
   .num {
     font-variant-numeric: tabular-nums;
@@ -711,19 +759,6 @@
     text-decoration-color: rgba(244, 63, 94, 0.6);
     text-underline-offset: 4px;
     text-decoration-thickness: 1.5px;
-  }
-
-  /* Soft grid background (compass / dashboard hero canvas) */
-  .bg-grid-soft {
-    background-image:
-      linear-gradient(to right, rgb(148 163 184 / 0.1) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(148 163 184 / 0.1) 1px, transparent 1px);
-    background-size: 36px 36px;
-  }
-  .dark .bg-grid-soft {
-    background-image:
-      linear-gradient(to right, rgb(148 163 184 / 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(148 163 184 / 0.06) 1px, transparent 1px);
   }
 }
 
@@ -743,7 +778,6 @@
   }
 
   html {
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -785,8 +819,8 @@
     @apply bg-accent-800 text-accent-100;
   }
 
-  /* Headings stay Inter; the serif comes only from the text-display and
-     text-h1..h3 utilities generated in design/tokens.css. */
+  /* Headings use the display face (Onest); the text-display and text-h1..h3
+     utilities generated in design/tokens.css set their own family. */
   h1, h2, h3, h4, h5, h6 {
     /* Plain letter-spacing (not the tracking-tight utility) so text-h1 etc.
        can still set their own tracking, as they did in Tailwind 3. */

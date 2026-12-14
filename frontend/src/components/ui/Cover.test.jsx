@@ -24,13 +24,13 @@ describe("Cover", () => {
     expect(screen.getByRole("link", { name: "Other page" })).toBeInTheDocument();
   });
 
-  it("is a notebook lying on the app's canvas from md up, and the whole screen below", () => {
+  it("is a glass panel over the sky from md up, and the whole screen below", () => {
     const { container } = render(<Cover tagline="t">x</Cover>);
     const main = container.querySelector("main");
     const cover = container.querySelector("[data-cover]");
     expect(main).toContainElement(cover);
     expect(main).toHaveClass("min-h-dvh", "md:bg-canvas");
-    expect(cover).toHaveClass("bg-(--cover)", "min-h-dvh", "md:max-w-[560px]", "md:rounded-[6px_14px_14px_6px]");
+    expect(cover).toHaveClass("glass", "min-h-dvh", "md:max-w-[560px]", "md:rounded-panel");
     expect(cover).toContainElement(container.querySelector("[data-cover-label]"));
   });
 
@@ -106,7 +106,7 @@ describe("CoverButton", () => {
   it("dims only its fill when disabled, so its text stays at full strength", () => {
     render(<CoverButton disabled>Logging in</CoverButton>);
     const button = screen.getByRole("button", { name: "Logging in" });
-    expect(button).toHaveClass("disabled:bg-(--cover-accent-dim)");
+    expect(button).toHaveClass("disabled:bg-accent/60");
     expect(button.className).not.toMatch(/opacity/);
   });
 });

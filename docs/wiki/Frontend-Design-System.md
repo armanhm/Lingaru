@@ -1,8 +1,8 @@
 # Frontend Design System
 
-> How Lingaru's look is built and how to use it: the "Paper" base (one token source, semantic Tailwind utilities, the `components/ui/` library), the "Cahier" notebook identity on top of it (the sheet on the desk, marks, the cover, the app's own icons), the dev gallery, and how to change a token and republish the design-system page. Audience: anyone writing frontend code.
+> How Lingaru's look is built and how to use it: the "Paper" base (one token source, semantic Tailwind utilities, the `components/ui/` library), the current "Sky" look on top of it (the learner's sky, glass, the glass menu, Onest), the earlier "Cahier" notebook identity that pages not yet redesigned still use, the UI kit, and how to change a token and republish the design-system page. Audience: anyone writing frontend code.
 
-**Code:** `frontend/src/design/tokens.json`, `frontend/scripts/tokens/`, `frontend/src/index.css`, `frontend/src/components/ui/`, `frontend/src/components/icons/`, `frontend/src/lib/{marks,frenchDate,activityLabel}.js`, `frontend/scripts/icons/`, `frontend/src/components/{Layout,ColumnPage}.jsx`, `frontend/src/App.jsx` (route table), `frontend/src/pages/dev/`, `frontend/src/contexts/{ThemeContext,ModeContext}.jsx` · **Spec:** [specs/design-system.md](../specs/design-system.md) · **Related:** [Frontend Architecture](Frontend-Architecture.md), [Testing and CI](Testing-and-CI.md)
+**Code:** `frontend/src/design/tokens.json`, `frontend/scripts/tokens/`, `frontend/src/index.css`, `frontend/src/components/ui/`, `frontend/src/components/icons/`, `frontend/src/lib/{marks,frenchDate,activityLabel}.js`, `frontend/scripts/icons/`, `frontend/src/components/{Layout,ColumnPage}.jsx`, `frontend/src/App.jsx` (route table), `frontend/src/lib/sky.js`, `frontend/src/contexts/{SkyContext,ModeContext}.jsx`, `frontend/src/components/{sky,shell,today}/`, `frontend/src/kit/`, `frontend/kit.html` · **Spec:** [specs/design-system.md](../specs/design-system.md) · **Related:** [Frontend Architecture](Frontend-Architecture.md), [Testing and CI](Testing-and-CI.md)
 
 ## Overview
 
@@ -12,28 +12,30 @@ flowchart TD
   TJ -->|npm run tokens| PT[design/paper.tokens.json<br/>generated]
   TC --> IC[src/index.css<br/>@import + legacy classes + base]
   IC --> U[Utilities: bg-canvas text-fg-2 border-line text-h1 ...]
-  TH[ThemeContext toggles html.dark] --> TC
+  TH[SkyContext sets the sky attributes and html.dark] --> TC
   U --> UI[components/ui/*]
   UI --> P[Pages and Layout]
   PT --> DP[Design-system page<br/>private to the owner]
 ```
 
-The look is calm and warm: a paper-coloured canvas, flat bordered cards, one blue accent, serif headings. On top of that, **Cahier** makes a working page one clean sheet of paper lying on the canvas, with a pale margin line and notes in red pen (see [Cahier: the notebook](#cahier-the-notebook)). By night the whole app is a neutral blue-black. There are three ideas to hold on to:
+The look, called **Sky**, is the learner's own sky: the background follows their city's time of day and weather, and content sits on frosted-glass panels in one typeface, Onest (see [The sky look](#the-sky-look)). Redesigned pages (Today and the four hubs) sit directly on the sky; every other page sits on one glass sheet and keeps its earlier look, the paper-coloured **Cahier** notebook (see [Cahier: the notebook](#cahier-the-notebook)). Night replaces dark mode. There are three ideas to hold on to:
 
 1. **Roles, not shades.** Colours are named by what they do (`canvas`, `card`, `fg`, `accent`, `err`), and they flip between light and dark on their own.
 2. **One palette for every mode.** The audience modes (general, exam, agentic) change content, never colours.
-3. **Depth from borders.** Cards are flat with a `border-line`; only overlays (dialogs, drawers, toasts, the user menu) carry the one soft shadow.
+3. **Depth from glass and borders.** Redesigned pages use glass panels; older components stay flat with a `border-line`, and only overlays carry a soft shadow.
 
 ## Key concepts
 
 | Term | Meaning |
 |---|---|
-| **Theme** | Light or dark. Class-based: `ThemeContext` toggles `html.dark` and saves it; an inline script in `index.html` applies it before first paint. |
+| **Sky** | The background and the theme. `SkyContext` picks a phase (`dawn`, `morning`, `day`, `evening`, `night`) and a weather group from the city's sun times and weather, sets `data-sky-phase` and `data-sky-weather` on `<html>`, and toggles `.dark` (true at night). A learner can pin `day` or `night` in Settings. An inline script in `index.html` applies the first guess before first paint. |
+| **Glass** | A translucent, blurred panel over the sky: `glass`, `glass-sheet`, `glass-control`. It turns solid where blur is missing or the system asks to reduce transparency. |
+| **Page sheet** | `page-sheet`, the one large sheet behind pages not yet redesigned. It has no blur on purpose. |
 | **Role token** | A semantic colour such as `canvas` or `fg-2`. `tokens.json` holds a light and a dark value; `--pp-*` CSS variables switch with `.dark`; Tailwind exposes them as `bg-canvas`, `text-fg-2` and so on. |
 | **Ramp** | A 50-950 scale (`surface`, `accent`, `ok`, `err`, `warn`) generated from `tokens.json`. Used for old markup and rare fills. |
 | **Alias** | An old palette name (`primary`, `purple`, `pink`, `danger`, ...) pointing at a Paper ramp, so unmigrated pages stay on-palette. Do not use in new code. |
-| **Gallery** | The dev-only page `/dev/ui` that shows every component. |
-| **Cahier** | The identity added to Paper: the French school notebook. A sheet on the desk, notes in red pen, a label, red-pen marks, a cover and pen-line icons. |
+| **UI kit** | The separate board (`npm run kit`) that shows the sky tokens, every component and screens in frames, with a fake API. |
+| **Cahier** | The previous look, still used by pages not yet redesigned: the French school notebook. A sheet on the desk, notes in red pen, a label, red-pen marks, a cover and pen-line icons. |
 | **Sheet** | A page drawn as one clean sheet of paper centred on the canvas: at most 760 px wide, a 1 px border, 6 px corners, a pale margin line 30 px in (14 px on phones). No ruling and no line grid. |
 | **Pen** | The one red, the teacher's pen: notes beside headings and rows, marks, "à revoir" underlines. Never a button or decoration. |
 
@@ -58,9 +60,9 @@ Type utilities (size and line-height set together):
 
 | Utility | Use |
 |---|---|
-| `text-display`, `text-h1`, `text-h2`, `text-h3` | Serif headings (Instrument Serif, weight 400; `font-bold` has no effect) |
-| `text-h4` | Inter 600, small headings |
-| `text-body-lg`, `text-body`, `text-small`, `text-caption` | Inter text, 17 / 16 / 14 / 13 px |
+| `text-display`, `text-h1`, `text-h2`, `text-h3` | Headings (Onest since the sky look; the old serif is gone) |
+| `text-h4` | Onest 600, small headings |
+| `text-body-lg`, `text-body`, `text-small`, `text-caption` | Onest text, 17 / 16 / 14 / 13 px |
 | `text-eyebrow uppercase` | Small uppercase labels |
 
 Other rules: no arbitrary sizes such as `text-[13px]`; no gradients; no emoji in chrome (icons come from `components/icons/`, which are `aria-hidden` unless given a `title`); interactive things are at least 44 px; use `rounded-xl` for controls and `rounded-2xl` for cards; spacing is the 4 px Tailwind scale; transitions are `duration-150 ease-out` with `motion-reduce:` variants for anything that moves.
@@ -133,9 +135,37 @@ Toasts come from `ToastContext`: `const { showToast } = useToast(); showToast("S
 
 Cost note: `Dialog`, `Drawer`, `Tabs` and `Switch` use Radix and add about 15 kB gzip to the (single) JS bundle the first time a page imports them. Prefer them where an accessible overlay or control is needed, but expect route code-splitting (issue #81) to land first.
 
+### The sky look
+
+This is the current look. The rules are in the [spec](../specs/design-system.md#the-sky-look-current-design); this is how to build with it.
+
+- **The sky.** `lib/sky.js` turns the time, the city's sun times and the hourly weather code into a phase and a weather group. With no city, or when the request fails, it uses 07:00 and 19:00 local time and clear weather, so there is always a sky. The server side is `GET /api/core/sky/` ([Core](../specs/core.md)). `SkyContext` asks once per local date and city and keeps the answer in `localStorage`. `SkyBackdrop` draws it behind the app and fades between skies over three seconds (immediately with reduced motion).
+- **The theme setting.** Settings offers "Follow my sky" (`sky`), "Always day" (`day`) and "Always night" (`night`), stored under the old `theme` key. An older stored `dark` reads as `night`, and `light` as `sky`. Read it with `useSky()`: `{ phase, weather, dark, theme, setTheme }`.
+- **The pre-paint script** in `index.html` sets the phase, the weather and `.dark` before React runs: from today's cached sky body when a learner is signed in on the device, else from the clock. `applyInitialSky` and the provider (while the learner loads) use the same cached body, so a reload never switches sky. If you change the engine in `lib/sky.js`, change the script too; a test runs them side by side.
+- **The live phase.** "Always day" and "Always night" pin only the look. `useSky()` also gives `livePhase`, the phase of the real clock and sky; Today's greeting uses it, so it says "Good evening" at night whatever the look.
+- **Text on the sky.** Text straight on the sky (not on glass or a sheet) uses `fg` and, for links, `link-sky` (`SKY_LINK`); the contrast gate checks them on every sky (`skyTextPairs`). `fg-2` and the accents fail at night there.
+- **Glass.** Use `glass` for a panel (with `rounded-panel`), `glass-sheet` for a denser reading surface and `glass-control` for buttons and chips. Do not set your own backgrounds on them. Text on glass uses the usual role utilities (`text-fg`, `text-fg-2`); the contrast test checks them over all 30 skies.
+- **Page sheet.** `Layout` wraps every page that is not redesigned in `page-sheet`. Never add `backdrop-filter`, `overflow` clipping, `z-index`, `transform`, `filter`, `contain` or `will-change` to it or to a wrapper between it and a page: that would trap the page's fixed overlays (confirms, drawers, toasts) under the glass menu. Page-local fixed bottom bars go at `bottom: var(--menu-clearance)`.
+- **Radii.** `rounded-sm` to `rounded-3xl` follow the scale in `tokens.json` (8, 12, 16, 20, 24, 28 px); `rounded-panel` (28 px) is for glass panels; `rounded-full` for the menu, chips and round buttons.
+- **Onest** is the only typeface (plus JetBrains Mono for code). There is no serif. Use the type scale, not arbitrary sizes.
+- **Contrast.** A change to the sky, glass or sheet tokens must still pass `npm run test:unit`: every text pair on `canvas`, `card` and `sheet` is checked over the glass and sheet layers on all 90 sky backgrounds.
+- **No emoji and no ruled or grid lines.** Icons come from `components/icons/`.
+
+#### The shell
+
+`components/shell/` is the shell. The `GlassMenu` is a glass bar at the bottom centre with five places (Today, Practice, Read, Ask, You). `places.js` holds the places, `placeFor(pathname)` (the place a URL belongs to, so deep pages keep their place marked), the hub items and `REDESIGNED` (the pages on the sky). The four hubs (`pages/hubs/`, built from `HubPage` and `HubTile`) are pages of tiles; `hubItemsFor` filters them by language and TCF target and orders them by mode. `DictionarySearch` is a glass button at the top right that opens a dialog to look a word up in place. To add a page to a hub, add it to `HUB_ITEMS` and to `PLACE_PATHS` in `places.js`, and add its label and line to both locale files.
+
+#### Today and Progress
+
+Today (`pages/Today.jsx`, `components/today/`) is the home page for every learner: a greeting that follows the day by the live phase, never the pinned look (and "Welcome back" once the session is started), one line that names only the practice still open, the weather, then for French learners a rail beside the session. The rail (`TodayRail`) holds the plan with its progress bar and "you are here" (`aria-current="step"`), the points practised today (`FocusPanel`), three numbers on one panel (`RailStats`: the streak, the flashcards due and the days to the TCF exam, the last hidden without a future exam date) and a compact word of the day; from `lg` it stays in view while the session scrolls when it fits in the visible height (`useFitsInView`), and scrolls with the page when it does not. Below `lg` the rail comes first, then the session. A learner of English gets the greeting, the line and the home panels (streak, flashcards due, word of the day) in a grid, with no rail. The old Dashboard is gone and `/dashboard` redirects to `/today`; its stats live in Progress. The skills dial was removed because it showed invented figures.
+
+#### Making a new page redesigned
+
+Declare its path in `REDESIGNED` in `places.js` so it is not wrapped in the page sheet, build it from glass panels in a page column (`mx-auto w-full max-w-6xl px-4 sm:px-6`), and check it in the kit at every phase and weather.
+
 ### Cahier: the notebook
 
-Cahier is the app's identity on top of Paper: the French school notebook. A working page is one clean sheet of paper on the desk, with a pale margin line and small notes in red pen beside what they belong to; sign-in is the notebook's cover; icons are one pen line in ink blue, and a learner's marks are written by a red-pen teacher. Today Progress, sign-in, registration and all the learning pages are Cahier; the other pages follow in families. The rules (colours, geometry, what is allowed) are in the [spec](../specs/design-system.md#310-cahier-the-notebook); this is how to build with it.
+Cahier is the previous look and the one pages not yet redesigned still have (on the page sheet). It is the French school notebook. A working page is one clean sheet of paper on the desk, with a pale margin line and small notes in red pen beside what they belong to; sign-in is the notebook's cover; icons are one pen line in ink blue, and a learner's marks are written by a red-pen teacher. Progress, sign-in, registration and all the learning pages are Cahier; the other pages follow in families. The rules (colours, geometry, what is allowed) are in the [spec](../specs/design-system.md#310-cahier-the-notebook); this is how to build with it.
 
 Two rules to remember:
 
@@ -219,7 +249,7 @@ A link or button in a line of text still needs a 44 px target: add the class `sh
   selfLabel={t("progress.ranking.you")}
   rows={[
     { rank: 1, name: "Camille", value: "2 340 XP" },
-    { rank: 2, name: "Arman", value: "1 240 XP", isSelf: true },
+    { rank: 2, name: "Léa", value: "1 240 XP", isSelf: true },
   ]}
 />
 
@@ -322,7 +352,7 @@ Props: `size` (px, default 20), `className`, `title`, `mono`; other props go to 
 1. In `frontend/src/components/icons/defs.js`, add a named export: an array of nodes `[tag, attributes]` on the 24 by 24 grid, with a one-line comment saying what it draws. Allowed tags are `path`, `circle`, `rect` and `line`. Set no `stroke`, `strokeWidth` or `fill` on a node. Mark the one node that is red with `pen: true`, and a filled dot (a circle of radius at most 1.5) with `dot: true`. Write numbers without trailing zeros (`1.5`, not `1.50`).
 2. In `index.js`, export the component: `export const ThingIcon = /* @__PURE__ */ createIcon("ThingIcon", d.thing);`, in the group (navigation, controls, states) it belongs to. Keep the `/* @__PURE__ */` comment so the build drops an icon nothing imports.
 3. Run `npm run test:unit` and `npm test`. The rule tests (`scripts/icons/icons.test.mjs`) check, for every drawing: 1 to 6 nodes; only the four tags; at most one `pen` node; no own stroke colour or width; no fill except a `dot` that is a circle of radius at most 1.5; rectangles with corner radius at most 1.5 (or a capsule); every point between 1 and 23 (`bounds.mjs` computes the extent of paths and arcs); numbers without trailing zeros; and exactly 38 drawings, so **change that count in `icons.test.mjs` and in `icons.test.jsx`** when you add one. `components/icons/icons.test.jsx` checks that every drawing has exactly one component named after it.
-4. Look at it in the gallery (`/dev/ui`, the icon sheet) in light and dark, next to its neighbours: the weight and the padding should match.
+4. Look at it in the UI kit (the icon sheet) at day and at night, next to its neighbours: the weight and the padding should match.
 
 #### Marks: adding or renaming one
 
@@ -345,9 +375,9 @@ Everything else on a Cahier page (titles, captions, names of levels, badges and 
 
 What the API gives the page: the stats carry `next_level` and `xp_to_next_level` (both null at the top level), unearned badges carry `current_value`, earned badges carry `criteria_type` and `criteria_value`, and the leaderboard is ordered by XP then user id (see [Gamification](Gamification.md)). The stored `level` can lag behind `total_xp`, so the Progress label derives the current level from `next_level` (`next_level - 1`, or the top level when it is null).
 
-### The shell
+### The app shell (`Layout`)
 
-`components/Layout.jsx` is the app shell: sidebar on desktop (collapsible to an icon rail, with a collapsible "Practice" section), a header and a modal menu on phones, a skip link, and a user menu with the dark-mode switch. Its icons are the app's own, in `accent`, and the language being learned is a small pill ("FR") next to the wordmark. It renders the page directly in its `main`; a route declared outside the `ColumnPage` layout route in `App.jsx` is edge to edge, every other route sits in the centred column. The phone menu is hand-built (focus trap, Escape, scroll lock, `inert` app behind it), not a `Drawer`. Details: spec section 3.6.
+`components/Layout.jsx` renders the sky backdrop, the page in a scroll area that runs on behind the glass menu (the content ends with `--menu-clearance` of padding, which is also the bottom scroll padding; a fixed strip in the sky's ground colour fades the bottom edge, and a 20 px strip hung from the bottom of the header fades the top edge, both pointer-events-none and beside the scroll area, never around it; bottom UI in pages is lifted by `--menu-clearance`), the glass menu and the dictionary search, with a skip link to `<main id="main-content">`. A route declared outside the `ColumnPage` layout route in `App.jsx` is edge to edge; every other route sits in the centred column. Pages that are not redesigned sit on the `page-sheet`. The old sidebar, user menu and phone menu are gone. Details: spec, section 3.6.
 
 ### Changing a token
 
@@ -359,11 +389,18 @@ What the API gives the page: the stats carry `next_level` and `xp_to_next_level`
 
 Never hand-edit `src/design/tokens.css` or `design/paper.tokens.json`: both are generated, and CI runs `npm run tokens -- --check`, which fails when they differ from what `tokens.json` produces. A role's colour may change shade to pass contrast, but not its job.
 
-### The dev gallery
+### The UI kit
 
-Open `http://localhost:5173/dev/ui` (or whatever port `npm run dev` prints). It shows every component in every state, with a light and a dark column side by side, plus dialogs, drawers and toasts. Hover and focus are live, so tab through it to check the focus ring.
+In `frontend/`, run `npm run kit`. It serves the kit on port 5180 and opens `kit.html`. `npm run kit:build` builds it to `dist-kit/`, which is git-ignored.
 
-It is registered in `App.jsx` only when `import.meta.env.DEV` is true and loaded lazily, so it does not exist in production builds. `npm run check:build` (run after `npm run build`, and in CI) fails if the marker `data-ui-gallery` appears in `dist/assets/*.js`. It also shows the Cahier kit: a sheet with a note beside a line, the title, a section heading with its note, a link with the sheet's focus ring, the label, marks and a ruled list (`GalleryCahier.jsx`), the icon sheet with all 38 icons under their export names and a row in the `mono` form (`GalleryIcons.jsx`), the real `Cover` at half size, and the language pill. When you add a component, add it to the matching section in `src/pages/dev/` (`GallerySections.jsx`, `GalleryForms.jsx`, `GalleryOverlays.jsx`, `GalleryCahier.jsx`, `GalleryIcons.jsx`); a new icon appears in the icon sheet by itself.
+The board shows the sky tokens (every phase and weather, glass, radii, type), every `ui/` component, the Cahier pieces and the icons, and screens in frames. A control bar picks the phase, the weather, the theme, the learner (Camille, learning French, or Lea, learning English) and the language.
+
+- **A fake API.** The kit build swaps `src/api/client.js` for `src/kit/fakeClient.js` (`vite.kit.config.mjs`). Requests are answered from fixtures with made-up learners (`src/kit/fixtures/`), after a short delay so loading states show. Nothing leaves the page. To show a new screen with data, add its replies to the fixtures.
+- **Frames.** A screen is an iframe of the kit page (`?frame=<route>`), so it has its own viewport: the phone frame gets the phone breakpoints, and the shell's fixed sky and menu stay inside the frame. Frames load when they scroll near and follow the control bar through messages, so a change never reloads them.
+- **Never in the app.** The kit is a separate build. `npm run check:build` (after `npm run build`, and in CI) fails if the marker `data-ui-kit` is in `dist/assets/*.js`.
+- **Never serve `dist-kit/` from the app's own origin.** The fake client writes a token (`access_token`) to `localStorage`, which would break the real app's sign-in on that origin. Use another port or host.
+
+When you add a component, add it to a section in `src/kit/sections/` (`ComponentsSection.jsx`, `TokensSection.jsx` and the `Gallery*.jsx` files); a new icon appears in the icon sheet by itself.
 
 ### The design-system page
 
@@ -388,38 +425,39 @@ If a utility stops overriding a component class, or a dark rule stops applying, 
 
 ## Data model
 
-Not applicable. Tokens are static files; theme and mode come from the saved `theme` value and `user.mode`.
+Not applicable. Tokens are static files; the sky choice comes from the saved `theme` value, the sky from `GET /api/core/sky/` and the mode from `user.mode`.
 
 ## Configuration
 
 | Setting | Where |
 |---|---|
-| Theme default | `prefers-color-scheme`, overridden by the saved `theme` in `localStorage` |
+| Sky choice | The saved `theme` in `localStorage`: `sky` (default), `day` or `night`; the sky body is cached under `sky-body` |
 | Mode | `user.mode`, applied by `ModeContext` as `html[data-mode]`; it changes navigation and landing content, not colours |
-| Fonts | Google Fonts `<link>` in `index.html` (Inter, Instrument Serif, JetBrains Mono) |
+| Fonts | Google Fonts `<link>` in `index.html` (Onest, JetBrains Mono) |
 | Tailwind | `@tailwindcss/vite` in `vite.config.js`; all theme settings are in CSS (there is no `tailwind.config.js`) |
 
 ## Working on it
 
-- **New UI:** use `components/ui/` and role utilities. Check it in the gallery in light and dark, and at 390 px width.
+- **New UI:** use `components/ui/` and role utilities. Check it in the UI kit at several phases and weathers, and at 390 px width.
 - **No `dark:` with semantic tokens.** `dark:` is only for the old ramps in unmigrated markup.
 - **Old classes** (`.btn-primary`, `.card`, `.badge-*`, `.input`): fine to leave on pages you are not redesigning; replace them with components when you touch the page.
 - **Visual changes:** run `npm run sweep` before and after and compare (see [Testing and CI](Testing-and-CI.md)). `npm run test:visual:update` after an intentional change to `/login` or `/register`.
 - **New token:** add it to `tokens.json` and run `npm run tokens`; never put a hex value in JSX. (The cover's `--cover-*` colours in `index.css` are the one deliberate exception: the cover looks the same by day and by night.)
-- **A Cahier page:** declare its route outside `ColumnPage` in `App.jsx`, build it from `Sheet` and its blocks, separate sections with `SheetGap`, and run the sweep to check it has no overflow at 320 px and reads well by day and by night.
+- **A Cahier page** (for a page not yet redesigned): declare its route outside `ColumnPage` in `App.jsx`, build it from `Sheet` and its blocks, separate sections with `SheetGap`, and run the sweep to check it has no overflow at 320 px and reads well by day and by night.
 - **Icons:** import from `components/icons`, never from a stock icon package; add a new one as described in [Icons](#icons).
 
 ## Known gaps
 
+- Pages not yet redesigned sit on the page sheet and keep their Cahier or Paper look until their page group is done.
 - Page code still has hard-coded sizes, palette classes, `dark:` pairs and emoji icons; aliases keep them on-palette. Lint rules for arbitrary sizes and palette classes (T-3, T-13) are not in place; they wait for the page redesign.
 - Fonts are still loaded from Google Fonts, not self-hosted (T-14).
 - Spinners freeze as a static arc under reduced motion.
 - The app ships one JS chunk; Radix-based components add about 15 kB gzip on first use. Route code-splitting (#81) should come first, which is also why the shell's phone menu is hand-built.
 - No page uses `Dialog`/`Drawer` yet. Six overlays are still hand-built: `OnboardingModal`, `AIResultModal`, `MyNotesEdit`, `Settings`, `AgentRun` and a local `Drawer` in `Assistant.jsx`.
 - Not built yet: `Popover`/`Menu`, `Tooltip`, `ErrorState`, `Stepper`, toast actions (see the T-item table in the spec).
-- Visual regression covers `/login` and `/register` (the cover); the gallery is not snapshotted.
+- Visual regression covers `/login` and `/register` (the cover); the UI kit is not snapshotted.
 - Cahier today: Progress, sign-in, registration, and all the learning pages (Topics and the grammar hub as shelves; a topic page, the grammar library, a lesson, a grammar topic, the dictionary and a news article as sheets; News as a front page; Discover as postcards). The other pages keep their layout, emoji and inline icons until their family's project (practice, conversation and notes, home, account).
-- At 768 px with the sidebar open, the label's detail lines on Progress can end in an ellipsis (the values stay whole).
+- On Progress at about 768 px, the label's detail lines can end in an ellipsis (the values stay whole).
 - At 320 px the activity names in the recent-XP list on Progress are cut short with an ellipsis.
 - Notes in red pen no longer truncate themselves: a note much longer than about 12 characters would overflow the sheet at 320 px. Today's notes are all short; keep new ones short too.
 - `IconButton` always passes `mono` to an icon component, and a caller can override an icon's `aria-hidden` and `role` through extra props.

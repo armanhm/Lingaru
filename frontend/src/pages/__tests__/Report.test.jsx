@@ -92,7 +92,7 @@ function renderReport() {
       <Routes>
         <Route path="/report" element={<Report />} />
         <Route path="/settings" element={<p>settings page</p>} />
-        <Route path="/dashboard" element={<p>dashboard page</p>} />
+        <Route path="/today" element={<p>today page</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -285,10 +285,10 @@ describe("Report", () => {
     expect(screen.getByText("Cette semaine 12 %, en baisse par rapport à 31 %.")).toBeInTheDocument();
   });
 
-  it("sends an English learner to the dashboard", async () => {
+  it("sends an English learner to Today", async () => {
     authValue.user.target_language = "en";
     renderReport();
-    expect(await screen.findByText("dashboard page")).toBeInTheDocument();
+    expect(await screen.findByText("today page")).toBeInTheDocument();
     expect(getReport).not.toHaveBeenCalled();
   });
 });

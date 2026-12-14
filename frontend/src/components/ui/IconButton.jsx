@@ -9,8 +9,8 @@ const BASE =
   "disabled:opacity-50 disabled:cursor-not-allowed";
 
 const VARIANTS = {
-  quiet: "bg-transparent text-fg-2 border-transparent hover:bg-line-soft hover:text-fg",
-  secondary: "bg-card text-fg border-line-strong hover:bg-canvas",
+  quiet: "bg-transparent text-fg-2 border-transparent hover:bg-(--glass-fill) hover:text-fg",
+  secondary: "glass-control text-fg hover:bg-(--pp-card)",
   primary: "bg-accent text-on-accent border-transparent hover:bg-accent-strong",
   danger: "bg-err-bg text-err border-err hover:bg-card",
 };

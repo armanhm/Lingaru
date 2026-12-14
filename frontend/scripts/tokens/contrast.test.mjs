@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { contrastRatio } from './contrast.mjs';
+import { contrastRatio, composite, luminance } from './contrast.mjs';
+import { mixHex, skyColours } from './build.mjs';
 
 const tokens = JSON.parse(
   readFileSync(new URL('../../src/design/tokens.json', import.meta.url), 'utf8'),
@@ -51,3 +52,78 @@ for (const { fg, bg, min } of tokens.rampContrastPairs) {
     assert.ok(ratio >= min, `${fg}/${bg} is ${ratio.toFixed(2)}, needs ${min}`);
   });
 }
+
+test('composite blends per channel', () => {
+  assert.equal(composite('#FFFFFF', 0.5, '#000000'), '#808080');
+  assert.equal(composite('#123456', 1, '#FFFFFF'), '#123456');
+});
+
+// Every sky background as shipped: field, ground and the glow as drawn
+// (the glow colour at its opacity over the field).
+function skyBackgrounds() {
+  return skyColours(tokens).flatMap((c) => [
+    { label: `${c.phase}/${c.weather}/field`, mode: c.mode, hex: c.field },
+    { label: `${c.phase}/${c.weather}/ground`, mode: c.mode, hex: c.ground },
+    {
+      label: `${c.phase}/${c.weather}/glow`,
+      mode: c.mode,
+      hex: mixHex(c.field, c.glow, c.glowOpacity),
+    },
+  ]);
+}
+
+test('the sky gate covers 90 backgrounds, with night dark and the rest light', () => {
+  assert.equal(skyBackgrounds().length, 90);
+  for (const c of skyColours(tokens)) {
+    assert.equal(c.mode, c.phase === 'night' ? 'dark' : 'light');
+  }
+  const night = skyBackgrounds().filter((b) => b.label.startsWith('night/'));
+  for (const b of night.filter((x) => x.label.endsWith('/field'))) {
+    assert.ok(luminance(b.hex) < 0.12, `${b.label} ${b.hex} is not dark`);
+  }
+});
+
+const onSurface = tokens.contrastPairs.filter((c) => ['canvas', 'card', 'sheet'].includes(c.bg));
+
+for (const [name, layer] of [['glass', tokens.sky.glass], ['sheet', tokens.sky.sheet]]) {
+  test(`text on ${name} passes over every sky`, () => {
+    assert.ok(onSurface.length > 0);
+    const failures = [];
+    for (const sky of skyBackgrounds()) {
+      const l = layer[sky.mode];
+      const bg = composite(l.fill, l.alpha, sky.hex);
+      for (const { fg, min } of onSurface) {
+        const ratio = contrastRatio(tokens.semantic[fg][sky.mode], bg);
+        if (ratio < min) failures.push(`${sky.label} ${fg}: ${ratio.toFixed(2)} < ${min}`);
+      }
+    }
+    assert.deepEqual(failures, []);
+  });
+}
+
+// Ruling 16: text placed straight on the sky (no glass, no sheet: Today's
+// date, greeting line, weather line, review line and report link) uses only
+// the roles in skyTextPairs, and each passes over every phase and weather,
+// the glow included.
+test('has the on-sky text roles: fg and the sky link', () => {
+  const roles = tokens.skyTextPairs.map((p) => p.fg);
+  assert.ok(roles.includes('fg'));
+  assert.ok(roles.includes('link-sky'));
+  for (const { min } of tokens.skyTextPairs) assert.ok(min >= 4.5);
+});
+
+test('text straight on the sky passes over every sky', () => {
+  const failures = [];
+  for (const sky of skyBackgrounds()) {
+    for (const { fg, min } of tokens.skyTextPairs) {
+      const ratio = contrastRatio(tokens.semantic[fg][sky.mode], sky.hex);
+      if (ratio < min) failures.push(`${sky.label} ${fg}: ${ratio.toFixed(2)} < ${min}`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('glass stays see-through', () => {
+  assert.ok(tokens.sky.glass.light.alpha <= 0.65);
+  assert.ok(tokens.sky.glass.dark.alpha <= 0.65);
+});

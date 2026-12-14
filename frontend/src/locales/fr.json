@@ -25,7 +25,10 @@
     "language": "Langue",
     "comingSoon": "Bientôt disponible",
     "comingSoonForEnglish": "Bientôt disponible pour l'anglais",
-    "askAssistantInstead": "Pour l'instant, demande à l'assistant."
+    "askAssistantInstead": "Pour l'instant, demande à l'assistant.",
+    "backToPractice": "Retour à l'entraînement",
+    "backToToday": "Retour à Aujourd'hui",
+    "notFound": "Oups, cette page n'existe pas."
   },
 
   "reading": {
@@ -54,21 +57,125 @@
     "learningLanguageAria": "Apprentissage en cours : {{language}}",
     "learningLanguageTooltip": "Tu apprends {{language}}. Change dans les Réglages.",
     "mainNav": "Principale",
-    "skipToContent": "Aller au contenu",
-    "collapseSidebar": "Réduire la barre latérale",
-    "expandSidebar": "Déplier la barre latérale",
-    "openMenu": "Ouvrir le menu",
-    "menu": "Menu"
+    "skipToContent": "Aller au contenu"
+  },
+
+  "shell": {
+    "places": {
+      "today": "Aujourd'hui",
+      "practice": "S'entraîner",
+      "read": "Lire",
+      "ask": "Demander",
+      "you": "Toi"
+    },
+    "placesShort": {
+      "today": "Auj.",
+      "practice": "Pratique",
+      "read": "Lire",
+      "ask": "Demander",
+      "you": "Toi"
+    },
+    "searchDictionary": "Chercher dans le dictionnaire",
+    "search": "Chercher",
+    "openDictionary": "Ouvrir le dictionnaire",
+    "lines": {
+      "examPrep": "Entraînement chronométré au TCF et au TEF, épreuve par épreuve.",
+      "dictation": "Écoute, puis écris ce que tu entends.",
+      "pronunciation": "Dis des mots à voix haute et vois si tu es proche.",
+      "conjugation": "Les formes des verbes, un temps à la fois.",
+      "flashcards": "Les mots que tu dois réviser.",
+      "miniGames": "De petits jeux avec tes mots.",
+      "grammar": "De courts exercices sur les points que tu rates.",
+      "news": "L'actualité du jour, à ton niveau.",
+      "discover": "Articles, vidéos et anecdotes, nouveaux chaque jour.",
+      "topics": "Des leçons regroupées par thème.",
+      "ourNotes": "Des fiches avec du vocabulaire et des exemples.",
+      "assistant": "Pose tes questions, en français ou en anglais.",
+      "agents": "Des tuteurs pour la grammaire, l'écrit et le vocabulaire.",
+      "progress": "Ton niveau, ta série et le chemin parcouru.",
+      "report": "Où tu en es par rapport à ton objectif TCF.",
+      "mistakes": "Tes erreurs, à revoir jusqu'à ce qu'elles disparaissent.",
+      "myNotes": "Tes propres notes, privées ou partagées.",
+      "settings": "Ton compte, le ciel, ton mode et ta langue.",
+      "logout": "Te déconnecter de Lingaru sur cet appareil."
+    }
   },
 
   "today": {
     "tcfReport": "Ton rapport TCF",
+    "greeting": {
+      "morning": "Bonjour",
+      "morning_name": "Bonjour {{name}}",
+      "back": "Bon retour",
+      "back_name": "Bon retour {{name}}",
+      "afternoon": "Bon après-midi",
+      "afternoon_name": "Bon après-midi {{name}}",
+      "evening": "Bonsoir",
+      "evening_name": "Bonsoir {{name}}"
+    },
+    "line": {
+      "start_one": "{{count}} minute aujourd'hui.",
+      "start_other": "{{count}} minutes aujourd'hui.",
+      "questions_one": "Encore {{count}} question.",
+      "questions_other": "Encore {{count}} questions.",
+      "questionsBoth_one": "Encore {{count}} question, puis l'écriture et l'oral.",
+      "questionsBoth_other": "Encore {{count}} questions, puis l'écriture et l'oral.",
+      "questionsWrite_one": "Encore {{count}} question, puis l'écriture.",
+      "questionsWrite_other": "Encore {{count}} questions, puis l'écriture.",
+      "questionsSpeak_one": "Encore {{count}} question, puis l'oral.",
+      "questionsSpeak_other": "Encore {{count}} questions, puis l'oral.",
+      "both": "Il reste l'écriture et l'oral.",
+      "write": "Il reste l'écriture.",
+      "speak": "Il reste l'oral.",
+      "done": "C'est fait pour aujourd'hui. Un petit extra ?",
+      "english": "Voici ta journée."
+    },
+    "plan": {
+      "title": "Le plan du jour",
+      "read": "Lis l'article",
+      "readWeather": "Lis la météo",
+      "questions": "Questions rapides",
+      "write": "Écris quelques lignes",
+      "speak": "Parle une minute",
+      "minutes": "{{count}} min",
+      "progress": "{{answered}} sur {{total}}",
+      "done": "Fait",
+      "skipped": "Pas aujourd'hui",
+      "progressLabel": "Ta progression du jour"
+    },
+    "extra": {
+      "weakest": "Travaille tes points faibles",
+      "read": "Lis un autre article"
+    },
+    "home": {
+      "streak": "Ta série",
+      "streakDays_one": "{{count}} jour",
+      "streakDays_other": "{{count}} jours",
+      "cards": "Cartes à revoir",
+      "cardsReview": "Révise-les",
+      "cardsNone": "Rien à revoir",
+      "word": "Le mot du jour"
+    },
+    "rail": {
+      "label": "Ta journée"
+    },
+    "focus": {
+      "title": "Au programme aujourd'hui",
+      "back_one": "{{count}} ancienne erreur est revenue.",
+      "back_other": "{{count}} anciennes erreurs sont revenues."
+    },
+    "stats": {
+      "label": "Tes chiffres",
+      "streak_one": "jour de suite",
+      "streak_other": "jours de suite",
+      "exam_one": "jour avant l'examen TCF",
+      "exam_other": "jours avant l'examen TCF"
+    },
     "title": "Aujourd'hui",
     "read": "Lire",
     "weather": "La météo",
     "practice": "Exercices",
     "examples": "Exemples",
-    "madeForYou": "Préparé pour vous",
     "howMade": "Comment cette séance a été préparée",
     "start": "Commencer",
     "keyWords": "Mots clés",
@@ -128,7 +235,7 @@
       "too_hard": "trop difficile"
     },
     "interests": {
-      "title": "Qu'aimes-tu lire ? Choisis quelques thèmes.",
+      "title": "Qu'aimes-tu lire ?",
       "topics": "Thèmes",
       "save": "Enregistrer",
       "skip": "Passer"
@@ -253,18 +360,16 @@
   "nav": {
     "today": "Aujourd'hui",
     "report": "Rapport TCF",
-    "dashboard": "Tableau de bord",
     "topics": "Sujets",
     "discover": "Découvrir",
     "news": "Actualités",
     "assistant": "Assistant",
     "agents": "Agents",
-    "home": "Accueil",
     "dictionary": "Dictionnaire",
     "ourNotes": "Nos notes",
     "myNotes": "Mes notes",
+    "mistakes": "Mes erreurs",
     "progress": "Progression",
-    "practice": "Entraînement",
     "dictation": "Dictée",
     "pronunciation": "Prononciation",
     "conjugation": "Conjugaison",
@@ -340,6 +445,14 @@
       "currentLevelDescription": "On utilise ton niveau pour calibrer le vocabulaire et la difficulté des exercices.",
       "saveButton": "Enregistrer mode et niveau",
       "errorToast": "Échec de l'enregistrement"
+    },
+    "sky": {
+      "title": "Ciel",
+      "description": "L'aspect du ciel derrière l'appli",
+      "follow": "Suivre mon ciel",
+      "day": "Toujours le jour",
+      "night": "Toujours la nuit",
+      "addCity": "Ajoute ta ville pour que le ciel suive ta météo."
     },
     "appearance": {
       "title": "Apparence",
@@ -611,150 +724,6 @@
     "pageSubtitle": "Tuteurs IA spécialisés en grammaire, écriture, vocabulaire et plus.",
     "empty": "Aucun agent disponible pour l'instant. L'administrateur peut en ajouter via le panneau Django.",
     "tryIt": "Essayer"
-  },
-
-  "dashboard": {
-    "welcomeBack": "Bon retour, {{name}}",
-    "todayLabel": "Aujourd'hui",
-    "noActivity": "Aucune activité récente",
-    "youFallback": "vous",
-    "streakLabel": "jours d'affilée",
-    "xpLabel": "XP",
-    "modeChip": {
-      "general": "Apprentissage",
-      "exam": "Prépa examen",
-      "agentic": "Mode agent"
-    },
-    "hero": {
-      "recommendedEyebrow": "Recommandé · axe sélectionné · {{axis}}",
-      "title": "Le subjonctif présent",
-      "subtitle": ": il faut que je comprenne",
-      "description": "12 minutes · 9 questions ciblées sur les verbes irréguliers (<1>aller, faire, savoir</1>). Vous avez fait <2>3 erreurs</2> sur ce point cette semaine.",
-      "startCta": "Commencer · 12 min",
-      "pickAnother": "Choisir autre chose",
-      "objectiveLabel": "{{value}}/100 · objectif {{target}}"
-    },
-    "compass": {
-      "eyebrow": "La boussole",
-      "title": "Compétences · B1 vers B2",
-      "clickHint": "cliquez un axe",
-      "towards": "vers B2"
-    },
-    "skills": {
-      "vocab": "Vocabulaire",
-      "grammar": "Grammaire",
-      "listen": "Compréhension",
-      "speak": "Expression",
-      "read": "Lecture",
-      "write": "Rédaction",
-      "hints": {
-        "vocab": "+82 mots cette semaine",
-        "grammar": "Subjonctif à revoir",
-        "listen": "Dictée · 4 sessions",
-        "speak": "3 roleplays cette semaine",
-        "read": "Discover · article B1",
-        "write": "1 dictée corrigée"
-      }
-    },
-    "plan": {
-      "warm": "Échauffement",
-      "focus": "Séance ciblée",
-      "talk": "Parler",
-      "minutes": "min"
-    },
-    "quote": {
-      "eyebrow": "Citation du jour",
-      "next": "Citation suivante",
-      "showTranslation": "Voir la traduction →",
-      "hideTranslation": "Masquer la traduction",
-      "types": {
-        "proverb": "Proverbe",
-        "inspiration": "Inspiration",
-        "poem": "Poésie",
-        "literature": "Littérature",
-        "philosophy": "Philosophie"
-      },
-      "authors": {
-        "frenchProverb": "Proverbe français",
-        "popularWisdom": "Sagesse populaire"
-      }
-    },
-    "exam": {
-      "eyebrow": "Compte à rebours TCF",
-      "scoreTarget": "Score cible · 500",
-      "daysRemainingLine1": "jours",
-      "daysRemainingLine2": "restants",
-      "registration": "inscription",
-      "today": "aujourd'hui · J−{{days}}",
-      "exam": "examen",
-      "listening": "Compr. orale",
-      "reading": "Compr. écrite",
-      "lexGrammar": "Lex. & gram.",
-      "defaultDate": "12 juin 2026"
-    },
-    "word": {
-      "eyebrow": "Mot du jour",
-      "newWord": "Nouveau mot",
-      "fullDefinition": "Définition complète",
-      "fallbackEn": {
-        "french": "flâner",
-        "english": "se promener sans but",
-        "pronunciation": "flɑ.ne",
-        "example": "J'aime flâner le long de la Seine au coucher du soleil."
-      }
-    },
-    "rail": {
-      "flashcards": "Flashcards",
-      "roleplay": "Roleplay",
-      "dictation": "Dictée",
-      "miniGames": "Mini-jeux",
-      "due": "{{count}} dues",
-      "upToDate": "à jour",
-      "ai": "AI",
-      "source": "RFI",
-      "games": "6 jeux"
-    },
-    "activity": {
-      "eyebrow": "Journal récent",
-      "viewAll": "tout voir →",
-      "types": {
-        "quiz": "Quiz",
-        "flashcard_review": "Flashcards",
-        "conjugation_drill": "Conjugaison",
-        "pronunciation": "Prononciation",
-        "dictation": "Dictée",
-        "mini_game": "Mini-jeu",
-        "roleplay": "Roleplay",
-        "grammar": "Grammaire",
-        "lesson_complete": "Leçon"
-      },
-      "perWeek": "{{count}} cette semaine",
-      "errorText": "Erreur, « {{text}} »",
-      "recentError": "Erreur récente",
-      "toReview": "à revoir",
-      "streakDays": "Série de {{count}} jours",
-      "today": "aujourd'hui",
-      "noneYet": "Aucune activité récente"
-    },
-    "resume": {
-      "eyebrow": "Reprendre où vous étiez",
-      "continue": "Continuer",
-      "dismiss": "Ignorer"
-    },
-    "timeAgo": {
-      "now": "à l'instant",
-      "minutes": "il y a {{count}} min",
-      "hours": "il y a {{count}} h",
-      "yesterday": "hier",
-      "days": "il y a {{count}} jours",
-      "recently": "récemment"
-    },
-    "greeting": {
-      "morning": "Bonjour",
-      "afternoon": "Bon après-midi",
-      "evening": "Bonsoir",
-      "night": "Bonne nuit"
-    }
   },
 
   "news": {
@@ -1284,6 +1253,36 @@
       "waiting_one": "{{n}} erreur t'attend dans ton carnet d'erreurs",
       "waiting_other": "{{n}} erreurs t'attendent dans ton carnet d'erreurs"
     },
+    "overview": {
+      "streak": "jours de suite",
+      "xp": "XP",
+      "mode": {
+        "general": "Apprentissage",
+        "exam": "Prépa examen",
+        "agentic": "Mode agent"
+      },
+      "recent": {
+        "title": "Activité récente",
+        "perWeek": "{{count}} cette semaine",
+        "errorText": "Erreur, « {{text}} »",
+        "recentError": "Erreur récente",
+        "toReview": "à revoir",
+        "streakDays": "Série de {{count}} jours",
+        "today": "aujourd'hui",
+        "noneYet": "Aucune activité récente",
+        "now": "à l'instant",
+        "minutes": "il y a {{count}} min",
+        "hours": "il y a {{count}} h",
+        "yesterday": "hier",
+        "days": "il y a {{count}} jours",
+        "recently": "récemment"
+      },
+      "exam": {
+        "title": "Compte à rebours de l'examen",
+        "days": "jours restants",
+        "bar": "Temps avant l'examen"
+      }
+    },
     "history": {
       "title": "XP récents",
       "listLabel": "XP récents",
@@ -1400,6 +1399,51 @@
     "srs": {
       "title": "Cartes mémoire",
       "subtitle": "Répétition espacée pour le vocabulaire déjà rencontré."
+    }
+  },
+  "kit": {
+    "title": "Kit d'interface Lingaru",
+    "intro": "Les vrais jetons, composants et écrans, avec des données inventées et sans serveur. La barre du haut règle le ciel et la langue partout sur le tableau.",
+    "controls": {
+      "phase": "Moment de la journée",
+      "weather": "Météo",
+      "theme": "Thème",
+      "language": "Langue"
+    },
+    "phases": {
+      "night": "Nuit",
+      "dawn": "Aube",
+      "morning": "Matin",
+      "day": "Journée",
+      "evening": "Soir"
+    },
+    "sections": {
+      "tokens": "Jetons",
+      "tokensIntro": "Chaque ciel selon l'heure et la météo, les rôles de couleur, l'échelle typographique en Onest et les arrondis.",
+      "components": "Composants",
+      "componentsIntro": "Chaque composant du kit dans ses états, sur le ciel du moment.",
+      "screens": "Écrans",
+      "screensIntro": "Les vraies pages dans la vraie coque, en largeur téléphone et ordinateur. Un cadre se charge quand tu le fais défiler jusqu'à lui."
+    },
+    "tokens": {
+      "skies": "Ciels",
+      "colours": "Rôles de couleur",
+      "type": "Échelle typographique",
+      "radii": "Arrondis"
+    },
+    "screens": {
+      "today-fr": "Aujourd'hui, en apprenant le français",
+      "today-en": "Aujourd'hui, en apprenant l'anglais",
+      "practice": "S'entraîner",
+      "read": "Lire",
+      "ask": "Demander",
+      "you": "Toi",
+      "settings": "Paramètres",
+      "progress": "Progrès"
+    },
+    "sizes": {
+      "phone": "{{name}}, téléphone ({{width}} px)",
+      "desktop": "{{name}}, ordinateur ({{width}} px)"
     }
   }
 }

@@ -25,7 +25,10 @@
     "language": "Language",
     "comingSoon": "Coming soon",
     "comingSoonForEnglish": "Coming soon for English",
-    "askAssistantInstead": "For now, ask the assistant about this."
+    "askAssistantInstead": "For now, ask the assistant about this.",
+    "backToPractice": "Back to Practice",
+    "backToToday": "Back to Today",
+    "notFound": "Oops, this page doesn't exist."
   },
 
   "reading": {
@@ -54,21 +57,125 @@
     "learningLanguageAria": "Currently learning {{language}}",
     "learningLanguageTooltip": "Learning {{language}}. Change in Settings.",
     "mainNav": "Main",
-    "skipToContent": "Skip to content",
-    "collapseSidebar": "Collapse sidebar",
-    "expandSidebar": "Expand sidebar",
-    "openMenu": "Open menu",
-    "menu": "Menu"
+    "skipToContent": "Skip to content"
+  },
+
+  "shell": {
+    "places": {
+      "today": "Today",
+      "practice": "Practice",
+      "read": "Read",
+      "ask": "Ask",
+      "you": "You"
+    },
+    "placesShort": {
+      "today": "Today",
+      "practice": "Practice",
+      "read": "Read",
+      "ask": "Ask",
+      "you": "You"
+    },
+    "searchDictionary": "Search the dictionary",
+    "search": "Search",
+    "openDictionary": "Open the dictionary",
+    "lines": {
+      "examPrep": "Timed TCF and TEF practice, section by section.",
+      "dictation": "Listen, then write what you hear.",
+      "pronunciation": "Say words aloud and hear how close you are.",
+      "conjugation": "Verb forms, one tense at a time.",
+      "flashcards": "The words that are due for review.",
+      "miniGames": "Short games with your words.",
+      "grammar": "Short drills on the points you miss.",
+      "news": "Today's news, at your level.",
+      "discover": "Short articles, videos and facts, new every day.",
+      "topics": "Lessons grouped by theme.",
+      "ourNotes": "Study notes with vocabulary and examples.",
+      "assistant": "Ask anything, in English or French.",
+      "agents": "Tutors for grammar, writing and vocabulary.",
+      "progress": "Your level, your streak and how far you have come.",
+      "report": "Where you stand against your TCF target.",
+      "mistakes": "The mistakes you made, to review until they stop.",
+      "myNotes": "Your own notes, private or shared.",
+      "settings": "Your account, the sky, your mode and language.",
+      "logout": "Sign out of Lingaru on this device."
+    }
   },
 
   "today": {
     "tcfReport": "Your TCF report",
+    "greeting": {
+      "morning": "Good morning",
+      "morning_name": "Good morning, {{name}}",
+      "back": "Welcome back",
+      "back_name": "Welcome back, {{name}}",
+      "afternoon": "Good afternoon",
+      "afternoon_name": "Good afternoon, {{name}}",
+      "evening": "Good evening",
+      "evening_name": "Good evening, {{name}}"
+    },
+    "line": {
+      "start_one": "{{count}} minute today.",
+      "start_other": "{{count}} minutes today.",
+      "questions_one": "{{count}} question left.",
+      "questions_other": "{{count}} questions left.",
+      "questionsBoth_one": "{{count}} question left, then writing and speaking.",
+      "questionsBoth_other": "{{count}} questions left, then writing and speaking.",
+      "questionsWrite_one": "{{count}} question left, then writing.",
+      "questionsWrite_other": "{{count}} questions left, then writing.",
+      "questionsSpeak_one": "{{count}} question left, then speaking.",
+      "questionsSpeak_other": "{{count}} questions left, then speaking.",
+      "both": "Writing and speaking left.",
+      "write": "Writing left.",
+      "speak": "Speaking left.",
+      "done": "You're done for today. Something extra?",
+      "english": "Here is your day."
+    },
+    "plan": {
+      "title": "Today's plan",
+      "read": "Read the article",
+      "readWeather": "Read the weather",
+      "questions": "Quick questions",
+      "write": "Write a few lines",
+      "speak": "Speak for a minute",
+      "minutes": "{{count}} min",
+      "progress": "{{answered}} of {{total}}",
+      "done": "Done",
+      "skipped": "Not today",
+      "progressLabel": "Your progress today"
+    },
+    "extra": {
+      "weakest": "Practise your weakest points",
+      "read": "Read another article"
+    },
+    "home": {
+      "streak": "Streak",
+      "streakDays_one": "{{count}} day",
+      "streakDays_other": "{{count}} days",
+      "cards": "Flashcards due",
+      "cardsReview": "Review them",
+      "cardsNone": "Nothing due",
+      "word": "Word of the day"
+    },
+    "rail": {
+      "label": "Your day"
+    },
+    "focus": {
+      "title": "Practising today",
+      "back_one": "{{count}} old mistake came back.",
+      "back_other": "{{count}} old mistakes came back."
+    },
+    "stats": {
+      "label": "Your numbers",
+      "streak_one": "day in a row",
+      "streak_other": "days in a row",
+      "exam_one": "day to the TCF exam",
+      "exam_other": "days to the TCF exam"
+    },
     "title": "Aujourd'hui",
     "read": "Read",
     "weather": "The weather",
     "practice": "Practice",
     "examples": "Examples",
-    "madeForYou": "Made for you",
     "howMade": "How this was made",
     "start": "Start",
     "keyWords": "Key words",
@@ -128,7 +235,7 @@
       "too_hard": "too hard"
     },
     "interests": {
-      "title": "What do you like to read about? Pick a few.",
+      "title": "What do you like to read?",
       "topics": "Topics",
       "save": "Save",
       "skip": "Skip"
@@ -253,18 +360,16 @@
   "nav": {
     "today": "Today",
     "report": "TCF report",
-    "dashboard": "Dashboard",
     "topics": "Topics",
     "discover": "Discover",
     "news": "News",
     "assistant": "Assistant",
     "agents": "Agents",
-    "home": "Home",
     "dictionary": "Dictionary",
     "ourNotes": "Our Notes",
     "myNotes": "My Notes",
+    "mistakes": "Mistakes",
     "progress": "Progress",
-    "practice": "Practice",
     "dictation": "Dictation",
     "pronunciation": "Pronunciation",
     "conjugation": "Conjugation",
@@ -340,6 +445,14 @@
       "currentLevelDescription": "We use your level to calibrate vocabulary and exercise difficulty.",
       "saveButton": "Save mode and level",
       "errorToast": "Failed to save"
+    },
+    "sky": {
+      "title": "Sky",
+      "description": "How the sky behind the app looks",
+      "follow": "Follow my sky",
+      "day": "Always day",
+      "night": "Always night",
+      "addCity": "Add your city so the sky follows your weather."
     },
     "appearance": {
       "title": "Appearance",
@@ -611,150 +724,6 @@
     "pageSubtitle": "Specialized AI tutors for grammar, writing, vocabulary and more.",
     "empty": "No agents available yet. The administrator can add some via the Django panel.",
     "tryIt": "Try it"
-  },
-
-  "dashboard": {
-    "welcomeBack": "Welcome back, {{name}}",
-    "todayLabel": "Today",
-    "noActivity": "No recent activity",
-    "youFallback": "you",
-    "streakLabel": "day streak",
-    "xpLabel": "XP",
-    "modeChip": {
-      "general": "Learning",
-      "exam": "Exam prep",
-      "agentic": "Agent mode"
-    },
-    "hero": {
-      "recommendedEyebrow": "Recommended · selected axis · {{axis}}",
-      "title": "Present perfect tense",
-      "subtitle": ": forms you actually use",
-      "description": "12 minutes · 9 targeted questions on irregular verbs (<1>be, have, do</1>). You made <2>3 mistakes</2> on this point this week.",
-      "startCta": "Start · 12 min",
-      "pickAnother": "Pick something else",
-      "objectiveLabel": "{{value}}/100 · target {{target}}"
-    },
-    "compass": {
-      "eyebrow": "The compass",
-      "title": "Skills · B1 to B2",
-      "clickHint": "click an axis",
-      "towards": "to B2"
-    },
-    "skills": {
-      "vocab": "Vocabulary",
-      "grammar": "Grammar",
-      "listen": "Comprehension",
-      "speak": "Speaking",
-      "read": "Reading",
-      "write": "Writing",
-      "hints": {
-        "vocab": "+82 words this week",
-        "grammar": "Review subjunctive",
-        "listen": "Dictation · 4 sessions",
-        "speak": "3 roleplays this week",
-        "read": "Discover · B1 article",
-        "write": "1 dictation reviewed"
-      }
-    },
-    "plan": {
-      "warm": "Warm-up",
-      "focus": "Focused session",
-      "talk": "Speak",
-      "minutes": "min"
-    },
-    "quote": {
-      "eyebrow": "Quote of the day",
-      "next": "Next quote",
-      "showTranslation": "Show translation →",
-      "hideTranslation": "Hide translation",
-      "types": {
-        "proverb": "Proverb",
-        "inspiration": "Inspiration",
-        "poem": "Poetry",
-        "literature": "Literature",
-        "philosophy": "Philosophy"
-      },
-      "authors": {
-        "frenchProverb": "Proverb",
-        "popularWisdom": "Folk wisdom"
-      }
-    },
-    "exam": {
-      "eyebrow": "Exam countdown",
-      "scoreTarget": "Target score · 500",
-      "daysRemainingLine1": "days",
-      "daysRemainingLine2": "remaining",
-      "registration": "registration",
-      "today": "today · D−{{days}}",
-      "exam": "exam",
-      "listening": "Listening",
-      "reading": "Reading",
-      "lexGrammar": "Lex. & gram.",
-      "defaultDate": "June 12, 2026"
-    },
-    "word": {
-      "eyebrow": "Word of the day",
-      "newWord": "New word",
-      "fullDefinition": "Full definition",
-      "fallbackEn": {
-        "french": "to stroll",
-        "english": "to walk leisurely without purpose",
-        "pronunciation": "stroʊl",
-        "example": "We strolled along the river at sunset."
-      }
-    },
-    "rail": {
-      "flashcards": "Flashcards",
-      "roleplay": "Roleplay",
-      "dictation": "Dictation",
-      "miniGames": "Mini-games",
-      "due": "{{count}} due",
-      "upToDate": "up to date",
-      "ai": "AI",
-      "source": "Audio",
-      "games": "6 games"
-    },
-    "activity": {
-      "eyebrow": "Recent journal",
-      "viewAll": "view all →",
-      "types": {
-        "quiz": "Quiz",
-        "flashcard_review": "Flashcards",
-        "conjugation_drill": "Conjugation",
-        "pronunciation": "Pronunciation",
-        "dictation": "Dictation",
-        "mini_game": "Mini-game",
-        "roleplay": "Roleplay",
-        "grammar": "Grammar",
-        "lesson_complete": "Lesson"
-      },
-      "perWeek": "{{count}} this week",
-      "errorText": "Mistake: \"{{text}}\"",
-      "recentError": "Recent mistake",
-      "toReview": "to review",
-      "streakDays": "{{count}}-day streak",
-      "today": "today",
-      "noneYet": "No recent activity"
-    },
-    "resume": {
-      "eyebrow": "Pick up where you left off",
-      "continue": "Continue",
-      "dismiss": "Dismiss"
-    },
-    "timeAgo": {
-      "now": "just now",
-      "minutes": "{{count}} min ago",
-      "hours": "{{count}}h ago",
-      "yesterday": "yesterday",
-      "days": "{{count}} days ago",
-      "recently": "recently"
-    },
-    "greeting": {
-      "morning": "Good morning",
-      "afternoon": "Good afternoon",
-      "evening": "Good evening",
-      "night": "Good night"
-    }
   },
 
   "news": {
@@ -1284,6 +1253,36 @@
       "waiting_one": "{{n}} mistake is waiting in your mistake journal",
       "waiting_other": "{{n}} mistakes are waiting in your mistake journal"
     },
+    "overview": {
+      "streak": "day streak",
+      "xp": "XP",
+      "mode": {
+        "general": "Learning",
+        "exam": "Exam prep",
+        "agentic": "Agent mode"
+      },
+      "recent": {
+        "title": "Recent activity",
+        "perWeek": "{{count}} this week",
+        "errorText": "Mistake: \"{{text}}\"",
+        "recentError": "Recent mistake",
+        "toReview": "to review",
+        "streakDays": "{{count}}-day streak",
+        "today": "today",
+        "noneYet": "No recent activity",
+        "now": "just now",
+        "minutes": "{{count}} min ago",
+        "hours": "{{count}}h ago",
+        "yesterday": "yesterday",
+        "days": "{{count}} days ago",
+        "recently": "recently"
+      },
+      "exam": {
+        "title": "Exam countdown",
+        "days": "days to go",
+        "bar": "Time to the exam"
+      }
+    },
     "history": {
       "title": "Recent XP",
       "listLabel": "Recent XP",
@@ -1400,6 +1399,51 @@
     "srs": {
       "title": "Flashcards",
       "subtitle": "Spaced repetition for vocabulary you've seen."
+    }
+  },
+  "kit": {
+    "title": "Lingaru UI kit",
+    "intro": "The real tokens, components and screens, with made-up data and no server. The bar at the top sets the sky and the language everywhere on the board.",
+    "controls": {
+      "phase": "Time of day",
+      "weather": "Weather",
+      "theme": "Theme",
+      "language": "Language"
+    },
+    "phases": {
+      "night": "Night",
+      "dawn": "Dawn",
+      "morning": "Morning",
+      "day": "Day",
+      "evening": "Evening"
+    },
+    "sections": {
+      "tokens": "Tokens",
+      "tokensIntro": "Every sky by time of day and weather, the colour roles, the type scale in Onest and the radii.",
+      "components": "Components",
+      "componentsIntro": "Every kit component in its states, on the current sky.",
+      "screens": "Screens",
+      "screensIntro": "The real pages in the real shell, at phone and desktop width. A frame loads when it scrolls into view."
+    },
+    "tokens": {
+      "skies": "Skies",
+      "colours": "Colour roles",
+      "type": "Type scale",
+      "radii": "Radii"
+    },
+    "screens": {
+      "today-fr": "Today, learning French",
+      "today-en": "Today, learning English",
+      "practice": "Practice",
+      "read": "Read",
+      "ask": "Ask",
+      "you": "You",
+      "settings": "Settings",
+      "progress": "Progress"
+    },
+    "sizes": {
+      "phone": "{{name}}, phone ({{width}} px)",
+      "desktop": "{{name}}, desktop ({{width}} px)"
     }
   }
 }

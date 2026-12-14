@@ -7,8 +7,8 @@ import { OVERLAY, PANEL, useFocusRestore, ignoreToastInteraction } from "./overl
 import { CLOSE_BUTTON } from "./Dialog";
 
 const SIDES = {
-  bottom: "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-2xl border-b-0 p-6",
-  right: "right-0 top-0 h-full w-full max-w-md rounded-l-2xl border-r-0 p-6",
+  bottom: "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-panel border-b-0 p-6",
+  right: "right-0 top-0 h-full w-full max-w-md rounded-l-panel border-r-0 p-6",
 };
 
 /**

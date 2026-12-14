@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import client from "../api/client";
 
 export default function RandomQuiz() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [error, setError] = useState(null);
 
@@ -18,7 +20,7 @@ export default function RandomQuiz() {
     return (
       <div className="max-w-xl mx-auto py-12 text-center space-y-4">
         <p className="text-surface-600 dark:text-surface-400">{error}</p>
-        <Link to="/" className="btn-primary btn-md inline-block">Back to Dashboard</Link>
+        <Link to="/practice" className="btn-primary btn-md inline-block">{t("common.backToPractice")}</Link>
       </div>
     );
   }

@@ -94,6 +94,18 @@ class TestMeView:
         assert response.data["daily_goal_minutes"] == 30
         assert response.data["target_level"] == "B2"
 
+    def test_profile_includes_first_name_read_only(self, api_client, registered_user):
+        # Today greets the learner by first name; only an admin sets it for now.
+        registered_user.first_name = "Camille"
+        registered_user.save(update_fields=["first_name"])
+        api_client.force_authenticate(user=registered_user)
+        url = reverse("users:me")
+        assert api_client.get(url).data["first_name"] == "Camille"
+        response = api_client.patch(url, {"first_name": "Other"}, format="json")
+        assert response.status_code == 200
+        registered_user.refresh_from_db()
+        assert registered_user.first_name == "Camille"
+
 
 @pytest.mark.django_db
 class TestChangePasswordView:

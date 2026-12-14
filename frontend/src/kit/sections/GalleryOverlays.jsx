@@ -20,7 +20,7 @@ export function OverlaySection() {
   const { showToast } = useToast();
   return (
     <>
-      <Group title="Dialog, Drawer, Toast" note="Overlays portal to the body, so they show the page theme, not a dark column.">
+      <Group title="Dialog, Drawer, Toast" note="Overlays portal to the body and follow the control bar.">
         <Button variant="secondary" onClick={() => setDialog(true)}>Open dialog</Button>
         <Button variant="secondary" onClick={() => setDrawer("bottom")}>Open bottom sheet</Button>
         <Button variant="secondary" onClick={() => setDrawer("right")}>Open side panel</Button>

@@ -13,7 +13,7 @@ flowchart LR
   B -->|XHR /api/*| N -->|proxy| D[Django / DRF]
   subgraph SPA [frontend/src]
     M[main.jsx] --> A[App.jsx: providers + Routes]
-    A --> L[Layout: sidebar + Outlet]
+    A --> L[Layout: sky + glass menu + Outlet]
     L --> P[pages/*.jsx]
     P --> API[api/*.js] --> C[api/client.js: Axios]
   end
@@ -46,7 +46,7 @@ flowchart LR
 
 ### Boot
 
-1. `index.html` runs an inline script that applies the `dark` class from the saved theme (or `prefers-color-scheme`) before React loads, which avoids a theme flash. It also loads the Inter, Instrument Serif and JetBrains Mono fonts from Google Fonts.
+1. `index.html` runs an inline script that sets the sky phase, the weather and the `dark` class (night) before React loads, from today's cached sky body (`sky-body`, when a learner is signed in) or the clock, then the saved theme choice, so the first frame already has the right sky. It also loads the Onest and JetBrains Mono fonts from Google Fonts.
 2. `main.jsx` calls `initSentry()`, imports `index.css` and `i18n.js`, and renders `<StrictMode><BrowserRouter><App/></BrowserRouter></StrictMode>`.
 3. `App.jsx` nests the providers in this order:
 
@@ -64,8 +64,10 @@ Every authenticated route is nested under `/` → `<ProtectedRoute><Layout/></Pr
 |---|---|---|
 | `/login` | `Login` | `POST /users/login/`, `GET /users/me/` (via `AuthContext`) |
 | `/register` | `Register` | `POST /users/register/` (via `AuthContext`) |
-| `/` (index) | `ModeLanding` | Renders `Dashboard` in general mode; redirects to `/exam-prep` (exam) or `/assistant` (agentic) |
-| `/dashboard` | `Dashboard` | `getStats`, `getTrendReport` (gamification), `getSRSDueCards` (progress), `getRandomVocabulary` (content) |
+| `/` (index) | `ModeLanding` | Redirects to `/today` (general and exam) or `/assistant` (agentic) |
+| `/today` | `Today` | `getToday`, `answerToday`, `listFollowUps` (core), plus the home panels: `getStats` (gamification), `getSRSDueCards` (progress), `getRandomVocabulary` (content) |
+| `/practice`, `/read`, `/ask`, `/you` | hub pages (`pages/hubs/`) | none; tiles built from `components/shell/places.js` |
+| `/dashboard` | redirect | to `/today` (the Dashboard is retired; its stats are in Progress) |
 | `/topics` | `Topics` | `getTopics` |
 | `/topics/:id` | `TopicDetail` | `getTopic`, `getTopicProgress` |
 | `/lesson/:id` | `LessonDetail` (+ `VideoSection`) | `getLesson`, `submitLessonVideo` |
@@ -102,8 +104,9 @@ Every authenticated route is nested under `/` → `<ProtectedRoute><Layout/></Pr
 
 ### Layout and navigation
 
-- `components/Layout.jsx` renders a desktop sidebar (collapsible) and a mobile drawer.
-- `NAV_SECTIONS` is a static array of `{ to, labelKey, icon }`. `filterNavForMode()` in `lib/modeConfig.js` filters it by mode and target language. In agentic mode, Dashboard and Assistant collapse into one "Home" item.
+- `components/Layout.jsx` renders the sky backdrop, the page and the floating glass menu (`components/shell/GlassMenu.jsx`), with five places: Today, Practice, Read, Ask and You. There is no sidebar. See [Frontend Design System](Frontend-Design-System.md#the-sky-look).
+- `components/shell/places.js` holds `PLACES`, `placeFor(pathname)` (which place a URL belongs to) and `HUB_ITEMS`; `hubItemsFor()` filters a hub by language and TCF target and orders it by mode. `lib/modeConfig.js` keeps the landing route per mode.
+- A dictionary search button (`DictionarySearch`) sits at the top right of every page.
 - One favicon (`/favicon.svg`) serves every mode.
 - `/assistant` gets a full-bleed `<main>`; every other page is wrapped in a `max-w-7xl` container.
 - `OnboardingModal` is shown while `user.mode` is `null`. On submit it PATCHes `mode`, `proficiency_level` and `target_language`, then calls `refreshUser()`.
@@ -137,7 +140,7 @@ sequenceDiagram
 | Kind | Where it lives |
 |---|---|
 | Current user, login/logout | `AuthContext` (`useAuth()`) |
-| Theme (light/dark) | `ThemeContext` (`useTheme()`), saved as `theme` in localStorage |
+| Sky and theme (`sky`, `day`, `night`) | `SkyContext` (`useSky()`), saved as `theme` in localStorage |
 | UI language | `LanguageContext` syncs `user.ui_language` into i18next and `<html lang>` |
 | Mode | `ModeContext` mirrors `user.mode` to `<html data-mode>` |
 | Toasts | `ToastContext` (`useToast().showToast(msg, type, duration)`) |
@@ -149,11 +152,10 @@ Client-side storage keys, excluding session credentials:
 
 | Key | Storage | Purpose |
 |---|---|---|
-| `theme` | local | `dark` / `light` |
+| `theme` | local | `sky` / `day` / `night` (an old `dark` reads as `night`, `light` as `sky`) |
+| `sky-body` | local | The learner's sky from `GET /api/core/sky/`, kept for the local date and city |
 | `lingaru-ui-language` | local | i18next detector cache |
-| `lingaru.sidebar.collapsedSections.v1` | local | Collapsed nav sections |
 | `myNotes:splitPct` | local | Editor/preview split (25-75) |
-| `lingaru:last-activity` | session | Dashboard "Resume" banner (10 min expiry) |
 | `exam_session_<id>` | session | Exam session payload, from `ExamSection` to `ExamExercise` |
 | `grammar_session_<id>` | session | Grammar drill payload, from `GrammarTopic` to `GrammarDrill` |
 | `celebrated-streak-<n>` | session | Show the streak confetti once per session |
@@ -220,10 +222,9 @@ npx playwright test   # visual snapshots of /login and /register (needs a build)
 1. Create `src/pages/MyPage.jsx` as a default-export function component.
 2. Add API functions to the matching `src/api/<app>.js`. Do not call `client` from the page.
 3. Register `<Route path="my-page" element={<MyPage/>} />` inside the protected `<Route path="/">` in `App.jsx`.
-4. To show the page in the sidebar:
-   - Add `{ to, labelKey, icon }` to `NAV_SECTIONS` in `Layout.jsx`.
-   - Add the path to each mode's `visible` list in `lib/modeConfig.js`.
-   - Add a `nav.*` label to both `locales/en.json` and `locales/fr.json`.
+4. To show the page in a hub:
+   - Add `{ to, labelKey, lineKey, icon }` to the place's list in `HUB_ITEMS` in `components/shell/places.js`, and the path to that place in `PLACE_PATHS`.
+   - Add the `nav.*` label and the `shell.lines.*` line to both `locales/en.json` and `locales/fr.json`.
 5. Start with `<PageHeader>`. Use `SkeletonCard` for loading and `EmptyState` for empty data.
 6. Use `t()` for every user-visible string (see [Internationalization](Internationalization.md)).
 7. If the feature is language-specific, add it to `lib/featureAvailability.js` and wrap entry points in `ComingSoonBadge`.
@@ -239,8 +240,6 @@ npx playwright test   # visual snapshots of /login and /register (needs a build)
 - No route-level code splitting: the whole app ships as one JS chunk of about 1.1 MB (about 294 KB gzipped).
 - No data-fetching or cache layer: each page re-implements its loading, error and data state, and few effects cancel stale requests.
 - `Assistant.jsx` (about 1,700 lines) and `Settings.jsx` (about 1,400 lines) are monoliths that should be split into feature folders.
-- `components/Layout.jsx` builds the sidebar with a local `renderSidebar()` function that is called inline (not mounted as a component), so it does not remount on navigation. Both the desktop rail and the phone menu call it, and the function is recreated on each render.
-- The Dashboard skill compass, "today's plan", the exam countdown and the TCF sub-scores are hard-coded placeholder values, not user data.
 - In `MyNotesEdit.jsx`, a save queued while another save is in flight can send a stale payload (an autosave race).
 - `ExamExercise.jsx` posts oral-expression (EO) audio to `/api/media/voice-chat/`, which does not exist. The voice endpoint is `/api/assistant/voice-chat/`.
 - `useVoiceRecorder` hard-codes `audio/webm;codecs=opus`, so recording fails on Safari/iOS.

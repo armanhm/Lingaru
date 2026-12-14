@@ -1,0 +1,131 @@
+// Today's session for Camille, mid-way: the first two questions answered
+// (one right, one with its correction), three still open.
+
+function localIsoDate(d = new Date()) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export const TODAY_FR = {
+  id: 42,
+  date: localIsoDate(),
+  status: "full",
+  minutes: 8,
+  interests_set: true,
+  article: {
+    id: 9,
+    topic: "culture",
+    title: "Une bibliothèque ouverte toute la nuit",
+    article_fr:
+      "À Lyon, une bibliothèque de quartier reste ouverte jusqu'à deux heures du matin pendant l'hiver. " +
+      "Les étudiants viennent y réviser au chaud, et des familles passent après le dîner pour emprunter des livres.\n\n" +
+      "« Le soir, c'est plus calme, on se concentre mieux », explique une habituée. " +
+      "La mairie veut maintenant essayer la même idée dans deux autres quartiers.",
+    article_en:
+      "In Lyon, a neighbourhood library stays open until two in the morning during the winter. " +
+      "Students come to revise in the warm, and families drop by after dinner to borrow books.\n\n" +
+      "\"In the evening it's quieter, you concentrate better,\" says a regular. " +
+      "The city hall now wants to try the same idea in two other neighbourhoods.",
+    key_vocabulary: [
+      { fr: "emprunter", en: "to borrow" },
+      { fr: "une habituée", en: "a regular" },
+      { fr: "réviser", en: "to revise" },
+      { fr: "la mairie" },
+    ],
+  },
+  weather: {
+    city: "Toronto",
+    condition: "snow",
+    low: -6,
+    high: -1,
+    text_fr: "À Toronto aujourd'hui, il neige. Il fait entre moins six et moins un degré : mets ton écharpe.",
+    text_en: "In Toronto today, it is snowing. It is between minus six and minus one degree: wear your scarf.",
+    words: [
+      { fr: "la neige", en: "snow" },
+      { fr: "il neige", en: "it is snowing" },
+      { fr: "une écharpe", en: "a scarf" },
+    ],
+  },
+  items: [
+    {
+      id: "q1",
+      kind: "mcq",
+      lang: "fr",
+      prompt: "Jusqu'à quelle heure la bibliothèque est-elle ouverte ?",
+      options: ["minuit", "deux heures du matin", "six heures du matin"],
+      answer: { given: "deux heures du matin", correct: true, expected: "deux heures du matin", explanation: "" },
+    },
+    {
+      id: "q2",
+      kind: "short",
+      prompt: "Écris au passé composé : les familles (passer) après le dîner.",
+      answer: {
+        given: "les familles ont passé",
+        correct: false,
+        expected: "les familles sont passées",
+        explanation: "Passer, au sens de « venir », se conjugue avec être : sont passées, accordé avec les familles.",
+      },
+    },
+    { id: "q3", kind: "true_false", prompt: "La mairie veut fermer la bibliothèque le soir." },
+    {
+      id: "q4",
+      kind: "mcq",
+      lang: "fr",
+      prompt: "Choisis le bon mot : « Le soir, c'est plus … »",
+      options: ["calme", "calmement", "calmer"],
+    },
+    { id: "q5", kind: "short", prompt: "Traduis : to borrow a book" },
+  ],
+  examples: [
+    { fr: "J'emprunte deux livres par semaine.", en: "I borrow two books a week.", point: "" },
+    { fr: "Elles sont passées me voir hier.", en: "They came by to see me yesterday.", point: "" },
+  ],
+  practice: [
+    {
+      id: "w1",
+      kind: "write",
+      prompt: "Raconte en trois ou quatre phrases un endroit où tu aimes travailler.",
+      target: "le présent et les prépositions de lieu",
+      answer: null,
+    },
+  ],
+  steps: [
+    "Chose 2 of your recurring mistakes: passer with être, adverbs in -ment",
+    "Found an article on culture, one of your interests",
+    "Wrote 5 questions at your level (B1)",
+    "Added the weather in Toronto",
+  ],
+  answered: 2,
+  total: 5,
+  score: 1,
+  targets: [
+    { key: "grammar.passe-compose-etre", label_fr: "passer avec être", label_en: "passer with être", kind: "grammar" },
+    { key: "grammar.adverbes-ment", label_fr: "les adverbes en -ment", label_en: "adverbs in -ment", kind: "grammar" },
+    { key: "word.emprunter", label_fr: "emprunter", label_en: "to borrow", kind: "word" },
+  ],
+  returning_mistakes: 2,
+  feedback: { not_useful: [], rating: null, less_topic: false },
+};
+
+const TOPICS = ["politics", "sports", "culture", "economy", "science", "tech", "society", "environ", "world"];
+const PICKED = ["culture", "science", "environ"];
+
+export const coreRoutes = [
+  { method: "get", path: "/core/today/", reply: () => TODAY_FR },
+  { method: "get", path: "/core/followups/", reply: () => ({ followups: [], remaining: 10 }) },
+  {
+    method: "get",
+    path: "/core/review/",
+    reply: () => ({ due: 6, next_due_at: null, has_practised: true, open_review_id: null }),
+  },
+  {
+    method: "get",
+    path: "/core/interests/",
+    reply: () => ({
+      set: true,
+      topics: TOPICS.map((topic) => ({ topic, picked: PICKED.includes(topic), weight: 1 })),
+    }),
+  },
+  // The control bar draws the sky, so the frames never need the forecast.
+  { method: "get", path: "/core/sky/", reply: () => ({ available: false }) },
+];

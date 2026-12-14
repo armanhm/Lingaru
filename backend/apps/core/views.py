@@ -50,6 +50,7 @@ from .sessions.today import (
     flat_summary,
     summary,
 )
+from .sky import sky_for
 
 DEFAULT_DAYS = 30
 MAX_ID = 2**63 - 1
@@ -405,3 +406,12 @@ class ReviewFeedbackView(FrenchLearnerView):
             raise NotFound() from None
         except InvalidFeedback as error:
             return Response({"detail": str(error)}, status=400)
+
+
+class SkyView(APIView):
+    """Sun times and hourly weather for the learner's city, for the background sky."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        return Response(sky_for(request.user))

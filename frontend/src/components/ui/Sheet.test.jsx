@@ -6,10 +6,12 @@ import { Sheet, SheetLine, SheetBlock, SheetTitle, SheetHeading, SheetGap, Margi
 const css = readFileSync("src/index.css", "utf8");
 
 describe("Sheet", () => {
-  it("lays one sheet on the canvas, centred and at most 760 px wide", () => {
+  it("lays one sheet on what lies behind it, centred and at most 760 px wide", () => {
     const { container } = render(<Sheet>content</Sheet>);
     const desk = container.firstChild;
-    expect(desk).toHaveClass("bg-canvas", "min-h-full", "flex", "flex-col");
+    expect(desk).toHaveClass("min-h-full", "flex", "flex-col");
+    // No fill of its own: the sky, or the glass sheet, shows around the page.
+    expect(desk.className).not.toMatch(/(^|\s)bg-/);
     const sheet = desk.firstChild;
     expect(sheet).toHaveClass("bg-sheet", "border", "border-line", "rounded-[6px]", "max-w-[760px]", "mx-auto", "w-full");
     expect(sheet.className).not.toMatch(/shadow/);

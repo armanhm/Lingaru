@@ -2,7 +2,7 @@ import { forwardRef } from "react";
 import { cx } from "./cx";
 
 export const CONTROL =
-  "w-full min-h-11 rounded-xl border bg-card text-fg border-line-strong px-3 text-body " +
+  "w-full min-h-11 rounded-md glass-control text-fg px-3 text-body " +
   "placeholder:text-fg-3 transition-colors duration-150 ease-out " +
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-canvas " +

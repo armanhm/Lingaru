@@ -46,7 +46,7 @@ export function FilterChips({ label, options, value, onChange, surface = "canvas
                     "inline-flex min-w-11 items-center justify-center rounded-full border px-4 font-medium",
                     selected
                       ? "border-accent bg-accent/10 text-accent-strong"
-                      : "border-line text-fg-2 hover:border-line-strong hover:text-fg",
+                      : "glass-control text-fg-2 hover:text-fg",
                   ),
             )}
           >

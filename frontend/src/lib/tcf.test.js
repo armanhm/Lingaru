@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { NCLC_TARGETS, targetBand, isTcfLearner, nclcRangeKey } from "./tcf.js";
+import { NCLC_TARGETS, targetBand, isTcfLearner, nclcRangeKey, daysUntil } from "./tcf.js";
 
 test("maps NCLC to a band", () => {
   assert.deepEqual(NCLC_TARGETS.map(targetBand), ["A2", "B1", "B1", "B2", "B2", "C1", "C1"]);
@@ -21,4 +21,13 @@ test("names the NCLC range of a band", () => {
   );
   assert.equal(nclcRangeKey(null), null);
   assert.equal(nclcRangeKey("Z9"), null);
+});
+
+test("counts whole local days to a date", () => {
+  const now = new Date(2026, 11, 13, 23, 30);
+  assert.equal(daysUntil("2027-01-29", now), 47);
+  assert.equal(daysUntil("2026-12-13", now), 0);
+  assert.equal(daysUntil("2026-12-12", now), -1);
+  assert.equal(daysUntil(null, now), null);
+  assert.equal(daysUntil("soon", now), null);
 });

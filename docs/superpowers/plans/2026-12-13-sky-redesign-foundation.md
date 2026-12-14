@@ -267,7 +267,7 @@ it('landing: general and exam to /today, agentic to /assistant', ...);
 - [ ] **Step 1: Write the failing tests**
 
 ```js
-it('greets by time and progress', ...);              // 09:00 not started "Bonjour Arman"-style key; started -> back; 15:00 afternoon; night -> evening
+it('greets by time and progress', ...);              // 09:00 not started "Bonjour Camille"-style key; started -> back; 15:00 afternoon; night -> evening
 it('the line follows the session', ...);             // not started minutes; 3 of 8 -> 5 questions left; 8 of 8 practice pending -> practice line; all done -> done line
 it('done shows the two extra links', ...);
 it('English learner sees panels and no session call', ...);   // getToday not called; no redirect
@@ -305,11 +305,71 @@ it('no route imports Dashboard', ...);
 - [ ] **Step 4: `npm test`, `npm run test:unit`, lint, build pass; update Playwright snapshots only for screens that changed on purpose.**
 - [ ] **Step 5: Commit** `feat(progress): the dashboard's stats move to You`
 
-### Task 9: Docs and the owner preview
+### Task 9: The UI kit
+
+**Files:**
+- Create: `frontend/kit.html`, `frontend/src/kit/main.jsx`, `frontend/src/kit/KitBoard.jsx`, `frontend/src/kit/ControlBar.jsx`, `frontend/src/kit/Frame.jsx`, `frontend/src/kit/fakeClient.js`, `frontend/src/kit/fixtures/` (made-up data per endpoint), `frontend/vite.kit.config.mjs`, tests in `frontend/src/kit/__tests__/`
+- Modify: `frontend/package.json` (scripts `kit`, `kit:build`), `frontend/scripts/checks/no-gallery-in-build.mjs` (marker `data-ui-kit`), `.gitignore` (`frontend/dist-kit/`)
+- Delete: `frontend/src/pages/dev/UiGallery.jsx` and its `/dev/ui` route in `App.jsx`
+
+**Interfaces:**
+- Consumes: every kit component (Task 5), `SkyProvider` (Task 4), the shell pieces and hubs (Task 6), Today (Task 7).
+- `vite.kit.config.mjs`: root `frontend`, input `kit.html`, `outDir` `dist-kit`, and an alias that resolves the app's API client module (`src/api/client.js`) to `src/kit/fakeClient.js` for the kit only.
+- `fakeClient.js`: the same interface as the real client (`get`, `post`, `patch`, `put`, `delete`, `interceptors` as no-ops) returning `{ data }` from `fixtures/` by method and URL pattern, with a short delay; an unknown URL resolves `{ data: {} }` and logs nothing.
+- `KitBoard`: the root carries `data-ui-kit`. Sections: Tokens (each phase x weather as a swatch strip, the colour roles, the type scale in Onest, the radii), Components (each kit component in default, hover-like, focus, disabled, loading and error states where it has them), Screens (frames for `/today` as a French learner mid-session, `/today` as a learner of English, `/practice`, `/read`, `/ask`, `/you`, `/settings`, `/progress`), each frame at 390 px and 1280 px wide side by side, rendering the real page inside a `MemoryRouter` and the real shell.
+- `ControlBar`: phase (five) and weather (six) pickers, theme (`sky`/`day`/`night`), language (en/fr); it sets the same `data-sky-*` attributes and `.dark` the provider sets, and the i18n language.
+- Fixtures use made-up people only (for example "Camille").
+
+- [ ] **Step 1: Write the failing tests**
+
+```js
+it('the board renders tokens, components and screens', ...);   // three section headings; at least one frame per listed route
+it('screens render with the fake client and no network', ...); // fetch/axios real client never called; Today frame shows the fixture article title
+it('the control bar changes the sky and language', ...);       // pick night + snow -> html has data-sky-phase="night", data-sky-weather="snow", .dark; pick fr -> a French string appears
+it('unknown URLs resolve empty', ...);
+it('the production build has no kit', ...);                    // check script finds no data-ui-kit marker (run after build in CI as today)
+```
+
+- [ ] **Step 2: See them fail.**
+- [ ] **Step 3: Implement;** `npm run kit` serves it on the dev server; `npm run kit:build` writes `frontend/dist-kit/`, whose `kit.html` opens from a static server.
+- [ ] **Step 4: `npm test`, `npm run build && npm run check:build`, `npm run kit:build`, lint pass.**
+- [ ] **Step 5: Commit** `feat(kit): the UI kit board`
+
+### Task 10: Docs and the owner preview
 
 **Files:**
 - Modify: the design-system docs (find where the Cahier look is documented: `grep -rl "Cahier" docs`), `docs/wiki` pages that describe the navigation or Today, `docs/specs/core.md` (Today as home)
 
-- [ ] **Step 1:** Document, as built: the sky (inputs, phases, weather groups, fallback, theme setting), glass and its fallback, radii by role, Onest, the five places and hubs, the dictionary search, the glass sheet rule for pages not yet redesigned, Today as home, the Dashboard's retirement, `GET /api/core/sky/`.
+- [ ] **Step 1:** Document, as built: the sky (inputs, phases, weather groups, fallback, theme setting), glass and its fallback, radii by role, Onest, the five places and hubs, the dictionary search, the glass sheet rule for pages not yet redesigned, Today as home, the Dashboard's retirement, `GET /api/core/sky/`, and the UI kit (how to open and build it).
 - [ ] **Step 2:** Preview on :8001 / :5174 against a migrated copy of the dev database with made-up learners (French and English) and a faked sky response for each phase and for rain and snow; screenshots of Today, a hub and one non-redesigned page (Settings) at 320 px and desktop, every phase, English and French.
 - [ ] **Step 3:** Commit `docs: the sky redesign foundation`
+
+### Task 11: Today's rail (added after the owner preview)
+
+**Files:**
+- Modify: `frontend/src/pages/Today.jsx`, `frontend/src/components/today/PlanPanel.jsx`, `frontend/src/components/today/HomePanels.jsx`
+- Create: `frontend/src/components/today/TodayRail.jsx`, `frontend/src/components/today/FocusPanel.jsx`, `frontend/src/components/today/ExamPanel.jsx`, tests in `frontend/src/components/today/__tests__/`
+- Modify: kit fixtures in `frontend/src/kit/fixtures/` if a widget needs data the fixtures lack; locales; the Today section of `docs/specs/design-system.md` and the Today wiki text
+
+**Interfaces:**
+- Consumes: the Today payload (`targets: [{key, label_fr, label_en, kind}]`, `returning_mistakes`, `items`, `practice`, `minutes`), `user.tcf_exam_date`, the home panel calls from Task 7.
+- `TodayRail`: an `<aside aria-label>` holding, in order: `PlanPanel` (with a progress bar: answered steps over all steps, and the current step marked with `aria-current="step"`), `FocusPanel` (target chips with French labels; the line `today.focus.back` "{{count}} old mistake came back." / "{{count}} old mistakes came back." with fr "{{count}} ancienne erreur est revenue." / "{{count}} anciennes erreurs sont revenues." when `returning_mistakes > 0`), streak and flashcards side by side, `ExamPanel` (days to `tcf_exam_date`, hidden when unset or past), word of the day. Title copy: `today.focus.title` "Practising today" / "Au programme aujourd'hui"; `today.exam.title` "TCF exam" / "Examen TCF"; `today.exam.days` plurals "{{count}} day" / "{{count}} days", fr "{{count}} jour" / "{{count}} jours".
+- Layout: from `lg`, a two-column grid `minmax(300px, 340px) 1fr` with the rail `position: sticky; top: <header height + gap>` and `align-self: start`; when the rail is taller than the viewport minus header and menu clearance, it is not sticky (measure with a ResizeObserver or use `max-height` with the page's own scroll; the plan picks: not sticky when taller). Below `lg`, one column: rail first, then the session. Learners of English: the widgets in a responsive grid, no rail.
+
+- [ ] **Step 1: Write the failing tests**
+
+```js
+it('the rail holds plan, focus, streak and cards, exam, word in order', ...);
+it('the plan marks the current step and shows progress', ...);   // 3 of 8 answered -> progressbar value; questions row aria-current="step"
+it('focus shows target chips and the came-back line only when > 0', ...);
+it('exam panel shows days and hides without a date or when past', ...);
+it('the rail is sticky on wide screens only when it fits', ...);  // class/style toggled by the measured height
+it('English learners get the widget grid, no rail', ...);
+it('everything the session did before still works', ...);       // existing Today tests pass
+```
+
+- [ ] **Step 2: See them fail.**
+- [ ] **Step 3: Implement;** check in a browser at 320, 768 and 1280 px, day and night, en and fr.
+- [ ] **Step 4: `npm test`, lint, build, `kit:build` pass.**
+- [ ] **Step 5: Commit** `feat(today): a rail that follows you`
+

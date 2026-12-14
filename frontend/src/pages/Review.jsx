@@ -29,7 +29,7 @@ const QUESTION_STAGGER = 60;
 export default function Review() {
   const { user } = useAuth();
   const [params] = useSearchParams();
-  if ((user?.target_language || "fr") === "en") return <Navigate to="/dashboard" replace />;
+  if ((user?.target_language || "fr") === "en") return <Navigate to="/today" replace />;
   const id = Number(params.get("id"));
   if (!Number.isInteger(id) || id < 1) return <Navigate to="/today" replace />;
   // A new id (after "Review again") starts from a clean page.

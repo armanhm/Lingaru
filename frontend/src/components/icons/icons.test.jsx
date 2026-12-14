@@ -43,8 +43,8 @@ describe("icons", () => {
 
   it("wires each drawing to exactly one component, named after it", () => {
     const components = Object.entries(icons);
-    expect(components).toHaveLength(40);
-    expect(Object.keys(defs)).toHaveLength(40);
+    expect(components).toHaveLength(41);
+    expect(Object.keys(defs)).toHaveLength(41);
     for (const [exportName, Component] of components) {
       const drawing = Object.keys(defs).find((key) => defs[key] === Component.nodes);
       expect(drawing, exportName).toBeDefined();

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lingaru: one sky through the day</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F2F2F0; color: #222; font-family: "Onest", system-ui, sans-serif; }
+  .intro { max-width: 1080px; margin: 0 auto; padding: 40px 24px 4px; }
+  .intro h1 { font-weight: 600; font-size: 26px; margin: 0 0 8px; }
+  .intro p { margin: 0; max-width: 66ch; line-height: 1.55; color: #4a4a4a; }
+  .grid { max-width: 1080px; margin: 28px auto 0; padding: 0 24px 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .tile { border-radius: 16px; overflow: hidden; position: relative; min-height: 330px; padding: 26px 26px 92px; box-shadow: 0 12px 30px -20px rgba(0,0,0,.45); }
+  .orb { position: absolute; border-radius: 50%; filter: blur(60px); }
+  .ground { position: absolute; left: -10%; right: -10%; bottom: -200px; height: 300px; border-radius: 50%; }
+  .when { position: relative; font-size: 14px; font-weight: 500; opacity: .85; margin: 0 0 6px; }
+  .tile h2 { position: relative; margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+  .tile p.sub { position: relative; margin: 8px 0 0; font-size: 16px; line-height: 1.45; max-width: 34ch; }
+  .glass { position: relative; margin-top: 20px; border-radius: 22px; padding: 16px 18px; -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+  .glass ul { list-style: none; margin: 0; padding: 0; }
+  .glass li { display: flex; justify-content: space-between; padding: 8px 0; font-size: 15.5px; }
+  .glass li span { opacity: .75; }
+  .dock { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; border-radius: 999px; -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+  .dock span { padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; }
+  .caption { margin: 10px 4px 0; font-size: 15px; color: #444; line-height: 1.45; }
+
+  /* dawn, clear */
+  .dawn { background: #E9C9B4; color: #3A2430; }
+  .dawn .orb { width: 340px; height: 340px; background: #F7E2A6; top: -120px; left: -40px; opacity: .9; }
+  .dawn .ground { background: #F3E3D8; }
+  .dawn .glass { background: rgba(255,255,255,.36); border: 1px solid rgba(255,255,255,.6); box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+  .dawn .dock { background: rgba(255,255,255,.4); border: 1px solid rgba(255,255,255,.6); }
+  .dawn .dock .on { background: rgba(255,255,255,.8); }
+
+  /* day, light snow */
+  .day { background: #9FB5C9; color: #13233A; }
+  .day .orb { width: 380px; height: 380px; background: #F5D9A2; top: -140px; right: -60px; opacity: .8; }
+  .day .ground { background: #E9EEF2; }
+  .day .glass { background: rgba(255,255,255,.34); border: 1px solid rgba(255,255,255,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+  .day .dock { background: rgba(255,255,255,.38); border: 1px solid rgba(255,255,255,.55); }
+  .day .dock .on { background: rgba(255,255,255,.8); }
+
+  /* rain */
+  .rain { background: #8E979F; color: #161D24; }
+  .rain .orb { width: 420px; height: 260px; background: #B9C0C6; top: -80px; left: 20%; opacity: .9; }
+  .rain .ground { background: #A9B1B8; }
+  .rain .glass { background: rgba(255,255,255,.28); border: 1px solid rgba(255,255,255,.42); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+  .rain .dock { background: rgba(255,255,255,.32); border: 1px solid rgba(255,255,255,.45); }
+  .rain .dock .on { background: rgba(255,255,255,.72); }
+
+  /* night */
+  .night { background: #1C2440; color: #E8ECF6; }
+  .night .orb { width: 220px; height: 220px; background: #C9D3F0; top: -60px; right: 40px; opacity: .35; filter: blur(50px); }
+  .night .ground { background: #263055; }
+  .night .glass { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+  .night .dock { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); }
+  .night .dock .on { background: rgba(255,255,255,.22); }
+  .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; opacity: .7; }
+
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Direction B through one day</h1>
+  <p>The idea: the sky follows your city's real time of day and weather, so the app looks a little different every time you open it. Night replaces dark mode. These are four moments from the same day in Toronto.</p>
+</div>
+<div class="grid">
+  <div>
+    <div class="tile dawn">
+      <div class="orb"></div><div class="ground"></div>
+      <p class="when">7:05, clear</p>
+      <h2>Bonjour Camille</h2>
+      <p class="sub">Twelve minutes this morning.</p>
+      <div class="glass"><ul><li>Read the article <span>2 min</span></li><li>Eight quick questions <span>0 of 8</span></li></ul></div>
+      <div class="dock"><span class="on">Today</span><span>Words</span><span>Practice</span><span>Progress</span></div>
+    </div>
+    <p class="caption">Sunrise: warm and soft.</p>
+  </div>
+  <div>
+    <div class="tile day">
+      <div class="orb"></div><div class="ground"></div>
+      <p class="when">11:40, light snow</p>
+      <h2>Bon retour</h2>
+      <p class="sub">Five questions left, then writing.</p>
+      <div class="glass"><ul><li>Eight quick questions <span>3 of 8</span></li><li>Write four sentences <span>5 min</span></li></ul></div>
+      <div class="dock"><span class="on">Today</span><span>Words</span><span>Practice</span><span>Progress</span></div>
+    </div>
+    <p class="caption">Daytime: the one you picked.</p>
+  </div>
+  <div>
+    <div class="tile rain">
+      <div class="orb"></div><div class="ground"></div>
+      <p class="when">16:20, rain</p>
+      <h2>Bon après-midi</h2>
+      <p class="sub">Your morning is done. Something extra?</p>
+      <div class="glass"><ul><li>Practise your weakest points <span>5 min</span></li><li>Read another article <span>3 min</span></li></ul></div>
+      <div class="dock"><span class="on">Today</span><span>Words</span><span>Practice</span><span>Progress</span></div>
+    </div>
+    <p class="caption">Grey weather: muted, still calm.</p>
+  </div>
+  <div>
+    <div class="tile night">
+      <div class="orb"></div><div class="ground"></div>
+      <span class="star" style="top:40px;left:62%"></span><span class="star" style="top:86px;left:80%"></span><span class="star" style="top:30px;left:44%"></span><span class="star" style="top:120px;left:92%"></span>
+      <p class="when">22:10, clear</p>
+      <h2>Bonsoir</h2>
+      <p class="sub">Tomorrow: two old mistakes come back.</p>
+      <div class="glass"><ul><li>Today: 8 of 8, writing about B1</li><li>Next session ready at 3:00</li></ul></div>
+      <div class="dock"><span class="on">Today</span><span>Words</span><span>Practice</span><span>Progress</span></div>
+    </div>
+    <p class="caption">Night: this is the dark mode.</p>
+  </div>
+</div>
+</body>
+</html>

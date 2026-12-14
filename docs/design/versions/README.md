@@ -7,8 +7,9 @@ The technical reference for the current look is `docs/specs/design-system.md` an
 | Version | Name | Status | Period | Folder |
 |---|---|---|---|---|
 | v0 | Original | Replaced | until 24 November 2026 | [v0-original](v0-original/README.md) |
-| v1 | Paper | **Current** (on `main`) | since 24 November 2026 | [v1-paper](v1-paper/README.md) |
-| v2 | Cahier | In progress: the kit is built (colours, icons, the ruled sheet, Progress, sign-in); the other pages follow in families | started 29 November 2026 | [v2-cahier](v2-cahier/README.md) |
+| v1 | Paper | Replaced (its tokens and components are the base of v2 and v3) | 24 November 2026 to 13 December 2026 | [v1-paper](v1-paper/README.md) |
+| v2 | Cahier | Replaced by v3 on this branch's merge; its pieces are still used by pages not yet redesigned | 29 November 2026 to 13 December 2026 | [v2-cahier](v2-cahier/README.md) |
+| v3 | Sky | **Current** from this branch's merge: the foundation (sky, glass, menu, Today) is built; page groups follow | since 13 December 2026 | [v3-sky](v3-sky/README.md) |
 
 ## How this record is kept
 

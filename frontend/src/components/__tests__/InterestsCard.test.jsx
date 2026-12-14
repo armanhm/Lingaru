@@ -18,7 +18,7 @@ describe("InterestsCard", () => {
     saveInterests.mockResolvedValue({ data: { set: true, topics: [] } });
     const onDone = vi.fn();
     render(<InterestsCard onDone={onDone} />);
-    expect(screen.getByText("What do you like to read about? Pick a few.")).toBeInTheDocument();
+    expect(screen.getByText("What do you like to read?")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { pressed: false })).toHaveLength(9);
     const save = screen.getByRole("button", { name: "Save" });
     expect(save).toBeDisabled();
@@ -56,7 +56,7 @@ describe("InterestsCard", () => {
   it("speaks French in the French interface", async () => {
     await i18n.changeLanguage("fr");
     render(<InterestsCard onDone={() => {}} />);
-    expect(screen.getByText("Qu'aimes-tu lire ? Choisis quelques thèmes.")).toBeInTheDocument();
+    expect(screen.getByText("Qu'aimes-tu lire ?")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Économie" })).toHaveAttribute("lang", "fr");
     expect(screen.getByRole("button", { name: "Passer" })).toBeInTheDocument();
   });

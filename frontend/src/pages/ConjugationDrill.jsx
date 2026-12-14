@@ -89,8 +89,8 @@ export default function ConjugationDrill() {
         <PageHeader
           eyebrow="Verb practice"
           title="Conjugation drill"
-          backTo="/"
-          backLabel="Back to dashboard"
+          backTo="/practice"
+          backLabel={t("common.backToPractice")}
           gradient
         />
         <div className="card p-6">
@@ -139,8 +139,8 @@ export default function ConjugationDrill() {
           eyebrow="Drill complete"
           title={`${selectedVerb} · ${selectedTense}`}
           subtitle={`${correct} of ${results.length} correct`}
-          backTo="/"
-          backLabel="Back to dashboard"
+          backTo="/practice"
+          backLabel={t("common.backToPractice")}
           gradient
         />
 
@@ -215,8 +215,8 @@ export default function ConjugationDrill() {
           eyebrow="Verb practice"
           title="Conjugation drill"
           subtitle="Pick a verb and tense, we'll quiz all six pronouns."
-          backTo="/"
-          backLabel="Back to dashboard"
+          backTo="/practice"
+          backLabel={t("common.backToPractice")}
           gradient
         />
 

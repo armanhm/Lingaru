@@ -2,11 +2,17 @@
 // Usage: node scripts/tokens/build.mjs [--check]
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { mixHex, skyColours } from './sky-colours.mjs';
+
+export { mixHex, skyColours };
 
 const root = new URL('../../', import.meta.url);
 const SOURCE = new URL('src/design/tokens.json', root);
 const CSS_OUT = new URL('src/design/tokens.css', root);
 const ARTIFACT_OUT = new URL('design/paper.tokens.json', root);
+
+const rgba = (hex, alpha) =>
+  `rgba(${[0, 1, 2].map((i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)).join(', ')}, ${alpha})`;
 
 const rem = (px) => `${+(px / 16).toFixed(4)}rem`;
 
@@ -28,6 +34,9 @@ export function buildCss(tokens) {
   for (const [name, value] of Object.entries(tokens.fonts)) {
     out.push(`  --font-${name}: ${value};`);
   }
+  for (const [name, r] of Object.entries(tokens.radius)) {
+    out.push(`  --radius-${name}: ${r.value};`);
+  }
   for (const [name, t] of Object.entries(tokens.type)) {
     if (t.family) continue; // emitted as @utility below
     out.push(`  --text-${name}: ${rem(t.size)};`);
@@ -41,7 +50,26 @@ export function buildCss(tokens) {
     for (const [name, v] of Object.entries(tokens.semantic)) {
       out.push(`  --pp-${name}: ${v[mode]};`);
     }
+    const glass = tokens.sky.glass[mode];
+    const sheet = tokens.sky.sheet[mode];
+    out.push(
+      `  --glass-fill: ${rgba(glass.fill, glass.alpha)};`,
+      `  --glass-edge: ${glass.edge};`,
+      `  --glass-blur: ${glass.blur};`,
+      `  --sheet-fill: ${rgba(sheet.fill, sheet.alpha)};`,
+    );
     out.push('}', '');
+  }
+  for (const c of skyColours(tokens)) {
+    out.push(
+      `:root[data-sky-phase="${c.phase}"][data-sky-weather="${c.weather}"] {`,
+      `  --sky-field: ${c.field};`,
+      `  --sky-glow: ${c.glow};`,
+      `  --sky-ground: ${c.ground};`,
+      `  --sky-glow-opacity: ${c.glowOpacity};`,
+      '}',
+      '',
+    );
   }
   for (const [name, t] of Object.entries(tokens.type)) {
     if (!t.family) continue;
@@ -51,7 +79,7 @@ export function buildCss(tokens) {
       `  font-size: ${rem(t.size)};`,
       `  line-height: ${t.lineHeight};`,
       `  font-weight: ${t.weight} !important;`,
-      '  letter-spacing: normal;',
+      `  letter-spacing: ${t.letterSpacing ?? 'normal'};`,
       '}',
       '',
     );
@@ -97,8 +125,8 @@ export function buildArtifactTokens(tokens) {
     type: {
       fonts: [],
       families: {
-        serif: '"Instrument Serif", ui-serif, Georgia, serif',
-        sans: '"Inter", ui-sans-serif, system-ui, sans-serif',
+        serif: '"Onest", ui-sans-serif, system-ui, sans-serif',
+        sans: '"Onest", ui-sans-serif, system-ui, sans-serif',
         mono: '"JetBrains Mono", ui-monospace, monospace',
       },
       groups: [

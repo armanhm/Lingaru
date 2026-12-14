@@ -187,10 +187,18 @@
   --color-amber-800: var(--color-warn-800);
   --color-amber-900: var(--color-warn-900);
   --color-amber-950: var(--color-warn-950);
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-editorial: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-sans: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-editorial: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
+  --radius-panel: 28px;
+  --radius-full: 9999px;
   --text-h4: 1.0625rem;
   --text-h4--line-height: 1.35;
   --text-h4--font-weight: 600;
@@ -211,83 +219,303 @@
 :root {
   --pp-canvas: #F6F3EC;
   --pp-card: #FFFDF8;
-  --pp-line: #E4DDCF;
-  --pp-line-soft: #ECE6DA;
-  --pp-line-strong: #8A8374;
-  --pp-fg: #1D1B18;
-  --pp-fg-2: #4A463F;
-  --pp-fg-3: #66615A;
-  --pp-accent: #2340B8;
-  --pp-accent-strong: #1B3290;
+  --pp-line: #D5DBE3;
+  --pp-line-soft: #E3E8EE;
+  --pp-line-strong: #667282;
+  --pp-fg: #14181F;
+  --pp-fg-2: #2A3340;
+  --pp-fg-3: #4A5563;
+  --pp-accent: #1F3AA8;
+  --pp-accent-strong: #172B86;
+  --pp-link-sky: #172B86;
   --pp-on-accent: #FFFFFF;
-  --pp-ok: #2D5A3A;
+  --pp-ok: #1E5A3C;
   --pp-ok-bg: #EEF3EC;
   --pp-ok-line: #CFDDCB;
-  --pp-err: #8A3B2E;
+  --pp-err: #9B2C26;
   --pp-err-bg: #F7ECE8;
-  --pp-warn: #7A5A12;
+  --pp-warn: #76520D;
   --pp-warn-bg: #F6EFDD;
   --pp-sheet: #FFFEFA;
-  --pp-pen: #B8433D;
+  --pp-pen: #B02A25;
   --pp-margin: #E3B0AC;
   --pp-pencil: #A39E94;
+  --glass-fill: rgba(255, 255, 255, 0.55);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --glass-blur: 22px;
+  --sheet-fill: rgba(255, 255, 255, 0.88);
 }
 
 .dark {
   --pp-canvas: #14161B;
   --pp-card: #1B1E25;
-  --pp-line: #2A2E38;
-  --pp-line-soft: #22252D;
-  --pp-line-strong: #6E7587;
-  --pp-fg: #E6E8EE;
-  --pp-fg-2: #B4B9C6;
-  --pp-fg-3: #8C92A1;
-  --pp-accent: #8FA6FF;
-  --pp-accent-strong: #B3C2FF;
+  --pp-line: #2C3140;
+  --pp-line-soft: #232734;
+  --pp-line-strong: #7E889D;
+  --pp-fg: #F1F4FA;
+  --pp-fg-2: #C5CCDB;
+  --pp-fg-3: #9BA4B8;
+  --pp-accent: #A3B6FF;
+  --pp-accent-strong: #C2CEFF;
+  --pp-link-sky: #DCE3FF;
   --pp-on-accent: #14161B;
-  --pp-ok: #7CC49A;
+  --pp-ok: #86D1A4;
   --pp-ok-bg: #17241E;
   --pp-ok-line: #2A4236;
-  --pp-err: #E58C74;
+  --pp-err: #F08C78;
   --pp-err-bg: #2A1B1D;
-  --pp-warn: #E2C06B;
+  --pp-warn: #E8C976;
   --pp-warn-bg: #242219;
   --pp-sheet: #1B1E25;
-  --pp-pen: #E0827B;
+  --pp-pen: #FF8A80;
   --pp-margin: #5A3A3C;
   --pp-pencil: #6B7180;
+  --glass-fill: rgba(15, 20, 40, 0.6);
+  --glass-edge: rgba(255, 255, 255, 0.14);
+  --glass-blur: 22px;
+  --sheet-fill: rgba(18, 22, 42, 0.88);
+}
+
+:root[data-sky-phase="dawn"][data-sky-weather="clear"] {
+  --sky-field: #E9C9B4;
+  --sky-glow: #F7E2A6;
+  --sky-ground: #F3E3D8;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="dawn"][data-sky-weather="cloudy"] {
+  --sky-field: #D3C2B7;
+  --sky-glow: #DCD2AE;
+  --sky-ground: #D9D3CF;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="dawn"][data-sky-weather="rain"] {
+  --sky-field: #C8BCB5;
+  --sky-glow: #CFC8AE;
+  --sky-ground: #CDC9C7;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="dawn"][data-sky-weather="snow"] {
+  --sky-field: #E2D2C9;
+  --sky-glow: #EAE0C1;
+  --sky-ground: #E7E1DD;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="dawn"][data-sky-weather="fog"] {
+  --sky-field: #D6CBC5;
+  --sky-glow: #DBD5BF;
+  --sky-ground: #DAD6D3;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="dawn"][data-sky-weather="storm"] {
+  --sky-field: #BEB2AB;
+  --sky-glow: #C5BEA4;
+  --sky-ground: #C3BFBD;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="morning"][data-sky-weather="clear"] {
+  --sky-field: #C9D6E2;
+  --sky-glow: #F7E7BE;
+  --sky-ground: #EEF2F5;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="morning"][data-sky-weather="cloudy"] {
+  --sky-field: #BECAD5;
+  --sky-glow: #DCD5BE;
+  --sky-ground: #D6DCE1;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="morning"][data-sky-weather="rain"] {
+  --sky-field: #B8C2CC;
+  --sky-glow: #CFCBBA;
+  --sky-ground: #CAD0D5;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="morning"][data-sky-weather="snow"] {
+  --sky-field: #D0DAE2;
+  --sky-glow: #EAE3CF;
+  --sky-ground: #E5E9ED;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="morning"][data-sky-weather="fog"] {
+  --sky-field: #C9D1D7;
+  --sky-glow: #DBD7C9;
+  --sky-ground: #D8DCDF;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="morning"][data-sky-weather="storm"] {
+  --sky-field: #AEB8C2;
+  --sky-glow: #C5C1B0;
+  --sky-ground: #C1C6CC;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="day"][data-sky-weather="clear"] {
+  --sky-field: #A9BDCF;
+  --sky-glow: #F5D9A2;
+  --sky-ground: #E9EEF2;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="day"][data-sky-weather="cloudy"] {
+  --sky-field: #A9BAC9;
+  --sky-glow: #DBCCAB;
+  --sky-ground: #D3DADF;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="day"][data-sky-weather="rain"] {
+  --sky-field: #A8B6C2;
+  --sky-glow: #CEC4AC;
+  --sky-ground: #C8CED4;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="day"][data-sky-weather="snow"] {
+  --sky-field: #BFCCD8;
+  --sky-glow: #E8DBBF;
+  --sky-ground: #E2E7EB;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="day"][data-sky-weather="fog"] {
+  --sky-field: #BCC7D0;
+  --sky-glow: #DBD2BE;
+  --sky-ground: #D6DADE;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="day"][data-sky-weather="storm"] {
+  --sky-field: #9EACB9;
+  --sky-glow: #C4BAA2;
+  --sky-ground: #BEC4CA;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="evening"][data-sky-weather="clear"] {
+  --sky-field: #D9B7B9;
+  --sky-glow: #F2C9A0;
+  --sky-ground: #EADDE0;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="evening"][data-sky-weather="cloudy"] {
+  --sky-field: #C9B6BA;
+  --sky-glow: #D9C2AA;
+  --sky-ground: #D4CFD4;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="evening"][data-sky-weather="rain"] {
+  --sky-field: #C0B3B7;
+  --sky-glow: #CCBCAB;
+  --sky-ground: #C8C6CB;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="evening"][data-sky-weather="snow"] {
+  --sky-field: #D9C9CC;
+  --sky-glow: #E7D2BE;
+  --sky-ground: #E2DDE1;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="evening"][data-sky-weather="fog"] {
+  --sky-field: #CFC4C7;
+  --sky-glow: #D9CBBD;
+  --sky-ground: #D6D3D6;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="evening"][data-sky-weather="storm"] {
+  --sky-field: #B6A9AE;
+  --sky-glow: #C3B2A1;
+  --sky-ground: #BFBCC1;
+  --sky-glow-opacity: 0.7;
+}
+
+:root[data-sky-phase="night"][data-sky-weather="clear"] {
+  --sky-field: #1C2440;
+  --sky-glow: #C9D3F0;
+  --sky-ground: #263055;
+  --sky-glow-opacity: 0.35;
+}
+
+:root[data-sky-phase="night"][data-sky-weather="cloudy"] {
+  --sky-field: #283049;
+  --sky-glow: #9099B2;
+  --sky-ground: #2E3755;
+  --sky-glow-opacity: 0.35;
+}
+
+:root[data-sky-phase="night"][data-sky-weather="rain"] {
+  --sky-field: #272F46;
+  --sky-glow: #7E879E;
+  --sky-ground: #2C3551;
+  --sky-glow-opacity: 0.35;
+}
+
+:root[data-sky-phase="night"][data-sky-weather="snow"] {
+  --sky-field: #313850;
+  --sky-glow: #9099B1;
+  --sky-ground: #363F5C;
+  --sky-glow-opacity: 0.35;
+}
+
+:root[data-sky-phase="night"][data-sky-weather="fog"] {
+  --sky-field: #353B4E;
+  --sky-glow: #7A8194;
+  --sky-ground: #394056;
+  --sky-glow-opacity: 0.35;
+}
+
+:root[data-sky-phase="night"][data-sky-weather="storm"] {
+  --sky-field: #232A3D;
+  --sky-glow: #7A8195;
+  --sky-ground: #283048;
+  --sky-glow-opacity: 0.35;
 }
 
 @utility text-display {
   font-family: var(--font-editorial);
   font-size: 2.5rem;
   line-height: 1.05;
-  font-weight: 400 !important;
-  letter-spacing: normal;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
 }
 
 @utility text-display-xl {
   font-family: var(--font-editorial);
   font-size: 2.5rem;
   line-height: 1.05;
-  font-weight: 400 !important;
-  letter-spacing: normal;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
 }
 
 @utility text-h1 {
   font-family: var(--font-editorial);
   font-size: 2.125rem;
   line-height: 1.1;
-  font-weight: 400 !important;
-  letter-spacing: normal;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
 }
 
 @utility text-h2 {
   font-family: var(--font-editorial);
   font-size: 1.625rem;
   line-height: 1.15;
-  font-weight: 400 !important;
-  letter-spacing: normal;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
 }
 
 @utility text-h3 {
@@ -309,6 +537,7 @@
   --color-fg-3: var(--pp-fg-3);
   --color-accent: var(--pp-accent);
   --color-accent-strong: var(--pp-accent-strong);
+  --color-link-sky: var(--pp-link-sky);
   --color-on-accent: var(--pp-on-accent);
   --color-ok: var(--pp-ok);
   --color-ok-bg: var(--pp-ok-bg);

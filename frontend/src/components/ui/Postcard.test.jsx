@@ -20,11 +20,11 @@ describe("Postcard", () => {
     expect(screen.queryByText("Back text")).not.toBeInTheDocument();
   });
 
-  it("is a flat sheet with a hairline border: no shadow, no gradient, no ruling", () => {
+  it("is a glass card: no gradient, no ruling", () => {
     const { container } = renderCard();
     const card = container.querySelector("article");
-    expect(card).toHaveClass("bg-sheet", "border", "border-line");
-    expect(card.className).not.toMatch(/shadow|gradient|bg-\[|repeating/);
+    expect(card).toHaveClass("glass", "rounded-lg");
+    expect(card.className).not.toMatch(/gradient|bg-\[|repeating/);
     expect(container.querySelector("[style]")).toBeNull();
   });
 

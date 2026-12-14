@@ -135,8 +135,8 @@ export default function Pronunciation() {
         <PageHeader
           eyebrow="Speak it out"
           title="Pronunciation"
-          backTo="/"
-          backLabel="Back to dashboard"
+          backTo="/practice"
+          backLabel={t("common.backToPractice")}
           gradient
         />
         <div className="card p-6">
@@ -167,8 +167,8 @@ export default function Pronunciation() {
         eyebrow="Speak it out"
         title="Pronunciation"
         subtitle="Listen, then record yourself. We'll score your accent and give feedback."
-        backTo="/"
-        backLabel="Back to dashboard"
+        backTo="/practice"
+        backLabel={t("common.backToPractice")}
         gradient
       />
 

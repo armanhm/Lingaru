@@ -93,7 +93,7 @@ export function SurfaceSection() {
             eyebrow="Grammar"
             title="Passé composé"
             subtitle="Twelve exercises, about 20 minutes."
-            backTo="/dev/ui"
+            backTo="/"
             backLabel="All topics"
             icon={<TopicsIcon size={20} />}
             actions={<Button size="sm">Start · 20 min</Button>}

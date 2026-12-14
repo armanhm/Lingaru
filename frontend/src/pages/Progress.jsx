@@ -22,6 +22,9 @@ import {
 import { badgeKey, markWord } from "../lib/marks";
 import { marginDate } from "../lib/frenchDate";
 import { activityLabel } from "../lib/activityLabel";
+import HybridHeader from "../components/progress/HybridHeader";
+import RecentActivity from "../components/progress/RecentActivity";
+import ExamCountdown from "../components/progress/ExamCountdown";
 
 /*
  * Progress: one sheet on the desk, top to bottom (spec 5.10), with a gap
@@ -79,6 +82,22 @@ function Failed({ t, onRetry, messageRef }) {
       <SheetBlock className="mt-4">
         <Button variant="secondary" onClick={onRetry}>{t("common.retry")}</Button>
       </SheetBlock>
+    </>
+  );
+}
+
+// What the dashboard used to show: the mode, streak and XP, the exam countdown (only with an exam date) and the week's activity.
+function Overview({ user, stats, trend }) {
+  return (
+    <>
+      <SheetBlock>
+        <HybridHeader user={user} stats={stats} />
+      </SheetBlock>
+      <SheetBlock className="mt-8 flex min-w-0 flex-col gap-8">
+        <ExamCountdown examDate={user?.tcf_exam_date} />
+        <RecentActivity trend={trend} />
+      </SheetBlock>
+      <SheetGap />
     </>
   );
 }
@@ -311,7 +330,8 @@ export default function Progress() {
   const { user } = useAuth();
   const username = user?.username ?? "";
   const [primary, setPrimary] = useState({ status: "loading" });
-  const [week, setWeek] = useState(null);
+  const [trend, setTrend] = useState(null);
+  const week = trend?.week?.total_xp ?? null;
   const [mistakes, setMistakes] = useState(0);
   // undefined while pending, null when it failed, else the entries.
   const [history, setHistory] = useState(undefined);
@@ -333,7 +353,7 @@ export default function Progress() {
       });
     // Secondary: each fails quietly and its line is simply absent.
     getTrendReport()
-      .then((r) => live && setWeek(r.data?.week?.total_xp ?? null))
+      .then((r) => live && setTrend(r.data ?? null))
       .catch(() => {});
     getOpenMistakeCount()
       .then((n) => live && setMistakes(n || 0))
@@ -383,6 +403,7 @@ export default function Progress() {
       {primary.status === "error" && <Failed t={t} onRetry={retry} messageRef={messageRef} />}
       {primary.status === "ready" && (
         <>
+          <Overview user={user} stats={primary.stats} trend={trend} />
           <ProgressLabel t={t} stats={primary.stats} week={week} nf={nf} />
           <SheetGap />
           <Marks t={t} badges={primary.badges} nf={nf} lang={lang} spell={spell} />

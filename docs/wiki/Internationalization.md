@@ -55,10 +55,10 @@ Changing the target language in Settings PATCHes **both** `target_language` and 
 const { t } = useTranslation();
 t("settings.memory.title");
 t("assistant.drawer.messagesCount", { count: n });   // {{count}} interpolation
-<Trans i18nKey="dashboard.hero.description" components={{ 1: <em/>, 2: <span className="..."/> }} />
+t("today.line.done");                                  // "You're done for today. Something extra?"
 ```
 
-Keys are nested by feature namespace. The files have no plural suffix keys (`_one`/`_other`). Where singular and plural differ, code picks between two explicit keys, for example `assistant.bubble.correctionOne` / `correctionOther`.
+Keys are nested by feature namespace. Newer copy uses i18next plural suffix keys (`_one`/`_other`, chosen by `count`), for example `today.line.start_one` / `start_other` and `today.stats.streak_one` / `streak_other`; both files carry the same suffixed keys. Older copy still picks between two explicit keys, for example `assistant.bubble.correctionOne` / `correctionOther`.
 
 ### Locale files
 
@@ -66,7 +66,7 @@ Both files have **559 leaf keys** with exact key parity. `_meta` holds `{name, c
 
 | Namespace | Keys | Namespace | Keys |
 |---|---|---|---|
-| `dashboard` | 105 | `ourNotes` | 37 |
+| `today` | 142 | `ourNotes` | 37 |
 | `settings` | 91 | `news` | 32 |
 | `assistant` | 85 | `dictionary` | 28 |
 | `myNotes` | 61 | `nav` | 21 |
@@ -79,7 +79,7 @@ Both files have **559 leaf keys** with exact key parity. `_meta` holds `{name, c
 
 | Status | Files |
 |---|---|
-| Fully or mostly translated | `Assistant` (chrome only, see below), `Dashboard`, `Settings` (memory, mode and language sections only), `MyNotes`, `MyNotesEdit`, `MyNotesPublic`, `OurNotes`, `OurNotesDetail`, `OurNotesReview`, `Dictionary`, `NewsArticle`, `OnboardingModal`, `Layout` nav, `components/notes/*`, `LearningLanguageFlag`, `ComingSoonBadge` |
+| Fully or mostly translated | `Assistant` (chrome only, see below), `Today`, `Settings` (memory, mode and language sections only), `MyNotes`, `MyNotesEdit`, `MyNotesPublic`, `OurNotes`, `OurNotesDetail`, `OurNotesReview`, `Dictionary`, `NewsArticle`, `OnboardingModal`, `Layout` nav, `components/notes/*`, `LearningLanguageFlag`, `ComingSoonBadge` |
 | Page titles only | `Pronunciation`, `Dictation`, `ConjugationDrill` |
 | **No `t()` at all (30 pages)** | `Login`, `Register`, `NotFound`, `Topics`, `TopicDetail`, `LessonDetail`, `Quiz`, `RandomQuiz`, `SRSReview`, `MistakeJournal`, `Progress`, `Discover`, `News`, `Documents`, `Agents`, `AgentRun`, `MiniGames` + all 6 games, `ExamPrepHub`, `ExamSection`, `ExamExercise`, `GrammarHub`, `GrammarLibrary`, `GrammarTopic`, `GrammarDrill` |
 | **No `t()` in components** | `components/blocks/**` (chat blocks and inline widgets), `components/quiz/**`, `QuizBlock`, `VideoSection`, `DiscoverCard`, `AudioPlayButton`, `Toast`, `PageHeader`, `EmptyState`, `TriumphHero`, `ProtectedRoute` |
@@ -100,10 +100,10 @@ These switch on `user.target_language`, not on the UI language:
 | Where | What switches |
 |---|---|
 | `Assistant.jsx` | Roleplay scenarios (`ROLEPLAY_SCENARIOS_FR` / `_EN`), prompt starters |
-| `Dashboard.jsx` | Daily quotes, greeting, date locale, fallback word of the day |
+| `Today.jsx`, `components/today/` | Greeting by time of day, the line under it, date locale, the word of the day |
 | `Dictionary.jsx` | Quick-word chips |
 | `lib/featureAvailability.js` | `exam_prep`, `grammar_booster`, `gender_snap` and `conjugation` are available for `fr` only; they show `ComingSoonBadge` for `en` |
-| `filterNavForMode()` | Nav items may declare a `languages` allow-list (today only "Our Notes", shown to `en` learners) |
+| `hubItemsFor()` (`components/shell/places.js`) | Hub items may declare a `languages` allow-list (today only "Our Notes", shown to `en` learners) |
 
 ## Data model
 
@@ -162,7 +162,7 @@ print('missing in fr:',e-r,'missing in en:',r-e)"
 - Existing locale keys (`auth.*`, `news.*`, `discover.*`, `progress.*`, much of `settings.*`) are not used by the pages they were written for.
 - Hard-coded strings mix English and French regardless of the UI language.
 - The Assistant's @-agent hints, tutor persona and the directives sent to the LLM are French-only, even for English-target learners.
-- No plural keys (`_one`/`_other`); `{{count}}` strings do not pluralise correctly in all cases.
+- Plural suffix keys (`_one`/`_other`) are used only in newer copy (Today, Progress and others); older `{{count}}` strings without them do not pluralise correctly in all cases.
 - The two language settings overlap: changing the target language overwrites `ui_language`, while a separate UI-language picker still exists.
 - Relative-time formatting is implemented separately in six places, some hard-coded in English or French. It should use `Intl.RelativeTimeFormat(i18n.language)`.
 - No lint rule (for example `i18next/no-literal-string`) prevents new hard-coded strings.

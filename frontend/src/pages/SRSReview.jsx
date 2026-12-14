@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { getSRSDueCards, submitSRSReview } from "../api/progress";
 import AudioPlayButton from "../components/AudioPlayButton";
 import { useAuth } from "../contexts/AuthContext";
@@ -64,6 +65,7 @@ function SwipeOverlay({ dx, dy, threshold }) {
 
 /* ── main component ───────────────────────────────── */
 export default function SRSReview() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [cards, setCards] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -234,7 +236,7 @@ export default function SRSReview() {
           tone="success"
           action={
             <div className="flex gap-2">
-              <Link to="/" className="btn-secondary btn-md">Back to Dashboard</Link>
+              <Link to="/practice" className="btn-secondary btn-md">{t("common.backToPractice")}</Link>
               <Link to="/practice/quiz/random" className="btn-primary btn-md">Take a quiz</Link>
             </div>
           }
@@ -259,7 +261,7 @@ export default function SRSReview() {
         ]}
         actions={
           <>
-            <Link to="/" className="btn-secondary btn-md">Dashboard</Link>
+            <Link to="/practice" className="btn-secondary btn-md">{t("common.backToPractice")}</Link>
             <Link to="/practice/srs" reloadDocument className="btn-primary btn-md">Review more</Link>
           </>
         }

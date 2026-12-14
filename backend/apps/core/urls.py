@@ -9,6 +9,7 @@ from .views import (
     ReviewDetailView,
     ReviewFeedbackView,
     ReviewView,
+    SkyView,
     TodayAnswerView,
     TodayFeedbackView,
     TodayPracticeDetailView,
@@ -43,5 +44,6 @@ urlpatterns = [
         name="core-followup-answer",
     ),
     path("report/", ReportView.as_view(), name="core-report"),
+    path("sky/", SkyView.as_view(), name="core-sky"),
     path("interests/", InterestsView.as_view(), name="core-interests"),
 ]

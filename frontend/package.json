@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "check:build": "node scripts/checks/no-gallery-in-build.mjs",
+    "kit": "vite --config vite.kit.config.mjs",
+    "kit:build": "vite build --config vite.kit.config.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "tokens": "node scripts/tokens/build.mjs",

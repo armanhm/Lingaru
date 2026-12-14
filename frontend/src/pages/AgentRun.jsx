@@ -248,7 +248,7 @@ export default function AgentRun() {
     // and the composer can lock to the bottom (Assistant pattern). The
     // outer height calc subtracts the app shell's header so we don't need
     // a separate scrolling region per layout breakpoint.
-    <div className="max-w-3xl mx-auto flex flex-col min-h-[calc(100vh-7rem)]">
+    <div className="max-w-3xl mx-auto flex flex-col min-h-[calc(100dvh-7rem-var(--menu-clearance))]">
       <PageHeader
         eyebrow={`@${agent.slug}`}
         title={agent.name}
@@ -375,8 +375,9 @@ export default function AgentRun() {
           {/* Spacer pushes composer to the bottom when the thread is empty */}
           {messages.length === 0 && <div className="flex-1" />}
 
-          {/* Composer, pinned at the bottom of the column with breathing room */}
-          <div className="sticky bottom-4 mb-2 rounded-2xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 focus-within:border-primary-400 focus-within:ring-2 focus-within:ring-primary-100 dark:focus-within:ring-primary-900/40 transition-all shadow-xs">
+          {/* Composer, pinned at the bottom of the column with breathing room,
+              above the floating menu (the page scrolls on behind it). */}
+          <div className="sticky bottom-[calc(var(--menu-clearance)+1rem)] mb-2 rounded-2xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 focus-within:border-primary-400 focus-within:ring-2 focus-within:ring-primary-100 dark:focus-within:ring-primary-900/40 transition-all shadow-xs">
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -404,11 +405,12 @@ export default function AgentRun() {
 
       {/* Sessions drawer, collapsed by default. Slides in from the right.
           Uses a fixed-position overlay so it works at every breakpoint and
-          doesn't fight the new flex layout for space. */}
+          doesn't fight the new flex layout for space. The scrim and the
+          panel are z-50, above the glass menu (z-40), like Dialog and Drawer. */}
       {sessionsOpen && (
         <>
           <div
-            className="fixed inset-0 bg-black/30 dark:bg-black/50 z-40 animate-fade-in-up"
+            className="fixed inset-0 bg-black/30 dark:bg-black/50 z-50 animate-fade-in-up"
             onClick={() => setSessionsOpen(false)}
             aria-hidden="true"
           />

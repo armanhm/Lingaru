@@ -63,7 +63,7 @@ function renderReview(path = "/today/review?id=5") {
       <Routes>
         <Route path="/today/review" element={<><Review /><Where /></>} />
         <Route path="/today" element={<p>today page</p>} />
-        <Route path="/dashboard" element={<p>dashboard page</p>} />
+        <Route path="/today" element={<p>today page</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -267,10 +267,10 @@ describe("Review", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Review" })).toBeInTheDocument();
   });
 
-  it("sends learners of English to the dashboard", async () => {
+  it("sends learners of English to Today", async () => {
     authValue.user.target_language = "en";
     renderReview();
-    expect(await screen.findByText("dashboard page")).toBeInTheDocument();
+    expect(await screen.findByText("today page")).toBeInTheDocument();
     expect(getReview).not.toHaveBeenCalled();
   });
 

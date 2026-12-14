@@ -16,6 +16,7 @@ import { sendErrorKey, usePracticeAnswer } from "./usePracticeAnswer";
  * transcript is what is marked. An empty or failed transcript asks for a new
  * recording; a 429 says there were too many recordings. No follow-up panel
  * and no "not useful" toggle.
+ * `onAnswer(itemId, answer)` hears of each stored answer (sent or skipped).
  */
 
 export const MAX_SECONDS = 90;
@@ -29,7 +30,7 @@ function transcribeErrorKey(err) {
   return err?.response?.status === 429 ? "today.speak.throttled" : "today.speak.empty";
 }
 
-export default function SpeakItem({ sessionId, item }) {
+export default function SpeakItem({ sessionId, item, onAnswer }) {
   const { t } = useTranslation();
   const promptId = useId();
   const { answer, stalled, submit } = usePracticeAnswer(item.answer);
@@ -48,6 +49,11 @@ export default function SpeakItem({ sessionId, item }) {
     if (answer && wasOpen.current) sentRef.current?.focus();
     wasOpen.current = !answer;
   }, [answer]);
+
+  // The page follows the answer too (Today's line and plan).
+  useEffect(() => {
+    if (answer) onAnswer?.(item.id, answer);
+  }, [answer, item.id, onAnswer]);
 
   useEffect(() => {
     if (error) alertRef.current?.focus();

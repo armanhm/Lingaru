@@ -14,7 +14,7 @@ import { Button, Sheet, SheetBlock, SheetGap, SheetHeading, SheetTitle, SHEET_FO
  * two from sm, one column below), the weekly "mistakes that came back" and
  * the strongest and weakest points. Everything comes from
  * GET /core/report/; a learner of French without a target gets a line
- * pointing to Settings. Learners of English go to the dashboard.
+ * pointing to Settings. Learners of English go to Today.
  */
 
 const LINK = cx("sheet-hit text-accent-strong underline", SHEET_FOCUS);
@@ -24,7 +24,7 @@ const OVERALL_KEY = { behind: "behind", not_enough: "notEnough", on_track: "onTr
 
 export default function Report() {
   const { user } = useAuth();
-  if ((user?.target_language || "fr") === "en") return <Navigate to="/dashboard" replace />;
+  if ((user?.target_language || "fr") === "en") return <Navigate to="/today" replace />;
   return <ReportSheet />;
 }
 
@@ -48,7 +48,7 @@ function ReportSheet() {
         if (!live) return;
         if (error?.response?.status === 404) {
           if (error.response.data?.code === "no_target") setNoTarget(true);
-          else navigate("/dashboard", { replace: true });
+          else navigate("/today", { replace: true });
         } else setFailed(true);
       });
     return () => {

@@ -59,7 +59,7 @@ The owner chose 1.
 ```
  ┌──────────────────────────────────────────────┐
  │  (soft sun glow)                     −4 °C   │
- │  Bonjour Arman                   Light snow  │
+ │  Bonjour Camille                 Light snow  │
  │  Twelve minutes this morning.                │
  │  ┌─ glass ───────────────┐ ┌─ glass ───────┐ │
  │  │ This morning          │ │ Read          │ │
@@ -111,9 +111,29 @@ The owner chose 1.
 - **When the session is done** it shows the score and rating as today, plus two links to what already exists: "Practise your weakest points" (the review session) and "Read another article" (News). *(My call: links only, no new data; a second article or a preview of tomorrow's reviews would be new backend work, left for later. The prototype's night lines "Next session ready at 3:00" and "two old mistakes come back" are left out for the same reason.)*
 - Works at 320 px: the panels stack in one column.
 
+### 4.4b The rail (added 2026-12-13, after the owner's preview)
+
+On the preview the owner found that Today's left column ended after a few panels, leaving half the screen empty while the session scrolled. Of two layouts shown (`today-layouts.html`: A, a rail that follows you; B, a widget board on top), **the owner chose A**.
+
+- **On wide screens (from `lg`)** Today has two columns under the greeting: a **rail** on the left that stays in view while the page scrolls (sticky), and the **session** on the right (the article, questions, examples, Write and Speak, how this was made).
+- **The rail**, top to bottom: the plan with a progress bar and the current step marked ("you are here"); "Practising today": the session's target points as chips (French labels), and "N old mistakes came back" when the session says so; streak and flashcards due side by side; the TCF exam countdown when the learner has an exam date; the word of the day. Every widget uses data Lingaru already has; a widget with nothing to show hides itself.
+- **If the rail is taller than the screen** it scrolls with the page instead of sticking, so nothing in it is ever out of reach.
+- **On phones and narrow screens** the rail becomes the top of the page (the plan first), then the session.
+- **Learners of English** (no session) see the greeting and the widgets in a grid, with no rail.
+
 ### 4.5 The other pages
 
 Every other page gets the sky, the glass menu and the new type, and its content sits on one large glass sheet that the layout draws behind every page that is not yet redesigned. *(My call after the builder check: about 60 page and component files use fixed palette colours, such as white cards and grey text, that do not follow the sky. Rewriting them all now would make this project huge, and making the palette follow the sky risks unreadable text. On a glass sheet, which is near-white by day and near-black by night, those old colours stay readable as they are; at night the sheet and the pages' existing dark styles switch together.)* The kit components (Card, Button, Dialog, Drawer, Input, Badge, PageHeader and the rest) become glass versions, so pages built on them improve at once. These pages are not redesigned in this project; the rule is that each still reads clearly and nothing breaks at 320 px or at night. Their fixed colours move to the shared names in each page group's own project. Paper-only pieces (NotebookCover, Postcard, Cover and similar) get a neutral treatment and are revisited in those projects too.
+
+### 4.6 The UI kit (added 2026-12-13)
+
+The owner asked for a page where the front end can be seen without the backend, "like a live Figma board": real components and real screens, filled with made-up data. It is mainly for the owner while we design; it lives in the repo, and may become a public page on GitHub Pages later.
+
+- **Built from the real components and pages**, so it always matches the app. Screens fetch their data through a fake API client that answers every call with made-up data; no server, database or AI key is involved.
+- **A board** with three parts: the tokens (sky phases, colours, type, radii), every kit component in its states, and whole screens as frames side by side (Today, the four hubs, Settings and one page not yet redesigned), each at phone and desktop width.
+- **A control bar**: phase and weather, Follow my sky / Always day / Always night, English or French. The frames follow it.
+- **Its own entry and build**: `npm run kit` opens it on the dev server; `npm run kit:build` writes a static folder (plain HTML, CSS and JavaScript) that opens in a browser. The app's production build never includes it.
+- It replaces the old dev-only gallery at `/dev/ui`.
 
 ## 5. How it works
 

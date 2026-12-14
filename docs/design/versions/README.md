@@ -9,6 +9,7 @@ The technical reference for the current look is `docs/specs/design-system.md` an
 | v0 | Original | Replaced | until 24 November 2026 | [v0-original](v0-original/README.md) |
 | v1 | Paper | **Current** (on `main`) | since 24 November 2026 | [v1-paper](v1-paper/README.md) |
 | v2 | Cahier | In progress: the kit is built (colours, icons, the ruled sheet, Progress, sign-in); the other pages follow in families | started 29 November 2026 | [v2-cahier](v2-cahier/README.md) |
+| v3 | Sky | In progress: the foundation (sky, glass, menu, Today) is being built; page groups follow | started 13 December 2026 | [v3-sky](v3-sky/README.md) |
 
 ## How this record is kept
 

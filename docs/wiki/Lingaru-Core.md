@@ -124,12 +124,12 @@ The report uses no AI. It is worked out from your own records each time you open
 
 ## Write and speak
 
-After the questions, Today has two more tasks on one point you are practising: a short text to write and something to say aloud. The prompts are in French. The AI writes them with the session, and if its prompts are not good enough, a hand-written one for your level is used instead (the topic is the article's title, or "ta journée").
+After the questions, Today has two more tasks on one point you are practising: a short text to write and something to say aloud. The prompts are in French. The AI writes them with the session, and if its prompts are not good enough, a hand-written one for your level is used instead (about the article, named in guillemets, or about "ta journée").
 
 - **Writing**: 20 to 1200 characters, then "Send for marking". "Not today" skips it.
 - **Speaking**: record up to 90 seconds, read the transcript, record again if you like, then send it for marking. The audio is turned into text and thrown away. Only the text is kept. The speech-to-text step is limited to 60 recordings an hour.
-- **Marking** is done by the AI in the background, so you do not wait. The page checks every 2 seconds for 2 minutes, then says it will be marked later; open Today again and it checks again. A failed try is repeated after 10, 30 and 90 seconds, and anything still waiting is tried again when you open Today and during the night run.
-- **The mark** shows your text, your level (for example B1) with the score out of 20, up to 3 corrections each with a one-line reason in English, and a line when you used the target point right.
+- **Marking** is done by the AI in the background, so you do not wait. The page checks every 2 seconds for 2 minutes, then says it will be marked later; open Today again and it checks again. A failed try is repeated after 5, 15 and 45 seconds. Anything still waiting is tried again when you open Today (up to 8 tries) and, for the next 7 days, during the night run that builds your new session.
+- **The mark** shows your text, your level (for example B1) with the score out of 20, up to 3 corrections each with a one-line reason in English, and a line naming the target point when you used it right.
 - **What it feeds.** A score of 14 or more counts as a right answer. Each corrected point counts as a mistake on that point, and the target counts as right or wrong when you tried it. It also feeds the writing and speaking tiles of your TCF report.
 
 The API is `POST /api/core/today/practice/` (send or skip) and `GET /api/core/today/practice/<id>/` (poll). Contract: [`docs/specs/core.md`](https://github.com/armanhm/Lingaru/blob/main/docs/specs/core.md).

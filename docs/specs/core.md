@@ -667,7 +667,7 @@ The items sit after the questions and the examples. The session's `minutes` adds
 
 The AI call that writes the questions (slice 2) also asks for a `write` and a `speak` prompt. Both are in French, quote the target's French label exactly, and stay under 300 characters. The reply's prompts are used only when both pass `valid_prompt`: a string of 20 to 300 characters that contains the target's French label (ignoring case). If either fails, or the session has no AI questions, the session uses the fallback for both.
 
-The fallback (`fallback_practice`) needs no AI. It picks a hand-written template from `data/write_speak_prompts_fr.json` (MIT licence, French) by item kind and level (A1 to C1; C2 uses C1, an unknown level uses A2). The template has `{topic}` and `{point}`. The topic is the article's title, cut to 80 characters, or "ta journée" when the session has no article. The point is the target's French label.
+The fallback (`fallback_practice`) needs no AI. It picks a hand-written template from `data/write_speak_prompts_fr.json` (MIT licence, French) by item kind and level (A1 to C1; C2 uses C1, an unknown level uses A2). The template has `{topic}` and `{point}`. The topic is `l'article « title »`, with the article's title cut to 80 characters and its closing punctuation (`. ! ? : ; …`, commas and spaces) dropped, or "ta journée" when the session has no article. The title sits in guillemets so the template never needs an article or an agreement with it, and every template reads well with both topics. The point is the target's French label.
 
 ## Answers
 
@@ -701,12 +701,14 @@ An unusable reply counts as a failed try.
 
 ## The job and its retries
 
-Sending a text answer stores it as `pending` and, once the transaction commits, queues `core.mark_practice_answer`. The job counts a try, marks the answer and records it in one transaction. A failed try is retried after 10, 30 and 90 seconds (3 retries, so 4 tries from one queueing). It logs only the error type, never the learner's text. After the last try the answer stays `pending`.
+Sending a text answer stores it as `pending` and, once the transaction commits, queues `core.mark_practice_answer`. The job counts a try, marks the answer and records it in one transaction. A failed try is retried after 5, 15 and 45 seconds (3 retries, so 4 tries from one queueing), so one chain ends inside the page's 2 minutes of checking. It logs only the error type, never the learner's text, and it asks for the retry outside the error handler, so no chained error reaches the result backend. After the last try the answer stays `pending`.
 
-A pending answer is queued again, with `tries` below 8 as the bound, in two places:
+A pending answer is queued again in two places:
 
-- `GET /api/core/today/?open=1` queues the session's pending answers that are more than 2 minutes old.
-- The nightly run queues the learner's pending answers from the last 7 days.
+- `GET /api/core/today/?open=1` queues the session's pending answers that are more than 2 minutes old and have `tries` below 8.
+- The nightly run (`build_due_sessions`), for each learner whose session it builds that night, queues the learner's pending answers from the last 7 days, whatever their `tries`. The 7-day window is its bound: at most one chain a night. A failure here is logged on its own and does not count as a failed build.
+
+Every queueing, the first one from the POST included, first takes the cache key `core:practice-queue:<answer id>` for 180 seconds (`cache.add`). An answer whose key is already held is skipped, so a Today open or the nightly run never stacks a second chain on a live one.
 
 If the queue is down, the answer stays pending and these two catch it. An answer whose item is no longer in its session stays pending.
 
@@ -730,18 +732,18 @@ The writing and speaking tiles of the TCF report (slice 5) get a daily work band
 
 ## API (slice 5b)
 
-Both endpoints need authentication (401) and a learner of French (404).
+Both endpoints, and the poll, need authentication (401) and a learner of French (404).
 
-`GET /api/core/today/` gains `practice`: a list of `{id, kind, prompt, answer}`. `answer` is null before one is sent, else `{id, status, given, mark}`. `mark` is null unless the status is `marked`, then `{score, level, corrections, target_used}`, where each correction has `original`, `corrected`, `reason`, `point` and `label_fr` (the point's French label, or null). The items are built in a fixed number of queries.
+`GET /api/core/today/` gains `practice`: a list of `{id, kind, prompt, target, answer}`. `target` is `{key, label_fr}` for the item's target point (`label_fr` null when the point is gone), or null. `answer` is null before one is sent, else `{id, status, given, mark}`. `mark` is null unless the status is `marked`, then `{score, level, corrections, target_used}`, where each correction has `original`, `corrected`, `reason`, `point` and `label_fr` (the point's French label, or null). The items are built in a fixed number of queries.
 
 `POST /api/core/today/practice/` with `{"session_id": int, "item_id": "w1", "text": "..."}` or `{"session_id": int, "item_id": "w1", "skip": true}`.
 
 - A missing field gives 400. Text outside the length rules gives 400.
 - An unknown or foreign session, a `session_id` outside 1 to 2**63-1, or an item the session does not have gives 404.
 - The first answer to an item wins. A repeat returns the stored answer and queues nothing.
-- The response is the item as above: `{id, kind, prompt, answer}`, with the answer `pending` (or `skipped`).
+- The response is the item as above: `{id, kind, prompt, target, answer}`, with the answer `pending` (or `skipped`).
 
-`GET /api/core/today/practice/<answer id>/` returns the same shape for one of the learner's own answers. The page polls it. Another learner's answer gives 404.
+`GET /api/core/today/practice/<answer id>/` returns the same shape for one of the learner's own answers. The page polls it. Another learner's answer, or a learner who is not learning French, gives 404.
 
 `POST /api/media/transcribe/` is now throttled to 60 requests an hour per user (`DEFAULT_THROTTLE_RATES`, scope `transcribe`). Past that it answers 429, and the speaking item says so.
 
@@ -752,13 +754,13 @@ Both endpoints need authentication (401) and a learner of French (404).
 - Writing: a text box, "Send for marking" and "Not today" (a skip).
 - Speaking: record, with a running time, then the transcript, "Record again" and "Send for marking".
 - A pending answer is checked every 2 seconds for 2 minutes, then the page says the answer will be marked later. Opening the sheet again checks again.
-- The mark shows the learner's text as written, the level large in ink blue with the score muted, up to 3 corrections as a dotted list, and a line in the ok colour when the target was used right. English and French strings.
+- The mark shows the learner's text as written, the level large in ink blue (in the sans face, so "B1" never reads as "Bl") with the score muted, up to 3 corrections as a dotted list, and a line in the ok colour, with the target's French label, when the target was used right. That line is left out when a correction names the target. English and French strings; the French ones say "tu".
 
 ## Rules (slice 5b)
 
 - Audio is never stored and never leaves the transcribe call.
 - The learner's text is never logged.
-- The AI is never used in a request; marking runs in the background.
+- When deployed, the AI is never used in a request; marking runs in the background. Locally, with eager Celery, the POST and `GET /api/core/today/?open=1` run the marking inline.
 - A failed marking never breaks the session. The answer stays pending until it is marked.
 - Tests fake the AI and speech-to-text.
 

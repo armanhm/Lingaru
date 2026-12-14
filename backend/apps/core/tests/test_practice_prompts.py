@@ -8,6 +8,8 @@ from apps.core.practice.prompts import (
     fallback_practice,
     load_bank,
     practice_target,
+    render,
+    templates,
     topic_phrase,
     valid_prompt,
 )
@@ -16,6 +18,17 @@ from apps.core.practice.prompts import (
 LONG_TITLE = "Les Jeux olympiques ont-ils changé la vie quotidienne des familles du quartier ?"
 LONG_LABEL = "les pronoms relatifs composés après une préposition (auquel, duquel, lesquels)"
 BROKEN = ("de Les", "à Les", "de le ", "à le ", "de les ", "à les ", "de un", "que il", "?.", "..")
+# Readings that treat a morning's day as already over, or odd tasks about it.
+DAY_OVER = (
+    "Résume ta journée",
+    "dans ta journée",
+    "retiens de",
+    "Tire une leçon",
+    "point de vue sur ta journée",
+    "à propos de ta journée",
+    "{",
+    "article",
+)
 
 
 def pt(kind, key, label):
@@ -55,23 +68,23 @@ def test_fallback_no_target_empty():
 
 def test_bank_covers_levels():
     bank = load_bank()
-    for kind in ("write", "speak"):
+    for kind in ("write", "speak", "write_day", "speak_day"):
         for level in LEVELS:
-            templates = bank[kind][level]
-            assert len(templates) >= 4
-            for s in templates:
-                assert "{topic}" in s and "{point}" in s
+            found = bank[kind][level]
+            assert len(found) >= 4
+            for s in found:
+                assert "{point}" in s
+                assert ("{topic}" in s) is not kind.endswith("_day")
                 assert chr(0x2014) not in s
 
 
 def _render_all(article, label):
     t = pt("grammar", "g:long", label)
     topic = topic_phrase(article)
-    bank = load_bank()
     for kind in ("write", "speak"):
         for level in LEVELS:
-            for template in bank[kind][level]:
-                yield template.format(topic=topic, point=t.label_fr), t
+            for template in templates(kind, level, topic is not None):
+                yield render(template, topic, t), t
 
 
 def test_long_title_and_label_render_clean_french():
@@ -89,18 +102,39 @@ def test_long_title_and_label_render_clean_french():
 
 def test_no_article_renders_clean_french():
     rendered = list(_render_all(None, LONG_LABEL))
+    assert len(rendered) >= 40
     for text, t in rendered:
         assert not any(bad in text for bad in BROKEN), text
-        assert "ta journée" in text and "article" not in text
+        assert not any(bad in text for bad in DAY_OVER), text
+        assert len(text) <= MAX_LEN
         assert valid_prompt(text, t), text
+
+
+def test_no_article_fallback_uses_the_day_templates():
+    t = pt("grammar", "g:1", "le futur proche")
+    expected = {
+        kind: {render(s, None, t) for s in load_bank()[f"{kind}_day"]["B1"]}
+        for kind in ("write", "speak")
+    }
+    for _ in range(20):
+        write, speak = fallback_practice([t], None, "B1")
+        assert write["prompt"] in expected["write"]
+        assert speak["prompt"] in expected["speak"]
+
+
+def test_compare_template_compares_what_the_article_describes():
+    rendered = [text for text, _ in _render_all(NS(title="La grève des trains"), "le subjonctif")]
+    compare = [text for text in rendered if text.startswith("Compare")]
+    assert compare
+    assert all(text.startswith("Compare ce que décrit l'article") for text in compare)
 
 
 @pytest.mark.parametrize(
     ("title", "phrase"),
     [
-        (None, "ta journée"),
-        ("", "ta journée"),
-        ("  ?!...  ", "ta journée"),
+        (None, None),
+        ("", None),
+        ("  ?!...  ", None),
         ("La grève des trains.", "l'article «\u00a0La grève des trains\u00a0»"),
         ("Pourquoi Paris change\u2026 ", "l'article «\u00a0Pourquoi Paris change\u00a0»"),
         ("Le marché : ", "l'article «\u00a0Le marché\u00a0»"),
@@ -120,7 +154,7 @@ def _rendered_level(level, article):
     t = pt("grammar", "g:1", "le passé composé")
     topic = topic_phrase(article)
     return {
-        kind: {s.format(topic=topic, point=t.label_fr) for s in load_bank()[kind][level]}
+        kind: {render(s, topic, t) for s in templates(kind, level, topic is not None)}
         for kind in ("write", "speak")
     }
 

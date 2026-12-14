@@ -10,7 +10,6 @@ from pathlib import Path
 BANK_PATH = Path(__file__).resolve().parents[4] / "data" / "write_speak_prompts_fr.json"
 LEVELS = ("A1", "A2", "B1", "B2", "C1")
 MIN_LEN, MAX_LEN = 20, 300
-NO_ARTICLE_TOPIC = "ta journée"
 # The title in guillemets (non-breaking spaces inside, as in French print): the frame never
 # needs an article or an agreement with the title.
 ARTICLE_TOPIC = "l'article «\u00a0{title}\u00a0»"
@@ -54,19 +53,25 @@ def practice_item(kind: str, prompt: str, target, level: str) -> dict:
     }
 
 
-def _template(kind: str, level: str) -> str:
+def templates(kind: str, level: str, has_article: bool) -> list[str]:
+    """The bank's templates for the kind and level (C2 uses C1, an unknown level A2): about
+    the article, or about the learner's day (`write_day`, `speak_day`) when there is none."""
     level = "C1" if level == "C2" else level
     if level not in LEVELS:
         level = "A2"
-    return random.choice(load_bank()[kind][level])
+    return load_bank()[kind if has_article else f"{kind}_day"][level]
 
 
-def topic_phrase(article) -> str:
+def topic_phrase(article) -> str | None:
     """The article's title as `l'article « title »` (at most 80 characters of it, the closing
-    punctuation dropped), or `ta journée` when there is no article or no title."""
+    punctuation dropped), or None when there is no article or no title."""
     title = (getattr(article, "title", "") or "").strip()[:MAX_TOPIC] if article else ""
     title = _TRAILING.sub("", title)
-    return ARTICLE_TOPIC.format(title=title) if title else NO_ARTICLE_TOPIC
+    return ARTICLE_TOPIC.format(title=title) if title else None
+
+
+def render(template: str, topic: str | None, target) -> str:
+    return template.format(topic=topic or "", point=target.label_fr)
 
 
 def fallback_practice(targets, article, level: str) -> list[dict]:
@@ -77,7 +82,7 @@ def fallback_practice(targets, article, level: str) -> list[dict]:
     return [
         practice_item(
             kind,
-            _template(kind, level).format(topic=topic, point=target.label_fr),
+            render(random.choice(templates(kind, level, topic is not None)), topic, target),
             target,
             level,
         )

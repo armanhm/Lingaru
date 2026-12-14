@@ -305,11 +305,41 @@ it('no route imports Dashboard', ...);
 - [ ] **Step 4: `npm test`, `npm run test:unit`, lint, build pass; update Playwright snapshots only for screens that changed on purpose.**
 - [ ] **Step 5: Commit** `feat(progress): the dashboard's stats move to You`
 
-### Task 9: Docs and the owner preview
+### Task 9: The UI kit
+
+**Files:**
+- Create: `frontend/kit.html`, `frontend/src/kit/main.jsx`, `frontend/src/kit/KitBoard.jsx`, `frontend/src/kit/ControlBar.jsx`, `frontend/src/kit/Frame.jsx`, `frontend/src/kit/fakeClient.js`, `frontend/src/kit/fixtures/` (made-up data per endpoint), `frontend/vite.kit.config.mjs`, tests in `frontend/src/kit/__tests__/`
+- Modify: `frontend/package.json` (scripts `kit`, `kit:build`), `frontend/scripts/checks/no-gallery-in-build.mjs` (marker `data-ui-kit`), `.gitignore` (`frontend/dist-kit/`)
+- Delete: `frontend/src/pages/dev/UiGallery.jsx` and its `/dev/ui` route in `App.jsx`
+
+**Interfaces:**
+- Consumes: every kit component (Task 5), `SkyProvider` (Task 4), the shell pieces and hubs (Task 6), Today (Task 7).
+- `vite.kit.config.mjs`: root `frontend`, input `kit.html`, `outDir` `dist-kit`, and an alias that resolves the app's API client module (`src/api/client.js`) to `src/kit/fakeClient.js` for the kit only.
+- `fakeClient.js`: the same interface as the real client (`get`, `post`, `patch`, `put`, `delete`, `interceptors` as no-ops) returning `{ data }` from `fixtures/` by method and URL pattern, with a short delay; an unknown URL resolves `{ data: {} }` and logs nothing.
+- `KitBoard`: the root carries `data-ui-kit`. Sections: Tokens (each phase x weather as a swatch strip, the colour roles, the type scale in Onest, the radii), Components (each kit component in default, hover-like, focus, disabled, loading and error states where it has them), Screens (frames for `/today` as a French learner mid-session, `/today` as a learner of English, `/practice`, `/read`, `/ask`, `/you`, `/settings`, `/progress`), each frame at 390 px and 1280 px wide side by side, rendering the real page inside a `MemoryRouter` and the real shell.
+- `ControlBar`: phase (five) and weather (six) pickers, theme (`sky`/`day`/`night`), language (en/fr); it sets the same `data-sky-*` attributes and `.dark` the provider sets, and the i18n language.
+- Fixtures use made-up people only (for example "Camille").
+
+- [ ] **Step 1: Write the failing tests**
+
+```js
+it('the board renders tokens, components and screens', ...);   // three section headings; at least one frame per listed route
+it('screens render with the fake client and no network', ...); // fetch/axios real client never called; Today frame shows the fixture article title
+it('the control bar changes the sky and language', ...);       // pick night + snow -> html has data-sky-phase="night", data-sky-weather="snow", .dark; pick fr -> a French string appears
+it('unknown URLs resolve empty', ...);
+it('the production build has no kit', ...);                    // check script finds no data-ui-kit marker (run after build in CI as today)
+```
+
+- [ ] **Step 2: See them fail.**
+- [ ] **Step 3: Implement;** `npm run kit` serves it on the dev server; `npm run kit:build` writes `frontend/dist-kit/`, whose `kit.html` opens from a static server.
+- [ ] **Step 4: `npm test`, `npm run build && npm run check:build`, `npm run kit:build`, lint pass.**
+- [ ] **Step 5: Commit** `feat(kit): the UI kit board`
+
+### Task 10: Docs and the owner preview
 
 **Files:**
 - Modify: the design-system docs (find where the Cahier look is documented: `grep -rl "Cahier" docs`), `docs/wiki` pages that describe the navigation or Today, `docs/specs/core.md` (Today as home)
 
-- [ ] **Step 1:** Document, as built: the sky (inputs, phases, weather groups, fallback, theme setting), glass and its fallback, radii by role, Onest, the five places and hubs, the dictionary search, the glass sheet rule for pages not yet redesigned, Today as home, the Dashboard's retirement, `GET /api/core/sky/`.
+- [ ] **Step 1:** Document, as built: the sky (inputs, phases, weather groups, fallback, theme setting), glass and its fallback, radii by role, Onest, the five places and hubs, the dictionary search, the glass sheet rule for pages not yet redesigned, Today as home, the Dashboard's retirement, `GET /api/core/sky/`, and the UI kit (how to open and build it).
 - [ ] **Step 2:** Preview on :8001 / :5174 against a migrated copy of the dev database with made-up learners (French and English) and a faked sky response for each phase and for rain and snow; screenshots of Today, a hub and one non-redesigned page (Settings) at 320 px and desktop, every phase, English and French.
 - [ ] **Step 3:** Commit `docs: the sky redesign foundation`

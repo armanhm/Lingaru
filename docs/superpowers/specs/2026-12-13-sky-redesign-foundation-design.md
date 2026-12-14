@@ -115,6 +115,16 @@ The owner chose 1.
 
 Every other page gets the sky, the glass menu and the new type, and its content sits on one large glass sheet that the layout draws behind every page that is not yet redesigned. *(My call after the builder check: about 60 page and component files use fixed palette colours, such as white cards and grey text, that do not follow the sky. Rewriting them all now would make this project huge, and making the palette follow the sky risks unreadable text. On a glass sheet, which is near-white by day and near-black by night, those old colours stay readable as they are; at night the sheet and the pages' existing dark styles switch together.)* The kit components (Card, Button, Dialog, Drawer, Input, Badge, PageHeader and the rest) become glass versions, so pages built on them improve at once. These pages are not redesigned in this project; the rule is that each still reads clearly and nothing breaks at 320 px or at night. Their fixed colours move to the shared names in each page group's own project. Paper-only pieces (NotebookCover, Postcard, Cover and similar) get a neutral treatment and are revisited in those projects too.
 
+### 4.6 The UI kit (added 2026-12-13)
+
+The owner asked for a page where the front end can be seen without the backend, "like a live Figma board": real components and real screens, filled with made-up data. It is mainly for the owner while we design; it lives in the repo, and may become a public page on GitHub Pages later.
+
+- **Built from the real components and pages**, so it always matches the app. Screens fetch their data through a fake API client that answers every call with made-up data; no server, database or AI key is involved.
+- **A board** with three parts: the tokens (sky phases, colours, type, radii), every kit component in its states, and whole screens as frames side by side (Today, the four hubs, Settings and one page not yet redesigned), each at phone and desktop width.
+- **A control bar**: phase and weather, Follow my sky / Always day / Always night, English or French. The frames follow it.
+- **Its own entry and build**: `npm run kit` opens it on the dev server; `npm run kit:build` writes a static folder (plain HTML, CSS and JavaScript) that opens in a browser. The app's production build never includes it.
+- It replaces the old dev-only gallery at `/dev/ui`.
+
 ## 5. How it works
 
 ### 5.1 The sky inputs

@@ -234,7 +234,7 @@ Rules:
 
 - The serif applies only through `text-display`, `text-display-xl`, `text-h1`, `text-h2` and `text-h3`. Those utilities force weight 400 (`!important`), so a stray `font-bold` cannot fake a bold serif.
 - Plain `h1` to `h6` elements are Inter with tight tracking; they are not serif unless a heading utility is applied.
-- Fonts: `font-sans` and `font-display` are Inter; `font-editorial` is Instrument Serif; `font-mono` is JetBrains Mono, used only for code-like labels.
+- Fonts (the Paper and Cahier values; in the sky look every font role is Onest): `font-sans` and `font-display` were Inter; `font-editorial` is Instrument Serif; `font-mono` is JetBrains Mono, used only for code-like labels.
 - Eyebrows are uppercase (`text-eyebrow uppercase`).
 
 ### 3.4 Radius, spacing, depth, motion
@@ -412,7 +412,7 @@ The label is a cream rectangle with a double frame in `pen` (light value), at mo
 
 **Progress is written in red pen on the cream label**, never on the cover: red on the dark covers cannot reach 4.5:1 while it does on cream. Nothing is written when `done` is 0 or `total` is unknown; "2/3" once started; the teacher's "Vu" (a loop, as in a `Mark`) when `done === total`. `unit` words the progress for screen readers: `lessons` (default, "1 of 3 lessons done") or `topics` ("4 of 9 topics mastered"); a finished notebook reads "Finished". The link's accessible name is the title, the subtitle when shown, the meta and the progress in words. "Vu" is French and never goes through the locale files.
 
-**Shelf** (`components/ui/Shelf.jsx`) is a list (`role="list"`, named by `label`) of covers laid on the canvas, one per item. The number of covers across follows the shelf's own width, because the sidebar takes 240 px from `md` up: 2 below 512 px (every phone), 3 from 512 px, 4 from 672 px, 5 from 896 px and 6 from 1024 px, so a cover stays about 150 to 180 px wide. Each item is as tall as its row, so a cover that grows keeps the row's bottoms in line.
+**Shelf** (`components/ui/Shelf.jsx`) is a list (`role="list"`, named by `label`) of covers laid on the canvas, one per item. The number of covers across follows the shelf's own width, (the breakpoints were set for the old sidebar and still hold): 2 below 512 px (every phone), 3 from 512 px, 4 from 672 px, 5 from 896 px and 6 from 1024 px, so a cover stays about 150 to 180 px wide. Each item is as tall as its row, so a cover that grows keeps the row's bottoms in line.
 
 **The cover colours** are the second set of fixed colours, declared once as `--nb-<key>` (the cover) and `--nb-<key>-spine` in `index.css`: navy `#2E3D6B`, forest `#2F5A4A`, brick `#7A3E3A`, slate `#44535F`, plum `#5E3A55`, ochre `#7A5F33`, each with a darker spine. A notebook looks the same by day and by night. `lib/coverColor.js` exports `COVER_COLORS` (the keys, in shelf order), `coverColor(id)` (the key for an id: the keys taken in turn, so a topic always has the same colour and neighbours differ; a value that is not a finite number gets the first) and the class maps `COVER` and `SPINE`, written out in full so Tailwind sees every class. Use the maps, never a colour value, in a page.
 
@@ -483,7 +483,7 @@ None.
 | `tailwindcss` 4 and `@tailwindcss/vite` | Utilities and the CSS-first theme |
 | `@tailwindcss/typography` | `prose` for Markdown (loaded with `@plugin`) |
 | `@radix-ui/react-dialog`, `-switch`, `-tabs`, `-slot` | Behaviour for `Dialog`, `Drawer`, `Switch`, `Tabs`, `Button asChild`. The toast is hand-built in `ToastContext`. |
-| Google Fonts | Inter, Instrument Serif, JetBrains Mono (see T-14) |
+| Google Fonts | Onest, JetBrains Mono (see T-14) |
 | `SkyContext`, `ModeContext` | Runtime sky (phase, weather, theme choice) and `data-mode` |
 | `@axe-core/playwright`, `pixelmatch` | The sweep tool (dev only) |
 
@@ -496,7 +496,7 @@ None.
 - **Overlays not migrated:** no page uses the new `Dialog`/`Drawer` yet; see T-8 for the six hand-built overlays.
 - **Fonts:** see T-14.
 - **Cahier, small known gaps:**
-  - Two adjacent `sheet-hit` links overlap in a 12 px band (§3.10.2). At 768 px, with the sidebar open, the label's detail lines on Progress can end in an ellipsis (the values stay whole).
+  - Two adjacent `sheet-hit` links overlap in a 12 px band (§3.10.2). At about 768 px the label's detail lines on Progress can end in an ellipsis (the values stay whole).
   - At 320 px the activity names in the recent-XP list on Progress are cut short with an ellipsis.
   - Notes in red pen no longer truncate themselves: a note much longer than about 12 characters would overflow the sheet at 320 px. Today's notes are all short; keep new ones short too.
   - `IconButton` always passes `mono` to an icon component; a component that is not one of the app's icons would receive an unknown prop. A caller can override `aria-hidden` and `role` on an icon through extra props.

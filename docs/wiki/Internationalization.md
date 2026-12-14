@@ -55,7 +55,7 @@ Changing the target language in Settings PATCHes **both** `target_language` and 
 const { t } = useTranslation();
 t("settings.memory.title");
 t("assistant.drawer.messagesCount", { count: n });   // {{count}} interpolation
-<Trans i18nKey="dashboard.hero.description" components={{ 1: <em/>, 2: <span className="..."/> }} />
+<Trans i18nKey="today.line.example" components={{ 1: <em/>, 2: <span className="..."/> }} />
 ```
 
 Keys are nested by feature namespace. The files have no plural suffix keys (`_one`/`_other`). Where singular and plural differ, code picks between two explicit keys, for example `assistant.bubble.correctionOne` / `correctionOther`.
@@ -66,7 +66,7 @@ Both files have **559 leaf keys** with exact key parity. `_meta` holds `{name, c
 
 | Namespace | Keys | Namespace | Keys |
 |---|---|---|---|
-| `dashboard` | 105 | `ourNotes` | 37 |
+| `today` | 142 | `ourNotes` | 37 |
 | `settings` | 91 | `news` | 32 |
 | `assistant` | 85 | `dictionary` | 28 |
 | `myNotes` | 61 | `nav` | 21 |

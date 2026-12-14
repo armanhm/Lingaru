@@ -155,7 +155,7 @@ The frontend shows this in `frontend/src/components/core/MistakesByPoint.jsx`, o
 
 ## What it is
 
-Each night the core builds one session per active learner of French: an article from the news, the weather in the learner's city, and up to 8 questions that bring back the learner's recurring mistakes. The session waits on the Today page (`/today`) and in a widget at the top of the dashboard. Learners of English get no session, no widget, no nav item and no News note, and the API answers them with 404.
+Each night the core builds one session per active learner of French: an article from the news, the weather in the learner's city, and up to 8 questions that bring back the learner's recurring mistakes. The session waits on the Today page (`/today`). Learners of English get no session and no News note (their Today shows the greeting and the home panels), and the API answers them with 404.
 
 ## Settings
 
@@ -333,7 +333,7 @@ Settings toggles mark a topic and raise its weight to at least 1.0, or unmark it
 `settle_previous(user, before)` in `learner/settle.py` runs at the start of `build_session`. It settles each of the learner's unsettled sessions dated before the session day, oldest first, once each. A failure on one session is logged and skips that session. The session row is locked with `select_for_update(of=("self",))`, which is safe on Postgres with the article join.
 
 - A finished session (every question answered) raises its article's topic by 0.1 and gives one difficulty signal.
-- A session opened on the Today page (`last_opened_at` set) with no answers lowers its topic by 0.05. Seeing it only in the dashboard widget does not count as opening it.
+- A session opened on the Today page (`last_opened_at` set) with no answers lowers its topic by 0.05. (The old dashboard widget, now removed, never counted as opening it.)
 - A session partly answered changes nothing: no interest change and no difficulty signal.
 - A session never opened changes nothing.
 
@@ -474,7 +474,7 @@ Rules:
 - Spotting needs at least one accented letter in the expected answer (not two) to treat a no-accent answer as a keyboard without accents.
 - Spot-the-error and reorder drills are never spotted, and insert or delete pairs never match.
 - Review has no difficulty rating and no topic signal.
-- The dashboard widget does not show the review count.
+- (History) The old dashboard widget, now removed, did not show the review count.
 - Flashcards and the mistake journal are unchanged. Follow-up questions are slice 4 (below), the TCF report slice 5, books, role plays and games slice 6.
 
 # Slice 4: the follow-up loop

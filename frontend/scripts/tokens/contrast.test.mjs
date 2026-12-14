@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { contrastRatio, composite } from './contrast.mjs';
-import { mixHex } from './build.mjs';
+import { contrastRatio, composite, luminance } from './contrast.mjs';
+import { mixHex, skyColours } from './build.mjs';
 
 const tokens = JSON.parse(
   readFileSync(new URL('../../src/design/tokens.json', import.meta.url), 'utf8'),
@@ -58,31 +58,36 @@ test('composite blends per channel', () => {
   assert.equal(composite('#123456', 1, '#FFFFFF'), '#123456');
 });
 
-// Every sky background: each phase, each weather, and the glow as drawn
-// (the glow colour at its opacity over the field, after the weather mix).
+// Every sky background as shipped: field, ground and the glow as drawn
+// (the glow colour at its opacity over the field).
 function skyBackgrounds() {
-  const out = [];
-  for (const [phase, p] of Object.entries(tokens.sky.phases)) {
-    for (const w of ['clear', ...Object.keys(tokens.sky.weather)]) {
-      const wx = tokens.sky.weather[w];
-      const tint = (hex) => (wx ? mixHex(hex, wx.mix, wx.amount) : hex);
-      const field = tint(p.field);
-      out.push({ label: `${phase}/${w}/field`, mode: p.mode, hex: field });
-      out.push({ label: `${phase}/${w}/ground`, mode: p.mode, hex: tint(p.ground) });
-      out.push({
-        label: `${phase}/${w}/glow`,
-        mode: p.mode,
-        hex: mixHex(field, tint(p.glow), p.glowOpacity),
-      });
-    }
-  }
-  return out;
+  return skyColours(tokens).flatMap((c) => [
+    { label: `${c.phase}/${c.weather}/field`, mode: c.mode, hex: c.field },
+    { label: `${c.phase}/${c.weather}/ground`, mode: c.mode, hex: c.ground },
+    {
+      label: `${c.phase}/${c.weather}/glow`,
+      mode: c.mode,
+      hex: mixHex(c.field, c.glow, c.glowOpacity),
+    },
+  ]);
 }
+
+test('the sky gate covers 90 backgrounds, with night dark and the rest light', () => {
+  assert.equal(skyBackgrounds().length, 90);
+  for (const c of skyColours(tokens)) {
+    assert.equal(c.mode, c.phase === 'night' ? 'dark' : 'light');
+  }
+  const night = skyBackgrounds().filter((b) => b.label.startsWith('night/'));
+  for (const b of night.filter((x) => x.label.endsWith('/field'))) {
+    assert.ok(luminance(b.hex) < 0.12, `${b.label} ${b.hex} is not dark`);
+  }
+});
 
 const onSurface = tokens.contrastPairs.filter((c) => ['canvas', 'card', 'sheet'].includes(c.bg));
 
 for (const [name, layer] of [['glass', tokens.sky.glass], ['sheet', tokens.sky.sheet]]) {
   test(`text on ${name} passes over every sky`, () => {
+    assert.ok(onSurface.length > 0);
     const failures = [];
     for (const sky of skyBackgrounds()) {
       const l = layer[sky.mode];

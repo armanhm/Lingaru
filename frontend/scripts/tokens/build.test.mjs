@@ -119,3 +119,11 @@ test('artifact tokens follow the design-system page format', () => {
   }
   assert.equal(art.type.groups[0].styles[0].fontSize, '40px');
 });
+
+test('radii are emitted as one ordered scale', () => {
+  const theme = css.slice(0, css.indexOf('}'));
+  const px = (k) => parseInt(theme.match(new RegExp(`--radius-${k}: (\\d+)px;`))[1], 10);
+  const scale = ['sm', 'md', 'lg', 'xl', '2xl', '3xl'].map(px);
+  for (let i = 1; i < scale.length; i++) assert.ok(scale[i] >= scale[i - 1]);
+  assert.deepEqual(scale, [8, 12, 16, 20, 24, 28]);
+});

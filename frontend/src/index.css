@@ -65,8 +65,6 @@
   --text-8xl--line-height: 1;
   --text-9xl--line-height: 1;
 
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.25rem;
   --radius-4xl: 2rem;
 
   /* Paper depth comes from borders; these shadows keep existing page classes

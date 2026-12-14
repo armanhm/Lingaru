@@ -49,7 +49,7 @@
         "name": "line-strong",
         "value": {
           "light": "#667282",
-          "dark": "#9BA4B8"
+          "dark": "#7E889D"
         },
         "usage": "Input borders and strong outlines."
       },
@@ -57,7 +57,7 @@
         "name": "fg",
         "value": {
           "light": "#14181F",
-          "dark": "#EEF1F7"
+          "dark": "#F1F4FA"
         },
         "usage": "Primary text."
       },
@@ -65,7 +65,7 @@
         "name": "fg-2",
         "value": {
           "light": "#2A3340",
-          "dark": "#D2D8E4"
+          "dark": "#C5CCDB"
         },
         "usage": "Secondary text."
       },
@@ -73,7 +73,7 @@
         "name": "fg-3",
         "value": {
           "light": "#4A5563",
-          "dark": "#C2C9D8"
+          "dark": "#9BA4B8"
         },
         "usage": "Tertiary text, hints and captions."
       },
@@ -81,7 +81,7 @@
         "name": "accent",
         "value": {
           "light": "#1F3AA8",
-          "dark": "#B2C1FF"
+          "dark": "#A3B6FF"
         },
         "usage": "Links, primary actions and focus rings."
       },
@@ -89,7 +89,7 @@
         "name": "accent-strong",
         "value": {
           "light": "#172B86",
-          "dark": "#CAD5FF"
+          "dark": "#C2CEFF"
         },
         "usage": "Hover and pressed state of accent; on a Cahier sheet, titles and values written in ink (and the label's values, the cover's wordmark)."
       },
@@ -129,7 +129,7 @@
         "name": "err",
         "value": {
           "light": "#9B2C26",
-          "dark": "#F9B09B"
+          "dark": "#F08C78"
         },
         "usage": "Error text and icons."
       },
@@ -169,7 +169,7 @@
         "name": "pen",
         "value": {
           "light": "#B02A25",
-          "dark": "#FAAFA8"
+          "dark": "#FF8A80"
         },
         "usage": "Red pen: only the notes beside headings and lines, marks and to-review underlines."
       },
@@ -605,18 +605,33 @@
     "tokens": [
       {
         "name": "radius-sm",
-        "value": "12px",
+        "value": "8px",
         "usage": "Small controls, pills."
       },
       {
         "name": "radius-md",
-        "value": "16px",
+        "value": "12px",
         "usage": "Buttons, inputs, feedback panels."
       },
       {
         "name": "radius-lg",
-        "value": "22px",
+        "value": "16px",
         "usage": "Cards."
+      },
+      {
+        "name": "radius-xl",
+        "value": "20px",
+        "usage": "Large cards."
+      },
+      {
+        "name": "radius-2xl",
+        "value": "24px",
+        "usage": "Big surfaces."
+      },
+      {
+        "name": "radius-3xl",
+        "value": "28px",
+        "usage": "Biggest surfaces."
       },
       {
         "name": "radius-panel",

@@ -191,9 +191,12 @@
   --font-display: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-editorial: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  --radius-sm: 12px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
   --radius-panel: 28px;
   --radius-full: 9999px;
   --text-h4: 1.0625rem;
@@ -247,22 +250,22 @@
   --pp-card: #1B1E25;
   --pp-line: #2C3140;
   --pp-line-soft: #232734;
-  --pp-line-strong: #9BA4B8;
-  --pp-fg: #EEF1F7;
-  --pp-fg-2: #D2D8E4;
-  --pp-fg-3: #C2C9D8;
-  --pp-accent: #B2C1FF;
-  --pp-accent-strong: #CAD5FF;
+  --pp-line-strong: #7E889D;
+  --pp-fg: #F1F4FA;
+  --pp-fg-2: #C5CCDB;
+  --pp-fg-3: #9BA4B8;
+  --pp-accent: #A3B6FF;
+  --pp-accent-strong: #C2CEFF;
   --pp-on-accent: #14161B;
   --pp-ok: #86D1A4;
   --pp-ok-bg: #17241E;
   --pp-ok-line: #2A4236;
-  --pp-err: #F9B09B;
+  --pp-err: #F08C78;
   --pp-err-bg: #2A1B1D;
   --pp-warn: #E8C976;
   --pp-warn-bg: #242219;
   --pp-sheet: #1B1E25;
-  --pp-pen: #FAAFA8;
+  --pp-pen: #FF8A80;
   --pp-margin: #5A3A3C;
   --pp-pencil: #6B7180;
   --glass-fill: rgba(15, 20, 40, 0.6);
@@ -447,37 +450,37 @@
 }
 
 :root[data-sky-phase="night"][data-sky-weather="cloudy"] {
-  --sky-field: #4E566C;
-  --sky-glow: #BEC8DE;
-  --sky-ground: #545E79;
+  --sky-field: #283049;
+  --sky-glow: #9099B2;
+  --sky-ground: #2E3755;
   --sky-glow-opacity: 0.35;
 }
 
 :root[data-sky-phase="night"][data-sky-weather="rain"] {
-  --sky-field: #61697B;
-  --sky-glow: #B8C1D3;
-  --sky-ground: #666F85;
+  --sky-field: #272F46;
+  --sky-glow: #7E879E;
+  --sky-ground: #2C3551;
   --sky-glow-opacity: 0.35;
 }
 
 :root[data-sky-phase="night"][data-sky-weather="snow"] {
-  --sky-field: #717889;
-  --sky-glow: #D0D8EA;
-  --sky-ground: #777E95;
+  --sky-field: #313850;
+  --sky-glow: #9099B1;
+  --sky-ground: #363F5C;
   --sky-glow-opacity: 0.35;
 }
 
 :root[data-sky-phase="night"][data-sky-weather="fog"] {
-  --sky-field: #848996;
-  --sky-glow: #C9CFDD;
-  --sky-ground: #888E9F;
+  --sky-field: #353B4E;
+  --sky-glow: #7A8194;
+  --sky-ground: #394056;
   --sky-glow-opacity: 0.35;
 }
 
 :root[data-sky-phase="night"][data-sky-weather="storm"] {
-  --sky-field: #585F71;
-  --sky-glow: #AEB7C9;
-  --sky-ground: #5D657C;
+  --sky-field: #232A3D;
+  --sky-glow: #7A8195;
+  --sky-ground: #283048;
   --sky-glow-opacity: 0.35;
 }
 

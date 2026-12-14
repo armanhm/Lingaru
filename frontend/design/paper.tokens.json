@@ -469,8 +469,8 @@
   "type": {
     "fonts": [],
     "families": {
-      "serif": "\"Instrument Serif\", ui-serif, Georgia, serif",
-      "sans": "\"Inter\", ui-sans-serif, system-ui, sans-serif",
+      "serif": "\"Onest\", ui-sans-serif, system-ui, sans-serif",
+      "sans": "\"Onest\", ui-sans-serif, system-ui, sans-serif",
       "mono": "\"JetBrains Mono\", ui-monospace, monospace"
     },
     "groups": [
@@ -482,19 +482,22 @@
             "name": "display",
             "fontSize": "40px",
             "lineHeight": 1.05,
-            "fontWeight": 400
+            "fontWeight": 600,
+            "letterSpacing": "-0.02em"
           },
           {
             "name": "h1",
             "fontSize": "34px",
             "lineHeight": 1.1,
-            "fontWeight": 400
+            "fontWeight": 600,
+            "letterSpacing": "-0.02em"
           },
           {
             "name": "h2",
             "fontSize": "26px",
             "lineHeight": 1.15,
-            "fontWeight": 400
+            "fontWeight": 600,
+            "letterSpacing": "-0.02em"
           },
           {
             "name": "h3",
@@ -602,18 +605,23 @@
     "tokens": [
       {
         "name": "radius-sm",
-        "value": "10px",
+        "value": "12px",
         "usage": "Small controls, pills."
       },
       {
         "name": "radius-md",
-        "value": "12px",
+        "value": "16px",
         "usage": "Buttons, inputs, feedback panels."
       },
       {
         "name": "radius-lg",
-        "value": "16px",
+        "value": "22px",
         "usage": "Cards."
+      },
+      {
+        "name": "radius-panel",
+        "value": "28px",
+        "usage": "Page panels."
       },
       {
         "name": "radius-full",

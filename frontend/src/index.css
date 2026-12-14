@@ -692,13 +692,6 @@
   }
 
   /* ── Editorial / dashboard utilities ───────────────────── */
-  /* Instrument Serif renders French diacritics & ligatures cleanly when liga is off */
-  .font-editorial {
-    font-family: 'Instrument Serif', ui-serif, Georgia, serif;
-    font-feature-settings: 'liga' 0;
-    letter-spacing: -0.005em;
-  }
-
   /* Tabular numerics for stat readouts */
   .num {
     font-variant-numeric: tabular-nums;

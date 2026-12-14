@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildCss, buildArtifactTokens } from './build.mjs';
+import { buildCss, buildArtifactTokens, mixHex } from './build.mjs';
 
 const tokens = JSON.parse(
   readFileSync(new URL('../../src/design/tokens.json', import.meta.url), 'utf8'),
@@ -31,7 +31,7 @@ test('emits serif headings as @utility blocks, not theme variables', () => {
   const body = block.slice(0, block.indexOf('}'));
   assert.ok(body.includes('font-family: var(--font-editorial)'));
   assert.ok(body.includes('font-size: 2.125rem'));
-  assert.ok(body.includes('font-weight: 400 !important'));
+  assert.ok(body.includes('font-weight: 600 !important'));
   assert.ok(css.includes('@utility text-display-xl {'));
   assert.ok(!css.includes('--text-h1:'));
 });
@@ -41,12 +41,63 @@ test('keeps UI type as theme variables with companions', () => {
   assert.ok(css.includes('--text-h4--font-weight: 600'));
 });
 
-test('--font-display is the Inter stack', () => {
-  assert.ok(css.includes("--font-display: 'Inter'"));
+test('--font-display is the Onest stack', () => {
+  assert.ok(css.includes("--font-display: 'Onest'"));
+});
+
+const PHASES = ['dawn', 'morning', 'day', 'evening', 'night'];
+const WEATHERS = ['clear', 'cloudy', 'rain', 'snow', 'fog', 'storm'];
+
+test('every phase x weather has field, glow and ground in the CSS', () => {
+  for (const p of PHASES) {
+    for (const w of WEATHERS) {
+      const sel = `:root[data-sky-phase="${p}"][data-sky-weather="${w}"] {`;
+      const at = css.indexOf(sel);
+      assert.ok(at >= 0, `missing ${sel}`);
+      const body = css.slice(at, css.indexOf('}', at));
+      for (const v of ['--sky-field:', '--sky-glow:', '--sky-ground:']) {
+        assert.ok(body.includes(v), `${sel} lacks ${v}`);
+      }
+    }
+  }
+});
+
+test('glass and sheet variables exist for light and dark', () => {
+  const light = css.slice(css.indexOf(':root {'), css.indexOf('.dark {'));
+  const dark = css.slice(css.indexOf('.dark {'));
+  for (const block of [light, dark]) {
+    for (const v of ['--glass-fill:', '--glass-edge:', '--glass-blur:', '--sheet-fill:']) {
+      assert.ok(block.includes(v), `missing ${v}`);
+    }
+  }
+  assert.ok(light.includes('--glass-fill: rgba(255, 255, 255'));
+});
+
+test('mixHex mixes linearly', () => {
+  assert.equal(mixHex('#000000', '#FFFFFF', 0.5), '#808080');
+});
+
+test('radius tokens reach the @theme block for Tailwind rounded utilities', () => {
+  const theme = css.slice(0, css.indexOf('}'));
+  for (const [k, r] of Object.entries(tokens.radius)) {
+    assert.ok(theme.includes(`--radius-${k}: ${r.value};`), `missing --radius-${k}`);
+  }
+  assert.equal(tokens.radius.panel.value, '28px');
+});
+
+test('fonts are Onest and mono only', () => {
+  const index = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const indexCss = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
+  for (const text of [css, index, indexCss]) {
+    assert.ok(!text.includes('Instrument Serif'));
+    assert.ok(!text.includes('Instrument+Serif'));
+    assert.ok(!/'Inter'|family=Inter/.test(text));
+  }
+  assert.ok(index.includes('family=Onest:wght@400;500;600;700'));
 });
 
 test('emits no em-dashes', () => {
-  assert.ok(!css.includes('—'));
+  assert.ok(!css.includes(String.fromCodePoint(0x2014)));
 });
 
 test('artifact tokens follow the design-system page format', () => {

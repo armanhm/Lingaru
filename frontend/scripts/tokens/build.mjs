@@ -8,6 +8,22 @@ const SOURCE = new URL('src/design/tokens.json', root);
 const CSS_OUT = new URL('src/design/tokens.css', root);
 const ARTIFACT_OUT = new URL('design/paper.tokens.json', root);
 
+const toHex = (n) => n.toString(16).padStart(2, '0').toUpperCase();
+
+// Linear mix of two #RRGGBB colours: `amount` of b, the rest a.
+export function mixHex(a, b, amount) {
+  let out = '#';
+  for (let i = 0; i < 3; i++) {
+    const x = parseInt(a.slice(1 + i * 2, 3 + i * 2), 16);
+    const y = parseInt(b.slice(1 + i * 2, 3 + i * 2), 16);
+    out += toHex(Math.round((1 - amount) * x + amount * y));
+  }
+  return out;
+}
+
+const rgba = (hex, alpha) =>
+  `rgba(${[0, 1, 2].map((i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)).join(', ')}, ${alpha})`;
+
 const rem = (px) => `${+(px / 16).toFixed(4)}rem`;
 
 export function buildCss(tokens) {
@@ -28,6 +44,9 @@ export function buildCss(tokens) {
   for (const [name, value] of Object.entries(tokens.fonts)) {
     out.push(`  --font-${name}: ${value};`);
   }
+  for (const [name, r] of Object.entries(tokens.radius)) {
+    out.push(`  --radius-${name}: ${r.value};`);
+  }
   for (const [name, t] of Object.entries(tokens.type)) {
     if (t.family) continue; // emitted as @utility below
     out.push(`  --text-${name}: ${rem(t.size)};`);
@@ -41,7 +60,29 @@ export function buildCss(tokens) {
     for (const [name, v] of Object.entries(tokens.semantic)) {
       out.push(`  --pp-${name}: ${v[mode]};`);
     }
+    const glass = tokens.sky.glass[mode];
+    const sheet = tokens.sky.sheet[mode];
+    out.push(
+      `  --glass-fill: ${rgba(glass.fill, glass.alpha)};`,
+      `  --glass-edge: ${glass.edge};`,
+      `  --glass-blur: ${glass.blur};`,
+      `  --sheet-fill: ${rgba(sheet.fill, sheet.alpha)};`,
+    );
     out.push('}', '');
+  }
+  for (const [phase, p] of Object.entries(tokens.sky.phases)) {
+    for (const weather of ['clear', ...Object.keys(tokens.sky.weather)]) {
+      const w = tokens.sky.weather[weather];
+      const tint = (hex) => (w ? mixHex(hex, w.mix, w.amount) : hex);
+      out.push(
+        `:root[data-sky-phase="${phase}"][data-sky-weather="${weather}"] {`,
+        `  --sky-field: ${tint(p.field)};`,
+        `  --sky-glow: ${tint(p.glow)};`,
+        `  --sky-ground: ${tint(p.ground)};`,
+        '}',
+        '',
+      );
+    }
   }
   for (const [name, t] of Object.entries(tokens.type)) {
     if (!t.family) continue;
@@ -51,7 +92,7 @@ export function buildCss(tokens) {
       `  font-size: ${rem(t.size)};`,
       `  line-height: ${t.lineHeight};`,
       `  font-weight: ${t.weight} !important;`,
-      '  letter-spacing: normal;',
+      `  letter-spacing: ${t.letterSpacing ?? 'normal'};`,
       '}',
       '',
     );
@@ -97,8 +138,8 @@ export function buildArtifactTokens(tokens) {
     type: {
       fonts: [],
       families: {
-        serif: '"Instrument Serif", ui-serif, Georgia, serif',
-        sans: '"Inter", ui-sans-serif, system-ui, sans-serif',
+        serif: '"Onest", ui-sans-serif, system-ui, sans-serif',
+        sans: '"Onest", ui-sans-serif, system-ui, sans-serif',
         mono: '"JetBrains Mono", ui-monospace, monospace',
       },
       groups: [

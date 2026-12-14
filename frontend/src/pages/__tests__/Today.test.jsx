@@ -1102,6 +1102,32 @@ describe("Today on the sky", () => {
     expect(screen.queryByText("dashboard page")).not.toBeInTheDocument();
   });
 
+  it("English learners get the widget grid, no rail", async () => {
+    authValue.user.target_language = "en";
+    renderToday();
+    expect(await screen.findByRole("region", { name: "Streak" })).toBeInTheDocument();
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Practising today" })).not.toBeInTheDocument();
+  });
+
+  it("a French learner gets the rail beside the session: the plan, the points practised and the panels", async () => {
+    getToday.mockResolvedValue(
+      reply({ targets: [{ key: "g.subj", label_fr: "le subjonctif présent", label_en: "", kind: "grammar" }] }),
+    );
+    renderToday();
+    const rail = await screen.findByRole("complementary", { name: "Your day" });
+    expect(await within(rail).findByRole("region", { name: "Today's plan" })).toBeInTheDocument();
+    const focus = within(rail).getByRole("region", { name: "Practising today" });
+    expect(within(focus).getByText("le subjonctif présent")).toHaveAttribute("lang", "fr");
+    expect(within(focus).getByText("2 old mistakes came back.")).toBeInTheDocument();
+    expect(await within(rail).findByRole("region", { name: "Word of the day" })).toBeInTheDocument();
+    // The session, and the first steps of how it was made, are not in the rail.
+    expect(within(rail).queryByText("Le marché du matin")).not.toBeInTheDocument();
+    expect(screen.getByText("Le marché du matin")).toBeInTheDocument();
+    expect(within(rail).queryByRole("list", { name: "Made for you" })).not.toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Made for you" })).toBeInTheDocument();
+  });
+
   it("home panels sit below the plan for French learners and never hold up the session", async () => {
     getStats.mockReturnValue(new Promise(() => {}));
     renderToday();

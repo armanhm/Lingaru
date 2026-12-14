@@ -137,7 +137,8 @@
       "minutes": "{{count}} min",
       "progress": "{{answered}} sur {{total}}",
       "done": "Fait",
-      "skipped": "Pas aujourd'hui"
+      "skipped": "Pas aujourd'hui",
+      "progressLabel": "Ta progression du jour"
     },
     "extra": {
       "weakest": "Travaille tes points faibles",
@@ -151,6 +152,19 @@
       "cardsReview": "Révise-les",
       "cardsNone": "Rien à revoir",
       "word": "Le mot du jour"
+    },
+    "rail": {
+      "label": "Ta journée"
+    },
+    "focus": {
+      "title": "Au programme aujourd'hui",
+      "back_one": "{{count}} ancienne erreur est revenue.",
+      "back_other": "{{count}} anciennes erreurs sont revenues."
+    },
+    "exam": {
+      "title": "Examen TCF",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours"
     },
     "title": "Aujourd'hui",
     "read": "Lire",

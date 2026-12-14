@@ -1,7 +1,8 @@
 import { useId } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronDownIcon } from "../icons";
+import { CheckIcon, ChevronDownIcon } from "../icons";
+import { ProgressBar, cx } from "../ui";
 import { useStartReview } from "../../hooks/useStartReview";
 
 /*
@@ -9,9 +10,14 @@ import { useStartReview } from "../../hooks/useStartReview";
  * questions, writing and speaking, each with its time or its progress.
  * `practice` holds the writing and speaking items with their current answer
  * (sent, marked or skipped), so a row follows an answer sent on this visit.
- * `children` sit under the rows (the first steps of how the session was
- * made). When the session is `done`, two ways to do something extra follow:
+ * When the session is `done`, two ways to do something extra follow:
  * the weakest points review and another article.
+ *
+ * Each row is a step with a done state: reading is done once a question is
+ * answered (or, in a session without questions, once a writing or speaking
+ * answer is in), the questions once all are answered, writing and speaking
+ * once answered or skipped. A bar shows the steps done over all steps, and
+ * the first step not done is "you are here" (`aria-current="step"`).
  */
 
 // The writing and speaking rows, by kind, with the time each takes.
@@ -62,43 +68,94 @@ function Extras() {
   );
 }
 
-export function PlanPanel({ article, weather, answered, total, practice = [], done = false, children }) {
+export function PlanPanel({ article, weather, answered, total, practice = [], done = false }) {
   const { t } = useTranslation();
   const titleId = useId();
 
+  // Reading waits for the first question answered; a session without
+  // questions counts it done once a writing or speaking answer is in.
+  const practiceIn = practice.some((item) => PRACTICE_ROWS[item.kind] && item.answer?.status);
+  const readDone = total > 0 ? answered > 0 : practiceIn;
+  const read = article
+    ? { label: "today.plan.read", minutes: 2 }
+    : weather
+      ? { label: "today.plan.readWeather", minutes: 1 }
+      : null;
+
   const rows = [];
-  if (article) {
-    rows.push({ key: "read", label: t("today.plan.read"), value: t("today.plan.minutes", { count: 2 }) });
-  } else if (weather) {
-    rows.push({ key: "read", label: t("today.plan.readWeather"), value: t("today.plan.minutes", { count: 1 }) });
+  if (read) {
+    rows.push({
+      key: "read",
+      label: t(read.label),
+      value: t("today.plan.minutes", { count: read.minutes }),
+      done: readDone,
+    });
   }
   if (total > 0) {
-    rows.push({ key: "questions", label: t("today.plan.questions"), value: t("today.plan.progress", { answered, total }) });
+    rows.push({
+      key: "questions",
+      label: t("today.plan.questions"),
+      value: t("today.plan.progress", { answered, total }),
+      done: answered >= total,
+    });
   }
   for (const item of practice) {
     const row = PRACTICE_ROWS[item.kind];
-    if (row) rows.push({ key: item.id, label: t(row.label), value: practiceValue(t, item, row) });
+    if (row) {
+      rows.push({
+        key: item.id,
+        label: t(row.label),
+        value: practiceValue(t, item, row),
+        done: Boolean(item.answer?.status),
+      });
+    }
   }
+  const current = rows.find((row) => !row.done);
+  const stepsDone = rows.filter((row) => row.done).length;
 
   return (
-    <section aria-labelledby={titleId} className="glass min-w-0 rounded-panel p-5 sm:p-6">
+    <section aria-labelledby={titleId} className="glass min-w-0 rounded-panel p-5">
       <h2 id={titleId} className="m-0 mb-1 text-small font-semibold text-fg-2">
         {t("today.plan.title")}
       </h2>
       {rows.length > 0 && (
-        <ul role="list" aria-labelledby={titleId} className="m-0 list-none p-0">
-          {rows.map((row) => (
-            <li
-              key={row.key}
-              className="flex min-w-0 items-baseline justify-between gap-3 border-b border-line-soft py-2.5 last:border-b-0"
-            >
-              <span className="min-w-0 break-words text-body text-fg">{row.label}</span>
-              <span className="shrink-0 whitespace-nowrap text-small tabular-nums text-fg-2">{row.value}</span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ProgressBar value={stepsDone / rows.length} label={t("today.plan.progressLabel")} className="mt-2 mb-1" />
+          <ul role="list" aria-labelledby={titleId} className="m-0 list-none p-0">
+            {rows.map((row) => {
+              const here = row === current;
+              return (
+                <li
+                  key={row.key}
+                  aria-current={here ? "step" : undefined}
+                  className="flex min-w-0 items-center justify-between gap-3 border-b border-line-soft py-2.5 last:border-b-0"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    {/* Done: a drawn tick; here: a dot in the accent. */}
+                    <span aria-hidden="true" className="flex w-4 shrink-0 justify-center">
+                      {row.done ? (
+                        <CheckIcon size={16} className="text-ok" />
+                      ) : here ? (
+                        <span className="size-2 rounded-full bg-accent" />
+                      ) : null}
+                    </span>
+                    <span
+                      className={cx(
+                        "min-w-0 break-words text-body",
+                        row.done ? "text-fg-2" : "text-fg",
+                        here && "font-semibold",
+                      )}
+                    >
+                      {row.label}
+                    </span>
+                  </span>
+                  <span className="shrink-0 whitespace-nowrap text-small tabular-nums text-fg-2">{row.value}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
-      {children}
       {done && <Extras />}
     </section>
   );

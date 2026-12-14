@@ -17,6 +17,7 @@ import WrittenLines from "../components/core/WrittenLines";
 import { HomePanels } from "../components/today/HomePanels";
 import { PlanPanel } from "../components/today/PlanPanel";
 import { TodayGreeting } from "../components/today/TodayGreeting";
+import { TodayRail } from "../components/today/TodayRail";
 import { isTcfLearner } from "../lib/tcf";
 import { fullDate } from "../lib/frenchDate";
 import { playOnce } from "../lib/playOnce";
@@ -26,21 +27,25 @@ import { Button, Example, Prose, Skeleton, TranslationToggle, cx } from "../comp
 /*
  * Today, the home page, on the sky. On top a greeting that follows the day
  * and one line from the session, with the weather beside it. For a French
- * learner, the session follows as glass panels: the plan, then the article
- * to read, the weather in French, up to eight questions, the examples (once
- * every question is answered), the writing and speaking items (in any order,
- * beside the questions: they never count towards the score or "done"), and
- * how the session was made. Each question, and the text, has an "Ask" panel
+ * learner, a rail (TodayRail) and the session follow side by side from
+ * `lg`, the rail first below it: the rail holds the plan with its progress,
+ * the points practised today, the streak and flashcards, the exam countdown
+ * and the word of the day, and stays in view while the session scrolls when
+ * it fits. The session is glass panels: the first steps of how it was made,
+ * the article to read, the weather in French, up to eight questions, the
+ * examples (once every question is answered), the writing and speaking
+ * items (in any order, beside the questions: they never count towards the
+ * score or "done"), and how the session was made. Each question, and the text, has an "Ask" panel
  * for a follow-up question to the AI. The server never sends a solution
  * before a question is answered; an answered question comes back with its
- * correction. The small home panels (streak, flashcards due, word of the
- * day) sit below the plan; a learner of English, who has no session yet,
- * gets the greeting and those panels only.
+ * correction. A learner of English, who has no session yet, gets the
+ * greeting and the home panels (streak, flashcards due, word of the day) in
+ * a grid, without a rail.
  *
  * Light motion shows the work that went into the session, never more: the
- * first steps are written in under the plan once per session, the questions
- * rise in, answers given on this visit are marked by the pen, and the end
- * line is written in when the last answer arrives. Nothing waits for it.
+ * first steps are written in at the top of the session once per session,
+ * the questions rise in, answers given on this visit are marked by the pen,
+ * and the end line is written in when the last answer arrives. Nothing waits for it.
  */
 
 // The first steps, written in under the plan; the rest stay under "How this
@@ -277,17 +282,14 @@ function TodaySession() {
     return run;
   };
 
-  // The home panels load beside the session from the first render and keep
-  // their place in the tree, so they never wait for it or load twice.
+  // The rail, and with it the home panels, loads beside the session from the
+  // first render and keeps its place in the tree, so the panels never wait
+  // for the session or load twice.
   const page = (top, plan, parts) => (
     <div className={PAGE}>
       {top}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-5">
-          {plan}
-          {/* Streak and flashcards side by side on a phone, the word below. */}
-          <HomePanels className="grid grid-cols-2 gap-4 lg:grid-cols-1 [&>[data-panel=word]]:col-span-2 lg:[&>[data-panel=word]]:col-span-1" />
-        </div>
+      <div className="grid gap-5 lg:grid-cols-[minmax(300px,340px)_minmax(0,1fr)] lg:items-start">
+        <TodayRail plan={plan} targets={session?.targets} returningMistakes={session?.returning_mistakes} />
         <div className="flex min-w-0 flex-col gap-5">{parts}</div>
       </div>
     </div>
@@ -403,10 +405,16 @@ function TodaySession() {
       total={total}
       practice={practice}
       done={finished}
-    >
+    />
+  );
+
+  // The first steps of how the session was made open the session column,
+  // so the rail stays short enough to stay in view.
+  const parts = (
+    <>
       {madeSteps.length > 0 && (
-        <div className="mt-3 border-t border-line-soft pt-3">
-          <p className="m-0 mb-1 text-small text-fg-3">{t("today.madeForYou")}</p>
+        <div className={PANEL}>
+          <p className="m-0 mb-1 text-small font-semibold text-fg-2">{t("today.madeForYou")}</p>
           <WrittenLines
             lines={madeSteps}
             play={playSteps}
@@ -415,11 +423,7 @@ function TodaySession() {
           />
         </div>
       )}
-    </PlanPanel>
-  );
 
-  const parts = (
-    <>
       {article && (
         <Section id="today-read" title={t("today.read")}>
           <p lang="fr" className="m-0 mb-3 text-[1.375rem] font-semibold leading-[1.25] text-fg">{article.title}</p>

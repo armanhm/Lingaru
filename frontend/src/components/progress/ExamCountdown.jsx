@@ -1,16 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { ProgressBar } from "../ui";
+import { daysUntil } from "../../lib/tcf";
 
 const WINDOW_DAYS = 90;
-
-// Whole days from today to a YYYY-MM-DD date, both read as local days.
-function daysUntil(isoDate, now = new Date()) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate || "");
-  if (!m) return null;
-  const exam = Date.UTC(+m[1], +m[2] - 1, +m[3]);
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((exam - today) / 86_400_000);
-}
 
 /*
  * Days to the exam the learner set in Settings (user.tcf_exam_date). Nothing

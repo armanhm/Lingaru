@@ -137,7 +137,8 @@
       "minutes": "{{count}} min",
       "progress": "{{answered}} of {{total}}",
       "done": "Done",
-      "skipped": "Not today"
+      "skipped": "Not today",
+      "progressLabel": "Your progress today"
     },
     "extra": {
       "weakest": "Practise your weakest points",
@@ -151,6 +152,19 @@
       "cardsReview": "Review them",
       "cardsNone": "Nothing due",
       "word": "Word of the day"
+    },
+    "rail": {
+      "label": "Your day"
+    },
+    "focus": {
+      "title": "Practising today",
+      "back_one": "{{count}} old mistake came back.",
+      "back_other": "{{count}} old mistakes came back."
+    },
+    "exam": {
+      "title": "TCF exam",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days"
     },
     "title": "Aujourd'hui",
     "read": "Read",

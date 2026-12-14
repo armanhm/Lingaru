@@ -98,7 +98,11 @@ export const TODAY_FR = {
   answered: 2,
   total: 5,
   score: 1,
-  targets: [],
+  targets: [
+    { key: "grammar.passe-compose-etre", label_fr: "passer avec être", label_en: "passer with être", kind: "grammar" },
+    { key: "grammar.adverbes-ment", label_fr: "les adverbes en -ment", label_en: "adverbs in -ment", kind: "grammar" },
+    { key: "word.emprunter", label_fr: "emprunter", label_en: "to borrow", kind: "word" },
+  ],
   returning_mistakes: 2,
   feedback: { not_useful: [], rating: null, less_topic: false },
 };

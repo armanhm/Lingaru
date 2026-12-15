@@ -1,7 +1,8 @@
 # Lingaru
 A comprehensive French language learning application targeting B1 to B2 progression. Lingaru combines structured lessons, interactive practice, AI-powered assistance, and a Telegram bot -- all backed by a Django monolith with a React frontend.
 
-<img width="1577" height="906" alt="image" src="https://github.com/user-attachments/assets/2640737a-eb5e-40a0-ba04-391e72e28098" />
+<img width="1500" height="764" alt="image" src="https://github.com/user-attachments/assets/15187e03-ea27-40a8-9fe5-41da793db929" />
+
 
 
 ## Features

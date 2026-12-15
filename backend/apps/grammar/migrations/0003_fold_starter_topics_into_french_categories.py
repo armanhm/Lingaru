@@ -4,8 +4,10 @@ The starter set (seed_grammar) filed 11 drilled topics under 6 English-named
 categories (tenses, pronouns, articles, negation, moods, structure). Each topic
 moves to its French category with its lesson written in French, keeping its id,
 slug, drill items, mastery and session rows. Drill prompts, options and
-explanations that were in English are rewritten in place (same rows). The old
-categories are then deleted once empty.
+explanations that were in English are rewritten in place (same rows), and the
+past Attempts that stored an old prompt get the new one, so trap spotting still
+recognises old spot-the-error answers. The old categories are then deleted once
+empty.
 
 Forward is idempotent and safe on a database that never had the starter set:
 only topics still filed under an old category get the new lesson, drills are
@@ -47,8 +49,8 @@ TOPICS = {
         "- Pour un événement précis et terminé. *Hier, j'ai vu "
         "un bon film.*\n"
         "- Pour une suite d'actions qui font avancer le récit. "
-        "*J'ai fermé la porte, j'ai pris mes clés et je suis "
-        "parti.*\n"
+        "*J'ai fermé la porte, j'ai pris mes clés et j'ai "
+        "quitté la maison.*\n"
         "- Pour un fait passé qui compte encore maintenant. "
         "*J'ai perdu mes lunettes.*\n"
         "\n"
@@ -118,6 +120,9 @@ TOPICS = {
         "*-s* au pluriel, *-es* au féminin pluriel.\n"
         "- *Il est allé. Elle est allée. Ils sont allés. Elles "
         "sont allées.*\n"
+        "- Pour les verbes pronominaux, l'accord suit d'autres "
+        "règles : voir « Accord du participe des verbes "
+        "pronominaux ».\n"
         "\n"
         "### Pièges fréquents\n"
         "- Avec le *vous* de politesse, on accorde selon la "
@@ -272,8 +277,8 @@ TOPICS = {
         "order": 4,
         "title": "Les pronoms COD (le, la, les)",
         "cefr_level": "A2",
-        "summary": "Le, la, l' et les remplacent un complément direct et "
-        "se placent avant le verbe.",
+        "summary": "Le, la, l' et les remplacent un complément d'objet "
+        "direct (COD) et se placent avant le verbe.",
         "explanation": "Le pronom COD remplace un **complément d'objet "
         "direct**, c'est-à-dire un nom relié au verbe "
         "**sans préposition**. Il répond à la question *qui "
@@ -387,7 +392,7 @@ TOPICS = {
         "category": "subjonctif-declencheurs",
         "order": 5,
         "title": "Les déclencheurs du subjonctif : vue d'ensemble",
-        "cefr_level": "B2",
+        "cefr_level": "B1",
         "summary": "Nécessité, émotion, doute, volonté : les quatre grandes "
         "familles d'expressions qui appellent le subjonctif.",
         "explanation": "Le subjonctif apparaît presque toujours après "
@@ -520,13 +525,14 @@ TOPICS = {
         ],
         "exceptions": [
             "À l'inversion avec il, elle ou on, ajoute un -t- si le verbe "
-            "finit par une voyelle : « A-t-il fini ? », « Va-t-elle ? »"
+            "finit par une voyelle : « A-t-il fini ? », « Où va-t-elle ? »"
         ],
         "common_mistakes": [
             {
                 "wrong": "A il fini ?",
                 "right": "A-t-il fini ?",
-                "note": "Un -t- se glisse entre un verbe qui finit par une voyelle et il ou elle.",
+                "note": "Un -t- se glisse entre un verbe qui finit par une "
+                "voyelle et il, elle ou on.",
             }
         ],
     },
@@ -731,6 +737,12 @@ DRILLS = {
             "« "
             "j'habitais "
             "».",
+        },
+        "Tu _____ (avoir) raison.": {
+            "prompt": "Hier, tu _____ (avoir) raison.",
+            "options": [],
+            "correct_answer": "avais",
+            "explanation": "",
         },
     },
     "futur-simple": {
@@ -976,7 +988,7 @@ DRILLS = {
             "explanation": "",
         },
         "Which uses l'?": {
-            "prompt": "Lequel prend l' ?",
+            "prompt": "Quelle forme est correcte ?",
             "options": ["l'hôtel", "le hibou", "la heure", "les amis"],
             "correct_answer": "l'hôtel",
             "explanation": "",
@@ -1028,6 +1040,17 @@ DRILLS = {
     },
 }
 
+# The old answer of the drills whose answer changed too (English MCQ options).
+OLD_ANSWERS = {
+    "When do you typically use the imparfait?": "For habitual past actions",
+    "« Téléphoner » takes…": "an indirect object (à)",
+}
+
+# Attempts that store a drill's prompt: answers in the drill page, in Today's
+# session and in a review. Renamed with the drill, so trap spotting still finds
+# the drill behind an old spot-the-error answer.
+DRILL_ATTEMPT_SOURCES = ("grammar_drill", "core_session", "core_review")
+
 LESSON_FIELDS = (
     "title",
     "cefr_level",
@@ -1045,6 +1068,7 @@ def fold_starter_topics(apps, schema_editor):
     GrammarTopic = apps.get_model("grammar", "GrammarTopic")
     GrammarDrillItem = apps.get_model("grammar", "GrammarDrillItem")
     MapPoint = apps.get_model("core", "MapPoint")
+    Attempt = apps.get_model("core", "Attempt")
 
     old_ids = set(
         GrammarCategory.objects.filter(slug__in=OLD_CATEGORY_SLUGS).values_list("id", flat=True)
@@ -1069,13 +1093,35 @@ def fold_starter_topics(apps, schema_editor):
             topic.order = spec["order"]
             topic.language = "fr"
             topic.save()
-            MapPoint.objects.filter(grammar_topic_id=topic.pk).update(label_fr=topic.title)
+            MapPoint.objects.filter(grammar_topic_id=topic.pk).update(
+                label_fr=topic.title, cefr_level=topic.cefr_level
+            )
+        elif (
+            not spec["exceptions"]
+            and not spec["common_mistakes"]
+            and topic.category.slug == spec["category"]
+            and (topic.exceptions or topic.common_mistakes)
+        ):
+            # futur-simple (a JSON lesson, which has no extras) already moved by a
+            # forced JSON reseed, but still carrying the starter set's English extras.
+            topic.exceptions = spec["exceptions"]
+            topic.common_mistakes = spec["common_mistakes"]
+            topic.save(update_fields=["exceptions", "common_mistakes"])
 
         renames = DRILLS.get(slug, {})
         for drill in GrammarDrillItem.objects.filter(topic_id=topic.pk, prompt__in=list(renames)):
             for field, value in renames[drill.prompt].items():
                 setattr(drill, field, value)
             drill.save()
+
+    # Past answers keep pointing at their drill's prompt. Matched on the answer too,
+    # so a generic old prompt ("Which is correct?") from another bank stays as it is.
+    for renames in DRILLS.values():
+        for old, new in renames.items():
+            answers = {new["correct_answer"], OLD_ANSWERS.get(old, new["correct_answer"])}
+            Attempt.objects.filter(
+                source__in=DRILL_ATTEMPT_SOURCES, prompt=old, expected_answer__in=answers
+            ).update(prompt=new["prompt"])
 
     GrammarCategory.objects.filter(slug__in=OLD_CATEGORY_SLUGS, topics__isnull=True).delete()
 

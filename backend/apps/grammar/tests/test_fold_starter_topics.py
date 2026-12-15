@@ -7,11 +7,13 @@ import json
 import pytest
 from django.apps import apps as global_apps
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.management import call_command
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
-from apps.core.models import MapPoint
+from apps.core.map_builder import build_map
+from apps.core.models import Attempt, MapPoint
 from apps.grammar.management.commands.seed_grammar import TOPICS as STARTER_TOPICS
 from apps.grammar.management.commands.seed_grammar_booster_fr import DEFAULT_JSON_PATH
 from apps.grammar.models import (
@@ -104,9 +106,12 @@ def _seed_old_way(old_apps):
             cefr_level=fold.TOPICS[slug]["cefr_level"],
             order=i,
         )
-        for prompt in fold.DRILLS.get(slug, {}):
+        for prompt, new in fold.DRILLS.get(slug, {}).items():
             drills[(slug, prompt)] = Drill.objects.create(
-                topic=topics[slug], type="mcq", prompt=prompt, correct_answer="x"
+                topic=topics[slug],
+                type="error_detect" if prompt.startswith("Find the error") else "mcq",
+                prompt=prompt,
+                correct_answer=fold.OLD_ANSWERS.get(prompt, new["correct_answer"]),
             )
         # A drill whose prompt was already French stays as it is.
         Drill.objects.create(
@@ -115,8 +120,21 @@ def _seed_old_way(old_apps):
     return cats, topics, drills
 
 
+def _attempt(user, ref, source, prompt, given, expected):
+    return Attempt.objects.create(
+        user=user,
+        source=source,
+        source_ref=ref,
+        skill="structures",
+        is_correct=False,
+        prompt=prompt,
+        user_answer=given,
+        expected_answer=expected,
+    )
+
+
 @pytest.mark.django_db(transaction=True)
-def test_migration_folds_the_old_seed_and_keeps_history():
+def test_migration_folds_the_old_seed_and_keeps_history(tmp_path):
     old_apps = _migrate(BEFORE)
     user = get_user_model().objects.create_user(username="old", email="old@example.com")
     cats, topics, drills = _seed_old_way(old_apps)
@@ -137,6 +155,20 @@ def test_migration_folds_the_old_seed_and_keeps_history():
         grammar_topic_id=avoir.pk,
     )
     drill_ids = sorted(GrammarDrillItem.objects.values_list("id", flat=True))
+    # A wrong answer to the old English spot-the-error drill: "leur" typed where the
+    # drill's answer is the wrong word "leurs". Not falling for cf-leur-leurs.
+    old_error = _attempt(
+        user,
+        "grammar_answer:1",
+        "grammar_drill",
+        "Find the error: « Je leurs ai parlé hier. »",
+        "leur",
+        "leurs",
+    )
+    # The same swap anywhere else is falling for it (the trap is live).
+    elsewhere = _attempt(user, "s:1", "core_session", "Écris le pronom.", "leur", "leurs")
+    # A generic old prompt from another bank, with another answer, stays as it is.
+    generic = _attempt(user, "s:2", "core_session", "Which is correct?", "Je suis", "J'ai")
 
     try:
         _migrate(AFTER)
@@ -169,9 +201,24 @@ def test_migration_folds_the_old_seed_and_keeps_history():
         assert GrammarMastery.objects.get(pk=mastery.pk).mastery_score == 60
         assert GrammarSession.objects.get(pk=session.pk).topic_id == avoir.pk
         assert GrammarAnswer.objects.get(pk=answer.pk).drill_item_id == drill.pk
-        assert MapPoint.objects.get(key="grammar:passe-compose-avoir").label_fr == (
-            "Le passé composé avec avoir"
+        point = MapPoint.objects.get(key="grammar:passe-compose-avoir")
+        assert (point.label_fr, point.cefr_level) == ("Le passé composé avec avoir", "A2")
+
+        # Past answers follow their drill's prompt, so trap spotting still sees the
+        # drill behind them and skips the spot-the-error answer.
+        assert Attempt.objects.get(pk=old_error.pk).prompt == (
+            "Trouve l'erreur : « Je leurs ai parlé hier. »"
         )
+        assert Attempt.objects.get(pk=generic.pk).prompt == "Which is correct?"
+        cache.clear()
+        build_map(csv_path=tmp_path / "no-words.csv")
+        call_command("spot_traps", stdout=io.StringIO())
+        assert not Attempt.objects.get(pk=old_error.pk).points.filter(kind="trap").exists()
+        assert list(
+            Attempt.objects.get(pk=elsewhere.pk)
+            .points.filter(kind="trap")
+            .values_list("key", flat=True)
+        ) == ["trap:cf-leur-leurs"]
 
         # Running it again changes nothing.
         before = list(GrammarTopic.objects.order_by("id").values())
@@ -209,6 +256,24 @@ def test_fold_is_a_no_op_without_the_old_set():
         "Mon texte.",
     )
     assert GrammarCategory.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_fold_clears_english_extras_of_a_futur_simple_already_moved():
+    # A forced JSON reseed moved futur-simple and gave it the French lesson, but left
+    # the starter set's English exceptions.
+    cat = GrammarCategory.objects.create(slug="temps-modes-verbaux", name="Les temps", order=10)
+    topic = GrammarTopic.objects.create(
+        category=cat,
+        slug="futur-simple",
+        title="Futur simple",
+        explanation="Mon texte.",
+        exceptions=["Irregular stems must be memorised."],
+    )
+    fold.fold_starter_topics(global_apps, None)
+    topic.refresh_from_db()
+    assert (topic.exceptions, topic.common_mistakes) == ([], [])
+    assert (topic.title, topic.explanation) == ("Futur simple", "Mon texte.")
 
 
 @pytest.mark.django_db

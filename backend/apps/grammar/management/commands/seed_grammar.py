@@ -35,7 +35,7 @@ TOPICS = [
             "### Quand l'utiliser ?\n"
             "- Pour un événement précis et terminé. *Hier, j'ai vu un bon film.*\n"
             "- Pour une suite d'actions qui font avancer le récit. *J'ai fermé la porte, "
-            "j'ai pris mes clés et je suis parti.*\n"
+            "j'ai pris mes clés et j'ai quitté la maison.*\n"
             "- Pour un fait passé qui compte encore maintenant. *J'ai perdu mes lunettes.*\n\n"
             "### Comment le former ?\n"
             "- **avoir** conjugué au présent (*j'ai, tu as, il a, nous avons, vous avez, ils ont*) "
@@ -149,7 +149,9 @@ TOPICS = [
             "ils sont*) + **participe passé**.\n"
             "- **Règle d'or** : le participe passé **s'accorde avec le sujet** en genre et en "
             "nombre : *-e* au féminin, *-s* au pluriel, *-es* au féminin pluriel.\n"
-            "- *Il est allé. Elle est allée. Ils sont allés. Elles sont allées.*\n\n"
+            "- *Il est allé. Elle est allée. Ils sont allés. Elles sont allées.*\n"
+            "- Pour les verbes pronominaux, l'accord suit d'autres règles : voir "
+            "« Accord du participe des verbes pronominaux ».\n\n"
             "### Pièges fréquents\n"
             "- Avec le *vous* de politesse, on accorde selon la personne réelle : "
             "*Madame, vous êtes arrivée en avance.*\n"
@@ -311,7 +313,11 @@ TOPICS = [
                 "correct_answer": "ai habité",
                 "explanation": "Une situation qui dure dans le passé demande l'imparfait : « j'habitais ».",
             },
-            {"type": "fill_blank", "prompt": "Tu _____ (avoir) raison.", "correct_answer": "avais"},
+            {
+                "type": "fill_blank",
+                "prompt": "Hier, tu _____ (avoir) raison.",
+                "correct_answer": "avais",
+            },
         ],
     },
     {
@@ -371,7 +377,7 @@ TOPICS = [
         "order": 4,
         "title": "Les pronoms COD (le, la, les)",
         "cefr_level": "A2",
-        "summary": "Le, la, l' et les remplacent un complément direct et se placent avant le verbe.",
+        "summary": "Le, la, l' et les remplacent un complément d'objet direct (COD) et se placent avant le verbe.",
         "explanation": (
             "Le pronom COD remplace un **complément d'objet direct**, c'est-à-dire un nom relié "
             "au verbe **sans préposition**. Il répond à la question *qui ?* ou *quoi ?*\n\n"
@@ -576,7 +582,7 @@ TOPICS = [
         "slug": "subjunctive-present",
         "order": 5,
         "title": "Les déclencheurs du subjonctif : vue d'ensemble",
-        "cefr_level": "B2",
+        "cefr_level": "B1",
         "summary": (
             "Nécessité, émotion, doute, volonté : les quatre grandes familles d'expressions "
             "qui appellent le subjonctif."
@@ -798,13 +804,15 @@ TOPICS = [
         ],
         "exceptions": [
             "À l'inversion avec il, elle ou on, ajoute un -t- si le verbe finit par une voyelle : "
-            "« A-t-il fini ? », « Va-t-elle ? »",
+            "« A-t-il fini ? », « Où va-t-elle ? »",
         ],
         "common_mistakes": [
             {
                 "wrong": "A il fini ?",
                 "right": "A-t-il fini ?",
-                "note": "Un -t- se glisse entre un verbe qui finit par une voyelle et il ou elle.",
+                "note": (
+                    "Un -t- se glisse entre un verbe qui finit par une voyelle et il, elle ou on."
+                ),
             },
         ],
         "drills": [
@@ -921,7 +929,7 @@ TOPICS = [
             {"type": "fill_blank", "prompt": "_____ amour est important.", "correct_answer": "L'"},
             {
                 "type": "mcq",
-                "prompt": "Lequel prend l' ?",
+                "prompt": "Quelle forme est correcte ?",
                 "options": ["l'hôtel", "le hibou", "la heure", "les amis"],
                 "correct_answer": "l'hôtel",
             },

@@ -111,7 +111,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_content_en` | none | EN topics, lessons and vocabulary. No-op if any EN `Topic` exists. |
 | `seed_questions_en` | none | One MCQ per EN vocabulary item, skipping lessons that already have questions |
 | `seed_conjugations` | none | "Conjugaison" topic, lesson and questions (`get_or_create`) |
-| `seed_grammar` | none | Legacy grammar taxonomy and drills; replaces drills per topic |
+| `seed_grammar` | `--path` | The 11 drilled starter topics, filed in the French categories of `grammar_booster_fr.json`; drills synced by prompt, so reseeding keeps their ids |
 | `seed_exam_exercises`, `seed_exam_all_levels` | none | `get_or_create(section, cefr_level, title)` |
 | `seed_agents` / `seed_agents_en` | `--clear` / `--force` | Agent gallery |
 | `seed_badges` | none | Badge definitions |
@@ -148,7 +148,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 |---|---|
 | D-1 | About 9000 lines of authored content remain as Python literals in `seed_content`, `seed_demo_data`, `seed_extended_content`, `seed_content_en`, `seed_grammar`, `seed_exam_*` and `seed_conjugations`. This contradicts the "JSON bank + loader" pattern. Helper functions are duplicated across `seed_demo_data` and `seed_extended_content`. |
 | D-2 | `seed_exam_exercises` and `seed_exam_all_levels` duplicate their loader logic and use `get_or_create`, so content edits never apply. |
-| D-3 | `grammar_booster_fr.json` has no drills, so drills depend on the legacy `seed_grammar` taxonomy. |
+| D-3 | `grammar_booster_fr.json` has no drills, so drills come only from the 11 starter topics of `seed_grammar` (Python literals, in the same French categories). |
 | D-4 | JSON loaders hard-code `language="fr"` and ignore `_meta.language`. There are no EN banks yet. |
 | D-5 | `seed_discover_trivia_fr` is not transactional. A mid-run failure leaves a partial load. |
 | D-6 | `seed_content` and `seed_content_en` use global "any topic exists" guards instead of per-topic keys. |

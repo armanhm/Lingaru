@@ -11,7 +11,12 @@ import { Button, Dialog, IconButton, Input } from "../ui";
 /*
  * The dictionary from every page: a glass search button at the top right
  * opens a panel with a search field and the entry found, the word and its
- * definitions with their translations. The full dictionary page stays at
+ * definitions with their translations. The field is the round glass field,
+ * as tall as the primary Search button beside it, so the two read as one
+ * family with the menu and the panels. On a phone the button goes under the
+ * field and the panel's side padding is a little smaller, so the field has
+ * room for its whole placeholder. The form keeps 4 px around the field and
+ * the button, so the panel's scrolling body does not cut their focus rings. The full dictionary page stays at
  * /dictionary. Escape closes the panel and focus returns to the button
  * (Dialog does both).
  */
@@ -38,6 +43,7 @@ export default function DictionarySearch() {
         open={open}
         onOpenChange={setOpen}
         title={t("shell.searchDictionary")}
+        className="max-sm:px-4"
         footer={
           <Link
             to={fullPage}
@@ -50,7 +56,7 @@ export default function DictionarySearch() {
       >
         <form
           role="search"
-          className="flex gap-2"
+          className="flex flex-col gap-2 p-1 sm:flex-row"
           onSubmit={(e) => {
             e.preventDefault();
             lookup.run(lookup.input);
@@ -61,6 +67,7 @@ export default function DictionarySearch() {
           </label>
           <Input
             id="dictionary-search-field"
+            variant="glass"
             type="search"
             lang={lang}
             autoComplete="off"
@@ -68,7 +75,7 @@ export default function DictionarySearch() {
             onChange={(e) => lookup.setInput(e.target.value)}
             placeholder={t(learnsEnglish ? "dictionary.searchPlaceholderEn" : "dictionary.searchPlaceholderFr")}
           />
-          <Button type="submit" disabled={lookup.status === "loading"}>
+          <Button type="submit" className="shrink-0" disabled={lookup.status === "loading"}>
             {t("shell.search")}
           </Button>
         </form>

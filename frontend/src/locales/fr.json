@@ -1298,8 +1298,8 @@
 
   "dictionary": {
     "pageTitle": "Dictionnaire",
-    "searchPlaceholderFr": "Entre un mot français… ex. maison, beau, courir",
-    "searchPlaceholderEn": "Entre un mot anglais… ex. freedom, hope, beauty",
+    "searchPlaceholderFr": "Un mot français, comme maison",
+    "searchPlaceholderEn": "Un mot anglais, comme house",
     "searchLabel": "Mot français à chercher",
     "searchLabelEn": "Mot anglais à chercher",
     "conjugatorLabel": "Verbe français à conjuguer",

@@ -36,6 +36,26 @@ describe("glass kit", () => {
     expect(screen.getByTestId("f")).toHaveClass("glass");
   });
 
+  // The glass variant, for a field beside round controls (the dictionary
+  // search): fully rounded, as tall as a button, one focus ring. The default
+  // stays as it was for every other field.
+  it("Input has an optional round glass variant; the default is unchanged", () => {
+    render(
+      <>
+        <Input aria-label="plain" />
+        <Input aria-label="round" variant="glass" />
+      </>,
+    );
+    const plain = screen.getByLabelText("plain");
+    expect(plain).toHaveClass("rounded-md", "min-h-11", "py-2", "focus-visible:ring-offset-2");
+    expect(plain).not.toHaveAttribute("variant");
+    const round = screen.getByLabelText("round");
+    expect(round).toHaveClass("glass-control", "rounded-full", "h-11", "px-4", "focus-visible:ring-2");
+    expect(round).not.toHaveClass("rounded-md");
+    expect(round.className).not.toMatch(/ring-offset/);
+    expect(round).not.toHaveAttribute("variant");
+  });
+
   it("the CSS defines the three glass utilities", () => {
     for (const name of ["glass", "glass-sheet", "glass-control"]) {
       expect(css).toContain(`@utility ${name} `);

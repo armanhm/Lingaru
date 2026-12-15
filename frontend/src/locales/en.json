@@ -1298,8 +1298,8 @@
 
   "dictionary": {
     "pageTitle": "Dictionary",
-    "searchPlaceholderFr": "Enter a French word… e.g. maison, beau, courir",
-    "searchPlaceholderEn": "Enter an English word… e.g. freedom, hope, beauty",
+    "searchPlaceholderFr": "A French word, like maison",
+    "searchPlaceholderEn": "An English word, like house",
     "searchLabel": "French word to look up",
     "searchLabelEn": "English word to look up",
     "conjugatorLabel": "French verb to conjugate",

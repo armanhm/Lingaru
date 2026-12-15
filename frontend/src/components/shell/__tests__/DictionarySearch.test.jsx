@@ -148,8 +148,8 @@ describe("DictionarySearch", () => {
   });
 
   it("has the placeholders in French, with the same keys", () => {
-    expect(fr.dictionary.searchPlaceholderFr).toBe("Un mot français, comme maison");
-    expect(fr.dictionary.searchPlaceholderEn).toBe("Un mot anglais, comme house");
+    expect(fr.dictionary.searchPlaceholderFr).toBe("Un mot, comme maison");
+    expect(fr.dictionary.searchPlaceholderEn).toBe("Un mot, comme house");
     expect(Object.keys(fr.dictionary).sort()).toEqual(Object.keys(en.dictionary).sort());
     for (const text of [fr, en].flatMap((l) => [l.dictionary.searchPlaceholderFr, l.dictionary.searchPlaceholderEn])) {
       expect(text).not.toMatch(/[\u2014\u2026]|\.\.\./);

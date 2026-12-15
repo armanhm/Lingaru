@@ -3,11 +3,14 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 /*
- * The app's real route table (App.jsx), rendered at a path: the shell puts
- * every page not yet redesigned on one glass sheet, and inside it a page keeps
- * the column or fills the sheet as its route is declared. The four hubs and
- * Today sit on the sky. The providers and most pages are stand-ins, so the
- * test reads the table and the shell, not the pages.
+ * The app's real route table (App.jsx), rendered at a path. Only the
+ * router's invariants are checked here: lazy pages load, every route renders
+ * where its own declaration says (read from the table, so moving a page
+ * never edits this file), redirects and landings lead where they should,
+ * unknown paths reach NotFound, matching ignores case and a trailing slash.
+ * Where a given page sits is checked in that page's own test (shellRoute).
+ * The providers and most pages are stand-ins, so the test reads the table
+ * and the shell, not the pages.
  */
 
 const { passthrough, page } = vi.hoisted(() => ({
@@ -33,24 +36,30 @@ vi.mock("../contexts/ToastContext", () => ({ ToastProvider: passthrough, useToas
 vi.mock("../components/OnboardingModal", () => ({ default: () => null }));
 
 vi.mock("../pages/Progress", () => page("Progress"));
-vi.mock("../pages/MistakeJournal", () => page("Mistakes"));
+vi.mock("../pages/MistakeJournal", () => page("MistakeJournal"));
 vi.mock("../pages/Topics", () => page("Topics"));
-vi.mock("../pages/TopicDetail", () => page("Topic"));
-vi.mock("../pages/LessonDetail", () => page("Lesson"));
-vi.mock("../pages/GrammarHub", () => page("Grammar hub"));
-vi.mock("../pages/GrammarLibrary", () => page("Grammar library"));
-vi.mock("../pages/GrammarTopic", () => page("Grammar topic"));
-vi.mock("../pages/GrammarDrill", () => page("Grammar drill"));
-vi.mock("../pages/dictionary", () => page("Dictionary"));
+vi.mock("../pages/TopicDetail", () => page("TopicDetail"));
+vi.mock("../pages/LessonDetail", () => page("LessonDetail"));
+vi.mock("../pages/GrammarHub", () => page("GrammarHub"));
+vi.mock("../pages/GrammarLibrary", () => page("GrammarLibrary"));
+vi.mock("../pages/GrammarTopic", () => page("GrammarTopic"));
+vi.mock("../pages/GrammarDrill", () => page("GrammarDrill"));
 vi.mock("../pages/Assistant", () => page("Assistant"));
-vi.mock("../pages/NewsArticle", () => page("News article"));
+vi.mock("../pages/NewsArticle", () => page("NewsArticle"));
 vi.mock("../pages/News", () => page("News"));
 vi.mock("../pages/Today", () => page("Today"));
 vi.mock("../pages/Settings", () => page("Settings"));
+vi.mock("../pages/dictionary", () => page("Dictionary"));
+
+// The pages above are stand-ins: each renders "<Name> page", Name as App.jsx
+// calls it, so a route of the table can be found on screen.
+const STAND_INS = new Set(["Progress", "MistakeJournal", "Topics", "TopicDetail", "LessonDetail", "GrammarHub", "GrammarLibrary", "GrammarTopic", "GrammarDrill", "Assistant", "NewsArticle", "News", "Today", "Settings", "Dictionary"]);
 
 import App from "../App";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
+import en from "../locales/en.json";
+import { shellRoutes } from "../test/routeTable";
 
 function renderAt(path) {
   return render(
@@ -63,16 +72,16 @@ function renderAt(path) {
 const sheet = () => screen.getByRole("main").querySelector(".page-sheet");
 const column = () => screen.getByRole("main").querySelector("[data-column]");
 
-describe("App routes: lazy pages", () => {
-  beforeEach(() => {
-    window.matchMedia = vi.fn((query) => ({
-      matches: false,
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
-  });
+beforeEach(() => {
+  window.matchMedia = vi.fn((query) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+});
 
+describe("App routes: lazy pages", () => {
   it("renders a lazy page after the suspense fallback", async () => {
     renderAt("/topics");
     expect(screen.getByRole("status")).toHaveTextContent("Loading");
@@ -81,115 +90,48 @@ describe("App routes: lazy pages", () => {
   });
 });
 
-describe("App routes: the glass sheet and the column", () => {
-  beforeEach(() => {
-    window.matchMedia = vi.fn((query) => ({
-      matches: false,
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
+describe("App routes: each route renders where it declares", () => {
+  // Every stand-in route of the table, its parameters filled in.
+  const routes = shellRoutes()
+    .map((r) => ({ ...r, name: r.element.match(/<([A-Z]\w*) \/>/g)?.at(-1)?.slice(1, -3) }))
+    .filter((r) => !r.path.startsWith("(") && STAND_INS.has(r.name));
+
+  // Only that there are some: which kinds there are changes as pages move.
+  it("finds stand-in routes in the table", () => {
+    expect(routes.length).toBeGreaterThan(0);
   });
 
-  it("puts a column page on the glass sheet with the column's padding", async () => {
-    renderAt("/topics");
-    expect(await screen.findByText("Topics page")).toBeInTheDocument();
-    expect(sheet()).toHaveClass("page-sheet", "rounded-panel");
-    expect(column()).toHaveClass("px-4", "sm:px-6", "lg:px-8", "py-8");
-    expect(sheet()).toContainElement(column());
-    expect(column()).toContainElement(screen.getByText("Topics page"));
-  });
-
-  it("fills the sheet on /progress, outside the column", async () => {
-    renderAt("/progress");
-    expect(await screen.findByText("Progress page")).toBeInTheDocument();
-    expect(sheet()).toContainElement(screen.getByText("Progress page"));
-    expect(column()).toBeNull();
-    expect(screen.getByRole("main")).toHaveClass("overflow-y-auto");
-  });
-
-  it("keeps the column on the mistake journal, a child path of /progress", async () => {
-    renderAt("/progress/mistakes");
-    expect(await screen.findByText("Mistakes page")).toBeInTheDocument();
-    expect(column()).not.toBeNull();
-  });
-
-  it("fills the sheet on pages with parameters while their column neighbours keep the column", async () => {
-    const pairs = [
-      ["/topics/1", "Topic page", "/topics", "Topics page"],
-      ["/lesson/5", "Lesson page", "/topics", "Topics page"],
-      ["/grammar/library", "Grammar library page", "/grammar/drill/3", "Grammar drill page"],
-      ["/grammar/topics/passe-compose", "Grammar topic page", "/grammar/drill/3", "Grammar drill page"],
-    ];
-    for (const [full, fullText, front, frontText] of pairs) {
-      let view = renderAt(full);
-      expect(await screen.findByText(fullText)).toBeInTheDocument();
-      expect(sheet(), full).not.toBeNull();
-      expect(column(), full).toBeNull();
-      view.unmount();
-      view = renderAt(front);
-      expect(await screen.findByText(frontText)).toBeInTheDocument();
-      expect(column(), front).toContainElement(screen.getByText(frontText));
+  it("sky: no sheet, no column; a plain Surface: the sheet; the column group: the column on the sheet; fill: main does not scroll", async () => {
+    for (const { path, element, inGroup, name } of routes) {
+      const view = renderAt("/" + path.replace(/:\w+/g, "1"));
+      const text = await screen.findByText(`${name} page`, {}, { timeout: 3000 });
+      expect(screen.getAllByRole("main"), path).toHaveLength(1);
+      if (inGroup) {
+        expect(column(), path).toContainElement(text);
+        expect(sheet(), path).toContainElement(column());
+      } else if (/^<Surface sky[\s>]/.test(element)) {
+        expect(sheet(), path).toBeNull();
+        expect(column(), path).toBeNull();
+      } else {
+        expect(sheet(), path).toContainElement(text);
+        expect(column(), path).toBeNull();
+      }
+      if (/^<Surface[^>]*\bfill\b/.test(element)) expect(screen.getByRole("main"), path).toHaveClass("overflow-hidden");
       view.unmount();
     }
   });
 
-  it("puts the news article on the sky, outside the column, while /news keeps the column", async () => {
-    let view = renderAt("/news/7");
-    expect(await screen.findByText("News article page")).toBeInTheDocument();
-    expect(sheet()).toBeNull();
-    expect(column()).toBeNull();
-    view.unmount();
-    view = renderAt("/news");
-    expect(await screen.findByText("News page")).toBeInTheDocument();
-    expect(column()).toContainElement(screen.getByText("News page"));
-    view.unmount();
-  });
-
-  it("puts Settings, the Settings pilot, on the sky, outside the column, at /settings and each section", async () => {
-    for (const path of ["/settings", "/settings/memory"]) {
-      const view = renderAt(path);
-      expect(await screen.findByText("Settings page"), path).toBeInTheDocument();
-      expect(sheet(), path).toBeNull();
-      expect(column(), path).toBeNull();
-      view.unmount();
-    }
-  });
-
-  it("puts Grammar, the Library pilot, on the sky, outside the column", async () => {
-    renderAt("/grammar");
-    expect(await screen.findByText("Grammar hub page")).toBeInTheDocument();
-    expect(sheet()).toBeNull();
-    expect(column()).toBeNull();
-  });
-
-  it("non-redesigned pages sit on the glass sheet: /progress does, /today does not", async () => {
-    let view = renderAt("/progress");
-    expect(await screen.findByText("Progress page")).toBeInTheDocument();
-    expect(sheet()).toContainElement(screen.getByText("Progress page"));
-    view.unmount();
-    view = renderAt("/today");
-    expect(await screen.findByText("Today page")).toBeInTheDocument();
-    expect(sheet()).toBeNull();
-    view.unmount();
-  });
-
-  it("opens the four hubs on the sky, each titled with its place", async () => {
+  it("opens the four hubs, each titled with its place", async () => {
     for (const [path, name] of [["/practice", "Practice"], ["/read", "Read"], ["/ask", "Ask"], ["/you", "You"]]) {
       const view = renderAt(path);
       expect(await screen.findByRole("heading", { level: 1, name }), path).toBeInTheDocument();
-      expect(sheet(), path).toBeNull();
+      expect(screen.getAllByRole("main"), path).toHaveLength(1);
       view.unmount();
     }
   });
+});
 
-  it("fills the sheet on the dictionary, outside the column", async () => {
-    renderAt("/dictionary?word=bonjour");
-    expect(await screen.findByText("Dictionary page")).toBeInTheDocument();
-    expect(sheet()).not.toBeNull();
-    expect(column()).toBeNull();
-  });
-
+describe("App routes: redirects, landings and unknown paths", () => {
   it("/dashboard leads to Today in every mode", async () => {
     for (const mode of ["general", "exam", "agentic"]) {
       authValue.user = { username: "ada", mode, target_language: "en" };
@@ -210,72 +152,6 @@ describe("App routes: the glass sheet and the column", () => {
     authValue.user = { username: "ada", mode: "general", target_language: "en" };
   });
 
-  it("no route imports the Dashboard: its page is gone", () => {
-    const here = resolve(__dirname, "..");
-    expect(existsSync(resolve(here, "pages/Dashboard.jsx"))).toBe(false);
-    expect(readFileSync(resolve(here, "App.jsx"), "utf8")).not.toMatch(/pages\/Dashboard/);
-    expect(readFileSync(resolve(here, "components/ModeLanding.jsx"), "utf8")).not.toMatch(/Dashboard/);
-  });
-
-  it("matches without case, as the router does: /Progress is still on the sheet, /Practice on the sky", async () => {
-    let view = renderAt("/Progress");
-    expect(await screen.findByText("Progress page")).toBeInTheDocument();
-    expect(sheet()).not.toBeNull();
-    view.unmount();
-    view = renderAt("/Practice");
-    expect(await screen.findByRole("heading", { level: 1, name: "Practice" })).toBeInTheDocument();
-    expect(sheet()).toBeNull();
-  });
-
-  it("ignores a trailing slash", async () => {
-    const { unmount } = renderAt("/progress/");
-    expect(await screen.findByText("Progress page")).toBeInTheDocument();
-    expect(column()).toBeNull();
-    unmount();
-    renderAt("/topics/");
-    expect(await screen.findByText("Topics page")).toBeInTheDocument();
-    expect(column()).not.toBeNull();
-  });
-
-  it("has one main landmark on a sheet page and on a hub", async () => {
-    const { unmount } = renderAt("/progress");
-    expect(screen.getAllByRole("main")).toHaveLength(1);
-    expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
-    unmount();
-    renderAt("/read");
-    expect(screen.getAllByRole("main")).toHaveLength(1);
-  });
-
-  it("puts the Assistant on the sky, filling the height with its own region", async () => {
-    renderAt("/assistant");
-    expect(await screen.findByText("Assistant page")).toBeInTheDocument();
-    expect(screen.getByRole("main")).toHaveClass("overflow-hidden");
-    expect(sheet()).toBeNull();
-    expect(column()).toBeNull();
-    expect(screen.getByText("Assistant page")).toHaveClass("flex", "min-h-0", "flex-1", "flex-col");
-  });
-});
-
-describe("App routes: landing", () => {
-  beforeEach(() => {
-    window.matchMedia = vi.fn((query) => ({
-      matches: false,
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
-  });
-
-  it("landing: general and exam to /today, agentic to /assistant", async () => {
-    for (const [mode, text] of [["general", "Today page"], ["exam", "Today page"], ["agentic", "Assistant page"]]) {
-      authValue.user.mode = mode;
-      const view = renderAt("/");
-      expect(await screen.findByText(text), mode).toBeInTheDocument();
-      view.unmount();
-    }
-    authValue.user.mode = "general";
-  });
-
   it("waits on the sky while a new learner picks a mode, then leads to that mode's landing", async () => {
     authValue.user.mode = null;
     try {
@@ -293,5 +169,38 @@ describe("App routes: landing", () => {
     } finally {
       authValue.user.mode = "general";
     }
+  });
+
+  it("an unknown path reaches NotFound, outside the shell", async () => {
+    renderAt("/no-such-page/here");
+    expect(await screen.findByText(en.common.notFound)).toBeInTheDocument();
+    expect(screen.queryByRole("main")).toBeNull();
+  });
+
+  it("no route imports the Dashboard: its page is gone", () => {
+    const here = resolve(__dirname, "..");
+    expect(existsSync(resolve(here, "pages/Dashboard.jsx"))).toBe(false);
+    expect(readFileSync(resolve(here, "App.jsx"), "utf8")).not.toMatch(/pages\/Dashboard/);
+    expect(readFileSync(resolve(here, "components/ModeLanding.jsx"), "utf8")).not.toMatch(/Dashboard/);
+  });
+});
+
+describe("App routes: matching", () => {
+  it("matches without case, as the router does", async () => {
+    let view = renderAt("/Topics");
+    expect(await screen.findByText("Topics page")).toBeInTheDocument();
+    view.unmount();
+    view = renderAt("/Practice");
+    expect(await screen.findByRole("heading", { level: 1, name: "Practice" })).toBeInTheDocument();
+    view.unmount();
+  });
+
+  it("ignores a trailing slash, on a page and on a child path", async () => {
+    let view = renderAt("/progress/");
+    expect(await screen.findByText("Progress page")).toBeInTheDocument();
+    view.unmount();
+    view = renderAt("/progress/mistakes/");
+    expect(await screen.findByText("MistakeJournal page")).toBeInTheDocument();
+    view.unmount();
   });
 });

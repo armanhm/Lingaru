@@ -127,3 +127,46 @@ test('radii are emitted as one ordered scale', () => {
   for (let i = 1; i < scale.length; i++) assert.ok(scale[i] >= scale[i - 1]);
   assert.deepEqual(scale, [8, 12, 16, 20, 24, 28]);
 });
+
+// The menu has two looks, switched by the same rule as the text on the sky:
+// the light skies (dark text, :root) get the liquid glass, the dark sky
+// (light text, .dark, the night) gets the smoked dock.
+const MENU_VARS = [
+  '--menu-fill:', '--menu-blur:', '--menu-saturate:', '--menu-edge:', '--menu-shadow:',
+  '--menu-rim:', '--menu-indicator:', '--menu-indicator-shadow:', '--menu-hover:',
+  '--menu-label:', '--menu-label-on:', '--menu-label-shadow:', '--menu-dot:', '--menu-solid:',
+];
+
+test('the menu has both looks, keyed like the text on the sky', () => {
+  const light = css.slice(css.indexOf(':root {'), css.indexOf('.dark {'));
+  const dark = css.slice(css.indexOf('.dark {'), css.indexOf('}', css.indexOf('.dark {')));
+  for (const block of [light, dark]) {
+    for (const v of MENU_VARS) assert.ok(block.includes(v), `missing ${v}`);
+  }
+  assert.ok(light.includes(`--menu-label: ${tokens.sky.menu.light.label};`));
+  assert.ok(dark.includes(`--menu-label: ${tokens.sky.menu.dark.label};`));
+  // Liquid glass: a clear, faintly cool lens, lightly blurred and strongly
+  // saturated, with a cool hairline that parts it from white, a rim that
+  // catches light and no dot.
+  assert.ok(light.includes('--menu-fill: linear-gradient(180deg, rgba(220, 232, 247, 0.42), rgba(220, 232, 247, 0.22));'));
+  assert.ok(light.includes('--menu-shadow: 0 0 0 1px rgba(60, 90, 140, 0.14),'));
+  assert.ok(light.includes('--menu-blur: 14px;'));
+  assert.ok(light.includes('--menu-saturate: 220%;'));
+  assert.ok(light.includes('--menu-rim: linear-gradient('));
+  assert.ok(light.includes('--menu-dot: transparent;'));
+  // Smoked dock: dark tinted glass, no rim, the chosen place with a dot.
+  assert.ok(dark.includes('--menu-fill: linear-gradient(180deg, rgba(6, 10, 22, 0.72), rgba(6, 10, 22, 0.72));'));
+  assert.ok(dark.includes('--menu-blur: 24px;'));
+  assert.ok(dark.includes('--menu-saturate: 150%;'));
+  assert.ok(dark.includes('--menu-rim: none;'));
+  assert.ok(dark.includes('--menu-dot: #9DB0FF;'));
+});
+
+test('the menu look follows the text: dark labels where the text is dark', () => {
+  // Same mode as the semantic fg, so the menu never disagrees with the page.
+  for (const mode of ['light', 'dark']) {
+    const fgLight = tokens.semantic.fg[mode] === tokens.semantic.fg.light;
+    const labelDark = parseInt(tokens.sky.menu[mode].label.slice(1, 3), 16) < 0x80;
+    assert.equal(labelDark, fgLight, mode);
+  }
+});

@@ -246,6 +246,20 @@
   --sheet-fill: rgba(255, 255, 255, 0.88);
   --bubble-fill: rgba(143, 166, 255, 0.55);
   --bubble-solid: #C1CDFC;
+  --menu-fill: linear-gradient(180deg, rgba(220, 232, 247, 0.42), rgba(220, 232, 247, 0.22));
+  --menu-blur: 14px;
+  --menu-saturate: 220%;
+  --menu-edge: rgba(255, 255, 255, 0.35);
+  --menu-shadow: 0 0 0 1px rgba(60, 90, 140, 0.14), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -2px 6px rgba(255, 255, 255, 0.35), 0 20px 44px -16px rgba(20, 32, 60, 0.55);
+  --menu-rim: linear-gradient(115deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.1) 30%, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, 0.6) 85%, rgba(255, 255, 255, 0.9));
+  --menu-indicator: radial-gradient(120% 140% at 50% 0%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.55) 60%, rgba(255, 255, 255, 0.35));
+  --menu-indicator-shadow: inset 0 1px 0 #FFFFFF, inset 0 -3px 6px rgba(255, 255, 255, 0.4), 0 6px 16px -6px rgba(20, 24, 31, 0.35);
+  --menu-hover: rgba(255, 255, 255, 0.2);
+  --menu-label: #22324A;
+  --menu-label-on: #14181F;
+  --menu-label-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  --menu-dot: transparent;
+  --menu-solid: #FFFDF8;
 }
 
 .dark {
@@ -278,6 +292,20 @@
   --sheet-fill: rgba(18, 22, 42, 0.88);
   --bubble-fill: rgba(91, 112, 201, 0.55);
   --bubble-solid: #3E4B7F;
+  --menu-fill: linear-gradient(180deg, rgba(6, 10, 22, 0.72), rgba(6, 10, 22, 0.72));
+  --menu-blur: 24px;
+  --menu-saturate: 150%;
+  --menu-edge: rgba(255, 255, 255, 0.12);
+  --menu-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px -14px rgba(0, 0, 0, 0.55);
+  --menu-rim: none;
+  --menu-indicator: radial-gradient(120% 140% at 50% 0%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.14) 60%, rgba(255, 255, 255, 0.14));
+  --menu-indicator-shadow: none;
+  --menu-hover: rgba(255, 255, 255, 0.06);
+  --menu-label: #AEB8CF;
+  --menu-label-on: #FFFFFF;
+  --menu-label-shadow: none;
+  --menu-dot: #9DB0FF;
+  --menu-solid: #0E1222;
 }
 
 :root[data-sky-phase="dawn"][data-sky-weather="clear"] {

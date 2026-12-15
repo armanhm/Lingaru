@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, it, expect, afterEach } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import en from "../../../locales/en.json";
 import fr from "../../../locales/fr.json";
@@ -34,10 +34,12 @@ describe("GlassMenu", () => {
     expect(nav.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
-  it("is a floating glass bar at the bottom centre", () => {
+  it("is a floating bar at the bottom centre, in the menu's own glass", () => {
     renderAt("/today");
     const nav = screen.getByRole("navigation", { name: en.layout.mainNav });
-    expect(nav).toHaveClass("glass", "fixed", "rounded-full", "left-1/2", "-translate-x-1/2");
+    expect(nav).toHaveClass("glass-menu", "fixed", "rounded-full", "left-1/2", "-translate-x-1/2", "z-40");
+    // Not the panels' glass: the menu stands apart from them.
+    expect(nav).not.toHaveClass("glass");
   });
 
   it("marks the current place for deep pages", () => {
@@ -53,8 +55,8 @@ describe("GlassMenu", () => {
       const current = document.querySelectorAll('[aria-current="page"]');
       expect(current, path).toHaveLength(1);
       expect(current[0]).toHaveAttribute("aria-label", name);
-      // The lighter pill.
-      expect(current[0]).toHaveClass("bg-(--glass-edge)");
+      // The chosen label's colour; its pill is the sliding indicator.
+      expect(current[0]).toHaveClass("text-(--menu-label-on)");
       unmount();
     }
   });
@@ -62,6 +64,13 @@ describe("GlassMenu", () => {
   it("marks no place on the dictionary page", () => {
     renderAt("/dictionary");
     expect(document.querySelector('[aria-current="page"]')).toBeNull();
+  });
+
+  it("keeps the keyboard focus ring of controls on glass", () => {
+    renderAt("/today");
+    for (const link of screen.getAllByRole("link")) {
+      expect(link).toHaveClass("focus-visible:ring-2", "focus-visible:ring-accent", "focus-visible:ring-offset-2");
+    }
   });
 
   it("has a short label for narrow screens, in both languages", () => {
@@ -86,5 +95,113 @@ describe("GlassMenu", () => {
     expect(screen.getByRole("navigation", { name: en.layout.mainNav })).toHaveClass(
       "bottom-[calc(1rem+env(safe-area-inset-bottom))]",
     );
+  });
+});
+
+// jsdom lays nothing out: each link reports a box by its place, the way the
+// browser would measure it inside the bar.
+const BOXES = {
+  [en.shell.places.today]: { left: 6, width: 100 },
+  [en.shell.places.practice]: { left: 108, width: 120 },
+  [en.shell.places.read]: { left: 230, width: 90 },
+  [en.shell.places.ask]: { left: 322, width: 80 },
+  [en.shell.places.you]: { left: 404, width: 76 },
+};
+const boxOf = (el) => BOXES[el.getAttribute?.("aria-label")];
+const PROPS = {
+  offsetLeft: (el) => boxOf(el)?.left ?? 0,
+  offsetWidth: (el) => boxOf(el)?.width ?? 0,
+  offsetTop: (el) => (boxOf(el) ? 6 : 0),
+  offsetHeight: (el) => (boxOf(el) ? 44 : 0),
+};
+const saved = Object.fromEntries(
+  Object.keys(PROPS).map((k) => [k, Object.getOwnPropertyDescriptor(HTMLElement.prototype, k)]),
+);
+function layOut() {
+  for (const [k, get] of Object.entries(PROPS)) {
+    Object.defineProperty(HTMLElement.prototype, k, {
+      configurable: true,
+      get() {
+        return get(this);
+      },
+    });
+  }
+}
+function setReducedMotion(reduce) {
+  window.matchMedia = (query) => ({
+    matches: reduce && query.includes("prefers-reduced-motion"),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  });
+}
+
+describe("GlassMenu indicator", () => {
+  afterEach(() => {
+    for (const [k, d] of Object.entries(saved)) {
+      if (d) Object.defineProperty(HTMLElement.prototype, k, d);
+    }
+    delete window.matchMedia;
+  });
+
+  const indicator = () => document.querySelector("[data-menu-indicator]");
+
+  it("sits under the chosen place, its size measured from the link", () => {
+    layOut();
+    renderAt("/read");
+    const ind = indicator();
+    expect(ind).not.toBeNull();
+    expect(ind).toHaveAttribute("aria-hidden", "true");
+    expect(ind.style.left).toBe("230px");
+    expect(ind.style.width).toBe("90px");
+    expect(ind.style.top).toBe("6px");
+    expect(ind.style.height).toBe("44px");
+    // It appears in place on the first paint: no slide in from the side.
+    expect(ind).toHaveAttribute("data-moving", "false");
+  });
+
+  it("follows the active route, sliding to the new place", () => {
+    layOut();
+    setReducedMotion(false);
+    renderAt("/today");
+    expect(indicator().style.left).toBe("6px");
+    fireEvent.click(screen.getByRole("link", { name: en.shell.places.ask }));
+    expect(screen.getByRole("link", { name: en.shell.places.ask })).toHaveAttribute("aria-current", "page");
+    expect(indicator().style.left).toBe("322px");
+    expect(indicator().style.width).toBe("80px");
+    expect(indicator()).toHaveAttribute("data-moving", "true");
+  });
+
+  it("moves without sliding when the learner asks for reduced motion", () => {
+    layOut();
+    setReducedMotion(true);
+    renderAt("/today");
+    fireEvent.click(screen.getByRole("link", { name: en.shell.places.you }));
+    expect(indicator().style.left).toBe("404px");
+    expect(indicator()).toHaveAttribute("data-moving", "false");
+  });
+
+  it("measures again when the window resizes, without sliding", () => {
+    layOut();
+    setReducedMotion(false);
+    renderAt("/practice");
+    expect(indicator().style.width).toBe("120px");
+    BOXES[en.shell.places.practice] = { left: 100, width: 140 };
+    try {
+      act(() => {
+        window.dispatchEvent(new Event("resize"));
+      });
+      expect(indicator().style.left).toBe("100px");
+      expect(indicator().style.width).toBe("140px");
+      expect(indicator()).toHaveAttribute("data-moving", "false");
+    } finally {
+      BOXES[en.shell.places.practice] = { left: 108, width: 120 };
+    }
+  });
+
+  it("is absent where the route belongs to no place", () => {
+    layOut();
+    renderAt("/dictionary");
+    expect(indicator()).toBeNull();
   });
 });

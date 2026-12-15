@@ -471,6 +471,71 @@
     inset 0 1px 0 var(--glass-edge),
     0 8px 28px -8px rgba(10, 20, 50, 0.18);
 }
+/* The glass menu (shell/GlassMenu.jsx), in its own glass so it stands apart
+   from the panels. The --menu-* variables (tokens.json sky.menu) change with
+   .dark, the same switch as the text on the sky: liquid glass on the light
+   skies (a clear lens, a light blur with strong saturation, a bright top
+   highlight and a rim that catches light), the smoked dock on the dark sky
+   (dark tinted glass, a fine light edge, no rim). The rim is a gradient
+   border drawn by ::before, its middle cut away by the mask. */
+@utility glass-menu {
+  background-image: var(--menu-fill);
+  backdrop-filter: blur(var(--menu-blur)) saturate(var(--menu-saturate));
+  -webkit-backdrop-filter: blur(var(--menu-blur)) saturate(var(--menu-saturate));
+  border: 1px solid var(--menu-edge);
+  box-shadow: var(--menu-shadow);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1.5px;
+    pointer-events: none;
+    background: var(--menu-rim);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+}
+/* The chosen place's light: one element that slides from place to place
+   (GlassMenu sets its box, and data-moving while the route changes). By day
+   a bubble of light, by night a soft pill with a small dot under it. */
+@utility menu-indicator {
+  position: absolute;
+  border-radius: 9999px;
+  background: var(--menu-indicator);
+  box-shadow: var(--menu-indicator-shadow);
+  pointer-events: none;
+  &[data-moving="true"] {
+    transition:
+      left 0.35s cubic-bezier(0.3, 0.7, 0.2, 1),
+      width 0.35s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    /* Below md the label sits under the icon, close to the edge: the dot
+       keeps clear of its descenders. */
+    bottom: 1px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--menu-dot);
+    transform: translateX(-50%);
+    @media (width >= 48rem) {
+      bottom: 3px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none !important;
+  }
+}
+
 /* The sheet behind pages not yet redesigned (shell/Surface.jsx): the near-solid
    sheet fill with the glass edge, and deliberately no backdrop-filter,
    overflow clip, z-index, isolation, transform, filter, contain or
@@ -762,6 +827,12 @@
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
+    .glass-menu {
+      background-image: none;
+      background-color: var(--menu-solid);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
     .page-sheet {
       background-color: var(--pp-card);
     }
@@ -770,6 +841,12 @@
     }
   }
   @media (prefers-reduced-transparency: reduce) {
+    .glass-menu {
+      background-image: none;
+      background-color: var(--menu-solid);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
     .glass,
     .glass-sheet,
     .glass-control {

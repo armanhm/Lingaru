@@ -67,6 +67,8 @@ function FilterRow({ filters }) {
     const row = rowRef.current;
     if (!row) return undefined;
     const onWheel = (e) => {
+      // A trackpad pinch arrives as a wheel with ctrlKey: leave it to the page zoom.
+      if (e.ctrlKey) return;
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
       const step = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * row.clientWidth : e.deltaY;
       const max = row.scrollWidth - row.clientWidth;

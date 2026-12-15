@@ -212,6 +212,14 @@ describe("LibraryHeader filter row", () => {
     expect(el.scrollLeft).toBe(0);
   });
 
+  it("leaves a trackpad pinch (a wheel with ctrlKey) to the page zoom", () => {
+    renderHeader();
+    const el = row();
+    size(el, { scrollWidth: 1200, clientWidth: 380 });
+    expect(fireEvent.wheel(el, { deltaY: 100, ctrlKey: true })).toBe(true);
+    expect(el.scrollLeft).toBe(0);
+  });
+
   it("lets a wheel scroll the page when every chip fits", () => {
     renderHeader();
     const el = row();

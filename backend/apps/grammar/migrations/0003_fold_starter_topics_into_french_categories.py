@@ -989,7 +989,7 @@ DRILLS = {
         },
         "Which uses l'?": {
             "prompt": "Quelle forme est correcte ?",
-            "options": ["l'hôtel", "le hibou", "la heure", "les amis"],
+            "options": ["l'hôtel", "le hôtel", "l'hibou", "la heure"],
             "correct_answer": "l'hôtel",
             "explanation": "",
         },

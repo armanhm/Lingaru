@@ -31,6 +31,17 @@ export const SCREENS = [
   { id: "progress", route: "/progress", learner: "fr" },
 ];
 
+// The five pilots of the page patterns, at the routes the patterns are checked on.
+// They follow the control bar like every frame, so one frame each shows a day
+// and a night sky by turning the bar.
+export const PATTERN_SCREENS = [
+  { id: "pattern-exercise", route: "/practice/srs", learner: "fr" },
+  { id: "pattern-reading", route: "/news/7", learner: "fr" },
+  { id: "pattern-library", route: "/grammar", learner: "fr" },
+  { id: "pattern-chat", route: "/assistant", learner: "fr" },
+  { id: "pattern-settings", route: "/settings/profile", learner: "fr" },
+];
+
 const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
 
 export function cleanState(raw = {}) {

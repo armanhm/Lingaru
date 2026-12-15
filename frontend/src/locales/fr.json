@@ -1598,7 +1598,9 @@
       "components": "Composants",
       "componentsIntro": "Chaque composant du kit dans ses états, sur le ciel du moment.",
       "screens": "Écrans",
-      "screensIntro": "Les vraies pages dans la vraie coque, en largeur téléphone et ordinateur. Un cadre se charge quand tu le fais défiler jusqu'à lui."
+      "screensIntro": "Les vraies pages dans la vraie coque, en largeur téléphone et ordinateur. Un cadre se charge quand tu le fais défiler jusqu'à lui.",
+      "patterns": "Modèles de page",
+      "patternsIntro": "Les cinq pilotes des modèles de page : exercice, lecture, bibliothèque, discussion et réglages. Tourne la barre pour voir chacun sous un ciel de jour et de nuit."
     },
     "tokens": {
       "skies": "Ciels",
@@ -1614,7 +1616,12 @@
       "ask": "Demander",
       "you": "Toi",
       "settings": "Paramètres",
-      "progress": "Progrès"
+      "progress": "Progrès",
+      "pattern-exercise": "Exercice, cartes",
+      "pattern-reading": "Lecture, un article",
+      "pattern-library": "Bibliothèque, grammaire",
+      "pattern-chat": "Discussion, l'assistant",
+      "pattern-settings": "Paramètres, profil"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

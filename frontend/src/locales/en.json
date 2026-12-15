@@ -1598,7 +1598,9 @@
       "components": "Components",
       "componentsIntro": "Every kit component in its states, on the current sky.",
       "screens": "Screens",
-      "screensIntro": "The real pages in the real shell, at phone and desktop width. A frame loads when it scrolls into view."
+      "screensIntro": "The real pages in the real shell, at phone and desktop width. A frame loads when it scrolls into view.",
+      "patterns": "Page patterns",
+      "patternsIntro": "The five pilots of the page patterns: exercise, reading, library, chat and settings. Turn the bar to see each on a day and a night sky."
     },
     "tokens": {
       "skies": "Skies",
@@ -1614,7 +1616,12 @@
       "ask": "Ask",
       "you": "You",
       "settings": "Settings",
-      "progress": "Progress"
+      "progress": "Progress",
+      "pattern-exercise": "Exercise, flashcards",
+      "pattern-reading": "Reading, a news article",
+      "pattern-library": "Library, grammar",
+      "pattern-chat": "Chat, the assistant",
+      "pattern-settings": "Settings, profile"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

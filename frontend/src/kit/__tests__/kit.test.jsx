@@ -14,7 +14,7 @@ vi.mock("../../api/client", async () => import("../fakeClient"));
 import client, { setLearner } from "../fakeClient";
 import KitBoard from "../KitBoard";
 import FrameApp from "../FrameApp";
-import { DEFAULT_STATE, SCREENS, STATE_MESSAGE } from "../kitState";
+import { DEFAULT_STATE, PATTERN_SCREENS, SCREENS, STATE_MESSAGE } from "../kitState";
 import { TODAY_FR } from "../fixtures/core";
 
 const frontend = join(import.meta.dirname, "../../..");
@@ -57,6 +57,30 @@ describe("the UI kit", () => {
         expect(src.searchParams.get("learner")).toBe(s.learner);
       }
     }
+  });
+
+  it("the board has a frame for each of the five pilots", () => {
+    const { container } = render(<KitBoard />);
+    expect(screen.getByRole("heading", { level: 3, name: "Page patterns" })).toBeInTheDocument();
+    expect(PATTERN_SCREENS.map((s) => s.route)).toEqual([
+      "/practice/srs",
+      "/news/7",
+      "/grammar",
+      "/assistant",
+      "/settings/profile",
+    ]);
+    for (const s of PATTERN_SCREENS) {
+      const frames = container.querySelectorAll(`iframe[data-screen="${s.id}"]`);
+      expect([...frames].map((f) => f.getAttribute("width")), s.id).toEqual(["390", "1280"]);
+      const src = new URL(frames[0].getAttribute("src"), "http://kit.test/kit.html");
+      expect(src.searchParams.get("frame")).toBe(s.route);
+    }
+  });
+
+  it.each(PATTERN_SCREENS.map((s) => [s.id, s.route]))("the %s frame renders its page", async (_id, route) => {
+    const { container } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
+    expect(await screen.findByRole("main", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/something went wrong/i);
   });
 
   it("screens render with the fake client and no network", async () => {

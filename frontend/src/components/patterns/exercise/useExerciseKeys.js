@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 /*
  * The keyboard of an exercise. `bindings` maps a key (KeyboardEvent.key, for
@@ -35,8 +35,12 @@ const CONTROL = 'button, a[href], summary, [role="button"], [role="link"], [role
 
 export function useExerciseKeys({ onLeave, bindings } = {}) {
   // The latest handlers, read when a key comes, so the listener stays put.
+  // Copied in a layout effect, in the same commit as the DOM: a step that
+  // comes from a timer (a card flying off) commits outside any event, and its
+  // passive effects run later, so a key pressed the moment the next card is
+  // on screen would otherwise meet the previous step's bindings and be lost.
   const latest = useRef({ onLeave, bindings });
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = { onLeave, bindings };
   });
 

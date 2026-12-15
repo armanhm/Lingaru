@@ -87,6 +87,33 @@ describe("Flashcards", () => {
     expect(rated()).toEqual([[11, 1], [12, 3], [13, 5], [14, 1], [15, 3], [16, 5]]);
   });
 
+  // The next card comes from a timer (after the fly-off), outside any event.
+  // A key pressed the moment it is in the DOM, before React's passive
+  // effects run, must still reach the new card's bindings.
+  it("a key pressed the moment the next card shows is not lost", async () => {
+    const user = userEvent.setup();
+    due();
+    open();
+    await word("la bibliothèque");
+    await user.keyboard(" 3");
+    let pressed = false;
+    const observer = new MutationObserver(() => {
+      const front = document.querySelector("[data-card-front]");
+      if (pressed || front?.textContent !== "le marché") return;
+      pressed = true;
+      fireEvent.keyDown(window, { key: " " });
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    try {
+      await word("le marché");
+      expect(pressed).toBe(true);
+      expect(await screen.findByRole("group", { name: en.practice.srs.rate })).toBeInTheDocument();
+      expect(screen.getByText("market")).toBeInTheDocument();
+    } finally {
+      observer.disconnect();
+    }
+  });
+
   it("keys do nothing to rate before the answer shows", async () => {
     const user = userEvent.setup();
     due();

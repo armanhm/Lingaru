@@ -1402,6 +1402,7 @@
       "reveal": "Show answer",
       "revealHint": "or press Space",
       "rate": "Rate this card",
+      "rateHint": "Did you know this word? Rate it below.",
       "again": "Again",
       "hard": "Hard",
       "easy": "Easy",

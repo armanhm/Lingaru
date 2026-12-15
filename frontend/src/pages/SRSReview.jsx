@@ -14,6 +14,7 @@ import {
   ExerciseEnd,
   useExerciseKeys,
   exerciseAction,
+  focusExerciseCard,
 } from "../components/patterns/exercise";
 
 /*
@@ -109,7 +110,9 @@ function FlashcardRound() {
   const [exiting, setExiting] = useState(null);   // {x,y} target when flying off
   const startRef = useRef(null);
   const submittingRef = useRef(false);
-  const cardRef = useRef(null);
+  // Set by the first reveal or rating; from then on each step hands focus
+  // to the card, as the control that had it is gone.
+  const steppedRef = useRef(false);
 
   const flashcardLimit = user?.preferences?.flashcard_count ?? 20;
 
@@ -127,6 +130,10 @@ function FlashcardRound() {
   useEffect(() => {
     if (done) clearActivity();
   }, [done]);
+
+  useEffect(() => {
+    if (steppedRef.current) focusExerciseCard();
+  }, [showAnswer, currentIndex, done, error]);
 
   /* ── advance to next card ───────────────────── */
   const advance = useCallback(() => {
@@ -146,6 +153,7 @@ function FlashcardRound() {
   const handleRate = useCallback(async (quality, exitDir) => {
     if (submittingRef.current) return;
     submittingRef.current = true;
+    steppedRef.current = true;
     const card = cards[currentIndex];
 
     // Fly the card off-screen
@@ -208,6 +216,7 @@ function FlashcardRound() {
 
   const handleReveal = () => {
     if (dragging) return;
+    steppedRef.current = true;
     setShowAnswer(true);
   };
 
@@ -219,6 +228,7 @@ function FlashcardRound() {
     if (!showAnswer) {
       const reveal = (e) => {
         e.preventDefault();
+        steppedRef.current = true;
         setShowAnswer(true);
       };
       return { " ": reveal, Enter: reveal };
@@ -327,7 +337,6 @@ function FlashcardRound() {
   return page(
     <>
       <ExerciseCard
-        ref={cardRef}
         labelledBy={frontId}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -370,7 +379,7 @@ function FlashcardRound() {
             </button>
             <p className="m-0 mt-3 text-small text-fg-2">{t("practice.srs.revealHint")}</p>
           </div>
-        ) : (!isEn || card.example_sentence) && (
+        ) : (
           <div className="mt-6 border-t border-(--glass-edge) pt-6">
             {!isEn && (
               <>
@@ -385,6 +394,11 @@ function FlashcardRound() {
                   {card.example_sentence}
                 </p>
               </div>
+            )}
+            {/* Nothing else to show: say what comes next (the old "Tap
+               again to rate"). */}
+            {isEn && !card.example_sentence && (
+              <p className="m-0 text-body text-fg-2">{t("practice.srs.rateHint")}</p>
             )}
           </div>
         )}

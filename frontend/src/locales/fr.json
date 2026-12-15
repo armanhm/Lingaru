@@ -1402,6 +1402,7 @@
       "reveal": "Voir la réponse",
       "revealHint": "ou appuie sur Espace",
       "rate": "Note cette carte",
+      "rateHint": "Tu connaissais bien ce mot ? Note-le ci-dessous.",
       "again": "Encore",
       "hard": "Difficile",
       "easy": "Facile",

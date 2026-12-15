@@ -9,8 +9,16 @@ import { useEffect, useRef } from "react";
  * Bindings never fire while a text field has focus, with Ctrl, Alt or Meta
  * held, or on a held key's repeats. Space and Enter on a focused button or
  * link keep that control's own action. Keys inside an open dialog belong to
- * the dialog. A binding that should not also scroll the page calls
- * event.preventDefault().
+ * the dialog. Other keys (digits, arrows) still fire on a focused button,
+ * which is meant: the control's own keys are Space and Enter. A binding that
+ * should not also scroll the page calls event.preventDefault().
+ *
+ * A key some other handler already took (event.defaultPrevented, for example
+ * a menu or a widget that handles its own arrows) is left alone. Window
+ * listeners run in the order they were added, so this also means two hooks
+ * on one page must not bind the same key: the first to take it would win.
+ * An exercise's parts keep their keys apart (the bar: Escape; the answer
+ * buttons: digits; the page: the rest).
  */
 
 const NOT_TYPED = new Set(["button", "checkbox", "radio", "range", "color", "file", "image", "reset", "submit"]);

@@ -107,9 +107,29 @@ describe("AnswerButtons", () => {
     // The keys are shown once, in one quiet line.
     expect(screen.getByText("Keys 1 to 3")).toBeInTheDocument();
 
+  });
+
+  it("more than four is drawn and keyed anyway, with one console error in development", async () => {
+    const user = userEvent.setup();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => render(<AnswerButtons options={options(5, () => {})} />)).toThrow(/four/);
+    const chosen = [];
+    const { rerender } = render(<AnswerButtons options={options(5, (k) => chosen.push(k))} />);
+    rerender(<AnswerButtons options={options(5, (k) => chosen.push(k))} />);
+    expect(screen.getAllByRole("button")).toHaveLength(5);
+    await user.keyboard("5");
+    expect(chosen).toEqual(["neutral"]);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0][0]).toMatch(/AnswerButtons: at most 4 options/);
     error.mockRestore();
+  });
+
+  it("a click and a key call onChoose the same way, with no argument", async () => {
+    const user = userEvent.setup();
+    const onChoose = vi.fn();
+    render(<AnswerButtons options={[{ key: "a", label: "A", tone: "good", onChoose }]} />);
+    await user.click(screen.getByRole("button", { name: "A" }));
+    await user.keyboard("1");
+    expect(onChoose.mock.calls).toEqual([[], []]);
   });
 
   it("gives each tone a colour that passes on glass, and a custom keys line", () => {

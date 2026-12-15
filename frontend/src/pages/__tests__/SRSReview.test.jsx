@@ -109,6 +109,69 @@ describe("Flashcards", () => {
     expect(rated()).toEqual([[11, 3]]);
   });
 
+  it("a fast double press of a rating submits once", async () => {
+    const user = userEvent.setup();
+    due();
+    open();
+
+    // Two clicks on Easy.
+    await word("la bibliothèque");
+    await user.keyboard(" ");
+    const easy = within(screen.getByRole("group", { name: en.practice.srs.rate })).getByRole("button", { name: en.practice.srs.easy });
+    await user.dblClick(easy);
+    await word("le marché");
+    expect(rated()).toEqual([[11, 5]]);
+
+    // Two presses of the same key, then two different keys, in one tick.
+    await user.keyboard(" ");
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    await word("la gare");
+    expect(rated()).toEqual([[11, 5], [12, 5]]);
+    await user.keyboard(" ");
+    fireEvent.keyDown(window, { key: "3" });
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    await screen.findByRole("heading", { name: en.exercise.end.title });
+    expect(rated()).toEqual([[11, 5], [12, 5], [13, 5]]);
+  });
+
+  it("focus moves to the card on reveal and after each rating, not on load", async () => {
+    const user = userEvent.setup();
+    due();
+    open();
+    await word("la bibliothèque");
+    expect(document.body).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: en.practice.srs.reveal }));
+    expect(screen.getByRole("region", { name: "la bibliothèque" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: en.practice.srs.again }));
+    await word("le marché");
+    await waitFor(() => expect(screen.getByRole("region", { name: "le marché" })).toHaveFocus());
+    await user.keyboard(" ");
+    expect(screen.getByRole("region", { name: "le marché" })).toHaveFocus();
+    await user.keyboard("3");
+    await word("la gare");
+    await waitFor(() => expect(screen.getByRole("region", { name: "la gare" })).toHaveFocus());
+    await user.keyboard(" 2");
+    // The end is a card too.
+    const end = await screen.findByRole("region", { name: en.exercise.end.title });
+    await waitFor(() => expect(end).toHaveFocus());
+  });
+
+  it("an English-target card with no example says to rate it after the reveal", async () => {
+    const user = userEvent.setup();
+    authValue.user = { ...authValue.user, target_language: "en" };
+    try {
+      due([{ id: 21, french: "emprunter", english: "to borrow", pronunciation: "", example_sentence: "" }]);
+      open();
+      await word("to borrow");
+      expect(screen.queryByText(en.practice.srs.rateHint)).toBeNull();
+      await user.keyboard(" ");
+      expect(screen.getByText(en.practice.srs.rateHint)).toBeInTheDocument();
+    } finally {
+      authValue.user = { ...authValue.user, target_language: "fr" };
+    }
+  });
+
   it("swipe directions still rate", async () => {
     due();
     open();

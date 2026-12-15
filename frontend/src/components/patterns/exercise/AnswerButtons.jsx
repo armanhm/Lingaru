@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../../ui";
 import { useExerciseKeys } from "./useExerciseKeys";
@@ -21,19 +21,26 @@ export const MAX_ANSWERS = 4;
  * easy or neutral. Keys 1 to n choose them, and one quiet line says so;
  * `keysHint` replaces that line when the page has more to say (arrows,
  * swiping). `label` names the group for screen readers. `disabled` holds
- * them while an answer is on its way.
+ * them while an answer is on its way. Each choice calls `onChoose()` with no
+ * argument, from a click or a key alike.
+ *
+ * More than four is a mistake in the page, not the learner's: they are all
+ * drawn (the row wraps) and keyed, and development builds say so once in the
+ * console, so a learner's page never breaks over it.
  */
 export function AnswerButtons({ options, label, keysHint, disabled = false }) {
   const { t } = useTranslation();
-  const bindings = useMemo(() => {
-    if (disabled) return {};
-    return Object.fromEntries(options.map((option, i) => [String(i + 1), () => option.onChoose()]));
-  }, [options, disabled]);
+  const bindings = disabled
+    ? {}
+    : Object.fromEntries(options.map((option, i) => [String(i + 1), () => option.onChoose()]));
   useExerciseKeys({ bindings });
 
-  if (options.length > MAX_ANSWERS) {
-    throw new Error(`AnswerButtons takes at most four options, got ${options.length}.`);
-  }
+  const tooMany = options.length > MAX_ANSWERS;
+  useEffect(() => {
+    if (tooMany && import.meta.env.DEV) {
+      console.error(`AnswerButtons: at most ${MAX_ANSWERS} options, got more. Split the choices or use another layout.`);
+    }
+  }, [tooMany]);
 
   return (
     <div className="mt-6 flex flex-col items-center gap-3">
@@ -43,7 +50,7 @@ export function AnswerButtons({ options, label, keysHint, disabled = false }) {
             key={key}
             type="button"
             disabled={disabled}
-            onClick={onChoose}
+            onClick={() => onChoose()}
             className={cx(
               "glass min-h-12 min-w-20 cursor-pointer rounded-full px-4 text-body font-semibold sm:min-w-24 sm:px-7",
               TONES[tone] ?? TONES.neutral,

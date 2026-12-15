@@ -145,7 +145,7 @@ This is the current look. The rules are in the [spec](../specs/design-system.md#
 - **The live phase.** "Always day" and "Always night" pin only the look. `useSky()` also gives `livePhase`, the phase of the real clock and sky; Today's greeting uses it, so it says "Good evening" at night whatever the look.
 - **Text on the sky.** Text straight on the sky (not on glass or a sheet) uses `fg` and, for links, `link-sky` (`SKY_LINK`); the contrast gate checks them on every sky (`skyTextPairs`). `fg-2` and the accents fail at night there.
 - **Glass.** Use `glass` for a panel (with `rounded-panel`), `glass-sheet` for a denser reading surface and `glass-control` for buttons and chips. Do not set your own backgrounds on them. Text on glass uses the usual role utilities (`text-fg`, `text-fg-2`); the contrast test checks them over all 30 skies.
-- **Page sheet.** `Layout` wraps every page that is not redesigned in `page-sheet`. Never add `backdrop-filter`, `overflow` clipping, `z-index`, `transform`, `filter`, `contain` or `will-change` to it or to a wrapper between it and a page: that would trap the page's fixed overlays (confirms, drawers, toasts) under the glass menu. Page-local fixed bottom bars go at `bottom: var(--menu-clearance)`.
+- **Page sheet.** `Surface` wraps every page that is not on the sky in `page-sheet`. Never add `backdrop-filter`, `overflow` clipping, `z-index`, `transform`, `filter`, `contain` or `will-change` to it or to a wrapper between it and a page: that would trap the page's fixed overlays (confirms, drawers, toasts) under the glass menu. Page-local fixed bottom bars go at `bottom: var(--menu-clearance)`.
 - **Radii.** `rounded-sm` to `rounded-3xl` follow the scale in `tokens.json` (8, 12, 16, 20, 24, 28 px); `rounded-panel` (28 px) is for glass panels; `rounded-full` for the menu, chips and round buttons.
 - **Onest** is the only typeface (plus JetBrains Mono for code). There is no serif. Use the type scale, not arbitrary sizes.
 - **Contrast.** A change to the sky, glass or sheet tokens must still pass `npm run test:unit`: every text pair on `canvas`, `card` and `sheet` is checked over the glass and sheet layers on all 90 sky backgrounds.
@@ -186,7 +186,7 @@ New role utilities: `bg-sheet` (the sheet; use `ring-offset-sheet` for a focus r
 
 #### Making a page a sheet
 
-1. In `frontend/src/App.jsx`, declare its route outside the `<Route element={<ColumnPage />}>` group, next to `progress`, `topics/:id`, `grammar/library`, `lesson/:id`, `grammar/topics/:slug`, `dictionary` and `news/:id`. Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
+1. In `frontend/src/App.jsx`, declare its route with a plain `<Surface>` outside the `<Route element={<ColumnPage />}>` group, next to `progress`, `topics/:id`, `grammar/library`, `lesson/:id`, `grammar/topics/:slug` and `dictionary` (`news/:id` and `grammar` are pattern pages on the sky now). Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
 2. Make the page render a `Sheet` as its root. The `Sheet` draws the canvas and the sheet on it; put the content inside.
 
 ```jsx
@@ -341,7 +341,7 @@ News (`pages/News.jsx`, built from `components/news/FrontPage.jsx`) is a front p
 - **The newsprint tones are the third set of fixed colours**, `--newsprint` and `--newsprint-line` in `index.css`: warm `#EFE8D6` by day, `#1C1F26` by night. Use only `fg`, `fg-2`, `fg-3` or `accent` text on them (5.0:1 or more on both); the rule colour is decoration. Use them only for the front page.
 - **The filters look like tabs but are filter buttons** (`role="group"`, `aria-pressed`), like the level chips above.
 - **A postcard has no address lines and no shadow**, and its stamp is a short French word in a red dashed frame, named for screen readers by `stampLabel`. "Vu" marks a card already opened.
-- **An article is a sheet** with a kit `Tabs` for Vocabulary, Expressions and Grammar; the tabs wrap at 320 px. For a learner of English the French-only examples show as a quiet translation line, because the news generator writes French examples only.
+- **An article** (a Reading pattern page now; this is its Cahier form) has a kit `Tabs` for Vocabulary, Expressions and Grammar; the tabs wrap at 320 px. For a learner of English the French-only examples show as a quiet translation line, because the news generator writes French examples only.
 
 #### Icons
 
@@ -387,7 +387,7 @@ What the API gives the page: the stats carry `next_level` and `xp_to_next_level`
 
 ### The app shell (`Layout`)
 
-`components/Layout.jsx` renders the sky backdrop, the page in a scroll area that runs on behind the glass menu (the content ends with `--menu-clearance` of padding, which is also the bottom scroll padding; a fixed strip in the sky's ground colour fades the bottom edge, and a 20 px strip hung from the bottom of the header fades the top edge, both pointer-events-none and beside the scroll area, never around it; bottom UI in pages is lifted by `--menu-clearance`), the glass menu and the dictionary search, with a skip link to `<main id="main-content">`. A route declared outside the `ColumnPage` layout route in `App.jsx` is edge to edge; every other route sits in the centred column. Pages that are not redesigned sit on the `page-sheet`. The old sidebar, user menu and phone menu are gone. Details: spec, section 3.6.
+`components/Layout.jsx` renders the sky backdrop, the page in a scroll area that runs on behind the glass menu (the content ends with `--menu-clearance` of padding, which is also the bottom scroll padding; a fixed strip in the sky's ground colour fades the bottom edge, and a 20 px strip hung from the bottom of the header fades the top edge, both pointer-events-none and beside the scroll area, never around it; bottom UI in pages is lifted by `--menu-clearance`), the glass menu and the dictionary search, with a skip link to `<main id="main-content">`. Each page declares its surface at its route with `<Surface>`: routes in the `ColumnPage` group sit in the centred column, a sheet page declares a plain `<Surface>` and is edge to edge, and a sky page (`<Surface sky>`, with `focus` or `fill`) has no column. Pages that are not on the sky sit on the `page-sheet`. The old sidebar, user menu and phone menu are gone. Details: spec, section 3.6.
 
 ### Changing a token
 

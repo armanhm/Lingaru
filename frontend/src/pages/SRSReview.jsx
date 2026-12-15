@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef, useId, useMemo } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getSRSDueCards, submitSRSReview } from "../api/progress";
 import AudioPlayButton from "../components/AudioPlayButton";
@@ -85,15 +85,17 @@ function SwipeOverlay({ dx, dy, threshold }) {
 }
 
 /*
- * Each visit is one round. "Again" at the end links here anew: the location
- * gets a new key, and a fresh round asks for the due cards again.
+ * Each round is one mount of FlashcardRound. "Again" at the end (onAgain)
+ * starts the next with a new key: a fresh round asks for the due cards
+ * again, and its card takes focus once it shows, as the button is gone.
  */
 export default function SRSReview() {
-  const { key } = useLocation();
-  return <FlashcardRound key={key} />;
+  const [round, setRound] = useState(0);
+  const again = useCallback(() => setRound((r) => r + 1), []);
+  return <FlashcardRound key={round} onAgain={again} again={round > 0} />;
 }
 
-function FlashcardRound() {
+function FlashcardRound({ onAgain, again }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const frontId = useId();
@@ -114,9 +116,10 @@ function FlashcardRound() {
   const [exiting, setExiting] = useState(null);   // {x,y} target when flying off
   const startRef = useRef(null);
   const submittingRef = useRef(false);
-  // Set by the first reveal or rating; from then on each step hands focus
-  // to the card, as the control that had it is gone.
-  const steppedRef = useRef(false);
+  // Set by the first reveal or rating (from the start in a round begun with
+  // Again); from then on each step hands focus to the card, as the control
+  // that had it is gone.
+  const steppedRef = useRef(again);
 
   const flashcardLimit = user?.preferences?.flashcard_count ?? 20;
 
@@ -304,7 +307,7 @@ function FlashcardRound() {
           right={easyCount}
           total={reviewedCount}
           review={reviewedCount - easyCount}
-          againTo={HERE}
+          onAgain={onAgain}
           backTo={BACK_TO}
         />
       );

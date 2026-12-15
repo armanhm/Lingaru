@@ -261,28 +261,36 @@ describe("ExerciseCard", () => {
 
 describe("ExerciseEnd", () => {
   it("shows how many were right and what to review, with Again and Back", () => {
-    at(<ExerciseEnd right={5} total={8} review={3} againTo="/exercise" backTo="/practice" />);
+    at(<ExerciseEnd right={5} total={8} review={3} onAgain={() => {}} backTo="/practice" />);
     expect(screen.getByRole("heading", { name: "Session done" })).toBeInTheDocument();
     expect(screen.getByText("5 of 8 right")).toBeInTheDocument();
     expect(screen.getByText("3 to review")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Again" })).toHaveAttribute("href", "/exercise");
+    expect(screen.getByRole("button", { name: "Again" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Practice" })).toHaveAttribute("href", "/practice");
   });
 
+  it("Again calls the page's onAgain and leaves the address alone", async () => {
+    const onAgain = vi.fn();
+    at(<ExerciseEnd right={1} total={2} review={1} onAgain={onAgain} backTo="/practice" />);
+    await userEvent.click(screen.getByRole("button", { name: "Again" }));
+    expect(onAgain).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("where")).toBeNull();
+  });
+
   it("says when nothing is left to review, and in French", async () => {
-    const { unmount } = at(<ExerciseEnd right={2} total={2} review={0} againTo="/exercise" backTo="/practice" />);
+    const { unmount } = at(<ExerciseEnd right={2} total={2} review={0} onAgain={() => {}} backTo="/practice" />);
     expect(screen.getByText("Nothing to review")).toBeInTheDocument();
     unmount();
     await i18n.changeLanguage("fr");
-    at(<ExerciseEnd right={1} total={4} review={3} againTo="/exercise" backTo="/practice" />);
+    at(<ExerciseEnd right={1} total={4} review={3} onAgain={() => {}} backTo="/practice" />);
     expect(screen.getByText("1 réponse juste sur 4")).toBeInTheDocument();
     expect(screen.getByText("3 à revoir")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Recommencer" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Recommencer" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Retour à l'entraînement" })).toBeInTheDocument();
   });
 
   it("takes another back label", () => {
-    at(<ExerciseEnd right={1} total={1} review={0} againTo="/exercise" backTo="/today" backLabel="Back to Today" />);
+    at(<ExerciseEnd right={1} total={1} review={0} onAgain={() => {}} backTo="/today" backLabel="Back to Today" />);
     expect(screen.getByRole("link", { name: "Back to Today" })).toHaveAttribute("href", "/today");
   });
 });

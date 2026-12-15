@@ -255,12 +255,18 @@ describe("Flashcards", () => {
     expect(screen.getByText("2 to review")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: en.common.backToPractice })).toHaveAttribute("href", "/practice");
 
-    // Again restarts the due queue: the cards are asked for anew.
+    // Again restarts the due queue: the cards are asked for anew, on the same
+    // address (no remount on the location), and the new card takes focus.
     expect(getSRSDueCards).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole("link", { name: en.exercise.end.again }));
+    await user.click(screen.getByRole("button", { name: en.exercise.end.again }));
     await word("la bibliothèque");
     expect(getSRSDueCards).toHaveBeenCalledTimes(2);
     expect(screen.getByText("0 of 3")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("region", { name: "la bibliothèque" })).toHaveFocus());
+    // The new round counts from zero: one Easy is one of one right.
+    await user.keyboard(" 3");
+    await word("le marché");
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
   });
 
   it("shows progress in the bar and leaves with Escape", async () => {

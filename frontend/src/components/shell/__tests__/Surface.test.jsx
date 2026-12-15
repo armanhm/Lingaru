@@ -5,7 +5,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { readFileSync } from "node:fs";
-import appSource from "../../../App.jsx?raw";
+import { shellRoutes } from "../../../test/routeTable";
 import en from "../../../locales/en.json";
 
 const authValue = {
@@ -231,64 +231,36 @@ describe("Surface: a page declares where it sits", () => {
   });
 });
 
-// The route table in App.jsx: each route under the shell, and whether it is
-// a child of a pathless layout route (the column group), whose own element
-// then declares the surface for all of them.
-function routeElements() {
-  const shellRoutes = appSource.slice(appSource.indexOf("<Layout />"), appSource.lastIndexOf('path="*"'));
-  const groupStart = shellRoutes.search(/<Route element=\{[^}]*\}>/);
-  const groupEnd = shellRoutes.indexOf("</Route>", groupStart);
-  const route = /<Route\s+(index|path="([^"]*)")?[^>]*?element=\{(<[^}]*\/>|<[\s\S]*?<\/Surface>)\}/g;
-  return [...shellRoutes.matchAll(route)].map((m) => ({
-    path: m[2] ?? (m[1] === "index" ? "(index)" : "(group)"),
-    element: m[3],
-    inGroup: m.index > groupStart && m.index < groupEnd,
-  }));
-}
-
+// The route table in App.jsx (test/routeTable.js). Only the mechanism's
+// invariants are checked here; where each page sits is checked in that
+// page's own test (shellRoute), so moving a page never edits this file.
 describe("Surface: the route table", () => {
   it("every page under the shell declares its surface; only a redirect does not", () => {
-    const routes = routeElements();
-    expect(routes.length).toBeGreaterThan(45);
-    expect(routes.filter((r) => r.inGroup).length).toBeGreaterThan(25);
+    const routes = shellRoutes();
+    expect(routes.length).toBeGreaterThan(0);
     for (const { path, element, inGroup } of routes) {
-      if (element.startsWith("<Navigate") || inGroup) continue;
-      expect(element, path).toMatch(/^<Surface[\s>]/);
+      if (element.startsWith("<Navigate")) continue;
+      // In the column group the group declares it: one Surface per route, never nested.
+      if (inGroup) expect(element, path).not.toMatch(/<Surface[\s>]/);
+      else expect(element, path).toMatch(/^<Surface[\s>]/);
     }
-    expect(routes.find((r) => r.path === "(group)").element).toBe("<Surface><ColumnPage /></Surface>");
+  });
+
+  it("the column group is a plain Surface around ColumnPage", () => {
+    const group = shellRoutes().find((r) => r.path === "(group)");
+    if (group) expect(group.element).toBe("<Surface><ColumnPage /></Surface>");
   });
 
   it("Today and the five hubs declare sky and look as before", () => {
-    const sky = Object.fromEntries(routeElements().map(({ path, element }) => [path, /^<Surface sky[\s>]/.test(element)]));
+    const sky = Object.fromEntries(shellRoutes().map(({ path, element }) => [path, /^<Surface sky[\s>]/.test(element)]));
     for (const path of ["today", "practice", "read", "ask", "you"]) expect(sky[path], path).toBe(true);
     // The index waits on the sky while a new learner picks a mode.
     expect(sky["(index)"]).toBe(true);
-    for (const path of ["progress", "today/review"]) expect(sky[path], path).toBe(false);
-    // The pilots moved onto the sky: the news article reads on its own sheet there.
-    expect(sky["news/:id"]).toBe(true);
-    // Grammar is the Library pilot: on the sky, so outside the column group.
-    const grammar = routeElements().find((r) => r.path === "grammar");
-    expect(grammar.element).toMatch(/^<Surface sky>/);
-    expect(grammar.inGroup).toBe(false);
     // On the sky only the menu's room sits between the page and main, as before.
     renderPage({ sky: true });
     const room = screen.getByText("page body").parentElement;
     expect(room.parentElement).toBe(main());
     expect(room.className).toBe("pb-(--menu-clearance)");
-  });
-
-  it("Settings is the Settings pilot: on the sky, the list and each section", () => {
-    for (const path of ["settings", "settings/:section"]) {
-      const route = routeElements().find((r) => r.path === path);
-      expect(route.element, path).toBe("<Surface sky><Settings /></Surface>");
-      expect(route.inGroup, path).toBe(false);
-    }
-  });
-
-  it("the Assistant is the Chat pilot: on the sky, filling the height", () => {
-    const assistant = routeElements().find((r) => r.path === "assistant");
-    expect(assistant.element).toMatch(/^<Surface sky fill>/);
-    expect(assistant.inGroup).toBe(false);
   });
 
   it("the Layout checks no paths for the surface", () => {

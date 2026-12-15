@@ -57,6 +57,7 @@ vi.mock("../../hooks/useVoiceRecorder", async () => {
   };
 });
 
+import { shellRoute } from "../../test/routeTable";
 import Assistant from "../Assistant";
 import Layout from "../../components/Layout";
 import Surface from "../../components/shell/Surface";
@@ -126,6 +127,10 @@ beforeEach(() => {
 });
 
 describe("Assistant on the sky", () => {
+  it("is declared on the sky, filling the height, in App.jsx, outside the column group", () => {
+    expect(shellRoute("assistant")).toEqual({ element: "<Surface sky fill><Assistant /></Surface>", inGroup: false });
+  });
+
   it("sits on the sky and fills the height", async () => {
     const { container } = renderPage();
     await resumed();

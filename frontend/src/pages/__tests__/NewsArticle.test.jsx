@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import appSource from "../../App.jsx?raw";
+import { shellRoute } from "../../test/routeTable";
 import i18n from "../../i18n";
 import en from "../../locales/en.json";
 import fr from "../../locales/fr.json";
@@ -346,12 +346,10 @@ describe("NewsArticle", () => {
 
   it("the article sits on the sky with the menu", async () => {
     // App.jsx: the route declares <Surface sky>, outside the column group.
-    const shellRoutes = appSource.slice(appSource.indexOf("<Layout />"), appSource.lastIndexOf('path="*"'));
-    expect(shellRoutes).toContain('<Route path="news/:id" element={<Surface sky><NewsArticle /></Surface>} />');
-    const groupStart = shellRoutes.search(/<Route element=\{[^}]*\}>/);
-    const groupEnd = shellRoutes.indexOf("</Route>", groupStart);
-    const at = shellRoutes.indexOf('path="news/:id"');
-    expect(at < groupStart || at > groupEnd).toBe(true);
+    expect(shellRoute("news/:id")).toEqual({
+      element: "<Surface sky><NewsArticle /></Surface>",
+      inGroup: false,
+    });
 
     renderInShell();
     const title = await screen.findByRole("heading", { level: 1, name: "Le titre du jour" });

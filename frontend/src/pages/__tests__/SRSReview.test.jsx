@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import appSource from "../../App.jsx?raw";
+import { shellRoute } from "../../test/routeTable";
 import i18n from "../../i18n";
 import en from "../../locales/en.json";
 import fr from "../../locales/fr.json";
@@ -293,12 +293,10 @@ describe("Flashcards", () => {
 
   it("sits on the sky with focus chrome", async () => {
     // App.jsx: the route declares <Surface sky focus>, outside the column group.
-    const shellRoutes = appSource.slice(appSource.indexOf("<Layout />"), appSource.lastIndexOf('path="*"'));
-    expect(shellRoutes).toContain('<Route path="practice/srs" element={<Surface sky focus><SRSReview /></Surface>} />');
-    const groupStart = shellRoutes.search(/<Route element=\{[^}]*\}>/);
-    const groupEnd = shellRoutes.indexOf("</Route>", groupStart);
-    const at = shellRoutes.indexOf('path="practice/srs"');
-    expect(at < groupStart || at > groupEnd).toBe(true);
+    expect(shellRoute("practice/srs")).toEqual({
+      element: "<Surface sky focus><SRSReview /></Surface>",
+      inGroup: false,
+    });
 
     due();
     open();

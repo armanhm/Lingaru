@@ -11,6 +11,7 @@ const auth = vi.hoisted(() => ({ user: { target_language: "fr" } }));
 vi.mock("../../api/grammar", () => ({ getGrammarHub: api.getGrammarHub, getGrammarTopics: api.getGrammarTopics }));
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 
+import { shellRoute } from "../../test/routeTable";
 import GrammarHub from "../GrammarHub";
 
 const HUB = {
@@ -54,6 +55,10 @@ afterEach(async () => {
 });
 
 describe("GrammarHub", () => {
+  it("is declared on the sky in App.jsx, outside the column group", () => {
+    expect(shellRoute("grammar")).toEqual({ element: "<Surface sky><GrammarHub /></Surface>", inGroup: false });
+  });
+
   it("is a library in Practice: the eyebrow, the title and the learner's totals, on the sky", async () => {
     renderPage();
     const title = await screen.findByRole("heading", { level: 1, name: "Grammar Booster" });

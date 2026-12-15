@@ -55,6 +55,7 @@ vi.mock("../../api/core", () => ({
   toggleInterest: vi.fn(),
 }));
 
+import { shellRoute } from "../../test/routeTable";
 import Settings from "../Settings";
 
 const SECTION_KEYS = ["profile", "appearance", "learning", "games", "security", "memory", "mode"];
@@ -123,6 +124,12 @@ beforeEach(async () => {
 });
 
 describe("Settings: the sections", () => {
+  it("the list and each section are declared on the sky in App.jsx, outside the column group", () => {
+    for (const path of ["settings", "settings/:section"]) {
+      expect(shellRoute(path), path).toEqual({ element: "<Surface sky><Settings /></Surface>", inGroup: false });
+    }
+  });
+
   it("the seven sections are the section list, in order", () => {
     renderAt("/settings");
     const links = within(sectionList()).getAllByRole("link");

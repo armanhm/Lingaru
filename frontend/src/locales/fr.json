@@ -35,7 +35,9 @@
     "showTranslation": "Afficher la traduction",
     "hideTranslation": "Masquer la traduction",
     "listen": "Écouter « {{text}} »",
-    "stopAudio": "Arrêter l'audio"
+    "stopAudio": "Arrêter l'audio",
+    "tools": "Outils de lecture",
+    "lookUp": "Cherche-le"
   },
 
   "notebook": {
@@ -751,7 +753,7 @@
     "sourceLabel": "Source",
     "readOriginal": "Lire l'article original",
     "listenArticle": "Écouter l'article",
-    "learnFromArticle": "Apprenez à partir de cet article",
+    "wordsInArticle": "Les mots de l'article",
     "tabs": {
       "vocabulary": "Vocabulaire",
       "expressions": "Expressions",

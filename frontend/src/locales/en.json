@@ -35,7 +35,9 @@
     "showTranslation": "Show the translation",
     "hideTranslation": "Hide the translation",
     "listen": "Listen to \"{{text}}\"",
-    "stopAudio": "Stop audio"
+    "stopAudio": "Stop audio",
+    "tools": "Reading tools",
+    "lookUp": "Look it up"
   },
 
   "notebook": {
@@ -751,7 +753,7 @@
     "sourceLabel": "Source",
     "readOriginal": "Read the original article",
     "listenArticle": "Listen to the article",
-    "learnFromArticle": "Learn from this article",
+    "wordsInArticle": "Words in this article",
     "tabs": {
       "vocabulary": "Vocabulary",
       "expressions": "Expressions",

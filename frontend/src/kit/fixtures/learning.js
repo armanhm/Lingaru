@@ -41,6 +41,48 @@ const DUE_CARDS = {
   ],
 };
 
+// One made-up news article (/news/7), so the Reading pattern can be checked
+// in a frame: its vocabulary and expressions occur in the text, so words are
+// marked. A learner of English reads the same article the other way round.
+const ARTICLE_FR =
+  "À Lyon, une bibliothèque de quartier reste ouverte jusqu'à deux heures du matin pendant l'hiver. " +
+  "Les étudiants viennent y réviser au chaud, et des familles passent après le dîner pour emprunter des livres.\n\n" +
+  "« Le soir, c'est plus calme, on se concentre mieux », explique Camille, une habituée. " +
+  "La mairie veut maintenant essayer la même idée dans deux autres quartiers, et elle a le vent en poupe.";
+const ARTICLE_EN =
+  "In Lyon, a neighbourhood library stays open until two in the morning during the winter. " +
+  "Students come to revise in the warm, and families drop by after dinner to borrow books.\n\n" +
+  "\"In the evening it is quieter, you focus better,\" says Camille, a regular. " +
+  "The town hall now wants to try the same idea in two other neighbourhoods, and it has the wind in its sails.";
+const NEWS_ARTICLE = {
+  id: 7,
+  title: "Une bibliothèque ouverte toute la nuit",
+  summary: "A Lyon library stays open late in winter.",
+  topic: "society",
+  level: "B1",
+  read_minutes: 3,
+  generated_at: "2026-12-14T08:00:00Z",
+  source_name: "Le Journal de Lingaru",
+  source_url: "",
+  article_fr: ARTICLE_FR,
+  article_en: ARTICLE_EN,
+  seen: true,
+  interacted: true,
+  vocabulary: [
+    { french: "réviser", english: "revise", pos: "verbe", example_fr: "Je révise mes verbes le soir." },
+    { french: "emprunter", english: "borrow", pos: "verbe", example_fr: "Tu peux emprunter mon livre." },
+    { french: "une habituée", english: "a regular", pos: "nom", example_fr: "C'est une habituée du café." },
+    { french: "la mairie", english: "the town hall", pos: "nom", example_fr: "La mairie ouvre à neuf heures." },
+  ],
+  expressions: [
+    { fr: "le vent en poupe", en: "the wind in its sails", note: "To be doing well." },
+    { fr: "au chaud", en: "in the warm", note: "Somewhere warm and cosy." },
+  ],
+  grammar_points: [
+    { title: "Le pronom y", explanation: "Y remplace un lieu déjà nommé.", example_fr: "Les étudiants viennent y réviser." },
+  ],
+};
+
 const AGENT = {
   slug: "tuteur",
   name: "Tuteur de conjugaison",
@@ -59,6 +101,8 @@ export const learningRoutes = [
   { method: "get", path: "/progress/srs/due/", reply: ({ learner }) => ({ count: 6, cards: DUE_CARDS[learner] }) },
   { method: "post", path: "/progress/srs/review/", reply: () => ({}) },
   { method: "get", path: "/content/vocabulary/random/", reply: ({ learner }) => WORDS[learner] },
+  { method: "get", path: /^\/news\/\d+\/$/, reply: () => NEWS_ARTICLE },
+  { method: "post", path: /^\/news\/\d+\/interact\/$/, reply: () => ({}) },
   // One made-up agent, so /agents/<slug> can be checked in a frame (the
   // composer above the menu).
   { method: "get", path: /^\/agents\/[^/]+\/$/, reply: () => AGENT },

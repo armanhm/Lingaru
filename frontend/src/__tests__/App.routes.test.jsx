@@ -119,7 +119,6 @@ describe("App routes: the glass sheet and the column", () => {
       ["/lesson/5", "Lesson page", "/topics", "Topics page"],
       ["/grammar/library", "Grammar library page", "/grammar", "Grammar hub page"],
       ["/grammar/topics/passe-compose", "Grammar topic page", "/grammar", "Grammar hub page"],
-      ["/news/7", "News article page", "/news", "News page"],
     ];
     for (const [full, fullText, front, frontText] of pairs) {
       let view = renderAt(full);
@@ -132,6 +131,18 @@ describe("App routes: the glass sheet and the column", () => {
       expect(column(), front).toContainElement(screen.getByText(frontText));
       view.unmount();
     }
+  });
+
+  it("puts the news article on the sky, outside the column, while /news keeps the column", async () => {
+    let view = renderAt("/news/7");
+    expect(await screen.findByText("News article page")).toBeInTheDocument();
+    expect(sheet()).toBeNull();
+    expect(column()).toBeNull();
+    view.unmount();
+    view = renderAt("/news");
+    expect(await screen.findByText("News page")).toBeInTheDocument();
+    expect(column()).toContainElement(screen.getByText("News page"));
+    view.unmount();
   });
 
   it("non-redesigned pages sit on the glass sheet: /settings does, /today does not", async () => {

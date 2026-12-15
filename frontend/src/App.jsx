@@ -108,7 +108,7 @@ export default function App({ sky = null }) {
           <Route path="grammar/library" element={<Surface><GrammarLibrary /></Surface>} />
           <Route path="grammar/topics/:slug" element={<Surface><GrammarTopic /></Surface>} />
           <Route path="dictionary" element={<Surface><Dictionary /></Surface>} />
-          <Route path="news/:id" element={<Surface><NewsArticle /></Surface>} />
+          <Route path="news/:id" element={<Surface sky><NewsArticle /></Surface>} />
           <Route path="assistant" element={<Surface fill><Assistant /></Surface>} />
           {/* Exercises sit on the sky in focus: the header and the menu step
              aside, and the page's own bar leads back. */}

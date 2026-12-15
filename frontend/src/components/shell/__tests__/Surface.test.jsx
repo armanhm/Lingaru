@@ -263,7 +263,9 @@ describe("Surface: the route table", () => {
     for (const path of ["today", "practice", "read", "ask", "you"]) expect(sky[path], path).toBe(true);
     // The index waits on the sky while a new learner picks a mode.
     expect(sky["(index)"]).toBe(true);
-    for (const path of ["settings", "progress", "assistant", "today/review", "news/:id"]) expect(sky[path], path).toBe(false);
+    for (const path of ["settings", "progress", "assistant", "today/review"]) expect(sky[path], path).toBe(false);
+    // The pilots moved onto the sky: the news article reads on its own sheet there.
+    expect(sky["news/:id"]).toBe(true);
     // On the sky only the menu's room sits between the page and main, as before.
     renderPage({ sky: true });
     const room = screen.getByText("page body").parentElement;

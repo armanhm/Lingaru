@@ -476,24 +476,51 @@ It replaced the path lists (`REDESIGNED`, `onGlassSheet`, `fullHeight` in the La
 
 ### The patterns
 
-| Pattern | Declaration | Pieces and main props |
-|---|---|---|
-| Exercise (`patterns/exercise/`) | `<Surface sky focus>` | `ExerciseBar` (`title`, `done`, `total`, `backTo`), `ExerciseCard` (`labelledBy`), `AnswerButtons` (`options` of `{ key, label, tone, onChoose }`, up to four, `label`, `keysHint`, `disabled`), `ExerciseEnd` (`right`, `total`, `review`, `againTo`, `backTo`), `useExerciseKeys` (`bindings`, `onLeave`), `focusExerciseCard()` |
-| Reading (`patterns/reading/`) | `<Surface sky>` | `ReadingSheet` (`back`, `meta`, `title`, `titleRef`), `ReadingMeta` (`chips`), `MarkedText` (`text`, `items` of `{ text, meaning }`, `lang`, `meaningLang`, `action`), `WordCard`, `ReadingTools` (`listen`, `translation`), `markWords(text, items)` |
-| Library (`patterns/library/`) | `<Surface sky>` | `LibraryHeader` (`eyebrow`, `title`, `line`, `filters`), `ContinueCard` (`label`, `title`, `line`, `progress`, `to`), `StatCard` (`label`, `value`, `action`), `TileGrid` (`label`), `Tile` (`title`, `status`, `progress`, `to`), all inside `LIBRARY_PAGE` |
-| Chat (`patterns/chat/`) | `<Surface sky fill>` | `ChatThread` (`label`, `composer`), `Bubble` (`from` me or tutor, `label`, `action`, `footer`), `Correction` (`wrong`, `right`, `why`), `Composer` (`label`, `sendLabel`, slots `voice`, `tools`, `above`, `hint`), `ChatSideList` (`items`, `onSelect`, `onNew`) |
-| Settings (`patterns/settings/`) | `<Surface sky>` | `SettingsLayout` (`title`, `sections`, `current`, `basePath`, children as a function of the section key), `SettingsGroup` (`title`, `description`, `tone`), `SettingsRow` (`label`, `hint`, `control`, `htmlFor`), `Segmented`, `Stepper` |
+| Pattern | Declaration | Pieces and main props | Shared classes (`styles.js`) |
+|---|---|---|---|
+| Exercise (`patterns/exercise/`) | `<Surface sky focus>` | `ExerciseBar` (`title`, `done`, `total`, `backTo`), `ExerciseCard` (`labelledBy`), `AnswerButtons` (`options` of `{ key, label, tone, onChoose }`, up to `MAX_ANSWERS`, `label`, `keysHint`, `disabled`), `ExerciseFeedback` (`correct`, `given`, `expected`, `why`, `lang`), `ExerciseEnd` (`right`, `total`, `review`, `onAgain`, `backTo`, `backLabel`), `useExerciseKeys` (`bindings`, `onLeave`), `focusExerciseCard()` | `EXERCISE_PAGE`, `EXERCISE_BODY`, `EXERCISE_ACTION` (`primary`, `secondary`), `MAX_ANSWERS` |
+| Reading (`patterns/reading/`) | `<Surface sky>` | `ReadingSheet` (`back`, `meta`, `title`, `titleRef`), `ReadingMeta` (`chips`), `MarkedText` (`text`, `items` of `{ text, meaning }`, `lang`, `meaningLang`, `action`), `WordCard`, `ReadingTools` (`listen`, `translation`), `markWords(text, items)` | `READING_FOCUS` (on the sheet), `READING_TOOL` |
+| Library (`patterns/library/`) | `<Surface sky>` | `LibraryHeader` (`eyebrow`, `title`, `line`, `filters`), `ContinueCard` (`label`, `title`, `line`, `progress`, `to`), `StatCard` (`label`, `value`, `action`), `TileGrid` (`label`), `Tile` (`title`, `status`, `progress`, `to`), all inside `LIBRARY_PAGE` | `LIBRARY_PAGE`, `LIBRARY_SKY_LINK` |
+| Chat (`patterns/chat/`) | `<Surface sky fill>` | `ChatThread` (`label`, `composer`), `Bubble` (`from` me or tutor, `label`, `action`, `footer`), `Correction` (`wrong`, `right`, `why`), `Composer` (`label`, `sendLabel`, slots `voice`, `tools`, `above`, `hint`), `ChatSideList` (`items`, `onSelect`, `onNew`) | `CHAT_PAGE`, `CHAT_TOOL` |
+| Settings (`patterns/settings/`) | `<Surface sky>` | `SettingsLayout` (`title`, `sections`, `current`, `basePath`, children as a function of the section key), `SettingsGroup` (`title`, `description`, `tone`, `level`: 3 under `SettingsLayout`, 2 on a page of its own), `SettingsRow` (`label`, `hint`, `control`, `htmlFor`), `Segmented`, `Stepper` | `SETTINGS_PAGE`, `SETTINGS_FIELD` |
+
+Every pattern keeps its shared classes in its own `styles.js`, named `<PATTERN>_<NAME>`, and its barrel (`index.js`) exports them; a component file exports components only. The focus ring on glass and on the sky is `GLASS_FOCUS` (`components/ui/focus.js`), defined once and used by every pattern and page; only the sheets have their own (`SHEET_FOCUS`, `READING_FOCUS`), offset over the sheet.
+
+### What every pattern shares
+
+`components/patterns/index.js` holds the pieces that are not one pattern's:
+
+| Piece | Use |
+|---|---|
+| `PageState` (`kind`, `message`, `on`, `action`, `onRetry`, `messageRef`, `id`) | The loading, empty and error states of every pattern page, in one calm voice. **Loading** is a quiet line announced as a status (`common.loading` unless `message` names what loads), never a skeleton: `fg` on the sky, `fg-2` inside a panel. **Empty** is one plain `fg` line with an optional `action`. **Error** is one line in `err`, an alert, with Retry when the page passes `onRetry`; `messageRef` goes to `useRetryFocus`. `on="sky"` (the default) is a state straight on the sky: empty and error then stand on their own glass panel, because `err` is gated on glass and the sheet, not on the sky. `on="panel"` is a state inside a glass panel, a card or a sheet: no box of its own. The Layout's loading line uses it too. |
+| `StruckAnswer` (internal) | The wrong answer struck through in `err` with the right one beside it in `ok`, each with a hidden label for a screen reader. Chat's `Correction` and the Exercise's `ExerciseFeedback` are built on it. |
+
+`ExerciseFeedback` is the result of an answer, in the card under the answer area: a right answer says "Right" and shows it in `ok`; a wrong one says "Not quite", strikes the learner's answer through and puts the right one beside it, then an optional short why. The verdict is a word, never only a colour, and the whole result is announced once in a polite status. A page keys it by the question, so each answer is announced anew.
 
 ### Rules every pattern page follows
 
 - **On-sky text.** Text straight on the sky uses the on-sky tokens (`fg`, `link-sky`), never a muted token; muted tokens are only for glass and sheet. Glass panels, bubbles and cards carry their own contrast.
 - **The learner's bubble** has its own sky layer, the `sky.bubble` token (utility `glass-bubble`). `fg` on it is gated over every phase and weather (`bubbleTextPairs` in the contrast gate). A `Correction` brings its own sheet-filled inset so `err` and `ok` keep their contrast.
 - **The reading sheet** uses `--sheet-fill` with no backdrop filter, like the page sheet, so it never becomes the containing block of a fixed overlay.
-- **Focus.** Every exercise page calls `focusExerciseCard()` itself after a step that removes the control that had focus (a reveal, an answer, the end), but not on first load. Keys: Escape leaves, digits choose answers, and a page binds its own keys through `useExerciseKeys` without reusing another part's keys.
+- **Focus.** Every exercise page calls `focusExerciseCard()` itself after a step that removes the control that had focus (a reveal, an answer, the end, a Retry, a new round), but not on first load. Keys: Escape leaves, digits choose answers, and a page binds its own keys through `useExerciseKeys` without reusing another part's keys. The hook reads the latest bindings from the same commit as the DOM, so a key pressed the moment a timed step shows its next item is not lost.
+- **Again.** `ExerciseEnd`'s "Again" is a button that calls the page's `onAgain`; the page starts a new round itself (Flashcards remounts its round with a new key) and asks for its items anew. Nothing depends on the address.
+- **States.** Loading, empty and error are `PageState`, never written by hand. A page that can load again passes `onRetry` and keeps `useRetryFocus`. An exercise's designed "nothing to do" card (Flashcards' "nothing due") and its end are its own cards, not empty states.
 - **First occurrence marking.** `markWords` marks a word or phrase once, at its first occurrence, whole words only, longest first, ignoring case and accents' composition. Only the text being learned is marked, never its translation. A marked word opens a `WordCard`; its action is the dictionary link (`?word=`).
 - **Bottom bars** sit above the menu (`--menu-clearance`), and nothing a pattern adds creates a containing block for fixed overlays.
 - **Settings sections** live in the URL, `/settings/:section`; on a phone `/settings` is the section list. The width is read while rendering (a media query), so nothing flips after the first paint.
 - A new colour is a token in `tokens.json` and joins `contrastPairs`. WCAG AA on glass, the sheet and the sky, visible keyboard focus on glass, 320 px, reduced motion, English and French strings with identical keys, no emoji, no em-dash.
+
+### Checking where a page sits
+
+Each page checks its own route, in its own test, one way: `shellRoute(path)` from `src/test/routeTable.js` reads the route from `App.jsx` (whitespace folded) and says whether it is in the column group.
+
+```js
+import { shellRoute } from "../../test/routeTable";
+
+expect(shellRoute("news/:id")).toEqual({ element: "<Surface sky><NewsArticle /></Surface>", inGroup: false });
+```
+
+`components/shell/__tests__/Surface.test.jsx` checks only the mechanism (every route under the shell declares a `Surface` or redirects, the column group's children never do, the group is a plain `Surface` around `ColumnPage`, the hubs are on the sky), so moving a page never edits it.
 
 ### The map the place projects follow
 

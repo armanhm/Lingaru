@@ -185,6 +185,26 @@ describe("Settings: the sections", () => {
     }
   });
 
+  it("on a wide screen every section begins with a group's glass panel, level with the section list", () => {
+    screenWidth(true);
+    for (const key of SECTION_KEYS) {
+      const view = renderAt(`/settings/${key}`);
+      const column = screen.getByRole("heading", { level: 2 }).closest("section");
+      const panel = column.querySelector(".glass");
+      expect(panel?.matches("[data-settings-group]"), key).toBe(true);
+      // The group's title is in its panel, at the top.
+      expect(panel.firstElementChild.querySelector("h3"), key).not.toBeNull();
+      // Before the panel: only what wide screens keep for screen readers.
+      for (const el of column.querySelectorAll("*")) {
+        if (el === panel) break;
+        if (el.contains(panel)) continue;
+        if (el.closest(".lg\\:sr-only")) continue;
+        throw new Error(`${key}: <${el.tagName.toLowerCase()}> "${el.textContent}" stands above the first panel`);
+      }
+      view.unmount();
+    }
+  });
+
   it("keeps no strings for the eyebrow, subtitle and appearance heading it no longer shows", async () => {
     const fr = (await import("../../locales/fr.json")).default;
     for (const strings of [en.settings, fr.settings]) {

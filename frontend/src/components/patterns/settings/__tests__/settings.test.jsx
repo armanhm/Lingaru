@@ -178,6 +178,43 @@ describe("SettingsLayout", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Appearance" })).toHaveFocus();
   });
 
+  it("both columns begin with a glass edge: the section's first visible box is a group's panel", () => {
+    screenWidth(true);
+    render(
+      <MemoryRouter initialEntries={["/settings/profile"]}>
+        <SettingsLayout title="Settings" sections={SECTIONS} current="profile" basePath="/settings">
+          {() => (
+            <form>
+              <SettingsGroup title="Account" description="How you appear">
+                <SettingsRow label="Name" control={<span>Camille</span>} />
+              </SettingsGroup>
+            </form>
+          )}
+        </SettingsLayout>
+      </MemoryRouter>,
+    );
+    // Left: the list's first box is its glass panel.
+    expect(list().firstElementChild).toHaveClass("glass");
+    // Right: before the first glass panel there is only the section's h2,
+    // which wide screens keep for screen readers alone (lg:sr-only); nothing
+    // on the way down to the panel adds room above it.
+    const column = screen.getByRole("heading", { level: 2, name: "Profile" }).closest("section");
+    const panel = column.querySelector(".glass");
+    expect(panel).toBe(screen.getByRole("region", { name: "Account" }));
+    expect(within(panel).getByRole("heading", { level: 3, name: "Account" })).toBeInTheDocument();
+    for (const el of column.querySelectorAll("*")) {
+      if (el === panel) break;
+      if (el.contains(panel)) {
+        expect(el.className, el.tagName).not.toMatch(/(^|\s)(lg:)?(mt|pt|my|py|m|p)-/);
+        continue;
+      }
+      expect(el.tagName, el.textContent).toBe("H2");
+      expect(el).toHaveClass("lg:sr-only");
+    }
+    // Both columns start the grid's row at its top.
+    expect(column.parentElement).toHaveClass("lg:items-start");
+  });
+
   it("text on the sky uses the on-sky roles; the list is glass", () => {
     renderAt("/settings/profile");
     expect(screen.getByRole("heading", { level: 1 }).className).not.toMatch(MUTED);
@@ -188,18 +225,26 @@ describe("SettingsLayout", () => {
 });
 
 describe("SettingsGroup and SettingsRow", () => {
-  it("a group is a titled glass panel; its title and line sit on the sky", () => {
+  it("a group is one glass panel: its title and line are the panel's header, then the rows", () => {
     render(
       <SettingsGroup title="Flashcards" description="Your daily review">
         <SettingsRow label="Cards" control={<span>20</span>} />
       </SettingsGroup>,
     );
     const group = screen.getByRole("region", { name: "Flashcards" });
+    // The group itself is the panel, so it begins with a glass edge.
+    expect(group).toHaveClass("glass", "rounded-panel");
     const title = within(group).getByRole("heading", { level: 3, name: "Flashcards" });
-    expect(title.className).not.toMatch(MUTED);
-    expect(within(group).getByText("Your daily review").className).not.toMatch(MUTED);
-    expect(within(group).getByText("Cards").closest(".glass")).not.toBeNull();
-    expect(title.closest(".glass")).toBeNull();
+    const line = within(group).getByText("Your daily review");
+    // The header is the panel's first child and holds the title, then the line.
+    const header = group.firstElementChild;
+    expect(header).toContainElement(title);
+    expect(header).toContainElement(line);
+    expect(title.closest(".glass")).toBe(group);
+    expect(within(group).getByText("Cards").closest(".glass")).toBe(group);
+    // On glass: the title in fg, the line in fg-2 (a muted role glass carries).
+    expect(title).toHaveClass("text-fg");
+    expect(line).toHaveClass("text-fg-2");
   });
 
   it("a group's heading is an h3 by default; a page outside SettingsLayout sets its level", () => {
@@ -334,13 +379,15 @@ describe("Settings pattern details", () => {
     expect(screen.getByRole("radio", { name: "Français" })).toBeInTheDocument();
   });
 
-  it("a danger group edges its panel in the error colour; its title stays on-sky", () => {
+  it("a danger group edges its panel in the error colour; its title heads the same panel", () => {
     render(
-      <SettingsGroup title="Danger zone" tone="danger">
+      <SettingsGroup title="Danger zone" description="Cannot be undone" tone="danger">
         <p>Delete</p>
       </SettingsGroup>,
     );
-    expect(screen.getByText("Delete").closest(".glass")).toHaveClass("outline-err");
-    expect(screen.getByRole("heading", { name: "Danger zone" }).className).not.toMatch(MUTED);
+    const panel = screen.getByText("Delete").closest(".glass");
+    expect(panel).toHaveClass("outline-err");
+    expect(screen.getByRole("heading", { name: "Danger zone" }).closest(".glass")).toBe(panel);
+    expect(screen.getByRole("heading", { name: "Danger zone" })).toHaveClass("text-fg");
   });
 });

@@ -1,5 +1,5 @@
-// Today's session for Camille, mid-way: the first two questions answered
-// (one right, one with its correction), three still open.
+// Today's session for Camille, mid-way: the first two of eight questions
+// answered (one right, one with its correction), six still open.
 
 function localIsoDate(d = new Date()) {
   const pad = (n) => String(n).padStart(2, "0");
@@ -75,6 +75,15 @@ export const TODAY_FR = {
       options: ["calme", "calmement", "calmer"],
     },
     { id: "q5", kind: "short", prompt: "Traduis : to borrow a book" },
+    { id: "q6", kind: "true_false", prompt: "Les étudiants viennent à la bibliothèque pour réviser au chaud." },
+    {
+      id: "q7",
+      kind: "mcq",
+      lang: "fr",
+      prompt: "Complète : « Le soir, on se concentre … »",
+      options: ["mieux", "meilleur", "bon"],
+    },
+    { id: "q8", kind: "short", prompt: "Écris l'adverbe en -ment de « calme »." },
   ],
   examples: [
     { fr: "J'emprunte deux livres par semaine.", en: "I borrow two books a week.", point: "" },
@@ -92,11 +101,11 @@ export const TODAY_FR = {
   steps: [
     "Chose 2 of your recurring mistakes: passer with être, adverbs in -ment",
     "Found an article on culture, one of your interests",
-    "Wrote 5 questions at your level (B1)",
+    "Wrote 8 questions at your level (B1)",
     "Added the weather in Toronto",
   ],
   answered: 2,
-  total: 5,
+  total: 8,
   score: 1,
   targets: [
     { key: "grammar.passe-compose-etre", label_fr: "passer avec être", label_en: "passer with être", kind: "grammar" },

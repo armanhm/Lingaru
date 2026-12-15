@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
 
@@ -478,6 +478,174 @@ describe("Today", () => {
   });
 });
 
+// Eight questions, the most a session holds; `answered` of them (from the
+// first) come back answered, as when the session reopens.
+function eight(answered = 0) {
+  return Array.from({ length: 8 }, (_, i) => ({
+    id: `q${i + 1}`,
+    kind: "mcq",
+    prompt: `Question ${i + 1} ?`,
+    options: [`oui ${i + 1}`, `non ${i + 1}`],
+    lang: "fr",
+    ...(i < answered
+      ? { answer: { given: `oui ${i + 1}`, correct: true, expected: `oui ${i + 1}`, explanation: `Pourquoi ${i + 1}.` } }
+      : {}),
+  }));
+}
+const question = (n) => screen.getByText(`Question ${n} ?`).closest("li");
+const practiceList = () => screen.getByRole("list", { name: "Practice" });
+
+describe("Today's practice panel shows a part, and the rest on demand", () => {
+  it("shows the first three questions not yet answered, and a way to all eight", async () => {
+    getToday.mockResolvedValue(reply({ items: eight(0), total: 8 }));
+    renderToday();
+    await screen.findByText("Question 1 ?");
+    for (const n of [1, 2, 3]) expect(question(n)).not.toHaveAttribute("hidden");
+    for (const n of [4, 5, 6, 7, 8]) expect(question(n)).toHaveAttribute("hidden");
+    const all = screen.getByRole("button", { name: "Show all 8 questions" });
+    expect(all).toHaveAttribute("aria-expanded", "false");
+    expect(all).toHaveAttribute("aria-controls", practiceList().id);
+    // Nothing is answered yet: no fold line.
+    expect(screen.queryByText(/answered$/)).toBeNull();
+  });
+
+  it("opens all eight, and closes again", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(reply({ items: eight(0), total: 8 }));
+    renderToday();
+    await user.click(await screen.findByRole("button", { name: "Show all 8 questions" }));
+    for (let n = 1; n <= 8; n++) expect(question(n)).not.toHaveAttribute("hidden");
+    const less = screen.getByRole("button", { name: "Show less" });
+    expect(less).toHaveAttribute("aria-expanded", "true");
+    await user.click(less);
+    expect(question(8)).toHaveAttribute("hidden");
+    expect(screen.getByRole("button", { name: "Show all 8 questions" })).toHaveFocus();
+  });
+
+  it("folds the questions answered before into one quiet line, with Show", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(reply({ items: eight(5), total: 8 }));
+    renderToday();
+    await screen.findByText("Question 6 ?");
+    for (const n of [1, 2, 3, 4, 5]) expect(question(n)).toHaveAttribute("hidden");
+    for (const n of [6, 7, 8]) expect(question(n)).not.toHaveAttribute("hidden");
+    expect(screen.getByText("5 answered")).toBeInTheDocument();
+    // Every question left shows, so there is no "Show all".
+    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+    const show = screen.getByRole("button", { name: "Show the 5 answered questions" });
+    expect(show).toHaveTextContent(/^Show$/);
+    expect(show).toHaveAttribute("aria-expanded", "false");
+    expect(show).toHaveAttribute("aria-controls", practiceList().id);
+    await user.click(show);
+    for (let n = 1; n <= 8; n++) expect(question(n)).not.toHaveAttribute("hidden");
+    const hide = screen.getByRole("button", { name: "Hide the 5 answered questions" });
+    expect(hide).toHaveAttribute("aria-expanded", "true");
+    expect(hide).toHaveFocus();
+    await user.click(hide);
+    expect(question(1)).toHaveAttribute("hidden");
+  });
+
+  it("keeps a question answered on this visit in view, with focus on its correction, and brings the next one in", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(reply({ items: eight(0), total: 8 }));
+    answerToday.mockResolvedValue({ data: { correct: true, expected: "oui 1", explanation: "Bien.", answered: 1, total: 8, score: 1 } });
+    renderToday();
+    await user.click(await screen.findByRole("button", { name: "oui 1" }));
+    const block = (await screen.findByText("Bien.")).closest("[tabindex='-1']");
+    await waitFor(() => expect(block).toHaveFocus());
+    expect(question(1)).not.toHaveAttribute("hidden");
+    // Still three to answer in view: the fourth comes in.
+    for (const n of [2, 3, 4]) expect(question(n)).not.toHaveAttribute("hidden");
+    expect(question(5)).toHaveAttribute("hidden");
+    expect(screen.getByText("1/8")).toBeInTheDocument();
+    // Answered on this visit, it is not folded away under the learner.
+    expect(screen.queryByText("1 answered")).toBeNull();
+  });
+
+  it("never hides the question that has focus", async () => {
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(reply({ items: eight(5), total: 8 }));
+    renderToday();
+    await user.click(await screen.findByRole("button", { name: "Show the 5 answered questions" }));
+    const notUseful = within(question(2)).getByRole("button", { name: "Not useful" });
+    notUseful.focus();
+    // The fold closes without taking focus (a click that does not move it).
+    fireEvent.click(screen.getByRole("button", { name: "Hide the 5 answered questions" }));
+    expect(question(2)).not.toHaveAttribute("hidden");
+    expect(question(1)).toHaveAttribute("hidden");
+    expect(notUseful).toHaveFocus();
+  });
+
+  it("a finished session folds its questions and shows the end as before", async () => {
+    getToday.mockResolvedValue(reply({ items: eight(8), total: 8 }));
+    renderToday();
+    expect(await screen.findByText("8 answered")).toBeInTheDocument();
+    for (let n = 1; n <= 8; n++) expect(question(n)).toHaveAttribute("hidden");
+    expect(screen.getByText("8 of 8 answered, 8 right")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Examples" })).toBeInTheDocument();
+  });
+
+  it("says it in French, with tu", async () => {
+    await i18n.changeLanguage("fr");
+    getToday.mockResolvedValue(reply({ items: eight(2), total: 8 }));
+    renderToday();
+    expect(await screen.findByRole("button", { name: "Afficher les 8 questions" })).toBeInTheDocument();
+    expect(screen.getByText("2 réponses données")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Afficher tes 2 réponses" })).toHaveTextContent(/^Afficher$/);
+  });
+});
+
+describe("Today's long panels show a part, and the rest on demand", () => {
+  // jsdom lays nothing out: a clamped block says its content is tall.
+  let restore = () => {};
+  function tall(content = 900, clamp = 384) {
+    const define = (name, get) => Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get });
+    define("scrollHeight", function () {
+      return this.hasAttribute("data-expandable-clamp") ? content : 0;
+    });
+    // The probe that turns the clamp's CSS length into pixels.
+    define("offsetHeight", function () {
+      return this.hasAttribute("data-expandable-probe") ? clamp : 0;
+    });
+    restore = () => {
+      delete HTMLElement.prototype.scrollHeight;
+      delete HTMLElement.prototype.offsetHeight;
+    };
+  }
+  afterEach(() => restore());
+
+  it("a short article and examples stay whole, with no toggle", async () => {
+    getToday.mockResolvedValue(reply({ items: answeredItems(3) }));
+    renderToday();
+    const read = (await screen.findByRole("heading", { name: "Read" })).closest("section");
+    expect(within(read).queryByRole("button", { name: "Show more" })).toBeNull();
+    const examples = screen.getByRole("heading", { name: "Examples" }).closest("section");
+    expect(within(examples).queryByRole("button", { name: "Show more" })).toBeNull();
+  });
+
+  it("a long article body is clamped with a soft edge, and opens on demand", async () => {
+    tall();
+    const user = userEvent.setup();
+    getToday.mockResolvedValue(reply({ items: answeredItems(3) }));
+    renderToday();
+    const read = (await screen.findByRole("heading", { name: "Read" })).closest("section");
+    const more = within(read).getByRole("button", { name: "Show more" });
+    const clamp = document.getElementById(more.getAttribute("aria-controls"));
+    expect(clamp).toContainElement(within(read).getByText("Le marché ouvre tôt."));
+    expect(clamp.className).toMatch(/mask-/);
+    // The title, the key words and the Ask panel stay outside the clamp.
+    expect(clamp).not.toContainElement(within(read).getByText("Le marché du matin"));
+    expect(clamp).not.toContainElement(within(read).getByText("market"));
+    await user.click(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    expect(more).toHaveAccessibleName("Show less");
+    expect(clamp.className).not.toMatch(/mask-/);
+    // A long list of examples is clamped the same way.
+    const examples = screen.getByRole("heading", { name: "Examples" }).closest("section");
+    expect(within(examples).getByRole("button", { name: "Show more" })).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
 describe("Today shows the work", () => {
   const fourSteps = [
     "Chose 2 to practise: a, b",
@@ -654,6 +822,9 @@ const answeredItems = (n) => [
   { id: "q3", kind: "short", prompt: "P3", ...(n > 2 ? { answer: { given: "x", correct: true, expected: "x", explanation: "" } } : {}) },
 ];
 const fb = (over) => ({ not_useful: [], rating: null, less_topic: false, ...over });
+// Questions answered before this visit fold into one line: open it first.
+const showAnswered = async (n) =>
+  userEvent.click(await screen.findByRole("button", { name: `Show the ${n} answered questions` }));
 
 describe("Today feedback and interests", () => {
   it("interests card shows when not set, saves picks and disappears", async () => {
@@ -711,6 +882,7 @@ describe("Today feedback and interests", () => {
       .mockResolvedValueOnce({ data: fb({ not_useful: ["q1"] }) })
       .mockResolvedValueOnce({ data: fb() });
     renderToday();
+    await showAnswered(2);
     const links = await screen.findAllByRole("button", { name: "Not useful" });
     expect(links).toHaveLength(2);
     await userEvent.click(links[0]);
@@ -784,6 +956,7 @@ describe("Today feedback and interests", () => {
     getToday.mockResolvedValue(reply({ items: answeredItems(2), feedback: fb(), interests_set: true }));
     sendFeedback.mockRejectedValue(new Error("x"));
     renderToday();
+    await showAnswered(2);
     const links = await screen.findAllByRole("button", { name: "Not useful" });
     await userEvent.click(links[0]);
     expect(await screen.findByRole("alert")).toHaveTextContent("We could not save that. Try again.");
@@ -865,6 +1038,7 @@ describe("Today feedback and interests", () => {
     const resolvers = [];
     sendFeedback.mockImplementation(() => new Promise((r) => resolvers.push(r)));
     renderToday();
+    await showAnswered(2);
     const links = await screen.findAllByRole("button", { name: "Not useful" });
     await userEvent.click(links[0]);
     await userEvent.click(links[1]);

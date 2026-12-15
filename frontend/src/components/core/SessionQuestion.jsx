@@ -17,7 +17,9 @@ import FeedbackToggle from "./FeedbackToggle";
  * `justAnswered` marks an answer given on this visit: the red pen draws the
  * tick or strikes the wrong answer through, and the explanation unfolds. An
  * answer stored before the page opened is simply shown. `className` and
- * `style` go to the list item (the page staggers the questions in).
+ * `style` go to the list item (the page staggers the questions in), and so
+ * does `hidden` (a page that shows a part of its questions keeps the others
+ * mounted, hidden, so a half-typed answer is kept).
  * `after(promptId)`, when given, renders under the question (the follow-up
  * panel), told the id of the prompt it is about.
  */
@@ -110,6 +112,7 @@ export default function SessionQuestion({
   justAnswered = false,
   className,
   style,
+  hidden,
   after,
 }) {
   const { t } = useTranslation();
@@ -151,7 +154,16 @@ export default function SessionQuestion({
   };
 
   return (
-    <li className={cx("min-w-0 border-b border-line-soft py-4 first:pt-0 last:border-b-0", className)} style={style}>
+    // The first and last shown items, counting only those not hidden.
+    <li
+      hidden={hidden}
+      className={cx(
+        "min-w-0 border-b border-line-soft py-4",
+        "[&:nth-child(1_of_:not([hidden]))]:pt-0 [&:nth-last-child(1_of_:not([hidden]))]:border-b-0",
+        className,
+      )}
+      style={style}
+    >
       <SheetLine>
         <p id={promptId} className="m-0 mb-2 max-w-[70ch] text-body leading-[1.5] text-fg">
           {item.prompt}

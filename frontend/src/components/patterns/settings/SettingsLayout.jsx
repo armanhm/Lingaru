@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { cx } from "../../ui";
 import { ChevronDownIcon } from "../../icons";
 import { SETTINGS_FOCUS, SETTINGS_PAGE } from "./styles";
+import { useWideScreen } from "./useWideScreen";
 
 /*
  * The frame of the Settings pattern (quiet rows, grouped), for a page declared
@@ -17,9 +18,11 @@ import { SETTINGS_FOCUS, SETTINGS_PAGE } from "./styles";
  *
  * `sections` is `[{ key, label }]`, in order. `current` is the key from the
  * URL, or null at `basePath` (an unknown key is the page's to send back to
- * `basePath`). At `basePath` a wide screen shows the first section, so the
- * page renders that one as `children`: both views are drawn and CSS picks, so
- * nothing changes the URL or history and nothing flips after the first paint.
+ * `basePath`). `children` is a function of the key of the section to show:
+ * `current`, or at `basePath` the first section on a wide screen and none on
+ * a phone (the list alone, nothing of a section mounted). The width is read
+ * while rendering (matchMedia), so nothing changes the URL or history and
+ * nothing flips after the first paint.
  *
  * The way back pops history when the list was the page before (so browser
  * Back and the control agree); opened from elsewhere, it goes to the list.
@@ -28,12 +31,13 @@ import { SETTINGS_FOCUS, SETTINGS_PAGE } from "./styles";
  */
 export function SettingsLayout({ title, sections, current, basePath, children }) {
   const { t } = useTranslation();
+  const wide = useWideScreen();
   const location = useLocation();
   const navigate = useNavigate();
   const headingId = useId();
   const titleRef = useRef(null);
   const headingRef = useRef(null);
-  const shown = sections.find((s) => s.key === current) ?? sections[0];
+  const shown = current ? sections.find((s) => s.key === current) : wide ? sections[0] : null;
 
   // After a move between the list and a section, focus stays only where it is
   // still visible; otherwise it goes to the heading of what now shows.
@@ -85,7 +89,7 @@ export function SettingsLayout({ title, sections, current, basePath, children })
               const isCurrent = section.key === current;
               // At basePath a wide screen shows the first section: it reads as
               // chosen there, without claiming to be the current page.
-              const isDefault = !current && section.key === sections[0].key;
+              const isDefault = !current && shown?.key === section.key;
               return (
                 <li key={section.key}>
                   <Link
@@ -95,8 +99,7 @@ export function SettingsLayout({ title, sections, current, basePath, children })
                     className={cx(
                       "flex min-h-12 items-center justify-between gap-3 rounded-xl px-3.5 text-body text-fg lg:min-h-11",
                       "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
-                      isCurrent && "bg-(--sheet-fill) font-semibold",
-                      isDefault && "lg:bg-(--sheet-fill) lg:font-semibold",
+                      (isCurrent || isDefault) && "bg-(--sheet-fill) font-semibold",
                       SETTINGS_FOCUS,
                     )}
                   >
@@ -109,17 +112,19 @@ export function SettingsLayout({ title, sections, current, basePath, children })
           </ul>
         </nav>
 
-        <section aria-labelledby={headingId} className={cx("min-w-0", !current && "hidden lg:block")}>
-          <h2
-            ref={headingRef}
-            id={headingId}
-            tabIndex={-1}
-            className="m-0 mb-5 text-h2 text-fg focus:outline-hidden lg:sr-only"
-          >
-            {shown.label}
-          </h2>
-          {children}
-        </section>
+        {shown && (
+          <section aria-labelledby={headingId} className="min-w-0">
+            <h2
+              ref={headingRef}
+              id={headingId}
+              tabIndex={-1}
+              className="m-0 mb-5 text-h2 text-fg focus:outline-hidden lg:sr-only"
+            >
+              {shown.label}
+            </h2>
+            {children(shown.key)}
+          </section>
+        )}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -87,6 +87,25 @@ function renderAt(path) {
 }
 
 const where = () => screen.getByTestId("where").textContent;
+// The Settings strings, as the English learner reads them.
+const S = en.settings;
+const L = S.learning.rows;
+const G = S.games.rows;
+const more = (label) => en.settingsLayout.more.replace("{{label}}", label);
+const less = (label) => en.settingsLayout.less.replace("{{label}}", label);
+
+// The window's width as matchMedia reports it (lg is 64rem).
+function screenWidth(wide) {
+  window.matchMedia = vi.fn(() => ({
+    matches: wide,
+    media: "(min-width: 64rem)",
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+afterEach(() => {
+  delete window.matchMedia;
+});
 const sectionList = () => screen.getByRole("navigation", { name: en.settings.pageTitle });
 
 beforeEach(async () => {
@@ -125,6 +144,38 @@ describe("Settings: the sections", () => {
     await user.click(screen.getByRole("link", { name: "Back to Settings" }));
     expect(where()).toBe("/settings");
     expect(sectionList()).not.toHaveClass("hidden");
+  });
+
+  it("on a phone, /settings is the list alone: Profile is not mounted and nothing is fetched", async () => {
+    screenWidth(false);
+    renderAt("/settings");
+    expect(sectionList()).toBeInTheDocument();
+    expect(screen.queryByLabelText(S.profile.username)).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(screen.queryByRole("form")).toBeNull();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(getInterests).not.toHaveBeenCalled();
+    expect(where()).toBe("/settings");
+  });
+
+  it("on a wide screen, /settings shows Profile on the first render, without a new address", async () => {
+    screenWidth(true);
+    renderAt("/settings");
+    expect(screen.getByLabelText(S.profile.username)).toHaveValue("camille");
+    expect(within(sectionList()).getByRole("link", { name: S.tabs.profile })).not.toHaveAttribute("aria-current");
+    expect(where()).toBe("/settings");
+    await waitFor(() => expect(getInterests).toHaveBeenCalledTimes(1));
+  });
+
+  it("no section repeats its name as its first group's title", () => {
+    screenWidth(false);
+    for (const key of SECTION_KEYS) {
+      const view = renderAt(`/settings/${key}`);
+      const h2 = screen.getByRole("heading", { level: 2 }).textContent;
+      const h3 = screen.getAllByRole("heading", { level: 3 })[0].textContent;
+      expect(h3, key).not.toBe(h2);
+      view.unmount();
+    }
   });
 
   it("an unknown section shows the list", () => {
@@ -175,7 +226,7 @@ describe("Settings: every field still saves as before", () => {
       tcf_target_nclc: null,
       tcf_exam_date: null,
     });
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith("Profile saved!", "success"));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith(S.profile.savedToast, "success"));
   });
 
   it("profile: the interface language saves at once", async () => {
@@ -183,6 +234,8 @@ describe("Settings: every field still saves as before", () => {
     renderAt("/settings/profile");
     const group = screen.getByRole("radiogroup", { name: en.settings.language.title });
     expect(within(group).getByRole("radio", { name: "English" })).toBeChecked();
+    // Each language is named in itself, and marked as such.
+    expect(within(group).getByText("Français").closest("label")).toHaveAttribute("lang", "fr");
     await user.click(within(group).getByRole("radio", { name: "Français" }));
     await waitFor(() => expect(patch).toHaveBeenCalledWith("/users/me/", { ui_language: "fr" }));
     await waitFor(() => expect(refreshUser).toHaveBeenCalled());
@@ -223,13 +276,13 @@ describe("Settings: every field still saves as before", () => {
   it("learning: steppers, choices and switches save together as preferences", async () => {
     const user = userEvent.setup();
     renderAt("/settings/learning");
-    await user.click(screen.getByRole("button", { name: "More: Cards per session" }));
-    await user.selectOptions(screen.getByLabelText("Card order"), "random");
-    await user.click(screen.getByRole("switch", { name: "Autoplay audio" }));
-    await user.click(screen.getByRole("radio", { name: "Hard" }));
-    await user.click(screen.getByRole("button", { name: "Less: Dictation rounds" }));
-    await user.click(screen.getByRole("switch", { name: "Daily reminder" }));
-    await user.click(screen.getByRole("button", { name: "Save preferences" }));
+    await user.click(screen.getByRole("button", { name: more(L.flashcard_count.label) }));
+    await user.selectOptions(screen.getByLabelText(L.flashcard_order.label), "random");
+    await user.click(screen.getByRole("switch", { name: L.autoplay_audio.label }));
+    await user.click(screen.getByRole("radio", { name: S.learning.difficulty.hard }));
+    await user.click(screen.getByRole("button", { name: less(L.dictation_rounds.label) }));
+    await user.click(screen.getByRole("switch", { name: L.daily_reminder.label }));
+    await user.click(screen.getByRole("button", { name: S.prefs.save }));
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     expect(patch.mock.calls[0][0]).toBe("/users/me/");
     expect(patch.mock.calls[0][1].preferences).toMatchObject({
@@ -241,20 +294,21 @@ describe("Settings: every field still saves as before", () => {
       daily_reminder: true,
       show_pronunciation: true,
     });
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith("Preferences saved!", "success"));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith(S.prefs.savedToast, "success"));
   });
 
   it("games: each game's options save as preferences", async () => {
     const user = userEvent.setup();
     renderAt("/settings/games");
-    for (const game of ["Word Scramble", "Match Pairs", "Gender Snap", "Missing Letter", "Speed Round", "Listening Challenge"]) {
+    for (const game of Object.values(S.games.groups)) {
       expect(screen.getByRole("heading", { level: 3, name: game })).toBeInTheDocument();
     }
-    const scramble = screen.getByRole("region", { name: "Word Scramble" });
-    await user.click(within(scramble).getByRole("button", { name: "More: Words per game" }));
-    const speed = screen.getByRole("region", { name: "Speed Round" });
-    await user.click(within(speed).getByRole("button", { name: "Less: Time limit (sec)" }));
-    await user.click(screen.getByRole("button", { name: "Save preferences" }));
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(6);
+    const scramble = screen.getByRole("region", { name: S.games.groups.wordScramble });
+    await user.click(within(scramble).getByRole("button", { name: more(G.word_scramble_rounds.label) }));
+    const speed = screen.getByRole("region", { name: S.games.groups.speedRound });
+    await user.click(within(speed).getByRole("button", { name: less(G.speed_round_timer.label) }));
+    await user.click(screen.getByRole("button", { name: S.prefs.save }));
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     expect(patch.mock.calls[0][1].preferences).toMatchObject({ word_scramble_rounds: 9, speed_round_timer: 40 });
   });
@@ -266,7 +320,7 @@ describe("Settings: every field still saves as before", () => {
     await user.type(screen.getByLabelText(en.settings.security.newPassword), "new-secret-1");
     await user.type(screen.getByLabelText(en.settings.security.confirmPassword), "new-secret-2");
     await user.click(screen.getByRole("button", { name: en.settings.security.changePasswordButton }));
-    expect(screen.getByText("Passwords do not match.")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(S.security.passwordMismatch);
     expect(put).not.toHaveBeenCalled();
 
     await user.clear(screen.getByLabelText(en.settings.security.confirmPassword));
@@ -275,7 +329,7 @@ describe("Settings: every field still saves as before", () => {
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith("/users/change-password/", { old_password: "old-secret", new_password: "new-secret-1" }),
     );
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith("Password changed!", "success"));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith(S.security.passwordChangedToast, "success"));
     expect(screen.getByLabelText(en.settings.security.currentPassword)).toHaveValue("");
     expect(screen.getByRole("link", { name: en.settings.security.manageDocuments })).toHaveAttribute("href", "/documents");
   });
@@ -295,6 +349,40 @@ describe("Settings: every field still saves as before", () => {
     await waitFor(() => expect(deleteMemoryNote).toHaveBeenCalledWith(7));
     await user.click(await screen.findByRole("button", { name: en.settings.memory.undo }));
     await waitFor(() => expect(updateMemoryNote).toHaveBeenCalledWith(7, { is_active: true }));
+  });
+
+  it("memory: a note is edited, its text and its category", async () => {
+    const user = userEvent.setup();
+    renderAt("/settings/memory");
+    await screen.findByText(NOTE.content);
+    await user.click(screen.getByRole("button", { name: S.memory.edit }));
+    const text = screen.getByRole("textbox", { name: S.memory.contentLabel });
+    expect(text).toHaveValue(NOTE.content);
+    await user.clear(text);
+    await user.type(text, "Confond depuis et pendant");
+    await user.selectOptions(screen.getByRole("combobox", { name: S.memory.categoryLabel }), "goal");
+    await user.click(screen.getByRole("button", { name: S.memory.save }));
+    await waitFor(() =>
+      expect(updateMemoryNote).toHaveBeenCalledWith(7, { content: "Confond depuis et pendant", category: "goal" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: S.memory.contentLabel })).toBeNull());
+  });
+
+  it("memory: show inactive notes asks for them too", async () => {
+    const user = userEvent.setup();
+    renderAt("/settings/memory");
+    await screen.findByText(NOTE.content);
+    expect(listMemoryNotes).toHaveBeenLastCalledWith({ includeInactive: false });
+    await user.click(screen.getByRole("checkbox", { name: S.memory.showInactive }));
+    await waitFor(() => expect(listMemoryNotes).toHaveBeenLastCalledWith({ includeInactive: true }));
+  });
+
+  it("security: the danger zone looks destructive", () => {
+    renderAt("/settings/security");
+    const danger = screen.getByRole("region", { name: S.security.dangerZone });
+    expect(within(danger).getByText(S.security.deleteAccountWarning)).toHaveClass("text-err");
+    expect(within(danger).getByText(S.security.deleteAccountWarning).closest(".glass")).toHaveClass("outline-err");
+    expect(within(danger).getByRole("button", { name: S.security.deleteAccountButton })).toBeDisabled();
   });
 
   it("mode: the mode and the level save together", async () => {

@@ -5,8 +5,8 @@ import { SETTINGS_FOCUS } from "./styles";
 
 const BUTTON = cx(
   "glass-control inline-flex size-11 shrink-0 items-center justify-center text-fg",
-  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
-  "aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent",
+  "transition-colors duration-150 ease-out motion-reduce:transition-none not-aria-disabled:hover:bg-(--sheet-fill)",
+  "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
   SETTINGS_FOCUS,
 );
 

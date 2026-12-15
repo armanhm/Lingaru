@@ -48,7 +48,21 @@ describe("Settings sky choice", () => {
   });
 
   it("Settings suggests a city when none is set", async () => {
-    renderPage();
-    expect(screen.getAllByText(en.settings.sky.addCity).length).toBeGreaterThan(0);
+    // Wide: /settings shows Profile, whose city row suggests it.
+    window.matchMedia = vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      const wide = renderPage();
+      expect(screen.getAllByText(en.settings.sky.addCity).length).toBeGreaterThan(0);
+      wide.unmount();
+      // A phone: /settings is the list; the sky section says it too.
+      window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+      const phone = renderPage();
+      expect(screen.queryByText(en.settings.sky.addCity)).toBeNull();
+      phone.unmount();
+      renderPage("/settings/appearance");
+      expect(screen.getByText(en.settings.sky.addCity)).toBeInTheDocument();
+    } finally {
+      delete window.matchMedia;
+    }
   });
 });

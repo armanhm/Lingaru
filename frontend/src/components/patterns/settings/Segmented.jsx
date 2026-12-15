@@ -4,7 +4,8 @@ import { cx } from "../../ui";
 /*
  * A short choice of two to four (the sky, a difficulty, a language): native
  * radios drawn as one pill track, so the arrow keys and screen readers work
- * as for any radio group. `options` is `[{ value, label }]`; `label` names the
+ * as for any radio group. `options` is `[{ value, label, lang? }]` (`lang` for
+ * a label in another language, such as "Français"); `label` names the
  * group; `disabled` holds it while a change saves. On a phone the track takes
  * the row's width and pills that do not fit side by side stack, each as wide
  * as the track.
@@ -22,6 +23,7 @@ export function Segmented({ options, value, onChange, label, disabled = false })
         return (
           <label
             key={option.value}
+            lang={option.lang}
             className={cx(
               "inline-flex min-h-10 flex-auto items-center justify-center rounded-full px-3.5 text-small",
               "transition-colors duration-150 ease-out motion-reduce:transition-none",

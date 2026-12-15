@@ -24,21 +24,17 @@ import {
 import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
 import { NCLC_TARGETS, targetBand } from "../lib/tcf";
-import { ErrorIcon, PlusIcon } from "../components/icons";
+import { ErrorIcon, PlusIcon, WarningIcon } from "../components/icons";
 
+// Each language named in itself, marked with its language for screen readers.
 const UI_LANGUAGE_OPTIONS = [
-  { value: "en", label: "English" },
-  { value: "fr", label: "Français" },
+  { value: "en", label: "English", lang: "en" },
+  { value: "fr", label: "Français", lang: "fr" },
 ];
 
-const LEVEL_OPTIONS = [
-  { value: "A1", label: "A1, Beginner" },
-  { value: "A2", label: "A2, Elementary" },
-  { value: "B1", label: "B1, Intermediate" },
-  { value: "B2", label: "B2, Upper Intermediate" },
-  { value: "C1", label: "C1, Advanced" },
-  { value: "C2", label: "C2, Proficiency" },
-];
+// The CEFR levels (levels.* in the locales); the mode's level also offers
+// "unsure".
+const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 const DEFAULT_PREFS = {
   flashcard_count: 20,
@@ -76,47 +72,34 @@ const SECTIONS = [
 ];
 const SECTION_KEYS = SECTIONS.map((s) => s.key);
 
-// Each mini game's options, one group per game.
+// Each mini game's options, one group per game; the titles are
+// settings.games.groups.<key>, each row's label and hint
+// settings.games.rows.<preference>.
 const GAME_GROUPS = [
   {
-    title: "Word Scramble",
+    key: "wordScramble",
     rows: [
-      { key: "word_scramble_rounds", label: "Words per game", hint: "Number of words to unscramble each round", min: 3, max: 20, step: 1 },
-      { key: "word_scramble_timer", label: "Time per word (sec)", hint: "Seconds allowed to solve each word", min: 10, max: 60, step: 5 },
+      { key: "word_scramble_rounds", min: 3, max: 20, step: 1 },
+      { key: "word_scramble_timer", min: 10, max: 60, step: 5 },
     ],
   },
   {
-    title: "Match Pairs",
+    key: "matchPairs",
     rows: [
-      { key: "match_pairs_count", label: "Number of pairs", hint: "French–English pairs to match (more = harder)", min: 4, max: 10, step: 1 },
-      { key: "match_pairs_preview", label: "Preview time (sec)", hint: "Seconds to memorize cards before they flip", min: 1, max: 10, step: 1 },
+      { key: "match_pairs_count", min: 4, max: 10, step: 1 },
+      { key: "match_pairs_preview", min: 1, max: 10, step: 1 },
     ],
   },
+  { key: "genderSnap", rows: [{ key: "gender_snap_rounds", min: 5, max: 20, step: 1 }] },
+  { key: "missingLetter", rows: [{ key: "missing_letter_rounds", min: 3, max: 20, step: 1 }] },
   {
-    title: "Gender Snap",
+    key: "speedRound",
     rows: [
-      { key: "gender_snap_rounds", label: "Words per game", hint: "Number of le/la questions each round", min: 5, max: 20, step: 1 },
+      { key: "speed_round_questions", min: 5, max: 30, step: 1 },
+      { key: "speed_round_timer", min: 15, max: 120, step: 5 },
     ],
   },
-  {
-    title: "Missing Letter",
-    rows: [
-      { key: "missing_letter_rounds", label: "Words per game", hint: "Number of fill-in-the-blank words", min: 3, max: 20, step: 1 },
-    ],
-  },
-  {
-    title: "Speed Round",
-    rows: [
-      { key: "speed_round_questions", label: "Questions per game", hint: "Number of true/false questions", min: 5, max: 30, step: 1 },
-      { key: "speed_round_timer", label: "Time limit (sec)", hint: "Total seconds to answer all questions", min: 15, max: 120, step: 5 },
-    ],
-  },
-  {
-    title: "Listening Challenge",
-    rows: [
-      { key: "listening_challenge_rounds", label: "Words per game", hint: "Number of listen-and-type rounds", min: 3, max: 20, step: 1 },
-    ],
-  },
+  { key: "listeningChallenge", rows: [{ key: "listening_challenge_rounds", min: 3, max: 20, step: 1 }] },
 ];
 
 // A label above a field inside a block (the password change, the notes).
@@ -533,7 +516,7 @@ export default function Settings() {
         err.response?.data?.username?.[0] ||
         err.response?.data?.email?.[0] ||
         err.response?.data?.detail ||
-        "Failed to save profile.";
+        t("settings.profile.errorFallback");
       showToast(detail, "error");
     } finally {
       setProfileSaving(false);
@@ -602,9 +585,9 @@ export default function Settings() {
     try {
       await client.patch("/users/me/", { preferences: prefs });
       await refreshUser();
-      showToast("Preferences saved!", "success");
+      showToast(t("settings.prefs.savedToast"), "success");
     } catch {
-      showToast("Failed to save preferences.", "error");
+      showToast(t("settings.prefs.errorToast"), "error");
     } finally {
       setPrefsSaving(false);
     }
@@ -614,7 +597,7 @@ export default function Settings() {
     e.preventDefault();
     setPasswordError(null);
     if (newPassword !== confirmPassword) {
-      setPasswordError("Passwords do not match.");
+      setPasswordError(t("settings.security.passwordMismatch"));
       return;
     }
     setPasswordSaving(true);
@@ -623,7 +606,7 @@ export default function Settings() {
         old_password: oldPassword,
         new_password: newPassword,
       });
-      showToast("Password changed!", "success");
+      showToast(t("settings.security.passwordChangedToast"), "success");
       setOldPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -632,7 +615,7 @@ export default function Settings() {
         err.response?.data?.old_password ||
         err.response?.data?.new_password ||
         err.response?.data?.detail ||
-        "Failed to change password.";
+        t("settings.security.passwordErrorFallback");
       setPasswordError(Array.isArray(detail) ? detail[0] : detail);
     } finally {
       setPasswordSaving(false);
@@ -650,24 +633,32 @@ export default function Settings() {
   const savePrefsButton = (
     <div className="mt-6 flex justify-end">
       <Button onClick={handlePrefsSave} disabled={prefsSaving}>
-        {prefsSaving ? "Saving…" : "Save preferences"}
+        {prefsSaving ? t("common.saving") : t("settings.prefs.save")}
       </Button>
     </div>
   );
 
-  const stepperRow = ({ key, label, hint, min, max, step }) => (
-    <SettingsRow
-      key={key}
-      label={label}
-      hint={hint}
-      control={<Stepper label={label} value={prefs[key]} onChange={(v) => setPref(key, v)} min={min} max={max} step={step} />}
-    />
-  );
+  // A preference row's label and hint: settings.<section>.rows.<preference>.
+  const rowText = (section, key) => ({
+    label: t(`settings.${section}.rows.${key}.label`),
+    hint: t(`settings.${section}.rows.${key}.hint`),
+  });
 
-  const switchRow = (key, label, hint) => (
+  const stepperRow = (section, { key, min, max, step }) => {
+    const { label, hint } = rowText(section, key);
+    return (
+      <SettingsRow
+        key={key}
+        label={label}
+        hint={hint}
+        control={<Stepper label={label} value={prefs[key]} onChange={(v) => setPref(key, v)} min={min} max={max} step={step} />}
+      />
+    );
+  };
+
+  const switchRow = (key) => (
     <SettingsRow
-      label={label}
-      hint={hint}
+      {...rowText("learning", key)}
       htmlFor={`pref-${key}`}
       control={<Switch id={`pref-${key}`} checked={prefs[key]} onCheckedChange={(v) => setPref(key, v)} />}
     />
@@ -677,33 +668,31 @@ export default function Settings() {
     switch (key) {
       case "appearance":
         return (
-          <SettingsGroup title={t("settings.appearance.title")} description={t("settings.sky.description")}>
-            <SettingsRow
-              label={t("settings.sky.title")}
-              hint={!user?.city ? t("settings.sky.addCity") : undefined}
-              control={
-                <Segmented
-                  label={t("settings.sky.title")}
-                  options={["sky", "day", "night"].map((value) => ({
-                    value,
-                    label: t(`settings.sky.${value === "sky" ? "follow" : value}`),
-                  }))}
-                  value={theme}
-                  onChange={setTheme}
-                />
-              }
-            />
+          // The group is the sky itself, so its title does not repeat the
+          // section's name; the choice is a block under it.
+          <SettingsGroup title={t("settings.sky.title")} description={t("settings.sky.description")}>
+            <div className="space-y-2 py-4">
+              <Segmented
+                label={t("settings.sky.title")}
+                options={["sky", "day", "night"].map((value) => ({
+                  value,
+                  label: t(`settings.sky.${value === "sky" ? "follow" : value}`),
+                }))}
+                value={theme}
+                onChange={setTheme}
+              />
+              {!user?.city && <p className="m-0 text-small text-fg-2">{t("settings.sky.addCity")}</p>}
+            </div>
           </SettingsGroup>
         );
 
       case "learning":
         return (
           <>
-            <SettingsGroup title="Flashcards" description="Customize your daily flashcard review sessions">
-              {stepperRow({ key: "flashcard_count", label: "Cards per session", hint: "How many flashcards to review each time", min: 5, max: 100, step: 5 })}
+            <SettingsGroup title={t("settings.learning.flashcards.title")} description={t("settings.learning.flashcards.description")}>
+              {stepperRow("learning", { key: "flashcard_count", min: 5, max: 100, step: 5 })}
               <SettingsRow
-                label="Card order"
-                hint="How cards are sorted in each session"
+                {...rowText("learning", "flashcard_order")}
                 htmlFor="pref-flashcard-order"
                 control={
                   <Select
@@ -712,43 +701,40 @@ export default function Settings() {
                     onChange={(e) => setPref("flashcard_order", e.target.value)}
                     wrapperClassName={SETTINGS_FIELD}
                   >
-                    <option value="due_first">Due first</option>
-                    <option value="random">Random</option>
-                    <option value="hardest_first">Hardest first</option>
-                    <option value="newest_first">Newest first</option>
+                    {["due_first", "random", "hardest_first", "newest_first"].map((order) => (
+                      <option key={order} value={order}>{t(`settings.learning.order.${order}`)}</option>
+                    ))}
                   </Select>
                 }
               />
-              {switchRow("show_pronunciation", "Show pronunciation", "Display IPA pronunciation under the French word")}
-              {switchRow("show_example_sentences", "Show example sentences", "Display example sentences when the answer is revealed")}
-              {switchRow("autoplay_audio", "Autoplay audio", "Automatically read the word aloud when a card appears")}
+              {switchRow("show_pronunciation")}
+              {switchRow("show_example_sentences")}
+              {switchRow("autoplay_audio")}
             </SettingsGroup>
 
-            <SettingsGroup title="Practice" description="Question counts and difficulty for practice modes">
-              {stepperRow({ key: "quiz_questions", label: "Quiz questions", hint: "Number of questions per quiz session", min: 5, max: 50, step: 5 })}
+            <SettingsGroup title={t("settings.learning.practice.title")} description={t("settings.learning.practice.description")}>
+              {stepperRow("learning", { key: "quiz_questions", min: 5, max: 50, step: 5 })}
               <SettingsRow
-                label="Quiz difficulty"
-                hint="Default difficulty when starting a quiz"
+                {...rowText("learning", "quiz_difficulty")}
                 control={
                   <Segmented
-                    label="Quiz difficulty"
-                    options={[
-                      { value: "easy", label: "Easy" },
-                      { value: "mixed", label: "Mixed" },
-                      { value: "hard", label: "Hard" },
-                    ]}
+                    label={t("settings.learning.rows.quiz_difficulty.label")}
+                    options={["easy", "mixed", "hard"].map((value) => ({
+                      value,
+                      label: t(`settings.learning.difficulty.${value}`),
+                    }))}
                     value={prefs.quiz_difficulty}
                     onChange={(v) => setPref("quiz_difficulty", v)}
                   />
                 }
               />
-              {stepperRow({ key: "conjugation_questions", label: "Conjugation drills", hint: "Questions per conjugation drill session", min: 5, max: 50, step: 5 })}
-              {stepperRow({ key: "dictation_rounds", label: "Dictation rounds", hint: "Number of sentences per dictation exercise", min: 1, max: 20, step: 1 })}
+              {stepperRow("learning", { key: "conjugation_questions", min: 5, max: 50, step: 5 })}
+              {stepperRow("learning", { key: "dictation_rounds", min: 1, max: 20, step: 1 })}
             </SettingsGroup>
 
-            <SettingsGroup title="Coaching" description="Feedback and notification preferences">
-              {switchRow("coaching_tips", "Coach tips", "Show personalized coaching insights about your week")}
-              {switchRow("daily_reminder", "Daily reminder", "Receive a reminder to practice each day (requires Telegram)")}
+            <SettingsGroup title={t("settings.learning.coaching.title")} description={t("settings.learning.coaching.description")}>
+              {switchRow("coaching_tips")}
+              {switchRow("daily_reminder")}
             </SettingsGroup>
 
             {savePrefsButton}
@@ -758,10 +744,10 @@ export default function Settings() {
       case "games":
         return (
           <>
-            <p className="m-0 mb-6 ml-1 text-body text-fg">Customize difficulty and length of each mini game</p>
+            <p className="m-0 mb-6 ml-1 text-body text-fg">{t("settings.games.intro")}</p>
             {GAME_GROUPS.map((game) => (
-              <SettingsGroup key={game.title} title={game.title}>
-                {game.rows.map(stepperRow)}
+              <SettingsGroup key={game.key} title={t(`settings.games.groups.${game.key}`)}>
+                {game.rows.map((row) => stepperRow("games", row))}
               </SettingsGroup>
             ))}
             {savePrefsButton}
@@ -831,7 +817,7 @@ export default function Settings() {
                       {t("settings.security.telegramLinked")}
                     </span>
                     <span className="text-small text-fg-2">
-                      ID: <code className="rounded-sm bg-(--sheet-fill) px-1.5 py-0.5 font-mono text-small">{user.telegram_id}</code>
+                      {t("settings.security.telegramId")} <code className="rounded-sm bg-(--sheet-fill) px-1.5 py-0.5 font-mono text-small">{user.telegram_id}</code>
                     </span>
                   </div>
                 ) : (
@@ -848,9 +834,16 @@ export default function Settings() {
               </div>
             </SettingsGroup>
 
-            <SettingsGroup title={t("settings.security.dangerZone")} description={t("settings.security.dangerZoneDescription")}>
+            <SettingsGroup
+              tone="danger"
+              title={t("settings.security.dangerZone")}
+              description={t("settings.security.dangerZoneDescription")}
+            >
               <div className="space-y-4 py-4">
-                <p className="m-0 text-small text-fg-2">{t("settings.security.deleteAccountWarning")}</p>
+                <p className="m-0 flex items-start gap-2 text-small font-medium text-err">
+                  <WarningIcon mono size={18} className="mt-px shrink-0" />
+                  {t("settings.security.deleteAccountWarning")}
+                </p>
                 <Button variant="danger" disabled>
                   {t("settings.security.deleteAccountButton")}
                 </Button>
@@ -879,7 +872,7 @@ export default function Settings() {
                   aria-label={t("settings.mode.currentLevelTitle")}
                   wrapperClassName={SETTINGS_FIELD}
                 >
-                  {["A1", "A2", "B1", "B2", "C1", "C2", "unsure"].map((level) => (
+                  {[...LEVELS, "unsure"].map((level) => (
                     <option key={level} value={level}>{t(`levels.${level}`)}</option>
                   ))}
                 </Select>
@@ -897,7 +890,8 @@ export default function Settings() {
         return (
           <>
             <form onSubmit={handleProfileSave}>
-              <SettingsGroup title={t("settings.profile.title")} description={t("settings.profile.description")}>
+              {/* "Account", so the group does not repeat the section's name. */}
+              <SettingsGroup title={t("settings.profile.accountTitle")} description={t("settings.profile.description")}>
                 <SettingsRow
                   label={t("settings.profile.username")}
                   htmlFor="profile-username"
@@ -952,7 +946,7 @@ export default function Settings() {
                       onChange={(e) => setTargetLevel(e.target.value)}
                       wrapperClassName={SETTINGS_FIELD}
                     >
-                      {LEVEL_OPTIONS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+                      {LEVELS.map((level) => <option key={level} value={level}>{t(`levels.${level}`)}</option>)}
                     </Select>
                   }
                 />
@@ -1091,8 +1085,8 @@ export default function Settings() {
         current={current}
         basePath="/settings"
       >
-        {/* At /settings a wide screen shows the first section. */}
-        {renderSection(current ?? SECTION_KEYS[0])}
+        {/* At /settings: the first section on a wide screen, none on a phone. */}
+        {renderSection}
       </SettingsLayout>
 
       <Dialog

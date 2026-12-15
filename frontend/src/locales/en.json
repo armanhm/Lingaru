@@ -396,6 +396,131 @@
       "mode": "Mode",
       "memory": "Memory"
     },
+    "learning": {
+      "flashcards": {
+        "title": "Flashcards",
+        "description": "Customize your daily flashcard review sessions"
+      },
+      "practice": {
+        "title": "Practice",
+        "description": "Question counts and difficulty for practice modes"
+      },
+      "coaching": {
+        "title": "Coaching",
+        "description": "Feedback and notification preferences"
+      },
+      "rows": {
+        "flashcard_count": {
+          "label": "Cards per session",
+          "hint": "How many flashcards to review each time"
+        },
+        "flashcard_order": {
+          "label": "Card order",
+          "hint": "How cards are sorted in each session"
+        },
+        "show_pronunciation": {
+          "label": "Show pronunciation",
+          "hint": "Display IPA pronunciation under the French word"
+        },
+        "show_example_sentences": {
+          "label": "Show example sentences",
+          "hint": "Display example sentences when the answer is revealed"
+        },
+        "autoplay_audio": {
+          "label": "Autoplay audio",
+          "hint": "Automatically read the word aloud when a card appears"
+        },
+        "quiz_questions": {
+          "label": "Quiz questions",
+          "hint": "Number of questions per quiz session"
+        },
+        "quiz_difficulty": {
+          "label": "Quiz difficulty",
+          "hint": "Default difficulty when starting a quiz"
+        },
+        "conjugation_questions": {
+          "label": "Conjugation drills",
+          "hint": "Questions per conjugation drill session"
+        },
+        "dictation_rounds": {
+          "label": "Dictation rounds",
+          "hint": "Number of sentences per dictation exercise"
+        },
+        "coaching_tips": {
+          "label": "Coach tips",
+          "hint": "Show personalized coaching insights about your week"
+        },
+        "daily_reminder": {
+          "label": "Daily reminder",
+          "hint": "Receive a reminder to practice each day (requires Telegram)"
+        }
+      },
+      "order": {
+        "due_first": "Due first",
+        "random": "Random",
+        "hardest_first": "Hardest first",
+        "newest_first": "Newest first"
+      },
+      "difficulty": {
+        "easy": "Easy",
+        "mixed": "Mixed",
+        "hard": "Hard"
+      }
+    },
+    "games": {
+      "intro": "Customize difficulty and length of each mini game",
+      "groups": {
+        "wordScramble": "Word Scramble",
+        "matchPairs": "Match Pairs",
+        "genderSnap": "Gender Snap",
+        "missingLetter": "Missing Letter",
+        "speedRound": "Speed Round",
+        "listeningChallenge": "Listening Challenge"
+      },
+      "rows": {
+        "word_scramble_rounds": {
+          "label": "Words per game",
+          "hint": "Number of words to unscramble each round"
+        },
+        "word_scramble_timer": {
+          "label": "Time per word (sec)",
+          "hint": "Seconds allowed to solve each word"
+        },
+        "match_pairs_count": {
+          "label": "Number of pairs",
+          "hint": "French–English pairs to match (more = harder)"
+        },
+        "match_pairs_preview": {
+          "label": "Preview time (sec)",
+          "hint": "Seconds to memorize cards before they flip"
+        },
+        "gender_snap_rounds": {
+          "label": "Words per game",
+          "hint": "Number of le/la questions each round"
+        },
+        "missing_letter_rounds": {
+          "label": "Words per game",
+          "hint": "Number of fill-in-the-blank words"
+        },
+        "speed_round_questions": {
+          "label": "Questions per game",
+          "hint": "Number of true/false questions"
+        },
+        "speed_round_timer": {
+          "label": "Time limit (sec)",
+          "hint": "Total seconds to answer all questions"
+        },
+        "listening_challenge_rounds": {
+          "label": "Words per game",
+          "hint": "Number of listen-and-type rounds"
+        }
+      }
+    },
+    "prefs": {
+      "save": "Save preferences",
+      "savedToast": "Preferences saved!",
+      "errorToast": "Failed to save preferences."
+    },
     "interests": {
       "title": "Interests",
       "hint": "What you like to read about. Lingaru also learns from your sessions.",
@@ -413,6 +538,7 @@
     "profile": {
       "title": "Profile",
       "description": "How you appear in the app and your default learning targets",
+      "accountTitle": "Account",
       "username": "Username",
       "email": "Email",
       "nativeLanguage": "Native language",
@@ -431,7 +557,8 @@
       "targetLevel": "Target level",
       "dailyGoal": "Daily goal (min)",
       "saveButton": "Save profile",
-      "savedToast": "Profile saved!"
+      "savedToast": "Profile saved!",
+      "errorFallback": "Failed to save profile."
     },
     "language": {
       "title": "Interface language",
@@ -473,12 +600,16 @@
       "confirmPassword": "Confirm password",
       "changePasswordButton": "Change password",
       "changingPassword": "Changing…",
+      "passwordMismatch": "Passwords do not match.",
+      "passwordChangedToast": "Password changed!",
+      "passwordErrorFallback": "Failed to change password.",
       "telegramTitle": "Telegram bot",
       "telegramDescription": "Get reminders and quick practice on Telegram",
       "telegramLinked": "Linked",
+      "telegramId": "ID:",
       "telegramNotLinked": "Not linked. Start the Lingaru bot on Telegram and send /start to connect your account.",
       "documentsTitle": "Documents",
-      "documentsDescription": "Upload textbooks and notes, the AI assistant uses them to give grounded answers.",
+      "documentsDescription": "Upload French textbooks and notes, the AI assistant uses them to give grounded answers.",
       "manageDocuments": "Manage documents",
       "dangerZone": "Danger zone",
       "dangerZoneDescription": "Irreversible account actions",

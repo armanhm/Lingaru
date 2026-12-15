@@ -1,8 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import en from "../../../../locales/en.json";
 
 import { Segmented, SettingsGroup, SettingsLayout, SettingsRow, Stepper } from "..";
 import { Switch } from "../../../ui";
@@ -21,18 +20,46 @@ function Where() {
   return <p data-testid="where">{pathname}</p>;
 }
 
-// What a page does: the section from the URL, or none (the list on a phone).
+// What a page does: the section from the URL, or none at /settings; the
+// layout says which section to draw.
+const drawn = vi.fn();
 function SectionPage() {
   const { pathname } = useLocation();
   const key = pathname.split("/")[2] ?? null;
   const current = SECTIONS.some((s) => s.key === key) ? key : null;
-  const shown = current ?? SECTIONS[0].key;
   return (
     <SettingsLayout title="Settings" sections={SECTIONS} current={current} basePath="/settings">
-      <p>{shown} body</p>
+      {(shown) => {
+        drawn(shown);
+        return <p>{shown} body</p>;
+      }}
     </SettingsLayout>
   );
 }
+
+// The window's width as matchMedia reports it; `resize` flips it and tells
+// the listeners, as a browser does.
+function screenWidth(wide) {
+  const listeners = new Set();
+  const list = {
+    matches: wide,
+    media: "(min-width: 64rem)",
+    addEventListener: (_, fn) => listeners.add(fn),
+    removeEventListener: (_, fn) => listeners.delete(fn),
+  };
+  window.matchMedia = vi.fn(() => list);
+  return {
+    resize(next) {
+      list.matches = next;
+      act(() => listeners.forEach((fn) => fn()));
+    },
+  };
+}
+
+afterEach(() => {
+  delete window.matchMedia;
+  drawn.mockClear();
+});
 
 function renderAt(path) {
   return render(
@@ -64,22 +91,51 @@ describe("SettingsLayout", () => {
     expect(within(list()).getByRole("link", { name: "Profile" })).not.toHaveAttribute("aria-current");
   });
 
-  it("/settings is the list on a phone and the first section on wide screens", () => {
+  it("/settings on a phone is the list alone: no section is drawn", () => {
+    screenWidth(false);
     renderAt("/settings");
-    // The list shows at every width; the section only from lg.
     expect(list()).not.toHaveClass("hidden");
-    expect(body()).toHaveClass("hidden", "lg:block");
-    expect(screen.getByText("profile body")).toBeInTheDocument();
+    expect(screen.queryByText(/ body$/)).toBeNull();
+    expect(drawn).not.toHaveBeenCalled();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
     // No back control on the list itself, and the page title is the heading.
-    expect(screen.queryByRole("link", { name: en.settingsLayout.back.replace("{{title}}", "Settings") })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Back to Settings" })).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Settings" })).not.toHaveClass("sr-only");
-    // Nothing claims to be the current page, but the first reads as chosen on wide screens.
+    expect(within(list()).getByRole("link", { name: "Profile" }).className).not.toMatch(/(^|\s)bg-/);
+  });
+
+  it("/settings on a wide screen draws the first section beside the list, from the first render", () => {
+    screenWidth(true);
+    renderAt("/settings");
+    expect(drawn.mock.calls[0]).toEqual(["profile"]);
+    expect(list()).not.toHaveClass("hidden");
+    expect(body()).not.toHaveClass("hidden");
+    expect(screen.getByText("profile body")).toBeInTheDocument();
+    // No redirect: the address stays /settings.
+    expect(screen.getByTestId("where")).toHaveTextContent(/^\/settings$/);
+    // Nothing claims to be the current page, but the first reads as chosen.
     const first = within(list()).getByRole("link", { name: "Profile" });
     expect(first).not.toHaveAttribute("aria-current");
-    expect(first.className).toMatch(/lg:bg-/);
+    expect(first.className).toMatch(/bg-\(--sheet-fill\)/);
+  });
+
+  it("follows the window across the breakpoint", () => {
+    const width = screenWidth(true);
+    renderAt("/settings");
+    expect(screen.getByText("profile body")).toBeInTheDocument();
+    width.resize(false);
+    expect(screen.queryByText("profile body")).toBeNull();
+    width.resize(true);
+    expect(screen.getByText("profile body")).toBeInTheDocument();
+  });
+
+  it("without matchMedia it takes the wide layout", () => {
+    renderAt("/settings");
+    expect(screen.getByText("profile body")).toBeInTheDocument();
   });
 
   it("/settings/<section> shows the section with a way back; the list waits on wide screens", () => {
+    screenWidth(false);
     renderAt("/settings/memory");
     expect(list()).toHaveClass("hidden", "lg:block");
     expect(body()).not.toHaveClass("hidden");
@@ -237,5 +293,40 @@ describe("Stepper", () => {
   it("announces the new value", () => {
     render(<Stepper label="Rounds" value={8} min={1} max={20} onChange={() => {}} />);
     expect(screen.getByText("8")).toHaveAttribute("aria-live", "polite");
+  });
+});
+
+describe("Settings pattern details", () => {
+  it("a stepper button at its limit keeps its glass fill on hover", () => {
+    render(<Stepper label="Rounds" value={20} min={1} max={20} onChange={() => {}} />);
+    const more = screen.getByRole("button", { name: "More: Rounds" });
+    expect(more).toHaveClass("glass-control", "not-aria-disabled:hover:bg-(--sheet-fill)");
+    expect(more.className).not.toMatch(/aria-disabled:hover:bg-transparent/);
+  });
+
+  it("an option can say its own language", () => {
+    render(
+      <Segmented
+        label="Language"
+        options={[
+          { value: "en", label: "English", lang: "en" },
+          { value: "fr", label: "Français", lang: "fr" },
+        ]}
+        value="en"
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.getByText("Français").closest("label")).toHaveAttribute("lang", "fr");
+    expect(screen.getByRole("radio", { name: "Français" })).toBeInTheDocument();
+  });
+
+  it("a danger group edges its panel in the error colour; its title stays on-sky", () => {
+    render(
+      <SettingsGroup title="Danger zone" tone="danger">
+        <p>Delete</p>
+      </SettingsGroup>,
+    );
+    expect(screen.getByText("Delete").closest(".glass")).toHaveClass("outline-err");
+    expect(screen.getByRole("heading", { name: "Danger zone" }).className).not.toMatch(MUTED);
   });
 });

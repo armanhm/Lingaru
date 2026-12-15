@@ -22,7 +22,7 @@ A comprehensive French language learning application targeting B1 to B2 progress
 | 12 - Dictionary | French dictionary lookups + verb conjugator (cached LLM-generated entries) |
 | 13 - Mini Games | 6 mini-games -- Word Scramble, Match Pairs, Gender Snap, Missing Letter, Speed Round, Listening Challenge |
 | 14 - Exam Prep | TCF / TEF practice -- diagnostic, week-by-week plan, section-by-section drills, mocks history |
-| 15 - Grammar Booster | Dedicated grammar app: 6 categories, 11 topics, 90 drill items, SM-2 mastery scoring |
+| 15 - Grammar Booster | Dedicated grammar app: 8 French categories, 59 topics (90 drill items on 11 of them), SM-2 mastery scoring |
 | 16 - News | Standalone `/news` page -- articles by topic with vocab, expressions, and grammar tabs |
 | 17 - UI Overhaul | Premium token system (Inter + Instrument Serif + JetBrains Mono), Hybride dashboard (compass + recommended session), redesigned Assistant (single-column chat with drawers), gradient top-band cards across all pages |
 | 18 - i18n | App-chrome translations (EN/FR) -- `i18next` + `react-i18next`, persisted per-user via `user.ui_language`. French stays the learning target; UI chrome is localizable. |

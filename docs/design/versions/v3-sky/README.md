@@ -15,6 +15,7 @@ The owner found v2 (Cahier) better than before but generic: its warm off-white, 
 - `2026-12-13-three-directions.html` (.png): A, a morning letter (personal through what it says); **B, your sky, with glass (chosen)**; C, handmade cards (personal through craft).
 - `2026-12-13-sky-through-the-day.html` (.png): direction B at sunrise, day, rain and night; the owner chose a sky that changes through the day.
 - `2026-12-13-today-layouts.html`: two layouts for Today after the first preview; **A, a rail that follows you (chosen)**, B, a widget board on top.
+- `2026-12-14-page-patterns.html`: the five page patterns for every page outside Today (Exercise, Reading, Library, Chat, Settings); the owner liked all five.
 
 ## Ideas for later
 

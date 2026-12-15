@@ -244,6 +244,8 @@
   --glass-edge: rgba(255, 255, 255, 0.7);
   --glass-blur: 22px;
   --sheet-fill: rgba(255, 255, 255, 0.88);
+  --bubble-fill: rgba(143, 166, 255, 0.55);
+  --bubble-solid: #C1CDFC;
 }
 
 .dark {
@@ -274,6 +276,8 @@
   --glass-edge: rgba(255, 255, 255, 0.14);
   --glass-blur: 22px;
   --sheet-fill: rgba(18, 22, 42, 0.88);
+  --bubble-fill: rgba(91, 112, 201, 0.55);
+  --bubble-solid: #3E4B7F;
 }
 
 :root[data-sky-phase="dawn"][data-sky-weather="clear"] {

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getNewsArticle, interactWithNews } from "../api/news";
@@ -7,32 +7,30 @@ import { useAuth } from "../contexts/AuthContext";
 import AudioPlayButton from "../components/AudioPlayButton";
 import { fullDate } from "../lib/frenchDate";
 import {
-  Button,
   Example,
   Formula,
   MarginNote,
   Prose,
-  SHEET_FOCUS,
-  Sheet,
-  SheetBlock,
-  SheetGap,
   SheetHeading,
-  SheetLine,
-  SheetTitle,
-  Skeleton,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-  TranslationToggle,
   cx,
 } from "../components/ui";
+import { PageState } from "../components/patterns";
+import { MarkedText, READING_FOCUS, ReadingMeta, ReadingSheet, ReadingTools } from "../components/patterns/reading";
 
 /*
- * A news article, opened: one sheet. The paper's name and the day are the
- * note at the top; then the title, the article in the language being learned
- * with its translation closed beneath, and the vocabulary, expressions and
- * grammar points in tabs. For a learner of English the two texts swap.
+ * A news article, opened: the Reading pattern on the sky (<Surface sky> in
+ * App.jsx). On the reading sheet: the way back to the news, the topic, level
+ * and minutes as chips with the paper's name and the day, the title, the
+ * summary and the source; then the article in the language being learned,
+ * with this article's vocabulary and expressions marked (a tap gives the
+ * meaning and "Look it up" opens the dictionary at that word); then Listen
+ * and the translation; then the vocabulary, expressions and grammar points
+ * in tabs, under "Words in this article". For a learner of English the two
+ * texts swap, and the English text is the one marked.
  */
 
 function Empty({ children }) {
@@ -119,6 +117,7 @@ export default function NewsArticle() {
 function ArticleSheet({ id }) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [article, setArticle] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -158,44 +157,37 @@ function ArticleSheet({ id }) {
     setAttempt((a) => a + 1);
   }, [markRetry]);
 
-  const backLink = (
-    <SheetLine>
-      <Link to="/news" className={cx("sheet-hit relative text-fg-2 hover:text-accent-strong", SHEET_FOCUS)}>
-        {t("news.backToNews")}
-      </Link>
-    </SheetLine>
-  );
+  const back = { to: "/news", label: t("news.backToNews") };
+  const learnsEnglish = (user?.target_language || "fr") === "en";
+
+  // The words marked in the article: its vocabulary and expressions, in the
+  // language being learned, each with its meaning in the other language.
+  // Kept for the article, so MarkedText does not mark the text again on
+  // every render (a tab switch below it, a word card opening).
+  const known = useMemo(() => {
+    if (!article) return [];
+    return [
+      ...(article.vocabulary || []).map((item) => ({ text: learnsEnglish ? item.english : item.french, meaning: learnsEnglish ? item.french : item.english })),
+      ...(article.expressions || []).map((item) => ({ text: learnsEnglish ? item.en : item.fr, meaning: learnsEnglish ? item.fr : item.en })),
+    ];
+  }, [article, learnsEnglish]);
 
   if (failed) {
     return (
-      <Sheet>
-        {backLink}
-        <SheetBlock className="mt-4">
-          <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-fg focus:outline-hidden">
-            {t("news.articleError")}
-          </p>
-          <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
-        </SheetBlock>
-      </Sheet>
+      <ReadingSheet back={back}>
+        <PageState kind="error" on="panel" message={t("news.articleError")} onRetry={retry} messageRef={messageRef} />
+      </ReadingSheet>
     );
   }
 
   if (!article) {
     return (
-      <Sheet>
-        <div role="status" aria-live="polite">
-          <span className="sr-only">{t("news.loadingArticle")}</span>
-          <div aria-hidden="true">
-            <Skeleton className="mb-5 h-10 w-2/3 rounded-sm" />
-            <Skeleton className="mb-3 h-4 w-full rounded-sm" />
-            <Skeleton className="h-24 w-full rounded-sm" />
-          </div>
-        </div>
-      </Sheet>
+      <ReadingSheet back={back}>
+        <PageState kind="loading" on="panel" message={t("news.loadingArticle")} />
+      </ReadingSheet>
     );
   }
 
-  const learnsEnglish = (user?.target_language || "fr") === "en";
   const lang = learnsEnglish ? "en" : "fr";
   const text = learnsEnglish ? article.article_en : article.article_fr;
   const translation = learnsEnglish ? article.article_fr : article.article_en;
@@ -206,23 +198,33 @@ function ArticleSheet({ id }) {
   const grammarPoints = article.grammar_points || [];
   const counts = { vocabulary: vocabulary.length, expressions: expressions.length, grammar: grammarPoints.length };
 
+  const lookUp = {
+    label: t("reading.lookUp"),
+    onClick: (item) => navigate(`/dictionary?word=${encodeURIComponent(item.text)}`),
+  };
+
   const paper = ["Le Journal de Lingaru", article.generated_at ? fullDate(article.generated_at) : null]
     .filter(Boolean)
     .join(" · ");
+  const topic = article.topic ? t(`news.topics.${article.topic}`, { defaultValue: "" }) : "";
+  const minutes = article.read_minutes ? t("news.readMinutes", { count: article.read_minutes }) : "";
   const hasSource = article.source_name || article.source_url;
 
   return (
-    <Sheet>
-      {backLink}
-      <SheetTitle ref={titleRef} note={article.level}>{article.title}</SheetTitle>
-      <div className="-mt-3 mb-6 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-        <MarginNote full={paper} lang="fr" />
-        {article.read_minutes && <MarginNote full={t("news.readMinutes", { count: article.read_minutes })} />}
-      </div>
-      {article.summary && <p className="m-0 mb-4 max-w-[70ch] text-fg-2">{article.summary}</p>}
+    <ReadingSheet
+      back={back}
+      meta={
+        <ReadingMeta chips={[topic, article.level, minutes]}>
+          <span lang="fr">{paper}</span>
+        </ReadingMeta>
+      }
+      title={article.title}
+      titleRef={titleRef}
+    >
+      {article.summary && <p className="m-0 mb-4 text-body leading-[1.6] text-fg-2">{article.summary}</p>}
 
       {hasSource && (
-        <p className="m-0 mb-6 flex min-w-0 flex-wrap items-baseline gap-x-3 text-small text-fg-2">
+        <p className="m-0 mb-8 flex min-w-0 flex-wrap items-baseline gap-x-3 text-small text-fg-2">
           <span>{t("news.sourceLabel")}</span>
           {article.source_name && <span className="text-fg">{article.source_name}</span>}
           {article.source_url && (
@@ -230,7 +232,7 @@ function ArticleSheet({ id }) {
               href={article.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              className={cx("sheet-hit relative text-accent-strong underline", SHEET_FOCUS)}
+              className={cx("sheet-hit relative rounded-sm text-accent-strong underline", READING_FOCUS)}
             >
               {t("news.readOriginal")}
               <span className="sr-only"> {t("news.opensInNewTab")}</span>
@@ -240,27 +242,19 @@ function ArticleSheet({ id }) {
       )}
 
       <section aria-label={t("news.articleLabel")}>
-        <div className="mb-3 flex items-center gap-1 text-small text-fg-2">
-          <AudioPlayButton text={text} label={t("news.listenArticle")} />
-          <span aria-hidden="true">{t("news.listenArticle")}</span>
-        </div>
-        <Prose>
-          <div lang={lang} className="whitespace-pre-line">{text}</div>
-        </Prose>
-        {translation && (
-          <TranslationToggle>
-            <div lang={translationLang} className="whitespace-pre-line">{translation}</div>
-          </TranslationToggle>
-        )}
-        <SheetGap />
+        <MarkedText text={text} items={known} lang={lang} meaningLang={translationLang} action={lookUp} />
+        <ReadingTools
+          listen={{ text, label: t("news.listenArticle") }}
+          translation={translation ? { text: translation, lang: translationLang } : null}
+        />
       </section>
 
-      <section aria-labelledby="article-learn">
+      <section aria-labelledby="article-words" className="mt-12">
         <SheetHeading>
-          <span id="article-learn">{t("news.learnFromArticle")}</span>
+          <span id="article-words">{t("news.wordsInArticle")}</span>
         </SheetHeading>
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList aria-label={t("news.learnFromArticle")} className="flex-wrap">
+          <TabsList aria-label={t("news.wordsInArticle")} className="flex-wrap">
             {["vocabulary", "expressions", "grammar"].map((key) => (
               <TabsTrigger key={key} value={key}>
                 {t(`news.tabs.${key}`)}
@@ -305,6 +299,6 @@ function ArticleSheet({ id }) {
           </TabsContent>
         </Tabs>
       </section>
-    </Sheet>
+    </ReadingSheet>
   );
 }

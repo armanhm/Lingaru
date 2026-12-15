@@ -60,7 +60,7 @@ export default function OurNotes() {
             title={t("ourNotes.comingSoonForFrench")}
             subtitle={t("common.askAssistantInstead")}
             action={
-              <Link to="/settings" className="btn-primary btn-lg">
+              <Link to="/settings/profile" className="btn-primary btn-lg">
                 {t("nav.settings")}
               </Link>
             }

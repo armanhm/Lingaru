@@ -53,6 +53,17 @@ describe("AudioPlayButton", () => {
     expect(button).not.toHaveAttribute("title");
   });
 
+  it("with showLabel, shows its name beside the icon, and Stop while it plays", async () => {
+    const user = userEvent.setup();
+    render(<AudioPlayButton text="Un texte." label="Listen to the article" showLabel />);
+    const button = screen.getByRole("button", { name: "Listen to the article" });
+    expect(button).toHaveTextContent("Listen to the article");
+    expect(button).toHaveClass("rounded-full", "min-h-11");
+    await user.click(button);
+    await waitFor(() => expect(button).toHaveAccessibleName("Stop audio"));
+    expect(button).toHaveTextContent("Stop audio");
+  });
+
   it("shortens a long text in the default name", () => {
     render(<AudioPlayButton text={"mot ".repeat(100)} />);
     const name = screen.getByRole("button").getAttribute("aria-label");

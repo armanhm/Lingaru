@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import appSource from "../../../App.jsx?raw";
-import { PLACES, REDESIGNED, HUB_ITEMS, placeFor, hubItemsFor, onGlassSheet } from "../places";
+import * as places from "../places";
+import { PLACES, HUB_ITEMS, placeFor, hubItemsFor } from "../places";
 
 // Every path the old sidebar and its user menu linked to, with the filters
 // they had (`languages`, `tcf`). The new shell must still reach each one from
@@ -105,13 +106,11 @@ describe("places", () => {
     for (const { to } of PLACES) expect(routes).toContain(to);
   });
 
-  it("non-redesigned pages sit on the glass sheet; the places and Today do not", () => {
-    expect(REDESIGNED).toEqual(["/today", "/practice", "/read", "/ask", "/you"]);
-    for (const path of REDESIGNED) expect(onGlassSheet(path), path).toBe(false);
-    for (const path of ["/settings", "/progress", "/today/review", "/practice/dictation", "/news/3", "/dashboard", "/assistant"]) {
-      expect(onGlassSheet(path), path).toBe(true);
-    }
-    expect(onGlassSheet("/Practice/")).toBe(false);
+  // A page declares its own surface at its route (Surface.jsx); places.js
+  // keeps no list of the pages on the sky.
+  it("places.js no longer exports REDESIGNED or onGlassSheet", () => {
+    expect(places).not.toHaveProperty("REDESIGNED");
+    expect(places).not.toHaveProperty("onGlassSheet");
   });
 
   it("each hub item has a label, a line and a drawn icon", () => {

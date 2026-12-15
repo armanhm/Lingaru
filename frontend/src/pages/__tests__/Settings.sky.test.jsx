@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import en from "../../locales/en.json";
 
 const setTheme = vi.fn();
@@ -21,10 +21,15 @@ vi.mock("../../api/client", () => ({
 
 import Settings from "../Settings";
 
-const renderPage = () =>
+// Each section has its own address (/settings/<section>); /settings is the
+// list, with the first section beside it on wide screens.
+const renderPage = (path = "/settings") =>
   render(
-    <MemoryRouter>
-      <Settings />
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/settings/:section" element={<Settings />} />
+      </Routes>
     </MemoryRouter>,
   );
 
@@ -34,7 +39,7 @@ describe("Settings sky choice", () => {
   it("Settings changes the theme", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(screen.getByRole("button", { name: en.settings.tabs.appearance }));
+    await user.click(screen.getByRole("link", { name: en.settings.tabs.appearance }));
     expect(screen.getByRole("radio", { name: en.settings.sky.follow })).toBeChecked();
     await user.click(screen.getByRole("radio", { name: en.settings.sky.night }));
     expect(setTheme).toHaveBeenCalledWith("night");
@@ -43,7 +48,21 @@ describe("Settings sky choice", () => {
   });
 
   it("Settings suggests a city when none is set", async () => {
-    renderPage();
-    expect(screen.getAllByText(en.settings.sky.addCity).length).toBeGreaterThan(0);
+    // Wide: /settings shows Profile, whose city row suggests it.
+    window.matchMedia = vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      const wide = renderPage();
+      expect(screen.getAllByText(en.settings.sky.addCity).length).toBeGreaterThan(0);
+      wide.unmount();
+      // A phone: /settings is the list; the sky section says it too.
+      window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+      const phone = renderPage();
+      expect(screen.queryByText(en.settings.sky.addCity)).toBeNull();
+      phone.unmount();
+      renderPage("/settings/appearance");
+      expect(screen.getByText(en.settings.sky.addCity)).toBeInTheDocument();
+    } finally {
+      delete window.matchMedia;
+    }
   });
 });

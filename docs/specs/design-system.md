@@ -74,9 +74,9 @@ Defined as `@utility` rules in `frontend/src/index.css`:
 
 ### The page sheet and why it has no blur
 
-`Layout` puts every page that is not redesigned on one large `page-sheet` with the `rounded-panel` radius: the near-solid sheet fill and the glass edge. It has **no `backdrop-filter`, no overflow clip, no z-index, no isolation, no transform, no filter, no `contain` and no `will-change`**. Any of these would make the sheet the containing block of the pages' `position: fixed` overlays (confirms, drawers, toasts) or a stacking context, which traps them under the glass menu. `Dialog` and `Drawer` panels are portaled, so they keep `glass-sheet`. The shell's scroll area runs to the bottom of the screen, behind the menu (Ruling 14): its content ends with `--menu-clearance` (5.5 rem plus the safe area) of bottom padding, which is also the scroll area's bottom scroll padding, and pointer-events-none fade strips soften its top and bottom edges (§3.6). A page-local fixed bottom bar sits at `bottom: var(--menu-clearance)`.
+`Surface` puts every page that is not on the sky on one large `page-sheet` with the `rounded-panel` radius: the near-solid sheet fill and the glass edge. It has **no `backdrop-filter`, no overflow clip, no z-index, no isolation, no transform, no filter, no `contain` and no `will-change`**. Any of these would make the sheet the containing block of the pages' `position: fixed` overlays (confirms, drawers, toasts) or a stacking context, which traps them under the glass menu. `Dialog` and `Drawer` panels are portaled, so they keep `glass-sheet`. The shell's scroll area runs to the bottom of the screen, behind the menu (Ruling 14): its content ends with `--menu-clearance` (5.5 rem plus the safe area) of bottom padding, which is also the scroll area's bottom scroll padding, and pointer-events-none fade strips soften its top and bottom edges (§3.6). A page-local fixed bottom bar sits at `bottom: var(--menu-clearance)`.
 
-Redesigned pages (exact paths in `components/shell/places.js`, `REDESIGNED`): `/today` and the four hubs. Every other page except `/` sits on the page sheet; `onGlassSheet(pathname)` says which.
+Which pages sit on the sky and which on the sheet is declared by each page at its route with `<Surface>` (see [Page patterns](#page-patterns)); a route that declares nothing keeps the page sheet. The old path lists (`REDESIGNED`, `onGlassSheet`) are gone.
 
 ### Shape and type
 
@@ -142,7 +142,7 @@ They keep their layout on the page sheet; their Cahier pieces and Paper componen
 | DS-8 | A UI kit board (`npm run kit`, port 5180) shows the sky tokens, every `ui/` component and screens in frames, with a fake API. It is a separate build and never part of the app (§3.9). |
 | DS-9 | Cahier adds four colour roles (`sheet`, `pen`, `margin`, `pencil`) in `tokens.json`, like any other role. Red (`pen`) is the teacher's pen only (§3.10.1). The `rule` and `rule-soft` roles were removed with the ruling on 30 November 2026. |
 | DS-10 | The app has its own icon set, 38 pen-line icons in `frontend/src/components/icons/`, drawn to one rule that unit tests check (§3.10.7). Nothing in `frontend/src` imports `lucide-react` and it is not a dependency. |
-| DS-11 | A page becomes a sheet by having its route declared outside the `ColumnPage` layout route in `frontend/src/App.jsx` and rendering a `Sheet`. Today that is `/progress`, `/topics/:id`, `/grammar/library`, `/lesson/:id`, `/grammar/topics/:slug`, `/dictionary` and `/news/:id`; `/topics` and `/grammar` stay in the column and hold a shelf (§3.10.2, §3.10.10), and `/news` and `/discover` stay in the column too, holding a front page and a set of postcards (§3.10.12). |
+| DS-11 | A page becomes a sheet by having its route declared with a plain `<Surface>` (no `ColumnPage`) in `frontend/src/App.jsx` and rendering a `Sheet`. Today that is `/progress`, `/topics/:id`, `/grammar/library`, `/lesson/:id`, `/grammar/topics/:slug` and `/dictionary`; `/news/:id` and `/grammar` are no longer Cahier: they are pattern pages on the sky (Reading and Library, see Page patterns), `/topics` stays in the column and holds a shelf (§3.10.2), and `/news` and `/discover` stay in the column too, holding a front page and a set of postcards (§3.10.12). |
 | DS-12 | Sign-in and registration are the notebook's cover (`Cover`), the same by day and by night (§3.10.8). |
 
 ### 2.2 Status of the Phase-0 targets
@@ -288,7 +288,7 @@ Toasts are not in `ui/`: `ToastContext` (`useToast().showToast(message, type, du
 
 ### 3.6 App shell (`components/Layout.jsx`)
 
-The shell is the glass menu, the dictionary search and the sky (see "The sky look", before section 1). `Layout` renders the sky backdrop, the page in a scroll area that runs to the bottom of the screen, so the page scrolls on behind the floating menu (the scroll content ends with `--menu-clearance` of padding, and the same is the scroll area's bottom scroll padding, so the last of a page and anything scrolled into view rest above the menu; a fixed, pointer-events-none strip in the sky's ground colour softens the bottom edge, used instead of a mask on the scroll area because a mask would also mask the pages' fixed overlays; the top edge, where the page scrolls up under the header, gets a 20 px pointer-events-none strip (`data-scroll-fade-top`, class `scroll-fade-top`) hung from the bottom of the header, beside the scroll area and never around it, in the sky's colour there (the glow over the field) fading out, z-20 like the bottom one; page-local bottom UI is lifted by `--menu-clearance`: fixed bars and toasts at `bottom: var(--menu-clearance)`, the agent composer at `calc(var(--menu-clearance) + 1rem)`), the `GlassMenu` and the `DictionarySearch` button. A skip link ("skip to content") focuses `<main id="main-content">`. Routes declared under the pathless layout route `<Route element={<ColumnPage />}>` in `App.jsx` sit in a `max-w-7xl` container (`components/ColumnPage.jsx`); routes declared outside it (the sheet pages of Cahier, and `assistant`, which gets a `main` with its own scrolling) render edge to edge. Each route is decided where it is declared; the router matches without case and ignores a trailing slash. Pages that are not redesigned sit on the `page-sheet`. The mode and the language pill no longer appear in the shell. The old sidebar, user menu and hand-built phone menu are gone; the dark-mode switch became the theme setting in Settings.
+The shell is the glass menu, the dictionary search and the sky (see "The sky look", before section 1). `Layout` renders the sky backdrop, the page in a scroll area that runs to the bottom of the screen, so the page scrolls on behind the floating menu (the scroll content ends with `--menu-clearance` of padding, and the same is the scroll area's bottom scroll padding, so the last of a page and anything scrolled into view rest above the menu; a fixed, pointer-events-none strip in the sky's ground colour softens the bottom edge, used instead of a mask on the scroll area because a mask would also mask the pages' fixed overlays; the top edge, where the page scrolls up under the header, gets a 20 px pointer-events-none strip (`data-scroll-fade-top`, class `scroll-fade-top`) hung from the bottom of the header, beside the scroll area and never around it, in the sky's colour there (the glow over the field) fading out, z-20 like the bottom one; page-local bottom UI is lifted by `--menu-clearance`: fixed bars and toasts at `bottom: var(--menu-clearance)`, the agent composer at `calc(var(--menu-clearance) + 1rem)`), the `GlassMenu` and the `DictionarySearch` button. A skip link ("skip to content") focuses `<main id="main-content">`. Each page declares its surface at its route with `<Surface>` (see Page patterns): the routes under the pathless `<Route element={<ColumnPage />}>` group sit in a `max-w-7xl` container (`components/ColumnPage.jsx`) on the page sheet; a sheet page declares a plain `<Surface>` and draws its own width; a sky page (`<Surface sky>`) has no column and sets its own width, and `focus` and `fill` change the shell around it (the chat, `assistant`, fills the scroll area). Each route is decided where it is declared; the router matches without case and ignores a trailing slash. Pages that are not on the sky sit on the `page-sheet`. The mode and the language pill no longer appear in the shell. The old sidebar, user menu and hand-built phone menu are gone; the dark-mode switch became the theme setting in Settings.
 
 ### 3.7 Legacy classes and the CSS structure
 
@@ -311,7 +311,7 @@ The order of `index.css` matters (Tailwind 4 layer set-up, preflight, tokens, `@
 The kit replaced the dev gallery (`/dev/ui`, removed). It is a separate board, not a route of the app.
 
 - **Open it.** In `frontend/`, `npm run kit` serves it on port 5180 and opens `kit.html`. `npm run kit:build` builds it to `dist-kit/` (git-ignored, with relative paths, so the folder opens from any static server).
-- **What it holds** (`frontend/src/kit/`): a tokens section (the sky colours of every phase and weather, glass, radii, type), a components section (the `ui/` components, the Cahier pieces and the icons), and screens in frames. A control bar picks the phase, the weather, the theme, the learner (Camille, learning French, or Lea, learning English) and the language.
+- **What it holds** (`frontend/src/kit/`): a tokens section (the sky colours of every phase and weather, glass, radii, type), a components section (the `ui/` components, the Cahier pieces and the icons), and screens in frames, with a "Page patterns" group for the five finished pilots. A control bar picks the phase, the weather, the theme, the learner (Camille, learning French, or Lea, learning English) and the language.
 - **How it fakes the API.** `vite.kit.config.mjs` swaps every import of `src/api/client.js` for `src/kit/fakeClient.js`. The fake client has the same interface: `get`, `post`, `patch`, `put` and `delete` answer `{ data }` from the fixtures (`src/kit/fixtures/`, made-up learners) after 120 ms, so loading states show as in the app. An unknown URL answers `{}`. No request leaves the page. The kit drives the sky by hand through the `override` prop of `SkyProvider`, so no sky is fetched or stored.
 - **How frames work.** A screen on the board is an iframe of the kit page itself (`?frame=<route>`), so it has its own viewport: the phone frame gets the phone breakpoints, and the shell's fixed sky and menu sit inside the frame. A frame loads when it scrolls near and follows the control bar through `postMessage`, so a change never reloads it.
 - **The app build never includes the kit.** `npm run check:build` (after `npm run build`, and in CI) fails if the marker `data-ui-kit` is in `dist/assets/*.js`.
@@ -319,9 +319,9 @@ The kit replaced the dev gallery (`/dev/ui`, removed). It is a separate board, n
 
 ### 3.10 Cahier: the notebook (the previous look)
 
-Cahier was the app's identity before Sky (see "The sky look", before section 1). It is kept as built: Progress, the learning pages (their sheets, shelves, front page and postcards) and sign-in and registration (the cover) still use it, on the page sheet, and its pieces (`Sheet`, `Label`, `Mark`, `Cover`, the icons) stay in the library. The sky and Onest replaced the paper canvas and the serif type described below. Cahier is the app's identity: the French school notebook. Pages where the learner reads, writes or looks at their own record are a clean sheet of paper on the desk, with a pale margin line and notes in red pen; sign-in is the notebook's cover; icons are one pen line in ink blue. This section is what was built; the intent and the options that were not taken are in the [design](../superpowers/specs/2026-11-29-cahier-kit-design.md) and in `docs/design/versions/v2-cahier/`. Wiki page [Frontend Design System](../wiki/Frontend-Design-System.md) has the practical guide.
+Cahier was the app's identity before Sky (see "The sky look", before section 1). It is kept as built: Progress, the learning pages not yet moved (their sheets, shelves, front page and postcards; the grammar hub and a news article are Library and Reading pattern pages on the sky now) and sign-in and registration (the cover) still use it, on the page sheet, and its pieces (`Sheet`, `Label`, `Mark`, `Cover`, the icons) stay in the library. The sky and Onest replaced the paper canvas and the serif type described below. Cahier is the app's identity: the French school notebook. Pages where the learner reads, writes or looks at their own record are a clean sheet of paper on the desk, with a pale margin line and notes in red pen; sign-in is the notebook's cover; icons are one pen line in ink blue. This section is what was built; the intent and the options that were not taken are in the [design](../superpowers/specs/2026-11-29-cahier-kit-design.md) and in `docs/design/versions/v2-cahier/`. Wiki page [Frontend Design System](../wiki/Frontend-Design-System.md) has the practical guide.
 
-Where it is used today: **Progress** (`/progress`), **sign-in** (`/login`) and **registration** (`/register`), all the learning pages (Topics as a shelf, a topic page as a sheet, the grammar hub as a shelf, the grammar library as a sheet; §3.10.10; a lesson, a grammar topic and the dictionary as sheets; §3.10.11; News as a front page, an article as a sheet and Discover as postcards; §3.10.12), plus the sidebar, the phone menu, the shared components and the toast (icons and the language pill). The other pages keep their layout until their family's project (§3.10.9).
+Where it is used today: **Progress** (`/progress`), **sign-in** (`/login`) and **registration** (`/register`), the learning pages not yet moved (Topics as a shelf, a topic page as a sheet, the grammar library as a sheet; the grammar hub is a Library pattern page on the sky now; §3.10.10; a lesson, a grammar topic and the dictionary as sheets; §3.10.11; News as a front page and Discover as postcards, while an article is a Reading pattern page on the sky now; §3.10.12), plus the sidebar, the phone menu, the shared components and the toast (icons and the language pill). The other pages keep their layout until their family's project (§3.10.9).
 
 #### 3.10.1 Colours
 
@@ -457,6 +457,82 @@ Guarantees by component:
 | `Cover` | The page's `main` landmark and only `h1`; a real `<label>` per input; an error is one `role="alert"` tied to the fields it is about with `aria-invalid` and `aria-describedby`, and focus moves to the first field in error on each failed submit. |
 | Toast | Visible stack is not a live region; separate polite and assertive regions announce each toast once; dismiss button is 44 px. |
 
+## Page patterns
+
+Five patterns turn a page into a calm, personal page on the sky: Exercise, Reading, Library, Chat and Settings. Each is a small set of pieces in `components/patterns/<name>/` (the page keeps its state, data calls and handlers; only its markup moves into the pieces). The design is in `docs/superpowers/specs/2026-12-14-page-patterns-design.md`.
+
+### The Surface declaration
+
+A page declares where it sits at its route in `App.jsx`, with `<Surface>` (`components/shell/Surface.jsx`):
+
+| Declaration | Meaning |
+|---|---|
+| `<Surface>` | The page sheet (a page not yet moved). The default. |
+| `<Surface sky>` | On the sky, no sheet and no `ColumnPage`; the page sets its own width. |
+| `<Surface sky focus>` | On the sky, and the header, the glass menu and both scroll fades step aside; `--menu-clearance` becomes the safe area. For an exercise. |
+| `<Surface sky fill>` | On the sky, filling the scroll area's height. For a chat. (`fill` without `sky` gives a sheet that fills the height.) |
+
+It replaced the path lists (`REDESIGNED`, `onGlassSheet`, `fullHeight` in the Layout) because four place projects would all have edited one shared list. Now each page owns its line. The sheet is drawn while rendering, and `focus` and `fill` reach the Layout through a layout effect, so no page paints a frame on the sheet and then flips. There is one `Surface` per route, never nested. A page's own pieces read it with `useSurface` (`shell/surfaceContext.js`).
+
+### The patterns
+
+| Pattern | Declaration | Pieces and main props | Shared classes (`styles.js`) |
+|---|---|---|---|
+| Exercise (`patterns/exercise/`) | `<Surface sky focus>` | `ExerciseBar` (`title`, `done`, `total`, `backTo`), `ExerciseCard` (`labelledBy`), `AnswerButtons` (`options` of `{ key, label, tone, onChoose }`, up to `MAX_ANSWERS`, `label`, `keysHint`, `disabled`), `ExerciseFeedback` (`correct`, `given`, `expected`, `why`, `lang`), `ExerciseEnd` (`right`, `total`, `review`, `onAgain`, `backTo`, `backLabel`), `useExerciseKeys` (`bindings`, `onLeave`), `focusExerciseCard()` | `EXERCISE_PAGE`, `EXERCISE_BODY`, `EXERCISE_ACTION` (`primary`, `secondary`), `MAX_ANSWERS` |
+| Reading (`patterns/reading/`) | `<Surface sky>` | `ReadingSheet` (`back`, `meta`, `title`, `titleRef`), `ReadingMeta` (`chips`), `MarkedText` (`text`, `items` of `{ text, meaning }`, `lang`, `meaningLang`, `action`), `WordCard`, `ReadingTools` (`listen`, `translation`), `markWords(text, items)` | `READING_FOCUS` (on the sheet), `READING_TOOL` |
+| Library (`patterns/library/`) | `<Surface sky>` | `LibraryHeader` (`eyebrow`, `title`, `line`, `filters`), `ContinueCard` (`label`, `title`, `line`, `progress`, `to`), `StatCard` (`label`, `value`, `action`), `TileGrid` (`label`), `Tile` (`title`, `status`, `progress`, `to`), all inside `LIBRARY_PAGE` | `LIBRARY_PAGE`, `LIBRARY_SKY_LINK` |
+| Chat (`patterns/chat/`) | `<Surface sky fill>` | `ChatThread` (`label`, `composer`), `Bubble` (`from` me or tutor, `label`, `action`, `footer`), `Correction` (`wrong`, `right`, `why`), `Composer` (`label`, `sendLabel`, slots `voice`, `tools`, `above`, `hint`), `ChatSideList` (`items`, `onSelect`, `onNew`) | `CHAT_PAGE`, `CHAT_TOOL` |
+| Settings (`patterns/settings/`) | `<Surface sky>` | `SettingsLayout` (`title`, `sections`, `current`, `basePath`, children as a function of the section key), `SettingsGroup` (`title`, `description`, `tone`, `level`: 3 under `SettingsLayout`, 2 on a page of its own), `SettingsRow` (`label`, `hint`, `control`, `htmlFor`), `Segmented`, `Stepper` | `SETTINGS_PAGE`, `SETTINGS_FIELD` |
+
+Every pattern keeps its shared classes in its own `styles.js`, named `<PATTERN>_<NAME>`, and its barrel (`index.js`) exports them; a component file exports components only. The focus ring on glass and on the sky is `GLASS_FOCUS` (`components/ui/focus.js`), defined once and used by every pattern and page; only the sheets have their own (`SHEET_FOCUS`, `READING_FOCUS`), offset over the sheet.
+
+### What every pattern shares
+
+`components/patterns/index.js` holds the pieces that are not one pattern's:
+
+| Piece | Use |
+|---|---|
+| `PageState` (`kind`, `message`, `on`, `action`, `onRetry`, `messageRef`, `id`) | The loading, empty and error states of every pattern page, in one calm voice. **Loading** is a quiet line announced as a status (`common.loading` unless `message` names what loads), never a skeleton: `fg` on the sky, `fg-2` inside a panel. **Empty** is one plain `fg` line with an optional `action`. **Error** is one line in `err`, an alert, with Retry when the page passes `onRetry`; `messageRef` goes to `useRetryFocus`. `on="sky"` (the default) is a state straight on the sky: empty and error then stand on their own glass panel, because `err` is gated on glass and the sheet, not on the sky. `on="panel"` is a state inside a glass panel, a card or a sheet: no box of its own. The Layout's loading line uses it too. |
+| `StruckAnswer` (internal) | The wrong answer struck through in `err` with the right one beside it in `ok`, each with a hidden label for a screen reader. Chat's `Correction` and the Exercise's `ExerciseFeedback` are built on it. |
+
+`ExerciseFeedback` is the result of an answer, in the card under the answer area: a right answer says "Right" and shows it in `ok`; a wrong one says "Not quite", strikes the learner's answer through and puts the right one beside it, then an optional short why. The verdict is a word, never only a colour, and the whole result is announced once in a polite status. A page keys it by the question, so each answer is announced anew.
+
+### Rules every pattern page follows
+
+- **On-sky text.** Text straight on the sky uses the on-sky tokens (`fg`, `link-sky`), never a muted token; muted tokens are only for glass and sheet. Glass panels, bubbles and cards carry their own contrast.
+- **The learner's bubble** has its own sky layer, the `sky.bubble` token (utility `glass-bubble`). `fg` on it is gated over every phase and weather (`bubbleTextPairs` in the contrast gate). A `Correction` brings its own sheet-filled inset so `err` and `ok` keep their contrast.
+- **The reading sheet** uses `--sheet-fill` with no backdrop filter, like the page sheet, so it never becomes the containing block of a fixed overlay.
+- **Focus.** Every exercise page calls `focusExerciseCard()` itself after a step that removes the control that had focus (a reveal, an answer, the end, a Retry, a new round), but not on first load. Keys: Escape leaves, digits choose answers, and a page binds its own keys through `useExerciseKeys` without reusing another part's keys. The hook reads the latest bindings from the same commit as the DOM, so a key pressed the moment a timed step shows its next item is not lost.
+- **Again.** `ExerciseEnd`'s "Again" is a button that calls the page's `onAgain`; the page starts a new round itself (Flashcards remounts its round with a new key) and asks for its items anew. Nothing depends on the address.
+- **States.** Loading, empty and error are `PageState`, never written by hand. A page that can load again passes `onRetry` and keeps `useRetryFocus`. An exercise's designed "nothing to do" card (Flashcards' "nothing due") and its end are its own cards, not empty states.
+- **First occurrence marking.** `markWords` marks a word or phrase once, at its first occurrence, whole words only, longest first, ignoring case and accents' composition. Only the text being learned is marked, never its translation. A marked word opens a `WordCard`; its action is the dictionary link (`?word=`).
+- **Bottom bars** sit above the menu (`--menu-clearance`), and nothing a pattern adds creates a containing block for fixed overlays.
+- **Settings sections** live in the URL, `/settings/:section`; on a phone `/settings` is the section list. The width is read while rendering (a media query), so nothing flips after the first paint.
+- A new colour is a token in `tokens.json` and joins `contrastPairs`. WCAG AA on glass, the sheet and the sky, visible keyboard focus on glass, 320 px, reduced motion, English and French strings with identical keys, no emoji, no em-dash.
+
+### Checking where a page sits
+
+Each page checks its own route, in its own test, one way: `shellRoute(path)` from `src/test/routeTable.js` reads the route from `App.jsx` (whitespace folded) and says whether it is in the column group.
+
+```js
+import { shellRoute } from "../../test/routeTable";
+
+expect(shellRoute("news/:id")).toEqual({ element: "<Surface sky><NewsArticle /></Surface>", inGroup: false });
+```
+
+`components/shell/__tests__/Surface.test.jsx` checks only the mechanism (every route under the shell declares a `Surface` or redirects, the column group's children never do, the group is a plain `Surface` around `ColumnPage`, the hubs are on the sky), so moving a page never edits it.
+
+### The map the place projects follow
+
+| Place | Exercise | Reading | Library | Chat | Settings |
+|---|---|---|---|---|---|
+| Practice | **Flashcards (done)**, Dictation, Pronunciation, Conjugation, Grammar drill, Quiz, Random quiz, the six mini-games, Exam exercise, Today's review | Grammar topic | **Grammar (done)**, Grammar library, Mini-games, Exam prep, Exam section | | |
+| Read | Our notes review | **News article (done)**, Lesson, Our notes detail | News, Discover, Documents, Topics, Topic detail, Our notes | | |
+| Ask | | | Agents | **Assistant (done)**, Agent run | |
+| You | | Public note | Progress, Report, Mistake journal, My notes | | **Settings (done)**, note editor (form parts) |
+
+Login, Register and the not-found page go with the You project. The dictionary page goes with Read. The UI kit has a frame for each of the five finished pages under "Page patterns" (`/practice/srs`, `/news/7`, `/grammar`, `/assistant`, `/settings/profile`).
+
 ## 5. Business rules & invariants
 
 - Theme (light/dark) is the only thing that changes colours. The audience mode changes content only.
@@ -533,6 +609,6 @@ Pages that teach by text (a lesson, a grammar topic, a dictionary entry) are she
 
 **The newsprint tones** are the third set of fixed colours, declared once as `--newsprint` (the paper) and `--newsprint-line` (hairline rules, decoration only) in `index.css`. Light `#EFE8D6` and `#CBC2AA`; dark `#1C1F26` and `#353A46`, which suits the blue-black canvas. Newsprint is paper, so it has its own tone by day and by night (unlike the notebook covers). Contrast on newsprint: light `fg` 14.06, `fg-2` 7.67, `fg-3` 5.02, `accent` 6.88; dark `fg` 13.46, `fg-2` 8.40, `fg-3` 5.29, `accent` 6.05. Text on newsprint is only `fg`, `fg-2`, `fg-3` or `accent`; `pen` is not used there.
 
-**An article is a sheet** (`pages/NewsArticle.jsx`, route `news/:id` outside `ColumnPage`): a back link ("Back to news"), the title with its level in red pen, the paper's name and date in red pen beside it, the summary, the source link, the article text with a listen button and a "Show the translation" toggle, then "Learn from this article" with `Tabs` for Vocabulary, Expressions and Grammar (each with a count). The three tabs wrap onto more lines at 320 px rather than scrolling sideways. The old topic chip is gone. The news generator writes French examples only, so for a learner of English the French example shows as a quiet translation line (`fg-2`, `lang="fr"`) under the English headword and its translation.
+**An article** (`pages/NewsArticle.jsx`, route `news/:id`) was a Cahier sheet; it is now a Reading pattern page on the sky (see Page patterns), and this describes its old Cahier form, kept for the pieces that carried over: a back link ("Back to news"), the title with its level in red pen, the paper's name and date in red pen beside it, the summary, the source link, the article text with a listen button and a "Show the translation" toggle, then "Learn from this article" with `Tabs` for Vocabulary, Expressions and Grammar (each with a count). The three tabs wrap onto more lines at 320 px rather than scrolling sideways. The old topic chip is gone. The news generator writes French examples only, so for a learner of English the French example shows as a quiet translation line (`fg-2`, `lang="fr"`) under the English headword and its translation.
 
 **Discover is a set of postcards.** `Postcard` (`components/ui/Postcard.jsx`) is a flat `sheet` card with a 1 px `line` border and a small radius: no shadow, no texture, and no lines on the paper (the owner rejected index cards for their ruled lines, so a postcard has no address lines either). The front holds the `title` (serif) and `summary`, a hairline vertical divider and the **stamp**: a dashed frame in `pen` with a short French word in serif italic (Mot, Grammaire, Culture; fixed French, 16 px so it stays readable), named for screen readers by `stampLabel` in the interface language. No stamp, no divider. A card already opened shows the teacher's "Vu" under the stamp (`seenLabel`), replacing the old "Seen" badge. One "More details" button turns the card over in place (`expanded`, `aria-expanded`): the back replaces the summary under the title at the card's full width and the button reads "Back to the front"; nothing animates. Cards in a row are equal height with the button at the bottom; one column below `md`, two from `md`. The "+3 XP" chip was removed (the XP is still awarded when a card is first opened). The backs use the reading parts of §3.10.11: `Prose` for long French text, `Example` for sentences, `ReadingMarkdown` and `Formula` for grammar, `TranslationToggle` for a translation.

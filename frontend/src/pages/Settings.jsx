@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
 import { useSky } from "../contexts/SkyContext";
@@ -11,25 +11,30 @@ import {
   updateMemoryNote,
   deleteMemoryNote,
 } from "../api/memory";
-import { PageHeader } from "../components/ui";
+import { Button, Checkbox, Dialog, GLASS_FOCUS, Input, Select, Switch, Textarea, cx } from "../components/ui";
+import {
+  Segmented,
+  SettingsGroup,
+  SettingsLayout,
+  SettingsRow,
+  Stepper,
+  SETTINGS_FIELD,
+} from "../components/patterns/settings";
+import { PageState } from "../components/patterns";
 import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
 import { NCLC_TARGETS, targetBand } from "../lib/tcf";
-import { WarningIcon } from "../components/icons";
+import { ErrorIcon, PlusIcon, WarningIcon } from "../components/icons";
 
+// Each language named in itself, marked with its language for screen readers.
 const UI_LANGUAGE_OPTIONS = [
-  { value: "en", label: "English" },
-  { value: "fr", label: "Français" },
+  { value: "en", label: "English", lang: "en" },
+  { value: "fr", label: "Français", lang: "fr" },
 ];
 
-const LEVEL_OPTIONS = [
-  { value: "A1", label: "A1, Beginner" },
-  { value: "A2", label: "A2, Elementary" },
-  { value: "B1", label: "B1, Intermediate" },
-  { value: "B2", label: "B2, Upper Intermediate" },
-  { value: "C1", label: "C1, Advanced" },
-  { value: "C2", label: "C2, Proficiency" },
-];
+// The CEFR levels (levels.* in the locales); the mode's level also offers
+// "unsure".
+const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 const DEFAULT_PREFS = {
   flashcard_count: 20,
@@ -54,95 +59,51 @@ const DEFAULT_PREFS = {
   listening_challenge_rounds: 8,
 };
 
-const TABS = [
-  { id: "profile",    labelKey: "settings.tabs.profile", tint: "from-primary-500 to-purple-600" },
-  { id: "appearance", labelKey: "settings.tabs.appearance", tint: "from-accent-500 to-warn-500" },
-  { id: "learning",   labelKey: "settings.tabs.learning", tint: "from-info-500 to-primary-600" },
-  { id: "games",      labelKey: "settings.tabs.games", tint: "from-success-500 to-info-500" },
-  { id: "security",   labelKey: "settings.tabs.security", tint: "from-danger-500 to-accent-600" },
-  { id: "memory",     labelKey: "settings.tabs.memory", tint: "from-info-500 to-emerald-500" },
-  { id: "mode",       labelKey: "settings.tabs.mode", tint: "from-rose-500 to-purple-600" },
+// The seven sections, in the order of the old tabs; each opens at
+// /settings/<key>.
+const SECTIONS = [
+  { key: "profile", labelKey: "settings.tabs.profile" },
+  { key: "appearance", labelKey: "settings.tabs.appearance" },
+  { key: "learning", labelKey: "settings.tabs.learning" },
+  { key: "games", labelKey: "settings.tabs.games" },
+  { key: "security", labelKey: "settings.tabs.security" },
+  { key: "memory", labelKey: "settings.tabs.memory" },
+  { key: "mode", labelKey: "settings.tabs.mode" },
+];
+const SECTION_KEYS = SECTIONS.map((s) => s.key);
+
+// Each mini game's options, one group per game; the titles are
+// settings.games.groups.<key>, each row's label and hint
+// settings.games.rows.<preference>.
+const GAME_GROUPS = [
+  {
+    key: "wordScramble",
+    rows: [
+      { key: "word_scramble_rounds", min: 3, max: 20, step: 1 },
+      { key: "word_scramble_timer", min: 10, max: 60, step: 5 },
+    ],
+  },
+  {
+    key: "matchPairs",
+    rows: [
+      { key: "match_pairs_count", min: 4, max: 10, step: 1 },
+      { key: "match_pairs_preview", min: 1, max: 10, step: 1 },
+    ],
+  },
+  { key: "genderSnap", rows: [{ key: "gender_snap_rounds", min: 5, max: 20, step: 1 }] },
+  { key: "missingLetter", rows: [{ key: "missing_letter_rounds", min: 3, max: 20, step: 1 }] },
+  {
+    key: "speedRound",
+    rows: [
+      { key: "speed_round_questions", min: 5, max: 30, step: 1 },
+      { key: "speed_round_timer", min: 15, max: 120, step: 5 },
+    ],
+  },
+  { key: "listeningChallenge", rows: [{ key: "listening_challenge_rounds", min: 3, max: 20, step: 1 }] },
 ];
 
-function SectionCard({ title, description, tint = "from-primary-500 to-purple-600", children }) {
-  return (
-    <div className="card relative overflow-hidden mb-5 animate-fade-in-up">
-      <div className={`absolute inset-x-0 top-0 h-1 bg-linear-to-r ${tint}`} />
-      <div className="px-6 pt-5 pb-4 border-b border-surface-100 dark:border-surface-700/50">
-        <div className="flex items-center gap-3">
-          <div className="min-w-0">
-            <h2 className="text-h4 text-surface-900 dark:text-surface-100">{title}</h2>
-            {description && <p className="text-caption text-surface-500 dark:text-surface-400 mt-0.5">{description}</p>}
-          </div>
-        </div>
-      </div>
-      <div className="px-6 py-5 space-y-4">{children}</div>
-    </div>
-  );
-}
-
-function FieldRow({ label, description, children }) {
-  return (
-    <div className="flex items-start sm:items-center justify-between gap-6 flex-col sm:flex-row">
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-surface-700 dark:text-surface-200">{label}</p>
-        {description && <p className="text-xs text-surface-500 dark:text-surface-500 mt-0.5">{description}</p>}
-      </div>
-      <div className="shrink-0">{children}</div>
-    </div>
-  );
-}
-
-function Toggle({ checked, onChange }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 rounded-full transition-colors duration-200 focus-ring ${checked ? "bg-primary-600" : "bg-surface-300 dark:bg-surface-600"}`}
-    >
-      <span className={`inline-block h-5 w-5 mt-0.5 rounded-full bg-white shadow-sm transform transition-transform duration-200 ${checked ? "translate-x-5" : "translate-x-0.5"}`} />
-    </button>
-  );
-}
-
-function NumberStepper({ value, onChange, min, max, step = 1 }) {
-  return (
-    <div className="flex items-center gap-2">
-      <button
-        type="button"
-        onClick={() => onChange(Math.max(min, value - step))}
-        className="w-9 h-9 rounded-lg border border-surface-200 dark:border-surface-600 text-surface-600 dark:text-surface-300 hover:bg-primary-50 dark:hover:bg-primary-900/20 hover:border-primary-300 dark:hover:border-primary-700 hover:text-primary-600 dark:hover:text-primary-300 flex items-center justify-center font-bold text-lg transition-all active:scale-95"
-      >−</button>
-      <span className="w-12 text-center text-sm font-extrabold text-surface-800 dark:text-surface-100 tabular-nums">{value}</span>
-      <button
-        type="button"
-        onClick={() => onChange(Math.min(max, value + step))}
-        className="w-9 h-9 rounded-lg border border-surface-200 dark:border-surface-600 text-surface-600 dark:text-surface-300 hover:bg-primary-50 dark:hover:bg-primary-900/20 hover:border-primary-300 dark:hover:border-primary-700 hover:text-primary-600 dark:hover:text-primary-300 flex items-center justify-center font-bold text-lg transition-all active:scale-95"
-      >+</button>
-    </div>
-  );
-}
-
-function SelectInput({ value, onChange, options, className = "" }) {
-  return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={`px-3 py-2 border border-surface-200 dark:border-surface-600 rounded-lg text-sm bg-white dark:bg-surface-700 text-surface-800 dark:text-surface-100 focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all ${className}`}
-    >
-      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-    </select>
-  );
-}
-
-function GroupHeader({ title }) {
-  return (
-    <div className="flex items-center gap-2 pt-2 first:pt-0">
-      <p className="text-eyebrow uppercase font-bold text-surface-500 dark:text-surface-400 tracking-wider">{title}</p>
-      <div className="flex-1 h-px bg-surface-200 dark:bg-surface-700" />
-    </div>
-  );
-}
+// A label above a field inside a block (the password change, the notes).
+const BLOCK_LABEL = "mb-1.5 block text-small font-medium text-fg";
 
 function MemoryPanel() {
   const { t } = useTranslation();
@@ -265,196 +226,174 @@ function MemoryPanel() {
   };
 
   const CATEGORIES = ["goal", "preference", "background", "weakness", "other"];
+  const categoryOptions = CATEGORIES.map((c) => (
+    <option key={c} value={c}>{t(`settings.memory.categories.${c}`)}</option>
+  ));
 
   return (
-    <div className="space-y-8">
-      {/* Panel header with brain mark for visual anchor */}
-      <div className="flex items-start gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-surface-900 dark:text-surface-50 leading-tight">
-            {t("settings.memory.title")}
-          </h2>
-          <p className="mt-1 text-sm text-surface-600 dark:text-surface-300 max-w-xl">
-            {t("settings.memory.subtitle")}
-          </p>
-        </div>
-      </div>
-
-      {!adding ? (
-        <button
-          onClick={() => { setAdding(true); setEditingId(null); setDraft({ content: "", category: "other" }); }}
-          className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-surface-300 dark:border-surface-700 px-5 py-3 text-sm font-semibold text-surface-700 dark:text-surface-200 hover:border-primary-400 hover:bg-primary-50/50 dark:hover:border-primary-600 dark:hover:bg-primary-900/10 transition-colors"
-        >
-          <span className="text-base leading-none">+</span>
-          <span>{t("settings.memory.addNote")}</span>
-        </button>
-      ) : (
-        <div className="rounded-xl border border-surface-200 dark:border-surface-800 bg-surface-50/50 dark:bg-surface-900/40 p-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <label className="text-xs font-medium text-surface-600 dark:text-surface-300">
-              {t("settings.memory.categoryLabel")}
-            </label>
-            <select
-              value={draft.category}
-              onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-              className="rounded-md border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-950 px-2 py-1 text-sm"
+    <>
+      <SettingsGroup title={t("settings.memory.title")} description={t("settings.memory.subtitle")}>
+        {/* The notes editor: a block inside the panel. */}
+        <div className="space-y-6 py-4">
+          {!adding ? (
+            <Button
+              variant="secondary"
+              iconLeft={<PlusIcon mono size={18} />}
+              onClick={() => { setAdding(true); setEditingId(null); setDraft({ content: "", category: "other" }); }}
             >
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>{t(`settings.memory.categories.${c}`)}</option>
-              ))}
-            </select>
-          </div>
-          <textarea
-            value={draft.content}
-            onChange={(e) => setDraft({ ...draft, content: e.target.value })}
-            maxLength={500}
-            rows={3}
-            placeholder={t("settings.memory.placeholderExample")}
-            className="w-full rounded-md border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-950 px-3 py-2 text-sm"
-          />
-          <div className="flex justify-end gap-2">
-            <button
-              onClick={() => { setAdding(false); setDraft({ content: "", category: "other" }); }}
-              className="rounded-md px-3 py-1.5 text-sm text-surface-700 dark:text-surface-200 hover:bg-surface-100 dark:hover:bg-surface-800"
-            >
-              {t("settings.memory.cancel")}
-            </button>
-            <button
-              onClick={handleAdd}
-              disabled={!draft.content.trim() || saving}
-              className="rounded-md bg-primary-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
-            >
-              {saving ? t("settings.memory.saving") : t("settings.memory.save")}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="text-sm text-surface-500">…</div>
-      ) : notes.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-surface-200 dark:border-surface-800 px-6 py-8 text-center">
-          <p className="text-sm text-surface-600 dark:text-surface-300 max-w-sm mx-auto">
-            {t("settings.memory.empty")}
-          </p>
-        </div>
-      ) : (
-        CATEGORIES.map((cat) => {
-          const items = grouped[cat];
-          if (!items || items.length === 0) return null;
-          return (
-            <div key={cat}>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-surface-500">
-                {t(`settings.memory.categories.${cat}`)}
-              </h3>
-              <div className="space-y-2">
-                {items.map((note) => (
-                  <div
-                    key={note.id}
-                    className={`rounded-lg border border-surface-200 dark:border-surface-800 bg-white dark:bg-surface-900/40 p-3 ${note.is_active ? "" : "opacity-50"}`}
-                  >
-                    {editingId === note.id ? (
-                      <div className="space-y-2">
-                        <select
-                          value={draft.category}
-                          onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-                          className="rounded-md border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-950 px-2 py-1 text-sm"
-                        >
-                          {CATEGORIES.map((c) => (
-                            <option key={c} value={c}>{t(`settings.memory.categories.${c}`)}</option>
-                          ))}
-                        </select>
-                        <textarea
-                          value={draft.content}
-                          onChange={(e) => setDraft({ ...draft, content: e.target.value })}
-                          maxLength={500}
-                          rows={2}
-                          className="w-full rounded-md border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-950 px-2 py-1.5 text-sm"
-                        />
-                        <div className="flex justify-end gap-2">
-                          <button
-                            onClick={() => { setEditingId(null); setDraft({ content: "", category: "other" }); }}
-                            className="rounded-md px-3 py-1 text-xs text-surface-700 dark:text-surface-200 hover:bg-surface-100 dark:hover:bg-surface-800"
-                          >
-                            {t("settings.memory.cancel")}
-                          </button>
-                          <button
-                            onClick={() => handleSaveEdit(note.id)}
-                            disabled={!draft.content.trim() || saving}
-                            className="rounded-md bg-primary-600 px-3 py-1 text-xs font-medium text-white hover:bg-primary-700 disabled:opacity-50"
-                          >
-                            {saving ? t("settings.memory.saving") : t("settings.memory.save")}
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm text-surface-900 dark:text-surface-50">{note.content}</p>
-                          <p className="mt-1 text-xs text-surface-500">
-                            {note.source === "user"
-                              ? t("settings.memory.sourceUser")
-                              : t("settings.memory.sourceAssistant")} · {formatRelative(note.updated_at)}
-                          </p>
-                        </div>
-                        <div className="flex shrink-0 gap-1">
-                          <button
-                            onClick={() => startEdit(note)}
-                            className="rounded-md px-2 py-1 text-xs text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800"
-                          >
-                            {t("settings.memory.edit")}
-                          </button>
-                          {note.is_active && (
-                            <button
-                              onClick={() => handleDelete(note)}
-                              disabled={saving}
-                              className="rounded-md px-2 py-1 text-xs text-danger-600 hover:bg-danger-50 dark:hover:bg-danger-900/20 disabled:opacity-50"
-                            >
-                              {t("settings.memory.delete")}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
+              {t("settings.memory.addNote")}
+            </Button>
+          ) : (
+            <div className="space-y-3 rounded-xl border border-line p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor="memory-new-category" className="text-small font-medium text-fg">
+                  {t("settings.memory.categoryLabel")}
+                </label>
+                <Select
+                  id="memory-new-category"
+                  value={draft.category}
+                  onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                  wrapperClassName="w-48"
+                >
+                  {categoryOptions}
+                </Select>
+              </div>
+              <Textarea
+                value={draft.content}
+                onChange={(e) => setDraft({ ...draft, content: e.target.value })}
+                maxLength={500}
+                rows={3}
+                aria-label={t("settings.memory.contentLabel")}
+                placeholder={t("settings.memory.placeholderExample")}
+              />
+              <div className="flex justify-end gap-2">
+                <Button variant="quiet" onClick={() => { setAdding(false); setDraft({ content: "", category: "other" }); }}>
+                  {t("settings.memory.cancel")}
+                </Button>
+                <Button onClick={handleAdd} disabled={!draft.content.trim() || saving}>
+                  {saving ? t("settings.memory.saving") : t("settings.memory.save")}
+                </Button>
               </div>
             </div>
-          );
-        })
-      )}
+          )}
 
-      <div className="border-t border-surface-200 dark:border-surface-800 pt-4">
-        <label
-          htmlFor="memory-show-inactive"
-          className="inline-flex items-center gap-2.5 cursor-pointer select-none px-3 py-2 -mx-3 rounded-lg hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors"
-        >
-          <input
-            type="checkbox"
+          {loading ? (
+            <PageState kind="loading" on="panel" />
+          ) : notes.length === 0 ? (
+            <PageState kind="empty" on="panel" message={t("settings.memory.empty")} />
+          ) : (
+            CATEGORIES.map((cat) => {
+              const items = grouped[cat];
+              if (!items || items.length === 0) return null;
+              return (
+                <div key={cat}>
+                  <h4 className="m-0 mb-2 text-small font-semibold text-fg-2">
+                    {t(`settings.memory.categories.${cat}`)}
+                  </h4>
+                  <ul className="m-0 list-none space-y-2 p-0">
+                    {items.map((note) => (
+                      <li
+                        key={note.id}
+                        className={cx("rounded-xl border border-line p-3", !note.is_active && "opacity-50")}
+                      >
+                        {editingId === note.id ? (
+                          <div className="space-y-2">
+                            <Select
+                              value={draft.category}
+                              onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                              aria-label={t("settings.memory.categoryLabel")}
+                              wrapperClassName="w-48"
+                            >
+                              {categoryOptions}
+                            </Select>
+                            <Textarea
+                              value={draft.content}
+                              onChange={(e) => setDraft({ ...draft, content: e.target.value })}
+                              maxLength={500}
+                              rows={2}
+                              aria-label={t("settings.memory.contentLabel")}
+                            />
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                variant="quiet"
+                                size="sm"
+                                onClick={() => { setEditingId(null); setDraft({ content: "", category: "other" }); }}
+                              >
+                                {t("settings.memory.cancel")}
+                              </Button>
+                              <Button size="sm" onClick={() => handleSaveEdit(note.id)} disabled={!draft.content.trim() || saving}>
+                                {saving ? t("settings.memory.saving") : t("settings.memory.save")}
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <p className="m-0 text-body text-fg [overflow-wrap:anywhere]">{note.content}</p>
+                              <p className="m-0 mt-1 text-small text-fg-2">
+                                {note.source === "user"
+                                  ? t("settings.memory.sourceUser")
+                                  : t("settings.memory.sourceAssistant")} · {formatRelative(note.updated_at)}
+                              </p>
+                            </div>
+                            <div className="flex shrink-0 gap-1">
+                              <Button variant="quiet" size="sm" onClick={() => startEdit(note)}>
+                                {t("settings.memory.edit")}
+                              </Button>
+                              {note.is_active && (
+                                <Button
+                                  variant="quiet"
+                                  size="sm"
+                                  onClick={() => handleDelete(note)}
+                                  disabled={saving}
+                                  className="text-err hover:text-err"
+                                >
+                                  {t("settings.memory.delete")}
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })
+          )}
+        </div>
+        <div className="py-2">
+          <Checkbox
             id="memory-show-inactive"
             checked={includeInactive}
             onChange={(e) => setIncludeInactive(e.target.checked)}
-            className="w-4 h-4 rounded-sm border-surface-300 dark:border-surface-600 text-primary-600 focus:ring-2 focus:ring-primary-500 focus:ring-offset-0"
+            label={t("settings.memory.showInactive")}
           />
-          <span className="text-sm text-surface-700 dark:text-surface-200">
-            {t("settings.memory.showInactive")}
-          </span>
-        </label>
-      </div>
+        </div>
+      </SettingsGroup>
 
+      {/* Outside the glass panel: its backdrop filter would become the
+          containing block of this fixed toast. */}
       {recentlyDeleted && (
-        <div className="fixed bottom-[calc(var(--menu-clearance)+0.5rem)] right-6 z-50 flex items-center gap-3 rounded-lg bg-surface-900 dark:bg-surface-100 px-4 py-2 text-sm text-white dark:text-surface-900 shadow-lg">
+        <div
+          role="status"
+          className="fixed bottom-[calc(var(--menu-clearance)+0.5rem)] right-6 z-50 flex items-center gap-3 rounded-2xl border border-line bg-card py-1 pl-4 pr-1 text-small text-fg shadow-card-elevated"
+        >
           <span>{t("settings.memory.removed")}</span>
           <button
+            type="button"
             onClick={handleUndo}
             disabled={saving}
-            className="font-medium underline underline-offset-2 disabled:opacity-50"
+            className={cx(
+              "min-h-11 rounded-full px-3 font-semibold text-accent-strong underline underline-offset-2 disabled:opacity-50",
+              GLASS_FOCUS,
+            )}
           >
             {t("settings.memory.undo")}
           </button>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -469,77 +408,26 @@ function timezoneOptions(current) {
   return zones.includes(current) ? zones : [current, ...zones];
 }
 
+// "/start" in the not-linked line is a command to type: shown as code.
+function withCommand(text, command) {
+  const at = text.indexOf(command);
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <code className="rounded-sm bg-(--sheet-fill) px-1.5 py-0.5 font-mono text-small">{command}</code>
+      {text.slice(at + command.length)}
+    </>
+  );
+}
+
 export default function Settings() {
   const { user, refreshUser } = useAuth();
   const { theme, setTheme } = useSky();
   const { showToast } = useToast();
   const { t, i18n } = useTranslation();
-
-  const [activeTab, setActiveTab] = useState("profile");
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const activeTabConfig = useMemo(() => TABS.find((t) => t.id === activeTab), [activeTab]);
-
-  // Refs for the mobile drawer's accessibility plumbing.
-  const mobileTriggerRef = useRef(null); // the button that opens the drawer
-  const mobileDrawerRef = useRef(null);  // the drawer panel itself, for focus trap
-
-  // When the mobile drawer opens: lock body scroll, listen for Escape,
-  // focus the first interactive element inside it, trap Tab/Shift+Tab.
-  // On close: restore body scroll, return focus to the trigger.
-  useEffect(() => {
-    if (!mobileNavOpen) return undefined;
-
-    const previouslyFocused = document.activeElement;
-    const originalOverflow = document.body.style.overflow;
-    // Capture the trigger ref into a closure so the cleanup uses the
-    // node we had when the effect ran, not whatever it has at cleanup
-    // time. Quiets react-hooks/exhaustive-deps and is correct.
-    const triggerOnOpen = mobileTriggerRef.current;
-    document.body.style.overflow = "hidden";
-
-    // Focus the close button on open (first focusable in the drawer).
-    const focusables = () =>
-      mobileDrawerRef.current
-        ? Array.from(
-            mobileDrawerRef.current.querySelectorAll(
-              "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
-            )
-          ).filter((el) => !el.hasAttribute("disabled"))
-        : [];
-    const first = focusables()[0];
-    if (first) first.focus();
-
-    const handleKey = (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setMobileNavOpen(false);
-        return;
-      }
-      if (e.key !== "Tab") return;
-      const items = focusables();
-      if (items.length === 0) return;
-      const firstEl = items[0];
-      const lastEl = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === firstEl) {
-        e.preventDefault();
-        lastEl.focus();
-      } else if (!e.shiftKey && document.activeElement === lastEl) {
-        e.preventDefault();
-        firstEl.focus();
-      }
-    };
-    document.addEventListener("keydown", handleKey);
-
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = originalOverflow;
-      if (previouslyFocused && typeof previouslyFocused.focus === "function") {
-        previouslyFocused.focus();
-      } else if (triggerOnOpen) {
-        triggerOnOpen.focus();
-      }
-    };
-  }, [mobileNavOpen]);
+  const { section } = useParams();
+  const location = useLocation();
 
   // Profile
   const [username, setUsername] = useState("");
@@ -616,7 +504,7 @@ export default function Settings() {
       setCity(savedCity);
       setSaved({ city: savedCity, timezone });
       refreshUser?.()?.catch?.(() => {});
-      showToast("Profile saved!", "success");
+      showToast(t("settings.profile.savedToast"), "success");
     } catch (err) {
       if (err.response?.data?.city) {
         setCityError(t("settings.profile.cityNotFound"));
@@ -626,7 +514,7 @@ export default function Settings() {
         err.response?.data?.username?.[0] ||
         err.response?.data?.email?.[0] ||
         err.response?.data?.detail ||
-        "Failed to save profile.";
+        t("settings.profile.errorFallback");
       showToast(detail, "error");
     } finally {
       setProfileSaving(false);
@@ -695,9 +583,9 @@ export default function Settings() {
     try {
       await client.patch("/users/me/", { preferences: prefs });
       await refreshUser();
-      showToast("Preferences saved!", "success");
+      showToast(t("settings.prefs.savedToast"), "success");
     } catch {
-      showToast("Failed to save preferences.", "error");
+      showToast(t("settings.prefs.errorToast"), "error");
     } finally {
       setPrefsSaving(false);
     }
@@ -707,7 +595,7 @@ export default function Settings() {
     e.preventDefault();
     setPasswordError(null);
     if (newPassword !== confirmPassword) {
-      setPasswordError("Passwords do not match.");
+      setPasswordError(t("settings.security.passwordMismatch"));
       return;
     }
     setPasswordSaving(true);
@@ -716,7 +604,7 @@ export default function Settings() {
         old_password: oldPassword,
         new_password: newPassword,
       });
-      showToast("Password changed!", "success");
+      showToast(t("settings.security.passwordChangedToast"), "success");
       setOldPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -725,577 +613,501 @@ export default function Settings() {
         err.response?.data?.old_password ||
         err.response?.data?.new_password ||
         err.response?.data?.detail ||
-        "Failed to change password.";
+        t("settings.security.passwordErrorFallback");
       setPasswordError(Array.isArray(detail) ? detail[0] : detail);
     } finally {
       setPasswordSaving(false);
     }
   };
 
-  return (
-    <div className="max-w-3xl mx-auto">
-      <PageHeader
-        eyebrow={t("settings.pageEyebrow")}
-        title={t("settings.pageTitle")}
-        subtitle={t("settings.pageSubtitle")}
-        gradient
+  // Old links named the tab in a query or a hash (/settings?tab=memory,
+  // /settings#memory): they open the section's own address. An unknown
+  // section is the list.
+  const legacy = new URLSearchParams(location.search).get("tab") || location.hash.slice(1);
+  if (!section && SECTION_KEYS.includes(legacy)) return <Navigate to={`/settings/${legacy}`} replace />;
+  if (section && !SECTION_KEYS.includes(section)) return <Navigate to="/settings" replace />;
+  const current = section ?? null;
+
+  const savePrefsButton = (
+    <div className="mt-6 flex justify-end">
+      <Button onClick={handlePrefsSave} disabled={prefsSaving}>
+        {prefsSaving ? t("common.saving") : t("settings.prefs.save")}
+      </Button>
+    </div>
+  );
+
+  // A preference row's label and hint: settings.<section>.rows.<preference>.
+  const rowText = (section, key) => ({
+    label: t(`settings.${section}.rows.${key}.label`),
+    hint: t(`settings.${section}.rows.${key}.hint`),
+  });
+
+  const stepperRow = (section, { key, min, max, step }) => {
+    const { label, hint } = rowText(section, key);
+    return (
+      <SettingsRow
+        key={key}
+        label={label}
+        hint={hint}
+        control={<Stepper label={label} value={prefs[key]} onChange={(v) => setPref(key, v)} min={min} max={max} step={step} />}
       />
+    );
+  };
 
-      {/* Mobile: tab picker button (opens drawer). Hidden on md+ where the
-          sidebar is always visible. */}
-      <button
-        ref={mobileTriggerRef}
-        type="button"
-        onClick={() => setMobileNavOpen(true)}
-        className="md:hidden card w-full flex items-center justify-between p-3 mb-4 text-left"
-        aria-label={t("settings.openTabPicker")}
-        aria-expanded={mobileNavOpen}
-        aria-haspopup="dialog"
-      >
-        <span className="flex items-center gap-2 text-sm font-semibold">
-          <span>{activeTabConfig ? t(activeTabConfig.labelKey) : ""}</span>
-        </span>
-        <svg className="w-5 h-5 text-surface-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-      </button>
+  const switchRow = (key) => (
+    <SettingsRow
+      {...rowText("learning", key)}
+      htmlFor={`pref-${key}`}
+      control={<Switch id={`pref-${key}`} checked={prefs[key]} onCheckedChange={(v) => setPref(key, v)} />}
+    />
+  );
 
-      {/* Mobile drawer */}
-      {mobileNavOpen && (
-        <div
-          className="md:hidden fixed inset-0 z-50"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="settings-mobile-nav-title"
-        >
-          <div
-            className="absolute inset-0 bg-black/50"
-            onClick={() => setMobileNavOpen(false)}
-            aria-hidden="true"
-          />
-          <div
-            ref={mobileDrawerRef}
-            className="absolute left-0 top-0 bottom-0 w-72 max-w-[85%] bg-white dark:bg-surface-900 shadow-xl p-4 overflow-y-auto"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3
-                id="settings-mobile-nav-title"
-                className="text-sm font-semibold text-surface-600 dark:text-surface-300 uppercase tracking-wider"
-              >
-                {t("settings.pageTitle")}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen(false)}
-                className="p-1 rounded-md text-surface-500 hover:bg-surface-100 dark:hover:bg-surface-800"
-                aria-label={t("common.close")}
-              >
-                <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+  const renderSection = (key) => {
+    switch (key) {
+      case "appearance":
+        return (
+          // The group is the sky itself, so its title does not repeat the
+          // section's name; the choice is a block under it.
+          <SettingsGroup title={t("settings.sky.title")} description={t("settings.sky.description")}>
+            <div className="space-y-2 py-4">
+              <Segmented
+                label={t("settings.sky.title")}
+                options={["sky", "day", "night"].map((value) => ({
+                  value,
+                  label: t(`settings.sky.${value === "sky" ? "follow" : value}`),
+                }))}
+                value={theme}
+                onChange={setTheme}
+              />
+              {!user?.city && <p className="m-0 text-small text-fg-2">{t("settings.sky.addCity")}</p>}
             </div>
-            <nav className="flex flex-col gap-1">
-              {TABS.map((tab) => {
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => { setActiveTab(tab.id); setMobileNavOpen(false); }}
-                    className={`relative flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-all text-left ${
-                      isActive
-                        ? "text-white shadow-xs"
-                        : "text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800"
-                    }`}
-                  >
-                    {isActive && <span className={`absolute inset-0 rounded-lg bg-linear-to-br ${tab.tint}`} />}
-                    <span className="relative z-10">{t(tab.labelKey)}</span>
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-        </div>
-      )}
+          </SettingsGroup>
+        );
 
-      <div className="md:flex md:gap-6 md:items-start">
-        {/* Desktop sidebar (md+) */}
-        <aside
-          className="hidden md:flex md:flex-col gap-1 w-[220px] shrink-0 sticky top-4 self-start card p-2"
-          aria-label={t("settings.pageTitle")}
-        >
-          {TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`group relative flex items-center gap-2.5 pl-4 pr-3 py-2.5 rounded-lg text-sm font-semibold transition-all text-left ${
-                  isActive
-                    ? "text-white shadow-xs"
-                    : "text-surface-600 dark:text-surface-300 hover:bg-surface-100/70 dark:hover:bg-surface-800/70"
-                }`}
-              >
-                {/* Active gradient pill */}
-                {isActive && <span className={`absolute inset-0 rounded-lg bg-linear-to-br ${tab.tint}`} />}
-                {/* Hover accent bar (idle items only; sits in the gap reserved by pl-4) */}
-                {!isActive && (
-                  <span
-                    aria-hidden
-                    className={`absolute left-1 top-2 bottom-2 w-[3px] rounded-full bg-linear-to-b ${tab.tint} opacity-0 group-hover:opacity-100 transition-opacity`}
+      case "learning":
+        return (
+          <>
+            <SettingsGroup title={t("settings.learning.flashcards.title")} description={t("settings.learning.flashcards.description")}>
+              {stepperRow("learning", { key: "flashcard_count", min: 5, max: 100, step: 5 })}
+              <SettingsRow
+                {...rowText("learning", "flashcard_order")}
+                htmlFor="pref-flashcard-order"
+                control={
+                  <Select
+                    id="pref-flashcard-order"
+                    value={prefs.flashcard_order}
+                    onChange={(e) => setPref("flashcard_order", e.target.value)}
+                    wrapperClassName={SETTINGS_FIELD}
+                  >
+                    {["due_first", "random", "hardest_first", "newest_first"].map((order) => (
+                      <option key={order} value={order}>{t(`settings.learning.order.${order}`)}</option>
+                    ))}
+                  </Select>
+                }
+              />
+              {switchRow("show_pronunciation")}
+              {switchRow("show_example_sentences")}
+              {switchRow("autoplay_audio")}
+            </SettingsGroup>
+
+            <SettingsGroup title={t("settings.learning.practice.title")} description={t("settings.learning.practice.description")}>
+              {stepperRow("learning", { key: "quiz_questions", min: 5, max: 50, step: 5 })}
+              <SettingsRow
+                {...rowText("learning", "quiz_difficulty")}
+                control={
+                  <Segmented
+                    label={t("settings.learning.rows.quiz_difficulty.label")}
+                    options={["easy", "mixed", "hard"].map((value) => ({
+                      value,
+                      label: t(`settings.learning.difficulty.${value}`),
+                    }))}
+                    value={prefs.quiz_difficulty}
+                    onChange={(v) => setPref("quiz_difficulty", v)}
+                  />
+                }
+              />
+              {stepperRow("learning", { key: "conjugation_questions", min: 5, max: 50, step: 5 })}
+              {stepperRow("learning", { key: "dictation_rounds", min: 1, max: 20, step: 1 })}
+            </SettingsGroup>
+
+            <SettingsGroup title={t("settings.learning.coaching.title")} description={t("settings.learning.coaching.description")}>
+              {switchRow("coaching_tips")}
+              {switchRow("daily_reminder")}
+            </SettingsGroup>
+
+            {savePrefsButton}
+          </>
+        );
+
+      case "games":
+        return (
+          <>
+            <p className="m-0 mb-6 ml-1 text-body text-fg">{t("settings.games.intro")}</p>
+            {GAME_GROUPS.map((game) => (
+              <SettingsGroup key={game.key} title={t(`settings.games.groups.${game.key}`)}>
+                {game.rows.map((row) => stepperRow("games", row))}
+              </SettingsGroup>
+            ))}
+            {savePrefsButton}
+          </>
+        );
+
+      case "security":
+        return (
+          <>
+            <SettingsGroup title={t("settings.security.passwordTitle")} description={t("settings.security.passwordDescription")}>
+              {/* The password change: a small form, a block inside the panel. */}
+              <form onSubmit={handlePasswordChange} className="space-y-4 py-4">
+                <div>
+                  <label htmlFor="password-current" className={BLOCK_LABEL}>{t("settings.security.currentPassword")}</label>
+                  <Input
+                    id="password-current"
+                    type="password"
+                    autoComplete="current-password"
+                    value={oldPassword}
+                    onChange={(e) => setOldPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="password-new" className={BLOCK_LABEL}>{t("settings.security.newPassword")}</label>
+                    <Input
+                      id="password-new"
+                      type="password"
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      required
+                      minLength={8}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="password-confirm" className={BLOCK_LABEL}>{t("settings.security.confirmPassword")}</label>
+                    <Input
+                      id="password-confirm"
+                      type="password"
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      required
+                      minLength={8}
+                    />
+                  </div>
+                </div>
+                {passwordError && (
+                  <p role="alert" className="m-0 flex items-center gap-1.5 text-small text-err">
+                    <ErrorIcon mono size={16} />
+                    {passwordError}
+                  </p>
+                )}
+                <Button type="submit" disabled={passwordSaving}>
+                  {passwordSaving ? t("settings.security.changingPassword") : t("settings.security.changePasswordButton")}
+                </Button>
+              </form>
+            </SettingsGroup>
+
+            <SettingsGroup title={t("settings.security.telegramTitle")} description={t("settings.security.telegramDescription")}>
+              <div className="py-4">
+                {user?.telegram_id ? (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="rounded-full bg-ok-bg px-2.5 py-0.5 text-small font-medium text-ok">
+                      {t("settings.security.telegramLinked")}
+                    </span>
+                    <span className="text-small text-fg-2">
+                      {t("settings.security.telegramId")} <code className="rounded-sm bg-(--sheet-fill) px-1.5 py-0.5 font-mono text-small">{user.telegram_id}</code>
+                    </span>
+                  </div>
+                ) : (
+                  <p className="m-0 text-small text-fg-2">{withCommand(t("settings.security.telegramNotLinked"), "/start")}</p>
+                )}
+              </div>
+            </SettingsGroup>
+
+            <SettingsGroup title={t("settings.security.documentsTitle")} description={t("settings.security.documentsDescription")}>
+              <div className="py-4">
+                <Button asChild variant="secondary">
+                  <Link to="/documents">{t("settings.security.manageDocuments")}</Link>
+                </Button>
+              </div>
+            </SettingsGroup>
+
+            <SettingsGroup
+              tone="danger"
+              title={t("settings.security.dangerZone")}
+              description={t("settings.security.dangerZoneDescription")}
+            >
+              <div className="space-y-4 py-4">
+                <p className="m-0 flex items-start gap-2 text-small font-medium text-err">
+                  <WarningIcon mono size={18} className="mt-px shrink-0" />
+                  {t("settings.security.deleteAccountWarning")}
+                </p>
+                <Button variant="danger" disabled>
+                  {t("settings.security.deleteAccountButton")}
+                </Button>
+              </div>
+            </SettingsGroup>
+          </>
+        );
+
+      case "memory":
+        return <MemoryPanel />;
+
+      case "mode":
+        return (
+          <>
+            <SettingsGroup title={t("settings.mode.title")} description={t("settings.mode.description")}>
+              <div className="py-4">
+                <ModePicker mode={mode} onSelect={setMode} />
+              </div>
+            </SettingsGroup>
+
+            <SettingsGroup title={t("settings.mode.currentLevelTitle")} description={t("settings.mode.currentLevelDescription")}>
+              <div className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <Select
+                  value={proficiency}
+                  onChange={(e) => setProficiency(e.target.value)}
+                  aria-label={t("settings.mode.currentLevelTitle")}
+                  wrapperClassName={SETTINGS_FIELD}
+                >
+                  {[...LEVELS, "unsure"].map((level) => (
+                    <option key={level} value={level}>{t(`levels.${level}`)}</option>
+                  ))}
+                </Select>
+                <Button onClick={handleModeSave} disabled={modeSaving} className="self-end sm:self-auto">
+                  {modeSaving ? t("common.saving") : t("settings.mode.saveButton")}
+                </Button>
+              </div>
+            </SettingsGroup>
+          </>
+        );
+
+      default:
+        // Profile: the account form (interests a block inside it), then the
+        // interface language, which saves at once.
+        return (
+          <>
+            <form onSubmit={handleProfileSave}>
+              {/* "Account", so the group does not repeat the section's name. */}
+              <SettingsGroup title={t("settings.profile.accountTitle")} description={t("settings.profile.description")}>
+                <SettingsRow
+                  label={t("settings.profile.username")}
+                  htmlFor="profile-username"
+                  control={
+                    <Input
+                      id="profile-username"
+                      autoComplete="username"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      className={SETTINGS_FIELD}
+                      required
+                    />
+                  }
+                />
+                <SettingsRow
+                  label={t("settings.profile.email")}
+                  htmlFor="profile-email"
+                  control={
+                    <Input
+                      id="profile-email"
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className={SETTINGS_FIELD}
+                      required
+                    />
+                  }
+                />
+                <SettingsRow
+                  label={t("settings.profile.targetLanguage")}
+                  htmlFor="profile-target-language"
+                  control={
+                    <Select
+                      id="profile-target-language"
+                      value={targetLanguage}
+                      onChange={(e) => handleTargetLanguageChange(e.target.value)}
+                      wrapperClassName={SETTINGS_FIELD}
+                    >
+                      <option value="fr">{t("languages.fr")}</option>
+                      <option value="en">{t("languages.en")}</option>
+                    </Select>
+                  }
+                />
+                <SettingsRow
+                  label={t("settings.profile.targetLevel")}
+                  htmlFor="profile-target-level"
+                  control={
+                    <Select
+                      id="profile-target-level"
+                      value={targetLevel}
+                      onChange={(e) => setTargetLevel(e.target.value)}
+                      wrapperClassName={SETTINGS_FIELD}
+                    >
+                      {LEVELS.map((level) => <option key={level} value={level}>{t(`levels.${level}`)}</option>)}
+                    </Select>
+                  }
+                />
+                <SettingsRow
+                  label={t("settings.profile.dailyGoal")}
+                  htmlFor="profile-daily-goal"
+                  control={
+                    <Input
+                      id="profile-daily-goal"
+                      type="number"
+                      min={5}
+                      max={180}
+                      value={dailyGoal}
+                      onChange={(e) => setDailyGoal(Number(e.target.value))}
+                      className="w-full sm:w-32"
+                    />
+                  }
+                />
+                {targetLanguage === "fr" && (
+                  <SettingsRow
+                    label={t("settings.profile.city")}
+                    htmlFor="profile-city"
+                    hint={
+                      <>
+                        <span id="profile-city-note" role={cityError ? "alert" : undefined} className={cx("block", cityError && "text-err")}>
+                          {cityError || t("settings.profile.cityHint")}
+                        </span>
+                        {!city.trim() && !cityError && (
+                          <span className="mt-0.5 block">{t("settings.sky.addCity")}</span>
+                        )}
+                      </>
+                    }
+                    control={
+                      <Input
+                        id="profile-city"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        aria-invalid={cityError ? true : undefined}
+                        aria-describedby="profile-city-note"
+                        className={SETTINGS_FIELD}
+                      />
+                    }
                   />
                 )}
-                <span className="relative z-10">{t(tab.labelKey)}</span>
-              </button>
-            );
-          })}
-        </aside>
-
-        <div className="flex-1 min-w-0">
-          {/* Profile tab */}
-          {activeTab === "profile" && (
-        <SectionCard title="Profile" description="Your account information and learning goals" tint="from-primary-500 to-purple-600">
-          <form onSubmit={handleProfileSave} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">Username</label>
-                <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} className="input" required />
-              </div>
-              <div>
-                <label className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">Email</label>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" required />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">{t("settings.profile.targetLanguage")}</label>
-                <select
-                  value={targetLanguage}
-                  onChange={(e) => handleTargetLanguageChange(e.target.value)}
-                  className="input"
-                >
-                  <option value="fr">{t("languages.fr")}</option>
-                  <option value="en">{t("languages.en")}</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">Target level</label>
-                <select value={targetLevel} onChange={(e) => setTargetLevel(e.target.value)} className="input">
-                  {LEVEL_OPTIONS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
-                </select>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">Daily goal (min)</label>
-                <input type="number" min={5} max={180} value={dailyGoal} onChange={(e) => setDailyGoal(Number(e.target.value))} className="input" />
-              </div>
-            </div>
-            {targetLanguage === "fr" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="profile-city" className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">{t("settings.profile.city")}</label>
-                  <input
-                    id="profile-city"
-                    type="text"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="input"
-                    aria-invalid={cityError ? true : undefined}
-                    aria-describedby="profile-city-note"
+                {targetLanguage === "fr" && (
+                  <SettingsRow
+                    label={t("settings.profile.timezone")}
+                    htmlFor="profile-timezone"
+                    hint={<span id="profile-timezone-hint">{t("settings.profile.timezoneHint")}</span>}
+                    control={
+                      <Select
+                        id="profile-timezone"
+                        value={timezone}
+                        onChange={(e) => setTimezone(e.target.value)}
+                        aria-describedby="profile-timezone-hint"
+                        wrapperClassName={SETTINGS_FIELD}
+                      >
+                        {timezoneOptions(timezone).map((z) => <option key={z} value={z}>{z}</option>)}
+                      </Select>
+                    }
                   />
-                  <p id="profile-city-note" role={cityError ? "alert" : undefined} className={`mt-1 text-caption ${cityError ? "text-danger-600" : "text-surface-500"}`}>
-                    {cityError || t("settings.profile.cityHint")}
-                  </p>
-                  {!city.trim() && !cityError && (
-                    <p className="mt-1 text-caption text-surface-500">{t("settings.sky.addCity")}</p>
-                  )}
+                )}
+                {targetLanguage === "fr" && (
+                  <SettingsRow
+                    label={t("settings.tcf.target")}
+                    htmlFor="profile-tcf-target"
+                    hint={<span id="profile-tcf-hint">{t("settings.tcf.hint")}</span>}
+                    control={
+                      <Select
+                        id="profile-tcf-target"
+                        value={tcfTarget}
+                        onChange={(e) => setTcfTarget(e.target.value)}
+                        aria-describedby="profile-tcf-hint"
+                        wrapperClassName={SETTINGS_FIELD}
+                      >
+                        <option value="">{t("settings.tcf.none")}</option>
+                        {NCLC_TARGETS.map((n) => (
+                          <option key={n} value={String(n)}>{t("settings.tcf.option", { nclc: n, band: targetBand(n) })}</option>
+                        ))}
+                      </Select>
+                    }
+                  />
+                )}
+                {targetLanguage === "fr" && (
+                  <SettingsRow
+                    label={t("settings.tcf.date")}
+                    htmlFor="profile-tcf-date"
+                    control={
+                      <Input
+                        id="profile-tcf-date"
+                        type="date"
+                        value={tcfDate}
+                        onChange={(e) => setTcfDate(e.target.value)}
+                        className={SETTINGS_FIELD}
+                      />
+                    }
+                  />
+                )}
+                {user?.target_language === "fr" && (
+                  <div className="py-4">
+                    <InterestsGroup />
+                  </div>
+                )}
+                <div className="flex justify-end py-4">
+                  <Button type="submit" disabled={profileSaving}>
+                    {profileSaving ? t("common.saving") : t("settings.profile.saveButton")}
+                  </Button>
                 </div>
-                <div>
-                  <label htmlFor="profile-timezone" className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">{t("settings.profile.timezone")}</label>
-                  <select id="profile-timezone" value={timezone} onChange={(e) => setTimezone(e.target.value)} className="input">
-                    {timezoneOptions(timezone).map((z) => <option key={z} value={z}>{z}</option>)}
-                  </select>
-                  <p className="mt-1 text-caption text-surface-500">{t("settings.profile.timezoneHint")}</p>
-                </div>
-              </div>
-            )}
-            {targetLanguage === "fr" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="profile-tcf-target" className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">{t("settings.tcf.target")}</label>
-                  <select id="profile-tcf-target" value={tcfTarget} onChange={(e) => setTcfTarget(e.target.value)} aria-describedby="profile-tcf-hint" className="input">
-                    <option value="">{t("settings.tcf.none")}</option>
-                    {NCLC_TARGETS.map((n) => (
-                      <option key={n} value={String(n)}>{t("settings.tcf.option", { nclc: n, band: targetBand(n) })}</option>
-                    ))}
-                  </select>
-                  <p id="profile-tcf-hint" className="mt-1 text-caption text-surface-500">{t("settings.tcf.hint")}</p>
-                </div>
-                <div>
-                  <label htmlFor="profile-tcf-date" className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">{t("settings.tcf.date")}</label>
-                  <input id="profile-tcf-date" type="date" value={tcfDate} onChange={(e) => setTcfDate(e.target.value)} className="input" />
-                </div>
-              </div>
-            )}
-            {user?.target_language === "fr" && <InterestsGroup />}
-            <button type="submit" disabled={profileSaving} className="btn-primary btn-md">
-              {profileSaving ? "Saving…" : "Save profile"}
-            </button>
-          </form>
-        </SectionCard>
-      )}
-
-      {/* Interface language, applies instantly via i18next + LanguageProvider. */}
-      {activeTab === "profile" && (
-        <SectionCard
-          title={t("settings.language.title")}
-          description={t("settings.language.description")}
-          tint="from-info-500 to-primary-600"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
-            {UI_LANGUAGE_OPTIONS.map((opt) => {
-              const active = uiLanguage === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  disabled={uiLanguageSaving}
-                  onClick={() => handleLanguageChange(opt.value)}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 transition-all focus-ring text-left disabled:opacity-60 ${
-                    active
-                      ? "border-primary-400 dark:border-primary-600 bg-primary-50/60 dark:bg-primary-900/25"
-                      : "border-surface-200 dark:border-surface-700 hover:border-primary-300 dark:hover:border-primary-700"
-                  }`}
-                >
-                  <span className="flex-1">
-                    <span className="block text-[14px] font-bold text-surface-900 dark:text-surface-50">{opt.label}</span>
-                    <span className="block text-[11px] font-mono uppercase tracking-wider text-surface-500 dark:text-surface-400 mt-0.5">{opt.value}</span>
-                  </span>
-                  {active && (
-                    <span className="w-5 h-5 rounded-full bg-primary-500 text-white flex items-center justify-center">
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </SectionCard>
-      )}
-
-      {/* Dedicated Mode tab. */}
-      {activeTab === "mode" && (
-        <>
-          <SectionCard
-            title={t("settings.mode.title")}
-            description={t("settings.mode.description")}
-            tint="from-rose-500 to-purple-600"
-          >
-            <ModePicker mode={mode} onSelect={setMode} />
-          </SectionCard>
-
-          <SectionCard
-            title={t("settings.mode.currentLevelTitle")}
-            description={t("settings.mode.currentLevelDescription")}
-            tint="from-info-500 to-primary-600"
-          >
-            <select
-              value={proficiency}
-              onChange={(e) => setProficiency(e.target.value)}
-              className="input max-w-md"
-            >
-              <option value="A1">{t("levels.A1")}</option>
-              <option value="A2">{t("levels.A2")}</option>
-              <option value="B1">{t("levels.B1")}</option>
-              <option value="B2">{t("levels.B2")}</option>
-              <option value="C1">{t("levels.C1")}</option>
-              <option value="C2">{t("levels.C2")}</option>
-              <option value="unsure">{t("levels.unsure")}</option>
-            </select>
-
-            <div className="flex justify-end pt-1">
-              <button
-                type="button"
-                onClick={handleModeSave}
-                disabled={modeSaving}
-                className="btn-primary btn-md"
-              >
-                {modeSaving ? t("common.saving") : t("settings.mode.saveButton")}
-              </button>
-            </div>
-          </SectionCard>
-        </>
-      )}
-
-      {/* Appearance tab */}
-      {activeTab === "appearance" && (
-        <SectionCard title={t("settings.appearance.title")} description={t("settings.sky.description")} tint="from-accent-500 to-warn-500">
-          <FieldRow label={t("settings.sky.title")}>
-            <div className="space-y-2">
-              <div role="radiogroup" aria-label={t("settings.sky.title")} className="flex flex-wrap gap-2">
-                {["sky", "day", "night"].map((value) => (
-                  <label
-                    key={value}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer text-sm has-focus-visible:ring-2 has-focus-visible:ring-accent ${theme === value ? "border-primary-600 font-semibold" : "border-surface-200 dark:border-surface-600"}`}
-                  >
-                    <input
-                      type="radio"
-                      name="sky-theme"
-                      value={value}
-                      checked={theme === value}
-                      onChange={() => setTheme(value)}
-                      className="accent-primary-600"
-                    />
-                    {t(`settings.sky.${value === "sky" ? "follow" : value}`)}
-                  </label>
-                ))}
-              </div>
-              {!user?.city && (
-                <p className="text-caption text-surface-500">{t("settings.sky.addCity")}</p>
-              )}
-            </div>
-          </FieldRow>
-        </SectionCard>
-      )}
-
-      {/* Learning tab */}
-      {activeTab === "learning" && (
-        <>
-          <SectionCard title="Flashcards" description="Customize your daily flashcard review sessions" tint="from-info-500 to-primary-600">
-            <FieldRow label="Cards per session" description="How many flashcards to review each time">
-              <NumberStepper value={prefs.flashcard_count} onChange={(v) => setPref("flashcard_count", v)} min={5} max={100} step={5} />
-            </FieldRow>
-            <FieldRow label="Card order" description="How cards are sorted in each session">
-              <SelectInput
-                value={prefs.flashcard_order}
-                onChange={(v) => setPref("flashcard_order", v)}
-                options={[
-                  { value: "due_first", label: "Due first" },
-                  { value: "random", label: "Random" },
-                  { value: "hardest_first", label: "Hardest first" },
-                  { value: "newest_first", label: "Newest first" },
-                ]}
-              />
-            </FieldRow>
-            <FieldRow label="Show pronunciation" description="Display IPA pronunciation under the French word">
-              <Toggle checked={prefs.show_pronunciation} onChange={(v) => setPref("show_pronunciation", v)} />
-            </FieldRow>
-            <FieldRow label="Show example sentences" description="Display example sentences when the answer is revealed">
-              <Toggle checked={prefs.show_example_sentences} onChange={(v) => setPref("show_example_sentences", v)} />
-            </FieldRow>
-            <FieldRow label="Autoplay audio" description="Automatically read the word aloud when a card appears">
-              <Toggle checked={prefs.autoplay_audio} onChange={(v) => setPref("autoplay_audio", v)} />
-            </FieldRow>
-          </SectionCard>
-
-          <SectionCard title="Practice" description="Question counts and difficulty for practice modes" tint="from-primary-500 to-info-500">
-            <FieldRow label="Quiz questions" description="Number of questions per quiz session">
-              <NumberStepper value={prefs.quiz_questions} onChange={(v) => setPref("quiz_questions", v)} min={5} max={50} step={5} />
-            </FieldRow>
-            <FieldRow label="Quiz difficulty" description="Default difficulty when starting a quiz">
-              <SelectInput
-                value={prefs.quiz_difficulty}
-                onChange={(v) => setPref("quiz_difficulty", v)}
-                options={[
-                  { value: "easy", label: "Easy" },
-                  { value: "mixed", label: "Mixed" },
-                  { value: "hard", label: "Hard" },
-                ]}
-              />
-            </FieldRow>
-            <FieldRow label="Conjugation drills" description="Questions per conjugation drill session">
-              <NumberStepper value={prefs.conjugation_questions} onChange={(v) => setPref("conjugation_questions", v)} min={5} max={50} step={5} />
-            </FieldRow>
-            <FieldRow label="Dictation rounds" description="Number of sentences per dictation exercise">
-              <NumberStepper value={prefs.dictation_rounds} onChange={(v) => setPref("dictation_rounds", v)} min={1} max={20} step={1} />
-            </FieldRow>
-          </SectionCard>
-
-          <SectionCard title="Coaching" description="Feedback and notification preferences" tint="from-success-500 to-info-500">
-            <FieldRow label="Coach tips" description="Show personalized coaching insights about your week">
-              <Toggle checked={prefs.coaching_tips} onChange={(v) => setPref("coaching_tips", v)} />
-            </FieldRow>
-            <FieldRow label="Daily reminder" description="Receive a reminder to practice each day (requires Telegram)">
-              <Toggle checked={prefs.daily_reminder} onChange={(v) => setPref("daily_reminder", v)} />
-            </FieldRow>
-          </SectionCard>
-
-          <div className="flex justify-end mb-5">
-            <button onClick={handlePrefsSave} disabled={prefsSaving} className="btn-primary btn-md">
-              {prefsSaving ? "Saving…" : "Save preferences"}
-            </button>
-          </div>
-        </>
-      )}
-
-      {/* Mini Games tab */}
-      {activeTab === "games" && (
-        <>
-          <SectionCard title="Mini games" description="Customize difficulty and length of each mini game" tint="from-success-500 to-info-500">
-            <GroupHeader title="Word Scramble" />
-            <FieldRow label="Words per game" description="Number of words to unscramble each round">
-              <NumberStepper value={prefs.word_scramble_rounds} onChange={(v) => setPref("word_scramble_rounds", v)} min={3} max={20} step={1} />
-            </FieldRow>
-            <FieldRow label="Time per word (sec)" description="Seconds allowed to solve each word">
-              <NumberStepper value={prefs.word_scramble_timer} onChange={(v) => setPref("word_scramble_timer", v)} min={10} max={60} step={5} />
-            </FieldRow>
-
-            <GroupHeader title="Match Pairs" />
-            <FieldRow label="Number of pairs" description="French–English pairs to match (more = harder)">
-              <NumberStepper value={prefs.match_pairs_count} onChange={(v) => setPref("match_pairs_count", v)} min={4} max={10} step={1} />
-            </FieldRow>
-            <FieldRow label="Preview time (sec)" description="Seconds to memorize cards before they flip">
-              <NumberStepper value={prefs.match_pairs_preview} onChange={(v) => setPref("match_pairs_preview", v)} min={1} max={10} step={1} />
-            </FieldRow>
-
-            <GroupHeader title="Gender Snap" />
-            <FieldRow label="Words per game" description="Number of le/la questions each round">
-              <NumberStepper value={prefs.gender_snap_rounds} onChange={(v) => setPref("gender_snap_rounds", v)} min={5} max={20} step={1} />
-            </FieldRow>
-
-            <GroupHeader title="Missing Letter" />
-            <FieldRow label="Words per game" description="Number of fill-in-the-blank words">
-              <NumberStepper value={prefs.missing_letter_rounds} onChange={(v) => setPref("missing_letter_rounds", v)} min={3} max={20} step={1} />
-            </FieldRow>
-
-            <GroupHeader title="Speed Round" />
-            <FieldRow label="Questions per game" description="Number of true/false questions">
-              <NumberStepper value={prefs.speed_round_questions} onChange={(v) => setPref("speed_round_questions", v)} min={5} max={30} step={1} />
-            </FieldRow>
-            <FieldRow label="Time limit (sec)" description="Total seconds to answer all questions">
-              <NumberStepper value={prefs.speed_round_timer} onChange={(v) => setPref("speed_round_timer", v)} min={15} max={120} step={5} />
-            </FieldRow>
-
-            <GroupHeader title="Listening Challenge" />
-            <FieldRow label="Words per game" description="Number of listen-and-type rounds">
-              <NumberStepper value={prefs.listening_challenge_rounds} onChange={(v) => setPref("listening_challenge_rounds", v)} min={3} max={20} step={1} />
-            </FieldRow>
-          </SectionCard>
-
-          <div className="flex justify-end mb-5">
-            <button onClick={handlePrefsSave} disabled={prefsSaving} className="btn-primary btn-md">
-              {prefsSaving ? "Saving…" : "Save preferences"}
-            </button>
-          </div>
-        </>
-      )}
-
-      {/* Security tab */}
-      {activeTab === "security" && (
-        <>
-          <SectionCard title="Change password" description="Pick a strong password you don't reuse" tint="from-primary-500 to-info-500">
-            <form onSubmit={handlePasswordChange} className="space-y-4">
-              <div>
-                <label className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">Current password</label>
-                <input type="password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} className="input" required />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">New password</label>
-                  <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="input" required minLength={8} />
-                </div>
-                <div>
-                  <label className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">Confirm password</label>
-                  <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="input" required minLength={8} />
-                </div>
-              </div>
-              {passwordError && <p className="text-sm text-danger-600 dark:text-danger-400 flex items-center gap-1.5"><svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-5a1 1 0 102 0v-1a1 1 0 10-2 0v1zm0-7a1 1 0 012 0v3a1 1 0 11-2 0V6z" clipRule="evenodd" /></svg>{passwordError}</p>}
-              <button type="submit" disabled={passwordSaving} className="btn-primary btn-md">
-                {passwordSaving ? "Changing…" : "Change password"}
-              </button>
+              </SettingsGroup>
             </form>
-          </SectionCard>
 
-          <SectionCard title="Telegram bot" description="Get reminders and quick practice on Telegram" tint="from-info-500 to-primary-600">
-            {user?.telegram_id ? (
-              <div className="flex items-center gap-3 flex-wrap">
-                <span className="badge-success">Linked</span>
-                <span className="text-sm text-surface-500 dark:text-surface-400">
-                  ID: <code className="bg-surface-100 dark:bg-surface-700 px-1.5 py-0.5 rounded-sm text-xs font-mono">{user.telegram_id}</code>
-                </span>
-              </div>
-            ) : (
-              <p className="text-sm text-surface-600 dark:text-surface-400">
-                Not linked. Start the Lingaru bot on Telegram and send <code className="bg-surface-100 dark:bg-surface-700 px-1.5 py-0.5 rounded-sm text-xs font-mono">/start</code> to connect your account.
-              </p>
-            )}
-          </SectionCard>
+            <SettingsGroup title={t("settings.language.title")} description={t("settings.language.description")}>
+              <SettingsRow
+                label={t("common.language")}
+                control={
+                  <Segmented
+                    label={t("settings.language.title")}
+                    options={UI_LANGUAGE_OPTIONS}
+                    value={uiLanguage}
+                    onChange={handleLanguageChange}
+                    disabled={uiLanguageSaving}
+                  />
+                }
+              />
+            </SettingsGroup>
+          </>
+        );
+    }
+  };
 
-          <SectionCard title="Documents" description="Upload French textbooks and notes, the AI assistant uses them to give grounded answers." tint="from-accent-500 to-warn-500">
-            <Link to="/documents" className="btn-primary btn-md">
-              <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-              </svg>
-              Manage documents
-            </Link>
-          </SectionCard>
+  return (
+    <>
+      <SettingsLayout
+        title={t("settings.pageTitle")}
+        sections={SECTIONS.map((s) => ({ key: s.key, label: t(s.labelKey) }))}
+        current={current}
+        basePath="/settings"
+      >
+        {/* At /settings: the first section on a wide screen, none on a phone. */}
+        {renderSection}
+      </SettingsLayout>
 
-          {/* Danger zone */}
-          <div className="card relative overflow-hidden mb-5 border-2 border-danger-200 dark:border-danger-900/50">
-            <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-danger-500 to-accent-500" />
-            <div className="px-6 pt-5 pb-4 border-b border-danger-100 dark:border-danger-900/40">
-              <div className="flex items-center gap-3">
-                <div className="shrink-0 w-10 h-10 rounded-xl bg-linear-to-br from-danger-500 to-accent-600 text-white flex items-center justify-center text-lg shadow-glow-danger">
-                  <WarningIcon size={20} />
-                </div>
-                <div>
-                  <h2 className="text-h4 text-danger-700 dark:text-danger-300">Danger zone</h2>
-                  <p className="text-caption text-surface-500 dark:text-surface-400 mt-0.5">Irreversible account actions</p>
-                </div>
-              </div>
-            </div>
-            <div className="px-6 py-5">
-              <p className="text-sm text-surface-600 dark:text-surface-400 mb-4">
-                Once you delete your account all data is permanently removed.
-              </p>
-              <button disabled className="btn-danger btn-md opacity-40 cursor-not-allowed">
-                Delete account (coming soon)
-              </button>
-            </div>
-          </div>
-        </>
-      )}
-
-          {activeTab === "memory" && <MemoryPanel />}
-        </div>
-      </div>
-
-      {pendingLanguage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white dark:bg-surface-900 rounded-xl p-6 max-w-md w-full shadow-xl">
-            <h3 className="text-lg font-bold">
-              {t("settings.profile.switchLanguageConfirmTitle", {
-                language: t(`languages.${pendingLanguage}`),
-              })}
-            </h3>
-            <p className="mt-2 text-surface-600 dark:text-surface-300 text-sm">
-              {t("settings.profile.switchLanguageConfirmBody", {
+      <Dialog
+        open={Boolean(pendingLanguage)}
+        onOpenChange={(open) => { if (!open) cancelLanguageSwitch(); }}
+        title={pendingLanguage ? t("settings.profile.switchLanguageConfirmTitle", { language: t(`languages.${pendingLanguage}`) }) : ""}
+        description={
+          pendingLanguage
+            ? t("settings.profile.switchLanguageConfirmBody", {
                 currentLanguage: t(`languages.${targetLanguage}`),
                 language: t(`languages.${pendingLanguage}`),
-              })}
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={cancelLanguageSwitch}
-                className="px-3 py-1.5 rounded-md text-sm hover:bg-surface-100 dark:hover:bg-surface-800"
-              >
-                {t("settings.profile.switchLanguageConfirmCancel")}
-              </button>
-              <button
-                type="button"
-                onClick={confirmLanguageSwitch}
-                className="px-3 py-1.5 rounded-md bg-primary-600 text-white text-sm font-bold hover:bg-primary-700"
-              >
-                {t("settings.profile.switchLanguageConfirmYes")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+              })
+            : undefined
+        }
+        footer={
+          <>
+            <Button variant="quiet" onClick={cancelLanguageSwitch}>
+              {t("settings.profile.switchLanguageConfirmCancel")}
+            </Button>
+            <Button onClick={confirmLanguageSwitch}>{t("settings.profile.switchLanguageConfirmYes")}</Button>
+          </>
+        }
+      />
+    </>
   );
 }

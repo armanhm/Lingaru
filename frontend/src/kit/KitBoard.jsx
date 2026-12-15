@@ -7,9 +7,10 @@ import { ToastProvider } from "../contexts/ToastContext";
 import SkyBackdrop from "../components/sky/SkyBackdrop";
 import ControlBar from "./ControlBar";
 import { Frame } from "./Frame";
-import { DEFAULT_STATE, SCREENS, SIZES } from "./kitState";
+import { DEFAULT_STATE, PATTERN_SCREENS, SCREENS, SIZES } from "./kitState";
 import { TokensSection } from "./sections/TokensSection";
 import { ComponentsSection } from "./sections/ComponentsSection";
+import { PatternPiecesSection } from "./sections/GalleryPatterns";
 
 // Frames are drawn at this share of their real size.
 const SCALE = 0.6;
@@ -24,32 +25,46 @@ function Section({ id, title, intro, children }) {
   );
 }
 
+function ScreenFrames({ screen, state }) {
+  const { t } = useTranslation();
+  const name = t(`kit.screens.${screen.id}`);
+  return (
+    <div>
+      <h3 className="m-0 mb-3 text-h4 text-fg">
+        {name} <span className="text-small font-normal text-fg-2">{screen.route}</span>
+      </h3>
+      <div className="flex flex-wrap items-start gap-6">
+        {SIZES.map((size) => (
+          <Frame
+            key={size.key}
+            screen={screen}
+            size={size}
+            state={state}
+            scale={SCALE}
+            title={t(`kit.sizes.${size.key}`, { name, width: size.width })}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Screens({ state }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-8">
-      {SCREENS.map((screen) => {
-        const name = t(`kit.screens.${screen.id}`);
-        return (
-          <div key={screen.id}>
-            <h3 className="m-0 mb-3 text-h4 text-fg">
-              {name} <span className="text-small font-normal text-fg-2">{screen.route}</span>
-            </h3>
-            <div className="flex flex-wrap items-start gap-6">
-              {SIZES.map((size) => (
-                <Frame
-                  key={size.key}
-                  screen={screen}
-                  size={size}
-                  state={state}
-                  scale={SCALE}
-                  title={t(`kit.sizes.${size.key}`, { name, width: size.width })}
-                />
-              ))}
-            </div>
-          </div>
-        );
-      })}
+      {SCREENS.map((screen) => (
+        <ScreenFrames key={screen.id} screen={screen} state={state} />
+      ))}
+      <div role="group" aria-labelledby="kit-patterns" className="flex flex-col gap-8">
+        <div>
+          <h3 id="kit-patterns" className="m-0 text-h3 text-fg">{t("kit.sections.patterns")}</h3>
+          <p className="m-0 mt-1 max-w-[70ch] text-body text-fg-2">{t("kit.sections.patternsIntro")}</p>
+        </div>
+        {PATTERN_SCREENS.map((screen) => (
+          <ScreenFrames key={screen.id} screen={screen} state={state} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -88,6 +103,9 @@ export default function KitBoard() {
               </Section>
               <Section id="kit-components" title={t("kit.sections.components")} intro={t("kit.sections.componentsIntro")}>
                 <ComponentsSection />
+              </Section>
+              <Section id="kit-pieces" title={t("kit.sections.pieces")} intro={t("kit.sections.piecesIntro")}>
+                <PatternPiecesSection />
               </Section>
               <Section id="kit-screens" title={t("kit.sections.screens")} intro={t("kit.sections.screensIntro")}>
                 <Screens state={state} />

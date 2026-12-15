@@ -35,7 +35,9 @@
     "showTranslation": "Afficher la traduction",
     "hideTranslation": "Masquer la traduction",
     "listen": "Écouter « {{text}} »",
-    "stopAudio": "Arrêter l'audio"
+    "stopAudio": "Arrêter l'audio",
+    "tools": "Outils de lecture",
+    "lookUp": "Cherche-le"
   },
 
   "notebook": {
@@ -383,9 +385,6 @@
 
   "settings": {
     "pageTitle": "Paramètres",
-    "pageEyebrow": "Compte",
-    "pageSubtitle": "Configure Lingaru selon ta façon d'apprendre : profil, préférences et compte au même endroit.",
-    "openTabPicker": "Ouvrir le menu des réglages",
     "tabs": {
       "profile": "Profil",
       "appearance": "Apparence",
@@ -394,6 +393,131 @@
       "security": "Sécurité",
       "mode": "Mode",
       "memory": "Mémoire"
+    },
+    "learning": {
+      "flashcards": {
+        "title": "Cartes mémoire",
+        "description": "Règle tes séances quotidiennes de révision"
+      },
+      "practice": {
+        "title": "Entraînement",
+        "description": "Nombre de questions et difficulté des exercices"
+      },
+      "coaching": {
+        "title": "Coaching",
+        "description": "Tes préférences de conseils et de notifications"
+      },
+      "rows": {
+        "flashcard_count": {
+          "label": "Cartes par séance",
+          "hint": "Combien de cartes réviser à chaque fois"
+        },
+        "flashcard_order": {
+          "label": "Ordre des cartes",
+          "hint": "Comment les cartes sont triées dans chaque séance"
+        },
+        "show_pronunciation": {
+          "label": "Afficher la prononciation",
+          "hint": "Afficher la prononciation API sous le mot"
+        },
+        "show_example_sentences": {
+          "label": "Afficher des phrases d'exemple",
+          "hint": "Afficher des phrases d'exemple quand la réponse apparaît"
+        },
+        "autoplay_audio": {
+          "label": "Lecture audio automatique",
+          "hint": "Lire le mot à voix haute quand une carte apparaît"
+        },
+        "quiz_questions": {
+          "label": "Questions par quiz",
+          "hint": "Nombre de questions par séance de quiz"
+        },
+        "quiz_difficulty": {
+          "label": "Difficulté des quiz",
+          "hint": "Difficulté par défaut quand tu lances un quiz"
+        },
+        "conjugation_questions": {
+          "label": "Exercices de conjugaison",
+          "hint": "Questions par séance de conjugaison"
+        },
+        "dictation_rounds": {
+          "label": "Phrases de dictée",
+          "hint": "Nombre de phrases par dictée"
+        },
+        "coaching_tips": {
+          "label": "Conseils du coach",
+          "hint": "Afficher des conseils personnalisés sur ta semaine"
+        },
+        "daily_reminder": {
+          "label": "Rappel quotidien",
+          "hint": "Recevoir chaque jour un rappel pour t'entraîner (avec Telegram)"
+        }
+      },
+      "order": {
+        "due_first": "À réviser d'abord",
+        "random": "Au hasard",
+        "hardest_first": "Les plus difficiles d'abord",
+        "newest_first": "Les plus récentes d'abord"
+      },
+      "difficulty": {
+        "easy": "Facile",
+        "mixed": "Mélangée",
+        "hard": "Difficile"
+      }
+    },
+    "games": {
+      "intro": "Règle la difficulté et la durée de chaque mini-jeu",
+      "groups": {
+        "wordScramble": "Mots mélangés",
+        "matchPairs": "Paires",
+        "genderSnap": "Le ou la",
+        "missingLetter": "Lettre manquante",
+        "speedRound": "Course contre la montre",
+        "listeningChallenge": "Défi d'écoute"
+      },
+      "rows": {
+        "word_scramble_rounds": {
+          "label": "Mots par partie",
+          "hint": "Nombre de mots à remettre en ordre à chaque partie"
+        },
+        "word_scramble_timer": {
+          "label": "Temps par mot (s)",
+          "hint": "Secondes pour trouver chaque mot"
+        },
+        "match_pairs_count": {
+          "label": "Nombre de paires",
+          "hint": "Paires français–anglais à associer (plus il y en a, plus c'est dur)"
+        },
+        "match_pairs_preview": {
+          "label": "Temps d'aperçu (s)",
+          "hint": "Secondes pour mémoriser les cartes avant qu'elles se retournent"
+        },
+        "gender_snap_rounds": {
+          "label": "Mots par partie",
+          "hint": "Nombre de questions le/la à chaque partie"
+        },
+        "missing_letter_rounds": {
+          "label": "Mots par partie",
+          "hint": "Nombre de mots à compléter"
+        },
+        "speed_round_questions": {
+          "label": "Questions par partie",
+          "hint": "Nombre de questions vrai/faux"
+        },
+        "speed_round_timer": {
+          "label": "Temps limite (s)",
+          "hint": "Secondes en tout pour répondre à toutes les questions"
+        },
+        "listening_challenge_rounds": {
+          "label": "Mots par partie",
+          "hint": "Nombre de mots à écouter puis taper"
+        }
+      }
+    },
+    "prefs": {
+      "save": "Enregistrer les préférences",
+      "savedToast": "Préférences enregistrées !",
+      "errorToast": "Impossible d'enregistrer les préférences."
     },
     "interests": {
       "title": "Centres d'intérêt",
@@ -412,6 +536,7 @@
     "profile": {
       "title": "Profil",
       "description": "Comment tu apparais dans l'application et tes objectifs d'apprentissage par défaut",
+      "accountTitle": "Compte",
       "username": "Nom d'utilisateur",
       "email": "E-mail",
       "nativeLanguage": "Langue maternelle",
@@ -430,7 +555,8 @@
       "targetLevel": "Niveau visé",
       "dailyGoal": "Objectif quotidien (min)",
       "saveButton": "Enregistrer le profil",
-      "savedToast": "Profil enregistré !"
+      "savedToast": "Profil enregistré !",
+      "errorFallback": "Impossible d'enregistrer le profil."
     },
     "language": {
       "title": "Langue de l'interface",
@@ -455,7 +581,6 @@
       "addCity": "Ajoute ta ville pour que le ciel suive ta météo."
     },
     "appearance": {
-      "title": "Apparence",
       "description": "Thème et préférences visuelles",
       "theme": "Thème",
       "themeDescription": "Bascule entre mode clair et mode sombre",
@@ -472,9 +597,13 @@
       "confirmPassword": "Confirmer le mot de passe",
       "changePasswordButton": "Changer le mot de passe",
       "changingPassword": "Modification…",
+      "passwordMismatch": "Les mots de passe ne correspondent pas.",
+      "passwordChangedToast": "Mot de passe changé !",
+      "passwordErrorFallback": "Impossible de changer le mot de passe.",
       "telegramTitle": "Bot Telegram",
       "telegramDescription": "Reçois des rappels et un entraînement rapide sur Telegram",
       "telegramLinked": "Lié",
+      "telegramId": "ID :",
       "telegramNotLinked": "Non lié. Lance le bot Lingaru sur Telegram et envoie /start pour connecter ton compte.",
       "documentsTitle": "Documents",
       "documentsDescription": "Téléverse des manuels et des notes en français : l'assistant IA s'en sert pour donner des réponses ancrées.",
@@ -485,8 +614,8 @@
       "deleteAccountButton": "Supprimer le compte (bientôt)"
     },
     "memory": {
-      "title": "Ce que l'assistant retient sur vous",
-      "subtitle": "Ces notes sont incluses dans chaque conversation avec l'assistant. L'assistant ne peut ni les modifier ni les supprimer, vous seul le pouvez.",
+      "title": "Ce que l'assistant retient sur toi",
+      "subtitle": "Ces notes sont incluses dans chaque conversation avec l'assistant. L'assistant ne peut ni les modifier ni les supprimer : toi seul le peux.",
       "addNote": "Ajouter une note",
       "categoryLabel": "Catégorie",
       "contentLabel": "Contenu",
@@ -499,7 +628,7 @@
       "showInactive": "Afficher les notes inactives",
       "sourceUser": "Ajoutée manuellement",
       "sourceAssistant": "Détectée depuis le chat",
-      "empty": "Aucune note pour l'instant. Ajoutez-en une ci-dessus, ou demandez à l'assistant de retenir quelque chose.",
+      "empty": "Aucune note pour l'instant. Ajoutes-en une ci-dessus, ou demande à l'assistant de retenir quelque chose.",
       "relativeTime": {
         "justNow": "à l'instant",
         "minutesAgo": "il y a {{count}} min",
@@ -514,9 +643,15 @@
         "weakness": "Difficultés",
         "other": "Autres"
       },
-      "errorToast": "Impossible d'enregistrer la note. Veuillez réessayer.",
+      "errorToast": "Impossible d'enregistrer la note. Réessaie.",
       "saving": "Enregistrement..."
     }
+  },
+
+  "settingsLayout": {
+    "back": "Retour à {{title}}",
+    "less": "Moins : {{label}}",
+    "more": "Plus : {{label}}"
   },
 
   "onboarding": {
@@ -616,8 +751,8 @@
       "saved": "Enregistré en mémoire",
       "undo": "Annuler",
       "removed": "Supprimé de la mémoire",
-      "notesActive": "{{count}} note active",
-      "notesActive_plural": "{{count}} notes actives",
+      "notesActive_one": "{{count}} note active",
+      "notesActive_other": "{{count}} notes actives",
       "manage": "Gérer dans les Réglages",
       "popoverLabel": "Notes de mémoire actives",
       "noNotes": "Aucune note"
@@ -665,10 +800,11 @@
     "bubble": {
       "you": "Vous",
       "withDocs": "Avec vos documents",
-      "correctionOne": "{{count}} correction · survolez les mots soulignés",
-      "correctionOther": "{{count}} corrections · survolez les mots soulignés"
+      "correctionOne": "{{count}} correction",
+      "correctionOther": "{{count}} corrections"
     },
     "composer": {
+      "fieldLabel": "Ton message",
       "removeImage": "Retirer l'image",
       "agentsAvailable": "Agents disponibles",
       "agentsHeader": "Agents · @{{query}}",
@@ -751,7 +887,7 @@
     "sourceLabel": "Source",
     "readOriginal": "Lire l'article original",
     "listenArticle": "Écouter l'article",
-    "learnFromArticle": "Apprenez à partir de cet article",
+    "wordsInArticle": "Les mots de l'article",
     "tabs": {
       "vocabulary": "Vocabulaire",
       "expressions": "Expressions",
@@ -881,22 +1017,23 @@
 
   "grammar": {
     "title": "Booster de grammaire",
-    "description": "Une bibliothèque de sujets de grammaire française, avec des exercices ciblés qui s'adaptent à ce que vous savez déjà.",
     "loading": "Chargement des sujets de grammaire…",
     "error": "Impossible de charger les sujets de grammaire.",
-    "topicsCaption": "Sujets",
-    "masteredCaption": "Maîtrisés",
     "dueCaption": "À réviser",
     "recommended": {
       "new": "Recommandé pour vous",
       "continue": "Continuer avec",
       "refresh": "À revoir aujourd'hui"
     },
-    "open": "Ouvrir",
-    "openTopic": "Ouvrir {{title}}",
-    "shelfLabel": "Catégories de grammaire",
     "topics_one": "{{count}} sujet",
     "topics_other": "{{count}} sujets",
+    "masteredLine_one": "{{count}} sujet maîtrisé sur {{total}}",
+    "masteredLine_other": "{{count}} sujets maîtrisés sur {{total}}",
+    "categoriesLabel": "Catégories de grammaire",
+    "categoryMastered_one": "{{name}}, {{count}} sur {{total}} maîtrisé",
+    "categoryMastered_other": "{{name}}, {{count}} sur {{total}} maîtrisés",
+    "topicsLabel": "Sujets de grammaire",
+    "browseCategory": "Parcours {{name}} dans la bibliothèque",
     "noCategories": "Pas encore de contenu de grammaire. Revenez bientôt.",
     "browseAll": "Voir tous les sujets",
     "back": "Booster de grammaire",
@@ -1398,7 +1535,49 @@
     },
     "srs": {
       "title": "Cartes mémoire",
-      "subtitle": "Répétition espacée pour le vocabulaire déjà rencontré."
+      "subtitle": "Répétition espacée pour le vocabulaire déjà rencontré.",
+      "reveal": "Voir la réponse",
+      "revealHint": "ou appuie sur Espace",
+      "rate": "Note cette carte",
+      "rateHint": "Tu connaissais bien ce mot ? Note-le ci-dessous.",
+      "again": "Encore",
+      "hard": "Difficile",
+      "easy": "Facile",
+      "keys": "Touches 1, 2, 3 ou ← ↓ →, ou fais glisser la carte",
+      "example": "Exemple",
+      "emptyTitle": "Rien à revoir pour l'instant",
+      "emptyLine": "Reviens plus tard pour garder tes cartes en tête, ou fais un quiz pour rester en forme.",
+      "takeQuiz": "Faire un quiz",
+      "loadError": "Tes cartes n'ont pas pu se charger.",
+      "saveError": "Cette note n'a pas pu être enregistrée."
+    }
+  },
+  "chat": {
+    "correction": {
+      "wrong": "Tu as écrit",
+      "right": "Correction"
+    }
+  },
+  "exercise": {
+    "leave": "Quitter",
+    "progress": "{{done}} sur {{total}}",
+    "keys_one": "Touche 1",
+    "keys_other": "Touches 1 à {{count}}",
+    "feedback": {
+      "right": "Juste",
+      "wrong": "Pas tout à fait",
+      "given": "Ta réponse",
+      "expected": "La bonne réponse",
+      "said": "Ta réponse : {{given}}. La bonne réponse : {{expected}}"
+    },
+    "end": {
+      "title": "Séance terminée",
+      "right_one": "{{count}} réponse juste sur {{total}}",
+      "right_other": "{{count}} réponses justes sur {{total}}",
+      "review_one": "{{count}} à revoir",
+      "review_other": "{{count}} à revoir",
+      "reviewNone": "Rien à revoir",
+      "again": "Recommencer"
     }
   },
   "kit": {
@@ -1423,7 +1602,11 @@
       "components": "Composants",
       "componentsIntro": "Chaque composant du kit dans ses états, sur le ciel du moment.",
       "screens": "Écrans",
-      "screensIntro": "Les vraies pages dans la vraie coque, en largeur téléphone et ordinateur. Un cadre se charge quand tu le fais défiler jusqu'à lui."
+      "screensIntro": "Les vraies pages dans la vraie coque, en largeur téléphone et ordinateur. Un cadre se charge quand tu le fais défiler jusqu'à lui.",
+      "patterns": "Modèles de page",
+      "patternsIntro": "Les cinq pilotes des modèles de page : exercice, lecture, bibliothèque, discussion et réglages. Tourne la barre pour voir chacun sous un ciel de jour et de nuit.",
+      "pieces": "Pièces des modèles",
+      "piecesIntro": "Ce que tous les modèles partagent : les états de chargement, vide et erreur sur le ciel, dans un panneau de verre et sur la feuille de lecture, et le retour d'un exercice dans sa carte."
     },
     "tokens": {
       "skies": "Ciels",
@@ -1439,7 +1622,12 @@
       "ask": "Demander",
       "you": "Toi",
       "settings": "Paramètres",
-      "progress": "Progrès"
+      "progress": "Progrès",
+      "pattern-exercise": "Exercice, cartes",
+      "pattern-reading": "Lecture, un article",
+      "pattern-library": "Bibliothèque, grammaire",
+      "pattern-chat": "Discussion, l'assistant",
+      "pattern-settings": "Paramètres, profil"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

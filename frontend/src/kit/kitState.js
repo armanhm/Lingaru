@@ -31,6 +31,17 @@ export const SCREENS = [
   { id: "progress", route: "/progress", learner: "fr" },
 ];
 
+// The five pilots of the page patterns, at the routes the patterns are checked on.
+// They follow the control bar like every frame, so one frame each shows a day
+// and a night sky by turning the bar.
+export const PATTERN_SCREENS = [
+  { id: "pattern-exercise", route: "/practice/srs", learner: "fr" },
+  { id: "pattern-reading", route: "/news/7", learner: "fr" },
+  { id: "pattern-library", route: "/grammar", learner: "fr" },
+  { id: "pattern-chat", route: "/assistant", learner: "fr" },
+  { id: "pattern-settings", route: "/settings/profile", learner: "fr" },
+];
+
 const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
 
 export function cleanState(raw = {}) {
@@ -49,13 +60,17 @@ export function frameSrc(pathname, { route, learner }, state) {
   return `${pathname}?${params}`;
 }
 
+// `api` ("wait" or "fail", from &api= in a frame's address, never set by the
+// board) holds or fails the fake API, to see a page's loading or error state.
 export function readFrameParams(search) {
   const params = new URLSearchParams(search);
   const route = params.get("frame");
   if (!route || !route.startsWith("/")) return null;
+  const api = params.get("api");
   return {
     route,
     learner: params.get("learner") === "en" ? "en" : "fr",
+    api: api === "wait" || api === "fail" ? api : null,
     state: cleanState(Object.fromEntries(params)),
   };
 }

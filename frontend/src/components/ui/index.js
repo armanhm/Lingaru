@@ -19,6 +19,7 @@ export { FilterChips } from "./FilterChips";
 export { RuledList } from "./RuledList";
 export { ShortOnPhone } from "./ShortOnPhone";
 export { cx } from "./cx";
+export { GLASS_FOCUS } from "./focus";
 export { Field } from "./Field";
 export { Input } from "./Input";
 export { Textarea } from "./Textarea";

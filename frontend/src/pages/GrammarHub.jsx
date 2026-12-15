@@ -2,26 +2,50 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
-import { getGrammarHub } from "../api/grammar";
+import { getGrammarHub, getGrammarTopics } from "../api/grammar";
 import { useAuth } from "../contexts/AuthContext";
-import { coverColor } from "../lib/coverColor";
 import { isAvailable } from "../lib/featureAvailability";
 import { ComingSoonBadge } from "../components/ui/ComingSoonBadge";
-import { Button, Label, NotebookCover, PageHeader, Shelf, Skeleton } from "../components/ui";
+import { PageState } from "../components/patterns";
+import {
+  ContinueCard,
+  LIBRARY_PAGE,
+  LIBRARY_SKY_LINK,
+  LibraryHeader,
+  StatCard,
+  Tile,
+  TileGrid,
+} from "../components/patterns/library";
 
 const CAPTION = { not_started: "new", mastered: "refresh" };
-const LINK =
-  "inline-flex min-h-11 items-center rounded-sm text-accent-strong underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
+const ALL = "";
 
+/*
+ * Grammar, the Library pilot, on the sky. The hub's numbers become the
+ * header's totals, the recommended topic the continue card and the topics
+ * due the stat card; the categories are chips over a grid of every topic,
+ * each with its mastery (0 to 100 from the API, shown as 0..1).
+ */
 export default function GrammarHub() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [hub, setHub] = useState(null);
+  const [topics, setTopics] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [topicsFailed, setTopicsFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [topicsAttempt, setTopicsAttempt] = useState(0);
+  const [category, setCategory] = useState(ALL);
   const messageRef = useRef(null);
   const titleRef = useRef(null);
+  const topicsRef = useRef(null);
+  const topicsMessageRef = useRef(null);
 
+  const available = isAvailable("grammar_booster", user?.target_language);
+
+  // The hub and the topics load side by side. Without the hub the page has
+  // nothing to show (one error for the page); without the topics it keeps
+  // its totals and cards, and the tiles' place says so with its own Retry.
   useEffect(() => {
     let live = true;
     getGrammarHub()
@@ -36,104 +60,169 @@ export default function GrammarHub() {
     };
   }, [attempt]);
 
-  // After Retry, focus goes to the title (success) or the message (failure).
+  useEffect(() => {
+    let live = true;
+    // The topics only matter where grammar is available: a learner of English
+    // sees the coming-soon numbers and no tiles, as before (no call).
+    if (!available) return undefined;
+    getGrammarTopics()
+      .then((res) => {
+        if (live) setTopics(res.data || []);
+      })
+      .catch(() => {
+        if (live) setTopicsFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [attempt, topicsAttempt, available]);
+
+  // After Retry, focus goes to the title (success) or the message (failure);
+  // after the tiles' own Retry, to the tiles or their message.
   const markRetry = useRetryFocus({ failed, ready: hub !== null, titleRef, messageRef });
+  const markTopicsRetry = useRetryFocus({
+    failed: topicsFailed,
+    ready: topics !== null,
+    titleRef: topicsRef,
+    messageRef: topicsMessageRef,
+  });
 
   const retry = useCallback(() => {
     markRetry();
     setFailed(false);
     setHub(null);
+    setTopicsFailed(false);
+    setTopics(null);
     setAttempt((a) => a + 1);
   }, [markRetry]);
 
-  const available = isAvailable("grammar_booster", user?.target_language);
+  const retryTopics = useCallback(() => {
+    markTopicsRetry();
+    setTopicsFailed(false);
+    setTopics(null);
+    setTopicsAttempt((a) => a + 1);
+  }, [markTopicsRetry]);
+
   const categories = hub?.categories || [];
   const recommended = hub?.recommended_topic;
+  const chosen = categories.find((c) => c.slug === category);
+  const all = topics || [];
+  const shown = chosen ? all.filter((tp) => tp.category_slug === chosen.slug) : all;
+  const filters =
+    hub && available && categories.length > 0 && all.length > 0
+      ? {
+          label: t("grammar.categoriesLabel"),
+          // Each category keeps its "N of M mastered", as the old covers had it.
+          options: [
+            { value: ALL, label: t("grammar.library.all") },
+            ...categories.map((c) => ({
+              value: c.slug,
+              label: c.name,
+              meta: `${c.mastered_count ?? 0}/${c.topic_count ?? 0}`,
+              name: t("grammar.categoryMastered", {
+                name: c.name,
+                count: c.mastered_count ?? 0,
+                total: c.topic_count ?? 0,
+              }),
+            })),
+          ],
+          value: chosen ? chosen.slug : ALL,
+          onChange: setCategory,
+        }
+      : undefined;
 
   let body;
   if (failed) {
-    body = (
-      <div>
-        <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-body text-fg focus:outline-hidden">
-          {t("grammar.error")}
-        </p>
-        <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
-      </div>
-    );
+    body = <PageState kind="error" message={t("grammar.error")} onRetry={retry} messageRef={messageRef} />;
   } else if (hub === null) {
-    body = (
-      <div role="status" aria-live="polite">
-        <span className="sr-only">{t("grammar.loading")}</span>
-        <div aria-hidden="true" className="space-y-6">
-          <Skeleton className="h-24 w-full rounded-lg" />
-          <Skeleton className="h-6 w-2/3 rounded-sm" />
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {[...Array(5)].map((_, i) => (
-              <Skeleton key={i} className="aspect-[3/4] w-full rounded-lg" />
-            ))}
-          </div>
-        </div>
+    body = <PageState kind="loading" message={t("grammar.loading")} />;
+  } else {
+    const started = recommended && recommended.status !== "not_started";
+    const percent = Math.round(recommended?.mastery || 0);
+    const cards = recommended && (
+      <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr]">
+        <ContinueCard
+          label={t(`grammar.recommended.${CAPTION[recommended.status] || "continue"}`)}
+          title={recommended.title}
+          line={started ? t("grammar.library.percent", { percent }) : t("grammar.topic.notStarted")}
+          progress={started ? (recommended.mastery || 0) / 100 : undefined}
+          to={`/grammar/topics/${recommended.slug}`}
+        />
+        <StatCard label={t("grammar.dueCaption")} value={t("grammar.topics", { count: hub.due_for_review ?? 0 })} />
       </div>
     );
-  } else {
-    body = (
-      <>
-        <ComingSoonBadge available={available}>
-          <Label
-            items={[
-              { caption: t("grammar.topicsCaption"), value: hub.total_topics ?? 0 },
-              { caption: t("grammar.masteredCaption"), value: hub.total_mastered ?? 0 },
-              { caption: t("grammar.dueCaption"), value: hub.due_for_review ?? 0 },
-            ]}
-          />
-          {recommended && (
-            <p className="mb-0 mt-6 flex flex-wrap items-baseline gap-x-2 text-body text-fg-2">
-              <span>{t(`grammar.recommended.${CAPTION[recommended.status] || "continue"}`)}</span>
-              <span className="font-editorial text-h4 text-fg">{recommended.title}</span>
-              <Link
-                to={`/grammar/topics/${recommended.slug}`}
-                aria-label={t("grammar.openTopic", { title: recommended.title })}
-                className={LINK}
-              >
-                {t("grammar.open")}
-              </Link>
-            </p>
-          )}
-          <div className="mt-2">
-            <Link to="/grammar/library" className={LINK}>
-              {t("grammar.browseAll")}
-            </Link>
-          </div>
-        </ComingSoonBadge>
-        {available && (
-          <div className="mt-6">
-            {categories.length === 0 ? (
-              <p className="text-body text-fg-2">{t("grammar.noCategories")}</p>
-            ) : (
-              <Shelf label={t("grammar.shelfLabel")}>
-                {categories.map((c) => (
-                  <NotebookCover
-                    key={c.id}
-                    to={`/grammar/library?category=${c.slug}`}
-                    title={c.name}
-                    meta={t("grammar.topics", { count: c.topic_count })}
-                    done={c.mastered_count}
-                    total={c.topic_count}
-                    colorKey={coverColor(c.id)}
-                    unit="topics"
-                  />
-                ))}
-              </Shelf>
-            )}
-          </div>
+    const library = (
+      <div>
+        {chosen ? (
+          <Link to={`/grammar/library?category=${chosen.slug}`} className={LIBRARY_SKY_LINK}>
+            {t("grammar.browseCategory", { name: chosen.name })}
+          </Link>
+        ) : (
+          <Link to="/grammar/library" className={LIBRARY_SKY_LINK}>
+            {t("grammar.browseAll")}
+          </Link>
         )}
-      </>
+      </div>
+    );
+    let tiles;
+    if (topicsFailed) {
+      tiles = (
+        <PageState
+          kind="error"
+          message={t("grammar.library.error")}
+          onRetry={retryTopics}
+          messageRef={topicsMessageRef}
+        />
+      );
+    } else if (topics === null) {
+      tiles = <PageState kind="loading" message={t("grammar.library.loading")} />;
+    } else if (categories.length === 0 || all.length === 0 || shown.length === 0) {
+      const filtered = shown.length === 0 && all.length > 0 && categories.length > 0;
+      tiles = <PageState kind="empty" message={filtered ? t("grammar.library.empty") : t("grammar.noCategories")} />;
+    } else {
+      tiles = (
+        <TileGrid label={t("grammar.topicsLabel")}>
+          {shown.map((tp) => (
+            <Tile
+              key={tp.id}
+              title={tp.title}
+              status={t(`grammar.status.${tp.status}`)}
+              progress={(tp.mastery || 0) / 100}
+              to={`/grammar/topics/${tp.slug}`}
+            />
+          ))}
+        </TileGrid>
+      );
+    }
+    body = available ? (
+      <div className="space-y-6">
+        {cards}
+        <div ref={topicsRef} tabIndex={-1} className="focus:outline-hidden">
+          {tiles}
+        </div>
+        {library}
+      </div>
+    ) : (
+      // A learner of English: the numbers and the way to the library, dimmed
+      // under "Coming soon", and no topics, as before.
+      <ComingSoonBadge available={false}>
+        <div className="space-y-6">
+          {cards}
+          {library}
+        </div>
+      </ComingSoonBadge>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <PageHeader titleRef={titleRef} title={t("grammar.title")} subtitle={t("grammar.description")} />
+    <div className={LIBRARY_PAGE}>
+      <LibraryHeader
+        eyebrow={t("shell.places.practice")}
+        title={t("grammar.title")}
+        line={hub ? t("grammar.masteredLine", { count: hub.total_mastered ?? 0, total: hub.total_topics ?? 0 }) : ""}
+        filters={filters}
+        titleRef={titleRef}
+      />
       {body}
     </div>
   );

@@ -66,7 +66,7 @@ test('glass and sheet variables exist for light and dark', () => {
   const light = css.slice(css.indexOf(':root {'), css.indexOf('.dark {'));
   const dark = css.slice(css.indexOf('.dark {'));
   for (const block of [light, dark]) {
-    for (const v of ['--glass-fill:', '--glass-edge:', '--glass-blur:', '--sheet-fill:']) {
+    for (const v of ['--glass-fill:', '--glass-edge:', '--glass-blur:', '--sheet-fill:', '--bubble-fill:', '--bubble-solid:']) {
       assert.ok(block.includes(v), `missing ${v}`);
     }
   }

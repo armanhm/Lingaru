@@ -10,7 +10,9 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 // the text. Never the whole text (a long message would be read out as a name).
 const NAME_MAX = 40;
 
-export default function AudioPlayButton({ text, label: labelProp, size = "sm", tone = "default" }) {
+// `showLabel` shows the name beside the icon, in a round pill (a reading
+// tool, patterns/reading/ReadingTools.jsx); the name is then the visible text.
+export default function AudioPlayButton({ text, label: labelProp, size = "sm", tone = "default", showLabel = false }) {
   const { t } = useTranslation();
   const [state, setState] = useState("idle"); // idle | loading | playing
   const audioRef = useRef(null);
@@ -84,7 +86,8 @@ export default function AudioPlayButton({ text, label: labelProp, size = "sm", t
   }, [text, state]);
 
   const sizeClasses =
-    size === "xs" ? "p-1 rounded-sm"
+    showLabel ? "min-h-11 gap-1.5 rounded-full border border-line pl-3 pr-4 text-small font-medium"
+    : size === "xs" ? "p-1 rounded-sm"
     : size === "sm" ? "p-1.5 rounded-sm"
     : "p-2.5 rounded-sm";
 
@@ -97,7 +100,7 @@ export default function AudioPlayButton({ text, label: labelProp, size = "sm", t
         : "text-white/80 hover:text-white hover:bg-white/15")
     : (state === "playing"
         ? "text-accent-strong bg-accent/15"
-        : "text-fg-2 hover:text-accent-strong");
+        : showLabel ? "text-accent-strong hover:border-accent" : "text-fg-2 hover:text-accent-strong");
 
   const short = text.length > NAME_MAX ? `${text.slice(0, NAME_MAX).trimEnd()}…` : text;
   const label = state === "playing" ? t("reading.stopAudio") : labelProp || t("reading.listen", { text: short });
@@ -114,6 +117,7 @@ export default function AudioPlayButton({ text, label: labelProp, size = "sm", t
       ) : (
         <PlayIcon size={iconSize} />
       )}
+      {showLabel && <span aria-hidden="true">{label}</span>}
     </button>
   );
 }

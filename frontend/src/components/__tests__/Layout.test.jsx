@@ -15,13 +15,31 @@ vi.mock("../../contexts/SkyContext", () => ({
 vi.mock("../OnboardingModal", () => ({ default: () => null }));
 
 import Layout from "../Layout";
+import Surface from "../shell/Surface";
+
+// Each page declares its surface at its route (App.jsx); these stand-ins
+// declare what those routes do: Today, the four hubs and Settings on the sky,
+// the Assistant on the sky filling the height, every other page a plain
+// Surface (the sheet).
+function surfaceFor(path) {
+  if (["/today", "/practice", "/read", "/ask", "/you", "/settings"].includes(path)) return { sky: true };
+  if (path === "/assistant") return { sky: true, fill: true };
+  return {};
+}
 
 function renderAt(path = "/today") {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route element={<Layout />}>
-          <Route path="*" element={<p>page body</p>} />
+          <Route
+            path="*"
+            element={
+              <Surface {...surfaceFor(path)}>
+                <p>page body</p>
+              </Surface>
+            }
+          />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -31,8 +49,8 @@ function renderAt(path = "/today") {
 const sheet = () => screen.getByRole("main").querySelector(".page-sheet");
 
 describe("Layout shell", () => {
-  it("non-redesigned pages sit on the glass sheet", () => {
-    for (const path of ["/settings", "/progress", "/topics", "/dashboard"]) {
+  it("pages that declare a plain Surface sit on the glass sheet", () => {
+    for (const path of ["/progress", "/topics", "/today/review"]) {
       const { unmount } = renderAt(path);
       expect(sheet(), path).not.toBeNull();
       expect(sheet()).toHaveClass("rounded-panel");
@@ -41,7 +59,7 @@ describe("Layout shell", () => {
     }
   });
 
-  it("the places and Today render directly on the sky", () => {
+  it("the places and Today, declared on the sky, render directly on the sky", () => {
     for (const path of ["/today", "/practice", "/read", "/ask", "/you"]) {
       const { unmount } = renderAt(path);
       expect(sheet(), path).toBeNull();
@@ -56,7 +74,7 @@ describe("Layout shell", () => {
   // A plain (not hover: or focus:) opaque fill on any shell element would hide
   // the sky drawn behind the app.
   it("paints no opaque background over the sky", () => {
-    const { container } = renderAt("/settings");
+    const { container } = renderAt("/progress");
     for (const el of container.querySelectorAll("*")) {
       const classes = el.getAttribute("class") ?? "";
       expect(classes, el.tagName).not.toMatch(/(^|\s)bg-(canvas|card|surface-\d+|white)(\s|$)/);
@@ -67,7 +85,7 @@ describe("Layout shell", () => {
   // overlays (confirms, drawers, toasts) nor clip them: no backdrop-filter
   // (glass-sheet has one) and no overflow clip.
   it("draws the page sheet without glass blur or clipping, so page overlays stay on the viewport", () => {
-    renderAt("/settings");
+    renderAt("/progress");
     expect(sheet()).toHaveClass("page-sheet");
     expect(sheet()).not.toHaveClass("glass-sheet");
     expect(sheet().className).not.toMatch(/overflow|isolate|(^|\s)z-|transform|filter|contain|will-change/);
@@ -122,12 +140,13 @@ describe("Layout shell", () => {
     }
   });
 
-  it("gives the Assistant a full-height sheet with its own scrolling region, ending above the menu", () => {
+  it("gives the Assistant the full height on the sky, with its own scrolling region, ending above the menu", () => {
     renderAt("/assistant");
     const main = screen.getByRole("main");
     expect(main).toHaveClass("overflow-hidden");
-    expect(sheet()).toHaveClass("h-full");
+    expect(sheet()).toBeNull();
     expect(main.firstElementChild).toHaveClass("pb-(--menu-clearance)", "min-h-0", "flex-1");
+    expect(screen.getByText("page body").parentElement).toHaveClass("min-h-0", "flex-1");
   });
 
   it("shows the five places in the floating menu, the current one marked", () => {

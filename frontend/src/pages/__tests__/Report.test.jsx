@@ -91,7 +91,7 @@ function renderReport() {
     <MemoryRouter initialEntries={["/report"]}>
       <Routes>
         <Route path="/report" element={<Report />} />
-        <Route path="/settings" element={<p>settings page</p>} />
+        <Route path="/settings/profile" element={<p>settings page</p>} />
         <Route path="/today" element={<p>today page</p>} />
       </Routes>
     </MemoryRouter>,
@@ -208,7 +208,7 @@ describe("Report", () => {
     });
     renderReport();
     expect(await screen.findByText(/target NCLC 7 \(B2\), exam date passed\./)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Change it in Settings." })).toHaveAttribute("href", "/settings");
+    expect(screen.getByRole("link", { name: "Change it in Settings." })).toHaveAttribute("href", "/settings/profile");
     expect(screen.queryByText(/exam in/)).not.toBeInTheDocument();
   });
 
@@ -274,7 +274,7 @@ describe("Report", () => {
     getReport.mockRejectedValue({ response: { status: 404, data: { code: "no_target" } } });
     renderReport();
     const link = await screen.findByRole("link", { name: "Choose a TCF target in Settings" });
-    expect(link).toHaveAttribute("href", "/settings");
+    expect(link).toHaveAttribute("href", "/settings/profile");
     expect(screen.queryByRole("listitem", { name: "Listening" })).not.toBeInTheDocument();
   });
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import en from "../../locales/en.json";
 import { MODE_CONFIG, MODES, landingRouteForMode } from "../../lib/modeConfig";
 
@@ -28,12 +28,15 @@ import Settings from "../Settings";
 async function openModeTab() {
   const user = userEvent.setup();
   render(
-    <MemoryRouter>
-      <Settings />
+    <MemoryRouter initialEntries={["/settings"]}>
+      <Routes>
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/settings/:section" element={<Settings />} />
+      </Routes>
     </MemoryRouter>,
   );
-  const tabs = screen.getAllByRole("button", { name: new RegExp(en.settings.tabs.mode) });
-  await user.click(tabs[0]);
+  // The section list links each section to its own address.
+  await user.click(screen.getByRole("link", { name: en.settings.tabs.mode }));
   return user;
 }
 

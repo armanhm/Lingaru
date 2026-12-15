@@ -21,8 +21,25 @@ export function setLearner(key) {
   localStorage.setItem("access_token", "ui-kit");
 }
 
+// A frame can show a page's states: "wait" leaves every call pending (the
+// loading state), "fail" fails it (the error state). The signed-in user
+// still answers, so the shell and the page stay. Anything else: answers.
+const USER_PATH = "/users/me/";
+let apiMode = null;
+
+export function setApiMode(mode) {
+  apiMode = mode === "wait" || mode === "fail" ? mode : null;
+}
+
 function answer(method, url, body, config = {}) {
   const path = String(url).split("?")[0];
+  if (apiMode === "wait" && path !== USER_PATH) return new Promise(() => {});
+  if (apiMode === "fail" && path !== USER_PATH) {
+    const failed = Object.assign(new Error("UI kit: this call fails on purpose"), { response: { status: 503, data: {} } });
+    return new Promise((_, reject) => {
+      setTimeout(() => reject(failed), DELAY_MS);
+    });
+  }
   const reply = findReply(method, path);
   const data = reply ? structuredClone(reply({ learner, params: config.params || {}, body })) : {};
   return new Promise((resolve) => {

@@ -35,7 +35,9 @@
     "showTranslation": "Show the translation",
     "hideTranslation": "Hide the translation",
     "listen": "Listen to \"{{text}}\"",
-    "stopAudio": "Stop audio"
+    "stopAudio": "Stop audio",
+    "tools": "Reading tools",
+    "lookUp": "Look it up"
   },
 
   "notebook": {
@@ -383,9 +385,6 @@
 
   "settings": {
     "pageTitle": "Settings",
-    "pageEyebrow": "Account",
-    "pageSubtitle": "Tune Lingaru to fit how you learn, profile, preferences, and account in one place.",
-    "openTabPicker": "Open settings menu",
     "tabs": {
       "profile": "Profile",
       "appearance": "Appearance",
@@ -394,6 +393,131 @@
       "security": "Security",
       "mode": "Mode",
       "memory": "Memory"
+    },
+    "learning": {
+      "flashcards": {
+        "title": "Flashcards",
+        "description": "Customize your daily flashcard review sessions"
+      },
+      "practice": {
+        "title": "Practice",
+        "description": "Question counts and difficulty for practice modes"
+      },
+      "coaching": {
+        "title": "Coaching",
+        "description": "Feedback and notification preferences"
+      },
+      "rows": {
+        "flashcard_count": {
+          "label": "Cards per session",
+          "hint": "How many flashcards to review each time"
+        },
+        "flashcard_order": {
+          "label": "Card order",
+          "hint": "How cards are sorted in each session"
+        },
+        "show_pronunciation": {
+          "label": "Show pronunciation",
+          "hint": "Display IPA pronunciation under the French word"
+        },
+        "show_example_sentences": {
+          "label": "Show example sentences",
+          "hint": "Display example sentences when the answer is revealed"
+        },
+        "autoplay_audio": {
+          "label": "Autoplay audio",
+          "hint": "Automatically read the word aloud when a card appears"
+        },
+        "quiz_questions": {
+          "label": "Quiz questions",
+          "hint": "Number of questions per quiz session"
+        },
+        "quiz_difficulty": {
+          "label": "Quiz difficulty",
+          "hint": "Default difficulty when starting a quiz"
+        },
+        "conjugation_questions": {
+          "label": "Conjugation drills",
+          "hint": "Questions per conjugation drill session"
+        },
+        "dictation_rounds": {
+          "label": "Dictation rounds",
+          "hint": "Number of sentences per dictation exercise"
+        },
+        "coaching_tips": {
+          "label": "Coach tips",
+          "hint": "Show personalized coaching insights about your week"
+        },
+        "daily_reminder": {
+          "label": "Daily reminder",
+          "hint": "Receive a reminder to practice each day (requires Telegram)"
+        }
+      },
+      "order": {
+        "due_first": "Due first",
+        "random": "Random",
+        "hardest_first": "Hardest first",
+        "newest_first": "Newest first"
+      },
+      "difficulty": {
+        "easy": "Easy",
+        "mixed": "Mixed",
+        "hard": "Hard"
+      }
+    },
+    "games": {
+      "intro": "Customize difficulty and length of each mini game",
+      "groups": {
+        "wordScramble": "Word Scramble",
+        "matchPairs": "Match Pairs",
+        "genderSnap": "Gender Snap",
+        "missingLetter": "Missing Letter",
+        "speedRound": "Speed Round",
+        "listeningChallenge": "Listening Challenge"
+      },
+      "rows": {
+        "word_scramble_rounds": {
+          "label": "Words per game",
+          "hint": "Number of words to unscramble each round"
+        },
+        "word_scramble_timer": {
+          "label": "Time per word (sec)",
+          "hint": "Seconds allowed to solve each word"
+        },
+        "match_pairs_count": {
+          "label": "Number of pairs",
+          "hint": "French–English pairs to match (more = harder)"
+        },
+        "match_pairs_preview": {
+          "label": "Preview time (sec)",
+          "hint": "Seconds to memorize cards before they flip"
+        },
+        "gender_snap_rounds": {
+          "label": "Words per game",
+          "hint": "Number of le/la questions each round"
+        },
+        "missing_letter_rounds": {
+          "label": "Words per game",
+          "hint": "Number of fill-in-the-blank words"
+        },
+        "speed_round_questions": {
+          "label": "Questions per game",
+          "hint": "Number of true/false questions"
+        },
+        "speed_round_timer": {
+          "label": "Time limit (sec)",
+          "hint": "Total seconds to answer all questions"
+        },
+        "listening_challenge_rounds": {
+          "label": "Words per game",
+          "hint": "Number of listen-and-type rounds"
+        }
+      }
+    },
+    "prefs": {
+      "save": "Save preferences",
+      "savedToast": "Preferences saved!",
+      "errorToast": "Failed to save preferences."
     },
     "interests": {
       "title": "Interests",
@@ -412,6 +536,7 @@
     "profile": {
       "title": "Profile",
       "description": "How you appear in the app and your default learning targets",
+      "accountTitle": "Account",
       "username": "Username",
       "email": "Email",
       "nativeLanguage": "Native language",
@@ -430,7 +555,8 @@
       "targetLevel": "Target level",
       "dailyGoal": "Daily goal (min)",
       "saveButton": "Save profile",
-      "savedToast": "Profile saved!"
+      "savedToast": "Profile saved!",
+      "errorFallback": "Failed to save profile."
     },
     "language": {
       "title": "Interface language",
@@ -455,7 +581,6 @@
       "addCity": "Add your city so the sky follows your weather."
     },
     "appearance": {
-      "title": "Appearance",
       "description": "Theme and visual preferences",
       "theme": "Theme",
       "themeDescription": "Switch between light and dark mode",
@@ -472,12 +597,16 @@
       "confirmPassword": "Confirm password",
       "changePasswordButton": "Change password",
       "changingPassword": "Changing…",
+      "passwordMismatch": "Passwords do not match.",
+      "passwordChangedToast": "Password changed!",
+      "passwordErrorFallback": "Failed to change password.",
       "telegramTitle": "Telegram bot",
       "telegramDescription": "Get reminders and quick practice on Telegram",
       "telegramLinked": "Linked",
+      "telegramId": "ID:",
       "telegramNotLinked": "Not linked. Start the Lingaru bot on Telegram and send /start to connect your account.",
       "documentsTitle": "Documents",
-      "documentsDescription": "Upload textbooks and notes, the AI assistant uses them to give grounded answers.",
+      "documentsDescription": "Upload French textbooks and notes, the AI assistant uses them to give grounded answers.",
       "manageDocuments": "Manage documents",
       "dangerZone": "Danger zone",
       "dangerZoneDescription": "Irreversible account actions",
@@ -517,6 +646,12 @@
       "errorToast": "Could not save memory note. Please try again.",
       "saving": "Saving..."
     }
+  },
+
+  "settingsLayout": {
+    "back": "Back to {{title}}",
+    "less": "Less: {{label}}",
+    "more": "More: {{label}}"
   },
 
   "onboarding": {
@@ -616,8 +751,8 @@
       "saved": "Saved to memory",
       "undo": "Undo",
       "removed": "Removed from memory",
-      "notesActive": "{{count}} note active",
-      "notesActive_plural": "{{count}} notes active",
+      "notesActive_one": "{{count}} note active",
+      "notesActive_other": "{{count}} notes active",
       "manage": "Manage in Settings",
       "popoverLabel": "Active memory notes",
       "noNotes": "No notes"
@@ -665,10 +800,11 @@
     "bubble": {
       "you": "You",
       "withDocs": "Using your documents",
-      "correctionOne": "{{count}} correction · hover the underlined words",
-      "correctionOther": "{{count}} corrections · hover the underlined words"
+      "correctionOne": "{{count}} correction",
+      "correctionOther": "{{count}} corrections"
     },
     "composer": {
+      "fieldLabel": "Your message",
       "removeImage": "Remove image",
       "agentsAvailable": "Available agents",
       "agentsHeader": "Agents · @{{query}}",
@@ -751,7 +887,7 @@
     "sourceLabel": "Source",
     "readOriginal": "Read the original article",
     "listenArticle": "Listen to the article",
-    "learnFromArticle": "Learn from this article",
+    "wordsInArticle": "Words in this article",
     "tabs": {
       "vocabulary": "Vocabulary",
       "expressions": "Expressions",
@@ -881,22 +1017,23 @@
 
   "grammar": {
     "title": "Grammar Booster",
-    "description": "A library of French grammar topics, with focused drills that adapt to what you already know.",
     "loading": "Loading grammar topics…",
     "error": "We could not load the grammar topics.",
-    "topicsCaption": "Topics",
-    "masteredCaption": "Mastered",
     "dueCaption": "Due to review",
     "recommended": {
       "new": "Recommended for you",
       "continue": "Continue with",
       "refresh": "Refresh today"
     },
-    "open": "Open",
-    "openTopic": "Open {{title}}",
-    "shelfLabel": "Grammar categories",
     "topics_one": "{{count}} topic",
     "topics_other": "{{count}} topics",
+    "masteredLine_one": "{{count}} of {{total}} topics mastered",
+    "masteredLine_other": "{{count}} of {{total}} topics mastered",
+    "categoriesLabel": "Grammar categories",
+    "categoryMastered_one": "{{name}}, {{count}} of {{total}} mastered",
+    "categoryMastered_other": "{{name}}, {{count}} of {{total}} mastered",
+    "topicsLabel": "Grammar topics",
+    "browseCategory": "Browse {{name}} in the library",
     "noCategories": "No grammar content yet. Check back soon.",
     "browseAll": "Browse all topics",
     "back": "Grammar Booster",
@@ -1398,7 +1535,49 @@
     },
     "srs": {
       "title": "Flashcards",
-      "subtitle": "Spaced repetition for vocabulary you've seen."
+      "subtitle": "Spaced repetition for vocabulary you've seen.",
+      "reveal": "Show answer",
+      "revealHint": "or press Space",
+      "rate": "Rate this card",
+      "rateHint": "Did you know this word? Rate it below.",
+      "again": "Again",
+      "hard": "Hard",
+      "easy": "Easy",
+      "keys": "Keys 1, 2, 3 or ← ↓ →, or swipe the card",
+      "example": "Example",
+      "emptyTitle": "Nothing due right now",
+      "emptyLine": "Come back later to keep your cards fresh, or take a quiz to stay sharp.",
+      "takeQuiz": "Take a quiz",
+      "loadError": "Your cards could not load.",
+      "saveError": "That rating could not be saved."
+    }
+  },
+  "chat": {
+    "correction": {
+      "wrong": "You wrote",
+      "right": "Correction"
+    }
+  },
+  "exercise": {
+    "leave": "Leave",
+    "progress": "{{done}} of {{total}}",
+    "keys_one": "Key 1",
+    "keys_other": "Keys 1 to {{count}}",
+    "feedback": {
+      "right": "Right",
+      "wrong": "Not quite",
+      "given": "Your answer",
+      "expected": "The answer",
+      "said": "Your answer: {{given}}. The answer: {{expected}}"
+    },
+    "end": {
+      "title": "Session done",
+      "right_one": "{{count}} of {{total}} right",
+      "right_other": "{{count}} of {{total}} right",
+      "review_one": "{{count}} to review",
+      "review_other": "{{count}} to review",
+      "reviewNone": "Nothing to review",
+      "again": "Again"
     }
   },
   "kit": {
@@ -1423,7 +1602,11 @@
       "components": "Components",
       "componentsIntro": "Every kit component in its states, on the current sky.",
       "screens": "Screens",
-      "screensIntro": "The real pages in the real shell, at phone and desktop width. A frame loads when it scrolls into view."
+      "screensIntro": "The real pages in the real shell, at phone and desktop width. A frame loads when it scrolls into view.",
+      "patterns": "Page patterns",
+      "patternsIntro": "The five pilots of the page patterns: exercise, reading, library, chat and settings. Turn the bar to see each on a day and a night sky.",
+      "pieces": "Pattern pieces",
+      "piecesIntro": "What every pattern shares: the loading, empty and error states on the sky, in a glass panel and on the reading sheet, and an exercise's feedback in its card."
     },
     "tokens": {
       "skies": "Skies",
@@ -1439,7 +1622,12 @@
       "ask": "Ask",
       "you": "You",
       "settings": "Settings",
-      "progress": "Progress"
+      "progress": "Progress",
+      "pattern-exercise": "Exercise, flashcards",
+      "pattern-reading": "Reading, a news article",
+      "pattern-library": "Library, grammar",
+      "pattern-chat": "Chat, the assistant",
+      "pattern-settings": "Settings, profile"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

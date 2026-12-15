@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../../../i18n";
@@ -15,7 +15,7 @@ vi.mock("../../../OnboardingModal", () => ({ default: () => null }));
 
 import Layout from "../../../Layout";
 import Surface from "../../../shell/Surface";
-import { ExerciseBar, ExerciseCard, AnswerButtons, ExerciseEnd, useExerciseKeys } from "..";
+import { ExerciseBar, ExerciseCard, AnswerButtons, ExerciseEnd, ExerciseFeedback, useExerciseKeys } from "..";
 
 function Where() {
   const { pathname } = useLocation();
@@ -289,4 +289,73 @@ describe("ExerciseEnd", () => {
 
 afterEach(() => {
   delete document.documentElement.dataset.chrome;
+});
+
+describe("ExerciseFeedback", () => {
+  const inCard = (feedback) =>
+    render(
+      <ExerciseCard labelledBy="q">
+        <p id="q">Complète : je ___ du pain.</p>
+        {feedback}
+      </ExerciseCard>,
+    );
+
+  it("a right answer: the word Right and the answer in the success colour", () => {
+    inCard(<ExerciseFeedback correct given="j'achète" expected="j'achète" lang="fr" />);
+    expect(screen.getByText(en.exercise.feedback.right)).toHaveClass("text-ok");
+    const answer = screen.getByText("j'achète");
+    expect(answer).toHaveClass("text-ok");
+    expect(answer).toHaveAttribute("lang", "fr");
+    expect(document.querySelector("del")).toBeNull();
+  });
+
+  it("a wrong answer: struck through, the right one beside it, then the why", () => {
+    inCard(<ExerciseFeedback given="je achète" expected="j'achète" why="Before a vowel, je becomes j'." lang="fr" />);
+    expect(screen.getByText(en.exercise.feedback.wrong)).toHaveClass("text-fg");
+    const wrong = screen.getByText("je achète").closest("del");
+    const right = screen.getByText("j'achète").closest("ins");
+    expect(wrong).toHaveClass("line-through", "text-err");
+    expect(right).toHaveClass("text-ok", "no-underline");
+    expect(wrong.nextElementSibling).toBe(right);
+    expect(screen.getByText("Before a vowel, je becomes j'.")).toHaveClass("text-fg-2");
+    // A screen reader hears which is which, not only the strike and the colours.
+    expect(screen.getByText(en.exercise.feedback.given)).toHaveClass("sr-only");
+    expect(screen.getByText(en.exercise.feedback.expected)).toHaveClass("sr-only");
+    // The answers are read in their language, the labels in the interface's.
+    expect(screen.getByText("je achète")).toHaveAttribute("lang", "fr");
+    expect(screen.getByText(en.exercise.feedback.given)).not.toHaveAttribute("lang");
+  });
+
+  it("announces the result once in a polite status, then clears it", () => {
+    vi.useFakeTimers();
+    try {
+      inCard(<ExerciseFeedback given="je achète" expected="j'achète" why="Before a vowel, je becomes j'." />);
+      const status = screen.getByRole("status");
+      expect(status).toHaveAttribute("aria-live", "polite");
+      expect(status).toHaveTextContent(
+        "Not quite. Your answer: je achète. The answer: j'achète. Before a vowel, je becomes j'.",
+      );
+      act(() => vi.advanceTimersByTime(1500));
+      expect(status).toBeEmptyDOMElement();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keyed by the question, two right answers in a row are each announced", () => {
+    const { rerender } = render(<ExerciseFeedback key="q1" correct expected="la gare" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Right. la gare");
+    rerender(<ExerciseFeedback key="q2" correct expected="la gare" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Right. la gare");
+  });
+
+  it("speaks French with tu", async () => {
+    await i18n.changeLanguage("fr");
+    inCard(<ExerciseFeedback given="je achète" expected="j'achète" />);
+    expect(screen.getByText(fr.exercise.feedback.wrong)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Ta réponse : je achète. La bonne réponse : j'achète");
+    expect(Object.keys(fr.exercise.feedback).sort()).toEqual(Object.keys(en.exercise.feedback).sort());
+    expect(JSON.stringify(fr.exercise.feedback)).not.toMatch(/\b(vous|votre|vos)\b/i);
+    expect(JSON.stringify([en.exercise.feedback, fr.exercise.feedback])).not.toContain(String.fromCodePoint(0x2014));
+  });
 });

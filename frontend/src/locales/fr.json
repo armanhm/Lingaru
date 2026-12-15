@@ -1566,6 +1566,13 @@
     "progress": "{{done}} sur {{total}}",
     "keys_one": "Touche 1",
     "keys_other": "Touches 1 à {{count}}",
+    "feedback": {
+      "right": "Juste",
+      "wrong": "Pas tout à fait",
+      "given": "Ta réponse",
+      "expected": "La bonne réponse",
+      "said": "Ta réponse : {{given}}. La bonne réponse : {{expected}}"
+    },
     "end": {
       "title": "Séance terminée",
       "right_one": "{{count}} réponse juste sur {{total}}",

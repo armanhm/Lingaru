@@ -2,14 +2,16 @@ import { Link } from "react-router-dom";
 import { cx } from "../ui";
 
 const TILE =
-  "glass rounded-lg flex w-full min-h-11 items-center gap-4 p-4 text-left " +
+  "glass rounded-lg flex w-full min-h-11 items-start gap-4 p-4 text-left " +
   "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill) " +
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 
 /**
  * One tile of a hub page: a glass panel with a drawn icon, a label and one
- * line. A link when given `to`, a button when given `onClick`.
+ * line. A link when given `to`, a button when given `onClick`. Its content
+ * sits at the top, so in a grid of equal tiles (HubPage) the icons and the
+ * labels line up across tiles, whatever the length of each line.
  */
 export function HubTile({ to, onClick, icon: Icon, label, line, className }) {
   const body = (

@@ -1070,7 +1070,8 @@ describe("Today follow-ups", () => {
     renderToday();
     const practice = await screen.findByRole("list", { name: "Practice" });
     expect(listFollowUps).toHaveBeenCalledWith("daily", 7);
-    expect(within(practice).getAllByRole("button", { name: "Ask" })).toHaveLength(3);
+    // The follow-ups arrive in their own update; wait for the buttons.
+    expect(await within(practice).findAllByRole("button", { name: "Ask" })).toHaveLength(3);
     const read = screen.getByRole("region", { name: "Read" });
     expect(within(read).getAllByRole("button", { name: "Ask" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Ask" })).toHaveLength(4);

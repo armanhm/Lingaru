@@ -198,6 +198,22 @@
         "usage": "Pencil marks and quiet strokes on the sheet; never text."
       },
       {
+        "name": "menu-label",
+        "value": {
+          "light": "#22324A",
+          "dark": "#AEB8CF"
+        },
+        "usage": "A place's icon and label in the glass menu (liquid glass by day, smoked dock by night)."
+      },
+      {
+        "name": "menu-label-on",
+        "value": {
+          "light": "#14181F",
+          "dark": "#FFFFFF"
+        },
+        "usage": "The chosen or hovered place in the glass menu."
+      },
+      {
         "name": "surface-50",
         "value": "#F6F3EC",
         "usage": "surface ramp."

@@ -165,3 +165,46 @@ test('glass stays see-through', () => {
   assert.ok(tokens.sky.glass.light.alpha <= 0.65);
   assert.ok(tokens.sky.glass.dark.alpha <= 0.65);
 });
+
+// The glass menu (shell/GlassMenu.jsx) takes sky.menu[mode], the mode being
+// the one that picks the text colour on the sky (night dark, the rest light).
+// Its labels (icon and words, the phone's short label included) are gated
+// over every phase and weather: the place's label on the menu at both ends of
+// its fill, the chosen label on the indicator at its faintest, the hovered
+// label on the hover tint, and all of them on the solid fill used where blur
+// is missing or transparency is reduced. The night dot is a mark, 3:1.
+const AA = 4.5;
+
+test('the menu has a clear lens by day and a smoked dock by night', () => {
+  const { light, dark } = tokens.sky.menu;
+  assert.ok(light.alphaTop <= 0.35 && light.alphaBottom <= 0.35, 'liquid glass stays clear');
+  assert.ok(dark.alphaTop >= 0.6 && dark.alphaBottom >= 0.6, 'the dock is smoked');
+  assert.equal(light.dot, null);
+  assert.match(dark.dot, /^#[0-9A-F]{6}$/);
+});
+
+test('menu labels pass over every sky, in both looks', () => {
+  const failures = [];
+  const check = (label, fg, bg, min = AA) => {
+    const ratio = contrastRatio(fg, bg);
+    if (ratio < min) failures.push(`${label}: ${ratio.toFixed(2)} < ${min}`);
+  };
+  for (const sky of skyBackgrounds()) {
+    const m = tokens.sky.menu[sky.mode];
+    for (const [end, alpha] of [['top', m.alphaTop], ['bottom', m.alphaBottom]]) {
+      const bar = composite(m.fill, alpha, sky.hex);
+      check(`${sky.label} ${end} label`, m.label, bar);
+      check(`${sky.label} ${end} hovered`, m.labelOn, composite(m.hover.fill, m.hover.alpha, bar));
+      const pill = composite(m.indicator.fill, m.indicator.alphaEdge, bar);
+      check(`${sky.label} ${end} chosen`, m.labelOn, pill);
+      if (m.dot) check(`${sky.label} ${end} dot`, m.dot, pill, 3);
+    }
+  }
+  for (const mode of ['light', 'dark']) {
+    const m = tokens.sky.menu[mode];
+    check(`${mode} solid label`, m.label, m.solid);
+    check(`${mode} solid hovered`, m.labelOn, composite(m.hover.fill, m.hover.alpha, m.solid));
+    check(`${mode} solid chosen`, m.labelOn, composite(m.indicator.fill, m.indicator.alphaEdge, m.solid));
+  }
+  assert.deepEqual(failures, []);
+});

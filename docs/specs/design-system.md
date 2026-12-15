@@ -56,6 +56,7 @@ All in `tokens.json` (the `sky` group), generated into `tokens.css`.
 | `sky.weather` | Per group (`cloudy`, `rain`, `snow`, `fog`, `storm`): a colour and an amount mixed into the phase colours, one pair for light and one for dark. `clear` is the phase colours untouched. 5 phases times 6 groups gives 30 skies. |
 | `sky.glass` | The glass layer, per mode: `fill`, `alpha` (at most 0.65), `edge` and `blur` (22 px). |
 | `sky.sheet` | The denser reading fill, per mode, `alpha` 0.88. |
+| `sky.menu` | The glass menu's two looks, per mode: the fill (`fill`, `alphaTop` to `alphaBottom`), `blur`, `saturate`, `edge`, `shadow`, `rim`, the chosen place's `indicator` and `indicatorShadow`, the `hover` tint, `label`, `labelOn`, `labelShadow`, the night `dot` and the `solid` fallback. The build turns them into the `--menu-*` variables. |
 
 `scripts/tokens/sky-colours.mjs` computes the shipped colours of every sky; the token build and the UI kit share it.
 
@@ -68,9 +69,10 @@ Defined as `@utility` rules in `frontend/src/index.css`:
 | `glass` | A panel: translucent fill (`--glass-fill`), a 22 px blur with saturation, a 1 px edge (`--glass-edge`), an inner top highlight and a soft shadow. The radius is the component's. |
 | `glass-sheet` | The same with the denser `--sheet-fill`, for reading surfaces. `Dialog` and `Drawer` panels use it. |
 | `glass-control` | A lighter fill and a fully rounded shape, for buttons and chips. |
+| `glass-menu` | The glass menu only, in its own glass so it stands apart from the panels (see "The menu's two looks"). `menu-indicator` is its sliding light. |
 | `page-sheet` | The sheet behind pages not yet redesigned (next section). |
 
-**Fallbacks.** Where `backdrop-filter` is missing (`@supports not`), and when the learner asks the system to reduce transparency (`prefers-reduced-transparency: reduce`), `glass`, `glass-sheet` and `glass-control` become the solid `card` colour with no blur, and `page-sheet` the solid `card` colour. The rules sit after the utilities, so they win.
+**Fallbacks.** Where `backdrop-filter` is missing (`@supports not`), and when the learner asks the system to reduce transparency (`prefers-reduced-transparency: reduce`), `glass`, `glass-sheet` and `glass-control` become the solid `card` colour with no blur, `glass-menu` its look's `solid` colour (`--menu-solid`), and `page-sheet` the solid `card` colour. The rules sit after the utilities, so they win.
 
 ### The page sheet and why it has no blur
 
@@ -94,7 +96,18 @@ The gate is in `scripts/tokens/contrast.test.mjs`. It builds every sky as shippe
 
 The sidebar and the phone menu are gone. `components/shell/` holds the new shell:
 
-- **GlassMenu**: a `glass` navigation bar fixed at the bottom centre on every screen size, five places (Today, Practice, Read, Ask, You) with drawn icons. On phones the icon sits over the label (a short label below 400 px); from `md` the icon sits beside it. The current place is a lighter pill and has `aria-current="page"`. The link's name is the full label.
+- **GlassMenu**: a `glass-menu` navigation bar fixed at the bottom centre on every screen size, five places (Today, Practice, Read, Ask, You) with drawn icons. On phones the icon sits over the label (a short label below 400 px); from `md` the icon sits beside it. The current place has `aria-current="page"` and the menu's light under it (below). The link's name is the full label. Its focus ring is `GLASS_FOCUS`.
+
+#### The menu's two looks
+
+The menu has its own glass, not the panels' `glass`, so it never melts into the page. It has two looks, and **the rule is the one that picks the text colour on the sky**: the `.dark` class on `<html>` (SkyContext), which is on for the night phase only, whatever the weather (the theme `night` pins the night, `day` pins the day). The `--menu-*` variables sit in the `:root` and `.dark` blocks of `tokens.css`, beside the text roles, so the menu never disagrees with the text around it.
+
+- **Light skies (dawn, morning, day, evening): liquid glass.** A clear lens rather than frosted glass: a white fill from 0.30 to 0.10, a 14 px blur with 220% saturation, a bright inset top highlight, a gradient rim that catches the light (`::before`, its middle cut away by a mask) and a lifted shadow. The chosen place is a bubble of light (a radial white gradient with an inset highlight and a small shadow). Labels `#22324A`, the chosen and hovered ones `#14181F`, with a faint white text shadow.
+- **The dark sky (night): smoked dock.** Dark tinted glass (`rgba(6, 10, 22, 0.72)`, a 24 px blur with 150% saturation), a fine light edge and an inset highlight, no rim. The chosen place is a soft white pill (0.14) with a small `#9DB0FF` dot under it. Labels `#AEB8CF`, the chosen and hovered ones white.
+
+**The sliding light.** One element (`menu-indicator`, `data-menu-indicator`) sits under the chosen place. GlassMenu measures the chosen link before paint and again on a window resize, a font load and a change in a link's size; when the route moves to another place the light slides there (left and width, 0.35 s, `cubic-bezier(0.3, 0.7, 0.2, 1)`), and only then. Under `prefers-reduced-motion` it moves without sliding. A route that belongs to no place (the dictionary) has no light.
+
+**Contrast.** `contrast.test.mjs` gates the menu's labels (icon and words, the phone's short label included) over all 90 sky backgrounds in the look of that sky's mode, at 4.5:1: the label on the fill at both ends of its gradient, the chosen label on the light at its faintest, the hovered label on the hover tint, and all three on the `solid` fallback. The night dot is a mark, at 3:1. If a label fails over a bright sky, darken the label, not the glass.
 - **Places** (`places.js`): `PLACES`, `placeFor(pathname)` (which place a URL belongs to, so deep pages such as `/news/3` or `/lesson/4` mark their place; the dictionary belongs to none) and `HUB_ITEMS`.
 - **Hubs** (`pages/hubs/`, `HubPage`, `HubTile`): `/practice`, `/read`, `/ask` and `/you` are pages of tiles, each with an icon, a label and one line. `hubItemsFor` filters by language (Our Notes for learners of English; the TCF report for learners of French with a TCF target) and orders by mode (exam practice leads the Practice hub in exam mode and closes it otherwise). The You hub holds Progress, the TCF report, mistakes, notes, Settings and Log out.
 - **DictionarySearch**: a glass search button at the top right of every page. It opens a dialog that looks a word up in place and links to the full dictionary at `/dictionary`. Escape closes it and focus returns to the button.

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { createRef } from "react";
@@ -141,6 +141,124 @@ describe("LibraryHeader", () => {
     expect(all).toHaveClass("bg-accent", "text-on-accent");
     expect(tenses).toHaveClass("glass", "text-fg");
     expect(tenses.className).not.toMatch(MUTED);
+  });
+});
+
+// The filters sit in one row under the title (never beside it, never
+// wrapping into a wall): the row scrolls sideways with no scrollbar, fades
+// at an edge while there is more that way, and keeps the chosen chip in view.
+describe("LibraryHeader filter row", () => {
+  const many = [
+    { value: "", label: "All" },
+    ...Array.from({ length: 8 }, (_, i) => ({
+      value: `c${i}`,
+      label: `Catégorie ${i}`,
+      meta: `0/${i + 1}`,
+      name: `Catégorie ${i}, 0 of ${i + 1} mastered`,
+    })),
+  ];
+  const renderHeader = (value = "") =>
+    render(
+      <LibraryHeader
+        eyebrow="Practice"
+        title="Grammar Booster"
+        line="0 of 59 topics mastered"
+        filters={{ options: many, value, onChange: () => {}, label: "Grammar categories" }}
+      />,
+    );
+  const group = () => screen.getByRole("group", { name: "Grammar categories" });
+  const row = () => group().parentElement;
+  const size = (el, { scrollWidth, clientWidth, scrollLeft = 0 }) => {
+    Object.defineProperty(el, "scrollWidth", { configurable: true, value: scrollWidth });
+    Object.defineProperty(el, "clientWidth", { configurable: true, value: clientWidth });
+    el.scrollLeft = scrollLeft;
+  };
+
+  it("puts the chips under the title in one row that scrolls sideways with no scrollbar", () => {
+    renderHeader();
+    const header = screen.getByRole("banner");
+    expect(header.className).not.toMatch(/\b(sm:)?flex-row\b/);
+    const title = screen.getByRole("heading", { level: 1 });
+    // The title block comes first, the row after it, both straight in the header.
+    expect(header.firstElementChild).toContainElement(title);
+    expect(header.lastElementChild).toBe(row());
+    expect(header.firstElementChild).not.toContainElement(group());
+    expect(row()).toHaveClass("overflow-x-auto", "scrollbar-none");
+    // One row: the chips take their own width and never wrap.
+    expect(group()).toHaveClass("w-max", "flex-nowrap");
+  });
+
+  it("leaves room for the focus ring and keeps a tabbed chip clear of the fades", () => {
+    renderHeader();
+    // ring-2 + ring-offset-2 = 4px: the row pads 4px (p-1) on every side and
+    // pulls itself back by as much, so the chips line up with the title.
+    expect(row()).toHaveClass("p-1", "-mx-1", "scroll-px-8");
+  });
+
+  it("fades its end while there is more to the right, its start once scrolled", () => {
+    renderHeader();
+    const el = row();
+    size(el, { scrollWidth: 1200, clientWidth: 380 });
+    fireEvent.scroll(el);
+    expect(el).toHaveClass("scroll-more-end");
+    expect(el).not.toHaveClass("scroll-more-start");
+
+    size(el, { scrollWidth: 1200, clientWidth: 380, scrollLeft: 300 });
+    fireEvent.scroll(el);
+    expect(el).toHaveClass("scroll-more-start", "scroll-more-end");
+
+    size(el, { scrollWidth: 1200, clientWidth: 380, scrollLeft: 820 });
+    fireEvent.scroll(el);
+    expect(el).toHaveClass("scroll-more-start");
+    expect(el).not.toHaveClass("scroll-more-end");
+  });
+
+  it("does not fade when every chip fits", () => {
+    renderHeader();
+    const el = row();
+    size(el, { scrollWidth: 380, clientWidth: 380 });
+    fireEvent.scroll(el);
+    expect(el).not.toHaveClass("scroll-more-start");
+    expect(el).not.toHaveClass("scroll-more-end");
+  });
+
+  it("scrolls the chosen chip into view, clear of the fade", () => {
+    const { rerender } = renderHeader("");
+    const el = row();
+    size(el, { scrollWidth: 1200, clientWidth: 380 });
+    const last = screen.getByRole("button", { name: "Catégorie 7, 0 of 8 mastered" });
+    Object.defineProperty(last, "offsetLeft", { configurable: true, value: 1040 });
+    Object.defineProperty(last, "offsetWidth", { configurable: true, value: 150 });
+    rerender(
+      <LibraryHeader
+        eyebrow="Practice"
+        title="Grammar Booster"
+        line="0 of 59 topics mastered"
+        filters={{ options: many, value: "c7", onChange: () => {}, label: "Grammar categories" }}
+      />,
+    );
+    // Its right edge (1190) plus the 32px fade, minus the 380px it shows.
+    expect(el.scrollLeft).toBe(1190 + 32 - 380);
+
+    const first = screen.getByRole("button", { name: "All" });
+    Object.defineProperty(first, "offsetLeft", { configurable: true, value: 4 });
+    Object.defineProperty(first, "offsetWidth", { configurable: true, value: 60 });
+    rerender(
+      <LibraryHeader
+        eyebrow="Practice"
+        title="Grammar Booster"
+        line="0 of 59 topics mastered"
+        filters={{ options: many, value: "", onChange: () => {}, label: "Grammar categories" }}
+      />,
+    );
+    expect(el.scrollLeft).toBe(0);
+  });
+
+  it("keeps each chip's count and its name in words", () => {
+    renderHeader();
+    const chip = screen.getByRole("button", { name: "Catégorie 2, 0 of 3 mastered" });
+    expect(chip).toHaveTextContent("Catégorie 20/3");
+    expect(chip).toHaveClass("glass", "text-fg");
   });
 });
 

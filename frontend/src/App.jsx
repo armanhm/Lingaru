@@ -98,8 +98,7 @@ export default function App({ sky = null }) {
           <Route path="ask" element={<Surface sky><AskHub /></Surface>} />
           <Route path="you" element={<Surface sky><YouHub /></Surface>} />
           {/* Every other page sits on the glass sheet. Declared outside the
-             column, these fill the sheet edge to edge; the Assistant fills
-             the height, with its own scrolling region. */}
+             column, these fill the sheet edge to edge. */}
           <Route path="today/review" element={<Surface><Review /></Surface>} />
           <Route path="report" element={<Surface><Report /></Surface>} />
           <Route path="progress" element={<Surface><Progress /></Surface>} />
@@ -109,10 +108,11 @@ export default function App({ sky = null }) {
           <Route path="grammar/topics/:slug" element={<Surface><GrammarTopic /></Surface>} />
           <Route path="dictionary" element={<Surface><Dictionary /></Surface>} />
           {/* The pattern pilots sit on the sky, outside the column: the news
-             article (Reading) and Grammar (Library). */}
+             article (Reading), Grammar (Library) and the Assistant (Chat),
+             which fills the height, with its own scrolling thread. */}
           <Route path="news/:id" element={<Surface sky><NewsArticle /></Surface>} />
           <Route path="grammar" element={<Surface sky><GrammarHub /></Surface>} />
-          <Route path="assistant" element={<Surface fill><Assistant /></Surface>} />
+          <Route path="assistant" element={<Surface sky fill><Assistant /></Surface>} />
           {/* Exercises sit on the sky in focus: the header and the menu step
              aside, and the page's own bar leads back. */}
           <Route path="practice/srs" element={<Surface sky focus><SRSReview /></Surface>} />

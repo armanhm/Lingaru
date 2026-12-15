@@ -195,7 +195,7 @@ describe("Surface: a page declares where it sits", () => {
     expect(menu()).not.toBeNull();
   });
 
-  it("<Surface fill> keeps a full-height sheet (the Assistant until it moves to the sky)", () => {
+  it("<Surface fill> keeps a full-height sheet", () => {
     renderPage({ fill: true });
     expect(main()).toHaveClass("overflow-hidden");
     expect(sheet()).toHaveClass("h-full");
@@ -263,7 +263,7 @@ describe("Surface: the route table", () => {
     for (const path of ["today", "practice", "read", "ask", "you"]) expect(sky[path], path).toBe(true);
     // The index waits on the sky while a new learner picks a mode.
     expect(sky["(index)"]).toBe(true);
-    for (const path of ["settings", "progress", "assistant", "today/review"]) expect(sky[path], path).toBe(false);
+    for (const path of ["settings", "progress", "today/review"]) expect(sky[path], path).toBe(false);
     // The pilots moved onto the sky: the news article reads on its own sheet there.
     expect(sky["news/:id"]).toBe(true);
     // Grammar is the Library pilot: on the sky, so outside the column group.
@@ -277,9 +277,10 @@ describe("Surface: the route table", () => {
     expect(room.className).toBe("pb-(--menu-clearance)");
   });
 
-  it("the Assistant fills the height and keeps its sheet for now", () => {
+  it("the Assistant is the Chat pilot: on the sky, filling the height", () => {
     const assistant = routeElements().find((r) => r.path === "assistant");
-    expect(assistant.element).toMatch(/^<Surface fill>/);
+    expect(assistant.element).toMatch(/^<Surface sky fill>/);
+    expect(assistant.inGroup).toBe(false);
   });
 
   it("the Layout checks no paths for the surface", () => {

@@ -236,12 +236,13 @@ describe("App routes: the glass sheet and the column", () => {
     expect(screen.getAllByRole("main")).toHaveLength(1);
   });
 
-  it("gives the Assistant a full-height sheet and its own region", async () => {
+  it("puts the Assistant on the sky, filling the height with its own region", async () => {
     renderAt("/assistant");
     expect(await screen.findByText("Assistant page")).toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveClass("overflow-hidden");
-    expect(sheet()).toHaveClass("h-full");
+    expect(sheet()).toBeNull();
     expect(column()).toBeNull();
+    expect(screen.getByText("Assistant page")).toHaveClass("flex", "min-h-0", "flex-1", "flex-col");
   });
 });
 

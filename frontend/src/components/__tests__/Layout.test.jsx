@@ -19,10 +19,11 @@ import Surface from "../shell/Surface";
 
 // Each page declares its surface at its route (App.jsx); these stand-ins
 // declare what those routes do: Today and the four hubs on the sky, the
-// Assistant filling the height, every other page a plain Surface (the sheet).
+// Assistant on the sky filling the height, every other page a plain Surface
+// (the sheet).
 function surfaceFor(path) {
   if (["/today", "/practice", "/read", "/ask", "/you"].includes(path)) return { sky: true };
-  if (path === "/assistant") return { fill: true };
+  if (path === "/assistant") return { sky: true, fill: true };
   return {};
 }
 
@@ -139,12 +140,13 @@ describe("Layout shell", () => {
     }
   });
 
-  it("gives the Assistant a full-height sheet with its own scrolling region, ending above the menu", () => {
+  it("gives the Assistant the full height on the sky, with its own scrolling region, ending above the menu", () => {
     renderAt("/assistant");
     const main = screen.getByRole("main");
     expect(main).toHaveClass("overflow-hidden");
-    expect(sheet()).toHaveClass("h-full");
+    expect(sheet()).toBeNull();
     expect(main.firstElementChild).toHaveClass("pb-(--menu-clearance)", "min-h-0", "flex-1");
+    expect(screen.getByText("page body").parentElement).toHaveClass("min-h-0", "flex-1");
   });
 
   it("shows the five places in the floating menu, the current one marked", () => {

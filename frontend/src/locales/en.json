@@ -618,8 +618,8 @@
       "saved": "Saved to memory",
       "undo": "Undo",
       "removed": "Removed from memory",
-      "notesActive": "{{count}} note active",
-      "notesActive_plural": "{{count}} notes active",
+      "notesActive_one": "{{count}} note active",
+      "notesActive_other": "{{count}} notes active",
       "manage": "Manage in Settings",
       "popoverLabel": "Active memory notes",
       "noNotes": "No notes"
@@ -667,10 +667,11 @@
     "bubble": {
       "you": "You",
       "withDocs": "Using your documents",
-      "correctionOne": "{{count}} correction · hover the underlined words",
-      "correctionOther": "{{count}} corrections · hover the underlined words"
+      "correctionOne": "{{count}} correction",
+      "correctionOther": "{{count}} corrections"
     },
     "composer": {
+      "fieldLabel": "Your message",
       "removeImage": "Remove image",
       "agentsAvailable": "Available agents",
       "agentsHeader": "Agents · @{{query}}",
@@ -1416,6 +1417,12 @@
       "takeQuiz": "Take a quiz",
       "loadError": "Your cards could not load.",
       "saveError": "That rating could not be saved."
+    }
+  },
+  "chat": {
+    "correction": {
+      "wrong": "You wrote",
+      "right": "Correction"
     }
   },
   "exercise": {

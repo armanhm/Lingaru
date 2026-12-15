@@ -89,18 +89,30 @@ const grammarTopic = (id, slug, title, category, status, mastery, cefr_level = "
   id, slug, title, summary: "", cefr_level, formula: "", drill_count: 8, mastery, status,
   category_slug: category.slug, category_name: category.name, category_icon: "",
 });
-const TENSES = { slug: "temps", name: "Les temps" };
+// The eight French categories the hub really has (more than fit one row, so
+// the filter row scrolls), each with at least one topic.
+const TENSES = { slug: "temps-modes-verbaux", name: "Les temps et modes verbaux" };
+const IF_CLAUSES = { slug: "systemes-hypothetiques", name: "Les systèmes hypothétiques (si)" };
 const PRONOUNS = { slug: "pronoms", name: "Les pronoms" };
-const MOODS = { slug: "modes", name: "Les modes" };
+const VERB_PATTERNS = { slug: "constructions-verbales", name: "Constructions verbales" };
+const AGREEMENT = { slug: "accords", name: "Les accords" };
+const LINKERS = { slug: "logique-du-discours", name: "Les mots de liaison et la logique du discours" };
+const SUBJUNCTIVE = { slug: "subjonctif-declencheurs", name: "Le subjonctif : ses déclencheurs" };
+const OTHERS = { slug: "autres-points-frequents", name: "Autres points fréquents" };
+const GRAMMAR_CATEGORIES = [TENSES, IF_CLAUSES, PRONOUNS, VERB_PATTERNS, AGREEMENT, LINKERS, SUBJUNCTIVE, OTHERS];
 const GRAMMAR_TOPICS = [
-  grammarTopic(1, "passer-etre-avoir", "Passer avec être ou avoir", TENSES, "mastered", 92),
-  grammarTopic(2, "plus-que-parfait", "Le plus-que-parfait", TENSES, "not_started", 0),
-  grammarTopic(3, "imparfait-passe-compose", "L'imparfait ou le passé composé", TENSES, "learning", 38),
-  grammarTopic(4, "pronoms-y-en", "Les pronoms y et en", PRONOUNS, "practiced", 64),
-  grammarTopic(5, "pronoms-relatifs", "Les pronoms relatifs dont et où", PRONOUNS, "not_started", 0, "B2"),
-  grammarTopic(6, "subjonctif-present", "Le subjonctif présent", MOODS, "learning", 45),
-  grammarTopic(7, "conditionnel", "Le conditionnel présent", MOODS, "practiced", 71),
-  grammarTopic(8, "adverbes-ment", "Les adverbes en -ment", MOODS, "learning", 25, "A2"),
+  grammarTopic(1, "passe-compose-avoir", "Le passé composé avec avoir", TENSES, "mastered", 92, "A2"),
+  grammarTopic(2, "plus-que-parfait", "Plus-que-parfait", TENSES, "not_started", 0),
+  grammarTopic(3, "passe-compose-imparfait-contraste", "Passé composé / imparfait : le contraste", TENSES, "learning", 38),
+  grammarTopic(4, "si-imparfait-conditionnel-present", "Si + imparfait → conditionnel présent", IF_CLAUSES, "practiced", 71),
+  grammarTopic(5, "pronoms-en-y", "Pronoms en et y", PRONOUNS, "practiced", 64),
+  grammarTopic(6, "pronoms-relatifs-composes", "Pronoms relatifs composés : auquel, lesquels, duquel...", PRONOUNS, "not_started", 0, "B2"),
+  grammarTopic(7, "voix-passive", "La voix passive (être + participe passé + par/de)", VERB_PATTERNS, "learning", 25),
+  grammarTopic(8, "accord-participe-etre", "Accord du participe passé avec être", AGREEMENT, "not_started", 0),
+  grammarTopic(9, "liaison-cause", "La cause (parce que, car, puisque, comme, grâce à, à cause de)", LINKERS, "not_started", 0),
+  grammarTopic(10, "subjunctive-present", "Les déclencheurs du subjonctif : vue d'ensemble", SUBJUNCTIVE, "learning", 45, "B2"),
+  grammarTopic(11, "ne-pas", "La négation simple : ne... pas", OTHERS, "practiced", 80, "A1"),
+  grammarTopic(12, "questions", "Poser une question : intonation, est-ce que, inversion", OTHERS, "not_started", 0, "A2"),
 ];
 const grammarCategory = (id, category) => {
   const topics = GRAMMAR_TOPICS.filter((tp) => tp.category_slug === category.slug);
@@ -112,8 +124,8 @@ const grammarCategory = (id, category) => {
   };
 };
 const GRAMMAR_HUB = {
-  categories: [grammarCategory(1, TENSES), grammarCategory(2, PRONOUNS), grammarCategory(3, MOODS)],
-  recommended_topic: GRAMMAR_TOPICS[5],
+  categories: GRAMMAR_CATEGORIES.map((category, i) => grammarCategory(i + 1, category)),
+  recommended_topic: GRAMMAR_TOPICS[9],
   total_topics: GRAMMAR_TOPICS.length,
   total_mastered: 1,
   due_for_review: 3,

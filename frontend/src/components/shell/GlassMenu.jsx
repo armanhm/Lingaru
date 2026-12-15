@@ -30,6 +30,8 @@ function prefersReducedMotion() {
   );
 }
 
+// `key` counts too: two places can share a box (same left and width after a
+// relayout), and a new place must still count as a move to slide to.
 const sameBox = (a, b) =>
   a.key === b.key && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height;
 

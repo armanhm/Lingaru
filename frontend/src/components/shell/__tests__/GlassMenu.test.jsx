@@ -199,6 +199,52 @@ describe("GlassMenu indicator", () => {
     }
   });
 
+  it("measures again when a link changes size (ResizeObserver), without sliding", () => {
+    layOut();
+    setReducedMotion(false);
+    const observers = [];
+    window.ResizeObserver = class {
+      constructor(cb) {
+        this.cb = cb;
+        this.targets = [];
+        observers.push(this);
+      }
+      observe(el) {
+        this.targets.push(el);
+      }
+      disconnect() {
+        this.targets = [];
+      }
+    };
+    try {
+      renderAt("/read");
+      expect(indicator().style.width).toBe("90px");
+      // All five links are watched, so a longer label anywhere moves the light.
+      expect(observers.at(-1).targets).toHaveLength(5);
+      BOXES[en.shell.places.read] = { left: 240, width: 110 };
+      act(() => {
+        observers.at(-1).cb([]);
+      });
+      expect(indicator().style.left).toBe("240px");
+      expect(indicator().style.width).toBe("110px");
+      expect(indicator()).toHaveAttribute("data-moving", "false");
+    } finally {
+      BOXES[en.shell.places.read] = { left: 230, width: 90 };
+      delete window.ResizeObserver;
+    }
+  });
+
+  it("appears in place, without sliding, coming from a route with no place", () => {
+    layOut();
+    setReducedMotion(false);
+    renderAt("/dictionary");
+    expect(indicator()).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: en.shell.places.practice }));
+    expect(indicator()).not.toBeNull();
+    expect(indicator().style.left).toBe("108px");
+    expect(indicator()).toHaveAttribute("data-moving", "false");
+  });
+
   it("is absent where the route belongs to no place", () => {
     layOut();
     renderAt("/dictionary");

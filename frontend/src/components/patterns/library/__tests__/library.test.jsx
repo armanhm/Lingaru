@@ -186,6 +186,38 @@ describe("LibraryHeader filter row", () => {
     expect(row()).toHaveClass("overflow-x-auto", "scrollbar-none");
     // One row: the chips take their own width and never wrap.
     expect(group()).toHaveClass("w-max", "flex-nowrap");
+    expect(group()).not.toHaveClass("flex-wrap");
+  });
+
+  it("turns a mouse wheel into sideways scrolling while the row can move, then lets the page scroll", () => {
+    renderHeader();
+    const el = row();
+    size(el, { scrollWidth: 1200, clientWidth: 380 });
+    // Down while there is more to the right: the row moves, the page does not.
+    expect(fireEvent.wheel(el, { deltaY: 100 })).toBe(false);
+    expect(el.scrollLeft).toBe(100);
+    // It stops at the end...
+    el.scrollLeft = 800;
+    expect(fireEvent.wheel(el, { deltaY: 100 })).toBe(false);
+    expect(el.scrollLeft).toBe(820);
+    // ...where the wheel scrolls the page again.
+    expect(fireEvent.wheel(el, { deltaY: 100 })).toBe(true);
+    expect(el.scrollLeft).toBe(820);
+    // Up moves it back, and at the start the page scrolls.
+    expect(fireEvent.wheel(el, { deltaY: -900 })).toBe(false);
+    expect(el.scrollLeft).toBe(0);
+    expect(fireEvent.wheel(el, { deltaY: -100 })).toBe(true);
+    // A sideways gesture (a trackpad) is left to the browser.
+    expect(fireEvent.wheel(el, { deltaX: 80, deltaY: 10 })).toBe(true);
+    expect(el.scrollLeft).toBe(0);
+  });
+
+  it("lets a wheel scroll the page when every chip fits", () => {
+    renderHeader();
+    const el = row();
+    size(el, { scrollWidth: 380, clientWidth: 380 });
+    expect(fireEvent.wheel(el, { deltaY: 100 })).toBe(true);
+    expect(el.scrollLeft).toBe(0);
   });
 
   it("leaves room for the focus ring and keeps a tabbed chip clear of the fades", () => {

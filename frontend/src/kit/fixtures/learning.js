@@ -110,7 +110,7 @@ const GRAMMAR_TOPICS = [
   grammarTopic(7, "voix-passive", "La voix passive (être + participe passé + par/de)", VERB_PATTERNS, "learning", 25),
   grammarTopic(8, "accord-participe-etre", "Accord du participe passé avec être", AGREEMENT, "not_started", 0),
   grammarTopic(9, "liaison-cause", "La cause (parce que, car, puisque, comme, grâce à, à cause de)", LINKERS, "not_started", 0),
-  grammarTopic(10, "subjunctive-present", "Les déclencheurs du subjonctif : vue d'ensemble", SUBJUNCTIVE, "learning", 45, "B2"),
+  grammarTopic(10, "subjunctive-present", "Les déclencheurs du subjonctif : vue d'ensemble", SUBJUNCTIVE, "learning", 45, "B1"),
   grammarTopic(11, "ne-pas", "La négation simple : ne... pas", OTHERS, "practiced", 80, "A1"),
   grammarTopic(12, "questions", "Poser une question : intonation, est-ce que, inversion", OTHERS, "not_started", 0, "A2"),
 ];

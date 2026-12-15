@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useScrollEdges } from "../../../hooks/useScrollMore";
 import { FilterChips, cx } from "../../ui";
 
@@ -9,7 +9,8 @@ const FADE = 32;
  * The top of a library, straight on the sky: the place as a small line
  * (`eyebrow`), a big title and an optional quiet `line` (totals), then the
  * filter chips under them in one row. The row never wraps: it scrolls
- * sideways (touch, a wheel, or tabbing through the chips) with no scrollbar,
+ * sideways (touch, a trackpad, a mouse wheel, or tabbing through the chips)
+ * with no scrollbar,
  * an end fades while there is more of the row that way, and the chosen chip
  * is scrolled into view. The row pads 4px all round so a chip's focus ring
  * (ring 2 + offset 2) is never clipped, and pulls itself back by as much so
@@ -33,7 +34,7 @@ export function LibraryHeader({ eyebrow, title, line, filters, titleRef }) {
         </h1>
         {line !== undefined && (
           <p aria-hidden={line ? undefined : "true"} className="m-0 mt-2 text-body text-fg">
-            {line || " "}
+            {line || "\u00a0"}
           </p>
         )}
       </div>
@@ -59,6 +60,25 @@ function FilterRow({ filters }) {
     else if (end > row.scrollLeft + row.clientWidth) row.scrollLeft = end - row.clientWidth;
   }, [filters.value, count]);
 
+  // A mouse wheel only scrolls up and down: while the row can still move that
+  // way, a vertical turn moves the row instead of the page. At either end, and
+  // for a sideways (trackpad) gesture, the browser does as usual.
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return undefined;
+    const onWheel = (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const step = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * row.clientWidth : e.deltaY;
+      const max = row.scrollWidth - row.clientWidth;
+      const canMove = step < 0 ? row.scrollLeft > 0 : row.scrollLeft < max - 1;
+      if (!canMove) return;
+      e.preventDefault();
+      row.scrollLeft = Math.min(max, Math.max(0, row.scrollLeft + step));
+    };
+    row.addEventListener("wheel", onWheel, { passive: false });
+    return () => row.removeEventListener("wheel", onWheel);
+  }, []);
+
   return (
     <div
       ref={rowRef}
@@ -75,7 +95,8 @@ function FilterRow({ filters }) {
         value={filters.value}
         onChange={filters.onChange}
         surface="sky"
-        className="w-max flex-nowrap"
+        wrap={false}
+        className="w-max"
       />
     </div>
   );

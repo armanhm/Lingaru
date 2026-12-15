@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { GLASS_FOCUS, cx } from "../../ui";
 import { ChevronDownIcon } from "../../icons";
-import { SETTINGS_PAGE } from "./styles";
+import { SETTINGS_ITEM_CHOSEN, SETTINGS_ITEM_HOVER, SETTINGS_PAGE } from "./styles";
 import { useWideScreen } from "./useWideScreen";
 
 /*
@@ -84,7 +84,7 @@ export function SettingsLayout({ title, sections, current, basePath, children })
 
       <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         <nav aria-label={title} className={cx("lg:sticky lg:top-[calc(var(--header-clearance)+1rem)]", current && "hidden lg:block")}>
-          <ul className="glass m-0 list-none divide-y divide-line rounded-panel p-1.5 lg:divide-y-0">
+          <ul className="glass m-0 list-none divide-y divide-line rounded-panel p-1.5 lg:grid lg:gap-1 lg:divide-y-0">
             {sections.map((section) => {
               const isCurrent = section.key === current;
               // At basePath a wide screen shows the first section: it reads as
@@ -98,8 +98,8 @@ export function SettingsLayout({ title, sections, current, basePath, children })
                     aria-current={isCurrent ? "page" : undefined}
                     className={cx(
                       "flex min-h-12 items-center justify-between gap-3 rounded-xl px-3.5 text-body text-fg lg:min-h-11",
-                      "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
-                      (isCurrent || isDefault) && "bg-(--sheet-fill) font-semibold",
+                      "transition-colors duration-150 ease-out motion-reduce:transition-none",
+                      isCurrent || isDefault ? SETTINGS_ITEM_CHOSEN : SETTINGS_ITEM_HOVER,
                       GLASS_FOCUS,
                     )}
                   >

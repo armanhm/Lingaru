@@ -119,6 +119,22 @@ describe("SettingsLayout", () => {
     expect(first.className).toMatch(/bg-\(--sheet-fill\)/);
   });
 
+  it("keeps a gap between the list's items, and a hovered item differs from the chosen one", () => {
+    screenWidth(true);
+    renderAt("/settings");
+    const ul = list().querySelector("ul");
+    expect(ul).toHaveClass("lg:grid", "lg:gap-1");
+    const chosen = within(list()).getByRole("link", { name: "Profile" });
+    const other = within(list()).getAllByRole("link").find((link) => link !== chosen);
+    // Chosen: the solid sheet pill with bold text, which hover does not change.
+    expect(chosen).toHaveClass("bg-(--sheet-fill)", "font-semibold");
+    expect(chosen.className).not.toMatch(/hover:bg-/);
+    // Another item: only a faint tint of that fill on hover, never the pill.
+    expect(other).toHaveClass("hover:bg-[color-mix(in_srgb,var(--sheet-fill)_40%,transparent)]");
+    expect(other.className).not.toMatch(/(^|\s)bg-/);
+    expect(other).not.toHaveClass("font-semibold");
+  });
+
   it("follows the window across the breakpoint", () => {
     const width = screenWidth(true);
     renderAt("/settings");

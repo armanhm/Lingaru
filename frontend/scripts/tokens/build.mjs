@@ -52,11 +52,16 @@ export function buildCss(tokens) {
     }
     const glass = tokens.sky.glass[mode];
     const sheet = tokens.sky.sheet[mode];
+    const bubble = tokens.sky.bubble[mode];
     out.push(
       `  --glass-fill: ${rgba(glass.fill, glass.alpha)};`,
       `  --glass-edge: ${glass.edge};`,
       `  --glass-blur: ${glass.blur};`,
       `  --sheet-fill: ${rgba(sheet.fill, sheet.alpha)};`,
+      // The learner's chat bubble: the accent tint over the sky, and the same
+      // tint over the card where blur or transparency is not available.
+      `  --bubble-fill: ${rgba(bubble.fill, bubble.alpha)};`,
+      `  --bubble-solid: ${mixHex(tokens.semantic.card[mode], bubble.fill, bubble.alpha)};`,
     );
     out.push('}', '');
   }

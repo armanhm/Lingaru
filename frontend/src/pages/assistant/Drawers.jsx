@@ -1,8 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import * as RadixDialog from "@radix-ui/react-dialog";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../contexts/AuthContext";
 import { cx } from "../../components/ui";
-import { SCRIM } from "../../components/ui/overlay";
+import { CLOSE_BUTTON } from "../../components/ui/Dialog";
+import { OVERLAY, PANEL, ignoreToastInteraction, useFocusRestore } from "../../components/ui/overlay";
 import { CHAT_FOCUS, Correction } from "../../components/patterns/chat";
 import { MODE_OPTIONS, ROLEPLAY_SCENARIOS_EN, ROLEPLAY_SCENARIOS_FR, TUTOR } from "./content";
 import { CloseGlyph, SearchGlyph, SparkleGlyph } from "./icons";
@@ -12,8 +14,14 @@ import { CloseGlyph, SearchGlyph, SparkleGlyph } from "./icons";
  * new chat, search, modes, scenarios, the conversations), Tuteur (right: the
  * tutor's persona, the mode and the scene) and Erreurs (right: the
  * corrections of this session). Moved from Assistant.jsx onto the sky's
- * reading sheet; what each one does is unchanged. Escape or a tap outside
- * closes a drawer, and focus goes back to the button that opened it.
+ * reading sheet; what each one does is unchanged.
+ *
+ * Each is a modal dialog built as the app's ui/Drawer is (Radix Dialog, the
+ * same overlay, panel and focus handling): focus moves in on open and stays
+ * in while it is open (Tab and Shift+Tab wrap), Escape or a tap outside
+ * closes it, and focus goes back to the button that opened it. ui/Drawer
+ * itself has no left side and a fixed padding and width, which these
+ * narrower panels with their own sections cannot override.
  */
 
 const EYEBROW = "text-eyebrow font-semibold uppercase tracking-[0.14em] text-fg-2";
@@ -23,64 +31,35 @@ const choiceState = (active) => (active ? "border-accent bg-accent/10" : "border
 
 function Drawer({ open, onClose, side = "left", title, children }) {
   const { t } = useTranslation();
-  const titleId = useId();
-  const panelRef = useRef(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const opener = document.activeElement;
-    panelRef.current?.focus();
-    const onKey = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-    };
-    // Focus moves once per opening; a new onClose each render changes nothing.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  if (!open) return null;
+  const focus = useFocusRestore();
   const left = side === "left";
 
   return (
-    <div className="fixed inset-0 z-50" onClick={onClose}>
-      <div className={cx("absolute inset-0 animate-fade-in motion-reduce:animate-none", SCRIM)} />
-      <aside
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-        className={cx(
-          "glass-sheet absolute top-0 bottom-0 flex w-[340px] max-w-[90vw] flex-col focus:outline-hidden motion-reduce:animate-none",
-          left
-            ? "left-0 rounded-r-panel border-l-0 animate-slide-in-left"
-            : "right-0 rounded-l-panel border-r-0 animate-slide-in-right",
-        )}
-      >
-        <div className="flex items-center gap-2 border-b border-line px-4 py-2">
-          <h2 id={titleId} className="flex-1 text-h4 font-semibold text-fg">
-            {title}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className={cx(
-              "inline-flex size-11 items-center justify-center rounded-full text-fg-2 hover:bg-(--glass-fill) hover:text-fg",
-              CHAT_FOCUS,
-            )}
-            aria-label={t("assistant.drawer.close")}
-          >
+    <RadixDialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
+      <RadixDialog.Portal>
+        <RadixDialog.Overlay className={cx(OVERLAY, "animate-fade-in motion-reduce:animate-none")} />
+        <RadixDialog.Content
+          {...focus}
+          onInteractOutside={ignoreToastInteraction}
+          aria-describedby={undefined}
+          className={cx(
+            PANEL,
+            "top-0 bottom-0 w-[340px] max-w-[90vw] motion-reduce:animate-none",
+            left
+              ? "left-0 rounded-r-panel border-l-0 animate-slide-in-left"
+              : "right-0 rounded-l-panel border-r-0 animate-slide-in-right",
+          )}
+        >
+          <div className="flex min-h-17 items-center border-b border-line pr-16 pl-4">
+            <RadixDialog.Title className="text-h4 font-semibold text-fg">{title}</RadixDialog.Title>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+          <RadixDialog.Close className={CLOSE_BUTTON} aria-label={t("assistant.drawer.close")}>
             <CloseGlyph className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto">{children}</div>
-      </aside>
-    </div>
+          </RadixDialog.Close>
+        </RadixDialog.Content>
+      </RadixDialog.Portal>
+    </RadixDialog.Root>
   );
 }
 

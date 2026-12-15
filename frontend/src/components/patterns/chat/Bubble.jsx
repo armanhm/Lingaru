@@ -14,8 +14,9 @@ import { cx } from "../../ui";
  * - `footer` sits under the bubble, at its width: cards, audio, a saved note.
  *   Text the footer puts straight on the sky uses on-sky tokens (fg, link-sky).
  *
- * The tint is a see-through layer of accent over the glass fill, so the text
- * keeps the glass contrast (fg, and err or ok for a correction).
+ * The learner's fill is its own sky layer, the accent tint (glass-bubble,
+ * sky.bubble in tokens.json): fg on it is gated over every phase and weather.
+ * Only fg goes straight on it; a Correction brings its own sheet-filled inset.
  */
 export function Bubble({ from, label, action, footer, children }) {
   const me = from === "me";
@@ -26,8 +27,8 @@ export function Bubble({ from, label, action, footer, children }) {
         <div
           data-bubble={me ? "me" : "tutor"}
           className={cx(
-            "glass group/bubble relative max-w-full rounded-[1.25rem] px-4 py-3 text-body text-fg [overflow-wrap:anywhere]",
-            me ? "rounded-br-md bg-linear-to-b from-accent/12 to-accent/12" : "rounded-bl-md",
+            "group/bubble relative max-w-full rounded-[1.25rem] px-4 py-3 text-body text-fg [overflow-wrap:anywhere]",
+            me ? "glass-bubble rounded-br-md" : "glass rounded-bl-md",
           )}
         >
           {children}

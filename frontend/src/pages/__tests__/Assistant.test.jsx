@@ -159,7 +159,7 @@ describe("Assistant on the sky", () => {
     expect(within(log()).getByText("Claire")).toHaveClass("text-fg");
     const mine = within(log()).getByText("Ce week-end, je vais au marché.").closest("[data-bubble]");
     expect(mine).toHaveAttribute("data-bubble", "me");
-    expect(mine).toHaveClass("glass");
+    expect(mine).toHaveClass("glass-bubble");
     // The tutor's markdown keeps rendering.
     const theirs = within(log()).getByText("plan").closest("[data-bubble]");
     expect(theirs).toHaveAttribute("data-bubble", "tutor");
@@ -261,9 +261,10 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
 
     await user.click(within(drawer).getByRole("button", { name: en.assistant.modes.roleplay.label }));
     expect(within(drawer).getByRole("button", { name: en.assistant.modes.roleplay.label })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("heading", { level: 1, name: "Au marché" })).toBeInTheDocument();
+    // The page under a modal drawer is hidden from assistive tech: query it as such.
+    expect(screen.getByRole("heading", { level: 1, name: "Au marché", hidden: true })).toBeInTheDocument();
     await user.click(within(drawer).getByRole("button", { name: /À l'hôtel/ }));
-    expect(screen.getByRole("heading", { level: 1, name: "À l'hôtel" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "À l'hôtel", hidden: true })).toBeInTheDocument();
 
     // Escape closes a drawer.
     await user.keyboard("{Escape}");
@@ -280,6 +281,34 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     expect(api.sendChatMessage).toHaveBeenCalledWith("Bonjour, j'ai une réservation au nom de Martin.", "roleplay_hotel", null);
   });
 
+  it("drawers keep focus inside while open (Tab and Shift+Tab wrap) and give it back on close", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await resumed();
+    for (const [opener, name] of [
+      [() => within(pageBar()).getByRole("button", { name: en.assistant.header.conversations }), en.assistant.drawer.conversationsTitle],
+      [() => within(pageBar()).getByRole("button", { name: "Claire" }), en.assistant.drawer.tuteurTitle],
+      [() => within(pageBar()).getByRole("button", { name: `${en.assistant.header.corrections} 0` }), en.assistant.drawer.erreursTitle],
+    ]) {
+      const button = opener();
+      await user.click(button);
+      const drawer = screen.getByRole("dialog", { name });
+      expect(drawer).toContainElement(document.activeElement);
+      const stops = drawer.querySelectorAll("button, input, a[href]").length;
+      for (let i = 0; i < stops + 2; i++) {
+        await user.tab();
+        expect(drawer, `Tab ${i + 1} in ${name}`).toContainElement(document.activeElement);
+      }
+      for (let i = 0; i < stops + 2; i++) {
+        await user.tab({ shift: true });
+        expect(drawer, `Shift+Tab ${i + 1} in ${name}`).toContainElement(document.activeElement);
+      }
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(button).toHaveFocus();
+    }
+  });
+
   it("Tuteur drawer: the persona, and the mode it sets", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -288,10 +317,10 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     const drawer = screen.getByRole("dialog", { name: en.assistant.drawer.tuteurTitle });
     expect(within(drawer).getByText(/Trentenaire parisienne/)).toBeInTheDocument();
     await user.click(within(drawer).getByRole("button", { name: new RegExp(en.assistant.modes.grammar_correction.description) }));
-    expect(screen.getByRole("heading", { level: 1, name: en.assistant.modes.grammar_correction.label })).toBeInTheDocument();
-    expect(field()).toHaveAttribute("placeholder", en.assistant.placeholders.grammarCorrection);
     await user.click(within(drawer).getByRole("button", { name: en.assistant.drawer.close }));
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: en.assistant.modes.grammar_correction.label })).toBeInTheDocument();
+    expect(field()).toHaveAttribute("placeholder", en.assistant.placeholders.grammarCorrection);
     await user.type(field(), "Il faut que tu viens.{Enter}");
     expect(api.sendChatMessage).toHaveBeenCalledWith("Il faut que tu viens.", "grammar_correction", 3);
   });
@@ -312,7 +341,20 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     const popover = await screen.findByRole("dialog", { name: en.assistant.memory.popoverLabel });
     expect(await within(popover).findByText("Camille aime le fromage")).toBeInTheDocument();
     expect(within(popover).getByRole("link", { name: en.assistant.memory.manage })).toHaveAttribute("href", "/settings");
-    await user.click(within(popover).getByRole("button", { name: en.common.close }));
+    // Focus moves into the popover; Escape shuts it and gives focus back.
+    expect(popover).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(notesButton).toHaveFocus();
+    await user.click(notesButton);
+    const again = await screen.findByRole("dialog", { name: en.assistant.memory.popoverLabel });
+    // On a phone it hangs from the bar's right-hand group (the notes button
+    // is only positioned from sm up), so it stays on screen at 320 px.
+    expect(again).toHaveClass("absolute", "top-full", "right-0", "max-w-[calc(100vw-1.5rem)]");
+    expect(notesButton.parentElement).toHaveClass("sm:relative");
+    expect(notesButton.parentElement).not.toHaveClass("relative");
+    expect(notesButton.parentElement.parentElement).toHaveClass("relative");
+    await user.click(within(again).getByRole("button", { name: en.common.close }));
     expect(screen.queryByRole("dialog")).toBeNull();
 
     api.sendChatMessage.mockResolvedValueOnce({
@@ -398,7 +440,12 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     await resumed();
     await user.type(field(), "@gram");
     const list = screen.getByRole("listbox", { name: en.assistant.composer.agentsAvailable });
-    expect(within(list).getByRole("option", { name: /@grammar/ })).toHaveAttribute("aria-selected", "true");
+    const option = within(list).getByRole("option", { name: /@grammar/ });
+    expect(option).toHaveAttribute("aria-selected", "true");
+    // The field names the list and the option the arrows are on.
+    expect(field()).toHaveAttribute("aria-controls", list.id);
+    expect(field()).toHaveAttribute("aria-activedescendant", option.id);
+    expect(field()).toHaveAttribute("aria-autocomplete", "list");
     await user.keyboard("{Enter}");
     expect(api.sendChatMessage).not.toHaveBeenCalled();
     expect(field()).toHaveValue("@grammar ");

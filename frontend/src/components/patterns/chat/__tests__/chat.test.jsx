@@ -28,14 +28,15 @@ describe("Bubble", () => {
     // The learner on the right, accent-tinted, the tail at the bottom right.
     expect(mine).toHaveAttribute("data-bubble", "me");
     expect(mine.closest("[data-bubble-row]")).toHaveClass("justify-end");
-    expect(mine).toHaveClass("glass", "from-accent/12", "rounded-br-md");
+    expect(mine).toHaveClass("glass-bubble", "rounded-br-md");
+    expect(mine).not.toHaveClass("glass");
     expect(mine).not.toHaveClass("rounded-bl-md");
 
     // The tutor on the left, plain glass, the tail at the bottom left.
     expect(theirs).toHaveAttribute("data-bubble", "tutor");
     expect(theirs.closest("[data-bubble-row]")).toHaveClass("justify-start");
     expect(theirs).toHaveClass("glass", "rounded-bl-md");
-    expect(theirs.className).not.toMatch(/from-accent/);
+    expect(theirs).not.toHaveClass("glass-bubble");
 
     // Markdown keeps rendering inside the tutor's bubble.
     expect(within(theirs).getByText("bien").tagName).toBe("STRONG");
@@ -76,6 +77,8 @@ describe("Correction", () => {
     expect(right.closest("ins")).not.toBeNull();
     expect(right.closest("ins")).toHaveClass("text-ok", "no-underline");
     expect(screen.getByText("Before a vowel, je becomes j'.")).toBeInTheDocument();
+    // Its own sheet-filled inset keeps err and ok readable on the learner's tint.
+    expect(wrong.closest("del").parentElement.parentElement).toHaveClass("bg-(--sheet-fill)");
     // A screen reader hears which is which, not only the colours.
     expect(screen.getByText(en.chat.correction.wrong)).toHaveClass("sr-only");
     expect(screen.getByText(en.chat.correction.right)).toHaveClass("sr-only");
@@ -190,6 +193,12 @@ describe("ChatSideList", () => {
     expect(onSelect).toHaveBeenCalledWith(2);
     await user.click(within(nav).getByRole("button", { name: "New chat" }));
     expect(onNew).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows New only when it has a name, never as a nameless icon", () => {
+    render(<ChatSideList label="Recent" items={[{ id: 1, title: "Le week-end" }]} onSelect={vi.fn()} onNew={vi.fn()} />);
+    const nav = screen.getByRole("navigation", { name: "Recent" });
+    expect(within(nav).getAllByRole("button").map((b) => b.textContent)).toEqual(["Le week-end"]);
   });
 
   it("says so when there are no chats yet", () => {

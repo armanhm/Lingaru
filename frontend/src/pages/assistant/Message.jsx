@@ -24,7 +24,9 @@ const PROSE =
   "[--tw-prose-bullets:var(--color-fg-2)] [--tw-prose-counters:var(--color-fg-2)] [--tw-prose-links:var(--color-accent)] " +
   "[--tw-prose-code:var(--color-fg)] [--tw-prose-quotes:var(--color-fg-2)] [--tw-prose-th-borders:var(--color-line)] " +
   "[--tw-prose-td-borders:var(--color-line)] [--tw-prose-hr:var(--color-line)] " +
-  "prose-p:my-1 prose-headings:mt-3 prose-headings:mb-1 prose-h3:text-base prose-h3:font-semibold " +
+  // Headings stay inside a bubble's scale: none above 18 px.
+  "prose-p:my-1 prose-headings:mt-3 prose-headings:mb-1 prose-headings:font-semibold " +
+  "prose-h1:text-lg prose-h2:text-lg prose-h3:text-base prose-h4:text-base " +
   "prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-strong:font-semibold prose-em:italic " +
   "prose-code:rounded-sm prose-code:bg-(--sheet-fill) prose-code:px-1 prose-code:text-xs " +
   "prose-table:my-2 prose-table:border-collapse prose-table:text-[12.5px] " +
@@ -158,7 +160,7 @@ export function AssistantMessage({ msg, onUndoMemorySave }) {
             <CorrectedText text={msg.content} issues={issues} />
           </p>
           {issues.length > 0 && (
-            <div className="mt-2 space-y-2 border-t border-line pt-2">
+            <div className="mt-2 space-y-1.5">
               {issues.map((iss, i) => (
                 <Correction key={i} wrong={iss.from} right={iss.to} why={iss.note} />
               ))}

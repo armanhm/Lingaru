@@ -39,3 +39,7 @@ export function NoteGlyph(p) {
 export function StarterGlyph(p) {
   return (<svg {...svg} strokeWidth="2" {...p}><path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M9 7h8v8" /></svg>);
 }
+// The tutor, in the page bar on a phone.
+export function TutorGlyph(p) {
+  return (<svg {...svg} strokeWidth="1.7" {...p}><circle cx="12" cy="8" r="3.5" /><path strokeLinecap="round" d="M5 20c1.2-3.6 3.8-5.5 7-5.5s5.8 1.9 7 5.5" /></svg>);
+}

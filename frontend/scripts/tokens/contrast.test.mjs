@@ -123,6 +123,44 @@ test('text straight on the sky passes over every sky', () => {
   assert.deepEqual(failures, []);
 });
 
+// The learner's chat bubble (patterns/chat/Bubble.jsx): the accent tint laid
+// straight over the sky, clearly tinted, with fg on it over every phase and
+// weather. A correction inside it sits on a sheet-filled inset (Correction),
+// so err, ok and fg-2 are gated on the sheet laid over the bubble. Where the
+// fill turns solid (no blur, reduced transparency), the tint lies on the card.
+test('the learner bubble is clearly tinted with the accent', () => {
+  for (const mode of ['light', 'dark']) assert.ok(tokens.sky.bubble[mode].alpha >= 0.5, mode);
+});
+
+test("text on the learner's bubble passes over every sky", () => {
+  assert.ok(tokens.bubbleTextPairs.some((p) => p.fg === 'fg'));
+  const sheetPairs = tokens.contrastPairs.filter((c) => c.bg === 'sheet');
+  const failures = [];
+  for (const sky of skyBackgrounds()) {
+    const b = tokens.sky.bubble[sky.mode];
+    const bubble = composite(b.fill, b.alpha, sky.hex);
+    for (const { fg, min } of tokens.bubbleTextPairs) {
+      const ratio = contrastRatio(tokens.semantic[fg][sky.mode], bubble);
+      if (ratio < min) failures.push(`${sky.label} ${fg}: ${ratio.toFixed(2)} < ${min}`);
+    }
+    const s = tokens.sky.sheet[sky.mode];
+    const inset = composite(s.fill, s.alpha, bubble);
+    for (const { fg, min } of sheetPairs) {
+      const ratio = contrastRatio(tokens.semantic[fg][sky.mode], inset);
+      if (ratio < min) failures.push(`${sky.label} inset ${fg}: ${ratio.toFixed(2)} < ${min}`);
+    }
+  }
+  for (const mode of ['light', 'dark']) {
+    const b = tokens.sky.bubble[mode];
+    const solid = composite(b.fill, b.alpha, tokens.semantic.card[mode]);
+    for (const { fg, min } of tokens.bubbleTextPairs) {
+      const ratio = contrastRatio(tokens.semantic[fg][mode], solid);
+      if (ratio < min) failures.push(`${mode} solid ${fg}: ${ratio.toFixed(2)} < ${min}`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
 test('glass stays see-through', () => {
   assert.ok(tokens.sky.glass.light.alpha <= 0.65);
   assert.ok(tokens.sky.glass.dark.alpha <= 0.65);

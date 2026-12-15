@@ -458,6 +458,19 @@
     inset 0 1px 0 var(--glass-edge),
     0 8px 28px -8px rgba(10, 20, 50, 0.18);
 }
+/* The learner's chat bubble (patterns/chat/Bubble.jsx): the accent tint
+   (sky.bubble) laid over the sky with the glass's blur and edge, so it reads
+   clearly as the learner's. fg on it is gated over every sky
+   (bubbleTextPairs). */
+@utility glass-bubble {
+  background-color: var(--bubble-fill);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 8px 28px -8px rgba(10, 20, 50, 0.18);
+}
 /* The sheet behind pages not yet redesigned (shell/Surface.jsx): the near-solid
    sheet fill with the glass edge, and deliberately no backdrop-filter,
    overflow clip, z-index, isolation, transform, filter, contain or
@@ -714,6 +727,11 @@
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
+    .glass-bubble {
+      background-color: var(--bubble-solid);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
     .page-sheet {
       background-color: var(--pp-card);
     }
@@ -723,6 +741,11 @@
     .glass-sheet,
     .glass-control {
       background-color: var(--pp-card);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .glass-bubble {
+      background-color: var(--bubble-solid);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }

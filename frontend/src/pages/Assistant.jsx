@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo, useId } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -88,6 +88,7 @@ export default function Assistant() {
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
+  const mentionListId = useId();
   const { isRecording, startRecording, stopRecording } = useVoiceRecorder();
 
   // @-mention state
@@ -400,6 +401,13 @@ export default function Assistant() {
     ? (sc.starters || [])
     : (PROMPT_TEMPLATES[mode] || PROMPT_TEMPLATES.conversation);
   const isEmpty = messages.length === 0 && !loading;
+  // The @-agent list, named from the field with the option the arrows are on.
+  const mentionOpen = !!mention && mentionMatches.length > 0;
+  const mentionField = {
+    "aria-autocomplete": "list",
+    "aria-controls": mentionOpen ? mentionListId : undefined,
+    "aria-activedescendant": mentionOpen ? `${mentionListId}-${mentionMatches[mentionIndex]?.key}` : undefined,
+  };
   const errorPanel = error && (
     <div
       role="alert"
@@ -422,12 +430,13 @@ export default function Assistant() {
       sendLabel={t("assistant.composer.send")}
       placeholder={placeholder}
       inputRef={textareaRef}
-      fieldProps={{ onSelect: handleSelectionChange, onClick: handleSelectionChange }}
+      fieldProps={{ onSelect: handleSelectionChange, onClick: handleSelectionChange, ...mentionField }}
       voice={isRecording ? <RecordingLine /> : null}
       above={
         <>
           {/* @-mention popover */}
           <MentionPopover
+            id={mentionListId}
             open={!!mention}
             query={mention?.query || ""}
             matches={mentionMatches}

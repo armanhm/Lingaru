@@ -6,7 +6,8 @@ import { CHAT_FOCUS } from "./styles";
  * Recent chats, in a quiet glass list beside the thread. Wide screens only
  * (from lg): on a phone the page bar opens the same list. `items` are
  * `{ id, title, active }`, newest first; the open one is marked. `onSelect(id)`
- * opens a chat, `onNew` starts one (`newLabel`). `emptyLabel` shows when
+ * opens a chat, `onNew` starts one, named `newLabel` (the New button shows
+ * only with both, so it is never a nameless icon). `emptyLabel` shows when
  * there are none yet.
  */
 export function ChatSideList({ label, items, onSelect, onNew, newLabel, emptyLabel }) {
@@ -36,18 +37,20 @@ export function ChatSideList({ label, items, onSelect, onNew, newLabel, emptyLab
           </li>
         ))}
       </ul>
-      <button
-        type="button"
-        onClick={onNew}
-        className={cx(
-          "mt-1 flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-small font-semibold text-accent",
-          "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
-          CHAT_FOCUS,
-        )}
-      >
-        <PlusIcon mono size={16} />
-        {newLabel}
-      </button>
+      {onNew && newLabel && (
+        <button
+          type="button"
+          onClick={onNew}
+          className={cx(
+            "mt-1 flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-small font-semibold text-accent",
+            "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
+            CHAT_FOCUS,
+          )}
+        >
+          <PlusIcon mono size={16} />
+          {newLabel}
+        </button>
+      )}
     </nav>
   );
 }

@@ -47,7 +47,7 @@ export function ImagePreviewBanner({ file, onRemove }) {
 }
 
 /* The agents an "@" can summon, filtered as the learner types. */
-export function MentionPopover({ open, query, onPick, activeIndex, setActiveIndex, matches }) {
+export function MentionPopover({ id, open, query, onPick, activeIndex, setActiveIndex, matches }) {
   const { t } = useTranslation();
   if (!open || matches.length === 0) return null;
   return (
@@ -64,13 +64,15 @@ export function MentionPopover({ open, query, onPick, activeIndex, setActiveInde
           <span><kbd className="kbd">Esc</kbd> {t("assistant.composer.close")}</span>
         </div>
       </div>
-      <ul role="listbox" aria-label={t("assistant.composer.agentsAvailable")} className="max-h-[min(18rem,40dvh)] overflow-y-auto py-1">
+      <ul id={id} role="listbox" aria-label={t("assistant.composer.agentsAvailable")} className="max-h-[min(18rem,40dvh)] overflow-y-auto py-1">
         {matches.map((a, i) => {
           const active = i === activeIndex;
           return (
             <li key={a.key} role="none">
               <button
                 type="button"
+                id={`${id}-${a.key}`}
+                tabIndex={-1}
                 onMouseEnter={() => setActiveIndex(i)}
                 onClick={() => onPick(a)}
                 role="option"

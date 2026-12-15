@@ -385,8 +385,6 @@
 
   "settings": {
     "pageTitle": "Settings",
-    "pageEyebrow": "Account",
-    "pageSubtitle": "Tune Lingaru to fit how you learn, profile, preferences, and account in one place.",
     "tabs": {
       "profile": "Profile",
       "appearance": "Appearance",
@@ -583,7 +581,6 @@
       "addCity": "Add your city so the sky follows your weather."
     },
     "appearance": {
-      "title": "Appearance",
       "description": "Theme and visual preferences",
       "theme": "Theme",
       "themeDescription": "Switch between light and dark mode",

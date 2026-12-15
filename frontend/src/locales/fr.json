@@ -385,8 +385,6 @@
 
   "settings": {
     "pageTitle": "Paramètres",
-    "pageEyebrow": "Compte",
-    "pageSubtitle": "Configure Lingaru selon ta façon d'apprendre : profil, préférences et compte au même endroit.",
     "tabs": {
       "profile": "Profil",
       "appearance": "Apparence",
@@ -583,7 +581,6 @@
       "addCity": "Ajoute ta ville pour que le ciel suive ta météo."
     },
     "appearance": {
-      "title": "Apparence",
       "description": "Thème et préférences visuelles",
       "theme": "Thème",
       "themeDescription": "Bascule entre mode clair et mode sombre",

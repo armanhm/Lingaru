@@ -185,6 +185,15 @@ describe("Settings: the sections", () => {
     }
   });
 
+  it("keeps no strings for the eyebrow, subtitle and appearance heading it no longer shows", async () => {
+    const fr = (await import("../../locales/fr.json")).default;
+    for (const strings of [en.settings, fr.settings]) {
+      expect(strings).not.toHaveProperty("pageEyebrow");
+      expect(strings).not.toHaveProperty("pageSubtitle");
+      expect(strings.appearance).not.toHaveProperty("title");
+    }
+  });
+
   it("an unknown section shows the list", () => {
     renderAt("/settings/nowhere");
     expect(where()).toBe("/settings");

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
@@ -158,6 +158,19 @@ function ArticleSheet({ id }) {
   }, [markRetry]);
 
   const back = { to: "/news", label: t("news.backToNews") };
+  const learnsEnglish = (user?.target_language || "fr") === "en";
+
+  // The words marked in the article: its vocabulary and expressions, in the
+  // language being learned, each with its meaning in the other language.
+  // Kept for the article, so MarkedText does not mark the text again on
+  // every render (a tab switch below it, a word card opening).
+  const known = useMemo(() => {
+    if (!article) return [];
+    return [
+      ...(article.vocabulary || []).map((item) => ({ text: learnsEnglish ? item.english : item.french, meaning: learnsEnglish ? item.french : item.english })),
+      ...(article.expressions || []).map((item) => ({ text: learnsEnglish ? item.en : item.fr, meaning: learnsEnglish ? item.fr : item.en })),
+    ];
+  }, [article, learnsEnglish]);
 
   if (failed) {
     return (
@@ -175,7 +188,6 @@ function ArticleSheet({ id }) {
     );
   }
 
-  const learnsEnglish = (user?.target_language || "fr") === "en";
   const lang = learnsEnglish ? "en" : "fr";
   const text = learnsEnglish ? article.article_en : article.article_fr;
   const translation = learnsEnglish ? article.article_fr : article.article_en;
@@ -186,12 +198,6 @@ function ArticleSheet({ id }) {
   const grammarPoints = article.grammar_points || [];
   const counts = { vocabulary: vocabulary.length, expressions: expressions.length, grammar: grammarPoints.length };
 
-  // The words marked in the article: its vocabulary and expressions, in the
-  // language being learned, each with its meaning in the other language.
-  const known = [
-    ...vocabulary.map((item) => ({ text: learnsEnglish ? item.english : item.french, meaning: learnsEnglish ? item.french : item.english })),
-    ...expressions.map((item) => ({ text: learnsEnglish ? item.en : item.fr, meaning: learnsEnglish ? item.fr : item.en })),
-  ];
   const lookUp = {
     label: t("reading.lookUp"),
     onClick: (item) => navigate(`/dictionary?word=${encodeURIComponent(item.text)}`),

@@ -22,8 +22,15 @@ vi.mock("../../components/AudioPlayButton", () => ({
   default: ({ text, label }) => <button type="button" data-audio={text} aria-label={label}>play</button>,
 }));
 
+// The real markWords, watched, to see how often the article is marked.
+vi.mock("../../components/patterns/reading/markWords", async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, markWords: vi.fn(actual.markWords) };
+});
+
 import Layout from "../../components/Layout";
 import Surface from "../../components/shell/Surface";
+import { markWords } from "../../components/patterns/reading/markWords";
 import NewsArticle from "../NewsArticle";
 
 const ARTICLE = {
@@ -169,6 +176,16 @@ describe("NewsArticle", () => {
     await userEvent.click(screen.getByRole("tab", { name: /Grammar/ }));
     expect(screen.getByRole("heading", { level: 3, name: "Le subjonctif" })).toBeInTheDocument();
     expect(screen.getByText("Il faut que tu viennes.")).toBeInTheDocument();
+  });
+
+  it("marks the article once: switching tabs does not mark it again", async () => {
+    renderPage();
+    await screen.findByText(/Premier paragraphe/);
+    const marked = markWords.mock.calls.length;
+    expect(marked).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole("tab", { name: /Expressions/ }));
+    await userEvent.click(screen.getByRole("tab", { name: /Grammar/ }));
+    expect(markWords.mock.calls.length).toBe(marked);
   });
 
   it("for a learner of English, shows the French examples as quiet translations without a play button", async () => {

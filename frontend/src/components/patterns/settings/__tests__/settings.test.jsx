@@ -202,6 +202,20 @@ describe("SettingsGroup and SettingsRow", () => {
     expect(title.closest(".glass")).toBeNull();
   });
 
+  it("a group's heading is an h3 by default; a page outside SettingsLayout sets its level", () => {
+    render(
+      <>
+        <h1>Note</h1>
+        <SettingsGroup title="Text" level={2}>
+          <SettingsRow label="Title" control={<span>Les verbes</span>} />
+        </SettingsGroup>
+      </>,
+    );
+    const heading = screen.getByRole("heading", { level: 2, name: "Text" });
+    expect(heading.className).toContain("text-body");
+    expect(screen.getByRole("region", { name: "Text" })).toContainElement(heading);
+  });
+
   it("a row labels its control, with an optional line under the label", async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();

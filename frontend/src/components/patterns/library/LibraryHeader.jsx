@@ -9,8 +9,9 @@ import { FilterChips } from "../../ui";
  * `filters` is `{ options: [{ value, label, meta?, name? }], value, onChange,
  * label }`: single-select chips; `meta` is a quiet count on a chip ("2/4") and
  * `name` its accessible name in words ("Les temps, 2 of 4 mastered").
- * Pass `line` as "" while it loads: its room is kept, so nothing shifts. `titleRef` lets a page move focus to the title (after
- * Retry): the title has tabIndex -1.
+ * Pass `line` as "" while it loads: its room is kept, so nothing shifts.
+ * `titleRef` lets a page move focus to the title (after Retry): the title
+ * has tabIndex -1.
  */
 export function LibraryHeader({ eyebrow, title, line, filters, titleRef }) {
   return (

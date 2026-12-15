@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { markWords } from "./markWords";
+import { placeCard } from "./placeCard";
 import { WordCard } from "./WordCard";
 
 /*
@@ -9,10 +10,13 @@ import { WordCard } from "./WordCard";
  * the text's language and `meaningLang` the meanings'. Mark only the text
  * being learned, never its translation.
  *
- * Line breaks part the text into paragraphs. A marked word is a button (an
- * inline one, so a phrase wraps like the words around it) with a soft dotted
- * underline. Enter, Space or a tap opens its WordCard just under it; the card
- * takes focus, and Tab goes from it on to the rest of the text. Escape, or a
+ * A blank line parts the text into paragraphs; a single line break stays a
+ * line break inside its paragraph. A marked word is a button (an inline one,
+ * so a phrase wraps like the words around it) with a soft dotted underline.
+ * Enter, Space or a tap opens its WordCard just under it (placeCard: under
+ * a wrapped phrase's last line, or above its first line when under would
+ * reach the glass menu or the bottom of the screen). The card takes focus, and
+ * Tab goes from it on to the rest of the text. Escape, or a
  * tap anywhere outside the card, closes it and gives focus back to the word;
  * focus moving on (Tab, or a tap on another word) closes it and leaves focus
  * where it went. `action` ({ label, onClick(item) }) is the card's one action.
@@ -25,12 +29,23 @@ function toParagraphs(segments) {
       paragraphs.at(-1).push({ ...segment, key });
       return;
     }
-    segment.value.split(/[^\S\n]*\n\s*/).forEach((part, i) => {
+    segment.value.split(/[^\S\n]*\n[^\S\n]*\n\s*/).forEach((part, i) => {
       if (i > 0) paragraphs.push([]);
       if (part) paragraphs.at(-1).push({ ...segment, value: part, key: `${key}.${i}` });
     });
   });
   return paragraphs.filter((p) => p.some((s) => s.type === "word" || s.value.trim()));
+}
+
+// The room the glass menu takes at the bottom of the screen (--menu-clearance,
+// the safe area only in focus), in px.
+function menuClearance() {
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;height:var(--menu-clearance,0px)";
+  document.body.appendChild(probe);
+  const height = probe.offsetHeight;
+  probe.remove();
+  return height;
 }
 
 const WORD =
@@ -49,9 +64,8 @@ export function MarkedText({ text, items, lang, meaningLang, action }) {
 
   const toggle = (index) => setOpen((current) => (current === index ? null : index));
 
-  // Place the card under its word, inside the text's width, then move focus
-  // into it, all before paint. Placed again on resize. The card's place is
-  // set on the element itself, so it is right before anything scrolls to it.
+  // Place the card by its word (placeCard), inside the text's width, then
+  // move focus into it, all before paint. Placed again on resize.
   useLayoutEffect(() => {
     if (open === null) return undefined;
     const measure = () => {
@@ -59,16 +73,21 @@ export function MarkedText({ text, items, lang, meaningLang, action }) {
       const word = wordRefs.current.get(open);
       const card = cardRef.current;
       if (!root || !word || !card) return;
-      const box = root.getBoundingClientRect();
-      const wordBox = word.getBoundingClientRect();
-      const firstLine = word.getClientRects()[0] || wordBox;
-      const room = Math.max(0, box.width - card.offsetWidth);
-      card.style.left = `${Math.min(Math.max(0, firstLine.left - box.left), room)}px`;
-      card.style.top = `${wordBox.bottom - box.top + 6}px`;
+      const lines = word.getClientRects();
+      const whole = word.getBoundingClientRect();
+      const place = placeCard({
+        box: root.getBoundingClientRect(),
+        first: lines[0] || whole,
+        last: lines[lines.length - 1] || whole,
+        card: { width: card.offsetWidth, height: card.offsetHeight },
+        bottom: window.innerHeight - menuClearance(),
+      });
+      card.style.left = `${place.left}px`;
+      card.style.top = `${place.top}px`;
+      card.dataset.placement = place.placement;
     };
     measure();
     cardRef.current?.focus({ preventScroll: true });
-    cardRef.current?.scrollIntoView?.({ block: "nearest" });
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, [open]);
@@ -152,7 +171,7 @@ export function MarkedText({ text, items, lang, meaningLang, action }) {
   return (
     <div ref={rootRef} lang={lang} className="relative min-w-0 [overflow-wrap:anywhere]">
       {paragraphs.map((paragraph, i) => (
-        <p key={i} className="m-0 mt-5 first:mt-0">
+        <p key={i} className="m-0 mt-5 whitespace-pre-line first:mt-0">
           {paragraph.map((segment) => (segment.type === "word" ? renderWord(segment) : segment.value))}
         </p>
       ))}

@@ -62,7 +62,7 @@ const NEWS_ARTICLE = {
   level: "B1",
   read_minutes: 3,
   generated_at: "2026-12-14T08:00:00Z",
-  source_name: "Le Journal de Lingaru",
+  source_name: "La Gazette des Pentes",
   source_url: "",
   article_fr: ARTICLE_FR,
   article_en: ARTICLE_EN,

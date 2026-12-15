@@ -85,3 +85,25 @@ test("markWords: one mark per item text, and an item without text is skipped", (
   ]);
   assert.deepEqual(words(segments).map((w) => [w.value, w.index]), [["Le pont", 0]]);
 });
+
+test("markWords: text and items in different Unicode forms still match, and the text stays as given", () => {
+  const nfd = (s) => s.normalize("NFD");
+  // An item written decomposed (e + combining acute) finds the composed word.
+  const composed = "Le café est chaud.";
+  const one = markWords(composed, [{ text: nfd("café"), meaning: "coffee" }, { text: "chaud", meaning: "hot" }]);
+  assert.equal(joined(one), composed);
+  assert.deepEqual(words(one).map((w) => w.value), ["café", "chaud"]);
+
+  // A decomposed text: the marks are its own slices, at the right places
+  // after the longer decomposed letters, and the text is unchanged.
+  const decomposed = nfd("Élodie a réservé un café près de l'église, puis un thé.");
+  const two = markWords(decomposed, [
+    { text: "café", meaning: "coffee" },
+    { text: "thé", meaning: "tea" },
+    { text: nfd("l'église"), meaning: "the church" },
+  ]);
+  assert.equal(joined(two), decomposed);
+  assert.deepEqual(words(two).map((w) => w.value), [nfd("café"), nfd("l'église"), nfd("thé")]);
+  // An accent mark is part of the word: "caf" is not found inside a decomposed "café".
+  assert.equal(words(markWords(decomposed, [{ text: "caf", meaning: "x" }])).length, 0);
+});

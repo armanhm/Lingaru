@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -124,10 +124,84 @@ describe("MarkedText", () => {
   });
 
   it("a text with nothing to mark is plain paragraphs", () => {
-    render(<MarkedText text={"Un.\nDeux."} items={[]} lang="fr" />);
+    render(<MarkedText text={"Un.\n\nDeux."} items={[]} lang="fr" />);
     expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.getByText("Un.")).toBeInTheDocument();
-    expect(screen.getByText("Deux.")).toBeInTheDocument();
+    expect(screen.getByText("Un.").tagName).toBe("P");
+    expect(screen.getByText("Deux.").tagName).toBe("P");
+  });
+
+  it("parts paragraphs only on blank lines; a single line break stays inside its paragraph", () => {
+    const { container } = render(
+      <MarkedText text={"Un vers,\nun autre vers.\n\n\nPuis la prose."} items={[{ text: "autre", meaning: "other" }]} lang="fr" />,
+    );
+    const paragraphs = [...container.querySelectorAll("p")];
+    expect(paragraphs.map((p) => p.textContent)).toEqual(["Un vers,\nun autre vers.", "Puis la prose."]);
+    expect(paragraphs[0]).toHaveClass("whitespace-pre-line");
+  });
+});
+
+describe("MarkedText: where the card goes", () => {
+  // jsdom has no layout: give the text, the words and the card boxes.
+  const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });
+  let lines;
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function box() {
+      if (this.getAttribute("role") === "button") {
+        const all = lines;
+        return rect(all[0].left, all[0].top, 300, all.at(-1).bottom - all[0].top);
+      }
+      return rect(40, 100, 600, 400);
+    });
+    vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(function rects() {
+      return this.getAttribute("role") === "button" ? lines : [];
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function width() {
+      return this.getAttribute("role") === "dialog" ? 200 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function height() {
+      return this.getAttribute("role") === "dialog" ? 120 : 0;
+    });
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(700);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("sits under the word, and flips above it near the bottom of the screen", async () => {
+    const user = userEvent.setup();
+    marked();
+    lines = [rect(140, 200, 60, 30)];
+    await user.click(screen.getByRole("button", { name: "réviser" }));
+    let card = screen.getByRole("dialog");
+    expect(card).toHaveAttribute("data-placement", "below");
+    expect(card.style.left).toBe("100px");
+    expect(card.style.top).toBe("136px"); // 230 - 100 + 6
+    await user.keyboard("{Escape}");
+
+    // 610 + 6 + 120 > 700: under would run off the screen, so above.
+    lines = [rect(140, 580, 60, 30)];
+    await user.click(screen.getByRole("button", { name: "réviser" }));
+    card = screen.getByRole("dialog");
+    expect(card).toHaveAttribute("data-placement", "above");
+    expect(card.style.top).toBe("354px"); // 580 - 100 - 6 - 120
+  });
+
+  it("a phrase that wraps: under its last line, or above its first, left and top from the same line", async () => {
+    const user = userEvent.setup();
+    marked();
+    const word = screen.getByRole("button", { name: "La bibliothèque" });
+    lines = [rect(500, 200, 120, 30), rect(40, 230, 80, 30)];
+    await user.click(word);
+    let card = screen.getByRole("dialog");
+    expect(card).toHaveAttribute("data-placement", "below");
+    expect(card.style.left).toBe("0px");
+    expect(card.style.top).toBe("166px"); // 260 - 100 + 6
+    await user.keyboard("{Escape}");
+
+    lines = [rect(300, 560, 120, 30), rect(40, 590, 80, 30)];
+    await user.click(word);
+    card = screen.getByRole("dialog");
+    expect(card).toHaveAttribute("data-placement", "above");
+    expect(card.style.left).toBe("260px"); // 300 - 40
+    expect(card.style.top).toBe("334px"); // 560 - 100 - 6 - 120
   });
 });
 

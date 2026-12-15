@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../../ui";
 import { useExerciseKeys } from "./useExerciseKeys";
+import { MAX_ANSWERS } from "./styles";
 
 // The colour of each tone: semantic text colours that pass on glass over
 // every sky (the contrast gate checks them on `card`, which covers glass).
@@ -12,8 +13,6 @@ const TONES = {
   easy: "text-ok",
   neutral: "text-fg",
 };
-
-export const MAX_ANSWERS = 4;
 
 /*
  * The answers of an exercise: up to four big round glass buttons under the

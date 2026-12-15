@@ -5,4 +5,4 @@ export { Bubble } from "./Bubble";
 export { Correction } from "./Correction";
 export { Composer } from "./Composer";
 export { ChatSideList } from "./ChatSideList";
-export { CHAT_PAGE, CHAT_FOCUS, CHAT_TOOL } from "./styles";
+export { CHAT_PAGE, CHAT_TOOL } from "./styles";

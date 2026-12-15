@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ExerciseCard } from "./ExerciseCard";
-import { exerciseAction } from "./actions";
+import { EXERCISE_ACTION } from "./styles";
 
 /*
  * The calm end of an exercise, in its card: how many were right out of how
@@ -24,10 +24,10 @@ export function ExerciseEnd({ right, total, review, againTo, backTo, backLabel }
         {review > 0 ? t("exercise.end.review", { count: review }) : t("exercise.end.reviewNone")}
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Link to={againTo} className={exerciseAction.secondary}>
+        <Link to={againTo} className={EXERCISE_ACTION.secondary}>
           {t("exercise.end.again")}
         </Link>
-        <Link to={backTo} className={exerciseAction.primary}>
+        <Link to={backTo} className={EXERCISE_ACTION.primary}>
           {backLabel ?? t("common.backToPractice")}
         </Link>
       </div>

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { cx } from "../../components/ui";
-import { CHAT_FOCUS } from "../../components/patterns/chat";
+import { GLASS_FOCUS, cx } from "../../components/ui";
 import { MentionedText } from "./Message";
 import { CloseGlyph } from "./icons";
 
@@ -35,7 +34,7 @@ export function ImagePreviewBanner({ file, onRemove }) {
         onClick={onRemove}
         className={cx(
           "inline-flex size-11 items-center justify-center rounded-full text-fg-2 hover:bg-(--glass-fill) hover:text-err",
-          CHAT_FOCUS,
+          GLASS_FOCUS,
         )}
         title={t("assistant.composer.removeImage")}
         aria-label={t("assistant.composer.removeImage")}

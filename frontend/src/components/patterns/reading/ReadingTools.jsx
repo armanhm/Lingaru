@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import AudioPlayButton from "../../AudioPlayButton";
-import { readingTool } from "./styles";
+import { READING_TOOL } from "./styles";
 
 /*
  * The tools at the end of a reading text, out of the way while reading: one
@@ -9,7 +9,7 @@ import { readingTool } from "./styles";
  *   listen       { text, label }: plays `text`; `label` names the button
  *   translation  { text, lang }: "Show the translation" opens it under the
  *                row (a disclosure button); it is plain text, never marked
- *   children     more tools (a page's questions), styled with `readingTool`
+ *   children     more tools (a page's questions), styled with `READING_TOOL`
  */
 export function ReadingTools({ listen, translation, children }) {
   const { t } = useTranslation();
@@ -26,7 +26,7 @@ export function ReadingTools({ listen, translation, children }) {
             aria-expanded={shown}
             aria-controls={panelId}
             onClick={() => setShown((s) => !s)}
-            className={readingTool}
+            className={READING_TOOL}
           >
             {shown ? t("reading.hideTranslation") : t("reading.showTranslation")}
           </button>

@@ -1,5 +1,4 @@
-import { cx } from "../../ui";
-import { CHAT_FOCUS } from "./styles";
+import { GLASS_FOCUS, cx } from "../../ui";
 
 /*
  * The composer of a chat: one glass panel holding the text field, a row of
@@ -87,7 +86,7 @@ export function Composer({
               className={cx(
                 "ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-small font-semibold text-on-accent",
                 "transition-opacity duration-150 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50",
-                CHAT_FOCUS,
+                GLASS_FOCUS,
               )}
             >
               {sendLabel}

@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { cx } from "../../ui";
+import { GLASS_FOCUS, cx } from "../../ui";
 import { ChevronDownIcon } from "../../icons";
-import { SETTINGS_FOCUS, SETTINGS_PAGE } from "./styles";
+import { SETTINGS_PAGE } from "./styles";
 import { useWideScreen } from "./useWideScreen";
 
 /*
@@ -66,7 +66,7 @@ export function SettingsLayout({ title, sections, current, basePath, children })
             aria-label={t("settingsLayout.back", { title })}
             className={cx(
               "-ml-1 mb-1 inline-flex min-h-11 items-center gap-1 rounded-full pr-3 text-body font-medium text-fg lg:hidden",
-              SETTINGS_FOCUS,
+              GLASS_FOCUS,
             )}
           >
             <ChevronDownIcon mono size={18} className="rotate-90" />
@@ -100,7 +100,7 @@ export function SettingsLayout({ title, sections, current, basePath, children })
                       "flex min-h-12 items-center justify-between gap-3 rounded-xl px-3.5 text-body text-fg lg:min-h-11",
                       "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
                       (isCurrent || isDefault) && "bg-(--sheet-fill) font-semibold",
-                      SETTINGS_FOCUS,
+                      GLASS_FOCUS,
                     )}
                   >
                     {section.label}

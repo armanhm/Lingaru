@@ -1,13 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { cx } from "../../ui";
+import { GLASS_FOCUS, cx } from "../../ui";
 import { PlusIcon } from "../../icons";
-import { SETTINGS_FOCUS } from "./styles";
 
 const BUTTON = cx(
   "glass-control inline-flex size-11 shrink-0 items-center justify-center text-fg",
   "transition-colors duration-150 ease-out motion-reduce:transition-none not-aria-disabled:hover:bg-(--sheet-fill)",
   "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
-  SETTINGS_FOCUS,
+  GLASS_FOCUS,
 );
 
 /*

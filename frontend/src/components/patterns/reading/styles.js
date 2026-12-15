@@ -7,7 +7,7 @@ export const READING_FOCUS =
 // A tool at the end of a text (ReadingTools): a round pill, at least 44 px
 // tall, accent text on the sheet. A page adding its own tool (the questions)
 // uses it too.
-export const readingTool =
+export const READING_TOOL =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-small font-medium text-accent-strong " +
   "transition-colors duration-150 ease-out motion-reduce:transition-none hover:border-accent " +
   READING_FOCUS;

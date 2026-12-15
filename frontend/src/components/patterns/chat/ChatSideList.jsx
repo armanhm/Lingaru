@@ -1,6 +1,5 @@
-import { cx } from "../../ui";
+import { GLASS_FOCUS, cx } from "../../ui";
 import { PlusIcon } from "../../icons";
-import { CHAT_FOCUS } from "./styles";
 
 /*
  * Recent chats, in a quiet glass list beside the thread. Wide screens only
@@ -29,7 +28,7 @@ export function ChatSideList({ label, items, onSelect, onNew, newLabel, emptyLab
                 "block min-h-11 w-full truncate rounded-xl px-3 py-2.5 text-left text-small text-fg",
                 "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
                 item.active && "bg-(--sheet-fill) font-semibold",
-                CHAT_FOCUS,
+                GLASS_FOCUS,
               )}
             >
               {item.title}
@@ -44,7 +43,7 @@ export function ChatSideList({ label, items, onSelect, onNew, newLabel, emptyLab
           className={cx(
             "mt-1 flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-small font-semibold text-accent",
             "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
-            CHAT_FOCUS,
+            GLASS_FOCUS,
           )}
         >
           <PlusIcon mono size={16} />

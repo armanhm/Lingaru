@@ -1,8 +1,8 @@
 import { useId } from "react";
 import { Link } from "react-router-dom";
-import { cx } from "../../ui";
+import { GLASS_FOCUS, cx } from "../../ui";
 import { Meter } from "./Meter";
-import { LIBRARY_FOCUS, LIBRARY_HOVER } from "./styles";
+import { LIBRARY_HOVER } from "./styles";
 
 /*
  * One glass tile of a library: the title, one line of status and, when the
@@ -21,7 +21,7 @@ export function Tile({ title, status, progress, to }) {
       className={cx(
         "glass flex h-full min-h-28 flex-col justify-between gap-3 rounded-lg p-4 text-left",
         LIBRARY_HOVER,
-        LIBRARY_FOCUS,
+        GLASS_FOCUS,
       )}
     >
       <span id={titleId} className="block text-body font-semibold text-fg [overflow-wrap:anywhere]">

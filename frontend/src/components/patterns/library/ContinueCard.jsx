@@ -1,8 +1,8 @@
 import { useId } from "react";
 import { Link } from "react-router-dom";
-import { cx } from "../../ui";
+import { GLASS_FOCUS, cx } from "../../ui";
 import { Meter } from "./Meter";
-import { LIBRARY_FOCUS, LIBRARY_HOVER } from "./styles";
+import { LIBRARY_HOVER } from "./styles";
 
 /*
  * The one "continue" card of a library: it picks up where the learner
@@ -16,7 +16,7 @@ export function ContinueCard({ label, title, line, progress, to }) {
     <Link
       to={to}
       aria-labelledby={[ids.label, ids.title, line && ids.line].filter(Boolean).join(" ")}
-      className={cx("glass block rounded-panel px-5 py-5 sm:px-6", LIBRARY_HOVER, LIBRARY_FOCUS)}
+      className={cx("glass block rounded-panel px-5 py-5 sm:px-6", LIBRARY_HOVER, GLASS_FOCUS)}
     >
       <span id={ids.label} className="block text-small text-fg-2">
         {label}

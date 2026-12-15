@@ -13,8 +13,10 @@ import {
   AnswerButtons,
   ExerciseEnd,
   useExerciseKeys,
-  exerciseAction,
   focusExerciseCard,
+  EXERCISE_ACTION,
+  EXERCISE_BODY,
+  EXERCISE_PAGE,
 } from "../components/patterns/exercise";
 
 /*
@@ -253,40 +255,25 @@ function FlashcardRound() {
   );
 
   /* ── renders ────────────────────────────────── */
-  const page = (body) => (
-    // Clipped sideways only, so a card flying off never scrolls the page.
-    <div className="overflow-x-clip px-3 pb-8 select-none sm:px-5">
-      <ExerciseBar
-        title={t("practice.srs.title")}
-        done={reviewedCount}
-        total={cards.length}
-        backTo={BACK_TO}
-      />
-      <div className="mt-4 sm:mt-10">{body}</div>
-    </div>
-  );
-
+  // The bar stays in every state, so Leave is always there; the body changes.
+  let body;
   if (loading) {
-    return page(
+    body = (
       <p role="status" className="py-16 text-center text-small text-fg">
         {t("common.loading")}
-      </p>,
+      </p>
     );
-  }
-
-  if (error) {
-    return page(
+  } else if (error) {
+    body = (
       <ExerciseCard labelledBy={frontId}>
         <p id={frontId} role="alert" className="m-0 text-body text-err">
           {error.detail || t(error.key)}
         </p>
-      </ExerciseCard>,
+      </ExerciseCard>
     );
-  }
-
-  if (done) {
-    if (reviewedCount === 0) {
-      return page(
+  } else if (done) {
+    body =
+      reviewedCount === 0 ? (
         <ExerciseCard labelledBy={frontId}>
           <SuccessIcon size={40} mono className="mx-auto text-ok" />
           <h2 id={frontId} className="m-0 mt-4 text-h2 text-fg">
@@ -294,124 +281,133 @@ function FlashcardRound() {
           </h2>
           <p className="m-0 mx-auto mt-2 max-w-sm text-body text-fg-2">{t("practice.srs.emptyLine")}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link to={BACK_TO} className={exerciseAction.secondary}>{t("common.backToPractice")}</Link>
-            <Link to="/practice/quiz/random" className={exerciseAction.primary}>{t("practice.srs.takeQuiz")}</Link>
+            <Link to={BACK_TO} className={EXERCISE_ACTION.secondary}>{t("common.backToPractice")}</Link>
+            <Link to="/practice/quiz/random" className={EXERCISE_ACTION.primary}>{t("practice.srs.takeQuiz")}</Link>
           </div>
-        </ExerciseCard>,
+        </ExerciseCard>
+      ) : (
+        <ExerciseEnd
+          right={easyCount}
+          total={reviewedCount}
+          review={reviewedCount - easyCount}
+          againTo={HERE}
+          backTo={BACK_TO}
+        />
       );
+  } else {
+    const card = cards[currentIndex];
+    const isEn = user?.target_language === "en";
+    const frontLabel = t(`languages.${isEn ? "en" : "fr"}`);
+    const backLabel = t(`languages.${isEn ? "fr" : "en"}`);
+    const frontWord = isEn ? card.english : card.french;
+    const backWord = isEn ? card.french : card.english;
+
+    // Card transform
+    const tx = exiting ? exiting.x : dx;
+    const ty = exiting ? exiting.y : dy;
+    const rotate = tx * 0.06;  // slight tilt
+    const scale = exiting ? 0.95 : (dragging ? 1.02 : 1);
+    const transition = dragging ? "none" : `transform ${FLY_DURATION}ms cubic-bezier(.4,.9,.3,1), opacity ${FLY_DURATION}ms ease`;
+
+    // The edge takes the colour of the rating the card leans toward.
+    let edge = "";
+    if (showAnswer && !exiting) {
+      if (dx > 30)       edge = EDGE.right;
+      else if (dx < -30) edge = EDGE.left;
+      else if (dy > 30)  edge = EDGE.down;
     }
 
-    return page(
-      <ExerciseEnd
-        right={easyCount}
-        total={reviewedCount}
-        review={reviewedCount - easyCount}
-        againTo={HERE}
-        backTo={BACK_TO}
-      />,
+    body = (
+      <>
+        <ExerciseCard
+          labelledBy={frontId}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          className={cx("touch-none", edge)}
+          style={{
+            transform: `translate(${tx}px, ${ty}px) rotate(${rotate}deg) scale(${scale})`,
+            transition,
+            opacity: exiting ? 0 : 1,
+            cursor: showAnswer ? "grab" : "default",
+          }}
+        >
+          {dragging && showAnswer && (
+            <SwipeOverlay dx={dx} dy={dy} threshold={SWIPE_THRESHOLD} />
+          )}
+
+          {/* Front, always visible */}
+          <p className="m-0 text-small font-medium text-fg-2">{frontLabel}</p>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+            <span
+              id={frontId}
+              data-card-front=""
+              lang={isEn ? "en" : "fr"}
+              className="text-h1 break-words text-fg sm:text-display"
+            >
+              {frontWord}
+            </span>
+            <AudioPlayButton text={frontWord} />
+          </div>
+          {card.pronunciation && !isEn && (
+            <p className="m-0 mt-2 font-mono text-small text-fg-2">/{card.pronunciation}/</p>
+          )}
+
+          {/* Back, shown on request */}
+          {!showAnswer ? (
+            <div className="mt-8">
+              <button type="button" onClick={handleReveal} className={EXERCISE_ACTION.primary}>
+                {t("practice.srs.reveal")}
+              </button>
+              <p className="m-0 mt-3 text-small text-fg-2">{t("practice.srs.revealHint")}</p>
+            </div>
+          ) : (
+            <div className="mt-6 border-t border-(--glass-edge) pt-6">
+              {!isEn && (
+                <>
+                  <p className="m-0 text-small font-medium text-fg-2">{backLabel}</p>
+                  <p lang="en" className="m-0 mt-1 text-h3 text-fg">{backWord}</p>
+                </>
+              )}
+              {card.example_sentence && (
+                <div className={cx(!isEn && "mt-5")}>
+                  <p className="m-0 text-small font-medium text-fg-2">{t("practice.srs.example")}</p>
+                  <p lang={isEn ? "en" : "fr"} className="m-0 mt-1 text-body text-fg">
+                    {card.example_sentence}
+                  </p>
+                </div>
+              )}
+              {/* Nothing else to show: say what comes next (the old "Tap
+                 again to rate"). */}
+              {isEn && !card.example_sentence && (
+                <p className="m-0 text-body text-fg-2">{t("practice.srs.rateHint")}</p>
+              )}
+            </div>
+          )}
+        </ExerciseCard>
+
+        {showAnswer && (
+          <AnswerButtons
+            options={ratings}
+            label={t("practice.srs.rate")}
+            keysHint={t("practice.srs.keys")}
+            disabled={Boolean(exiting)}
+          />
+        )}
+      </>
     );
   }
 
-  const card = cards[currentIndex];
-  const isEn = user?.target_language === "en";
-  const frontLabel = t(`languages.${isEn ? "en" : "fr"}`);
-  const backLabel = t(`languages.${isEn ? "fr" : "en"}`);
-  const frontWord = isEn ? card.english : card.french;
-  const backWord = isEn ? card.french : card.english;
-
-  // Card transform
-  const tx = exiting ? exiting.x : dx;
-  const ty = exiting ? exiting.y : dy;
-  const rotate = tx * 0.06;  // slight tilt
-  const scale = exiting ? 0.95 : (dragging ? 1.02 : 1);
-  const transition = dragging ? "none" : `transform ${FLY_DURATION}ms cubic-bezier(.4,.9,.3,1), opacity ${FLY_DURATION}ms ease`;
-
-  // The edge takes the colour of the rating the card leans toward.
-  let edge = "";
-  if (showAnswer && !exiting) {
-    if (dx > 30)       edge = EDGE.right;
-    else if (dx < -30) edge = EDGE.left;
-    else if (dy > 30)  edge = EDGE.down;
-  }
-
-  return page(
-    <>
-      <ExerciseCard
-        labelledBy={frontId}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        className={cx("touch-none", edge)}
-        style={{
-          transform: `translate(${tx}px, ${ty}px) rotate(${rotate}deg) scale(${scale})`,
-          transition,
-          opacity: exiting ? 0 : 1,
-          cursor: showAnswer ? "grab" : "default",
-        }}
-      >
-        {dragging && showAnswer && (
-          <SwipeOverlay dx={dx} dy={dy} threshold={SWIPE_THRESHOLD} />
-        )}
-
-        {/* Front, always visible */}
-        <p className="m-0 text-small font-medium text-fg-2">{frontLabel}</p>
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-          <span
-            id={frontId}
-            data-card-front=""
-            lang={isEn ? "en" : "fr"}
-            className="text-h1 break-words text-fg sm:text-display"
-          >
-            {frontWord}
-          </span>
-          <AudioPlayButton text={frontWord} />
-        </div>
-        {card.pronunciation && !isEn && (
-          <p className="m-0 mt-2 font-mono text-small text-fg-2">/{card.pronunciation}/</p>
-        )}
-
-        {/* Back, shown on request */}
-        {!showAnswer ? (
-          <div className="mt-8">
-            <button type="button" onClick={handleReveal} className={exerciseAction.primary}>
-              {t("practice.srs.reveal")}
-            </button>
-            <p className="m-0 mt-3 text-small text-fg-2">{t("practice.srs.revealHint")}</p>
-          </div>
-        ) : (
-          <div className="mt-6 border-t border-(--glass-edge) pt-6">
-            {!isEn && (
-              <>
-                <p className="m-0 text-small font-medium text-fg-2">{backLabel}</p>
-                <p lang="en" className="m-0 mt-1 text-h3 text-fg">{backWord}</p>
-              </>
-            )}
-            {card.example_sentence && (
-              <div className={cx(!isEn && "mt-5")}>
-                <p className="m-0 text-small font-medium text-fg-2">{t("practice.srs.example")}</p>
-                <p lang={isEn ? "en" : "fr"} className="m-0 mt-1 text-body text-fg">
-                  {card.example_sentence}
-                </p>
-              </div>
-            )}
-            {/* Nothing else to show: say what comes next (the old "Tap
-               again to rate"). */}
-            {isEn && !card.example_sentence && (
-              <p className="m-0 text-body text-fg-2">{t("practice.srs.rateHint")}</p>
-            )}
-          </div>
-        )}
-      </ExerciseCard>
-
-      {showAnswer && (
-        <AnswerButtons
-          options={ratings}
-          label={t("practice.srs.rate")}
-          keysHint={t("practice.srs.keys")}
-          disabled={Boolean(exiting)}
-        />
-      )}
-    </>,
+  return (
+    <div className={cx(EXERCISE_PAGE, "select-none")}>
+      <ExerciseBar
+        title={t("practice.srs.title")}
+        done={reviewedCount}
+        total={cards.length}
+        backTo={BACK_TO}
+      />
+      <div className={EXERCISE_BODY}>{body}</div>
+    </div>
   );
 }

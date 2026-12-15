@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { cx } from "../../components/ui";
-import { CHAT_FOCUS, CHAT_PAGE } from "../../components/patterns/chat";
+import { GLASS_FOCUS, cx } from "../../components/ui";
+import { CHAT_PAGE } from "../../components/patterns/chat";
 import { TUTOR } from "./content";
 import { ChevronGlyph, FlagGlyph, MenuGlyph, NoteGlyph, SparkleGlyph, TutorGlyph } from "./icons";
 
@@ -18,7 +18,7 @@ import { ChevronGlyph, FlagGlyph, MenuGlyph, NoteGlyph, SparkleGlyph, TutorGlyph
 const ROUND_LOOK =
   "glass-control min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-small font-semibold text-fg " +
   "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill) " +
-  CHAT_FOCUS;
+  GLASS_FOCUS;
 const ROUND = "inline-flex " + ROUND_LOOK;
 
 export function AssistantBar({
@@ -159,13 +159,13 @@ export function MemoryNotes({ count, open, notes, onOpen, onClose }) {
               <button
                 type="button"
                 onClick={onClose}
-                className={cx("min-h-11 rounded-full px-3 text-small text-fg-2 hover:text-fg", CHAT_FOCUS)}
+                className={cx("min-h-11 rounded-full px-3 text-small text-fg-2 hover:text-fg", GLASS_FOCUS)}
               >
                 {t("common.close")}
               </button>
               <Link
                 to="/settings/memory"
-                className={cx("inline-flex min-h-11 items-center rounded-full px-3 text-small text-accent underline-offset-2 hover:underline", CHAT_FOCUS)}
+                className={cx("inline-flex min-h-11 items-center rounded-full px-3 text-small text-accent underline-offset-2 hover:underline", GLASS_FOCUS)}
               >
                 {t("assistant.memory.manage")}
               </Link>

@@ -5,4 +5,4 @@ export { SettingsGroup } from "./SettingsGroup";
 export { SettingsRow } from "./SettingsRow";
 export { Segmented } from "./Segmented";
 export { Stepper } from "./Stepper";
-export { SETTINGS_FIELD, SETTINGS_FOCUS } from "./styles";
+export { SETTINGS_PAGE, SETTINGS_FIELD } from "./styles";

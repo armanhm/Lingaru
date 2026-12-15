@@ -2,10 +2,10 @@ import { useMemo, useState } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../contexts/AuthContext";
-import { cx } from "../../components/ui";
+import { GLASS_FOCUS, cx } from "../../components/ui";
 import { CLOSE_BUTTON } from "../../components/ui/Dialog";
 import { OVERLAY, PANEL, ignoreToastInteraction, useFocusRestore } from "../../components/ui/overlay";
-import { CHAT_FOCUS, Correction } from "../../components/patterns/chat";
+import { Correction } from "../../components/patterns/chat";
 import { MODE_OPTIONS, ROLEPLAY_SCENARIOS_EN, ROLEPLAY_SCENARIOS_FR, TUTOR } from "./content";
 import { CloseGlyph, SearchGlyph, SparkleGlyph } from "./icons";
 
@@ -26,7 +26,7 @@ import { CloseGlyph, SearchGlyph, SparkleGlyph } from "./icons";
 
 const EYEBROW = "text-eyebrow font-semibold uppercase tracking-[0.14em] text-fg-2";
 const CHOICE =
-  "rounded-xl border text-left transition-colors duration-150 ease-out motion-reduce:transition-none " + CHAT_FOCUS;
+  "rounded-xl border text-left transition-colors duration-150 ease-out motion-reduce:transition-none " + GLASS_FOCUS;
 const choiceState = (active) => (active ? "border-accent bg-accent/10" : "border-line hover:border-line-strong");
 
 function Drawer({ open, onClose, side = "left", title, children }) {
@@ -88,7 +88,7 @@ export function HistoryDrawer({
           onClick={() => { onNewChat(); onClose(); }}
           className={cx(
             "flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-accent px-3 text-small font-semibold text-on-accent",
-            CHAT_FOCUS,
+            GLASS_FOCUS,
           )}
         >
           <SparkleGlyph className="h-3.5 w-3.5" /> {t("assistant.drawer.newConversation")}
@@ -164,7 +164,7 @@ export function HistoryDrawer({
                 className={cx(
                   "flex w-full items-start gap-2 rounded-xl px-3 py-2 text-left transition-colors duration-150 motion-reduce:transition-none",
                   active ? "bg-accent/10 ring-1 ring-accent" : "hover:bg-(--glass-fill)",
-                  CHAT_FOCUS,
+                  GLASS_FOCUS,
                 )}
               >
                 <span className="min-w-0 flex-1">

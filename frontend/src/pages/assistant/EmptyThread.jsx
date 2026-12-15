@@ -1,5 +1,4 @@
-import { cx } from "../../components/ui";
-import { CHAT_FOCUS } from "../../components/patterns/chat";
+import { GLASS_FOCUS, cx } from "../../components/ui";
 import { StarterGlyph } from "./icons";
 
 /*
@@ -26,7 +25,7 @@ export function EmptyThread({ eyebrow, text, startersLabel, starters, onPick }) 
               className={cx(
                 "glass flex items-start gap-2 rounded-2xl px-4 py-3 text-left text-small leading-snug text-fg",
                 "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
-                CHAT_FOCUS,
+                GLASS_FOCUS,
               )}
             >
               <StarterGlyph className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />

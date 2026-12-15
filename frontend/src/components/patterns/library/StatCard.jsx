@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
-import { cx } from "../../ui";
-import { LIBRARY_FOCUS } from "./styles";
+import { GLASS_FOCUS, cx } from "../../ui";
 
 /*
  * One number beside the continue card ("Due to review: 3 topics"), with an
@@ -18,7 +17,7 @@ export function StatCard({ label, value, action }) {
           to={action.to}
           className={cx(
             "inline-flex min-h-11 items-center self-start rounded-sm text-body font-semibold text-accent-strong underline-offset-4 hover:underline",
-            LIBRARY_FOCUS,
+            GLASS_FOCUS,
           )}
         >
           {action.label}

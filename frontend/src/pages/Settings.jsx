@@ -11,7 +11,7 @@ import {
   updateMemoryNote,
   deleteMemoryNote,
 } from "../api/memory";
-import { Button, Checkbox, Dialog, Input, Select, Switch, Textarea, cx } from "../components/ui";
+import { Button, Checkbox, Dialog, GLASS_FOCUS, Input, Select, Switch, Textarea, cx } from "../components/ui";
 import {
   Segmented,
   SettingsGroup,
@@ -19,7 +19,6 @@ import {
   SettingsRow,
   Stepper,
   SETTINGS_FIELD,
-  SETTINGS_FOCUS,
 } from "../components/patterns/settings";
 import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
@@ -388,7 +387,7 @@ function MemoryPanel() {
             disabled={saving}
             className={cx(
               "min-h-11 rounded-full px-3 font-semibold text-accent-strong underline underline-offset-2 disabled:opacity-50",
-              SETTINGS_FOCUS,
+              GLASS_FOCUS,
             )}
           >
             {t("settings.memory.undo")}

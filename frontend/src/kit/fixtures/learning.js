@@ -143,7 +143,36 @@ const AGENT = {
   suggested_questions: ["Fais-moi réviser le passé composé."],
 };
 
+// The Agents page: made-up agents whose lines differ in length, so the grid's
+// equal heights can be checked in a frame.
+const AGENTS = [
+  AGENT,
+  {
+    slug: "plume",
+    name: "Plume",
+    tagline: "Relit tes textes et explique chaque correction, phrase par phrase, avec un exemple.",
+    output_shape: "structured",
+    tint: "from-info-400 to-info-600",
+    best_for: ["B1", "B2", "Écrit"],
+  },
+  {
+    slug: "lexique",
+    name: "Lexique",
+    tagline: "Des mots par thème.",
+    tint: "from-success-400 to-success-600",
+    best_for: [],
+  },
+  {
+    slug: "diction",
+    name: "Diction",
+    tagline: "Écoute ta prononciation et te dit quels sons travailler, avec des paires de mots proches.",
+    tint: "from-warn-400 to-warn-600",
+    best_for: ["A2", "Oral"],
+  },
+];
+
 export const learningRoutes = [
+  { method: "get", path: "/agents/", reply: () => AGENTS },
   // The journal: Progress reads only the count of open mistakes.
   { method: "get", path: "/progress/mistakes/", reply: () => ({ count: 7, results: [] }) },
   { method: "get", path: "/progress/srs/due/", reply: ({ learner }) => ({ count: 6, cards: DUE_CARDS[learner] }) },

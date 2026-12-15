@@ -175,7 +175,7 @@ Five patterns give pages one calm look on the sky: Exercise, Reading, Library, C
 
 ### Cahier: the notebook
 
-Cahier is the previous look and the one pages not yet redesigned still have (on the page sheet). It is the French school notebook. A working page is one clean sheet of paper on the desk, with a pale margin line and small notes in red pen beside what they belong to; sign-in is the notebook's cover; icons are one pen line in ink blue, and a learner's marks are written by a red-pen teacher. Progress, sign-in, registration and all the learning pages are Cahier; the other pages follow in families. The rules (colours, geometry, what is allowed) are in the [spec](../specs/design-system.md#310-cahier-the-notebook); this is how to build with it.
+Cahier is the previous look and the one pages not yet redesigned still have (on the page sheet). It is the French school notebook. A working page is one clean sheet of paper on the desk, with a pale margin line and small notes in red pen beside what they belong to; sign-in is the notebook's cover; icons are one pen line in ink blue, and a learner's marks are written by a red-pen teacher. Progress, sign-in, registration and the learning pages not yet moved are Cahier (the grammar hub and a news article are pattern pages on the sky now); the other pages follow in families. The rules (colours, geometry, what is allowed) are in the [spec](../specs/design-system.md#310-cahier-the-notebook); this is how to build with it.
 
 Two rules to remember:
 

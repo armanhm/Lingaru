@@ -8,7 +8,7 @@ import OnboardingModal from "./OnboardingModal";
 import PageErrorBoundary from "./PageErrorBoundary";
 import GlassMenu from "./shell/GlassMenu";
 import DictionarySearch from "./shell/DictionarySearch";
-import { ShellChromeProvider } from "./shell/surfaceContext";
+import { FOCUS_SKIP_TARGET, ShellChromeProvider } from "./shell/surfaceContext";
 
 // The routed page. Pages load on demand, so one quiet line stands in until
 // the chunk arrives; the shell around it stays put. A page that cannot load
@@ -77,9 +77,12 @@ export default function Layout() {
     };
   }, [focus]);
 
+  // In focus the skip link leads to the exercise card, if the page has one
+  // (it lies inside main, so the link's address stays true either way).
   const skipToContent = (e) => {
     e.preventDefault();
-    mainRef.current?.focus();
+    const card = focus ? document.getElementById(FOCUS_SKIP_TARGET) : null;
+    (card ?? mainRef.current)?.focus();
   };
 
   return (

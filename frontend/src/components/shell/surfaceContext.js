@@ -6,6 +6,10 @@ import { createContext, createElement, useContext } from "react";
  * Surface to the Layout that carries `focus` and `fill` (ShellChromeProvider).
  */
 
+// In focus (an exercise) the skip link leads to the element with this id, the
+// exercise card (patterns/exercise/ExerciseCard.jsx), and to main without one.
+export const FOCUS_SKIP_TARGET = "exercise-card";
+
 export const NO_SURFACE = Object.freeze({ sky: false, focus: false, fill: false });
 export const SurfaceContext = createContext(NO_SURFACE);
 export const ChromeContext = createContext(null);

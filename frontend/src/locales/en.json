@@ -1398,7 +1398,35 @@
     },
     "srs": {
       "title": "Flashcards",
-      "subtitle": "Spaced repetition for vocabulary you've seen."
+      "subtitle": "Spaced repetition for vocabulary you've seen.",
+      "reveal": "Show answer",
+      "revealHint": "or press Space",
+      "rate": "Rate this card",
+      "again": "Again",
+      "hard": "Hard",
+      "easy": "Easy",
+      "keys": "Keys 1, 2, 3 or ← ↓ →, or swipe the card",
+      "example": "Example",
+      "emptyTitle": "Nothing due right now",
+      "emptyLine": "Come back later to keep your cards fresh, or take a quiz to stay sharp.",
+      "takeQuiz": "Take a quiz",
+      "loadError": "Your cards could not load.",
+      "saveError": "That rating could not be saved."
+    }
+  },
+  "exercise": {
+    "leave": "Leave",
+    "progress": "{{done}} of {{total}}",
+    "keys_one": "Key 1",
+    "keys_other": "Keys 1 to {{count}}",
+    "end": {
+      "title": "Session done",
+      "right_one": "{{count}} of {{total}} right",
+      "right_other": "{{count}} of {{total}} right",
+      "review_one": "{{count}} to review",
+      "review_other": "{{count}} to review",
+      "reviewNone": "Nothing to review",
+      "again": "Again"
     }
   },
   "kit": {

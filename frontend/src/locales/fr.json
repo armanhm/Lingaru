@@ -1398,7 +1398,35 @@
     },
     "srs": {
       "title": "Cartes mémoire",
-      "subtitle": "Répétition espacée pour le vocabulaire déjà rencontré."
+      "subtitle": "Répétition espacée pour le vocabulaire déjà rencontré.",
+      "reveal": "Voir la réponse",
+      "revealHint": "ou appuie sur Espace",
+      "rate": "Note cette carte",
+      "again": "Encore",
+      "hard": "Difficile",
+      "easy": "Facile",
+      "keys": "Touches 1, 2, 3 ou ← ↓ →, ou fais glisser la carte",
+      "example": "Exemple",
+      "emptyTitle": "Rien à revoir pour l'instant",
+      "emptyLine": "Reviens plus tard pour garder tes cartes en tête, ou fais un quiz pour rester en forme.",
+      "takeQuiz": "Faire un quiz",
+      "loadError": "Tes cartes n'ont pas pu se charger.",
+      "saveError": "Cette note n'a pas pu être enregistrée."
+    }
+  },
+  "exercise": {
+    "leave": "Quitter",
+    "progress": "{{done}} sur {{total}}",
+    "keys_one": "Touche 1",
+    "keys_other": "Touches 1 à {{count}}",
+    "end": {
+      "title": "Séance terminée",
+      "right_one": "{{count}} réponse juste sur {{total}}",
+      "right_other": "{{count}} réponses justes sur {{total}}",
+      "review_one": "{{count}} à revoir",
+      "review_other": "{{count}} à revoir",
+      "reviewNone": "Rien à revoir",
+      "again": "Recommencer"
     }
   },
   "kit": {

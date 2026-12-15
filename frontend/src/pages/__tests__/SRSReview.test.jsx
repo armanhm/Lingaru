@@ -1,0 +1,239 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import appSource from "../../App.jsx?raw";
+import i18n from "../../i18n";
+import en from "../../locales/en.json";
+import fr from "../../locales/fr.json";
+
+const authValue = {
+  user: { username: "camille", mode: "general", target_language: "fr", preferences: { flashcard_count: 20 } },
+  logout: vi.fn(),
+};
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
+vi.mock("../../components/OnboardingModal", () => ({ default: () => null }));
+vi.mock("../../api/progress", () => ({
+  getSRSDueCards: vi.fn(),
+  submitSRSReview: vi.fn(() => Promise.resolve({ data: {} })),
+}));
+vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
+
+import { getSRSDueCards, submitSRSReview } from "../../api/progress";
+import Layout from "../../components/Layout";
+import Surface from "../../components/shell/Surface";
+import SRSReview from "../SRSReview";
+
+const CARDS = [
+  { id: 11, french: "la bibliothèque", english: "library", pronunciation: "bi.bli.jɔ.tɛk", example_sentence: "J'emprunte trois livres." },
+  { id: 12, french: "le marché", english: "market", pronunciation: "", example_sentence: "" },
+  { id: 13, french: "la gare", english: "station", pronunciation: "", example_sentence: "" },
+];
+
+function due(cards = CARDS) {
+  getSRSDueCards.mockResolvedValue({ data: { cards, count: cards.length } });
+}
+
+// The page as App.jsx routes it: on the sky, in focus, inside the shell.
+function open() {
+  return render(
+    <MemoryRouter initialEntries={["/practice/srs"]}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="practice/srs" element={<Surface sky focus><SRSReview /></Surface>} />
+          <Route path="practice" element={<p>Practice hub</p>} />
+          <Route path="practice/quiz/random" element={<p>Random quiz</p>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const word = (text) => screen.findByText(text, { selector: "[data-card-front]" });
+const rated = () => submitSRSReview.mock.calls.map(([id, quality]) => [id, quality]);
+
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+  vi.clearAllMocks();
+  // jsdom has no pointer capture.
+  Element.prototype.setPointerCapture = vi.fn();
+});
+
+describe("Flashcards", () => {
+  it("Space/Enter reveal, ArrowLeft/Down/Right rate 1/3/5, keys 1/2/3 rate the same", async () => {
+    const user = userEvent.setup();
+    due([...CARDS, { id: 14, french: "le pont", english: "bridge" }, { id: 15, french: "la rue", english: "street" }, { id: 16, french: "le parc", english: "park" }]);
+    open();
+
+    // Space reveals, then the arrows rate.
+    await word("la bibliothèque");
+    expect(screen.queryByText("library")).toBeNull();
+    await user.keyboard(" ");
+    expect(screen.getByText("library")).toBeInTheDocument();
+    await user.keyboard("{ArrowLeft}");
+    await word("le marché");
+    await user.keyboard("{Enter}");
+    await user.keyboard("{ArrowDown}");
+    await word("la gare");
+    await user.keyboard(" {ArrowRight}");
+    // Keys 1, 2, 3 are Again, Hard, Easy.
+    await word("le pont");
+    await user.keyboard(" 1");
+    await word("la rue");
+    await user.keyboard(" 2");
+    await word("le parc");
+    await user.keyboard(" 3");
+    await screen.findByRole("heading", { name: en.exercise.end.title });
+    expect(rated()).toEqual([[11, 1], [12, 3], [13, 5], [14, 1], [15, 3], [16, 5]]);
+  });
+
+  it("keys do nothing to rate before the answer shows", async () => {
+    const user = userEvent.setup();
+    due();
+    open();
+    await word("la bibliothèque");
+    await user.keyboard("{ArrowRight}3");
+    expect(submitSRSReview).not.toHaveBeenCalled();
+    expect(screen.queryByRole("group", { name: en.practice.srs.rate })).toBeNull();
+  });
+
+  it("the reveal and the ratings are buttons too", async () => {
+    const user = userEvent.setup();
+    due();
+    open();
+    await word("la bibliothèque");
+    await user.click(screen.getByRole("button", { name: en.practice.srs.reveal }));
+    const ratings = screen.getByRole("group", { name: en.practice.srs.rate });
+    await user.click(within(ratings).getByRole("button", { name: en.practice.srs.hard }));
+    await word("le marché");
+    expect(rated()).toEqual([[11, 3]]);
+  });
+
+  it("swipe directions still rate", async () => {
+    due();
+    open();
+    const swipe = async (front, dx, dy) => {
+      await word(front);
+      fireEvent.keyDown(window, { key: " " });
+      const card = screen.getByRole("region", { name: front });
+      fireEvent.pointerDown(card, { clientX: 200, clientY: 200, pointerId: 1 });
+      fireEvent.pointerMove(card, { clientX: 200 + dx, clientY: 200 + dy, pointerId: 1 });
+      fireEvent.pointerUp(card, { clientX: 200 + dx, clientY: 200 + dy, pointerId: 1 });
+    };
+    await swipe("la bibliothèque", 120, 0); // right: Easy
+    await swipe("le marché", -120, 0); // left: Again
+    await swipe("la gare", 0, 120); // down: Hard
+    await screen.findByRole("heading", { name: en.exercise.end.title });
+    expect(rated()).toEqual([[11, 5], [12, 1], [13, 3]]);
+  });
+
+  it("a short drag snaps back and rates nothing", async () => {
+    due();
+    open();
+    await word("la bibliothèque");
+    fireEvent.keyDown(window, { key: " " });
+    const card = screen.getByRole("region", { name: "la bibliothèque" });
+    fireEvent.pointerDown(card, { clientX: 200, clientY: 200, pointerId: 1 });
+    fireEvent.pointerMove(card, { clientX: 240, clientY: 210, pointerId: 1 });
+    fireEvent.pointerUp(card, { clientX: 240, clientY: 210, pointerId: 1 });
+    expect(submitSRSReview).not.toHaveBeenCalled();
+    expect(card.style.transform).toContain("translate(0px, 0px)");
+  });
+
+  it("nothing due shows the calm empty state", async () => {
+    due([]);
+    open();
+    expect(await screen.findByRole("heading", { name: en.practice.srs.emptyTitle })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: en.common.backToPractice })).toHaveAttribute("href", "/practice");
+    expect(screen.getByRole("link", { name: en.practice.srs.takeQuiz })).toHaveAttribute("href", "/practice/quiz/random");
+    // Leave stays, so the learner is never stuck without the menu.
+    expect(screen.getByRole("link", { name: en.exercise.leave })).toHaveAttribute("href", "/practice");
+  });
+
+  it("the end shows the summary with Again and Back to Practice", async () => {
+    const user = userEvent.setup();
+    due();
+    open();
+    await word("la bibliothèque");
+    await user.keyboard(" 3"); // Easy: right
+    await word("le marché");
+    await user.keyboard(" 2"); // Hard: to review
+    await word("la gare");
+    await user.keyboard(" 1"); // Again: to review
+    await screen.findByRole("heading", { name: en.exercise.end.title });
+    expect(screen.getByText("1 of 3 right")).toBeInTheDocument();
+    expect(screen.getByText("2 to review")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: en.common.backToPractice })).toHaveAttribute("href", "/practice");
+
+    // Again restarts the due queue: the cards are asked for anew.
+    expect(getSRSDueCards).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("link", { name: en.exercise.end.again }));
+    await word("la bibliothèque");
+    expect(getSRSDueCards).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("0 of 3")).toBeInTheDocument();
+  });
+
+  it("shows progress in the bar and leaves with Escape", async () => {
+    const user = userEvent.setup();
+    due();
+    open();
+    await word("la bibliothèque");
+    expect(screen.getByText("0 of 3")).toBeInTheDocument();
+    await user.keyboard(" 3");
+    await word("le marché");
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(await screen.findByText("Practice hub")).toBeInTheDocument();
+  });
+
+  it("speaks French with tu", async () => {
+    await i18n.changeLanguage("fr");
+    due();
+    open();
+    await word("la bibliothèque");
+    expect(screen.getByRole("link", { name: "Quitter" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: fr.practice.srs.reveal })).toBeInTheDocument();
+    expect(Object.keys(fr.practice.srs).sort()).toEqual(Object.keys(en.practice.srs).sort());
+    const dash = String.fromCodePoint(0x2014);
+    for (const strings of [en.practice.srs, fr.practice.srs, en.exercise, fr.exercise]) {
+      expect(JSON.stringify(strings)).not.toContain(dash);
+    }
+    expect(JSON.stringify(fr.practice.srs)).not.toMatch(/\bvous\b|\bvotre\b|\bvos\b/i);
+  });
+
+  it("sits on the sky with focus chrome", async () => {
+    // App.jsx: the route declares <Surface sky focus>, outside the column group.
+    const shellRoutes = appSource.slice(appSource.indexOf("<Layout />"), appSource.lastIndexOf('path="*"'));
+    expect(shellRoutes).toContain('<Route path="practice/srs" element={<Surface sky focus><SRSReview /></Surface>} />');
+    const groupStart = shellRoutes.search(/<Route element=\{[^}]*\}>/);
+    const groupEnd = shellRoutes.indexOf("</Route>", groupStart);
+    const at = shellRoutes.indexOf('path="practice/srs"');
+    expect(at < groupStart || at > groupEnd).toBe(true);
+
+    due();
+    open();
+    await word("la bibliothèque");
+    expect(document.querySelector("header")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: en.layout.mainNav })).toBeNull();
+    expect(screen.getByRole("main").querySelector(".page-sheet")).toBeNull();
+    expect(document.documentElement.dataset.chrome).toBe("focus");
+    expect(screen.getByRole("region", { name: "la bibliothèque" })).toHaveClass("glass");
+  });
+
+  it("cards that cannot load say so, with Leave still there", async () => {
+    getSRSDueCards.mockRejectedValue(new Error("offline"));
+    open();
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.practice.srs.loadError);
+    expect(screen.getByRole("link", { name: en.exercise.leave })).toHaveAttribute("href", "/practice");
+  });
+
+  it("a rating that cannot be saved says so", async () => {
+    const user = userEvent.setup();
+    due();
+    submitSRSReview.mockRejectedValueOnce(new Error("offline"));
+    open();
+    await word("la bibliothèque");
+    await user.keyboard(" 3");
+    await waitFor(() => expect(screen.getByText(en.practice.srs.saveError)).toBeInTheDocument());
+  });
+});

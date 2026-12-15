@@ -110,6 +110,9 @@ export default function App({ sky = null }) {
           <Route path="dictionary" element={<Surface><Dictionary /></Surface>} />
           <Route path="news/:id" element={<Surface><NewsArticle /></Surface>} />
           <Route path="assistant" element={<Surface fill><Assistant /></Surface>} />
+          {/* Exercises sit on the sky in focus: the header and the menu step
+             aside, and the page's own bar leads back. */}
+          <Route path="practice/srs" element={<Surface sky focus><SRSReview /></Surface>} />
           {/* The rest keep the padded column inside the sheet: one plain
              Surface for the group. */}
           <Route element={<Surface><ColumnPage /></Surface>}>
@@ -123,7 +126,6 @@ export default function App({ sky = null }) {
             <Route path="news" element={<News />} />
             <Route path="agents" element={<Agents />} />
             <Route path="agents/:slug" element={<AgentRun />} />
-            <Route path="practice/srs" element={<SRSReview />} />
             <Route path="practice/conjugation" element={<ConjugationDrill />} />
             <Route path="progress/mistakes" element={<MistakeJournal />} />
             <Route path="our-notes" element={<OurNotes />} />

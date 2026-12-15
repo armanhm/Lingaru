@@ -40,6 +40,7 @@ vi.mock("../pages/LessonDetail", () => page("Lesson"));
 vi.mock("../pages/GrammarHub", () => page("Grammar hub"));
 vi.mock("../pages/GrammarLibrary", () => page("Grammar library"));
 vi.mock("../pages/GrammarTopic", () => page("Grammar topic"));
+vi.mock("../pages/GrammarDrill", () => page("Grammar drill"));
 vi.mock("../pages/dictionary", () => page("Dictionary"));
 vi.mock("../pages/Assistant", () => page("Assistant"));
 vi.mock("../pages/NewsArticle", () => page("News article"));
@@ -113,12 +114,12 @@ describe("App routes: the glass sheet and the column", () => {
     expect(column()).not.toBeNull();
   });
 
-  it("fills the sheet on pages with parameters while their front pages keep the column", async () => {
+  it("fills the sheet on pages with parameters while their column neighbours keep the column", async () => {
     const pairs = [
       ["/topics/1", "Topic page", "/topics", "Topics page"],
       ["/lesson/5", "Lesson page", "/topics", "Topics page"],
-      ["/grammar/library", "Grammar library page", "/grammar", "Grammar hub page"],
-      ["/grammar/topics/passe-compose", "Grammar topic page", "/grammar", "Grammar hub page"],
+      ["/grammar/library", "Grammar library page", "/grammar/drill/3", "Grammar drill page"],
+      ["/grammar/topics/passe-compose", "Grammar topic page", "/grammar/drill/3", "Grammar drill page"],
     ];
     for (const [full, fullText, front, frontText] of pairs) {
       let view = renderAt(full);
@@ -143,6 +144,13 @@ describe("App routes: the glass sheet and the column", () => {
     expect(await screen.findByText("News page")).toBeInTheDocument();
     expect(column()).toContainElement(screen.getByText("News page"));
     view.unmount();
+  });
+
+  it("puts Grammar, the Library pilot, on the sky, outside the column", async () => {
+    renderAt("/grammar");
+    expect(await screen.findByText("Grammar hub page")).toBeInTheDocument();
+    expect(sheet()).toBeNull();
+    expect(column()).toBeNull();
   });
 
   it("non-redesigned pages sit on the glass sheet: /settings does, /today does not", async () => {

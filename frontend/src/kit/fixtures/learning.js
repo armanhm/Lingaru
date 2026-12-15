@@ -83,6 +83,42 @@ const NEWS_ARTICLE = {
   ],
 };
 
+// Grammar (/grammar), so the Library pattern can be checked in a frame:
+// mastery is 0 to 100 as the API sends it, every status shows once.
+const grammarTopic = (id, slug, title, category, status, mastery, cefr_level = "B1") => ({
+  id, slug, title, summary: "", cefr_level, formula: "", drill_count: 8, mastery, status,
+  category_slug: category.slug, category_name: category.name, category_icon: "",
+});
+const TENSES = { slug: "temps", name: "Les temps" };
+const PRONOUNS = { slug: "pronoms", name: "Les pronoms" };
+const MOODS = { slug: "modes", name: "Les modes" };
+const GRAMMAR_TOPICS = [
+  grammarTopic(1, "passer-etre-avoir", "Passer avec être ou avoir", TENSES, "mastered", 92),
+  grammarTopic(2, "plus-que-parfait", "Le plus-que-parfait", TENSES, "not_started", 0),
+  grammarTopic(3, "imparfait-passe-compose", "L'imparfait ou le passé composé", TENSES, "learning", 38),
+  grammarTopic(4, "pronoms-y-en", "Les pronoms y et en", PRONOUNS, "practiced", 64),
+  grammarTopic(5, "pronoms-relatifs", "Les pronoms relatifs dont et où", PRONOUNS, "not_started", 0, "B2"),
+  grammarTopic(6, "subjonctif-present", "Le subjonctif présent", MOODS, "learning", 45),
+  grammarTopic(7, "conditionnel", "Le conditionnel présent", MOODS, "practiced", 71),
+  grammarTopic(8, "adverbes-ment", "Les adverbes en -ment", MOODS, "learning", 25, "A2"),
+];
+const grammarCategory = (id, category) => {
+  const topics = GRAMMAR_TOPICS.filter((tp) => tp.category_slug === category.slug);
+  return {
+    id, name: category.name, slug: category.slug, icon: "",
+    topic_count: topics.length,
+    mastered_count: topics.filter((tp) => tp.status === "mastered").length,
+    avg_mastery: 0,
+  };
+};
+const GRAMMAR_HUB = {
+  categories: [grammarCategory(1, TENSES), grammarCategory(2, PRONOUNS), grammarCategory(3, MOODS)],
+  recommended_topic: GRAMMAR_TOPICS[5],
+  total_topics: GRAMMAR_TOPICS.length,
+  total_mastered: 1,
+  due_for_review: 3,
+};
+
 const AGENT = {
   slug: "tuteur",
   name: "Tuteur de conjugaison",
@@ -103,6 +139,8 @@ export const learningRoutes = [
   { method: "get", path: "/content/vocabulary/random/", reply: ({ learner }) => WORDS[learner] },
   { method: "get", path: /^\/news\/\d+\/$/, reply: () => NEWS_ARTICLE },
   { method: "post", path: /^\/news\/\d+\/interact\/$/, reply: () => ({}) },
+  { method: "get", path: "/grammar/hub/", reply: () => GRAMMAR_HUB },
+  { method: "get", path: "/grammar/topics/", reply: () => GRAMMAR_TOPICS },
   // One made-up agent, so /agents/<slug> can be checked in a frame (the
   // composer above the menu).
   { method: "get", path: /^\/agents\/[^/]+\/$/, reply: () => AGENT },

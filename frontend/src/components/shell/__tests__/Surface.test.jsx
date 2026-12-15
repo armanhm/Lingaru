@@ -266,6 +266,10 @@ describe("Surface: the route table", () => {
     for (const path of ["settings", "progress", "assistant", "today/review"]) expect(sky[path], path).toBe(false);
     // The pilots moved onto the sky: the news article reads on its own sheet there.
     expect(sky["news/:id"]).toBe(true);
+    // Grammar is the Library pilot: on the sky, so outside the column group.
+    const grammar = routeElements().find((r) => r.path === "grammar");
+    expect(grammar.element).toMatch(/^<Surface sky>/);
+    expect(grammar.inGroup).toBe(false);
     // On the sky only the menu's room sits between the page and main, as before.
     renderPage({ sky: true });
     const room = screen.getByText("page body").parentElement;

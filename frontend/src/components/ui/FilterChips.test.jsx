@@ -26,6 +26,15 @@ describe("FilterChips", () => {
     expect(onChange).toHaveBeenCalledWith("b");
   });
 
+  it("on the sky, chips are glass with fg text and the pressed one solid accent", () => {
+    render(<FilterChips label="Levels" options={options} value="a" onChange={() => {}} surface="sky" />);
+    const one = screen.getByRole("button", { name: "Un" });
+    const two = screen.getByRole("button", { name: "Deux" });
+    expect(one).toHaveClass("bg-accent", "text-on-accent", "focus-visible:ring-offset-canvas");
+    expect(two).toHaveClass("glass", "text-fg");
+    for (const b of [one, two]) expect(b.className).not.toMatch(/text-fg-2|text-accent-strong|bg-accent\/10/);
+  });
+
   it("has a text-tab variant that keeps the same rules", () => {
     render(<FilterChips label="Topics" options={options} value="b" onChange={() => {}} variant="tabs" surface="newsprint" />);
     const two = screen.getByRole("button", { name: "Deux" });

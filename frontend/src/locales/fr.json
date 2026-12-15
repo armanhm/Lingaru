@@ -883,22 +883,21 @@
 
   "grammar": {
     "title": "Booster de grammaire",
-    "description": "Une bibliothèque de sujets de grammaire française, avec des exercices ciblés qui s'adaptent à ce que vous savez déjà.",
     "loading": "Chargement des sujets de grammaire…",
     "error": "Impossible de charger les sujets de grammaire.",
-    "topicsCaption": "Sujets",
-    "masteredCaption": "Maîtrisés",
     "dueCaption": "À réviser",
     "recommended": {
       "new": "Recommandé pour vous",
       "continue": "Continuer avec",
       "refresh": "À revoir aujourd'hui"
     },
-    "open": "Ouvrir",
-    "openTopic": "Ouvrir {{title}}",
-    "shelfLabel": "Catégories de grammaire",
     "topics_one": "{{count}} sujet",
     "topics_other": "{{count}} sujets",
+    "masteredLine_one": "{{count}} sujet maîtrisé sur {{total}}",
+    "masteredLine_other": "{{count}} sujets maîtrisés sur {{total}}",
+    "categoriesLabel": "Catégories de grammaire",
+    "topicsLabel": "Sujets de grammaire",
+    "browseCategory": "Parcours {{name}} dans la bibliothèque",
     "noCategories": "Pas encore de contenu de grammaire. Revenez bientôt.",
     "browseAll": "Voir tous les sujets",
     "back": "Booster de grammaire",

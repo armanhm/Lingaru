@@ -883,22 +883,21 @@
 
   "grammar": {
     "title": "Grammar Booster",
-    "description": "A library of French grammar topics, with focused drills that adapt to what you already know.",
     "loading": "Loading grammar topics…",
     "error": "We could not load the grammar topics.",
-    "topicsCaption": "Topics",
-    "masteredCaption": "Mastered",
     "dueCaption": "Due to review",
     "recommended": {
       "new": "Recommended for you",
       "continue": "Continue with",
       "refresh": "Refresh today"
     },
-    "open": "Open",
-    "openTopic": "Open {{title}}",
-    "shelfLabel": "Grammar categories",
     "topics_one": "{{count}} topic",
     "topics_other": "{{count}} topics",
+    "masteredLine_one": "{{count}} of {{total}} topics mastered",
+    "masteredLine_other": "{{count}} of {{total}} topics mastered",
+    "categoriesLabel": "Grammar categories",
+    "topicsLabel": "Grammar topics",
+    "browseCategory": "Browse {{name}} in the library",
     "noCategories": "No grammar content yet. Check back soon.",
     "browseAll": "Browse all topics",
     "back": "Grammar Booster",

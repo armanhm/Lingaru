@@ -7,19 +7,18 @@ import { useAuth } from "../contexts/AuthContext";
 import AudioPlayButton from "../components/AudioPlayButton";
 import { fullDate } from "../lib/frenchDate";
 import {
-  Button,
   Example,
   Formula,
   MarginNote,
   Prose,
   SheetHeading,
-  Skeleton,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
   cx,
 } from "../components/ui";
+import { PageState } from "../components/patterns";
 import { MarkedText, READING_FOCUS, ReadingMeta, ReadingSheet, ReadingTools } from "../components/patterns/reading";
 
 /*
@@ -163,10 +162,7 @@ function ArticleSheet({ id }) {
   if (failed) {
     return (
       <ReadingSheet back={back}>
-        <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-fg focus:outline-hidden">
-          {t("news.articleError")}
-        </p>
-        <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
+        <PageState kind="error" on="panel" message={t("news.articleError")} onRetry={retry} messageRef={messageRef} />
       </ReadingSheet>
     );
   }
@@ -174,14 +170,7 @@ function ArticleSheet({ id }) {
   if (!article) {
     return (
       <ReadingSheet back={back}>
-        <div role="status" aria-live="polite">
-          <span className="sr-only">{t("news.loadingArticle")}</span>
-          <div aria-hidden="true">
-            <Skeleton className="mb-5 h-10 w-2/3 rounded-sm" />
-            <Skeleton className="mb-3 h-4 w-full rounded-sm" />
-            <Skeleton className="h-24 w-full rounded-sm" />
-          </div>
-        </div>
+        <PageState kind="loading" on="panel" message={t("news.loadingArticle")} />
       </ReadingSheet>
     );
   }

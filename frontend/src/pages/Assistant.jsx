@@ -12,6 +12,7 @@ import { deleteMemoryNote, getMemoryCount, listMemoryNotes } from "../api/memory
 import useVoiceRecorder from "../hooks/useVoiceRecorder";
 import { useAuth } from "../contexts/AuthContext";
 import { cx } from "../components/ui";
+import { PageState } from "../components/patterns";
 import { CHAT_PAGE, CHAT_TOOL, ChatSideList, ChatThread, Composer } from "../components/patterns/chat";
 import {
   AGENTS,
@@ -408,15 +409,10 @@ export default function Assistant() {
     "aria-controls": mentionOpen ? mentionListId : undefined,
     "aria-activedescendant": mentionOpen ? `${mentionListId}-${mentionMatches[mentionIndex]?.key}` : undefined,
   };
-  const errorPanel = error && (
-    <div
-      role="alert"
-      className="glass flex items-start gap-2 rounded-2xl px-4 py-3 text-small text-err animate-shake motion-reduce:animate-none"
-    >
-      <svg aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-5a1 1 0 102 0v-1a1 1 0 10-2 0v1zm0-7a1 1 0 012 0v3a1 1 0 11-2 0V6z" clipRule="evenodd" /></svg>
-      <span>{error}</span>
-    </div>
-  );
+  // A message that failed to send, a refused microphone, a chat that would
+  // not open: one line in the thread, on its own glass. Sending again is the
+  // retry, so there is no Retry button.
+  const errorPanel = error && <PageState kind="error" message={error} />;
 
   const composer = (
     <Composer

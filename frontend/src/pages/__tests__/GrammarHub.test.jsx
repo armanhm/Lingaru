@@ -189,7 +189,11 @@ describe("GrammarHub", () => {
   it("shows a message and Retry when the hub fails, then loads on retry", async () => {
     api.getGrammarHub.mockRejectedValueOnce(new Error("boom"));
     renderPage();
-    expect(await screen.findByRole("alert")).toHaveTextContent("We could not load the grammar topics.");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("We could not load the grammar topics.");
+    // The shared state piece on the sky: its own glass, the error colour.
+    expect(alert).toHaveClass("text-err");
+    expect(alert.closest("[data-page-state='error']")).toHaveClass("glass");
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("list", { name: "Grammar topics" })).toBeInTheDocument();
     expect(api.getGrammarHub).toHaveBeenCalledTimes(2);
@@ -214,8 +218,9 @@ describe("GrammarHub", () => {
   it("shows the tiles' loading line while the topics load after the hub", async () => {
     api.getGrammarTopics.mockReturnValue(new Promise(() => {}));
     renderPage();
-    expect(await screen.findByRole("status")).toHaveTextContent("Loading topics");
-    expect(screen.getByText("7 of 12 topics mastered")).toBeInTheDocument();
+    // The hub first (its own loading line is gone), then the tiles' line.
+    expect(await screen.findByText("7 of 12 topics mastered")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading topics");
   });
 
   it("reads in French with tu, the same keys, and no em-dash", async () => {

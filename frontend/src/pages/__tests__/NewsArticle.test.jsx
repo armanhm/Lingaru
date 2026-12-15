@@ -229,11 +229,24 @@ describe("NewsArticle", () => {
   it("shows a message and Retry when the request fails, and Retry loads the article", async () => {
     h.getNewsArticle.mockRejectedValueOnce(new Error("boom"));
     renderPage();
-    expect(await screen.findByRole("alert")).toHaveTextContent("We could not load this article.");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("We could not load this article.");
+    // The shared state piece, inside the sheet: the error colour, no box of its own.
+    expect(alert).toHaveClass("text-err");
+    expect(alert.closest("[data-page-state]")).not.toHaveClass("glass");
     expect(screen.getByRole("link", { name: "Back to news" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Le titre du jour" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Le titre du jour" })).toHaveFocus();
     await waitFor(() => expect(h.getNewsArticle).toHaveBeenCalledTimes(2));
+  });
+
+  it("says it is loading the article, in one quiet line on the sheet", async () => {
+    h.getNewsArticle.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    const line = screen.getByRole("status");
+    expect(line).toHaveTextContent(en.news.loadingArticle);
+    expect(line).toHaveAttribute("data-page-state", "loading");
+    expect(screen.getByRole("link", { name: "Back to news" })).toBeInTheDocument();
   });
 
   it("marks the vocabulary and expressions in the French text, first occurrence only", async () => {

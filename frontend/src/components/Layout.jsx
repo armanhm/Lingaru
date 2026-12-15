@@ -9,22 +9,18 @@ import PageErrorBoundary from "./PageErrorBoundary";
 import GlassMenu from "./shell/GlassMenu";
 import DictionarySearch from "./shell/DictionarySearch";
 import { FOCUS_SKIP_TARGET, ShellChromeProvider } from "./shell/surfaceContext";
+import { PageState } from "./patterns";
 
 // The routed page. Pages load on demand, so one quiet line stands in until
-// the chunk arrives; the shell around it stays put. A page that cannot load
+// the chunk arrives (PageState, on the sky); the shell around it stays put. A page that cannot load
 // or render shows one sentence and Reload instead of a blank screen. Both
 // sit outside the page's Surface, so on the sky: they use on-sky text (fg).
 function PageOutlet() {
-  const { t } = useTranslation();
   const { pathname } = useLocation();
   return (
     <PageErrorBoundary resetKey={pathname}>
       <Suspense
-        fallback={
-          <p role="status" className="py-16 text-center text-small text-fg">
-            {t("common.loading")}
-          </p>
-        }
+        fallback={<PageState kind="loading" className="py-16 text-center" />}
       >
         <Outlet />
       </Suspense>

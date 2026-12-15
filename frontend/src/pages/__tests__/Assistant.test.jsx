@@ -402,7 +402,11 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     renderPage();
     await resumed();
     await user.click(screen.getByRole("button", { name: en.assistant.composer.voice }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(en.assistant.errors.micDenied);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(en.assistant.errors.micDenied);
+    // The shared state piece in the thread: its own glass, the error colour.
+    expect(alert).toHaveClass("text-err");
+    expect(alert.closest("[data-page-state='error']")).toHaveClass("glass");
   });
 
   it("Erreurs drawer and corrections: empty at first, then each correction in the bubble and the drawer", async () => {

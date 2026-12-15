@@ -6,7 +6,7 @@ import { getGrammarHub, getGrammarTopics } from "../api/grammar";
 import { useAuth } from "../contexts/AuthContext";
 import { isAvailable } from "../lib/featureAvailability";
 import { ComingSoonBadge } from "../components/ui/ComingSoonBadge";
-import { Button } from "../components/ui";
+import { PageState } from "../components/patterns";
 import {
   ContinueCard,
   LIBRARY_PAGE,
@@ -133,31 +133,9 @@ export default function GrammarHub() {
 
   let body;
   if (failed) {
-    body = (
-      <div className="glass rounded-panel px-5 py-5 sm:px-6">
-        <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-body text-fg focus:outline-hidden">
-          {t("grammar.error")}
-        </p>
-        <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
-      </div>
-    );
+    body = <PageState kind="error" message={t("grammar.error")} onRetry={retry} messageRef={messageRef} />;
   } else if (hub === null) {
-    body = (
-      <div role="status" aria-live="polite">
-        <span className="sr-only">{t("grammar.loading")}</span>
-        <div aria-hidden="true" className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr]">
-            <div className="glass h-32 animate-pulse rounded-panel motion-reduce:animate-none" />
-            <div className="glass h-32 animate-pulse rounded-panel motion-reduce:animate-none" />
-          </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="glass h-28 animate-pulse rounded-lg motion-reduce:animate-none" />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
+    body = <PageState kind="loading" message={t("grammar.loading")} />;
   } else {
     const started = recommended && recommended.status !== "not_started";
     const percent = Math.round(recommended?.mastery || 0);
@@ -189,32 +167,18 @@ export default function GrammarHub() {
     let tiles;
     if (topicsFailed) {
       tiles = (
-        <div className="glass rounded-panel px-5 py-5 sm:px-6">
-          <p ref={topicsMessageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-body text-fg focus:outline-hidden">
-            {t("grammar.library.error")}
-          </p>
-          <Button variant="secondary" onClick={retryTopics}>{t("common.retry")}</Button>
-        </div>
+        <PageState
+          kind="error"
+          message={t("grammar.library.error")}
+          onRetry={retryTopics}
+          messageRef={topicsMessageRef}
+        />
       );
     } else if (topics === null) {
-      tiles = (
-        <div role="status" aria-live="polite">
-          <span className="sr-only">{t("grammar.library.loading")}</span>
-          <div aria-hidden="true" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="glass h-28 animate-pulse rounded-lg motion-reduce:animate-none" />
-            ))}
-          </div>
-        </div>
-      );
+      tiles = <PageState kind="loading" message={t("grammar.library.loading")} />;
     } else if (categories.length === 0 || all.length === 0 || shown.length === 0) {
-      tiles = (
-        <p className="glass m-0 rounded-panel px-5 py-5 text-body text-fg sm:px-6">
-          {shown.length === 0 && all.length > 0 && categories.length > 0
-            ? t("grammar.library.empty")
-            : t("grammar.noCategories")}
-        </p>
-      );
+      const filtered = shown.length === 0 && all.length > 0 && categories.length > 0;
+      tiles = <PageState kind="empty" message={filtered ? t("grammar.library.empty") : t("grammar.noCategories")} />;
     } else {
       tiles = (
         <TileGrid label={t("grammar.topicsLabel")}>

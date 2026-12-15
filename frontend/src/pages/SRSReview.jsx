@@ -7,6 +7,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { cx } from "../components/ui";
 import { markActivity, clearActivity } from "../hooks/useResumeSession";
 import { SuccessIcon } from "../components/icons";
+import { PageState } from "../components/patterns";
 import {
   ExerciseBar,
   ExerciseCard,
@@ -100,7 +101,8 @@ function FlashcardRound() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);   // { detail from the server, or the key of our line }
+  const [error, setError] = useState(null);   // { detail from the server, or the key of our line, and whether Retry can load again }
+  const [attempt, setAttempt] = useState(0);
   const [reviewedCount, setReviewedCount] = useState(0);
   const [easyCount, setEasyCount] = useState(0);
   const [done, setDone] = useState(false);
@@ -125,17 +127,29 @@ function FlashcardRound() {
         setCards(res.data.cards || []);
         if ((res.data.count ?? res.data.cards?.length ?? 0) === 0) setDone(true);
       })
-      .catch((err) => setError({ detail: err.response?.data?.detail, key: "practice.srs.loadError" }))
+      .catch((err) => setError({ detail: err.response?.data?.detail, key: "practice.srs.loadError", load: true }))
       .finally(() => setLoading(false));
-  }, [flashcardLimit]);
+  }, [flashcardLimit, attempt]);
 
   useEffect(() => {
     if (done) clearActivity();
   }, [done]);
 
+  // Each of these is a step that can take away the focused control, so the
+  // card takes focus once a step was made: the reveal, the next card, the
+  // end, and an error (a save that failed, so the card now holds the error
+  // line). `loading` ends a Retry: the cards, or the error again, take focus.
   useEffect(() => {
     if (steppedRef.current) focusExerciseCard();
-  }, [showAnswer, currentIndex, done, error]);
+  }, [showAnswer, currentIndex, done, error, loading]);
+
+  // The cards could not load: ask for them again (the error line's Retry).
+  const retryLoad = useCallback(() => {
+    steppedRef.current = true;
+    setError(null);
+    setLoading(true);
+    setAttempt((a) => a + 1);
+  }, []);
 
   /* ── advance to next card ───────────────────── */
   const advance = useCallback(() => {
@@ -258,17 +272,17 @@ function FlashcardRound() {
   // The bar stays in every state, so Leave is always there; the body changes.
   let body;
   if (loading) {
-    body = (
-      <p role="status" className="py-16 text-center text-small text-fg">
-        {t("common.loading")}
-      </p>
-    );
+    body = <PageState kind="loading" className="py-16 text-center" />;
   } else if (error) {
     body = (
       <ExerciseCard labelledBy={frontId}>
-        <p id={frontId} role="alert" className="m-0 text-body text-err">
-          {error.detail || t(error.key)}
-        </p>
+        <PageState
+          kind="error"
+          on="panel"
+          id={frontId}
+          message={error.detail || t(error.key)}
+          onRetry={error.load ? retryLoad : undefined}
+        />
       </ExerciseCard>
     );
   } else if (done) {

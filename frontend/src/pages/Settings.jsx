@@ -20,6 +20,7 @@ import {
   Stepper,
   SETTINGS_FIELD,
 } from "../components/patterns/settings";
+import { PageState } from "../components/patterns";
 import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
 import { NCLC_TARGETS, targetBand } from "../lib/tcf";
@@ -277,11 +278,9 @@ function MemoryPanel() {
           )}
 
           {loading ? (
-            <p className="m-0 text-small text-fg-2">…</p>
+            <PageState kind="loading" on="panel" />
           ) : notes.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-line px-6 py-8 text-center">
-              <p className="m-0 mx-auto max-w-sm text-small text-fg-2">{t("settings.memory.empty")}</p>
-            </div>
+            <PageState kind="empty" on="panel" message={t("settings.memory.empty")} />
           ) : (
             CATEGORIES.map((cat) => {
               const items = grouped[cat];

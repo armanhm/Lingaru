@@ -341,6 +341,18 @@ describe("Settings: every field still saves as before", () => {
     expect(screen.getByRole("link", { name: en.settings.security.manageDocuments })).toHaveAttribute("href", "/documents");
   });
 
+  it("memory: a quiet loading line, then the empty line, inside the group", async () => {
+    let answer;
+    listMemoryNotes.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderAt("/settings/memory");
+    const loading = await screen.findByText(en.common.loading);
+    expect(loading).toHaveAttribute("role", "status");
+    expect(loading).toHaveClass("text-fg-2");
+    answer({ data: [] });
+    const empty = await screen.findByText(S.memory.empty);
+    expect(empty.closest("[data-page-state='empty']")).not.toHaveClass("glass");
+  });
+
   it("memory: a note is added, deleted and brought back", async () => {
     const user = userEvent.setup();
     renderAt("/settings/memory");

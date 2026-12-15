@@ -311,8 +311,33 @@ describe("Flashcards", () => {
   it("cards that cannot load say so, with Leave still there", async () => {
     getSRSDueCards.mockRejectedValue(new Error("offline"));
     open();
-    expect(await screen.findByRole("alert")).toHaveTextContent(en.practice.srs.loadError);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(en.practice.srs.loadError);
+    // The shared state piece, in the card: the error colour, the card's name.
+    expect(alert).toHaveClass("text-err");
+    expect(screen.getByRole("region", { name: en.practice.srs.loadError })).toHaveClass("glass");
     expect(screen.getByRole("link", { name: en.exercise.leave })).toHaveAttribute("href", "/practice");
+  });
+
+  it("Retry asks for the cards again, and the card takes focus", async () => {
+    const user = userEvent.setup();
+    getSRSDueCards.mockRejectedValueOnce(new Error("offline"));
+    due();
+    open();
+    await screen.findByRole("alert");
+    await user.click(screen.getByRole("button", { name: en.common.retry }));
+    await word("la bibliothèque");
+    expect(getSRSDueCards).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(screen.getByRole("region", { name: "la bibliothèque" })).toHaveFocus());
+  });
+
+  it("says it is loading in one quiet line on the sky", async () => {
+    getSRSDueCards.mockReturnValue(new Promise(() => {}));
+    open();
+    const line = screen.getByRole("status");
+    expect(line).toHaveTextContent(en.common.loading);
+    expect(line).toHaveClass("text-fg");
+    expect(line).toHaveAttribute("data-page-state", "loading");
   });
 
   it("a rating that cannot be saved says so", async () => {

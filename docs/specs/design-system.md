@@ -76,7 +76,7 @@ Defined as `@utility` rules in `frontend/src/index.css`:
 
 `Layout` puts every page that is not redesigned on one large `page-sheet` with the `rounded-panel` radius: the near-solid sheet fill and the glass edge. It has **no `backdrop-filter`, no overflow clip, no z-index, no isolation, no transform, no filter, no `contain` and no `will-change`**. Any of these would make the sheet the containing block of the pages' `position: fixed` overlays (confirms, drawers, toasts) or a stacking context, which traps them under the glass menu. `Dialog` and `Drawer` panels are portaled, so they keep `glass-sheet`. The shell's scroll area runs to the bottom of the screen, behind the menu (Ruling 14): its content ends with `--menu-clearance` (5.5 rem plus the safe area) of bottom padding, which is also the scroll area's bottom scroll padding, and pointer-events-none fade strips soften its top and bottom edges (§3.6). A page-local fixed bottom bar sits at `bottom: var(--menu-clearance)`.
 
-Redesigned pages (exact paths in `components/shell/places.js`, `REDESIGNED`): `/today` and the four hubs. Every other page except `/` sits on the page sheet; `onGlassSheet(pathname)` says which.
+Which pages sit on the sky and which on the sheet is declared by each page at its route with `<Surface>` (see [Page patterns](#page-patterns)); a route that declares nothing keeps the page sheet. The old path lists (`REDESIGNED`, `onGlassSheet`) are gone.
 
 ### Shape and type
 
@@ -456,6 +456,55 @@ Guarantees by component:
 | `Mark` | The drawing is hidden; the accessible text is the name, then the detail. |
 | `Cover` | The page's `main` landmark and only `h1`; a real `<label>` per input; an error is one `role="alert"` tied to the fields it is about with `aria-invalid` and `aria-describedby`, and focus moves to the first field in error on each failed submit. |
 | Toast | Visible stack is not a live region; separate polite and assertive regions announce each toast once; dismiss button is 44 px. |
+
+## Page patterns
+
+Five patterns turn a page into a calm, personal page on the sky: Exercise, Reading, Library, Chat and Settings. Each is a small set of pieces in `components/patterns/<name>/` (the page keeps its state, data calls and handlers; only its markup moves into the pieces). The design is in `docs/superpowers/specs/2026-12-14-page-patterns-design.md`.
+
+### The Surface declaration
+
+A page declares where it sits at its route in `App.jsx`, with `<Surface>` (`components/shell/Surface.jsx`):
+
+| Declaration | Meaning |
+|---|---|
+| `<Surface>` | The page sheet (a page not yet moved). The default. |
+| `<Surface sky>` | On the sky, no sheet and no `ColumnPage`; the page sets its own width. |
+| `<Surface sky focus>` | On the sky, and the header, the glass menu and both scroll fades step aside; `--menu-clearance` becomes the safe area. For an exercise. |
+| `<Surface sky fill>` | On the sky, filling the scroll area's height. For a chat. (`fill` without `sky` gives a sheet that fills the height.) |
+
+It replaced the path lists (`REDESIGNED`, `onGlassSheet`, `fullHeight` in the Layout) because four place projects would all have edited one shared list. Now each page owns its line. The sheet is drawn while rendering, and `focus` and `fill` reach the Layout through a layout effect, so no page paints a frame on the sheet and then flips. There is one `Surface` per route, never nested. A page's own pieces read it with `useSurface` (`shell/surfaceContext.js`).
+
+### The patterns
+
+| Pattern | Declaration | Pieces and main props |
+|---|---|---|
+| Exercise (`patterns/exercise/`) | `<Surface sky focus>` | `ExerciseBar` (`title`, `done`, `total`, `backTo`), `ExerciseCard` (`labelledBy`), `AnswerButtons` (`options` of `{ key, label, tone, onChoose }`, up to four, `label`, `keysHint`, `disabled`), `ExerciseEnd` (`right`, `total`, `review`, `againTo`, `backTo`), `useExerciseKeys` (`bindings`, `onLeave`), `focusExerciseCard()` |
+| Reading (`patterns/reading/`) | `<Surface sky>` | `ReadingSheet` (`back`, `meta`, `title`, `titleRef`), `ReadingMeta` (`chips`), `MarkedText` (`text`, `items` of `{ text, meaning }`, `lang`, `meaningLang`, `action`), `WordCard`, `ReadingTools` (`listen`, `translation`), `markWords(text, items)` |
+| Library (`patterns/library/`) | `<Surface sky>` | `LibraryHeader` (`eyebrow`, `title`, `line`, `filters`), `ContinueCard` (`label`, `title`, `line`, `progress`, `to`), `StatCard` (`label`, `value`, `action`), `TileGrid` (`label`), `Tile` (`title`, `status`, `progress`, `to`), all inside `LIBRARY_PAGE` |
+| Chat (`patterns/chat/`) | `<Surface sky fill>` | `ChatThread` (`label`, `composer`), `Bubble` (`from` me or tutor, `label`, `action`, `footer`), `Correction` (`wrong`, `right`, `why`), `Composer` (`label`, `sendLabel`, slots `voice`, `tools`, `above`, `hint`), `ChatSideList` (`items`, `onSelect`, `onNew`) |
+| Settings (`patterns/settings/`) | `<Surface sky>` | `SettingsLayout` (`title`, `sections`, `current`, `basePath`, children as a function of the section key), `SettingsGroup` (`title`, `description`, `tone`), `SettingsRow` (`label`, `hint`, `control`, `htmlFor`), `Segmented`, `Stepper` |
+
+### Rules every pattern page follows
+
+- **On-sky text.** Text straight on the sky uses the on-sky tokens (`fg`, `link-sky`), never a muted token; muted tokens are only for glass and sheet. Glass panels, bubbles and cards carry their own contrast.
+- **The learner's bubble** has its own sky layer, the `sky.bubble` token (utility `glass-bubble`). `fg` on it is gated over every phase and weather (`bubbleTextPairs` in the contrast gate). A `Correction` brings its own sheet-filled inset so `err` and `ok` keep their contrast.
+- **The reading sheet** uses `--sheet-fill` with no backdrop filter, like the page sheet, so it never becomes the containing block of a fixed overlay.
+- **Focus.** Every exercise page calls `focusExerciseCard()` itself after a step that removes the control that had focus (a reveal, an answer, the end), but not on first load. Keys: Escape leaves, digits choose answers, and a page binds its own keys through `useExerciseKeys` without reusing another part's keys.
+- **First occurrence marking.** `markWords` marks a word or phrase once, at its first occurrence, whole words only, longest first, ignoring case and accents' composition. Only the text being learned is marked, never its translation. A marked word opens a `WordCard`; its action is the dictionary link (`?word=`).
+- **Bottom bars** sit above the menu (`--menu-clearance`), and nothing a pattern adds creates a containing block for fixed overlays.
+- **Settings sections** live in the URL, `/settings/:section`; on a phone `/settings` is the section list. The width is read while rendering (a media query), so nothing flips after the first paint.
+- A new colour is a token in `tokens.json` and joins `contrastPairs`. WCAG AA on glass, the sheet and the sky, visible keyboard focus on glass, 320 px, reduced motion, English and French strings with identical keys, no emoji, no em-dash.
+
+### The map the place projects follow
+
+| Place | Exercise | Reading | Library | Chat | Settings |
+|---|---|---|---|---|---|
+| Practice | **Flashcards (done)**, Dictation, Pronunciation, Conjugation, Grammar drill, Quiz, Random quiz, the six mini-games, Exam exercise, Today's review | Grammar topic | **Grammar (done)**, Grammar library, Mini-games, Exam prep, Exam section | | |
+| Read | Our notes review | **News article (done)**, Lesson, Our notes detail | News, Discover, Documents, Topics, Topic detail, Our notes | | |
+| Ask | | | Agents | **Assistant (done)**, Agent run | |
+| You | | Public note | Progress, Report, Mistake journal, My notes | | **Settings (done)**, note editor (form parts) |
+
+Login, Register and the not-found page go with the You project. The dictionary page goes with Read. The UI kit has a frame for each of the five finished pages under "Page patterns" (`/practice/srs`, `/news/7`, `/grammar`, `/assistant`, `/settings/profile`).
 
 ## 5. Business rules & invariants
 

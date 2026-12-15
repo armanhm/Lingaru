@@ -153,15 +153,25 @@ This is the current look. The rules are in the [spec](../specs/design-system.md#
 
 #### The shell
 
-`components/shell/` is the shell. The `GlassMenu` is a glass bar at the bottom centre with five places (Today, Practice, Read, Ask, You). `places.js` holds the places, `placeFor(pathname)` (the place a URL belongs to, so deep pages keep their place marked), the hub items and `REDESIGNED` (the pages on the sky). The four hubs (`pages/hubs/`, built from `HubPage` and `HubTile`) are pages of tiles; `hubItemsFor` filters them by language and TCF target and orders them by mode. `DictionarySearch` is a glass button at the top right that opens a dialog to look a word up in place. To add a page to a hub, add it to `HUB_ITEMS` and to `PLACE_PATHS` in `places.js`, and add its label and line to both locale files.
+`components/shell/` is the shell. The `GlassMenu` is a glass bar at the bottom centre with five places (Today, Practice, Read, Ask, You). `places.js` holds the places, `placeFor(pathname)` (the place a URL belongs to, so deep pages keep their place marked) and the hub items. A page says whether it sits on the sky with `<Surface>` at its route (see Page patterns below). The four hubs (`pages/hubs/`, built from `HubPage` and `HubTile`) are pages of tiles; `hubItemsFor` filters them by language and TCF target and orders them by mode. `DictionarySearch` is a glass button at the top right that opens a dialog to look a word up in place. To add a page to a hub, add it to `HUB_ITEMS` and to `PLACE_PATHS` in `places.js`, and add its label and line to both locale files.
 
 #### Today and Progress
 
 Today (`pages/Today.jsx`, `components/today/`) is the home page for every learner: a greeting that follows the day by the live phase, never the pinned look (and "Welcome back" once the session is started), one line that names only the practice still open, the weather, then for French learners a rail beside the session. The rail (`TodayRail`) holds the plan with its progress bar and "you are here" (`aria-current="step"`), the points practised today (`FocusPanel`), three numbers on one panel (`RailStats`: the streak, the flashcards due and the days to the TCF exam, the last hidden without a future exam date) and a compact word of the day; from `lg` it stays in view while the session scrolls when it fits in the visible height (`useFitsInView`), and scrolls with the page when it does not. Below `lg` the rail comes first, then the session. A learner of English gets the greeting, the line and the home panels (streak, flashcards due, word of the day) in a grid, with no rail. The old Dashboard is gone and `/dashboard` redirects to `/today`; its stats live in Progress. The skills dial was removed because it showed invented figures.
 
-#### Making a new page redesigned
+#### Page patterns
 
-Declare its path in `REDESIGNED` in `places.js` so it is not wrapped in the page sheet, build it from glass panels in a page column (`mx-auto w-full max-w-6xl px-4 sm:px-6`), and check it in the kit at every phase and weather.
+Five patterns give pages one calm look on the sky: Exercise, Reading, Library, Chat and Settings (`components/patterns/`). A page picks a pattern, declares its surface at its route and puts its markup into the pattern's pieces. The full table of pieces and props is in the [spec](../specs/design-system.md#page-patterns). The UI kit has a "Page patterns" group with a frame for each of the five finished pages; turn the control bar to see each on a day and a night sky.
+
+**To move a page onto a pattern:**
+
+1. Pick the pattern from the map in the spec (the place projects follow it).
+2. In `App.jsx` wrap the route in `<Surface sky>`, or `<Surface sky focus>` for an exercise, or `<Surface sky fill>` for a chat. Leave `<Surface>` plain for a page not yet moved: it keeps the page sheet.
+3. Replace the page's markup with the pattern's pieces. Keep its state, data calls and handlers; no behaviour is lost (every key, setting and drawer still works).
+4. Text straight on the sky uses `fg` and `link-sky`, never a muted token.
+5. An exercise page calls `focusExerciseCard()` itself after a step that removes the focused control (a reveal, an answer, the end).
+6. A reading page passes the learned text and its `{ text, meaning }` items to `MarkedText`; the first occurrence of each is marked.
+7. Add English and French strings with the same keys, and check the page in the kit at every phase and weather, at 320 px and with reduced motion. A new colour goes in `tokens.json` and in `contrastPairs`.
 
 ### Cahier: the notebook
 

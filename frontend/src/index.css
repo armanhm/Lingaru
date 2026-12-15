@@ -742,6 +742,15 @@
     mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
   }
+  /* ... and once it is scrolled away from its left edge: its start fades. */
+  .scroll-more-start {
+    mask-image: linear-gradient(to right, transparent, #000 2rem);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem);
+  }
+  .scroll-more-start.scroll-more-end {
+    mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  }
 
   /* ── Generated utilities ── */
   @tailwind utilities;

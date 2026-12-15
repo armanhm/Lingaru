@@ -32,8 +32,9 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-7 | Starting a diagnostic session uses up to 12 active topics at `user.target_level`. If there are fewer than 5, it uses 12 random active topics of any level. It returns one random drill per topic that has drills, and 400 if none do. |
 | FR-8 | Submitting an answer to an owned, open session stores a `GrammarAnswer` with the client-reported `is_correct`, and increments `session.score` when true. It returns 404 for another user's session and 400 for a completed one. |
 | FR-9 | Completing a session sets `completed_at`. For drill sessions it applies `update_mastery` and stores `mastery_after`. It awards XP when greater than 0 and calls `check_streak`. Completing an already-completed session returns the stored summary without side effects. |
-| FR-10 | `seed_grammar_booster_fr` validates the JSON and upserts categories by slug (`language="fr"`). It skips topics whose slug exists unless `--force`. `--reset` deletes the FR topics of the file's categories inside a transaction. `--dry-run` writes nothing. |
-| FR-11 | `seed_grammar` upserts its categories and topics by slug and replaces each of its topics' drill items. |
+| FR-10 | `seed_grammar_booster_fr` validates the JSON and upserts categories by slug (`language="fr"`). It skips topics whose slug exists unless `--force`. `--reset` deletes the FR topics of the file's categories inside a transaction, except the drilled starter topics of `seed_grammar`. `--dry-run` writes nothing. |
+| FR-11 | `seed_grammar` upserts the 11 drilled starter topics by slug into the French categories of the JSON (category name, icon and order come from the JSON). `futur-simple` takes its lesson from the JSON and only its drills from the seed. Drill items are matched by prompt inside their topic: kept rows keep their id, rows no longer listed are deleted. |
+| FR-12 | Migration `grammar.0003_fold_starter_topics_into_french_categories` moves the starter topics out of the 6 English-named categories (`tenses`, `pronouns`, `articles`, `negation`, `moods`, `structure`) into the French ones with French lessons, rewrites their English drill prompts in place (and the matching past `core.Attempt` prompts, so trap spotting still skips old spot-the-error answers), keeps topic and drill ids with all mastery, session and answer rows, and deletes the old categories once empty. Reverse is a no-op. |
 
 ## 3. Data model
 
@@ -130,7 +131,7 @@ There are no Celery tasks.
 | Command | Flags | Notes |
 |---|---|---|
 | `seed_grammar_booster_fr` | `--path`, `--force`, `--reset`, `--dry-run` | Loads `data/grammar_booster_fr.json` (path resolved relative to the repo root). Creates no drills. |
-| `seed_grammar` | none | Legacy Python literal seed (categories, topics, drills). Replaces the drills of its topics on each run. |
+| `seed_grammar` | `--path` | Python literal seed of the 11 drilled starter topics, filed in the JSON's French categories. Syncs their drills by prompt. |
 
 ## 7. Dependencies
 
@@ -147,6 +148,6 @@ There are no Celery tasks.
 | D-3 | In the hub, `GrammarMastery` (for the aggregates, `due_for_review` and the recommendation) is not filtered by `topic__language`. |
 | D-4 | Answer grading is reported by the client. XP and session scores are not idempotent: answers are not deduplicated per drill item, `score` is not capped at `total`, and `drill_item_id` is not checked against the session. |
 | D-5 | Query counts: the hub runs one topic query per category, `categories/` runs one count per category, and diagnostic runs one drill query per topic. |
-| D-6 | `seed_grammar` deletes and recreates drills, which sets `GrammarAnswer.drill_item` to NULL in history. |
+| D-6 | `seed_grammar` deletes the drills no longer listed for its topics, which sets `GrammarAnswer.drill_item` to NULL in their history. |
 | D-7 | The status thresholds are duplicated between `models.GrammarMastery.status` and `scoring.status_for`. |
 | D-8 | The `StartSessionView` docstring says "Returns 8-12 drill items", but the code caps at 10 (drill) or 12 (diagnostic). |

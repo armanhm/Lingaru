@@ -26,6 +26,16 @@ describe("FilterChips", () => {
     expect(onChange).toHaveBeenCalledWith("b");
   });
 
+  it("wraps by default, and stays on one line with wrap={false}", () => {
+    const { rerender } = render(<FilterChips label="Levels" options={options} value="a" onChange={() => {}} />);
+    const group = screen.getByRole("group", { name: "Levels" });
+    expect(group).toHaveClass("flex-wrap");
+    expect(group).not.toHaveClass("flex-nowrap");
+    rerender(<FilterChips label="Levels" options={options} value="a" onChange={() => {}} wrap={false} />);
+    expect(group).toHaveClass("flex-nowrap");
+    expect(group).not.toHaveClass("flex-wrap");
+  });
+
   it("on the sky, chips are glass with fg text and the pressed one solid accent", () => {
     render(<FilterChips label="Levels" options={options} value="a" onChange={() => {}} surface="sky" />);
     const one = screen.getByRole("button", { name: "Un" });

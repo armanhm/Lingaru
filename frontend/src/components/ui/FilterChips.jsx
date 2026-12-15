@@ -22,12 +22,13 @@ const FOCUS = "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:r
  * fg text, the pressed one solid accent: both pass over every sky, where the
  * tinted chip's accent text would not.
  * `busy` aria-disables every chip (still focusable) while a request is out.
+ * `wrap` false keeps the chips on one line (for a row that scrolls sideways).
  * Nothing animates.
  */
-export function FilterChips({ label, options, value, onChange, surface = "canvas", busy = false, variant = "chips", className }) {
+export function FilterChips({ label, options, value, onChange, surface = "canvas", busy = false, variant = "chips", wrap = true, className }) {
   const tabs = variant === "tabs";
   return (
-    <div role="group" aria-label={label} className={cx("flex flex-wrap", tabs ? "gap-x-1" : "gap-2", className)}>
+    <div role="group" aria-label={label} className={cx("flex", wrap ? "flex-wrap" : "flex-nowrap", tabs ? "gap-x-1" : "gap-2", className)}>
       {options.map((o) => {
         const selected = Array.isArray(value) ? value.includes(o.key) : o.key === value;
         return (

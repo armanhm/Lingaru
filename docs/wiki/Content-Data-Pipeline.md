@@ -74,7 +74,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `seed_content_en` | content | 5 EN topics, 25 lessons | Skips entirely if **any** EN `Topic` exists |
 | `seed_questions_en` | content | One MCQ per EN vocab item | Skips lessons that already have questions |
 | `seed_conjugations` | progress | "Conjugaison" topic plus conjugation questions | `get_or_create` per question |
-| `seed_grammar` | grammar | Legacy categories, topics **and all drill items** | `update_or_create` by slug; replaces drills |
+| `seed_grammar` | grammar | 11 starter topics **and all drill items**, in the JSON's French categories | `update_or_create` by slug; drills matched by prompt |
 | `seed_exam_exercises`, `seed_exam_all_levels` | exam_prep | CE/CO/EE/EO exercises A1-C2 | `get_or_create(section, level, title)`; edits are not applied |
 | `seed_agents` (`--clear`), `seed_agents_en` (`--force`) | agents | Agent gallery and its EN fields | `update_or_create` by slug / fills empty `_en` fields |
 | `seed_badges` | gamification | Badge definitions | `get_or_create` |
@@ -171,7 +171,7 @@ Every JSON loader supports `--dry-run`. It parses the file, validates the requir
 
 - About 9000 lines of content are still Python literals: `seed_content`, `seed_demo_data`, `seed_extended_content`, `seed_content_en`, `seed_grammar`, `seed_exam_*` and `seed_conjugations`. `_topic_exists`, `_bulk_vocab` and `_bulk_questions` are copy-pasted between `seed_demo_data` and `seed_extended_content`.
 - `seed_exam_exercises` and `seed_exam_all_levels` have identical loader logic, and edits never update existing rows.
-- `grammar_booster_fr.json` has no drills, so drills still come from the legacy `seed_grammar`. The two taxonomies overlap on only one slug.
+- `grammar_booster_fr.json` has no drills, so drills still come from `seed_grammar`. Both seeds file into the same French categories and overlap on one slug (`futur-simple`).
 - `seed_content` and `seed_content_en` skip globally if any (EN) topic exists, so the order matters.
 - JSON loaders ignore `_meta.language` and hard-code `fr`. There are no EN banks.
 - Removing an entry from a bank does not deactivate or delete its row.

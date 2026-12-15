@@ -16,7 +16,7 @@ export function EmptyThread({ eyebrow, text, startersLabel, starters, onPick }) 
 
       <div>
         <p className="mb-3 text-center text-caption font-semibold text-fg">{startersLabel}</p>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 sm:auto-rows-fr sm:grid-cols-2">
           {starters.map((starter, i) => (
             <button
               type="button"

@@ -118,7 +118,7 @@ function ReportSheet() {
       <Overall report={report} />
 
       <h2 className="sr-only">{t("report.bySection")}</h2>
-      <ul role="list" className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2">
+      <ul role="list" className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:auto-rows-fr sm:grid-cols-2">
         {report.sections.map((section) => (
           <SectionTile key={section.skill} section={section} />
         ))}

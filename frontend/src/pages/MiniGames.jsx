@@ -25,14 +25,16 @@ export default function MiniGames() {
         gradient
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Side by side, every card takes the tallest card's height, across rows
+          too, and its footer sits at the bottom. */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 sm:auto-rows-fr lg:grid-cols-3 gap-4">
         {GAMES.map((game, i) => {
           const cardInner = (
             <>
               {/* Gradient top band */}
               <div className={`h-1.5 bg-linear-to-r ${game.gradient}`} />
 
-              <div className="p-5">
+              <div className="flex flex-1 flex-col p-5">
                 <div className="flex items-start justify-end mb-3">
                   <span className="badge-neutral text-[10px]!">{game.tag}</span>
                 </div>
@@ -40,11 +42,11 @@ export default function MiniGames() {
                 <h3 className="text-h4 text-surface-900 dark:text-surface-100 mb-1 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
                   {game.name}
                 </h3>
-                <p className="text-caption text-surface-500 dark:text-surface-400 leading-relaxed">
+                <p className="mb-4 text-caption text-surface-500 dark:text-surface-400 leading-relaxed">
                   {game.description}
                 </p>
 
-                <div className="mt-4 pt-4 border-t border-surface-100 dark:border-surface-800/50 flex items-center justify-between">
+                <div className="mt-auto pt-4 border-t border-surface-100 dark:border-surface-800/50 flex items-center justify-between">
                   <span className="text-caption font-semibold text-primary-600 dark:text-primary-400">
                     Play now
                   </span>
@@ -62,7 +64,7 @@ export default function MiniGames() {
             <Link
               key={game.id}
               to={game.to}
-              className="group relative overflow-hidden card card-hover focus-ring animate-fade-in-up p-0"
+              className="group relative flex h-full flex-col overflow-hidden card card-hover focus-ring animate-fade-in-up p-0"
               style={staggerDelay(i, 60)}
             >
               {cardInner}

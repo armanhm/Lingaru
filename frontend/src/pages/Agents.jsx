@@ -90,7 +90,8 @@ export default function Agents() {
           subtitle="L'administrateur peut en ajouter via le panneau Django."
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        // Side by side, every card takes the tallest card's height, across rows too.
+        <div className="grid grid-cols-1 sm:grid-cols-2 sm:auto-rows-fr lg:grid-cols-3 gap-4">
           {agents.map((a, i) => <AgentCard key={a.slug} agent={a} i={i} />)}
         </div>
       )}

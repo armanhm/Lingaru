@@ -83,7 +83,7 @@ export function SettingsLayout({ title, sections, current, basePath, children })
       </header>
 
       <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <nav aria-label={title} className={cx("lg:sticky lg:top-4", current && "hidden lg:block")}>
+        <nav aria-label={title} className={cx("lg:sticky lg:top-[calc(var(--header-clearance)+1rem)]", current && "hidden lg:block")}>
           <ul className="glass m-0 list-none divide-y divide-line rounded-panel p-1.5 lg:divide-y-0">
             {sections.map((section) => {
               const isCurrent = section.key === current;

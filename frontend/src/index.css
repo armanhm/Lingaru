@@ -493,6 +493,13 @@
 :root {
   --menu-clearance: calc(5.5rem + env(safe-area-inset-bottom));
 }
+/* The space the floating header takes at the top of the screen (0.75rem
+   from the top and 2.75rem tall: the wordmark pill and the search button).
+   The scroll area runs on behind the header and the page starts with this
+   much padding (Layout.jsx), so nothing starts hidden under it. */
+:root {
+  --header-clearance: 3.5rem;
+}
 /* A page in focus (<Surface sky focus>) puts the menu aside (Layout.jsx), so
    only the safe area is left to clear. */
 :root[data-chrome="focus"] {
@@ -703,14 +710,37 @@
     transform: translate(-50%, -50%);
   }
 
-  /* The shell's top fade (Layout): the sky's colour at the top of the screen,
-     the glow over the field as SkyBackdrop paints it, fading out downwards. */
-  .scroll-fade-top {
-    background-image: linear-gradient(
-      to bottom,
-      color-mix(in oklab, var(--sky-glow) calc(var(--sky-glow-opacity) * 85%), var(--sky-field)),
-      transparent
-    );
+  /* The shell's soft top edge (Layout): the page scrolling up behind the
+     header blurs away. Blur alone, faded out downwards by a mask, so the
+     strip has no colour of its own to disagree with the sky. It sits beside
+     main, never around it. Where blur is missing, or "reduce transparency"
+     is on, it is left out (the fallbacks at the end of this layer). */
+  .scroll-blur-top {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    mask-image: linear-gradient(to bottom, #000 35%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
+  }
+
+  /* The shell's scroll area (Layout's main): a thin, translucent scrollbar
+     with no track, so no dark strip runs down the right edge of the sky. */
+  .scroll-area {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--pp-fg) 28%, transparent) transparent;
+  }
+
+  /* A row that scrolls sideways with its scrollbar hidden (touch, wheel and
+     the keyboard, by focusing what is in it, still scroll it). */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  /* Such a row while there is more of it to the right: its end fades out. */
+  .scroll-more-end {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
   }
 
   /* ── Generated utilities ── */
@@ -735,6 +765,9 @@
     .page-sheet {
       background-color: var(--pp-card);
     }
+    .scroll-blur-top {
+      display: none;
+    }
   }
   @media (prefers-reduced-transparency: reduce) {
     .glass,
@@ -751,6 +784,9 @@
     }
     .page-sheet {
       background-color: var(--pp-card);
+    }
+    .scroll-blur-top {
+      display: none;
     }
   }
 

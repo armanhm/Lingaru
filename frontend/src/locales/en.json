@@ -4,6 +4,10 @@
     "code": "en"
   },
 
+  "expandable": {
+    "more": "Show more",
+    "less": "Show less"
+  },
   "common": {
     "save": "Save",
     "saving": "Saving…",
@@ -178,6 +182,18 @@
     "weather": "The weather",
     "practice": "Practice",
     "examples": "Examples",
+    "practiceFold": {
+      "showAll_one": "Show the question",
+      "showAll_other": "Show all {{count}} questions",
+      "answered_one": "{{count}} answered",
+      "answered_other": "{{count}} answered",
+      "show": "Show",
+      "hide": "Hide",
+      "showAnswered_one": "Show the answered question",
+      "showAnswered_other": "Show the {{count}} answered questions",
+      "hideAnswered_one": "Hide the answered question",
+      "hideAnswered_other": "Hide the {{count}} answered questions"
+    },
     "howMade": "How this was made",
     "start": "Start",
     "keyWords": "Key words",

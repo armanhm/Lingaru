@@ -742,7 +742,10 @@ export default function Settings() {
       case "games":
         return (
           <>
-            <p className="m-0 mb-6 ml-1 text-body text-fg">{t("settings.games.intro")}</p>
+            {/* With the section's name on a phone; on a wide screen the list
+                names the section and the first panel stands level with it,
+                so the line is kept for screen readers there. */}
+            <p className="m-0 mb-6 ml-1 text-body text-fg lg:sr-only">{t("settings.games.intro")}</p>
             {GAME_GROUPS.map((game) => (
               <SettingsGroup key={game.key} title={t(`settings.games.groups.${game.key}`)}>
                 {game.rows.map((row) => stepperRow("games", row))}

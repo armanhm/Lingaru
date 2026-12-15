@@ -18,6 +18,7 @@ import { PlanPanel } from "../components/today/PlanPanel";
 import { TodayGreeting } from "../components/today/TodayGreeting";
 import { TodayRail } from "../components/today/TodayRail";
 import { ChevronDownIcon } from "../components/icons";
+import { EXPANDABLE_TOGGLE, Expandable } from "../components/patterns";
 import { isTcfLearner } from "../lib/tcf";
 import { fullDate } from "../lib/frenchDate";
 import { playOnce } from "../lib/playOnce";
@@ -32,8 +33,10 @@ import { Button, Example, Prose, Skeleton, TranslationToggle, cx } from "../comp
  * the points practised today, the streak and flashcards, the exam countdown
  * and the word of the day, and stays in view while the session scrolls when
  * it fits. The session is glass panels: on a first visit a slim strip that
- * asks for the learner's interests, then the article to read, the weather in French, up to eight questions, the
- * examples (once every question is answered), the writing and speaking
+ * asks for the learner's interests, then the article to read, the weather in French, up to eight questions
+ * (a part at a time, see PracticeList), the examples (once every question
+ * is answered; a long text or list shows its first part and the rest on
+ * demand, see Expandable), the writing and speaking
  * items (in any order, beside the questions: they never count towards the
  * score or "done"), and how the session was made (collapsed). Each question, and the text, has an "Ask" panel
  * for a follow-up question to the AI. The server never sends a solution
@@ -163,17 +166,88 @@ function StepList({ label, steps, play }) {
   );
 }
 
-function Translated({ fr, en }) {
+// A long text, or a long list, shows this much and the rest on demand
+// (Expandable, by height): about ten lines of the article, and of the
+// examples about what a laptop screen shows beside the rail.
+const TEXT_HEIGHT = "18rem";
+const LIST_HEIGHT = "30rem";
+
+// The French text, then its translation behind a toggle. With `clamp`, a
+// long text shows its first lines and the rest on demand.
+function Translated({ fr, en, clamp = false }) {
+  const text = (
+    <Prose>
+      <div lang="fr" className="whitespace-pre-line">{fr}</div>
+    </Prose>
+  );
   return (
     <>
-      <Prose>
-        <div lang="fr" className="whitespace-pre-line">{fr}</div>
-      </Prose>
+      {clamp ? <Expandable maxHeight={TEXT_HEIGHT}>{text}</Expandable> : text}
       {en ? (
         <TranslationToggle>
           <div lang="en" className="whitespace-pre-line">{en}</div>
         </TranslationToggle>
       ) : null}
+    </>
+  );
+}
+
+// The questions left to answer that show at once; the rest wait behind
+// "Show all 8 questions".
+const QUESTIONS_SHOWN = 3;
+
+/*
+ * The session's questions, a part at a time (Expandable, by items): the
+ * questions not yet answered, up to three, so the current one (the first
+ * not answered, the plan's "you are here") always shows. Questions answered
+ * before this visit fold into one quiet line ("5 answered", Show); one
+ * answered on this visit stays where it is, with its correction, so nothing
+ * moves under the learner. "Show all 8 questions" opens the rest, and the
+ * question that holds focus is never hidden. The open states last while
+ * the page is open. Every question stays mounted, hidden or not.
+ */
+function PracticeList({ items, answeredHere, renderQuestion }) {
+  const { t } = useTranslation();
+  const listId = useId();
+  const [all, setAll] = useState(false);
+  const [answeredOpen, setAnsweredOpen] = useState(false);
+
+  // Each open question's place among the open ones.
+  const openRank = new Map();
+  for (const item of items) if (!item.answer) openRank.set(item.id, openRank.size);
+  const folds = (item) => Boolean(item.answer) && !answeredHere.has(item.id);
+  const folded = items.filter(folds).length;
+
+  return (
+    <>
+      {folded > 0 && !all && (
+        <div className="mb-3 flex flex-wrap items-center gap-x-2 border-b border-line-soft pb-1 text-small text-fg-2">
+          <span>{t("today.practiceFold.answered", { count: folded })}</span>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            aria-expanded={answeredOpen}
+            aria-controls={listId}
+            aria-label={t(answeredOpen ? "today.practiceFold.hideAnswered" : "today.practiceFold.showAnswered", { count: folded })}
+            onClick={() => setAnsweredOpen(!answeredOpen)}
+            className={EXPANDABLE_TOGGLE}
+          >
+            {t(answeredOpen ? "today.practiceFold.hide" : "today.practiceFold.show")}
+          </button>
+        </div>
+      )}
+      <Expandable
+        items={items}
+        as="ol"
+        listProps={{ id: listId, role: "list", "aria-labelledby": "today-practice", className: "m-0 list-none p-0" }}
+        shown={(item) => (item.answer ? true : openRank.get(item.id) < QUESTIONS_SHOWN)}
+        open={all}
+        onOpenChange={setAll}
+        moreLabel={(count) => t("today.practiceFold.showAll", { count })}
+        renderItem={(item, { index, hidden, focused }) =>
+          renderQuestion(item, index, hidden || (!all && !answeredOpen && folds(item) && !focused))
+        }
+      />
     </>
   );
 }
@@ -455,7 +529,7 @@ function TodaySession() {
       {article && (
         <Section id="today-read" title={t("today.read")}>
           <p lang="fr" className="m-0 mb-3 text-[1.375rem] font-semibold leading-[1.25] text-fg">{article.title}</p>
-          <Translated fr={article.article_fr} en={article.article_en} />
+          <Translated fr={article.article_fr} en={article.article_en} clamp />
           {article.key_vocabulary?.length > 0 && (
             <div className="mt-4">
               <WordList label={t("today.keyWords")} rows={vocabularyRows(article.key_vocabulary)} />
@@ -490,11 +564,14 @@ function TodaySession() {
 
       {items.length > 0 && (
         <Section id="today-practice" title={t("today.practice")} note={`${answered}/${total}`}>
-          <ol role="list" aria-labelledby="today-practice" className="m-0 list-none p-0">
-            {items.map((item, i) => (
+          <PracticeList
+            items={items}
+            answeredHere={answeredHere}
+            renderQuestion={(item, i, hidden) => (
               <SessionQuestion
                 key={item.id}
                 item={item}
+                hidden={hidden}
                 justAnswered={answeredHere.has(item.id)}
                 className="motion-rise"
                 style={{ "--motion-delay": `${i * QUESTION_STAGGER}ms` }}
@@ -503,8 +580,8 @@ function TodaySession() {
                 onNotUseful={(it, value) => feedback("not_useful", { item_id: it.id, value })}
                 after={(promptId) => followUp(item.id, Boolean(item.answer), promptId)}
               />
-            ))}
-          </ol>
+            )}
+          />
           {/* Always mounted, so the score is announced when it is filled;
               written in only when the last answer arrives on this visit. */}
           <p
@@ -523,13 +600,15 @@ function TodaySession() {
           question is answered: nothing on the page gives an answer away. */}
       {done && examples?.length > 0 && (
         <Section id="today-examples" title={t("today.examples")}>
-          <ul role="list" className="m-0 flex list-none flex-col gap-3 p-0">
-            {examples.map((ex, i) => (
-              <li key={i}>
-                <Example text={ex.fr} translation={ex.en} lang="fr" />
-              </li>
-            ))}
-          </ul>
+          <Expandable maxHeight={LIST_HEIGHT}>
+            <ul role="list" className="m-0 flex list-none flex-col gap-3 p-0">
+              {examples.map((ex, i) => (
+                <li key={i}>
+                  <Example text={ex.fr} translation={ex.en} lang="fr" />
+                </li>
+              ))}
+            </ul>
+          </Expandable>
         </Section>
       )}
 

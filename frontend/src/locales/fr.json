@@ -4,6 +4,10 @@
     "code": "fr"
   },
 
+  "expandable": {
+    "more": "Afficher plus",
+    "less": "Afficher moins"
+  },
   "common": {
     "save": "Enregistrer",
     "saving": "Enregistrement…",
@@ -178,6 +182,18 @@
     "weather": "La météo",
     "practice": "Exercices",
     "examples": "Exemples",
+    "practiceFold": {
+      "showAll_one": "Afficher la question",
+      "showAll_other": "Afficher les {{count}} questions",
+      "answered_one": "{{count}} réponse donnée",
+      "answered_other": "{{count}} réponses données",
+      "show": "Afficher",
+      "hide": "Masquer",
+      "showAnswered_one": "Afficher ta réponse",
+      "showAnswered_other": "Afficher tes {{count}} réponses",
+      "hideAnswered_one": "Masquer ta réponse",
+      "hideAnswered_other": "Masquer tes {{count}} réponses"
+    },
     "howMade": "Comment cette séance a été préparée",
     "start": "Commencer",
     "keyWords": "Mots clés",

@@ -81,6 +81,40 @@ describe("LibraryHeader", () => {
     expect(onChange).toHaveBeenCalledWith("pronouns");
   });
 
+  it("chips carry a quiet count, named in words", () => {
+    render(
+      <LibraryHeader
+        eyebrow="Practice"
+        title="Grammar"
+        filters={{
+          options: [
+            { value: "", label: "All" },
+            { value: "tenses", label: "Les temps", meta: "2/4", name: "Les temps, 2 of 4 mastered" },
+          ],
+          value: "",
+          onChange: () => {},
+          label: "Grammar categories",
+        }}
+      />,
+    );
+    const chip = screen.getByRole("button", { name: "Les temps, 2 of 4 mastered" });
+    expect(chip).toHaveTextContent("Les temps2/4");
+    expect(screen.getByRole("button", { name: "All" })).toHaveTextContent(/^All$/);
+  });
+
+  it("keeps the line's room while it loads, so nothing shifts", () => {
+    const { rerender } = render(<LibraryHeader eyebrow="Practice" title="Grammar" line="" />);
+    const room = screen.getByRole("heading", { level: 1 }).nextElementSibling;
+    expect(room.tagName).toBe("P");
+    expect(room).toHaveAttribute("aria-hidden", "true");
+    expect(room.textContent).toBe("\u00a0");
+    rerender(<LibraryHeader eyebrow="Practice" title="Grammar" line="7 of 12 topics mastered" />);
+    const line = screen.getByText("7 of 12 topics mastered");
+    expect(line).not.toHaveAttribute("aria-hidden");
+    rerender(<LibraryHeader eyebrow="Practice" title="Grammar" />);
+    expect(screen.getByRole("heading", { level: 1 }).nextElementSibling).toBeNull();
+  });
+
   it("puts the eyebrow and the title straight on the sky in on-sky text, with no filters when none are given", () => {
     const titleRef = createRef();
     render(<LibraryHeader eyebrow="Practice" title="Grammar" line="7 of 12 topics mastered" titleRef={titleRef} />);
@@ -133,7 +167,7 @@ describe("ContinueCard and StatCard", () => {
         <StatCard label="Due cards" value="6" action={{ label: "Review them", to: "/practice/srs" }} />
       </>,
     );
-    const [first, second] = screen.getAllByRole("term").map((dt) => dt.closest("[data-stat-card]"));
+    const [first, second] = screen.getAllByRole("term").map((dt) => dt.closest(".glass"));
     expect(first).toHaveClass("glass");
     expect(within(first).getByRole("term")).toHaveTextContent("Due to review");
     expect(within(first).getByRole("definition")).toHaveTextContent("3 topics");

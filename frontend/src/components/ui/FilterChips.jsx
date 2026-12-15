@@ -11,7 +11,10 @@ const FOCUS = "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:r
 
 /**
  * A group of toggle buttons that filter a list. One is pressed at a time
- * (aria-pressed); give `value` an array to let several be pressed. `options` is [{ key, label, lang? }].
+ * (aria-pressed); give `value` an array to let several be pressed. `options` is
+ * [{ key, label, lang?, meta?, name? }]: `meta` is a quiet count after the label
+ * ("2/4"), `name` the chip's full accessible name when the count needs words
+ * ("Les temps, 2 of 4 mastered"); it must start with the label.
  * - variant "chips": rounded pills, the pressed one tinted.
  * - variant "tabs": plain text with an underline, for the newspaper.
  * `surface` is what the group lies on: it sets the focus ring's offset colour.
@@ -34,6 +37,7 @@ export function FilterChips({ label, options, value, onChange, surface = "canvas
             aria-pressed={selected}
             aria-disabled={busy || undefined}
             lang={o.lang}
+            aria-label={o.name}
             onClick={() => {
               if (!busy) onChange(o.key);
             }}
@@ -59,6 +63,7 @@ export function FilterChips({ label, options, value, onChange, surface = "canvas
             )}
           >
             {o.label}
+            {o.meta != null && <span className="ml-1.5 font-normal tabular-nums">{o.meta}</span>}
           </button>
         );
       })}

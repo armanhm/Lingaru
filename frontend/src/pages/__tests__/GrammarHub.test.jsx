@@ -85,8 +85,8 @@ describe("GrammarHub", () => {
     renderPage();
     const due = await screen.findByRole("term");
     expect(due).toHaveTextContent("Due to review");
-    expect(within(due.closest("[data-stat-card]")).getByRole("definition")).toHaveTextContent("2 topics");
-    expect(within(due.closest("[data-stat-card]")).queryByRole("link")).toBeNull();
+    expect(within(due.closest(".glass")).getByRole("definition")).toHaveTextContent("2 topics");
+    expect(within(due.closest(".glass")).queryByRole("link")).toBeNull();
 
     const grid = screen.getByRole("list", { name: "Grammar topics" });
     const tiles = within(grid).getAllByRole("link");
@@ -116,14 +116,18 @@ describe("GrammarHub", () => {
     renderPage();
     const chips = await screen.findByRole("group", { name: "Grammar categories" });
     const buttons = within(chips).getAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(["All", "Tenses", "Pronouns"]);
+    expect(buttons.map((b) => b.textContent)).toEqual(["All", "Tenses4/9", "Pronouns3/3"]);
+    // Each category keeps its "N of M mastered", in words for a screen reader.
+    expect(buttons[1]).toHaveAccessibleName("Tenses, 4 of 9 mastered");
+    expect(buttons[2]).toHaveAccessibleName("Pronouns, 3 of 3 mastered");
+    expect(buttons[0]).toHaveAccessibleName("All");
     expect(buttons[0]).toHaveAttribute("aria-pressed", "true");
     expect(chips).not.toHaveTextContent("EMOJI");
     expect(screen.getByRole("link", { name: "Browse all topics" })).toHaveAttribute("href", "/grammar/library");
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Pronouns" }));
-    expect(screen.getByRole("button", { name: "Pronouns" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Pronouns, 3 of 3 mastered" }));
+    expect(screen.getByRole("button", { name: "Pronouns, 3 of 3 mastered" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
     const grid = screen.getByRole("list", { name: "Grammar topics" });
     expect(within(grid).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/grammar/topics/y-et-en"]);
@@ -134,6 +138,19 @@ describe("GrammarHub", () => {
 
     await user.click(screen.getByRole("button", { name: "All" }));
     expect(within(screen.getByRole("list", { name: "Grammar topics" })).getAllByRole("link")).toHaveLength(3);
+  });
+
+  it("a category with no topics shows the calm empty line, not an empty list", async () => {
+    api.getGrammarHub.mockResolvedValue({
+      data: {
+        ...HUB,
+        categories: [...HUB.categories, { id: 3, name: "Moods", slug: "moods", topic_count: 0, mastered_count: 0 }],
+      },
+    });
+    renderPage();
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Moods, 0 of 0 mastered" }));
+    expect(screen.queryByRole("list", { name: "Grammar topics" })).toBeNull();
+    expect(screen.getByText("No topics match these filters. Try a different combination.")).toBeInTheDocument();
   });
 
   it("says so when there are no categories, with no chips and no tiles", async () => {
@@ -155,11 +172,13 @@ describe("GrammarHub", () => {
     expect(api.getGrammarTopics).not.toHaveBeenCalled();
   });
 
-  it("shows a calm loading line while the hub loads", async () => {
+  it("shows a calm loading line while the hub loads, keeping the totals line's room", async () => {
     api.getGrammarHub.mockReturnValue(new Promise(() => {}));
     renderPage();
     expect(screen.getByRole("status")).toHaveTextContent("Loading grammar topics");
-    expect(screen.getByRole("heading", { level: 1, name: "Grammar Booster" })).toBeInTheDocument();
+    const title = screen.getByRole("heading", { level: 1, name: "Grammar Booster" });
+    expect(title.nextElementSibling).toHaveAttribute("aria-hidden", "true");
+    expect(title.nextElementSibling.textContent).toBe("\u00a0");
   });
 
   it("shows a message and Retry when the hub fails, then loads on retry", async () => {
@@ -172,20 +191,36 @@ describe("GrammarHub", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Grammar Booster" })).toHaveFocus();
   });
 
-  it("fails as a whole when the topics fail, and Retry asks for both again", async () => {
+  it("when only the topics fail, keeps the totals and cards and offers Retry in place of the tiles", async () => {
     api.getGrammarTopics.mockRejectedValueOnce(new Error("boom"));
     renderPage();
-    expect(await screen.findByRole("alert")).toHaveTextContent("We could not load the grammar topics.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not load the topics.");
+    expect(screen.getByText("7 of 12 topics mastered")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue with Le passé composé 45% mastered" })).toBeInTheDocument();
+    expect(screen.getByRole("term")).toHaveTextContent("Due to review");
+    expect(screen.queryByRole("group", { name: "Grammar categories" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("list", { name: "Grammar topics" })).toBeInTheDocument();
+    const grid = await screen.findByRole("list", { name: "Grammar topics" });
+    expect(grid.parentElement).toHaveFocus();
     expect(api.getGrammarTopics).toHaveBeenCalledTimes(2);
+    expect(api.getGrammarHub).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the tiles' loading line while the topics load after the hub", async () => {
+    api.getGrammarTopics.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    expect(await screen.findByRole("status")).toHaveTextContent("Loading topics");
+    expect(screen.getByText("7 of 12 topics mastered")).toBeInTheDocument();
   });
 
   it("reads in French with tu, the same keys, and no em-dash", async () => {
     const keys = (o) => Object.keys(o).sort();
     expect(keys(fr.grammar)).toEqual(keys(en.grammar));
     const dash = String.fromCodePoint(0x2014);
-    for (const key of ["masteredLine_one", "masteredLine_other", "categoriesLabel", "topicsLabel", "browseCategory"]) {
+    for (const key of [
+      "masteredLine_one", "masteredLine_other", "categoriesLabel", "topicsLabel", "browseCategory",
+      "categoryMastered_one", "categoryMastered_other",
+    ]) {
       expect(fr.grammar[key], key).toBeTruthy();
       expect(fr.grammar[key]).not.toContain(dash);
       expect(en.grammar[key]).not.toContain(dash);
@@ -194,6 +229,7 @@ describe("GrammarHub", () => {
     renderPage();
     expect(await screen.findByText("7 sujets maîtrisés sur 12")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Catégories de grammaire" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tenses, 4 sur 9 maîtrisés" })).toHaveTextContent("Tenses4/9");
     expect(screen.getByRole("list", { name: "Sujets de grammaire" })).toBeInTheDocument();
   });
 });

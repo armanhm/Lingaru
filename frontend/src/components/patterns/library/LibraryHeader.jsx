@@ -6,8 +6,10 @@ import { FilterChips } from "../../ui";
  * filter chips on the right; on a phone the chips wrap under the title.
  * Everything here is on-sky text (fg), never a muted token.
  *
- * `filters` is `{ options: [{ value, label }], value, onChange, label }`:
- * single-select chips. `titleRef` lets a page move focus to the title (after
+ * `filters` is `{ options: [{ value, label, meta?, name? }], value, onChange,
+ * label }`: single-select chips; `meta` is a quiet count on a chip ("2/4") and
+ * `name` its accessible name in words ("Les temps, 2 of 4 mastered").
+ * Pass `line` as "" while it loads: its room is kept, so nothing shifts. `titleRef` lets a page move focus to the title (after
  * Retry): the title has tabIndex -1.
  */
 export function LibraryHeader({ eyebrow, title, line, filters, titleRef }) {
@@ -18,12 +20,16 @@ export function LibraryHeader({ eyebrow, title, line, filters, titleRef }) {
         <h1 ref={titleRef} tabIndex={-1} className="m-0 mt-1 text-h1 text-fg focus:outline-hidden">
           {title}
         </h1>
-        {line && <p className="m-0 mt-2 text-body text-fg">{line}</p>}
+        {line !== undefined && (
+          <p aria-hidden={line ? undefined : "true"} className="m-0 mt-2 text-body text-fg">
+            {line || "\u00a0"}
+          </p>
+        )}
       </div>
       {filters && (
         <FilterChips
           label={filters.label}
-          options={filters.options.map((o) => ({ key: o.value, label: o.label }))}
+          options={filters.options.map((o) => ({ key: o.value, label: o.label, meta: o.meta, name: o.name }))}
           value={filters.value}
           onChange={filters.onChange}
           surface="sky"

@@ -896,6 +896,8 @@
     "masteredLine_one": "{{count}} sujet maîtrisé sur {{total}}",
     "masteredLine_other": "{{count}} sujets maîtrisés sur {{total}}",
     "categoriesLabel": "Catégories de grammaire",
+    "categoryMastered_one": "{{name}}, {{count}} sur {{total}} maîtrisé",
+    "categoryMastered_other": "{{name}}, {{count}} sur {{total}} maîtrisés",
     "topicsLabel": "Sujets de grammaire",
     "browseCategory": "Parcours {{name}} dans la bibliothèque",
     "noCategories": "Pas encore de contenu de grammaire. Revenez bientôt.",

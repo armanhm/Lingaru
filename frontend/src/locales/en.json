@@ -896,6 +896,8 @@
     "masteredLine_one": "{{count}} of {{total}} topics mastered",
     "masteredLine_other": "{{count}} of {{total}} topics mastered",
     "categoriesLabel": "Grammar categories",
+    "categoryMastered_one": "{{name}}, {{count}} of {{total}} mastered",
+    "categoryMastered_other": "{{name}}, {{count}} of {{total}} mastered",
     "topicsLabel": "Grammar topics",
     "browseCategory": "Browse {{name}} in the library",
     "noCategories": "No grammar content yet. Check back soon.",

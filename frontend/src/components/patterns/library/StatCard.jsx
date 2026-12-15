@@ -8,7 +8,7 @@ import { LIBRARY_FOCUS } from "./styles";
  */
 export function StatCard({ label, value, action }) {
   return (
-    <div data-stat-card="" className="glass flex flex-col justify-between gap-2 rounded-panel px-5 py-5 sm:px-6">
+    <div className="glass flex flex-col justify-between gap-2 rounded-panel px-5 py-5 sm:px-6">
       <dl className="m-0">
         <dt className="text-small text-fg-2">{label}</dt>
         <dd className="m-0 mt-1 text-h2 text-fg">{value}</dd>

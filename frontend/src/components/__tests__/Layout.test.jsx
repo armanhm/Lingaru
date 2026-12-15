@@ -18,11 +18,11 @@ import Layout from "../Layout";
 import Surface from "../shell/Surface";
 
 // Each page declares its surface at its route (App.jsx); these stand-ins
-// declare what those routes do: Today and the four hubs on the sky, the
-// Assistant on the sky filling the height, every other page a plain Surface
-// (the sheet).
+// declare what those routes do: Today, the four hubs and Settings on the sky,
+// the Assistant on the sky filling the height, every other page a plain
+// Surface (the sheet).
 function surfaceFor(path) {
-  if (["/today", "/practice", "/read", "/ask", "/you"].includes(path)) return { sky: true };
+  if (["/today", "/practice", "/read", "/ask", "/you", "/settings"].includes(path)) return { sky: true };
   if (path === "/assistant") return { sky: true, fill: true };
   return {};
 }
@@ -50,7 +50,7 @@ const sheet = () => screen.getByRole("main").querySelector(".page-sheet");
 
 describe("Layout shell", () => {
   it("pages that declare a plain Surface sit on the glass sheet", () => {
-    for (const path of ["/settings", "/progress", "/topics", "/today/review"]) {
+    for (const path of ["/progress", "/topics", "/today/review"]) {
       const { unmount } = renderAt(path);
       expect(sheet(), path).not.toBeNull();
       expect(sheet()).toHaveClass("rounded-panel");
@@ -74,7 +74,7 @@ describe("Layout shell", () => {
   // A plain (not hover: or focus:) opaque fill on any shell element would hide
   // the sky drawn behind the app.
   it("paints no opaque background over the sky", () => {
-    const { container } = renderAt("/settings");
+    const { container } = renderAt("/progress");
     for (const el of container.querySelectorAll("*")) {
       const classes = el.getAttribute("class") ?? "";
       expect(classes, el.tagName).not.toMatch(/(^|\s)bg-(canvas|card|surface-\d+|white)(\s|$)/);
@@ -85,7 +85,7 @@ describe("Layout shell", () => {
   // overlays (confirms, drawers, toasts) nor clip them: no backdrop-filter
   // (glass-sheet has one) and no overflow clip.
   it("draws the page sheet without glass blur or clipping, so page overlays stay on the viewport", () => {
-    renderAt("/settings");
+    renderAt("/progress");
     expect(sheet()).toHaveClass("page-sheet");
     expect(sheet()).not.toHaveClass("glass-sheet");
     expect(sheet().className).not.toMatch(/overflow|isolate|(^|\s)z-|transform|filter|contain|will-change/);

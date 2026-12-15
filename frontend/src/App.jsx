@@ -108,11 +108,17 @@ export default function App({ sky = null }) {
           <Route path="grammar/topics/:slug" element={<Surface><GrammarTopic /></Surface>} />
           <Route path="dictionary" element={<Surface><Dictionary /></Surface>} />
           {/* The pattern pilots sit on the sky, outside the column: the news
-             article (Reading), Grammar (Library) and the Assistant (Chat),
-             which fills the height, with its own scrolling thread. */}
+             article (Reading), Grammar (Library), the Assistant (Chat),
+             which fills the height, with its own scrolling thread, and
+             Settings. */}
           <Route path="news/:id" element={<Surface sky><NewsArticle /></Surface>} />
           <Route path="grammar" element={<Surface sky><GrammarHub /></Surface>} />
           <Route path="assistant" element={<Surface sky fill><Assistant /></Surface>} />
+          {/* Settings (the Settings pilot): /settings is the section list on a
+             phone and the first section on wide screens; each section opens
+             at /settings/<section>. */}
+          <Route path="settings" element={<Surface sky><Settings /></Surface>} />
+          <Route path="settings/:section" element={<Surface sky><Settings /></Surface>} />
           {/* Exercises sit on the sky in focus: the header and the menu step
              aside, and the page's own bar leads back. */}
           <Route path="practice/srs" element={<Surface sky focus><SRSReview /></Surface>} />
@@ -150,7 +156,6 @@ export default function App({ sky = null }) {
             <Route path="exam-prep/:section" element={<ExamSection />} />
             <Route path="exam-prep/:section/:sessionId" element={<ExamExercise />} />
             <Route path="grammar/drill/:sessionId" element={<GrammarDrill />} />
-            <Route path="settings" element={<Settings />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFound />} />

@@ -85,7 +85,7 @@ function ReportSheet() {
       <Sheet>
         <SheetTitle ref={titleRef}>{t("report.title")}</SheetTitle>
         <p className="m-0 mb-2 text-body text-fg">{t("report.noTarget")}</p>
-        <Link to="/settings" className={cx(LINK, "text-body")}>
+        <Link to="/settings/profile" className={cx(LINK, "text-body")}>
           {t("report.noTargetLink")}
         </Link>
       </Sheet>
@@ -147,7 +147,7 @@ function Heading({ report }) {
       {left?.passed && (
         <>
           {" "}
-          <Link to="/settings" className={cx(LINK, "not-italic font-sans text-small")}>
+          <Link to="/settings/profile" className={cx(LINK, "not-italic font-sans text-small")}>
             {t("report.examPassedLink")}
           </Link>
         </>

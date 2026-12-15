@@ -53,14 +53,17 @@ export default function InterestsGroup() {
 
   return (
     <div>
-      <h3 className="block text-caption font-semibold text-surface-700 dark:text-surface-300 mb-1.5 uppercase tracking-wide">
-        {t("settings.interests.title")}
-      </h3>
-      <p className="mb-2 text-caption text-surface-500">{t("settings.interests.hint")}</p>
+      {/* A block inside the Profile group's glass panel (Settings). */}
+      <h4 className="m-0 text-body text-fg">{t("settings.interests.title")}</h4>
+      <p className="m-0 mt-0.5 mb-3 text-small text-fg-2">{t("settings.interests.hint")}</p>
       {loadFailed && (
-        <p role="alert" className="text-caption text-danger-600">
+        <p role="alert" className="m-0 text-small text-err">
           {t("settings.interests.loadError")}{" "}
-          <button type="button" onClick={load} className="font-medium underline underline-offset-2">
+          <button
+            type="button"
+            onClick={load}
+            className="min-h-11 rounded-sm font-medium underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+          >
             {t("settings.interests.retry")}
           </button>
         </p>
@@ -75,7 +78,7 @@ export default function InterestsGroup() {
         />
       )}
       {saveFailed && (
-        <p role="alert" className="mt-2 text-caption text-danger-600">
+        <p role="alert" className="m-0 mt-2 text-small text-err">
           {t("settings.interests.saveError")}
         </p>
       )}

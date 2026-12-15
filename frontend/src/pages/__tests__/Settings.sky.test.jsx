@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import en from "../../locales/en.json";
 
 const setTheme = vi.fn();
@@ -21,10 +21,15 @@ vi.mock("../../api/client", () => ({
 
 import Settings from "../Settings";
 
-const renderPage = () =>
+// Each section has its own address (/settings/<section>); /settings is the
+// list, with the first section beside it on wide screens.
+const renderPage = (path = "/settings") =>
   render(
-    <MemoryRouter>
-      <Settings />
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/settings/:section" element={<Settings />} />
+      </Routes>
     </MemoryRouter>,
   );
 
@@ -34,7 +39,7 @@ describe("Settings sky choice", () => {
   it("Settings changes the theme", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(screen.getByRole("button", { name: en.settings.tabs.appearance }));
+    await user.click(screen.getByRole("link", { name: en.settings.tabs.appearance }));
     expect(screen.getByRole("radio", { name: en.settings.sky.follow })).toBeChecked();
     await user.click(screen.getByRole("radio", { name: en.settings.sky.night }));
     expect(setTheme).toHaveBeenCalledWith("night");

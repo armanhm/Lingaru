@@ -263,7 +263,7 @@ describe("Surface: the route table", () => {
     for (const path of ["today", "practice", "read", "ask", "you"]) expect(sky[path], path).toBe(true);
     // The index waits on the sky while a new learner picks a mode.
     expect(sky["(index)"]).toBe(true);
-    for (const path of ["settings", "progress", "today/review"]) expect(sky[path], path).toBe(false);
+    for (const path of ["progress", "today/review"]) expect(sky[path], path).toBe(false);
     // The pilots moved onto the sky: the news article reads on its own sheet there.
     expect(sky["news/:id"]).toBe(true);
     // Grammar is the Library pilot: on the sky, so outside the column group.
@@ -275,6 +275,14 @@ describe("Surface: the route table", () => {
     const room = screen.getByText("page body").parentElement;
     expect(room.parentElement).toBe(main());
     expect(room.className).toBe("pb-(--menu-clearance)");
+  });
+
+  it("Settings is the Settings pilot: on the sky, the list and each section", () => {
+    for (const path of ["settings", "settings/:section"]) {
+      const route = routeElements().find((r) => r.path === path);
+      expect(route.element, path).toBe("<Surface sky><Settings /></Surface>");
+      expect(route.inGroup, path).toBe(false);
+    }
   });
 
   it("the Assistant is the Chat pilot: on the sky, filling the height", () => {

@@ -42,7 +42,7 @@ const PLACE_PATHS = {
   practice: { exact: [], prefixes: ["/practice", "/mini-games", "/grammar", "/exam-prep"] },
   read: { exact: ["/read", "/discover", "/documents"], prefixes: ["/news", "/topics", "/lesson", "/our-notes"] },
   ask: { exact: ["/ask"], prefixes: ["/assistant", "/agents"] },
-  you: { exact: ["/you", "/report", "/settings"], prefixes: ["/progress", "/my-notes"] },
+  you: { exact: ["/you", "/report"], prefixes: ["/progress", "/my-notes", "/settings"] },
 };
 
 /** The place a URL belongs to (`today`, `practice`, `read`, `ask`, `you`), or null (the dictionary). */

@@ -42,12 +42,23 @@ const MESSAGES = {
   ],
 };
 
+// The memory notes as the API sends them (Settings lists them by category,
+// with their source and age).
+const daysAgo = (days) => new Date(Date.now() - days * 86400000).toISOString();
+const note = (id, content, category, source, days) => ({
+  id,
+  content,
+  category,
+  source,
+  is_active: true,
+  updated_at: daysAgo(days),
+});
 const NOTES = {
-  fr: [
-    { id: 1, content: "Camille habite à Toronto et apprend le français pour le travail.", category: "fact" },
-    { id: 2, content: "Préfère des exemples tirés de la cuisine.", category: "preference" },
+  fr: () => [
+    note(1, "Camille habite à Toronto et apprend le français pour le travail.", "background", "assistant", 3),
+    note(2, "Préfère des exemples tirés de la cuisine.", "preference", "user", 1),
   ],
-  en: [{ id: 3, content: "Léa likes examples from cooking.", category: "preference" }],
+  en: () => [note(3, "Léa likes examples from cooking.", "preference", "user", 1)],
 };
 
 export const assistantRoutes = [
@@ -67,5 +78,5 @@ export const assistantRoutes = [
       blocks: [],
     }),
   },
-  { method: "get", path: "/memory/notes/", reply: ({ learner }) => NOTES[learner] },
+  { method: "get", path: "/memory/notes/", reply: ({ learner }) => NOTES[learner]() },
 ];

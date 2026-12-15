@@ -146,6 +146,16 @@ describe("App routes: the glass sheet and the column", () => {
     view.unmount();
   });
 
+  it("puts Settings, the Settings pilot, on the sky, outside the column, at /settings and each section", async () => {
+    for (const path of ["/settings", "/settings/memory"]) {
+      const view = renderAt(path);
+      expect(await screen.findByText("Settings page"), path).toBeInTheDocument();
+      expect(sheet(), path).toBeNull();
+      expect(column(), path).toBeNull();
+      view.unmount();
+    }
+  });
+
   it("puts Grammar, the Library pilot, on the sky, outside the column", async () => {
     renderAt("/grammar");
     expect(await screen.findByText("Grammar hub page")).toBeInTheDocument();
@@ -153,10 +163,10 @@ describe("App routes: the glass sheet and the column", () => {
     expect(column()).toBeNull();
   });
 
-  it("non-redesigned pages sit on the glass sheet: /settings does, /today does not", async () => {
-    let view = renderAt("/settings");
-    expect(await screen.findByText("Settings page")).toBeInTheDocument();
-    expect(sheet()).toContainElement(screen.getByText("Settings page"));
+  it("non-redesigned pages sit on the glass sheet: /progress does, /today does not", async () => {
+    let view = renderAt("/progress");
+    expect(await screen.findByText("Progress page")).toBeInTheDocument();
+    expect(sheet()).toContainElement(screen.getByText("Progress page"));
     view.unmount();
     view = renderAt("/today");
     expect(await screen.findByText("Today page")).toBeInTheDocument();

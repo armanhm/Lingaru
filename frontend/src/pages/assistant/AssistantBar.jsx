@@ -164,7 +164,7 @@ export function MemoryNotes({ count, open, notes, onOpen, onClose }) {
                 {t("common.close")}
               </button>
               <Link
-                to="/settings"
+                to="/settings/memory"
                 className={cx("inline-flex min-h-11 items-center rounded-full px-3 text-small text-accent underline-offset-2 hover:underline", CHAT_FOCUS)}
               >
                 {t("assistant.memory.manage")}

@@ -340,7 +340,7 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     await user.click(notesButton);
     const popover = await screen.findByRole("dialog", { name: en.assistant.memory.popoverLabel });
     expect(await within(popover).findByText("Camille aime le fromage")).toBeInTheDocument();
-    expect(within(popover).getByRole("link", { name: en.assistant.memory.manage })).toHaveAttribute("href", "/settings");
+    expect(within(popover).getByRole("link", { name: en.assistant.memory.manage })).toHaveAttribute("href", "/settings/memory");
     // Focus moves into the popover; Escape shuts it and gives focus back.
     expect(popover).toHaveFocus();
     await user.keyboard("{Escape}");

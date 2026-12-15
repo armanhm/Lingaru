@@ -223,7 +223,7 @@ export default function OurNotesReview() {
           <EmptyState
             title={t("ourNotes.comingSoonForFrench")}
             action={
-              <Link to="/settings" className="btn-primary btn-lg">
+              <Link to="/settings/profile" className="btn-primary btn-lg">
                 {t("nav.settings")}
               </Link>
             }

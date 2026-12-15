@@ -70,21 +70,22 @@ export default function ExamPrepHub() {
 
       <ComingSoonBadge available={isAvailable("exam_prep", user?.target_language)}>
 
-      {/* Section cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+      {/* Section cards: side by side, every card takes the tallest card's
+          height, across rows too, its counts and bar at the bottom. */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 sm:auto-rows-fr gap-4 mb-8">
         {sections.map((s, i) => {
           const cfg = SECTION_CONFIG[s.code] || {};
           return (
             <Link
               key={s.code}
               to={`/exam-prep/${s.code}`}
-              className="group relative overflow-hidden card card-hover focus-ring animate-fade-in-up p-0"
+              className="group relative flex h-full flex-col overflow-hidden card card-hover focus-ring animate-fade-in-up p-0"
               style={staggerDelay(i, 70)}
             >
               {/* Gradient top band */}
               <div className={`h-1.5 bg-linear-to-r ${cfg.gradient}`} />
 
-              <div className="p-5">
+              <div className="flex flex-1 flex-col p-5">
                 <div className="flex items-start justify-end mb-3">
                   {s.estimated_cefr ? (
                     <span className="badge-primary">{s.estimated_cefr}</span>
@@ -96,9 +97,9 @@ export default function ExamPrepHub() {
                 <h3 className="text-h3 text-surface-900 dark:text-surface-100 mb-0.5 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
                   {cfg.name}
                 </h3>
-                <p className="text-caption text-surface-500 dark:text-surface-400">{cfg.sub}</p>
+                <p className="mb-4 text-caption text-surface-500 dark:text-surface-400">{cfg.sub}</p>
 
-                <div className="mt-4 flex items-center justify-between text-caption">
+                <div className="mt-auto flex items-center justify-between text-caption">
                   <span className="text-surface-500 dark:text-surface-400">
                     <span className="font-bold text-surface-900 dark:text-surface-100">{s.exercise_count}</span> exercises
                   </span>

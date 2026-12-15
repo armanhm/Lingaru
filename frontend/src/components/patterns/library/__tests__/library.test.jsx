@@ -54,6 +54,26 @@ describe("Tile", () => {
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
     expect(list).toHaveClass("grid-cols-2", "lg:grid-cols-4");
   });
+
+  it("every tile of a TileGrid shares one height: equal rows, each tile filling its cell, never clipped", () => {
+    wrap(
+      <TileGrid label="Grammar topics">
+        <Tile title="Un" status="New" to="/1" />
+        <Tile title="Les déclencheurs du subjonctif : vue d'ensemble" status="Learning" progress={0.4} to="/2" />
+      </TileGrid>,
+    );
+    const list = screen.getByRole("list", { name: "Grammar topics" });
+    // Equal rows across the whole grid, the items stretched (no alignment
+    // that would shrink them to their content).
+    expect(list).toHaveClass("grid", "auto-rows-fr");
+    expect(list.className).not.toMatch(/items-(start|center|end)/);
+    for (const li of within(list).getAllByRole("listitem")) {
+      expect(li.className).not.toMatch(/self-(start|center|end)/);
+      const tile = li.firstChild;
+      expect(tile).toHaveClass("h-full", "flex", "flex-col", "justify-between");
+      expect(tile.className).not.toMatch(/(^|\s)(h-\d|max-h-|overflow-hidden|line-clamp|truncate)/);
+    }
+  });
 });
 
 describe("LibraryHeader", () => {

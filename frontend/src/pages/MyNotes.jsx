@@ -238,7 +238,9 @@ export default function MyNotes() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        // A long list whose cards vary a lot (preview, tags): the cards of a
+        // row share its height, rows keep their own.
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 items-stretch gap-4">
           {notes.map((note, i) => {
             const meta = kindMeta(note.kind);
             const tags = note.tags || [];
@@ -292,7 +294,10 @@ export default function MyNotes() {
                   </div>
                 )}
 
-                <div className="mt-3 pt-3 flex items-center justify-between text-xs text-surface-400 dark:text-surface-500 border-t border-surface-100 dark:border-surface-800/60">
+                {/* The cards of a row share its height (the grid stretches
+                    them); this keeps each footer at the bottom of its card. */}
+                <div aria-hidden="true" className="min-h-3 flex-1" />
+                <div className="pt-3 flex items-center justify-between text-xs text-surface-400 dark:text-surface-500 border-t border-surface-100 dark:border-surface-800/60">
                   {note.is_public ? (
                     <span className="badge-info">{t("myNotes.sharedBadge")}</span>
                   ) : <span />}

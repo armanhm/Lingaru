@@ -53,14 +53,14 @@ export default function SectionTile({ section }) {
   else dailyLine = t("report.daily.band", { band: daily.band });
 
   return (
-    <li aria-labelledby={nameId} className="min-w-0 rounded-[6px] border border-line bg-card p-4">
+    <li aria-labelledby={nameId} className="flex min-w-0 flex-col rounded-[6px] border border-line bg-card p-4">
       <h3 id={nameId} className="m-0 text-small font-medium text-fg-2">
         {t(`report.section.${skill}`)}
       </h3>
       {band}
       {examLine}
       <p className="m-0 mt-1 text-small text-fg-2">{dailyLine}</p>
-      <p className={cx("m-0 mt-2 text-small font-medium", STATUS_TONE[status] || "text-fg-3")}>
+      <p className={cx("m-0 mt-auto pt-2 text-small font-medium", STATUS_TONE[status] || "text-fg-3")}>
         {t(`report.status.${status}`)}
       </p>
     </li>

@@ -22,7 +22,7 @@ function DocumentCard({ doc, onDelete, showToast }) {
   };
 
   return (
-    <div className="card p-5 flex flex-col gap-3 card-hover">
+    <div className="card p-5 flex h-full flex-col gap-3 card-hover">
       <div className="flex items-start justify-between">
         <div>
           <h3 className="font-semibold text-surface-900 dark:text-surface-100">{doc.title}</h3>
@@ -47,7 +47,7 @@ function DocumentCard({ doc, onDelete, showToast }) {
         </p>
       )}
 
-      <div className="flex items-center justify-between text-sm text-surface-400 dark:text-surface-500">
+      <div className="mt-auto flex items-center justify-between text-sm text-surface-400 dark:text-surface-500">
         <span>{doc.chunk_count || 0} chunks</span>
         <button
           onClick={handleDelete}
@@ -174,7 +174,10 @@ export default function Documents() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        // A long list whose cards vary a lot (an error message makes one much
+        // taller): the cards of a row share its height (the grid stretches
+        // them), rows keep their own.
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 items-stretch gap-4">
           {documents.map((doc, i) => (
             <div key={doc.id} className="animate-fade-in-up" style={staggerDelay(i, 50)}>
               <DocumentCard doc={doc} onDelete={handleDelete} showToast={showToast} />

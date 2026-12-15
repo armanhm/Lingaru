@@ -50,6 +50,26 @@ describe("hub pages", () => {
     }
   });
 
+  it("every tile of a hub grid shares one height: equal rows, each tile filling its cell, content at the top", () => {
+    for (const Hub of [PracticeHub, ReadHub, AskHub, YouHub]) {
+      const { unmount } = renderHub(Hub);
+      const grid = screen.getByRole("list");
+      // Side by side, every row is as tall as the tallest tile (across rows
+      // too); a phone's single column keeps each tile's own height.
+      expect(grid).toHaveClass("grid", "sm:grid-cols-2", "sm:auto-rows-fr");
+      expect(grid.className).not.toMatch(/(^|\s)auto-rows-fr/);
+      expect(grid.className).not.toMatch(/items-(start|center|end)/);
+      for (const li of within(grid).getAllByRole("listitem")) {
+        const tile = li.firstChild;
+        expect(tile).toHaveClass("h-full", "items-start");
+        expect(tile).not.toHaveClass("items-center");
+        // The height grows to fit; nothing clips the text.
+        expect(tile.className).not.toMatch(/(^|\s)(h-\d|max-h-|overflow-hidden|line-clamp|truncate)/);
+      }
+      unmount();
+    }
+  });
+
   it("hubs filter by language and tcf", () => {
     // A learner of French with a TCF target: the report, no Our notes.
     let view = renderHub(YouHub);

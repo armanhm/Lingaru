@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import i18n from "../../i18n";
 
 vi.mock("../../api/core", () => ({ saveInterests: vi.fn() }));
@@ -59,5 +60,48 @@ describe("InterestsCard", () => {
     expect(screen.getByText("Qu'aimes-tu lire ?")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Économie" })).toHaveAttribute("lang", "fr");
     expect(screen.getByRole("button", { name: "Passer" })).toBeInTheDocument();
+  });
+
+  // The topics row scrolls sideways with no visible scrollbar; its right edge
+  // fades only while there is more of it to scroll to.
+  describe("the topics row", () => {
+    const row = () => screen.getByRole("group", { name: "Topics" }).parentElement;
+    const size = (el, { scrollWidth, clientWidth, scrollLeft = 0 }) => {
+      Object.defineProperty(el, "scrollWidth", { configurable: true, value: scrollWidth });
+      Object.defineProperty(el, "clientWidth", { configurable: true, value: clientWidth });
+      el.scrollLeft = scrollLeft;
+    };
+
+    it("hides its scrollbar and stays scrollable", () => {
+      render(<InterestsCard onDone={() => {}} />);
+      expect(row()).toHaveClass("overflow-x-auto", "scrollbar-none", "scroll-pr-8");
+      const css = readFileSync("src/index.css", "utf8");
+      expect(css).toMatch(/\.scrollbar-none\s*\{\s*scrollbar-width:\s*none;\s*\}/);
+      expect(css).toMatch(/\.scrollbar-none::-webkit-scrollbar\s*\{\s*display:\s*none;\s*\}/);
+      expect(css).toMatch(/\.scroll-more-end\s*\{[^}]*mask-image:\s*linear-gradient\(to right,/);
+    });
+
+    it("fades its right edge while there is more to scroll, and not at the end", () => {
+      render(<InterestsCard onDone={() => {}} />);
+      const el = row();
+      size(el, { scrollWidth: 900, clientWidth: 400 });
+      fireEvent.scroll(el);
+      expect(el).toHaveAttribute("data-more", "true");
+      expect(el).toHaveClass("scroll-more-end");
+
+      size(el, { scrollWidth: 900, clientWidth: 400, scrollLeft: 500 });
+      fireEvent.scroll(el);
+      expect(el).toHaveAttribute("data-more", "false");
+      expect(el).not.toHaveClass("scroll-more-end");
+    });
+
+    it("does not fade when every topic fits", () => {
+      render(<InterestsCard onDone={() => {}} />);
+      const el = row();
+      size(el, { scrollWidth: 400, clientWidth: 400 });
+      fireEvent.scroll(el);
+      expect(el).toHaveAttribute("data-more", "false");
+      expect(el).not.toHaveClass("scroll-more-end");
+    });
   });
 });

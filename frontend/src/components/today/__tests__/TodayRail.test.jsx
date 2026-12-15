@@ -118,23 +118,24 @@ describe("TodayRail", () => {
     const rail = screen.getByRole("complementary", { name: "Your day" });
     await screen.findByRole("region", { name: "Word of the day" });
     notify();
-    expect(rail).toHaveClass("lg:sticky", "lg:top-6");
+    // It sticks 16 px below the floating header's room.
+    expect(rail).toHaveClass("lg:sticky", "lg:top-[calc(var(--header-clearance)+1rem)]");
     expect(rail).toHaveAttribute("data-sticky", "true");
 
-    // Taller than the visible height less 24 px above (clear of the top fade)
-    // and 16 px below: it scrolls with the page.
-    railHeight = 761;
+    // Taller than the visible height less 16 px above and 16 px below: it
+    // scrolls with the page.
+    railHeight = 769;
     notify();
     expect(rail).not.toHaveClass("lg:sticky");
     expect(rail).toHaveAttribute("data-sticky", "false");
 
-    railHeight = 760;
+    railHeight = 768;
     notify();
     expect(rail).toHaveClass("lg:sticky");
     height.mockRestore();
   });
 
-  it("leaves out the scroll area's bottom scroll padding (the menu's room) when it measures", () => {
+  it("leaves out the scroll area's scroll padding (the header's and the menu's room) when it measures", () => {
     const observed = [];
     vi.stubGlobal(
       "ResizeObserver",
@@ -149,13 +150,13 @@ describe("TodayRail", () => {
     );
     const real = window.getComputedStyle.bind(window);
     vi.stubGlobal("getComputedStyle", (el) =>
-      el.dataset?.scroller ? { overflowY: "auto", scrollPaddingBottom: "88px" } : real(el),
+      el.dataset?.scroller ? { overflowY: "auto", scrollPaddingTop: "56px", scrollPaddingBottom: "88px" } : real(el),
     );
     const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function offset() {
-      return this.tagName === "ASIDE" ? 600 : 0;
+      return this.tagName === "ASIDE" ? 624 : 0;
     });
     const client = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function client() {
-      return this.dataset?.scroller ? 744 : 0;
+      return this.dataset?.scroller ? 800 : 0;
     });
     wrap(
       <div data-scroller="true">
@@ -163,10 +164,11 @@ describe("TodayRail", () => {
       </div>,
     );
     act(() => observed.forEach((o) => o.callback([])));
-    // 744 visible, less 88 behind the menu, less 24 above and 16 below: 616.
+    // 800 visible, less 56 behind the header and 88 behind the menu, less
+    // 16 above and 16 below: 624.
     expect(screen.getByRole("complementary", { name: "Your day" })).toHaveAttribute("data-sticky", "true");
     height.mockImplementation(function offset() {
-      return this.tagName === "ASIDE" ? 640 : 0;
+      return this.tagName === "ASIDE" ? 625 : 0;
     });
     act(() => observed.forEach((o) => o.callback([])));
     expect(screen.getByRole("complementary", { name: "Your day" })).toHaveAttribute("data-sticky", "false");

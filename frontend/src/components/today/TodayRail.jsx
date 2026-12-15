@@ -17,17 +17,20 @@ import { RailStats } from "./RailStats";
  * sticks, on an ordinary laptop window.
  *
  * From `lg` the rail stays in view while the session scrolls (sticky), but
- * only when it fits in the visible height of the scroll area less its top
- * and bottom gaps, so nothing in it is ever out of reach; a taller rail
+ * only when it fits in the visible height of the scroll area less the
+ * header's and the menu's room and its own top and bottom gaps, so nothing
+ * in it is ever out of reach; a taller rail
  * scrolls with the page. Below `lg` it is simply the top of the page.
  *
  * The home panels' calls start when the rail mounts; the page keeps the rail
  * in place while the session loads, so they never wait for it or run twice.
  */
 
-// The rail's gap to the top of the scroll area when it sticks (lg:top-6: clear
-// of the shell's 20 px top fade), and the gap kept free below it.
-const STICKY_TOP = 24;
+// The rail's gap below the floating header's room when it sticks (1rem: clear
+// of the shell's soft top edge, which reaches 0.5rem below that room), and
+// the gap kept free below it. The header's room itself is the scroll area's
+// top scroll padding, which useFitsInView leaves out.
+const STICKY_TOP = 16;
 const STICKY_BOTTOM = 16;
 
 export function TodayRail({ plan, targets, returningMistakes, className }) {
@@ -42,7 +45,7 @@ export function TodayRail({ plan, targets, returningMistakes, className }) {
       ref={ref}
       aria-label={t("today.rail.label")}
       data-sticky={sticky ? "true" : "false"}
-      className={cx("flex min-w-0 flex-col gap-2.5 lg:self-start", sticky && "lg:sticky lg:top-6", className)}
+      className={cx("flex min-w-0 flex-col gap-2.5 lg:self-start", sticky && "lg:sticky lg:top-[calc(var(--header-clearance)+1rem)]", className)}
     >
       {plan}
       <FocusPanel targets={targets} returningMistakes={returningMistakes} />

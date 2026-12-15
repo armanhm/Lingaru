@@ -2,7 +2,15 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { readFileSync } from "node:fs";
 import en from "../../locales/en.json";
+
+const css = readFileSync("src/index.css", "utf8");
+// The block of an at-rule in the utilities layer (two spaces deep).
+const block = (opening) => {
+  const at = css.indexOf(opening);
+  return at === -1 ? null : css.slice(at, css.indexOf("\n  }", at));
+};
 
 const authValue = {
   user: { username: "ada", mode: "general", target_language: "en" },
@@ -63,10 +71,11 @@ describe("Layout shell", () => {
     for (const path of ["/today", "/practice", "/read", "/ask", "/you"]) {
       const { unmount } = renderAt(path);
       expect(sheet(), path).toBeNull();
-      // Only the end padding (the menu's room) sits between the page and main.
+      // Only the header's room at the start and the menu's room at the end
+      // sit between the page and main.
       const wrapper = screen.getByText("page body").parentElement;
       expect(wrapper.parentElement).toBe(screen.getByRole("main"));
-      expect(wrapper.className).toBe("pb-(--menu-clearance)");
+      expect(wrapper.className).toBe("pt-(--header-clearance) pb-(--menu-clearance)");
       unmount();
     }
   });
@@ -122,22 +131,89 @@ describe("Layout shell", () => {
     expect(main.contains(fade)).toBe(false);
   });
 
-  // The top edge gets the same kind of strip, at the bottom of the header:
-  // beside main, never around it, so it masks nothing.
-  it("softens the top edge with a strip under the header that is no ancestor of the page", () => {
+  // The header floats over the scroll area (no row of its own, no fill), so
+  // no band can show at the top: main runs to the top of the screen and the
+  // page starts below the header with the header's room as padding.
+  it("floats the header over the scroll area, with the header's room as padding at the start", () => {
+    for (const path of ["/today", "/settings"]) {
+      const { unmount } = renderAt(path);
+      const main = screen.getByRole("main");
+      const header = document.querySelector("header");
+      expect(header, path).toHaveClass("absolute", "inset-x-0", "top-0", "pointer-events-none");
+      expect(header.className).not.toMatch(/(^|\s)(bg-|glass|backdrop)/);
+      expect(header.contains(main)).toBe(false);
+      expect(main.firstElementChild).toHaveClass("pt-(--header-clearance)", "pb-(--menu-clearance)");
+      // Content scrolled into view (focus, a rail that measures) clears the header.
+      expect(main).toHaveClass("scroll-pt-(--header-clearance)");
+      unmount();
+    }
+    expect(css).toMatch(/:root\s*\{[^}]*--header-clearance:\s*3\.5rem;/);
+  });
+
+  it("puts the wordmark and the language flag in one glass pill", () => {
+    authValue.user.target_language = "fr";
+    try {
+      renderAt("/today");
+      const pill = screen.getByRole("link", { name: "Lingaru" }).parentElement;
+      expect(pill).toHaveClass("glass-control", "pointer-events-auto", "h-11");
+      expect(pill).toContainElement(screen.getByLabelText("Currently learning French"));
+    } finally {
+      authValue.user.target_language = "en";
+    }
+  });
+
+  // The scroll area's scrollbar is thin and translucent, with no track.
+  it("gives the scroll area a thin, translucent scrollbar", () => {
+    renderAt("/today");
+    expect(screen.getByRole("main")).toHaveClass("scroll-area");
+    const rule = css.match(/\.scroll-area\s*\{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule[1]).toMatch(/scrollbar-width:\s*thin;/);
+    expect(rule[1]).toMatch(/scrollbar-color:\s*color-mix\([^;]*transparent\)\s+transparent;/);
+  });
+
+  // The top edge, where content scrolls up behind the header, is softened by
+  // blur alone: a strip beside main (never around it, so it masks nothing)
+  // with a backdrop blur that a mask fades out, and no colour of its own.
+  it("softens the top edge with a blur-only strip beside main", () => {
     for (const path of ["/today", "/settings"]) {
       const { unmount } = renderAt(path);
       const main = screen.getByRole("main");
       const fade = document.querySelector("[data-scroll-fade-top]");
       expect(fade, path).toHaveAttribute("aria-hidden", "true");
-      expect(fade).toHaveClass("pointer-events-none", "absolute", "top-full", "z-20", "h-5");
-      expect(fade.parentElement.tagName).toBe("HEADER");
-      expect(fade.parentElement).toHaveClass("relative");
+      expect(fade).toHaveClass("scroll-blur-top", "pointer-events-none", "absolute", "inset-x-0", "top-0");
+      expect(fade.className).not.toMatch(/(^|\s)(bg-|from-|to-)/);
+      expect(fade.parentElement).toBe(main.parentElement);
+      expect(fade.closest("header")).toBeNull();
       expect(fade.contains(main)).toBe(false);
-      expect(main.contains(fade)).toBe(false);
-      expect(main.className).not.toMatch(/mask/);
+      expect(main.className).not.toMatch(/mask|filter|backdrop|transform|contain|will-change/);
       unmount();
     }
+    const rule = css.match(/\.scroll-blur-top\s*\{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule[1]).toMatch(/(^|\s)backdrop-filter:\s*blur\(/);
+    expect(rule[1]).toMatch(/-webkit-backdrop-filter:\s*blur\(/);
+    expect(rule[1]).toMatch(/(^|\s)mask-image:\s*linear-gradient\(/);
+    expect(rule[1]).not.toMatch(/background/);
+  });
+
+  // Without blur, or with "reduce transparency" on, the strip is simply absent.
+  it("leaves the top strip out where blur is missing or transparency is reduced", () => {
+    const supports = block("@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {");
+    const reduced = block("@media (prefers-reduced-transparency: reduce) {");
+    for (const b of [supports, reduced]) {
+      expect(b).not.toBeNull();
+      expect(b).toMatch(/\.scroll-blur-top\s*\{\s*display:\s*none;\s*\}/);
+    }
+  });
+
+  // The Assistant scrolls in its own region, which starts below the header:
+  // its top bar never sits under it, and nothing scrolls behind the header.
+  it("starts the Assistant below the header, with no top strip", () => {
+    renderAt("/assistant");
+    expect(screen.getByRole("main").firstElementChild).toHaveClass("pt-(--header-clearance)");
+    expect(document.querySelector("[data-scroll-fade-top]")).toBeNull();
+    expect(document.querySelector("header")).not.toBeNull();
   });
 
   it("gives the Assistant the full height on the sky, with its own scrolling region, ending above the menu", () => {

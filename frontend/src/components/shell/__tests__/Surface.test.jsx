@@ -116,6 +116,9 @@ describe("Surface: a page declares where it sits", () => {
     expect(fades()).toHaveLength(0);
     expect(screen.queryByRole("button", { name: en.shell.searchDictionary })).toBeNull();
     expect(sheet()).toBeNull();
+    // With no header there is no header's room to keep at the top.
+    expect(main().firstElementChild).not.toHaveClass("pt-(--header-clearance)");
+    expect(main()).not.toHaveClass("scroll-pt-(--header-clearance)");
     // The page and the skip link to it stay.
     expect(main()).toContainElement(screen.getByText("page body"));
     expect(screen.getByRole("link", { name: en.layout.skipToContent })).toHaveAttribute("href", "#main-content");
@@ -186,6 +189,8 @@ describe("Surface: a page declares where it sits", () => {
     expect(main()).not.toHaveClass("overflow-y-auto");
     const room = main().firstElementChild;
     expect(room).toHaveClass("pb-(--menu-clearance)", "flex", "min-h-0", "flex-1", "flex-col");
+    // The page's own region starts below the floating header.
+    expect(room).toHaveClass("pt-(--header-clearance)");
     expect(sheet()).toBeNull();
     const page = screen.getByText("page body").parentElement;
     expect(page.parentElement).toBe(room);
@@ -256,11 +261,12 @@ describe("Surface: the route table", () => {
     for (const path of ["today", "practice", "read", "ask", "you"]) expect(sky[path], path).toBe(true);
     // The index waits on the sky while a new learner picks a mode.
     expect(sky["(index)"]).toBe(true);
-    // On the sky only the menu's room sits between the page and main, as before.
+    // On the sky only the header's and the menu's room sit between the page
+    // and main.
     renderPage({ sky: true });
     const room = screen.getByText("page body").parentElement;
     expect(room.parentElement).toBe(main());
-    expect(room.className).toBe("pb-(--menu-clearance)");
+    expect(room.className).toBe("pt-(--header-clearance) pb-(--menu-clearance)");
   });
 
   it("the Layout checks no paths for the surface", () => {

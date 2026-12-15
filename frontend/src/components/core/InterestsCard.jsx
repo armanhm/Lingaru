@@ -1,13 +1,16 @@
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { saveInterests } from "../../api/core";
-import { Button, FilterChips } from "../ui";
+import { useScrollMore } from "../../hooks/useScrollMore";
+import { Button, FilterChips, cx } from "../ui";
 
 /*
  * The first-visit strip at the top of Today's session: which topics the
  * learner likes to read about, as one slim glass row (a short label, the
  * topics in one row that scrolls sideways, Save and Skip). On a phone the
- * label and the buttons share the first line and the topics follow. Picked
+ * label and the buttons share the first line and the topics follow. The
+ * topics row shows no scrollbar (touch, a wheel or tabbing through the
+ * topics scroll it) and its right edge fades while there is more to see. Picked
  * topics are toggles; Save needs at least one, Skip sends no choice. The
  * strip calls `onDone` only after the server has answered.
  */
@@ -19,6 +22,8 @@ export default function InterestsCard({ onDone }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const busyRef = useRef(false);
+  const rowRef = useRef(null);
+  const more = useScrollMore(rowRef);
 
   const toggle = (topic) =>
     setPicked((p) => (p.includes(topic) ? p.filter((x) => x !== topic) : [...p, topic]));
@@ -61,8 +66,16 @@ export default function InterestsCard({ onDone }) {
             {t("today.interests.skip")}
           </Button>
         </div>
-        {/* The topics in one row, scrolling sideways when they do not fit. */}
-        <div className="order-3 -my-1 min-w-0 basis-full overflow-x-auto px-1 py-1 sm:order-2 sm:basis-0 sm:flex-1">
+        {/* The topics in one row, scrolling sideways when they do not fit.
+           scroll-pr-8 keeps a topic tabbed into view clear of the fade. */}
+        <div
+          ref={rowRef}
+          data-more={more ? "true" : "false"}
+          className={cx(
+            "scrollbar-none order-3 -my-1 min-w-0 basis-full overflow-x-auto scroll-pr-8 px-1 py-1 sm:order-2 sm:basis-0 sm:flex-1",
+            more && "scroll-more-end",
+          )}
+        >
           <FilterChips
             label={t("today.interests.topics")}
             options={options.map((o) => ({ ...o, lang }))}

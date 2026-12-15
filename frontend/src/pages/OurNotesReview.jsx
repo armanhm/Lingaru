@@ -294,7 +294,7 @@ export default function OurNotesReview() {
 
       <div className="relative overflow-visible" style={{ minHeight: 400 }}>
         <aside className="hidden lg:flex absolute left-0 top-0 -translate-x-[calc(100%+1rem)] h-full z-20 flex-col items-center pointer-events-none">
-          <div className="sticky top-0 pointer-events-auto">
+          <div className="sticky top-(--header-clearance) pointer-events-auto">
             <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/90 dark:bg-surface-800/90 backdrop-blur-md border border-surface-200 dark:border-surface-700 shadow-lg ring-1 ring-black/3 dark:ring-white/4">
               {actionButtons.map((btn) => (
                 <button

@@ -29,23 +29,28 @@ function PageOutlet() {
 }
 
 /*
- * The app shell over the sky (SkyBackdrop, drawn behind everything): a top
- * row with the wordmark and the dictionary search, the routed page, and the
- * floating glass menu. Nothing here paints an opaque fill, so the sky shows.
- * Each page declares at its route where it sits (shell/Surface.jsx): on the
- * page sheet, which Surface draws, or on the sky. Its `focus` and `fill`
- * reach the shell here, before the browser paints: focus puts the header,
- * the menu and both fades aside and shrinks the menu's room to the safe area
- * (index.css, :root[data-chrome="focus"]); fill gives the page the scroll
- * area's full height, where it scrolls inside its own region. The scroll
- * area reaches the bottom of the screen, so the page scrolls on behind the
- * glass menu; its content ends with --menu-clearance of padding, so the last
- * of it can scroll above the menu. A soft fade, drawn in the sky's ground
- * colour by a fixed strip that is no ancestor of the page (a mask on main
- * would also mask the pages' fixed overlays), softens the bottom edge. The
- * top edge, where content scrolls up under the header, gets the same kind of
- * strip in the sky's colour there (scroll-fade-top), hung from the bottom of
- * the header: beside main, never around it.
+ * The app shell over the sky (SkyBackdrop, drawn behind everything): the
+ * routed page, with the wordmark and the dictionary search floating over its
+ * top and the glass menu floating over its bottom. Nothing here paints an
+ * opaque fill, so the sky shows. Each page declares at its route where it
+ * sits (shell/Surface.jsx): on the page sheet, which Surface draws, or on the
+ * sky. Its `focus` and `fill` reach the shell here, before the browser
+ * paints: focus puts the header, the menu and both edges aside and shrinks
+ * the menu's room to the safe area (index.css, :root[data-chrome="focus"]);
+ * fill gives the page the scroll area's full height, where it scrolls inside
+ * its own region.
+ *
+ * The scroll area (main) runs from the top of the screen to the bottom, so
+ * the page scrolls on behind the header and behind the menu. The header has
+ * no row and no fill of its own, only two small glass pieces (the wordmark
+ * with the language flag, and the search button), so no band can show at
+ * the top whatever the sky. The page starts with the header's room
+ * (--header-clearance) and ends with the menu's (--menu-clearance) as
+ * padding, so nothing starts hidden and the last of it can scroll above the
+ * menu. Both edges are softened by strips beside main, never around it (a
+ * mask or filter on main would also catch the pages' fixed overlays): at
+ * the bottom a fade in the sky's ground colour, at the top a blur alone
+ * (scroll-blur-top), which has no colour to disagree with the sky.
  */
 const PLAIN_CHROME = { focus: false, fill: false };
 
@@ -83,7 +88,7 @@ export default function Layout() {
 
   return (
     <>
-      <div className="flex h-dvh flex-col overflow-hidden">
+      <div className="relative flex h-dvh flex-col overflow-hidden">
         <a
           href="#main-content"
           onClick={skipToContent}
@@ -98,25 +103,33 @@ export default function Layout() {
         </a>
 
         {!focus && (
-          <header className="relative flex shrink-0 items-center justify-between gap-2 px-3 pt-3 sm:px-5">
-            <div className="flex min-w-0 items-center">
+          <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 px-3 pt-3 sm:px-5">
+            <div className="glass-control pointer-events-auto flex h-11 min-w-0 items-center pr-2">
               <Link
                 to="/"
-                className="inline-flex min-h-11 items-center rounded-full px-2 text-h3 text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                className="inline-flex h-11 items-center rounded-full px-3 text-h3 text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
               >
                 Lingaru
               </Link>
               {user && <LearningLanguageFlag language={user.target_language} />}
             </div>
-            <DictionarySearch />
-            {/* The fade at the top edge of the scroll area, over the page. Its
-               height is in TodayRail's sticky gap, so a stuck rail clears it. */}
-            <div
-              aria-hidden="true"
-              data-scroll-fade-top=""
-              className="scroll-fade-top pointer-events-none absolute inset-x-0 top-full z-20 h-5"
-            />
+            <div className="pointer-events-auto">
+              <DictionarySearch />
+            </div>
           </header>
+        )}
+
+        {/* The soft top edge: content scrolling up behind the header blurs
+           away. Blur alone, faded by a mask, so it has no colour of its own;
+           absent where blur is missing or transparency is reduced (index.css).
+           Not on a fill page, whose region starts below the header. Its
+           height is in TodayRail's sticky gap, so a stuck rail clears it. */}
+        {!focus && !fill && (
+          <div
+            aria-hidden="true"
+            data-scroll-fade-top=""
+            className="scroll-blur-top pointer-events-none absolute inset-x-0 top-0 z-25 h-[calc(var(--header-clearance)+0.5rem)]"
+          />
         )}
 
         <main
@@ -124,15 +137,23 @@ export default function Layout() {
           ref={mainRef}
           tabIndex={-1}
           className={cx(
-            "min-h-0 flex-1 focus:outline-hidden",
-            // The menu's room is also scroll padding, so content scrolled
-            // into view (focus, a rail that measures) stays above the menu.
+            "scroll-area min-h-0 flex-1 focus:outline-hidden",
+            // The header's and the menu's room are also scroll padding, so
+            // content scrolled into view (focus, a rail that measures) stays
+            // clear of both.
             fill ? "flex flex-col overflow-hidden" : "overflow-y-auto scroll-pb-(--menu-clearance)",
+            !focus && !fill && "scroll-pt-(--header-clearance)",
           )}
         >
-          {/* The menu's room ends the page. The page's Surface draws the
-             sheet, if it has one, inside it. */}
-          <div className={cx("pb-(--menu-clearance)", fill && "flex min-h-0 flex-1 flex-col")}>
+          {/* The header's room starts the page and the menu's room ends it.
+             The page's Surface draws the sheet, if it has one, inside it. */}
+          <div
+            className={cx(
+              !focus && "pt-(--header-clearance)",
+              "pb-(--menu-clearance)",
+              fill && "flex min-h-0 flex-1 flex-col",
+            )}
+          >
             <ShellChromeProvider onChrome={onChrome}>
               <PageOutlet />
             </ShellChromeProvider>

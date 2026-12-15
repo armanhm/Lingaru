@@ -145,9 +145,11 @@ test('the menu has both looks, keyed like the text on the sky', () => {
   }
   assert.ok(light.includes(`--menu-label: ${tokens.sky.menu.light.label};`));
   assert.ok(dark.includes(`--menu-label: ${tokens.sky.menu.dark.label};`));
-  // Liquid glass: a clear white lens, lightly blurred and strongly saturated,
-  // with a rim that catches light and no dot.
-  assert.ok(light.includes('--menu-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1));'));
+  // Liquid glass: a clear, faintly cool lens, lightly blurred and strongly
+  // saturated, with a cool hairline that parts it from white, a rim that
+  // catches light and no dot.
+  assert.ok(light.includes('--menu-fill: linear-gradient(180deg, rgba(220, 232, 247, 0.42), rgba(220, 232, 247, 0.22));'));
+  assert.ok(light.includes('--menu-shadow: 0 0 0 1px rgba(60, 90, 140, 0.14),'));
   assert.ok(light.includes('--menu-blur: 14px;'));
   assert.ok(light.includes('--menu-saturate: 220%;'));
   assert.ok(light.includes('--menu-rim: linear-gradient('));

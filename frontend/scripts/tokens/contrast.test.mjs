@@ -177,7 +177,9 @@ const AA = 4.5;
 
 test('the menu has a clear lens by day and a smoked dock by night', () => {
   const { light, dark } = tokens.sky.menu;
-  assert.ok(light.alphaTop <= 0.35 && light.alphaBottom <= 0.35, 'liquid glass stays clear');
+  // The lens stays clearer than the panels' glass, and clearest at its foot.
+  const panel = tokens.sky.glass.light.alpha;
+  assert.ok(light.alphaTop < panel && light.alphaBottom < light.alphaTop, 'liquid glass stays clear');
   assert.ok(dark.alphaTop >= 0.6 && dark.alphaBottom >= 0.6, 'the dock is smoked');
   assert.equal(light.dot, null);
   assert.match(dark.dot, /^#[0-9A-F]{6}$/);

@@ -6,6 +6,7 @@ import * as reading from "../reading";
 import * as library from "../library";
 import * as chat from "../chat";
 import * as settings from "../settings";
+import * as shared from "..";
 
 // The five patterns name and place their shared classes one way, so a page
 // copied from one pilot reads like a page copied from another.
@@ -22,6 +23,18 @@ describe("the patterns' shared classes", () => {
       for (const key of constants) expect(key, name).toMatch(new RegExp(`^${name.toUpperCase()}_[A-Z_]+$`));
     }
     expect(Object.keys(exercise)).toEqual(expect.arrayContaining(["EXERCISE_PAGE", "EXERCISE_ACTION", "MAX_ANSWERS"]));
+  });
+
+  it("the shared pieces (PageState, Expandable) keep theirs in patterns/styles.js, named <PIECE>_<NAME>", () => {
+    expect(existsSync(`${dir}/styles.js`)).toBe(true);
+    const constants = Object.keys(shared).filter((key) => /^[A-Z][A-Z_]+$/.test(key));
+    expect(constants).toEqual(expect.arrayContaining(["EXPANDABLE_TOGGLE", "EXPANDABLE_FADE", "EXPANDABLE_ROOM"]));
+    for (const key of constants) expect(key).toMatch(/^(EXPANDABLE|PAGE_STATE)_[A-Z_]+$/);
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".jsx"))) {
+      const source = readFileSync(`${dir}/${file}`, "utf8");
+      expect(source, file).not.toMatch(/^export const [A-Z_]+ =/m);
+      expect(source, file).not.toMatch(/(^|[\s"])focus-visible:ring-offset-canvas/);
+    }
   });
 
   it("use the one glass focus ring, defined once in components/ui", () => {

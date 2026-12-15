@@ -4,6 +4,10 @@
     "code": "fr"
   },
 
+  "expandable": {
+    "more": "Afficher plus",
+    "less": "Afficher moins"
+  },
   "common": {
     "save": "Enregistrer",
     "saving": "Enregistrement…",

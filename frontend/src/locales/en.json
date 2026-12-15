@@ -1607,7 +1607,9 @@
       "screens": "Screens",
       "screensIntro": "The real pages in the real shell, at phone and desktop width. A frame loads when it scrolls into view.",
       "patterns": "Page patterns",
-      "patternsIntro": "The five pilots of the page patterns: exercise, reading, library, chat and settings. Turn the bar to see each on a day and a night sky."
+      "patternsIntro": "The five pilots of the page patterns: exercise, reading, library, chat and settings. Turn the bar to see each on a day and a night sky.",
+      "pieces": "Pattern pieces",
+      "piecesIntro": "What every pattern shares: the loading, empty and error states on the sky, in a glass panel and on the reading sheet, and an exercise's feedback in its card."
     },
     "tokens": {
       "skies": "Skies",

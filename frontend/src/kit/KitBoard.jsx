@@ -10,6 +10,7 @@ import { Frame } from "./Frame";
 import { DEFAULT_STATE, PATTERN_SCREENS, SCREENS, SIZES } from "./kitState";
 import { TokensSection } from "./sections/TokensSection";
 import { ComponentsSection } from "./sections/ComponentsSection";
+import { PatternPiecesSection } from "./sections/GalleryPatterns";
 
 // Frames are drawn at this share of their real size.
 const SCALE = 0.6;
@@ -102,6 +103,9 @@ export default function KitBoard() {
               </Section>
               <Section id="kit-components" title={t("kit.sections.components")} intro={t("kit.sections.componentsIntro")}>
                 <ComponentsSection />
+              </Section>
+              <Section id="kit-pieces" title={t("kit.sections.pieces")} intro={t("kit.sections.piecesIntro")}>
+                <PatternPiecesSection />
               </Section>
               <Section id="kit-screens" title={t("kit.sections.screens")} intro={t("kit.sections.screensIntro")}>
                 <Screens state={state} />

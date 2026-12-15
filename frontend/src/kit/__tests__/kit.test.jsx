@@ -11,10 +11,10 @@ import i18n from "../../i18n";
 // the tests do the same, so every screen here runs on the fixtures.
 vi.mock("../../api/client", async () => import("../fakeClient"));
 
-import client, { setLearner } from "../fakeClient";
+import client, { setApiMode, setLearner } from "../fakeClient";
 import KitBoard from "../KitBoard";
 import FrameApp from "../FrameApp";
-import { DEFAULT_STATE, PATTERN_SCREENS, SCREENS, STATE_MESSAGE } from "../kitState";
+import { DEFAULT_STATE, PATTERN_SCREENS, SCREENS, STATE_MESSAGE, readFrameParams } from "../kitState";
 import { TODAY_FR } from "../fixtures/core";
 
 const frontend = join(import.meta.dirname, "../../..");
@@ -34,7 +34,7 @@ describe("the UI kit", () => {
   it("the board renders tokens, components and screens", () => {
     const { container } = render(<KitBoard />);
     expect(container.querySelector("[data-ui-kit]")).not.toBeNull();
-    for (const name of ["Tokens", "Components", "Screens"]) {
+    for (const name of ["Tokens", "Components", "Pattern pieces", "Screens"]) {
       expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
     }
     expect(SCREENS.map((s) => s.route)).toEqual([
@@ -123,6 +123,33 @@ describe("the UI kit", () => {
       { type: STATE_MESSAGE, state: expect.objectContaining({ lang: "fr", theme: "day" }) },
       "*",
     );
+  });
+
+  it("the pattern pieces show the states and an exercise's feedback on the sky", () => {
+    render(<KitBoard />);
+    const pieces = screen.getByRole("region", { name: "Pattern pieces" });
+    expect(within(pieces).getAllByRole("alert").length).toBeGreaterThanOrEqual(3);
+    expect(within(pieces).getAllByRole("button", { name: "Retry" }).length).toBeGreaterThanOrEqual(3);
+    expect(within(pieces).getByText("je achète").closest("del")).not.toBeNull();
+    expect(pieces.querySelectorAll("[data-exercise-feedback]")).toHaveLength(2);
+  });
+
+  it("a frame can hold or fail the fake API to show a page's states, the user still answering", async () => {
+    expect(readFrameParams("?frame=/news/7&api=fail").api).toBe("fail");
+    expect(readFrameParams("?frame=/news/7&api=wait").api).toBe("wait");
+    expect(readFrameParams("?frame=/news/7&api=nonsense").api).toBeNull();
+    try {
+      setApiMode("fail");
+      await expect(client.get("/news/7/")).rejects.toMatchObject({ response: { status: 503 } });
+      await expect(client.get("/users/me/")).resolves.toMatchObject({ data: { username: "camille" } });
+      setApiMode("wait");
+      let settled = false;
+      client.get("/news/7/").then(() => (settled = true), () => (settled = true));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(settled).toBe(false);
+    } finally {
+      setApiMode(null);
+    }
   });
 
   it("unknown URLs resolve empty", async () => {

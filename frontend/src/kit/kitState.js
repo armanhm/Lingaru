@@ -60,13 +60,17 @@ export function frameSrc(pathname, { route, learner }, state) {
   return `${pathname}?${params}`;
 }
 
+// `api` ("wait" or "fail", from &api= in a frame's address, never set by the
+// board) holds or fails the fake API, to see a page's loading or error state.
 export function readFrameParams(search) {
   const params = new URLSearchParams(search);
   const route = params.get("frame");
   if (!route || !route.startsWith("/")) return null;
+  const api = params.get("api");
   return {
     route,
     learner: params.get("learner") === "en" ? "en" : "fr",
+    api: api === "wait" || api === "fail" ? api : null,
     state: cleanState(Object.fromEntries(params)),
   };
 }

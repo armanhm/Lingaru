@@ -101,7 +101,7 @@ export default function App({ sky = null }) {
              column, these fill the sheet edge to edge. */}
           <Route path="today/review" element={<Surface><Review /></Surface>} />
           <Route path="report" element={<Surface><Report /></Surface>} />
-          <Route path="progress" element={<Surface><Progress /></Surface>} />
+          <Route path="progress" element={<Surface sky><Progress /></Surface>} />
           <Route path="topics/:id" element={<Surface><TopicDetail /></Surface>} />
           <Route path="lesson/:id" element={<Surface><LessonDetail /></Surface>} />
           <Route path="grammar/library" element={<Surface><GrammarLibrary /></Surface>} />

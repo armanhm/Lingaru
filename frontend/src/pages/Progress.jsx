@@ -1,24 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getStats, getBadges, getLeaderboard, getXPHistory, getTrendReport } from "../api/gamification";
 import { getOpenMistakeCount } from "../api/progress";
 import { useAuth } from "../contexts/AuthContext";
-import {
-  Sheet,
-  SheetLine,
-  SheetBlock,
-  SheetTitle,
-  SheetHeading,
-  SheetGap,
-  MarginNote,
-  SHEET_FOCUS,
-  Label,
-  Mark,
-  RuledList,
-  Button,
-  ShortOnPhone,
-} from "../components/ui";
+import { useRetryFocus } from "../hooks/useRetryFocus";
+import { GLASS_FOCUS, MarginNote, Mark, RuledList, ShortOnPhone, cx } from "../components/ui";
+import { PageState } from "../components/patterns";
+import { LIBRARY_PAGE, LibraryHeader, StatCard } from "../components/patterns/library";
+import { YouPanel } from "../components/you/YouPanel";
+import { YOU_PANEL } from "../components/you/styles";
 import { badgeKey, markWord } from "../lib/marks";
 import { marginDate } from "../lib/frenchDate";
 import { activityLabel } from "../lib/activityLabel";
@@ -27,8 +18,10 @@ import RecentActivity from "../components/progress/RecentActivity";
 import ExamCountdown from "../components/progress/ExamCountdown";
 
 /*
- * Progress: one sheet on the desk, top to bottom (spec 5.10), with a gap
- * between sections and the notes in red pen beside what they belong to.
+ * Progress: a library page on the sky (the Library pattern), top to bottom:
+ * the header, the overview, the three numbers as stat cards of one height,
+ * then the marks, the ranking and the recent XP, each a glass panel with its
+ * note in red pen beside its heading, and the mistake journal line.
  *
  * Real data only: the label from /gamification/stats/ (level from next_level,
  * not the stored `level`, which can lag behind total_xp) and the trend's
@@ -44,61 +37,16 @@ const PENCIL_MARKS = 3;
 
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function Header({ t, username, today, h1Ref }) {
-  return (
-    <>
-      <SheetLine
-        note={<MarginNote lang="fr" full={marginDate(today)} short={marginDate(today, { short: true })} />}
-      >
-        <p className="m-0 truncate text-fg-2">{username ? t("progress.notebook", { name: username }) : " "}</p>
-      </SheetLine>
-      <SheetTitle ref={h1Ref}>{t("progress.pageTitle")}</SheetTitle>
-    </>
-  );
-}
-
-function Loading() {
-  return (
-    <div data-testid="progress-loading" aria-busy="true">
-      <SheetBlock>
-        <div aria-hidden="true" className="h-24 rounded-[4px] border-[1.5px] border-line bg-card" />
-      </SheetBlock>
-      <SheetGap />
-      <SheetBlock className="min-h-40">
-        <div aria-hidden="true" className="mt-2 h-4 w-32 rounded-sm bg-line-soft" />
-      </SheetBlock>
-    </div>
-  );
-}
-
-function Failed({ t, onRetry, messageRef }) {
-  return (
-    <>
-      <SheetLine>
-        <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 text-fg focus:outline-hidden">
-          {t("progress.error")}
-        </p>
-      </SheetLine>
-      <SheetBlock className="mt-4">
-        <Button variant="secondary" onClick={onRetry}>{t("common.retry")}</Button>
-      </SheetBlock>
-    </>
-  );
-}
-
 // What the dashboard used to show: the mode, streak and XP, the exam countdown (only with an exam date) and the week's activity.
 function Overview({ user, stats, trend }) {
   return (
-    <>
-      <SheetBlock>
-        <HybridHeader user={user} stats={stats} />
-      </SheetBlock>
-      <SheetBlock className="mt-8 flex min-w-0 flex-col gap-8">
+    <div className={YOU_PANEL}>
+      <HybridHeader user={user} stats={stats} />
+      <div className="mt-6 flex min-w-0 flex-col gap-6">
         <ExamCountdown examDate={user?.tcf_exam_date} />
         <RecentActivity trend={trend} />
-      </SheetBlock>
-      <SheetGap />
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -107,11 +55,12 @@ function ProgressLabel({ t, stats, week, nf }) {
   // response) names no level rather than the wrong one.
   const top = stats.next_level === null;
   const known = top || Number.isInteger(stats.next_level);
-  const items = [];
+  const cards = [];
   if (known) {
     const current = top ? TOP_LEVEL : stats.next_level - 1;
-    items.push({
-      caption: t("progress.label.level"),
+    cards.push({
+      key: "level",
+      label: t("progress.label.level"),
       value: t(`gamification.levels.${current}`),
       detail:
         top || !Number.isInteger(stats.xp_to_next_level)
@@ -120,31 +69,32 @@ function ProgressLabel({ t, stats, week, nf }) {
               xp: nf.format(stats.xp_to_next_level),
               level: t(`gamification.levels.${stats.next_level}`),
             }),
-      fit: true,
     });
   }
-  items.push(
+  cards.push(
     {
-      caption: t("progress.label.experience"),
-      shortCaption: t("progress.label.experienceShort"),
+      key: "experience",
+      label: t("progress.label.experience"),
       value: t("progress.label.xp", { xp: nf.format(stats.total_xp) }),
-      shortValue: nf.format(stats.total_xp),
       detail: week == null ? undefined : t("progress.label.thisWeek", { xp: nf.format(week) }),
     },
     {
-      caption: t("progress.label.streak"),
-      shortCaption: t("progress.label.streakShort"),
+      key: "streak",
+      label: t("progress.label.streak"),
       value: nf.format(stats.current_streak),
-      shortValue: t("progress.label.days", { count: stats.current_streak, days: nf.format(stats.current_streak) }),
       detail: t("progress.label.longest", { days: nf.format(stats.longest_streak) }),
     },
   );
+  // Cards side by side share one height (auto-rows-fr), whatever their text.
   return (
-    <SheetBlock>
-      <div data-testid="progress-label">
-        <Label items={items} />
-      </div>
-    </SheetBlock>
+    <div
+      data-testid="progress-label"
+      className={cx("grid auto-rows-fr gap-3", known ? "sm:grid-cols-3" : "sm:grid-cols-2")}
+    >
+      {cards.map((c) => (
+        <StatCard key={c.key} label={c.label} value={c.value} detail={c.detail} />
+      ))}
+    </div>
   );
 }
 
@@ -177,21 +127,20 @@ function Marks({ t, badges, nf, lang, spell }) {
   };
 
   return (
-    <section aria-labelledby="progress-marks">
-      <SheetHeading
-        note={
-          <MarginNote
-            full={t("progress.marks.note", counts)}
-            short={t("progress.marks.noteShort", counts)}
-            srText={t("progress.marks.noteSr", counts)}
-          />
-        }
-      >
-        <span id="progress-marks">{t("progress.marks.title")}</span>
-      </SheetHeading>
-      {/* Columns follow the room the sheet gives (a container query): two at
+    <YouPanel
+      title={t("progress.marks.title")}
+      titleId="progress-marks"
+      note={
+        <MarginNote
+          full={t("progress.marks.note", counts)}
+          short={t("progress.marks.noteShort", counts)}
+          srText={t("progress.marks.noteSr", counts)}
+        />
+      }
+    >
+      {/* Columns follow the room the panel gives (a container query): two at
           320 px, three on a phone, five on a desktop. */}
-      <SheetBlock className="@container">
+      <div className="@container">
         <ul
           role="list"
           aria-label={t("progress.marks.listLabel")}
@@ -225,23 +174,24 @@ function Marks({ t, badges, nf, lang, spell }) {
             </li>
           ))}
         </ul>
-      </SheetBlock>
+      </div>
       {hidden > 0 && (
-        <SheetLine className="mt-2">
-          <p className="m-0 text-fg-2">
-            {!expanded && <>{capitalize(t("progress.marks.more", { count: hidden, n: spell(hidden) }))} </>}
-            <button
-              type="button"
-              aria-expanded={expanded}
-              onClick={() => setExpanded((v) => !v)}
-              className={`sheet-hit cursor-pointer text-accent-strong underline decoration-[1.5px] underline-offset-[5px] ${SHEET_FOCUS}`}
-            >
-              {expanded ? t("progress.marks.showFewer") : t("progress.marks.seeAll", { n: spell(total) })}
-            </button>
-          </p>
-        </SheetLine>
+        <p className="m-0 mt-2 text-fg-2">
+          {!expanded && <>{capitalize(t("progress.marks.more", { count: hidden, n: spell(hidden) }))} </>}
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((v) => !v)}
+            className={cx(
+              "min-h-11 cursor-pointer rounded-sm text-accent-strong underline decoration-[1.5px] underline-offset-[5px]",
+              GLASS_FOCUS,
+            )}
+          >
+            {expanded ? t("progress.marks.showFewer") : t("progress.marks.seeAll", { n: spell(total) })}
+          </button>
+        </p>
       )}
-    </section>
+    </YouPanel>
   );
 }
 
@@ -270,26 +220,22 @@ function Ranking({ t, board, stats, username, nf }) {
     rows.push(row(stats.rank, username, stats.total_xp, true));
   }
   return (
-    <section aria-labelledby="progress-ranking">
-      <SheetHeading note={t("progress.ranking.note")}>
-        <span id="progress-ranking">{t("progress.ranking.title")}</span>
-      </SheetHeading>
+    <YouPanel
+      title={t("progress.ranking.title")}
+      titleId="progress-ranking"
+      note={<MarginNote full={t("progress.ranking.note")} />}
+    >
       <RuledList rows={rows} label={t("progress.ranking.listLabel")} selfLabel={t("progress.ranking.you")} />
-    </section>
+    </YouPanel>
   );
 }
 
 function History({ t, history, nf }) {
   const activities = t("gamification.activities", { returnObjects: true });
   return (
-    <section aria-labelledby="progress-history">
-      <SheetHeading>
-        <span id="progress-history">{t("progress.history.title")}</span>
-      </SheetHeading>
+    <YouPanel title={t("progress.history.title")} titleId="progress-history">
       {history.length === 0 ? (
-        <SheetLine>
-          <p className="m-0 text-fg-2">{t("progress.history.empty")}</p>
-        </SheetLine>
+        <p className="m-0 text-fg-2">{t("progress.history.empty")}</p>
       ) : (
         <RuledList
           label={t("progress.history.listLabel")}
@@ -307,21 +253,24 @@ function History({ t, history, nf }) {
           }))}
         />
       )}
-    </section>
+    </YouPanel>
   );
 }
 
 function MistakesLine({ t, count, spell }) {
   return (
-    <SheetLine className="flex items-baseline gap-x-3">
+    <p className={cx(YOU_PANEL, "m-0 flex min-w-0 items-baseline gap-x-3")}>
       <MarginNote lang="fr" full="à revoir" />
       <Link
         to="/progress/mistakes"
-        className={`sheet-hit text-fg underline decoration-pen decoration-[1.5px] underline-offset-[5px] ${SHEET_FOCUS}`}
+        className={cx(
+          "inline-flex min-h-11 min-w-0 items-center rounded-sm text-fg underline decoration-pen decoration-[1.5px] underline-offset-[5px]",
+          GLASS_FOCUS,
+        )}
       >
         {capitalize(t("progress.mistakes.waiting", { count, n: spell(count) }))}
       </Link>
-    </SheetLine>
+    </p>
   );
 }
 
@@ -335,10 +284,8 @@ export default function Progress() {
   const [mistakes, setMistakes] = useState(0);
   // undefined while pending, null when it failed, else the entries.
   const [history, setHistory] = useState(undefined);
-  const [announce, setAnnounce] = useState(false);
-  const h1Ref = useRef(null);
+  const titleRef = useRef(null);
   const messageRef = useRef(null);
-  const retrying = useRef(false);
   const [attempt, setAttempt] = useState(0);
   const [today] = useState(() => new Date());
 
@@ -366,64 +313,59 @@ export default function Progress() {
     };
   }, [attempt]);
 
-  // The live region is in the page before its text, so the loading message
-  // is announced (politely, once per load) rather than missed at mount.
-  useEffect(() => {
-    const id = setTimeout(() => setAnnounce(true), 150);
-    return () => clearTimeout(id);
-  }, []);
-
   // After Retry, focus goes to the title (success) or the message (failure),
   // not to the document body.
-  useEffect(() => {
-    if (!retrying.current) return;
-    if (primary.status === "ready") h1Ref.current?.focus();
-    else if (primary.status === "error") messageRef.current?.focus();
-    else return;
-    retrying.current = false;
-  }, [primary.status]);
+  const markRetry = useRetryFocus({
+    failed: primary.status === "error",
+    ready: primary.status === "ready",
+    titleRef,
+    messageRef,
+  });
 
-  const retry = () => {
-    retrying.current = true;
+  const retry = useCallback(() => {
+    markRetry();
     setPrimary({ status: "loading" });
     setAttempt((a) => a + 1);
-  };
+  }, [markRetry]);
 
   const lang = i18n.language;
   const nf = new Intl.NumberFormat(lang);
   const spell = (n) => (n >= 0 && n <= 20 ? t(`progress.numbers.${n}`) : nf.format(n));
 
   return (
-    <Sheet>
-      <p role="status" aria-live="polite" className="sr-only">
-        {primary.status === "loading" && announce ? t("progress.loading") : ""}
-      </p>
-      <Header t={t} username={username} today={today} h1Ref={h1Ref} />
-      {primary.status === "loading" && <Loading />}
-      {primary.status === "error" && <Failed t={t} onRetry={retry} messageRef={messageRef} />}
+    <div className={LIBRARY_PAGE}>
+      <LibraryHeader
+        eyebrow={t("shell.places.you")}
+        title={t("progress.pageTitle")}
+        titleRef={titleRef}
+        line={
+          username ? (
+            <span className="flex min-w-0 items-baseline gap-3">
+              <span className="min-w-0 truncate">{t("progress.notebook", { name: username })}</span>
+              <span lang="fr" className="shrink-0">
+                {marginDate(today)}
+              </span>
+            </span>
+          ) : (
+            ""
+          )
+        }
+      />
+      {primary.status === "loading" && <PageState kind="loading" message={t("progress.loading")} />}
+      {primary.status === "error" && (
+        <PageState kind="error" message={t("progress.error")} onRetry={retry} messageRef={messageRef} />
+      )}
       {primary.status === "ready" && (
-        <>
+        <div className="space-y-6">
           <Overview user={user} stats={primary.stats} trend={trend} />
           <ProgressLabel t={t} stats={primary.stats} week={week} nf={nf} />
-          <SheetGap />
           <Marks t={t} badges={primary.badges} nf={nf} lang={lang} spell={spell} />
-          <SheetGap />
           <Ranking t={t} board={primary.board} stats={primary.stats} username={username} nf={nf} />
-          {history && (
-            <>
-              <SheetGap />
-              <History t={t} history={history} nf={nf} />
-            </>
-          )}
+          {history && <History t={t} history={history} nf={nf} />}
           {/* Only once the history has settled, so the line never moves. */}
-          {history !== undefined && mistakes > 0 && (
-            <>
-              <SheetGap />
-              <MistakesLine t={t} count={mistakes} spell={spell} />
-            </>
-          )}
-        </>
+          {history !== undefined && mistakes > 0 && <MistakesLine t={t} count={mistakes} spell={spell} />}
+        </div>
       )}
-    </Sheet>
+    </div>
   );
 }

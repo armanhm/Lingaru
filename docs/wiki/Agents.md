@@ -54,6 +54,15 @@ System prompts are never serialized to clients.
 
 The frontend sends `agent.mode` as the chat `mode`, but when an agent is active the server picks the prompt from the agent. The mode only matters as a fallback when the agent's prompts are empty.
 
+### The two pages
+
+Both live in the Ask place, on the sky, each on a page pattern (see [specs/design-system.md, "The patterns"](../specs/design-system.md#the-patterns)). They keep their state, calls and handlers; only their markup moved.
+
+- **Agents** (`/agents`, `pages/Agents.jsx`, `<Surface sky>`) is a Library pattern page: `LibraryHeader` with the agent count, then a `TileGrid` with one `Tile` per agent (its name and tagline, opening its run), every tile as tall as the tallest. Under the grid a glass panel says any agent can be called from the Assistant with `@`. Loading, empty and error are `PageState` (error with Retry). The emoji and the `tint` are not shown.
+- **Agent run** (`/agents/<slug>`, `pages/AgentRun.jsx`, `<Surface sky fill>`) is a Chat pattern page. Its bar (`pages/agentRun/AgentRunBar.jsx`) has the back link to all agents, the `@slug` handle, the agent's name as the page title, Sessions with its count and New session. Beside the thread, a `ChatSideList` lists the earlier runs. The thread opens with the agent's intro on a glass panel (`pages/agentRun/AgentIntro.jsx`: tagline, description, "What it does" with check icons, "Use it for" chips), then the suggested questions as starters until the first message, then the messages as `Bubble`s and the `Composer`. The Sessions drawer lists the runs with their date and message count, and a tip to call the agent from the Assistant.
+
+**Agent runs are never corrected.** The learner's messages in a run are not checked for mistakes: the server skips any turn with an `agent_slug` or in a conversation whose `context` starts with `agent:`, and the run page draws no correction and polls for none. Corrections are for the Assistant's own chat (see [AI Assistant](AI-Assistant.md#corrections-in-the-chat)).
+
 ### Seeded catalogue
 
 `seed_agents` (FR) seeds 9 agents:
@@ -104,7 +113,7 @@ Agent prompt selection in chat is covered by `apps/assistant/tests/test_chat_lan
 - `system_prompt_en` does not get the structured-blocks instruction, so EN learners rarely receive cards from agents.
 - `pages/AgentRun.jsx` does not render `Message.blocks` (see [Agentic Blocks](Agentic-Blocks.md)).
 - Some FR prompts (grammar-coach, exam-coach) describe both the legacy ` ```quiz ` fence and `quiz` blocks.
-- `Conversation.context` (`agent:<slug>`) is written but never read. The agent is chosen per request from `agent_slug`, not from the conversation.
+- `Conversation.context` (`agent:<slug>`) is read only to keep agent runs out of the chat corrections. The agent is chosen per request from `agent_slug`, not from the conversation.
 - The run conversation title is always French ("nouvelle session").
 - There are no view tests for list, detail and start (only perf and serializer tests).
 - `StartAgentRunSerializer` is unused.

@@ -51,7 +51,7 @@ Model `Attempt` (table `core_attempts`).
 | Field | Meaning |
 |---|---|
 | `user` | The learner. Deleted with the user. |
-| `source` | `lesson_quiz`, `conjugation`, `grammar_drill`, `flashcard`, `dictation`, `pronunciation`, `exam`, `core_session`. |
+| `source` | `lesson_quiz`, `conjugation`, `grammar_drill`, `flashcard`, `dictation`, `pronunciation`, `exam`, `core_session`, `core_review`, `core_followup`, `core_write`, `core_speak`, `core_chat`. |
 | `source_ref` | A string that names the row or event. Unique together with `source`. |
 | `skill` | `listening`, `reading`, `writing`, `speaking`, `structures`. |
 | `is_correct` | True, false, or null when not graded yet. |
@@ -81,6 +81,7 @@ Model `Attempt` (table `core_attempts`).
 | `pronunciation` | `speaking` | `pronunciation:<id>` | media pronunciation view |
 | `exam` | `listening`, `reading`, `writing`, `speaking` for CO, CE, EE, EO | `exam_response:<id>` | exam views and the grading task |
 | `core_session` | `reading` for questions about the article, else `structures` | `session:<session id>:<item id>` | Today answer view (slice 2) |
+| `core_chat` | `structures` | `chat:<message id>:<correction id>` | the chat check task `assistant.check_chat_message` (see "Chat corrections") |
 
 `skills.py` holds the shared mappings (`quiz_skill`, `exam_skill`) used by both live recording and the backfill. A wrong conjugation answer uses `mistake_entry:<id>`, the same ref the backfill uses, so a row recorded live and then backfilled stays one attempt.
 
@@ -782,3 +783,76 @@ Both endpoints, and the poll, need authentication (401) and a learner of French 
 - One writing and one speaking item a day, on one target point.
 - A skipped item stays skipped for that session.
 - No mark history page and no staff page for these answers yet.
+
+# Chat corrections
+
+Design: `docs/superpowers/specs/2026-12-18-place-projects-design.md`, section 6. A message the learner types to the Assistant is checked in the background, its mistakes are shown under it, and each one feeds practice: the mistake journal for every learner, and the learner model for a learner of French. The tutor's reply and its prompt are unchanged.
+
+## Who is checked
+
+A message is checked when all of these hold (`should_check` in `apps/assistant/corrections.py`):
+
+- It is typed on the Assistant page and sent to `POST /api/assistant/chat/`. Voice messages and image questions are never checked (a transcript's errors are often the recogniser's).
+- The learner keeps "Correct my messages in chat" on and learns French or English.
+- The mode is not `grammar_correction`, whose replies already correct the learner. The role-plays are checked.
+- It is not an agent's turn: no `agent_slug`, and the conversation's `context` does not start with `agent:`. Agent runs are never corrected. A turn that calls an agent with `@` in the Assistant is sent with `check_mistakes: false`, because its stored text carries the agent's directive.
+- It is worth a check (`worth_checking` in `practice/chat.py`): at most 1500 characters and at least 3 words that hold a letter.
+
+## The marker
+
+`mark_chat_message` (`practice/chat.py`) makes one AI call, job `writing`, at the pool's **background** priority, never in a request, so a chat check never starves Today's marking. Its prompt is its own, JSON-only, written for a chat message: no score and no exercise prompt. For a learner of French it carries the learner's level and the allowed point keys (`allowed_points`, as the writing marker); for a learner of English it names no points. Each reason is written in the UI language (French with "tu").
+
+The reply is read strictly (`parse_chat_mark`, built on the writing marker's reading of a correction). A correction needs `original`, `corrected` and `reason`; `point` is an allowed key or null. A correction whose `original` is not in the message (ignoring case), or that only changes capitals, is dropped. At most 3 are kept, counted after the drops. A reply with no corrections list is not usable and counts as a failed try.
+
+## The job
+
+When a message qualifies, it is saved with `correction_status` `pending` and, once the transaction commits, `assistant.check_chat_message` is queued (`apps/assistant/tasks.py`). The chat reply never waits for it, and a queue that is down leaves the message pending without touching the reply.
+
+- A failed try is retried after 5 and then 20 seconds (2 retries, so 3 tries); after the last one the message is `failed`.
+- The job reads the setting when it runs: a learner who turned it off while the check was queued gets nothing stored, and the pending status is cleared.
+- It is safe to repeat. Storing happens in the one transaction that moves the message from `pending` to `done`, under a row lock; a second run finds it done, or already holding corrections, and records nothing more.
+- Locally, where Celery runs eagerly, `ASSISTANT_CHECK_IN_THREAD` (on in `local.py` only) runs the check in a thread of its own beside the reply. A read or write that meets a locked SQLite database is tried 3 times, 0.25 seconds apart.
+
+## What is stored on the message
+
+`Message.corrections` (JSON list) and `Message.correction_status` (`""` not checked, `pending`, `done`, `failed`); migration `assistant/0004_message_corrections`. Each stored correction is `{id, original, corrected, reason, point, mistake_id}`, with an 8-character `id`. The API shows only `id`, `original`, `corrected` and `reason`.
+
+## What is recorded
+
+For each correction, in the same transaction (`practice/chat_recording.py`):
+
+- **A journal entry** for every learner: `record_mistake` with no question, the learner's words and the fix, and a type taken from the point where the key makes it obvious (conjugation, gender, preposition), otherwise `other`.
+- **A wrong attempt** for a learner of French when the correction names a point that is in the map: source `core_chat`, ref `chat:<message id>:<correction id>`, skill `structures`, no score, no spotting, the learner's words and the fix, the one point (migration `core/0014_attempt_chat_source`). It feeds the learner's point state like any attempt, so the next Today session can pick that point.
+
+A chat attempt is a mistake seen, never a graded answer. The TCF report's skill bands leave `core_chat` out (`NOT_IN_BANDS` in `report/build.py`), and so does the rate of mistakes that came back (`report/came_back.py`), since chat records only wrong attempts. Through the point state, a chat point can still be among the report's strongest or weakest points.
+
+## "Not a mistake"
+
+The learner can remove any correction of their own message. `undo_chat_correction` deletes that correction's attempt and its journal entry, the correction leaves the message, and when an attempt went the learner's point state is rebuilt (`rebuild_learner_state`). A second press on the same correction, or a press on another learner's message, answers 404 and deletes nothing.
+
+## The setting
+
+`User.correct_chat_messages`, on by default (migration `users/0008_user_correct_chat_messages`). Settings, Learning: "Correct my messages in chat", saved with the section's other preferences through `PATCH /api/users/me/`.
+
+## API (chat corrections)
+
+All need authentication (401). Only the learner's own messages are seen; any other message gives 404.
+
+- `POST /api/assistant/chat/` accepts `check_mistakes` (default true) and answers, besides the reply, `user_message_id` and `corrections_pending` (true when a check was queued).
+- `GET /api/assistant/messages/<id>/corrections/` answers `{status, corrections}` for one of the learner's own messages.
+- `DELETE /api/assistant/messages/<id>/corrections/<correction id>/` is "Not a mistake". It answers `{corrections}`, the ones left.
+- The messages of `GET /api/assistant/conversations/<id>/` carry `corrections` and `correction_status`.
+
+## Screen
+
+On the Assistant page, the learner's bubble shows its corrections in its footer, each with the Chat pattern's `Correction` and "Not a mistake". After a send whose check was queued, the page asks for the corrections every 2.5 seconds for up to 30 seconds; a `failed` or unchecked status stops it quietly. Opening another conversation or starting a new chat stops the poll, so corrections never land in another thread. The reply does not move when corrections arrive above it.
+
+## Rules (chat corrections)
+
+- Nothing is logged but ids and error type names: no learner text, prompt, reply or provider message in a log line, an exception message or a Celery result.
+- Tests fake the AI.
+
+## Deviations and later work (chat corrections)
+
+- A message left pending (a queue that was down, a worker or a local server that stopped during the check) is never queued again; the page stops asking after 30 seconds.
+- A turn that ends in 503 answers no `user_message_id`, so the page does not ask for its corrections; they show when the conversation is opened again.

@@ -60,6 +60,18 @@ describe("Random quiz", () => {
     expect(await screen.findByText("at /practice")).toBeInTheDocument();
   });
 
+  it("stays on Practice when Leave is pressed while a quiz is being found", async () => {
+    let found;
+    client.get.mockReturnValue(new Promise((resolve) => (found = resolve)));
+    open();
+    await userEvent.click(screen.getByRole("link", { name: en.exercise.leave }));
+    expect(await screen.findByText("at /practice")).toBeInTheDocument();
+
+    found({ data: { lesson_id: 4 } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByText("at /practice")).toBeInTheDocument();
+  });
+
   it("with no quiz yet, says so with the way back to Practice", async () => {
     const user = userEvent.setup();
     client.get.mockRejectedValue(new Error("none"));

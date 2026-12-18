@@ -23,12 +23,19 @@ export default function RandomQuiz() {
   const lineId = useId();
   const [none, setNone] = useState(false);
 
+  // A reply that comes after the learner left (Leave, Escape) does nothing.
   useEffect(() => {
+    let live = true;
     client.get("/practice/quiz/random-lesson/")
       .then((res) => {
-        navigate(`/practice/quiz/${res.data.lesson_id}`, { replace: true });
+        if (live) navigate(`/practice/quiz/${res.data.lesson_id}`, { replace: true });
       })
-      .catch(() => setNone(true));
+      .catch(() => {
+        if (live) setNone(true);
+      });
+    return () => {
+      live = false;
+    };
   }, [navigate]);
 
   return (

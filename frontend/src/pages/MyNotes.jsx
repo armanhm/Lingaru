@@ -5,6 +5,7 @@ import { listMyNotes } from "../api/myNotes";
 import { useAuth } from "../contexts/AuthContext";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { Button, FilterChips, Input } from "../components/ui";
+import { PlusIcon } from "../components/icons";
 import { PageState } from "../components/patterns";
 import { LIBRARY_PAGE, LibraryHeader } from "../components/patterns/library";
 import NoteCard from "../components/notes/NoteCard";
@@ -103,7 +104,10 @@ export default function MyNotes() {
 
   const newSession = (
     <Button asChild>
-      <Link to="/my-notes/new">{t("myNotes.newSession")}</Link>
+      <Link to="/my-notes/new">
+        <PlusIcon mono size={16} />
+        {t("myNotes.newSession")}
+      </Link>
     </Button>
   );
 

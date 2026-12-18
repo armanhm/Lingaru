@@ -135,7 +135,7 @@ export default function MyNotesPublic() {
         </ul>
       )}
       <div className="break-words">
-        <ReadingMarkdown>{note.body_markdown || ""}</ReadingMarkdown>
+        <ReadingMarkdown demoteHeadings>{note.body_markdown || ""}</ReadingMarkdown>
       </div>
       {!user && (
         <p className="m-0 mt-8 text-small">

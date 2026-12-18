@@ -95,8 +95,8 @@ export function NoteCard({ note }) {
       )}
 
       <div id={`${id}-foot`} className="mt-auto flex min-h-7 items-center justify-between gap-2 pt-1 text-small text-fg-2">
-        {note.is_public ? <span className={CHIP}>{t("myNotes.sharedBadge")}</span> : <span />}
-        {when && <span>{when}</span>}
+        {note.is_public && <span className={CHIP}>{t("myNotes.sharedBadge")}</span>}
+        {when && <span className="ml-auto">{when}</span>}
       </div>
     </Link>
   );

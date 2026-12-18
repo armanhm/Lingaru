@@ -76,11 +76,33 @@ const MARKDOWN_COMPONENTS = {
   td: (props) => <td className="border-b border-line-soft px-2 py-2 align-top text-fg" {...props} />,
 };
 
-/** Markdown (with GFM tables) set for a sheet: plain tables with hairline row separators. */
-export function ReadingMarkdown({ children }) {
+// `demoteHeadings`: each heading one level down (h1 becomes h2 ... h6 stays
+// h6), for text that sits under the page's own h1. Each is set visibly: the
+// page's base styles leave a bare heading at body size.
+const HEADING = "mb-2 mt-6 font-semibold leading-[1.3] text-fg";
+const demoted = (Tag, size) =>
+  function DemotedHeading({ node: _node, className: _className, ...props }) {
+    return <Tag className={`${HEADING} ${size}`} {...props} />;
+  };
+const DEMOTED_COMPONENTS = {
+  ...MARKDOWN_COMPONENTS,
+  h1: demoted("h2", "text-[1.25em]"),
+  h2: demoted("h3", "text-[1.125em]"),
+  h3: demoted("h4", "text-body"),
+  h4: demoted("h5", "text-body"),
+  h5: demoted("h6", "text-body"),
+  h6: demoted("h6", "text-body"),
+};
+
+/**
+ * Markdown (with GFM tables) set for a sheet: plain tables with hairline row
+ * separators. `demoteHeadings` moves its headings one level down, for text
+ * under a page title (a learner's shared note), so the page keeps one h1.
+ */
+export function ReadingMarkdown({ children, demoteHeadings = false }) {
   return (
     <div className="max-w-[70ch] text-body">
-      <ReactMarkdown remarkPlugins={REMARK_PLUGINS} components={MARKDOWN_COMPONENTS}>
+      <ReactMarkdown remarkPlugins={REMARK_PLUGINS} components={demoteHeadings ? DEMOTED_COMPONENTS : MARKDOWN_COMPONENTS}>
         {children}
       </ReactMarkdown>
     </div>

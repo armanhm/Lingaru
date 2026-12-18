@@ -66,8 +66,10 @@ describe("MyNotesPublic", () => {
     expect(within(meta).getByText("Shared by camille")).toBeInTheDocument();
     const tags = within(sheet).getByRole("list", { name: en.myNotes.public.tagsLabel });
     expect(within(tags).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["#participe", "#b1"]);
-    expect(within(sheet).getByRole("heading", { level: 2, name: "Avec avoir" })).toBeInTheDocument();
+    expect(within(sheet).getByRole("heading", { level: 3, name: "Avec avoir" })).toBeInTheDocument();
     expect(within(sheet).getByText("avant").tagName).toBe("STRONG");
+    // The note's own headings sit under its title: one h1 on the page.
+    expect(screen.getAllByRole("heading", { level: 1 })).toEqual([title]);
     // A signed-in learner is not asked to sign up.
     expect(screen.queryByRole("link", { name: en.myNotes.public.signUp })).not.toBeInTheDocument();
   });
@@ -77,6 +79,14 @@ describe("MyNotesPublic", () => {
     renderAt();
     await screen.findByRole("heading", { level: 1, name: NOTE.title });
     expect(screen.getByRole("link", { name: en.myNotes.public.signUp })).toHaveAttribute("href", "/register");
+  });
+
+  it("a '# heading' in the note is an h2 under the title, not a second h1", async () => {
+    getPublicMyNote.mockResolvedValue({ data: { ...NOTE, body_markdown: "# Un\n\nLe texte." } });
+    renderAt();
+    const title = await screen.findByRole("heading", { level: 1, name: NOTE.title });
+    expect(screen.getAllByRole("heading", { level: 1 })).toEqual([title]);
+    expect(screen.getByRole("heading", { level: 2, name: "Un" })).toBeInTheDocument();
   });
 
   it("no owner, no 'Shared by' line", async () => {

@@ -177,7 +177,11 @@ describe("MyNotes", () => {
     const { container } = renderPage();
     expect(await screen.findByText(en.myNotes.emptyTitle)).toBeInTheDocument();
     const empty = container.querySelector('[data-page-state="empty"]');
-    expect(within(empty).getByRole("link", { name: en.myNotes.newSession })).toHaveAttribute("href", "/my-notes/new");
+    const action = within(empty).getByRole("link", { name: en.myNotes.newSession });
+    expect(action).toHaveAttribute("href", "/my-notes/new");
+    // A drawn plus, not a typed one.
+    expect(action).toHaveTextContent(/^New session$/);
+    expect(action.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
 
     fireEvent.click(screen.getByRole("button", { name: en.myNotes.favoritesOnly }));
     expect(await screen.findByText(en.myNotes.emptyFiltered)).toBeInTheDocument();

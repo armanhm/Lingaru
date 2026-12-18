@@ -1271,7 +1271,7 @@
   "myNotes": {
     "pageTitle": "Mes notes",
     "pageSubtitle": "Ton espace de pratique privé : grammaire, dialogues, vocabulaire, tout ce que tu étudies.",
-    "newSession": "+ Nouvelle session",
+    "newSession": "Nouvelle session",
     "searchPlaceholder": "Chercher dans tes notes…",
     "toolbar": { "quote": "Citation", "link": "Lien" },
     "favoriteBadge": "Favori",

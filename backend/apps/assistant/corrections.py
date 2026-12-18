@@ -10,9 +10,10 @@ def should_check(
     user, *, text: str, mode: str, agent_slug: str | None, conversation, check_mistakes: bool
 ) -> bool:
     """A typed message in the learner's own chat, outside grammar correction and agents, long
-    enough to be worth a check."""
+    enough to be worth a check, from a learner who keeps "Correct my messages in chat" on."""
     return (
         check_mistakes
+        and user.correct_chat_messages
         and not agent_slug
         and mode != "grammar_correction"
         and not (conversation.context or "").startswith("agent:")

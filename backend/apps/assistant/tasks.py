@@ -27,11 +27,27 @@ LOCKED_WAIT = 0.25
 def check_chat_message(self, message_id: int) -> dict:
     """Check one pending learner message. A failed try is retried; after the last one the
     message is marked failed. Never logs the message's text."""
-    message = _when_locked_retry(_load, message_id)
+    read_locked = False
+    try:
+        message = _when_locked_retry(_load, message_id)
+    except OperationalError as exc:
+        if not _is_locked(exc):
+            raise
+        # Still locked after its tries: retried as a failed check is, so the message never
+        # stays pending. The type only, as below.
+        logger.warning("Reading chat message %s failed: %s", message_id, type(exc).__name__)
+        read_locked = True
+    if read_locked:
+        return _retry(self, message_id)
     if message is None:
         return {"status": "missing"}
     if message.correction_status != "pending":
         return {"status": message.correction_status}
+    # The user was just read with the message, so the setting is the one in force now: turned
+    # off while the check was queued, the message is left unchecked.
+    if not message.conversation.user.correct_chat_messages:
+        _when_locked_retry(_clear_pending, message.pk)
+        return {"status": "off"}
     failed = False
     try:
         marks = mark_chat_message(message.conversation.user, message.content)
@@ -74,15 +90,23 @@ def _when_locked_retry(work, *args):
         try:
             return work(*args)
         except OperationalError as exc:
-            if "locked" not in str(exc) or attempt == LOCKED_TRIES:
+            if not _is_locked(exc) or attempt == LOCKED_TRIES:
                 raise
         time.sleep(LOCKED_WAIT)
+
+
+def _is_locked(exc: OperationalError) -> bool:
+    return "locked" in str(exc)
 
 
 def _mark_failed(message_id: int) -> None:
     Message.objects.filter(pk=message_id, correction_status="pending").update(
         correction_status="failed"
     )
+
+
+def _clear_pending(message_id: int) -> None:
+    Message.objects.filter(pk=message_id, correction_status="pending").update(correction_status="")
 
 
 def _retry(task, message_id: int) -> dict:

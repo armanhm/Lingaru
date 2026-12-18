@@ -467,6 +467,10 @@
         "daily_reminder": {
           "label": "Rappel quotidien",
           "hint": "Recevoir chaque jour un rappel pour t'entraîner (avec Telegram)"
+        },
+        "correct_chat": {
+          "label": "Corriger mes messages dans le chat",
+          "hint": "L'assistant relève les fautes dans ce que tu écris, et elles rejoignent ta pratique."
         }
       },
       "order": {

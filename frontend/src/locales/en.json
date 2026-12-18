@@ -467,6 +467,10 @@
         "daily_reminder": {
           "label": "Daily reminder",
           "hint": "Receive a reminder to practice each day (requires Telegram)"
+        },
+        "correct_chat": {
+          "label": "Correct my messages in chat",
+          "hint": "The assistant marks the mistakes in what you write, and they join your practice."
         }
       },
       "order": {

@@ -304,18 +304,35 @@ def test_a_first_read_that_meets_a_locked_table_is_tried_again(pending_message):
     assert pending_message.correction_status == "done"
 
 
-@pytest.mark.parametrize(
-    "error,tries",
-    [("database table is locked: assistant_messages", 3), ("no such table: elsewhere", 1)],
-)
-def test_a_first_read_that_keeps_failing_is_raised(pending_message, error, tries):
+def test_a_first_read_that_stays_locked_ends_failed_after_its_retries(pending_message, caplog):
+    locked = OperationalError(f"database table is locked: {TEXT}")
     with (
-        patch("apps.assistant.tasks._load", side_effect=OperationalError(error)) as load,
+        caplog.at_level(logging.DEBUG),
+        patch(CHECK_ROUTER) as factory,
+        patch("apps.assistant.tasks._load", side_effect=locked) as load,
+        patch("apps.assistant.tasks.time.sleep"),
+    ):
+        result = tasks.check_chat_message.apply(args=[pending_message.pk])
+    # Each run tries the read LOCKED_TRIES times; the first run and its two retries.
+    assert load.call_count == tasks.LOCKED_TRIES * 3
+    assert result.get() == {"status": "failed"}
+    factory.assert_not_called()
+    pending_message.refresh_from_db()
+    assert pending_message.correction_status == "failed"  # never pending forever
+    assert caplog.records
+    assert "je achète" not in caplog.text
+
+
+def test_a_first_read_with_another_error_is_raised(pending_message):
+    with (
+        patch(
+            "apps.assistant.tasks._load", side_effect=OperationalError("no such table: elsewhere")
+        ) as load,
         patch("apps.assistant.tasks.time.sleep"),
         pytest.raises(OperationalError),
     ):
         tasks.check_chat_message.apply(args=[pending_message.pk])
-    assert load.call_count == tries
+    assert load.call_count == 1
 
 
 # Recording corrections into practice, and "Not a mistake"
@@ -337,6 +354,9 @@ ACCORD_JSON = json.dumps(
 
 @pytest.fixture
 def accord(db):
+    # A1, the lowest level: allowed_points offers the marker only points at or below the
+    # learner's level (Lucie's is B1, one below her default B2 target), so an A1 point is
+    # offered whatever her level, and the correction is recorded on it.
     return MapPoint.objects.create(
         kind="grammar", key="grammar:accord", label_fr="l'accord de l'adjectif", cefr_level="A1"
     )
@@ -442,3 +462,30 @@ def test_dismiss_on_another_learners_message_is_404(other_client, checked_with_p
     assert MistakeEntry.objects.count() == 1
     checked_with_point.refresh_from_db()
     assert [c["id"] for c in checked_with_point.corrections] == [cid]
+
+
+# The setting "Correct my messages in chat"
+
+
+def test_the_setting_is_on_by_default_and_patchable(client_fr, lucie):
+    assert client_fr.get("/api/users/me/").data["correct_chat_messages"] is True
+    client_fr.patch("/api/users/me/", {"correct_chat_messages": False}, format="json")
+    lucie.refresh_from_db()
+    assert lucie.correct_chat_messages is False
+
+
+def test_with_the_setting_off_nothing_is_checked(client_fr, lucie):
+    lucie.correct_chat_messages = False
+    lucie.save()
+    res = client_fr.post(CHAT, {"message": TEXT}, format="json")
+    assert res.data["corrections_pending"] is False
+
+
+def test_task_stores_nothing_when_the_setting_went_off(pending_message, lucie):
+    lucie.correct_chat_messages = False
+    lucie.save()
+    with patch(CHECK_ROUTER) as factory:
+        tasks.check_chat_message.delay(pending_message.pk)
+    factory.assert_not_called()
+    pending_message.refresh_from_db()
+    assert pending_message.correction_status == "" and pending_message.corrections == []

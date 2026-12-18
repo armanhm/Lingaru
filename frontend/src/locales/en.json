@@ -1271,7 +1271,7 @@
   "myNotes": {
     "pageTitle": "My Notes",
     "pageSubtitle": "Your private practice space: capture grammar, dialogs, vocab, anything you're studying.",
-    "newSession": "New session",
+    "newSession": "New note",
     "searchPlaceholder": "Search your notes...",
     "toolbar": {
       "quote": "Quote",
@@ -1298,9 +1298,9 @@
       "reading": "Reading",
       "freeform": "Freeform"
     },
-    "emptyTitle": "Start your first practice session",
+    "emptyTitle": "Write your first note",
     "emptySubtitle": "Capture what you're studying: grammar, dialogs, vocabulary, anything.",
-    "untitled": "Untitled session",
+    "untitled": "Untitled note",
     "addTag": "Add tag...",
     "delete": "Delete",
     "deleteConfirm": "Delete this note?",
@@ -1310,7 +1310,7 @@
     "saving": "Saving…",
     "savedRelative": "Saved · {{time}}",
     "publicToggle": "Share with all learners",
-    "publicHint": "Anyone with the link can view your session (read-only).",
+    "publicHint": "Anyone with the link can read your note, but not change it.",
     "copyShareLink": "Copy share link",
     "copied": "Copied!",
     "loadError": "Couldn't load this note.",
@@ -1338,7 +1338,8 @@
       "deleteTitle": "Delete this note",
       "deleteHint": "This cannot be undone.",
       "deleted": "Note deleted.",
-      "deleteError": "Couldn't delete this note. Try again."
+      "deleteError": "Couldn't delete this note. Try again.",
+      "copyError": "Couldn't copy the link. Try again."
     },
     "public": {
       "loading": "Loading the note…",
@@ -1348,7 +1349,7 @@
       "tagsLabel": "Tags",
       "signUp": "See more practice sessions like this: sign up for Lingaru"
     },
-    "bodyPlaceholder": "Write your session here. Markdown supported, try # headings, **bold**, tables, code blocks...",
+    "bodyPlaceholder": "Write your note here. Markdown supported, try # headings, **bold**, tables, code blocks...",
     "preview": "Preview",
     "editor": "Editor",
     "ai": {

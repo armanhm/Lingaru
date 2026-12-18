@@ -1271,7 +1271,7 @@
   "myNotes": {
     "pageTitle": "Mes notes",
     "pageSubtitle": "Ton espace de pratique privé : grammaire, dialogues, vocabulaire, tout ce que tu étudies.",
-    "newSession": "Nouvelle session",
+    "newSession": "Nouvelle note",
     "searchPlaceholder": "Chercher dans tes notes…",
     "toolbar": {
       "quote": "Citation",
@@ -1298,9 +1298,9 @@
       "reading": "Lecture",
       "freeform": "Libre"
     },
-    "emptyTitle": "Lance ta première session",
+    "emptyTitle": "Écris ta première note",
     "emptySubtitle": "Note ce que tu étudies : grammaire, dialogues, vocabulaire, tout.",
-    "untitled": "Session sans titre",
+    "untitled": "Note sans titre",
     "addTag": "Ajouter un tag…",
     "delete": "Supprimer",
     "deleteConfirm": "Supprimer cette note ?",
@@ -1310,7 +1310,7 @@
     "saving": "Enregistrement…",
     "savedRelative": "Enregistré · {{time}}",
     "publicToggle": "Partager avec tous",
-    "publicHint": "Toute personne qui a le lien peut lire ta session, sans la modifier.",
+    "publicHint": "Toute personne qui a le lien peut lire ta note, sans la modifier.",
     "copyShareLink": "Copier le lien",
     "copied": "Copié !",
     "loadError": "Impossible de charger cette note.",
@@ -1338,7 +1338,8 @@
       "deleteTitle": "Supprimer cette note",
       "deleteHint": "C'est définitif.",
       "deleted": "Note supprimée.",
-      "deleteError": "Impossible de supprimer cette note. Réessaie."
+      "deleteError": "Impossible de supprimer cette note. Réessaie.",
+      "copyError": "Impossible de copier le lien. Réessaie."
     },
     "public": {
       "loading": "Chargement de la note…",
@@ -1348,7 +1349,7 @@
       "tagsLabel": "Tags",
       "signUp": "D'autres sessions comme celle-ci t'attendent : inscris-toi sur Lingaru"
     },
-    "bodyPlaceholder": "Écris ta session ici. Markdown pris en charge : essaie # titres, **gras**, tableaux, blocs de code…",
+    "bodyPlaceholder": "Écris ta note ici. Markdown pris en charge : essaie # titres, **gras**, tableaux, blocs de code…",
     "preview": "Aperçu",
     "editor": "Éditeur",
     "ai": {

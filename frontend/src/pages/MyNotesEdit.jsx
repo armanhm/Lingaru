@@ -370,6 +370,7 @@ function MyNotesEditor({ onCreated }) {
   const [mobilePreview, setMobilePreview] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // Resizable split between editor and preview (desktop only).
   // Persists to localStorage so it sticks across reloads.
@@ -609,7 +610,9 @@ function MyNotesEditor({ onCreated }) {
 
   useEffect(() => {
     if (loading) return;
-    if (currentKey === savedKeyRef.current) return;
+    // Equal to the server's and nothing in flight or waiting: nothing to send.
+    // (While a save is under way the server may not hold these fields yet.)
+    if (currentKey === savedKeyRef.current && !queueRef.current.isDirty()) return;
     scheduleAutosave();
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
@@ -696,7 +699,8 @@ function MyNotesEditor({ onCreated }) {
   };
 
   const handleDelete = async () => {
-    if (!noteId) return;
+    if (!noteId || deleting) return;
+    setDeleting(true);
     // A pending save goes first, so none reaches the note once it is gone.
     await flushPendingSave();
     try {
@@ -705,6 +709,7 @@ function MyNotesEditor({ onCreated }) {
       showToast(t("myNotes.edit.deleted"), "success");
       navigate("/my-notes");
     } catch {
+      if (isMountedRef.current) setDeleting(false);
       showToast(t("myNotes.edit.deleteError"), "error");
     }
   };
@@ -717,7 +722,7 @@ function MyNotesEditor({ onCreated }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      showToast(t("myNotes.loadError"), "error");
+      showToast(t("myNotes.edit.copyError"), "error");
     }
   };
 
@@ -1033,7 +1038,8 @@ function MyNotesEditor({ onCreated }) {
             <Button variant="quiet" onClick={() => setShowDeleteConfirm(false)}>
               {t("myNotes.cancel")}
             </Button>
-            <Button variant="danger" onClick={handleDelete}>
+            {/* aria-disabled while deleting: a second click deletes nothing more. */}
+            <Button variant="danger" onClick={handleDelete} aria-disabled={deleting ? "true" : undefined}>
               {t("myNotes.delete")}
             </Button>
           </>

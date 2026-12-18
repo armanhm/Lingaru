@@ -341,17 +341,20 @@ describe("MyNotesEdit", () => {
   it("opening a saved note sends nothing", async () => {
     // As in a browser: React batches the note's fields with the end of
     // loading into one render (the test act environment renders them apart).
+    const previous = globalThis.IS_REACT_ACT_ENVIRONMENT;
     globalThis.IS_REACT_ACT_ENVIRONMENT = false;
     try {
+      // Faked timeouts that still follow real time, so waitFor polls.
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
       getMyNote.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve({ data: NOTE }), 20)));
       renderAt("/my-notes/7");
       await waitFor(() => expect(titleField()).toHaveValue(NOTE.title));
       // Past the autosave pause.
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await vi.advanceTimersByTimeAsync(5000);
       expect(updateMyNote).not.toHaveBeenCalled();
       expect(screen.queryByText(/^Saved/)).not.toBeInTheDocument();
     } finally {
-      globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+      globalThis.IS_REACT_ACT_ENVIRONMENT = previous;
     }
   });
 
@@ -446,5 +449,66 @@ describe("MyNotesEdit", () => {
     await act(async () => finish());
     expect(save).not.toHaveAttribute("aria-disabled");
     expect(save).toHaveFocus();
+  });
+
+  it("an edit taken back while its save is in flight is saved again", async () => {
+    let finish;
+    updateMyNote.mockImplementation(
+      (id, payload) =>
+        new Promise((resolve) => {
+          finish = () => resolve({ data: { ...NOTE, ...payload, id, updated_at: "2026-12-18T09:05:00Z" } });
+        }),
+    );
+    fakeTimeouts();
+    await renderNote();
+    fireEvent.change(titleField(), { target: { value: "Le participe" } });
+    await advance(1300);
+    expect(updateMyNote).toHaveBeenCalledTimes(1);
+    // Back to the loaded title while that save is still on its way.
+    fireEvent.change(titleField(), { target: { value: NOTE.title } });
+    await act(async () => finish());
+    await advance(1300);
+    await act(async () => finish());
+    fireEvent.blur(titleField());
+    await settle();
+    expect(updateMyNote.mock.calls.at(-1)[1].title).toBe(NOTE.title);
+  });
+
+  it("a double click on the dialog's Delete deletes once", async () => {
+    let done;
+    deleteMyNote.mockImplementation(() => new Promise((resolve) => (done = () => resolve({}))));
+    await renderNote();
+    fireEvent.click(screen.getByRole("button", { name: en.myNotes.delete }));
+    const dialog = await screen.findByRole("dialog", { name: en.myNotes.deleteConfirm });
+    const confirm = within(dialog).getByRole("button", { name: en.myNotes.delete });
+    fireEvent.click(confirm);
+    await settle();
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(confirm);
+    await settle();
+    expect(deleteMyNote).toHaveBeenCalledTimes(1);
+    await act(async () => done());
+    expect(await screen.findByText("My notes stand-in")).toBeInTheDocument();
+  });
+
+  it("a link that cannot be copied says so in its own words", async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error("denied"));
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    getMyNote.mockResolvedValue({ data: { ...NOTE, is_public: true } });
+    await renderNote();
+    fireEvent.click(screen.getByRole("button", { name: en.myNotes.copyShareLink }));
+    await waitFor(() => expect(h.showToast).toHaveBeenCalledWith(en.myNotes.edit.copyError, "error"));
+    expect(en.myNotes.edit.copyError).toBeTruthy();
+  });
+
+  it("the notes copy speaks of notes, not sessions", async () => {
+    const fr = (await import("../../locales/fr.json")).default;
+    for (const lang of [en, fr]) {
+      for (const key of ["publicHint", "untitled", "newSession", "emptyTitle", "bodyPlaceholder", "deleteConfirm", "loadError"]) {
+        expect(lang.myNotes[key], key).not.toMatch(/session/i);
+        expect(lang.myNotes[key], key).toMatch(/note/i);
+      }
+      expect(lang.myNotes.edit.copyError).not.toBe(lang.myNotes.loadError);
+    }
   });
 });

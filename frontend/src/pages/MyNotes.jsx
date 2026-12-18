@@ -14,7 +14,7 @@ import NoteCard from "../components/notes/NoteCard";
  * My notes, at /my-notes: a library page on the sky. The header's chips
  * filter by kind (the chosen kind chosen again clears it). Under it, the
  * tools: the search (asked 300 ms after the last key), Favorites, the
- * language (the learner's own first) and New session; then the tags of the
+ * language (the learner's own first) and New note; then the tags of the
  * notes shown, when they have any; then the notes, each a glass card that
  * opens its editor. The cards of a row share its height; each row keeps its
  * own, since a long list of personal notes varies a lot.

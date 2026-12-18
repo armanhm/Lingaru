@@ -172,7 +172,7 @@ describe("MyNotes", () => {
     expect(listMyNotes).toHaveBeenLastCalledWith({ language: "fr", q: "verbe" });
   });
 
-  it("empty: the line and New session; with a filter, the filtered line", async () => {
+  it("empty: the line and New note; with a filter, the filtered line", async () => {
     listMyNotes.mockImplementation(() => ok([]));
     const { container } = renderPage();
     expect(await screen.findByText(en.myNotes.emptyTitle)).toBeInTheDocument();
@@ -180,7 +180,7 @@ describe("MyNotes", () => {
     const action = within(empty).getByRole("link", { name: en.myNotes.newSession });
     expect(action).toHaveAttribute("href", "/my-notes/new");
     // A drawn plus, not a typed one.
-    expect(action).toHaveTextContent(/^New session$/);
+    expect(action).toHaveTextContent(/^New note$/);
     expect(action.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
 
     fireEvent.click(screen.getByRole("button", { name: en.myNotes.favoritesOnly }));
@@ -188,7 +188,7 @@ describe("MyNotes", () => {
     expect(screen.queryByText(en.myNotes.emptyTitle)).not.toBeInTheDocument();
     const filtered = container.querySelector('[data-page-state="empty"]');
     expect(within(filtered).queryByRole("link")).not.toBeInTheDocument();
-    // New session stays in the tools row.
+    // New note stays in the tools row.
     expect(screen.getByRole("link", { name: en.myNotes.newSession })).toHaveAttribute("href", "/my-notes/new");
   });
 

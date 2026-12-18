@@ -67,8 +67,9 @@ const isTextItem = (item) => item?.type !== "mcq";
 
 /*
  * Each session is one mount of DrillRound, keyed by its id: Again starts a
- * new session, stores it and moves to its address, so the new round starts
- * clean. The round Again began hands focus to its card once it shows.
+ * new session, stores it and moves to its address in place of the finished
+ * one (back does not replay it), so the new round starts clean. The round
+ * Again began hands focus to its card once it shows.
  */
 export default function GrammarDrill() {
   const { sessionId } = useParams();
@@ -77,7 +78,7 @@ export default function GrammarDrill() {
   const onStarted = useCallback(
     (id) => {
       setStartedHere(String(id));
-      navigate(`/grammar/drill/${id}`);
+      navigate(`/grammar/drill/${id}`, { replace: true });
     },
     [navigate],
   );

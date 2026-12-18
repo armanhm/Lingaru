@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import i18n from "../../i18n";
 import en from "../../locales/en.json";
 
@@ -51,15 +51,24 @@ const SUMMARY = {
   xp_earned: 15,
 };
 
+// Where the page is, and a way back through the history: Again replaces the
+// address, so back skips the finished session.
 function Where() {
   const location = useLocation();
-  return <p>at {location.pathname}</p>;
+  const navigate = useNavigate();
+  return (
+    <>
+      <p>at {location.pathname}</p>
+      <button type="button" onClick={() => navigate(-1)}>history back</button>
+    </>
+  );
 }
 
 function open(id = 9) {
   return render(
-    <MemoryRouter initialEntries={[`/grammar/drill/${id}`]}>
+    <MemoryRouter initialEntries={["/grammar/topics/passe-compose", `/grammar/drill/${id}`]} initialIndex={1}>
       <Routes>
+        <Route path="*" element={<Where />} />
         <Route
           path="/grammar/drill/:sessionId"
           element={
@@ -218,6 +227,8 @@ describe("GrammarDrill", () => {
     expect(screen.getByText("at /grammar/drill/10")).toBeInTheDocument();
     expect(screen.getByText("0 of 1")).toBeInTheDocument();
     await waitFor(() => expect(region()).toHaveFocus());
+    await user.click(screen.getByRole("button", { name: "history back" }));
+    expect(await screen.findByText("at /grammar/topics/passe-compose")).toBeInTheDocument();
   });
 
   it("an Again that cannot start says so, and Retry tries again", async () => {

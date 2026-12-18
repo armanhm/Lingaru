@@ -21,17 +21,15 @@ export default function ListenChooseQuestion({ word, options, correctAnswer, onA
   const [playing, setPlaying] = useState(false);
   const [playCount, setPlayCount] = useState(0);
   const audioRef = useRef(null);
-
-  // Auto-play on mount
-  useEffect(() => {
-    playAudio();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Gone (the next question, Leave): a sound that arrives later plays nothing.
+  const aliveRef = useRef(true);
 
   const playAudio = async () => {
     if (playing) return;
     setPlaying(true);
     try {
       const res = await generateTTS(word);
+      if (!aliveRef.current) return;
       const url = resolveAudioUrl(res.data.audio_url);
       if (url) {
         const audio = new Audio(url);
@@ -44,9 +42,19 @@ export default function ListenChooseQuestion({ word, options, correctAnswer, onA
         setPlaying(false);
       }
     } catch {
-      setPlaying(false);
+      if (aliveRef.current) setPlaying(false);
     }
   };
+
+  // Auto-play on mount; the sound stops when the question goes.
+  useEffect(() => {
+    aliveRef.current = true;
+    playAudio();
+    return () => {
+      aliveRef.current = false;
+      audioRef.current?.pause();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSelect = (option) => {
     if (disabled || selected != null) return;

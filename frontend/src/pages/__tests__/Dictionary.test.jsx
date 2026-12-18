@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { shellRoute } from "../../test/routeTable";
 import i18n from "../../i18n";
 
 const h = vi.hoisted(() => ({
@@ -64,6 +65,68 @@ afterEach(async () => {
 });
 
 describe("Dictionary", () => {
+  it("sits on the sky as a Reading page", () => {
+    expect(shellRoute("dictionary")).toEqual({ element: "<Surface sky><Dictionary /></Surface>", inGroup: false });
+  });
+
+  it("draws one reading sheet around the tabs", async () => {
+    const { container } = renderPage("/dictionary?word=bonjour");
+    const sheets = container.querySelectorAll("[data-reading-sheet]");
+    expect(sheets).toHaveLength(1);
+    expect(sheets[0]).toContainElement(screen.getByRole("tablist", { name: "Dictionary" }));
+    expect(sheets[0]).toContainElement(screen.getByRole("search"));
+    // The word, once found, is the page's one h1, in the reading title's type
+    // and with its play button beside it.
+    const title = await screen.findByRole("heading", { level: 1, name: "bonjour" });
+    expect(sheets[0]).toContainElement(title);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(title).toHaveAttribute("tabindex", "-1");
+    expect(title).toHaveClass("text-[28px]", "sm:text-[32px]", "font-semibold");
+    expect(title.parentElement).toContainElement(screen.getByRole("button", { name: 'Listen to "bonjour"' }));
+  });
+
+  it("announces the lookup as a status inside the sheet", async () => {
+    let answer;
+    h.lookupWord.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { container } = renderPage("/dictionary?word=zzz");
+    const sheet = container.querySelector("[data-reading-sheet]");
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Looking up word…");
+    expect(status).toHaveAttribute("data-page-state", "loading");
+    expect(sheet).toContainElement(status);
+
+    answer({ data: { result: null } });
+    const missing = await screen.findByText("We could not find \"zzz\".");
+    expect(missing.closest("[data-page-state]")).toHaveAttribute("data-page-state", "empty");
+    expect(missing.closest("[role=status]")).not.toBeNull();
+    expect(sheet).toContainElement(missing);
+  });
+
+  it("shows a failure as the page's error state inside the sheet, with Retry only when it can retry", async () => {
+    h.lookupWord.mockRejectedValueOnce(new Error("x"));
+    const { container, unmount } = renderPage("/dictionary?word=bonjour");
+    const alert = await screen.findByRole("alert");
+    expect(alert.closest("[data-page-state]")).toHaveAttribute("data-page-state", "error");
+    expect(container.querySelector("[data-reading-sheet]")).toContainElement(alert);
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    unmount();
+
+    h.lookupWord.mockRejectedValueOnce({ response: { status: 400, data: { detail: "word is too long." } } });
+    renderPage("/dictionary?word=bonjour");
+    const refused = await screen.findByRole("alert");
+    expect(refused).toHaveTextContent("word is too long.");
+    expect(refused.closest("[data-page-state]")).toHaveAttribute("data-page-state", "error");
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
+
+  it("sets the verb as the reading title in the conjugator, with its play button beside it", async () => {
+    const { container } = renderPage("/dictionary?tab=conjugator&verb=parler");
+    const title = await screen.findByRole("heading", { level: 1, name: "parler" });
+    expect(container.querySelector("[data-reading-sheet]")).toContainElement(title);
+    expect(title).toHaveClass("text-[28px]", "sm:text-[32px]");
+    expect(title.parentElement).toContainElement(screen.getByRole("button", { name: 'Listen to "parler"' }));
+  });
+
   it("has the search field at the top of the sheet and searches only on submit", async () => {
     renderPage();
     const field = screen.getByRole("textbox");

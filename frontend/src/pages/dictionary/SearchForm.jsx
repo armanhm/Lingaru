@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Button, Input, SHEET_FOCUS, cx } from "../../components/ui";
+import { READING_FOCUS } from "../../components/patterns/reading";
+import { Button, Input, cx } from "../../components/ui";
 
 // A plain left click: the only one a link handles itself. Ctrl, Cmd, Shift,
 // Alt and middle clicks are left to the browser (a new tab or window).
@@ -58,8 +59,8 @@ export function QuickPicks({ title, picks, hrefFor, onPick, lang }) {
                 onPick(pick);
               }}
               className={cx(
-                "inline-flex min-h-11 items-center px-1 text-body text-fg underline decoration-line-strong underline-offset-4 hover:text-accent-strong",
-                SHEET_FOCUS,
+                "inline-flex min-h-11 items-center rounded-sm px-1 text-body text-fg underline decoration-line-strong underline-offset-4 hover:text-accent-strong",
+                READING_FOCUS,
               )}
             >
               {pick}

@@ -105,16 +105,16 @@ export default function App({ sky = null }) {
           <Route path="topics/:id" element={<Surface><TopicDetail /></Surface>} />
           <Route path="grammar/library" element={<Surface><GrammarLibrary /></Surface>} />
           <Route path="grammar/topics/:slug" element={<Surface><GrammarTopic /></Surface>} />
-          <Route path="dictionary" element={<Surface><Dictionary /></Surface>} />
           {/* The pattern pilots sit on the sky, outside the column: the news
              article (Reading), Grammar (Library), the Assistant (Chat),
              which fills the height, with its own scrolling thread, and
              Settings. */}
           <Route path="news/:id" element={<Surface sky><NewsArticle /></Surface>} />
           {/* Read's pages on the Reading pattern, on the sky like the article:
-             a lesson and an Our notes page. */}
+             a lesson, an Our notes page and the dictionary. */}
           <Route path="lesson/:id" element={<Surface sky><LessonDetail /></Surface>} />
           <Route path="our-notes/:id" element={<Surface sky><OurNotesDetail /></Surface>} />
+          <Route path="dictionary" element={<Surface sky><Dictionary /></Surface>} />
           <Route path="grammar" element={<Surface sky><GrammarHub /></Surface>} />
           <Route path="assistant" element={<Surface sky fill><Assistant /></Surface>} />
           {/* Settings (the Settings pilot): /settings is the section list on a

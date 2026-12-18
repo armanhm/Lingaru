@@ -1,4 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+// The note's date is a day, not an instant: pinned west of UTC (before any
+// Date is made), the date test fails if the day is read as UTC midnight,
+// wherever the tests run. Each test file runs in its own process.
+vi.hoisted(() => {
+  process.env.TZ = "America/Toronto";
+});
+
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";

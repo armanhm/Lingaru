@@ -1,11 +1,13 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AudioPlayButton from "../../components/AudioPlayButton";
+import { READING_FOCUS } from "../../components/patterns/reading";
+import { Example, MarginNote, SheetGap, SheetHeading, cx } from "../../components/ui";
+import { EntryTitle } from "./EntryTitle";
 import { isPlainClick } from "./SearchForm";
-import { Example, MarginNote, SHEET_FOCUS, SheetGap, SheetHeading, SheetTitle, cx } from "../../components/ui";
 
 /*
- * A dictionary entry, as a page of the sheet. The language being learned
+ * A dictionary entry, on the reading sheet. The language being learned
  * comes first and its translation beneath; for a learner of English the pair
  * swaps. Definitions are numbered; synonyms and antonyms are short inline
  * lists; the etymology is a quiet paragraph.
@@ -57,10 +59,8 @@ export function DictionaryEntry({ entry, learnsEnglish, onConjugate, titleRef })
 
   return (
     <article>
-      <SheetTitle ref={titleRef} note={<AudioPlayButton text={word} />}>
-        <span lang={lang}>{word}</span>
-      </SheetTitle>
-      <div className="-mt-3 mb-6 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+      <EntryTitle word={word} lang={lang} titleRef={titleRef} />
+      <div className="mb-6 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
         {partOfSpeech && <MarginNote full={t(`dictionary.pos.${partOfSpeech}`, { defaultValue: partOfSpeech })} />}
         {gender && <MarginNote full={t(`dictionary.gender.${gender}`, { defaultValue: gender })} />}
         {register && <MarginNote full={t(`dictionary.register.${register}`, { defaultValue: register })} />}
@@ -133,7 +133,7 @@ export function DictionaryEntry({ entry, learnsEnglish, onConjugate, titleRef })
               e.preventDefault();
               onConjugate(word);
             }}
-            className={cx("inline-flex min-h-11 items-center text-accent-strong underline", SHEET_FOCUS)}
+            className={cx("inline-flex min-h-11 items-center rounded-sm text-accent-strong underline", READING_FOCUS)}
           >
             {t("dictionary.conjugateLink", { word })}
           </Link>

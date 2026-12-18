@@ -160,9 +160,11 @@ This is the current look. The rules are in the [spec](../specs/design-system.md#
 
 Today (`pages/Today.jsx`, `components/today/`) is the home page for every learner: a greeting that follows the day by the live phase, never the pinned look (and "Welcome back" once the session is started), one line that names only the practice still open, the weather, then for French learners a rail beside the session. The rail (`TodayRail`) holds the plan with its progress bar and "you are here" (`aria-current="step"`), the points practised today (`FocusPanel`), three numbers on one panel (`RailStats`: the streak, the flashcards due and the days to the TCF exam, the last hidden without a future exam date) and a compact word of the day; from `lg` it stays in view while the session scrolls when it fits in the visible height (`useFitsInView`), and scrolls with the page when it does not. Below `lg` the rail comes first, then the session. A learner of English gets the greeting, the line and the home panels (streak, flashcards due, word of the day) in a grid, with no rail. The old Dashboard is gone and `/dashboard` redirects to `/today`; its stats live in Progress. The skills dial was removed because it showed invented figures.
 
+Progress (`pages/Progress.jsx`) is a Library page on the sky: a `LibraryHeader`, the overview on one glass panel, three `StatCard`s (level, experience, streak, each with a `detail`), then the marks, the ranking and the recent XP as `YouPanel`s, and the line to the mistake journal. Its marks, ruled lists and red-pen notes are the Cahier pieces, drawn on glass.
+
 #### Page patterns
 
-Five patterns give pages one calm look on the sky: Exercise, Reading, Library, Chat and Settings (`components/patterns/`). A page picks a pattern, declares its surface at its route and puts its markup into the pattern's pieces. The full table of pieces and props is in the [spec](../specs/design-system.md#page-patterns). The UI kit has a "Page patterns" group with a frame for each of the five finished pages, and a "Pattern pieces" section with the shared states and an exercise's feedback; turn the control bar to see each on a day and a night sky.
+Five patterns give pages one calm look on the sky: Exercise, Reading, Library, Chat and Settings (`components/patterns/`). A page picks a pattern, declares its surface at its route and puts its markup into the pattern's pieces. The full table of pieces and props is in the [spec](../specs/design-system.md#page-patterns). The UI kit has a "Page patterns" group with a frame for each of the five finished pilots (`PATTERN_SCREENS`), a "Places" group with the place projects' pages (`PLACE_SCREENS`, one array per place in `src/kit/places/`, for example `YOU_SCREENS` in `places/you.js`, with that place's fixtures in `src/kit/fixtures/<place>.js`), and a "Pattern pieces" section with the shared states and an exercise's feedback; turn the control bar to see each on a day and a night sky.
 
 **To move a page onto a pattern:**
 
@@ -176,9 +178,17 @@ Five patterns give pages one calm look on the sky: Exercise, Reading, Library, C
 8. A reading page passes the learned text and its `{ text, meaning }` items to `MarkedText` (kept with `useMemo`, so it is not marked again on every render); the first occurrence of each is marked.
 9. Add English and French strings with the same keys, and check the page in the kit at every phase and weather, at 320 px and with reduced motion (a frame's address takes `&api=wait` or `&api=fail` to show the loading or error state). A new colour goes in `tokens.json` and in `contrastPairs`.
 
+**Pages outside the shell.** Sign-in, registration and the not-found page have no `Layout` around them: no header, menu or scroll fades, and no `<main id="main-content">`. Declare them on the sky all the same (`<Surface sky focus>` for sign-in and registration, `<Surface sky>` for the catch-all `*`), and let the page draw its own `main`. Sign-in and registration are built on `AuthPanel` (`components/auth/`): the wordmark, a tagline and one `SettingsGroup` with a `SettingsRow` per field. Check such a route with `publicRoute("/login")` from `src/test/routeTable.js` (it gives `{ element }`), not with `shellRoute`.
+
+**The You pages.** Progress, the report, the mistake journal and My notes are Library pages; a shared note is a Reading page; the note editor is a Settings page of its own (groups at `level={2}`). Their pieces:
+
+- `YouPanel` (`components/you/`: `title`, `description`, `note`, `titleId`) is a glass section named by its `h2`, with an optional note at its right and a line under it. Use it for a section of a You page that holds more than tiles; `YOU_PANEL` (`components/you/styles.js`) is the same glass for a plain block.
+- The mistake journal shows each mistake with chat's `Correction` (the wrong answer struck through, the right one beside it), whether it came from an exercise or a chat correction; a chat correction has no question and reads as type Other.
+- Two pattern props were added for these pages, both optional, so every other page is unchanged: `StatCard`'s `detail` (a second line under the value) and `ReadingSheet`'s `back.onClick` (the shared note's Back goes back a step when there is history). `ReadingMarkdown` (in `components/ui`) also takes an optional `demoteHeadings`, so a `# heading` in a learner's note never becomes a second `h1`.
+
 ### Cahier: the notebook
 
-Cahier is the previous look and the one pages not yet redesigned still have (on the page sheet). It is the French school notebook. A working page is one clean sheet of paper on the desk, with a pale margin line and small notes in red pen beside what they belong to; sign-in is the notebook's cover; icons are one pen line in ink blue, and a learner's marks are written by a red-pen teacher. Progress, sign-in, registration and the learning pages not yet moved are Cahier (the grammar hub and a news article are pattern pages on the sky now); the other pages follow in families. The rules (colours, geometry, what is allowed) are in the [spec](../specs/design-system.md#310-cahier-the-notebook); this is how to build with it.
+Cahier is the previous look and the one pages not yet redesigned still have (on the page sheet). It is the French school notebook. A working page is one clean sheet of paper on the desk, with a pale margin line and small notes in red pen beside what they belong to; icons are one pen line in ink blue, and a learner's marks are written by a red-pen teacher. The learning pages not yet moved are Cahier (the grammar hub and a news article are pattern pages on the sky now, and so are Progress, sign-in and registration; Progress keeps its marks, ruled lists and red-pen notes on glass, and the cover is kept in the library but used by no page); the other pages follow in families. The rules (colours, geometry, what is allowed) are in the [spec](../specs/design-system.md#310-cahier-the-notebook); this is how to build with it.
 
 Two rules to remember:
 
@@ -189,7 +199,7 @@ New role utilities: `bg-sheet` (the sheet; use `ring-offset-sheet` for a focus r
 
 #### Making a page a sheet
 
-1. In `frontend/src/App.jsx`, declare its route with a plain `<Surface>` outside the `<Route element={<ColumnPage />}>` group, next to `progress`, `topics/:id`, `grammar/library`, `lesson/:id`, `grammar/topics/:slug` and `dictionary` (`news/:id` and `grammar` are pattern pages on the sky now). Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
+1. In `frontend/src/App.jsx`, declare its route with a plain `<Surface>` outside the `<Route element={<ColumnPage />}>` group, next to `topics/:id`, `grammar/library`, `lesson/:id`, `grammar/topics/:slug` and `dictionary` (`news/:id`, `grammar` and the You pages are pattern pages on the sky now). Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`grammar/library` is a sheet while `grammar` is on the sky). The router matches without case and ignores a trailing slash.
 2. Make the page render a `Sheet` as its root. The `Sheet` draws the canvas and the sheet on it; put the content inside.
 
 ```jsx
@@ -372,7 +382,7 @@ Props: `size` (px, default 20), `className`, `title`, `mono`; other props go to 
 A mark is chosen by the badge's rule, never by its English name.
 
 1. **A new badge in the backend** (a `Badge` row with `criteria_type` and `criteria_value`). The evaluation is in `backend/apps/gamification/services.py`: a new `criteria_type` must be added to `_KNOWN_CRITERIA` and given a branch in `_compute_current_value` (the learner's current number for that rule), or it evaluates to 0 and is never awarded. The rule key is `<criteria_type>_<criteria_value>`, for example `streak_days_100`.
-2. **The word.** Add it to the `WORDS` table in `frontend/src/lib/marks.js`: what a French teacher would write ("Vu", "TB", "7 j.", "20/20"), short (a word longer than three characters is drawn smaller). Without an entry the mark says "Vu". Add the case to `frontend/src/lib/marks.test.js`. This word is never translated.
+2. **The word.** Add it to the `WORDS` table in `frontend/src/lib/marks.js`: what a French teacher would write ("Vu", "TB", "7 j.", "20/20"), short (a word longer than three characters is drawn smaller, and one with more than four wide characters, spaces and full stops not counting, smaller again: "20/20" is 13 px, "30 j." stays 17 px like "7 j."). Without an entry the mark says "Vu". Add the case to `frontend/src/lib/marks.test.js`. This word is never translated.
 3. **The name, in both locale files**, `frontend/src/locales/en.json` and `fr.json`: `gamification.badges.<rule key>`. It must be **at most 13 characters** in both languages, so it is never cut at 390 px; `frontend/src/lib/markNames.test.js` fails when a name is longer (13 is what fits a mark's cell at 390 px, measured in a browser). If the rule type is new, also add `gamification.badgeProgress.<criteria_type>_one` and `_other` ("{{current}} of {{total}} days"), which say how far along an unearned mark is.
 4. **Renaming** is only a change to the locale string (keep the 13-character limit); the word and the rule key do not change.
 
@@ -386,7 +396,7 @@ These words are the app's identity, not part of the lesson. They are the same fo
 
 Everything else on a Cahier page (titles, captions, names of levels, badges and activities, error messages) comes from the locale files in English and French. Names that arrive from the backend are translated by a stable key: levels by number (`gamification.levels.<n>`), badges by rule (above), activities by `activity_type` through `activityLabel()` in `frontend/src/lib/activityLabel.js` (the exact key first, then the longest whole-word prefix, so `exam_CO_mock` finds `exam_co`; the server's own label only for a type nobody knows).
 
-What the API gives the page: the stats carry `next_level` and `xp_to_next_level` (both null at the top level), unearned badges carry `current_value`, earned badges carry `criteria_type` and `criteria_value`, and the leaderboard is ordered by XP then user id (see [Gamification](Gamification.md)). The stored `level` can lag behind `total_xp`, so the Progress label derives the current level from `next_level` (`next_level - 1`, or the top level when it is null).
+What the API gives the page: the stats carry `next_level` and `xp_to_next_level` (both null at the top level), unearned badges carry `current_value`, earned badges carry `criteria_type` and `criteria_value`, and the leaderboard is ordered by XP then user id (see [Gamification](Gamification.md)). The stored `level` can lag behind `total_xp`, so Progress derives the current level from `next_level` (`next_level - 1`, or the top level when it is null).
 
 ### The app shell (`Layout`)
 
@@ -406,7 +416,7 @@ Never hand-edit `src/design/tokens.css` or `design/paper.tokens.json`: both are 
 
 In `frontend/`, run `npm run kit`. It serves the kit on port 5180 and opens `kit.html`. `npm run kit:build` builds it to `dist-kit/`, which is git-ignored.
 
-The board shows the sky tokens (every phase and weather, glass, radii, type), every `ui/` component, the Cahier pieces and the icons, and screens in frames. A control bar picks the phase, the weather, the theme, the learner (Camille, learning French, or Lea, learning English) and the language.
+The board shows the sky tokens (every phase and weather, glass, radii, type), every `ui/` component, the Cahier pieces and the icons, and screens in frames: "Page patterns" for the five pilots and "Places" for the place projects' pages (`src/kit/places/`). A control bar picks the phase, the weather, the theme, the learner (Camille, learning French, or Lea, learning English) and the language.
 
 - **A fake API.** The kit build swaps `src/api/client.js` for `src/kit/fakeClient.js` (`vite.kit.config.mjs`). Requests are answered from fixtures with made-up learners (`src/kit/fixtures/`), after a short delay so loading states show. Nothing leaves the page. To show a new screen with data, add its replies to the fixtures.
 - **Frames.** A screen is an iframe of the kit page (`?frame=<route>`), so it has its own viewport: the phone frame gets the phone breakpoints, and the shell's fixed sky and menu stay inside the frame. Frames load when they scroll near and follow the control bar through messages, so a change never reloads them.
@@ -466,11 +476,11 @@ Not applicable. Tokens are static files; the sky choice comes from the saved `th
 - Fonts are still loaded from Google Fonts, not self-hosted (T-14).
 - Spinners freeze as a static arc under reduced motion.
 - The app ships one JS chunk; Radix-based components add about 15 kB gzip on first use. Route code-splitting (#81) should come first, which is also why the shell's phone menu is hand-built.
-- No page uses `Dialog`/`Drawer` yet. Six overlays are still hand-built: `OnboardingModal`, `AIResultModal`, `MyNotesEdit`, `Settings`, `AgentRun` and a local `Drawer` in `Assistant.jsx`.
+- Four overlays are still hand-built: `OnboardingModal`, `AIResultModal`, `AgentRun` and the Assistant's local `Drawer` (`pages/assistant/Drawers.jsx`). Settings, the note editor's delete confirmation and the dictionary search use `Dialog`.
 - Not built yet: `Popover`/`Menu`, `Tooltip`, `ErrorState`, `Stepper`, toast actions (see the T-item table in the spec).
-- Visual regression covers `/login` and `/register` (the cover); the UI kit is not snapshotted.
-- Cahier today: Progress, sign-in, registration, and all the learning pages (Topics and the grammar hub as shelves; a topic page, the grammar library, a lesson, a grammar topic, the dictionary and a news article as sheets; News as a front page; Discover as postcards). The other pages keep their layout, emoji and inline icons until their family's project (practice, conversation and notes, home, account).
-- On Progress at about 768 px, the label's detail lines can end in an ellipsis (the values stay whole).
+- Visual regression covers `/login` and `/register` (now on the sky); the UI kit is not snapshotted.
+- Cahier today: the learning pages not yet moved (Topics as a shelf; a topic page, the grammar library, a lesson, a grammar topic and the dictionary as sheets; News as a front page; Discover as postcards). The other pages keep their layout, emoji and inline icons until their family's project (practice, conversation and notes, home, account).
+- `Cover` and `Label` are used by no page now; only the kit's Cahier gallery shows them.
 - At 320 px the activity names in the recent-XP list on Progress are cut short with an ellipsis.
 - Notes in red pen no longer truncate themselves: a note much longer than about 12 characters would overflow the sheet at 320 px. Today's notes are all short; keep new ones short too.
 - `IconButton` always passes `mono` to an icon component, and a caller can override an icon's `aria-hidden` and `role` through extra props.

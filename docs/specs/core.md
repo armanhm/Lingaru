@@ -810,7 +810,7 @@ When a message qualifies, it is saved with `correction_status` `pending` and, on
 
 - A failed try is retried after 5 and then 20 seconds (2 retries, so 3 tries); after the last one the message is `failed`.
 - The job reads the setting when it runs: a learner who turned it off while the check was queued gets nothing stored, and the pending status is cleared.
-- It is safe to repeat. Storing happens in the one transaction that moves the message from `pending` to `done`, under a row lock; a second run finds it done, or already holding corrections, and records nothing more.
+- It is safe to repeat. Storing happens in the one transaction that moves the message from `pending` to `done`, under a row lock where the database has one (on SQLite, the pending check and the single writer keep it to one store); a second run finds it done, or already holding corrections, and records nothing more.
 - Locally, where Celery runs eagerly, `ASSISTANT_CHECK_IN_THREAD` (on in `local.py` only) runs the check in a thread of its own beside the reply. A read or write that meets a locked SQLite database is tried 3 times, 0.25 seconds apart.
 
 ## What is stored on the message

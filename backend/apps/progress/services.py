@@ -125,12 +125,25 @@ def _reusable_vocabulary(language: str):
     )
 
 
-def _surface_forms(word: str) -> set[str]:
-    """Spellings a stored row may use for the word, to narrow the case-blind lookup."""
-    stripped = word.strip()
-    tidy = " ".join(unicodedata.normalize("NFC", stripped).split())
+def _tidy(word: str) -> str:
+    """The word stripped, in NFC, with inner whitespace runs collapsed to one space."""
+    return " ".join(unicodedata.normalize("NFC", word).split())
+
+
+def _surface_forms(word: str, key: str) -> set[str]:
+    """Spellings a stored row may use for the word, to narrow the case-blind lookup.
+
+    SQLite's iexact folds ASCII case only, so lower, upper and capitalised
+    forms are listed too ("École" must find "école"). fold_word decides.
+    """
+    tidy = _tidy(word)
     straight = tidy.replace("\u2019", "'")
-    return {stripped, tidy, straight, straight.replace("'", "\u2019")}
+    bases = {word.strip(), tidy, straight, straight.replace("'", "\u2019")}
+    bases |= {key, key.replace("'", "\u2019")}
+    forms = set()
+    for base in bases:
+        forms |= {base, base.lower(), base.upper(), base[:1].upper() + base[1:].lower()}
+    return forms
 
 
 def _find_reusable_row(language: str, word: str, key: str):
@@ -138,7 +151,7 @@ def _find_reusable_row(language: str, word: str, key: str):
     if field is None:
         return None
     lookup = Q()
-    for form in _surface_forms(word):
+    for form in _surface_forms(word, key):
         lookup |= Q(**{f"{field}__iexact": form})
     for row in _reusable_vocabulary(language).filter(lookup).order_by("id"):
         if fold_word(getattr(row, field)) == key:
@@ -159,9 +172,12 @@ def save_word(
 
     Returns the card and whether it was made now. The learner's own card for
     the word wins, then a real lesson's vocabulary row, then a new personal
-    card, due at once.
+    card, due at once. Raises ValueError when the learner's language is not
+    one a card can be saved in.
     """
     language = user.target_language
+    if language not in _LEARNED_FIELD:
+        raise ValueError("The learner's target language takes no saved words.")
     key = fold_word(word)
 
     existing = SRSCard.objects.filter(
@@ -178,7 +194,7 @@ def save_word(
         with transaction.atomic():
             card = SRSCard.objects.create(
                 user=user,
-                word=unicodedata.normalize("NFC", word.strip()),
+                word=_tidy(word),
                 meaning=meaning,
                 example=example,
                 language=language,
@@ -187,12 +203,19 @@ def save_word(
                 next_review_at=timezone.now(),
             )
     except IntegrityError:
-        # A save racing this one made the card first.
-        card = SRSCard.objects.get(
+        # A save racing this one made the card first; any other error stands.
+        card = SRSCard.objects.filter(
             user=user, vocabulary__isnull=True, language=language, word_key=key
-        )
+        ).first()
+        if card is None:
+            raise
         return card, False
     return card, True
+
+
+def can_save_words(user) -> bool:
+    """Whether the learner's target language is one a card can be saved in."""
+    return user.target_language in _LEARNED_FIELD
 
 
 def saved_words(user, words: list[str]) -> list[str]:

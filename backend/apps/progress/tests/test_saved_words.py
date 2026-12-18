@@ -464,3 +464,59 @@ def test_save_writes_no_word_to_the_logs(client_fr, caplog):
     for record in caplog.records:
         assert word not in record.getMessage()
         assert "woodcut" not in record.getMessage()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("row_word", "tapped"),
+    [("école", "École"), ("état", "État"), ("été", "ÉTÉ"), ("État", "état")],
+)
+def test_save_reuses_a_row_whose_accented_capital_differs(client_fr, row_word, tapped):
+    row = Vocabulary.objects.create(
+        lesson=_lesson("fr", "Mots"), french=row_word, english="word", language="fr"
+    )
+
+    response = client_fr.post(CREATE_URL, _payload(word=tapped, meaning="word"), format="json")
+
+    assert response.status_code == 201
+    assert SRSCard.objects.get(pk=response.data["id"]).vocabulary == row
+    assert SRSCard.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_save_stores_the_word_with_inner_spaces_collapsed(client_fr):
+    response = client_fr.post(
+        CREATE_URL, _payload(word="pomme   de\tterre", meaning="potato"), format="json"
+    )
+
+    assert SRSCard.objects.get(pk=response.data["id"]).word == "pomme de terre"
+
+
+@pytest.mark.django_db
+def test_save_needs_a_learned_language(client_fr, user):
+    user.target_language = ""
+    user.save(update_fields=["target_language"])
+
+    response = client_fr.post(CREATE_URL, _payload(), format="json")
+
+    assert response.status_code == 400
+    assert SRSCard.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_save_word_refuses_a_blank_language(user):
+    user.target_language = ""
+    with pytest.raises(ValueError):
+        save_word(user, word="chat", meaning="cat", example="", source="news", source_id=1)
+    assert SRSCard.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_save_word_reraises_an_integrity_error_that_is_not_a_race(user, monkeypatch):
+    def broken_create(**kwargs):
+        raise IntegrityError("some other constraint")
+
+    monkeypatch.setattr(SRSCard.objects, "create", broken_create)
+
+    with pytest.raises(IntegrityError):
+        save_word(user, word="chat", meaning="cat", example="", source="news", source_id=1)

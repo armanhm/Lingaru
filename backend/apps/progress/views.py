@@ -17,7 +17,7 @@ from .serializers import (
     SRSReviewSerializer,
     SRSSaveWordSerializer,
 )
-from .services import get_due_cards, review_card, save_word, saved_words
+from .services import can_save_words, get_due_cards, review_card, save_word, saved_words
 
 # Most words one saved-words question may ask about, and the longest word it reads.
 SAVED_WORDS_MAX = 200
@@ -94,6 +94,11 @@ class SRSCardCreateView(APIView):
     def post(self, request):
         serializer = SRSSaveWordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        if not can_save_words(request.user):
+            return Response(
+                {"detail": "Choose the language you learn before saving words."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         card, created = save_word(request.user, **serializer.validated_data)
         return Response(
             {"id": card.id, "saved": True, "created": created},

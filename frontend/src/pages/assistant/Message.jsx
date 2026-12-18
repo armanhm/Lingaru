@@ -12,8 +12,11 @@ import { AGENTS_BY_KEY, TUTOR, plainText } from "./content";
  * (moved from Assistant.jsx's ChatBubble). The tutor's replies keep their
  * markdown, quizzes, structured blocks, voice audio and the saved-to-memory
  * chip with Undo; the learner's messages keep their @agent pills. A message
- * that carries structured corrections (`issues`: from, to, note) underlines
- * each wrong part and shows it as a Correction in the bubble.
+ * that carries structured corrections (`issues`: id, from, to, note)
+ * underlines each wrong part in the bubble and shows each as a Correction in
+ * the bubble's footer, under the count line; one with an `id` (a stored
+ * correction) offers "Not a mistake" (`onDismissCorrection(msg, issue)`;
+ * `dismissing` names the one on its way, as "messageId:correctionId").
  */
 
 // The tutor's markdown on glass: the typography plugin's colours follow the
@@ -82,7 +85,7 @@ function CorrectedText({ text, issues }) {
   return <>{parts}</>;
 }
 
-export function AssistantMessage({ msg, onUndoMemorySave }) {
+export function AssistantMessage({ msg, onUndoMemorySave, onDismissCorrection, dismissing = null }) {
   const { t } = useTranslation();
   const isUser = msg.role === "user";
   const speech = plainText(msg.content);
@@ -116,6 +119,20 @@ export function AssistantMessage({ msg, onUndoMemorySave }) {
             ? t("assistant.bubble.correctionOne", { count: issues.length })
             : t("assistant.bubble.correctionOther", { count: issues.length })}
         </p>
+      )}
+      {issues.length > 0 && (
+        <div className="mt-1.5 w-full space-y-1.5">
+          {issues.map((iss, i) => (
+            <Correction
+              key={iss.id ?? i}
+              wrong={iss.from}
+              right={iss.to}
+              why={iss.note}
+              onDismiss={iss.id && msg.id != null && onDismissCorrection ? () => onDismissCorrection(msg, iss) : undefined}
+              dismissing={dismissing === `${msg.id}:${iss.id}`}
+            />
+          ))}
+        </div>
       )}
       {!isUser && msg.memory_saved && !msg.memory_undone && (
         <div className="mt-2 flex flex-wrap items-center gap-x-2 px-1 text-caption text-fg">
@@ -155,18 +172,9 @@ export function AssistantMessage({ msg, onUndoMemorySave }) {
         <img src={msg.imagePreview} alt="Uploaded" className="mb-2 max-h-48 max-w-full rounded-xl sm:max-w-[280px]" />
       )}
       {isUser ? (
-        <>
-          <p className="whitespace-pre-wrap">
-            <CorrectedText text={msg.content} issues={issues} />
-          </p>
-          {issues.length > 0 && (
-            <div className="mt-2 space-y-1.5">
-              {issues.map((iss, i) => (
-                <Correction key={i} wrong={iss.from} right={iss.to} why={iss.note} />
-              ))}
-            </div>
-          )}
-        </>
+        <p className="whitespace-pre-wrap">
+          <CorrectedText text={msg.content} issues={issues} />
+        </p>
       ) : (
         <div className={PROSE}>
           {splitChatMessage(msg.content || "").map((seg, i) =>

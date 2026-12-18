@@ -416,3 +416,18 @@ export function stripMentions(text) {
     return AGENTS_BY_KEY[name.toLowerCase()] ? lead : full;
   }).trim();
 }
+
+/* ──────────────────────────────────────────────────────────────
+ * Corrections
+ * ────────────────────────────────────────────────────────────── */
+
+/** The API's corrections ({ id, original, corrected, reason }) as the issues the bubble draws. */
+export function toIssues(corrections) {
+  return (corrections || []).map((c) => ({ id: c.id, from: c.original, to: c.corrected, note: c.reason }));
+}
+
+/** A message with `issues` from its stored corrections, when it has some; any other message as it is. */
+export function withIssues(message) {
+  if (!Array.isArray(message.corrections) || message.corrections.length === 0) return message;
+  return { ...message, issues: toIssues(message.corrections) };
+}

@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
   getConversation: vi.fn(),
   sendImageQuery: vi.fn(),
   sendVoiceChat: vi.fn(),
+  getMessageCorrections: vi.fn(),
+  dismissCorrection: vi.fn(),
 }));
 const memory = vi.hoisted(() => ({
   deleteMemoryNote: vi.fn(),
@@ -433,7 +435,8 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     });
     await user.click(within(screen.getByRole("navigation", { name: en.assistant.recentSessions })).getByRole("button", { name: "Au café" }));
     const bubble = (await within(log()).findAllByText("Je achète")).find((el) => el.closest("del"));
-    expect(bubble.closest("[data-bubble]")).toHaveAttribute("data-bubble", "me");
+    // The correction sits in the footer under the learner's bubble.
+    expect(bubble.closest("[data-bubble-row]").querySelector("[data-bubble]")).toHaveAttribute("data-bubble", "me");
     expect(within(log()).getByText("J'achète").closest("ins")).not.toBeNull();
     expect(within(log()).getByText("1 correction")).toBeInTheDocument();
 

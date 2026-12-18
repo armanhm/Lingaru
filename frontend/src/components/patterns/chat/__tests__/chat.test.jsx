@@ -88,6 +88,17 @@ describe("Correction", () => {
     const { container } = render(<Correction wrong="beau" right="belle" />);
     expect(container.querySelectorAll("p")).toHaveLength(1);
   });
+
+  it("Correction offers Not a mistake only when the page passes onDismiss", async () => {
+    const onDismiss = vi.fn();
+    const { rerender } = render(<Correction wrong="je achète" right="j'achète" why="Elision." />);
+    expect(screen.queryByRole("button")).toBeNull();
+    rerender(<Correction wrong="je achète" right="j'achète" why="Elision." onDismiss={onDismiss} />);
+    await userEvent.click(screen.getByRole("button", { name: en.chat.correction.notAMistake }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    rerender(<Correction wrong="je achète" right="j'achète" onDismiss={onDismiss} dismissing />);
+    expect(screen.getByRole("button", { name: en.chat.correction.notAMistake })).toBeDisabled();
+  });
 });
 
 function ControlledComposer({ onSend, onKeyDown, voice, disabled, canSend }) {

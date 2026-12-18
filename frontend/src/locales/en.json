@@ -867,7 +867,8 @@
       "imageAnalysis": "Image analysis failed.",
       "sendFailed": "Failed to send the message.",
       "voiceFailed": "Voice send failed.",
-      "micDenied": "Microphone denied. Allow access to talk."
+      "micDenied": "Microphone denied. Allow access to talk.",
+      "dismissFailed": "That correction could not be removed. Try again."
     },
     "placeholderBubble": {
       "image": "[Image sent for analysis]",
@@ -1575,7 +1576,8 @@
   "chat": {
     "correction": {
       "wrong": "You wrote",
-      "right": "Correction"
+      "right": "Correction",
+      "notAMistake": "Not a mistake"
     }
   },
   "exercise": {

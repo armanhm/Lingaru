@@ -867,7 +867,8 @@
       "imageAnalysis": "Échec de l'analyse de l'image.",
       "sendFailed": "Échec de l'envoi du message.",
       "voiceFailed": "Échec de l'envoi vocal.",
-      "micDenied": "Microphone refusé. Autorisez l'accès pour parler."
+      "micDenied": "Microphone refusé. Autorisez l'accès pour parler.",
+      "dismissFailed": "Impossible de retirer cette correction. Réessaie."
     },
     "placeholderBubble": {
       "image": "[Image envoyée pour analyse]",
@@ -1575,7 +1576,8 @@
   "chat": {
     "correction": {
       "wrong": "Tu as écrit",
-      "right": "Correction"
+      "right": "Correction",
+      "notAMistake": "Pas une faute"
     }
   },
   "exercise": {

@@ -104,7 +104,7 @@ export default function App({ sky = null }) {
           <Route path="progress" element={<Surface><Progress /></Surface>} />
           <Route path="topics/:id" element={<Surface><TopicDetail /></Surface>} />
           <Route path="lesson/:id" element={<Surface><LessonDetail /></Surface>} />
-          <Route path="grammar/library" element={<Surface><GrammarLibrary /></Surface>} />
+          <Route path="grammar/library" element={<Surface sky><GrammarLibrary /></Surface>} />
           <Route path="grammar/topics/:slug" element={<Surface sky><GrammarTopic /></Surface>} />
           <Route path="dictionary" element={<Surface><Dictionary /></Surface>} />
           {/* The pattern pilots sit on the sky, outside the column: the news

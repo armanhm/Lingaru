@@ -85,7 +85,8 @@ Both use only the learner's own cards and never log a word.
 3. A new personal card, due at once. Two saves racing each other end with one card: the loser gets the winner's card with `created: false`.
 
 ```bash
-curl -X POST /api/progress/srs/cards/ -H "Authorization: Bearer <token>" \
+curl -X POST http://localhost:8000/api/progress/srs/cards/ \
+  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
   -d '{"word": "la gare", "meaning": "the station", "example": "Léa attend à la gare.", "source": "lesson", "source_id": 12}'
 # 201 {"id": 41, "saved": true, "created": true}
 ```

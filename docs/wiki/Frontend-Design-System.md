@@ -350,7 +350,7 @@ News (`pages/News.jsx`) is a Library page on the sky: the `LibraryHeader` holds 
   back={<Example text={card.example} lang="fr" />} expanded={open} onToggle={() => setOpen(!open)} />
 ```
 
-- **The newsprint tones are the third set of fixed colours**, `--newsprint` and `--newsprint-line` in `index.css`: warm `#EFE8D6` by day, `#1C1F26` by night. Use only `fg`, `fg-2`, `fg-3`, `accent`, or `err` for an error line, on them (5.0:1 or more on both; `contrast.test.mjs` checks `fg`, `fg-2`, `fg-3`, `err` and `pen` on both tones); the rule colour is decoration. Use them only for the front page.
+- **The newsprint tones are the third set of fixed colours**, `--newsprint` and `--newsprint-line` in `index.css`: warm `#EFE8D6` by day, `#1C1F26` by night. The text on them is only `fg`, `fg-2`, `fg-3`, `err` for an error line and `pen` for the link to today's session, all five gated on both tones at 4.5:1 (`contrast.test.mjs`); `accent` is only the focus ring there, and the rule colour is decoration. Use them only for the front page.
 - **The topic filters are the Library header's chips** (`role="group"`, `aria-pressed`), each label `lang="fr"` through the filter option's `lang`. The front page has none of its own.
 - **A postcard has no address lines and no shadow**, and its stamp is a short French word in a red dashed frame, named for screen readers by `stampLabel`. "Vu" marks a card already opened.
 - **An article** (a Reading pattern page now; this is its Cahier form) has a kit `Tabs` for Vocabulary, Expressions and Grammar; the tabs wrap at 320 px. For a learner of English the French-only examples show as a quiet translation line, because the news generator writes French examples only.

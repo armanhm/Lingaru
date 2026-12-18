@@ -887,6 +887,28 @@
     "tip": "You can also call any agent from the <assistant>Assistant</assistant>: type <code>@</code> and its name, such as <code>@grammar</code> or <code>@correct</code>."
   },
 
+  "agentRun": {
+    "back": "All agents",
+    "sessions": "Sessions",
+    "sessionsTitle": "Previous sessions",
+    "newSession": "New session",
+    "you": "You",
+    "capabilities": "What it does",
+    "bestFor": "Use it for",
+    "start": "To begin",
+    "fieldLabel": "Your message",
+    "send": "Send",
+    "placeholder": "Ask your question",
+    "hint": "Enter to send, Shift+Enter for a new line",
+    "loadError": "The agent could not be loaded.",
+    "sendError": "The message could not be sent.",
+    "newSessionError": "A new session could not start.",
+    "resumeError": "That session could not be loaded.",
+    "noSessions": "No sessions yet.",
+    "sessionMeta": "{{date}}, {{count}} messages",
+    "tip": "Type <code>@{{slug}}</code> in the <assistant>Assistant</assistant> to call this agent during a conversation."
+  },
+
   "news": {
     "newArticle": "New article",
     "filtersLabel": "Topics",
@@ -1656,7 +1678,8 @@
       "pattern-library": "Library, grammar",
       "pattern-chat": "Chat, the assistant",
       "pattern-settings": "Settings, profile",
-      "ask-agents": "Ask, the agents"
+      "ask-agents": "Ask, the agents",
+      "ask-agent-run": "Ask, an agent's run"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

@@ -887,6 +887,28 @@
     "tip": "Tu peux aussi appeler un agent depuis l'<assistant>Assistant</assistant> : tape <code>@</code> puis son nom, par exemple <code>@grammar</code> ou <code>@correct</code>."
   },
 
+  "agentRun": {
+    "back": "Tous les agents",
+    "sessions": "Sessions",
+    "sessionsTitle": "Sessions précédentes",
+    "newSession": "Nouvelle session",
+    "you": "Toi",
+    "capabilities": "Ce qu'il fait",
+    "bestFor": "À utiliser pour",
+    "start": "Pour commencer",
+    "fieldLabel": "Ton message",
+    "send": "Envoyer",
+    "placeholder": "Pose ta question",
+    "hint": "Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne",
+    "loadError": "Impossible de charger l'agent.",
+    "sendError": "Échec de l'envoi.",
+    "newSessionError": "Impossible de démarrer une nouvelle session.",
+    "resumeError": "Impossible de charger cette session.",
+    "noSessions": "Aucune session pour l'instant.",
+    "sessionMeta": "{{date}}, {{count}} messages",
+    "tip": "Tape <code>@{{slug}}</code> dans l'<assistant>Assistant</assistant> pour appeler cet agent en pleine conversation."
+  },
+
   "news": {
     "newArticle": "Nouvel article",
     "filtersLabel": "Thèmes",
@@ -1656,7 +1678,8 @@
       "pattern-library": "Bibliothèque, grammaire",
       "pattern-chat": "Discussion, l'assistant",
       "pattern-settings": "Paramètres, profil",
-      "ask-agents": "Demander, les agents"
+      "ask-agents": "Demander, les agents",
+      "ask-agent-run": "Demander, la session d'un agent"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

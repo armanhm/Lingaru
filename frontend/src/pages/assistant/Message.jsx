@@ -5,7 +5,7 @@ import AudioPlayButton from "../../components/AudioPlayButton";
 import QuizBlock, { splitChatMessage } from "../../components/QuizBlock";
 import MessageBlocks from "../../components/blocks/MessageBlocks";
 import { Bubble, Correction } from "../../components/patterns/chat";
-import { AGENTS_BY_KEY, TUTOR, plainText } from "./content";
+import { AGENTS_BY_KEY, PROSE, TUTOR, plainText } from "./content";
 
 /*
  * One message of the Assistant's thread, in the Chat pattern's Bubble
@@ -18,23 +18,6 @@ import { AGENTS_BY_KEY, TUTOR, plainText } from "./content";
  * correction) offers "Not a mistake" (`onDismissCorrection(msg, issue)`;
  * `dismissing` is the Set of those on their way, as "messageId:correctionId").
  */
-
-// The tutor's markdown on glass: the typography plugin's colours follow the
-// app's text tokens, so it reads at every phase.
-const PROSE =
-  "prose max-w-none text-fg " +
-  "[--tw-prose-body:var(--color-fg)] [--tw-prose-headings:var(--color-fg)] [--tw-prose-bold:var(--color-fg)] " +
-  "[--tw-prose-bullets:var(--color-fg-2)] [--tw-prose-counters:var(--color-fg-2)] [--tw-prose-links:var(--color-accent)] " +
-  "[--tw-prose-code:var(--color-fg)] [--tw-prose-quotes:var(--color-fg-2)] [--tw-prose-th-borders:var(--color-line)] " +
-  "[--tw-prose-td-borders:var(--color-line)] [--tw-prose-hr:var(--color-line)] " +
-  // Headings stay inside a bubble's scale: none above 18 px.
-  "prose-p:my-1 prose-headings:mt-3 prose-headings:mb-1 prose-headings:font-semibold " +
-  "prose-h1:text-lg prose-h2:text-lg prose-h3:text-base prose-h4:text-base " +
-  "prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-strong:font-semibold prose-em:italic " +
-  "prose-code:rounded-sm prose-code:bg-(--sheet-fill) prose-code:px-1 prose-code:text-xs " +
-  "prose-table:my-2 prose-table:border-collapse prose-table:text-[12.5px] " +
-  "prose-th:border prose-th:px-2 prose-th:py-1.5 prose-th:text-left prose-th:font-semibold " +
-  "prose-td:border prose-td:px-2 prose-td:py-1";
 
 /* Text with its @agent tokens drawn as pills (bubbles and the composer's preview). */
 export function MentionedText({ text }) {

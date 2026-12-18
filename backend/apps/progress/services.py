@@ -1,13 +1,18 @@
-"""SM-2 spaced repetition service and mistake recording."""
+"""SM-2 spaced repetition service, saved words and mistake recording."""
 
+import unicodedata
 from datetime import timedelta
 from typing import Optional
 
+from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
-from apps.content.models import Question
+from apps.content.models import Question, Vocabulary
+from apps.notes.constants import OUR_NOTES_LESSON_TITLE, OUR_NOTES_TOPIC_NAME
 
 from .models import MistakeEntry, SRSCard
+from .words import fold_word
 
 # ---------------------------------------------------------------------------
 # SM-2 pure algorithm (no ORM, easy to unit-test)
@@ -64,11 +69,12 @@ def get_due_cards(user, limit: int = 20):
     current target language. Cards backed by vocabulary in another
     language remain in the DB so progress is preserved across switches."""
     now = timezone.now()
-    return SRSCard.objects.filter(
-        user=user,
-        next_review_at__lte=now,
-        vocabulary__language=user.target_language,
-    ).select_related("vocabulary")[:limit]
+    language = user.target_language
+    return (
+        SRSCard.objects.filter(user=user, next_review_at__lte=now)
+        .filter(Q(vocabulary__language=language) | Q(vocabulary__isnull=True, language=language))
+        .select_related("vocabulary")[:limit]
+    )
 
 
 def review_card(card: SRSCard, quality: int) -> SRSCard:
@@ -101,6 +107,116 @@ def get_or_create_card(user, vocabulary) -> SRSCard:
         },
     )
     return card
+
+
+# ---------------------------------------------------------------------------
+# Saved words (a learner's own flashcards)
+# ---------------------------------------------------------------------------
+
+# The vocabulary field that holds the word in the language learned.
+_LEARNED_FIELD = {"fr": "french", "en": "english"}
+
+
+def _reusable_vocabulary(language: str):
+    """Vocabulary rows of real lessons in the language, never the hidden Our Notes rows."""
+    return Vocabulary.objects.filter(language=language, lesson__language=language).exclude(
+        lesson__title=OUR_NOTES_LESSON_TITLE,
+        lesson__topic__name_en=OUR_NOTES_TOPIC_NAME,
+    )
+
+
+def _surface_forms(word: str) -> set[str]:
+    """Spellings a stored row may use for the word, to narrow the case-blind lookup."""
+    stripped = word.strip()
+    tidy = " ".join(unicodedata.normalize("NFC", stripped).split())
+    straight = tidy.replace("\u2019", "'")
+    return {stripped, tidy, straight, straight.replace("'", "\u2019")}
+
+
+def _find_reusable_row(language: str, word: str, key: str):
+    field = _LEARNED_FIELD.get(language)
+    if field is None:
+        return None
+    lookup = Q()
+    for form in _surface_forms(word):
+        lookup |= Q(**{f"{field}__iexact": form})
+    for row in _reusable_vocabulary(language).filter(lookup).order_by("id"):
+        if fold_word(getattr(row, field)) == key:
+            return row
+    return None
+
+
+def save_word(
+    user,
+    *,
+    word: str,
+    meaning: str,
+    example: str,
+    source: str,
+    source_id: int,
+) -> tuple[SRSCard, bool]:
+    """Save a tapped word to the learner's flashcards, in the language they learn.
+
+    Returns the card and whether it was made now. The learner's own card for
+    the word wins, then a real lesson's vocabulary row, then a new personal
+    card, due at once.
+    """
+    language = user.target_language
+    key = fold_word(word)
+
+    existing = SRSCard.objects.filter(
+        user=user, vocabulary__isnull=True, language=language, word_key=key
+    ).first()
+    if existing is not None:
+        return existing, False
+
+    row = _find_reusable_row(language, word, key)
+    if row is not None:
+        return SRSCard.objects.get_or_create(user=user, vocabulary=row)
+
+    try:
+        with transaction.atomic():
+            card = SRSCard.objects.create(
+                user=user,
+                word=unicodedata.normalize("NFC", word.strip()),
+                meaning=meaning,
+                example=example,
+                language=language,
+                source=source,
+                source_id=source_id,
+                next_review_at=timezone.now(),
+            )
+    except IntegrityError:
+        # A save racing this one made the card first.
+        card = SRSCard.objects.get(
+            user=user, vocabulary__isnull=True, language=language, word_key=key
+        )
+        return card, False
+    return card, True
+
+
+def saved_words(user, words: list[str]) -> list[str]:
+    """The given words, as given and in their order, that the learner has saved."""
+    language = user.target_language
+    keys = {fold_word(word) for word in words}
+    keys.discard("")
+    if not keys:
+        return []
+
+    saved = set(
+        SRSCard.objects.filter(
+            user=user, vocabulary__isnull=True, language=language, word_key__in=keys
+        ).values_list("word_key", flat=True)
+    )
+    field = _LEARNED_FIELD.get(language)
+    if field is not None:
+        rows = _reusable_vocabulary(language).filter(srs_cards__user=user)
+        for text in rows.values_list(field, flat=True):
+            folded = fold_word(text)
+            if folded in keys:
+                saved.add(folded)
+
+    return [word for word in words if fold_word(word) in saved]
 
 
 # ---------------------------------------------------------------------------

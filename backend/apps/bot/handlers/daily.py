@@ -42,7 +42,7 @@ async def daily_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 
     lines = [f"You have {len(cards)} card(s) due for review:\n"]
     for i, card in enumerate(cards, 1):
-        lines.append(f"{i}. <b>{esc(card.vocabulary.french)}</b>, {esc(card.vocabulary.english)}")
+        lines.append(f"{i}. <b>{esc(card.french_text)}</b>, {esc(card.english_text)}")
 
     lines.append("\nVisit the app to start your review session.")
 

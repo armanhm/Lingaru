@@ -74,8 +74,8 @@ export default function App({ sky = null }) {
       <ModeProvider>
       <ToastProvider>
       <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Surface sky focus><Login /></Surface>} />
+        <Route path="/register" element={<Surface sky focus><Register /></Surface>} />
         <Route
           path="/"
           element={
@@ -158,7 +158,7 @@ export default function App({ sky = null }) {
             <Route path="grammar/drill/:sessionId" element={<GrammarDrill />} />
           </Route>
         </Route>
-        <Route path="*" element={<NotFound />} />
+        <Route path="*" element={<Surface sky><NotFound /></Surface>} />
       </Routes>
       </ToastProvider>
       </ModeProvider>

@@ -2,7 +2,10 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
-import { Cover, CoverButton, CoverField, CoverLink, COVER_ERROR_ID } from "../components/ui/Cover";
+import { AuthPanel, AuthLink } from "../components/auth/AuthPanel";
+import { AUTH_ERROR_ID } from "../components/auth/authIds";
+import { SettingsRow, SETTINGS_FIELD } from "../components/patterns/settings";
+import { Button, Input } from "../components/ui";
 
 export default function Login() {
   const { t } = useTranslation();
@@ -39,49 +42,64 @@ export default function Login() {
   };
 
   const invalid = Boolean(error);
-  const describedBy = error ? COVER_ERROR_ID : undefined;
+  const describedBy = error ? AUTH_ERROR_ID : undefined;
 
   return (
-    <Cover
+    <AuthPanel
+      heading={t("auth.signInTitle")}
       tagline={t("auth.tagline")}
       documentTitle={t("auth.signInPageTitle")}
       error={error}
       errorKey={failures}
       footer={
         <>
-          {t("auth.newHere")} <CoverLink to="/register">{t("auth.startANotebook")}</CoverLink>
+          {t("auth.newHere")} <AuthLink to="/register">{t("auth.startANotebook")}</AuthLink>
         </>
       }
     >
-      <form onSubmit={handleSubmit}>
-        <CoverField
-          id="login-username"
+      <form onSubmit={handleSubmit} className="divide-y divide-line">
+        <SettingsRow
           label={t("auth.username")}
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          invalid={invalid}
-          describedBy={describedBy}
-          required
-          autoFocus
+          htmlFor="login-username"
+          control={
+            <Input
+              id="login-username"
+              className={SETTINGS_FIELD}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-invalid={invalid || undefined}
+              aria-describedby={describedBy}
+              required
+              autoFocus
+            />
+          }
         />
-        <CoverField
-          id="login-password"
+        <SettingsRow
           label={t("auth.password")}
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          invalid={invalid}
-          describedBy={describedBy}
-          required
+          htmlFor="login-password"
+          control={
+            <Input
+              id="login-password"
+              type="password"
+              className={SETTINGS_FIELD}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              aria-invalid={invalid || undefined}
+              aria-describedby={describedBy}
+              required
+            />
+          }
         />
-        <CoverButton disabled={loading} aria-busy={loading ? "true" : undefined}>
-          {loading ? t("auth.loggingIn") : t("auth.openNotebook")}
-        </CoverButton>
+        <div className="py-4">
+          <Button type="submit" className="w-full" disabled={loading} aria-busy={loading ? "true" : undefined}>
+            {loading ? t("auth.loggingIn") : t("auth.openNotebook")}
+          </Button>
+        </div>
       </form>
-    </Cover>
+    </AuthPanel>
   );
 }

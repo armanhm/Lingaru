@@ -32,7 +32,8 @@
     "askAssistantInstead": "Pour l'instant, demande à l'assistant.",
     "backToPractice": "Retour à l'entraînement",
     "backToToday": "Retour à Aujourd'hui",
-    "notFound": "Oups, cette page n'existe pas."
+    "notFound": "Oups, cette page n'existe pas.",
+    "notFoundTitle": "Page introuvable"
   },
 
   "reading": {
@@ -727,6 +728,8 @@
 
   "auth": {
     "tagline": "Ton cahier de langues.",
+    "signInTitle": "Connexion",
+    "registerTitle": "Commencer un cahier",
     "signInPageTitle": "Connexion · Lingaru",
     "registerPageTitle": "Commencer un cahier · Lingaru",
     "username": "Nom d'utilisateur",

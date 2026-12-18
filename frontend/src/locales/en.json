@@ -32,7 +32,8 @@
     "askAssistantInstead": "For now, ask the assistant about this.",
     "backToPractice": "Back to Practice",
     "backToToday": "Back to Today",
-    "notFound": "Oops, this page doesn't exist."
+    "notFound": "Oops, this page doesn't exist.",
+    "notFoundTitle": "Page not found"
   },
 
   "reading": {
@@ -727,6 +728,8 @@
 
   "auth": {
     "tagline": "Your language notebook.",
+    "signInTitle": "Sign in",
+    "registerTitle": "Start a notebook",
     "signInPageTitle": "Sign in · Lingaru",
     "registerPageTitle": "Start a notebook · Lingaru",
     "username": "Username",

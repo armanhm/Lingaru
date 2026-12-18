@@ -1,20 +1,27 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { PageState } from "../components/patterns";
+import { Button } from "../components/ui";
 
+// An unknown path, outside the shell and on the sky (App.jsx declares
+// <Surface sky>): one empty state with a way home, in the page's own main.
 export default function NotFound() {
   const { t } = useTranslation();
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-surface-50 dark:bg-surface-900 px-4">
-      <div className="text-center animate-fade-in-up">
-        <span className="text-7xl font-extrabold text-gradient-primary">404</span>
-        <p className="text-lg font-medium text-surface-600 dark:text-surface-400 mt-3 mb-6">
-          {t("common.notFound")}
-        </p>
-        {/* /today, not "/": in agentic mode "/" leads to the Assistant. */}
-        <Link to="/today" className="btn-primary btn-lg">
-          {t("common.backToToday")}
-        </Link>
+    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
+      <div className="w-full max-w-[32rem]">
+        <h1 className="sr-only">{t("common.notFoundTitle")}</h1>
+        <PageState
+          kind="empty"
+          message={t("common.notFound")}
+          action={
+            /* /today, not "/": in agentic mode "/" leads to the Assistant. */
+            <Button asChild variant="secondary">
+              <Link to="/today">{t("common.backToToday")}</Link>
+            </Button>
+          }
+        />
       </div>
-    </div>
+    </main>
   );
 }

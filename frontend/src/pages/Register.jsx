@@ -1,7 +1,11 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
-import { Cover, CoverButton, CoverField, CoverLink, COVER_ERROR_ID } from "../components/ui/Cover";
+import { AuthPanel, AuthLink } from "../components/auth/AuthPanel";
+import { AUTH_ERROR_ID } from "../components/auth/authIds";
+import { SettingsRow, SETTINGS_FIELD } from "../components/patterns/settings";
+import { Button, Input } from "../components/ui";
 
 // The API's field names, for marking the fields a server message is about.
 const API_FIELDS = {
@@ -47,7 +51,7 @@ export default function Register() {
     setLoading(true);
     try {
       // New accounts land in a "pending admin approval" state, we don't
-      // log the user in. Show a confirmation on the cover instead.
+      // log the user in. Show a confirmation in the panel instead.
       const res = await register(form.username, form.email, form.password, form.passwordConfirm);
       setPending({ username: res?.username || form.username, email: res?.email || form.email });
     } catch (err) {
@@ -68,70 +72,88 @@ export default function Register() {
 
   if (pending) {
     return (
-      <Cover tagline={t("auth.tagline")} documentTitle={t("auth.pendingPageTitle")}>
-        <h2 className="m-0 font-editorial text-[25px] leading-8 font-normal text-fg">
-          {t("auth.pendingTitle")}
-        </h2>
-        <p className="mt-2 text-[15px] leading-6">{t("auth.pendingBody", { username: pending.username })}</p>
-        <p className="mt-3 text-[14px] leading-5">{t("auth.pendingEmail", { email: pending.email })}</p>
-        <p className="mt-3 mb-4 text-[14px] leading-5">{t("auth.pendingNote")}</p>
-        <CoverLink to="/login" block className="mb-2">
-          {t("auth.backToSignIn")}
-        </CoverLink>
-      </Cover>
+      <AuthPanel
+        heading={t("auth.pendingTitle")}
+        tagline={t("auth.tagline")}
+        documentTitle={t("auth.pendingPageTitle")}
+      >
+        <div className="space-y-3 py-4 break-words">
+          <p className="m-0 text-body text-fg">{t("auth.pendingBody", { username: pending.username })}</p>
+          <p className="m-0 text-small text-fg-2">{t("auth.pendingEmail", { email: pending.email })}</p>
+          <p className="m-0 text-small text-fg-2">{t("auth.pendingNote")}</p>
+        </div>
+        <div className="py-4">
+          <Button asChild variant="secondary" className="w-full">
+            <Link to="/login">{t("auth.backToSignIn")}</Link>
+          </Button>
+        </div>
+      </AuthPanel>
     );
   }
 
-  const field = (name) => ({
-    id: `register-${name}`,
-    name,
-    value: form[name],
-    onChange: handleChange,
-    invalid: invalid.includes(name),
-    describedBy: invalid.includes(name) ? COVER_ERROR_ID : undefined,
-    required: true,
-  });
+  // One field of the form, as a row: its label beside it (under it on a
+  // phone), marked invalid when the error is about it.
+  const field = (name, label, inputProps) => {
+    const id = `register-${name}`;
+    const bad = invalid.includes(name);
+    return (
+      <SettingsRow
+        label={label}
+        htmlFor={id}
+        control={
+          <Input
+            id={id}
+            name={name}
+            className={SETTINGS_FIELD}
+            value={form[name]}
+            onChange={handleChange}
+            aria-invalid={bad || undefined}
+            aria-describedby={bad ? AUTH_ERROR_ID : undefined}
+            required
+            {...inputProps}
+          />
+        }
+      />
+    );
+  };
 
   return (
-    <Cover
+    <AuthPanel
+      heading={t("auth.registerTitle")}
       tagline={t("auth.tagline")}
       documentTitle={t("auth.registerPageTitle")}
       error={error}
       errorKey={failures}
       footer={
         <>
-          {t("auth.haveOne")} <CoverLink to="/login">{t("auth.openIt")}</CoverLink>
+          {t("auth.haveOne")} <AuthLink to="/login">{t("auth.openIt")}</AuthLink>
         </>
       }
     >
-      <form onSubmit={handleSubmit}>
-        <CoverField
-          {...field("username")}
-          label={t("auth.username")}
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          autoFocus
-        />
-        <CoverField {...field("email")} label={t("auth.email")} type="email" autoComplete="email" />
-        <CoverField
-          {...field("password")}
-          label={t("auth.newPassword")}
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-        />
-        <CoverField
-          {...field("passwordConfirm")}
-          label={t("auth.confirmPassword")}
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-        />
-        <CoverButton disabled={loading} aria-busy={loading ? "true" : undefined}>
-          {loading ? t("auth.creatingAccount") : t("auth.startNotebook")}
-        </CoverButton>
+      <form onSubmit={handleSubmit} className="divide-y divide-line">
+        {field("username", t("auth.username"), {
+          autoComplete: "username",
+          autoCapitalize: "none",
+          spellCheck: false,
+          autoFocus: true,
+        })}
+        {field("email", t("auth.email"), { type: "email", autoComplete: "email" })}
+        {field("password", t("auth.newPassword"), {
+          type: "password",
+          autoComplete: "new-password",
+          minLength: 8,
+        })}
+        {field("passwordConfirm", t("auth.confirmPassword"), {
+          type: "password",
+          autoComplete: "new-password",
+          minLength: 8,
+        })}
+        <div className="py-4">
+          <Button type="submit" className="w-full" disabled={loading} aria-busy={loading ? "true" : undefined}>
+            {loading ? t("auth.creatingAccount") : t("auth.startNotebook")}
+          </Button>
+        </div>
       </form>
-    </Cover>
+    </AuthPanel>
   );
 }

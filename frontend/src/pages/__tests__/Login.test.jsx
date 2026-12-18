@@ -33,7 +33,7 @@ afterEach(async () => {
   await act(() => i18n.changeLanguage("en"));
 });
 
-describe("Login, the cover", () => {
+describe("Login, one glass panel on the sky in focus", () => {
   it("declares the sky in focus at its route, outside the shell", () => {
     expect(publicRoute("/login")).toEqual({ element: "<Surface sky focus><Login /></Surface>" });
   });

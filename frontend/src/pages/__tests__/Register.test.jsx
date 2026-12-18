@@ -31,7 +31,7 @@ beforeEach(async () => {
   await act(() => i18n.changeLanguage("en"));
 });
 
-describe("Register, the cover", () => {
+describe("Register, one glass panel on the sky in focus", () => {
   it("declares the sky in focus at its route, outside the shell", () => {
     expect(publicRoute("/register")).toEqual({ element: "<Surface sky focus><Register /></Surface>" });
   });
@@ -99,7 +99,7 @@ describe("Register, the cover", () => {
     expect(screen.getByLabelText("Username")).not.toHaveAttribute("aria-invalid");
   });
 
-  it("shows the pending-approval screen on the cover after a successful registration", async () => {
+  it("shows the pending-approval screen in the same panel after a successful registration", async () => {
     auth.register.mockResolvedValue({ username: "camille", email: "camille@example.com" });
     renderRegister();
     await fill();

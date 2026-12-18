@@ -111,12 +111,12 @@ export default function GrammarLibrary() {
 
   const statusOf = (topic) => {
     const percent = Math.round(topic.mastery || 0);
-    const mastery =
-      topic.status === "mastered"
-        ? t("grammar.library.mastered")
-        : percent > 0
-          ? t("grammar.library.percent", { percent })
-          : t("grammar.status.not_started");
+    let mastery;
+    if (topic.status === "mastered") mastery = t("grammar.library.mastered");
+    else if (percent > 0) mastery = t("grammar.library.percent", { percent });
+    // At 0% a topic already begun keeps its status word, as the Mastery filter has it.
+    else if (STATUSES.includes(topic.status)) mastery = t(`grammar.status.${topic.status}`);
+    else mastery = t("grammar.status.not_started");
     return [topic.cefr_level, mastery].filter(Boolean).join(" · ");
   };
 

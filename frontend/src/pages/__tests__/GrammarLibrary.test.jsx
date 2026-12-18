@@ -69,9 +69,21 @@ describe("GrammarLibrary", () => {
     expect(rows[0]).toHaveTextContent("Mastered");
     expect(rows[1]).toHaveTextContent("B1");
     expect(rows[1]).toHaveTextContent("40%");
-    expect(within(rows[1]).getByRole("progressbar")).toBeInTheDocument();
+    expect(within(rows[1]).getByRole("progressbar", { name: "Sujet 2" })).toHaveAttribute("aria-valuenow", "40");
     expect(rows[2]).not.toHaveTextContent("%");
     expect(list).not.toHaveTextContent("EMOJI");
+  });
+
+  it("a topic begun at 0% reads its status word, not New", async () => {
+    api.getGrammarTopics.mockResolvedValue({
+      data: [topic(4, { status: "learning", mastery: 0.2 }), topic(5, { status: "practiced", mastery: 0 })],
+    });
+    renderPage();
+    const list = await screen.findByRole("list", { name: "Grammar topics" });
+    const rows = within(list).getAllByRole("link");
+    expect(rows[0]).toHaveTextContent("A1 · Learning");
+    expect(rows[1]).toHaveTextContent("A1 · Practised");
+    expect(list).not.toHaveTextContent("New");
   });
 
   it("sends the category and level from the address to the API", async () => {
@@ -102,6 +114,7 @@ describe("GrammarLibrary", () => {
   it("keeps the category and level in the address", async () => {
     renderPage();
     await screen.findByRole("list", { name: "Grammar topics" });
+    // URLSearchParams keeps the order the parameters were added: Pronouns first, then B1.
     await userEvent.click(
       within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: "Pronouns" }),
     );

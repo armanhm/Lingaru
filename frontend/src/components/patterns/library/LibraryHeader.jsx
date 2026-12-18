@@ -41,7 +41,10 @@ export function LibraryHeader({ eyebrow, title, line, filters, titleRef, moreFil
         )}
       </div>
       {filters && <FilterRow filters={filters} />}
-      {moreFilters?.map((more) => <FilterRow key={more.label} filters={more} />)}
+      {moreFilters?.map((more, i) => (
+        // The rows never change places, so their place in the list is their key.
+        <FilterRow key={i} filters={more} />
+      ))}
     </header>
   );
 }

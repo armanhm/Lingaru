@@ -79,7 +79,8 @@ class SRSReviewView(APIView):
             points=lambda: (
                 points_for_vocabulary(card.vocabulary)
                 if card.vocabulary_id is not None
-                else points_for_text(card.word)
+                # The card's French side: a learner of English saved the English word.
+                else points_for_text(card.french_text)
             ),
         )
 

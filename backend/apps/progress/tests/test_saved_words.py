@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 
 from apps.bot.handlers.daily import daily_command
 from apps.content.models import Lesson, Topic, Vocabulary
-from apps.core.models import Attempt
+from apps.core.models import Attempt, MapPoint
 from apps.gamification.models import XPTransaction
 from apps.notes.views import _get_or_create_our_notes_lesson
 from apps.progress.models import SRSCard
@@ -520,3 +520,55 @@ def test_save_word_reraises_an_integrity_error_that_is_not_a_race(user, monkeypa
 
     with pytest.raises(IntegrityError):
         save_word(user, word="chat", meaning="cat", example="", source="news", source_id=1)
+
+
+@pytest.mark.django_db
+def test_save_word_race_returns_the_winners_card(user, monkeypatch):
+    # The racing save made the card between this save's lookup and its create.
+    winner = SRSCard.objects.create(
+        user=user, word="chat", meaning="cat", language="fr", source="news", source_id=1
+    )
+    real_filter = SRSCard.objects.filter
+    calls = {"n": 0}
+
+    def first_lookup_misses(*args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return SRSCard.objects.none()
+        return real_filter(*args, **kwargs)
+
+    monkeypatch.setattr(SRSCard.objects, "filter", first_lookup_misses)
+
+    card, created = save_word(
+        user, word="Chat", meaning="cat", example="", source="lesson", source_id=2
+    )
+
+    assert calls["n"] >= 2
+    assert card.id == winner.id
+    assert created is False
+    assert SRSCard.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_review_of_an_english_card_tags_no_french_point(client_fr, user):
+    # A card saved while camille learned English, reviewed now they learn French
+    # (attempts are kept for learners of French only). "pain" is the English
+    # word (la douleur) and also a French lemma (bread): the card's French side
+    # is "douleur", so only that is tagged.
+    bread = MapPoint.objects.create(kind="word", key="word:pain", label_fr="pain", cefr_level="A1")
+    ache = MapPoint.objects.create(
+        kind="word", key="word:douleur", label_fr="douleur", cefr_level="B1"
+    )
+    card = SRSCard.objects.create(
+        user=user, word="pain", meaning="douleur", language="en", source="news", source_id=1
+    )
+
+    response = client_fr.post(
+        "/api/progress/srs/review/", {"card_id": card.id, "quality": 4}, format="json"
+    )
+
+    assert response.status_code == 200
+    attempt = Attempt.objects.get(user=user, source="flashcard")
+    points = set(attempt.points.all())
+    assert bread not in points
+    assert points == {ache}

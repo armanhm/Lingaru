@@ -1694,7 +1694,9 @@
       "patterns": "Page patterns",
       "patternsIntro": "The five pilots of the page patterns: exercise, reading, library, chat and settings. Turn the bar to see each on a day and a night sky.",
       "pieces": "Pattern pieces",
-      "piecesIntro": "What every pattern shares: the loading, empty and error states on the sky, in a glass panel and on the reading sheet, and an exercise's feedback in its card."
+      "piecesIntro": "What every pattern shares: the loading, empty and error states on the sky, in a glass panel and on the reading sheet, and an exercise's feedback in its card.",
+      "places": "Places",
+      "placesIntro": "The pages of each place on their page patterns, with made-up words and notes. Turn the bar to see each on a day and a night sky."
     },
     "tokens": {
       "skies": "Skies",
@@ -1715,7 +1717,14 @@
       "pattern-reading": "Reading, a news article",
       "pattern-library": "Library, grammar",
       "pattern-chat": "Chat, the assistant",
-      "pattern-settings": "Settings, profile"
+      "pattern-settings": "Settings, profile",
+      "you-report": "You, the TCF report",
+      "you-mistakes": "You, the mistake journal",
+      "you-my-notes": "You, my notes",
+      "you-public-note": "You, a shared note",
+      "you-note-editor": "You, the note editor",
+      "you-login": "Sign in",
+      "you-not-found": "A missing page"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

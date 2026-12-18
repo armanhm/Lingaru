@@ -1694,7 +1694,9 @@
       "patterns": "Modèles de page",
       "patternsIntro": "Les cinq pilotes des modèles de page : exercice, lecture, bibliothèque, discussion et réglages. Tourne la barre pour voir chacun sous un ciel de jour et de nuit.",
       "pieces": "Pièces des modèles",
-      "piecesIntro": "Ce que tous les modèles partagent : les états de chargement, vide et erreur sur le ciel, dans un panneau de verre et sur la feuille de lecture, et le retour d'un exercice dans sa carte."
+      "piecesIntro": "Ce que tous les modèles partagent : les états de chargement, vide et erreur sur le ciel, dans un panneau de verre et sur la feuille de lecture, et le retour d'un exercice dans sa carte.",
+      "places": "Lieux",
+      "placesIntro": "Les pages de chaque lieu sur leurs modèles de page, avec des mots et des notes inventés. Tourne la barre pour voir chacune sous un ciel de jour et de nuit."
     },
     "tokens": {
       "skies": "Ciels",
@@ -1715,7 +1717,14 @@
       "pattern-reading": "Lecture, un article",
       "pattern-library": "Bibliothèque, grammaire",
       "pattern-chat": "Discussion, l'assistant",
-      "pattern-settings": "Paramètres, profil"
+      "pattern-settings": "Paramètres, profil",
+      "you-report": "Toi, le rapport TCF",
+      "you-mistakes": "Toi, le journal des erreurs",
+      "you-my-notes": "Toi, mes notes",
+      "you-public-note": "Toi, une note partagée",
+      "you-note-editor": "Toi, l'éditeur de note",
+      "you-login": "Connexion",
+      "you-not-found": "Une page introuvable"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

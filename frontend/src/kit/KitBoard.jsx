@@ -7,7 +7,7 @@ import { ToastProvider } from "../contexts/ToastContext";
 import SkyBackdrop from "../components/sky/SkyBackdrop";
 import ControlBar from "./ControlBar";
 import { Frame } from "./Frame";
-import { DEFAULT_STATE, PATTERN_SCREENS, SCREENS, SIZES } from "./kitState";
+import { DEFAULT_STATE, PATTERN_SCREENS, PLACE_SCREENS, SCREENS, SIZES } from "./kitState";
 import { TokensSection } from "./sections/TokensSection";
 import { ComponentsSection } from "./sections/ComponentsSection";
 import { PatternPiecesSection } from "./sections/GalleryPatterns";
@@ -62,6 +62,15 @@ function Screens({ state }) {
           <p className="m-0 mt-1 max-w-[70ch] text-body text-fg-2">{t("kit.sections.patternsIntro")}</p>
         </div>
         {PATTERN_SCREENS.map((screen) => (
+          <ScreenFrames key={screen.id} screen={screen} state={state} />
+        ))}
+      </div>
+      <div role="group" aria-labelledby="kit-places" className="flex flex-col gap-8">
+        <div>
+          <h3 id="kit-places" className="m-0 text-h3 text-fg">{t("kit.sections.places")}</h3>
+          <p className="m-0 mt-1 max-w-[70ch] text-body text-fg-2">{t("kit.sections.placesIntro")}</p>
+        </div>
+        {PLACE_SCREENS.map((screen) => (
           <ScreenFrames key={screen.id} screen={screen} state={state} />
         ))}
       </div>

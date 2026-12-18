@@ -2,6 +2,8 @@
 // its frames talk: a frame is the kit page itself loaded with ?frame=<route>,
 // in an iframe, so phone frames get phone media queries and a real viewport.
 
+import { PRACTICE_SCREENS } from "./places/practice";
+
 export const PHASES = ["night", "dawn", "morning", "day", "evening"];
 export const WEATHERS = ["clear", "cloudy", "rain", "snow", "fog", "storm"];
 export const THEMES = ["sky", "day", "night"];
@@ -41,6 +43,11 @@ export const PATTERN_SCREENS = [
   { id: "pattern-chat", route: "/assistant", learner: "fr" },
   { id: "pattern-settings", route: "/settings/profile", learner: "fr" },
 ];
+
+// The place projects' pages, after the pilots, shown under "Places". Each
+// project keeps its frames in its own file in places/ (ids prefixed with the
+// project), joined here.
+export const PLACE_SCREENS = [...PRACTICE_SCREENS];
 
 const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
 

@@ -1,33 +1,58 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import client from "../api/client";
+import { PageState } from "../components/patterns";
+import {
+  ExerciseBar,
+  ExerciseCard,
+  EXERCISE_ACTION,
+  EXERCISE_BODY,
+  EXERCISE_PAGE,
+} from "../components/patterns/exercise";
 
+/*
+ * Random quiz (/practice/quiz/random), on the Exercise pattern: asks for a
+ * lesson with a quiz and goes to that quiz, replacing this address, so back
+ * leads to where the learner came from. With no quiz yet it says so, with
+ * the way back to Practice.
+ */
 export default function RandomQuiz() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [error, setError] = useState(null);
+  const lineId = useId();
+  const [none, setNone] = useState(false);
 
   useEffect(() => {
     client.get("/practice/quiz/random-lesson/")
       .then((res) => {
         navigate(`/practice/quiz/${res.data.lesson_id}`, { replace: true });
       })
-      .catch(() => setError("No quizzes available yet. Add content first."));
+      .catch(() => setNone(true));
   }, [navigate]);
 
-  if (error) {
-    return (
-      <div className="max-w-xl mx-auto py-12 text-center space-y-4">
-        <p className="text-surface-600 dark:text-surface-400">{error}</p>
-        <Link to="/practice" className="btn-primary btn-md inline-block">{t("common.backToPractice")}</Link>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex justify-center items-center py-20">
-      <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600" />
+    <div className={EXERCISE_PAGE}>
+      <ExerciseBar title={t("practice.quiz.title")} backTo="/practice" />
+      <div className={EXERCISE_BODY}>
+        {none ? (
+          <ExerciseCard labelledBy={lineId}>
+            <PageState
+              kind="empty"
+              on="panel"
+              id={lineId}
+              message={t("practice.quiz.noneYet")}
+              action={
+                <Link to="/practice" className={EXERCISE_ACTION.secondary}>
+                  {t("common.backToPractice")}
+                </Link>
+              }
+            />
+          </ExerciseCard>
+        ) : (
+          <PageState kind="loading" message={t("practice.quiz.finding")} className="py-16 text-center" />
+        )}
+      </div>
     </div>
   );
 }

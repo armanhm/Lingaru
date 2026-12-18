@@ -1,0 +1,6 @@
+// The Practice place project's frames (Practice 1): its pages on their page
+// patterns, joined with the other places' frames in PLACE_SCREENS (kitState).
+// Their fixtures are in fixtures/practice1.js.
+export const PRACTICE_SCREENS = [
+  { id: "practice1-conjugation", route: "/practice/conjugation?verb=parler", learner: "fr" },
+];

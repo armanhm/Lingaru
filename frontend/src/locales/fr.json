@@ -1547,7 +1547,27 @@
     },
     "conjugation": {
       "title": "Conjugaison",
-      "subtitle": "Entraîne-toi à conjuguer les verbes à différents temps."
+      "subtitle": "Entraîne-toi à conjuguer les verbes à différents temps.",
+      "setupTitle": "Exercice de conjugaison",
+      "setupLine": "Choisis un verbe et un temps, on t'interroge sur les six pronoms.",
+      "verb": "Verbe",
+      "tense": "Temps",
+      "start": "Commencer",
+      "conjugate": "Conjugue",
+      "answerLabel": "Ta conjugaison",
+      "placeholder": "Écris la conjugaison…",
+      "check": "Vérifier",
+      "next": "Suivant",
+      "seeResults": "Voir les résultats",
+      "results": "Tes réponses",
+      "checkError": "Impossible de vérifier ta réponse.",
+      "loadError": "Impossible de charger les verbes.",
+      "openAssistant": "Ouvrir l'assistant"
+    },
+    "quiz": {
+      "title": "Quiz",
+      "finding": "Je cherche un quiz…",
+      "noneYet": "Pas encore de quiz. Ajoute d'abord du contenu."
     },
     "srs": {
       "title": "Cartes mémoire",
@@ -1619,6 +1639,7 @@
       "componentsIntro": "Chaque composant du kit dans ses états, sur le ciel du moment.",
       "screens": "Écrans",
       "screensIntro": "Les vraies pages dans la vraie coque, en largeur téléphone et ordinateur. Un cadre se charge quand tu le fais défiler jusqu'à lui.",
+      "places": "Lieux",
       "patterns": "Modèles de page",
       "patternsIntro": "Les cinq pilotes des modèles de page : exercice, lecture, bibliothèque, discussion et réglages. Tourne la barre pour voir chacun sous un ciel de jour et de nuit.",
       "pieces": "Pièces des modèles",
@@ -1643,7 +1664,8 @@
       "pattern-reading": "Lecture, un article",
       "pattern-library": "Bibliothèque, grammaire",
       "pattern-chat": "Discussion, l'assistant",
-      "pattern-settings": "Paramètres, profil"
+      "pattern-settings": "Paramètres, profil",
+      "practice1-conjugation": "Conjugaison, un exercice"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

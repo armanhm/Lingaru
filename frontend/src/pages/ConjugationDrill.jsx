@@ -1,355 +1,373 @@
-import { useEffect, useState, useCallback } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getConjugationVerbs, checkConjugation } from "../api/progress";
-import { staggerDelay } from "../hooks/useAnimations";
-import { PageHeader, EmptyState } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
-import { CheckIcon, CloseIcon } from "../components/icons";
+import { Field, Input, Select, cx } from "../components/ui";
+import { PageState } from "../components/patterns";
+import { StruckAnswer } from "../components/patterns/StruckAnswer";
+import {
+  ExerciseBar,
+  ExerciseCard,
+  ExerciseEnd,
+  ExerciseFeedback,
+  useExerciseKeys,
+  focusExerciseCard,
+  EXERCISE_ACTION,
+  EXERCISE_BODY,
+  EXERCISE_PAGE,
+} from "../components/patterns/exercise";
+
+/*
+ * Conjugation (/practice/conjugation), on the Exercise pattern: pick a verb
+ * and a tense, then type its form for each of the six pronouns in turn. Each
+ * answer is checked by the server; the end shows the score and every answer.
+ * ?verb=<verb> in the address starts the drill at once with that verb.
+ * French only for now: a learner of English is sent to the assistant.
+ */
+
+const SUBJECTS = ["je", "tu", "il/elle", "nous", "vous", "ils/elles"];
+const BACK_TO = "/practice";
+
+function DrillPage({ done = 0, total = 0, children }) {
+  const { t } = useTranslation();
+  return (
+    <div className={EXERCISE_PAGE}>
+      <ExerciseBar title={t("practice.conjugation.title")} done={done} total={total} backTo={BACK_TO} />
+      <div className={EXERCISE_BODY}>{children}</div>
+    </div>
+  );
+}
 
 export default function ConjugationDrill() {
   const { user } = useAuth();
+  return user?.target_language === "en" ? <ComingSoon /> : <Drill />;
+}
+
+function ComingSoon() {
+  const { t } = useTranslation();
+  const lineId = useId();
+  return (
+    <DrillPage>
+      <ExerciseCard labelledBy={lineId}>
+        <PageState
+          kind="empty"
+          on="panel"
+          id={lineId}
+          message={t("common.comingSoonForEnglish")}
+          action={
+            <>
+              <p className="m-0 text-body text-fg-2">{t("common.askAssistantInstead")}</p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Link to="/assistant" className={EXERCISE_ACTION.primary}>
+                  {t("practice.conjugation.openAssistant")}
+                </Link>
+                <Link to={BACK_TO} className={EXERCISE_ACTION.secondary}>
+                  {t("common.backToPractice")}
+                </Link>
+              </div>
+            </>
+          }
+        />
+      </ExerciseCard>
+    </DrillPage>
+  );
+}
+
+function Drill() {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
+  const cardId = useId();
   const [verbs, setVerbs] = useState([]);
   const [tenses, setTenses] = useState([]);
   const [selectedVerb, setSelectedVerb] = useState("");
   const [selectedTense, setSelectedTense] = useState("");
   const [loading, setLoading] = useState(true);
-  const [autoStart, setAutoStart] = useState(false);
+  const [loadError, setLoadError] = useState(null);   // the server's detail, or "" for our own line
+  const [attempt, setAttempt] = useState(0);
 
-  const SUBJECTS = ["je", "tu", "il/elle", "nous", "vous", "ils/elles"];
   const [currentSubjectIndex, setCurrentSubjectIndex] = useState(0);
   const [answer, setAnswer] = useState("");
   const [feedback, setFeedback] = useState(null);
+  const [checkError, setCheckError] = useState(null);  // as loadError, for a failed check
   const [results, setResults] = useState([]);
   const [drilling, setDrilling] = useState(false);
 
+  // One answer at a time: a second Check before the first comes back is
+  // ignored, so a double press sends and records one answer.
+  const submittingRef = useRef(false);
+  // Set by a Retry: once the verbs (or the error again) show, the card takes
+  // focus, as the Retry button is gone.
+  const steppedRef = useRef(false);
+  // Asks the card to take focus after the next render: after an answer, the
+  // end, a Retry or Again, each of which removes the control that had focus.
+  // A new pronoun's field takes focus itself (autoFocus) instead.
+  const [cardFocus, setCardFocus] = useState(0);
+  const focusCard = useCallback(() => setCardFocus((n) => n + 1), []);
   useEffect(() => {
-    const paramVerb = searchParams.get("verb");
-    getConjugationVerbs()
-      .then((res) => {
-        setVerbs(res.data.verbs);
-        setTenses(res.data.tenses);
-        if (paramVerb && res.data.verbs.includes(paramVerb)) {
-          setSelectedVerb(paramVerb);
-          setAutoStart(true);
-        } else if (res.data.verbs.length > 0) {
-          setSelectedVerb(res.data.verbs[0]);
-        }
-        if (res.data.tenses.length > 0) setSelectedTense(res.data.tenses[0]);
-      })
-      .finally(() => setLoading(false));
-  }, [searchParams]);
+    if (cardFocus) focusExerciseCard();
+  }, [cardFocus]);
 
-  const startDrill = () => {
+  const startDrill = useCallback(() => {
     setDrilling(true);
     setCurrentSubjectIndex(0);
     setResults([]);
     setFeedback(null);
+    setCheckError(null);
     setAnswer("");
-  };
+  }, []);
 
+  // A known ?verb= starts the drill at once, in the first tense.
   useEffect(() => {
-    if (autoStart && !loading && selectedVerb && selectedTense) {
-      setAutoStart(false);
-      startDrill();
-    }
-  }, [autoStart, loading, selectedVerb, selectedTense]);
+    const paramVerb = searchParams.get("verb");
+    getConjugationVerbs()
+      .then((res) => {
+        const { verbs: loaded, tenses: loadedTenses } = res.data;
+        setVerbs(loaded);
+        setTenses(loadedTenses);
+        const known = paramVerb && loaded.includes(paramVerb);
+        if (known) setSelectedVerb(paramVerb);
+        else if (loaded.length > 0) setSelectedVerb(loaded[0]);
+        if (loadedTenses.length > 0) {
+          setSelectedTense(loadedTenses[0]);
+          if (known) startDrill();
+        }
+      })
+      .catch((err) => setLoadError(err.response?.data?.detail || ""))
+      .finally(() => {
+        setLoading(false);
+        if (steppedRef.current) focusCard();
+      });
+  }, [searchParams, attempt, focusCard, startDrill]);
+
+  const retryLoad = useCallback(() => {
+    steppedRef.current = true;
+    setLoadError(null);
+    setLoading(true);
+    setAttempt((a) => a + 1);
+  }, []);
+
+  // Again, at the end: the same verb and tense from the first pronoun.
+  const again = useCallback(() => {
+    startDrill();
+    focusCard();
+  }, [startDrill, focusCard]);
 
   const handleSubmit = useCallback(
     async (e) => {
       e.preventDefault();
-      if (!answer.trim()) return;
-
+      const given = answer.trim();
+      if (!given || submittingRef.current) return;
+      submittingRef.current = true;
       const subject = SUBJECTS[currentSubjectIndex];
       try {
-        const res = await checkConjugation(
-          selectedVerb, selectedTense, subject, answer.trim()
-        );
-        setFeedback(res.data);
-        setResults((prev) => [
-          ...prev,
-          { subject, answer: answer.trim(), ...res.data },
-        ]);
+        const res = await checkConjugation(selectedVerb, selectedTense, subject, given);
+        setCheckError(null);
+        setFeedback({ ...res.data, given });
+        setResults((prev) => [...prev, { subject, answer: given, ...res.data }]);
+        focusCard();
       } catch (err) {
-        setFeedback({
-          is_correct: false,
-          correct_answer: "N/A",
-          explanation: err.response?.data?.detail || "Error checking answer.",
-        });
+        // Nothing is recorded: the answer stays in its field to check again.
+        setCheckError(err.response?.data?.detail || "");
+      } finally {
+        submittingRef.current = false;
       }
     },
-    [answer, currentSubjectIndex, selectedVerb, selectedTense]
+    [answer, currentSubjectIndex, selectedVerb, selectedTense, focusCard],
   );
 
-  if (user?.target_language === "en") {
-    return (
-      <div className="max-w-2xl mx-auto">
-        <PageHeader
-          eyebrow="Verb practice"
-          title="Conjugation drill"
-          backTo="/practice"
-          backLabel={t("common.backToPractice")}
-          gradient
-        />
-        <div className="card p-6">
-          <EmptyState
-            icon={null}
-            title={t("common.comingSoonForEnglish")}
-            subtitle={t("common.askAssistantInstead")}
-            action={
-              <Link to="/assistant" className="btn-primary btn-lg">
-                Open assistant
-              </Link>
-            }
-          />
-        </div>
-      </div>
-    );
-  }
-
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     setFeedback(null);
+    setCheckError(null);
     setAnswer("");
     if (currentSubjectIndex + 1 < SUBJECTS.length) {
       setCurrentSubjectIndex((prev) => prev + 1);
     } else {
       setDrilling(false);
+      focusCard();
     }
-  };
+  }, [currentSubjectIndex, focusCard]);
 
+  // While the result shows, Enter or Space goes on (Escape is the bar's).
+  const keys = useMemo(() => {
+    if (!drilling || !feedback) return {};
+    const next = (e) => {
+      e.preventDefault();
+      handleNext();
+    };
+    return { Enter: next, " ": next };
+  }, [drilling, feedback, handleNext]);
+  useExerciseKeys({ bindings: keys });
+
+  // The bar stays in every state, so Leave is always there; the card changes.
   if (loading) {
     return (
-      <div className="flex justify-center items-center py-20">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600" />
-      </div>
+      <DrillPage>
+        <PageState kind="loading" className="py-16 text-center" />
+      </DrillPage>
     );
   }
 
-  // Results screen
-  if (!drilling && results.length > 0) {
-    const correct = results.filter((r) => r.is_correct).length;
-    const pct = Math.round((correct / results.length) * 100);
-    const tone = pct >= 80 ? "success" : pct >= 50 ? "warn" : "danger";
-
+  if (loadError !== null) {
     return (
-      <div className="max-w-2xl mx-auto">
-        <PageHeader
-          eyebrow="Drill complete"
-          title={`${selectedVerb} · ${selectedTense}`}
-          subtitle={`${correct} of ${results.length} correct`}
-          backTo="/practice"
-          backLabel={t("common.backToPractice")}
-          gradient
-        />
-
-        <div className="card relative overflow-hidden p-8 mb-5 animate-scale-in">
-          <div className={`absolute inset-x-0 top-0 h-1.5 bg-linear-to-r ${
-            tone === "success" ? "from-success-500 to-info-500" :
-            tone === "warn" ? "from-warn-500 to-accent-500" :
-            "from-danger-500 to-accent-500"
-          }`} />
-
-          <div className="text-center mb-6">
-            <p className="eyebrow-primary mb-1">Score</p>
-            <p className={`text-display-xl font-extrabold tracking-tight ${
-              tone === "success" ? "text-success-600 dark:text-success-400" :
-              tone === "warn" ? "text-warn-600 dark:text-warn-400" :
-              "text-danger-600 dark:text-danger-400"
-            }`}>
-              {correct}/{results.length}
-            </p>
-            <p className="text-body text-surface-500 dark:text-surface-400 mt-1 font-semibold tabular-nums">{pct}%</p>
-          </div>
-
-          <div className="space-y-2">
-            {results.map((r, i) => (
-              <div
-                key={i}
-                style={staggerDelay(i, 60)}
-                className={`flex items-center justify-between p-3 rounded-xl animate-fade-in-up border ${
-                  r.is_correct
-                    ? "bg-success-50 dark:bg-success-900/20 border-success-200 dark:border-success-800"
-                    : "bg-danger-50 dark:bg-danger-900/20 border-danger-200 dark:border-danger-800"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold ${
-                    r.is_correct ? "bg-success-600 text-white" : "bg-danger-600 text-white"
-                  }`}>
-                    {r.is_correct ? <CheckIcon size={16} /> : <CloseIcon size={16} />}
-                  </span>
-                  <span className="font-semibold text-surface-700 dark:text-surface-200">{r.subject}</span>
-                </div>
-                <span className="font-mono text-sm">
-                  {r.is_correct ? (
-                    <span className="text-success-700 dark:text-success-300 font-semibold">{r.answer}</span>
-                  ) : (
-                    <>
-                      <span className="text-danger-600 dark:text-danger-400 line-through mr-2">{r.answer}</span>
-                      <span className="text-success-700 dark:text-success-300 font-semibold">{r.correct_answer}</span>
-                    </>
-                  )}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <button
-          onClick={startDrill}
-          className="btn-primary btn-lg w-full"
-        >
-          Try again
-        </button>
-      </div>
+      <DrillPage>
+        <ExerciseCard labelledBy={cardId}>
+          <PageState
+            kind="error"
+            on="panel"
+            id={cardId}
+            message={loadError || t("practice.conjugation.loadError")}
+            onRetry={retryLoad}
+          />
+        </ExerciseCard>
+      </DrillPage>
     );
   }
 
-  // Setup screen
+  // The end: the score, then each pronoun's answer.
+  if (!drilling && results.length > 0) {
+    const right = results.filter((r) => r.is_correct).length;
+    return (
+      <DrillPage>
+        <ExerciseEnd
+          right={right}
+          total={results.length}
+          review={results.length - right}
+          onAgain={again}
+          backTo={BACK_TO}
+        >
+          <div className="text-left">
+            <p lang="fr" className="m-0 text-small font-medium text-fg-2">
+              {selectedVerb} · {selectedTense}
+            </p>
+            <ul aria-label={t("practice.conjugation.results")} className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
+              {results.map((r) => (
+                <li key={r.subject} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                  <span lang="fr" className="text-body text-fg-2">{r.subject}</span>
+                  {r.is_correct ? (
+                    <span className="text-body font-semibold break-words text-ok">
+                      <span className="sr-only">{t("exercise.feedback.right")} </span>
+                      <span lang="fr">{r.answer}</span>
+                    </span>
+                  ) : (
+                    <StruckAnswer
+                      wrong={r.answer}
+                      right={r.correct_answer}
+                      wrongLabel={t("exercise.feedback.given")}
+                      rightLabel={t("exercise.feedback.expected")}
+                      lang="fr"
+                      className="m-0 text-body break-words"
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </ExerciseEnd>
+      </DrillPage>
+    );
+  }
+
+  // The setup: a verb and a tense.
   if (!drilling) {
     return (
-      <div className="max-w-2xl mx-auto">
-        <PageHeader
-          eyebrow="Verb practice"
-          title="Conjugation drill"
-          subtitle="Pick a verb and tense, we'll quiz all six pronouns."
-          backTo="/practice"
-          backLabel={t("common.backToPractice")}
-          gradient
-        />
-
-        <div className="card relative overflow-hidden p-6 animate-fade-in-up">
-          <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-primary-500 to-purple-600" />
-
-          <div className="space-y-4 mb-6">
-            <div>
-              <label className="block section-label mb-1.5">Verb</label>
-              <select
-                value={selectedVerb}
-                onChange={(e) => setSelectedVerb(e.target.value)}
-                className="input"
-              >
+      <DrillPage>
+        <ExerciseCard labelledBy={cardId}>
+          <h2 id={cardId} className="m-0 text-h2 text-fg">
+            {t("practice.conjugation.setupTitle")}
+          </h2>
+          <p className="m-0 mx-auto mt-2 max-w-sm text-body text-fg-2">{t("practice.conjugation.setupLine")}</p>
+          <div className="mt-8 flex flex-col gap-4 text-left">
+            <Field label={t("practice.conjugation.verb")}>
+              <Select lang="fr" value={selectedVerb} onChange={(e) => setSelectedVerb(e.target.value)}>
                 {verbs.map((v) => (
                   <option key={v} value={v}>{v}</option>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label className="block section-label mb-1.5">Tense</label>
-              <select
-                value={selectedTense}
-                onChange={(e) => setSelectedTense(e.target.value)}
-                className="input"
-              >
-                {tenses.map((t) => (
-                  <option key={t} value={t}>{t}</option>
+              </Select>
+            </Field>
+            <Field label={t("practice.conjugation.tense")}>
+              <Select lang="fr" value={selectedTense} onChange={(e) => setSelectedTense(e.target.value)}>
+                {tenses.map((tense) => (
+                  <option key={tense} value={tense}>{tense}</option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </Field>
           </div>
-
-          <button
-            onClick={startDrill}
-            disabled={!selectedVerb || !selectedTense}
-            className="btn-primary btn-lg w-full"
-          >
-            Start drill
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
-          </button>
-        </div>
-      </div>
+          <div className="mt-8">
+            <button
+              type="button"
+              onClick={startDrill}
+              disabled={!selectedVerb || !selectedTense}
+              className={cx(EXERCISE_ACTION.primary, "disabled:cursor-not-allowed disabled:opacity-50")}
+            >
+              {t("practice.conjugation.start")}
+            </button>
+          </div>
+        </ExerciseCard>
+      </DrillPage>
     );
   }
 
-  // Drill screen
+  // The drill: one pronoun at a time.
   const subject = SUBJECTS[currentSubjectIndex];
-  const progress = ((currentSubjectIndex + 1) / SUBJECTS.length) * 100;
+  const last = currentSubjectIndex + 1 === SUBJECTS.length;
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <PageHeader
-        eyebrow={`${selectedVerb} · ${selectedTense}`}
-        title={`Question ${currentSubjectIndex + 1} of ${SUBJECTS.length}`}
-        gradient
-      />
-
-      {/* Progress bar */}
-      <div className="mb-5 h-2 bg-surface-100 dark:bg-surface-700 rounded-full overflow-hidden">
-        <div
-          className="h-full bg-linear-to-r from-primary-500 to-purple-600 transition-all duration-500 ease-out rounded-full"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-
-      <div
-        className={`card relative overflow-hidden p-8 text-center animate-scale-in ${
-          feedback
-            ? feedback.is_correct
-              ? "ring-2 ring-success-300 dark:ring-success-700"
-              : "ring-2 ring-danger-300 dark:ring-danger-700"
-            : ""
-        }`}
-        key={currentSubjectIndex}
-      >
-        <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-primary-500 via-purple-500 to-accent-500" />
-
-        <p className="section-label mb-3">Conjugate</p>
-        <p className="text-display font-extrabold text-surface-900 dark:text-surface-100 mb-2 tracking-tight">
-          {subject} <span className="text-primary-500">______</span>
+    <DrillPage done={results.length} total={SUBJECTS.length}>
+      <ExerciseCard labelledBy={cardId}>
+        <p className="m-0 text-small font-medium text-fg-2">{t("practice.conjugation.conjugate")}</p>
+        <p lang="fr" className="m-0 mt-2 text-h1 break-words text-fg sm:text-display">
+          <span id={cardId}>{subject}</span>{" "}
+          <span aria-hidden="true" className="text-fg-2">______</span>
         </p>
-        <p className="text-caption text-surface-500 dark:text-surface-400 mb-6">
+        <p lang="fr" className="m-0 mt-2 text-small text-fg-2">
           {selectedVerb} · {selectedTense}
         </p>
 
         {!feedback ? (
-          <form onSubmit={handleSubmit}>
-            <input
-              type="text"
+          <form onSubmit={handleSubmit} className="mx-auto mt-8 max-w-sm">
+            {checkError !== null && (
+              <p role="alert" className="m-0 mb-3 text-small text-err">
+                {checkError || t("practice.conjugation.checkError")}
+              </p>
+            )}
+            <Input
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
-              placeholder="Type the conjugation…"
+              aria-label={t("practice.conjugation.answerLabel")}
+              placeholder={t("practice.conjugation.placeholder")}
+              lang="fr"
               autoFocus
-              className="input text-h3 text-center font-bold py-4"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
             />
             <button
               type="submit"
               disabled={!answer.trim()}
-              className="btn-primary btn-lg w-full mt-4"
+              className={cx(EXERCISE_ACTION.primary, "mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50")}
             >
-              Check
+              {t("practice.conjugation.check")}
             </button>
           </form>
         ) : (
-          <div>
-            <div
-              className={`p-4 rounded-xl border-2 mb-4 ${
-                feedback.is_correct
-                  ? "bg-success-50 dark:bg-success-900/20 border-success-300 dark:border-success-800 animate-fade-in"
-                  : "bg-danger-50 dark:bg-danger-900/20 border-danger-300 dark:border-danger-800 animate-shake"
-              }`}
-            >
-              <p className={`text-h3 font-extrabold ${feedback.is_correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>
-                {feedback.is_correct ? "Correct!" : "Not quite"}
-              </p>
-              {!feedback.is_correct && (
-                <p className="text-sm text-danger-700 dark:text-danger-300 mt-1.5">
-                  Correct answer: <span className="font-bold font-mono">{feedback.correct_answer}</span>
-                </p>
-              )}
+          <>
+            <ExerciseFeedback
+              key={currentSubjectIndex}
+              correct={feedback.is_correct}
+              given={feedback.given}
+              expected={feedback.correct_answer}
+              why={feedback.explanation}
+              lang="fr"
+            />
+            <div className="mt-6">
+              <button type="button" onClick={handleNext} className={EXERCISE_ACTION.primary}>
+                {t(last ? "practice.conjugation.seeResults" : "practice.conjugation.next")}
+              </button>
             </div>
-            <button
-              onClick={handleNext}
-              className="btn-primary btn-lg w-full"
-              autoFocus
-            >
-              {currentSubjectIndex + 1 < SUBJECTS.length ? "Next" : "See results"}
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
-            </button>
-          </div>
+          </>
         )}
-      </div>
-    </div>
+      </ExerciseCard>
+    </DrillPage>
   );
 }

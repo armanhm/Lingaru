@@ -7,7 +7,8 @@ import { Button, ReadingMarkdown, SheetHeading, Textarea } from "../ui";
 /*
  * Ask about an Our notes page, at its end: a question field (Cmd or Ctrl
  * Enter sends it, as Ask does), the answer beneath it, and a failure as one
- * line in the error colour.
+ * line in the error colour, announced. While a question is asked the field
+ * is read-only and the button aria-disabled, so neither loses focus.
  */
 export default function NoteAssistant({ noteId }) {
   const { t } = useTranslation();
@@ -59,14 +60,17 @@ export default function NoteAssistant({ noteId }) {
           rows={3}
           aria-labelledby={headingId}
           placeholder={t("ourNotes.assistant.placeholder")}
-          disabled={loading}
+          readOnly={loading}
+          aria-busy={loading || undefined}
           className="resize-none"
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-small text-fg-2">{t("ourNotes.assistant.kbdHint")}</span>
           <Button
             type="submit"
-            disabled={loading || !question.trim()}
+            disabled={!loading && !question.trim()}
+            aria-disabled={loading || undefined}
+            aria-busy={loading || undefined}
             iconLeft={loading ? <SpinnerIcon mono size={16} className="animate-spin motion-reduce:animate-none" /> : null}
           >
             {loading ? t("ourNotes.assistant.thinking") : t("ourNotes.assistant.askButton")}
@@ -74,7 +78,11 @@ export default function NoteAssistant({ noteId }) {
         </div>
       </form>
 
-      {error && <p className="m-0 mt-4 text-small text-err">{error}</p>}
+      {error && (
+        <p role="alert" className="m-0 mt-4 text-small text-err">
+          {error}
+        </p>
+      )}
 
       {answer && !error && (
         <div className="mt-5 min-w-0 border-l-2 border-line pl-4">

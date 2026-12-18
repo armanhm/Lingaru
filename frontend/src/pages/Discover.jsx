@@ -44,6 +44,8 @@ export default function Discover() {
   };
 
   const handleGenerateMore = async () => {
+    // Busy, the button is aria-disabled (it keeps focus), so a press lands here.
+    if (generating) return;
     setGenerating(true);
     setGenerateFailed(false);
     try {
@@ -100,7 +102,12 @@ export default function Discover() {
         titleRef={titleRef}
       />
       <div className="mb-6 flex">
-        <Button variant="secondary" onClick={handleGenerateMore} disabled={generating} aria-busy={generating}>
+        <Button
+          variant="secondary"
+          onClick={handleGenerateMore}
+          aria-disabled={generating || undefined}
+          aria-busy={generating || undefined}
+        >
           {generating ? t("discover.generating") : t("discover.generateMore")}
         </Button>
       </div>

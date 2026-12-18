@@ -7,8 +7,9 @@ import { SpinnerIcon } from "../icons";
 import { cx } from "../ui";
 import { READING_TOOL } from "../patterns/reading";
 
-// A running action: the pill keeps its look, with a turning spinner.
-const BUSY = "disabled:cursor-progress";
+// A running action: the pill keeps its look and its focus (aria-disabled,
+// not disabled), with a turning spinner; its handler sends nothing more.
+const BUSY = "aria-disabled:cursor-progress";
 
 function Spinner() {
   return <SpinnerIcon mono size={16} className="animate-spin motion-reduce:animate-none" />;
@@ -17,7 +18,7 @@ function Spinner() {
 /*
  * The actions under an Our notes page, as round reading tools: add the
  * note's words to the flashcards, or make a practice quiz from them. A
- * failure is one line in the error colour under the row.
+ * failure is one line in the error colour under the row, announced.
  */
 export default function NoteActions({ noteId }) {
   const { t } = useTranslation();
@@ -69,7 +70,12 @@ export default function NoteActions({ noteId }) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={handleAddToSrs} disabled={addingSrs} className={cx(READING_TOOL, BUSY)}>
+        <button
+          type="button"
+          onClick={handleAddToSrs}
+          aria-disabled={addingSrs || undefined}
+          className={cx(READING_TOOL, BUSY)}
+        >
           {addingSrs ? (
             <>
               <Spinner />
@@ -79,7 +85,12 @@ export default function NoteActions({ noteId }) {
             t("ourNotes.actions.addToSrs")
           )}
         </button>
-        <button type="button" onClick={handleGenerateQuiz} disabled={generatingQuiz} className={cx(READING_TOOL, BUSY)}>
+        <button
+          type="button"
+          onClick={handleGenerateQuiz}
+          aria-disabled={generatingQuiz || undefined}
+          className={cx(READING_TOOL, BUSY)}
+        >
           {generatingQuiz ? (
             <>
               <Spinner />
@@ -90,7 +101,11 @@ export default function NoteActions({ noteId }) {
           )}
         </button>
       </div>
-      {error && <p className="m-0 mt-3 text-small text-err">{error}</p>}
+      {error && (
+        <p role="alert" className="m-0 mt-3 text-small text-err">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

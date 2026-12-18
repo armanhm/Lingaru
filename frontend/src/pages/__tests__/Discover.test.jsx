@@ -263,10 +263,16 @@ describe("Discover", () => {
     expect(button).toHaveClass("glass-control");
     await userEvent.click(button);
     const busy = screen.getByRole("button", { name: "Generating…" });
-    expect(busy).toBeDisabled();
+    // Busy, it keeps focus (aria-disabled, not disabled) and sends nothing more.
+    expect(busy).toHaveAttribute("aria-disabled", "true");
+    expect(busy).not.toBeDisabled();
     expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(h.generateMore).toHaveBeenCalledTimes(1);
     finish({});
-    await waitFor(() => expect(screen.getByRole("button", { name: "Generate more" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generate more" })).not.toHaveAttribute("aria-disabled"));
+    expect(screen.getByRole("button", { name: "Generate more" })).toHaveFocus();
     expect(h.generateMore).toHaveBeenCalledTimes(1);
     expect(h.getFeed).toHaveBeenCalledTimes(2);
   });

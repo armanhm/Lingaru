@@ -121,6 +121,18 @@ describe("GrammarTopic", () => {
     expect(h.navigate).toHaveBeenCalledWith("/grammar/drill/5");
   });
 
+  it("opens no drill when the learner left before it started", async () => {
+    let started;
+    h.startGrammarSession.mockReturnValue(new Promise((resolve) => (started = resolve)));
+    const { unmount } = renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Start a drill" }));
+    unmount();
+
+    started({ data: { session_id: 7, questions: [] } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(h.navigate).not.toHaveBeenCalled();
+  });
+
   it("says so when a drill cannot start, and keeps the topic", async () => {
     h.startGrammarSession.mockRejectedValue(new Error("x"));
     renderPage();

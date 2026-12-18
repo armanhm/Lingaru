@@ -53,6 +53,15 @@ function TopicSheet({ slug }) {
   const [drillFailed, setDrillFailed] = useState(false);
   const messageRef = useRef(null);
   const titleRef = useRef(null);
+  // A drill that starts after the learner left opens nothing.
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -83,9 +92,11 @@ function TopicSheet({ slug }) {
     setDrillFailed(false);
     try {
       const res = await startGrammarSession({ topicId: topic.id, mode: "drill" });
+      if (!mounted.current) return;
       sessionStorage.setItem(`grammar_session_${res.data.session_id}`, JSON.stringify(res.data));
       navigate(`/grammar/drill/${res.data.session_id}`);
     } catch {
+      if (!mounted.current) return;
       setDrillFailed(true);
       setStarting(false);
     }

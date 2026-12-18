@@ -1303,7 +1303,7 @@
     "untitled": "Untitled session",
     "addTag": "Add tag...",
     "delete": "Delete",
-    "deleteConfirm": "Delete this session?",
+    "deleteConfirm": "Delete this note?",
     "cancel": "Cancel",
     "save": "Save",
     "saved": "Saved",
@@ -1313,7 +1313,7 @@
     "publicHint": "Anyone with the link can view your session (read-only).",
     "copyShareLink": "Copy share link",
     "copied": "Copied!",
-    "loadError": "Couldn't load this session.",
+    "loadError": "Couldn't load this note.",
     "sharedBadge": "Shared",
     "loading": "Loading your notes…",
     "listError": "Your notes could not be loaded.",
@@ -1336,7 +1336,9 @@
       "viewLabel": "Editor or preview",
       "removeTag": "Remove {{tag}}",
       "deleteTitle": "Delete this note",
-      "deleteHint": "This cannot be undone."
+      "deleteHint": "This cannot be undone.",
+      "deleted": "Note deleted.",
+      "deleteError": "Couldn't delete this note. Try again."
     },
     "public": {
       "loading": "Loading the note…",

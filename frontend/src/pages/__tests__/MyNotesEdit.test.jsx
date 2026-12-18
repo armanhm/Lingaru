@@ -134,7 +134,9 @@ describe("MyNotesEdit", () => {
     expect(title).toHaveValue("Le subjonctif");
     expect(title).toHaveFocus();
     expect(screen.getByRole("heading", { level: 1, name: en.myNotes.edit.title })).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(/^Saved · /);
+    // The routine line is shown, not announced.
+    expect(screen.getByText(/^Saved · /)).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("loads a note into its fields and saves an edit after the pause", async () => {
@@ -258,6 +260,7 @@ describe("MyNotesEdit", () => {
     fireEvent.click(within(again).getByRole("button", { name: en.myNotes.delete }));
     expect(await screen.findByText("My notes stand-in")).toBeInTheDocument();
     expect(deleteMyNote).toHaveBeenCalledWith(7);
+    expect(h.showToast).toHaveBeenCalledWith(en.myNotes.edit.deleted, "success");
   });
 
   it("a note that cannot load: the alert, Retry and a way back", async () => {
@@ -288,7 +291,7 @@ describe("MyNotesEdit", () => {
     fireEvent.change(titleField(), { target: { value: "Encore" } });
     fireEvent.blur(titleField());
     await settle();
-    expect(screen.getByRole("status")).toHaveTextContent(en.myNotes.edit.saveError);
+    expect(screen.getByRole("alert")).toHaveTextContent(en.myNotes.edit.saveError);
     expect(screen.queryByText(en.myNotes.loadError)).not.toBeInTheDocument();
   });
 
@@ -333,5 +336,115 @@ describe("MyNotesEdit", () => {
     expect(container.querySelectorAll("[data-settings-group]")).toHaveLength(2);
     expect(screen.queryByRole("region", { name: en.myNotes.edit.deleteTitle })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: en.myNotes.ai.aiButton })).toBeDisabled();
+  });
+
+  it("opening a saved note sends nothing", async () => {
+    // As in a browser: React batches the note's fields with the end of
+    // loading into one render (the test act environment renders them apart).
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      getMyNote.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve({ data: NOTE }), 20)));
+      renderAt("/my-notes/7");
+      await waitFor(() => expect(titleField()).toHaveValue(NOTE.title));
+      // Past the autosave pause.
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      expect(updateMyNote).not.toHaveBeenCalled();
+      expect(screen.queryByText(/^Saved/)).not.toBeInTheDocument();
+    } finally {
+      globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    }
+  });
+
+  it("an edit taken back after it was saved is saved again", async () => {
+    fakeTimeouts();
+    await renderNote();
+    fireEvent.change(titleField(), { target: { value: "Le participe passé" } });
+    fireEvent.blur(titleField());
+    await settle();
+    expect(updateMyNote).toHaveBeenCalledTimes(1);
+    fireEvent.change(titleField(), { target: { value: NOTE.title } });
+    fireEvent.blur(titleField());
+    await settle();
+    expect(updateMyNote).toHaveBeenCalledTimes(2);
+    expect(updateMyNote.mock.calls[1][1].title).toBe(NOTE.title);
+  });
+
+  it("Delete saves a pending edit first; nothing is saved to the deleted note", async () => {
+    await renderNote();
+    fireEvent.change(bodyField(), { target: { value: "Une dernière ligne." } });
+    fireEvent.click(screen.getByRole("button", { name: en.myNotes.delete }));
+    const dialog = await screen.findByRole("dialog", { name: en.myNotes.deleteConfirm });
+    fireEvent.click(within(dialog).getByRole("button", { name: en.myNotes.delete }));
+    expect(await screen.findByText("My notes stand-in")).toBeInTheDocument();
+    expect(updateMyNote).toHaveBeenCalledTimes(1);
+    expect(updateMyNote.mock.calls[0][1].body_markdown).toBe("Une dernière ligne.");
+    expect(updateMyNote.mock.invocationCallOrder[0]).toBeLessThan(deleteMyNote.mock.invocationCallOrder[0]);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1500)));
+    expect(updateMyNote).toHaveBeenCalledTimes(1);
+  });
+
+  it("a deleted note whose last save failed is not saved again on the way out", async () => {
+    updateMyNote.mockRejectedValue(Object.assign(new Error("500"), { response: { data: {} } }));
+    await renderNote();
+    fireEvent.change(bodyField(), { target: { value: "Pas encore enregistré." } });
+    fireEvent.click(screen.getByRole("button", { name: en.myNotes.delete }));
+    const dialog = await screen.findByRole("dialog", { name: en.myNotes.deleteConfirm });
+    fireEvent.click(within(dialog).getByRole("button", { name: en.myNotes.delete }));
+    expect(await screen.findByText("My notes stand-in")).toBeInTheDocument();
+    await settle();
+    expect(deleteMyNote).toHaveBeenCalledWith(7);
+    expect(updateMyNote).toHaveBeenCalledTimes(1);
+  });
+
+  it("a failed delete says so in its own words and stays on the note", async () => {
+    deleteMyNote.mockRejectedValue(new Error("500"));
+    await renderNote();
+    fireEvent.click(screen.getByRole("button", { name: en.myNotes.delete }));
+    const dialog = await screen.findByRole("dialog", { name: en.myNotes.deleteConfirm });
+    fireEvent.click(within(dialog).getByRole("button", { name: en.myNotes.delete }));
+    await waitFor(() => expect(h.showToast).toHaveBeenCalledWith(en.myNotes.edit.deleteError, "error"));
+    expect(screen.queryByText("My notes stand-in")).not.toBeInTheDocument();
+    expect(screen.getByTestId("where")).toHaveTextContent("/my-notes/7");
+  });
+
+  it("the delete dialog and the load error speak of a note", async () => {
+    const fr = (await import("../../locales/fr.json")).default;
+    expect(en.myNotes.deleteConfirm).toBe("Delete this note?");
+    expect(en.myNotes.loadError).toBe("Couldn't load this note.");
+    expect(fr.myNotes.deleteConfirm).toBe("Supprimer cette note ?");
+    expect(fr.myNotes.loadError).toBe("Impossible de charger cette note.");
+    for (const lang of [en, fr]) {
+      expect(lang.myNotes.edit.deleted).toBeTruthy();
+      expect(lang.myNotes.edit.deleteError).toBeTruthy();
+      expect(lang.myNotes.edit.deleted).not.toBe(lang.myNotes.saved);
+      expect(lang.myNotes.edit.deleteError).not.toBe(lang.myNotes.loadError);
+    }
+  });
+
+  it("while saving, Save stays focusable and does not save twice", async () => {
+    let finish;
+    updateMyNote.mockImplementation(
+      (id, payload) =>
+        new Promise((resolve) => {
+          finish = () => resolve({ data: { ...NOTE, ...payload, id, updated_at: "2026-12-18T09:05:00Z" } });
+        }),
+    );
+    await renderNote();
+    fireEvent.change(titleField(), { target: { value: "Le participe" } });
+    const save = screen.getByRole("button", { name: en.myNotes.save });
+    save.focus();
+    fireEvent.click(save);
+    await settle();
+    const saving = screen.getByRole("button", { name: en.myNotes.saving });
+    expect(saving).toBe(save);
+    expect(saving).toHaveAttribute("aria-disabled", "true");
+    expect(saving).not.toBeDisabled();
+    expect(saving).toHaveFocus();
+    fireEvent.click(saving);
+    await settle();
+    expect(updateMyNote).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+    expect(save).not.toHaveAttribute("aria-disabled");
+    expect(save).toHaveFocus();
   });
 });

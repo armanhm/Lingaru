@@ -242,11 +242,12 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
         </button>
 
         {aiOpen && !aiDisabled && (
-          // Drawn on the sheet fill, not glass: it opens inside a glass panel.
+          // On the frosted sheet, as the other menus: the bare sheet fill let
+          // the note's text show through. At most as wide as the panel's inside.
           <div
             ref={aiMenuRef}
             role="menu"
-            className="absolute right-0 top-full z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-(--sheet-fill) py-2 shadow-lg"
+            className="glass-sheet absolute right-0 top-full z-30 mt-1 w-72 max-w-[calc(100vw-4rem)] rounded-xl py-2"
           >
             {(["transform", "generate"]).map((category, ci) => (
               <div key={category} className={ci > 0 ? "mt-1 border-t border-line pt-1" : ""}>
@@ -320,6 +321,11 @@ const KINDS = [
   { value: "reading" },
   { value: "freeform" },
 ];
+
+// The fields a save sends, as one comparable value.
+function fieldsKey({ title, kind, body, tags, isFavorite, isPublic, language }) {
+  return JSON.stringify([title, kind, body, tags, isFavorite, isPublic, language]);
+}
 
 function normalizeTags(arr) {
   const seen = new Set();
@@ -424,6 +430,11 @@ function MyNotesEditor({ onCreated }) {
   const noteIdRef = useRef(noteId);
   const bodyRef = useRef(null);
   const isMountedRef = useRef(true);
+  // The fields as the server last had them (loaded or saved): the autosave
+  // skips a render whose fields equal them, so opening a note sends nothing.
+  const savedKeyRef = useRef(null);
+  // Set once the note is deleted: leaving the page then saves nothing.
+  const deletedRef = useRef(false);
   useEffect(() => { noteIdRef.current = noteId; }, [noteId]);
 
   useEffect(() => {
@@ -442,6 +453,15 @@ function MyNotesEditor({ onCreated }) {
     getMyNote(paramId)
       .then((res) => {
         const n = res.data;
+        savedKeyRef.current = fieldsKey({
+          title: n.title || "",
+          kind: n.kind || "freeform",
+          body: n.body_markdown || "",
+          tags: n.tags || [],
+          isFavorite: !!n.is_favorite,
+          isPublic: !!n.is_public,
+          language: n.language || language,
+        });
         setNoteId(n.id);
         setTitle(n.title || "");
         setKind(n.kind || "freeform");
@@ -454,6 +474,8 @@ function MyNotesEditor({ onCreated }) {
       })
       .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
+    // `language` is only the fallback for a note without one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paramId, loadAttempt]);
 
   const markRetry = useRetryFocus({
@@ -467,6 +489,8 @@ function MyNotesEditor({ onCreated }) {
     markRetry();
     setLoadAttempt((a) => a + 1);
   };
+
+  const currentKey = fieldsKey({ title, kind, body, tags, isFavorite, isPublic, language });
 
   const hasContent = useMemo(
     () => Boolean(title.trim() || body.trim() || tags.length > 0),
@@ -489,8 +513,8 @@ function MyNotesEditor({ onCreated }) {
   // Keep the freshest draft in a ref so the save queue never sends a stale
   // closure's payload.
   useEffect(() => {
-    latestDraftRef.current = { payload: buildPayload(), hasContent };
-  }, [buildPayload, hasContent]);
+    latestDraftRef.current = { payload: buildPayload(), hasContent, key: currentKey };
+  }, [buildPayload, hasContent, currentKey]);
 
   if (!queueRef.current) {
     queueRef.current = createSaveQueue({
@@ -499,6 +523,8 @@ function MyNotesEditor({ onCreated }) {
         return noteIdRef.current || draftHasContent ? payload : null;
       },
       save: async (payload) => {
+        // The draft this payload was built from (getPayload ran just before).
+        const { key } = latestDraftRef.current;
         const currentId = noteIdRef.current;
         let res;
         if (currentId) {
@@ -515,6 +541,7 @@ function MyNotesEditor({ onCreated }) {
             }
           }
         }
+        savedKeyRef.current = key;
         if (res.data?.updated_at && isMountedRef.current) setUpdatedAt(res.data.updated_at);
       },
       onStatus: (status) => {
@@ -574,7 +601,7 @@ function MyNotesEditor({ onCreated }) {
         clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
       }
-      if (queueRef.current.isDirty()) {
+      if (queueRef.current.isDirty() && !deletedRef.current) {
         performSaveRef.current();
       }
     };
@@ -582,6 +609,7 @@ function MyNotesEditor({ onCreated }) {
 
   useEffect(() => {
     if (loading) return;
+    if (currentKey === savedKeyRef.current) return;
     scheduleAutosave();
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
@@ -596,7 +624,10 @@ function MyNotesEditor({ onCreated }) {
     }
   };
 
+  const saving = saveState === "saving";
+
   const handleManualSave = async () => {
+    if (saving) return;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     const result = await performSave();
     if (result.ok) showToast(t("myNotes.saved"), "success");
@@ -666,12 +697,15 @@ function MyNotesEditor({ onCreated }) {
 
   const handleDelete = async () => {
     if (!noteId) return;
+    // A pending save goes first, so none reaches the note once it is gone.
+    await flushPendingSave();
     try {
       await deleteMyNote(noteId);
-      showToast(t("myNotes.saved"), "success");
+      deletedRef.current = true;
+      showToast(t("myNotes.edit.deleted"), "success");
       navigate("/my-notes");
     } catch {
-      showToast(t("myNotes.loadError"), "error");
+      showToast(t("myNotes.edit.deleteError"), "error");
     }
   };
 
@@ -746,11 +780,16 @@ function MyNotesEditor({ onCreated }) {
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           {heading}
           <div className="flex items-center gap-3">
-            <p role="status" className="m-0 text-small text-fg">
-              {saveStatusLabel}
+            {/* Saving and Saved are shown, not announced; only a failed
+                save is, through the alert kept ready inside the line. With
+                nothing to say the line takes no room. */}
+            <p className={cx("m-0 text-small text-fg", !saveStatusLabel && "sr-only")}>
+              {saveState !== "error" && saveStatusLabel}
+              <span role="alert">{saveState === "error" ? saveStatusLabel : ""}</span>
             </p>
-            <Button onClick={handleManualSave} disabled={saveState === "saving"}>
-              {saveState === "saving" ? t("myNotes.saving") : t("myNotes.save")}
+            {/* aria-disabled, not disabled: the button keeps the focus while saving. */}
+            <Button onClick={handleManualSave} aria-disabled={saving ? "true" : undefined}>
+              {saving ? t("myNotes.saving") : t("myNotes.save")}
             </Button>
           </div>
         </div>

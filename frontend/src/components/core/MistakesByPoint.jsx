@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getMistakesByPoint } from "../../api/core";
 import { useRetryFocus } from "../../hooks/useRetryFocus";
-import { Button } from "../ui";
+import { Button, cx } from "../ui";
+import { YOU_PANEL } from "../you/styles";
 
 const DAYS = 30;
 
@@ -94,7 +95,7 @@ export default function MistakesByPoint() {
   }
 
   return (
-    <section className="mb-6 rounded-[6px] border border-line bg-sheet p-4">
+    <section className={cx(YOU_PANEL, "mb-0")}>
       <h2 ref={headingRef} tabIndex={-1} className="m-0 text-body font-semibold text-fg focus:outline-hidden">
         {t("mistakesByPoint.title")}
       </h2>

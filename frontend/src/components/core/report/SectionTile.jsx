@@ -13,8 +13,9 @@ const STATUS_TONE = {
 /*
  * One section of the TCF report as a tile: its name, the exam practice band
  * large ("?" without one, "below B2" under the lowest level tried), the
- * exam line, the daily work line and the status. A list item named by its
- * section, inside the report's list of four.
+ * exam line, the daily work line and the status. A glass list item named by
+ * its section, inside the report's list of four; it fills its grid row, so
+ * the four share one height and every status sits at the bottom.
  */
 export default function SectionTile({ section }) {
   const { t } = useTranslation();
@@ -53,7 +54,7 @@ export default function SectionTile({ section }) {
   else dailyLine = t("report.daily.band", { band: daily.band });
 
   return (
-    <li aria-labelledby={nameId} className="flex min-w-0 flex-col rounded-[6px] border border-line bg-card p-4">
+    <li aria-labelledby={nameId} className="glass flex h-full min-w-0 flex-col rounded-lg p-4">
       <h3 id={nameId} className="m-0 text-small font-medium text-fg-2">
         {t(`report.section.${skill}`)}
       </h3>

@@ -1008,6 +1008,33 @@
     }
   },
 
+  "mistakeJournal": {
+    "title": "Mistake journal",
+    "line": "Every mistake you made: review them and they stop coming back.",
+    "loading": "Loading your mistakes…",
+    "error": "Your mistakes could not load.",
+    "markError": "We could not mark them as reviewed.",
+    "empty": "No mistakes found.",
+    "emptyFiltered": "No mistakes match these filters.",
+    "typeFilter": "Mistake type",
+    "allTypes": "All types",
+    "type": {
+      "gender": "Gender",
+      "conjugation": "Conjugation",
+      "preposition": "Preposition",
+      "spelling": "Spelling",
+      "other": "Other"
+    },
+    "reviewedFilter": "Reviewed or not",
+    "all": "All",
+    "notReviewed": "Not reviewed",
+    "reviewed": "Reviewed",
+    "reviewedChip": "Reviewed",
+    "markReviewed_one": "Mark {{count}} as reviewed",
+    "markReviewed_other": "Mark {{count}} as reviewed",
+    "list": "Mistakes",
+    "select": "Select: {{wrong}} to {{right}}"
+  },
   "mistakesByPoint": {
     "title": "By what it's about",
     "window": "Last 30 days",

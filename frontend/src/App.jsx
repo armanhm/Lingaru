@@ -100,8 +100,9 @@ export default function App({ sky = null }) {
           {/* Every other page sits on the glass sheet. Declared outside the
              column, these fill the sheet edge to edge. */}
           <Route path="today/review" element={<Surface><Review /></Surface>} />
-          <Route path="report" element={<Surface><Report /></Surface>} />
+          <Route path="report" element={<Surface sky><Report /></Surface>} />
           <Route path="progress" element={<Surface sky><Progress /></Surface>} />
+          <Route path="progress/mistakes" element={<Surface sky><MistakeJournal /></Surface>} />
           <Route path="topics/:id" element={<Surface><TopicDetail /></Surface>} />
           <Route path="lesson/:id" element={<Surface><LessonDetail /></Surface>} />
           <Route path="grammar/library" element={<Surface><GrammarLibrary /></Surface>} />
@@ -136,7 +137,6 @@ export default function App({ sky = null }) {
             <Route path="agents" element={<Agents />} />
             <Route path="agents/:slug" element={<AgentRun />} />
             <Route path="practice/conjugation" element={<ConjugationDrill />} />
-            <Route path="progress/mistakes" element={<MistakeJournal />} />
             <Route path="our-notes" element={<OurNotes />} />
             <Route path="our-notes/review" element={<OurNotesReview />} />
             <Route path="our-notes/review/:id" element={<OurNotesReview />} />

@@ -222,6 +222,26 @@ describe("Review", () => {
     await waitFor(() => expect(screen.getByRole("region", { name: "Review" })).toHaveFocus());
   });
 
+  it("stays on Today when Leave is pressed while Review again is starting", async () => {
+    getReview.mockResolvedValue(
+      reply({
+        items: [{ id: "q1", kind: "true_false", prompt: "Le pain est féminin.", answer: answered(false, true, false) }],
+        summary: { answered: 1, total: 1, score: 1 },
+      }),
+    );
+    let started;
+    startReview.mockReturnValue(new Promise((resolve) => (started = resolve)));
+    renderReview();
+    await userEvent.click(await screen.findByRole("button", { name: "Review again" }));
+    await userEvent.click(screen.getByRole("link", { name: en.exercise.leave }));
+    expect(await screen.findByText("today page")).toBeInTheDocument();
+
+    started({ data: { id: 6 } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByText("today page")).toBeInTheDocument();
+    expect(getReview).not.toHaveBeenCalledWith(6);
+  });
+
   it("shows when the next review is once nothing is still due", async () => {
     getReview.mockResolvedValue(
       reply({

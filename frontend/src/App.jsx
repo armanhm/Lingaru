@@ -97,8 +97,10 @@ export default function App({ sky = null }) {
           <Route path="read" element={<Surface sky><ReadHub /></Surface>} />
           <Route path="ask" element={<Surface sky><AskHub /></Surface>} />
           <Route path="you" element={<Surface sky><YouHub /></Surface>} />
-          {/* Every other page sits on the glass sheet. Declared outside the
-             column, these fill the sheet edge to edge. */}
+          {/* Declared outside the column, these fill their surface edge to
+             edge. Today's review is an exercise on the sky in focus, the
+             grammar library and topics sit on the sky, the rest on the
+             glass sheet. */}
           <Route path="today/review" element={<Surface sky focus><Review /></Surface>} />
           <Route path="report" element={<Surface><Report /></Surface>} />
           <Route path="progress" element={<Surface><Progress /></Surface>} />

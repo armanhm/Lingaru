@@ -9,6 +9,7 @@
 ```mermaid
 flowchart LR
     V[content.Vocabulary] --> C[SRSCard per user+word]
+    W[tapped word: POST srs/cards] -->|reuse a lesson row or a personal card| C
     C -->|GET srs/due| UI[Flashcards UI]
     UI -->|POST srs/review quality 0-5| S[sm2_update]
     S --> C
@@ -24,6 +25,8 @@ flowchart LR
 | Term | Meaning |
 |------|---------|
 | SRS card | One `SRSCard` per (user, vocabulary item) holding SM-2 state. |
+| Personal card | An `SRSCard` with no vocabulary row: the learner's own word, its meaning, the sentence it was read in, its language and where it came from (`news` or `lesson` and the id). Saved from a word card's "Save to flashcards". |
+| Word key | `fold_word(word)` (`apps/progress/words.py`): NFC, a curly apostrophe as a straight one, single spaces, stripped, lower case. "Bibliothèque", "bibliothèque" and its decomposed spelling share one key; so do "l’idée" and "l'idée". |
 | Quality | Self-rating 0-5 sent on review: 0 blackout ... 5 perfect. Below 3 is a lapse. |
 | Ease factor (EF) | Multiplier for interval growth, starts at 2.5, never below 1.3. |
 | Due | `next_review_at <= now`. |
@@ -59,8 +62,33 @@ flowchart LR
 
 ### Flashcard review flow
 
-1. `GET /api/progress/srs/due/?limit=N` (default 20, max 50) returns due cards, oldest due first, **only for vocabulary in the user's current `target_language`**. Cards in other languages are kept, so switching back restores progress. Response: `{cards: [...], count}`.
+1. `GET /api/progress/srs/due/?limit=N` (default 20, max 50) returns due cards, oldest due first, **only for cards in the user's current `target_language`** (the vocabulary row's language, or a personal card's own `language`). Cards in other languages are kept, so switching back restores progress. Response: `{cards: [...], count}`.
 2. `POST /api/progress/srs/review/` `{card_id, quality}` runs `review_card`, awards 10 XP (`srs_review`), updates the streak, and returns the updated card.
+
+Both answers use the same card shape for either kind of card. Code that needs a card's text reads the properties `french_text`, `english_text`, `pronunciation_text` and `example_text`, never `card.vocabulary` (a personal card has none). A personal card puts `word` and `meaning` on the French or English side by its `language`, and has no pronunciation. The Telegram `/daily` list and the review's attempt record use these properties.
+
+### Saving a tapped word
+
+A word card on a news article or a lesson has "Save to flashcards" (the frontend's `useSaveWords` hook, see [Frontend Design System](Frontend-Design-System.md)).
+
+| Endpoint | Behaviour |
+|----------|-----------|
+| `POST /api/progress/srs/cards/` `{word, meaning, example, source, source_id}` | `save_word`. `word` and `meaning` are required (at most 300 characters, not blank), `example` is optional (at most 300), `source` is `news` or `lesson`, `source_id` an integer from 1. Answers `{id, saved: true, created}`: 201 when a card was created, 200 when the word was already saved. 400 when the learner has no language learned. |
+| `GET /api/progress/srs/cards/saved/?words=a&words=b` | `saved_words`. Repeat `words` once per word. Answers `{saved: [...]}`, the given words, as given and in their order, that the learner has saved. No words gives `[]`, more than 200 gives 400, and a word over 300 characters is skipped. |
+
+Both use only the learner's own cards and never log a word.
+
+`save_word` looks for the card in this order:
+
+1. The learner's personal card with the same word key in their language.
+2. **The reuse rule:** a vocabulary row of a real lesson in the learner's language (row and lesson both in that language) whose learned-side text (`french` for a learner of French, `english` for a learner of English) folds to the same key, lowest id first. The rows of the hidden Our Notes lesson never count (`OUR_NOTES_TOPIC_NAME` and `OUR_NOTES_LESSON_TITLE` in `apps/notes/constants.py`). The card is that row's card, made if needed.
+3. A new personal card, due at once. Two saves racing each other end with one card: the loser gets the winner's card with `created: false`.
+
+```bash
+curl -X POST /api/progress/srs/cards/ -H "Authorization: Bearer <token>" \
+  -d '{"word": "la gare", "meaning": "the station", "example": "Léa attend à la gare.", "source": "lesson", "source_id": 12}'
+# 201 {"id": 41, "saved": true, "created": true}
+```
 
 ### Where SRS cards come from
 
@@ -68,6 +96,7 @@ flowchart LR
 |--------|-----|
 | `python manage.py seed_flashcards [--username U]` | Creates a card for every vocabulary row for every user (or one user). |
 | `apps/notes` "send to flashcards" | Creates EN `Vocabulary` rows from note words and a card for each. |
+| "Save to flashcards" on a word card (article, lesson) | `POST srs/cards/`: a lesson row's card when the reuse rule finds one, otherwise a personal card. |
 
 Lessons and quizzes do not create cards automatically.
 
@@ -95,7 +124,7 @@ Conjugation data is stored as `content.Question` rows with `type="conjugation"` 
 
 | Model | Purpose | Key fields |
 |-------|---------|------------|
-| `SRSCard` | SM-2 state per user and word | `user` FK, `vocabulary` FK, `ease_factor` (2.5), `interval_days` (0), `repetitions` (0), `next_review_at` (now), `last_quality` (0); unique `(user, vocabulary)`; ordered by `next_review_at` |
+| `SRSCard` | SM-2 state per user and word | `user` FK, `vocabulary` FK (nullable), the personal card's `word`, `meaning`, `example`, `language`, `source`, `source_id` and `word_key`, `ease_factor` (2.5), `interval_days` (0), `repetitions` (0), `next_review_at` (now), `last_quality` (0); unique `(user, vocabulary)`; check `srs_card_vocabulary_or_own_word` (a vocabulary row or an own word, never both); unique `(user, language, word_key)` for personal cards (`unique_personal_srs_word`); ordered by `next_review_at`. Migration `0003_srscard_personal_word` reverses only while no personal card exists. |
 | `MistakeEntry` | Mistake journal row | `user` FK, `question` FK (nullable, `SET_NULL`), `user_answer`, `correct_answer`, `mistake_type`, `created_at`, `reviewed`; ordered newest first |
 | `LessonCompletion` | Best result per lesson | `user` FK, `lesson` FK, `completed_at`, `score`, `total_questions`; unique `(user, lesson)` |
 
@@ -105,7 +134,7 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 
 ## Working on it
 
-- **Tests:** `pytest apps/progress` (`test_srs_service.py` for the pure algorithm, `test_srs_api.py`, `test_mistakes.py`, `test_conjugation.py`).
+- **Tests:** `pytest apps/progress` (`test_srs_service.py` for the pure algorithm, `test_srs_api.py`, `test_mistakes.py`, `test_conjugation.py`, `test_saved_words.py` for saving words, the reuse rule and personal cards in the due list, the review and `/daily`).
 - **Seed:** `python manage.py seed_conjugations`, then `python manage.py seed_flashcards --username <you>`.
 - **Changing SM-2:** change `sm2_update` only, and add a case to `test_srs_service.py`. The [Grammar Booster](Grammar-Booster.md) has its own scheduler in `apps/grammar/scoring.py`; keep them consistent if you change one.
 - **Gotcha:** the SRS code is `apps/progress/services.py` (a module, not a package).
@@ -118,7 +147,7 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 - Lesson completion trusts the client-reported `score`/`total_questions` and does not validate their type or range.
 - Conjugation checks use exact comparison while quizzes use the forgiving `answers_match`.
 - `ConjugationListView` re-parses every conjugation prompt on each request.
-- New users get no SRS cards unless `seed_flashcards` is run or they use the notes flow.
+- New users get no SRS cards unless `seed_flashcards` is run, they use the notes flow or they save words from an article or a lesson.
 - `seed_flashcards` creates cards for all vocabulary in all languages, one `get_or_create` at a time.
 - EF is lowered on lapses; classic SM-2 keeps EF unchanged on a lapse. Intent unclear.
 - `get_or_create_card` and `LessonCompletionSerializer` are unused.

@@ -264,6 +264,9 @@ describe("AgentRun on the Chat pattern", () => {
     expect(alert).toHaveTextContent(en.agentRun.loadError);
     expect(screen.getByRole("link", { name: en.agentRun.back })).toHaveAttribute("href", "/agents");
     expect(screen.queryByRole("textbox")).toBeNull();
+    // The page keeps its one h1: the agent's handle stands in for its name.
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1, name: "@tuteur" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: en.common.retry }));
     const h1 = await title();
@@ -271,10 +274,13 @@ describe("AgentRun on the Chat pattern", () => {
     expect(agents.getAgent).toHaveBeenCalledTimes(2);
   });
 
-  it("shows a quiet loading line first", async () => {
+  it("shows a quiet loading line first, under an h1", async () => {
     renderPage();
     expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1, name: "@tuteur" })).toBeInTheDocument();
     await title();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
   it("never shows corrections", async () => {

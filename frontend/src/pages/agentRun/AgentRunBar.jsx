@@ -26,8 +26,9 @@ function ClockGlyph(p) {
  * tokens; its controls are round glass, each at least 44 px. On a phone the
  * labels of the back link and the two buttons are read, not shown.
  *
- * Until the agent is loaded (`name` empty) only the back link and the
- * handle show. `starting` marks New session aria-disabled: it keeps the
+ * Until the agent is loaded (`name` empty), and when it will not load,
+ * only the back link and the handle show, and the handle is the h1, so the
+ * page always has one. `starting` marks New session aria-disabled: it keeps the
  * focus while a session starts or a message is on its way (the page's
  * handler ignores the press).
  */
@@ -41,15 +42,19 @@ export function AgentRunBar({ slug, name, titleRef, sessionCount = 0, onOpenSess
       </Link>
 
       <div className="ml-1 min-w-0 flex-1">
-        <p className="m-0 truncate font-mono text-caption text-fg">@{slug}</p>
-        {name && (
-          <h1
-            ref={titleRef}
-            tabIndex={-1}
-            className="m-0 truncate font-editorial text-h4 leading-tight text-fg focus:outline-hidden sm:text-h3"
-          >
-            {name}
-          </h1>
+        {name ? (
+          <>
+            <p className="m-0 truncate font-mono text-caption text-fg">@{slug}</p>
+            <h1
+              ref={titleRef}
+              tabIndex={-1}
+              className="m-0 truncate font-editorial text-h4 leading-tight text-fg focus:outline-hidden sm:text-h3"
+            >
+              {name}
+            </h1>
+          </>
+        ) : (
+          <h1 className="m-0 truncate font-mono text-caption font-normal text-fg">@{slug}</h1>
         )}
       </div>
 

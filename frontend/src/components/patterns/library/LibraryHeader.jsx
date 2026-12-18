@@ -17,9 +17,10 @@ const FADE = 32;
  * the chips line up with the title. Everything here is on-sky text (fg),
  * never a muted token.
  *
- * `filters` is `{ options: [{ value, label, meta?, name? }], value, onChange,
- * label }`: single-select chips; `meta` is a quiet count on a chip ("2/4") and
- * `name` its accessible name in words ("Les temps, 2 of 4 mastered").
+ * `filters` is `{ options: [{ value, label, meta?, name?, lang? }], value,
+ * onChange, label }`: single-select chips; `meta` is a quiet count on a chip
+ * ("2/4"), `name` its accessible name in words ("Les temps, 2 of 4 mastered")
+ * and `lang` the language of its label when it is not the interface's ("fr").
  * Pass `line` as "" while it loads: its room is kept, so nothing shifts.
  * `titleRef` lets a page move focus to the title (after Retry): the title
  * has tabIndex -1.
@@ -93,7 +94,7 @@ function FilterRow({ filters }) {
     >
       <FilterChips
         label={filters.label}
-        options={filters.options.map((o) => ({ key: o.value, label: o.label, meta: o.meta, name: o.name }))}
+        options={filters.options.map((o) => ({ key: o.value, label: o.label, meta: o.meta, name: o.name, lang: o.lang }))}
         value={filters.value}
         onChange={filters.onChange}
         surface="sky"

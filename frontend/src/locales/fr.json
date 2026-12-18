@@ -884,12 +884,12 @@
   "news": {
     "newArticle": "Nouvel article",
     "filtersLabel": "Thèmes",
-    "emptyArticles": "Aucun article pour ce thème. Écrivez-en un nouveau ou choisissez un autre thème.",
+    "emptyArticles": "Aucun article pour ce thème. Écris-en un nouveau ou choisis un autre thème.",
     "loading": "Chargement des actualités…",
     "error": "Impossible de charger les actualités.",
     "generated_one": "Nouvel article prêt.",
     "generated_other": "{{count}} nouveaux articles prêts.",
-    "generateFailed": "Impossible d'écrire un article. Réessayez plus tard.",
+    "generateFailed": "Impossible d'écrire un article. Réessaie plus tard.",
     "readMinutes": "{{count}} min",
     "levelLine": "Niveau {{level}}",
     "pageTitle": "Actualités",
@@ -1176,8 +1176,8 @@
     "backToFront": "Retour au recto",
     "loading": "Chargement des cartes postales…",
     "error": "Impossible de charger les cartes postales.",
-    "empty": "Pas encore de cartes postales. Générez-en pour remplir le bureau.",
-    "generateFailed": "Impossible d'écrire de nouvelles cartes postales. Réessayez plus tard.",
+    "empty": "Pas encore de cartes postales. Génère-en pour remplir le bureau.",
+    "generateFailed": "Impossible d'écrire de nouvelles cartes postales. Réessaie plus tard.",
     "feedLabel": "Cartes postales",
     "pronunciation": "Prononciation",
     "example": "Exemple",
@@ -1192,6 +1192,37 @@
       "grammar": "Grammaire",
       "trivia": "Culture"
     }
+  },
+  "documents": {
+    "title": "Documents",
+    "subtitle": "Ajoute tes manuels et tes notes de français : l'assistant s'en sert pour te répondre.",
+    "uploadTitle": "Ajouter un document",
+    "titleLabel": "Titre",
+    "titlePlaceholder": "Titre du document",
+    "fileLabel": "Fichier",
+    "formats": "PDF ou TXT, de préférence moins de 10 Mo.",
+    "upload": "Envoyer",
+    "needTitle": "Donne un titre au document.",
+    "uploadFailed": "L'envoi a échoué. Réessaie.",
+    "uploaded": "Document ajouté.",
+    "listLabel": "Tes documents",
+    "loading": "Chargement de tes documents…",
+    "error": "Impossible de charger tes documents.",
+    "empty": "Pas encore de document. Ajoute un manuel ou tes notes, et l'assistant s'en servira.",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "pagesUnknown": "Pages inconnues",
+    "chunks_one": "{{count}} extrait",
+    "chunks_other": "{{count}} extraits",
+    "status": {
+      "indexed": "Indexé",
+      "processing": "En cours…",
+      "error": "Erreur"
+    },
+    "delete": "Supprimer",
+    "confirmDelete": "Supprimer « {{title}} » ? C'est définitif.",
+    "deleted": "Document supprimé.",
+    "deleteFailed": "Impossible de supprimer le document."
   },
 
   "ourNotes": {
@@ -1651,7 +1682,8 @@
       "pattern-library": "Bibliothèque, grammaire",
       "pattern-chat": "Discussion, l'assistant",
       "pattern-settings": "Paramètres, profil",
-      "read-lesson": "Lire, une leçon"
+      "read-lesson": "Lire, une leçon",
+      "read-news": "Lire, les actualités"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

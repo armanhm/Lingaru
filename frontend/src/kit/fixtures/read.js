@@ -54,6 +54,26 @@ const LESSON = {
   ],
 };
 
+// A made-up front page (/news): a lead with its summary, three stories
+// beside it and three below, one of them read and one in today's session.
+// A chosen topic keeps only its stories.
+const story = (id, title, topic, extra = {}) => ({
+  id, title, topic, summary: "", read_minutes: 3, seen: false, in_today_session: false, ...extra,
+});
+const FRONT_PAGE = [
+  story(41, "Lyon ouvre une bibliothèque la nuit pendant l'hiver", "society", {
+    summary: "Les étudiants y révisent au chaud jusqu'à deux heures du matin.",
+    read_minutes: 4,
+  }),
+  story(42, "Le vélo gagne encore du terrain à Bordeaux", "environ", { in_today_session: true }),
+  story(43, "Un petit festival de jazz remplit les places de Nantes", "culture"),
+  story(44, "Les boulangers testent une baguette à la farine locale", "economy", { seen: true }),
+  story(45, "Une équipe de lycéens construit un satellite", "science"),
+  story(46, "Le club de Rennes gagne sous la pluie", "sports"),
+  story(47, "Une appli aide à trouver un jardin partagé", "tech"),
+];
+const frontPage = (topic) => ({ articles: topic ? FRONT_PAGE.filter((a) => a.topic === topic) : FRONT_PAGE, topics: [] });
+
 // The words the learner has saved already, folded as the backend folds them.
 const SAVED = new Set(["le panier", "the basket"]);
 const fold = (word) => String(word || "").normalize("NFC").replace(/\u2019/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
@@ -62,6 +82,7 @@ const askedWords = (params) =>
   typeof params?.getAll === "function" ? params.getAll("words") : [].concat(params?.words || []);
 
 export const readRoutes = [
+  { method: "get", path: "/news/", reply: ({ params }) => frontPage(params?.topic) },
   { method: "get", path: "/content/lessons/12/", reply: () => LESSON },
   { method: "get", path: "/progress/srs/cards/saved/", reply: ({ params }) => ({ saved: askedWords(params).filter((w) => SAVED.has(fold(w))) }) },
   { method: "post", path: "/progress/srs/cards/", reply: () => ({ id: 1, saved: true, created: true }) },

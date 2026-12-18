@@ -115,6 +115,11 @@ export default function App({ sky = null }) {
           <Route path="lesson/:id" element={<Surface sky><LessonDetail /></Surface>} />
           <Route path="our-notes/:id" element={<Surface sky><OurNotesDetail /></Surface>} />
           <Route path="dictionary" element={<Surface sky><Dictionary /></Surface>} />
+          {/* Read's pages on the Library pattern, on the sky: the news front
+             page, Discover and Documents. */}
+          <Route path="news" element={<Surface sky><News /></Surface>} />
+          <Route path="discover" element={<Surface sky><Discover /></Surface>} />
+          <Route path="documents" element={<Surface sky><Documents /></Surface>} />
           <Route path="grammar" element={<Surface sky><GrammarHub /></Surface>} />
           <Route path="assistant" element={<Surface sky fill><Assistant /></Surface>} />
           {/* Settings (the Settings pilot): /settings is the section list on a
@@ -133,9 +138,6 @@ export default function App({ sky = null }) {
             <Route path="practice/quiz/:lessonId" element={<Quiz />} />
             <Route path="practice/dictation" element={<Dictation />} />
             <Route path="practice/pronunciation" element={<Pronunciation />} />
-            <Route path="documents" element={<Documents />} />
-            <Route path="discover" element={<Discover />} />
-            <Route path="news" element={<News />} />
             <Route path="agents" element={<Agents />} />
             <Route path="agents/:slug" element={<AgentRun />} />
             <Route path="practice/conjugation" element={<ConjugationDrill />} />

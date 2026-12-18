@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
+import { shellRoute } from "../../test/routeTable";
 
 const h = vi.hoisted(() => ({
   getFeed: vi.fn(),
@@ -89,6 +90,43 @@ afterEach(async () => {
 const card = (name) => screen.getByRole("heading", { name }).closest("article");
 
 describe("Discover", () => {
+  it("sits on the sky as a Library page", async () => {
+    expect(shellRoute("discover")).toEqual({ element: "<Surface sky><Discover /></Surface>", inGroup: false });
+    const { container } = render(<Discover />);
+    await screen.findByRole("list", { name: "Postcards" });
+    expect(container.firstChild).toHaveClass("max-w-6xl");
+  });
+
+  it("has the Library header with Generate more under it", async () => {
+    await renderPage();
+    const title = screen.getByRole("heading", { level: 1, name: "Discover" });
+    const header = title.closest("header");
+    expect(within(header).getByText("Read")).toBeInTheDocument();
+    expect(within(header).getByText("Bite-sized content, refreshed daily.")).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Generate more" });
+    expect(header).not.toContainElement(button);
+    expect(header.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button.compareDocumentPosition(screen.getByRole("list", { name: "Postcards" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("states its loading, a failed generate (no Retry) and a failed load (Retry) as page states", async () => {
+    let fail;
+    h.getFeed.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    render(<Discover />);
+    expect(screen.getByRole("status")).toHaveAttribute("data-page-state", "loading");
+    fail(new Error("down"));
+    const loadError = await screen.findByRole("alert");
+    expect(loadError.closest("[data-page-state]")).toHaveAttribute("data-page-state", "error");
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await screen.findByRole("list", { name: "Postcards" });
+    h.generateMore.mockRejectedValue(new Error("nope"));
+    await userEvent.click(screen.getByRole("button", { name: "Generate more" }));
+    const genError = await screen.findByRole("alert");
+    const state = genError.closest("[data-page-state]");
+    expect(state).toHaveAttribute("data-page-state", "error");
+    expect(within(state).queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
   it("lays the postcards out two across from md and one on phones", async () => {
     await renderPage();
     const list = screen.getByRole("list", { name: "Postcards" });
@@ -217,12 +255,12 @@ describe("Discover", () => {
     expect(h.interactWithCard).not.toHaveBeenCalled();
   });
 
-  it("keeps Generate more as a quiet button with its busy state, then reloads the feed", async () => {
+  it("keeps Generate more as a secondary button with its busy state, then reloads the feed", async () => {
     let finish;
     h.generateMore.mockReturnValue(new Promise((res) => { finish = res; }));
     await renderPage();
     const button = screen.getByRole("button", { name: "Generate more" });
-    expect(button).toHaveClass("bg-transparent");
+    expect(button).toHaveClass("glass-control");
     await userEvent.click(button);
     const busy = screen.getByRole("button", { name: "Generating…" });
     expect(busy).toBeDisabled();
@@ -267,7 +305,8 @@ describe("Discover", () => {
   it("shows one sentence for an empty feed", async () => {
     feed([]);
     render(<Discover />);
-    expect(await screen.findByText("No postcards yet. Generate more to fill the desk.")).toBeInTheDocument();
+    const empty = await screen.findByText("No postcards yet. Generate more to fill the desk.");
+    expect(empty.closest("[data-page-state]")).toHaveAttribute("data-page-state", "empty");
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 

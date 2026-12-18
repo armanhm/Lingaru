@@ -1193,6 +1193,37 @@
       "trivia": "Culture"
     }
   },
+  "documents": {
+    "title": "Documents",
+    "subtitle": "Upload your French textbooks and notes: the assistant uses them for grounded answers.",
+    "uploadTitle": "Upload a document",
+    "titleLabel": "Title",
+    "titlePlaceholder": "Document title",
+    "fileLabel": "File",
+    "formats": "PDF or TXT, best under 10 MB.",
+    "upload": "Upload",
+    "needTitle": "Enter a title for the document.",
+    "uploadFailed": "The upload failed. Try again.",
+    "uploaded": "Document uploaded.",
+    "listLabel": "Your documents",
+    "loading": "Loading your documents…",
+    "error": "We could not load your documents.",
+    "empty": "No documents yet. Upload a textbook or your notes and the assistant will use them.",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "pagesUnknown": "Pages unknown",
+    "chunks_one": "{{count}} chunk",
+    "chunks_other": "{{count}} chunks",
+    "status": {
+      "indexed": "Indexed",
+      "processing": "Processing…",
+      "error": "Error"
+    },
+    "delete": "Delete",
+    "confirmDelete": "Delete \"{{title}}\"? This cannot be undone.",
+    "deleted": "Document deleted.",
+    "deleteFailed": "Could not delete the document."
+  },
 
   "ourNotes": {
     "pageTitle": "Our Notes",
@@ -1651,7 +1682,8 @@
       "pattern-library": "Library, grammar",
       "pattern-chat": "Chat, the assistant",
       "pattern-settings": "Settings, profile",
-      "read-lesson": "Read, a lesson"
+      "read-lesson": "Read, a lesson",
+      "read-news": "Read, the news"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

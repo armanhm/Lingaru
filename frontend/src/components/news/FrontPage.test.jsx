@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "../../i18n";
-import { FrontPage, NEWS_TOPICS } from "./FrontPage";
+import { FrontPage } from "./FrontPage";
 
 const art = (id, extra = {}) => ({ id, title: `Titre ${id}`, summary: `Résumé ${id}`, topic: "culture", read_minutes: 4, seen: false, ...extra });
 const make = (n) => Array.from({ length: n }, (_, i) => art(i + 1));
@@ -12,7 +12,6 @@ function renderPage(props = {}) {
   const p = {
     date: "2026-11-30",
     level: "B2",
-    filters: { items: NEWS_TOPICS, active: "", onSelect: vi.fn() },
     articles: make(3),
     onGenerate: vi.fn(),
     generating: false,
@@ -25,24 +24,19 @@ function renderPage(props = {}) {
 describe("FrontPage", () => {
   it("shows the masthead and the French date with the level", () => {
     renderPage();
-    const h1 = screen.getByRole("heading", { level: 1, name: "Le Journal de Lingaru" });
-    expect(h1).toHaveAttribute("lang", "fr");
+    const masthead = screen.getByText("Le Journal de Lingaru");
+    expect(masthead.tagName).toBe("P");
+    expect(masthead).toHaveAttribute("lang", "fr");
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.getByText(/lundi 30 novembre 2026/)).toHaveAttribute("lang", "fr");
-    expect(screen.getByRole("button", { name: "Sport" })).toHaveAttribute("lang", "fr");
-    expect(screen.getByText(/lundi 30 novembre 2026/)).toBeInTheDocument();
     expect(screen.getByText(/B2/)).toBeInTheDocument();
   });
 
-  it("has ten French topic filters without emoji, the selected one pressed", async () => {
-    const p = renderPage({ filters: { items: NEWS_TOPICS, active: "sports", onSelect: vi.fn() } });
-    const group = screen.getByRole("group", { name: /topics/i });
-    const buttons = within(group).getAllByRole("button");
-    expect(buttons).toHaveLength(10);
-    expect(buttons[0]).toHaveTextContent(/^Tous$/);
-    expect(group.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
-    expect(within(group).getByRole("button", { name: "Sport" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(within(group).getByRole("button", { name: "Monde" }));
-    expect(p.filters.onSelect).toHaveBeenCalledWith("world");
+  it("is a newsprint page with the glass edge, and has no topic filters of its own", () => {
+    renderPage();
+    const page = document.querySelector("[data-front-page]");
+    expect(page).toHaveClass("rounded-panel", "border-(--glass-edge)", "bg-[var(--newsprint)]");
+    expect(screen.queryByRole("group")).toBeNull();
   });
 
   it("makes the first article the lead and the next ones the side column", () => {
@@ -57,7 +51,7 @@ describe("FrontPage", () => {
   it("renders one article without a side column", () => {
     const { container } = render(
       <MemoryRouter>
-        <FrontPage date="2026-11-30" filters={{ items: NEWS_TOPICS, active: "", onSelect: vi.fn() }} articles={make(1)} onGenerate={vi.fn()} />
+        <FrontPage date="2026-11-30" articles={make(1)} onGenerate={vi.fn()} />
       </MemoryRouter>,
     );
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
@@ -67,7 +61,7 @@ describe("FrontPage", () => {
   it("puts the second of two articles in the side column", () => {
     const { container } = render(
       <MemoryRouter>
-        <FrontPage date="2026-11-30" filters={{ items: NEWS_TOPICS, active: "", onSelect: vi.fn() }} articles={make(2)} onGenerate={vi.fn()} />
+        <FrontPage date="2026-11-30" articles={make(2)} onGenerate={vi.fn()} />
       </MemoryRouter>,
     );
     expect(container.querySelector(".lg\\:border-l")).toContainElement(screen.getByText("Titre 2"));

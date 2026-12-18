@@ -1347,14 +1347,14 @@
       "backToList": "Back to My notes",
       "sharedBy": "Shared by {{name}}",
       "tagsLabel": "Tags",
-      "signUp": "See more practice sessions like this: sign up for Lingaru"
+      "signUp": "Keep your own notes like this one: sign up for Lingaru"
     },
     "bodyPlaceholder": "Write your note here. Markdown supported, try # headings, **bold**, tables, code blocks...",
     "preview": "Preview",
     "editor": "Editor",
     "ai": {
       "aiButton": "AI",
-      "aiActionRequiresSave": "Save the session first to use AI",
+      "aiActionRequiresSave": "Save the note first to use AI",
       "categoryTransform": "Transform",
       "categoryGenerate": "Generate",
       "suggestedTagsLabel": "Suggested tags",

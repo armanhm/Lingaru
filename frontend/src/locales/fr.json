@@ -1347,14 +1347,14 @@
       "backToList": "Retour à Mes notes",
       "sharedBy": "Partagée par {{name}}",
       "tagsLabel": "Tags",
-      "signUp": "D'autres sessions comme celle-ci t'attendent : inscris-toi sur Lingaru"
+      "signUp": "Garde tes propres notes comme celle-ci : inscris-toi sur Lingaru"
     },
     "bodyPlaceholder": "Écris ta note ici. Markdown pris en charge : essaie # titres, **gras**, tableaux, blocs de code…",
     "preview": "Aperçu",
     "editor": "Éditeur",
     "ai": {
       "aiButton": "IA",
-      "aiActionRequiresSave": "Enregistre la session avant d'utiliser l'IA",
+      "aiActionRequiresSave": "Enregistre la note d'abord pour utiliser l'IA",
       "categoryTransform": "Transformer",
       "categoryGenerate": "Générer",
       "suggestedTagsLabel": "Tags suggérés",

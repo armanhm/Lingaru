@@ -508,6 +508,13 @@ describe("MyNotesEdit", () => {
         expect(lang.myNotes[key], key).not.toMatch(/session/i);
         expect(lang.myNotes[key], key).toMatch(/note/i);
       }
+      for (const [key, text] of [
+        ["ai.aiActionRequiresSave", lang.myNotes.ai.aiActionRequiresSave],
+        ["public.signUp", lang.myNotes.public.signUp],
+      ]) {
+        expect(text, key).not.toMatch(/session/i);
+        expect(text, key).toMatch(/note/i);
+      }
       expect(lang.myNotes.edit.copyError).not.toBe(lang.myNotes.loadError);
     }
   });

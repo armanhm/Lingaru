@@ -97,7 +97,13 @@ describe("Correction", () => {
     await userEvent.click(screen.getByRole("button", { name: en.chat.correction.notAMistake }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
     rerender(<Correction wrong="je achète" right="j'achète" onDismiss={onDismiss} dismissing />);
-    expect(screen.getByRole("button", { name: en.chat.correction.notAMistake })).toBeDisabled();
+    // While it runs the button says so and ignores a press, but keeps the focus
+    // (a disabled button would drop it to the page).
+    const button = screen.getByRole("button", { name: en.chat.correction.notAMistake });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toBeDisabled();
+    await userEvent.click(button);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });
 

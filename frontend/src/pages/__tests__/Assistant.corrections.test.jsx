@@ -95,6 +95,18 @@ const pageBar = () => screen.getByRole("heading", { level: 1 }).closest("div.shr
 const wait = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
 const struck = () => within(log()).queryAllByText("je achète").find((el) => el.closest("del")) || null;
 
+// A promise the test settles when it chooses.
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+const sideList = () => screen.getByRole("navigation", { name: en.assistant.recentSessions });
+
 async function resumed() {
   return within(log()).findByText("Ce week-end, je vais au marché.");
 }
@@ -107,6 +119,8 @@ async function sendChecked(user) {
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
+  URL.createObjectURL = vi.fn(() => "blob:preview");
+  URL.revokeObjectURL = vi.fn();
 });
 
 beforeEach(() => {
@@ -265,6 +279,75 @@ describe("Assistant: corrections under the learner's message", () => {
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(afterReply);
   });
 
+  it("still scrolls to the end of a conversation opened with as many messages as the last", async () => {
+    const user = setup();
+    renderPage();
+    await resumed();
+    const before = Element.prototype.scrollIntoView.mock.calls.length;
+    await user.click(within(sideList()).getByRole("button", { name: "Au café" }));
+    await within(log()).findByText("Tout de suite !");
+    expect(Element.prototype.scrollIntoView.mock.calls.length).toBeGreaterThan(before);
+  });
+
+  it("a reply that comes back after the learner opened another chat stays out of it", async () => {
+    const user = setup();
+    const late = deferred();
+    api.sendChatMessage.mockReturnValueOnce(late.promise);
+    renderPage();
+    await resumed();
+    await user.type(field(), "Ce soir je achète du pain.{Enter}");
+    await user.click(within(sideList()).getByRole("button", { name: "Au café" }));
+    await within(log()).findByText("Tout de suite !");
+    late.resolve({
+      data: { reply: "Du pain, **parfait**.", conversation_id: 3, provider: "fake", blocks: [], user_message_id: 77, corrections_pending: true },
+    });
+    await wait(0);
+    expect(within(log()).queryByText("parfait")).toBeNull();
+    // The café chat stays the open one, and the field is free again.
+    expect(within(sideList()).getByRole("button", { name: "Au café" })).toHaveAttribute("aria-current", "true");
+    expect(field()).toBeEnabled();
+    await wait(60000);
+    expect(api.getMessageCorrections).not.toHaveBeenCalled();
+  });
+
+  it("an image answer that comes back after the learner opened another chat stays out of it", async () => {
+    const user = setup();
+    const late = deferred();
+    api.sendImageQuery.mockReturnValueOnce(late.promise);
+    const { container } = renderPage();
+    await resumed();
+    await user.upload(container.querySelector('input[type="file"]'), new File(["img"], "boulangerie.png", { type: "image/png" }));
+    await user.click(screen.getByRole("button", { name: en.assistant.composer.send }));
+    await user.click(within(sideList()).getByRole("button", { name: "Au café" }));
+    await within(log()).findByText("Tout de suite !");
+    late.resolve({ data: { ai_response: "C'est une boulangerie.", conversation_id: 3 } });
+    await wait(0);
+    expect(within(log()).queryByText("C'est une boulangerie.")).toBeNull();
+    expect(within(sideList()).getByRole("button", { name: "Au café" })).toHaveAttribute("aria-current", "true");
+  });
+
+  it("a conversation that opens after a later one was opened shows nothing of it", async () => {
+    const user = setup();
+    const slow = deferred();
+    api.getConversation.mockImplementation(async (id) =>
+      id === 2 ? slow.promise : { data: { id, messages: structuredClone(THREADS[id]) } },
+    );
+    renderPage();
+    await resumed();
+    await user.click(within(sideList()).getByRole("button", { name: "Au café" }));
+    await user.click(within(sideList()).getByRole("button", { name: "Le week-end" }));
+    await wait(0);
+    const cafe = structuredClone(THREADS[2]);
+    cafe[0].correction_status = "pending";
+    slow.resolve({ data: { id: 2, messages: cafe } });
+    await wait(0);
+    expect(within(log()).queryByText("Un café, s'il vous plaît.")).toBeNull();
+    expect(within(log()).getByText("Ce week-end, je vais au marché.")).toBeInTheDocument();
+    expect(within(sideList()).getByRole("button", { name: "Le week-end" })).toHaveAttribute("aria-current", "true");
+    await wait(60000);
+    expect(api.getMessageCorrections).not.toHaveBeenCalled();
+  });
+
   it("an @agent turn asks for no check and never polls", async () => {
     const user = setup();
     renderPage();
@@ -345,6 +428,62 @@ describe("Assistant: stored corrections and Not a mistake", () => {
     await user.click(within(pageBar()).getByRole("button", { name: `${en.assistant.header.corrections} 0` }));
     const drawer = screen.getByRole("dialog", { name: en.assistant.drawer.erreursTitle });
     expect(within(drawer).getByText(en.assistant.drawer.noMistakes)).toBeInTheDocument();
+  });
+
+  it("Not a mistake keeps the focus while it runs, ignores a second press, and keeps it on a failure", async () => {
+    const user = setup();
+    const pending = deferred();
+    api.getConversation.mockResolvedValueOnce(corrected());
+    api.dismissCorrection.mockReturnValueOnce(pending.promise);
+    renderPage();
+    await within(log()).findByText("parfait");
+    const button = within(log()).getByRole("button", { name: en.chat.correction.notAMistake });
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveFocus();
+    await user.click(button);
+    expect(api.dismissCorrection).toHaveBeenCalledTimes(1);
+    pending.reject(new Error("offline"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.assistant.errors.dismissFailed);
+    expect(button).toHaveFocus();
+    expect(button).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("two Not a mistake answering out of order leave both corrections gone", async () => {
+    const user = setup();
+    const second = { id: "c2", original: "du pain", corrected: "de pain", reason: "Made up." };
+    const thread = corrected();
+    thread.data.messages[0].corrections = [ELISION, second];
+    api.getConversation.mockResolvedValueOnce(thread);
+    const answers = { c1: deferred(), c2: deferred() };
+    api.dismissCorrection.mockImplementation((_id, cid) => answers[cid].promise);
+    renderPage();
+    await within(log()).findByText("2 corrections");
+    const [first, other] = within(log()).getAllByRole("button", { name: en.chat.correction.notAMistake });
+    await user.click(first);
+    await user.click(other);
+    // The server took c1 first (leaving c2), then c2 (leaving none); the
+    // answers come back the other way round.
+    answers.c2.resolve({ data: { corrections: [] } });
+    await wait(0);
+    answers.c1.resolve({ data: { corrections: [{ id: "c2", original: "du pain", corrected: "de pain", reason: "Made up." }] } });
+    await wait(0);
+    expect(log().querySelector("del")).toBeNull();
+    expect(log().querySelector(".underline-wavy")).toBeNull();
+    expect(within(log()).queryByText(/corrections?$/)).toBeNull();
+    expect(within(log()).queryByRole("button", { name: en.chat.correction.notAMistake })).toBeNull();
+  });
+
+  it("starting a Not a mistake leaves another error line alone", async () => {
+    const user = setup();
+    api.getConversation.mockResolvedValueOnce(corrected());
+    api.sendChatMessage.mockRejectedValueOnce(new Error("offline"));
+    renderPage();
+    await within(log()).findByText("parfait");
+    await user.type(field(), "Encore{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.assistant.errors.sendFailed);
+    await user.click(within(log()).getByRole("button", { name: en.chat.correction.notAMistake }));
+    expect(screen.getByRole("alert")).toHaveTextContent(en.assistant.errors.sendFailed);
   });
 
   it("a failed Not a mistake keeps the correction and says so", async () => {

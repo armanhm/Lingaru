@@ -16,7 +16,7 @@ import { AGENTS_BY_KEY, TUTOR, plainText } from "./content";
  * underlines each wrong part in the bubble and shows each as a Correction in
  * the bubble's footer, under the count line; one with an `id` (a stored
  * correction) offers "Not a mistake" (`onDismissCorrection(msg, issue)`;
- * `dismissing` names the one on its way, as "messageId:correctionId").
+ * `dismissing` is the Set of those on their way, as "messageId:correctionId").
  */
 
 // The tutor's markdown on glass: the typography plugin's colours follow the
@@ -85,7 +85,7 @@ function CorrectedText({ text, issues }) {
   return <>{parts}</>;
 }
 
-export function AssistantMessage({ msg, onUndoMemorySave, onDismissCorrection, dismissing = null }) {
+export function AssistantMessage({ msg, onUndoMemorySave, onDismissCorrection, dismissing }) {
   const { t } = useTranslation();
   const isUser = msg.role === "user";
   const speech = plainText(msg.content);
@@ -128,8 +128,8 @@ export function AssistantMessage({ msg, onUndoMemorySave, onDismissCorrection, d
               wrong={iss.from}
               right={iss.to}
               why={iss.note}
-              onDismiss={iss.id && msg.id != null && onDismissCorrection ? () => onDismissCorrection(msg, iss) : undefined}
-              dismissing={dismissing === `${msg.id}:${iss.id}`}
+              onDismiss={iss.id != null && msg.id != null && onDismissCorrection ? () => onDismissCorrection(msg, iss) : undefined}
+              dismissing={!!dismissing?.has(`${msg.id}:${iss.id}`)}
             />
           ))}
         </div>

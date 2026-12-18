@@ -41,7 +41,10 @@
     "listen": "Listen to \"{{text}}\"",
     "stopAudio": "Stop audio",
     "tools": "Reading tools",
-    "lookUp": "Look it up"
+    "lookUp": "Look it up",
+    "saveToFlashcards": "Save to flashcards",
+    "saved": "Saved",
+    "saveFailed": "Could not save it. Try again."
   },
 
   "notebook": {

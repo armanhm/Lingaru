@@ -10,11 +10,17 @@ import fr from "../../locales/fr.json";
 const h = vi.hoisted(() => ({
   getNewsArticle: vi.fn(),
   interactWithNews: vi.fn(),
+  getSavedWords: vi.fn(),
+  saveWordToFlashcards: vi.fn(),
   user: { target_language: "fr" },
 }));
 vi.mock("../../api/news", () => ({
   getNewsArticle: h.getNewsArticle,
   interactWithNews: h.interactWithNews,
+}));
+vi.mock("../../api/progress", () => ({
+  getSavedWords: h.getSavedWords,
+  saveWordToFlashcards: h.saveWordToFlashcards,
 }));
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ user: h.user, logout: vi.fn() }) }));
 vi.mock("../../components/OnboardingModal", () => ({ default: () => null }));
@@ -101,6 +107,8 @@ beforeEach(() => {
   h.user = { target_language: "fr" };
   h.getNewsArticle.mockResolvedValue({ data: structuredClone(ARTICLE) });
   h.interactWithNews.mockResolvedValue({});
+  h.getSavedWords.mockResolvedValue({ data: { saved: [] } });
+  h.saveWordToFlashcards.mockResolvedValue({ data: { id: 3, saved: true, created: true } });
 });
 afterEach(async () => {
   await i18n.changeLanguage("en");
@@ -304,6 +312,83 @@ describe("NewsArticle", () => {
     expect(screen.getByTestId("where")).toHaveTextContent("/dictionary?word=la%20voiture");
   });
 
+  it("a word card offers Look it up and Save to flashcards", async () => {
+    const user = userEvent.setup();
+    h.getNewsArticle.mockResolvedValue({ data: structuredClone(MARKED) });
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "démarrer" }));
+    const card = screen.getByRole("dialog", { name: "démarrer" });
+    expect(within(card).getAllByRole("button").map((b) => b.textContent)).toEqual([en.reading.lookUp, en.reading.saveToFlashcards]);
+    // One request for the article's marked words, as the page knows them.
+    expect(h.getSavedWords).toHaveBeenCalledTimes(1);
+    expect(h.getSavedWords).toHaveBeenCalledWith(["la voiture", "démarrer", "absent", "avoir le cafard", "le cafard"]);
+  });
+
+  it("saving from the article sends source news and the article id", async () => {
+    const user = userEvent.setup();
+    h.getNewsArticle.mockResolvedValue({ data: structuredClone(MARKED) });
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "démarrer" }));
+    const save = within(screen.getByRole("dialog")).getByRole("button", { name: en.reading.saveToFlashcards });
+    await user.click(save);
+    expect(h.saveWordToFlashcards).toHaveBeenCalledTimes(1);
+    expect(h.saveWordToFlashcards).toHaveBeenCalledWith({
+      word: "démarrer",
+      meaning: "to start",
+      example: "Ce matin, la voiture de Camille refuse de démarrer.",
+      source: "news",
+      sourceId: 7,
+    });
+    const saved = await within(screen.getByRole("dialog")).findByRole("button", { name: en.reading.saved });
+    expect(saved).toHaveAttribute("aria-disabled", "true");
+    // The button keeps focus, so the card stays open.
+    expect(saved).toHaveFocus();
+  });
+
+  it("a failed save says so in the card and leaves Save usable", async () => {
+    const user = userEvent.setup();
+    h.saveWordToFlashcards.mockRejectedValueOnce(new Error("offline"));
+    h.getNewsArticle.mockResolvedValue({ data: structuredClone(MARKED) });
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "démarrer" }));
+    const card = screen.getByRole("dialog");
+    await user.click(within(card).getByRole("button", { name: en.reading.saveToFlashcards }));
+    expect(await within(card).findByRole("status")).toHaveTextContent(en.reading.saveFailed);
+    const save = within(card).getByRole("button", { name: en.reading.saveToFlashcards });
+    expect(save).not.toHaveAttribute("aria-disabled");
+    await user.click(save);
+    expect(await within(card).findByRole("button", { name: en.reading.saved })).toBeInTheDocument();
+    expect(h.saveWordToFlashcards).toHaveBeenCalledTimes(2);
+  });
+
+  it("a word already saved reads Saved when its card opens", async () => {
+    const user = userEvent.setup();
+    h.getSavedWords.mockResolvedValue({ data: { saved: ["la voiture"] } });
+    h.getNewsArticle.mockResolvedValue({ data: structuredClone(MARKED) });
+    renderPage();
+    await waitFor(() => expect(h.getSavedWords).toHaveBeenCalled());
+    await user.click(await screen.findByRole("button", { name: "la voiture" }));
+    expect(await within(screen.getByRole("dialog")).findByRole("button", { name: en.reading.saved })).toHaveAttribute("aria-disabled", "true");
+    await user.click(screen.getByRole("button", { name: "démarrer" }));
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: en.reading.saveToFlashcards })).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("the saved state survives closing and reopening the card", async () => {
+    const user = userEvent.setup();
+    h.getNewsArticle.mockResolvedValue({ data: structuredClone(MARKED) });
+    renderPage();
+    const word = await screen.findByRole("button", { name: "démarrer" });
+    await user.click(word);
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: en.reading.saveToFlashcards }));
+    await within(screen.getByRole("dialog")).findByRole("button", { name: en.reading.saved });
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(word);
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: en.reading.saved })).toHaveAttribute("aria-disabled", "true");
+    expect(h.saveWordToFlashcards).toHaveBeenCalledTimes(1);
+    expect(h.getSavedWords).toHaveBeenCalledTimes(1);
+  });
+
   it("the translation is never marked", async () => {
     h.getNewsArticle.mockResolvedValue({ data: structuredClone(MARKED) });
     const { unmount } = renderPage();
@@ -365,6 +450,7 @@ describe("NewsArticle", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Les mots de l'article" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "la voiture" }));
     expect(screen.getByRole("button", { name: "Cherche-le" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ajouter aux cartes mémoire" })).toBeInTheDocument();
     expect(Object.keys(fr.news).sort()).toEqual(Object.keys(en.news).sort());
     expect(Object.keys(fr.reading).sort()).toEqual(Object.keys(en.reading).sort());
     const dash = String.fromCodePoint(0x2014);

@@ -41,7 +41,10 @@
     "listen": "Écouter « {{text}} »",
     "stopAudio": "Arrêter l'audio",
     "tools": "Outils de lecture",
-    "lookUp": "Cherche-le"
+    "lookUp": "Cherche-le",
+    "saveToFlashcards": "Ajouter aux cartes mémoire",
+    "saved": "Ajouté",
+    "saveFailed": "Impossible de l'ajouter. Réessaie."
   },
 
   "notebook": {

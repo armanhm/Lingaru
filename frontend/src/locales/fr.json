@@ -1758,11 +1758,12 @@
       "componentsIntro": "Chaque composant du kit dans ses états, sur le ciel du moment.",
       "screens": "Écrans",
       "screensIntro": "Les vraies pages dans la vraie coque, en largeur téléphone et ordinateur. Un cadre se charge quand tu le fais défiler jusqu'à lui.",
-      "places": "Lieux",
       "patterns": "Modèles de page",
       "patternsIntro": "Les cinq pilotes des modèles de page : exercice, lecture, bibliothèque, discussion et réglages. Tourne la barre pour voir chacun sous un ciel de jour et de nuit.",
       "pieces": "Pièces des modèles",
-      "piecesIntro": "Ce que tous les modèles partagent : les états de chargement, vide et erreur sur le ciel, dans un panneau de verre et sur la feuille de lecture, et le retour d'un exercice dans sa carte."
+      "piecesIntro": "Ce que tous les modèles partagent : les états de chargement, vide et erreur sur le ciel, dans un panneau de verre et sur la feuille de lecture, et le retour d'un exercice dans sa carte.",
+      "places": "Lieux",
+      "placesIntro": "Les pages de chaque lieu sur leurs modèles de page, avec des mots et des notes inventés. Tourne la barre pour voir chacune sous un ciel de jour et de nuit."
     },
     "tokens": {
       "skies": "Ciels",
@@ -1784,7 +1785,11 @@
       "pattern-library": "Bibliothèque, grammaire",
       "pattern-chat": "Discussion, l'assistant",
       "pattern-settings": "Paramètres, profil",
-      "practice1-conjugation": "Conjugaison, un exercice"
+      "practice1-conjugation": "Conjugaison, un exercice",
+      "practice1-quiz": "Quiz, une question",
+      "practice1-grammar-topic": "Grammaire, un sujet",
+      "practice1-grammar-library": "Grammaire, la bibliothèque",
+      "practice1-review": "Aujourd'hui, la révision"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

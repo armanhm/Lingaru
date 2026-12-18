@@ -1758,11 +1758,12 @@
       "componentsIntro": "Every kit component in its states, on the current sky.",
       "screens": "Screens",
       "screensIntro": "The real pages in the real shell, at phone and desktop width. A frame loads when it scrolls into view.",
-      "places": "Places",
       "patterns": "Page patterns",
       "patternsIntro": "The five pilots of the page patterns: exercise, reading, library, chat and settings. Turn the bar to see each on a day and a night sky.",
       "pieces": "Pattern pieces",
-      "piecesIntro": "What every pattern shares: the loading, empty and error states on the sky, in a glass panel and on the reading sheet, and an exercise's feedback in its card."
+      "piecesIntro": "What every pattern shares: the loading, empty and error states on the sky, in a glass panel and on the reading sheet, and an exercise's feedback in its card.",
+      "places": "Places",
+      "placesIntro": "The pages of each place on their page patterns, with made-up words and notes. Turn the bar to see each on a day and a night sky."
     },
     "tokens": {
       "skies": "Skies",
@@ -1784,7 +1785,11 @@
       "pattern-library": "Library, grammar",
       "pattern-chat": "Chat, the assistant",
       "pattern-settings": "Settings, profile",
-      "practice1-conjugation": "Conjugation, a drill"
+      "practice1-conjugation": "Conjugation, a drill",
+      "practice1-quiz": "Quiz, a question",
+      "practice1-grammar-topic": "Grammar, a topic",
+      "practice1-grammar-library": "Grammar, the library",
+      "practice1-review": "Today, the review"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

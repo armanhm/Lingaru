@@ -66,7 +66,10 @@ function Screens({ state }) {
         ))}
       </div>
       <div role="group" aria-labelledby="kit-places" className="flex flex-col gap-8">
-        <h3 id="kit-places" className="m-0 text-h3 text-fg">{t("kit.sections.places")}</h3>
+        <div>
+          <h3 id="kit-places" className="m-0 text-h3 text-fg">{t("kit.sections.places")}</h3>
+          <p className="m-0 mt-1 max-w-[70ch] text-body text-fg-2">{t("kit.sections.placesIntro")}</p>
+        </div>
         {PLACE_SCREENS.map((screen) => (
           <ScreenFrames key={screen.id} screen={screen} state={state} />
         ))}

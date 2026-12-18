@@ -16,6 +16,7 @@ import KitBoard from "../KitBoard";
 import FrameApp from "../FrameApp";
 import { DEFAULT_STATE, PATTERN_SCREENS, PLACE_SCREENS, SCREENS, STATE_MESSAGE, readFrameParams } from "../kitState";
 import { TODAY_FR } from "../fixtures/core";
+import { PRACTICE_SCREENS } from "../places/practice";
 
 const frontend = join(import.meta.dirname, "../../..");
 
@@ -93,7 +94,20 @@ describe("the UI kit", () => {
     }
   });
 
-  it.each(PLACE_SCREENS.map((s) => [s.id, s.route]))("the place frame %s renders its page", async (_id, route) => {
+  it("the Places group has its intro", () => {
+    render(<KitBoard />);
+    const group = screen.getByRole("group", { name: "Places" });
+    expect(within(group).getByText(i18n.t("kit.sections.placesIntro"))).toBeInTheDocument();
+  });
+
+  // A frame's name is its kit.screens key; a missing key would show the raw id.
+  it.each(PRACTICE_SCREENS.map((s) => [s.id]))("the Practice frame %s has a name in both locales", (id) => {
+    for (const lng of ["en", "fr"]) {
+      expect(i18n.exists(`kit.screens.${id}`, { lng }), `${lng} ${id}`).toBe(true);
+    }
+  });
+
+  it.each(PLACE_SCREENS.map((s) => [s.id, s.route]))("the place frame %s renders its page",async (_id, route) => {
     const { container } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
     expect(await screen.findByRole("main", {}, { timeout: 4000 })).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/something went wrong/i);

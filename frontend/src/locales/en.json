@@ -467,6 +467,10 @@
         "daily_reminder": {
           "label": "Daily reminder",
           "hint": "Receive a reminder to practice each day (requires Telegram)"
+        },
+        "correct_chat": {
+          "label": "Correct my messages in chat",
+          "hint": "The assistant marks the mistakes in what you write, and they join your practice."
         }
       },
       "order": {
@@ -863,7 +867,8 @@
       "imageAnalysis": "Image analysis failed.",
       "sendFailed": "Failed to send the message.",
       "voiceFailed": "Voice send failed.",
-      "micDenied": "Microphone denied. Allow access to talk."
+      "micDenied": "Microphone denied. Allow access to talk.",
+      "dismissFailed": "That correction could not be removed. Try again."
     },
     "placeholderBubble": {
       "image": "[Image sent for analysis]",
@@ -872,10 +877,38 @@
   },
 
   "agents": {
+    "eyebrow": "Tools that keep you focused",
     "pageTitle": "Agents",
-    "pageSubtitle": "Specialized AI tutors for grammar, writing, vocabulary and more.",
+    "count_one": "{{count}} agent",
+    "count_other": "{{count}} agents",
+    "listLabel": "Agents",
     "empty": "No agents available yet. The administrator can add some via the Django panel.",
-    "tryIt": "Try it"
+    "error": "The agents could not be loaded.",
+    "tip": "You can also call any agent from the <assistant>Assistant</assistant>: type <code>@</code> and its name, such as <code>@grammar</code> or <code>@correct</code>."
+  },
+
+  "agentRun": {
+    "back": "All agents",
+    "sessions": "Sessions",
+    "sessionsTitle": "Previous sessions",
+    "newSession": "New session",
+    "you": "You",
+    "capabilities": "What it does",
+    "bestFor": "Use it for",
+    "start": "To begin",
+    "fieldLabel": "Your message",
+    "send": "Send",
+    "placeholder": "Ask your question",
+    "hint": "Enter to send, Shift+Enter for a new line",
+    "loadError": "The agent could not be loaded.",
+    "sendError": "The message could not be sent.",
+    "newSessionError": "A new session could not start.",
+    "resumeError": "That session could not be loaded.",
+    "noSessions": "No sessions yet.",
+    "sessionMeta_one": "{{date}}, {{count}} message",
+    "sessionMeta_other": "{{date}}, {{count}} messages",
+    "untitled": "Untitled session",
+    "tip": "Type <code>@{{slug}}</code> in the <assistant>Assistant</assistant> to call this agent during a conversation."
   },
 
   "news": {
@@ -1571,7 +1604,8 @@
   "chat": {
     "correction": {
       "wrong": "You wrote",
-      "right": "Correction"
+      "right": "Correction",
+      "notAMistake": "Not a mistake"
     }
   },
   "exercise": {
@@ -1622,7 +1656,9 @@
       "patterns": "Page patterns",
       "patternsIntro": "The five pilots of the page patterns: exercise, reading, library, chat and settings. Turn the bar to see each on a day and a night sky.",
       "pieces": "Pattern pieces",
-      "piecesIntro": "What every pattern shares: the loading, empty and error states on the sky, in a glass panel and on the reading sheet, and an exercise's feedback in its card."
+      "piecesIntro": "What every pattern shares: the loading, empty and error states on the sky, in a glass panel and on the reading sheet, and an exercise's feedback in its card.",
+      "places": "Places",
+      "placesIntro": "The pages of each place on their page patterns, with made-up words and notes. Turn the bar to see each on a day and a night sky."
     },
     "tokens": {
       "skies": "Skies",
@@ -1643,7 +1679,9 @@
       "pattern-reading": "Reading, a news article",
       "pattern-library": "Library, grammar",
       "pattern-chat": "Chat, the assistant",
-      "pattern-settings": "Settings, profile"
+      "pattern-settings": "Settings, profile",
+      "ask-agents": "Ask, the agents",
+      "ask-agent-run": "Ask, an agent's run"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

@@ -1,3 +1,5 @@
+import { ASK_SCREENS } from "./places/ask";
+
 // What the control bar sets, the screens on the board, and how the board and
 // its frames talk: a frame is the kit page itself loaded with ?frame=<route>,
 // in an iframe, so phone frames get phone media queries and a real viewport.
@@ -41,6 +43,10 @@ export const PATTERN_SCREENS = [
   { id: "pattern-chat", route: "/assistant", learner: "fr" },
   { id: "pattern-settings", route: "/settings/profile", learner: "fr" },
 ];
+
+// The place projects' pages, each on its page pattern: each project lists
+// its own frames in places/<project>.js, joined here.
+export const PLACE_SCREENS = [...ASK_SCREENS];
 
 const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
 

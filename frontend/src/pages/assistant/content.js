@@ -2,8 +2,35 @@
  * The Assistant's content and text helpers: the modes, the roleplay scenes,
  * the suggested starters, the tutor's persona and the @-mention agents. Moved
  * as they were from Assistant.jsx; the page (../Assistant.jsx) keeps the
- * state and the calls.
+ * state and the calls. Also the two class lists an agent's run shares with
+ * the Assistant (PROSE, BAR_BUTTON).
  */
+import { GLASS_FOCUS } from "../../components/ui";
+
+// The tutor's markdown on glass: the typography plugin's colours follow the
+// app's text tokens, so it reads at every phase.
+export const PROSE =
+  "prose max-w-none text-fg " +
+  "[--tw-prose-body:var(--color-fg)] [--tw-prose-headings:var(--color-fg)] [--tw-prose-bold:var(--color-fg)] " +
+  "[--tw-prose-bullets:var(--color-fg-2)] [--tw-prose-counters:var(--color-fg-2)] [--tw-prose-links:var(--color-accent)] " +
+  "[--tw-prose-code:var(--color-fg)] [--tw-prose-quotes:var(--color-fg-2)] [--tw-prose-th-borders:var(--color-line)] " +
+  "[--tw-prose-td-borders:var(--color-line)] [--tw-prose-hr:var(--color-line)] " +
+  // Headings stay inside a bubble's scale: none above 18 px.
+  "prose-p:my-1 prose-headings:mt-3 prose-headings:mb-1 prose-headings:font-semibold " +
+  "prose-h1:text-lg prose-h2:text-lg prose-h3:text-base prose-h4:text-base " +
+  "prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-strong:font-semibold prose-em:italic " +
+  "prose-code:rounded-sm prose-code:bg-(--sheet-fill) prose-code:px-1 prose-code:text-xs " +
+  "prose-table:my-2 prose-table:border-collapse prose-table:text-[12.5px] " +
+  "prose-th:border prose-th:px-2 prose-th:py-1.5 prose-th:text-left prose-th:font-semibold " +
+  "prose-td:border prose-td:px-2 prose-td:py-1";
+
+// A round glass control in a chat's page bar, straight on the sky: at least
+// 44 px each way. Without its display, so a page can show it from a width on
+// (add inline-flex, or hidden sm:inline-flex).
+export const BAR_BUTTON =
+  "glass-control min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-small font-semibold text-fg " +
+  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill) " +
+  GLASS_FOCUS;
 
 /** Strip markdown formatting so TTS reads clean text, not "asterisk asterisk". */
 export function plainText(s) {
@@ -415,4 +442,19 @@ export function stripMentions(text) {
   return text.replace(/(^|\s)@([a-zA-Z]+)\b/g, (full, lead, name) => {
     return AGENTS_BY_KEY[name.toLowerCase()] ? lead : full;
   }).trim();
+}
+
+/* ──────────────────────────────────────────────────────────────
+ * Corrections
+ * ────────────────────────────────────────────────────────────── */
+
+/** The API's corrections ({ id, original, corrected, reason }) as the issues the bubble draws. */
+export function toIssues(corrections) {
+  return (corrections || []).map((c) => ({ id: c.id, from: c.original, to: c.corrected, note: c.reason }));
+}
+
+/** A message with `issues` from its stored corrections, when it has some; any other message as it is. */
+export function withIssues(message) {
+  if (!Array.isArray(message.corrections) || message.corrections.length === 0) return message;
+  return { ...message, issues: toIssues(message.corrections) };
 }

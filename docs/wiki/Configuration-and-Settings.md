@@ -84,6 +84,7 @@ flowchart LR
 | `DEFAULT_AUTO_FIELD` | `BigAutoField` | All models |
 | `RAG_TOP_K`, `RAG_MIN_SIMILARITY` | `5`, `0.3` | `services/rag/context.py` |
 | `RAG_CHUNK_SIZE`, `RAG_CHUNK_OVERLAP` | `2000`, `200` | Defined but not read; `services/rag/chunker.py` has its own defaults |
+| `ASSISTANT_CHECK_IN_THREAD` | `False` (`True` in `local.py`) | `apps/assistant/tasks.py`: where Celery runs eagerly, the chat message check runs in a thread beside the reply instead of on the queue ([AI Assistant](AI-Assistant.md#corrections-in-the-chat)) |
 
 ## Environment variables
 
@@ -134,6 +135,7 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `content.process_video_lesson` | `apps/content/tasks.py` | Staff attaches a YouTube URL (API or admin). See [Content and Lessons](Content-and-Lessons.md). |
 | `documents.process_document` | `apps/documents/tasks.py` | Document upload |
 | `exam_prep.grade_response` | `apps/exam_prep/tasks.py` | Exam writing/speaking submission |
+| `assistant.check_chat_message` | `apps/assistant/tasks.py` | A typed Assistant message that qualifies for a check, once saved. See [AI Assistant](AI-Assistant.md#corrections-in-the-chat). |
 | `discover.generate_daily_feed` | `apps/discover/tasks.py` | Beat |
 | `discover.fetch_real_news_pipeline` | `apps/discover/tasks.py` | Beat |
 

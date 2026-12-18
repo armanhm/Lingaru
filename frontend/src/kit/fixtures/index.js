@@ -3,11 +3,13 @@ import { coreRoutes } from "./core";
 import { gamificationRoutes } from "./gamification";
 import { learningRoutes } from "./learning";
 import { assistantRoutes } from "./assistant";
+import { askRoutes } from "./ask";
 
 // Every answer the kit's screens get on first render, by method and path
 // (the API base, /api, is not part of the path). `path` is a string for an
 // exact match or a RegExp; `reply({ learner, params, body })` returns the data.
-const ROUTES = [...userRoutes, ...coreRoutes, ...gamificationRoutes, ...learningRoutes, ...assistantRoutes];
+// The place projects' own answers come first, so they win over the general ones.
+const ROUTES = [...askRoutes, ...userRoutes, ...coreRoutes, ...gamificationRoutes, ...learningRoutes, ...assistantRoutes];
 
 export function findReply(method, path) {
   const route = ROUTES.find(

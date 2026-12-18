@@ -467,6 +467,10 @@
         "daily_reminder": {
           "label": "Rappel quotidien",
           "hint": "Recevoir chaque jour un rappel pour t'entraîner (avec Telegram)"
+        },
+        "correct_chat": {
+          "label": "Corriger mes messages dans le chat",
+          "hint": "L'assistant relève les fautes dans ce que tu écris, et elles rejoignent ta pratique."
         }
       },
       "order": {
@@ -777,22 +781,22 @@
       "conversation": {
         "label": "Conversation",
         "description": "Pratique libre avec un tuteur",
-        "tagline": "Discutez librement en français, Claire vous corrigera au fil de la conversation."
+        "tagline": "Discute librement en français, Claire te corrigera au fil de la conversation."
       },
       "grammar_correction": {
         "label": "Correction",
-        "description": "Faites corriger un texte français",
-        "tagline": "Collez un texte français, Claire le corrigera et vous expliquera chaque erreur."
+        "description": "Fais corriger un texte français",
+        "tagline": "Colle un texte français, Claire le corrigera et t'expliquera chaque erreur."
       },
       "grammar_explanation": {
         "label": "Explication grammaire",
         "description": "Comprendre un point de grammaire",
-        "tagline": "Posez une question de grammaire, Claire vous l'explique avec des exemples concrets."
+        "tagline": "Pose une question de grammaire, Claire te l'explique avec des exemples concrets."
       },
       "roleplay": {
         "label": "Roleplay",
         "description": "Mise en situation guidée",
-        "tagline": "Choisissez une scène et jouez-la avec Claire dans la peau d'un personnage."
+        "tagline": "Choisis une scène et joue-la avec Claire dans la peau d'un personnage."
       }
     },
     "drawer": {
@@ -811,11 +815,11 @@
       "activeScenario": "Scénario actif",
       "erreursTitle": "Corrections · cette session",
       "erreursCount": "Erreurs",
-      "noMistakes": "Pas d'erreur détectée pour l'instant. Continuez à écrire, vos corrections apparaîtront ici."
+      "noMistakes": "Pas d'erreur détectée pour l'instant. Continue à écrire, tes corrections apparaîtront ici."
     },
     "bubble": {
-      "you": "Vous",
-      "withDocs": "Avec vos documents",
+      "you": "Toi",
+      "withDocs": "Avec tes documents",
       "correctionOne": "{{count}} correction",
       "correctionOther": "{{count}} corrections"
     },
@@ -833,22 +837,22 @@
       "stopRecording": "Arrêter l'enregistrement",
       "translate": "Traduire",
       "send": "Envoyer",
-      "recordingHint": "Enregistrement… cliquez le micro pour arrêter.",
-      "footerHelpPrefix": "Entrée pour envoyer · Shift+Entrée pour une nouvelle ligne · tapez ",
+      "recordingHint": "Enregistrement… clique sur le micro pour arrêter.",
+      "footerHelpPrefix": "Entrée pour envoyer · Shift+Entrée pour une nouvelle ligne · tape ",
       "footerHelpSuffix": " pour invoquer un agent ·",
       "agentsGallery": "galerie d'agents →"
     },
     "placeholders": {
-      "imageQuestion": "Posez une question sur l'image (optionnel)…",
-      "grammarCorrection": "Collez un texte français à corriger…",
-      "grammarExplanation": "Posez une question de grammaire…",
-      "roleplayDefault": "Dites quelque chose en français pour démarrer la scène…",
-      "conversation": "Écrivez en français… Claire vous corrigera gentiment."
+      "imageQuestion": "Pose une question sur l'image (optionnel)…",
+      "grammarCorrection": "Colle un texte français à corriger…",
+      "grammarExplanation": "Pose une question de grammaire…",
+      "roleplayDefault": "Dis quelque chose en français pour démarrer la scène…",
+      "conversation": "Écris en français… Claire te corrigera gentiment."
     },
     "empty": {
       "scenarioEyebrow": "Mise en situation",
-      "startScene": "Pour commencer la scène, essayez :",
-      "tryThese": "Essayez l'une de ces phrases"
+      "startScene": "Pour commencer la scène, essaie :",
+      "tryThese": "Essaie l'une de ces phrases"
     },
     "header": {
       "conversations": "Conversations",
@@ -863,7 +867,8 @@
       "imageAnalysis": "Échec de l'analyse de l'image.",
       "sendFailed": "Échec de l'envoi du message.",
       "voiceFailed": "Échec de l'envoi vocal.",
-      "micDenied": "Microphone refusé. Autorisez l'accès pour parler."
+      "micDenied": "Microphone refusé. Autorise l'accès pour parler.",
+      "dismissFailed": "Impossible de retirer cette correction. Réessaie."
     },
     "placeholderBubble": {
       "image": "[Image envoyée pour analyse]",
@@ -872,10 +877,38 @@
   },
 
   "agents": {
+    "eyebrow": "Des outils qui te concentrent",
     "pageTitle": "Agents",
-    "pageSubtitle": "Tuteurs IA spécialisés en grammaire, écriture, vocabulaire et plus.",
+    "count_one": "{{count}} agent",
+    "count_other": "{{count}} agents",
+    "listLabel": "Agents",
     "empty": "Aucun agent disponible pour l'instant. L'administrateur peut en ajouter via le panneau Django.",
-    "tryIt": "Essayer"
+    "error": "Impossible de charger les agents.",
+    "tip": "Tu peux aussi appeler un agent depuis l'<assistant>Assistant</assistant> : tape <code>@</code> puis son nom, par exemple <code>@grammar</code> ou <code>@correct</code>."
+  },
+
+  "agentRun": {
+    "back": "Tous les agents",
+    "sessions": "Sessions",
+    "sessionsTitle": "Sessions précédentes",
+    "newSession": "Nouvelle session",
+    "you": "Toi",
+    "capabilities": "Ce qu'il fait",
+    "bestFor": "À utiliser pour",
+    "start": "Pour commencer",
+    "fieldLabel": "Ton message",
+    "send": "Envoyer",
+    "placeholder": "Pose ta question",
+    "hint": "Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne",
+    "loadError": "Impossible de charger l'agent.",
+    "sendError": "Échec de l'envoi.",
+    "newSessionError": "Impossible de démarrer une nouvelle session.",
+    "resumeError": "Impossible de charger cette session.",
+    "noSessions": "Aucune session pour l'instant.",
+    "sessionMeta_one": "{{date}}, {{count}} message",
+    "sessionMeta_other": "{{date}}, {{count}} messages",
+    "untitled": "Session sans titre",
+    "tip": "Tape <code>@{{slug}}</code> dans l'<assistant>Assistant</assistant> pour appeler cet agent en pleine conversation."
   },
 
   "news": {
@@ -1571,7 +1604,8 @@
   "chat": {
     "correction": {
       "wrong": "Tu as écrit",
-      "right": "Correction"
+      "right": "Correction",
+      "notAMistake": "Pas une faute"
     }
   },
   "exercise": {
@@ -1622,7 +1656,9 @@
       "patterns": "Modèles de page",
       "patternsIntro": "Les cinq pilotes des modèles de page : exercice, lecture, bibliothèque, discussion et réglages. Tourne la barre pour voir chacun sous un ciel de jour et de nuit.",
       "pieces": "Pièces des modèles",
-      "piecesIntro": "Ce que tous les modèles partagent : les états de chargement, vide et erreur sur le ciel, dans un panneau de verre et sur la feuille de lecture, et le retour d'un exercice dans sa carte."
+      "piecesIntro": "Ce que tous les modèles partagent : les états de chargement, vide et erreur sur le ciel, dans un panneau de verre et sur la feuille de lecture, et le retour d'un exercice dans sa carte.",
+      "places": "Lieux",
+      "placesIntro": "Les pages de chaque lieu sur leurs modèles de page, avec des mots et des notes inventés. Tourne la barre pour voir chacune sous un ciel de jour et de nuit."
     },
     "tokens": {
       "skies": "Ciels",
@@ -1643,7 +1679,9 @@
       "pattern-reading": "Lecture, un article",
       "pattern-library": "Bibliothèque, grammaire",
       "pattern-chat": "Discussion, l'assistant",
-      "pattern-settings": "Paramètres, profil"
+      "pattern-settings": "Paramètres, profil",
+      "ask-agents": "Demander, les agents",
+      "ask-agent-run": "Demander, la session d'un agent"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

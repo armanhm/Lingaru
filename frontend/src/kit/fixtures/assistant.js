@@ -1,6 +1,7 @@
 // The Assistant's made-up chats: Camille's in French, Léa's in English. The
-// replies carry markdown, as the real ones do; none carries structured
-// corrections, because the API sends none yet.
+// replies carry markdown, as the real ones do. Each learner's first message
+// comes back checked, with one correction, as the API sends it (the page
+// draws it under the bubble, with "Not a mistake").
 
 const CHATS = {
   fr: [
@@ -16,7 +17,15 @@ const CHATS = {
 
 const MESSAGES = {
   fr: [
-    { role: "user", content: "Ce week-end, je vais aller au marché et je achète des fruits." },
+    {
+      id: 311,
+      role: "user",
+      content: "Ce week-end, je vais aller au marché et je achète des fruits.",
+      correction_status: "done",
+      corrections: [
+        { id: "k1", original: "je achète", corrected: "j'achète", reason: "Devant une voyelle, je devient j'." },
+      ],
+    },
     {
       role: "assistant",
       content:
@@ -30,7 +39,15 @@ const MESSAGES = {
     },
   ],
   en: [
-    { role: "user", content: "This weekend I go to the market and buy some fruits." },
+    {
+      id: 411,
+      role: "user",
+      content: "This weekend I go to the market and buy some fruits.",
+      correction_status: "done",
+      corrections: [
+        { id: "k2", original: "I go", corrected: "I'm going", reason: "For a plan, use going to or the present continuous." },
+      ],
+    },
     {
       role: "assistant",
       content:
@@ -78,5 +95,12 @@ export const assistantRoutes = [
       blocks: [],
     }),
   },
+  {
+    method: "get",
+    path: /^\/assistant\/messages\/\d+\/corrections\/$/,
+    reply: ({ learner }) => ({ status: "done", corrections: MESSAGES[learner][0].corrections }),
+  },
+  // "Not a mistake": the one correction goes, none is left.
+  { method: "delete", path: /^\/assistant\/messages\/\d+\/corrections\/[^/]+\/$/, reply: () => ({ corrections: [] }) },
   { method: "get", path: "/memory/notes/", reply: ({ learner }) => NOTES[learner]() },
 ];

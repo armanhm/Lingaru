@@ -26,6 +26,8 @@ CORS_ALLOW_ALL_ORIGINS = True
 # Run Celery tasks synchronously in local dev (no worker needed)
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
+# Eager Celery would check a chat message inline, before the tutor's reply: run it beside.
+ASSISTANT_CHECK_IN_THREAD = True
 
 # Use local memory cache instead of Redis
 CACHES = {

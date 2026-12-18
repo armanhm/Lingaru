@@ -1,10 +1,14 @@
 import logging
 
+from django.db import transaction
 from django.db.models import Count
+from django.http import Http404
+from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.practice.chat_recording import undo_chat_correction
 from services.llm.factory import create_llm_router
 from services.llm.prompts import get_system_prompt
 from services.memory import (
@@ -16,12 +20,14 @@ from services.rag.context import retrieve_context_for_query
 from services.stt.groq_whisper import GroqWhisperProvider
 from services.tts.service import get_or_create_audio
 
+from .corrections import public_corrections, should_check
 from .models import Conversation, Message
 from .serializers import (
     ChatRequestSerializer,
     ConversationDetailSerializer,
     ConversationListSerializer,
 )
+from .tasks import queue_check
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +43,7 @@ class ChatView(APIView):
         mode = serializer.validated_data["mode"]
         conversation_id = serializer.validated_data.get("conversation_id")
         agent_slug = serializer.validated_data.get("agent_slug") or None
+        check_mistakes = serializer.validated_data["check_mistakes"]
 
         # Resolve or create conversation
         if conversation_id:
@@ -58,12 +65,24 @@ class ChatView(APIView):
                 title=title,
             )
 
-        # Save user message
-        Message.objects.create(
+        # Save user message; a typed message that qualifies is checked in the background,
+        # beside the reply.
+        corrections_pending = should_check(
+            request.user,
+            text=user_message,
+            mode=mode,
+            agent_slug=agent_slug,
+            conversation=conversation,
+            check_mistakes=check_mistakes,
+        )
+        user_msg = Message.objects.create(
             conversation=conversation,
             role="user",
             content=user_message,
+            correction_status="pending" if corrections_pending else "",
         )
+        if corrections_pending:
+            queue_check(user_msg)
 
         # Build message history for the LLM
         prior_messages = Message.objects.filter(
@@ -218,6 +237,8 @@ class ChatView(APIView):
             "provider": llm_response.provider,
             "tokens_used": llm_response.tokens_used,
             "rag_used": rag_used,
+            "user_message_id": user_msg.pk,
+            "corrections_pending": corrections_pending,
         }
         if memory_saved is not None:
             response_body["memory_saved"] = memory_saved
@@ -481,3 +502,41 @@ class ConversationDetailView(generics.RetrieveAPIView):
         return Conversation.objects.filter(
             user=self.request.user,
         ).prefetch_related("messages")
+
+
+class MessageCorrectionsView(APIView):
+    """Where the check of one of the learner's own messages stands, and what it found."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request, pk):
+        message = get_object_or_404(Message, pk=pk, role="user", conversation__user=request.user)
+        return Response(
+            {"status": message.correction_status, "corrections": public_corrections(message)}
+        )
+
+
+class CorrectionDetailView(APIView):
+    """The learner's "Not a mistake": one correction of their own message goes, with what it
+    recorded in the journal and the learner model."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def delete(self, request, pk, cid):
+        with transaction.atomic():
+            message = get_object_or_404(
+                Message.objects.select_for_update(),
+                pk=pk,
+                role="user",
+                conversation__user=request.user,
+            )
+            items = message.corrections or []
+            correction = next(
+                (item for item in items if isinstance(item, dict) and item.get("id") == cid), None
+            )
+            if correction is None:
+                raise Http404
+            undo_chat_correction(request.user, message.pk, correction)
+            message.corrections = [item for item in items if item is not correction]
+            message.save(update_fields=["corrections"])
+        return Response({"corrections": public_corrections(message)})

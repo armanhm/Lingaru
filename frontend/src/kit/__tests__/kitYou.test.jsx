@@ -49,6 +49,19 @@ describe("the You place in the UI kit", () => {
     expect(container.querySelectorAll("iframe[data-screen^='you-']")).toHaveLength(YOU_SCREENS.length * 2);
   });
 
+  it("every You frame is named after the place, in English and in French", async () => {
+    const fr = (await import("../../locales/fr.json")).default;
+    const en = (await import("../../locales/en.json")).default;
+    for (const s of YOU_SCREENS) {
+      expect(en.kit.screens[s.id], s.id).toMatch(/^You, /);
+      expect(fr.kit.screens[s.id], s.id).toMatch(/^Toi, /);
+    }
+    expect(en.kit.screens["you-login"]).toBe("You, sign in");
+    expect(fr.kit.screens["you-login"]).toBe("Toi, connexion");
+    expect(en.kit.screens["you-not-found"]).toBe("You, a missing page");
+    expect(fr.kit.screens["you-not-found"]).toBe("Toi, une page introuvable");
+  });
+
   it.each(YOU_SCREENS.map((s) => [s.id, s.route]))("the %s frame renders its page", async (_id, route) => {
     const { container } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
     expect(await screen.findByRole("main", {}, WAIT)).toBeInTheDocument();

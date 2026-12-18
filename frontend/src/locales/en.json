@@ -1722,8 +1722,8 @@
       "you-my-notes": "You, my notes",
       "you-public-note": "You, a shared note",
       "you-note-editor": "You, the note editor",
-      "you-login": "Sign in",
-      "you-not-found": "A missing page"
+      "you-login": "You, sign in",
+      "you-not-found": "You, a missing page"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

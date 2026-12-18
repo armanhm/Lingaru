@@ -1722,8 +1722,8 @@
       "you-my-notes": "Toi, mes notes",
       "you-public-note": "Toi, une note partagée",
       "you-note-editor": "Toi, l'éditeur de note",
-      "you-login": "Connexion",
-      "you-not-found": "Une page introuvable"
+      "you-login": "Toi, connexion",
+      "you-not-found": "Toi, une page introuvable"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

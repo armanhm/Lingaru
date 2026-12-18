@@ -1447,15 +1447,11 @@
     "label": {
       "level": "Niveau",
       "experience": "Expérience",
-      "experienceShort": "XP",
       "streak": "Jours de suite",
-      "streakShort": "Série",
       "xpToNext": "{{xp}} XP avant {{level}}",
       "xp": "{{xp}} XP",
       "thisWeek": "{{xp}} cette semaine",
-      "longest": "Ton record : {{days}}",
-      "days_one": "{{days}} jour",
-      "days_other": "{{days}} jours"
+      "longest": "Ton record : {{days}}"
     },
     "marks": {
       "title": "Appréciations",

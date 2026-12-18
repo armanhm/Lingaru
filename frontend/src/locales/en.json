@@ -1447,15 +1447,11 @@
     "label": {
       "level": "Level",
       "experience": "Experience",
-      "experienceShort": "XP",
       "streak": "Days in a row",
-      "streakShort": "Streak",
       "xpToNext": "{{xp}} XP to {{level}}",
       "xp": "{{xp}} XP",
       "thisWeek": "{{xp}} this week",
-      "longest": "Your longest: {{days}}",
-      "days_one": "{{days}} day",
-      "days_other": "{{days}} days"
+      "longest": "Your longest: {{days}}"
     },
     "marks": {
       "title": "Marks",

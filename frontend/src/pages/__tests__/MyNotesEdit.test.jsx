@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { useEffect } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import i18n from "../../i18n";
@@ -48,9 +49,13 @@ function Where() {
 }
 
 // Moves the router from the test, as a link elsewhere in the app would.
-let go;
+const router = { navigate: null };
+const go = (path) => router.navigate(path);
 function Go() {
-  go = useNavigate();
+  const navigate = useNavigate();
+  useEffect(() => {
+    router.navigate = navigate;
+  }, [navigate]);
   return null;
 }
 

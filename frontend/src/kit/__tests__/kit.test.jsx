@@ -121,6 +121,14 @@ describe("the UI kit", () => {
     expect(screen.getByText("sujet + avoir (présent) + participe passé")).toBeInTheDocument();
   });
 
+  it("the review frame opens its review on the fixtures", async () => {
+    render(<FrameApp route="/today/review?id=5" initial={DEFAULT_STATE} />);
+    expect(await screen.findByRole("region", { name: "Review" }, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByText("2 of 4")).toBeInTheDocument();
+    expect(screen.getByText("Que veut dire « emprunter un livre » ?")).toBeInTheDocument();
+    expect(screen.getByText("elles sont passées")).toBeInTheDocument();
+  });
+
   it.each(PATTERN_SCREENS.map((s) => [s.id, s.route]))("the %s frame renders its page", async (_id, route) => {
     const { container } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
     expect(await screen.findByRole("main", {}, { timeout: 4000 })).toBeInTheDocument();

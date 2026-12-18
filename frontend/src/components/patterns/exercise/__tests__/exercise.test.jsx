@@ -81,6 +81,19 @@ describe("ExerciseBar", () => {
     await user.keyboard("{Escape}");
     expect(screen.getByTestId("where")).toHaveTextContent("/today");
   });
+
+  it("can give its title an id, so a card can be named by it", () => {
+    at(
+      <>
+        <ExerciseBar title="Review" done={0} total={2} backTo="/today" titleId="t1" />
+        <ExerciseCard labelledBy="t1">
+          <p>A question</p>
+        </ExerciseCard>
+      </>,
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Review" })).toHaveAttribute("id", "t1");
+    expect(screen.getByRole("region", { name: "Review" })).toBeInTheDocument();
+  });
 });
 
 describe("AnswerButtons", () => {

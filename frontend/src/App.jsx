@@ -99,7 +99,7 @@ export default function App({ sky = null }) {
           <Route path="you" element={<Surface sky><YouHub /></Surface>} />
           {/* Every other page sits on the glass sheet. Declared outside the
              column, these fill the sheet edge to edge. */}
-          <Route path="today/review" element={<Surface><Review /></Surface>} />
+          <Route path="today/review" element={<Surface sky focus><Review /></Surface>} />
           <Route path="report" element={<Surface><Report /></Surface>} />
           <Route path="progress" element={<Surface><Progress /></Surface>} />
           <Route path="topics/:id" element={<Surface><TopicDetail /></Surface>} />

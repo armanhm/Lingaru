@@ -68,6 +68,53 @@ const GRAMMAR_TOPIC = {
   ],
 };
 
+// Today's review (/today/review?id=5), made up: four points of the kinds
+// Today asks (a choice, a short answer, true or false), the first answered
+// right, the second wrong with its explanation, two still open.
+const REVIEW = {
+  id: 5,
+  mode: "due",
+  date: "2026-12-18",
+  due_found: 4,
+  still_due: 2,
+  steps: [
+    "Found 4 due points",
+    "2 came back from your mistakes: passer with être, adverbs in -ment",
+    "Wrote 4 questions at your level (B1)",
+  ],
+  items: [
+    {
+      id: "r1",
+      kind: "mcq",
+      lang: "fr",
+      prompt: "Que veut dire « emprunter un livre » ?",
+      options: ["to borrow a book", "to lend a book", "to return a book"],
+      answer: { given: "to borrow a book", correct: true, expected: "to borrow a book", explanation: "" },
+    },
+    {
+      id: "r2",
+      kind: "short",
+      prompt: "Écris au passé composé : elles (passer) me voir hier.",
+      answer: {
+        given: "elles ont passé",
+        correct: false,
+        expected: "elles sont passées",
+        explanation: "Passer, au sens de « venir », se conjugue avec être : sont passées, accordé avec elles.",
+      },
+    },
+    { id: "r3", kind: "true_false", prompt: "« Calmement » est un adverbe." },
+    {
+      id: "r4",
+      kind: "mcq",
+      lang: "fr",
+      prompt: "Complète : « Elle parle … »",
+      options: ["doucement", "douce", "doux"],
+    },
+  ],
+  summary: { answered: 2, total: 4, score: 1, helped: 0 },
+  feedback: { not_useful: [] },
+};
+
 export const practice1Routes = [
   { method: "get", path: "/progress/conjugation/verbs/", reply: () => CONJUGATION_VERBS },
   // Every answer is right, so a frame can be played through.
@@ -97,4 +144,16 @@ export const practice1Routes = [
     reply: () => ({ score: 1, total_questions: 2, lesson_title: "Au marché du samedi", xp_earned: 10 }),
   },
   { method: "get", path: /^\/grammar\/topics\/[^/]+\/$/, reply: () => GRAMMAR_TOPIC },
+  { method: "get", path: /^\/core\/review\/\d+\/$/, reply: () => REVIEW },
+  // Every answer is right, so a frame can be played through.
+  {
+    method: "post",
+    path: /^\/core\/review\/\d+\/answer\/$/,
+    reply: ({ body }) => ({
+      correct: true,
+      result: { given: body?.answer, correct: true, expected: body?.answer, explanation: "" },
+      summary: { answered: 3, total: 4, score: 2, helped: 0 },
+    }),
+  },
+  { method: "post", path: /^\/core\/review\/\d+\/feedback\/$/, reply: () => ({ not_useful: [] }) },
 ];

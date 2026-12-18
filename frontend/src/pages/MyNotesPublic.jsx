@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getPublicMyNote } from "../api/myNotes";
 import { useAuth } from "../contexts/AuthContext";
@@ -24,6 +24,7 @@ const CHIP = "rounded-full border border-line px-2.5 py-0.5 text-small leading-n
 export default function MyNotesPublic() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const { t } = useTranslation();
   const [attempt, setAttempt] = useState(0);
@@ -62,11 +63,13 @@ export default function MyNotesPublic() {
     setAttempt((a) => a + 1);
   }, [markRetry]);
 
-  // A plain click with history steps back; otherwise (a new tab, a modified
-  // click, no history) the link goes to My notes.
+  // A plain click with a page of the app before this one steps back;
+  // otherwise (a new tab, a modified click, the app's first page) the link
+  // goes to My notes. The router's first location has the key "default";
+  // window.history.length would also count other sites' pages.
   const onBack = (e) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (window.history.length > 1) {
+    if (location.key !== "default") {
       e.preventDefault();
       navigate(-1);
     }

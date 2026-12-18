@@ -96,7 +96,9 @@ describe("MyNotesPublic", () => {
     expect(screen.queryByText(/Shared by/)).not.toBeInTheDocument();
   });
 
-  it("Back goes to My notes when there is no history", async () => {
+  it("Back goes to My notes when the note is the app's first page, whatever the tab's history", async () => {
+    // The tab may hold other sites' pages; they are not a way back in the app.
+    vi.spyOn(window.history, "length", "get").mockReturnValue(5);
     renderAt();
     await screen.findByRole("heading", { level: 1, name: NOTE.title });
     const back = screen.getByRole("link", { name: en.common.back });
@@ -105,8 +107,8 @@ describe("MyNotesPublic", () => {
     expect(await screen.findByText("My notes stand-in")).toBeInTheDocument();
   });
 
-  it("Back goes back a step when there is history", async () => {
-    vi.spyOn(window.history, "length", "get").mockReturnValue(2);
+  it("Back goes back a step when the app has a page before it", async () => {
+    vi.spyOn(window.history, "length", "get").mockReturnValue(1);
     renderAt(["/news", "/my-notes/public/7"], 1);
     await screen.findByRole("heading", { level: 1, name: NOTE.title });
     fireEvent.click(screen.getByRole("link", { name: en.common.back }));

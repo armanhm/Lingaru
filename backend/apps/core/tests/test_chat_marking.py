@@ -116,6 +116,18 @@ def test_parse_keeps_three_at_most():
     assert len(parse_chat_mark(json.dumps({"corrections": fixes}), set(), TEXT)) == 3
 
 
+def test_parse_drops_before_the_cap_so_a_valid_fourth_is_used():
+    fixes = [
+        {"original": "nous mangeons", "corrected": "nous mangions", "reason": "r", "point": None},
+        *(
+            {"original": w, "corrected": w + "s", "reason": "r", "point": None}
+            for w in ("suis", "allé", "marché")
+        ),
+    ]
+    out = parse_chat_mark(json.dumps({"corrections": fixes}), set(), TEXT)
+    assert [c["original"] for c in out] == ["suis", "allé", "marché"]
+
+
 def test_mark_uses_the_background_priority_and_its_own_prompt(user, accord):
     router = _router(json.dumps({"corrections": []}))
     with patch(ROUTER, return_value=router) as factory:

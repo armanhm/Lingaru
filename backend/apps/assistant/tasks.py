@@ -1,9 +1,12 @@
 """The background job that checks a learner's chat message, and how it is queued."""
 
 import logging
+import time
+from threading import Thread
 
 from celery import shared_task
-from django.db import transaction
+from django.conf import settings
+from django.db import OperationalError, connection, transaction
 
 from apps.core.practice.chat import mark_chat_message, new_correction_id
 
@@ -13,6 +16,8 @@ logger = logging.getLogger(__name__)
 
 # Seconds before each retry.
 COUNTDOWNS = (5, 20)
+# Seconds before the one more try of a store that met a locked SQLite database.
+LOCKED_WAIT = 0.25
 
 
 @shared_task(name="assistant.check_chat_message", bind=True, max_retries=2)
@@ -27,12 +32,7 @@ def check_chat_message(self, message_id: int) -> dict:
     failed = False
     try:
         marks = mark_chat_message(message.conversation.user, message.content)
-        with transaction.atomic():
-            locked = Message.objects.select_for_update().filter(pk=message.pk).first()
-            if locked is not None and locked.correction_status == "pending":
-                locked.corrections = [{**mark, "id": new_correction_id()} for mark in marks]
-                locked.correction_status = "done"
-                locked.save(update_fields=["corrections", "correction_status"])
+        _store_with_one_retry(message.pk, marks)
     except Exception as exc:
         # The type only: a provider's message may echo the learner's text.
         logger.warning("Checking chat message %s failed: %s", message.pk, type(exc).__name__)
@@ -42,6 +42,27 @@ def check_chat_message(self, message_id: int) -> dict:
         # provider message) into the result backend.
         return _retry(self, message.pk)
     return {"status": "done"}
+
+
+def _store(message_id: int, marks: list[dict]) -> None:
+    with transaction.atomic():
+        locked = Message.objects.select_for_update().filter(pk=message_id).first()
+        if locked is not None and locked.correction_status == "pending":
+            locked.corrections = [{**mark, "id": new_correction_id()} for mark in marks]
+            locked.correction_status = "done"
+            locked.save(update_fields=["corrections", "correction_status"])
+
+
+def _store_with_one_retry(message_id: int, marks: list[dict]) -> None:
+    """The store, tried once more after a short wait when SQLite says the database is locked
+    (the local check thread writes beside the request)."""
+    try:
+        _store(message_id, marks)
+    except OperationalError as exc:
+        if "locked" not in str(exc):
+            raise
+        time.sleep(LOCKED_WAIT)
+        _store(message_id, marks)
 
 
 def _retry(task, message_id: int) -> dict:
@@ -59,14 +80,35 @@ def _retry(task, message_id: int) -> dict:
     raise task.retry(countdown=countdown)
 
 
+def _check_now(message_id: int) -> None:
+    """The check run in a thread of its own (local development): never raises, and gives back
+    the thread's database connection."""
+    try:
+        check_chat_message.apply(args=[message_id])
+    except Exception as exc:
+        logger.warning("Checking chat message %s failed: %s", message_id, type(exc).__name__)
+    finally:
+        connection.close()
+
+
+def start_check_thread(message_id: int) -> Thread:
+    thread = Thread(target=_check_now, args=(message_id,), daemon=True)
+    thread.start()
+    return thread
+
+
 def queue_check(message: Message) -> None:
-    """Queue the check once the message is committed. A queue that is down leaves the message
-    pending; the chat reply is never affected."""
+    """Queue the check once the message is committed, so it runs beside the reply: on a worker,
+    or in a thread of its own where Celery runs eagerly (ASSISTANT_CHECK_IN_THREAD). A queue
+    that is down leaves the message pending; the chat reply is never affected."""
     message_id = message.pk
 
     def send():
         try:
-            check_chat_message.delay(message_id)
+            if settings.ASSISTANT_CHECK_IN_THREAD:
+                start_check_thread(message_id)
+            else:
+                check_chat_message.delay(message_id)
         except Exception as exc:
             # The type only, as in the task: never a message that could carry the text.
             logger.warning(

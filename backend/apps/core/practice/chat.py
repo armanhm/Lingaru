@@ -7,7 +7,7 @@ from services.llm.factory import create_llm_router
 
 from ..learner.difficulty import effective_level
 from ..sessions.items import _extract_json
-from .marking import allowed_points, parse_mark
+from .marking import MAX_CORRECTIONS, _correction, allowed_points
 
 MIN_WORDS = 3
 MAX_CHARS = 1500
@@ -60,13 +60,16 @@ def parse_chat_mark(reply: str, allowed: set[str], message: str) -> list[dict] |
     data = _extract_json(reply)
     if data is None or not isinstance(data.get("corrections"), list):
         return None
+    # Filtered before the cap, so a dropped correction leaves room for the next valid one.
     written = message.casefold()
-    return [
+    kept = [
         fix
-        for fix in parse_mark(reply, allowed)["corrections"]
-        if fix["original"].casefold() in written
+        for fix in (_correction(raw, allowed) for raw in data["corrections"])
+        if fix is not None
+        and fix["original"].casefold() in written
         and fix["original"].casefold() != fix["corrected"].casefold()
     ]
+    return kept[:MAX_CORRECTIONS]
 
 
 def _system_prompt(user) -> str:

@@ -1,12 +1,15 @@
 import json
 import logging
+import threading
 from unittest.mock import MagicMock, patch
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import OperationalError
 from rest_framework.test import APIClient
 
 from apps.agents.models import Agent
+from apps.assistant import tasks
 from apps.assistant.models import Conversation, Message
 from services.llm.base import LLMResponse
 
@@ -128,7 +131,7 @@ def test_these_turns_are_never_checked(client_fr, capture, extra, agent):
     assert Message.objects.get(pk=res.data["user_message_id"]).correction_status == ""
 
 
-def test_an_agent_run_conversation_is_never_checked(client_fr, capture, lucie):
+def test_an_agent_run_conversation_is_never_checked(client_fr, lucie):
     run = Conversation.objects.create(user=lucie, title="Run", context="agent:tuteur")
     res = client_fr.post(CHAT, {"message": TEXT, "conversation_id": run.pk}, format="json")
     assert res.data["corrections_pending"] is False
@@ -140,8 +143,10 @@ def test_a_short_message_is_not_checked(client_fr):
 
 
 def test_roleplay_messages_are_checked(client_fr, capture):
-    res = client_fr.post(CHAT, {"message": TEXT, "mode": "roleplay_market"}, format="json")
+    with capture(execute=True):
+        res = client_fr.post(CHAT, {"message": TEXT, "mode": "roleplay_market"}, format="json")
     assert res.data["corrections_pending"] is True
+    assert Message.objects.get(pk=res.data["user_message_id"]).correction_status == "done"
 
 
 def test_the_page_reads_its_message_corrections(client_fr, checked_message):
@@ -187,3 +192,84 @@ def test_conversation_detail_carries_corrections(client_fr, checked_message):
     res = client_fr.get(f"/api/assistant/conversations/{checked_message.conversation_id}/")
     mine = next(m for m in res.data["messages"] if m["id"] == checked_message.pk)
     assert mine["correction_status"] == "done" and mine["corrections"][0]["corrected"] == "j'achète"
+
+
+# The check in a thread of its own (local development, where Celery runs eagerly)
+
+
+@pytest.fixture
+def check_threads(settings):
+    """Turns the thread path on and keeps each check thread, so a test can join it."""
+    settings.ASSISTANT_CHECK_IN_THREAD = True
+    started = []
+    start = tasks.start_check_thread
+
+    def record(message_id):
+        thread = start(message_id)
+        started.append(thread)
+        return thread
+
+    with patch("apps.assistant.tasks.start_check_thread", side_effect=record):
+        yield started
+
+
+def _join(threads):
+    for thread in threads:
+        thread.join(timeout=10)
+        assert not thread.is_alive()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_in_a_thread_the_check_is_stored(client_fr, check_threads):
+    with patch(CHECK_ROUTER, return_value=_router(FIX_JSON)):
+        res = client_fr.post(CHAT, {"message": TEXT}, format="json")
+        _join(check_threads)
+    assert len(check_threads) == 1
+    msg = Message.objects.get(pk=res.data["user_message_id"])
+    assert msg.correction_status == "done"
+    assert [c["corrected"] for c in msg.corrections] == ["j'achète"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_in_a_thread_the_tutor_answers_before_the_check(client_fr, check_threads):
+    calls = MagicMock()
+    calls.tutor.return_value = LLMResponse(content="Super !", provider="gemini", tokens_used=3)
+    calls.check.return_value = MagicMock(content=FIX_JSON)
+    tutor, check = MagicMock(generate=calls.tutor), MagicMock(generate=calls.check)
+    tutor_asked = threading.Event()
+    calls.tutor.side_effect = lambda *a, **k: (tutor_asked.set(), calls.tutor.return_value)[1]
+
+    def check_router(*args, **kwargs):
+        # Inline, this waits out its timeout and the check is then asked first.
+        tutor_asked.wait(timeout=3)
+        return check
+
+    with patch(CHAT_ROUTER, return_value=tutor), patch(CHECK_ROUTER, side_effect=check_router):
+        res = client_fr.post(CHAT, {"message": TEXT}, format="json")
+        _join(check_threads)
+    assert [name for name, _, _ in calls.mock_calls] == ["tutor", "check"]
+    assert Message.objects.get(pk=res.data["user_message_id"]).correction_status == "done"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_store_that_meets_a_locked_database_tries_once_more(client_fr, check_threads):
+    store = tasks._store
+    seen = []
+
+    def locked_once(message_id, marks):
+        seen.append(message_id)
+        if len(seen) == 1:
+            raise OperationalError("database is locked")
+        return store(message_id, marks)
+
+    with (
+        patch(CHECK_ROUTER, return_value=_router(FIX_JSON)) as factory,
+        patch("apps.assistant.tasks._store", side_effect=locked_once),
+        patch("apps.assistant.tasks.time.sleep") as sleep,
+    ):
+        res = client_fr.post(CHAT, {"message": TEXT}, format="json")
+        _join(check_threads)
+    assert len(seen) == 2
+    sleep.assert_called_once_with(tasks.LOCKED_WAIT)
+    assert factory.return_value.generate.call_count == 1  # no second AI call for the lock
+    assert Message.objects.get(pk=res.data["user_message_id"]).correction_status == "done"

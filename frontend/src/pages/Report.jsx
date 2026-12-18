@@ -15,9 +15,10 @@ import { YOU_PANEL } from "../components/you/styles";
 /*
  * The TCF report, at /report (spec 4.3, layout B), a library page on the
  * sky: the title with the target and the weeks to the exam as its line, the
- * overall line in a glass panel, four section tiles of one height (two by
- * two from sm, one column below), the weekly "mistakes that came back" and
- * the strongest and weakest points, each a glass panel. Everything comes
+ * overall line in a glass panel, four section tiles (two by two from sm,
+ * one height per row there; one column below, each its natural height),
+ * the weekly "mistakes that came back" and the strongest and weakest
+ * points, each a glass panel. Everything comes
  * from GET /core/report/; a learner of French without a target gets a line
  * pointing to Settings. Learners of English go to Today.
  */
@@ -92,7 +93,7 @@ function ReportPage() {
 
         <section>
           <h2 className="sr-only">{t("report.bySection")}</h2>
-          <ul role="list" className="m-0 grid list-none auto-rows-fr grid-cols-1 gap-3 p-0 sm:grid-cols-2">
+          <ul role="list" className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:auto-rows-fr sm:grid-cols-2">
             {report.sections.map((section) => (
               <SectionTile key={section.skill} section={section} />
             ))}

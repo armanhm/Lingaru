@@ -294,7 +294,9 @@ describe("Report", () => {
     renderReport();
     const listening = await screen.findByRole("listitem", { name: "Listening" });
     const list = listening.closest("ul");
-    expect(list).toHaveClass("auto-rows-fr");
+    // Side by side (from sm) the tiles share a height; stacked on a phone each keeps its own.
+    expect(list).toHaveClass("sm:auto-rows-fr", "sm:grid-cols-2");
+    expect(list).not.toHaveClass("auto-rows-fr");
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(4);
     for (const item of items) expect(item).toHaveClass("h-full", "glass");

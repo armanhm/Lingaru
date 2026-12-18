@@ -124,13 +124,13 @@ export default function App({ sky = null }) {
           <Route path="practice/srs" element={<Surface sky focus><SRSReview /></Surface>} />
           <Route path="practice/quiz/random" element={<Surface sky focus><RandomQuiz /></Surface>} />
           <Route path="practice/conjugation" element={<Surface sky focus><ConjugationDrill /></Surface>} />
+          <Route path="practice/dictation" element={<Surface sky focus><Dictation /></Surface>} />
+          <Route path="practice/pronunciation" element={<Surface sky focus><Pronunciation /></Surface>} />
           {/* The rest keep the padded column inside the sheet: one plain
              Surface for the group. */}
           <Route element={<Surface><ColumnPage /></Surface>}>
             <Route path="topics" element={<Topics />} />
             <Route path="practice/quiz/:lessonId" element={<Quiz />} />
-            <Route path="practice/dictation" element={<Dictation />} />
-            <Route path="practice/pronunciation" element={<Pronunciation />} />
             <Route path="documents" element={<Documents />} />
             <Route path="discover" element={<Discover />} />
             <Route path="news" element={<News />} />

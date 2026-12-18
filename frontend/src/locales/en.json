@@ -1539,11 +1539,40 @@
   "practice": {
     "dictation": {
       "title": "Dictation",
-      "subtitle": "Listen and type what you hear."
+      "subtitle": "Listen and type what you hear.",
+      "readyTitle": "Tune your ear",
+      "readyLine": "You hear a French sentence, then type it back exactly, accents and all.",
+      "start": "Start dictation",
+      "startError": "Could not start the dictation.",
+      "listenTitle": "Listen, then type what you hear",
+      "replay": "Replay",
+      "typeLabel": "The sentence you heard",
+      "placeholder": "Type the French sentence…",
+      "check": "Check",
+      "checkError": "Could not check your sentence.",
+      "accuracy": "Accuracy",
+      "next": "Next sentence",
+      "xpSession": "XP this session: {{xp}}",
+      "openAssistant": "Open assistant"
     },
     "pronunciation": {
       "title": "Pronunciation",
-      "subtitle": "Read aloud and get scored on your pronunciation."
+      "subtitle": "Read aloud and get scored on your pronunciation.",
+      "listen": "Listen",
+      "record": "Record yourself",
+      "stop": "Stop recording",
+      "recordHint": "Press once to start, then again to stop.",
+      "analysing": "Listening to your recording…",
+      "accuracy": "accuracy",
+      "heard": "We heard",
+      "expected": "Expected",
+      "tryAgain": "Try again",
+      "next": "Next word",
+      "denied": "The microphone is blocked. Allow it in your browser's settings to practise here.",
+      "micError": "Could not use the microphone.",
+      "checkError": "Could not check your recording.",
+      "loadError": "Could not load a word.",
+      "openAssistant": "Open assistant"
     },
     "conjugation": {
       "title": "Conjugation",

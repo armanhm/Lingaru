@@ -1539,11 +1539,40 @@
   "practice": {
     "dictation": {
       "title": "Dictée",
-      "subtitle": "Écoute et tape ce que tu entends."
+      "subtitle": "Écoute et tape ce que tu entends.",
+      "readyTitle": "Affûte ton oreille",
+      "readyLine": "Tu entends une phrase en français, puis tu la retapes exactement, accents compris.",
+      "start": "Commencer la dictée",
+      "startError": "Impossible de lancer la dictée.",
+      "listenTitle": "Écoute, puis tape ce que tu entends",
+      "replay": "Réécouter",
+      "typeLabel": "La phrase que tu as entendue",
+      "placeholder": "Tape la phrase en français…",
+      "check": "Vérifier",
+      "checkError": "Impossible de vérifier ta phrase.",
+      "accuracy": "Précision",
+      "next": "Phrase suivante",
+      "xpSession": "XP de la séance : {{xp}}",
+      "openAssistant": "Ouvrir l'assistant"
     },
     "pronunciation": {
       "title": "Prononciation",
-      "subtitle": "Lis à voix haute et reçois un score sur ta prononciation."
+      "subtitle": "Lis à voix haute et reçois un score sur ta prononciation.",
+      "listen": "Écouter",
+      "record": "Enregistre-toi",
+      "stop": "Arrêter l'enregistrement",
+      "recordHint": "Appuie une fois pour commencer, puis encore pour arrêter.",
+      "analysing": "On écoute ton enregistrement…",
+      "accuracy": "de précision",
+      "heard": "On a entendu",
+      "expected": "Attendu",
+      "tryAgain": "Réessayer",
+      "next": "Mot suivant",
+      "denied": "Le micro est bloqué. Autorise-le dans les réglages de ton navigateur pour t'entraîner ici.",
+      "micError": "Impossible d'utiliser le micro.",
+      "checkError": "Impossible de vérifier ton enregistrement.",
+      "loadError": "Impossible de charger un mot.",
+      "openAssistant": "Ouvrir l'assistant"
     },
     "conjugation": {
       "title": "Conjugaison",

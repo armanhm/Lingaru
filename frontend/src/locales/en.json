@@ -1029,6 +1029,8 @@
     "shelfLabel": "Topics at level {{level}}",
     "lessons_one": "{{count}} lesson",
     "lessons_other": "{{count}} lessons",
+    "lessonsDone_one": "{{done}} of {{count}} lesson done",
+    "lessonsDone_other": "{{done}} of {{count}} lessons done",
     "empty": "No {{level}} topics yet. Pick another level, or check back soon.",
     "loading": "Loading topics…",
     "error": "We could not load the topics."
@@ -1150,12 +1152,12 @@
     "loading": "Loading the notebook…",
     "error": "We could not load this topic.",
     "back": "All topics",
-    "lessons": "Lessons",
     "lessonsLabel": "Lessons in this topic",
+    "continueWith": "Continue with",
     "noLessons": "No lessons yet. Check back soon.",
     "done_one": "{{done}} of {{count}} lesson done",
     "done_other": "{{done}} of {{count}} lessons done",
-    "completed": "done",
+    "completed": "Completed",
     "count_one": "{{count}} lesson",
     "count_other": "{{count}} lessons",
     "types": {
@@ -1232,6 +1234,9 @@
     "wordCount": "{{count}} words",
     "empty": "No notes yet",
     "comingSoonForFrench": "Coming soon for French",
+    "notesLabel": "All the notes",
+    "listLabel": "The notes",
+    "error": "We could not load the notes.",
     "detail": {
       "backToList": "Back to notes",
       "noteHeader": "Note {{number}}",
@@ -1683,7 +1688,8 @@
       "pattern-chat": "Chat, the assistant",
       "pattern-settings": "Settings, profile",
       "read-lesson": "Read, a lesson",
-      "read-news": "Read, the news"
+      "read-news": "Read, the news",
+    "read-topic": "Read, a topic"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

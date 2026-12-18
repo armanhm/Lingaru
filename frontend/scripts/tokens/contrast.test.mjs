@@ -210,3 +210,23 @@ test('menu labels pass over every sky, in both looks', () => {
   }
   assert.deepEqual(failures, []);
 });
+
+// The news front page's paper (--newsprint in src/index.css) is a fixed
+// colour outside the tokens, by day (:root) and by night (.dark): the text
+// roles drawn on it hold AA on both.
+test('text on the newsprint passes by day and by night', () => {
+  const css = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
+  const paper = (selector) => {
+    const found = new RegExp(`${selector}\\s*\\{[^}]*--newsprint:\\s*(#[0-9A-Fa-f]{6})`).exec(css);
+    assert.ok(found, `no --newsprint under ${selector}`);
+    return found[1];
+  };
+  const failures = [];
+  for (const [mode, bg] of [['light', paper(':root')], ['dark', paper('\\.dark')]]) {
+    for (const fg of ['fg', 'fg-2', 'fg-3', 'err', 'pen']) {
+      const ratio = contrastRatio(tokens.semantic[fg][mode], bg);
+      if (ratio < AA) failures.push(`${mode} ${fg} on ${bg}: ${ratio.toFixed(2)} < ${AA}`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});

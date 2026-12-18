@@ -4,76 +4,46 @@ import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getTopic } from "../api/content";
 import { getTopicProgress } from "../api/progress";
-import { COVER, coverColor } from "../lib/coverColor";
-import { CheckIcon, GrammarIcon, TextIcon, VocabularyIcon } from "../components/icons";
+import { PageState } from "../components/patterns";
 import {
-  Button,
-  MarginNote,
-  SHEET_FOCUS,
-  Sheet,
-  SheetBlock,
-  SheetGap,
-  SheetHeading,
-  SheetLine,
-  SheetTitle,
-  Skeleton,
-  cx,
-} from "../components/ui";
+  ContinueCard,
+  LIBRARY_PAGE,
+  LIBRARY_SKY_LINK,
+  LibraryHeader,
+  Tile,
+  TileGrid,
+} from "../components/patterns/library";
 
 /*
- * A topic, opened: one clean sheet with a thin band in the colour the
- * notebook has on the shelf (the fixed --nb-* cover colours, shared through
- * lib/coverColor.js). The lessons are a list of links with
- * dotted leaders. Progress is fetched on its own: when it fails the lessons
- * still show, only the note and the ticks go.
+ * A topic, opened: a Library page on the sky, of one family with Topics. The
+ * way back, then the header (the French name, the progress as its line), the
+ * English name and the description, a card to continue with the first lesson
+ * not done, and the lessons in order as tiles. Progress is fetched on its
+ * own: when it fails the lessons still show, only the line, the card and the
+ * "Completed" words go.
  */
 
-// The API's lesson types and their older spellings.
+// The API's lesson types and their older spellings, as keys under topic.types.
 const TYPES = {
-  vocab: { key: "vocabulary", Icon: VocabularyIcon },
-  vocabulary: { key: "vocabulary", Icon: VocabularyIcon },
-  grammar: { key: "grammar", Icon: GrammarIcon },
-  text: { key: "text", Icon: TextIcon },
-  reading: { key: "text", Icon: TextIcon },
+  vocab: "vocabulary",
+  vocabulary: "vocabulary",
+  grammar: "grammar",
+  text: "text",
+  reading: "text",
 };
-
-function Lesson({ t, lesson, done }) {
-  const type = TYPES[lesson.type];
-  return (
-    <li className="min-w-0">
-      <Link
-        to={`/lesson/${lesson.id}`}
-        className={cx("flex min-h-11 min-w-0 items-start gap-3 py-2.5 leading-6 text-fg hover:text-accent-strong", SHEET_FOCUS)}
-      >
-        {type && <type.Icon size={20} className="mt-0.5 shrink-0 text-fg-2" />}
-        <span className="min-w-0 [overflow-wrap:anywhere]" data-testid="lesson-title">{lesson.title}</span>
-        <span
-          aria-hidden="true"
-          className="mb-2 hidden min-w-4 flex-1 self-end border-b-2 border-dotted border-pencil opacity-70 sm:block"
-        />
-        {type && <span className="ml-auto shrink-0 whitespace-nowrap text-fg-2">{t(`topic.types.${type.key}`)}</span>}
-        {done && (
-          <span className="mt-0.5 shrink-0 text-pen">
-            <CheckIcon size={18} />
-            <span className="sr-only">{t("topic.completed")}</span>
-          </span>
-        )}
-      </Link>
-    </li>
-  );
-}
 
 // Keyed by id, so moving to another topic starts from a clean state.
 export default function TopicDetail() {
   const { id } = useParams();
-  return <TopicSheet key={id} id={id} />;
+  return <TopicPage key={id} id={id} />;
 }
 
-function TopicSheet({ id }) {
+function TopicPage({ id }) {
   const { t } = useTranslation();
   const [topic, setTopic] = useState(null);
   // null: unknown (loading, or the request failed).
   const [completed, setCompleted] = useState(null);
+  const [progressFailed, setProgressFailed] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const messageRef = useRef(null);
@@ -92,7 +62,9 @@ function TopicSheet({ id }) {
       .then((res) => {
         if (live) setCompleted(new Set(res.data.completed_lesson_ids || []));
       })
-      .catch(() => {});
+      .catch(() => {
+        if (live) setProgressFailed(true);
+      });
     return () => {
       live = false;
     };
@@ -106,96 +78,80 @@ function TopicSheet({ id }) {
     setFailed(false);
     setTopic(null);
     setCompleted(null);
+    setProgressFailed(false);
     setAttempt((a) => a + 1);
   }, [markRetry]);
 
-  const back = (
-    <SheetLine>
-      <Link to="/topics" className={cx("sheet-hit relative text-fg-2 hover:text-accent-strong", SHEET_FOCUS)}>
-        {t("topic.back")}
-      </Link>
-    </SheetLine>
-  );
+  const lessons = topic?.lessons || [];
+  const typeLabel = (lesson) => (TYPES[lesson.type] ? t(`topic.types.${TYPES[lesson.type]}`) : "");
 
+  // The header's line: the progress once it is known, its room kept while it
+  // loads, none when it failed or there is nothing to count.
+  let line;
+  if (topic && lessons.length > 0 && !progressFailed) {
+    if (!completed) line = "";
+    else {
+      const done = lessons.filter((l) => completed.has(l.id)).length;
+      line = done > 0 ? t("topic.done", { done, count: lessons.length }) : t("topic.count", { count: lessons.length });
+    }
+  }
+
+  let body;
   if (failed) {
-    return (
-      <Sheet>
-        {back}
-        <SheetBlock className="mt-4">
-          <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-fg focus:outline-hidden">
-            {t("topic.error")}
+    body = <PageState kind="error" message={t("topic.error")} onRetry={retry} messageRef={messageRef} />;
+  } else if (!topic) {
+    body = <PageState kind="loading" message={t("topic.loading")} />;
+  } else {
+    const english = topic.name_en && topic.name_en !== topic.name_fr ? topic.name_en : null;
+    const next = completed && lessons.find((l) => !completed.has(l.id));
+    body = (
+      <div className="space-y-6">
+        {(english || topic.description) && (
+          <p className="m-0 max-w-prose text-body text-fg">
+            {english && <span lang="en">{english}</span>}
+            {english && topic.description && " · "}
+            {topic.description && <span>{topic.description}</span>}
           </p>
-          <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
-        </SheetBlock>
-      </Sheet>
+        )}
+        {next && (
+          <ContinueCard
+            label={t("topic.continueWith")}
+            title={next.title}
+            line={typeLabel(next) || undefined}
+            to={`/lesson/${next.id}`}
+          />
+        )}
+        {lessons.length === 0 ? (
+          <PageState kind="empty" message={t("topic.noLessons")} />
+        ) : (
+          <TileGrid label={t("topic.lessonsLabel")}>
+            {lessons.map((lesson) => {
+              const done = Boolean(completed?.has(lesson.id));
+              const status = [typeLabel(lesson), done && t("topic.completed")].filter(Boolean).join(" · ");
+              return <Tile key={lesson.id} title={lesson.title} status={status || undefined} to={`/lesson/${lesson.id}`} />;
+            })}
+          </TileGrid>
+        )}
+      </div>
     );
   }
-
-  if (!topic) {
-    return (
-      <Sheet>
-        <div role="status" aria-live="polite">
-          <span className="sr-only">{t("topic.loading")}</span>
-          <div aria-hidden="true">
-            <Skeleton className="mb-5 h-10 w-2/3 rounded-sm" />
-            <Skeleton className="mb-3 h-4 w-full rounded-sm" />
-            <Skeleton className="h-24 w-full rounded-sm" />
-          </div>
-        </div>
-      </Sheet>
-    );
-  }
-
-  const lessons = topic.lessons || [];
-  const doneCount = completed ? lessons.filter((l) => completed.has(l.id)).length : 0;
-  const note =
-    completed && lessons.length > 0 ? (
-      <MarginNote
-        full={
-          doneCount > 0
-            ? t("topic.done", { done: doneCount, count: lessons.length })
-            : t("topic.count", { count: lessons.length })
-        }
-      />
-    ) : undefined;
-  const english = topic.name_en && topic.name_en !== topic.name_fr ? topic.name_en : null;
 
   return (
-    <Sheet className="overflow-hidden">
-      <span
-        aria-hidden="true"
-        data-testid="topic-band"
-        className={cx("absolute inset-x-0 top-0 h-1.5", COVER[coverColor(topic.id)])}
-      />
-      {back}
-      <SheetTitle ref={titleRef} note={note}>{topic.name_fr}</SheetTitle>
-      {english && (
-        <SheetLine className="-mt-3 mb-2 md:-mt-5">
-          <p className="m-0 text-fg-2">{english}</p>
-        </SheetLine>
+    <div className={LIBRARY_PAGE}>
+      <div className="mb-2">
+        <Link to="/topics" className={LIBRARY_SKY_LINK}>
+          {t("topic.back")}
+        </Link>
+      </div>
+      {topic && !failed && (
+        <LibraryHeader
+          eyebrow={t("shell.places.read")}
+          title={<span lang="fr">{topic.name_fr}</span>}
+          line={line}
+          titleRef={titleRef}
+        />
       )}
-      {topic.description && (
-        <SheetLine className="mb-2">
-          <p className="m-0 text-fg-2">{topic.description}</p>
-        </SheetLine>
-      )}
-      <SheetGap />
-      <section aria-labelledby="topic-lessons">
-        <SheetHeading>
-          <span id="topic-lessons">{t("topic.lessons")}</span>
-        </SheetHeading>
-        {lessons.length === 0 ? (
-          <SheetLine>
-            <p className="m-0 text-fg-2">{t("topic.noLessons")}</p>
-          </SheetLine>
-        ) : (
-          <ol role="list" aria-label={t("topic.lessonsLabel")} className="m-0 list-none p-0">
-            {lessons.map((lesson) => (
-              <Lesson key={lesson.id} t={t} lesson={lesson} done={Boolean(completed?.has(lesson.id))} />
-            ))}
-          </ol>
-        )}
-      </section>
-    </Sheet>
+      {body}
+    </div>
   );
 }

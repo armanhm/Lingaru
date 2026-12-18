@@ -7,8 +7,9 @@ import { shellRoute } from "../../test/routeTable";
 
 const api = vi.hoisted(() => ({ getNews: vi.fn(), generateNews: vi.fn() }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
+const auth = vi.hoisted(() => ({ user: { target_level: "B2" } }));
 vi.mock("../../api/news", () => api);
-vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ user: { target_level: "B2" } }) }));
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => toast }));
 
 import News from "../News";
@@ -21,6 +22,7 @@ const ok = (articles = ARTICLES) => ({ data: { articles, topics: [] } });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  auth.user = { target_level: "B2" };
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 10, 30, 12));
   api.getNews.mockResolvedValue(ok());
@@ -129,6 +131,17 @@ describe("News front page", () => {
     await userEvent.click(within(group).getByRole("button", { name: "Monde" }));
     await waitFor(() => expect(api.getNews).toHaveBeenLastCalledWith({ topic: "world" }));
     expect(within(group).getByRole("button", { name: "Monde" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("keeps the header's line room while the learner's level is not known", async () => {
+    auth.user = {};
+    renderPage();
+    await screen.findByText("Première");
+    const header = screen.getByRole("heading", { level: 1, name: "News" }).closest("header");
+    const line = header.querySelector("h1 + p");
+    expect(line).not.toBeNull();
+    expect(line).toHaveAttribute("aria-hidden", "true");
+    expect(within(header).queryByText(/^Level/)).not.toBeInTheDocument();
   });
 
   it("keeps the masthead and the date inside the newsprint page", async () => {

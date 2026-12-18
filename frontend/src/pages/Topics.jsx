@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getTopics } from "../api/content";
 import { useAuth } from "../contexts/AuthContext";
-import { coverColor } from "../lib/coverColor";
-import { Button, FilterChips, NotebookCover, PageHeader, Shelf, Skeleton } from "../components/ui";
+import { PageState } from "../components/patterns";
+import { LIBRARY_PAGE, LibraryHeader, Tile, TileGrid } from "../components/patterns/library";
 
 // The seed content bundles C1 and C2 as one difficulty_level 5, so the two
 // share one chip. The en dash is part of the fixed label, like the CEFR names.
@@ -21,6 +21,12 @@ const levelKeyFor = (targetLevel) => {
   return LEVELS.some((l) => l.key === targetLevel) ? targetLevel : null;
 };
 
+/*
+ * Topics, a Library page on the sky: the levels are the header's chips, the
+ * topics of the chosen level a grid of tiles, each with its French name, the
+ * English one beneath, its lessons and, when the API sends the learner's
+ * progress, a bar.
+ */
 export default function Topics() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -68,58 +74,66 @@ export default function Topics() {
     [topics, level],
   );
 
-  return (
-    <div className="max-w-6xl mx-auto">
-      <PageHeader titleRef={titleRef} title={t("topics.title")} subtitle={t("topics.description")} />
+  let body;
+  if (failed) {
+    body = <PageState kind="error" message={t("topics.error")} onRetry={retry} messageRef={messageRef} />;
+  } else if (topics === null) {
+    body = <PageState kind="loading" message={t("topics.loading")} />;
+  } else if (visible.length === 0) {
+    body = <PageState kind="empty" message={t("topics.empty", { level: level.label })} />;
+  } else {
+    body = (
+      <TileGrid label={t("topics.shelfLabel", { level: level.label })}>
+        {visible.map((topic) => {
+          const count = topic.lesson_count ?? 0;
+          const known = Number.isInteger(topic.completed_lessons);
+          const english = topic.name_en && topic.name_en !== topic.name_fr ? topic.name_en : null;
+          return (
+            <Tile
+              key={topic.id}
+              title={
+                <>
+                  <span lang="fr">{topic.name_fr}</span>{" "}
+                  {english && (
+                    <span lang="en" className="block text-small font-normal text-fg-2">
+                      {english}
+                    </span>
+                  )}
+                </>
+              }
+              status={
+                known
+                  ? t("topics.lessonsDone", { done: topic.completed_lessons, count })
+                  : t("topics.lessons", { count })
+              }
+              progress={known && count > 0 ? topic.completed_lessons / count : undefined}
+              to={`/topics/${topic.id}`}
+            />
+          );
+        })}
+      </TileGrid>
+    );
+  }
 
-      {failed ? (
-        <div>
-          <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-body text-fg focus:outline-hidden">
-            {t("topics.error")}
-          </p>
-          <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
-        </div>
-      ) : topics === null ? (
-        <div role="status" aria-live="polite">
-          <span className="sr-only">{t("topics.loading")}</span>
-          <div aria-hidden="true" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {[...Array(5)].map((_, i) => (
-              <Skeleton key={i} className="aspect-[3/4] w-full rounded-lg" />
-            ))}
-          </div>
-        </div>
-      ) : (
-        <>
-          <FilterChips
-            label={t("topics.levelsLabel")}
-            options={LEVELS}
-            value={activeLevel}
-            onChange={setActiveLevel}
-            className="mb-5"
-          />
-          {visible.length === 0 ? (
-            <p className="text-body text-fg-2">{t("topics.empty", { level: level.label })}</p>
-          ) : (
-            <Shelf label={t("topics.shelfLabel", { level: level.label })}>
-              {visible.map((topic) => {
-                const known = Number.isInteger(topic.completed_lessons);
-                return (
-                  <NotebookCover
-                    key={topic.id}
-                    to={`/topics/${topic.id}`}
-                    title={topic.name_fr}
-                    subtitle={topic.name_en}
-                    meta={t("topics.lessons", { count: topic.lesson_count })}
-                    done={known ? topic.completed_lessons : 0}
-                    total={known ? topic.lesson_count : undefined}
-                    colorKey={coverColor(topic.id)}
-                  />
-                );
-              })}
-            </Shelf>
-          )}
-        </>
-      )}
+  return (
+    <div className={LIBRARY_PAGE}>
+      <LibraryHeader
+        eyebrow={t("shell.places.read")}
+        title={t("topics.title")}
+        line={t("topics.description")}
+        filters={
+          topics !== null && !failed
+            ? {
+                label: t("topics.levelsLabel"),
+                options: LEVELS.map((l) => ({ value: l.key, label: l.label })),
+                value: activeLevel,
+                onChange: setActiveLevel,
+              }
+            : undefined
+        }
+        titleRef={titleRef}
+      />
+      {body}
     </div>
   );
 }

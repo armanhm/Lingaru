@@ -74,6 +74,25 @@ const FRONT_PAGE = [
 ];
 const frontPage = (topic) => ({ articles: topic ? FRONT_PAGE.filter((a) => a.topic === topic) : FRONT_PAGE, topics: [] });
 
+// A made-up topic (/topics/4), the lesson's own: six lessons of every type,
+// two of them done (not the first two in a row), so the continue card leads
+// to the second. Some titles are long, so the tiles show their shared height.
+const TOPIC = {
+  id: 4,
+  name_fr: "Les courses",
+  name_en: "Shopping",
+  description: "Words for the market, the bakery and the supermarket: buying, asking a price and paying.",
+  difficulty_level: 2,
+  lessons: [
+    { id: 11, title: "Les commerces du quartier", type: "vocab" },
+    { id: 12, title: "Au marché du samedi", type: "text" },
+    { id: 13, title: "L'article partitif : du, de la, des", type: "grammar" },
+    { id: 14, title: "Combien ça coûte ?", type: "vocab" },
+    { id: 15, title: "Demander poliment : je voudrais, est-ce que je pourrais avoir", type: "grammar" },
+    { id: 16, title: "Une liste de courses", type: "text" },
+  ],
+};
+
 // The words the learner has saved already, folded as the backend folds them.
 const SAVED = new Set(["le panier", "the basket"]);
 const fold = (word) => String(word || "").normalize("NFC").replace(/\u2019/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
@@ -84,6 +103,8 @@ const askedWords = (params) =>
 export const readRoutes = [
   { method: "get", path: "/news/", reply: ({ params }) => frontPage(params?.topic) },
   { method: "get", path: "/content/lessons/12/", reply: () => LESSON },
+  { method: "get", path: "/content/topics/4/", reply: () => TOPIC },
+  { method: "get", path: "/progress/topics/4/", reply: () => ({ topic_id: 4, total_lessons: 6, completed_lessons: 2, completed_lesson_ids: [11, 13] }) },
   { method: "get", path: "/progress/srs/cards/saved/", reply: ({ params }) => ({ saved: askedWords(params).filter((w) => SAVED.has(fold(w))) }) },
   { method: "post", path: "/progress/srs/cards/", reply: () => ({ id: 1, saved: true, created: true }) },
 ];

@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
+import { shellRoute } from "../../test/routeTable";
 
 const api = vi.hoisted(() => ({ getTopic: vi.fn(), getTopicProgress: vi.fn() }));
 vi.mock("../../api/content", () => ({ getTopic: api.getTopic }));
@@ -43,6 +44,18 @@ afterEach(async () => {
 });
 
 describe("TopicDetail", () => {
+  it("sits on the sky as a Library page", async () => {
+    expect(shellRoute("topics/:id")).toEqual({ element: "<Surface sky><TopicDetail /></Surface>", inGroup: false });
+    const { container } = renderPage();
+    const title = await screen.findByRole("heading", { level: 1, name: "Les repas" });
+    expect(container.firstChild).toHaveClass("max-w-6xl");
+    const header = title.closest("header");
+    expect(within(header).getByText("Read")).toBeInTheDocument();
+    const back = screen.getByRole("link", { name: "All topics" });
+    expect(back).toHaveAttribute("href", "/topics");
+    expect(back.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("shows the French name as the title, the English beneath and the description", async () => {
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Les repas" })).toBeInTheDocument();
@@ -58,16 +71,28 @@ describe("TopicDetail", () => {
     expect(screen.getAllByText("Food")).toHaveLength(1);
   });
 
-  it("draws a band in the topic's cover colour at the top of the sheet", async () => {
+  it("notes how many lessons are done as the header's line", async () => {
     renderPage();
-    await screen.findByRole("heading", { level: 1 });
-    // coverColor(2) is "brick"
-    expect(screen.getByTestId("topic-band")).toHaveClass("bg-(--nb-brick)");
+    const note = await screen.findByText("2 of 3 lessons done");
+    expect(note.closest("header")).toContainElement(screen.getByRole("heading", { level: 1 }));
   });
 
-  it("notes how many lessons are done beside the title", async () => {
+  it("offers to continue with the first lesson not done", async () => {
     renderPage();
-    expect(await screen.findByText("2 of 3 lessons done")).toBeInTheDocument();
+    const card = await screen.findByRole("link", { name: /^Continue with Partitive articles/ });
+    expect(card).toHaveAttribute("href", "/lesson/12");
+  });
+
+  it("offers no continue card when progress failed or every lesson is done", async () => {
+    api.getTopicProgress.mockResolvedValue({ data: { completed_lesson_ids: [11, 12, 13] } });
+    const { unmount } = renderPage();
+    await screen.findByText("3 of 3 lessons done");
+    expect(screen.queryByRole("link", { name: /^Continue with/ })).not.toBeInTheDocument();
+    unmount();
+    api.getTopicProgress.mockRejectedValue(new Error("boom"));
+    renderPage();
+    await screen.findByRole("list", { name: /lessons/i });
+    expect(screen.queryByRole("link", { name: /^Continue with/ })).not.toBeInTheDocument();
   });
 
   it("notes the lesson count when none is done, and nothing when progress failed", async () => {
@@ -82,25 +107,26 @@ describe("TopicDetail", () => {
     expect(screen.queryByText("3 lessons")).not.toBeInTheDocument();
   });
 
-  it("lists the lessons in order as links with type and ticks, without descriptions", async () => {
+  it("lists the lessons in order as links with type and Completed, without descriptions", async () => {
     renderPage();
     const list = await screen.findByRole("list", { name: /lessons/i });
     const links = within(list).getAllByRole("link");
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/lesson/11", "/lesson/12", "/lesson/13"]);
     expect(links[0]).toHaveTextContent("At the table");
-    expect(links[0]).toHaveTextContent("Vocabulary");
-    expect(links[1]).toHaveTextContent("Grammar");
-    expect(links[2]).toHaveTextContent("Text");
-    expect(links[0]).toHaveTextContent(/done/i);
-    expect(links[1]).not.toHaveTextContent(/done/i);
-    expect(links[2]).toHaveTextContent(/done/i);
+    expect(links[0]).toHaveAccessibleName("At the table Vocabulary · Completed");
+    expect(links[1]).toHaveAccessibleName("Partitive articles Grammar");
+    expect(links[2]).toHaveAccessibleName("A menu Text · Completed");
+    for (const link of links) expect(within(link).queryByRole("progressbar")).not.toBeInTheDocument();
     expect(screen.queryByText(/LESSON-DESC/)).not.toBeInTheDocument();
   });
 
   it("lets a lesson title wrap instead of truncating", async () => {
     renderPage();
     await screen.findByRole("list", { name: /lessons/i });
-    for (const title of screen.getAllByTestId("lesson-title")) expect(title).not.toHaveClass("truncate");
+    const list = screen.getByRole("list", { name: /lessons/i });
+    for (const title of ["At the table", "Partitive articles", "A menu"]) {
+      expect(within(list).getByText(title)).not.toHaveClass("truncate");
+    }
   });
 
   it("still lists the lessons when the progress request fails, without note or ticks", async () => {
@@ -109,7 +135,7 @@ describe("TopicDetail", () => {
     const list = await screen.findByRole("list", { name: /lessons/i });
     expect(within(list).getAllByRole("link")).toHaveLength(3);
     expect(screen.queryByText(/lessons done/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/^done$/i)).not.toBeInTheDocument();
+    expect(within(list).queryByText(/Completed/)).not.toBeInTheDocument();
   });
 
   it("shows a message and Retry when the topic request fails, and retries", async () => {
@@ -132,5 +158,7 @@ describe("TopicDetail", () => {
     await i18n.changeLanguage("fr");
     renderPage();
     expect(await screen.findByText("2 sur 3 leçons terminées")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Continuer avec Partitive articles/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "At the table Vocabulaire · Terminée" })).toBeInTheDocument();
   });
 });

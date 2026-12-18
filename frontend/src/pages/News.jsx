@@ -85,7 +85,7 @@ export default function News() {
       <LibraryHeader
         eyebrow={t("shell.places.read")}
         title={t("news.pageTitle")}
-        line={level ? t("news.levelLine", { level }) : undefined}
+        line={level ? t("news.levelLine", { level }) : ""}
         filters={{ options: TOPIC_OPTIONS, value: topic, onChange: setTopic, label: t("news.filtersLabel") }}
         titleRef={titleRef}
       />

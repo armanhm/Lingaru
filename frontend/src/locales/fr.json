@@ -1024,12 +1024,14 @@
   },
   "topics": {
     "title": "Sujets",
-    "description": "Choisissez un cahier pour l'ouvrir : des leçons de vocabulaire, de grammaire et de culture.",
+    "description": "Choisis un cahier pour l'ouvrir : des leçons de vocabulaire, de grammaire et de culture.",
     "levelsLabel": "Niveau",
     "shelfLabel": "Sujets du niveau {{level}}",
     "lessons_one": "{{count}} leçon",
     "lessons_other": "{{count}} leçons",
-    "empty": "Pas encore de sujets de niveau {{level}}. Choisissez un autre niveau, ou revenez bientôt.",
+    "lessonsDone_one": "{{done}} sur {{count}} leçon terminée",
+    "lessonsDone_other": "{{done}} sur {{count}} leçons terminées",
+    "empty": "Pas encore de sujets de niveau {{level}}. Choisis un autre niveau, ou reviens bientôt.",
     "loading": "Chargement des sujets…",
     "error": "Impossible de charger les sujets."
   },
@@ -1150,12 +1152,12 @@
     "loading": "Ouverture du cahier…",
     "error": "Nous n'avons pas pu charger ce sujet.",
     "back": "Tous les sujets",
-    "lessons": "Leçons",
     "lessonsLabel": "Leçons de ce sujet",
-    "noLessons": "Pas encore de leçons. Revenez bientôt.",
+    "continueWith": "Continuer avec",
+    "noLessons": "Pas encore de leçons. Reviens bientôt.",
     "done_one": "{{done}} sur {{count}} leçon terminée",
     "done_other": "{{done}} sur {{count}} leçons terminées",
-    "completed": "terminée",
+    "completed": "Terminée",
     "count_one": "{{count}} leçon",
     "count_other": "{{count}} leçons",
     "types": {
@@ -1232,6 +1234,9 @@
     "wordCount": "{{count}} mots",
     "empty": "Pas encore de notes",
     "comingSoonForFrench": "Bientôt disponible pour le français",
+    "notesLabel": "Toutes les notes",
+    "listLabel": "Les notes",
+    "error": "Nous n'avons pas pu charger les notes.",
     "detail": {
       "backToList": "Retour aux notes",
       "noteHeader": "Note {{number}}",
@@ -1683,7 +1688,8 @@
       "pattern-chat": "Discussion, l'assistant",
       "pattern-settings": "Paramètres, profil",
       "read-lesson": "Lire, une leçon",
-      "read-news": "Lire, les actualités"
+      "read-news": "Lire, les actualités",
+    "read-topic": "Lire, un sujet"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

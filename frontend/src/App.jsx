@@ -102,7 +102,6 @@ export default function App({ sky = null }) {
           <Route path="today/review" element={<Surface><Review /></Surface>} />
           <Route path="report" element={<Surface><Report /></Surface>} />
           <Route path="progress" element={<Surface><Progress /></Surface>} />
-          <Route path="topics/:id" element={<Surface><TopicDetail /></Surface>} />
           <Route path="grammar/library" element={<Surface><GrammarLibrary /></Surface>} />
           <Route path="grammar/topics/:slug" element={<Surface><GrammarTopic /></Surface>} />
           {/* The pattern pilots sit on the sky, outside the column: the news
@@ -116,10 +115,13 @@ export default function App({ sky = null }) {
           <Route path="our-notes/:id" element={<Surface sky><OurNotesDetail /></Surface>} />
           <Route path="dictionary" element={<Surface sky><Dictionary /></Surface>} />
           {/* Read's pages on the Library pattern, on the sky: the news front
-             page, Discover and Documents. */}
+             page, Discover, Documents, Topics and a topic, and Our notes. */}
           <Route path="news" element={<Surface sky><News /></Surface>} />
           <Route path="discover" element={<Surface sky><Discover /></Surface>} />
           <Route path="documents" element={<Surface sky><Documents /></Surface>} />
+          <Route path="topics" element={<Surface sky><Topics /></Surface>} />
+          <Route path="topics/:id" element={<Surface sky><TopicDetail /></Surface>} />
+          <Route path="our-notes" element={<Surface sky><OurNotes /></Surface>} />
           <Route path="grammar" element={<Surface sky><GrammarHub /></Surface>} />
           <Route path="assistant" element={<Surface sky fill><Assistant /></Surface>} />
           {/* Settings (the Settings pilot): /settings is the section list on a
@@ -133,7 +135,6 @@ export default function App({ sky = null }) {
           {/* The rest keep the padded column inside the sheet: one plain
              Surface for the group. */}
           <Route element={<Surface><ColumnPage /></Surface>}>
-            <Route path="topics" element={<Topics />} />
             <Route path="practice/quiz/random" element={<RandomQuiz />} />
             <Route path="practice/quiz/:lessonId" element={<Quiz />} />
             <Route path="practice/dictation" element={<Dictation />} />
@@ -142,7 +143,6 @@ export default function App({ sky = null }) {
             <Route path="agents/:slug" element={<AgentRun />} />
             <Route path="practice/conjugation" element={<ConjugationDrill />} />
             <Route path="progress/mistakes" element={<MistakeJournal />} />
-            <Route path="our-notes" element={<OurNotes />} />
             <Route path="our-notes/review" element={<OurNotesReview />} />
             <Route path="our-notes/review/:id" element={<OurNotesReview />} />
             <Route path="my-notes" element={<MyNotes />} />

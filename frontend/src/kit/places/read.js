@@ -4,4 +4,5 @@
 export const READ_SCREENS = [
   { id: "read-lesson", route: "/lesson/12", learner: "fr" },
   { id: "read-news", route: "/news", learner: "fr" },
+  { id: "read-topic", route: "/topics/4", learner: "fr" },
 ];

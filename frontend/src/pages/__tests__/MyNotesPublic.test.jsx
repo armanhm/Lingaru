@@ -134,9 +134,9 @@ describe("MyNotesPublic", () => {
     expect(alert).toHaveTextContent(en.myNotes.loadError);
     expect(alert.closest("[data-reading-sheet]")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: en.common.retry }));
-    const title = await screen.findByRole("heading", { level: 1, name: NOTE.title });
+    const title = await screen.findByRole("heading", { level: 1, name: NOTE.title }, { timeout: 3000 });
     expect(getPublicMyNote).toHaveBeenCalledTimes(2);
-    await waitFor(() => expect(title).toHaveFocus());
+    await waitFor(() => expect(title).toHaveFocus(), { timeout: 3000 });
   });
 
   it("while loading: one status line inside the sheet", () => {

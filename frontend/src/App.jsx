@@ -105,6 +105,11 @@ export default function App({ sky = null }) {
           <Route path="progress/mistakes" element={<Surface sky><MistakeJournal /></Surface>} />
           <Route path="my-notes" element={<Surface sky><MyNotes /></Surface>} />
           <Route path="my-notes/public/:id" element={<Surface sky><MyNotesPublic /></Surface>} />
+          {/* The note editor (Settings rows and blocks): the same element at
+             both addresses, so a new note moving to /my-notes/:id keeps the
+             editor mounted (MyNotesEdit.jsx). */}
+          <Route path="my-notes/new" element={<Surface sky><MyNotesEdit key="my-note-editor" /></Surface>} />
+          <Route path="my-notes/:id" element={<Surface sky><MyNotesEdit key="my-note-editor" /></Surface>} />
           <Route path="topics/:id" element={<Surface><TopicDetail /></Surface>} />
           <Route path="lesson/:id" element={<Surface><LessonDetail /></Surface>} />
           <Route path="grammar/library" element={<Surface><GrammarLibrary /></Surface>} />
@@ -143,8 +148,6 @@ export default function App({ sky = null }) {
             <Route path="our-notes/review" element={<OurNotesReview />} />
             <Route path="our-notes/review/:id" element={<OurNotesReview />} />
             <Route path="our-notes/:id" element={<OurNotesDetail />} />
-            <Route path="my-notes/new" element={<MyNotesEdit key="my-note-editor" />} />
-            <Route path="my-notes/:id" element={<MyNotesEdit key="my-note-editor" />} />
             <Route path="mini-games" element={<MiniGames />} />
             <Route path="mini-games/word-scramble" element={<WordScramble />} />
             <Route path="mini-games/match-pairs" element={<MatchPairs />} />

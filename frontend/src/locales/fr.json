@@ -1273,7 +1273,18 @@
     "pageSubtitle": "Ton espace de pratique privé : grammaire, dialogues, vocabulaire, tout ce que tu étudies.",
     "newSession": "Nouvelle session",
     "searchPlaceholder": "Chercher dans tes notes…",
-    "toolbar": { "quote": "Citation", "link": "Lien" },
+    "toolbar": {
+      "quote": "Citation",
+      "link": "Lien",
+      "bold": "Gras",
+      "italic": "Italique",
+      "strike": "Barré",
+      "h1": "Titre 1",
+      "h2": "Titre 2",
+      "h3": "Titre 3",
+      "bullets": "Liste à puces",
+      "numbered": "Liste numérotée"
+    },
     "favoriteBadge": "Favori",
     "favoritesOnly": "Favoris",
     "languageAll": "Toutes",
@@ -1299,7 +1310,7 @@
     "saving": "Enregistrement…",
     "savedRelative": "Enregistré · {{time}}",
     "publicToggle": "Partager avec tous",
-    "publicHint": "Tout utilisateur ayant le lien peut consulter votre session (lecture seule).",
+    "publicHint": "Toute personne qui a le lien peut lire ta session, sans la modifier.",
     "copyShareLink": "Copier le lien",
     "copied": "Copié !",
     "loadError": "Impossible de charger cette session.",
@@ -1312,6 +1323,21 @@
     "tagsLabel": "Tags",
     "listLabel": "Notes",
     "favoritesLabel": "Notes favorites",
+    "edit": {
+      "newTitle": "Nouvelle note",
+      "title": "Modifier la note",
+      "loading": "Chargement de la note…",
+      "saveError": "Pas enregistré. Réessaie avec Enregistrer.",
+      "details": "Détails",
+      "titleLabel": "Titre",
+      "favorite": "Favori",
+      "body": "Note",
+      "bodyLabel": "La note, en Markdown",
+      "viewLabel": "Éditeur ou aperçu",
+      "removeTag": "Retirer {{tag}}",
+      "deleteTitle": "Supprimer cette note",
+      "deleteHint": "C'est définitif."
+    },
     "public": {
       "loading": "Chargement de la note…",
       "missing": "Cette note n'est pas partagée, ou elle n'existe plus.",
@@ -1320,12 +1346,12 @@
       "tagsLabel": "Tags",
       "signUp": "D'autres sessions comme celle-ci t'attendent : inscris-toi sur Lingaru"
     },
-    "bodyPlaceholder": "Écrivez votre session ici. Markdown pris en charge, essayez # titres, **gras**, tableaux, blocs de code…",
+    "bodyPlaceholder": "Écris ta session ici. Markdown pris en charge : essaie # titres, **gras**, tableaux, blocs de code…",
     "preview": "Aperçu",
     "editor": "Éditeur",
     "ai": {
       "aiButton": "IA",
-      "aiActionRequiresSave": "Enregistrez la session avant d'utiliser l'IA",
+      "aiActionRequiresSave": "Enregistre la session avant d'utiliser l'IA",
       "categoryTransform": "Transformer",
       "categoryGenerate": "Générer",
       "suggestedTagsLabel": "Tags suggérés",
@@ -1353,7 +1379,7 @@
       "practiceQuestionsDescription": "3 questions avec réponses",
       "suggestTagsDescription": "Suggère 3 à 5 tags du contenu",
       "errors": {
-        "aiFailed": "Échec de la requête IA. Réessayez."
+        "aiFailed": "Échec de la requête IA. Réessaie."
       }
     }
   },

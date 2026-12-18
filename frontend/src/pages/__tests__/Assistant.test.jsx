@@ -184,6 +184,25 @@ describe("Assistant on the sky", () => {
 });
 
 describe("Assistant: recent chats", () => {
+  it("sends nothing while a chat opens", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await resumed();
+    let open;
+    api.getConversation.mockImplementation(
+      (id) => new Promise((resolve) => { open = () => resolve({ data: { id, messages: structuredClone(THREADS[id]) } }); }),
+    );
+    const side = screen.getByRole("navigation", { name: en.assistant.recentSessions });
+    await user.click(within(side).getByRole("button", { name: "Au café" }));
+    await user.type(field(), "Un thé aussi.{Enter}");
+    expect(api.sendChatMessage).not.toHaveBeenCalled();
+
+    open();
+    expect(await within(log()).findByText("Tout de suite !")).toBeInTheDocument();
+    await user.type(field(), "{Enter}");
+    expect(api.sendChatMessage).toHaveBeenCalledWith("Un thé aussi.", "conversation", 2);
+  });
+
   it("show as the side list on wide screens", async () => {
     const user = userEvent.setup();
     renderPage();

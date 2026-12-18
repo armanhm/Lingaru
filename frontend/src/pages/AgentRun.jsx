@@ -94,6 +94,9 @@ export default function AgentRun() {
   // Counts the runs shown (the agent loaded, a session opened or started): an
   // answer that comes back after the learner moved on changes nothing.
   const runRef = useRef(0);
+  // The run number of a session being opened: while it is the current run,
+  // nothing is sent (the message would go to the session being left).
+  const resumingRef = useRef(null);
 
   const messagesEndRef = useRef(null);
   const titleRef = useRef(null);
@@ -141,8 +144,10 @@ export default function AgentRun() {
 
   const handleSend = useCallback(async (textOverride) => {
     const trimmed = (textOverride ?? input).trim();
-    // Nothing goes while a new session starts: it would empty the thread.
-    if (!trimmed || sending || startingRef.current || !agent) return;
+    // Nothing goes while a session starts or opens: the message would go to
+    // the session being left and the new one would replace it.
+    if (!trimmed || sending || !agent) return;
+    if (startingRef.current || resumingRef.current === runRef.current) return;
 
     setError(null);
     setSending(true);
@@ -183,15 +188,20 @@ export default function AgentRun() {
       if (run !== runRef.current) return;
       setConversationId(res.data.conversation_id);
       setMessages([]);
-      // Refresh runs list
-      const runsRes = await getAgentRuns(agent.slug);
-      if (run !== runRef.current) return;
-      setRuns(runsRes.data || []);
     } catch {
       if (run === runRef.current) setError(t("agentRun.newSessionError"));
+      return;
     } finally {
       startingRef.current = false;
       setStarting(false);
+    }
+    // Refresh runs list: the session has started, so a list that will not
+    // load says nothing (the side list keeps the one it had).
+    try {
+      const runsRes = await getAgentRuns(agent.slug);
+      if (run === runRef.current) setRuns(runsRes.data || []);
+    } catch {
+      // The earlier list stays.
     }
   }, [agent, sending, t]);
 
@@ -199,17 +209,23 @@ export default function AgentRun() {
     if (!run?.conversation_id) return;
     runRef.current += 1;
     const shown = runRef.current;
+    resumingRef.current = shown;
     // A message on its way belongs to the session being left.
     setSending(false);
     try {
       const res = await getConversation(run.conversation_id);
       if (shown !== runRef.current) return;
+      // A new run number for the session shown: nothing sent before it lands here.
+      runRef.current += 1;
+      setSending(false);
       setMessages(res.data.messages || []);
       setConversationId(run.conversation_id);
       setShownRun((n) => n + 1);
       setError(null);
     } catch {
       if (shown === runRef.current) setError(t("agentRun.resumeError"));
+    } finally {
+      if (resumingRef.current === shown) resumingRef.current = null;
     }
   }, [t]);
 
@@ -221,7 +237,7 @@ export default function AgentRun() {
   const lang = i18n.resolvedLanguage || i18n.language;
   const runDate = (value) =>
     new Date(value).toLocaleDateString(lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const runTitle = (r) => r.title || t("assistant.drawer.untitled");
+  const runTitle = (r) => r.title || t("agentRun.untitled");
 
   const bar = (
     <AgentRunBar

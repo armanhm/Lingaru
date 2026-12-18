@@ -905,7 +905,9 @@
     "newSessionError": "Impossible de démarrer une nouvelle session.",
     "resumeError": "Impossible de charger cette session.",
     "noSessions": "Aucune session pour l'instant.",
-    "sessionMeta": "{{date}}, {{count}} messages",
+    "sessionMeta_one": "{{date}}, {{count}} message",
+    "sessionMeta_other": "{{date}}, {{count}} messages",
+    "untitled": "Session sans titre",
     "tip": "Tape <code>@{{slug}}</code> dans l'<assistant>Assistant</assistant> pour appeler cet agent en pleine conversation."
   },
 

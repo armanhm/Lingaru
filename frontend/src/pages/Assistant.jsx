@@ -150,6 +150,9 @@ export default function Assistant() {
   // comes back after the learner moved on (a reply, a conversation opened
   // before another) changes nothing.
   const threadRef = useRef(0);
+  // The thread number of a conversation being opened: while it is the
+  // current thread, nothing is sent (it would go to the chat being left).
+  const openingRef = useRef(null);
 
   // Memory helpers
   const refreshMemoryCount = async () => {
@@ -214,6 +217,7 @@ export default function Assistant() {
     stopCorrections();
     threadRef.current += 1;
     const thread = threadRef.current;
+    openingRef.current = thread;
     try {
       const res = await getConversation(id);
       if (thread !== threadRef.current) return;
@@ -227,6 +231,8 @@ export default function Assistant() {
       if (lastMine?.correction_status === "pending" && lastMine.id != null) watchCorrections(lastMine.id);
     } catch {
       if (thread === threadRef.current) setError(t("assistant.errors.loadConversation"));
+    } finally {
+      if (openingRef.current === thread) openingRef.current = null;
     }
   }, [t, stopCorrections, watchCorrections]);
 
@@ -256,6 +262,7 @@ export default function Assistant() {
   const handleSend = useCallback(async () => {
     const trimmed = input.trim();
     if (loading) return;
+    if (openingRef.current === threadRef.current) return;
     if (!trimmed && !imageFile) return;
     setError(null);
     setLoading(true);

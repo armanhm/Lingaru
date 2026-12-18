@@ -905,7 +905,9 @@
     "newSessionError": "A new session could not start.",
     "resumeError": "That session could not be loaded.",
     "noSessions": "No sessions yet.",
-    "sessionMeta": "{{date}}, {{count}} messages",
+    "sessionMeta_one": "{{date}}, {{count}} message",
+    "sessionMeta_other": "{{date}}, {{count}} messages",
+    "untitled": "Untitled session",
     "tip": "Type <code>@{{slug}}</code> in the <assistant>Assistant</assistant> to call this agent during a conversation."
   },
 

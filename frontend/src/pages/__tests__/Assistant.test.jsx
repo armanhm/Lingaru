@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import en from "../../locales/en.json";
+import fr from "../../locales/fr.json";
 
 /*
  * The Assistant on the Chat pattern. The API, the memory notes and the
@@ -505,5 +506,17 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     expect(api.sendImageQuery).toHaveBeenCalledWith(photo, "", 3);
     expect(await within(log()).findByText("C'est une boulangerie.")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("boulangerie.png")).toBeNull());
+  });
+});
+
+describe("Assistant: French copy", () => {
+  it("speaks to the learner as tu everywhere in the assistant namespace", () => {
+    const strings = [];
+    const walk = (node) =>
+      Object.values(node).forEach((v) => (typeof v === "string" ? strings.push(v) : walk(v)));
+    walk(fr.assistant);
+    expect(strings.length).toBeGreaterThan(50);
+    expect(strings.filter((s) => /(^|[^\p{L}])(vous|votre|vos)(?![\p{L}])/iu.test(s))).toEqual([]);
+    expect(fr.assistant.bubble.you).toBe(fr.agentRun.you);
   });
 });

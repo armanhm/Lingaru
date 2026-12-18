@@ -781,22 +781,22 @@
       "conversation": {
         "label": "Conversation",
         "description": "Pratique libre avec un tuteur",
-        "tagline": "Discutez librement en français, Claire vous corrigera au fil de la conversation."
+        "tagline": "Discute librement en français, Claire te corrigera au fil de la conversation."
       },
       "grammar_correction": {
         "label": "Correction",
-        "description": "Faites corriger un texte français",
-        "tagline": "Collez un texte français, Claire le corrigera et vous expliquera chaque erreur."
+        "description": "Fais corriger un texte français",
+        "tagline": "Colle un texte français, Claire le corrigera et t'expliquera chaque erreur."
       },
       "grammar_explanation": {
         "label": "Explication grammaire",
         "description": "Comprendre un point de grammaire",
-        "tagline": "Posez une question de grammaire, Claire vous l'explique avec des exemples concrets."
+        "tagline": "Pose une question de grammaire, Claire te l'explique avec des exemples concrets."
       },
       "roleplay": {
         "label": "Roleplay",
         "description": "Mise en situation guidée",
-        "tagline": "Choisissez une scène et jouez-la avec Claire dans la peau d'un personnage."
+        "tagline": "Choisis une scène et joue-la avec Claire dans la peau d'un personnage."
       }
     },
     "drawer": {
@@ -815,11 +815,11 @@
       "activeScenario": "Scénario actif",
       "erreursTitle": "Corrections · cette session",
       "erreursCount": "Erreurs",
-      "noMistakes": "Pas d'erreur détectée pour l'instant. Continuez à écrire, vos corrections apparaîtront ici."
+      "noMistakes": "Pas d'erreur détectée pour l'instant. Continue à écrire, tes corrections apparaîtront ici."
     },
     "bubble": {
-      "you": "Vous",
-      "withDocs": "Avec vos documents",
+      "you": "Toi",
+      "withDocs": "Avec tes documents",
       "correctionOne": "{{count}} correction",
       "correctionOther": "{{count}} corrections"
     },
@@ -837,22 +837,22 @@
       "stopRecording": "Arrêter l'enregistrement",
       "translate": "Traduire",
       "send": "Envoyer",
-      "recordingHint": "Enregistrement… cliquez le micro pour arrêter.",
-      "footerHelpPrefix": "Entrée pour envoyer · Shift+Entrée pour une nouvelle ligne · tapez ",
+      "recordingHint": "Enregistrement… clique sur le micro pour arrêter.",
+      "footerHelpPrefix": "Entrée pour envoyer · Shift+Entrée pour une nouvelle ligne · tape ",
       "footerHelpSuffix": " pour invoquer un agent ·",
       "agentsGallery": "galerie d'agents →"
     },
     "placeholders": {
-      "imageQuestion": "Posez une question sur l'image (optionnel)…",
-      "grammarCorrection": "Collez un texte français à corriger…",
-      "grammarExplanation": "Posez une question de grammaire…",
-      "roleplayDefault": "Dites quelque chose en français pour démarrer la scène…",
-      "conversation": "Écrivez en français… Claire vous corrigera gentiment."
+      "imageQuestion": "Pose une question sur l'image (optionnel)…",
+      "grammarCorrection": "Colle un texte français à corriger…",
+      "grammarExplanation": "Pose une question de grammaire…",
+      "roleplayDefault": "Dis quelque chose en français pour démarrer la scène…",
+      "conversation": "Écris en français… Claire te corrigera gentiment."
     },
     "empty": {
       "scenarioEyebrow": "Mise en situation",
-      "startScene": "Pour commencer la scène, essayez :",
-      "tryThese": "Essayez l'une de ces phrases"
+      "startScene": "Pour commencer la scène, essaie :",
+      "tryThese": "Essaie l'une de ces phrases"
     },
     "header": {
       "conversations": "Conversations",
@@ -867,7 +867,7 @@
       "imageAnalysis": "Échec de l'analyse de l'image.",
       "sendFailed": "Échec de l'envoi du message.",
       "voiceFailed": "Échec de l'envoi vocal.",
-      "micDenied": "Microphone refusé. Autorisez l'accès pour parler.",
+      "micDenied": "Microphone refusé. Autorise l'accès pour parler.",
       "dismissFailed": "Impossible de retirer cette correction. Réessaie."
     },
     "placeholderBubble": {

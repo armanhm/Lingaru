@@ -124,6 +124,43 @@ describe("useSaveWords", () => {
     expect(result.current.saveAction(CAR).note).toBeFalsy();
   });
 
+  it("a busy or failed word does not carry to another page", async () => {
+    const pending = deferred();
+    h.saveWordToFlashcards.mockRejectedValueOnce(new Error("offline")).mockReturnValueOnce(pending.promise);
+    const { result, rerender } = renderSave();
+    // On page 7: the car fails, the train is still saving.
+    await act(async () => {
+      await result.current.saveAction(CAR).onClick(CAR, SENTENCE);
+    });
+    act(() => {
+      result.current.saveAction(TRAIN).onClick(TRAIN, SENTENCE);
+    });
+    expect(result.current.saveAction(CAR).state).toBe("error");
+    expect(result.current.saveAction(TRAIN).state).toBe("busy");
+
+    // Another page with the same words starts with every word ready.
+    rerender({ words: WORDS, source: "lesson", sourceId: 12 });
+    for (const item of [CAR, TRAIN]) {
+      expect(result.current.saveAction(item)).toMatchObject({ label: en.reading.saveToFlashcards, state: "ready" });
+      expect(result.current.saveAction(item).note).toBeFalsy();
+    }
+    // It asks which of its words are saved, and its own save of the train is
+    // sent, though the first page's is still running.
+    await waitFor(() => expect(h.getSavedWords).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      await result.current.saveAction(CAR).onClick(CAR, SENTENCE);
+    });
+    expect(h.saveWordToFlashcards).toHaveBeenLastCalledWith(expect.objectContaining({ word: "la voiture", source: "lesson", sourceId: 12 }));
+    expect(result.current.saveAction(CAR).state).toBe("done");
+
+    // The first page's save of the train ending late changes nothing here.
+    await act(async () => {
+      pending.resolve({ data: { id: 3, saved: true, created: true } });
+      await pending.promise;
+    });
+    expect(result.current.saveAction(TRAIN).state).toBe("ready");
+  });
+
   it("a failed saved-list leaves every word ready", async () => {
     h.getSavedWords.mockRejectedValue(new Error("offline"));
     const { result } = renderSave();

@@ -3,13 +3,22 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { addNoteToSrs, generateNoteQuiz } from "../../api/notes";
 import { useToast } from "../../contexts/ToastContext";
+import { SpinnerIcon } from "../icons";
+import { cx } from "../ui";
+import { READING_TOOL } from "../patterns/reading";
+
+// A running action: the pill keeps its look, with a turning spinner.
+const BUSY = "disabled:cursor-progress";
 
 function Spinner() {
-  return (
-    <span className="w-3.5 h-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-  );
+  return <SpinnerIcon mono size={16} className="animate-spin motion-reduce:animate-none" />;
 }
 
+/*
+ * The actions under an Our notes page, as round reading tools: add the
+ * note's words to the flashcards, or make a practice quiz from them. A
+ * failure is one line in the error colour under the row.
+ */
 export default function NoteActions({ noteId }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -58,48 +67,30 @@ export default function NoteActions({ noteId }) {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={handleAddToSrs}
-          disabled={addingSrs}
-          className="btn-secondary btn-md w-full justify-center"
-        >
+    <div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={handleAddToSrs} disabled={addingSrs} className={cx(READING_TOOL, BUSY)}>
           {addingSrs ? (
             <>
-              <span className="w-3.5 h-3.5 rounded-full border-2 border-surface-400/40 border-t-surface-700 dark:border-t-surface-200 animate-spin" />
+              <Spinner />
               {t("ourNotes.actions.addingToSrs")}
             </>
           ) : (
-            <>
-              {t("ourNotes.actions.addToSrs")}
-            </>
+            t("ourNotes.actions.addToSrs")
           )}
         </button>
-        <button
-          type="button"
-          onClick={handleGenerateQuiz}
-          disabled={generatingQuiz}
-          className="btn-primary btn-md w-full justify-center"
-        >
+        <button type="button" onClick={handleGenerateQuiz} disabled={generatingQuiz} className={cx(READING_TOOL, BUSY)}>
           {generatingQuiz ? (
             <>
               <Spinner />
               {t("ourNotes.actions.generatingQuiz")}
             </>
           ) : (
-            <>
-              {t("ourNotes.actions.generateQuiz")}
-            </>
+            t("ourNotes.actions.generateQuiz")
           )}
         </button>
       </div>
-      {error && (
-        <div className="rounded-xl border border-danger-200 dark:border-danger-900/40 bg-danger-50 dark:bg-danger-900/20 text-danger-700 dark:text-danger-300 text-sm px-4 py-2.5">
-          {error}
-        </div>
-      )}
+      {error && <p className="m-0 mt-3 text-small text-err">{error}</p>}
     </div>
   );
 }

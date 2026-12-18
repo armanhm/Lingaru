@@ -1,0 +1,4 @@
+// The Read place's frames on the board ("Places"): its pages on their page
+// patterns, each at both sizes. `learner` picks the fixture user (Our notes
+// frames use "en": Our notes are in English).
+export const READ_SCREENS = [{ id: "read-lesson", route: "/lesson/12", learner: "fr" }];

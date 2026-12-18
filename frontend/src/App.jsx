@@ -103,7 +103,6 @@ export default function App({ sky = null }) {
           <Route path="report" element={<Surface><Report /></Surface>} />
           <Route path="progress" element={<Surface><Progress /></Surface>} />
           <Route path="topics/:id" element={<Surface><TopicDetail /></Surface>} />
-          <Route path="lesson/:id" element={<Surface><LessonDetail /></Surface>} />
           <Route path="grammar/library" element={<Surface><GrammarLibrary /></Surface>} />
           <Route path="grammar/topics/:slug" element={<Surface><GrammarTopic /></Surface>} />
           <Route path="dictionary" element={<Surface><Dictionary /></Surface>} />
@@ -112,6 +111,10 @@ export default function App({ sky = null }) {
              which fills the height, with its own scrolling thread, and
              Settings. */}
           <Route path="news/:id" element={<Surface sky><NewsArticle /></Surface>} />
+          {/* Read's pages on the Reading pattern, on the sky like the article:
+             a lesson and an Our notes page. */}
+          <Route path="lesson/:id" element={<Surface sky><LessonDetail /></Surface>} />
+          <Route path="our-notes/:id" element={<Surface sky><OurNotesDetail /></Surface>} />
           <Route path="grammar" element={<Surface sky><GrammarHub /></Surface>} />
           <Route path="assistant" element={<Surface sky fill><Assistant /></Surface>} />
           {/* Settings (the Settings pilot): /settings is the section list on a
@@ -140,7 +143,6 @@ export default function App({ sky = null }) {
             <Route path="our-notes" element={<OurNotes />} />
             <Route path="our-notes/review" element={<OurNotesReview />} />
             <Route path="our-notes/review/:id" element={<OurNotesReview />} />
-            <Route path="our-notes/:id" element={<OurNotesDetail />} />
             <Route path="my-notes" element={<MyNotes />} />
             <Route path="my-notes/new" element={<MyNotesEdit key="my-note-editor" />} />
             <Route path="my-notes/public/:id" element={<MyNotesPublic />} />

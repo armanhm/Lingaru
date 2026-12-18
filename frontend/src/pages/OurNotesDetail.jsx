@@ -1,167 +1,164 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getNote } from "../api/notes";
 import { useAuth } from "../contexts/AuthContext";
+import { useRetryFocus } from "../hooks/useRetryFocus";
 import AudioPlayButton from "../components/AudioPlayButton";
 import NoteAssistant from "../components/notes/NoteAssistant";
 import NoteActions from "../components/notes/NoteActions";
-import { staggerDelay } from "../hooks/useAnimations";
-import { PageHeader, EmptyState, SkeletonCard } from "../components/ui";
-import { WarningIcon } from "../components/icons";
+import { Example, SheetHeading } from "../components/ui";
+import { PageState } from "../components/patterns";
+import { READING_TOOL, ReadingMeta, ReadingSheet, ReadingTools } from "../components/patterns/reading";
 
+/*
+ * An Our notes page, opened: the Reading pattern on the sky (<Surface sky>
+ * in App.jsx). On the reading sheet: the way back to the notes, the date,
+ * the note's number as the title and its own title as a quiet line, then
+ * "Review this note", then the words (each with its definition and example,
+ * and their play buttons), then the note's actions and its assistant. Our
+ * notes are in English: a learner of French is told they are coming.
+ */
+
+// A date from the API ("2026-11-02") is a day, not an instant: it is read
+// as that day where the learner is, so it never shows as the day before.
 function formatDate(dateStr, locale) {
   if (!dateStr) return null;
   try {
+    const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+    const date = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(dateStr);
     return new Intl.DateTimeFormat(locale, {
       year: "numeric",
       month: "long",
       day: "numeric",
-    }).format(new Date(dateStr));
+    }).format(date);
   } catch {
     return dateStr;
   }
 }
 
-function VocabGrid({ items, t }) {
-  if (!items || items.length === 0) return null;
+function Word({ item }) {
+  const headword = item.word || item.english || item.headword;
+  const definition = item.definition || item.meaning;
+  const example = item.example || item.example_sentence;
   return (
-    <div className="mb-8">
-      <div className="flex items-center gap-2.5 mb-4">
-        <h2 className="text-lg font-bold text-surface-900 dark:text-surface-100">
-          {t("news.tabs.vocabulary")}
-        </h2>
-        <span className="text-xs font-medium bg-surface-100 dark:bg-surface-700 text-surface-500 dark:text-surface-400 px-2 py-0.5 rounded-full">
-          {items.length}
+    <li className="min-w-0 border-b border-line-soft py-4 first:pt-0 last:border-b-0">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+        <span lang="en" className="font-editorial text-[22px] leading-[1.3] text-fg [overflow-wrap:anywhere]">
+          {headword}
         </span>
+        {headword && <AudioPlayButton text={headword} />}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {items.map((item, i) => {
-          const headword = item.word || item.english || item.headword;
-          const definition = item.definition || item.meaning;
-          const example = item.example || item.example_sentence;
-          return (
-            <div
-              key={item.id ?? `${headword}-${i}`}
-              className="card p-4 card-hover animate-fade-in-up"
-              style={staggerDelay(i, 30)}
-            >
-              <div className="flex items-center gap-1.5 mb-1.5">
-                <span className="text-base font-bold text-surface-900 dark:text-surface-100">
-                  {headword}
-                </span>
-                {headword && <AudioPlayButton text={headword} />}
-              </div>
-              {definition && (
-                <p className="text-sm text-surface-700 dark:text-surface-300 leading-relaxed">
-                  {definition}
-                </p>
-              )}
-              {example && (
-                <div className="flex items-start gap-1.5 border-t border-surface-100 dark:border-surface-700/50 pt-2 mt-2">
-                  <p className="text-xs text-surface-500 dark:text-surface-400 italic flex-1 leading-relaxed">
-                    {example}
-                  </p>
-                  <AudioPlayButton text={example} />
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
+      {definition && <p className="m-0 text-body text-fg-2">{definition}</p>}
+      {example && (
+        <div className="mt-2 flex min-w-0 items-start gap-1">
+          <Example text={example} lang="en" />
+          <AudioPlayButton text={example} />
+        </div>
+      )}
+    </li>
   );
 }
 
+// Keyed by id, so moving to another note starts from a clean state.
 export default function OurNotesDetail() {
   const { id } = useParams();
+  return <NoteSheet key={id} id={id} />;
+}
+
+function NoteSheet({ id }) {
   const { user } = useAuth();
   const { t } = useTranslation();
   const [note, setNote] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(null); // "not_found" | "failed"
+  const [attempt, setAttempt] = useState(0);
+  const titleRef = useRef(null);
+  const messageRef = useRef(null);
 
   const isEn = user?.target_language === "en";
   const dateLocale = isEn ? "en-US" : "fr-FR";
 
+  // Only a learner of English loads the note (Retry sets loading again).
   useEffect(() => {
-    if (!isEn) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
+    if (!isEn) return undefined;
+    let live = true;
     getNote(id)
-      .then((res) => setNote(res.data))
-      .catch((err) => {
-        if (err.response?.status === 404) {
-          setError("not_found");
-        } else {
-          setError(err.response?.data?.detail || "Failed to load note.");
-        }
+      .then((res) => {
+        if (live) setNote(res.data);
       })
-      .finally(() => setLoading(false));
-  }, [id, isEn]);
+      .catch((err) => {
+        if (live) setError(err.response?.status === 404 ? "not_found" : "failed");
+      })
+      .finally(() => {
+        if (live) setLoading(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [id, isEn, attempt]);
+
+  // After Retry, focus goes to the title (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed: error === "failed", ready: Boolean(note) && !loading, titleRef, messageRef });
+
+  const retry = useCallback(() => {
+    markRetry();
+    setError(null);
+    setLoading(true);
+    setNote(null);
+    setAttempt((a) => a + 1);
+  }, [markRetry]);
+
+  const back = { to: "/our-notes", label: t("ourNotes.detail.backToList") };
 
   if (!isEn) {
     return (
-      <div className="max-w-2xl mx-auto">
-        <PageHeader
-          eyebrow="Our Notes"
-          title={t("ourNotes.pageTitle")}
-          backTo="/our-notes"
-          backLabel={t("ourNotes.detail.backToList")}
-          gradient
+      <ReadingSheet back={back}>
+        <PageState
+          kind="empty"
+          on="panel"
+          message={t("ourNotes.comingSoonForFrench")}
+          action={
+            <Link to="/settings/profile" className={READING_TOOL}>
+              {t("nav.settings")}
+            </Link>
+          }
         />
-        <div className="card p-6">
-          <EmptyState
-            title={t("ourNotes.comingSoonForFrench")}
-            action={
-              <Link to="/settings/profile" className="btn-primary btn-lg">
-                {t("nav.settings")}
-              </Link>
-            }
-          />
-        </div>
-      </div>
+      </ReadingSheet>
     );
   }
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto">
-        <div className="space-y-2 mb-7">
-          <div className="skeleton h-4 w-28 rounded-sm" />
-          <div className="skeleton h-10 w-64 rounded-lg" />
-          <div className="skeleton h-4 w-40 rounded-sm" />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {[...Array(6)].map((_, i) => <SkeletonCard key={i} height="h-28" />)}
-        </div>
-      </div>
+      <ReadingSheet back={back}>
+        <PageState kind="loading" on="panel" />
+      </ReadingSheet>
     );
   }
 
+  // The way back is the state's own action here, not the sheet's.
   if (error === "not_found") {
     return (
-      <div className="max-w-xl mx-auto">
-        <EmptyState
-          title={t("ourNotes.detail.notFound")}
+      <ReadingSheet>
+        <PageState
+          kind="empty"
+          on="panel"
+          message={t("ourNotes.detail.notFound")}
           action={
-            <Link to="/our-notes" className="btn-primary btn-lg">
+            <Link to="/our-notes" className={READING_TOOL}>
               {t("ourNotes.detail.backToList")}
             </Link>
           }
         />
-      </div>
+      </ReadingSheet>
     );
   }
 
   if (error) {
     return (
-      <div className="max-w-xl mx-auto">
-        <EmptyState icon={WarningIcon} title="Couldn't load note" subtitle={error} tone="warn" />
-      </div>
+      <ReadingSheet back={back}>
+        <PageState kind="error" on="panel" message={t("ourNotes.detail.error")} onRetry={retry} messageRef={messageRef} />
+      </ReadingSheet>
     );
   }
 
@@ -172,48 +169,39 @@ export default function OurNotesDetail() {
   const vocab = note.vocabulary || note.vocab || note.words || [];
 
   return (
-    <div className="max-w-4xl mx-auto animate-fade-in">
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <Link
-          to="/our-notes"
-          className="inline-flex items-center gap-1.5 text-caption font-medium text-surface-500 dark:text-surface-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors focus-ring rounded-md -mx-1 px-1 py-0.5"
-        >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-          {t("ourNotes.detail.backToList")}
-        </Link>
-        <Link to={`/our-notes/review/${note.id}`} className="btn-primary btn-md">
+    <ReadingSheet
+      back={back}
+      meta={dateLabel ? <ReadingMeta>{dateLabel}</ReadingMeta> : null}
+      title={t("ourNotes.detail.noteHeader", { number })}
+      titleRef={titleRef}
+    >
+      {note.title && <p className="m-0 text-body leading-[1.6] text-fg-2">{note.title}</p>}
+
+      <ReadingTools>
+        <Link to={`/our-notes/review/${note.id}`} className={READING_TOOL}>
           {t("ourNotes.review.ctaSingleNote")}
         </Link>
-      </div>
+      </ReadingTools>
 
-      <div className="mb-8 flex items-start gap-3">
-        <div className="min-w-0">
-          <h1 className="text-h1 text-surface-900 dark:text-surface-100">
-            {t("ourNotes.detail.noteHeader", { number })}
-          </h1>
-          {note.title && (
-            <p className="text-body-lg text-surface-600 dark:text-surface-300 mt-1">
-              {note.title}
-            </p>
-          )}
-          {dateLabel && (
-            <p className="text-body text-surface-500 dark:text-surface-400 mt-1">
-              {dateLabel}
-            </p>
-          )}
-        </div>
-      </div>
+      {vocab.length > 0 && (
+        <section aria-labelledby="note-words" className="mt-12">
+          <SheetHeading note={vocab.length}>
+            <span id="note-words">{t("ourNotes.detail.vocabulary")}</span>
+          </SheetHeading>
+          <ul role="list" aria-label={t("ourNotes.detail.vocabulary")} className="m-0 list-none p-0">
+            {vocab.map((item, i) => (
+              <Word key={item.id ?? `${item.word}-${i}`} item={item} />
+            ))}
+          </ul>
+        </section>
+      )}
 
-      <VocabGrid items={vocab} t={t} />
-
-      <div className="mt-8 space-y-6">
+      <div className="mt-12">
         <NoteActions noteId={note.id} />
-        <div id="assistant" className="scroll-mt-4">
-          <NoteAssistant noteId={note.id} />
-        </div>
       </div>
-    </div>
+      <div id="assistant" className="mt-12 scroll-mt-4">
+        <NoteAssistant noteId={note.id} />
+      </div>
+    </ReadingSheet>
   );
 }

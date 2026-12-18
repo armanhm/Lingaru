@@ -16,7 +16,9 @@ import { getSavedWords, saveWordToFlashcards } from "../api/progress";
  * `actions`: "Saved" and done once saved; busy while its save runs (a second
  * tap sends nothing); on a failure, ready again with a quiet note. Its
  * `onClick(item, { sentence })` saves the word. The state lives with the
- * page, so a card closed and opened again still reads "Saved".
+ * page, so a card closed and opened again still reads "Saved". It belongs
+ * to one page: another `source` or `sourceId` starts with every word ready
+ * (a save still running for the page before changes nothing here).
  */
 
 // The backend's fold, so a word reads as saved whatever its case or form.
@@ -28,16 +30,21 @@ const fold = (word) =>
     .trim()
     .toLowerCase();
 
+// One page's key for a word: its source, its id and the folded word.
+const pageKey = (source, sourceId, word) => JSON.stringify([source ?? null, sourceId ?? null, fold(word)]);
+
 export function useSaveWords({ words, source, sourceId }) {
   const { t } = useTranslation();
-  const [states, setStates] = useState(() => new Map()); // folded word -> "busy" | "done" | "error"
+  // Page key -> "busy" | "done" | "error". Keyed by the page, so another
+  // page reads none of this one's states.
+  const [states, setStates] = useState(() => new Map());
   const running = useRef(new Set());
 
   const setState = useCallback((key, state) => {
     setStates((current) => new Map(current).set(key, state));
   }, []);
 
-  // A new array with the same words asks nothing more.
+  // A new array with the same words asks nothing more; another page asks again.
   const wordsKey = JSON.stringify(words || []);
   useEffect(() => {
     const list = JSON.parse(wordsKey).filter((word) => typeof word === "string" && word.trim());
@@ -46,10 +53,10 @@ export function useSaveWords({ words, source, sourceId }) {
     getSavedWords(list)
       .then((res) => {
         if (!live) return;
-        const saved = (res?.data?.saved || []).map(fold);
+        const saved = res?.data?.saved || [];
         setStates((current) => {
           const next = new Map(current);
-          for (const key of saved) next.set(key, "done");
+          for (const word of saved) next.set(pageKey(source, sourceId, word), "done");
           return next;
         });
       })
@@ -57,12 +64,13 @@ export function useSaveWords({ words, source, sourceId }) {
     return () => {
       live = false;
     };
-  }, [wordsKey]);
+  }, [wordsKey, source, sourceId]);
 
   const save = useCallback(
     async (item, { sentence } = {}) => {
-      const key = fold(item?.text);
-      if (!key || running.current.has(key)) return;
+      if (!fold(item?.text)) return;
+      const key = pageKey(source, sourceId, item.text);
+      if (running.current.has(key)) return;
       running.current.add(key);
       setState(key, "busy");
       try {
@@ -78,13 +86,13 @@ export function useSaveWords({ words, source, sourceId }) {
 
   const saveAction = useCallback(
     (item) => {
-      const state = states.get(fold(item?.text)) || "ready";
+      const state = states.get(pageKey(source, sourceId, item?.text)) || "ready";
       const onClick = (tapped, context) => (state === "done" ? Promise.resolve() : save(tapped || item, context));
       if (state === "done") return { label: t("reading.saved"), state, onClick };
       if (state === "error") return { label: t("reading.saveToFlashcards"), state, note: t("reading.saveFailed"), onClick };
       return { label: t("reading.saveToFlashcards"), state, onClick };
     },
-    [states, save, t],
+    [states, save, source, sourceId, t],
   );
 
   return { saveAction };

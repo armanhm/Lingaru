@@ -1106,6 +1106,7 @@
     "questions_one": "{{count}} question",
     "questions_other": "{{count}} questions",
     "startQuiz": "Commencer le quiz",
+    "listenReading": "Écouter le texte",
     "video": {
       "heading": "Leçon vidéo",
       "replace": "Remplacer la vidéo",
@@ -1204,6 +1205,7 @@
       "backToList": "Retour aux notes",
       "noteHeader": "Note {{number}}",
       "vocabulary": "Vocabulaire",
+      "error": "Nous n'avons pas pu charger cette note.",
       "notFound": "Note introuvable",
       "example": "Exemple"
     },
@@ -1625,7 +1627,9 @@
       "patterns": "Modèles de page",
       "patternsIntro": "Les cinq pilotes des modèles de page : exercice, lecture, bibliothèque, discussion et réglages. Tourne la barre pour voir chacun sous un ciel de jour et de nuit.",
       "pieces": "Pièces des modèles",
-      "piecesIntro": "Ce que tous les modèles partagent : les états de chargement, vide et erreur sur le ciel, dans un panneau de verre et sur la feuille de lecture, et le retour d'un exercice dans sa carte."
+      "piecesIntro": "Ce que tous les modèles partagent : les états de chargement, vide et erreur sur le ciel, dans un panneau de verre et sur la feuille de lecture, et le retour d'un exercice dans sa carte.",
+      "places": "Lieux",
+      "placesIntro": "Les pages de chaque lieu sur leurs modèles de page, avec des mots et des notes inventés. Tourne la barre pour voir chacune sous un ciel de jour et de nuit."
     },
     "tokens": {
       "skies": "Ciels",
@@ -1646,7 +1650,8 @@
       "pattern-reading": "Lecture, un article",
       "pattern-library": "Bibliothèque, grammaire",
       "pattern-chat": "Discussion, l'assistant",
-      "pattern-settings": "Paramètres, profil"
+      "pattern-settings": "Paramètres, profil",
+      "read-lesson": "Lire, une leçon"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

@@ -421,6 +421,23 @@ describe("NewsArticle", () => {
     expect(within(screen.getByRole("dialog", { name: "the car" })).getByText("la voiture")).toHaveAttribute("lang", "fr");
   });
 
+  it("a learner of English saves the English word, its French meaning and the English sentence", async () => {
+    const user = userEvent.setup();
+    h.user = { target_language: "en" };
+    h.getNewsArticle.mockResolvedValue({ data: structuredClone(MARKED) });
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "the car" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: en.reading.saveToFlashcards }));
+    expect(h.saveWordToFlashcards).toHaveBeenCalledTimes(1);
+    expect(h.saveWordToFlashcards).toHaveBeenCalledWith({
+      word: "the car",
+      meaning: "la voiture",
+      example: "She feels blue, then takes the car of Léa.",
+      source: "news",
+      sourceId: 7,
+    });
+  });
+
   it("the article keeps translation, listen, the three lists (below the text) and the source link", async () => {
     renderPage();
     const text = await screen.findByText(/Premier paragraphe/);

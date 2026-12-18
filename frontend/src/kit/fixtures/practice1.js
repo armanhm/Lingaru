@@ -25,6 +25,49 @@ const QUIZ_QUESTIONS = [
 ];
 const QUIZ_RIGHT = { 11: "the corner bakery", 12: "la tarte aux prunes" };
 
+// A grammar topic (/grammar/topics/passe-compose-avoir), made up: a
+// markdown explanation with a table (it must fit the sheet at 320 px, or
+// scroll in its own box), a formula, three examples, two exceptions and two
+// common mistakes.
+const GRAMMAR_TOPIC = {
+  id: 1,
+  slug: "passe-compose-avoir",
+  title: "Le passé composé avec avoir",
+  summary: "Pour raconter une action finie dans le passé : hier, la semaine dernière, en 2019.",
+  category_name: "Les temps et modes verbaux",
+  cefr_level: "A2",
+  status: "learning",
+  mastery: 38,
+  explanation: [
+    "Le passé composé raconte une action **terminée**. La plupart des verbes le forment avec l'auxiliaire *avoir* au présent, suivi du participe passé.",
+    "",
+    "| Pronom | Avoir | Participe passé |",
+    "| --- | --- | --- |",
+    "| j' | ai | mangé |",
+    "| tu | as | fini |",
+    "| il, elle, on | a | pris |",
+    "| nous | avons | attendu |",
+    "| vous | avez | vu |",
+    "| ils, elles | ont | ouvert |",
+    "",
+    "Le participe passé des verbes en *-er* finit en **-é** ; beaucoup de verbes en *-ir* finissent en **-i**.",
+  ].join("\n"),
+  formula: "sujet + avoir (présent) + participe passé",
+  examples: [
+    { fr: "Hier, Lucie a mangé une tarte aux prunes.", en: "Yesterday, Lucie ate a plum tart." },
+    { fr: "Nous avons attendu le bus pendant vingt minutes.", en: "We waited for the bus for twenty minutes." },
+    { fr: "Malik a ouvert la fenêtre du salon.", en: "Malik opened the living room window." },
+  ],
+  exceptions: [
+    "Les verbes de mouvement comme aller, venir ou partir prennent être.",
+    "Les verbes pronominaux (se lever, se souvenir) prennent toujours être.",
+  ],
+  common_mistakes: [
+    { wrong: "J'ai allé au marché.", right: "Je suis allé au marché.", note: "Aller prend être." },
+    { wrong: "Elle a finé ses devoirs.", right: "Elle a fini ses devoirs.", note: "Finir donne fini, pas finé." },
+  ],
+};
+
 export const practice1Routes = [
   { method: "get", path: "/progress/conjugation/verbs/", reply: () => CONJUGATION_VERBS },
   // Every answer is right, so a frame can be played through.
@@ -53,4 +96,5 @@ export const practice1Routes = [
     path: "/practice/quiz/1/complete/",
     reply: () => ({ score: 1, total_questions: 2, lesson_title: "Au marché du samedi", xp_earned: 10 }),
   },
+  { method: "get", path: /^\/grammar\/topics\/[^/]+\/$/, reply: () => GRAMMAR_TOPIC },
 ];

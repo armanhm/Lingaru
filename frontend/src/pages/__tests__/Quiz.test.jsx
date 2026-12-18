@@ -213,6 +213,60 @@ describe("Quiz", () => {
     expect(screen.getByText("1 of 2")).toBeInTheDocument();
   });
 
+  it("a long option wraps inside the card's width", async () => {
+    open();
+    const group = await screen.findByRole("group", { name: en.practice.quiz.choices });
+    expect(group.closest(".max-w-xl")).toHaveClass("mx-auto", "w-full");
+  });
+
+  it("a wrong pick in the browser's questions is struck through, in the feedback and at the end", async () => {
+    const user = userEvent.setup();
+    const SPOT = {
+      id: "error_2",
+      type: "error_detect",
+      words: [
+        { text: "Je", isError: false },
+        { text: "mangeons", isError: true },
+        { text: "une", isError: false },
+        { text: "prune", isError: false },
+      ],
+      correctWord: "mange",
+      correct_answer: "mange",
+    };
+    const HEAR = {
+      id: "listen_3",
+      type: "listen_choose",
+      word: "la poire",
+      options: ["la pomme", "la poire", "la prune", "la pêche"],
+      correct_answer: "la poire",
+    };
+    enhanceQuestions.mockImplementation(() => [structuredClone(ODD), SPOT, HEAR]);
+    completeQuiz.mockResolvedValue({ data: { score: 0, total_questions: 3, lesson_title: "Au marché", xp_earned: 0 } });
+    open();
+    await user.click(await screen.findByRole("button", { name: "pomme" }));
+    await screen.findByText(en.exercise.feedback.wrong);
+    expect(within(region()).getAllByText("pomme").some((n) => n.closest("del"))).toBe(true);
+    expect(within(region()).getAllByText("vélo").some((n) => n.closest("ins"))).toBe(true);
+    await user.click(await screen.findByRole("button", { name: en.practice.quiz.continue }));
+    await user.click(await screen.findByRole("button", { name: "une" }));
+    await screen.findByText(en.exercise.feedback.wrong);
+    expect(within(region()).getAllByText("une").some((n) => n.closest("del"))).toBe(true);
+    await user.click(await screen.findByRole("button", { name: en.practice.quiz.continue }));
+    await user.click(await screen.findByRole("button", { name: "la prune" }));
+    await screen.findByText(en.exercise.feedback.wrong);
+    expect(within(region()).getAllByText("la prune").some((n) => n.closest("del"))).toBe(true);
+    await user.click(await screen.findByRole("button", { name: en.practice.quiz.continue }));
+    await screen.findByRole("heading", { name: en.exercise.end.title });
+    await user.click(screen.getByRole("button", { name: en.practice.quiz.showAnswers }));
+    const items = within(screen.getByRole("list", { name: en.practice.quiz.answers })).getAllByRole("listitem");
+    expect(items.map((li) => li.querySelector("del")?.textContent.trim())).toEqual([
+      `${en.exercise.feedback.given} pomme`,
+      `${en.exercise.feedback.given} une`,
+      `${en.exercise.feedback.given} la prune`,
+    ]);
+    expect(screen.queryByText(en.practice.quiz.wrongPick)).toBeNull();
+  });
+
   it("ends with the score, the answers on demand, Next lesson and Again", async () => {
     const user = userEvent.setup();
     open();

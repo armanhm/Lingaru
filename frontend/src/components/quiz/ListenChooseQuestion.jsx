@@ -13,7 +13,7 @@ function resolveAudioUrl(rawUrl) {
 
 /**
  * Listen & Choose: plays audio, user picks the correct word from options.
- * Props: word (string to play), options=[string], correctAnswer (string), onAnswer(correct: bool)
+ * Props: word (string to play), options=[string], correctAnswer (string), onAnswer(correct: bool, picked: string)
  */
 export default function ListenChooseQuestion({ word, options, correctAnswer, onAnswer, disabled, generateTTS }) {
   const { t } = useTranslation();
@@ -51,7 +51,7 @@ export default function ListenChooseQuestion({ word, options, correctAnswer, onA
   const handleSelect = (option) => {
     if (disabled || selected != null) return;
     setSelected(option);
-    onAnswer(option === correctAnswer);
+    onAnswer(option === correctAnswer, option);
   };
 
   return (

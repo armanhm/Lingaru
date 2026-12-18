@@ -1,30 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getGrammarTopic, startGrammarSession } from "../api/grammar";
 import { useAuth } from "../contexts/AuthContext";
-import {
-  Button,
-  Example,
-  MarginNote,
-  ReadingMarkdown,
-  Formula,
-  SHEET_FOCUS,
-  Sheet,
-  SheetBlock,
-  SheetGap,
-  SheetHeading,
-  SheetLine,
-  SheetTitle,
-  Skeleton,
-  cx,
-} from "../components/ui";
+import { Button, Example, ReadingMarkdown, Formula, SheetGap, SheetHeading } from "../components/ui";
+import { PageState } from "../components/patterns";
+import { ReadingMeta, ReadingSheet } from "../components/patterns/reading";
 
 /*
- * A grammar topic, opened: one sheet. Explanation, formula, examples,
- * exceptions, common mistakes, then the drill. The language being learned
- * comes first; for a learner of English the example and its translation swap.
+ * A grammar topic, opened (/grammar/topics/:slug), on the Reading pattern:
+ * one reading sheet on the sky, the way back to the library first, then the
+ * level, the category and the mastery as chips, the title, and the topic:
+ * explanation, formula, examples, exceptions, common mistakes, then the
+ * drill. The language being learned comes first; for a learner of English
+ * the example and its translation swap.
  */
 
 function Section({ id, title, children }) {
@@ -101,40 +91,21 @@ function TopicSheet({ slug }) {
     }
   };
 
-  const backLink = (
-    <SheetLine>
-      <Link to="/grammar/library" className={cx("sheet-hit relative text-fg-2 hover:text-accent-strong", SHEET_FOCUS)}>
-        {t("grammar.library.title")}
-      </Link>
-    </SheetLine>
-  );
+  const back = { to: "/grammar/library", label: t("grammar.library.title") };
 
   if (failed) {
     return (
-      <Sheet>
-        {backLink}
-        <SheetBlock className="mt-4">
-          <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-fg focus:outline-hidden">
-            {t("grammar.topic.error")}
-          </p>
-          <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
-        </SheetBlock>
-      </Sheet>
+      <ReadingSheet back={back}>
+        <PageState kind="error" on="panel" message={t("grammar.topic.error")} onRetry={retry} messageRef={messageRef} />
+      </ReadingSheet>
     );
   }
 
   if (!topic) {
     return (
-      <Sheet>
-        <div role="status" aria-live="polite">
-          <span className="sr-only">{t("grammar.topic.loading")}</span>
-          <div aria-hidden="true">
-            <Skeleton className="mb-5 h-10 w-2/3 rounded-sm" />
-            <Skeleton className="mb-3 h-4 w-full rounded-sm" />
-            <Skeleton className="h-24 w-full rounded-sm" />
-          </div>
-        </div>
-      </Sheet>
+      <ReadingSheet back={back}>
+        <PageState kind="loading" on="panel" message={t("grammar.topic.loading")} />
+      </ReadingSheet>
     );
   }
 
@@ -142,14 +113,13 @@ function TopicSheet({ slug }) {
   const lang = learnsEnglish ? "en" : "fr";
 
   return (
-    <Sheet>
-      {backLink}
-      <SheetTitle ref={titleRef} note={topic.cefr_level}>{topic.title}</SheetTitle>
-      <div className="-mt-3 mb-6 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-        {topic.category_name && <MarginNote full={topic.category_name} />}
-        <MarginNote full={masteryNote(topic, t)} />
-      </div>
-      {topic.summary && <p className="m-0 mb-6 max-w-[70ch] text-fg-2">{topic.summary}</p>}
+    <ReadingSheet
+      back={back}
+      meta={<ReadingMeta chips={[topic.cefr_level, topic.category_name, masteryNote(topic, t)]} />}
+      title={topic.title}
+      titleRef={titleRef}
+    >
+      {topic.summary && <p className="m-0 mb-8 text-body leading-[1.6] text-fg-2">{topic.summary}</p>}
 
       <Section id="topic-explanation" title={t("grammar.topic.explanation")}>
         <ReadingMarkdown>{topic.explanation}</ReadingMarkdown>
@@ -203,9 +173,7 @@ function TopicSheet({ slug }) {
       )}
 
       <Section id="topic-drill" title={t("lesson.practice")}>
-        <SheetLine>
-          <p className="m-0 mb-4 text-fg-2">{t("grammar.topic.drillHint")}</p>
-        </SheetLine>
+        <p className="m-0 mb-4 text-body text-fg-2">{t("grammar.topic.drillHint")}</p>
         {drillFailed && (
           <p role="alert" className="m-0 mb-3 text-fg">{t("grammar.topic.drillError")}</p>
         )}
@@ -213,6 +181,6 @@ function TopicSheet({ slug }) {
           {starting ? t("grammar.topic.starting") : t("grammar.topic.startDrill")}
         </Button>
       </Section>
-    </Sheet>
+    </ReadingSheet>
   );
 }

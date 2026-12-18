@@ -1086,7 +1086,35 @@
       "drillHint": "8 questions, environ 3 minutes. Rapporte de l’XP et de la maîtrise.",
       "startDrill": "Commencer un exercice",
       "starting": "Démarrage…",
-      "drillError": "Nous n’avons pas pu lancer l’exercice. Réessayez."
+      "drillError": "Nous n’avons pas pu lancer l’exercice. Réessaie."
+    },
+    "drill": {
+      "title": "Exercice de grammaire",
+      "choices": "Les choix",
+      "label": {
+        "fill_blank": "Tape le ou les mots manquants",
+        "transform": "Réécris la phrase",
+        "error_detect": "Tape le mot faux de la phrase",
+        "reorder": "Tape la phrase dans l’ordre",
+        "default": "Tape ta réponse"
+      },
+      "placeholder": "Ta réponse…",
+      "check": "Vérifier",
+      "next": "Suivant",
+      "seeResults": "Voir le résultat",
+      "finishing": "Enregistrement de ton exercice…",
+      "completeError": "Nous n’avons pas pu enregistrer ton exercice.",
+      "starting": "Lancement d’un nouvel exercice…",
+      "againError": "Nous n’avons pas pu lancer un nouvel exercice.",
+      "mastery": "Maîtrise",
+      "masteryValue": "{{percent}} %",
+      "mastered": "Sujet maîtrisé. Il reviendra en révision dans quelques semaines.",
+      "climbed": "Ta maîtrise a gagné {{delta}}. Un autre exercice la fera monter encore.",
+      "repeat": "C’est en répétant qu’on progresse. Le prochain tour sera plus facile.",
+      "xp": "Exercice terminé, +{{xp}} XP",
+      "expired": "Cet exercice a expiré. Lance-en un nouveau depuis un sujet de grammaire.",
+      "backToGrammar": "Retour à la grammaire",
+      "backToTopic": "Retour au sujet"
     }
   },
 

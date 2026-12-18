@@ -112,6 +112,15 @@ describe("the UI kit", () => {
     expect(screen.getByRole("region", { name: "Que veut dire « la boulangerie du coin » ?" })).toBeInTheDocument();
   });
 
+  it("the grammar topic frame opens its topic on the fixtures", async () => {
+    render(<FrameApp route="/grammar/topics/passe-compose-avoir" initial={DEFAULT_STATE} />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Le passé composé avec avoir" }, { timeout: 4000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByText("sujet + avoir (présent) + participe passé")).toBeInTheDocument();
+  });
+
   it.each(PATTERN_SCREENS.map((s) => [s.id, s.route]))("the %s frame renders its page", async (_id, route) => {
     const { container } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
     expect(await screen.findByRole("main", {}, { timeout: 4000 })).toBeInTheDocument();

@@ -6,7 +6,7 @@ import { QUIZ_LINE, QUIZ_TILE, QUIZ_TILE_STATE, QUIZ_TITLE } from "./quizStyles"
 
 /**
  * Odd One Out: 4 words shown, one doesn't belong.
- * Props: words=[{text, isOdd}], category (hint), onAnswer(correct: bool)
+ * Props: words=[{text, isOdd}], category (hint), onAnswer(correct: bool, picked: string)
  */
 export default function OddOneOutQuestion({ words, category, onAnswer, disabled }) {
   const { t } = useTranslation();
@@ -15,7 +15,7 @@ export default function OddOneOutQuestion({ words, category, onAnswer, disabled 
   const handleSelect = (idx) => {
     if (disabled || selected != null) return;
     setSelected(idx);
-    onAnswer(words[idx].isOdd);
+    onAnswer(words[idx].isOdd, words[idx].text);
   };
 
   return (

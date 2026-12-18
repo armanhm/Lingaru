@@ -1087,6 +1087,34 @@
       "startDrill": "Start a drill",
       "starting": "Starting…",
       "drillError": "We could not start the drill. Try again."
+    },
+    "drill": {
+      "title": "Grammar drill",
+      "choices": "The choices",
+      "label": {
+        "fill_blank": "Type the missing word or words",
+        "transform": "Rewrite the sentence",
+        "error_detect": "Type the wrong word from the sentence",
+        "reorder": "Type the sentence in order",
+        "default": "Type your answer"
+      },
+      "placeholder": "Your answer…",
+      "check": "Check",
+      "next": "Next",
+      "seeResults": "See results",
+      "finishing": "Saving your drill…",
+      "completeError": "We could not save your drill.",
+      "starting": "Starting a new drill…",
+      "againError": "We could not start a new drill.",
+      "mastery": "Mastery",
+      "masteryValue": "{{percent}}%",
+      "mastered": "Topic mastered. It comes back for review in a few weeks.",
+      "climbed": "Your mastery rose by {{delta}}. Another drill takes it higher.",
+      "repeat": "Repetition is the path. The next round will feel easier.",
+      "xp": "Drill done, +{{xp}} XP",
+      "expired": "This drill has expired. Start a new one from a grammar topic.",
+      "backToGrammar": "Back to Grammar",
+      "backToTopic": "Back to the topic"
     }
   },
 

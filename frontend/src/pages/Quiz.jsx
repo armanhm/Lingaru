@@ -164,8 +164,10 @@ function QuizRound({ onAgain, again }) {
     [focusCard],
   );
 
+  // `picked` is the word an enhanced question's learner chose (the odd word,
+  // the wrong word, the word heard), shown struck through when it is wrong.
   const handleAnswer = useCallback(
-    async (answer) => {
+    async (answer, picked) => {
       if (!sessionId || answeringRef.current) return;
       answeringRef.current = true;
       const question = questions[index];
@@ -180,7 +182,8 @@ function QuizRound({ onAgain, again }) {
             ? answer
             : correct
               ? null
-              : t(question.type === "reorder" ? "practice.quiz.wrongOrder" : "practice.quiz.wrongPick");
+              : (picked ??
+                t(question.type === "reorder" ? "practice.quiz.wrongOrder" : "practice.quiz.wrongPick"));
         const expected =
           question.type === "match_pairs" ? t("practice.quiz.allMatched") : question.correct_answer;
         const record = {
@@ -524,16 +527,20 @@ function QuizRound({ onAgain, again }) {
       </ExerciseCard>
 
       {question.type === "mcq" && (
-        <AnswerButtons
-          label={t("practice.quiz.choices")}
-          disabled={locked}
-          options={(question.options ?? []).map((option, i) => ({
-            key: `${i}-${option}`,
-            label: option,
-            tone: "neutral",
-            onChoose: () => handleAnswer(option),
-          }))}
-        />
+        // Held to the card's width, so a long option wraps instead of
+        // stretching the row past it.
+        <div className="mx-auto w-full max-w-xl">
+          <AnswerButtons
+            label={t("practice.quiz.choices")}
+            disabled={locked}
+            options={(question.options ?? []).map((option, i) => ({
+              key: `${i}-${option}`,
+              label: option,
+              tone: "neutral",
+              onChoose: () => handleAnswer(option),
+            }))}
+          />
+        </div>
       )}
     </QuizPage>
   );

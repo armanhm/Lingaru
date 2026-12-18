@@ -6,7 +6,7 @@ import { QUIZ_CHIP, QUIZ_LINE, QUIZ_TILE_STATE, QUIZ_TITLE } from "./quizStyles"
 
 /**
  * Spot the Error: a sentence with one wrong word. Tap the error.
- * Props: words=[{text, isError}], correctWord (string), onAnswer(correct: bool)
+ * Props: words=[{text, isError}], correctWord (string), onAnswer(correct: bool, picked: string)
  */
 export default function ErrorDetectQuestion({ words, correctWord, onAnswer, disabled }) {
   const { t } = useTranslation();
@@ -15,7 +15,7 @@ export default function ErrorDetectQuestion({ words, correctWord, onAnswer, disa
   const handleClick = (idx) => {
     if (disabled || selected != null) return;
     setSelected(idx);
-    onAnswer(words[idx].isError);
+    onAnswer(words[idx].isError, words[idx].text);
   };
 
   return (

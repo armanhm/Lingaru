@@ -123,6 +123,7 @@ export default function App({ sky = null }) {
              aside, and the page's own bar leads back. */}
           <Route path="practice/srs" element={<Surface sky focus><SRSReview /></Surface>} />
           <Route path="practice/quiz/random" element={<Surface sky focus><RandomQuiz /></Surface>} />
+          <Route path="practice/quiz/:lessonId" element={<Surface sky focus><Quiz /></Surface>} />
           <Route path="practice/conjugation" element={<Surface sky focus><ConjugationDrill /></Surface>} />
           <Route path="practice/dictation" element={<Surface sky focus><Dictation /></Surface>} />
           <Route path="practice/pronunciation" element={<Surface sky focus><Pronunciation /></Surface>} />
@@ -130,7 +131,6 @@ export default function App({ sky = null }) {
              Surface for the group. */}
           <Route element={<Surface><ColumnPage /></Surface>}>
             <Route path="topics" element={<Topics />} />
-            <Route path="practice/quiz/:lessonId" element={<Quiz />} />
             <Route path="documents" element={<Documents />} />
             <Route path="discover" element={<Discover />} />
             <Route path="news" element={<News />} />

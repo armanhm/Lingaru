@@ -90,6 +90,7 @@ function Listen() {
   const [clip, setClip] = useState(null);
   const [text, setText] = useState("");
   const [checkError, setCheckError] = useState(null);  // as startError, for a failed check
+  const [checking, setChecking] = useState(false);      // a sentence is on its way to be checked
   const [result, setResult] = useState(null);
   const [totalXP, setTotalXP] = useState(0);
   const animatedXP = useCountUp(totalXP, 500);
@@ -159,6 +160,7 @@ function Listen() {
       const given = text.trim();
       if (!clip || !given || submittingRef.current) return;
       submittingRef.current = true;
+      setChecking(true);
       try {
         const res = await checkDictation(clip.id, given);
         if (!aliveRef.current) return;
@@ -172,6 +174,7 @@ function Listen() {
         if (aliveRef.current) setCheckError(err.response?.data?.detail || "");
       } finally {
         submittingRef.current = false;
+        if (aliveRef.current) setChecking(false);
       }
     },
     [clip, text, focusCard],
@@ -273,11 +276,16 @@ function Listen() {
             </div>
             <button
               type="submit"
-              disabled={!text.trim()}
+              disabled={!text.trim() || checking}
               className={cx(EXERCISE_ACTION.primary, "mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50")}
             >
               {t("practice.dictation.check")}
             </button>
+            {checking && (
+              <p role="status" className="m-0 mt-3 text-small text-fg-2">
+                {t("practice.dictation.checking")}
+              </p>
+            )}
           </form>
         ) : (
           <>

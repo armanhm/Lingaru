@@ -105,6 +105,13 @@ describe("the UI kit", () => {
     expect(screen.getByText("parler · présent")).toBeInTheDocument();
   });
 
+  it("the quiz frame asks its first question on the fixtures", async () => {
+    render(<FrameApp route="/practice/quiz/1" initial={DEFAULT_STATE} />);
+    const choices = await screen.findByRole("group", { name: "The choices" }, { timeout: 4000 });
+    expect(choices.querySelectorAll("button")).toHaveLength(4);
+    expect(screen.getByRole("region", { name: "Que veut dire « la boulangerie du coin » ?" })).toBeInTheDocument();
+  });
+
   it.each(PATTERN_SCREENS.map((s) => [s.id, s.route]))("the %s frame renders its page", async (_id, route) => {
     const { container } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
     expect(await screen.findByRole("main", {}, { timeout: 4000 })).toBeInTheDocument();

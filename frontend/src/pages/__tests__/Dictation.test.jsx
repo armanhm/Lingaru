@@ -176,6 +176,20 @@ describe("Dictation", () => {
     expect(checkDictation).toHaveBeenCalledTimes(1);
   });
 
+  it("says so quietly while a slow check is on its way", async () => {
+    const user = userEvent.setup();
+    let answer;
+    checkDictation.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    open();
+    const field = await start(user);
+    await user.type(field, "Le chat dort.{Enter}");
+    expect(screen.getByRole("status")).toHaveTextContent(en.practice.dictation.checking);
+    expect(screen.getByRole("button", { name: en.practice.dictation.check })).toBeDisabled();
+    answer({ data: structuredClone(WRONG) });
+    expect(await screen.findByText(en.exercise.feedback.wrong)).toBeInTheDocument();
+    expect(screen.queryByText(en.practice.dictation.checking)).toBeNull();
+  });
+
   it("stops the clip when leaving", async () => {
     const user = userEvent.setup();
     const { unmount } = open();

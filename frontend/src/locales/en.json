@@ -1549,6 +1549,7 @@
       "typeLabel": "The sentence you heard",
       "placeholder": "Type the French sentence…",
       "check": "Check",
+      "checking": "Checking…",
       "checkError": "Could not check your sentence.",
       "accuracy": "Accuracy",
       "next": "Next sentence",
@@ -1596,7 +1597,68 @@
     "quiz": {
       "title": "Quiz",
       "finding": "Finding a quiz…",
-      "noneYet": "No quizzes available yet. Add content first."
+      "noneYet": "No quizzes available yet. Add content first.",
+      "choices": "The choices",
+      "translateLabel": "Your translation",
+      "fillLabel": "The missing word",
+      "placeholder": "Type your answer…",
+      "check": "Check",
+      "checking": "Checking…",
+      "continue": "Continue",
+      "answerError": "Could not send your answer. Try again.",
+      "startError": "Could not start the quiz.",
+      "noQuestions": "This lesson has no quiz questions yet.",
+      "finishing": "Adding up your score…",
+      "completeError": "Could not finish the quiz.",
+      "backToLesson": "Back to the lesson",
+      "nextLesson": "Next lesson",
+      "showAnswers": "Show your answers",
+      "answers": "Your answers",
+      "wrongOrder": "Not in that order",
+      "wrongPick": "Another word",
+      "allMatched": "Every pair matched",
+      "lessonXp": "Lesson complete, +{{xp}} XP",
+      "quizXp": "Quiz complete, +{{xp}} XP",
+      "matchPairs": {
+        "title": "Match the pairs",
+        "lineFr": "Tap a French word, then its English translation.",
+        "lineEn": "Tap an English word, then its translation.",
+        "french": "French",
+        "english": "English",
+        "translation": "Translation"
+      },
+      "oddOneOut": {
+        "title": "Which word does not belong?",
+        "lineCategory": "Three words share something. Find the odd one out.",
+        "line": "Find the word that does not fit with the others.",
+        "right": "Right",
+        "wasOdd": "The odd one",
+        "others": "The other three:"
+      },
+      "reorder": {
+        "title": "Build the sentence",
+        "line": "Tap the words in order to make a French sentence.",
+        "answer": "Your sentence",
+        "empty": "Tap the words below to build the sentence.",
+        "words": "The words",
+        "clear": "Clear",
+        "check": "Check"
+      },
+      "errorDetect": {
+        "title": "Spot the mistake",
+        "line": "Tap the word with a mistake.",
+        "right": "Right. The word should be",
+        "mistake": "The mistake was",
+        "shouldBe": "it should be"
+      },
+      "listenChoose": {
+        "title": "What did you hear?",
+        "line": "Listen, then pick the word you heard.",
+        "play": "Play the word",
+        "autoplay": "The word plays by itself.",
+        "played_one": "Played once. Tap to hear it again.",
+        "played_other": "Played {{count}} times. Tap to hear it again."
+      }
     },
     "srs": {
       "title": "Flashcards",

@@ -3,4 +3,5 @@
 // Their fixtures are in fixtures/practice1.js.
 export const PRACTICE_SCREENS = [
   { id: "practice1-conjugation", route: "/practice/conjugation?verb=parler", learner: "fr" },
+  { id: "practice1-quiz", route: "/practice/quiz/1", learner: "fr" },
 ];

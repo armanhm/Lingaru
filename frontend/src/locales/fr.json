@@ -1549,6 +1549,7 @@
       "typeLabel": "La phrase que tu as entendue",
       "placeholder": "Tape la phrase en français…",
       "check": "Vérifier",
+      "checking": "Je vérifie…",
       "checkError": "Impossible de vérifier ta phrase.",
       "accuracy": "Précision",
       "next": "Phrase suivante",
@@ -1596,7 +1597,68 @@
     "quiz": {
       "title": "Quiz",
       "finding": "Je cherche un quiz…",
-      "noneYet": "Pas encore de quiz. Ajoute d'abord du contenu."
+      "noneYet": "Pas encore de quiz. Ajoute d'abord du contenu.",
+      "choices": "Les choix",
+      "translateLabel": "Ta traduction",
+      "fillLabel": "Le mot qui manque",
+      "placeholder": "Tape ta réponse…",
+      "check": "Vérifier",
+      "checking": "Je vérifie…",
+      "continue": "Continuer",
+      "answerError": "Impossible d'envoyer ta réponse. Réessaie.",
+      "startError": "Impossible de lancer le quiz.",
+      "noQuestions": "Cette leçon n'a pas encore de questions de quiz.",
+      "finishing": "Je compte tes points…",
+      "completeError": "Impossible de terminer le quiz.",
+      "backToLesson": "Retour à la leçon",
+      "nextLesson": "Leçon suivante",
+      "showAnswers": "Voir tes réponses",
+      "answers": "Tes réponses",
+      "wrongOrder": "Pas dans cet ordre",
+      "wrongPick": "Un autre mot",
+      "allMatched": "Toutes les paires sont trouvées",
+      "lessonXp": "Leçon terminée, +{{xp}} XP",
+      "quizXp": "Quiz terminé, +{{xp}} XP",
+      "matchPairs": {
+        "title": "Relie les paires",
+        "lineFr": "Touche un mot français, puis sa traduction anglaise.",
+        "lineEn": "Touche un mot anglais, puis sa traduction.",
+        "french": "Français",
+        "english": "Anglais",
+        "translation": "Traduction"
+      },
+      "oddOneOut": {
+        "title": "Quel mot n'a rien à faire là ?",
+        "lineCategory": "Trois mots ont quelque chose en commun. Trouve l'intrus.",
+        "line": "Trouve le mot qui ne va pas avec les autres.",
+        "right": "Juste",
+        "wasOdd": "L'intrus",
+        "others": "Les trois autres :"
+      },
+      "reorder": {
+        "title": "Construis la phrase",
+        "line": "Touche les mots dans l'ordre pour faire une phrase en français.",
+        "answer": "Ta phrase",
+        "empty": "Touche les mots ci-dessous pour construire la phrase.",
+        "words": "Les mots",
+        "clear": "Effacer",
+        "check": "Vérifier"
+      },
+      "errorDetect": {
+        "title": "Trouve l'erreur",
+        "line": "Touche le mot qui contient une erreur.",
+        "right": "Juste. Le bon mot est",
+        "mistake": "L'erreur était",
+        "shouldBe": "il fallait"
+      },
+      "listenChoose": {
+        "title": "Qu'as-tu entendu ?",
+        "line": "Écoute, puis choisis le mot que tu as entendu.",
+        "play": "Écouter le mot",
+        "autoplay": "Le mot se joue tout seul.",
+        "played_one": "Écouté une fois. Touche pour le réécouter.",
+        "played_other": "Écouté {{count}} fois. Touche pour le réécouter."
+      }
     },
     "srs": {
       "title": "Cartes mémoire",

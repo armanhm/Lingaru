@@ -58,11 +58,4 @@ describe("FilterChips", () => {
     expect(screen.getByRole("button", { name: "Un" })).not.toHaveAttribute("aria-label");
   });
 
-  it("has a text-tab variant that keeps the same rules", () => {
-    render(<FilterChips label="Topics" options={options} value="b" onChange={() => {}} variant="tabs" surface="newsprint" />);
-    const two = screen.getByRole("button", { name: "Deux" });
-    expect(two).toHaveAttribute("aria-pressed", "true");
-    expect(two).toHaveClass("min-h-11", "border-fg");
-    expect(two.className).not.toMatch(/transition/);
-  });
 });

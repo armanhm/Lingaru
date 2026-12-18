@@ -60,10 +60,10 @@ function Story({ article, lead = false }) {
  * page's header above it holds the page's h1 and the topic chips). It keeps
  * the paper's masthead (a large French line, not a heading), the French
  * date, "New article", then the stories as h2s: the lead, up to three beside
- * it and the rest below. `level`, when given, joins the date line. Children
- * replace the stories (the page's loading, error and empty states).
+ * it and the rest below. Children replace the stories (the page's loading,
+ * error and empty states).
  */
-export function FrontPage({ date, level, articles, onGenerate, generating, children }) {
+export function FrontPage({ date, articles, onGenerate, generating, children }) {
   const { t } = useTranslation();
   const [lead, ...others] = articles;
   const side = others.slice(0, 3);
@@ -117,7 +117,6 @@ export function FrontPage({ date, level, articles, onGenerate, generating, child
       <div className="flex flex-wrap items-center justify-between gap-x-4 border-b border-[var(--newsprint-line)] py-1 text-small text-fg-2">
         <p className="m-0">
           <span lang="fr">{fullDate(date)}</span>
-          {level ? ` · ${t("news.levelLine", { level })}` : ""}
         </p>
         <Button variant="quiet" size="sm" loading={generating} onClick={onGenerate}>
           {t("news.newArticle")}

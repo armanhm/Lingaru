@@ -11,7 +11,6 @@ const make = (n) => Array.from({ length: n }, (_, i) => art(i + 1));
 function renderPage(props = {}) {
   const p = {
     date: "2026-11-30",
-    level: "B2",
     articles: make(3),
     onGenerate: vi.fn(),
     generating: false,
@@ -22,14 +21,15 @@ function renderPage(props = {}) {
 }
 
 describe("FrontPage", () => {
-  it("shows the masthead and the French date with the level", () => {
+  it("shows the masthead and the French date (the level is the header's line, not the paper's)", () => {
     renderPage();
     const masthead = screen.getByText("Le Journal de Lingaru");
     expect(masthead.tagName).toBe("P");
     expect(masthead).toHaveAttribute("lang", "fr");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-    expect(screen.getByText(/lundi 30 novembre 2026/)).toHaveAttribute("lang", "fr");
-    expect(screen.getByText(/B2/)).toBeInTheDocument();
+    const date = screen.getByText("lundi 30 novembre 2026");
+    expect(date).toHaveAttribute("lang", "fr");
+    expect(date.parentElement).toHaveTextContent(/^lundi 30 novembre 2026$/);
   });
 
   it("is a newsprint page with the glass edge, and has no topic filters of its own", () => {

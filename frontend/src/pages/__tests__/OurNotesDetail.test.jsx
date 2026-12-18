@@ -86,6 +86,14 @@ describe("OurNotesDetail", () => {
     expect(h.getNote).toHaveBeenCalledWith("3");
   });
 
+  it("writes the date in the interface language, as the notes list does", async () => {
+    await i18n.changeLanguage("fr");
+    renderPage();
+    const title = await screen.findByRole("heading", { level: 1 });
+    const meta = title.closest("[data-reading-sheet]").querySelector("[data-reading-meta]");
+    expect(within(meta).getByText("2 novembre 2026")).toBeInTheDocument();
+  });
+
   it("lists each word with its definition and example", async () => {
     renderPage();
     const list = await screen.findByRole("list", { name: en.ourNotes.detail.vocabulary });

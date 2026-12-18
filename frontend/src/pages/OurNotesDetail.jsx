@@ -68,7 +68,7 @@ export default function OurNotesDetail() {
 
 function NoteSheet({ id }) {
   const { user } = useAuth();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [note, setNote] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null); // "not_found" | "failed"
@@ -77,7 +77,8 @@ function NoteSheet({ id }) {
   const messageRef = useRef(null);
 
   const isEn = user?.target_language === "en";
-  const dateLocale = isEn ? "en-US" : "fr-FR";
+  // The date is in the interface language, as on the notes list.
+  const dateLocale = i18n.language?.startsWith("fr") ? "fr-FR" : "en-US";
 
   // Only a learner of English loads the note (Retry sets loading again).
   useEffect(() => {

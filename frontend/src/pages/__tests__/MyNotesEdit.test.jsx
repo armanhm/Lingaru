@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import i18n from "../../i18n";
 import en from "../../locales/en.json";
 import {
@@ -47,6 +47,13 @@ function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>;
 }
 
+// Moves the router from the test, as a link elsewhere in the app would.
+let go;
+function Go() {
+  go = useNavigate();
+  return null;
+}
+
 function renderAt(path) {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -56,6 +63,7 @@ function renderAt(path) {
         <Route path="/my-notes" element={<p>My notes stand-in</p>} />
       </Routes>
       <Where />
+      <Go />
     </MemoryRouter>,
   );
 }
@@ -499,6 +507,34 @@ describe("MyNotesEdit", () => {
     fireEvent.click(screen.getByRole("button", { name: en.myNotes.copyShareLink }));
     await waitFor(() => expect(h.showToast).toHaveBeenCalledWith(en.myNotes.edit.copyError, "error"));
     expect(en.myNotes.edit.copyError).toBeTruthy();
+  });
+
+  it("a note created after its editor closed does not keep the next note's editor open", async () => {
+    let finishCreate;
+    createMyNote.mockImplementation(
+      (payload) =>
+        new Promise((resolve) => {
+          finishCreate = () => resolve({ data: { ...payload, id: 41, updated_at: "2026-12-18T09:05:00Z" } });
+        }),
+    );
+    getMyNote.mockImplementation((id) => Promise.resolve({ data: { ...NOTE, id: Number(id), title: `Note ${id}` } }));
+    renderAt("/my-notes/new");
+    fireEvent.change(titleField(), { target: { value: "Le subjonctif" } });
+    // Leaving for note 9 closes the new note's editor; its last words still go out.
+    act(() => go("/my-notes/9"));
+    await settle();
+    expect(createMyNote).toHaveBeenCalledTimes(1);
+    expect(titleField()).toHaveValue("Note 9");
+    // A half-typed tag on note 9: state of this editor only.
+    fireEvent.change(screen.getByLabelText(en.myNotes.tagsLabel), { target: { value: "brouillon" } });
+    await act(async () => finishCreate());
+    await settle();
+    expect(screen.getByTestId("where")).toHaveTextContent("/my-notes/9");
+    // Opening the created note later gets a fresh editor, not note 9's.
+    act(() => go("/my-notes/41"));
+    await settle();
+    expect(titleField()).toHaveValue("Note 41");
+    expect(screen.getByLabelText(en.myNotes.tagsLabel)).toHaveValue("");
   });
 
   it("the notes copy speaks of notes, not sessions", async () => {

@@ -535,8 +535,11 @@ function MyNotesEditor({ onCreated }) {
           if (res.data?.id) {
             noteIdRef.current = res.data.id;
             createdIdRef.current = String(res.data.id);
-            onCreated?.(res.data.id);
+            // Only a mounted editor moves to the new address. One that has
+            // closed must not mark the id, or opening that note later would
+            // keep whichever editor is open then, with its state.
             if (isMountedRef.current) {
+              onCreated?.(res.data.id);
               setNoteId(res.data.id);
               navigateRef.current(`/my-notes/${res.data.id}`, { replace: true });
             }

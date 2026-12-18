@@ -256,6 +256,19 @@ describe("ReadingSheet and ReadingMeta", () => {
     expect(ref.current).toBe(screen.getByRole("heading", { level: 1 }));
     expect(ref.current).toHaveAttribute("tabindex", "-1");
   });
+
+  it("ReadingSheet's back link calls back.onClick when given", () => {
+    const onClick = vi.fn();
+    render(
+      <MemoryRouter>
+        <ReadingSheet back={{ to: "/my-notes", label: "Back", onClick }} title="Titre" />
+      </MemoryRouter>,
+    );
+    const back = screen.getByRole("link", { name: "Back" });
+    expect(back).toHaveAttribute("href", "/my-notes");
+    fireEvent.click(back);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("ReadingTools", () => {

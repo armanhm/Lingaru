@@ -103,6 +103,8 @@ export default function App({ sky = null }) {
           <Route path="report" element={<Surface sky><Report /></Surface>} />
           <Route path="progress" element={<Surface sky><Progress /></Surface>} />
           <Route path="progress/mistakes" element={<Surface sky><MistakeJournal /></Surface>} />
+          <Route path="my-notes" element={<Surface sky><MyNotes /></Surface>} />
+          <Route path="my-notes/public/:id" element={<Surface sky><MyNotesPublic /></Surface>} />
           <Route path="topics/:id" element={<Surface><TopicDetail /></Surface>} />
           <Route path="lesson/:id" element={<Surface><LessonDetail /></Surface>} />
           <Route path="grammar/library" element={<Surface><GrammarLibrary /></Surface>} />
@@ -141,9 +143,7 @@ export default function App({ sky = null }) {
             <Route path="our-notes/review" element={<OurNotesReview />} />
             <Route path="our-notes/review/:id" element={<OurNotesReview />} />
             <Route path="our-notes/:id" element={<OurNotesDetail />} />
-            <Route path="my-notes" element={<MyNotes />} />
             <Route path="my-notes/new" element={<MyNotesEdit key="my-note-editor" />} />
-            <Route path="my-notes/public/:id" element={<MyNotesPublic />} />
             <Route path="my-notes/:id" element={<MyNotesEdit key="my-note-editor" />} />
             <Route path="mini-games" element={<MiniGames />} />
             <Route path="mini-games/word-scramble" element={<WordScramble />} />

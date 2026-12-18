@@ -7,9 +7,12 @@ import { READING_FOCUS } from "./styles";
  * The page of the Reading pattern (a page declared <Surface sky> at its
  * route): one near-solid sheet on the sky, about 700 px wide, with wide inner
  * margins and text at 18 px on a 1.75 line height. From the top: an optional
- * way back (`back`: { to, label }), the meta (ReadingMeta), the title as the
+ * way back (`back`: { to, label, onClick? }), the meta (ReadingMeta), the title as the
  * page's h1, then the page's own content (the text in MarkedText, then
- * ReadingTools, then whatever the page adds below).
+ * ReadingTools, then whatever the page adds below). `back.onClick`, when
+ * given, goes to the back link (a page that steps back through history when
+ * there is some calls preventDefault there); without it the link only goes
+ * to `back.to`.
  *
  * The sheet is the sheet fill (--sheet-fill) with the glass edge and no
  * backdrop filter, like the page sheet: nothing here becomes the containing
@@ -30,6 +33,7 @@ export function ReadingSheet({ back, meta, title, titleRef, children }) {
         {back && (
           <Link
             to={back.to}
+            onClick={back.onClick}
             className={cx(
               "-ml-1 mb-3 inline-flex min-h-11 items-center gap-1 rounded-full pr-2 text-small text-fg-2 hover:text-accent-strong",
               READING_FOCUS,

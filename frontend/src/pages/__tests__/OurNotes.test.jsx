@@ -66,6 +66,19 @@ describe("OurNotes", () => {
     expect(within(links[0]).queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
+  it("says 1 word for a note with one word, in English and in French", async () => {
+    h.listNotes.mockResolvedValue({ data: [{ id: 40, note_number: 4, date: null, word_count: 1 }] });
+    const { unmount } = renderPage();
+    expect(within(await list()).getByRole("link")).toHaveAccessibleName("Note 4 1 word");
+    // The total and the tile both say it.
+    expect(screen.getAllByText("1 word")).toHaveLength(2);
+    unmount();
+    await i18n.changeLanguage("fr");
+    renderPage();
+    const tiles = await screen.findByRole("list", { name: fr.ourNotes.listLabel });
+    expect(within(tiles).getByRole("link")).toHaveAccessibleName("Note 4 1 mot");
+  });
+
   it("offers Review notes with the total of words", async () => {
     renderPage();
     await list();

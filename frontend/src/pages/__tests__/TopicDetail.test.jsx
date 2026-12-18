@@ -113,9 +113,9 @@ describe("TopicDetail", () => {
     const links = within(list).getAllByRole("link");
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/lesson/11", "/lesson/12", "/lesson/13"]);
     expect(links[0]).toHaveTextContent("At the table");
-    expect(links[0]).toHaveAccessibleName("At the table Vocabulary · Completed");
+    expect(links[0]).toHaveAccessibleName("At the table Completed · Vocabulary");
     expect(links[1]).toHaveAccessibleName("Partitive articles Grammar");
-    expect(links[2]).toHaveAccessibleName("A menu Text · Completed");
+    expect(links[2]).toHaveAccessibleName("A menu Completed · Text");
     for (const link of links) expect(within(link).queryByRole("progressbar")).not.toBeInTheDocument();
     expect(screen.queryByText(/LESSON-DESC/)).not.toBeInTheDocument();
   });
@@ -159,6 +159,6 @@ describe("TopicDetail", () => {
     renderPage();
     expect(await screen.findByText("2 sur 3 leçons terminées")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^Continuer avec Partitive articles/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "At the table Vocabulaire · Terminée" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "At the table Terminée · Vocabulaire" })).toBeInTheDocument();
   });
 });

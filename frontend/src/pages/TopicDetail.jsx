@@ -127,7 +127,8 @@ function TopicPage({ id }) {
           <TileGrid label={t("topic.lessonsLabel")}>
             {lessons.map((lesson) => {
               const done = Boolean(completed?.has(lesson.id));
-              const status = [typeLabel(lesson), done && t("topic.completed")].filter(Boolean).join(" · ");
+              // The done word comes first, so it reads before the type.
+              const status = [done && t("topic.completed"), typeLabel(lesson)].filter(Boolean).join(" · ");
               return <Tile key={lesson.id} title={lesson.title} status={status || undefined} to={`/lesson/${lesson.id}`} />;
             })}
           </TileGrid>

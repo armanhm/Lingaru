@@ -132,6 +132,9 @@ export default function App({ sky = null }) {
           {/* Exercises sit on the sky in focus: the header and the menu step
              aside, and the page's own bar leads back. */}
           <Route path="practice/srs" element={<Surface sky focus><SRSReview /></Surface>} />
+          {/* Read's exercise: reviewing Our notes, one note at a time. */}
+          <Route path="our-notes/review" element={<Surface sky focus><OurNotesReview /></Surface>} />
+          <Route path="our-notes/review/:id" element={<Surface sky focus><OurNotesReview /></Surface>} />
           {/* The rest keep the padded column inside the sheet: one plain
              Surface for the group. */}
           <Route element={<Surface><ColumnPage /></Surface>}>
@@ -143,8 +146,6 @@ export default function App({ sky = null }) {
             <Route path="agents/:slug" element={<AgentRun />} />
             <Route path="practice/conjugation" element={<ConjugationDrill />} />
             <Route path="progress/mistakes" element={<MistakeJournal />} />
-            <Route path="our-notes/review" element={<OurNotesReview />} />
-            <Route path="our-notes/review/:id" element={<OurNotesReview />} />
             <Route path="my-notes" element={<MyNotes />} />
             <Route path="my-notes/new" element={<MyNotesEdit key="my-note-editor" />} />
             <Route path="my-notes/public/:id" element={<MyNotesPublic />} />

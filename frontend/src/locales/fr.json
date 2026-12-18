@@ -1231,7 +1231,8 @@
     "pageTitle": "Nos notes",
     "pageSubtitle": "Une bibliothèque de 80 notes d'étude (~1 275 mots). Chaque note contient une liste de vocabulaire avec définitions et exemples.",
     "untitled": "Sans titre",
-    "wordCount": "{{count}} mots",
+    "wordCount_one": "{{count}} mot",
+    "wordCount_other": "{{count}} mots",
     "empty": "Pas encore de notes",
     "comingSoonForFrench": "Bientôt disponible pour le français",
     "notesLabel": "Toutes les notes",
@@ -1246,13 +1247,14 @@
       "example": "Exemple"
     },
     "review": {
+      "title": "Révision des notes",
       "cta": "Réviser les notes",
       "ctaSingleNote": "Réviser cette note",
       "previous": "Précédent",
       "next": "Suivant",
       "hint": "Glissez ou utilisez les flèches ← / →",
       "counter": "{{current}} / {{total}}",
-      "loadError": "Impossible de charger la note. Réessayez.",
+      "loadError": "Nous n'avons pas pu charger cette note.",
       "jumpTo": "Aller à",
       "shuffle": "Aléatoire",
       "askAi": "Demander à l'IA",
@@ -1274,7 +1276,7 @@
       "allAlreadyInSrs": "Tous les mots sont déjà dans vos flashcards",
       "generateQuiz": "Générer un quiz",
       "generatingQuiz": "Génération du quiz…",
-      "quizError": "Impossible de générer le quiz. Réessayez.",
+      "quizError": "Impossible de générer le quiz. Réessaie.",
       "srsError": "Impossible d'ajouter aux flashcards. Réessayez."
     }
   },
@@ -1689,7 +1691,8 @@
       "pattern-settings": "Paramètres, profil",
       "read-lesson": "Lire, une leçon",
       "read-news": "Lire, les actualités",
-    "read-topic": "Lire, un sujet"
+      "read-topic": "Lire, un sujet",
+      "read-notes-review": "Lire, la révision des notes"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

@@ -93,6 +93,37 @@ const TOPIC = {
   ],
 };
 
+// Made-up Our notes (/our-notes/review/3): six notes in the list, the
+// third opened, with words of every shape (a definition and an example, a
+// definition only, a long example) so the card can be checked.
+const NOTE_LIST = [
+  { id: 1, note_number: 1, date: "2026-10-05", title: "First week", word_count: 4 },
+  { id: 2, note_number: 2, date: "2026-10-12", title: "", word_count: 3 },
+  { id: 3, note_number: 3, date: "2026-10-19", title: "Small talk at work", word_count: 5 },
+  { id: 4, note_number: 4, date: "2026-10-26", title: "Phrasal verbs", word_count: 6 },
+  { id: 5, note_number: 5, date: "2026-11-02", title: "", word_count: 4 },
+  { id: 6, note_number: 6, date: "2026-11-09", title: "At the station", word_count: 5 },
+];
+const noteWord = (id, word, definition, example = "") => ({ id, word, definition, example, order: id });
+const NOTE_3 = {
+  id: 3,
+  note_number: 3,
+  date: "2026-10-19",
+  title: "Small talk at work",
+  words: [
+    noteWord(31, "to catch up", "to talk with someone you have not seen for a while", "Let's catch up over coffee on Friday."),
+    noteWord(32, "a heads-up", "a warning that something is about to happen", "Thanks for the heads-up about the meeting."),
+    noteWord(33, "swamped", "very busy, with too much to do"),
+    noteWord(34, "to touch base", "to make brief contact with someone", "I will touch base with Priya before lunch."),
+    noteWord(
+      35,
+      "out of the loop",
+      "not told about something that others know",
+      "Nobody told Malik the meeting had moved to Thursday afternoon, so he was completely out of the loop.",
+    ),
+  ],
+};
+
 // The words the learner has saved already, folded as the backend folds them.
 const SAVED = new Set(["le panier", "the basket"]);
 const fold = (word) => String(word || "").normalize("NFC").replace(/\u2019/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
@@ -105,6 +136,8 @@ export const readRoutes = [
   { method: "get", path: "/content/lessons/12/", reply: () => LESSON },
   { method: "get", path: "/content/topics/4/", reply: () => TOPIC },
   { method: "get", path: "/progress/topics/4/", reply: () => ({ topic_id: 4, total_lessons: 6, completed_lessons: 2, completed_lesson_ids: [11, 13] }) },
+  { method: "get", path: "/notes/", reply: () => NOTE_LIST },
+  { method: "get", path: "/notes/3/", reply: () => NOTE_3 },
   { method: "get", path: "/progress/srs/cards/saved/", reply: ({ params }) => ({ saved: askedWords(params).filter((w) => SAVED.has(fold(w))) }) },
   { method: "post", path: "/progress/srs/cards/", reply: () => ({ id: 1, saved: true, created: true }) },
 ];

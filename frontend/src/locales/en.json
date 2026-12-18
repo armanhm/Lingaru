@@ -1231,7 +1231,8 @@
     "pageTitle": "Our Notes",
     "pageSubtitle": "A curated library of 80 study notes (~1,275 words). Each note has a vocabulary list with definitions and examples.",
     "untitled": "Untitled",
-    "wordCount": "{{count}} words",
+    "wordCount_one": "{{count}} word",
+    "wordCount_other": "{{count}} words",
     "empty": "No notes yet",
     "comingSoonForFrench": "Coming soon for French",
     "notesLabel": "All the notes",
@@ -1246,13 +1247,14 @@
       "example": "Example"
     },
     "review": {
+      "title": "Notes review",
       "cta": "Review notes",
       "ctaSingleNote": "Review this note",
       "previous": "Previous",
       "next": "Next",
       "hint": "Swipe or use ← / → keys",
       "counter": "{{current}} / {{total}}",
-      "loadError": "Couldn't load the note. Try again.",
+      "loadError": "We could not load this note.",
       "jumpTo": "Jump to",
       "shuffle": "Shuffle",
       "askAi": "Ask AI",
@@ -1689,7 +1691,8 @@
       "pattern-settings": "Settings, profile",
       "read-lesson": "Read, a lesson",
       "read-news": "Read, the news",
-    "read-topic": "Read, a topic"
+      "read-topic": "Read, a topic",
+      "read-notes-review": "Read, the notes review"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

@@ -8,7 +8,8 @@ from celery import shared_task
 from django.conf import settings
 from django.db import OperationalError, connection, transaction
 
-from apps.core.practice.chat import mark_chat_message, new_correction_id
+from apps.core.practice.chat import mark_chat_message
+from apps.core.practice.chat_recording import record_chat_corrections
 
 from .models import Message
 
@@ -45,12 +46,19 @@ def check_chat_message(self, message_id: int) -> dict:
 
 
 def _store(message_id: int, marks: list[dict]) -> None:
+    """Record the marks into practice and store them, in the one transaction that moves the
+    message from pending to done: a rerun finds it done, or already holding corrections, and
+    records nothing more."""
     with transaction.atomic():
         locked = Message.objects.select_for_update().filter(pk=message_id).first()
-        if locked is not None and locked.correction_status == "pending":
-            locked.corrections = [{**mark, "id": new_correction_id()} for mark in marks]
-            locked.correction_status = "done"
-            locked.save(update_fields=["corrections", "correction_status"])
+        if locked is None or locked.correction_status != "pending":
+            return
+        update_fields = ["correction_status"]
+        if not locked.corrections:
+            locked.corrections = record_chat_corrections(locked.conversation.user, locked.pk, marks)
+            update_fields.append("corrections")
+        locked.correction_status = "done"
+        locked.save(update_fields=update_fields)
 
 
 def _store_with_one_retry(message_id: int, marks: list[dict]) -> None:

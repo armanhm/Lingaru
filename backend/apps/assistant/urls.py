@@ -19,4 +19,9 @@ urlpatterns = [
         views.MessageCorrectionsView.as_view(),
         name="message-corrections",
     ),
+    path(
+        "messages/<int:pk>/corrections/<str:cid>/",
+        views.CorrectionDetailView.as_view(),
+        name="message-correction",
+    ),
 ]

@@ -11,6 +11,8 @@ from rest_framework.test import APIClient
 from apps.agents.models import Agent
 from apps.assistant import tasks
 from apps.assistant.models import Conversation, Message
+from apps.core.models import Attempt, MapPoint
+from apps.progress.models import MistakeEntry
 from services.llm.base import LLMResponse
 
 User = get_user_model()
@@ -273,3 +275,129 @@ def test_a_store_that_meets_a_locked_database_tries_once_more(client_fr, check_t
     sleep.assert_called_once_with(tasks.LOCKED_WAIT)
     assert factory.return_value.generate.call_count == 1  # no second AI call for the lock
     assert Message.objects.get(pk=res.data["user_message_id"]).correction_status == "done"
+
+
+# Recording corrections into practice, and "Not a mistake"
+
+ACCORD_TEXT = "Elle habite dans une beau maison près de la gare."
+ACCORD_JSON = json.dumps(
+    {
+        "corrections": [
+            {
+                "original": "une beau maison",
+                "corrected": "une belle maison",
+                "reason": "Maison est féminin : belle.",
+                "point": "grammar:accord",
+            }
+        ]
+    }
+)
+
+
+@pytest.fixture
+def accord(db):
+    return MapPoint.objects.create(
+        kind="grammar", key="grammar:accord", label_fr="l'accord de l'adjectif", cefr_level="A1"
+    )
+
+
+@pytest.fixture
+def checked_with_point(client_fr, capture, accord):
+    """A post checked with one correction on grammar:accord: its attempt and journal entry are
+    stored."""
+    with patch(CHECK_ROUTER, return_value=_router(ACCORD_JSON)), capture(execute=True):
+        res = client_fr.post(CHAT, {"message": ACCORD_TEXT}, format="json")
+    return Message.objects.get(pk=res.data["user_message_id"])
+
+
+@pytest.fixture
+def pending_message(lucie):
+    conversation = Conversation.objects.create(user=lucie, title="En attente")
+    return Message.objects.create(
+        conversation=conversation, role="user", content=TEXT, correction_status="pending"
+    )
+
+
+def _dismiss(client, message, cid):
+    return client.delete(f"/api/assistant/messages/{message.pk}/corrections/{cid}/")
+
+
+def test_the_task_records_each_correction(client_fr, capture, accord):
+    with patch(CHECK_ROUTER, return_value=_router(ACCORD_JSON)), capture(execute=True):
+        res = client_fr.post(CHAT, {"message": ACCORD_TEXT}, format="json")
+    msg = Message.objects.get(pk=res.data["user_message_id"])
+    assert msg.correction_status == "done"
+    entry = MistakeEntry.objects.get()
+    assert (entry.user_answer, entry.correct_answer) == ("une beau maison", "une belle maison")
+    attempt = Attempt.objects.get(source="core_chat")
+    assert attempt.source_ref == f"chat:{msg.pk}:{msg.corrections[0]['id']}"
+    assert list(attempt.points.all()) == [accord]
+    assert msg.corrections[0]["mistake_id"] == entry.pk
+    public = client_fr.get(f"/api/assistant/messages/{msg.pk}/corrections/").data["corrections"]
+    assert "mistake_id" not in public[0] and "point" not in public[0]
+
+
+def test_second_run_records_nothing_more(checked_message):
+    checked_message.correction_status = "pending"
+    checked_message.save()  # a redelivery
+    before = MistakeEntry.objects.count()
+    tasks.check_chat_message.delay(checked_message.pk)
+    assert MistakeEntry.objects.count() == before
+    checked_message.refresh_from_db()
+    assert checked_message.correction_status == "done"
+    assert [c["id"] for c in checked_message.corrections] == ["c1"]
+
+
+def test_a_redelivery_after_recording_records_nothing_more(checked_with_point):
+    with patch(CHECK_ROUTER, return_value=_router(ACCORD_JSON)) as factory:
+        tasks.check_chat_message.delay(checked_with_point.pk)
+    assert factory.call_count == 0  # "done" rows are left alone
+    assert MistakeEntry.objects.count() == 1
+    assert Attempt.objects.filter(source="core_chat").count() == 1
+
+
+def test_not_a_mistake_removes_the_correction_and_its_effect(client_fr, checked_with_point):
+    cid = checked_with_point.corrections[0]["id"]
+    res = _dismiss(client_fr, checked_with_point, cid)
+    assert res.status_code == 200 and res.data["corrections"] == []
+    checked_with_point.refresh_from_db()
+    assert checked_with_point.corrections == []
+    assert not Attempt.objects.filter(source="core_chat").exists()
+    assert not MistakeEntry.objects.exists()
+
+
+def test_not_a_mistake_keeps_the_other_corrections(client_fr, checked_message):
+    checked_message.corrections = [
+        *checked_message.corrections,
+        {"id": "c2", "original": "allé", "corrected": "allée", "reason": "Elle.", "point": None},
+    ]
+    checked_message.save()
+    res = _dismiss(client_fr, checked_message, "c1")
+    assert res.status_code == 200
+    assert [c["id"] for c in res.data["corrections"]] == ["c2"]
+    assert set(res.data["corrections"][0]) == {"id", "original", "corrected", "reason"}
+
+
+def test_dismiss_twice_is_404_the_second_time(client_fr, checked_with_point):
+    cid = checked_with_point.corrections[0]["id"]
+    assert _dismiss(client_fr, checked_with_point, cid).status_code == 200
+    assert _dismiss(client_fr, checked_with_point, cid).status_code == 404
+
+
+def test_dismiss_an_unknown_correction_is_404(client_fr, checked_with_point):
+    assert _dismiss(client_fr, checked_with_point, "nope").status_code == 404
+    assert MistakeEntry.objects.count() == 1
+    assert Attempt.objects.filter(source="core_chat").count() == 1
+
+
+def test_dismiss_on_a_pending_message_is_404(client_fr, pending_message):
+    assert _dismiss(client_fr, pending_message, "c1").status_code == 404
+
+
+def test_dismiss_on_another_learners_message_is_404(other_client, checked_with_point):
+    cid = checked_with_point.corrections[0]["id"]
+    assert _dismiss(other_client, checked_with_point, cid).status_code == 404
+    assert Attempt.objects.filter(source="core_chat").count() == 1
+    assert MistakeEntry.objects.count() == 1
+    checked_with_point.refresh_from_db()
+    assert [c["id"] for c in checked_with_point.corrections] == [cid]

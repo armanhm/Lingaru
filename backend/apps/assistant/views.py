@@ -1,11 +1,14 @@
 import logging
 
+from django.db import transaction
 from django.db.models import Count
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.practice.chat_recording import undo_chat_correction
 from services.llm.factory import create_llm_router
 from services.llm.prompts import get_system_prompt
 from services.memory import (
@@ -511,3 +514,29 @@ class MessageCorrectionsView(APIView):
         return Response(
             {"status": message.correction_status, "corrections": public_corrections(message)}
         )
+
+
+class CorrectionDetailView(APIView):
+    """The learner's "Not a mistake": one correction of their own message goes, with what it
+    recorded in the journal and the learner model."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def delete(self, request, pk, cid):
+        with transaction.atomic():
+            message = get_object_or_404(
+                Message.objects.select_for_update(),
+                pk=pk,
+                role="user",
+                conversation__user=request.user,
+            )
+            items = message.corrections or []
+            correction = next(
+                (item for item in items if isinstance(item, dict) and item.get("id") == cid), None
+            )
+            if correction is None:
+                raise Http404
+            undo_chat_correction(request.user, message.pk, correction)
+            message.corrections = [item for item in items if item is not correction]
+            message.save(update_fields=["corrections"])
+        return Response({"corrections": public_corrections(message)})

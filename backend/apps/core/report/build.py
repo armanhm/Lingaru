@@ -27,6 +27,9 @@ DAILY_SKILLS = ("listening", "reading")
 MIN_POINT_ATTEMPTS = 5
 PICK = 3
 _LEVEL_KINDS = ("word", "grammar", "trap")
+# Sources whose answers never count in the skill bands: exams have their own, and a chat
+# correction is a mistake seen, never a graded answer.
+NOT_IN_BANDS = ("exam", "core_chat")
 
 
 def _exam_sessions(user, since) -> dict[str, list[tuple[str, float]]]:
@@ -52,7 +55,7 @@ def _daily_answers(user, since) -> dict[str, list[tuple[str, bool]]]:
             is_correct__isnull=False,
             skill__in=DAILY_SKILLS,
         )
-        .exclude(source="exam")
+        .exclude(source__in=NOT_IN_BANDS)
         .prefetch_related("points")
     )
     out: dict[str, list[tuple[str, bool]]] = {skill: [] for skill in DAILY_SKILLS}

@@ -407,6 +407,7 @@ export default function OurNotesReview() {
               type="button"
               onClick={() => swipeTo("prev")}
               disabled={atStart}
+              aria-keyshortcuts="ArrowLeft"
               className={cx(EXERCISE_ACTION.secondary, INERT, "flex-1 sm:flex-none")}
             >
               {t("ourNotes.review.previous")}
@@ -415,11 +416,13 @@ export default function OurNotesReview() {
               type="button"
               onClick={() => swipeTo("next")}
               disabled={atEnd}
+              aria-keyshortcuts="ArrowRight"
               className={cx(EXERCISE_ACTION.primary, INERT, "flex-1 sm:flex-none")}
             >
               {t("ourNotes.review.next")}
             </button>
           </div>
+          <p className="m-0 text-center text-small text-fg">{t("ourNotes.review.hint")}</p>
           <div className="flex flex-wrap justify-center gap-3">
             <button
               type="button"

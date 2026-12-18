@@ -194,6 +194,20 @@ describe("OurNotesReview", () => {
     expect(where()).toBe("/our-notes/review/8");
   });
 
+  it("names the keys on Previous and Next, with a hint under them", async () => {
+    open("/our-notes/review/3");
+    await word("word-3-a");
+    const previous = screen.getByRole("button", { name: "Previous" });
+    const next = screen.getByRole("button", { name: "Next" });
+    expect(previous).toHaveAttribute("aria-keyshortcuts", "ArrowLeft");
+    expect(next).toHaveAttribute("aria-keyshortcuts", "ArrowRight");
+    // The hint is the line after the Previous/Next row, straight on the sky.
+    const hint = screen.getByText(en.ourNotes.review.hint);
+    expect(hint).toHaveClass("text-small", "text-fg");
+    expect(hint).not.toHaveClass("glass");
+    expect(previous.parentElement.nextElementSibling).toBe(hint);
+  });
+
   it("Escape leaves to the list", async () => {
     const user = userEvent.setup();
     open("/our-notes/review/3");
@@ -328,6 +342,12 @@ describe("OurNotesReview", () => {
     for (const ns of [en.ourNotes, fr.ourNotes]) expect(JSON.stringify(ns)).not.toContain(dash);
     expect(fr.ourNotes.review.title).toBeTruthy();
     expect(fr.ourNotes.review.title).not.toBe(en.ourNotes.review.title);
+    // Unused keys are gone; the French speaks to the learner with "tu".
+    expect(en.ourNotes.review).not.toHaveProperty("counter");
+    expect(en.ourNotes.review).not.toHaveProperty("askAi");
+    expect(fr.ourNotes.review.hint).toBe("Glisse ou utilise les flèches ← / →");
+    expect(fr.ourNotes.actions.srsError).toContain("Réessaie.");
+    expect(fr.ourNotes.assistant.errorToast).toContain("Réessaie.");
     expect(fr.kit.screens["read-notes-review"]).toBeTruthy();
     expect(en.kit.screens["read-notes-review"]).toBeTruthy();
 
@@ -338,6 +358,7 @@ describe("OurNotesReview", () => {
     expect(screen.getByRole("progressbar", { name: "2 sur 4" })).toBeInTheDocument();
     expect(screen.getByText("Small talk").closest("p")).toHaveTextContent(/^3 novembre 2026 · Small talk$/);
     expect(screen.getByRole("button", { name: fr.ourNotes.review.next })).toBeInTheDocument();
+    expect(screen.getByText(fr.ourNotes.review.hint)).toBeInTheDocument();
     expect(screen.getByRole("list", { name: fr.ourNotes.review.jumpTo })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: fr.ourNotes.actions.generateQuiz })).not.toHaveAttribute("aria-disabled"));
   });

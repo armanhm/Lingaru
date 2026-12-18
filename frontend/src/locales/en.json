@@ -1253,11 +1253,9 @@
       "previous": "Previous",
       "next": "Next",
       "hint": "Swipe or use ← / → keys",
-      "counter": "{{current}} / {{total}}",
       "loadError": "We could not load this note.",
       "jumpTo": "Jump to",
       "shuffle": "Shuffle",
-      "askAi": "Ask AI",
       "fullNote": "Full note"
     },
     "assistant": {

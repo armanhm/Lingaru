@@ -1252,12 +1252,10 @@
       "ctaSingleNote": "Réviser cette note",
       "previous": "Précédent",
       "next": "Suivant",
-      "hint": "Glissez ou utilisez les flèches ← / →",
-      "counter": "{{current}} / {{total}}",
+      "hint": "Glisse ou utilise les flèches ← / →",
       "loadError": "Nous n'avons pas pu charger cette note.",
       "jumpTo": "Aller à",
       "shuffle": "Aléatoire",
-      "askAi": "Demander à l'IA",
       "fullNote": "Note complète"
     },
     "assistant": {
@@ -1266,7 +1264,7 @@
       "placeholder": "Utilise 3 de ces mots dans une phrase sur ma matinée",
       "askButton": "Demander",
       "thinking": "Réflexion…",
-      "errorToast": "Impossible de joindre l'assistant. Réessayez.",
+      "errorToast": "Impossible de joindre l'assistant. Réessaie.",
       "kbdHint": "Appuyez sur ⌘ Entrée pour envoyer"
     },
     "actions": {
@@ -1277,7 +1275,7 @@
       "generateQuiz": "Générer un quiz",
       "generatingQuiz": "Génération du quiz…",
       "quizError": "Impossible de générer le quiz. Réessaie.",
-      "srsError": "Impossible d'ajouter aux flashcards. Réessayez."
+      "srsError": "Impossible d'ajouter aux flashcards. Réessaie."
     }
   },
 

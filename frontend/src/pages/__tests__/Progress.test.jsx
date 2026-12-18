@@ -580,18 +580,20 @@ describe("Progress: the page as a whole", () => {
     expect(shellRoute("progress")).toEqual({ element: "<Surface sky><Progress /></Surface>", inGroup: false });
   });
 
-  it("the stat cards share one height", async () => {
+  it("the stat cards share one height side by side, and keep their own on a phone", async () => {
     setup();
     const { unmount } = renderPage();
     const grid = await label();
-    expect(grid).toHaveClass("grid", "auto-rows-fr", "sm:grid-cols-3");
+    expect(grid).toHaveClass("grid", "sm:auto-rows-fr", "sm:grid-cols-3");
+    expect(grid).not.toHaveClass("auto-rows-fr");
     unmount();
 
     const { next_level: _n, xp_to_next_level: _x, ...rest } = STATS;
     setup({ stats: rest });
     renderPage();
     const two = await label();
-    expect(two).toHaveClass("auto-rows-fr", "sm:grid-cols-2");
+    expect(two).toHaveClass("sm:auto-rows-fr", "sm:grid-cols-2");
+    expect(two).not.toHaveClass("auto-rows-fr");
     expect(two).not.toHaveClass("sm:grid-cols-3");
   });
 

@@ -85,11 +85,12 @@ function ProgressLabel({ t, stats, week, nf }) {
       detail: t("progress.label.longest", { days: nf.format(stats.longest_streak) }),
     },
   );
-  // Cards side by side share one height (auto-rows-fr), whatever their text.
+  // Cards side by side share one height (sm:auto-rows-fr), whatever their
+  // text; a phone's single column keeps each card's own height.
   return (
     <div
       data-testid="progress-label"
-      className={cx("grid auto-rows-fr gap-3", known ? "sm:grid-cols-3" : "sm:grid-cols-2")}
+      className={cx("grid gap-3 sm:auto-rows-fr", known ? "sm:grid-cols-3" : "sm:grid-cols-2")}
     >
       {cards.map((c) => (
         <StatCard key={c.key} label={c.label} value={c.value} detail={c.detail} />

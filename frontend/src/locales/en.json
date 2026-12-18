@@ -877,10 +877,14 @@
   },
 
   "agents": {
+    "eyebrow": "Tools that keep you focused",
     "pageTitle": "Agents",
-    "pageSubtitle": "Specialized AI tutors for grammar, writing, vocabulary and more.",
+    "count_one": "{{count}} agent",
+    "count_other": "{{count}} agents",
+    "listLabel": "Agents",
     "empty": "No agents available yet. The administrator can add some via the Django panel.",
-    "tryIt": "Try it"
+    "error": "The agents could not be loaded.",
+    "tip": "You can also call any agent from the <assistant>Assistant</assistant>: type <code>@</code> and its name, such as <code>@grammar</code> or <code>@correct</code>."
   },
 
   "news": {
@@ -1628,7 +1632,9 @@
       "patterns": "Page patterns",
       "patternsIntro": "The five pilots of the page patterns: exercise, reading, library, chat and settings. Turn the bar to see each on a day and a night sky.",
       "pieces": "Pattern pieces",
-      "piecesIntro": "What every pattern shares: the loading, empty and error states on the sky, in a glass panel and on the reading sheet, and an exercise's feedback in its card."
+      "piecesIntro": "What every pattern shares: the loading, empty and error states on the sky, in a glass panel and on the reading sheet, and an exercise's feedback in its card.",
+      "places": "Places",
+      "placesIntro": "The pages of each place on their page patterns, with made-up data. Turn the bar to see each on a day and a night sky."
     },
     "tokens": {
       "skies": "Skies",
@@ -1649,7 +1655,8 @@
       "pattern-reading": "Reading, a news article",
       "pattern-library": "Library, grammar",
       "pattern-chat": "Chat, the assistant",
-      "pattern-settings": "Settings, profile"
+      "pattern-settings": "Settings, profile",
+      "ask-agents": "Ask, the agents"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

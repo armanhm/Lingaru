@@ -877,10 +877,14 @@
   },
 
   "agents": {
+    "eyebrow": "Des outils qui te concentrent",
     "pageTitle": "Agents",
-    "pageSubtitle": "Tuteurs IA spécialisés en grammaire, écriture, vocabulaire et plus.",
+    "count_one": "{{count}} agent",
+    "count_other": "{{count}} agents",
+    "listLabel": "Agents",
     "empty": "Aucun agent disponible pour l'instant. L'administrateur peut en ajouter via le panneau Django.",
-    "tryIt": "Essayer"
+    "error": "Impossible de charger les agents.",
+    "tip": "Tu peux aussi appeler un agent depuis l'<assistant>Assistant</assistant> : tape <code>@</code> puis son nom, par exemple <code>@grammar</code> ou <code>@correct</code>."
   },
 
   "news": {
@@ -1628,7 +1632,9 @@
       "patterns": "Modèles de page",
       "patternsIntro": "Les cinq pilotes des modèles de page : exercice, lecture, bibliothèque, discussion et réglages. Tourne la barre pour voir chacun sous un ciel de jour et de nuit.",
       "pieces": "Pièces des modèles",
-      "piecesIntro": "Ce que tous les modèles partagent : les états de chargement, vide et erreur sur le ciel, dans un panneau de verre et sur la feuille de lecture, et le retour d'un exercice dans sa carte."
+      "piecesIntro": "Ce que tous les modèles partagent : les états de chargement, vide et erreur sur le ciel, dans un panneau de verre et sur la feuille de lecture, et le retour d'un exercice dans sa carte.",
+      "places": "Lieux",
+      "placesIntro": "Les pages de chaque lieu sur leurs modèles de page, avec des données inventées. Tourne la barre pour voir chacune sous un ciel de jour et de nuit."
     },
     "tokens": {
       "skies": "Ciels",
@@ -1649,7 +1655,8 @@
       "pattern-reading": "Lecture, un article",
       "pattern-library": "Bibliothèque, grammaire",
       "pattern-chat": "Discussion, l'assistant",
-      "pattern-settings": "Paramètres, profil"
+      "pattern-settings": "Paramètres, profil",
+      "ask-agents": "Demander, les agents"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

@@ -114,6 +114,8 @@ export default function App({ sky = null }) {
           <Route path="news/:id" element={<Surface sky><NewsArticle /></Surface>} />
           <Route path="grammar" element={<Surface sky><GrammarHub /></Surface>} />
           <Route path="assistant" element={<Surface sky fill><Assistant /></Surface>} />
+          {/* Ask's Agents page on the Library pattern, on the sky. */}
+          <Route path="agents" element={<Surface sky><Agents /></Surface>} />
           {/* Settings (the Settings pilot): /settings is the section list on a
              phone and the first section on wide screens; each section opens
              at /settings/<section>. */}
@@ -133,7 +135,6 @@ export default function App({ sky = null }) {
             <Route path="documents" element={<Documents />} />
             <Route path="discover" element={<Discover />} />
             <Route path="news" element={<News />} />
-            <Route path="agents" element={<Agents />} />
             <Route path="agents/:slug" element={<AgentRun />} />
             <Route path="practice/conjugation" element={<ConjugationDrill />} />
             <Route path="progress/mistakes" element={<MistakeJournal />} />

@@ -1,6 +1,7 @@
 import json
 import logging
 import threading
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -201,33 +202,33 @@ def test_conversation_detail_carries_corrections(client_fr, checked_message):
 
 @pytest.fixture
 def check_threads(settings):
-    """Turns the thread path on and keeps each check thread, so a test can join it."""
+    """Turns the thread path on. The check thread a request asks for starts only once the
+    response is back (run()), so it never races the request's own writes on the in-memory test
+    database; run() joins it."""
     settings.ASSISTANT_CHECK_IN_THREAD = True
-    started = []
+    asked = []
     start = tasks.start_check_thread
 
-    def record(message_id):
-        thread = start(message_id)
-        started.append(thread)
-        return thread
+    def run():
+        threads = [start(message_id) for message_id in asked]
+        for thread in threads:
+            thread.join(timeout=10)
+            assert not thread.is_alive()
+        return threads
 
-    with patch("apps.assistant.tasks.start_check_thread", side_effect=record):
-        yield started
-
-
-def _join(threads):
-    for thread in threads:
-        thread.join(timeout=10)
-        assert not thread.is_alive()
+    with patch("apps.assistant.tasks.start_check_thread", side_effect=asked.append):
+        yield SimpleNamespace(asked=asked, run=run)
 
 
 @pytest.mark.django_db(transaction=True)
 def test_in_a_thread_the_check_is_stored(client_fr, check_threads):
     with patch(CHECK_ROUTER, return_value=_router(FIX_JSON)):
         res = client_fr.post(CHAT, {"message": TEXT}, format="json")
-        _join(check_threads)
-    assert len(check_threads) == 1
-    msg = Message.objects.get(pk=res.data["user_message_id"])
+        msg = Message.objects.get(pk=res.data["user_message_id"])
+        assert check_threads.asked == [msg.pk]
+        assert msg.correction_status == "pending"  # the request did not check it inline
+        check_threads.run()
+    msg.refresh_from_db()
     assert msg.correction_status == "done"
     assert [c["corrected"] for c in msg.corrections] == ["j'achète"]
 
@@ -238,19 +239,23 @@ def test_in_a_thread_the_tutor_answers_before_the_check(client_fr, check_threads
     calls.tutor.return_value = LLMResponse(content="Super !", provider="gemini", tokens_used=3)
     calls.check.return_value = MagicMock(content=FIX_JSON)
     tutor, check = MagicMock(generate=calls.tutor), MagicMock(generate=calls.check)
-    tutor_asked = threading.Event()
-    calls.tutor.side_effect = lambda *a, **k: (tutor_asked.set(), calls.tutor.return_value)[1]
-
-    def check_router(*args, **kwargs):
-        # Inline, this waits out its timeout and the check is then asked first.
-        tutor_asked.wait(timeout=3)
-        return check
-
-    with patch(CHAT_ROUTER, return_value=tutor), patch(CHECK_ROUTER, side_effect=check_router):
+    with patch(CHAT_ROUTER, return_value=tutor), patch(CHECK_ROUTER, return_value=check):
         res = client_fr.post(CHAT, {"message": TEXT}, format="json")
-        _join(check_threads)
+        check_threads.run()
+    # Run inline by the request, the check would be asked first.
     assert [name for name, _, _ in calls.mock_calls] == ["tutor", "check"]
     assert Message.objects.get(pk=res.data["user_message_id"]).correction_status == "done"
+
+
+def test_start_check_thread_does_not_wait_for_the_check():
+    release = threading.Event()
+    with patch("apps.assistant.tasks._check_now", side_effect=lambda _id: release.wait(5)) as run:
+        thread = tasks.start_check_thread(7)
+        assert thread.daemon and thread.is_alive()  # returned while the check still runs
+        release.set()
+        thread.join(timeout=5)
+    assert not thread.is_alive()
+    run.assert_called_once_with(7)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -270,11 +275,47 @@ def test_a_store_that_meets_a_locked_database_tries_once_more(client_fr, check_t
         patch("apps.assistant.tasks.time.sleep") as sleep,
     ):
         res = client_fr.post(CHAT, {"message": TEXT}, format="json")
-        _join(check_threads)
+        check_threads.run()
     assert len(seen) == 2
     sleep.assert_called_once_with(tasks.LOCKED_WAIT)
     assert factory.return_value.generate.call_count == 1  # no second AI call for the lock
     assert Message.objects.get(pk=res.data["user_message_id"]).correction_status == "done"
+
+
+def test_a_first_read_that_meets_a_locked_table_is_tried_again(pending_message):
+    load = tasks._load
+    seen = []
+
+    def locked_twice(message_id):
+        seen.append(message_id)
+        if len(seen) < 3:
+            raise OperationalError("database table is locked: assistant_messages")
+        return load(message_id)
+
+    with (
+        patch(CHECK_ROUTER, return_value=_router(FIX_JSON)),
+        patch("apps.assistant.tasks._load", side_effect=locked_twice),
+        patch("apps.assistant.tasks.time.sleep") as sleep,
+    ):
+        tasks.check_chat_message.apply(args=[pending_message.pk])
+    assert len(seen) == 3 == tasks.LOCKED_TRIES
+    assert sleep.call_count == 2
+    pending_message.refresh_from_db()
+    assert pending_message.correction_status == "done"
+
+
+@pytest.mark.parametrize(
+    "error,tries",
+    [("database table is locked: assistant_messages", 3), ("no such table: elsewhere", 1)],
+)
+def test_a_first_read_that_keeps_failing_is_raised(pending_message, error, tries):
+    with (
+        patch("apps.assistant.tasks._load", side_effect=OperationalError(error)) as load,
+        patch("apps.assistant.tasks.time.sleep"),
+        pytest.raises(OperationalError),
+    ):
+        tasks.check_chat_message.apply(args=[pending_message.pk])
+    assert load.call_count == tries
 
 
 # Recording corrections into practice, and "Not a mistake"

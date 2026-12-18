@@ -4,13 +4,14 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
+from apps.core.attempts import new_ref, record_attempt
 from apps.core.models import Attempt, LearnerPointState, MapPoint
 from apps.core.practice.chat_recording import (
     mistake_type_for,
     record_chat_corrections,
     undo_chat_correction,
 )
-from apps.core.report.build import _daily_answers
+from apps.core.report.build import _daily_answers, build_report
 from apps.progress.models import MistakeEntry
 
 User = get_user_model()
@@ -142,3 +143,34 @@ def test_chat_attempts_never_count_in_the_skill_bands(lucie, accord):
     )
     a.points.add(accord)
     assert _daily_answers(lucie, timezone.now() - timedelta(days=1))["reading"] == []
+
+
+def test_chat_attempts_change_no_report_figure_but_the_points(lucie, accord):
+    lucie.tcf_target_nclc = 7
+    lucie.save(update_fields=["tcf_target_nclc"])
+    fixed_at = timezone.now() - timedelta(days=14)
+    for ok, hours in ((False, 1), (True, 0)):
+        record_attempt(
+            lucie,
+            source="lesson_quiz",
+            source_ref=new_ref("t"),
+            skill="reading",
+            is_correct=ok,
+            points=[accord],
+            created_at=fixed_at - timedelta(hours=hours),
+        )
+    before = build_report(lucie)
+    for i in range(12):
+        record_attempt(
+            lucie,
+            source="core_chat",
+            source_ref=f"chat:1:{i}",
+            skill="reading" if i % 2 else "structures",
+            is_correct=False,
+            points=[accord],
+        )
+    after = build_report(lucie)
+    assert {k: v for k, v in after.items() if k != "points"} == {
+        k: v for k, v in before.items() if k != "points"
+    }
+    assert LearnerPointState.objects.get(user=lucie, point=accord).attempts == 14

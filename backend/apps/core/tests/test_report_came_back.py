@@ -31,10 +31,10 @@ def _point(kind="word", slug="maison"):
     )
 
 
-def _att(user, points, ok, when, helped=False):
+def _att(user, points, ok, when, helped=False, source="lesson_quiz"):
     return record_attempt(
         user,
-        source="lesson_quiz",
+        source=source,
         source_ref=new_ref("t"),
         skill="structures",
         is_correct=ok,
@@ -191,3 +191,13 @@ def test_fix_at_monday_midnight_is_not_fixed_before_the_week(user):
     _att(user, [p], True, midnight)
     _att(user, [p], False, datetime(2026, 12, 1, 10, 0, tzinfo=UTC))
     assert _current(came_back_weeks(user, NOW))["answers"] == 0
+
+
+def test_chat_corrections_never_count(user):
+    p = _point()
+    _fix(user, [p], NOW - timedelta(weeks=3))
+    for i in range(12):
+        _att(user, [p], False, NOW - timedelta(hours=i), source="core_chat")
+    assert _current(came_back_weeks(user, NOW))["answers"] == 0
+    _att(user, [p], False, NOW - timedelta(hours=1))
+    assert _current(came_back_weeks(user, NOW))["answers"] == 1  # any other source counts

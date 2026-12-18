@@ -17,7 +17,9 @@ logger = logging.getLogger(__name__)
 
 # Seconds before each retry.
 COUNTDOWNS = (5, 20)
-# Seconds before the one more try of a store that met a locked SQLite database.
+# A read or write that meets a locked SQLite database (the local check thread works beside
+# the request) is tried up to LOCKED_TRIES times, LOCKED_WAIT seconds apart.
+LOCKED_TRIES = 3
 LOCKED_WAIT = 0.25
 
 
@@ -25,7 +27,7 @@ LOCKED_WAIT = 0.25
 def check_chat_message(self, message_id: int) -> dict:
     """Check one pending learner message. A failed try is retried; after the last one the
     message is marked failed. Never logs the message's text."""
-    message = Message.objects.select_related("conversation__user").filter(pk=message_id).first()
+    message = _when_locked_retry(_load, message_id)
     if message is None:
         return {"status": "missing"}
     if message.correction_status != "pending":
@@ -33,7 +35,7 @@ def check_chat_message(self, message_id: int) -> dict:
     failed = False
     try:
         marks = mark_chat_message(message.conversation.user, message.content)
-        _store_with_one_retry(message.pk, marks)
+        _when_locked_retry(_store, message.pk, marks)
     except Exception as exc:
         # The type only: a provider's message may echo the learner's text.
         logger.warning("Checking chat message %s failed: %s", message.pk, type(exc).__name__)
@@ -61,24 +63,32 @@ def _store(message_id: int, marks: list[dict]) -> None:
         locked.save(update_fields=update_fields)
 
 
-def _store_with_one_retry(message_id: int, marks: list[dict]) -> None:
-    """The store, tried once more after a short wait when SQLite says the database is locked
-    (the local check thread writes beside the request)."""
-    try:
-        _store(message_id, marks)
-    except OperationalError as exc:
-        if "locked" not in str(exc):
-            raise
+def _load(message_id: int) -> Message | None:
+    return Message.objects.select_related("conversation__user").filter(pk=message_id).first()
+
+
+def _when_locked_retry(work, *args):
+    """work(*args), tried again after a short wait while SQLite says the database is locked; any
+    other error, or the last locked try, is raised. The error's text is never logged."""
+    for attempt in range(1, LOCKED_TRIES + 1):
+        try:
+            return work(*args)
+        except OperationalError as exc:
+            if "locked" not in str(exc) or attempt == LOCKED_TRIES:
+                raise
         time.sleep(LOCKED_WAIT)
-        _store(message_id, marks)
+
+
+def _mark_failed(message_id: int) -> None:
+    Message.objects.filter(pk=message_id, correction_status="pending").update(
+        correction_status="failed"
+    )
 
 
 def _retry(task, message_id: int) -> dict:
     retries = task.request.retries
     if task.request.called_directly or retries >= task.max_retries:
-        Message.objects.filter(pk=message_id, correction_status="pending").update(
-            correction_status="failed"
-        )
+        _when_locked_retry(_mark_failed, message_id)
         return {"status": "failed"}
     countdown = COUNTDOWNS[min(retries, len(COUNTDOWNS) - 1)]
     if task.request.is_eager:

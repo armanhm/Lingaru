@@ -1658,7 +1658,7 @@
       "pieces": "Pattern pieces",
       "piecesIntro": "What every pattern shares: the loading, empty and error states on the sky, in a glass panel and on the reading sheet, and an exercise's feedback in its card.",
       "places": "Places",
-      "placesIntro": "The pages of each place on their page patterns, with made-up data. Turn the bar to see each on a day and a night sky."
+      "placesIntro": "The pages of each place on their page patterns, with made-up words and notes. Turn the bar to see each on a day and a night sky."
     },
     "tokens": {
       "skies": "Skies",

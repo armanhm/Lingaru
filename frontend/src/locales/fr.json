@@ -1658,7 +1658,7 @@
       "pieces": "Pièces des modèles",
       "piecesIntro": "Ce que tous les modèles partagent : les états de chargement, vide et erreur sur le ciel, dans un panneau de verre et sur la feuille de lecture, et le retour d'un exercice dans sa carte.",
       "places": "Lieux",
-      "placesIntro": "Les pages de chaque lieu sur leurs modèles de page, avec des données inventées. Tourne la barre pour voir chacune sous un ciel de jour et de nuit."
+      "placesIntro": "Les pages de chaque lieu sur leurs modèles de page, avec des mots et des notes inventés. Tourne la barre pour voir chacune sous un ciel de jour et de nuit."
     },
     "tokens": {
       "skies": "Ciels",

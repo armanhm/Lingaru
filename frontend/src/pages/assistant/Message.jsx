@@ -47,22 +47,44 @@ export function MentionedText({ text }) {
   return parts.length ? <>{parts}</> : <>{text}</>;
 }
 
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/*
+ * Where each correction sits in the text: its first occurrence, in any
+ * capitals, that no earlier correction already holds. Corrections not found
+ * are left out; the spans come back in text order and never overlap.
+ */
+function correctionSpans(text, issues) {
+  const spans = [];
+  const overlaps = (start, end) => spans.some((s) => start < s.end && s.start < end);
+  issues.forEach((iss) => {
+    if (typeof iss.from !== "string" || !iss.from) return;
+    for (const m of text.matchAll(new RegExp(escapeRegExp(iss.from), "giu"))) {
+      const start = m.index;
+      const end = start + m[0].length;
+      if (!overlaps(start, end)) {
+        spans.push({ start, end });
+        break;
+      }
+    }
+  });
+  return spans.sort((a, b) => a.start - b.start);
+}
+
 /* The learner's text with each corrected part underlined (the fixes follow as Correction pieces). */
 function CorrectedText({ text, issues }) {
   if (!issues || !issues.length) return <MentionedText text={text} />;
   const parts = [];
   let cursor = 0;
   let key = 0;
-  issues.forEach((iss) => {
-    const idx = text.indexOf(iss.from, cursor);
-    if (idx === -1) return;
-    if (idx > cursor) parts.push(<MentionedText key={key++} text={text.slice(cursor, idx)} />);
+  correctionSpans(text, issues).forEach(({ start, end }) => {
+    if (start > cursor) parts.push(<MentionedText key={key++} text={text.slice(cursor, start)} />);
     parts.push(
       <span key={key++} className="underline-wavy">
-        {iss.from}
+        {text.slice(start, end)}
       </span>
     );
-    cursor = idx + iss.from.length;
+    cursor = end;
   });
   if (cursor < text.length) parts.push(<MentionedText key={key++} text={text.slice(cursor)} />);
   return <>{parts}</>;

@@ -163,6 +163,37 @@ describe("Dictation", () => {
     expect(checkDictation).toHaveBeenCalledTimes(2);
   });
 
+  // Check stays focusable while it works, so a failed check leaves focus on it.
+  it("Check keeps focus while it checks and after a check that fails", async () => {
+    const user = userEvent.setup();
+    let fail;
+    checkDictation.mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)));
+    open();
+    const field = await start(user);
+    await user.type(field, "Le chat dort.");
+    const check = screen.getByRole("button", { name: en.practice.dictation.check });
+    await user.click(check);
+    expect(check).toHaveFocus();
+    expect(check).toHaveAttribute("aria-disabled", "true");
+    expect(check).toBeEnabled();
+    await user.click(check);
+    expect(checkDictation).toHaveBeenCalledTimes(1);
+
+    fail(new Error("offline"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.practice.dictation.checkError);
+    expect(check).toHaveFocus();
+    expect(check).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("an empty sentence cannot be checked", async () => {
+    const user = userEvent.setup();
+    open();
+    const field = await start(user);
+    await user.type(field, "   {Enter}");
+    expect(screen.getByRole("button", { name: en.practice.dictation.check })).toBeDisabled();
+    expect(checkDictation).not.toHaveBeenCalled();
+  });
+
   it("sends one sentence however fast Check is pressed twice", async () => {
     const user = userEvent.setup();
     checkDictation.mockReturnValue(new Promise(() => {}));
@@ -184,7 +215,7 @@ describe("Dictation", () => {
     const field = await start(user);
     await user.type(field, "Le chat dort.{Enter}");
     expect(screen.getByRole("status")).toHaveTextContent(en.practice.dictation.checking);
-    expect(screen.getByRole("button", { name: en.practice.dictation.check })).toBeDisabled();
+    expect(screen.getByRole("button", { name: en.practice.dictation.check })).toHaveAttribute("aria-disabled", "true");
     answer({ data: structuredClone(WRONG) });
     expect(await screen.findByText(en.exercise.feedback.wrong)).toBeInTheDocument();
     expect(screen.queryByText(en.practice.dictation.checking)).toBeNull();

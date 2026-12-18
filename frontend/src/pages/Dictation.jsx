@@ -274,10 +274,17 @@ function Listen() {
                 />
               </Field>
             </div>
+            {/* While it checks, Check stays focusable (aria-disabled, and
+                handleCheck sends one sentence at a time), so a failed check
+                leaves focus on it; an empty field cannot be checked. */}
             <button
               type="submit"
-              disabled={!text.trim() || checking}
-              className={cx(EXERCISE_ACTION.primary, "mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50")}
+              disabled={!text.trim()}
+              aria-disabled={checking || undefined}
+              className={cx(
+                EXERCISE_ACTION.primary,
+                "mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+              )}
             >
               {t("practice.dictation.check")}
             </button>

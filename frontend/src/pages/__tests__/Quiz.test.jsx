@@ -203,6 +203,38 @@ describe("Quiz", () => {
     expect(completeQuiz).not.toHaveBeenCalled();
   });
 
+  // Check stays focusable while it works, so a failed check leaves focus on it.
+  it("Check keeps focus while it checks and after a check that fails", async () => {
+    const user = userEvent.setup();
+    startQuiz.mockResolvedValue({ data: { session_id: "s1", questions: structuredClone([Q2]) } });
+    let fail;
+    submitAnswer.mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)));
+    open();
+    await user.type(await screen.findByRole("textbox"), "la prune");
+    const check = screen.getByRole("button", { name: en.practice.quiz.check });
+    await user.click(check);
+    expect(check).toHaveFocus();
+    expect(check).toHaveAttribute("aria-disabled", "true");
+    expect(check).toBeEnabled();
+    await user.click(check);
+    expect(submitAnswer).toHaveBeenCalledTimes(1);
+
+    fail(new Error("offline"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.practice.quiz.answerError);
+    expect(check).toHaveFocus();
+    expect(check).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByRole("textbox")).toHaveValue("la prune");
+  });
+
+  it("an empty text answer cannot be checked", async () => {
+    const user = userEvent.setup();
+    startQuiz.mockResolvedValue({ data: { session_id: "s1", questions: structuredClone([Q2]) } });
+    open();
+    await user.type(await screen.findByRole("textbox"), "   {Enter}");
+    expect(screen.getByRole("button", { name: en.practice.quiz.check })).toBeDisabled();
+    expect(submitAnswer).not.toHaveBeenCalled();
+  });
+
   it("an enhanced question is scored in the browser, with no request", async () => {
     const user = userEvent.setup();
     enhanceQuestions.mockImplementation(() => [structuredClone(ODD), structuredClone(Q2)]);

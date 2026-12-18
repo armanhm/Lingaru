@@ -492,10 +492,17 @@ function QuizRound({ onAgain, again }) {
                   />
                 </Field>
               </div>
+              {/* While it checks, Check stays focusable (aria-disabled, and
+                  handleAnswer takes one answer at a time), so a failed check
+                  leaves focus on it; an empty field cannot be checked. */}
               <button
                 type="submit"
-                disabled={!text.trim() || locked}
-                className={cx(EXERCISE_ACTION.primary, "mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50")}
+                disabled={!text.trim()}
+                aria-disabled={locked || undefined}
+                className={cx(
+                  EXERCISE_ACTION.primary,
+                  "mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+                )}
               >
                 {t("practice.quiz.check")}
               </button>

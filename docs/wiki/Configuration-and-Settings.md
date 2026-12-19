@@ -106,6 +106,10 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `REDIS_URL` | `base.py` | `redis://localhost:6379/0` | Cache backend; default for the Celery URLs. |
 | `CELERY_BROKER_URL` | `base.py` | `REDIS_URL` | Celery broker. |
 | `CELERY_RESULT_BACKEND` | `base.py` | `REDIS_URL` | Celery result store. |
+| `REDIS_PASSWORD` | `docker-compose.yml` | none (required in compose) | Redis `requirepass`. Compose builds the three Redis URLs from it and they override `.env` in Docker. Not read by Django. |
+| `WEB_CONCURRENCY` | gunicorn (compose) | `3` | Gunicorn worker count. |
+| `CELERY_CONCURRENCY` | `docker-compose.yml` | `2` | Celery worker processes. |
+| `POSTGRES_MEM_LIMIT`, `REDIS_MEM_LIMIT`, `DJANGO_MEM_LIMIT`, `CELERY_MEM_LIMIT`, `BEAT_MEM_LIMIT`, `BOT_MEM_LIMIT`, `NGINX_MEM_LIMIT` | `docker-compose.yml` | 768m, 192m, 640m, 640m, 160m, 256m, 64m | Per-service memory cap. The matching `*_CPUS` variables set the CPU share (1.0, 0.5, 1.0, 1.0, 0.25, 0.5, 0.5). See [Resource limits](Deployment-and-Operations.md#resource-limits). |
 | `TELEGRAM_BOT_TOKEN` | `base.py` -> `apps/bot/bot.py` | empty | Required for the `bot` service; `run_bot` exits with an error if empty. |
 | `GEMINI_API_KEY` | `base.py` | empty | Enables the Gemini models in the AI pool, embeddings. |
 | `GEMINI_MODEL` | `base.py` | `gemini-3.1-flash-lite` | Renames the API model name of the `gemini-3.1-flash-lite` pool model. |
@@ -176,13 +180,13 @@ These are the only periodic jobs. There is no streak-rollover or cache warm-up j
 
 Full deploy and operations detail: [Deployment and Operations](Deployment-and-Operations.md).
 
-`backend/Dockerfile` builds one image (`python:3.12-slim`, `pip install -r requirements.txt`, copies `backend/` to `/app` and `data/` to `/data`). Compose runs it as:
+`backend/Dockerfile` builds one multi-stage image (`python:3.12-slim-bookworm`; the lock `requirements.lock` is installed in a builder stage and only the virtualenv, `backend/` as `/app` and `data/` as `/data` reach the runtime stage, which runs as the non-root user `app`). Compose runs it as:
 
 | Service | Command |
 |---------|---------|
-| `django` | `migrate` -> `collectstatic --noinput` -> `gunicorn config.wsgi:application --workers 3` |
-| `celery` | `celery -A config worker -l info` |
-| `celery-beat` | `celery -A config beat -l info` |
+| `django` | `collectstatic --noinput` -> `gunicorn config.wsgi:application` (`WEB_CONCURRENCY` workers, default 3). Migrations run once from the deploy workflow |
+| `celery` | `celery -A config worker -l info --concurrency=$CELERY_CONCURRENCY` (default 2) |
+| `celery-beat` | `celery -A config beat -l info -s /tmp/celerybeat-schedule` |
 | `bot` | `python manage.py run_bot` |
 
 ## Working on it
@@ -191,7 +195,7 @@ Full deploy and operations detail: [Deployment and Operations](Deployment-and-Op
 - **Add a periodic job:** define a `@shared_task(name="app.task_name")` in `apps/<app>/tasks.py`, then add an entry to `CELERY_BEAT_SCHEDULE` in `config/settings/base.py`.
 - **Run tasks without a worker:** use `config.settings.local` (eager mode).
 - **Tests:** `cd backend && pytest` uses `config.settings.test` from `pytest.ini` (`testpaths = apps`). CI runs `manage.py check`, `makemigrations --check --dry-run`, then pytest with coverage. See [Testing and CI](Testing-and-CI.md).
-- **Dependencies:** a single `backend/requirements.txt` with version ranges. It includes test tooling (`pytest`, `pytest-django`, `pytest-cov`, `factory-boy`, `pytest-asyncio`).
+- **Dependencies:** `backend/requirements.txt` holds the runtime ranges; `backend/requirements-dev.txt` includes it and adds the test tooling (`pytest`, `pytest-django`, `pytest-cov`, `factory-boy`, `pytest-asyncio`); `backend/requirements.lock` pins everything with hashes for the image. Install `requirements-dev.txt` to work on the code. To refresh the lock see [Updating the dependency lock](Deployment-and-Operations.md#updating-the-dependency-lock).
 
 ## Known gaps
 
@@ -201,5 +205,3 @@ Full deploy and operations detail: [Deployment and Operations](Deployment-and-Op
 - `prod.py` reads its variables with `os.environ` while `base.py` uses decouple, so prod-only vars are not picked up from a bare `.env` outside Compose.
 - `dev.py` and `local.py` overlap and their difference is not documented in the files.
 - Tests run on SQLite while production runs PostgreSQL.
-- `backend/celerybeat-schedule` (the beat state file) is not in `.gitignore`.
-- Test tooling ships in the production image because there is no separate dev requirements file.

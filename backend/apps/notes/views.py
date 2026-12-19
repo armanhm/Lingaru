@@ -19,8 +19,8 @@ from .serializers import NoteDetailSerializer, NoteListSerializer
 logger = logging.getLogger(__name__)
 
 
-def _get_or_create_our_notes_lesson() -> Lesson:
-    """Return the shared Lesson used as a container for note-imported Vocabulary."""
+def _get_or_create_our_notes_topic() -> Topic:
+    """Return the shared Topic that holds every lesson built from Our Notes."""
     topic, _ = Topic.objects.get_or_create(
         name_en=OUR_NOTES_TOPIC_NAME,
         language="en",
@@ -32,6 +32,12 @@ def _get_or_create_our_notes_lesson() -> Lesson:
             "difficulty_level": 1,
         },
     )
+    return topic
+
+
+def _get_or_create_our_notes_lesson() -> Lesson:
+    """Return the shared Lesson used as a container for note-imported Vocabulary."""
+    topic = _get_or_create_our_notes_topic()
     lesson, _ = Lesson.objects.get_or_create(
         title=OUR_NOTES_LESSON_TITLE,
         language="en",
@@ -229,17 +235,7 @@ class NoteGenerateQuizView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
-        topic, _ = Topic.objects.get_or_create(
-            name_en=OUR_NOTES_TOPIC_NAME,
-            language="en",
-            defaults={
-                "name_fr": OUR_NOTES_TOPIC_NAME,
-                "description": "Vocabulary imported from Our Notes.",
-                "icon": "",
-                "order": 9999,
-                "difficulty_level": 1,
-            },
-        )
+        topic = _get_or_create_our_notes_topic()
 
         with transaction.atomic():
             lesson = Lesson.objects.create(

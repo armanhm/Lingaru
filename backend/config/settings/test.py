@@ -17,6 +17,9 @@ if not os.environ.get("DB_HOST"):
         }
     }
 
+# Tests open and close connections themselves; never keep one alive.
+DATABASES["default"]["CONN_MAX_AGE"] = 0  # noqa: F405
+
 # Faster password hashing for tests
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.MD5PasswordHasher",

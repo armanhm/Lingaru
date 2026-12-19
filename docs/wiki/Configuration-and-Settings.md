@@ -180,7 +180,7 @@ These are the only periodic jobs. There is no streak-rollover or cache warm-up j
 
 Full deploy and operations detail: [Deployment and Operations](Deployment-and-Operations.md).
 
-`backend/Dockerfile` builds one multi-stage image (`python:3.12-slim-bookworm`; the lock `requirements.lock` is installed in a builder stage and only the virtualenv, `backend/` as `/app` and `data/` as `/data` reach the runtime stage, which runs as the non-root user `app`). Compose runs it as:
+`backend/Dockerfile` builds one multi-stage image (`python:3.12-slim-trixie`; the lock `requirements.lock` is installed in a builder stage and only the virtualenv, `backend/` as `/app` and `data/` as `/data` reach the runtime stage, which runs as the non-root user `app`). Compose runs it as:
 
 | Service | Command |
 |---------|---------|

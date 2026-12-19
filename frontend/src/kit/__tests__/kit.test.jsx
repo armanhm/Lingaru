@@ -125,6 +125,15 @@ describe("the UI kit", () => {
     expect(within(list).getAllByRole("link")).toHaveLength(6);
   });
 
+  it("the exam section frame lists its exercises on the fixtures", async () => {
+    render(<FrameApp route="/exam-prep/CE?level=B1" initial={DEFAULT_STATE} />);
+    const list = await screen.findByRole("list", { name: "Exercises" }, { timeout: 4000 });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.getByRole("group", { name: "Level" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "B1" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Start practice (3 exercises)" })).toBeInTheDocument();
+  });
+
   it("the word scramble frame starts a round on the fixtures", async () => {
     render(<FrameApp route="/mini-games/word-scramble" initial={DEFAULT_STATE} />);
     const tiles = await screen.findByRole("group", { name: "Letters" }, { timeout: 4000 });

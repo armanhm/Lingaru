@@ -1994,6 +1994,111 @@
       "again": "Again"
     }
   },
+  "examPrep": {
+    "hub": {
+      "eyebrow": "TEF and TCF exam prep",
+      "title": "Exam prep",
+      "line": "Practise the four skills of the French exams, at your own pace.",
+      "sectionsLabel": "Exam sections",
+      "tileStatus": "{{skill}} · {{exercises}} · {{sessions}} · {{level}}",
+      "exercises_one": "{{count}} exercise",
+      "exercises_other": "{{count}} exercises",
+      "sessions_one": "{{count}} completed",
+      "sessions_other": "{{count}} completed",
+      "estimated": "Level {{level}}",
+      "notStarted": "Not started",
+      "error": "The exam sections could not load.",
+      "aboutTitle": "TEF or TCF, pick the right one",
+      "aboutLine": "Both are official and both map to the CEFR, A1 to C2. They differ in who issues them, who accepts them and how they are scored.",
+      "facts": {
+        "format": "Format",
+        "scoring": "Scoring",
+        "validity": "Validity",
+        "bestFor": "Best for"
+      },
+      "tef": {
+        "name": "Test d'évaluation de français",
+        "issuer": "CCI Paris Île-de-France",
+        "about": "Issued by the Paris Île-de-France Chamber of Commerce. Most often used for Canadian immigration (TEF Canada, TEFAQ for Quebec) and as proof of French for work or university in France.",
+        "formatValue": "5 modules, about 3.5 h in all",
+        "scoringValue": "Out of 900 per skill, NCLC 1 to 12",
+        "validityValue": "2 years",
+        "bestForValue": "Canada PR, Express Entry"
+      },
+      "tcf": {
+        "name": "Test de connaissance du français",
+        "issuer": "France Éducation international",
+        "about": "Issued by France Éducation international, the French ministry's testing arm. The usual test for French nationality and university admission, and for Quebec immigration (TCF Québec, TCF Canada).",
+        "formatValue": "5 tests, about 3 h in all",
+        "scoringValue": "Out of 699 in all, A1 to C2",
+        "validityValue": "2 years",
+        "bestForValue": "Nationality, university"
+      },
+      "levelsTitle": "CEFR levels, what each means",
+      "levels": {
+        "A1": {
+          "label": "Beginner",
+          "line": "Basic phrases, slow speech"
+        },
+        "A2": {
+          "label": "Elementary",
+          "line": "Simple, familiar topics"
+        },
+        "B1": {
+          "label": "Intermediate",
+          "line": "Travel, work, opinions"
+        },
+        "B2": {
+          "label": "Upper intermediate",
+          "line": "Complex texts, fluent"
+        },
+        "C1": {
+          "label": "Advanced",
+          "line": "Nuance, professional"
+        },
+        "C2": {
+          "label": "Mastery",
+          "line": "Native-like precision"
+        }
+      }
+    },
+    "section": {
+      "back": "Exam prep",
+      "level": "Level",
+      "exercises": "Exercises",
+      "questions_one": "{{count}} question",
+      "questions_other": "{{count}} questions",
+      "meta": "{{questions}} · about {{minutes}} min",
+      "empty": "No exercises at {{level}} yet. Try another level, or come back later.",
+      "error": "The exercises could not load.",
+      "start_one": "Start practice ({{count}} exercise)",
+      "start_other": "Start practice ({{count}} exercises)",
+      "starting": "Starting",
+      "startError": "The session could not start."
+    },
+    "sections": {
+      "CO": {
+        "name": "Compréhension orale",
+        "skill": "Listening",
+        "line": "Listen to French audio and answer questions about it."
+      },
+      "CE": {
+        "name": "Compréhension écrite",
+        "skill": "Reading",
+        "line": "Read French texts and answer questions about them."
+      },
+      "EE": {
+        "name": "Expression écrite",
+        "skill": "Writing",
+        "line": "Write in French and get feedback on grammar, vocabulary and flow."
+      },
+      "EO": {
+        "name": "Expression orale",
+        "skill": "Speaking",
+        "line": "Speak in French and get feedback on pronunciation, fluency and grammar."
+      }
+    }
+  },
   "kit": {
     "title": "Lingaru UI kit",
     "intro": "The real tokens, components and screens, with made-up data and no server. The bar at the top sets the sky and the language everywhere on the board.",
@@ -2065,7 +2170,9 @@
       "practice2-mini-games": "Mini games, the hub",
       "practice2-word-scramble": "Mini games, Word scramble",
       "practice2-gender-snap": "Mini games, Gender snap",
-      "practice2-match-pairs": "Mini games, Match pairs"
+      "practice2-match-pairs": "Mini games, Match pairs",
+      "practice2-exam-prep": "Exam prep, the hub",
+      "practice2-exam-section": "Exam prep, a section"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

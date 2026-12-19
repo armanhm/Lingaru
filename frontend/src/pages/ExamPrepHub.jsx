@@ -1,225 +1,175 @@
-import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getExamHub } from "../api/examPrep";
-import { staggerDelay } from "../hooks/useAnimations";
-import { PageHeader, SkeletonCard } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
+import { useRetryFocus } from "../hooks/useRetryFocus";
 import { ComingSoonBadge } from "../components/ui/ComingSoonBadge";
 import { isAvailable } from "../lib/featureAvailability";
-
-const SECTION_CONFIG = {
-  CO: { name: "Compréhension orale", sub: "Listening Comprehension", gradient: "from-info-500 via-info-600 to-primary-600" },
-  CE: { name: "Compréhension écrite", sub: "Reading Comprehension", gradient: "from-success-500 via-success-600 to-info-600" },
-  EE: { name: "Expression écrite",    sub: "Writing",                 gradient: "from-primary-500 via-primary-600 to-purple-600" },
-  EO: { name: "Expression orale",     sub: "Speaking",                gradient: "from-accent-500 via-accent-600 to-danger-500" },
-};
+import { PageState } from "../components/patterns";
+import { LIBRARY_PAGE, LibraryHeader, Tile, TileGrid } from "../components/patterns/library";
 
 const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
+const EXAMS = ["tef", "tcf"];
+const FACTS = ["format", "scoring", "validity", "bestFor"];
 
-function CEFRBar({ level }) {
-  if (!level) return null;
-  const idx = CEFR_LEVELS.indexOf(level);
+/*
+ * Exam prep, a library on the sky: the four sections of the TEF and the TCF
+ * as tiles (each titled in French, with its skill, its counts and the
+ * estimated level, the bar the level's place out of six), then what the two
+ * exams are and what the CEFR levels mean, on glass. For a learner of
+ * English, everything under the header is dimmed under Coming soon.
+ */
+export default function ExamPrepHub() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const [hub, setHub] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const messageRef = useRef(null);
+  const titleRef = useRef(null);
+
+  useEffect(() => {
+    let live = true;
+    getExamHub()
+      .then((res) => {
+        if (live) setHub(res.data);
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+
+  // After Retry, focus goes to the title (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed, ready: hub !== null, titleRef, messageRef });
+
+  const retry = useCallback(() => {
+    markRetry();
+    setFailed(false);
+    setHub(null);
+    setAttempt((a) => a + 1);
+  }, [markRetry]);
+
+  let sections;
+  if (failed) {
+    sections = <PageState kind="error" message={t("examPrep.hub.error")} onRetry={retry} messageRef={messageRef} />;
+  } else if (hub === null) {
+    sections = <PageState kind="loading" />;
+  } else {
+    sections = (
+      <TileGrid label={t("examPrep.hub.sectionsLabel")}>
+        {(hub.sections || []).map((s) => {
+          const place = CEFR_LEVELS.indexOf(s.estimated_cefr);
+          const status = t("examPrep.hub.tileStatus", {
+            skill: t(`examPrep.sections.${s.code}.skill`, { defaultValue: "" }),
+            exercises: t("examPrep.hub.exercises", { count: s.exercise_count ?? 0 }),
+            sessions: t("examPrep.hub.sessions", { count: s.sessions_completed ?? 0 }),
+            level: place >= 0 ? t("examPrep.hub.estimated", { level: s.estimated_cefr }) : t("examPrep.hub.notStarted"),
+          });
+          return (
+            <Tile
+              key={s.code}
+              title={t(`examPrep.sections.${s.code}.name`, { defaultValue: s.label || s.code })}
+              lang="fr"
+              status={status}
+              progress={place >= 0 ? (place + 1) / CEFR_LEVELS.length : 0}
+              to={`/exam-prep/${s.code}`}
+            />
+          );
+        })}
+      </TileGrid>
+    );
+  }
+
+  const body = (
+    <div className="space-y-10">
+      {sections}
+      <AboutExams />
+      <CefrLevels />
+    </div>
+  );
+
   return (
-    <div className="flex items-center gap-1 mt-3">
-      {CEFR_LEVELS.map((l, i) => (
-        <div key={l} className="flex-1">
-          <div className={`h-1 rounded-full transition-all ${i <= idx ? "bg-linear-to-r from-primary-500 to-primary-600" : "bg-surface-200 dark:bg-surface-800"}`} />
-          <span className={`block text-[8px] mt-1 text-center font-semibold ${i === idx ? "text-primary-600 dark:text-primary-400" : "text-surface-400 dark:text-surface-600"}`}>
-            {l}
-          </span>
-        </div>
-      ))}
+    <div className={LIBRARY_PAGE}>
+      <LibraryHeader
+        eyebrow={t("examPrep.hub.eyebrow")}
+        title={t("examPrep.hub.title")}
+        line={t("examPrep.hub.line")}
+        titleRef={titleRef}
+      />
+      <ComingSoonBadge available={isAvailable("exam_prep", user?.target_language)}>{body}</ComingSoonBadge>
     </div>
   );
 }
 
-export default function ExamPrepHub() {
-  const { user } = useAuth();
-  const [hub, setHub] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    getExamHub().then((res) => setHub(res.data)).finally(() => setLoading(false));
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="max-w-5xl mx-auto">
-        <div className="mb-7 space-y-2">
-          <div className="skeleton h-4 w-24 rounded-sm" />
-          <div className="skeleton h-10 w-72 rounded-lg" />
-          <div className="skeleton h-4 w-96 rounded-sm" />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {[...Array(4)].map((_, i) => <SkeletonCard key={i} height="h-48" />)}
-        </div>
-      </div>
-    );
-  }
-
-  const sections = hub?.sections || [];
-
+// The TEF and the TCF side by side on wide screens, one height; on a phone
+// each panel keeps its own.
+function AboutExams() {
+  const { t } = useTranslation();
   return (
-    <div className="max-w-5xl mx-auto">
-      <PageHeader
-        eyebrow="TEF / TCF exam prep"
-        title="Exam Preparation"
-        subtitle="Practice the four skills of the French proficiency exams, at your own pace."
-        gradient
-      />
-
-      <ComingSoonBadge available={isAvailable("exam_prep", user?.target_language)}>
-
-      {/* Section cards: side by side, every card takes the tallest card's
-          height, across rows too, its counts and bar at the bottom. */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 sm:auto-rows-fr gap-4 mb-8">
-        {sections.map((s, i) => {
-          const cfg = SECTION_CONFIG[s.code] || {};
-          return (
-            <Link
-              key={s.code}
-              to={`/exam-prep/${s.code}`}
-              className="group relative flex h-full flex-col overflow-hidden card card-hover focus-ring animate-fade-in-up p-0"
-              style={staggerDelay(i, 70)}
-            >
-              {/* Gradient top band */}
-              <div className={`h-1.5 bg-linear-to-r ${cfg.gradient}`} />
-
-              <div className="flex flex-1 flex-col p-5">
-                <div className="flex items-start justify-end mb-3">
-                  {s.estimated_cefr ? (
-                    <span className="badge-primary">{s.estimated_cefr}</span>
-                  ) : (
-                    <span className="badge-neutral text-[10px]!">Not started</span>
-                  )}
-                </div>
-
-                <h3 className="text-h3 text-surface-900 dark:text-surface-100 mb-0.5 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
-                  {cfg.name}
-                </h3>
-                <p className="mb-4 text-caption text-surface-500 dark:text-surface-400">{cfg.sub}</p>
-
-                <div className="mt-auto flex items-center justify-between text-caption">
-                  <span className="text-surface-500 dark:text-surface-400">
-                    <span className="font-bold text-surface-900 dark:text-surface-100">{s.exercise_count}</span> exercises
-                  </span>
-                  {s.sessions_completed > 0 && (
-                    <span className="text-surface-500 dark:text-surface-400">
-                      <span className="font-bold text-success-600 dark:text-success-400">{s.sessions_completed}</span> completed
-                    </span>
-                  )}
-                </div>
-
-                <CEFRBar level={s.estimated_cefr} />
-              </div>
-            </Link>
-          );
-        })}
+    <section>
+      <h2 className="m-0 text-h3 text-fg">{t("examPrep.hub.aboutTitle")}</h2>
+      <p className="m-0 mt-2 text-body text-fg">{t("examPrep.hub.aboutLine")}</p>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2 lg:auto-rows-fr">
+        {EXAMS.map((exam) => (
+          <ExamPanel key={exam} exam={exam} />
+        ))}
       </div>
+    </section>
+  );
+}
 
-      {/* ── Exam comparison ──────────────────────────────────── */}
-      <div className="mb-3">
-        <p className="eyebrow-primary mb-1">About the exams</p>
-        <h2 className="text-h3 text-surface-900 dark:text-surface-100">TEF vs TCF, pick the right one</h2>
-        <p className="text-caption text-surface-500 dark:text-surface-400 mt-1">
-          Both are official, both map to the CEFR (A1 → C2). They differ in who issues them, who accepts them, and how they're scored.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* TEF card */}
-        <div className="card p-0 overflow-hidden relative animate-fade-in-up">
-          <div className="h-1.5 bg-linear-to-r from-info-500 via-primary-500 to-purple-600" />
-          <div className="p-5">
-            <div className="flex items-baseline justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2.5">
-                <div>
-                  <h3 className="text-h4 text-surface-900 dark:text-surface-100">TEF</h3>
-                  <p className="text-[11px] text-surface-500 dark:text-surface-400 leading-tight">Test d'évaluation de français</p>
-                </div>
-              </div>
-              <span className="badge-info text-[10px]!">CCI Paris</span>
-            </div>
-
-            <p className="text-caption text-surface-700 dark:text-surface-200 leading-relaxed mb-4">
-              Issued by the Paris Île-de-France Chamber of Commerce. <strong>Most often used for Canadian immigration</strong> (TEF Canada / TEFAQ for Quebec) and as proof of language for work or university in France.
-            </p>
-
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-[12px]">
-              <dt className="text-surface-500 dark:text-surface-400 font-mono uppercase tracking-wider text-[10px]">Format</dt>
-              <dd className="text-surface-800 dark:text-surface-200 font-medium">5 modules · ~3.5 h total</dd>
-
-              <dt className="text-surface-500 dark:text-surface-400 font-mono uppercase tracking-wider text-[10px]">Scoring</dt>
-              <dd className="text-surface-800 dark:text-surface-200 font-medium">/900 per skill · NCLC 1–12</dd>
-
-              <dt className="text-surface-500 dark:text-surface-400 font-mono uppercase tracking-wider text-[10px]">Validity</dt>
-              <dd className="text-surface-800 dark:text-surface-200 font-medium">2 years</dd>
-
-              <dt className="text-surface-500 dark:text-surface-400 font-mono uppercase tracking-wider text-[10px]">Best for</dt>
-              <dd className="text-surface-800 dark:text-surface-200 font-medium">Canada PR · Express Entry</dd>
-            </dl>
+function ExamPanel({ exam }) {
+  const { t } = useTranslation();
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} className="glass h-full rounded-panel p-5">
+      <h3 id={headingId} className="m-0 text-h3 text-fg">
+        {exam.toUpperCase()}
+      </h3>
+      <p lang="fr" className="m-0 mt-1 text-small text-fg-2">
+        {t(`examPrep.hub.${exam}.name`)}
+      </p>
+      <p className="m-0 mt-1 text-small font-medium text-fg-2">{t(`examPrep.hub.${exam}.issuer`)}</p>
+      <p className="m-0 mt-4 text-body text-fg">{t(`examPrep.hub.${exam}.about`)}</p>
+      <dl className="m-0 mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-small">
+        {FACTS.map((fact) => (
+          <div key={fact} className="contents">
+            <dt className="text-fg-2">{t(`examPrep.hub.facts.${fact}`)}</dt>
+            <dd className="m-0 font-medium text-fg">{t(`examPrep.hub.${exam}.${fact}Value`)}</dd>
           </div>
-        </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
 
-        {/* TCF card */}
-        <div className="card p-0 overflow-hidden relative animate-fade-in-up" style={staggerDelay(1, 70)}>
-          <div className="h-1.5 bg-linear-to-r from-accent-500 via-warn-500 to-danger-500" />
-          <div className="p-5">
-            <div className="flex items-baseline justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2.5">
-                <div>
-                  <h3 className="text-h4 text-surface-900 dark:text-surface-100">TCF</h3>
-                  <p className="text-[11px] text-surface-500 dark:text-surface-400 leading-tight">Test de connaissance du français</p>
-                </div>
-              </div>
-              <span className="badge-accent text-[10px]!">France Éducation</span>
-            </div>
-
-            <p className="text-caption text-surface-700 dark:text-surface-200 leading-relaxed mb-4">
-              Issued by France Éducation international (the French ministry's testing arm). <strong>Standard for French nationality, university admission</strong>, and Quebec immigration (TCF Québec / TCF Canada).
-            </p>
-
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-[12px]">
-              <dt className="text-surface-500 dark:text-surface-400 font-mono uppercase tracking-wider text-[10px]">Format</dt>
-              <dd className="text-surface-800 dark:text-surface-200 font-medium">5 épreuves · ~3 h total</dd>
-
-              <dt className="text-surface-500 dark:text-surface-400 font-mono uppercase tracking-wider text-[10px]">Scoring</dt>
-              <dd className="text-surface-800 dark:text-surface-200 font-medium">/699 total · A1–C2</dd>
-
-              <dt className="text-surface-500 dark:text-surface-400 font-mono uppercase tracking-wider text-[10px]">Validity</dt>
-              <dd className="text-surface-800 dark:text-surface-200 font-medium">2 years</dd>
-
-              <dt className="text-surface-500 dark:text-surface-400 font-mono uppercase tracking-wider text-[10px]">Best for</dt>
-              <dd className="text-surface-800 dark:text-surface-200 font-medium">Naturalisation · Université</dd>
-            </dl>
-          </div>
-        </div>
-      </div>
-
-      {/* Quick CEFR primer */}
-      <div className="mt-6 rounded-2xl border border-surface-100 dark:border-surface-800 bg-surface-50/60 dark:bg-surface-900/40 p-5">
-        <p className="eyebrow-primary mb-2">CEFR levels, what each means</p>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-          {[
-            { level: "A1", label: "Beginner",        desc: "Basic phrases, slow speech" },
-            { level: "A2", label: "Elementary",      desc: "Simple, familiar topics" },
-            { level: "B1", label: "Intermediate",    desc: "Travel, work, opinions" },
-            { level: "B2", label: "Upper Int.",      desc: "Complex texts, fluent" },
-            { level: "C1", label: "Advanced",        desc: "Nuance, professional" },
-            { level: "C2", label: "Mastery",         desc: "Native-like precision" },
-          ].map((l, i) => (
-            <div key={l.level} className="rounded-xl bg-white dark:bg-surface-900/60 border border-surface-100 dark:border-surface-800 p-3 animate-fade-in-up" style={staggerDelay(i, 40)}>
-              <div className="flex items-baseline justify-between mb-1">
-                <span className="text-[15px] font-extrabold tracking-tight text-primary-600 dark:text-primary-400 num">{l.level}</span>
-                <span className="text-[10px] uppercase tracking-wider font-semibold text-surface-400 dark:text-surface-500">{l.label}</span>
-              </div>
-              <p className="text-[11.5px] text-surface-600 dark:text-surface-300 leading-snug">{l.desc}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      </ComingSoonBadge>
-    </div>
+// The six CEFR levels, small glass panels of one height.
+function CefrLevels() {
+  const { t } = useTranslation();
+  const headingId = useId();
+  return (
+    <section>
+      <h2 id={headingId} className="m-0 text-h3 text-fg">
+        {t("examPrep.hub.levelsTitle")}
+      </h2>
+      <ul
+        role="list"
+        aria-labelledby={headingId}
+        className="m-0 mt-4 grid list-none auto-rows-fr grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-6"
+      >
+        {CEFR_LEVELS.map((level) => (
+          <li key={level} className="glass h-full rounded-lg p-3">
+            <span data-level className="block text-h3 text-fg">
+              {level}
+            </span>
+            <span className="mt-1 block text-small font-medium text-fg">{t(`examPrep.hub.levels.${level}.label`)}</span>
+            <span className="mt-1 block text-small text-fg-2">{t(`examPrep.hub.levels.${level}.line`)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -1,0 +1,219 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import i18n from "../../i18n";
+import en from "../../locales/en.json";
+import { shellRoute } from "../../test/routeTable";
+
+const api = vi.hoisted(() => ({ getExamExercises: vi.fn(), startExamSession: vi.fn() }));
+vi.mock("../../api/examPrep", () => ({
+  getExamExercises: api.getExamExercises,
+  startExamSession: api.startExamSession,
+}));
+
+import ExamSection from "../ExamSection";
+
+const exercise = (id, extra) => ({
+  id,
+  title: `Exercice ${id}`,
+  section: "CE",
+  cefr_level: "B1",
+  time_limit_seconds: 300,
+  question_count: 3,
+  ...extra,
+});
+const EXERCISES = [exercise(1), exercise(2, { question_count: 1, time_limit_seconds: 0 })];
+const SESSION = { session_id: 41, section: "CE", cefr_level: "B1", mode: "practice", time_limit_seconds: 0, exercises: [] };
+
+function Probe() {
+  const location = useLocation();
+  return <p data-testid="probe">{location.pathname + location.search}</p>;
+}
+
+function StepBack() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      Step back
+    </button>
+  );
+}
+
+const renderPage = (url = "/exam-prep/CE") =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/exam-prep" element={<p>Exam prep hub</p>} />
+        <Route path="/exam-prep/:section" element={<ExamSection />} />
+        <Route path="/exam-prep/:section/:sessionId" element={<p>Exam exercise</p>} />
+      </Routes>
+      <Probe />
+    </MemoryRouter>,
+  );
+
+const probe = () => screen.getByTestId("probe").textContent;
+const startButton = () => screen.findByRole("button", { name: en.examPrep.section.start_other.replace("{{count}}", "2") });
+
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  sessionStorage.clear();
+  api.getExamExercises.mockResolvedValue({ data: structuredClone(EXERCISES) });
+  api.startExamSession.mockResolvedValue({ data: structuredClone(SESSION) });
+});
+afterEach(async () => {
+  await i18n.changeLanguage("en");
+});
+
+describe("ExamSection", () => {
+  it("is a library on the sky", () => {
+    expect(shellRoute("exam-prep/:section")).toEqual({
+      element: "<Surface sky><ExamSection /></Surface>",
+      inGroup: false,
+    });
+  });
+
+  it("names the section, its skill and leads back to Exam prep", async () => {
+    renderPage();
+    const title = screen.getByRole("heading", { level: 1, name: "Compréhension écrite" });
+    expect(within(title).getByText("Compréhension écrite")).toHaveAttribute("lang", "fr");
+    expect(screen.getByText(en.examPrep.sections.CE.line)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: en.examPrep.section.back })).toHaveAttribute("href", "/exam-prep");
+    await screen.findByRole("list", { name: en.examPrep.section.exercises });
+  });
+
+  it("chooses the level with chips, A1 first; the level is kept in the address", async () => {
+    renderPage();
+    const group = screen.getByRole("group", { name: en.examPrep.section.level });
+    const chips = within(group).getAllByRole("button");
+    expect(chips.map((c) => c.textContent)).toEqual(["A1", "A2", "B1", "B2", "C1", "C2"]);
+    expect(chips[0]).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(api.getExamExercises).toHaveBeenCalledWith("CE", "A1"));
+
+    await userEvent.click(chips[2]);
+    await waitFor(() => expect(api.getExamExercises).toHaveBeenLastCalledWith("CE", "B1"));
+    expect(probe()).toBe("/exam-prep/CE?level=B1");
+    expect(within(group).getByRole("button", { name: "B1" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("a level in the address is chosen from the start", async () => {
+    renderPage("/exam-prep/CE?level=B2");
+    const group = screen.getByRole("group", { name: en.examPrep.section.level });
+    expect(within(group).getByRole("button", { name: "B2" })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(api.getExamExercises).toHaveBeenCalledWith("CE", "B2"));
+  });
+
+  it("choosing a level replaces the address, so Back does not step through the levels", async () => {
+    render(
+      <MemoryRouter initialEntries={["/exam-prep", "/exam-prep/CE"]} initialIndex={1}>
+        <Routes>
+          <Route path="/exam-prep" element={<p>Exam prep hub</p>} />
+          <Route path="/exam-prep/:section" element={<ExamSection />} />
+        </Routes>
+        <Probe />
+        <StepBack />
+      </MemoryRouter>,
+    );
+    const group = screen.getByRole("group", { name: en.examPrep.section.level });
+    await userEvent.click(within(group).getByRole("button", { name: "C1" }));
+    expect(probe()).toBe("/exam-prep/CE?level=C1");
+    // One step back leaves the section: the level did not push an entry.
+    await userEvent.click(screen.getByRole("button", { name: "Step back" }));
+    expect(probe()).toBe("/exam-prep");
+  });
+
+  it("lists the exercises with their questions and time", async () => {
+    renderPage();
+    const list = await screen.findByRole("list", { name: en.examPrep.section.exercises });
+    expect(list.tagName).toBe("OL");
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText("Exercice 1")).toHaveAttribute("lang", "fr");
+    expect(within(rows[0]).getByText("3 questions · about 5 min")).toBeInTheDocument();
+    // No time limit: only the questions.
+    expect(within(rows[1]).getByText("1 question")).toBeInTheDocument();
+    expect(rows[0]).toHaveClass("glass");
+  });
+
+  it("Start stores the session and goes to it", async () => {
+    renderPage("/exam-prep/CE?level=B1");
+    await userEvent.click(await startButton());
+    expect(api.startExamSession).toHaveBeenCalledWith("CE", "B1", "practice");
+    await waitFor(() => expect(probe()).toBe("/exam-prep/CE/41"));
+    expect(JSON.parse(sessionStorage.getItem("exam_session_41"))).toEqual(SESSION);
+  });
+
+  it("Start pressed twice starts one session; while starting it keeps focus", async () => {
+    const start = deferred();
+    api.startExamSession.mockReturnValue(start.promise);
+    renderPage("/exam-prep/CE?level=B1");
+    const button = await startButton();
+    await userEvent.click(button);
+    await userEvent.click(button);
+    expect(api.startExamSession).toHaveBeenCalledTimes(1);
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveAccessibleName(en.examPrep.section.starting);
+    expect(button).toHaveFocus();
+    await act(async () => start.resolve({ data: structuredClone(SESSION) }));
+  });
+
+  it("a start that fails says why, on glass, and Start works again", async () => {
+    api.startExamSession.mockRejectedValueOnce({ response: { data: { detail: "SERVER-DETAIL" } } });
+    renderPage("/exam-prep/CE?level=B1");
+    await userEvent.click(await startButton());
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("SERVER-DETAIL");
+    expect(alert.closest(".glass")).not.toBeNull();
+    const button = await startButton();
+    expect(button).not.toHaveAttribute("aria-disabled");
+    await userEvent.click(button);
+    await waitFor(() => expect(probe()).toBe("/exam-prep/CE/41"));
+    expect(api.startExamSession).toHaveBeenCalledTimes(2);
+  });
+
+  it("a start that fails with no reason from the server says so in its own words", async () => {
+    api.startExamSession.mockRejectedValueOnce(new Error("network"));
+    renderPage("/exam-prep/CE?level=B1");
+    await userEvent.click(await startButton());
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.examPrep.section.startError);
+  });
+
+  it("leaving while starting goes nowhere", async () => {
+    const start = deferred();
+    api.startExamSession.mockReturnValue(start.promise);
+    renderPage("/exam-prep/CE?level=B1");
+    await userEvent.click(await startButton());
+    await userEvent.click(screen.getByRole("link", { name: en.examPrep.section.back }));
+    expect(probe()).toBe("/exam-prep");
+    await act(async () => start.resolve({ data: structuredClone(SESSION) }));
+    expect(probe()).toBe("/exam-prep");
+    expect(sessionStorage.getItem("exam_session_41")).toBeNull();
+  });
+
+  it("no exercises at a level says so", async () => {
+    api.getExamExercises.mockResolvedValue({ data: [] });
+    renderPage("/exam-prep/CE?level=C2");
+    expect(await screen.findByText(en.examPrep.section.empty.replace("{{level}}", "C2"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /start/i })).not.toBeInTheDocument();
+  });
+
+  it("exercises that cannot load show an error with Retry", async () => {
+    api.getExamExercises.mockRejectedValueOnce(new Error("boom"));
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.examPrep.section.error);
+    await userEvent.click(screen.getByRole("button", { name: en.common.retry }));
+    expect(await screen.findByRole("list", { name: en.examPrep.section.exercises })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+  });
+});

@@ -1994,6 +1994,111 @@
       "again": "Recommencer"
     }
   },
+  "examPrep": {
+    "hub": {
+      "eyebrow": "Préparation au TEF et au TCF",
+      "title": "Préparation aux examens",
+      "line": "Entraîne-toi aux quatre compétences des examens de français, à ton rythme.",
+      "sectionsLabel": "Épreuves de l'examen",
+      "tileStatus": "{{skill}} · {{exercises}} · {{sessions}} · {{level}}",
+      "exercises_one": "{{count}} exercice",
+      "exercises_other": "{{count}} exercices",
+      "sessions_one": "{{count}} terminée",
+      "sessions_other": "{{count}} terminées",
+      "estimated": "Niveau {{level}}",
+      "notStarted": "Pas commencé",
+      "error": "Les épreuves n'ont pas pu se charger.",
+      "aboutTitle": "TEF ou TCF, choisis le bon",
+      "aboutLine": "Les deux sont officiels et suivent le CECRL, de A1 à C2. Ils diffèrent par qui les délivre, qui les accepte et comment ils sont notés.",
+      "facts": {
+        "format": "Format",
+        "scoring": "Notation",
+        "validity": "Validité",
+        "bestFor": "Idéal pour"
+      },
+      "tef": {
+        "name": "Test d'évaluation de français",
+        "issuer": "CCI Paris Île-de-France",
+        "about": "Délivré par la Chambre de commerce et d'industrie de Paris Île-de-France. Surtout utilisé pour l'immigration au Canada (TEF Canada, TEFAQ pour le Québec) et pour prouver ton français pour travailler ou étudier en France.",
+        "formatValue": "5 modules, environ 3 h 30 en tout",
+        "scoringValue": "Sur 900 par compétence, NCLC 1 à 12",
+        "validityValue": "2 ans",
+        "bestForValue": "Résidence permanente au Canada, Entrée express"
+      },
+      "tcf": {
+        "name": "Test de connaissance du français",
+        "issuer": "France Éducation international",
+        "about": "Délivré par France Éducation international, l'organisme d'évaluation du ministère français. Le test habituel pour la nationalité française, l'entrée à l'université et l'immigration au Québec (TCF Québec, TCF Canada).",
+        "formatValue": "5 épreuves, environ 3 h en tout",
+        "scoringValue": "Sur 699 en tout, A1 à C2",
+        "validityValue": "2 ans",
+        "bestForValue": "Naturalisation, université"
+      },
+      "levelsTitle": "Les niveaux du CECRL, ce que chacun veut dire",
+      "levels": {
+        "A1": {
+          "label": "Débutant",
+          "line": "Phrases simples, débit lent"
+        },
+        "A2": {
+          "label": "Élémentaire",
+          "line": "Sujets simples et familiers"
+        },
+        "B1": {
+          "label": "Intermédiaire",
+          "line": "Voyage, travail, opinions"
+        },
+        "B2": {
+          "label": "Avancé",
+          "line": "Textes complexes, aisance"
+        },
+        "C1": {
+          "label": "Autonome",
+          "line": "Nuances, cadre professionnel"
+        },
+        "C2": {
+          "label": "Maîtrise",
+          "line": "Précision presque native"
+        }
+      }
+    },
+    "section": {
+      "back": "Préparation aux examens",
+      "level": "Niveau",
+      "exercises": "Exercices",
+      "questions_one": "{{count}} question",
+      "questions_other": "{{count}} questions",
+      "meta": "{{questions}} · environ {{minutes}} min",
+      "empty": "Pas encore d'exercice au niveau {{level}}. Essaie un autre niveau, ou reviens plus tard.",
+      "error": "Les exercices n'ont pas pu se charger.",
+      "start_one": "Commencer ({{count}} exercice)",
+      "start_other": "Commencer ({{count}} exercices)",
+      "starting": "Ça commence",
+      "startError": "La séance n'a pas pu commencer."
+    },
+    "sections": {
+      "CO": {
+        "name": "Compréhension orale",
+        "skill": "Écoute",
+        "line": "Écoute un audio en français et réponds aux questions."
+      },
+      "CE": {
+        "name": "Compréhension écrite",
+        "skill": "Lecture",
+        "line": "Lis des textes en français et réponds aux questions."
+      },
+      "EE": {
+        "name": "Expression écrite",
+        "skill": "Écriture",
+        "line": "Écris en français et reçois un retour sur la grammaire, le vocabulaire et la fluidité."
+      },
+      "EO": {
+        "name": "Expression orale",
+        "skill": "Oral",
+        "line": "Parle en français et reçois un retour sur la prononciation, l'aisance et la grammaire."
+      }
+    }
+  },
   "kit": {
     "title": "Kit d'interface Lingaru",
     "intro": "Les vrais jetons, composants et écrans, avec des données inventées et sans serveur. La barre du haut règle le ciel et la langue partout sur le tableau.",
@@ -2065,7 +2170,9 @@
       "practice2-mini-games": "Mini-jeux, l'accueil",
       "practice2-word-scramble": "Mini-jeux, Mots mélangés",
       "practice2-gender-snap": "Mini-jeux, Le ou la",
-      "practice2-match-pairs": "Mini-jeux, Paires à retrouver"
+      "practice2-match-pairs": "Mini-jeux, Paires à retrouver",
+      "practice2-exam-prep": "Préparation aux examens, l'accueil",
+      "practice2-exam-section": "Préparation aux examens, une épreuve"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

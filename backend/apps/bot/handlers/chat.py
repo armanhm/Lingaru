@@ -199,7 +199,7 @@ async def chat_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
         llm_response.provider,
         llm_response.tokens_used,
     )
-    await db_sync_to_async(queue_summary_if_due)(conversation, history)
+    await db_sync_to_async(queue_summary_if_due)(conversation, history, prose)
 
     await reply_long(update.message, prose)
     return CHATTING
@@ -329,7 +329,7 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         llm_response.provider,
         llm_response.tokens_used,
     )
-    await db_sync_to_async(queue_summary_if_due)(conversation, history)
+    await db_sync_to_async(queue_summary_if_due)(conversation, history, llm_response.content)
 
     # TTS: generate audio response
     try:

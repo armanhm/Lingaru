@@ -1,11 +1,15 @@
 """The rolling summary of a long conversation (#79).
 
-Once the part of a conversation the model is no longer sent (older than the
-history window, newer than the summary) reaches
-``CHAT_SUMMARY_TRIGGER_TOKENS``, a turn queues ``summarize_conversation``.
-The task folds that part into the summary with one call to the AI pool's
-cheap background job, and stores the new summary with the id of the last
-message it covers. A failed call, an empty reply or a queue that is down
+Once the history window is cut (some message is neither sent nor covered by
+the summary), a turn queues ``summarize_conversation``. The task folds that
+part into the summary, and summarises ahead: it also covers the oldest
+messages of the window, until what is left after them fits
+``CHAT_HISTORY_MAX_TOKENS - CHAT_SUMMARY_MAX_TOKENS -
+CHAT_SUMMARY_TRIGGER_TOKENS`` and starts on a learner message. So the
+conversation can grow by about ``CHAT_SUMMARY_TRIGGER_TOKENS`` before the
+next cut, and at a cut the part neither sent nor summarised is about one
+exchange. One call to the AI pool's cheap background job; the new summary is
+stored with the id of the last message it covers. A failed call, an empty reply or a queue that is down
 leaves the old summary and never touches the turn. Nothing here logs message
 text or the summary.
 """
@@ -50,7 +54,8 @@ def summary_prompt(language: str) -> str:
 
 
 def unsummarised_tokens(conversation, history: ChatHistory) -> int:
-    """About how many tokens the part not sent and not yet summarised holds."""
+    """About how many tokens the part not sent and not yet summarised holds (one aggregate
+    query; for measuring the gap, the turn itself never runs it)."""
     if not history.truncated or history.first_id is None:
         return 0
     rows = Message.objects.filter(conversation=conversation, pk__lt=history.first_id)
@@ -60,8 +65,16 @@ def unsummarised_tokens(conversation, history: ChatHistory) -> int:
     return -(-chars // CHARS_PER_TOKEN)
 
 
-def summary_due(conversation, history: ChatHistory) -> bool:
-    return unsummarised_tokens(conversation, history) >= settings.CHAT_SUMMARY_TRIGGER_TOKENS
+def summary_due(conversation, history: ChatHistory, reply: str = "") -> bool:
+    """A refresh is due once the window is cut (a message is neither sent nor summarised), or
+    once the turn's ``reply`` makes it too long, so the next turn would cut it. Read from the
+    history alone, so a turn spends no query on it."""
+    if history.first_id is None:
+        return False
+    if history.truncated:
+        return True
+    size = history.tokens + approx_tokens(history.summary) + approx_tokens(reply)
+    return size > settings.CHAT_HISTORY_MAX_TOKENS
 
 
 def send_summary_task(conversation_id: int) -> None:
@@ -83,11 +96,12 @@ def _summarize_now(conversation_id: int) -> None:
         connection.close()
 
 
-def queue_summary_if_due(conversation, history: ChatHistory) -> bool:
-    """Queue a refresh, once committed, when the summary is due. True when queued. Never
-    raises: a check or a queue that fails leaves the turn as it was."""
+def queue_summary_if_due(conversation, history: ChatHistory, reply: str = "") -> bool:
+    """Queue a refresh, once committed, when the summary is due after a turn that sent
+    ``history`` and got ``reply``. True when queued. Never raises: a queue that fails leaves
+    the turn as it was."""
     try:
-        if not summary_due(conversation, history):
+        if not summary_due(conversation, history, reply):
             return False
     except Exception as exc:
         logger.warning(
@@ -114,8 +128,8 @@ def queue_summary_if_due(conversation, history: ChatHistory) -> bool:
 def refresh_summary(conversation_id: int) -> str:
     """Fold the part of the conversation the model is not sent into its summary.
 
-    Returns "done", "skipped" (below the threshold), "failed" (the old summary
-    stays) or "missing".
+    Returns "done", "skipped" (the window is not cut), "failed" (the old
+    summary stays) or "missing".
     """
     conversation = Conversation.objects.select_related("user").filter(pk=conversation_id).first()
     if conversation is None:
@@ -127,12 +141,17 @@ def refresh_summary(conversation_id: int) -> str:
     older = Message.objects.filter(conversation=conversation, pk__lt=history.first_id)
     if history.summary and conversation.summary_through is not None:
         older = older.filter(pk__gt=conversation.summary_through)
-    # The newest of the older part, within the input budget: in steady state that is all of
-    # it; a long conversation summarised for the first time keeps its most recent part.
+    ahead = _ahead_of_window(conversation, history.first_id)
+    # The newest of the older part and the rows summarised ahead, within the input budget: in
+    # steady state that is all of it; a long conversation summarised for the first time keeps
+    # its most recent part.
     budget = settings.CHAT_SUMMARY_INPUT_MAX_TOKENS
     picked: list[tuple[int, str, str]] = []
     used = 0
-    for pk, role, content in older.order_by("-pk").values_list("pk", "role", "content"):
+    newest_first = list(reversed(ahead)) + list(
+        older.order_by("-pk").values_list("pk", "role", "content")
+    )
+    for pk, role, content in newest_first:
         room = budget - used
         if room <= 0:
             break
@@ -170,6 +189,34 @@ def refresh_summary(conversation_id: int) -> str:
         pk=conversation.pk, summary_through=conversation.summary_through
     ).update(summary=text, summary_through=through, summary_updated_at=timezone.now())
     return "done"
+
+
+def _ahead_of_window(conversation, first_id: int) -> list[tuple[int, str, str]]:
+    """The oldest rows of the window to summarise ahead, oldest first: the fewest that leave
+    the rest within CHAT_HISTORY_MAX_TOKENS - CHAT_SUMMARY_MAX_TOKENS -
+    CHAT_SUMMARY_TRIGGER_TOKENS, starting on a learner message. Never the newest learner
+    message or anything after it."""
+    rows = list(
+        Message.objects.filter(conversation=conversation, pk__gte=first_id)
+        .order_by("pk")
+        .values_list("pk", "role", "content")
+    )
+    learner = [i for i, (_, role, _) in enumerate(rows) if role == "user"]
+    if not learner:
+        return []
+    target = (
+        settings.CHAT_HISTORY_MAX_TOKENS
+        - settings.CHAT_SUMMARY_MAX_TOKENS
+        - settings.CHAT_SUMMARY_TRIGGER_TOKENS
+    )
+    left = sum(approx_tokens(content) for _, _, content in rows)
+    cut = 0
+    while cut < learner[-1]:
+        if left <= target and rows[cut][1] == "user":
+            break
+        left -= approx_tokens(rows[cut][2])
+        cut += 1
+    return rows[:cut]
 
 
 def clip_summary(text: str | None) -> str:

@@ -170,8 +170,9 @@ class ChatView(APIView):
             provider=llm_response.provider,
             tokens_used=llm_response.tokens_used,
         )
-        # The part no longer sent, once long enough, is summarised in the background.
-        queue_summary_if_due(conversation, history)
+        # Once the window is cut, or this reply fills it, the summary is refreshed in the
+        # background.
+        queue_summary_if_due(conversation, history, prose)
 
         # Memory layer (Phase B): post-turn extraction. Synchronous: one
         # more AI call inside this request. Never raises -- maybe_extract_note
@@ -422,7 +423,7 @@ class VoiceChatView(APIView):
             provider=llm_response.provider,
             tokens_used=llm_response.tokens_used,
         )
-        queue_summary_if_due(conversation, history)
+        queue_summary_if_due(conversation, history, prose)
 
         # 3. TTS: generate audio of the response
         try:

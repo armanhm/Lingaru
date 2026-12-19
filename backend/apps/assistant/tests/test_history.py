@@ -125,3 +125,21 @@ class TestBuildHistory:
         history = build_history(conversation)
         assert history.messages == []
         assert history.truncated is False
+
+    def test_a_cut_window_starts_on_a_learner_message(self, conversation, settings):
+        settings.CHAT_HISTORY_MAX_TOKENS = 150
+        Message.objects.bulk_create(
+            [
+                Message(conversation=conversation, role="user", content="q" * 400),
+                Message(conversation=conversation, role="assistant", content="r" * 400),
+                Message(conversation=conversation, role="user", content="s" * 400),
+                # This reply fits the budget, but its question does not: it is left out too.
+                Message(conversation=conversation, role="assistant", content="t" * 400),
+                Message(conversation=conversation, role="user", content="newest"),
+            ]
+        )
+
+        history = build_history(conversation)
+
+        assert history.truncated is True
+        assert history.messages == [{"role": "user", "content": "newest"}]

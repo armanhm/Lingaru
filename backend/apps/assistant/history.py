@@ -37,12 +37,14 @@ class ChatHistory:
     """What one turn sends: ``messages`` ({role, content}, oldest first) and the
     rolling ``summary`` ('' when none). ``first_id`` is the oldest message sent;
     ``truncated`` says older messages exist that are neither sent nor covered
-    by the summary (the part a summary refresh would cover)."""
+    by the summary (the part a summary refresh would cover); ``tokens`` is the
+    approximate size of ``messages``."""
 
     messages: list[dict] = field(default_factory=list)
     summary: str = ""
     first_id: int | None = None
     truncated: bool = False
+    tokens: int = 0
 
 
 def build_history(conversation, *, max_tokens: int | None = None) -> ChatHistory:
@@ -87,4 +89,5 @@ def build_history(conversation, *, max_tokens: int | None = None) -> ChatHistory
         summary=summary,
         first_id=picked[0][0] if picked else None,
         truncated=truncated,
+        tokens=sum(approx_tokens(content) for _, _, content in picked),
     )

@@ -378,8 +378,9 @@ RAG_MIN_SIMILARITY = 0.3
 # The history sent to the model (the rolling summary included); the newest
 # learner message is always sent, even when it alone is longer.
 CHAT_HISTORY_MAX_TOKENS = 6000
-# The summary is refreshed once the older part the model is not sent, and the
-# summary does not cover yet, reaches this size.
+# The summary is refreshed once the history window is cut, and it summarises
+# ahead: it leaves this much room in the window, so the conversation grows by
+# about this much between two refreshes.
 CHAT_SUMMARY_TRIGGER_TOKENS = 1500
 # The most of that older part one refresh reads (the newest of it), and the
 # longest summary kept.

@@ -2,7 +2,7 @@
 
 > Six short vocabulary games (Word Scramble, Match Pairs, Gender Snap, Speed Round, Missing Letter, Listening Challenge) that turn the user's vocabulary bank into quick, scored rounds that award XP. Each game also has a one-round "inline" variant that the assistant can embed in chat in agentic mode.
 
-**Code:** `frontend/src/pages/{MiniGames,WordScramble,MatchPairs,GenderSnap,SpeedRound,MissingLetter,ListeningChallenge}.jsx`, `frontend/src/components/blocks/inline/`, `frontend/src/components/blocks/FeatureWidgetBlock.jsx`; backend `backend/apps/gamification/views.py` (`MiniGameScoreView`), `backend/apps/content/views.py` (`RandomVocabularyView`) · **Spec:** [specs/frontend.md](../specs/frontend.md) · **Related:** [Frontend Architecture](Frontend-Architecture.md)
+**Code:** `frontend/src/pages/{MiniGames,WordScramble,MatchPairs,GenderSnap,SpeedRound,MissingLetter,ListeningChallenge}.jsx`, `frontend/src/components/games/` (`useMiniGame`, `GameShell`, `GameResults`, `GameTimer`, `useCountdown`), `frontend/src/lib/{games,text,media}.js`, `frontend/src/components/blocks/inline/`, `frontend/src/components/blocks/FeatureWidgetBlock.jsx`; backend `backend/apps/gamification/views.py` (`MiniGameScoreView`), `backend/apps/content/views.py` (`RandomVocabularyView`) · **Spec:** [specs/frontend.md](../specs/frontend.md) · **Related:** [Frontend Architecture](Frontend-Architecture.md)
 
 ## Overview
 
@@ -16,16 +16,16 @@ sequenceDiagram
   Note over P: phase: loading → (countdown/preview) → playing → done
   P->>G: {game, score, total}
   G-->>P: {xp_earned, total_xp}
-  Note over P: results screen, "Play again" reloads the page
+  Note over P: the end card; Again starts a new round in place
 ```
 
-The hub at `/mini-games` (`MiniGames.jsx`) lists the six games. Gender Snap is wrapped in `ComingSoonBadge` when `isAvailable("gender_snap", target_language)` is false; it is French-only today.
+The hub at `/mini-games` (`MiniGames.jsx`) lists the six games as tiles on the Library pattern, on the sky. Each game is a page on the Exercise pattern (`<Surface sky focus>`): the exercise bar ("4 of 12", Leave), one card for the board, and the end on `ExerciseEnd`. Gender Snap is wrapped in `ComingSoonBadge` when `isAvailable("gender_snap", target_language)` is false; it is French-only today.
 
 ## Key concepts
 
 | Term | Meaning |
 |---|---|
-| **Phase** | Each page's state machine: `loading` → optional `countdown`/`preview` → `playing` → `done`. |
+| **Phase** | The round's state in `useMiniGame`: `loading` (or `error`, `short` when there are too few words) → `playing` → `done`; a page adds its own count-in or look before play. |
 | **Round** | One vocabulary item. Rounds are chained until the configured count is reached. |
 | **Score** | Count of correct rounds. Match Pairs uses a moves-based formula instead. Sent to the backend on completion. |
 | **Inline variant** | A one-round version rendered inside a chat reply via a `feature_widget` block. It awards no XP and links to the full page. |
@@ -37,11 +37,11 @@ The hub at `/mini-games` (`MiniGames.jsx`) lists the six games. Gender Snap is w
 
 | Game (route) | Mechanic | Data request | Default length | Controls |
 |---|---|---|---|---|
-| **Word Scramble** (`/mini-games/word-scramble`) | Rebuild the word from shuffled letter tiles; the leading article is stripped and shown as a hint. Has a per-word countdown. | `count=rounds, single_word` | 8 words, 30 s each | Type letters, Backspace, Enter/Space for next, or click tiles |
-| **Match Pairs** (`/mini-games/match-pairs`) | Memory grid of French and English cards. A preview shows all cards, then they flip face-down. Timed (elapsed clock). | `count=pairs, single_word` | 6 pairs, 3 s preview | Click cards; Esc goes back |
-| **Gender Snap** (`/mini-games/gender-snap`) | Swipe or arrow-key a noun: right = masculine (le), left = feminine (la). Swipe threshold 60 px. | `count=rounds, single_word, gendered` | 10 words | Drag/swipe, ←/→ |
-| **Speed Round** (`/mini-games/speed-round`) | True or false: is the shown translation correct? About 40% of questions show a wrong translation borrowed from another word. A 3-2-1 countdown, then one global timer. | `count=questions*2, single_word` (server caps at 20) | 12 questions, 45 s | ←/F = false, →/T = true |
-| **Missing Letter** (`/mini-games/missing-letter`) | About 40% of letters blanked (the first letter stays visible); fill in the blanks. Three lives; a wrong answer costs one. | `count=rounds, single_word` | 8 words, 3 lives | Type into focused blank |
+| **Word Scramble** (`/mini-games/word-scramble`) | Rebuild the word from shuffled letter tiles; the leading article is stripped and shown as a hint. Has a per-word countdown. | `count=rounds, single_word` | 8 words, 30 s each | Type letters, Backspace, Enter/Space for next, or the letter tiles (buttons in the tab order, #113) |
+| **Match Pairs** (`/mini-games/match-pairs`) | Memory grid of French and English cards. A preview shows all cards, then they flip face-down. Timed (elapsed clock). | `count=pairs, single_word` | 6 pairs, 3 s preview | The cards are buttons (Tab, Enter or a click); Esc leaves |
+| **Gender Snap** (`/mini-games/gender-snap`) | Swipe or arrow-key a noun: right = masculine (le), left = feminine (la). Swipe threshold 60 px. | `count=rounds, single_word, gendered` | 10 words | The le and la buttons, keys 1 and 2, ←/→, or a swipe |
+| **Speed Round** (`/mini-games/speed-round`) | True or false: is the shown translation correct? About 40% of questions show a wrong translation borrowed from another word. A 3-2-1 countdown, then one global timer. | `count=questions*2, single_word` (server caps at 20) | 12 questions, 45 s | The buttons, keys 1 and 2, ←/F = false, →/T/V = true |
+| **Missing Letter** (`/mini-games/missing-letter`) | About 40% of letters blanked (the first letter stays visible); fill in the blanks. Three lives; a wrong answer costs one. | `count=rounds, single_word` | 8 words, 3 lives | Each blank is a one-letter field, so a phone's keyboard types into it; typing moves on, Backspace in an empty blank goes back |
 | **Listening Challenge** (`/mini-games/listening-challenge`) | Hear the word (TTS through `POST /media/tts/`) and type it. Progressive hints: first letter, then first and last letters with the length. | `count=rounds, single_word` | 8 words | Type + Enter, replay audio |
 
 ### Scoring and XP
@@ -50,7 +50,7 @@ The hub at `/mini-games` (`MiniGames.jsx`) lists the six games. Gender Snap is w
 - The backend awards **2 XP per score point** (`XP_PER_CORRECT = 2`) and records an XP transaction of type `mini_game_<game>`. A score of 0 or less returns `{xp_earned: 0}`.
 - The backend allows these `game` values: `word_scramble`, `match_pairs`, `gender_snap`, `speed_round`, `missing_letter`.
 - Match Pairs score = `pairs + max(0, pairs + 4 - moves)`: a base score plus up to 4 bonus points for finishing in few moves.
-- The results screen shows the per-round list, the animated score (`useCountUp`) and the XP earned.
+- `useMiniGame` sends the score once, at the end (a timer running out sends the answers given so far, the real score); a failure says so in a toast. The end card (`GameResults` on `ExerciseEnd`) shows the counts, the XP earned and each answer of the round; Again asks for new words and starts a new round in place, with no reload.
 
 ### Settings that apply
 
@@ -86,13 +86,13 @@ Inline widgets do not submit scores or award XP.
 
 | Concern | Shared? | Where |
 |---|---|---|
-| Vocab fetch | Partly | All call `getRandomVocabulary`. Inline widgets use `normalizeVocabResponse`; full pages do their own `Array.isArray(res.data) ? ... : [res.data]` unwrap. |
-| Phase machine, round advance, score, XP submit | **No** | Re-implemented in each of the 6 pages |
-| Results screen, "Play again" | **No** | Per page. "Play again" calls `window.location.reload()`. |
-| `shuffle()`, `stripAccents()` | **No** | Local copies in several pages, widgets and `utils/quizEnhancer.js` |
-| TTS URL resolution | **No** | `resolveAudioUrl` / `API_BASE_URL.replace(...)` copied into about 8 files |
-| Keyboard handling | **No** | Each page adds its own `window` `keydown` listener |
-| Animated counters | Yes | `hooks/useAnimations.js` (`useCountUp`, `staggerDelay`) |
+| Vocab fetch | Yes | The pages call `getRandomWords` (`api/content.js`), which unwraps the response with `normalizeVocabResponse`, as the inline widgets do. |
+| Phase machine, round advance, score, XP submit | Yes | `useMiniGame` (`components/games/`): one answer per item however fast keys come, the score sent once, late answers after leaving dropped |
+| The bar, loading and error states, the end, "Again" | Yes | `GameShell` and `GameResults` on the Exercise pattern. Again starts a new round in place. |
+| `shuffle()`, `stripAccents()` and the game rules | Yes | `lib/text.js` (`shuffle`, `stripAccents`, `stripArticle`) and `lib/games.js` (`sameWord`, `pickBlanks`, `buildSpeedQuestions`, `buildPairCards`, `pairScore`, ...), used by the pages and the widgets |
+| TTS URL resolution | Yes | `resolveMediaUrl` (`lib/media.js`) |
+| Keyboard handling | Yes | `useExerciseKeys` (the Exercise pattern): the bar owns Escape, the answer buttons the digits, the page the rest |
+| Timers | Yes | `useCountdown` and `GameTimer`; timers, sound and the microphone stop on leaving and on every next item |
 | Inline card chrome | Yes | `components/blocks/InlineRoundWidget.jsx` |
 | Round logic between page and inline variant | **No** | Each game's rules exist twice: once in the page, once in the widget |
 
@@ -117,25 +117,16 @@ When `count=1` the response is a bare object; otherwise it is an array. Completi
 
 - **Run:** start the backend with seeded vocabulary, then `npm run dev` and open `/mini-games`. A game shows "Not enough vocabulary" if the random endpoint returns fewer items than it needs.
 - **Add a game:**
-  1. Add the page and the route in `App.jsx`.
+  1. Add the page on `useMiniGame`, `GameShell` and `GameResults` (it keeps only its board), and its route in `App.jsx` as `<Surface sky focus>`.
   2. Add a card to `GAMES` in `MiniGames.jsx`.
   3. Add the slug to `MiniGameScoreView.VALID_GAMES`.
   4. Add a preference to Settings → Games if the length should be configurable.
   5. Optionally add an `*Inline` widget, plus its slug in both `FeatureWidgetBlock` and `ALLOWED_FEATURE_WIDGETS`.
-- **Refactor direction:**
-  - Extract a `useMiniGame({ game, fetchItems, rounds })` hook (phase, round, score, submit, reset) and shared `<GameShell>`/`<GameResults>` components.
-  - Move `shuffle` and `stripAccents` into one helper module.
-  - Make each game's round component reusable by both the page and its inline variant.
-- **Gotcha:** state updaters must be pure. StrictMode runs them twice in dev, so a side effect inside `setTimeLeft(t => ...)` fires twice.
+- **Refactor direction:** make each game's round component reusable by both the page and its inline variant.
+- **Gotcha:** state updaters must be pure. StrictMode runs them twice in dev, so a side effect inside `setTimeLeft(t => ...)` fires twice. `useCountdown` keeps its updaters pure and ends once (#110).
 
 ## Known gaps
 
-- `listening_challenge` is not in the backend `VALID_GAMES`, so Listening Challenge completions get a 400 and award no XP. The error is swallowed silently.
-- Speed Round: when the global timer expires, the submit uses a stale `score` captured when play started, so timed-out games submit 0.
-- Word Scramble and Speed Round run side effects (round-end handling, score submit) inside state updater functions.
 - Speed Round requests `questions × 2` words, but the server caps at 20, so `speed_round_questions` above 20 always fails with "Not enough vocabulary".
-- "Play again" reloads the whole app instead of resetting state.
-- All game and widget strings are hard-coded: English on the pages, French in the inline widgets. They are not in the i18n files.
-- XP submit failures are silently ignored (`.catch(() => {})`).
-- Game logic is duplicated across 6 pages and 6 inline widgets (see the table above).
-- Letter tiles are not keyboard-focusable (`tabIndex=-1`); keyboard play relies on global key handlers.
+- Each game's round still exists twice, once in the page and once in its inline widget (the rules themselves are shared in `lib/games.js`).
+- The empty letter slots in Word Scramble and the blank fields in Missing Letter are outlined in the glass edge colour, like every field in the app; its contrast against day glass has not been checked for WCAG 1.4.11 (3:1 for a control's edge).

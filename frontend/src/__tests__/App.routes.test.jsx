@@ -101,15 +101,12 @@ describe("App routes: each route renders where it declares", () => {
     expect(routes.length).toBeGreaterThan(0);
   });
 
-  it("sky: no sheet, no column; a plain Surface: the sheet; the column group: the column on the sheet; fill: main does not scroll", async () => {
-    for (const { path, element, inGroup, name } of routes) {
+  it("sky: no sheet, no column; a plain Surface: the sheet; fill: main does not scroll", async () => {
+    for (const { path, element, name } of routes) {
       const view = renderAt("/" + path.replace(/:\w+/g, "1"));
       const text = await screen.findByText(`${name} page`, {}, { timeout: 3000 });
       expect(screen.getAllByRole("main"), path).toHaveLength(1);
-      if (inGroup) {
-        expect(column(), path).toContainElement(text);
-        expect(sheet(), path).toContainElement(column());
-      } else if (/^<Surface sky[\s>]/.test(element)) {
+      if (/^<Surface sky[\s>]/.test(element)) {
         expect(sheet(), path).toBeNull();
         expect(column(), path).toBeNull();
       } else {

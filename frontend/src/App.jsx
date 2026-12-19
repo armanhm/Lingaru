@@ -84,7 +84,8 @@ export default function App({ sky = null }) {
           }
         >
           {/* Each page declares where it sits (components/shell/Surface.jsx):
-             <Surface sky> on the sky, a plain <Surface> on the page sheet. */}
+             every page here is on the sky (<Surface sky>); a plain <Surface>
+             would put a page on the sheet, and none does. */}
           {/* The index leads to the learner's landing page (by mode); a new
              learner waits here, on the sky, while picking a mode. */}
           <Route index element={<Surface sky><ModeLanding /></Surface>} />
@@ -96,9 +97,8 @@ export default function App({ sky = null }) {
           <Route path="read" element={<Surface sky><ReadHub /></Surface>} />
           <Route path="ask" element={<Surface sky><AskHub /></Surface>} />
           <Route path="you" element={<Surface sky><YouHub /></Surface>} />
-          {/* Declared outside the column, these fill their surface edge to
-             edge. Today's review is an exercise on the sky in focus; the
-             You pages, the grammar library and topics sit on the sky. */}
+          {/* Today's review is an exercise on the sky in focus; the You
+             pages, the grammar library and topics sit on the sky. */}
           <Route path="today/review" element={<Surface sky focus><Review /></Surface>} />
           <Route path="report" element={<Surface sky><Report /></Surface>} />
           <Route path="progress" element={<Surface sky><Progress /></Surface>} />
@@ -112,7 +112,7 @@ export default function App({ sky = null }) {
           <Route path="my-notes/:id" element={<Surface sky><MyNotesEdit key="my-note-editor" /></Surface>} />
           <Route path="grammar/library" element={<Surface sky><GrammarLibrary /></Surface>} />
           <Route path="grammar/topics/:slug" element={<Surface sky><GrammarTopic /></Surface>} />
-          {/* The pattern pilots sit on the sky, outside the column: the news
+          {/* The pattern pilots sit on the sky: the news
              article (Reading), Grammar (Library), the Assistant (Chat),
              which fills the height, with its own scrolling thread, and
              Settings. */}

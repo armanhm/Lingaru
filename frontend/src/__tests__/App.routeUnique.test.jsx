@@ -9,11 +9,11 @@ import App from "../App";
  * createRoutesFromChildren, so formatting and comments do not matter.
  *
  * A bad merge of two branches can keep both sides of a hunk and register a
- * route twice, or keep a route both in the column group and outside it. The
+ * route twice, or keep a route both in a pathless group and outside it. The
  * router would quietly pick one; this test fails instead.
  *
  * Two routes clash when they match the same URLs: their full paths are equal
- * once pathless layout routes (the column group) are seen through, case and a
+ * once pathless layout routes (groups) are seen through, case and a
  * trailing slash are ignored (the router ignores them too), and every
  * parameter counts as the same segment (":id" and ":slug" both take any).
  */
@@ -73,7 +73,7 @@ describe("the app's route table", () => {
     expect(duplicateRoutes(findRoutes(App({})))).toEqual([]);
   });
 
-  it("would catch a route kept twice, or kept both in the column group and outside it", () => {
+  it("would catch a route kept twice, or kept both in a pathless group and outside it", () => {
     const table = (
       <Routes>
         <Route path="/" element={<Page />}>

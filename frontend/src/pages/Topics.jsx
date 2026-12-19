@@ -13,7 +13,7 @@ const LEVELS = [
   { key: "A2", difficulty: 2, label: "A2" },
   { key: "B1", difficulty: 3, label: "B1" },
   { key: "B2", difficulty: 4, label: "B2" },
-  { key: "C", difficulty: 5, label: "C1–C2" },
+  { key: "C", difficulty: 5, label: "C1-C2" },
 ];
 
 const levelKeyFor = (targetLevel) => {

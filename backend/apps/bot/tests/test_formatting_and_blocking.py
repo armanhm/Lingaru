@@ -15,7 +15,7 @@ from apps.bot.handlers.daily import daily_command
 from apps.bot.handlers.dictation import dictation_answer
 from apps.bot.handlers.news import news_command
 from apps.bot.handlers.word import word_command
-from apps.bot.tests.test_async_safety import make_context, make_update, sent_texts
+from apps.bot.tests.helpers import make_context, make_update, sent_texts
 from apps.content.models import Lesson, Topic, Vocabulary
 from apps.discover.models import DiscoverCard
 from apps.progress.models import SRSCard

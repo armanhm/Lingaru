@@ -7,17 +7,12 @@ import pytest
 from rest_framework.test import APIClient
 
 from apps.content.models import Topic
-from apps.notes import views
 from apps.notes.constants import OUR_NOTES_TOPIC_NAME
 from apps.notes.models import Note, NoteWord
 from services.llm.base import LLMResponse
 from tests.factories import UserFactory
 
 QUIZ = '[{"prompt": "p", "correct_answer": "a", "wrong_answers": ["b", "c", "d"]}]'
-
-
-def test_one_helper_builds_the_our_notes_topic():
-    assert callable(views._get_or_create_our_notes_topic)
 
 
 @pytest.mark.django_db

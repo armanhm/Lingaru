@@ -1,16 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
+import { stripArticle } from "../../../lib/text";
+import { sameWord } from "../../../lib/games";
 
 /**
  * Inline Missing Letter: a French word with ONE letter blanked out; the
  * user types it in. Simpler than the full game (which picks ~40% of
  * letters and chains rounds), chat is meant to be quick.
  */
-
-function stripAccents(s) {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
-}
 
 function pickBlankIndex(word) {
   // Pick a single letter to blank, somewhere past the first character.
@@ -37,7 +35,7 @@ export default function MissingLetterInline() {
       if (!vocab || !vocab.french) {
         setWord(null);
       } else {
-        const cleaned = vocab.french.replace(/^(l'|le |la |les |un |une |des )/i, "");
+        const cleaned = stripArticle(vocab.french);
         setWord(vocab);
         setTarget(cleaned);
         setBlankIdx(pickBlankIndex(cleaned));
@@ -61,7 +59,7 @@ export default function MissingLetterInline() {
   const submit = () => {
     if (!guess || result || !target) return;
     const expected = target[blankIdx] || "";
-    const ok = stripAccents(guess.toLowerCase()) === stripAccents(expected.toLowerCase());
+    const ok = sameWord(guess, expected);
     setResult(ok ? "correct" : "wrong");
   };
 

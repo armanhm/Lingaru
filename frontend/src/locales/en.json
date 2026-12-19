@@ -510,7 +510,7 @@
         },
         "match_pairs_count": {
           "label": "Number of pairs",
-          "hint": "French–English pairs to match (more = harder)"
+          "hint": "French and English pairs to match (more is harder)"
         },
         "match_pairs_preview": {
           "label": "Preview time (sec)",
@@ -653,12 +653,6 @@
       "sourceUser": "Added manually",
       "sourceAssistant": "Detected from chat",
       "empty": "No notes yet. Add one above, or ask the assistant to remember something.",
-      "relativeTime": {
-        "justNow": "just now",
-        "minutesAgo": "{{count}}m ago",
-        "hoursAgo": "{{count}}h ago",
-        "daysAgo": "{{count}}d ago"
-      },
       "placeholderExample": "e.g. Always confuse depuis and pendant",
       "categories": {
         "goal": "Goals",
@@ -1614,11 +1608,6 @@
         "streakDays": "{{count}}-day streak",
         "today": "today",
         "noneYet": "No recent activity",
-        "now": "just now",
-        "minutes": "{{count}} min ago",
-        "hours": "{{count}}h ago",
-        "yesterday": "yesterday",
-        "days": "{{count}} days ago",
         "recently": "recently"
       },
       "exam": {
@@ -1870,6 +1859,126 @@
       "saveError": "That rating could not be saved."
     }
   },
+  "miniGames": {
+    "loading": "Loading words…",
+    "short": "Not enough vocabulary words available.",
+    "loadError": "Failed to load words.",
+    "scoreNotSaved": "Couldn't save your score. No XP was awarded.",
+    "xp": "+{{count}} XP earned",
+    "results": "Your words",
+    "timeUp": "Time's up.",
+    "skipped": "Skipped.",
+    "seeResults": "See results",
+    "timer": {
+      "left": "{{count}} s left",
+      "tenLeft": "Ten seconds left"
+    },
+    "back": "Back to Mini Games",
+    "comingSoonLine": "For now, try another mini game.",
+    "title": "Mini Games",
+    "line": "Six playful ways to sharpen your French. Quick rounds, real progress.",
+    "listLabel": "Mini games",
+    "names": {
+      "wordScramble": "Word Scramble",
+      "matchPairs": "Match Pairs",
+      "genderSnap": "Gender Snap",
+      "speedRound": "Speed Round",
+      "missingLetter": "Missing Letter",
+      "listening": "Listening Challenge"
+    },
+    "descriptions": {
+      "wordScramble": "Unscramble the letters to spell the French word",
+      "matchPairs": "Flip cards and match French with English",
+      "genderSnap": "Swipe to choose le or la, test your gender instinct",
+      "speedRound": "True or false? Race against the clock",
+      "missingLetter": "Fill in the blanks to complete the French word",
+      "listening": "Listen to the audio and type what you hear"
+    },
+    "tags": {
+      "wordScramble": "Vocabulary",
+      "matchPairs": "Memory",
+      "genderSnap": "Grammar",
+      "speedRound": "Speed",
+      "missingLetter": "Spelling",
+      "listening": "Listening"
+    },
+    "wordScramble": {
+      "prompt": "Spell the French word for",
+      "article": "Article: <fr>{{article}}</fr>",
+      "answer": "Your answer",
+      "letters": "Letters",
+      "empty": "Letter {{place}} of {{total}}, empty",
+      "takeBack": "Take back {{letter}}",
+      "skip": "Skip",
+      "clear": "Clear",
+      "next": "Next word"
+    },
+    "missingLetter": {
+      "prompt": "Fill in the missing letters of the French word for",
+      "article": "Article: <fr>{{article}}</fr>",
+      "blank": "Letter {{place}} of {{total}}",
+      "lives": "{{count}} of {{max}} lives",
+      "skip": "Skip",
+      "clear": "Clear",
+      "next": "Next word"
+    },
+    "speedRound": {
+      "prompt": "Is this the right translation?",
+      "intro_one": "{{count}} question, {{seconds}} seconds",
+      "intro_other": "{{count}} questions, {{seconds}} seconds",
+      "answers": "True or false",
+      "true": "True",
+      "false": "False",
+      "keys": "Keys 1 and 2, ← and →, or F and T (V for vrai)",
+      "swipe": "Swipe the card: right for true, left for false",
+      "itMeant": "It means {{english}}.",
+      "answerWas": "The answer: {{answer}}"
+    },
+    "genderSnap": {
+      "prompt": "Le or la?",
+      "answers": "The article",
+      "la": "la, feminine",
+      "le": "le, masculine",
+      "keys": "Keys 1 and 2, ← and →, or swipe the card",
+      "masculin": "masculin",
+      "feminin": "féminin"
+    },
+    "matchPairs": {
+      "prompt": "Find the pairs",
+      "look": "Remember where each word is: {{seconds}}",
+      "start": "The cards are face down. Find the pairs.",
+      "cards": "Cards",
+      "faceDown": "Card {{place}}, face down",
+      "langFr": "FR",
+      "langEn": "EN",
+      "matched": "matched",
+      "pair": "A pair: <fr>{{french}}</fr> and <en>{{english}}</en>.",
+      "miss": "Not a pair: <a>{{first}}</a> and <b>{{second}}</b>.",
+      "moves_one": "{{count}} move",
+      "moves_other": "{{count}} moves",
+      "time": "Time {{time}}",
+      "summary": "{{pairs}} pairs in {{moves}} moves, in {{time}}"
+    },
+    "listening": {
+      "prompt": "Listen and type the French word",
+      "listen": "Listen",
+      "playing": "Playing",
+      "notPlayed": "Not heard yet",
+      "plays_one": "Heard {{count}} time",
+      "plays_other": "Heard {{count}} times",
+      "hint": "Hint, {{count}} left",
+      "noHints": "No hints left",
+      "hintLine_one": "<fr>{{pattern}}</fr> ({{count}} letter)",
+      "hintLine_other": "<fr>{{pattern}}</fr> ({{count}} letters)",
+      "fieldLabel": "What you heard",
+      "check": "Check",
+      "next": "Next word",
+      "meaning": "It means {{english}}.",
+      "guess": "You wrote <fr>{{guess}}</fr>",
+      "hintsUsed_one": "{{count}} hint used",
+      "hintsUsed_other": "{{count}} hints used"
+    }
+  },
   "chat": {
     "correction": {
       "wrong": "You wrote",
@@ -1887,7 +1996,13 @@
       "wrong": "Not quite",
       "given": "Your answer",
       "expected": "The answer",
-      "said": "Your answer: {{given}}. The answer: {{expected}}"
+      "said": "Your answer: {{given}}. The answer: {{expected}}",
+      "noAnswer": "No answer",
+      "saidNone": "No answer. The answer: {{expected}}",
+      "mostly": "Mostly right",
+      "accent_one": "Mind the accent: <w>{{letters}}</w>. You wrote <w>{{given}}</w>.",
+      "accent_other": "Mind the accents: <w>{{letters}}</w>. You wrote <w>{{given}}</w>.",
+      "accentAny": "Mind the accents. You wrote <w>{{given}}</w>."
     },
     "end": {
       "title": "Session done",
@@ -1897,6 +2012,179 @@
       "review_other": "{{count}} to review",
       "reviewNone": "Nothing to review",
       "again": "Again"
+    }
+  },
+  "examPrep": {
+    "hub": {
+      "eyebrow": "TEF and TCF exam prep",
+      "title": "Exam prep",
+      "line": "Practise the four skills of the French exams, at your own pace.",
+      "sectionsLabel": "Exam sections",
+      "exercises_one": "{{count}} exercise",
+      "exercises_other": "{{count}} exercises",
+      "sessions_one": "{{count}} session completed",
+      "sessions_other": "{{count}} sessions completed",
+      "estimated": "Level {{level}}",
+      "notStarted": "Not started",
+      "error": "The exam sections could not load.",
+      "aboutTitle": "TEF or TCF, pick the right one",
+      "aboutLine": "Both are official and both map to the CEFR, A1 to C2. They differ in who issues them, who accepts them and how they are scored.",
+      "facts": {
+        "format": "Format",
+        "scoring": "Scoring",
+        "validity": "Validity",
+        "bestFor": "Best for"
+      },
+      "tef": {
+        "name": "Test d'évaluation de français",
+        "issuer": "CCI Paris Île-de-France",
+        "about": "Issued by the Paris Île-de-France Chamber of Commerce. Most often used for Canadian immigration (TEF Canada, TEFAQ for Quebec) and as proof of French for work or university in France.",
+        "formatValue": "5 modules, about 3.5 h in all",
+        "scoringValue": "Out of 900 per skill, NCLC 1 to 12",
+        "validityValue": "2 years",
+        "bestForValue": "Canada PR, Express Entry"
+      },
+      "tcf": {
+        "name": "Test de connaissance du français",
+        "issuer": "France Éducation international",
+        "about": "Issued by France Éducation international, the French ministry's testing arm. The usual test for French nationality and university admission, and for Quebec immigration (TCF Québec, TCF Canada).",
+        "formatValue": "5 tests, about 3 h in all",
+        "scoringValue": "Out of 699 in all, A1 to C2",
+        "validityValue": "2 years",
+        "bestForValue": "Nationality, university"
+      },
+      "levelsTitle": "CEFR levels, what each means",
+      "levels": {
+        "A1": {
+          "label": "Beginner",
+          "line": "Basic phrases, slow speech"
+        },
+        "A2": {
+          "label": "Elementary",
+          "line": "Simple, familiar topics"
+        },
+        "B1": {
+          "label": "Intermediate",
+          "line": "Travel, work, opinions"
+        },
+        "B2": {
+          "label": "Upper intermediate",
+          "line": "Complex texts, fluent"
+        },
+        "C1": {
+          "label": "Advanced",
+          "line": "Nuance, professional"
+        },
+        "C2": {
+          "label": "Mastery",
+          "line": "Native-like precision"
+        }
+      }
+    },
+    "section": {
+      "back": "Exam prep",
+      "level": "Level",
+      "exercises": "Exercises",
+      "questions_one": "{{count}} question",
+      "questions_other": "{{count}} questions",
+      "meta": "{{questions}} · about {{minutes}} min",
+      "empty": "No exercises at {{level}} yet. Try another level, or come back later.",
+      "error": "The exercises could not load.",
+      "start_one": "Start practice ({{count}} exercise)",
+      "start_other": "Start practice ({{count}} exercises)",
+      "starting": "Starting",
+      "startError": "The session could not start."
+    },
+    "exercise": {
+      "passage": "The text",
+      "choices": "The choices",
+      "meta": "{{level}} · {{place}}",
+      "question": "Question {{n}} of {{count}}",
+      "exercise": "Exercise {{n}} of {{count}}",
+      "listen": "Listen",
+      "playing": "Playing",
+      "preparing": "Preparing the audio",
+      "noAudio": "The audio could not be prepared. Answer from the questions alone.",
+      "answerError": "Your answer could not be sent. Try again.",
+      "continue": "Continue",
+      "nextExercise": "Next exercise",
+      "seeResults": "See results",
+      "writeLabel": "Your text",
+      "writePlaceholder": "Write your text here…",
+      "words_one": "{{count}} word",
+      "words_other": "{{count}} words",
+      "wordsLimit_one": "{{count}} of {{limit}} words",
+      "wordsLimit_other": "{{count}} of {{limit}} words",
+      "submit": "Send for grading",
+      "grading": "Grading your text…",
+      "gradeErrors": {
+        "timeout": "Grading is taking longer than expected. Try again.",
+        "not_found": "Your answer was not found on the server. Send it again.",
+        "server": "The grading service is unavailable for now. Try again in a moment.",
+        "network": "The connection dropped while grading. Check it and try again.",
+        "failed": "Grading failed. Try again."
+      },
+      "transcribeError": "Your recording could not be read. Try again.",
+      "silent": "We heard nothing in that recording. Record again.",
+      "duration": "Aim for about {{seconds}} seconds",
+      "record": "Record your answer",
+      "stop": "Stop and send",
+      "recording": "Recording. Stop when you are done.",
+      "analysing": "Listening to your answer…",
+      "micDenied": "The microphone is not available. Allow it in your browser, then try again.",
+      "scoreLabel": "Your score",
+      "score": "{{score}} of {{max}}",
+      "criteria": {
+        "grammar": "Grammar",
+        "vocabulary": "Vocabulary",
+        "coherence": "Coherence",
+        "task": "Task",
+        "spelling": "Spelling",
+        "fluency": "Fluency"
+      },
+      "notScored": "Not scored",
+      "feedback": "Feedback",
+      "corrections": "Corrections",
+      "correctedText": "The corrected text",
+      "showCorrected": "Show the whole corrected text",
+      "heard": "What we heard",
+      "pronunciation": "Pronunciation",
+      "grammarNotes": "Grammar",
+      "finishing": "Saving your session…",
+      "completeError": "Your session could not be saved.",
+      "percent": "{{percent}}%",
+      "level": "Estimated level {{level}}",
+      "xp": "+{{count}} XP",
+      "xpToast": "Exam practice done, +{{count}} XP",
+      "questionsRight_one": "{{count}} of {{total}} questions right",
+      "questionsRight_other": "{{count}} of {{total}} questions right",
+      "backToSection": "Back to the section",
+      "backToHub": "Exam prep",
+      "starting": "Starting a new session…",
+      "againError": "A new session could not start.",
+      "expired": "This session has ended. Start a new one from the section."
+    },
+    "sections": {
+      "CO": {
+        "name": "Compréhension orale",
+        "skill": "Listening",
+        "line": "Listen to French audio and answer questions about it."
+      },
+      "CE": {
+        "name": "Compréhension écrite",
+        "skill": "Reading",
+        "line": "Read French texts and answer questions about them."
+      },
+      "EE": {
+        "name": "Expression écrite",
+        "skill": "Writing",
+        "line": "Write in French and get feedback on grammar, vocabulary and flow."
+      },
+      "EO": {
+        "name": "Expression orale",
+        "skill": "Speaking",
+        "line": "Speak in French and get feedback on pronunciation, fluency and grammar."
+      }
     }
   },
   "kit": {
@@ -1966,7 +2254,13 @@
       "practice1-grammar-library": "Grammar, the library",
       "practice1-review": "Today, the review",
       "ask-agents": "Ask, the agents",
-      "ask-agent-run": "Ask, an agent's run"
+      "ask-agent-run": "Ask, an agent's run",
+      "practice2-mini-games": "Mini games, the hub",
+      "practice2-word-scramble": "Mini games, Word scramble",
+      "practice2-gender-snap": "Mini games, Gender snap",
+      "practice2-match-pairs": "Mini games, Match pairs",
+      "practice2-exam-prep": "Exam prep, the hub",
+      "practice2-exam-section": "Exam prep, a section"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

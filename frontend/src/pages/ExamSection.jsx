@@ -1,135 +1,172 @@
-import { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { getExamExercises, startExamSession } from "../api/examPrep";
-import { staggerDelay } from "../hooks/useAnimations";
-import { PageHeader, EmptyState } from "../components/ui";
+import { useRetryFocus } from "../hooks/useRetryFocus";
+import { Button } from "../components/ui";
+import { PageState } from "../components/patterns";
+import { LIBRARY_PAGE, LIBRARY_SKY_LINK, LibraryHeader } from "../components/patterns/library";
 
-const SECTION_NAMES = { CO: "Compréhension orale", CE: "Compréhension écrite", EE: "Expression écrite", EO: "Expression orale" };
 const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
+const SECTIONS = ["CO", "CE", "EE", "EO"];
 
+/*
+ * One exam section, a library on the sky: the section's French name, its
+ * line and the six levels as chips (the level lives in the address,
+ * `?level=B1`, A1 when there is none), then the level's exercises as glass
+ * rows and Start. Start asks for a session once, however fast it is
+ * pressed, keeps focus while it starts, stores the session where the
+ * exercise page reads it and goes there; a start that settles after the
+ * learner left stores nothing and goes nowhere.
+ */
 export default function ExamSection() {
+  const { t } = useTranslation();
   const { section } = useParams();
   const navigate = useNavigate();
-  const [level, setLevel] = useState("A1");
-  const [exercises, setExercises] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("level");
+  const level = CEFR_LEVELS.includes(asked) ? asked : "A1";
+  const known = SECTIONS.includes(section);
+
+  const [attempt, setAttempt] = useState(0);
+  // The last answer, with the request it answers: while it is not this
+  // request's, the list is loading.
+  const [result, setResult] = useState(null);
   const [starting, setStarting] = useState(false);
-  const [error, setError] = useState(null);
+  const [startError, setStartError] = useState(null);
+  const startingRef = useRef(false);
+  const mountedRef = useRef(false);
+  const messageRef = useRef(null);
+  const titleRef = useRef(null);
+
+  const request = `${section}|${level}|${attempt}`;
 
   useEffect(() => {
-    setLoading(true);
-    getExamExercises(section, level)
-      .then((res) => setExercises(res.data))
-      .catch(() => setError("Failed to load exercises."))
-      .finally(() => setLoading(false));
-  }, [section, level]);
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
-  const handleStart = async (mode = "practice") => {
-    if (exercises.length === 0) return;
+  useEffect(() => {
+    let live = true;
+    getExamExercises(section, level)
+      .then((res) => {
+        if (live) setResult({ request, exercises: res.data || [] });
+      })
+      .catch(() => {
+        if (live) setResult({ request, failed: true });
+      });
+    return () => {
+      live = false;
+    };
+  }, [section, level, request]);
+
+  const current = result?.request === request ? result : null;
+  const failed = Boolean(current?.failed);
+  const exercises = current && !current.failed ? current.exercises : null;
+
+  // After Retry, focus goes to the title (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed, ready: exercises !== null, titleRef, messageRef });
+
+  const retry = useCallback(() => {
+    markRetry();
+    setAttempt((a) => a + 1);
+  }, [markRetry]);
+
+  // While a session starts, the level shown is the session's: it stays.
+  const chooseLevel = (next) => {
+    if (startingRef.current) return;
+    const nextParams = new URLSearchParams(params);
+    nextParams.set("level", next);
+    setStartError(null);
+    setParams(nextParams, { replace: true });
+  };
+
+  const handleStart = async () => {
+    if (startingRef.current || !exercises?.length) return;
+    startingRef.current = true;
     setStarting(true);
-    setError(null);
+    setStartError(null);
     try {
-      const res = await startExamSession(section, level, mode);
-      // Store session data for the exercise page
+      const res = await startExamSession(section, level, "practice");
+      if (!mountedRef.current) return;
       sessionStorage.setItem(`exam_session_${res.data.session_id}`, JSON.stringify(res.data));
       navigate(`/exam-prep/${section}/${res.data.session_id}`);
     } catch (err) {
-      setError(err.response?.data?.detail || "Failed to start session.");
+      if (!mountedRef.current) return;
+      setStartError(err?.response?.data?.detail || t("examPrep.section.startError"));
+      startingRef.current = false;
       setStarting(false);
     }
   };
 
-  const subtitle = {
-    CE: "Read French texts and answer comprehension questions.",
-    CO: "Listen to French audio and answer comprehension questions.",
-    EE: "Write French texts graded by AI on grammar, vocabulary, and coherence.",
-    EO: "Speak French and get AI feedback on pronunciation, fluency, and grammar.",
-  }[section] || "";
-
+  let body;
+  if (failed) {
+    body = <PageState kind="error" message={t("examPrep.section.error")} onRetry={retry} messageRef={messageRef} />;
+  } else if (exercises === null) {
+    body = <PageState kind="loading" />;
+  } else if (exercises.length === 0) {
+    body = <PageState kind="empty" message={t("examPrep.section.empty", { level })} />;
+  } else {
+    body = (
+      <>
+        <ol aria-label={t("examPrep.section.exercises")} className="m-0 list-none space-y-2 p-0">
+          {exercises.map((ex, i) => (
+            <li key={ex.id} className="glass flex items-center gap-3 rounded-lg p-4">
+              <span aria-hidden="true" className="w-6 shrink-0 text-body font-semibold text-fg-2">
+                {i + 1}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span lang="fr" className="block text-body font-semibold text-fg [overflow-wrap:anywhere]">
+                  {ex.title}
+                </span>
+                <span className="mt-0.5 block text-small text-fg-2">{metaOf(ex, t)}</span>
+              </span>
+              <span className="shrink-0 text-small font-medium text-fg-2">{ex.cefr_level}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-6 space-y-4">
+          {startError && <PageState kind="error" message={startError} />}
+          <Button
+            onClick={handleStart}
+            aria-disabled={starting ? "true" : undefined}
+            className="w-full sm:w-auto"
+          >
+            {starting ? t("examPrep.section.starting") : t("examPrep.section.start", { count: exercises.length })}
+          </Button>
+        </div>
+      </>
+    );
+  }
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <PageHeader
-        backTo="/exam-prep"
-        backLabel="Exam prep"
-        eyebrow="TEF / TCF"
-        title={SECTION_NAMES[section] || section}
-        subtitle={subtitle}
+    <div className={LIBRARY_PAGE}>
+      <LibraryHeader
+        eyebrow={
+          <Link to="/exam-prep" className={LIBRARY_SKY_LINK}>
+            {t("examPrep.section.back")}
+          </Link>
+        }
+        title={<span lang="fr">{known ? t(`examPrep.sections.${section}.name`) : section}</span>}
+        line={known ? t(`examPrep.sections.${section}.line`) : undefined}
+        filters={{
+          label: t("examPrep.section.level"),
+          options: CEFR_LEVELS.map((l) => ({ value: l, label: l })),
+          value: level,
+          onChange: chooseLevel,
+        }}
+        titleRef={titleRef}
       />
-
-      {/* CEFR level tabs, segmented control style */}
-      <div className="mb-6">
-        <p className="section-label mb-2">Choose level</p>
-        <div className="inline-flex p-1 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 gap-0.5">
-          {CEFR_LEVELS.map((l) => (
-            <button
-              key={l}
-              onClick={() => setLevel(l)}
-              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all focus-ring ${
-                level === l
-                  ? "bg-white dark:bg-surface-800 text-primary-600 dark:text-primary-400 shadow-xs"
-                  : "text-surface-500 dark:text-surface-400 hover:text-surface-800 dark:hover:text-surface-200"
-              }`}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {error && (
-        <div className="card border-danger-200 dark:border-danger-800 bg-danger-50 dark:bg-danger-700/20 p-4 text-danger-600 dark:text-danger-400 text-sm">
-          {error}
-        </div>
-      )}
-
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600" />
-        </div>
-      ) : exercises.length === 0 ? (
-        <EmptyState
-          icon={null}
-          title={`No exercises at ${level} yet`}
-          subtitle="Try a different level, or check back later for new content."
-        />
-      ) : (
-        <>
-          {/* Exercise list */}
-          <div className="space-y-2.5 mb-6">
-            {exercises.map((ex, i) => (
-              <div
-                key={ex.id}
-                className="card card-hover p-4 flex items-center gap-3 animate-fade-in-up"
-                style={staggerDelay(i, 50)}
-              >
-                <div className="shrink-0 w-10 h-10 rounded-xl bg-linear-to-br from-primary-500 to-primary-700 text-white flex items-center justify-center text-sm font-bold shadow-xs">
-                  {i + 1}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-surface-900 dark:text-surface-100">{ex.title}</h3>
-                  <p className="text-caption text-surface-500 dark:text-surface-400 mt-0.5">
-                    {ex.question_count} question{ex.question_count !== 1 ? "s" : ""}
-                    {ex.time_limit_seconds > 0 && ` · ~${Math.ceil(ex.time_limit_seconds / 60)} min`}
-                  </p>
-                </div>
-                <span className="badge-primary shrink-0">{ex.cefr_level}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Start button */}
-          <div className="flex gap-3">
-            <button
-              onClick={() => handleStart("practice")}
-              disabled={starting}
-              className="btn-primary btn-lg flex-1"
-            >
-              {starting ? "Starting..." : `Start Practice (${exercises.length} exercises)`}
-            </button>
-          </div>
-        </>
-      )}
+      {body}
     </div>
   );
+}
+
+// "3 questions · about 5 min"; with no time limit, the questions alone.
+function metaOf(ex, t) {
+  const questions = t("examPrep.section.questions", { count: ex.question_count ?? 0 });
+  const minutes = Math.ceil((ex.time_limit_seconds || 0) / 60);
+  return minutes > 0 ? t("examPrep.section.meta", { questions, minutes }) : questions;
 }

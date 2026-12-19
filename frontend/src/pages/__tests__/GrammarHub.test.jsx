@@ -55,7 +55,7 @@ afterEach(async () => {
 });
 
 describe("GrammarHub", () => {
-  it("is declared on the sky in App.jsx, outside the column group", () => {
+  it("is declared on the sky in App.jsx", () => {
     expect(shellRoute("grammar")).toEqual({ element: "<Surface sky><GrammarHub /></Surface>", inGroup: false });
   });
 

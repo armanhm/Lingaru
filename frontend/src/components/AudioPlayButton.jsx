@@ -3,8 +3,7 @@ import { useTranslation } from "react-i18next";
 import { generateTTS } from "../api/media";
 import { splitForTts } from "../lib/splitForTts";
 import { PlayIcon, SpinnerIcon } from "./icons";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
+import { resolveMediaUrl } from "../lib/media";
 
 // The accessible name: the caller's `label`, else the word or a short start of
 // the text. Never the whole text (a long message would be read out as a name).
@@ -40,9 +39,7 @@ export default function AudioPlayButton({ text, label: labelProp, size = "sm", t
       const res = await generateTTS(chunks[i]);
       // audio_url may be relative (/media/audio/...) or absolute
       const rawUrl = res.data.audio_url;
-      urlsRef.current[i] = rawUrl.startsWith("http")
-        ? rawUrl
-        : `${API_BASE_URL.replace(/\/api$/, "")}${rawUrl}`;
+      urlsRef.current[i] = resolveMediaUrl(rawUrl);
     }
     return urlsRef.current[i];
   };

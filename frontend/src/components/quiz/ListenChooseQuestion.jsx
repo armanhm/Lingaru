@@ -3,13 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CheckIcon, CloseIcon, PlayIcon } from "../icons";
 import { GLASS_FOCUS, cx } from "../ui";
 import { QUIZ_LINE, QUIZ_TILE, QUIZ_TILE_STATE, QUIZ_TITLE } from "./quizStyles";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
-
-function resolveAudioUrl(rawUrl) {
-  if (!rawUrl) return null;
-  return rawUrl.startsWith("http") ? rawUrl : `${API_BASE_URL.replace(/\/api$/, "")}${rawUrl}`;
-}
+import { resolveMediaUrl } from "../../lib/media";
 
 /**
  * Listen & Choose: plays audio, user picks the correct word from options.
@@ -30,7 +24,7 @@ export default function ListenChooseQuestion({ word, options, correctAnswer, onA
     try {
       const res = await generateTTS(word);
       if (!aliveRef.current) return;
-      const url = resolveAudioUrl(res.data.audio_url);
+      const url = resolveMediaUrl(res.data.audio_url);
       if (url) {
         const audio = new Audio(url);
         audioRef.current = audio;

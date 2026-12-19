@@ -243,17 +243,14 @@ describe("Surface: the route table", () => {
   it("every page under the shell declares its surface; only a redirect does not", () => {
     const routes = shellRoutes();
     expect(routes.length).toBeGreaterThan(0);
-    for (const { path, element, inGroup } of routes) {
+    for (const { path, element } of routes) {
       if (element.startsWith("<Navigate")) continue;
-      // In the column group the group declares it: one Surface per route, never nested.
-      if (inGroup) expect(element, path).not.toMatch(/<Surface[\s>]/);
-      else expect(element, path).toMatch(/^<Surface[\s>]/);
+      expect(element, path).toMatch(/^<Surface[\s>]/);
     }
   });
 
-  it("the column group is a plain Surface around ColumnPage", () => {
-    const group = shellRoutes().find((r) => r.path === "(group)");
-    if (group) expect(group.element).toBe("<Surface><ColumnPage /></Surface>");
+  it("no route uses a column group", () => {
+    expect(shellRoutes().some((r) => r.path === "(group)")).toBe(false);
   });
 
   it("Today and the five hubs declare sky and look as before", () => {

@@ -16,12 +16,15 @@ import { EXERCISE_ACTION } from "./styles";
  * any route. The button goes away with the end, so the page hands focus to
  * the new round's card once it shows (focusExerciseCard).
  *
- * Two optional extras, for a page with more to say at its end: `children`
- * is drawn under the counts (for example each answer of the round), and
+ * Three optional extras, for a page with more to say at its end: `children`
+ * is drawn under the counts (for example each answer of the round),
  * `action` (a link or button styled EXERCISE_ACTION.secondary) joins the
- * row between Again and the way back. Without them the end is as above.
+ * row between Again and the way back, and `summary` (a node) is drawn in
+ * place of the two count lines, for a page whose result is not a count of
+ * right answers (for example "6 pairs in 9 moves"). Without them the end is
+ * as above.
  */
-export function ExerciseEnd({ right, total, review, onAgain, backTo, backLabel, children, action }) {
+export function ExerciseEnd({ right, total, review, onAgain, backTo, backLabel, children, action, summary }) {
   const { t } = useTranslation();
   const titleId = useId();
 
@@ -30,10 +33,16 @@ export function ExerciseEnd({ right, total, review, onAgain, backTo, backLabel, 
       <h2 id={titleId} className="m-0 text-h2 text-fg">
         {t("exercise.end.title")}
       </h2>
-      <p className="m-0 mt-3 text-body text-fg">{t("exercise.end.right", { count: right, total })}</p>
-      <p className="m-0 mt-1 text-body text-fg-2">
-        {review > 0 ? t("exercise.end.review", { count: review }) : t("exercise.end.reviewNone")}
-      </p>
+      {summary ? (
+        <div className="mt-3">{summary}</div>
+      ) : (
+        <>
+          <p className="m-0 mt-3 text-body text-fg">{t("exercise.end.right", { count: right, total })}</p>
+          <p className="m-0 mt-1 text-body text-fg-2">
+            {review > 0 ? t("exercise.end.review", { count: review }) : t("exercise.end.reviewNone")}
+          </p>
+        </>
+      )}
       {children && <div className="mt-6">{children}</div>}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <button type="button" onClick={onAgain} className={EXERCISE_ACTION.secondary}>

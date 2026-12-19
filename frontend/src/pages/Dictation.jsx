@@ -17,6 +17,7 @@ import {
   EXERCISE_BODY,
   EXERCISE_PAGE,
 } from "../components/patterns/exercise";
+import { resolveMediaUrl } from "../lib/media";
 
 /*
  * Dictation (/practice/dictation), on the Exercise pattern: the learner asks
@@ -27,15 +28,6 @@ import {
  */
 
 const BACK_TO = "/practice";
-const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
-
-function resolveAudioUrl(rawUrl) {
-  if (!rawUrl) return null;
-  return rawUrl.startsWith("http")
-    ? rawUrl
-    : `${API_BASE_URL.replace(/\/api$/, "")}${rawUrl}`;
-}
-
 function DictationPage({ children }) {
   const { t } = useTranslation();
   return (
@@ -123,7 +115,7 @@ function Listen() {
   }, []);
 
   const play = useCallback((rawUrl) => {
-    const url = resolveAudioUrl(rawUrl);
+    const url = resolveMediaUrl(rawUrl);
     if (!url) return;
     audioRef.current?.pause();
     const audio = new Audio(url);

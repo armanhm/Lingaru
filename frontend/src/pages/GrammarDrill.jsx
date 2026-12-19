@@ -19,6 +19,7 @@ import {
   EXERCISE_BODY,
   EXERCISE_PAGE,
 } from "../components/patterns/exercise";
+import { stripAccents } from "../lib/text";
 
 /*
  * A grammar drill (/grammar/drill/:sessionId), on the Exercise pattern: one
@@ -35,9 +36,6 @@ import {
 const FEEDBACK_DELAY = 350;
 
 /* Comparison: case, accents, spacing and a final stop do not count. */
-function stripAccents(s) {
-  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-}
 function normalize(s) {
   return stripAccents((s || "").trim().toLowerCase()).replace(/\s+/g, " ").replace(/[.,!?;:]+$/, "");
 }

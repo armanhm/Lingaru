@@ -4,6 +4,7 @@ Rows go first, then their files.
 """
 
 import logging
+from unittest.mock import patch
 from datetime import timedelta
 
 import pytest
@@ -124,3 +125,26 @@ class TestTTSCache:
         assert "Faribole" not in caplog.text
         assert "a.mp3" not in caplog.text
         assert "1" in caplog.text
+
+
+@pytest.mark.django_db
+def test_a_clip_made_from_a_file_while_it_was_deleted_goes_too(media):
+    """A request reuses the file on disk just before the prune deletes it: the
+    new row would point at nothing, so it goes and the next play makes it again."""
+    from apps.media import retention
+
+    _clip(media, "ancien", "audio/a.mp3", 120)
+    real_delete_files = retention.delete_files
+
+    def a_request_slips_in(names):
+        names = list(names)
+        AudioClip.objects.create(
+            text_content="ancien ", audio_file="audio/a.mp3", language="fr", provider="gemini_tts"
+        )
+        return real_delete_files(names)
+
+    with patch("apps.media.retention.delete_files", a_request_slips_in):
+        prune_tts_cache()
+
+    assert AudioClip.objects.count() == 0
+    assert not (media / "audio/a.mp3").exists()

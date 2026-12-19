@@ -208,7 +208,7 @@ Tables and media that grow with use are pruned nightly by Celery beat (issue #95
 | Discover cards (`discover_cards`) | 30 days after the card expired (`RETENTION_DISCOVER_CARD_DAYS`) | The card and its view history | Cards with no expiry, cards a daily session points at, news a learner opened |
 | Memory extraction logs (`memory_extraction_log`) | 30 days (`RETENTION_MEMORY_LOG_DAYS`) | Misses, and logs whose note was deleted | The log of a note that still exists (why it was saved) |
 | Pronunciation recordings (`media/pronunciation/`) | 30 days (`RETENTION_PRONUNCIATION_AUDIO_DAYS`) | The audio file; the attempt's `audio_file` is emptied first | The attempt, its transcription, score and feedback |
-| TTS cache (`media_audio_clips`, `media/audio/`) | 90 days since last played (`RETENTION_TTS_UNUSED_DAYS`) | The clip row, then its file unless another clip uses it | Nothing else: a pruned phrase is synthesised again on its next play |
+| TTS cache (`media_audio_clips`, `media/audio/`) | 90 days since last played (`RETENTION_TTS_UNUSED_DAYS`) | The clip row, then its file unless another clip uses it, then any clip made from that file while it was being deleted | Nothing else: a pruned phrase is synthesised again on its next play |
 
 Rows change before files are deleted, so a prune never leaves a row pointing at a missing file. Also pruned elsewhere: AI call records after 30 days (`aipool.delete_old_calls`) and follow-ups (`core.delete_old_followups`).
 

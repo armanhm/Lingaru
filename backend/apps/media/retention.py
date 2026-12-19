@@ -7,8 +7,9 @@ because of a prune.
   RETENTION_PRONUNCIATION_AUDIO_DAYS is deleted; the attempt (score,
   transcription, feedback) stays with an empty audio_file.
 - TTS cache: a clip not used for RETENTION_TTS_UNUSED_DAYS is deleted, then
-  its file unless another clip still points at it. It is synthesised again on
-  the next request for that text.
+  its file unless another clip still points at it, then any clip made from
+  that file while it was being deleted. It is synthesised again on the next
+  request for that text.
 """
 
 import logging
@@ -72,6 +73,10 @@ def prune_tts_cache(*, dry_run: bool = False) -> int:
         still_used = set(
             AudioClip.objects.filter(audio_file__in=names).values_list("audio_file", flat=True)
         )
-        failed += delete_files(names - still_used)
+        gone = names - still_used
+        failed += delete_files(gone)
+        # A request may have made a clip from one of these files on disk while
+        # it was being deleted: drop that row too; the next play makes it again.
+        count += AudioClip.objects.filter(audio_file__in=gone).delete()[0]
     logger.info("TTS clips pruned: %d, files not deleted: %d", count, failed)
     return count

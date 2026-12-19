@@ -277,10 +277,10 @@ class NoteGenerateQuizView(APIView):
                 Question.objects.create(
                     lesson=lesson,
                     type="mcq",
-                    prompt=item.get("prompt", ""),
-                    correct_answer=item.get("correct_answer", ""),
-                    wrong_answers=item.get("wrong_answers", []),
-                    explanation=item.get("explanation", ""),
+                    prompt=item["prompt"],
+                    correct_answer=item["correct_answer"],
+                    wrong_answers=_strings(item.get("wrong_answers")),
+                    explanation=_text(item.get("explanation")),
                     difficulty=1,
                     language="en",
                 )
@@ -303,14 +303,29 @@ def _is_quiz(text: str) -> bool:
 def _parse_quiz_json(raw: str) -> list[dict]:
     """The MCQ objects in a model reply: a JSON array, read by parse_json_reply.
 
-    Items that are not objects with a prompt are dropped. Raises ValueError
-    (JsonReplyError) when no question is left.
+    Items that are not objects with a non-empty prompt and correct answer
+    (strings) are dropped. Raises ValueError (JsonReplyError) when no
+    question is left.
     """
     questions = [
         item
         for item in parse_json_reply(raw, expect=list)
-        if isinstance(item, dict) and isinstance(item.get("prompt"), str) and item["prompt"].strip()
+        if isinstance(item, dict)
+        and _text(item.get("prompt"))
+        and _text(item.get("correct_answer"))
     ]
     if not questions:
         raise JsonReplyError("the reply holds no quiz question")
     return questions
+
+
+def _text(value) -> str:
+    """A string field from the model, or "" (the columns take no NULL)."""
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _strings(value) -> list[str]:
+    """The wrong answers: the strings of a list, anything else gives none."""
+    if not isinstance(value, list):
+        return []
+    return [answer for answer in value if isinstance(answer, str)]

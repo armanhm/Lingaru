@@ -204,6 +204,10 @@ def test_generate_quiz_handles_fenced_json(authed_client, en_note):
         '["call off", "speak up"]',
         "[1, 2]",
         '[{"correct_answer": "c"}]',
+        # A null correct answer would write NULL into a NOT NULL column (a 500).
+        '[{"prompt": "p", "correct_answer": null}]',
+        '[{"prompt": "p", "correct_answer": ""}]',
+        '[{"prompt": "p", "correct_answer": 3}]',
     ],
 )
 def test_generate_quiz_returns_502_when_llm_output_is_invalid(authed_client, en_note, reply):
@@ -227,6 +231,33 @@ def test_generate_quiz_keeps_only_the_question_objects(authed_client, en_note):
         response = client.post(f"/api/notes/{en_note.id}/generate-quiz/")
     assert response.status_code == 201
     assert response.json()["question_count"] == 1
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "extra, explanation, wrong_answers",
+    [
+        ('"explanation": null', "", []),
+        ('"explanation": "why", "wrong_answers": "a, b"', "why", []),
+        ('"wrong_answers": null', "", []),
+        ('"wrong_answers": ["a", 2, null, "b"]', "", ["a", "b"]),
+        ('"wrong_answers": {"a": 1}', "", []),
+    ],
+)
+def test_generate_quiz_stores_safe_fields(
+    authed_client, en_note, extra, explanation, wrong_answers
+):
+    client, _ = authed_client("en")
+    reply = '[{"prompt": "p", "correct_answer": "c", ' + extra + "}]"
+    fake = mock.Mock()
+    fake.generate.return_value = _llm(reply)
+    with mock.patch("apps.notes.views.create_llm_router", return_value=fake):
+        response = client.post(f"/api/notes/{en_note.id}/generate-quiz/")
+    assert response.status_code == 201
+    question = Question.objects.get(lesson_id=response.json()["lesson_id"])
+    assert (question.prompt, question.correct_answer) == ("p", "c")
+    assert question.explanation == explanation
+    assert question.wrong_answers == wrong_answers
 
 
 @pytest.mark.django_db
@@ -258,7 +289,8 @@ def test_generate_quiz_asks_for_light_live_with_a_quiz_check(authed_client, en_n
         client.post(f"/api/notes/{en_note.id}/generate-quiz/")
     assert factory.call_args.args == ("light", "live")
     check = factory.call_args.kwargs["check"]
-    assert check('```json\n[{"prompt": "p"}]\n```') is True
+    assert check('```json\n[{"prompt": "p", "correct_answer": "c"}]\n```') is True
+    assert check('[{"prompt": "p"}]') is False
     assert check("[]") is False
     assert check("not json at all") is False
     assert check('["p"]') is False

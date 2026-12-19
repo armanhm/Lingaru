@@ -13,7 +13,7 @@ from apps.gamification.services import award_xp
 
 from .cards import generate_daily_cards
 from .models import DiscoverCard, UserDiscoverHistory
-from .news import generate_news_card
+from .news import generate_news_cards
 from .serializers import (
     DiscoverCardSerializer,
     NewsDetailSerializer,
@@ -232,15 +232,15 @@ class NewsDetailView(APIView):
 
 
 class NewsGenerateView(APIView):
-    """Generate fresh news cards on demand.
+    """Fresh news cards on demand, in the learner's language.
 
     POST body (optional):
-      - "topic":  filter the RSS / synthetic generator to one topic.
-      - "count":  how many cards to produce in this call (default 3, max 5).
+      - "topic": read only that topic's RSS sources (unknown: every source).
+      - "count": how many cards to make (default 3, max 5).
 
-    Each call still runs the same RSS → LLM → curated-mock fallback chain
-    once per requested card, so on average you'll get N real headlines
-    when the RSS pipeline has fresh items.
+    News is RSS only: every card is a real headline rewritten for learners.
+    When the feeds have nothing new (or the language has no sources), the
+    answer is a 503 and nothing is invented; the list keeps what it has.
     """
 
     permission_classes = (permissions.IsAuthenticated,)
@@ -255,15 +255,10 @@ class NewsGenerateView(APIView):
         except (TypeError, ValueError):
             count = self.DEFAULT_COUNT
 
-        cards = []
-        for _ in range(count):
-            card = generate_news_card(topic=topic)
-            if card is not None:
-                cards.append(card)
-
+        cards = generate_news_cards(language=request.user.target_language, topic=topic, count=count)
         if not cards:
             return Response(
-                {"detail": "News generation failed. Try again later."},
+                {"detail": "No new articles from the news sources right now."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 

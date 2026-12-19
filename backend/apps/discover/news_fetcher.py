@@ -341,27 +341,3 @@ def run_news_pipeline(
 
     logger.info("News pipeline finished: %d created, %d skipped", created, skipped)
     return created, skipped
-
-
-def fetch_one_fresh_card(topic: Optional[str] = None) -> Optional[DiscoverCard]:
-    """On-demand single-card generator used by the 'Generate' button.
-
-    Tries to find a fresh RSS item for the requested topic; if none, falls
-    back to any topic. If LLM fails, the caller (services.py) handles the
-    further fallback to synthetic / curated.
-    """
-    from apps.discover.sources import sources_for_topic
-
-    items = fetch_real_news(
-        sources=sources_for_topic(topic) if topic else None,
-        limit_per_source=1,
-    )
-    if not items:
-        return None
-
-    item = items[0]
-    adapted = adapt_news_for_learners(item)
-    if not adapted:
-        return None
-
-    return save_adapted_card(item, adapted)

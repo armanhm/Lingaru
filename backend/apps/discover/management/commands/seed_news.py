@@ -1,12 +1,16 @@
-"""Seed curated news articles, one per topic."""
+"""Seed French news cards, one per topic, from the RSS sources."""
 
 from django.core.management.base import BaseCommand
 
-from apps.discover.news import VALID_NEWS_TOPICS, generate_news_card
+from apps.discover.models import NEWS_TOPIC_SLUGS
+from apps.discover.news import generate_news_cards
 
 
 class Command(BaseCommand):
-    help = "Seed one curated news article per topic (uses the offline mock library)."
+    help = (
+        "Seed one French news card per topic from the RSS sources (network and LLM needed). "
+        "A topic with no fresh item is skipped; nothing is invented."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -22,18 +26,19 @@ class Command(BaseCommand):
             deleted, _ = DiscoverCard.objects.filter(type="news").delete()
             self.stdout.write(self.style.WARNING(f"Cleared {deleted} existing news cards."))
 
-        # Skip 'misc', the curated library doesn't have one and we don't want
-        # to fall through to a random pick during seeding.
-        topics = sorted(t for t in VALID_NEWS_TOPICS if t != "misc")
+        # 'misc' has no source of its own: it would read every feed.
+        topics = sorted(t for t in NEWS_TOPIC_SLUGS if t != "misc")
         created = 0
         for topic in topics:
-            card = generate_news_card(topic=topic)
-            if card is None:
-                self.stdout.write(self.style.ERROR(f"Failed to seed news for topic={topic}"))
+            cards = generate_news_cards(language="fr", topic=topic, count=1)
+            if not cards:
+                self.stdout.write(self.style.WARNING(f"  - [{topic}] no fresh item"))
                 continue
+            card = cards[0]
+            vocab = len((card.content_json or {}).get("vocabulary", []))
             self.stdout.write(
                 self.style.SUCCESS(
-                    f"  + [{card.topic}] {card.title}  ({card.level}, {len((card.content_json or {}).get('vocabulary', []))} vocab)"
+                    f"  + [{card.topic}] {card.title}  ({card.level}, {vocab} vocab)"
                 )
             )
             created += 1

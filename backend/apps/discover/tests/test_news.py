@@ -1,106 +1,151 @@
-"""News cards made on demand: apps/discover/news.py."""
+"""News cards made on demand: apps/discover/news.py.
 
-import json
-from unittest.mock import MagicMock, patch
+News is RSS only: a card is a real headline rewritten for learners, and
+nothing is invented when the feeds or the model give nothing.
+"""
+
+from unittest.mock import patch
 
 import pytest
 
-from apps.discover.news import generate_news_card
+from apps.discover import news
+from apps.discover.models import DiscoverCard
+from apps.discover.sources import sources_for_topic
+
+
+def _item(n=1, topic="world"):
+    return {
+        "source_id": f"src-{n}",
+        "source_name": "Source",
+        "topic": topic,
+        "level": "B2",
+        "title": f"Titre {n}",
+        "summary": "Resume.",
+        "source_url": f"https://ex.test/article-{n}",
+        "published": None,
+    }
+
+
+ADAPTED = {
+    "title": "Un titre reecrit",
+    "summary": "A summary.",
+    "topic": "world",
+    "level": "B1",
+    "article_fr": "Un article.",
+    "article_en": "An article.",
+    "vocabulary": [],
+    "expressions": [],
+    "grammar_points": [],
+}
+
+
+@pytest.fixture
+def no_model():
+    """Any model call fails the test: news never asks a model to write an article."""
+    with patch("services.llm.factory.create_llm_router", side_effect=AssertionError("model")):
+        yield
 
 
 @pytest.mark.django_db
-class TestGenerateNewsCard:
-    @patch("apps.discover.news_fetcher.fetch_one_fresh_card")
-    @patch("apps.discover.news.create_llm_router")
-    def test_creates_news_card_from_llm(self, mock_create_router, mock_rss):
-        # No RSS item available -> falls through to LLM-synthetic path.
-        mock_rss.return_value = None
-        mock_router = MagicMock()
-        mock_router.generate.return_value = MagicMock(
-            content=json.dumps(
-                {
-                    "title": "La France gagne la Coupe du Monde",
-                    "summary": "France wins the World Cup in a thrilling final.",
-                    "article_fr": "La France a remport\u00e9 la Coupe du Monde...",
-                    "article_en": "France has won the World Cup...",
-                    "key_vocabulary": [
-                        {"french": "gagner", "english": "to win"},
-                        {"french": "la coupe", "english": "the cup"},
-                    ],
-                }
-            )
-        )
-        mock_create_router.return_value = mock_router
+class TestGenerateNewsCards:
+    def test_makes_cards_from_fresh_rss_items(self):
+        with (
+            patch.object(news.news_fetcher, "fetch_real_news", return_value=[_item(1), _item(2)]),
+            patch.object(news.news_fetcher, "adapt_news_for_learners", return_value=ADAPTED),
+        ):
+            cards = news.generate_news_cards(language="fr", count=2)
 
-        card = generate_news_card()
-        assert card is not None
-        assert card.type == "news"
-        assert card.content_json["article_fr"] is not None
-        # Service maps both `vocabulary` and `key_vocabulary` onto a single
-        # `vocabulary` key in the saved content_json.
-        assert len(card.content_json["vocabulary"]) == 2
+        assert [c.source_url for c in cards] == [
+            "https://ex.test/article-1",
+            "https://ex.test/article-2",
+        ]
+        assert all(c.type == "news" and c.language == "fr" for c in cards)
 
-    @patch("apps.discover.news_fetcher.fetch_one_fresh_card")
-    @patch("apps.discover.news.create_llm_router")
-    def test_returns_curated_fallback_when_all_layers_fail(self, mock_create_router, mock_rss):
-        # When RSS and LLM both fail, the service returns a curated mock
-        # rather than None \u2014 this is the documented Layer 3 behaviour.
-        mock_rss.return_value = None
-        mock_create_router.side_effect = RuntimeError("No API key")
-        card = generate_news_card()
-        assert card is not None
-        assert card.type == "news"
+    def test_stops_at_the_requested_count(self):
+        items = [_item(1), _item(2), _item(3)]
+        with (
+            patch.object(news.news_fetcher, "fetch_real_news", return_value=items),
+            patch.object(
+                news.news_fetcher, "adapt_news_for_learners", return_value=ADAPTED
+            ) as adapt,
+        ):
+            cards = news.generate_news_cards(language="fr", count=1)
+        assert len(cards) == 1
+        assert adapt.call_count == 1
 
+    def test_fetches_the_feeds_once_for_several_cards(self):
+        with (
+            patch.object(
+                news.news_fetcher, "fetch_real_news", return_value=[_item(1), _item(2)]
+            ) as fetch,
+            patch.object(news.news_fetcher, "adapt_news_for_learners", return_value=ADAPTED),
+        ):
+            news.generate_news_cards(language="fr", count=2)
+        assert fetch.call_count == 1
 
-@pytest.mark.django_db
-class TestNewsPool:
-    @patch("apps.discover.news_fetcher.fetch_one_fresh_card", return_value=None)
-    @patch("apps.discover.news.create_llm_router")
-    def test_news_card_asks_for_light_background_with_a_json_check(self, factory, _rss):
-        factory.return_value.generate.return_value = MagicMock(content='{"title": "T"}')
+    def test_no_fresh_item_makes_no_card(self, no_model):
+        with patch.object(news.news_fetcher, "fetch_real_news", return_value=[]):
+            assert news.generate_news_cards(language="fr", count=3) == []
+        assert not DiscoverCard.objects.exists()
 
-        generate_news_card()
+    def test_a_failed_rewrite_makes_no_invented_card(self, no_model):
+        with (
+            patch.object(news.news_fetcher, "fetch_real_news", return_value=[_item(1)]),
+            patch.object(news.news_fetcher, "adapt_news_for_learners", return_value=None),
+        ):
+            assert news.generate_news_cards(language="fr", count=1) == []
+        assert not DiscoverCard.objects.exists()
 
-        assert factory.call_args.args == ("light", "background")
-        check = factory.call_args.kwargs["check"]
-        assert check('{"title": "T"}') is True
-        assert check("not json") is False
-
-    @patch("apps.discover.news_fetcher.create_llm_router")
-    def test_news_adaptation_asks_for_light_background_with_a_json_check(self, factory):
-        from apps.discover.news_fetcher import adapt_news_for_learners
-
-        factory.return_value.generate.return_value = MagicMock(content='{"title": "T"}')
-        item = {
-            "source_name": "Source",
-            "source_id": "src-1",
-            "topic": "world",
-            "title": "Titre",
-            "summary": "",
-        }
-
-        adapt_news_for_learners(item)
-
-        assert factory.call_args.args == ("light", "background")
-        check = factory.call_args.kwargs["check"]
-        assert check('```json\n{"title": "T"}\n```') is True
-        assert check("not json") is False
-
-    @patch("apps.discover.news_fetcher.create_llm_router")
-    def test_unparseable_adaptation_logs_no_reply_text(self, factory, caplog):
-        from apps.discover.news_fetcher import adapt_news_for_learners
-
-        factory.return_value.generate.return_value = MagicMock(content="SECRET-REPLY {")
-        item = {
-            "source_name": "Source",
-            "source_id": "src-1",
-            "topic": "world",
-            "title": "Titre",
-            "summary": "",
-        }
-
-        assert adapt_news_for_learners(item) is None
-
+    def test_a_feed_error_makes_no_card_and_logs_only_its_type(self, no_model, caplog):
+        with patch.object(
+            news.news_fetcher, "fetch_real_news", side_effect=RuntimeError("detail-xyz")
+        ):
+            assert news.generate_news_cards(language="fr", count=1) == []
         logged = " ".join(r.getMessage() for r in caplog.records)
-        assert "SECRET-REPLY" not in logged
-        assert "JsonReplyError" in logged
+        assert "detail-xyz" not in logged
+        assert "RuntimeError" in logged
+
+    @pytest.mark.parametrize("language", ["en", "de"])
+    def test_languages_without_rss_sources_make_nothing(self, language, no_model):
+        with patch.object(news.news_fetcher, "fetch_real_news") as fetch:
+            assert news.generate_news_cards(language=language, count=3) == []
+        fetch.assert_not_called()
+        assert not DiscoverCard.objects.exists()
+
+    def test_a_known_topic_reads_its_sources(self):
+        with patch.object(news.news_fetcher, "fetch_real_news", return_value=[]) as fetch:
+            news.generate_news_cards(language="fr", topic="sports")
+        assert fetch.call_args.kwargs["sources"] == sources_for_topic("sports")
+
+    @pytest.mark.parametrize("topic", [None, "", "nope", ["sports"]])
+    def test_a_missing_or_unknown_topic_reads_every_source(self, topic):
+        with patch.object(news.news_fetcher, "fetch_real_news", return_value=[]) as fetch:
+            news.generate_news_cards(language="fr", topic=topic)
+        assert fetch.call_args.kwargs["sources"] is None
+
+    def test_the_language_is_required(self):
+        with pytest.raises(TypeError):
+            news.generate_news_cards()
+
+
+def test_no_invented_article_is_left_in_the_code():
+    assert not hasattr(news, "_curated_news_mock")
+    assert not hasattr(news, "generate_news_card")
+
+
+@pytest.mark.django_db
+def test_seed_news_asks_rss_for_one_french_card_per_topic():
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    from apps.discover.models import NEWS_TOPIC_SLUGS
+
+    with patch(
+        "apps.discover.management.commands.seed_news.generate_news_cards", return_value=[]
+    ) as generate:
+        call_command("seed_news", stdout=StringIO())
+
+    topics = sorted(c.kwargs["topic"] for c in generate.call_args_list)
+    assert topics == sorted(NEWS_TOPIC_SLUGS - {"misc"})
+    assert {c.kwargs["language"] for c in generate.call_args_list} == {"fr"}

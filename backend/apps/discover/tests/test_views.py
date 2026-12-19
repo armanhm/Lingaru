@@ -227,3 +227,53 @@ class TestInteractEndpoint:
         history = UserDiscoverHistory.objects.get(user=user, card=sample_cards[0])
         assert history.seen_at is not None
         assert history.interacted is True
+
+
+@pytest.mark.django_db
+class TestNewsGenerateEndpoint:
+    def test_unauthenticated_returns_401(self, api_client):
+        assert api_client.post("/api/news/generate/").status_code == 401
+
+    @patch("apps.discover.views.generate_news_cards")
+    def test_passes_the_learners_language_topic_and_count(self, generate, auth_client, user):
+        user.target_language = "en"
+        user.save(update_fields=["target_language"])
+        generate.return_value = []
+
+        auth_client.post("/api/news/generate/", {"topic": "sports", "count": 2}, format="json")
+
+        generate.assert_called_once_with(language="en", topic="sports", count=2)
+
+    @patch("apps.discover.views.generate_news_cards")
+    def test_count_is_clamped(self, generate, auth_client):
+        generate.return_value = []
+        auth_client.post("/api/news/generate/", {"count": 99}, format="json")
+        assert generate.call_args.kwargs["count"] == 5
+        auth_client.post("/api/news/generate/", {"count": "x"}, format="json")
+        assert generate.call_args.kwargs["count"] == 3
+
+    @patch("apps.discover.views.generate_news_cards")
+    def test_returns_the_new_cards(self, generate, auth_client):
+        generate.return_value = [
+            DiscoverCard.objects.create(type="news", title="Vrai", source_url="https://ex.test/a")
+        ]
+        resp = auth_client.post("/api/news/generate/")
+        assert resp.status_code == 201
+        assert resp.json()["generated"] == 1
+        assert resp.json()["cards"][0]["title"] == "Vrai"
+
+    def test_an_english_learner_gets_no_card_in_another_language(self, auth_client, user):
+        user.target_language = "en"
+        user.save(update_fields=["target_language"])
+        with patch("apps.discover.news_fetcher.fetch_real_news") as fetch:
+            resp = auth_client.post("/api/news/generate/")
+        assert resp.status_code == 503
+        fetch.assert_not_called()
+        assert not DiscoverCard.objects.exists()
+
+    def test_nothing_fresh_is_an_honest_503_and_no_card(self, auth_client):
+        with patch("apps.discover.news_fetcher.fetch_real_news", return_value=[]):
+            resp = auth_client.post("/api/news/generate/")
+        assert resp.status_code == 503
+        assert resp.json()["detail"] == "No new articles from the news sources right now."
+        assert not DiscoverCard.objects.exists()

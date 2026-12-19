@@ -1,0 +1,59 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+const client = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }));
+vi.mock("../../api/client", () => ({ default: client }));
+
+import { AuthProvider, useAuth } from "../AuthContext";
+
+function Probe() {
+  const { user, logout } = useAuth();
+  return (
+    <>
+      <p>{user ? `signed in as ${user.username}` : "signed out"}</p>
+      <button type="button" onClick={logout}>log out</button>
+    </>
+  );
+}
+
+const signIn = async () => {
+  render(<AuthProvider><Probe /></AuthProvider>);
+  await screen.findByText("signed in as ada");
+};
+
+describe("AuthContext logout", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    sessionStorage.clear();
+    localStorage.setItem("access_token", "a");
+    localStorage.setItem("refresh_token", "r");
+    localStorage.setItem("lingaru-tz-detected", "1");
+    client.get.mockResolvedValue({ data: { username: "ada", timezone: "Asia/Tokyo" } });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("clears the learner's session storage (exam and grammar sessions, the resume link)", async () => {
+    await signIn();
+    sessionStorage.setItem("exam_session_7", JSON.stringify({ session_id: 7 }));
+    sessionStorage.setItem("grammar_session_9", JSON.stringify({ session_id: 9 }));
+    sessionStorage.setItem("lingaru:last-activity", JSON.stringify({ url: "/practice" }));
+    await userEvent.click(screen.getByRole("button", { name: "log out" }));
+    expect(screen.getByText("signed out")).toBeInTheDocument();
+    expect(sessionStorage.length).toBe(0);
+    expect(localStorage.getItem("access_token")).toBeNull();
+    expect(localStorage.getItem("refresh_token")).toBeNull();
+  });
+
+  it("still signs out when session storage cannot be cleared", async () => {
+    await signIn();
+    vi.spyOn(Storage.prototype, "clear").mockImplementation(() => {
+      throw new Error("storage unavailable");
+    });
+    await userEvent.click(screen.getByRole("button", { name: "log out" }));
+    expect(screen.getByText("signed out")).toBeInTheDocument();
+    expect(localStorage.getItem("access_token")).toBeNull();
+    expect(localStorage.getItem("refresh_token")).toBeNull();
+  });
+});

@@ -104,9 +104,17 @@ export function AuthProvider({ children }) {
     return res.data;
   };
 
+  // Everything in sessionStorage belongs to the learner on this tab (exam
+  // and grammar session payloads, the resume link), so all of it goes.
+  // Device preferences in localStorage (theme, sky) stay.
   const logout = () => {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
+    try {
+      sessionStorage.clear();
+    } catch {
+      // storage unavailable: nothing to clear
+    }
     setUser(null);
     setBootFailed(false);
   };

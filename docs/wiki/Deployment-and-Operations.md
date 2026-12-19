@@ -93,13 +93,50 @@ A container that goes over its memory cap is killed and restarted by `restart: u
 
 Every service uses the `json-file` driver with `max-size: 10m` and `max-file: 5`, so each container keeps at most 50 MB of logs.
 
+The backend processes (gunicorn, Celery worker and beat, the bot) log to the console through `LOGGING` (`backend/config/logging_setup.py`, set in `config/settings/base.py` and `prod.py`):
+
+- **Format.** `LOG_FORMAT=json` in production (the default in `prod.py`): one JSON object per line with `time`, `level`, `logger`, `message` and, for errors, `exc_info` (the traceback). A log collector reads it without a pattern and a traceback stays inside its record. `LOG_FORMAT=text` gives one readable line per record, the default locally.
+- **Level.** `LOG_LEVEL` (default `INFO`) applies to our code (`apps`, `services`, `config`) and to Celery. Other libraries log at `WARNING` and above; `httpx` and `httpcore` (their request URLs carry the Telegram bot token) and `gtts` are held at `WARNING` whatever the level. Django logs at `INFO` at most, so `LOG_LEVEL=DEBUG` never prints SQL.
+- **500s.** `django.request` errors carry the full traceback. They no longer go to `mail_admins`.
+- **Celery** uses the same config (the `setup_logging` receiver in `config/celery.py`), so `-l info` on its command line sets nothing. Its "Task ... succeeded" line shows `(result not logged)` instead of the return value.
+- **Failed logins** (API and admin) log a `WARNING` from `apps.users.signals`: `Login failed: username_len=10 username_fp=3f9c0a1b2d4e path=/api/users/login/`. The fingerprint is an HMAC of the name keyed with `DJANGO_SECRET_KEY` (Django's `salted_hmac`, its own salt): equal names give equal fingerprints, and the name is never logged. nginx's access log has the client address and the 401.
+- **Login rate limit.** The login view allows 10 attempts a minute per client address (DRF scoped throttle `login`); the 11th gets 429 and is logged once by `django.request`, without reaching the failed-login line. The client address is settled by nginx (see [nginx](#nginx)): it takes the client from `X-Forwarded-For` only when the request comes from `TRUSTED_PROXY_CIDR`, and otherwise uses the connecting peer. It then sends Django exactly that one address as `X-Forwarded-For`, and Django counts it (`NUM_PROXIES=1`, the default). `TRUSTED_PROXY_CIDR` is required: the outer proxy's address (or range) as nginx sees it when one is used, `127.0.0.1/32` when nginx is reached directly. Because the counted address comes from the proxy chain, the nginx host port (`LINGARU_HTTP_PORT`) should be reachable only by the outer proxy: bind it to the interface the proxy uses, or allow only the proxy in the firewall. For a proxy on the same host this is required (see [nginx](#nginx)). The transcribe throttle counts the same way.
+- **No learner text.** The rule: no record carries what a learner wrote or what a model answered (chat messages, queries, TTS text, transcripts, document text, replies); log its length or `fingerprint()` from `config.logging_setup`. Where a provider error might echo the request, log the exception type, and a Celery task that fails on such an error raises an exception naming the type only (`DocumentProcessingFailed`), since Celery logs a failed task's message and traceback. `backend/tests/test_no_learner_text_in_logs.py` fails if a known path logs the text. This covers the paths we know: the traceback of an unexpected 500 or task failure still carries its exception's message, and that message can hold a value from the request.
+- gunicorn's own lines (worker start, timeouts) keep gunicorn's plain format.
+
+```bash
+docker compose logs -f --tail=200 django
+docker compose logs --since 1h django | grep '"level": "ERROR"'
+docker compose logs --no-log-prefix --since 1h django | jq -cR 'fromjson? | select(.level == "ERROR")'
+```
+
 ### Redis password
 
 Redis starts with `--requirepass` from `REDIS_PASSWORD` in `.env`; compose will not start without it. Compose builds `REDIS_URL`, `CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND` as `redis://:<password>@redis:6379/0` and these override any URL in `.env`. Use URL-safe characters (`openssl rand -hex 24`). Running Django outside Docker needs no change: the settings default to `redis://localhost:6379/0`, and `REDIS_URL` and the Celery URLs can still be set by hand.
 
 ### Upgrading an existing server
 
-Add `REDIS_PASSWORD` to the server `.env` first (compose stops with a clear message otherwise). Nothing else is manual: `volume-perms` fixes the ownership of the `static_files` and `media_files` volumes, and the Redis volume is unaffected.
+Add `REDIS_PASSWORD` to the server `.env` first (compose stops with a clear message otherwise). Nothing else is manual for that change: `volume-perms` fixes the ownership of the `static_files` and `media_files` volumes, and the Redis volume is unaffected.
+
+**Required before the first deploy of the realip change (#102):** add `TRUSTED_PROXY_CIDR` to the server `.env`. Behind an outer proxy on another host, use the proxy's address as nginx sees it: before the change, the access log's client address on proxied requests is the proxy (`docker compose logs --tail=20 nginx`). Behind a proxy on the same host, use the pinned gateway, `10.212.48.1/32`, and bind `LINGARU_HTTP_PORT` to `127.0.0.1` (see below). The proxy must set or append `X-Forwarded-For` (HAProxy: `option forwardfor`). When nginx is reached directly, use `127.0.0.1/32`. Without it, compose refuses to start: the deploy fails at the build step, before migrations or any restart, and the rollback step puts the previous code back.
+
+**Pinned network subnet (#102).** The same change pins the default network to `10.212.48.0/24`. A network created by an older deploy keeps the subnet Docker gave it, so the gateway in `TRUSTED_PROXY_CIDR` would not match. Recreate the network once, on deploy day, by hand, in a quiet hour (the site is down for about a minute):
+
+```bash
+cd $DEPLOY_PATH
+scripts/backup_db.sh predeploy
+git fetch origin main && git reset --hard origin/main
+# .env: TRUSTED_PROXY_CIDR=10.212.48.1/32 and LINGARU_HTTP_PORT=127.0.0.1:<port> for a proxy on this host
+export SENTRY_RELEASE=$(git rev-parse HEAD)
+docker compose build
+docker compose down            # never -v: the volumes hold the database and media
+docker compose run --rm -T django python manage.py migrate --noinput   # creates the network on the pinned subnet
+docker compose up -d
+docker network inspect "$(basename "$PWD")_default" --format '{{(index .IPAM.Config 0).Subnet}}'   # 10.212.48.0/24
+curl -fsS https://<your-domain>/api/health/
+```
+
+Then point the outer proxy at the new port if it changed. Run this right after the merge; if the automatic deploy has already run, run it anyway (it is safe to repeat), and a later automatic deploy finds nothing to change. With `COMPOSE_PROJECT_NAME` set, the network is `<that name>_default`.
 
 ### Dev override
 
@@ -116,10 +153,19 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 | Location | Behaviour |
 |---|---|
 | `/` | Serves `/usr/share/nginx/html` (Vite build) with SPA fallback `try_files $uri $uri/ /index.html` |
-| `/api/` | `proxy_pass http://django` with `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto` |
+| `/api/` | `proxy_pass http://django` with `Host`, `X-Real-IP`, `X-Forwarded-For` (overwritten with the client address, never appended), `X-Forwarded-Proto` |
 | `/admin/` | Same proxy headers as `/api/` |
 | `/static/` | `alias /app/staticfiles/` (Django `collectstatic` output, admin CSS/JS) |
 | `/media/` | `alias /app/media/` (Django `MEDIA_ROOT`, e.g. generated TTS audio) |
+
+**Client address.** `nginx/templates/realip.conf.template` is rendered into `conf.d/realip.conf` when the container starts (the image's envsubst step). It uses the realip module: `set_real_ip_from $TRUSTED_PROXY_CIDR`, `real_ip_header X-Forwarded-For`, `real_ip_recursive on`. A request from that address or range names its client in `X-Forwarded-For`; any other request's client is the connecting peer. Compose passes `TRUSTED_PROXY_CIDR` from `.env` and refuses to start while it is unset or empty, as with `REDIS_PASSWORD`; `127.0.0.1/32` trusts no outside proxy (nginx reached directly, local Docker, the dev override). Requirements for an outer proxy:
+
+- It must set or append `X-Forwarded-For` with the client's address. HAProxy needs `option forwardfor`; Caddy, Traefik and nginx do it by default.
+- `TRUSTED_PROXY_CIDR` is its address as nginx sees it. A proxy on another host is seen with its own address. A proxy on the same host reaches the container through the compose network's gateway: `10.212.48.1/32` with the pinned subnet below.
+- A proxy on the same host: `LINGARU_HTTP_PORT` must be bound to the loopback interface (for example `LINGARU_HTTP_PORT=127.0.0.1:8081`, with the proxy forwarding to that address), because every connection Docker forwards from the host arrives from the same gateway address.
+- The compose file pins the default network to `10.212.48.0/24`, gateway `10.212.48.1` (`LINGARU_SUBNET`, `LINGARU_GATEWAY`), so the gateway stays the same after `docker compose down`. Change both only if they clash with another network on the host (two checkouts running at once need different values), and then update `TRUSTED_PROXY_CIDR` to match. `$remote_addr`, `X-Real-IP` and the `X-Forwarded-For` sent to Django all hold this client address.
+
+The access log uses the `lingaru` format: client address, time, method, path, status, bytes, request time, user agent and `X-Forwarded-For`. With an outer proxy and `TRUSTED_PROXY_CIDR` set, the client address is now the real client; before, it was the proxy. The `X-Forwarded-For` field is the header as received. It leaves out the query string and the referer, because some GET requests carry what a learner typed (the notes search, saved words). nginx's error log is not changed: on an upstream error (django down, a timeout) its line keeps the full request line, query string included.
 
 TLS is not configured in this repo. Production is reached over HTTPS, so TLS is terminated in front of this nginx (outside the repo). `LINGARU_HTTP_PORT` exists so nginx can bind a non-80 host port when another proxy owns 80. Django trusts `X-Forwarded-Proto: https` (`SECURE_PROXY_SSL_HEADER`) and uses `X-Forwarded-Host` (`USE_X_FORWARDED_HOST`).
 
@@ -129,7 +175,7 @@ TLS is not configured in this repo. Production is reached over HTTPS, so TLS is 
 
 1. Install Docker Engine and the compose plugin. Create a non-root deploy user that can run `docker compose`.
 2. `git clone` the repo into the deploy path, then `cp .env.example .env` and `chmod 600 .env`.
-3. Fill in `.env` using the table below. In production set `DEBUG=False`, a long random `DJANGO_SECRET_KEY` (`python -c "import secrets; print(secrets.token_urlsafe(64))"`) and a non-default `DB_PASSWORD`.
+3. Fill in `.env` using the table below; compose needs `REDIS_PASSWORD` and `TRUSTED_PROXY_CIDR` to start. In production set `DEBUG=False`, a long random `DJANGO_SECRET_KEY` (`python -c "import secrets; print(secrets.token_urlsafe(64))"`) and a non-default `DB_PASSWORD`.
 4. `docker compose up -d --build`, then `docker compose exec django python manage.py createsuperuser`.
 5. Seed content as needed (see [Seeding](#seeding-content)).
 6. Install the backup cron job (see [Backups](#backups)).
@@ -156,10 +202,16 @@ Defined in `.env` at the repo root. Settings live in `backend/config/settings/ba
 | `GROQ_API_KEY`, `GROQ_MODEL` | Groq LLM and Whisper STT | |
 | `TELEGRAM_BOT_TOKEN` | Bot | `bot` exits at startup if unset |
 | `LINGARU_MEMORY_ENABLED` | Chat memory injection and extraction | Default `false` |
-| `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_RELEASE` | Backend Sentry | Sentry is initialised only when `SENTRY_DSN` is set |
+| `LOG_LEVEL`, `LOG_FORMAT` | Backend logging | Defaults `INFO` and `json` (production). See [Logs](#logs) |
+| `LINGARU_SUBNET`, `LINGARU_GATEWAY` | The compose default network | Defaults `10.212.48.0/24` and `10.212.48.1`. Change only on a clash; see [nginx](#nginx) |
+| `TRUSTED_PROXY_CIDR` | The outer proxy's address or CIDR as nginx sees it (nginx realip) | Required in compose. `127.0.0.1/32` when nginx is reached directly (also local Docker and the dev override). See [nginx](#nginx) |
+| `NUM_PROXIES` | Proxies Django sees in front of it, for the login and transcribe rate limits | Default `1` (nginx, which sends one client address). Leave it |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE` | Backend Sentry | Sentry is initialised only when `SENTRY_DSN` is set |
+| `SENTRY_RELEASE` | Sentry release, backend and frontend | Set by the deploy workflow to the commit SHA; leave it out of `.env` |
+| `VITE_SENTRY_DSN` | Frontend Sentry, written into the bundle when the nginx image is built | Empty: no Sentry in the bundle. A browser DSN is public by design. Best a separate Sentry project (platform React) from the backend's |
 | `LINGARU_HTTP_PORT` | Host port for nginx | Default `80` |
 
-Frontend build-time variables (`frontend/.env.example`): `VITE_API_URL` (default `/api`), `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_TRACES_SAMPLE_RATE`. Vite inlines them when the image is built.
+Frontend build-time variables (`frontend/.env.example`): `VITE_API_URL` (default `/api`), `VITE_SENTRY_DSN`, `VITE_SENTRY_RELEASE`, `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_TRACES_SAMPLE_RATE`. Vite inlines them when the image is built. `.env` files are not in the Docker build context, so compose passes the Sentry ones to the nginx build as build args: `VITE_SENTRY_DSN` from the server `.env`, `VITE_SENTRY_RELEASE` from `SENTRY_RELEASE` and `VITE_SENTRY_ENVIRONMENT` from `SENTRY_ENVIRONMENT` (default `production`). The trace sample rate keeps its default, 0.1. A new DSN takes effect after `docker compose build nginx && docker compose up -d nginx`.
 
 ## How it works
 
@@ -300,11 +352,51 @@ After every content seed, rebuild the core map: `docker compose exec django pyth
 | Signal | Where |
 |---|---|
 | Health probe | `GET /api/health/`: no auth. Runs `SELECT 1`; returns 200 `{"status":"ok","db":"ok"}` or 503 `{"status":"error",...}` |
-| Container logs | `docker compose logs -f --tail=200 <service>` (Docker `json-file` driver) |
-| Backend errors | Sentry, when `SENTRY_DSN` is set. Django, Celery and logging integrations; `traces_sample_rate` from env (default 0.1); `send_default_pii=False` |
-| Frontend errors | `@sentry/react` in `frontend/src/sentry.js`, active only if `VITE_SENTRY_DSN` is present at build time; replays off |
+| Container logs | `docker compose logs -f --tail=200 <service>` (Docker `json-file` driver); JSON lines from the backend, see [Logs](#logs) |
+| Backend errors | Sentry, when `SENTRY_DSN` is set. Django, Celery and logging integrations; `traces_sample_rate` from env (default 0.1); `send_default_pii=False`; release = the deployed commit SHA |
+| Frontend errors | `@sentry/react` in `frontend/src/sentry.js`, in the bundle only if `VITE_SENTRY_DSN` was set when the nginx image was built; release = the deployed commit SHA; replays off; `dataCollection` keeps query strings and user details (IP address included) out of breadcrumbs, request URLs and spans |
+| Failed logins | `docker compose logs django \| grep "Login failed"` |
+| Uptime and alerts | Outside services, set up by hand: see [Monitoring and alerts](#monitoring-and-alerts) |
 | Deploy status | GitHub Actions run of "Deploy to Hetzner" (red job = rollback attempted) |
 | Backups | `~/backups/backup.log` |
+
+## Monitoring and alerts
+
+These live in outside services and are not configured from this repo; set them up once per server, by hand. Replace `<your-domain>` with the public host name.
+
+### Uptime monitor
+
+Any free HTTP checker works (UptimeRobot, Better Stack, or Sentry's own uptime monitor, if your Sentry plan includes one).
+
+1. Create an HTTP(S) monitor for `https://<your-domain>/api/health/`, method `GET`, no authentication.
+2. Interval: 5 minutes (the usual free-tier minimum). Timeout: 10 seconds.
+3. Treat any status other than 200 as down: the probe answers 503 when Postgres does not answer, and a 502 or 504 from nginx means `django` is down. If the checker offers a keyword check, also require the text `"ok"` in the body.
+4. Alert after 2 failed checks in a row, so one slow deploy restart does not page; send it to email and, if the checker supports it, Telegram or a phone push.
+5. Also alert when it comes back up, so a closed incident is visible.
+6. Add a pause window when you deploy by hand, or accept one alert per manual deploy.
+7. Check it: stop nginx (`docker compose stop nginx`), wait for the alert, then `docker compose start nginx`.
+
+### Sentry alerts
+
+In each Sentry project (backend Django, frontend React), under Alerts, Create Alert, Issues:
+
+1. **New issue:** when "A new issue is created", send an email to the owner. Environment: `production`.
+2. **Regression:** when "The issue changes state from resolved to unresolved", send an email.
+3. **Spike:** when "The issue is seen more than 20 times in 1 hour", send an email. Set an action interval of 1 hour so one burst sends one mail.
+4. Optional, if your plan has metric alerts: number of errors in the project above 50 in 1 hour.
+5. Release health: the deploy sets the release to the commit SHA, so "first seen in release" in an issue points at the deploy that brought it.
+
+Check it: on the server, `docker compose exec django python manage.py shell -c "import sentry_sdk; sentry_sdk.capture_message('alert test')"` creates an issue in the backend project, and the new-issue alert should send a mail.
+
+### Frontend source maps (not set up)
+
+Production builds have no source maps, so frontend stack traces in Sentry point into minified code. The build stage in `nginx/Dockerfile` deletes any `*.map` file before nginx copies the build, so maps are never served publicly. To upload them to Sentry instead:
+
+1. In Sentry, create an organization auth token (Settings, Auth Tokens). Keep it out of the repo and out of the server `.env`: compose hands `.env` to every backend container through `env_file`. Put it in a file of its own outside the checkout, readable by the deploy user only (for example `~/.config/lingaru/sentry_auth_token`, mode 600).
+2. In `frontend/vite.config.js`, set `build.sourcemap` to `"hidden"` (maps are written, but the bundle does not point at them).
+3. In the build stage of `nginx/Dockerfile`, after `npm run build` and before the `find dist -name '*.map' -delete`, run `npx @sentry/cli sourcemaps inject dist` then `npx @sentry/cli sourcemaps upload --org <org> --project <frontend project> --release "$VITE_SENTRY_RELEASE" dist`, with the token mounted as a BuildKit secret (`RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN ...`), never as a build arg (build args are kept in the image history).
+4. In `docker-compose.yml`, give the nginx build `secrets: [sentry_auth_token]` and declare it at the top level from that file: `sentry_auth_token: {file: ${SENTRY_AUTH_TOKEN_FILE}}`, with `SENTRY_AUTH_TOKEN_FILE` holding the file's path (the path is not a secret).
+5. Deploy, raise a test error in the browser console (`throw new Error("map test")` from a click handler), and check that the Sentry issue shows the original file and line.
 
 ## Runbook
 
@@ -319,7 +411,7 @@ After every content seed, rebuild the core map: `docker compose exec django pyth
 | News or Discover not refreshing | `docker compose logs celery-beat celery` | Restart both; run `python manage.py fetch_news` by hand |
 | Bot silent | `docker compose logs bot` | Check `TELEGRAM_BOT_TOKEN`. Only one process may poll a token, so stop any local bot using the same token. `docker compose restart bot` |
 | New user cannot log in | Django admin, Users list (inactive first) | Select the user, then "Approve selected accounts" |
-| Disk filling up | `docker system df`; `du -sh` on the volumes; `~/backups` | Prune old images (`docker image prune`); `python manage.py prune_retention --dry-run` shows what the nightly prunes will free, and lower `RETENTION_*_DAYS` frees more (see [Retention](#retention)); container logs are not rotated by compose |
+| Disk filling up | `docker system df`; `du -sh` on the volumes; `~/backups` | Prune old images (`docker image prune`); `python manage.py prune_retention --dry-run` shows what the nightly prunes will free, and lower `RETENTION_*_DAYS` frees more (see [Retention](#retention)); container logs are capped at 50 MB each (see [Logs](#logs)) |
 | Need to restore data | See [Restore](#restore) | Stop writers first |
 
 ## Working on it
@@ -337,7 +429,6 @@ After every content seed, rebuild the core map: `docker compose exec django pyth
 - Workers (`celery`, `celery-beat`, `bot`) start with the new code at the same time as `django`, possibly before migrations finish.
 - Images are built on the production host; there is no registry and no tagged images to roll back to.
 - The `bot` container has no healthcheck.
-- No `LOGGING` config in settings; app INFO logs are not emitted in production.
-- `VITE_SENTRY_DSN` is not passed to the nginx image build (`.env*` files are excluded by `.dockerignore`), so frontend Sentry is inactive in production builds.
-- `SENTRY_RELEASE` is not set by the deploy workflow.
-- No uptime monitoring or alerting is defined in the repo.
+- Uptime monitoring and Sentry alerts are outside services set up by hand ([Monitoring and alerts](#monitoring-and-alerts)); nothing in the repo checks that they exist.
+- Frontend source maps are not uploaded to Sentry (it needs an auth token secret), so browser stack traces are minified.
+- gunicorn's own log lines are plain text, not JSON.

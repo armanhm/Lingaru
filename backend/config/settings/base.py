@@ -5,6 +5,8 @@ from pathlib import Path
 
 from decouple import Csv, config
 
+from config.logging_setup import build_logging
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 SECRET_KEY = config("DJANGO_SECRET_KEY", default="insecure-dev-key-change-in-production")
@@ -12,6 +14,14 @@ SECRET_KEY = config("DJANGO_SECRET_KEY", default="insecure-dev-key-change-in-pro
 DEBUG = config("DEBUG", default=False, cast=bool)
 
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv())
+
+# Logging (config/logging_setup.py): everything to the console, where docker
+# logs reads it. LOG_LEVEL is for our code and Celery (DEBUG, INFO, WARNING,
+# ERROR); other libraries stay at WARNING. LOG_FORMAT is text (readable, the
+# default here) or json (one object per line, the production default).
+LOG_LEVEL = config("LOG_LEVEL", default="INFO")
+LOG_FORMAT = config("LOG_FORMAT", default="text")
+LOGGING = build_logging(LOG_LEVEL, LOG_FORMAT)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -123,7 +133,12 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
-    "DEFAULT_THROTTLE_RATES": {"transcribe": "60/hour"},
+    "DEFAULT_THROTTLE_RATES": {"transcribe": "60/hour", "login": "10/minute"},
+    # Throttles count per client address. nginx works the client out (realip, trusting
+    # only TRUSTED_PROXY_CIDR) and sends Django that one address as X-Forwarded-For, so
+    # nginx is the only proxy Django sees. With no header (runserver) the socket address
+    # is used.
+    "NUM_PROXIES": config("NUM_PROXIES", default=1, cast=int),
 }
 
 # JWT

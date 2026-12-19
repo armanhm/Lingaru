@@ -18,9 +18,19 @@ that bite first-deploy:
 
 import os
 
+from decouple import config
+
+from config.logging_setup import build_logging
+
 from .base import *  # noqa: F401, F403
+from .base import LOG_LEVEL
 
 DEBUG = False
+
+# One JSON object per line for docker logs and any log collector; set
+# LOG_FORMAT=text to read the lines by eye.
+LOG_FORMAT = config("LOG_FORMAT", default="json")
+LOGGING = build_logging(LOG_LEVEL, LOG_FORMAT)
 
 # ── Origins that may submit forms / API POSTs to this server ─────
 # Each entry MUST include the scheme. Examples:

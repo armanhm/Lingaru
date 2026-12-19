@@ -7,9 +7,20 @@ WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm ci --no-audit --no-fund
 
-# Copy source and build
+# Sentry for the browser (frontend/src/sentry.js). Vite writes these into
+# the bundle at build time: with an empty DSN the Sentry SDK is left out of
+# the bundle altogether. A DSN is meant to be public (it only allows sending
+# events). Declared after npm ci so a new release does not reinstall.
+ARG VITE_SENTRY_DSN=""
+ARG VITE_SENTRY_RELEASE=""
+ARG VITE_SENTRY_ENVIRONMENT=""
+
+# Copy source and build. Source maps are not built today; if they ever are,
+# upload them to Sentry in this stage and delete them here, so nginx never
+# serves the original source (docs/wiki/Deployment-and-Operations.md#monitoring-and-alerts).
 COPY frontend/ ./
-RUN npm run build
+RUN npm run build \
+ && find dist -name '*.map' -delete
 
 # ─── Stage 2: nginx serving the build + reverse-proxy ──────
 # The unprivileged image runs as the nginx user (not root), keeps its pid file
@@ -23,13 +34,23 @@ USER root
 # Replace the default site
 RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx/nginx.conf /etc/nginx/conf.d/
+# Rendered into /etc/nginx/conf.d at container start by the image's entrypoint
+# (envsubst on /etc/nginx/templates/*.template; conf.d belongs to the nginx user).
+# conf.d must stay writable: on a read-only filesystem the entrypoint only logs
+# that it cannot write, and nginx starts without realip.conf.
+COPY nginx/templates/ /etc/nginx/templates/
+
+# Trust no proxy unless compose names one: the connecting peer is the client.
+ENV TRUSTED_PROXY_CIDR=127.0.0.1/32
 
 # Fail the image build on an invalid nginx config. The "django" upstream host
 # only resolves inside the compose network, so test a copy with it replaced by
-# 127.0.0.1; this validates syntax and directives, not the live upstream.
+# 127.0.0.1; this validates syntax and directives, not the live upstream. The
+# realip template is rendered with the default address, as the entrypoint would.
 RUN mkdir /tmp/nginx-test \
  && sed 's/server django:8000;/server 127.0.0.1:8000;/' /etc/nginx/conf.d/nginx.conf > /tmp/nginx-test/site.conf \
- && printf 'events {}\nhttp {\n  include /tmp/nginx-test/site.conf;\n}\n' > /tmp/nginx-test/main.conf \
+ && envsubst '${TRUSTED_PROXY_CIDR}' < /etc/nginx/templates/realip.conf.template > /tmp/nginx-test/realip.conf \
+ && printf 'events {}\nhttp {\n  include /tmp/nginx-test/realip.conf;\n  include /tmp/nginx-test/site.conf;\n}\n' > /tmp/nginx-test/main.conf \
  && nginx -t -c /tmp/nginx-test/main.conf \
  && rm -rf /tmp/nginx-test
 

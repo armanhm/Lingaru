@@ -6,7 +6,10 @@ together they go over a model's free-tier limits.
 
 - "file" (default): a directory both processes share. Increments are a
   read then a write, so two processes counting at the same instant can
-  lose one count; good enough for one learner.
+  lose one count; good enough for one learner. incr also rewrites the key
+  with the default expiry (300 s): a counter that must live longer needs
+  cache.touch(key, ttl) after each incr, as the AI pool and the nightly
+  AI budget do.
 - "redis": atomic, as in Docker and production; needs a Redis server.
 - "memory": one cache per process, as before (counts are not shared).
 """
@@ -15,7 +18,10 @@ from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
-FILE_CACHE_MAX_ENTRIES = 5000  # the pool alone keeps a few hundred keys
+# The file cache never sweeps expired files; past MAX_ENTRIES it deletes a
+# random third of all files, live counters included. The pool writes new
+# minute keys all day, so the limit is set well above a day's worth.
+FILE_CACHE_MAX_ENTRIES = 20000
 
 
 def local_caches(choice: str, *, cache_dir: Path, redis_url: str) -> dict:

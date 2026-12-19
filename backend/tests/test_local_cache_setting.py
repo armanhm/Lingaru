@@ -16,7 +16,7 @@ def test_default_is_a_file_cache_both_processes_share(tmp_path):
     default = caches["default"]
     assert default["BACKEND"] == "django.core.cache.backends.filebased.FileBasedCache"
     assert default["LOCATION"] == str(tmp_path)
-    assert default["OPTIONS"]["MAX_ENTRIES"] >= 5000
+    assert default["OPTIONS"]["MAX_ENTRIES"] == 20000
 
     # Two cache objects on one directory stand for the web and bot processes.
     web = FileBasedCache(default["LOCATION"], default)

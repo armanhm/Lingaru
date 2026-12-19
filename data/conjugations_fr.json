@@ -1,0 +1,2488 @@
+{
+  "_meta": {
+    "language": "fr",
+    "title": "Lingaru: conjugation tables (FR)",
+    "description": "Hand-checked tables for the 36 verbs of seed_conjugations, in the shape the conjugator caches (see CONJUGATE_SYSTEM_PROMPT). Loaded into DictionaryCache by seed_conjugations_fr. Pouvoir has no imperative."
+  },
+  "verbs": [
+    {
+      "verb": "acheter",
+      "auxiliary": "avoir",
+      "past_participle": "acheté",
+      "present_participle": "achetant",
+      "tenses": {
+        "Présent": {
+          "j'": "achète",
+          "tu": "achètes",
+          "il/elle": "achète",
+          "nous": "achetons",
+          "vous": "achetez",
+          "ils/elles": "achètent"
+        },
+        "Imparfait": {
+          "j'": "achetais",
+          "tu": "achetais",
+          "il/elle": "achetait",
+          "nous": "achetions",
+          "vous": "achetiez",
+          "ils/elles": "achetaient"
+        },
+        "Passé composé": {
+          "j'": "ai acheté",
+          "tu": "as acheté",
+          "il/elle": "a acheté",
+          "nous": "avons acheté",
+          "vous": "avez acheté",
+          "ils/elles": "ont acheté"
+        },
+        "Futur simple": {
+          "j'": "achèterai",
+          "tu": "achèteras",
+          "il/elle": "achètera",
+          "nous": "achèterons",
+          "vous": "achèterez",
+          "ils/elles": "achèteront"
+        },
+        "Conditionnel présent": {
+          "j'": "achèterais",
+          "tu": "achèterais",
+          "il/elle": "achèterait",
+          "nous": "achèterions",
+          "vous": "achèteriez",
+          "ils/elles": "achèteraient"
+        },
+        "Subjonctif présent": {
+          "que j'": "achète",
+          "que tu": "achètes",
+          "qu'il/elle": "achète",
+          "que nous": "achetions",
+          "que vous": "achetiez",
+          "qu'ils/elles": "achètent"
+        },
+        "Impératif": {
+          "tu": "achète",
+          "nous": "achetons",
+          "vous": "achetez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais acheté",
+          "tu": "avais acheté",
+          "il/elle": "avait acheté",
+          "nous": "avions acheté",
+          "vous": "aviez acheté",
+          "ils/elles": "avaient acheté"
+        }
+      }
+    },
+    {
+      "verb": "aimer",
+      "auxiliary": "avoir",
+      "past_participle": "aimé",
+      "present_participle": "aimant",
+      "tenses": {
+        "Présent": {
+          "j'": "aime",
+          "tu": "aimes",
+          "il/elle": "aime",
+          "nous": "aimons",
+          "vous": "aimez",
+          "ils/elles": "aiment"
+        },
+        "Imparfait": {
+          "j'": "aimais",
+          "tu": "aimais",
+          "il/elle": "aimait",
+          "nous": "aimions",
+          "vous": "aimiez",
+          "ils/elles": "aimaient"
+        },
+        "Passé composé": {
+          "j'": "ai aimé",
+          "tu": "as aimé",
+          "il/elle": "a aimé",
+          "nous": "avons aimé",
+          "vous": "avez aimé",
+          "ils/elles": "ont aimé"
+        },
+        "Futur simple": {
+          "j'": "aimerai",
+          "tu": "aimeras",
+          "il/elle": "aimera",
+          "nous": "aimerons",
+          "vous": "aimerez",
+          "ils/elles": "aimeront"
+        },
+        "Conditionnel présent": {
+          "j'": "aimerais",
+          "tu": "aimerais",
+          "il/elle": "aimerait",
+          "nous": "aimerions",
+          "vous": "aimeriez",
+          "ils/elles": "aimeraient"
+        },
+        "Subjonctif présent": {
+          "que j'": "aime",
+          "que tu": "aimes",
+          "qu'il/elle": "aime",
+          "que nous": "aimions",
+          "que vous": "aimiez",
+          "qu'ils/elles": "aiment"
+        },
+        "Impératif": {
+          "tu": "aime",
+          "nous": "aimons",
+          "vous": "aimez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais aimé",
+          "tu": "avais aimé",
+          "il/elle": "avait aimé",
+          "nous": "avions aimé",
+          "vous": "aviez aimé",
+          "ils/elles": "avaient aimé"
+        }
+      }
+    },
+    {
+      "verb": "aller",
+      "auxiliary": "être",
+      "past_participle": "allé",
+      "present_participle": "allant",
+      "tenses": {
+        "Présent": {
+          "je": "vais",
+          "tu": "vas",
+          "il/elle": "va",
+          "nous": "allons",
+          "vous": "allez",
+          "ils/elles": "vont"
+        },
+        "Imparfait": {
+          "j'": "allais",
+          "tu": "allais",
+          "il/elle": "allait",
+          "nous": "allions",
+          "vous": "alliez",
+          "ils/elles": "allaient"
+        },
+        "Passé composé": {
+          "je": "suis allé(e)",
+          "tu": "es allé(e)",
+          "il/elle": "est allé(e)",
+          "nous": "sommes allé(e)s",
+          "vous": "êtes allé(e)(s)",
+          "ils/elles": "sont allé(e)s"
+        },
+        "Futur simple": {
+          "j'": "irai",
+          "tu": "iras",
+          "il/elle": "ira",
+          "nous": "irons",
+          "vous": "irez",
+          "ils/elles": "iront"
+        },
+        "Conditionnel présent": {
+          "j'": "irais",
+          "tu": "irais",
+          "il/elle": "irait",
+          "nous": "irions",
+          "vous": "iriez",
+          "ils/elles": "iraient"
+        },
+        "Subjonctif présent": {
+          "que j'": "aille",
+          "que tu": "ailles",
+          "qu'il/elle": "aille",
+          "que nous": "allions",
+          "que vous": "alliez",
+          "qu'ils/elles": "aillent"
+        },
+        "Impératif": {
+          "tu": "va",
+          "nous": "allons",
+          "vous": "allez"
+        },
+        "Plus-que-parfait": {
+          "j'": "étais allé(e)",
+          "tu": "étais allé(e)",
+          "il/elle": "était allé(e)",
+          "nous": "étions allé(e)s",
+          "vous": "étiez allé(e)(s)",
+          "ils/elles": "étaient allé(e)s"
+        }
+      }
+    },
+    {
+      "verb": "apprendre",
+      "auxiliary": "avoir",
+      "past_participle": "appris",
+      "present_participle": "apprenant",
+      "tenses": {
+        "Présent": {
+          "j'": "apprends",
+          "tu": "apprends",
+          "il/elle": "apprend",
+          "nous": "apprenons",
+          "vous": "apprenez",
+          "ils/elles": "apprennent"
+        },
+        "Imparfait": {
+          "j'": "apprenais",
+          "tu": "apprenais",
+          "il/elle": "apprenait",
+          "nous": "apprenions",
+          "vous": "appreniez",
+          "ils/elles": "apprenaient"
+        },
+        "Passé composé": {
+          "j'": "ai appris",
+          "tu": "as appris",
+          "il/elle": "a appris",
+          "nous": "avons appris",
+          "vous": "avez appris",
+          "ils/elles": "ont appris"
+        },
+        "Futur simple": {
+          "j'": "apprendrai",
+          "tu": "apprendras",
+          "il/elle": "apprendra",
+          "nous": "apprendrons",
+          "vous": "apprendrez",
+          "ils/elles": "apprendront"
+        },
+        "Conditionnel présent": {
+          "j'": "apprendrais",
+          "tu": "apprendrais",
+          "il/elle": "apprendrait",
+          "nous": "apprendrions",
+          "vous": "apprendriez",
+          "ils/elles": "apprendraient"
+        },
+        "Subjonctif présent": {
+          "que j'": "apprenne",
+          "que tu": "apprennes",
+          "qu'il/elle": "apprenne",
+          "que nous": "apprenions",
+          "que vous": "appreniez",
+          "qu'ils/elles": "apprennent"
+        },
+        "Impératif": {
+          "tu": "apprends",
+          "nous": "apprenons",
+          "vous": "apprenez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais appris",
+          "tu": "avais appris",
+          "il/elle": "avait appris",
+          "nous": "avions appris",
+          "vous": "aviez appris",
+          "ils/elles": "avaient appris"
+        }
+      }
+    },
+    {
+      "verb": "attendre",
+      "auxiliary": "avoir",
+      "past_participle": "attendu",
+      "present_participle": "attendant",
+      "tenses": {
+        "Présent": {
+          "j'": "attends",
+          "tu": "attends",
+          "il/elle": "attend",
+          "nous": "attendons",
+          "vous": "attendez",
+          "ils/elles": "attendent"
+        },
+        "Imparfait": {
+          "j'": "attendais",
+          "tu": "attendais",
+          "il/elle": "attendait",
+          "nous": "attendions",
+          "vous": "attendiez",
+          "ils/elles": "attendaient"
+        },
+        "Passé composé": {
+          "j'": "ai attendu",
+          "tu": "as attendu",
+          "il/elle": "a attendu",
+          "nous": "avons attendu",
+          "vous": "avez attendu",
+          "ils/elles": "ont attendu"
+        },
+        "Futur simple": {
+          "j'": "attendrai",
+          "tu": "attendras",
+          "il/elle": "attendra",
+          "nous": "attendrons",
+          "vous": "attendrez",
+          "ils/elles": "attendront"
+        },
+        "Conditionnel présent": {
+          "j'": "attendrais",
+          "tu": "attendrais",
+          "il/elle": "attendrait",
+          "nous": "attendrions",
+          "vous": "attendriez",
+          "ils/elles": "attendraient"
+        },
+        "Subjonctif présent": {
+          "que j'": "attende",
+          "que tu": "attendes",
+          "qu'il/elle": "attende",
+          "que nous": "attendions",
+          "que vous": "attendiez",
+          "qu'ils/elles": "attendent"
+        },
+        "Impératif": {
+          "tu": "attends",
+          "nous": "attendons",
+          "vous": "attendez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais attendu",
+          "tu": "avais attendu",
+          "il/elle": "avait attendu",
+          "nous": "avions attendu",
+          "vous": "aviez attendu",
+          "ils/elles": "avaient attendu"
+        }
+      }
+    },
+    {
+      "verb": "avoir",
+      "auxiliary": "avoir",
+      "past_participle": "eu",
+      "present_participle": "ayant",
+      "tenses": {
+        "Présent": {
+          "j'": "ai",
+          "tu": "as",
+          "il/elle": "a",
+          "nous": "avons",
+          "vous": "avez",
+          "ils/elles": "ont"
+        },
+        "Imparfait": {
+          "j'": "avais",
+          "tu": "avais",
+          "il/elle": "avait",
+          "nous": "avions",
+          "vous": "aviez",
+          "ils/elles": "avaient"
+        },
+        "Passé composé": {
+          "j'": "ai eu",
+          "tu": "as eu",
+          "il/elle": "a eu",
+          "nous": "avons eu",
+          "vous": "avez eu",
+          "ils/elles": "ont eu"
+        },
+        "Futur simple": {
+          "j'": "aurai",
+          "tu": "auras",
+          "il/elle": "aura",
+          "nous": "aurons",
+          "vous": "aurez",
+          "ils/elles": "auront"
+        },
+        "Conditionnel présent": {
+          "j'": "aurais",
+          "tu": "aurais",
+          "il/elle": "aurait",
+          "nous": "aurions",
+          "vous": "auriez",
+          "ils/elles": "auraient"
+        },
+        "Subjonctif présent": {
+          "que j'": "aie",
+          "que tu": "aies",
+          "qu'il/elle": "ait",
+          "que nous": "ayons",
+          "que vous": "ayez",
+          "qu'ils/elles": "aient"
+        },
+        "Impératif": {
+          "tu": "aie",
+          "nous": "ayons",
+          "vous": "ayez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais eu",
+          "tu": "avais eu",
+          "il/elle": "avait eu",
+          "nous": "avions eu",
+          "vous": "aviez eu",
+          "ils/elles": "avaient eu"
+        }
+      }
+    },
+    {
+      "verb": "choisir",
+      "auxiliary": "avoir",
+      "past_participle": "choisi",
+      "present_participle": "choisissant",
+      "tenses": {
+        "Présent": {
+          "je": "choisis",
+          "tu": "choisis",
+          "il/elle": "choisit",
+          "nous": "choisissons",
+          "vous": "choisissez",
+          "ils/elles": "choisissent"
+        },
+        "Imparfait": {
+          "je": "choisissais",
+          "tu": "choisissais",
+          "il/elle": "choisissait",
+          "nous": "choisissions",
+          "vous": "choisissiez",
+          "ils/elles": "choisissaient"
+        },
+        "Passé composé": {
+          "j'": "ai choisi",
+          "tu": "as choisi",
+          "il/elle": "a choisi",
+          "nous": "avons choisi",
+          "vous": "avez choisi",
+          "ils/elles": "ont choisi"
+        },
+        "Futur simple": {
+          "je": "choisirai",
+          "tu": "choisiras",
+          "il/elle": "choisira",
+          "nous": "choisirons",
+          "vous": "choisirez",
+          "ils/elles": "choisiront"
+        },
+        "Conditionnel présent": {
+          "je": "choisirais",
+          "tu": "choisirais",
+          "il/elle": "choisirait",
+          "nous": "choisirions",
+          "vous": "choisiriez",
+          "ils/elles": "choisiraient"
+        },
+        "Subjonctif présent": {
+          "que je": "choisisse",
+          "que tu": "choisisses",
+          "qu'il/elle": "choisisse",
+          "que nous": "choisissions",
+          "que vous": "choisissiez",
+          "qu'ils/elles": "choisissent"
+        },
+        "Impératif": {
+          "tu": "choisis",
+          "nous": "choisissons",
+          "vous": "choisissez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais choisi",
+          "tu": "avais choisi",
+          "il/elle": "avait choisi",
+          "nous": "avions choisi",
+          "vous": "aviez choisi",
+          "ils/elles": "avaient choisi"
+        }
+      }
+    },
+    {
+      "verb": "comprendre",
+      "auxiliary": "avoir",
+      "past_participle": "compris",
+      "present_participle": "comprenant",
+      "tenses": {
+        "Présent": {
+          "je": "comprends",
+          "tu": "comprends",
+          "il/elle": "comprend",
+          "nous": "comprenons",
+          "vous": "comprenez",
+          "ils/elles": "comprennent"
+        },
+        "Imparfait": {
+          "je": "comprenais",
+          "tu": "comprenais",
+          "il/elle": "comprenait",
+          "nous": "comprenions",
+          "vous": "compreniez",
+          "ils/elles": "comprenaient"
+        },
+        "Passé composé": {
+          "j'": "ai compris",
+          "tu": "as compris",
+          "il/elle": "a compris",
+          "nous": "avons compris",
+          "vous": "avez compris",
+          "ils/elles": "ont compris"
+        },
+        "Futur simple": {
+          "je": "comprendrai",
+          "tu": "comprendras",
+          "il/elle": "comprendra",
+          "nous": "comprendrons",
+          "vous": "comprendrez",
+          "ils/elles": "comprendront"
+        },
+        "Conditionnel présent": {
+          "je": "comprendrais",
+          "tu": "comprendrais",
+          "il/elle": "comprendrait",
+          "nous": "comprendrions",
+          "vous": "comprendriez",
+          "ils/elles": "comprendraient"
+        },
+        "Subjonctif présent": {
+          "que je": "comprenne",
+          "que tu": "comprennes",
+          "qu'il/elle": "comprenne",
+          "que nous": "comprenions",
+          "que vous": "compreniez",
+          "qu'ils/elles": "comprennent"
+        },
+        "Impératif": {
+          "tu": "comprends",
+          "nous": "comprenons",
+          "vous": "comprenez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais compris",
+          "tu": "avais compris",
+          "il/elle": "avait compris",
+          "nous": "avions compris",
+          "vous": "aviez compris",
+          "ils/elles": "avaient compris"
+        }
+      }
+    },
+    {
+      "verb": "connaître",
+      "auxiliary": "avoir",
+      "past_participle": "connu",
+      "present_participle": "connaissant",
+      "tenses": {
+        "Présent": {
+          "je": "connais",
+          "tu": "connais",
+          "il/elle": "connaît",
+          "nous": "connaissons",
+          "vous": "connaissez",
+          "ils/elles": "connaissent"
+        },
+        "Imparfait": {
+          "je": "connaissais",
+          "tu": "connaissais",
+          "il/elle": "connaissait",
+          "nous": "connaissions",
+          "vous": "connaissiez",
+          "ils/elles": "connaissaient"
+        },
+        "Passé composé": {
+          "j'": "ai connu",
+          "tu": "as connu",
+          "il/elle": "a connu",
+          "nous": "avons connu",
+          "vous": "avez connu",
+          "ils/elles": "ont connu"
+        },
+        "Futur simple": {
+          "je": "connaîtrai",
+          "tu": "connaîtras",
+          "il/elle": "connaîtra",
+          "nous": "connaîtrons",
+          "vous": "connaîtrez",
+          "ils/elles": "connaîtront"
+        },
+        "Conditionnel présent": {
+          "je": "connaîtrais",
+          "tu": "connaîtrais",
+          "il/elle": "connaîtrait",
+          "nous": "connaîtrions",
+          "vous": "connaîtriez",
+          "ils/elles": "connaîtraient"
+        },
+        "Subjonctif présent": {
+          "que je": "connaisse",
+          "que tu": "connaisses",
+          "qu'il/elle": "connaisse",
+          "que nous": "connaissions",
+          "que vous": "connaissiez",
+          "qu'ils/elles": "connaissent"
+        },
+        "Impératif": {
+          "tu": "connais",
+          "nous": "connaissons",
+          "vous": "connaissez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais connu",
+          "tu": "avais connu",
+          "il/elle": "avait connu",
+          "nous": "avions connu",
+          "vous": "aviez connu",
+          "ils/elles": "avaient connu"
+        }
+      }
+    },
+    {
+      "verb": "croire",
+      "auxiliary": "avoir",
+      "past_participle": "cru",
+      "present_participle": "croyant",
+      "tenses": {
+        "Présent": {
+          "je": "crois",
+          "tu": "crois",
+          "il/elle": "croit",
+          "nous": "croyons",
+          "vous": "croyez",
+          "ils/elles": "croient"
+        },
+        "Imparfait": {
+          "je": "croyais",
+          "tu": "croyais",
+          "il/elle": "croyait",
+          "nous": "croyions",
+          "vous": "croyiez",
+          "ils/elles": "croyaient"
+        },
+        "Passé composé": {
+          "j'": "ai cru",
+          "tu": "as cru",
+          "il/elle": "a cru",
+          "nous": "avons cru",
+          "vous": "avez cru",
+          "ils/elles": "ont cru"
+        },
+        "Futur simple": {
+          "je": "croirai",
+          "tu": "croiras",
+          "il/elle": "croira",
+          "nous": "croirons",
+          "vous": "croirez",
+          "ils/elles": "croiront"
+        },
+        "Conditionnel présent": {
+          "je": "croirais",
+          "tu": "croirais",
+          "il/elle": "croirait",
+          "nous": "croirions",
+          "vous": "croiriez",
+          "ils/elles": "croiraient"
+        },
+        "Subjonctif présent": {
+          "que je": "croie",
+          "que tu": "croies",
+          "qu'il/elle": "croie",
+          "que nous": "croyions",
+          "que vous": "croyiez",
+          "qu'ils/elles": "croient"
+        },
+        "Impératif": {
+          "tu": "crois",
+          "nous": "croyons",
+          "vous": "croyez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais cru",
+          "tu": "avais cru",
+          "il/elle": "avait cru",
+          "nous": "avions cru",
+          "vous": "aviez cru",
+          "ils/elles": "avaient cru"
+        }
+      }
+    },
+    {
+      "verb": "devoir",
+      "auxiliary": "avoir",
+      "past_participle": "dû",
+      "present_participle": "devant",
+      "tenses": {
+        "Présent": {
+          "je": "dois",
+          "tu": "dois",
+          "il/elle": "doit",
+          "nous": "devons",
+          "vous": "devez",
+          "ils/elles": "doivent"
+        },
+        "Imparfait": {
+          "je": "devais",
+          "tu": "devais",
+          "il/elle": "devait",
+          "nous": "devions",
+          "vous": "deviez",
+          "ils/elles": "devaient"
+        },
+        "Passé composé": {
+          "j'": "ai dû",
+          "tu": "as dû",
+          "il/elle": "a dû",
+          "nous": "avons dû",
+          "vous": "avez dû",
+          "ils/elles": "ont dû"
+        },
+        "Futur simple": {
+          "je": "devrai",
+          "tu": "devras",
+          "il/elle": "devra",
+          "nous": "devrons",
+          "vous": "devrez",
+          "ils/elles": "devront"
+        },
+        "Conditionnel présent": {
+          "je": "devrais",
+          "tu": "devrais",
+          "il/elle": "devrait",
+          "nous": "devrions",
+          "vous": "devriez",
+          "ils/elles": "devraient"
+        },
+        "Subjonctif présent": {
+          "que je": "doive",
+          "que tu": "doives",
+          "qu'il/elle": "doive",
+          "que nous": "devions",
+          "que vous": "deviez",
+          "qu'ils/elles": "doivent"
+        },
+        "Impératif": {
+          "tu": "dois",
+          "nous": "devons",
+          "vous": "devez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais dû",
+          "tu": "avais dû",
+          "il/elle": "avait dû",
+          "nous": "avions dû",
+          "vous": "aviez dû",
+          "ils/elles": "avaient dû"
+        }
+      }
+    },
+    {
+      "verb": "dire",
+      "auxiliary": "avoir",
+      "past_participle": "dit",
+      "present_participle": "disant",
+      "tenses": {
+        "Présent": {
+          "je": "dis",
+          "tu": "dis",
+          "il/elle": "dit",
+          "nous": "disons",
+          "vous": "dites",
+          "ils/elles": "disent"
+        },
+        "Imparfait": {
+          "je": "disais",
+          "tu": "disais",
+          "il/elle": "disait",
+          "nous": "disions",
+          "vous": "disiez",
+          "ils/elles": "disaient"
+        },
+        "Passé composé": {
+          "j'": "ai dit",
+          "tu": "as dit",
+          "il/elle": "a dit",
+          "nous": "avons dit",
+          "vous": "avez dit",
+          "ils/elles": "ont dit"
+        },
+        "Futur simple": {
+          "je": "dirai",
+          "tu": "diras",
+          "il/elle": "dira",
+          "nous": "dirons",
+          "vous": "direz",
+          "ils/elles": "diront"
+        },
+        "Conditionnel présent": {
+          "je": "dirais",
+          "tu": "dirais",
+          "il/elle": "dirait",
+          "nous": "dirions",
+          "vous": "diriez",
+          "ils/elles": "diraient"
+        },
+        "Subjonctif présent": {
+          "que je": "dise",
+          "que tu": "dises",
+          "qu'il/elle": "dise",
+          "que nous": "disions",
+          "que vous": "disiez",
+          "qu'ils/elles": "disent"
+        },
+        "Impératif": {
+          "tu": "dis",
+          "nous": "disons",
+          "vous": "dites"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais dit",
+          "tu": "avais dit",
+          "il/elle": "avait dit",
+          "nous": "avions dit",
+          "vous": "aviez dit",
+          "ils/elles": "avaient dit"
+        }
+      }
+    },
+    {
+      "verb": "dormir",
+      "auxiliary": "avoir",
+      "past_participle": "dormi",
+      "present_participle": "dormant",
+      "tenses": {
+        "Présent": {
+          "je": "dors",
+          "tu": "dors",
+          "il/elle": "dort",
+          "nous": "dormons",
+          "vous": "dormez",
+          "ils/elles": "dorment"
+        },
+        "Imparfait": {
+          "je": "dormais",
+          "tu": "dormais",
+          "il/elle": "dormait",
+          "nous": "dormions",
+          "vous": "dormiez",
+          "ils/elles": "dormaient"
+        },
+        "Passé composé": {
+          "j'": "ai dormi",
+          "tu": "as dormi",
+          "il/elle": "a dormi",
+          "nous": "avons dormi",
+          "vous": "avez dormi",
+          "ils/elles": "ont dormi"
+        },
+        "Futur simple": {
+          "je": "dormirai",
+          "tu": "dormiras",
+          "il/elle": "dormira",
+          "nous": "dormirons",
+          "vous": "dormirez",
+          "ils/elles": "dormiront"
+        },
+        "Conditionnel présent": {
+          "je": "dormirais",
+          "tu": "dormirais",
+          "il/elle": "dormirait",
+          "nous": "dormirions",
+          "vous": "dormiriez",
+          "ils/elles": "dormiraient"
+        },
+        "Subjonctif présent": {
+          "que je": "dorme",
+          "que tu": "dormes",
+          "qu'il/elle": "dorme",
+          "que nous": "dormions",
+          "que vous": "dormiez",
+          "qu'ils/elles": "dorment"
+        },
+        "Impératif": {
+          "tu": "dors",
+          "nous": "dormons",
+          "vous": "dormez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais dormi",
+          "tu": "avais dormi",
+          "il/elle": "avait dormi",
+          "nous": "avions dormi",
+          "vous": "aviez dormi",
+          "ils/elles": "avaient dormi"
+        }
+      }
+    },
+    {
+      "verb": "écrire",
+      "auxiliary": "avoir",
+      "past_participle": "écrit",
+      "present_participle": "écrivant",
+      "tenses": {
+        "Présent": {
+          "j'": "écris",
+          "tu": "écris",
+          "il/elle": "écrit",
+          "nous": "écrivons",
+          "vous": "écrivez",
+          "ils/elles": "écrivent"
+        },
+        "Imparfait": {
+          "j'": "écrivais",
+          "tu": "écrivais",
+          "il/elle": "écrivait",
+          "nous": "écrivions",
+          "vous": "écriviez",
+          "ils/elles": "écrivaient"
+        },
+        "Passé composé": {
+          "j'": "ai écrit",
+          "tu": "as écrit",
+          "il/elle": "a écrit",
+          "nous": "avons écrit",
+          "vous": "avez écrit",
+          "ils/elles": "ont écrit"
+        },
+        "Futur simple": {
+          "j'": "écrirai",
+          "tu": "écriras",
+          "il/elle": "écrira",
+          "nous": "écrirons",
+          "vous": "écrirez",
+          "ils/elles": "écriront"
+        },
+        "Conditionnel présent": {
+          "j'": "écrirais",
+          "tu": "écrirais",
+          "il/elle": "écrirait",
+          "nous": "écririons",
+          "vous": "écririez",
+          "ils/elles": "écriraient"
+        },
+        "Subjonctif présent": {
+          "que j'": "écrive",
+          "que tu": "écrives",
+          "qu'il/elle": "écrive",
+          "que nous": "écrivions",
+          "que vous": "écriviez",
+          "qu'ils/elles": "écrivent"
+        },
+        "Impératif": {
+          "tu": "écris",
+          "nous": "écrivons",
+          "vous": "écrivez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais écrit",
+          "tu": "avais écrit",
+          "il/elle": "avait écrit",
+          "nous": "avions écrit",
+          "vous": "aviez écrit",
+          "ils/elles": "avaient écrit"
+        }
+      }
+    },
+    {
+      "verb": "être",
+      "auxiliary": "avoir",
+      "past_participle": "été",
+      "present_participle": "étant",
+      "tenses": {
+        "Présent": {
+          "je": "suis",
+          "tu": "es",
+          "il/elle": "est",
+          "nous": "sommes",
+          "vous": "êtes",
+          "ils/elles": "sont"
+        },
+        "Imparfait": {
+          "j'": "étais",
+          "tu": "étais",
+          "il/elle": "était",
+          "nous": "étions",
+          "vous": "étiez",
+          "ils/elles": "étaient"
+        },
+        "Passé composé": {
+          "j'": "ai été",
+          "tu": "as été",
+          "il/elle": "a été",
+          "nous": "avons été",
+          "vous": "avez été",
+          "ils/elles": "ont été"
+        },
+        "Futur simple": {
+          "je": "serai",
+          "tu": "seras",
+          "il/elle": "sera",
+          "nous": "serons",
+          "vous": "serez",
+          "ils/elles": "seront"
+        },
+        "Conditionnel présent": {
+          "je": "serais",
+          "tu": "serais",
+          "il/elle": "serait",
+          "nous": "serions",
+          "vous": "seriez",
+          "ils/elles": "seraient"
+        },
+        "Subjonctif présent": {
+          "que je": "sois",
+          "que tu": "sois",
+          "qu'il/elle": "soit",
+          "que nous": "soyons",
+          "que vous": "soyez",
+          "qu'ils/elles": "soient"
+        },
+        "Impératif": {
+          "tu": "sois",
+          "nous": "soyons",
+          "vous": "soyez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais été",
+          "tu": "avais été",
+          "il/elle": "avait été",
+          "nous": "avions été",
+          "vous": "aviez été",
+          "ils/elles": "avaient été"
+        }
+      }
+    },
+    {
+      "verb": "faire",
+      "auxiliary": "avoir",
+      "past_participle": "fait",
+      "present_participle": "faisant",
+      "tenses": {
+        "Présent": {
+          "je": "fais",
+          "tu": "fais",
+          "il/elle": "fait",
+          "nous": "faisons",
+          "vous": "faites",
+          "ils/elles": "font"
+        },
+        "Imparfait": {
+          "je": "faisais",
+          "tu": "faisais",
+          "il/elle": "faisait",
+          "nous": "faisions",
+          "vous": "faisiez",
+          "ils/elles": "faisaient"
+        },
+        "Passé composé": {
+          "j'": "ai fait",
+          "tu": "as fait",
+          "il/elle": "a fait",
+          "nous": "avons fait",
+          "vous": "avez fait",
+          "ils/elles": "ont fait"
+        },
+        "Futur simple": {
+          "je": "ferai",
+          "tu": "feras",
+          "il/elle": "fera",
+          "nous": "ferons",
+          "vous": "ferez",
+          "ils/elles": "feront"
+        },
+        "Conditionnel présent": {
+          "je": "ferais",
+          "tu": "ferais",
+          "il/elle": "ferait",
+          "nous": "ferions",
+          "vous": "feriez",
+          "ils/elles": "feraient"
+        },
+        "Subjonctif présent": {
+          "que je": "fasse",
+          "que tu": "fasses",
+          "qu'il/elle": "fasse",
+          "que nous": "fassions",
+          "que vous": "fassiez",
+          "qu'ils/elles": "fassent"
+        },
+        "Impératif": {
+          "tu": "fais",
+          "nous": "faisons",
+          "vous": "faites"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais fait",
+          "tu": "avais fait",
+          "il/elle": "avait fait",
+          "nous": "avions fait",
+          "vous": "aviez fait",
+          "ils/elles": "avaient fait"
+        }
+      }
+    },
+    {
+      "verb": "finir",
+      "auxiliary": "avoir",
+      "past_participle": "fini",
+      "present_participle": "finissant",
+      "tenses": {
+        "Présent": {
+          "je": "finis",
+          "tu": "finis",
+          "il/elle": "finit",
+          "nous": "finissons",
+          "vous": "finissez",
+          "ils/elles": "finissent"
+        },
+        "Imparfait": {
+          "je": "finissais",
+          "tu": "finissais",
+          "il/elle": "finissait",
+          "nous": "finissions",
+          "vous": "finissiez",
+          "ils/elles": "finissaient"
+        },
+        "Passé composé": {
+          "j'": "ai fini",
+          "tu": "as fini",
+          "il/elle": "a fini",
+          "nous": "avons fini",
+          "vous": "avez fini",
+          "ils/elles": "ont fini"
+        },
+        "Futur simple": {
+          "je": "finirai",
+          "tu": "finiras",
+          "il/elle": "finira",
+          "nous": "finirons",
+          "vous": "finirez",
+          "ils/elles": "finiront"
+        },
+        "Conditionnel présent": {
+          "je": "finirais",
+          "tu": "finirais",
+          "il/elle": "finirait",
+          "nous": "finirions",
+          "vous": "finiriez",
+          "ils/elles": "finiraient"
+        },
+        "Subjonctif présent": {
+          "que je": "finisse",
+          "que tu": "finisses",
+          "qu'il/elle": "finisse",
+          "que nous": "finissions",
+          "que vous": "finissiez",
+          "qu'ils/elles": "finissent"
+        },
+        "Impératif": {
+          "tu": "finis",
+          "nous": "finissons",
+          "vous": "finissez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais fini",
+          "tu": "avais fini",
+          "il/elle": "avait fini",
+          "nous": "avions fini",
+          "vous": "aviez fini",
+          "ils/elles": "avaient fini"
+        }
+      }
+    },
+    {
+      "verb": "habiter",
+      "auxiliary": "avoir",
+      "past_participle": "habité",
+      "present_participle": "habitant",
+      "tenses": {
+        "Présent": {
+          "j'": "habite",
+          "tu": "habites",
+          "il/elle": "habite",
+          "nous": "habitons",
+          "vous": "habitez",
+          "ils/elles": "habitent"
+        },
+        "Imparfait": {
+          "j'": "habitais",
+          "tu": "habitais",
+          "il/elle": "habitait",
+          "nous": "habitions",
+          "vous": "habitiez",
+          "ils/elles": "habitaient"
+        },
+        "Passé composé": {
+          "j'": "ai habité",
+          "tu": "as habité",
+          "il/elle": "a habité",
+          "nous": "avons habité",
+          "vous": "avez habité",
+          "ils/elles": "ont habité"
+        },
+        "Futur simple": {
+          "j'": "habiterai",
+          "tu": "habiteras",
+          "il/elle": "habitera",
+          "nous": "habiterons",
+          "vous": "habiterez",
+          "ils/elles": "habiteront"
+        },
+        "Conditionnel présent": {
+          "j'": "habiterais",
+          "tu": "habiterais",
+          "il/elle": "habiterait",
+          "nous": "habiterions",
+          "vous": "habiteriez",
+          "ils/elles": "habiteraient"
+        },
+        "Subjonctif présent": {
+          "que j'": "habite",
+          "que tu": "habites",
+          "qu'il/elle": "habite",
+          "que nous": "habitions",
+          "que vous": "habitiez",
+          "qu'ils/elles": "habitent"
+        },
+        "Impératif": {
+          "tu": "habite",
+          "nous": "habitons",
+          "vous": "habitez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais habité",
+          "tu": "avais habité",
+          "il/elle": "avait habité",
+          "nous": "avions habité",
+          "vous": "aviez habité",
+          "ils/elles": "avaient habité"
+        }
+      }
+    },
+    {
+      "verb": "lire",
+      "auxiliary": "avoir",
+      "past_participle": "lu",
+      "present_participle": "lisant",
+      "tenses": {
+        "Présent": {
+          "je": "lis",
+          "tu": "lis",
+          "il/elle": "lit",
+          "nous": "lisons",
+          "vous": "lisez",
+          "ils/elles": "lisent"
+        },
+        "Imparfait": {
+          "je": "lisais",
+          "tu": "lisais",
+          "il/elle": "lisait",
+          "nous": "lisions",
+          "vous": "lisiez",
+          "ils/elles": "lisaient"
+        },
+        "Passé composé": {
+          "j'": "ai lu",
+          "tu": "as lu",
+          "il/elle": "a lu",
+          "nous": "avons lu",
+          "vous": "avez lu",
+          "ils/elles": "ont lu"
+        },
+        "Futur simple": {
+          "je": "lirai",
+          "tu": "liras",
+          "il/elle": "lira",
+          "nous": "lirons",
+          "vous": "lirez",
+          "ils/elles": "liront"
+        },
+        "Conditionnel présent": {
+          "je": "lirais",
+          "tu": "lirais",
+          "il/elle": "lirait",
+          "nous": "lirions",
+          "vous": "liriez",
+          "ils/elles": "liraient"
+        },
+        "Subjonctif présent": {
+          "que je": "lise",
+          "que tu": "lises",
+          "qu'il/elle": "lise",
+          "que nous": "lisions",
+          "que vous": "lisiez",
+          "qu'ils/elles": "lisent"
+        },
+        "Impératif": {
+          "tu": "lis",
+          "nous": "lisons",
+          "vous": "lisez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais lu",
+          "tu": "avais lu",
+          "il/elle": "avait lu",
+          "nous": "avions lu",
+          "vous": "aviez lu",
+          "ils/elles": "avaient lu"
+        }
+      }
+    },
+    {
+      "verb": "manger",
+      "auxiliary": "avoir",
+      "past_participle": "mangé",
+      "present_participle": "mangeant",
+      "tenses": {
+        "Présent": {
+          "je": "mange",
+          "tu": "manges",
+          "il/elle": "mange",
+          "nous": "mangeons",
+          "vous": "mangez",
+          "ils/elles": "mangent"
+        },
+        "Imparfait": {
+          "je": "mangeais",
+          "tu": "mangeais",
+          "il/elle": "mangeait",
+          "nous": "mangions",
+          "vous": "mangiez",
+          "ils/elles": "mangeaient"
+        },
+        "Passé composé": {
+          "j'": "ai mangé",
+          "tu": "as mangé",
+          "il/elle": "a mangé",
+          "nous": "avons mangé",
+          "vous": "avez mangé",
+          "ils/elles": "ont mangé"
+        },
+        "Futur simple": {
+          "je": "mangerai",
+          "tu": "mangeras",
+          "il/elle": "mangera",
+          "nous": "mangerons",
+          "vous": "mangerez",
+          "ils/elles": "mangeront"
+        },
+        "Conditionnel présent": {
+          "je": "mangerais",
+          "tu": "mangerais",
+          "il/elle": "mangerait",
+          "nous": "mangerions",
+          "vous": "mangeriez",
+          "ils/elles": "mangeraient"
+        },
+        "Subjonctif présent": {
+          "que je": "mange",
+          "que tu": "manges",
+          "qu'il/elle": "mange",
+          "que nous": "mangions",
+          "que vous": "mangiez",
+          "qu'ils/elles": "mangent"
+        },
+        "Impératif": {
+          "tu": "mange",
+          "nous": "mangeons",
+          "vous": "mangez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais mangé",
+          "tu": "avais mangé",
+          "il/elle": "avait mangé",
+          "nous": "avions mangé",
+          "vous": "aviez mangé",
+          "ils/elles": "avaient mangé"
+        }
+      }
+    },
+    {
+      "verb": "mettre",
+      "auxiliary": "avoir",
+      "past_participle": "mis",
+      "present_participle": "mettant",
+      "tenses": {
+        "Présent": {
+          "je": "mets",
+          "tu": "mets",
+          "il/elle": "met",
+          "nous": "mettons",
+          "vous": "mettez",
+          "ils/elles": "mettent"
+        },
+        "Imparfait": {
+          "je": "mettais",
+          "tu": "mettais",
+          "il/elle": "mettait",
+          "nous": "mettions",
+          "vous": "mettiez",
+          "ils/elles": "mettaient"
+        },
+        "Passé composé": {
+          "j'": "ai mis",
+          "tu": "as mis",
+          "il/elle": "a mis",
+          "nous": "avons mis",
+          "vous": "avez mis",
+          "ils/elles": "ont mis"
+        },
+        "Futur simple": {
+          "je": "mettrai",
+          "tu": "mettras",
+          "il/elle": "mettra",
+          "nous": "mettrons",
+          "vous": "mettrez",
+          "ils/elles": "mettront"
+        },
+        "Conditionnel présent": {
+          "je": "mettrais",
+          "tu": "mettrais",
+          "il/elle": "mettrait",
+          "nous": "mettrions",
+          "vous": "mettriez",
+          "ils/elles": "mettraient"
+        },
+        "Subjonctif présent": {
+          "que je": "mette",
+          "que tu": "mettes",
+          "qu'il/elle": "mette",
+          "que nous": "mettions",
+          "que vous": "mettiez",
+          "qu'ils/elles": "mettent"
+        },
+        "Impératif": {
+          "tu": "mets",
+          "nous": "mettons",
+          "vous": "mettez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais mis",
+          "tu": "avais mis",
+          "il/elle": "avait mis",
+          "nous": "avions mis",
+          "vous": "aviez mis",
+          "ils/elles": "avaient mis"
+        }
+      }
+    },
+    {
+      "verb": "ouvrir",
+      "auxiliary": "avoir",
+      "past_participle": "ouvert",
+      "present_participle": "ouvrant",
+      "tenses": {
+        "Présent": {
+          "j'": "ouvre",
+          "tu": "ouvres",
+          "il/elle": "ouvre",
+          "nous": "ouvrons",
+          "vous": "ouvrez",
+          "ils/elles": "ouvrent"
+        },
+        "Imparfait": {
+          "j'": "ouvrais",
+          "tu": "ouvrais",
+          "il/elle": "ouvrait",
+          "nous": "ouvrions",
+          "vous": "ouvriez",
+          "ils/elles": "ouvraient"
+        },
+        "Passé composé": {
+          "j'": "ai ouvert",
+          "tu": "as ouvert",
+          "il/elle": "a ouvert",
+          "nous": "avons ouvert",
+          "vous": "avez ouvert",
+          "ils/elles": "ont ouvert"
+        },
+        "Futur simple": {
+          "j'": "ouvrirai",
+          "tu": "ouvriras",
+          "il/elle": "ouvrira",
+          "nous": "ouvrirons",
+          "vous": "ouvrirez",
+          "ils/elles": "ouvriront"
+        },
+        "Conditionnel présent": {
+          "j'": "ouvrirais",
+          "tu": "ouvrirais",
+          "il/elle": "ouvrirait",
+          "nous": "ouvririons",
+          "vous": "ouvririez",
+          "ils/elles": "ouvriraient"
+        },
+        "Subjonctif présent": {
+          "que j'": "ouvre",
+          "que tu": "ouvres",
+          "qu'il/elle": "ouvre",
+          "que nous": "ouvrions",
+          "que vous": "ouvriez",
+          "qu'ils/elles": "ouvrent"
+        },
+        "Impératif": {
+          "tu": "ouvre",
+          "nous": "ouvrons",
+          "vous": "ouvrez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais ouvert",
+          "tu": "avais ouvert",
+          "il/elle": "avait ouvert",
+          "nous": "avions ouvert",
+          "vous": "aviez ouvert",
+          "ils/elles": "avaient ouvert"
+        }
+      }
+    },
+    {
+      "verb": "parler",
+      "auxiliary": "avoir",
+      "past_participle": "parlé",
+      "present_participle": "parlant",
+      "tenses": {
+        "Présent": {
+          "je": "parle",
+          "tu": "parles",
+          "il/elle": "parle",
+          "nous": "parlons",
+          "vous": "parlez",
+          "ils/elles": "parlent"
+        },
+        "Imparfait": {
+          "je": "parlais",
+          "tu": "parlais",
+          "il/elle": "parlait",
+          "nous": "parlions",
+          "vous": "parliez",
+          "ils/elles": "parlaient"
+        },
+        "Passé composé": {
+          "j'": "ai parlé",
+          "tu": "as parlé",
+          "il/elle": "a parlé",
+          "nous": "avons parlé",
+          "vous": "avez parlé",
+          "ils/elles": "ont parlé"
+        },
+        "Futur simple": {
+          "je": "parlerai",
+          "tu": "parleras",
+          "il/elle": "parlera",
+          "nous": "parlerons",
+          "vous": "parlerez",
+          "ils/elles": "parleront"
+        },
+        "Conditionnel présent": {
+          "je": "parlerais",
+          "tu": "parlerais",
+          "il/elle": "parlerait",
+          "nous": "parlerions",
+          "vous": "parleriez",
+          "ils/elles": "parleraient"
+        },
+        "Subjonctif présent": {
+          "que je": "parle",
+          "que tu": "parles",
+          "qu'il/elle": "parle",
+          "que nous": "parlions",
+          "que vous": "parliez",
+          "qu'ils/elles": "parlent"
+        },
+        "Impératif": {
+          "tu": "parle",
+          "nous": "parlons",
+          "vous": "parlez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais parlé",
+          "tu": "avais parlé",
+          "il/elle": "avait parlé",
+          "nous": "avions parlé",
+          "vous": "aviez parlé",
+          "ils/elles": "avaient parlé"
+        }
+      }
+    },
+    {
+      "verb": "partir",
+      "auxiliary": "être",
+      "past_participle": "parti",
+      "present_participle": "partant",
+      "tenses": {
+        "Présent": {
+          "je": "pars",
+          "tu": "pars",
+          "il/elle": "part",
+          "nous": "partons",
+          "vous": "partez",
+          "ils/elles": "partent"
+        },
+        "Imparfait": {
+          "je": "partais",
+          "tu": "partais",
+          "il/elle": "partait",
+          "nous": "partions",
+          "vous": "partiez",
+          "ils/elles": "partaient"
+        },
+        "Passé composé": {
+          "je": "suis parti(e)",
+          "tu": "es parti(e)",
+          "il/elle": "est parti(e)",
+          "nous": "sommes parti(e)s",
+          "vous": "êtes parti(e)(s)",
+          "ils/elles": "sont parti(e)s"
+        },
+        "Futur simple": {
+          "je": "partirai",
+          "tu": "partiras",
+          "il/elle": "partira",
+          "nous": "partirons",
+          "vous": "partirez",
+          "ils/elles": "partiront"
+        },
+        "Conditionnel présent": {
+          "je": "partirais",
+          "tu": "partirais",
+          "il/elle": "partirait",
+          "nous": "partirions",
+          "vous": "partiriez",
+          "ils/elles": "partiraient"
+        },
+        "Subjonctif présent": {
+          "que je": "parte",
+          "que tu": "partes",
+          "qu'il/elle": "parte",
+          "que nous": "partions",
+          "que vous": "partiez",
+          "qu'ils/elles": "partent"
+        },
+        "Impératif": {
+          "tu": "pars",
+          "nous": "partons",
+          "vous": "partez"
+        },
+        "Plus-que-parfait": {
+          "j'": "étais parti(e)",
+          "tu": "étais parti(e)",
+          "il/elle": "était parti(e)",
+          "nous": "étions parti(e)s",
+          "vous": "étiez parti(e)(s)",
+          "ils/elles": "étaient parti(e)s"
+        }
+      }
+    },
+    {
+      "verb": "pouvoir",
+      "auxiliary": "avoir",
+      "past_participle": "pu",
+      "present_participle": "pouvant",
+      "tenses": {
+        "Présent": {
+          "je": "peux",
+          "tu": "peux",
+          "il/elle": "peut",
+          "nous": "pouvons",
+          "vous": "pouvez",
+          "ils/elles": "peuvent"
+        },
+        "Imparfait": {
+          "je": "pouvais",
+          "tu": "pouvais",
+          "il/elle": "pouvait",
+          "nous": "pouvions",
+          "vous": "pouviez",
+          "ils/elles": "pouvaient"
+        },
+        "Passé composé": {
+          "j'": "ai pu",
+          "tu": "as pu",
+          "il/elle": "a pu",
+          "nous": "avons pu",
+          "vous": "avez pu",
+          "ils/elles": "ont pu"
+        },
+        "Futur simple": {
+          "je": "pourrai",
+          "tu": "pourras",
+          "il/elle": "pourra",
+          "nous": "pourrons",
+          "vous": "pourrez",
+          "ils/elles": "pourront"
+        },
+        "Conditionnel présent": {
+          "je": "pourrais",
+          "tu": "pourrais",
+          "il/elle": "pourrait",
+          "nous": "pourrions",
+          "vous": "pourriez",
+          "ils/elles": "pourraient"
+        },
+        "Subjonctif présent": {
+          "que je": "puisse",
+          "que tu": "puisses",
+          "qu'il/elle": "puisse",
+          "que nous": "puissions",
+          "que vous": "puissiez",
+          "qu'ils/elles": "puissent"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais pu",
+          "tu": "avais pu",
+          "il/elle": "avait pu",
+          "nous": "avions pu",
+          "vous": "aviez pu",
+          "ils/elles": "avaient pu"
+        }
+      }
+    },
+    {
+      "verb": "prendre",
+      "auxiliary": "avoir",
+      "past_participle": "pris",
+      "present_participle": "prenant",
+      "tenses": {
+        "Présent": {
+          "je": "prends",
+          "tu": "prends",
+          "il/elle": "prend",
+          "nous": "prenons",
+          "vous": "prenez",
+          "ils/elles": "prennent"
+        },
+        "Imparfait": {
+          "je": "prenais",
+          "tu": "prenais",
+          "il/elle": "prenait",
+          "nous": "prenions",
+          "vous": "preniez",
+          "ils/elles": "prenaient"
+        },
+        "Passé composé": {
+          "j'": "ai pris",
+          "tu": "as pris",
+          "il/elle": "a pris",
+          "nous": "avons pris",
+          "vous": "avez pris",
+          "ils/elles": "ont pris"
+        },
+        "Futur simple": {
+          "je": "prendrai",
+          "tu": "prendras",
+          "il/elle": "prendra",
+          "nous": "prendrons",
+          "vous": "prendrez",
+          "ils/elles": "prendront"
+        },
+        "Conditionnel présent": {
+          "je": "prendrais",
+          "tu": "prendrais",
+          "il/elle": "prendrait",
+          "nous": "prendrions",
+          "vous": "prendriez",
+          "ils/elles": "prendraient"
+        },
+        "Subjonctif présent": {
+          "que je": "prenne",
+          "que tu": "prennes",
+          "qu'il/elle": "prenne",
+          "que nous": "prenions",
+          "que vous": "preniez",
+          "qu'ils/elles": "prennent"
+        },
+        "Impératif": {
+          "tu": "prends",
+          "nous": "prenons",
+          "vous": "prenez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais pris",
+          "tu": "avais pris",
+          "il/elle": "avait pris",
+          "nous": "avions pris",
+          "vous": "aviez pris",
+          "ils/elles": "avaient pris"
+        }
+      }
+    },
+    {
+      "verb": "recevoir",
+      "auxiliary": "avoir",
+      "past_participle": "reçu",
+      "present_participle": "recevant",
+      "tenses": {
+        "Présent": {
+          "je": "reçois",
+          "tu": "reçois",
+          "il/elle": "reçoit",
+          "nous": "recevons",
+          "vous": "recevez",
+          "ils/elles": "reçoivent"
+        },
+        "Imparfait": {
+          "je": "recevais",
+          "tu": "recevais",
+          "il/elle": "recevait",
+          "nous": "recevions",
+          "vous": "receviez",
+          "ils/elles": "recevaient"
+        },
+        "Passé composé": {
+          "j'": "ai reçu",
+          "tu": "as reçu",
+          "il/elle": "a reçu",
+          "nous": "avons reçu",
+          "vous": "avez reçu",
+          "ils/elles": "ont reçu"
+        },
+        "Futur simple": {
+          "je": "recevrai",
+          "tu": "recevras",
+          "il/elle": "recevra",
+          "nous": "recevrons",
+          "vous": "recevrez",
+          "ils/elles": "recevront"
+        },
+        "Conditionnel présent": {
+          "je": "recevrais",
+          "tu": "recevrais",
+          "il/elle": "recevrait",
+          "nous": "recevrions",
+          "vous": "recevriez",
+          "ils/elles": "recevraient"
+        },
+        "Subjonctif présent": {
+          "que je": "reçoive",
+          "que tu": "reçoives",
+          "qu'il/elle": "reçoive",
+          "que nous": "recevions",
+          "que vous": "receviez",
+          "qu'ils/elles": "reçoivent"
+        },
+        "Impératif": {
+          "tu": "reçois",
+          "nous": "recevons",
+          "vous": "recevez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais reçu",
+          "tu": "avais reçu",
+          "il/elle": "avait reçu",
+          "nous": "avions reçu",
+          "vous": "aviez reçu",
+          "ils/elles": "avaient reçu"
+        }
+      }
+    },
+    {
+      "verb": "savoir",
+      "auxiliary": "avoir",
+      "past_participle": "su",
+      "present_participle": "sachant",
+      "tenses": {
+        "Présent": {
+          "je": "sais",
+          "tu": "sais",
+          "il/elle": "sait",
+          "nous": "savons",
+          "vous": "savez",
+          "ils/elles": "savent"
+        },
+        "Imparfait": {
+          "je": "savais",
+          "tu": "savais",
+          "il/elle": "savait",
+          "nous": "savions",
+          "vous": "saviez",
+          "ils/elles": "savaient"
+        },
+        "Passé composé": {
+          "j'": "ai su",
+          "tu": "as su",
+          "il/elle": "a su",
+          "nous": "avons su",
+          "vous": "avez su",
+          "ils/elles": "ont su"
+        },
+        "Futur simple": {
+          "je": "saurai",
+          "tu": "sauras",
+          "il/elle": "saura",
+          "nous": "saurons",
+          "vous": "saurez",
+          "ils/elles": "sauront"
+        },
+        "Conditionnel présent": {
+          "je": "saurais",
+          "tu": "saurais",
+          "il/elle": "saurait",
+          "nous": "saurions",
+          "vous": "sauriez",
+          "ils/elles": "sauraient"
+        },
+        "Subjonctif présent": {
+          "que je": "sache",
+          "que tu": "saches",
+          "qu'il/elle": "sache",
+          "que nous": "sachions",
+          "que vous": "sachiez",
+          "qu'ils/elles": "sachent"
+        },
+        "Impératif": {
+          "tu": "sache",
+          "nous": "sachons",
+          "vous": "sachez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais su",
+          "tu": "avais su",
+          "il/elle": "avait su",
+          "nous": "avions su",
+          "vous": "aviez su",
+          "ils/elles": "avaient su"
+        }
+      }
+    },
+    {
+      "verb": "sortir",
+      "auxiliary": "être",
+      "past_participle": "sorti",
+      "present_participle": "sortant",
+      "tenses": {
+        "Présent": {
+          "je": "sors",
+          "tu": "sors",
+          "il/elle": "sort",
+          "nous": "sortons",
+          "vous": "sortez",
+          "ils/elles": "sortent"
+        },
+        "Imparfait": {
+          "je": "sortais",
+          "tu": "sortais",
+          "il/elle": "sortait",
+          "nous": "sortions",
+          "vous": "sortiez",
+          "ils/elles": "sortaient"
+        },
+        "Passé composé": {
+          "je": "suis sorti(e)",
+          "tu": "es sorti(e)",
+          "il/elle": "est sorti(e)",
+          "nous": "sommes sorti(e)s",
+          "vous": "êtes sorti(e)(s)",
+          "ils/elles": "sont sorti(e)s"
+        },
+        "Futur simple": {
+          "je": "sortirai",
+          "tu": "sortiras",
+          "il/elle": "sortira",
+          "nous": "sortirons",
+          "vous": "sortirez",
+          "ils/elles": "sortiront"
+        },
+        "Conditionnel présent": {
+          "je": "sortirais",
+          "tu": "sortirais",
+          "il/elle": "sortirait",
+          "nous": "sortirions",
+          "vous": "sortiriez",
+          "ils/elles": "sortiraient"
+        },
+        "Subjonctif présent": {
+          "que je": "sorte",
+          "que tu": "sortes",
+          "qu'il/elle": "sorte",
+          "que nous": "sortions",
+          "que vous": "sortiez",
+          "qu'ils/elles": "sortent"
+        },
+        "Impératif": {
+          "tu": "sors",
+          "nous": "sortons",
+          "vous": "sortez"
+        },
+        "Plus-que-parfait": {
+          "j'": "étais sorti(e)",
+          "tu": "étais sorti(e)",
+          "il/elle": "était sorti(e)",
+          "nous": "étions sorti(e)s",
+          "vous": "étiez sorti(e)(s)",
+          "ils/elles": "étaient sorti(e)s"
+        }
+      }
+    },
+    {
+      "verb": "suivre",
+      "auxiliary": "avoir",
+      "past_participle": "suivi",
+      "present_participle": "suivant",
+      "tenses": {
+        "Présent": {
+          "je": "suis",
+          "tu": "suis",
+          "il/elle": "suit",
+          "nous": "suivons",
+          "vous": "suivez",
+          "ils/elles": "suivent"
+        },
+        "Imparfait": {
+          "je": "suivais",
+          "tu": "suivais",
+          "il/elle": "suivait",
+          "nous": "suivions",
+          "vous": "suiviez",
+          "ils/elles": "suivaient"
+        },
+        "Passé composé": {
+          "j'": "ai suivi",
+          "tu": "as suivi",
+          "il/elle": "a suivi",
+          "nous": "avons suivi",
+          "vous": "avez suivi",
+          "ils/elles": "ont suivi"
+        },
+        "Futur simple": {
+          "je": "suivrai",
+          "tu": "suivras",
+          "il/elle": "suivra",
+          "nous": "suivrons",
+          "vous": "suivrez",
+          "ils/elles": "suivront"
+        },
+        "Conditionnel présent": {
+          "je": "suivrais",
+          "tu": "suivrais",
+          "il/elle": "suivrait",
+          "nous": "suivrions",
+          "vous": "suivriez",
+          "ils/elles": "suivraient"
+        },
+        "Subjonctif présent": {
+          "que je": "suive",
+          "que tu": "suives",
+          "qu'il/elle": "suive",
+          "que nous": "suivions",
+          "que vous": "suiviez",
+          "qu'ils/elles": "suivent"
+        },
+        "Impératif": {
+          "tu": "suis",
+          "nous": "suivons",
+          "vous": "suivez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais suivi",
+          "tu": "avais suivi",
+          "il/elle": "avait suivi",
+          "nous": "avions suivi",
+          "vous": "aviez suivi",
+          "ils/elles": "avaient suivi"
+        }
+      }
+    },
+    {
+      "verb": "tenir",
+      "auxiliary": "avoir",
+      "past_participle": "tenu",
+      "present_participle": "tenant",
+      "tenses": {
+        "Présent": {
+          "je": "tiens",
+          "tu": "tiens",
+          "il/elle": "tient",
+          "nous": "tenons",
+          "vous": "tenez",
+          "ils/elles": "tiennent"
+        },
+        "Imparfait": {
+          "je": "tenais",
+          "tu": "tenais",
+          "il/elle": "tenait",
+          "nous": "tenions",
+          "vous": "teniez",
+          "ils/elles": "tenaient"
+        },
+        "Passé composé": {
+          "j'": "ai tenu",
+          "tu": "as tenu",
+          "il/elle": "a tenu",
+          "nous": "avons tenu",
+          "vous": "avez tenu",
+          "ils/elles": "ont tenu"
+        },
+        "Futur simple": {
+          "je": "tiendrai",
+          "tu": "tiendras",
+          "il/elle": "tiendra",
+          "nous": "tiendrons",
+          "vous": "tiendrez",
+          "ils/elles": "tiendront"
+        },
+        "Conditionnel présent": {
+          "je": "tiendrais",
+          "tu": "tiendrais",
+          "il/elle": "tiendrait",
+          "nous": "tiendrions",
+          "vous": "tiendriez",
+          "ils/elles": "tiendraient"
+        },
+        "Subjonctif présent": {
+          "que je": "tienne",
+          "que tu": "tiennes",
+          "qu'il/elle": "tienne",
+          "que nous": "tenions",
+          "que vous": "teniez",
+          "qu'ils/elles": "tiennent"
+        },
+        "Impératif": {
+          "tu": "tiens",
+          "nous": "tenons",
+          "vous": "tenez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais tenu",
+          "tu": "avais tenu",
+          "il/elle": "avait tenu",
+          "nous": "avions tenu",
+          "vous": "aviez tenu",
+          "ils/elles": "avaient tenu"
+        }
+      }
+    },
+    {
+      "verb": "travailler",
+      "auxiliary": "avoir",
+      "past_participle": "travaillé",
+      "present_participle": "travaillant",
+      "tenses": {
+        "Présent": {
+          "je": "travaille",
+          "tu": "travailles",
+          "il/elle": "travaille",
+          "nous": "travaillons",
+          "vous": "travaillez",
+          "ils/elles": "travaillent"
+        },
+        "Imparfait": {
+          "je": "travaillais",
+          "tu": "travaillais",
+          "il/elle": "travaillait",
+          "nous": "travaillions",
+          "vous": "travailliez",
+          "ils/elles": "travaillaient"
+        },
+        "Passé composé": {
+          "j'": "ai travaillé",
+          "tu": "as travaillé",
+          "il/elle": "a travaillé",
+          "nous": "avons travaillé",
+          "vous": "avez travaillé",
+          "ils/elles": "ont travaillé"
+        },
+        "Futur simple": {
+          "je": "travaillerai",
+          "tu": "travailleras",
+          "il/elle": "travaillera",
+          "nous": "travaillerons",
+          "vous": "travaillerez",
+          "ils/elles": "travailleront"
+        },
+        "Conditionnel présent": {
+          "je": "travaillerais",
+          "tu": "travaillerais",
+          "il/elle": "travaillerait",
+          "nous": "travaillerions",
+          "vous": "travailleriez",
+          "ils/elles": "travailleraient"
+        },
+        "Subjonctif présent": {
+          "que je": "travaille",
+          "que tu": "travailles",
+          "qu'il/elle": "travaille",
+          "que nous": "travaillions",
+          "que vous": "travailliez",
+          "qu'ils/elles": "travaillent"
+        },
+        "Impératif": {
+          "tu": "travaille",
+          "nous": "travaillons",
+          "vous": "travaillez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais travaillé",
+          "tu": "avais travaillé",
+          "il/elle": "avait travaillé",
+          "nous": "avions travaillé",
+          "vous": "aviez travaillé",
+          "ils/elles": "avaient travaillé"
+        }
+      }
+    },
+    {
+      "verb": "venir",
+      "auxiliary": "être",
+      "past_participle": "venu",
+      "present_participle": "venant",
+      "tenses": {
+        "Présent": {
+          "je": "viens",
+          "tu": "viens",
+          "il/elle": "vient",
+          "nous": "venons",
+          "vous": "venez",
+          "ils/elles": "viennent"
+        },
+        "Imparfait": {
+          "je": "venais",
+          "tu": "venais",
+          "il/elle": "venait",
+          "nous": "venions",
+          "vous": "veniez",
+          "ils/elles": "venaient"
+        },
+        "Passé composé": {
+          "je": "suis venu(e)",
+          "tu": "es venu(e)",
+          "il/elle": "est venu(e)",
+          "nous": "sommes venu(e)s",
+          "vous": "êtes venu(e)(s)",
+          "ils/elles": "sont venu(e)s"
+        },
+        "Futur simple": {
+          "je": "viendrai",
+          "tu": "viendras",
+          "il/elle": "viendra",
+          "nous": "viendrons",
+          "vous": "viendrez",
+          "ils/elles": "viendront"
+        },
+        "Conditionnel présent": {
+          "je": "viendrais",
+          "tu": "viendrais",
+          "il/elle": "viendrait",
+          "nous": "viendrions",
+          "vous": "viendriez",
+          "ils/elles": "viendraient"
+        },
+        "Subjonctif présent": {
+          "que je": "vienne",
+          "que tu": "viennes",
+          "qu'il/elle": "vienne",
+          "que nous": "venions",
+          "que vous": "veniez",
+          "qu'ils/elles": "viennent"
+        },
+        "Impératif": {
+          "tu": "viens",
+          "nous": "venons",
+          "vous": "venez"
+        },
+        "Plus-que-parfait": {
+          "j'": "étais venu(e)",
+          "tu": "étais venu(e)",
+          "il/elle": "était venu(e)",
+          "nous": "étions venu(e)s",
+          "vous": "étiez venu(e)(s)",
+          "ils/elles": "étaient venu(e)s"
+        }
+      }
+    },
+    {
+      "verb": "vivre",
+      "auxiliary": "avoir",
+      "past_participle": "vécu",
+      "present_participle": "vivant",
+      "tenses": {
+        "Présent": {
+          "je": "vis",
+          "tu": "vis",
+          "il/elle": "vit",
+          "nous": "vivons",
+          "vous": "vivez",
+          "ils/elles": "vivent"
+        },
+        "Imparfait": {
+          "je": "vivais",
+          "tu": "vivais",
+          "il/elle": "vivait",
+          "nous": "vivions",
+          "vous": "viviez",
+          "ils/elles": "vivaient"
+        },
+        "Passé composé": {
+          "j'": "ai vécu",
+          "tu": "as vécu",
+          "il/elle": "a vécu",
+          "nous": "avons vécu",
+          "vous": "avez vécu",
+          "ils/elles": "ont vécu"
+        },
+        "Futur simple": {
+          "je": "vivrai",
+          "tu": "vivras",
+          "il/elle": "vivra",
+          "nous": "vivrons",
+          "vous": "vivrez",
+          "ils/elles": "vivront"
+        },
+        "Conditionnel présent": {
+          "je": "vivrais",
+          "tu": "vivrais",
+          "il/elle": "vivrait",
+          "nous": "vivrions",
+          "vous": "vivriez",
+          "ils/elles": "vivraient"
+        },
+        "Subjonctif présent": {
+          "que je": "vive",
+          "que tu": "vives",
+          "qu'il/elle": "vive",
+          "que nous": "vivions",
+          "que vous": "viviez",
+          "qu'ils/elles": "vivent"
+        },
+        "Impératif": {
+          "tu": "vis",
+          "nous": "vivons",
+          "vous": "vivez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais vécu",
+          "tu": "avais vécu",
+          "il/elle": "avait vécu",
+          "nous": "avions vécu",
+          "vous": "aviez vécu",
+          "ils/elles": "avaient vécu"
+        }
+      }
+    },
+    {
+      "verb": "voir",
+      "auxiliary": "avoir",
+      "past_participle": "vu",
+      "present_participle": "voyant",
+      "tenses": {
+        "Présent": {
+          "je": "vois",
+          "tu": "vois",
+          "il/elle": "voit",
+          "nous": "voyons",
+          "vous": "voyez",
+          "ils/elles": "voient"
+        },
+        "Imparfait": {
+          "je": "voyais",
+          "tu": "voyais",
+          "il/elle": "voyait",
+          "nous": "voyions",
+          "vous": "voyiez",
+          "ils/elles": "voyaient"
+        },
+        "Passé composé": {
+          "j'": "ai vu",
+          "tu": "as vu",
+          "il/elle": "a vu",
+          "nous": "avons vu",
+          "vous": "avez vu",
+          "ils/elles": "ont vu"
+        },
+        "Futur simple": {
+          "je": "verrai",
+          "tu": "verras",
+          "il/elle": "verra",
+          "nous": "verrons",
+          "vous": "verrez",
+          "ils/elles": "verront"
+        },
+        "Conditionnel présent": {
+          "je": "verrais",
+          "tu": "verrais",
+          "il/elle": "verrait",
+          "nous": "verrions",
+          "vous": "verriez",
+          "ils/elles": "verraient"
+        },
+        "Subjonctif présent": {
+          "que je": "voie",
+          "que tu": "voies",
+          "qu'il/elle": "voie",
+          "que nous": "voyions",
+          "que vous": "voyiez",
+          "qu'ils/elles": "voient"
+        },
+        "Impératif": {
+          "tu": "vois",
+          "nous": "voyons",
+          "vous": "voyez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais vu",
+          "tu": "avais vu",
+          "il/elle": "avait vu",
+          "nous": "avions vu",
+          "vous": "aviez vu",
+          "ils/elles": "avaient vu"
+        }
+      }
+    },
+    {
+      "verb": "vouloir",
+      "auxiliary": "avoir",
+      "past_participle": "voulu",
+      "present_participle": "voulant",
+      "tenses": {
+        "Présent": {
+          "je": "veux",
+          "tu": "veux",
+          "il/elle": "veut",
+          "nous": "voulons",
+          "vous": "voulez",
+          "ils/elles": "veulent"
+        },
+        "Imparfait": {
+          "je": "voulais",
+          "tu": "voulais",
+          "il/elle": "voulait",
+          "nous": "voulions",
+          "vous": "vouliez",
+          "ils/elles": "voulaient"
+        },
+        "Passé composé": {
+          "j'": "ai voulu",
+          "tu": "as voulu",
+          "il/elle": "a voulu",
+          "nous": "avons voulu",
+          "vous": "avez voulu",
+          "ils/elles": "ont voulu"
+        },
+        "Futur simple": {
+          "je": "voudrai",
+          "tu": "voudras",
+          "il/elle": "voudra",
+          "nous": "voudrons",
+          "vous": "voudrez",
+          "ils/elles": "voudront"
+        },
+        "Conditionnel présent": {
+          "je": "voudrais",
+          "tu": "voudrais",
+          "il/elle": "voudrait",
+          "nous": "voudrions",
+          "vous": "voudriez",
+          "ils/elles": "voudraient"
+        },
+        "Subjonctif présent": {
+          "que je": "veuille",
+          "que tu": "veuilles",
+          "qu'il/elle": "veuille",
+          "que nous": "voulions",
+          "que vous": "vouliez",
+          "qu'ils/elles": "veuillent"
+        },
+        "Impératif": {
+          "tu": "veuille",
+          "nous": "veuillons",
+          "vous": "veuillez"
+        },
+        "Plus-que-parfait": {
+          "j'": "avais voulu",
+          "tu": "avais voulu",
+          "il/elle": "avait voulu",
+          "nous": "avions voulu",
+          "vous": "aviez voulu",
+          "ils/elles": "avaient voulu"
+        }
+      }
+    }
+  ]
+}

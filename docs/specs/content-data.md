@@ -94,6 +94,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_grammar_booster_fr` | `GrammarCategory.slug`, `GrammarTopic.slug` (unique per language) | `fr` |
 | `seed_discover_trivia_fr` | `TriviaTemplate(slug, language)` | `fr` |
 | `seed_dictionary_fr` | `DictionaryCache(kind="lookup", key=lemma)` | none (no column) |
+| `seed_conjugations_fr` | `DictionaryCache(kind="conjugation", language, key=infinitive)` | `fr` |
 | `import_notes` | `Note(language, note_number)` | `en` |
 
 ## 4. API contract (command-line)
@@ -104,6 +105,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_grammar_booster_fr` | `--path`, `--force`, `--reset`, `--dry-run` | Upserts categories and topics. Existing topic slugs are skipped unless `--force`. |
 | `seed_discover_trivia_fr` | `--path`, `--force`, `--dry-run` | Upserts templates. Existing slugs are skipped unless `--force`. Not wrapped in a transaction. |
 | `seed_dictionary_fr` | `--path`, `--limit N`, `--dry-run`, `--retry-failed`, `--sleep S` | One LLM call per uncached lemma |
+| `seed_conjugations_fr` | `--path`, `--force`, `--dry-run` | Caches the conjugation tables of `data/conjugations_fr.json`. Cached keys are skipped unless `--force`. No LLM call. |
 | `import_notes` | `--path`, `--force` (no-op) | One transaction. Upserts notes and replaces their words. |
 | `seed_content` | none | FR starter content. No-op if any `Topic` exists. |
 | `seed_demo_data` | none | FR topics 3-8 and 12 Discover cards. Per-topic skip by `name_fr`. |

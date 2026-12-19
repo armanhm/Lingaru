@@ -23,8 +23,8 @@ import unicodedata
 _INTENT_PATTERNS = (
     # English: remember (and its usual typos: rember, remeber, rememebr,
     # remembr; the "b" keeps out French remercier), remind, memorize,
-    # memory, don't forget / forgot.
-    r"\brem[em]{0,3}b[emb]{0,3}r",
+    # memory, don't forget / forgot. Also remenber (n for m).
+    r"\brem[emn]{0,3}b[emb]{0,3}r",
     r"\bremind",
     r"\bmemor",
     r"\bforget",
@@ -46,13 +46,13 @@ _INTENT_PATTERNS = (
     r"\bgoing forward\b",
     r"\bin (?:the )?future\b",
     # French: souviens-toi, rappelle-toi (or rapelle), retiens (or retien),
-    # n'oublie pas (or noublie), garde ca, garde en tete.
+    # n'oublie pas (or noublie), garde / gardez / garder ca, garde en tete.
     r"\bsouv(?:ien|en)",
     r"\bra?p+el",
     r"\bretien",
     r"\bret(?:enez|enir)\b",
     r"\bn?oubli",
-    r"\bgarde\b",
+    r"\bgard(?:e|ez|er)\b",
     r"\ben tete\b",
     r"\ba l'esprit\b",
     r"\bmemoi",  # memoire, memoriser is covered by \bmemor

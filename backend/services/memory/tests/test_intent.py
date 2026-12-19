@@ -33,7 +33,21 @@ def test_accents_case_and_curly_apostrophes_are_folded():
 
 
 @pytest.mark.parametrize(
-    "message", ["Je te remercie", "Je dois rembourser mon prêt", "C'est rapide", "un rapport"]
+    "message",
+    [
+        "Je te remercie",
+        "Je dois rembourser mon prêt",
+        "Le remboursement est arrivé",
+        "Il faut rembobiner la cassette",
+        "un remblai",
+        "remballer les cartons",
+        "rembourrer un coussin",
+        "C'est rapide",
+        "un rapport",
+        "Regarde ce film",
+        "Regardez la photo",
+        "la garderie ferme tôt",
+    ],
 )
 def test_false_friends_of_the_typo_patterns_have_no_intent(message):
     assert not has_memory_intent(message)

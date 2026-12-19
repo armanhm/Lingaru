@@ -2,9 +2,9 @@
 turn and persists a MemoryNote with source='assistant_detected'.
 
 Runs SYNCHRONOUSLY in the chat request. A message with no memory intent
-(see intent.py; English and French speakers only) returns at once: no AI call, no query, no log row. Otherwise
-it adds one more AI call to the turn and writes a MemoryExtractionLog audit
-row. Never raises.
+(see intent.py; English and French speakers only) returns at once: no AI
+call, no query, no log row. Otherwise it adds one more AI call to the turn
+and writes a MemoryExtractionLog audit row. Never raises.
 
 Routing: the AI pool's light job at background priority, so this thin
 classification call never takes a learner's room on a model. It still runs

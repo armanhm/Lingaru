@@ -69,6 +69,10 @@ ASK_TO_REMEMBER = [
     "for future ref, I'm left-handed",
     "In the future, call me Sam.",
     "In future answer in French.",
+    "Gardez cette info : je travaille de nuit.",
+    "Gardez ça pour plus tard, mon examen est le 3 mai.",
+    "Tu peux garder ça ? Je suis débutant.",
+    "remenber that I teach music",
 ]
 
 EVERYDAY_TURNS = [

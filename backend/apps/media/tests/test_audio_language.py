@@ -167,3 +167,17 @@ def test_tts_with_a_language_keeps_it(mock_audio, learner, asked):
 
     assert response.status_code == 200
     mock_audio.assert_called_once_with(text="mot", language=asked)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("asked", ["de", "zz"])
+@patch("apps.media.views.get_or_create_audio")
+def test_tts_rejects_an_unsupported_language(mock_audio, asked):
+    mock_audio.return_value = _clip(asked)
+    response = _client("fr").post(
+        "/api/media/tts/", {"text": "mot", "language": asked}, format="json"
+    )
+
+    assert response.status_code == 400
+    assert "language" in response.json()
+    mock_audio.assert_not_called()

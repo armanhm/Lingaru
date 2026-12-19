@@ -1859,7 +1859,34 @@
       "tenLeft": "Ten seconds left"
     },
     "back": "Back to Mini Games",
-    "comingSoonLine": "For now, try another mini game."
+    "comingSoonLine": "For now, try another mini game.",
+    "title": "Mini Games",
+    "line": "Six playful ways to sharpen your French. Quick rounds, real progress.",
+    "listLabel": "Mini games",
+    "names": {
+      "wordScramble": "Word Scramble",
+      "matchPairs": "Match Pairs",
+      "genderSnap": "Gender Snap",
+      "speedRound": "Speed Round",
+      "missingLetter": "Missing Letter",
+      "listening": "Listening Challenge"
+    },
+    "descriptions": {
+      "wordScramble": "Unscramble the letters to spell the French word",
+      "matchPairs": "Flip cards and match French with English",
+      "genderSnap": "Swipe to choose le or la, test your gender instinct",
+      "speedRound": "True or false? Race against the clock",
+      "missingLetter": "Fill in the blanks to complete the French word",
+      "listening": "Listen to the audio and type what you hear"
+    },
+    "tags": {
+      "wordScramble": "Vocabulary",
+      "matchPairs": "Memory",
+      "genderSnap": "Grammar",
+      "speedRound": "Speed",
+      "missingLetter": "Spelling",
+      "listening": "Listening"
+    }
   },
   "chat": {
     "correction": {
@@ -1957,7 +1984,8 @@
       "practice1-grammar-library": "Grammar, the library",
       "practice1-review": "Today, the review",
       "ask-agents": "Ask, the agents",
-      "ask-agent-run": "Ask, an agent's run"
+      "ask-agent-run": "Ask, an agent's run",
+      "practice2-mini-games": "Mini games, the hub"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

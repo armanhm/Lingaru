@@ -1859,7 +1859,34 @@
       "tenLeft": "Plus que dix secondes"
     },
     "back": "Retour aux mini-jeux",
-    "comingSoonLine": "En attendant, essaie un autre mini-jeu."
+    "comingSoonLine": "En attendant, essaie un autre mini-jeu.",
+    "title": "Mini-jeux",
+    "line": "Six façons de jouer pour affûter ton français. Des parties courtes, de vrais progrès.",
+    "listLabel": "Mini-jeux",
+    "names": {
+      "wordScramble": "Mots mélangés",
+      "matchPairs": "Paires à retrouver",
+      "genderSnap": "Le ou la",
+      "speedRound": "Manche express",
+      "missingLetter": "Lettre manquante",
+      "listening": "Défi d'écoute"
+    },
+    "descriptions": {
+      "wordScramble": "Remets les lettres dans l'ordre pour écrire le mot français",
+      "matchPairs": "Retourne les cartes et associe le français à l'anglais",
+      "genderSnap": "Choisis le ou la, et teste ton instinct du genre",
+      "speedRound": "Vrai ou faux ? Bats la montre",
+      "missingLetter": "Remplis les blancs pour compléter le mot français",
+      "listening": "Écoute l'audio et écris ce que tu entends"
+    },
+    "tags": {
+      "wordScramble": "Vocabulaire",
+      "matchPairs": "Mémoire",
+      "genderSnap": "Grammaire",
+      "speedRound": "Vitesse",
+      "missingLetter": "Orthographe",
+      "listening": "Écoute"
+    }
   },
   "chat": {
     "correction": {
@@ -1957,7 +1984,8 @@
       "practice1-grammar-library": "Grammaire, la bibliothèque",
       "practice1-review": "Aujourd'hui, la révision",
       "ask-agents": "Demander, les agents",
-      "ask-agent-run": "Demander, la session d'un agent"
+      "ask-agent-run": "Demander, la session d'un agent",
+      "practice2-mini-games": "Mini-jeux, l'accueil"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

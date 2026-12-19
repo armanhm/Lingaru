@@ -132,6 +132,8 @@ export default function App({ sky = null }) {
           <Route path="topics/:id" element={<Surface sky><TopicDetail /></Surface>} />
           <Route path="our-notes" element={<Surface sky><OurNotes /></Surface>} />
           <Route path="grammar" element={<Surface sky><GrammarHub /></Surface>} />
+          {/* Practice 2's pages: the mini-games hub on the Library pattern, on the sky. */}
+          <Route path="mini-games" element={<Surface sky><MiniGames /></Surface>} />
           <Route path="assistant" element={<Surface sky fill><Assistant /></Surface>} />
           {/* An agent's run, on the Chat pattern as the Assistant is. */}
           <Route path="agents/:slug" element={<Surface sky fill><AgentRun /></Surface>} />
@@ -157,7 +159,6 @@ export default function App({ sky = null }) {
           {/* The rest keep the padded column inside the sheet: one plain
              Surface for the group. */}
           <Route element={<Surface><ColumnPage /></Surface>}>
-            <Route path="mini-games" element={<MiniGames />} />
             <Route path="mini-games/word-scramble" element={<WordScramble />} />
             <Route path="mini-games/match-pairs" element={<MatchPairs />} />
             <Route path="mini-games/gender-snap" element={<GenderSnap />} />

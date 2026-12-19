@@ -18,6 +18,7 @@ import { DEFAULT_STATE, PATTERN_SCREENS, PLACE_SCREENS, SCREENS, STATE_MESSAGE, 
 import { READ_SCREENS } from "../places/read";
 import { TODAY_FR } from "../fixtures/core";
 import { PRACTICE_SCREENS } from "../places/practice";
+import { PRACTICE2_SCREENS } from "../places/practice2";
 
 const frontend = join(import.meta.dirname, "../../..");
 
@@ -106,6 +107,22 @@ describe("the UI kit", () => {
     for (const lng of ["en", "fr"]) {
       expect(i18n.exists(`kit.screens.${id}`, { lng }), `${lng} ${id}`).toBe(true);
     }
+  });
+
+  it.each(PRACTICE2_SCREENS.map((s) => [s.id]))("the Practice 2 frame %s has a name in both locales", (id) => {
+    for (const lng of ["en", "fr"]) {
+      expect(i18n.exists(`kit.screens.${id}`, { lng }), `${lng} ${id}`).toBe(true);
+    }
+  });
+
+  it("PLACE_SCREENS holds the Practice 2 frames", () => {
+    expect(PLACE_SCREENS).toEqual(expect.arrayContaining(PRACTICE2_SCREENS));
+  });
+
+  it("the mini-games frame shows the six games on the fixtures", async () => {
+    render(<FrameApp route="/mini-games" initial={DEFAULT_STATE} />);
+    const list = await screen.findByRole("list", { name: "Mini games" }, { timeout: 4000 });
+    expect(within(list).getAllByRole("link")).toHaveLength(6);
   });
 
   it.each(PLACE_SCREENS.map((s) => [s.id, s.route]))("the place frame %s renders its page",async (_id, route) => {

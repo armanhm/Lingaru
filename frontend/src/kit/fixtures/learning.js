@@ -1,6 +1,6 @@
 // The mistake journal count, the flashcards due and the word of the day.
 
-const WORDS = {
+export const WORDS = {
   fr: {
     french: "la bibliothèque",
     english: "library",

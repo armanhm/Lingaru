@@ -1,0 +1,64 @@
+{
+  "session_id": 41,
+  "section": "CE",
+  "cefr_level": "B1",
+  "mode": "practice",
+  "time_limit_seconds": 0,
+  "exercises": [
+    {
+      "id": 301,
+      "title": "Le samedi de Lucie",
+      "section": "CE",
+      "cefr_level": "B1",
+      "instructions_fr": "Lis le texte, puis réponds aux questions.",
+      "instructions_en": "Read the text, then answer the questions.",
+      "content": {
+        "text_fr": "Le samedi matin, Lucie traverse le pont pour aller au marché de la place. Elle y achète du pain à la boulangerie du coin et quelques prunes pour la tarte du soir.\n\nAu retour, elle croise son voisin, Malik, qui attend le bus devant la gare. Il porte un grand parapluie, car le ciel est gris depuis l'aube.\n\nLes deux amis bavardent un moment de la fête du quartier. Elle aura lieu dimanche prochain, dans le jardin de la bibliothèque, si la pluie s'arrête.\n\nMalik propose d'apporter des chaises et Lucie promet de préparer deux tartes. Ils se quittent en riant, un peu inquiets pour le temps.",
+        "questions": [
+          {
+            "prompt": "Que fait Lucie le samedi matin ?",
+            "options": [
+              "Elle va au marché de la place et achète du pain et des prunes",
+              "Elle prend le bus devant la gare pour aller travailler dans une autre ville",
+              "Elle prépare des tartes dans la cuisine de la bibliothèque",
+              "Elle aide Malik à porter des chaises dans le jardin"
+            ]
+          },
+          {
+            "prompt": "Pourquoi Malik porte-t-il un parapluie ?",
+            "options": [
+              "Parce qu'il pleut très fort",
+              "Parce que le ciel est gris depuis l'aube",
+              "Parce que le soleil est trop chaud",
+              "Parce qu'il veut l'offrir à Lucie"
+            ]
+          }
+        ]
+      },
+      "time_limit_seconds": 0
+    },
+    {
+      "id": 302,
+      "title": "Un avis du quartier",
+      "section": "CE",
+      "cefr_level": "B1",
+      "instructions_fr": "Lis l'avis, puis réponds à la question.",
+      "instructions_en": "Read the notice, then answer the question.",
+      "content": {
+        "text_fr": "Avis aux habitants : la bibliothèque du quartier sera fermée mardi et mercredi pour des travaux. Les livres empruntés peuvent être rendus jeudi sans retard.",
+        "questions": [
+          {
+            "prompt": "Quand peut-on rendre les livres sans retard ?",
+            "options": [
+              "Mardi",
+              "Mercredi",
+              "Jeudi",
+              "Dimanche"
+            ]
+          }
+        ]
+      },
+      "time_limit_seconds": 0
+    }
+  ]
+}

@@ -762,6 +762,7 @@
     "pendingNote": "This is a private build. Sign-ups are reviewed by hand to keep the experience focused.",
     "unreachable": "Lingaru could not reach the server. Your session is still open.",
     "otherAccount": "Sign in with another account",
+    "stillUnreachable": "Still out of reach. Try again in a moment.",
     "backToSignIn": "Back to sign in",
     "logout": "Log out"
   },

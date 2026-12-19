@@ -43,8 +43,11 @@ const SESSION_OWNER = "lingaru:session-owner";
 // sessionStorage holds per-learner state (exam and grammar session payloads,
 // the resume link). It records whose it is: when a different learner signs in
 // on the same tab it is cleared first, while the same learner signing back in
-// after an expiry keeps it. Unowned storage (no record yet) is kept and
-// claimed. Silent when storage is unavailable.
+// after an expiry keeps it. Silent when storage is unavailable.
+// Trade-off: storage with no owner yet (a tab from before this record
+// existed) is kept and claimed by whoever signs in first. That spares a
+// learner's exam in progress across the change, at the cost of one window
+// where another learner on the same tab could inherit it.
 function claimSessionStorage(me) {
   if (me?.id == null) return;
   try {
@@ -70,6 +73,7 @@ export function AuthProvider({ children }) {
   const [bootFailed, setBootFailed] = useState(false);
 
   const [retrying, setRetrying] = useState(false);
+  const [retryFailed, setRetryFailed] = useState(false);
   const retryingRef = useRef(false);
 
   const loadMe = useCallback(
@@ -81,15 +85,17 @@ export function AuthProvider({ children }) {
           setUser(res.data);
           setBootFailed(false);
           detectTimezone(res.data, (timezone) => setUser((u) => (u ? { ...u, timezone } : u)));
+          return "ok";
         })
         .catch((err) => {
           if (isAuthFailure(err)) {
             localStorage.removeItem("access_token");
             localStorage.removeItem("refresh_token");
             setBootFailed(false);
-          } else {
-            setBootFailed(true);
+            return "refused";
           }
+          setBootFailed(true);
+          return "failed";
         })
         .finally(() => setLoading(false)),
     [],
@@ -101,15 +107,20 @@ export function AuthProvider({ children }) {
 
   // Tries the boot call again after a failure. The notice stays on screen
   // meanwhile (`retrying`), so focus is not lost; a second call while one is
-  // running is ignored.
+  // running is ignored. `retryFailed` drives the notice's polite live line,
+  // the only signal a screen reader gets that the retry did not work; it is
+  // cleared when the next retry starts.
   const retryBoot = useCallback(() => {
     if (retryingRef.current) return Promise.resolve();
     retryingRef.current = true;
     setRetrying(true);
-    return loadMe().finally(() => {
-      retryingRef.current = false;
-      setRetrying(false);
-    });
+    setRetryFailed(false);
+    return loadMe()
+      .then((outcome) => setRetryFailed(outcome === "failed"))
+      .finally(() => {
+        retryingRef.current = false;
+        setRetrying(false);
+      });
   }, [loadMe]);
 
   // While the server is out of reach, try again as soon as the device is
@@ -158,13 +169,14 @@ export function AuthProvider({ children }) {
     }
     setUser(null);
     setBootFailed(false);
+    setRetryFailed(false);
   };
 
   const refreshUser = () =>
     client.get("/users/me/").then((res) => setUser(res.data));
 
   return (
-    <AuthContext.Provider value={{ user, loading, bootFailed, retrying, retryBoot, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, bootFailed, retrying, retryFailed, retryBoot, login, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

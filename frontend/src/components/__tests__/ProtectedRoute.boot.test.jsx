@@ -76,6 +76,25 @@ describe("the notice when the server could not be reached", () => {
     expect(retry()).not.toHaveAttribute("aria-disabled");
   });
 
+  it("says politely that a retry failed, and clears that line when the next retry starts", async () => {
+    renderApp();
+    await notice();
+    const status = screen.getByRole("status");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toHaveTextContent("");
+
+    client.get.mockRejectedValueOnce(offline());
+    await userEvent.click(retry());
+    expect(await screen.findByText("Still out of reach. Try again in a moment.")).toBe(screen.getByRole("status"));
+
+    const pending = deferred();
+    client.get.mockReturnValueOnce(pending.promise);
+    await userEvent.click(retry());
+    expect(screen.getByRole("status")).toHaveTextContent("");
+    await act(async () => pending.reject(offline()));
+    expect(screen.getByRole("status")).toHaveTextContent("Still out of reach. Try again in a moment.");
+  });
+
   it("shows the page once a retry succeeds", async () => {
     renderApp();
     await notice();
@@ -115,5 +134,8 @@ describe("the notice when the server could not be reached", () => {
     renderApp();
     await notice();
     expect(screen.getByRole("button", { name: "Te connecter avec un autre compte" })).toBeInTheDocument();
+    client.get.mockRejectedValueOnce(offline());
+    await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+    expect(await screen.findByText("Toujours hors d'atteinte. Réessaie dans un instant.")).toBeInTheDocument();
   });
 });

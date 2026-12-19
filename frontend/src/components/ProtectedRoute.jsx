@@ -4,7 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { Button } from "./ui";
 
 export default function ProtectedRoute({ children }) {
-  const { user, loading, bootFailed, retrying, retryBoot, logout } = useAuth();
+  const { user, loading, bootFailed, retrying, retryFailed, retryBoot, logout } = useAuth();
   const { t } = useTranslation();
   const location = useLocation();
 
@@ -40,6 +40,10 @@ export default function ProtectedRoute({ children }) {
             {t("auth.otherAccount")}
           </Button>
         </div>
+        {/* Stays mounted so the polite line is announced when it fills. */}
+        <p role="status" aria-live="polite" className="m-0 mt-3 min-h-5 text-small text-fg-2">
+          {retryFailed ? t("auth.stillUnreachable") : ""}
+        </p>
       </div>
     );
   }

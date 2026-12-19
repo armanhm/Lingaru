@@ -38,7 +38,7 @@ The hub at `/mini-games` (`MiniGames.jsx`) lists the six games as tiles on the L
 
 | Game (route) | Mechanic | Data request | Default length | Controls |
 |---|---|---|---|---|
-| **Word Scramble** (`/mini-games/word-scramble`) | Rebuild the word from shuffled letter tiles; the leading article is stripped and shown as a hint. Has a per-word countdown. | `count=rounds, single_word` | 8 words, 30 s each | Type letters, Backspace, Enter/Space for next, or the letter tiles (buttons in the tab order, #113) |
+| **Word Scramble** (`/mini-games/word-scramble`) | Rebuild the word from shuffled letter tiles; the leading article is stripped and shown as a hint. Has a per-word countdown. The answer slots and the tiles are sized from the letter count and the card's width (`tileLayout` in `lib/games.js`): 44 px when the word fits, never below 28 px for up to 10 letters or 32 px beyond, and a word that cannot fit one line splits into balanced lines, both rows alike. | `count=rounds, single_word` | 8 words, 30 s each | Type letters, Backspace, Enter/Space for next, or the letter tiles (buttons in the tab order, #113) |
 | **Match Pairs** (`/mini-games/match-pairs`) | Memory grid of French and English cards. A preview shows all cards, then they flip face-down. Timed (elapsed clock). | `count=pairs, single_word` | 6 pairs, 3 s preview | The cards are buttons (Tab, Enter or a click); Esc leaves |
 | **Gender Snap** (`/mini-games/gender-snap`) | Swipe or arrow-key a noun: right = masculine (le), left = feminine (la). Swipe threshold 60 px. | `count=rounds, single_word, gendered` | 10 words | The le and la buttons, keys 1 and 2, ←/→, or a swipe |
 | **Speed Round** (`/mini-games/speed-round`) | True or false: is the shown translation correct? About 40% of questions show a wrong translation borrowed from another word. A 3-2-1 countdown, then one global timer. | `count=questions*2, single_word` (server caps at 20) | 12 questions, 45 s | The buttons, keys 1 and 2, ←/F = false, →/T/V = true |
@@ -130,4 +130,5 @@ When `count=1` the response is a bare object; otherwise it is an array. Completi
 
 - Speed Round requests `questions × 2` words, but the server caps at 20, so `speed_round_questions` above 20 always fails with "Not enough vocabulary".
 - Each game's round still exists twice, once in the page and once in its inline widget (the rules themselves are shared in `lib/games.js`).
-- The empty letter slots in Word Scramble and the blank fields in Missing Letter are outlined in the glass edge colour, like every field in the app; its contrast against day glass has not been checked for WCAG 1.4.11 (3:1 for a control's edge).
+- The rest of the app's fields keep the shared glass edge (`--glass-edge`), below 3:1 against glass; the word games' letter circles and blanks have their own edge (`GAME_EDGE` in `components/games/styles.js`, the ink at 50 % by day and 40 % at night, gated at 3:1 in the token tests). Whether the shared edge should follow is the owner's choice.
+- Missing Letter's word row wraps where the card ends (a long word can leave a short last line); only Word Scramble balances its lines (`tileLayout`).

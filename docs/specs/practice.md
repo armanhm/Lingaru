@@ -152,7 +152,7 @@ None.
 | # | Item |
 |---|------|
 | D-1 | The answer endpoint does not verify that `question_id` belongs to the session's lesson, so a session can collect answers (and score, and XP) from other lessons. |
-| D-2 | `quiz/start/` and `quiz/random-lesson/` are not filtered by `target_language`; a learner can be served a quiz in the other language. |
+| D-2 | Resolved (#90): `quiz/start/` and `quiz/random-lesson/` only use lessons in the learner's `target_language`. A lesson in the other language answers like a missing one (400 `{"lesson_id": ["Lesson not found."]}` on start, 404 when no lesson is left to pick). |
 | D-3 | Completion is not atomic: two concurrent completions of one session can both award XP. |
 | D-4 | Two concurrent answers to the same question can surface the unique-constraint violation as a server error instead of `400`. |
 | D-5 | Accent and one-typo tolerance also applies to `conjugation` and gender-sensitive questions, where the accent or ending is the skill being tested. Intent unclear. |

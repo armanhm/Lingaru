@@ -27,7 +27,8 @@ class GrammarCategory(models.Model):
     """Top-level taxonomy: Tenses, Pronouns, Articles, etc."""
 
     name = models.CharField(max_length=100)
-    slug = models.SlugField(unique=True, max_length=120)
+    # Unique per language (see Meta), so English can reuse a French slug.
+    slug = models.SlugField(max_length=120)
     description = models.TextField(blank=True, default="")
     icon = models.CharField(max_length=10, blank=True, default="")  # emoji
     order = models.PositiveIntegerField(default=0)
@@ -42,6 +43,11 @@ class GrammarCategory(models.Model):
         db_table = "grammar_categories"
         verbose_name_plural = "grammar categories"
         ordering = ["order", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["slug", "language"], name="unique_grammar_category_slug_per_language"
+            ),
+        ]
 
     def __str__(self):
         return self.name
@@ -52,7 +58,8 @@ class GrammarTopic(models.Model):
 
     category = models.ForeignKey(GrammarCategory, on_delete=models.CASCADE, related_name="topics")
     title = models.CharField(max_length=200)
-    slug = models.SlugField(max_length=200, unique=True)
+    # Unique per language (see Meta), so English can reuse a French slug.
+    slug = models.SlugField(max_length=200)
     cefr_level = models.CharField(max_length=2, choices=CEFR_CHOICES, default="A2")
     summary = models.CharField(max_length=300, blank=True, default="")  # one-liner
     explanation = models.TextField()  # markdown
@@ -75,6 +82,11 @@ class GrammarTopic(models.Model):
     class Meta:
         db_table = "grammar_topics"
         ordering = ["category__order", "order", "cefr_level"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["slug", "language"], name="unique_grammar_topic_slug_per_language"
+            ),
+        ]
 
     def __str__(self):
         return f"[{self.cefr_level}] {self.title}"

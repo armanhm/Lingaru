@@ -25,8 +25,8 @@ logger = logging.getLogger(__name__)
 ANSWERING = 0
 
 
-def pick_quiz_lesson(topic_name: str | None) -> Lesson | None:
-    """Pick a random lesson that has questions.
+def pick_quiz_lesson(topic_name: str | None, language: str) -> Lesson | None:
+    """Pick a random lesson in the language that has questions.
 
     If topic_name is provided, filter by topic name (case-insensitive
     partial match against name_en or name_fr). Returns None if no
@@ -35,7 +35,8 @@ def pick_quiz_lesson(topic_name: str | None) -> Lesson | None:
     # select_related: the async handler reads lesson.topic.name_en, and a lazy
     # FK load on the event loop raises SynchronousOnlyOperation.
     lessons = (
-        Lesson.objects.select_related("topic")
+        Lesson.objects.filter(language=language)
+        .select_related("topic")
         .annotate(question_count=Count("questions"))
         .filter(question_count__gt=0)
     )
@@ -125,7 +126,7 @@ async def quiz_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     args = context.args
     topic_name = " ".join(args) if args else None
 
-    lesson = await sync_to_async(pick_quiz_lesson)(topic_name)
+    lesson = await sync_to_async(pick_quiz_lesson)(topic_name, user.target_language)
     if lesson is None:
         topic_msg = f' for topic "{topic_name}"' if topic_name else ""
         await update.message.reply_text(f"No quiz available{topic_msg}. Try /quiz without a topic!")

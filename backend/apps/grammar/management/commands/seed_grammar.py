@@ -1098,11 +1098,11 @@ class Command(BaseCommand):
             spec = categories[slug]
             cat_map[slug], _ = GrammarCategory.objects.update_or_create(
                 slug=slug,
+                language="fr",
                 defaults={
                     "name": spec["name"],
                     "icon": spec.get("icon", ""),
                     "order": spec.get("order", 0),
-                    "language": "fr",
                 },
             )
 
@@ -1113,6 +1113,7 @@ class Command(BaseCommand):
                 index, lesson = json_topics[t["slug"]]
                 topic, created = GrammarTopic.objects.get_or_create(
                     slug=t["slug"],
+                    language="fr",
                     defaults={
                         "category": category,
                         "title": lesson["title"],
@@ -1122,16 +1123,15 @@ class Command(BaseCommand):
                         "formula": lesson.get("formula", ""),
                         "examples": lesson.get("examples", []),
                         "order": index * 10,
-                        "language": "fr",
                     },
                 )
             else:
                 topic, created = GrammarTopic.objects.update_or_create(
                     slug=t["slug"],
+                    language="fr",
                     defaults={
                         "category": category,
                         "order": t["order"],
-                        "language": "fr",
                         **{field: t[field] for field in LESSON_FIELDS},
                     },
                 )

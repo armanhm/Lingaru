@@ -18,7 +18,14 @@ from .serializers import (
     SRSReviewSerializer,
     SRSSaveWordSerializer,
 )
-from .services import can_save_words, get_due_cards, review_card, save_word, saved_words
+from .services import (
+    can_save_words,
+    get_due_cards,
+    mistakes_in_language,
+    review_card,
+    save_word,
+    saved_words,
+)
 
 # Most words one saved-words question may ask about, and the longest word it reads.
 SAVED_WORDS_MAX = 200
@@ -131,9 +138,11 @@ class MistakeListView(generics.ListAPIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get_queryset(self):
-        qs = MistakeEntry.objects.filter(
-            user=self.request.user,
-        ).select_related("question")
+        qs = (
+            MistakeEntry.objects.filter(user=self.request.user)
+            .filter(mistakes_in_language(self.request.user.target_language))
+            .select_related("question")
+        )
 
         # Optional filters
         mistake_type = self.request.query_params.get("type")
@@ -174,7 +183,7 @@ class LessonCompleteView(APIView):
         from apps.content.models import Lesson
 
         try:
-            lesson = Lesson.objects.get(pk=lesson_id)
+            lesson = Lesson.objects.get(pk=lesson_id, language=request.user.target_language)
         except Lesson.DoesNotExist:
             return Response({"detail": "Lesson not found."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -233,7 +242,7 @@ class TopicProgressView(APIView):
         from apps.content.models import Topic
 
         try:
-            topic = Topic.objects.get(pk=topic_id)
+            topic = Topic.objects.get(pk=topic_id, language=request.user.target_language)
         except Topic.DoesNotExist:
             return Response({"detail": "Topic not found."}, status=status.HTTP_404_NOT_FOUND)
 

@@ -55,9 +55,8 @@ Ordering: `order`, `cefr_level`.
 
 ### `ExamSession` (`exam_prep_sessions`)
 
-- Fields: `user` FK (cascade), `section`, `cefr_level`, `mode` (`practice` or `mock`), `started_at`, `completed_at` (null), `score` Float (null), `max_score` Float (null), `time_limit_seconds`.
+- Fields: `user` FK (cascade), `section`, `cefr_level`, `mode` (`practice` or `mock`), `started_at`, `completed_at` (null), `score` Float (null), `max_score` Float (null), `time_limit_seconds`, `language` Char(8) (fr or en, default fr, indexed; set from the learner's `target_language` at start).
 - Ordering: `-started_at`.
-- No `language`.
 
 ### `ExamResponse` (`exam_prep_responses`)
 
@@ -67,9 +66,8 @@ Ordering: `order`, `cefr_level`.
 
 ### `ExamProgress` (`exam_prep_progress`)
 
-- Fields: `user` FK, `section`, `best_score_pct` Float, `sessions_completed`, `estimated_cefr_level`, `updated_at`.
-- Unique `(user, section)`.
-- No `language`.
+- Fields: `user` FK, `section`, `best_score_pct` Float, `sessions_completed`, `estimated_cefr_level`, `updated_at`, `language` Char(8) (fr or en, default fr, indexed; the completed session's language).
+- Unique `(user, section, language)`.
 
 ## 4. API contract
 
@@ -121,7 +119,7 @@ Base path `/api/exam-prep/`. Every endpoint requires `IsAuthenticated`. None are
 | D-3 | Session scoring is not idempotent: responses are not unique per `(session, exercise, question_index)`. The completion percentage uses the sum of answered `max_score` rather than `session.max_score`. Completion awards base XP even with zero responses. |
 | D-4 | Completion is allowed while EE/EO responses are still `pending`, and the score is never recomputed after grading finishes. |
 | D-5 | `respond` does not check that the exercise belongs to the session's section or level. |
-| D-6 | `ExamSession` and `ExamProgress` have no `language`, so FR and EN progress are merged. |
+| D-6 | Resolved (#90): `ExamSession` and `ExamProgress` carry `language` (migrations `exam_prep.0006` and `0007`), and the hub and history read only the learner's language. |
 | D-7 | Resolved (#117): the never-written `ExamProgress.exercises_completed` was dropped. |
 | D-8 | CO audio is generated synchronously at session start and is hard-coded to French TTS. |
 | D-9 | Exercise content is Python literals in two seed commands with duplicated logic, and edits do not update existing rows (`get_or_create`). Content plan Phase 4 (`data/exam_prep_fr.json`) is not started. |

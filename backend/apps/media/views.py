@@ -155,7 +155,10 @@ class DictationStartView(APIView):
 
     def get(self, request):
         # Pick a random vocabulary item that has an example sentence
-        vocab = random_row(Vocabulary.objects.exclude(example_sentence=""))
+        language = request.user.target_language
+        vocab = random_row(
+            Vocabulary.objects.filter(language=language).exclude(example_sentence="")
+        )
 
         if vocab is None:
             return Response(
@@ -164,7 +167,7 @@ class DictationStartView(APIView):
             )
 
         sentence = vocab.example_sentence
-        clip = get_or_create_audio(text=sentence, language="fr")
+        clip = get_or_create_audio(text=sentence, language=language)
 
         return Response({
             "sentence_id": vocab.id,

@@ -8,6 +8,7 @@ import { sendChatMessage, getConversation } from "../api/assistant";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import AudioPlayButton from "../components/AudioPlayButton";
 import QuizBlock, { splitChatMessage } from "../components/QuizBlock";
+import MessageBlocks from "../components/blocks/MessageBlocks";
 import { GLASS_FOCUS, cx } from "../components/ui";
 import { PageState } from "../components/patterns";
 import { Bubble, CHAT_PAGE, ChatSideList, ChatThread, Composer } from "../components/patterns/chat";
@@ -33,7 +34,7 @@ const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion:
 
 const TIP_LINK = cx("rounded-sm text-accent-strong underline underline-offset-4", GLASS_FOCUS);
 
-/* One message of the run: the learner's text, or the agent's markdown and quizzes. */
+/* One message of the run: the learner's text, or the agent's markdown, quizzes and structured blocks. */
 function RunMessage({ msg, agentName }) {
   const { t } = useTranslation();
   const isUser = msg.role === "user";
@@ -46,6 +47,14 @@ function RunMessage({ msg, agentName }) {
         speech ? (
           <div className="glass-control rounded-full">
             <AudioPlayButton text={speech} size="xs" />
+          </div>
+        ) : null
+      }
+      footer={
+        // As on the Assistant: cards under the bubble, on the sheet fill they were drawn for.
+        !isUser && Array.isArray(msg.blocks) && msg.blocks.length > 0 ? (
+          <div className="glass-sheet mt-2 w-full rounded-2xl px-2 pb-2">
+            <MessageBlocks blocks={msg.blocks} />
           </div>
         ) : null
       }
@@ -165,6 +174,7 @@ export default function AgentRun() {
         role: "assistant",
         content: res.data.reply,
         provider: res.data.provider,
+        blocks: Array.isArray(res.data.blocks) ? res.data.blocks : [],
       }]);
       setConversationId(res.data.conversation_id);
     } catch (err) {

@@ -69,7 +69,7 @@ sequenceDiagram
     CV->>BL: extract_blocks(content)
     BL-->>CV: (prose, blocks)
     CV->>DB: insert Message(role=assistant, content=prose, blocks, provider, tokens_used)
-    Note over CV: once the part not sent passes CHAT_SUMMARY_TRIGGER_TOKENS, queues assistant.summarize_conversation on commit
+    Note over CV: once the window was cut or this reply fills it, queues assistant.summarize_conversation on commit
     opt LINGARU_MEMORY_ENABLED
         CV->>MEM: maybe_extract_note(user, message, prose)
         Note over MEM: second LLM call (light job), may save a MemoryNote
@@ -155,7 +155,7 @@ Nothing about a check is logged but the message id and an error type name.
 | `LINGARU_MEMORY_ENABLED` (default `False`) | Learner-context injection and post-turn note extraction ([Memory](Memory.md)) |
 | `RAG_TOP_K` (5), `RAG_MIN_SIMILARITY` (0.3) | Document retrieval ([Documents and RAG](Documents-and-RAG.md)) |
 | `CHAT_HISTORY_MAX_TOKENS` (6000) | The history one turn sends (web chat, voice chat, the bot), the rolling summary included; approximate tokens (characters / 4). The newest learner message is always sent. |
-| `CHAT_SUMMARY_TRIGGER_TOKENS` (1500), `CHAT_SUMMARY_INPUT_MAX_TOKENS` (4000), `CHAT_SUMMARY_MAX_TOKENS` (400) | When the rolling summary is refreshed, how much of the older part one refresh reads, and its longest length |
+| `CHAT_SUMMARY_TRIGGER_TOKENS` (1500), `CHAT_SUMMARY_INPUT_MAX_TOKENS` (4000), `CHAT_SUMMARY_MAX_TOKENS` (400) | The room a refresh leaves free in the window (it summarises ahead, so the chat grows by about this much between refreshes), how much one refresh reads, and the summary's longest length |
 | `CHAT_DOCUMENTS_MAX_TOKENS` (1600), `CHAT_LEARNER_CONTEXT_MAX_TOKENS` (600) | Caps on the excerpts (whole excerpts, most relevant first) and on the LEARNER CONTEXT block in the system prompt |
 | `User.target_language`, `User.mode` | Prompt language, and whether the block instruction and the agentic footer are added |
 | `User.correct_chat_messages` (default `True`) | Whether the learner's typed messages are checked for mistakes |
@@ -182,7 +182,7 @@ Nothing about a check is logged but the message id and an error type name.
 
 - Voice chat transcribes and synthesises in the learner's `target_language`. It does not use agents, RAG or memory.
 - Image queries ignore conversation history and do not parse blocks.
-- The history window counts approximate tokens (characters / 4), not a provider's tokenizer. A conversation summarised for the first time after it grew long keeps a recap of only the newest part of what is not sent (`CHAT_SUMMARY_INPUT_MAX_TOKENS`).
+- The history window counts approximate tokens (characters / 4), not a provider's tokenizer. A conversation summarised for the first time after it grew long keeps a recap of only the newest part of what is not sent (`CHAT_SUMMARY_INPUT_MAX_TOKENS`). In steady state, at most about one exchange is briefly neither sent nor summarised, between the turn that cuts the window and its refresh.
 - `extract_blocks` strips blocks from `content`, so later turns cannot see the quizzes or widgets the assistant already emitted.
 - The user message and a new conversation are saved before the LLM call. A 503 leaves a turn with no reply.
 - The conversation list uses `annotate(Count)`, which drops `Meta.ordering`, so the list order is not guaranteed.

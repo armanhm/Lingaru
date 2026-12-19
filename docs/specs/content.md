@@ -19,8 +19,8 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-5 | Lesson detail returns the lesson with its topic stub, vocabulary, grammar rules, reading texts, questions and video (or `null`) using a bounded number of queries. |
 | FR-6 | Random vocabulary returns up to 20 random words; optional filters keep single words of 3+ characters or gendered (`m`/`f`) nouns only. |
 | FR-7 | Staff and superusers can attach or replace a YouTube video on a lesson. The video is processed asynchronously and its `status` moves `pending -> processing -> ready | failed`. |
-| FR-8 | Video processing stores the French transcript (required) and the English transcript (optional), extracts 5-10 vocabulary items, 3-5 expressions and 5-8 questions via the LLM, and replaces any previously extracted items. |
-| FR-9 | Video-generated questions are marked with a `"[VIDEO] "` prompt prefix and are replaced, not duplicated, on reprocessing. |
+| FR-8 | Video processing stores the transcript in the lesson's language (required; captions in that language, manual or auto-generated) and the other language's transcript (optional), extracts 5-10 vocabulary items, 3-5 expressions and 5-8 questions via the LLM, and replaces any previously extracted items. |
+| FR-9 | Video-generated questions are marked with a `"[VIDEO] "` prompt prefix and are replaced, not duplicated, on reprocessing, and carry the lesson's `language`. |
 | FR-10 | Non-staff users get `403` when attaching a video. |
 
 ## 3. Data model
@@ -200,7 +200,7 @@ Language-scoped.
 
 ### Celery task `content.process_video_lesson(video_lesson_id)`
 
-Defined in `apps/content/tasks.py` (`bind=True`, `max_retries=2`). Triggered by `LessonVideoView.post` and by `VideoLessonAdmin.save_model` when the URL is new or changed. Not scheduled by beat.
+Defined in `apps/content/tasks.py` (`bind=True`, `max_retries=3`). Triggered by `LessonVideoView.post` and by `VideoLessonAdmin.save_model` when the URL is new or changed. Not scheduled by beat.
 
 ### Management commands
 
@@ -229,10 +229,10 @@ Defined in `apps/content/tasks.py` (`bind=True`, `max_retries=2`). Triggered by 
 | # | Item |
 |---|------|
 | D-1 | Resolved (#90 and its follow-up): `LessonVideoView` GET is a 404 for a lesson in another language. POST (staff only, to attach a video) accepts a lesson in either language on purpose, since staff manage both, and the video takes the lesson's `language`. |
-| D-2 | The video task does not copy `lesson.language` to generated `Question` rows (they default to `fr`), and the transcript language and LLM prompt are fixed to French, so a video on an English lesson fails without French captions. (`VideoLesson.language` follows the lesson since the #90 follow-up.) |
-| D-3 | The video task deletes and re-creates rows one by one outside a transaction; a failure part-way leaves partial content. |
-| D-4 | Permanent transcript errors (captions disabled, video unavailable) are retried like transient errors, and the status flips between `failed` and `processing` during retries. |
-| D-5 | The allowed question-type list in `tasks.py` duplicates `Question.TYPE_CHOICES`. |
+| D-2 | Resolved (#97): the video task processes a video in its lesson's language (captions, prompt, and the `language` of the generated `Question` rows), with an English prompt beside the French one. Each field holds its own language in both prompts: `french` and `expression_fr` are French, `english` and `expression_en` are English (the frontend reads them by name). Regional caption tracks (`en-GB`, `fr-CA`) match their language. |
+| D-3 | Resolved (#97): replacement runs in one `transaction.atomic` with `bulk_create`; a failure part-way leaves the previous content intact, and a re-run replaces the video's generated rows. |
+| D-4 | Resolved (#97): permanent errors (`no_captions`, `captions_disabled`, `video_unavailable`, `bad_url`, `bad_reply`, `internal_error`) set `failed` with that fixed reason code in `error_message` and are not retried. Transient ones (network, provider 5xx or rate limit, pool exhausted) retry through Celery up to 3 times (60, 120, 240 s); status stays `processing` meanwhile and becomes `failed` (`fetch_failed` or `ai_unavailable`) only when the retries run out. |
+| D-5 | Resolved (#97): the task reads the allowed question types from `Question.TYPE_CHOICES`. |
 | D-6 | `RandomVocabularyView` returns an object for `count=1` and a list otherwise; non-numeric or negative `count` yields a server error instead of `400`. |
 | D-7 | About 6,000 lines of content are Python literals in four seed commands with duplicated helpers (`_topic_exists`, `_bulk_vocab`, `_bulk_questions`) that insert row by row; only `seed_topics_fr` uses JSON data. |
 | D-8 | `seed_content` skips if any topic exists, so it is skipped after `seed_content_en` or `seed_conjugations` has run. |

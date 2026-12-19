@@ -15,7 +15,7 @@ from .keys import GEMINI_VOICE
 
 logger = logging.getLogger(__name__)
 
-# The model is settings.GEMINI_TTS_MODEL (a preview name by default).
+# The model is settings.GEMINI_TTS_MODEL.
 
 # A slow or stuck API call fails after this long (milliseconds); the service
 # then falls back to gTTS and starts its Gemini cooldown.
@@ -33,16 +33,35 @@ class GeminiTTSNoAudio(RuntimeError):
     """The reply carried no audio (a safety block, for example)."""
 
 
+def _is_contract_error(exc: errors.APIError) -> bool:
+    message = exc.message or ""
+    if exc.code == 400 and exc.status == "INVALID_ARGUMENT":
+        return "Unknown name" in message or "Cannot find field" in message
+    return exc.code == 404 and exc.status == "NOT_FOUND"
+
+
 def is_provider_outage(exc: BaseException) -> bool:
     """True for a failure on Gemini's side, not tied to the text asked for:
     quota or rate limit (429, RESOURCE_EXHAUSTED), a 5xx, a timeout or a
-    connection error. A 4xx such as a safety block or an invalid request, a
-    reply without audio, or anything else is False.
+    connection error. A request the API cannot accept whatever the text is (a
+    400 INVALID_ARGUMENT naming an unknown field, a 404 for the model) is a
+    configuration problem that repeats on every call, so it counts too (one
+    WARNING, error type and status only). A 4xx such as a safety block or an
+    invalid request, a reply without audio, or anything else is False.
     """
     if isinstance(exc, errors.ServerError):
         return True
     if isinstance(exc, errors.APIError):
-        return exc.code == 429 or exc.status == "RESOURCE_EXHAUSTED"
+        if exc.code == 429 or exc.status == "RESOURCE_EXHAUSTED":
+            return True
+        if _is_contract_error(exc):
+            logger.warning(
+                "Gemini TTS rejects the request (check API version and model): %s %s",
+                type(exc).__name__,
+                exc.status,
+            )
+            return True
+        return False
     return isinstance(exc, (*_TRANSPORT_ERRORS, TimeoutError, ConnectionError))
 
 
@@ -76,12 +95,14 @@ def _parse_sample_rate(mime_type: str) -> int:
 
 
 class GeminiTTSProvider(BaseTTSProvider):
-    """Text-to-speech using Google Gemini 2.5 Flash TTS preview."""
+    """Text-to-speech using Google Gemini TTS (v1beta API)."""
 
     def __init__(self):
         self._client = genai.Client(
             api_key=settings.GEMINI_API_KEY,
-            http_options=types.HttpOptions(timeout=TIMEOUT_MS),
+            # Gemini TTS is served on v1beta only; the SDK default (v1) answers
+            # 400 "Unknown name speechConfig" for every request.
+            http_options=types.HttpOptions(api_version="v1beta", timeout=TIMEOUT_MS),
         )
 
     def synthesize(self, text: str, language: str) -> TTSResult:

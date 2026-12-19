@@ -41,12 +41,16 @@ function YouTubeEmbed({ videoId, title }) {
   );
 }
 
-function TranscriptPanel({ transcriptFr, transcriptEn }) {
+function TranscriptPanel({ transcriptFr, transcriptEn, learnsEnglish }) {
   const { t } = useTranslation();
-  const [lang, setLang] = useState("fr");
+  // Open on the language being learned; fall back to the one that exists.
+  const wanted = learnsEnglish ? "en" : "fr";
+  const [picked, setPicked] = useState(null);
+  const lang = picked || (wanted === "en" ? (transcriptEn ? "en" : "fr") : transcriptFr ? "fr" : "en");
+  const setLang = setPicked;
   const text = lang === "fr" ? transcriptFr : transcriptEn;
 
-  if (!transcriptFr) return null;
+  if (!transcriptFr && !transcriptEn) return null;
 
   const tab = (code, label) => (
     <button
@@ -68,7 +72,7 @@ function TranscriptPanel({ transcriptFr, transcriptEn }) {
       <div className="flex items-center justify-between">
         <h3 className="m-0 text-body font-semibold text-fg">{t("lesson.video.transcript")}</h3>
         <div className="flex">
-          {tab("fr", t("lesson.video.french"))}
+          {transcriptFr && tab("fr", t("lesson.video.french"))}
           {transcriptEn && tab("en", t("lesson.video.english"))}
         </div>
       </div>
@@ -133,6 +137,18 @@ function VideoExpressionEntry({ expr, learnsEnglish }) {
   );
 }
 
+// Reason codes the video task stores in error_message (#97).
+const ERROR_CODES = [
+  "no_captions",
+  "captions_disabled",
+  "video_unavailable",
+  "bad_url",
+  "bad_reply",
+  "internal_error",
+  "fetch_failed",
+  "ai_unavailable",
+];
+
 const STATUS_ICON = { pending: InfoIcon, processing: SpinnerIcon, failed: ErrorIcon };
 
 function StatusBanner({ status, errorMessage }) {
@@ -141,11 +157,18 @@ function StatusBanner({ status, errorMessage }) {
 
   const key = STATUS_ICON[status] ? status : "pending";
   const Icon = STATUS_ICON[key];
-  const message = key === "failed" ? errorMessage || t("lesson.video.failed") : t(`lesson.video.${key}`);
+  // A stored code gets translated text; older rows hold free text, shown as is.
+  const isCode = ERROR_CODES.includes(errorMessage);
+  const message =
+    key === "failed"
+      ? isCode
+        ? t(`lesson.video.errors.${errorMessage}`)
+        : errorMessage || t("lesson.video.failed")
+      : t(`lesson.video.${key}`);
   const lower = (errorMessage || "").toLowerCase();
-  const isYouTubeBlock = ["datacenter", "ip block", "requestblocked", "ipblocked", "rate limit"].some((w) =>
-    lower.includes(w),
-  );
+  const isYouTubeBlock =
+    errorMessage === "fetch_failed" ||
+    ["datacenter", "ip block", "requestblocked", "ipblocked", "rate limit"].some((w) => lower.includes(w));
 
   return (
     <div role={key === "failed" ? "alert" : "status"} className="border-l-2 border-line-strong pl-4">
@@ -268,7 +291,9 @@ export default function VideoSection({ video, lessonId, isStaff, lessonQuestionC
 
         <StatusBanner status={status} errorMessage={error_message} />
 
-        {isReady && transcript_fr && <TranscriptPanel transcriptFr={transcript_fr} transcriptEn={transcript_en} />}
+        {isReady && (transcript_fr || transcript_en) && (
+          <TranscriptPanel transcriptFr={transcript_fr} transcriptEn={transcript_en} learnsEnglish={learnsEnglish} />
+        )}
 
         {isReady && hasVocab && (
           <div>

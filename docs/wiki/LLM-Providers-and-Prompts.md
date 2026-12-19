@@ -198,4 +198,4 @@ All of these are read through `python-decouple` in `config/settings/base.py`, so
 - Each request builds a new pool, but the providers (and their HTTP connections) are shared across requests (`shared_provider`).
 - The limits are typed in by hand and can drift from the providers' real limits.
 - The LLM cache helper lives in `apps/dictionary/cache.py`, not in `services/llm/cache.py` as the design spec described.
-- The embedding default is `gemini-embedding-2` at 768 dimensions (`text-embedding-004` was retired on 2026-01-14). The TTS default (`gemini-2.5-flash-preview-tts`, setting `GEMINI_TTS_MODEL`) should be checked against Google's current model list. Chunks record their embedding model; see [Documents and RAG](Documents-and-RAG.md) before changing it.
+- The embedding default is `gemini-embedding-2` at 768 dimensions (`text-embedding-004` was retired on 2026-01-14). The TTS default is `gemini-3.8-flash-tts` (setting `GEMINI_TTS_MODEL`; the 2.5 preview shuts down on 2027-01-30), and TTS needs the `v1beta` API. Chunks record their embedding model; see [Documents and RAG](Documents-and-RAG.md) before changing it.

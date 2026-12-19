@@ -66,7 +66,7 @@ describe("MyNotesPublic", () => {
     expect(within(meta).getByText("Shared by camille")).toBeInTheDocument();
     const tags = within(sheet).getByRole("list", { name: en.myNotes.public.tagsLabel });
     expect(within(tags).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["#participe", "#b1"]);
-    expect(within(sheet).getByRole("heading", { level: 3, name: "Avec avoir" })).toBeInTheDocument();
+    expect(await within(sheet).findByRole("heading", { level: 3, name: "Avec avoir" })).toBeInTheDocument();
     expect(within(sheet).getByText("avant").tagName).toBe("STRONG");
     // The note's own headings sit under its title: one h1 on the page.
     expect(screen.getAllByRole("heading", { level: 1 })).toEqual([title]);

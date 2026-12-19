@@ -178,7 +178,7 @@ describe("Discover", () => {
     await renderPage();
     const g = card("Le subjonctif");
     await userEvent.click(within(g).getByRole("button", { name: "More details" }));
-    expect(within(g).getByText("il faut que", { selector: "strong" })).toBeInTheDocument();
+    expect(await within(g).findByText("il faut que", { selector: "strong" })).toBeInTheDocument();
     expect(within(g).getByText("il faut que + subjonctif")).toBeInTheDocument();
     expect(within(g).getByText("Il faut que tu viennes.")).toHaveAttribute("lang", "fr");
     expect(within(g).getByText("Il faut que je parte.")).toBeInTheDocument();

@@ -18,6 +18,10 @@ class UserStats(models.Model):
     class Meta:
         db_table = "gamification_user_stats"
         verbose_name_plural = "User stats"
+        indexes = [
+            # Leaderboard order (-total_xp, user_id) and the rank count (total_xp > n).
+            models.Index(fields=["-total_xp", "user"], name="stats_xp_user_idx"),
+        ]
 
     def __str__(self):
         return f"{self.user.username}, {self.total_xp} XP (level {self.level})"
@@ -37,6 +41,10 @@ class XPTransaction(models.Model):
     class Meta:
         db_table = "gamification_xp_transactions"
         ordering = ["-created_at"]
+        indexes = [
+            # XP history and the weekly insights: one learner's newest first.
+            models.Index(fields=["user", "-created_at"], name="xp_user_created_idx"),
+        ]
         constraints = [
             # source_id is the idempotency key: one award per (user, activity, unit).
             # Awards without a source_id are repeatable by design.

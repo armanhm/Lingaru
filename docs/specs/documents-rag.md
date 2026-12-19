@@ -61,8 +61,9 @@ Ordering `-uploaded_at`.
 | `chunk_index` | PositiveIntegerField | 0-based |
 | `page_number` | PositiveIntegerField, null | not populated |
 | `embedding` | JSONField list[float] | default `[]`; 768 floats for `text-embedding-004` |
+| `embedding_model` | CharField(100), blank | the `GEMINI_EMBEDDING_MODEL` that produced `embedding`; blank for chunks made before the field (migration `0002`) |
 
-Ordering `chunk_index`. There is no vector index and no record of which embedding model produced each vector.
+Ordering `chunk_index`. There is no vector index. Retrieval compares only chunks whose `embedding_model` is the current `GEMINI_EMBEDDING_MODEL` or blank, and `rank_chunks` skips any vector whose length differs from the query's.
 
 Documents carry no `language` discriminator. Retrieval is scoped by user only.
 
@@ -121,4 +122,4 @@ In `config/settings/local.py`, `CELERY_TASK_ALWAYS_EAGER=True`, so the task runs
 - The upload response reflects the pre-processing state even when processing ran synchronously.
 - The document list (`annotate(Count)`) does not apply `Meta.ordering` (Django drops model ordering in GROUP BY queries), so its order is unspecified.
 - `services/rag/tests/test_embedder.py` targets the legacy `google.generativeai` API and fails against the current `genai.Client` implementation. It is not run in CI because `pytest.ini` has `testpaths = apps`.
-- The embedding model is not recorded per chunk, so changing `GEMINI_EMBEDDING_MODEL` requires re-embedding everything. The default model should be checked against Google's deprecation schedule.
+- The default embedding model (`models/text-embedding-004`) is unconfirmed against Google's current model list. Vectors from two models are not comparable. Before changing `GEMINI_EMBEDDING_MODEL`: first label the blank (pre-field) chunks with the old model name, then re-embed every chunk with the new model in batches (for example a management command that reads `content`, calls `embed_batch` and writes `embedding` and `embedding_model` together). Until a chunk is re-embedded, retrieval skips it rather than comparing it.

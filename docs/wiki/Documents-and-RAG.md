@@ -29,7 +29,7 @@ flowchart LR
 |---|---|
 | Document | One uploaded file owned by a user, with a `processed` flag and an optional `processing_error`. |
 | Chunk | A fixed-size character window of the extracted text, plus its embedding vector. |
-| Embedding | A Gemini `text-embedding-004` vector (768 floats). Documents use task type `RETRIEVAL_DOCUMENT` and queries use `RETRIEVAL_QUERY`. |
+| Embedding | A Gemini `text-embedding-004` vector (768 floats). Documents use task type `RETRIEVAL_DOCUMENT` and queries use `RETRIEVAL_QUERY`. Each chunk records the model in `embedding_model` (blank for chunks made before the field). |
 | Context | Up to `RAG_TOP_K` excerpts formatted as `[Excerpt i from "<title>"]:\n<content>`, joined by blank lines. |
 | `rag_used` | Boolean in the chat response. True when context was injected for this turn. |
 
@@ -103,7 +103,7 @@ Both are registered in admin.
 - Run the service tests explicitly: `python -m pytest services/rag`. They are outside `pytest.ini`'s `testpaths`.
 - Upload tests run noticeably slower when no broker is reachable, because `.delay()` retries the connection before the view falls back to synchronous processing. Setting `CELERY_TASK_ALWAYS_EAGER=True` in test settings avoids this.
 - **Reprocess a document:** delete its chunks first (`DocumentChunk.objects.filter(document=...).delete()`), then call `process_document(id)`. The pipeline does not clear old chunks.
-- **Changing the embedding model:** all existing chunks must be re-embedded, because the model is not recorded per chunk.
+- **Changing the embedding model:** vectors from two models are not comparable. Retrieval skips chunks recorded with another model, so after a change those chunks give no context until re-embedded. Label the blank (pre-field) chunks with the old model name first, then re-embed in batches.
 
 ## Known gaps
 

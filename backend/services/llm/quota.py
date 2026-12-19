@@ -4,7 +4,7 @@ Increments go through cache.add + cache.incr/decr so they stay atomic on Redis,
 which web and Celery share.
 
 When the cache is down the pool fails open: nothing is counted or parked and
-every model looks free, so learners still get answers (spec FR-8b).
+every model looks free, so learners still get answers (spec FR-8f).
 """
 
 import functools

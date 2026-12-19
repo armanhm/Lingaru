@@ -192,9 +192,9 @@ All of these are read through `python-decouple` in `config/settings/base.py`, so
 
 ## Known gaps
 
-- Counters live in the cache. If the cache is cleared, they start again from zero.
-- Pools and SDK clients are rebuilt on every call, so connections are not reused.
+- Counters live in the cache. If the cache is cleared, they start again from zero. If the cache is down, the pool fails open: it sends without counting or parking and logs the outage once.
+- Each request builds a new pool, but the providers (and their HTTP connections) are shared across requests (`shared_provider`).
 - The limits are typed in by hand and can drift from the providers' real limits.
 - JSON output parsing is duplicated across about seven modules. Native JSON mode is not used; the `check` function rejects bad JSON instead.
 - The LLM cache helper lives in `apps/dictionary/cache.py`, not in `services/llm/cache.py` as the design spec described.
-- Default models (`gemini-2.0-flash`, `text-embedding-004`, `gemini-2.5-flash-preview-tts`) should be checked against Google's current deprecation schedule.
+- The embedding default (`text-embedding-004`) and the TTS default (`gemini-2.5-flash-preview-tts`, setting `GEMINI_TTS_MODEL`) should be checked against Google's current model list. Chunks record their embedding model; see [Documents and RAG](Documents-and-RAG.md) before changing it.

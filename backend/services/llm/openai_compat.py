@@ -53,11 +53,15 @@ class OpenAICompatibleProvider(BaseProvider):
         system_prompt: str,
         *,
         timeout: float | None = None,
+        json: bool = False,
     ) -> LLMResponse:
         body = {
             "model": self.model,
             "messages": [{"role": "system", "content": system_prompt}, *messages],
         }
+        if json:
+            # JSON mode: the reply is one valid JSON object. The prompt must say JSON.
+            body["response_format"] = {"type": "json_object"}
         message, usage = self._read(self._post(body, _timeout(timeout)))
         try:
             content = message["content"]

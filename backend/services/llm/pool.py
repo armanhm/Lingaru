@@ -80,9 +80,14 @@ class AIPool:
         self._provider_for = provider_for
         self._providers: dict[str, BaseProvider] = {}
 
-    def generate(self, messages: list[dict], system_prompt: str) -> LLMResponse:
+    def generate(
+        self, messages: list[dict], system_prompt: str, *, json: bool = False
+    ) -> LLMResponse:
+        """A text reply. json=True asks each model for native JSON output (an
+        object) where it has it; the prompt must still ask for JSON."""
+
         def send(provider, msgs, system, timeout):
-            return provider.generate(msgs, system, timeout=timeout)
+            return provider.generate(msgs, system, timeout=timeout, json=json)
 
         return self._run(messages, system_prompt, send, needs_image=False, needs_tools=False)
 

@@ -599,6 +599,36 @@ describe("Assistant: earlier messages (#79)", () => {
     expect(within(log()).getByText("Oui, prends un parapluie.")).toBeInTheDocument();
   });
 
+  it("lets the next chat load its own earlier messages when the learner moves on mid-load", async () => {
+    const user = userEvent.setup();
+    let finishA;
+    api.getConversation.mockImplementation((id, page) => {
+      if (id === 3 && page?.before) return new Promise((resolve) => { finishA = resolve; });
+      if (id === 2) {
+        return Promise.resolve({
+          data: { id, messages: structuredClone(THREADS[2]), has_more: !page?.before, next_before: page?.before ? null : 5 },
+        });
+      }
+      return Promise.resolve({ data: { id, messages: structuredClone(NEWEST), has_more: true, next_before: 11 } });
+    });
+    renderPage();
+    await within(log()).findByText("Oui, prends un parapluie.");
+    await user.click(await earlier());
+
+    const side = screen.getByRole("navigation", { name: en.assistant.recentSessions });
+    await user.click(within(side).getByRole("button", { name: "Au café" }));
+    await within(log()).findByText("Tout de suite !");
+
+    const button = await earlier();
+    expect(button).toBeEnabled();
+    expect(button).not.toHaveAttribute("aria-busy", "true");
+    // The first chat's late answer changes nothing here.
+    finishA({ data: { id: 3, messages: structuredClone(OLDER), has_more: false, next_before: null } });
+    await user.click(button);
+    expect(api.getConversation).toHaveBeenLastCalledWith(2, { before: 5 });
+    expect(within(log()).queryByText("Quel temps fait-il ?")).toBeNull();
+  });
+
   it("has its label in French too", () => {
     expect(fr.assistant.earlier.show).toBe("Afficher les messages précédents");
     expect(fr.assistant.earlier.failed).toMatch(/précédents/);

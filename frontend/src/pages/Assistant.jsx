@@ -241,6 +241,9 @@ export default function Assistant() {
     threadRef.current += 1;
     const thread = threadRef.current;
     openingRef.current = thread;
+    // A load of earlier messages still on its way belongs to the chat being left.
+    setLoadingEarlier(false);
+    setEarlierError(false);
     try {
       const res = await getConversation(id);
       if (thread !== threadRef.current) return;

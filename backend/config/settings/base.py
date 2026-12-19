@@ -171,9 +171,10 @@ GEMINI_MODEL = config("GEMINI_MODEL", default="gemini-3.1-flash-lite")
 GEMINI_EMBEDDING_MODEL = config("GEMINI_EMBEDDING_MODEL", default="models/gemini-embedding-2")
 # Vector size asked on every embed call (the model's own default is 3072).
 GEMINI_EMBEDDING_DIMENSIONS = config("GEMINI_EMBEDDING_DIMENSIONS", default=768, cast=int)
-# Text-to-speech (services/tts/gemini_provider.py). Still a preview name;
-# set GEMINI_TTS_MODEL to move to a stable model without a code change.
-GEMINI_TTS_MODEL = config("GEMINI_TTS_MODEL", default="gemini-2.5-flash-preview-tts")
+# Text-to-speech (services/tts/gemini_provider.py). The stable successor of
+# gemini-2.5-flash-preview-tts, which Google shuts down on 30 January 2027
+# (gemini-3.8-flash-lite-tts is the cheaper option).
+GEMINI_TTS_MODEL = config("GEMINI_TTS_MODEL", default="gemini-3.8-flash-tts")
 # Longest text, without markdown, one TTS clip reads. /api/media/tts/ answers
 # 400 above it; voice chat speaks the first sentences that fit (issue #89).
 # The frontend splits long text into 1000-character requests
@@ -314,9 +315,10 @@ RETENTION_PRONUNCIATION_AUDIO_DAYS = config(
 # TTS clips not played for this long.
 RETENTION_TTS_UNUSED_DAYS = config("RETENTION_TTS_UNUSED_DAYS", default=90, cast=int)
 
-# Celery Beat schedule
+# Celery Beat schedule. Every crontab below is in UTC.
 from celery.schedules import crontab  # noqa: E402
 
+CELERY_TIMEZONE = "UTC"
 CELERY_BEAT_SCHEDULE = {
     # Hourly: builds sessions for learners whose local time is 03:00-05:59.
     "core-build-due-sessions": {
@@ -348,9 +350,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "media.prune_tts_cache",
         "schedule": crontab(hour=5, minute=5),
     },
+    # Daily Discover feed (word, grammar, trivia per active language), 03:15 UTC.
     "generate-daily-discover-feed": {
         "task": "discover.generate_daily_feed",
-        "schedule": 86400.0,  # every 24 hours (in seconds)
+        "schedule": crontab(hour=3, minute=15),
     },
     # Real-news pipeline runs twice a day at 07:00 and 19:00 UTC.
     # Each run pulls ~10 fresh RSS items and rewrites them at B1-B2.

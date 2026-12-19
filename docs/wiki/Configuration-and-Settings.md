@@ -106,14 +106,18 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `REDIS_URL` | `base.py` | `redis://localhost:6379/0` | Cache backend; default for the Celery URLs. |
 | `CELERY_BROKER_URL` | `base.py` | `REDIS_URL` | Celery broker. |
 | `CELERY_RESULT_BACKEND` | `base.py` | `REDIS_URL` | Celery result store. |
+| `REDIS_PASSWORD` | `docker-compose.yml` | none (required in compose) | Redis `requirepass`. Compose builds the three Redis URLs from it and they override `.env` in Docker. Not read by Django. |
+| `WEB_CONCURRENCY` | gunicorn (compose) | `3` | Gunicorn worker count. |
+| `CELERY_CONCURRENCY` | `docker-compose.yml` | `2` | Celery worker processes. |
+| `POSTGRES_MEM_LIMIT`, `REDIS_MEM_LIMIT`, `DJANGO_MEM_LIMIT`, `CELERY_MEM_LIMIT`, `BEAT_MEM_LIMIT`, `BOT_MEM_LIMIT`, `NGINX_MEM_LIMIT` | `docker-compose.yml` | 768m, 192m, 640m, 640m, 160m, 256m, 64m | Per-service memory cap. The matching `*_CPUS` variables set the CPU share (1.0, 0.5, 1.0, 1.0, 0.25, 0.5, 0.5). See [Resource limits](Deployment-and-Operations.md#resource-limits). |
 | `TELEGRAM_BOT_TOKEN` | `base.py` -> `apps/bot/bot.py` | empty | Required for the `bot` service; `run_bot` exits with an error if empty. |
 | `GEMINI_API_KEY` | `base.py` | empty | Enables the Gemini models in the AI pool, embeddings. |
 | `GEMINI_MODEL` | `base.py` | `gemini-3.1-flash-lite` | Renames the API model name of the `gemini-3.1-flash-lite` pool model. |
 | `GEMINI_EMBEDDING_MODEL` | `base.py` | `models/gemini-embedding-2` | RAG embeddings. Changing it leaves older chunks unsearchable until re-embedded. |
 | `GEMINI_EMBEDDING_DIMENSIONS` | `base.py` | `768` | Vector size asked on every embed call. |
-| `GEMINI_TTS_MODEL` | `base.py` | `gemini-2.5-flash-preview-tts` | Gemini text-to-speech model (a preview name). |
+| `GEMINI_TTS_MODEL` | `base.py` | `gemini-3.8-flash-tts` | Gemini text-to-speech model, the stable successor of `gemini-2.5-flash-preview-tts` (shut down by Google on 2027-01-30). |
 | `TTS_MAX_CHARS` | `base.py` | `1000` | Longest text (without markdown) one TTS clip reads. `POST /api/media/tts/` answers 400 above it; voice chat speaks the sentences that fit. The frontend splits long text into 1000-character requests (`frontend/src/lib/splitForTts.js`), so keep it at 1000 or more. See [Audio, TTS and STT](Audio-TTS-STT.md). |
-| `TTS_GEMINI_COOLDOWN_SECONDS` | `base.py` | `3600` | After a provider-side Gemini TTS failure (quota or rate limit (429, `RESOURCE_EXHAUSTED`), a 5xx, a timeout or a connection error) the service skips Gemini this long and serves a cached clip of either voice (Gemini first) and makes new ones with gTTS. Other errors fall back to gTTS for that request only. `0` turns it off. |
+| `TTS_GEMINI_COOLDOWN_SECONDS` | `base.py` | `3600` | After a provider-side Gemini TTS failure (quota or rate limit (429, `RESOURCE_EXHAUSTED`), a 5xx, a timeout or a connection error, or an API contract error: a 400 `INVALID_ARGUMENT` naming an unknown field, a 404 for the model) the service skips Gemini this long and serves a cached clip of either voice (Gemini first) and makes new ones with gTTS. Other errors fall back to gTTS for that request only. `0` turns it off. |
 | `RETENTION_BATCH_SIZE` | `base.py` | `500` | Rows per batch in the retention prunes. |
 | `RETENTION_DISCOVER_CARD_DAYS` | `base.py` | `30` | Days after its expiry a Discover card is deleted. `0` turns the prune off (same for every `RETENTION_*_DAYS`). See [Retention](Deployment-and-Operations.md#retention). |
 | `RETENTION_MEMORY_LOG_DAYS` | `base.py` | `30` | Days a memory extraction log is kept, unless it records a note that still exists. |
@@ -157,6 +161,8 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 
 ### Beat schedule (`CELERY_BEAT_SCHEDULE` in `base.py`)
 
+`CELERY_TIMEZONE` is `UTC`: every crontab below is a UTC time.
+
 | Entry | Task | Schedule | Args |
 |-------|------|----------|------|
 | `core-build-due-sessions` | `core.build_due_sessions` | `crontab(minute=5)` (hourly) | none |
@@ -166,7 +172,7 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `memory-prune-extraction-logs` | `memory.prune_extraction_logs` | `crontab(hour=4, minute=55)` UTC | none |
 | `media-prune-pronunciation-audio` | `media.prune_pronunciation_audio` | `crontab(hour=5, minute=0)` UTC | none |
 | `media-prune-tts-cache` | `media.prune_tts_cache` | `crontab(hour=5, minute=5)` UTC | none |
-| `generate-daily-discover-feed` | `discover.generate_daily_feed` | Every 86400 s (interval counted from when beat starts, not a fixed clock time) | none |
+| `generate-daily-discover-feed` | `discover.generate_daily_feed` | `crontab(hour=3, minute=15)` UTC | none |
 | `fetch-real-news-morning` | `discover.fetch_real_news_pipeline` | `crontab(hour=7, minute=0)` UTC | `max_total=10` |
 | `fetch-real-news-evening` | `discover.fetch_real_news_pipeline` | `crontab(hour=19, minute=0)` UTC | `max_total=10` |
 
@@ -176,13 +182,13 @@ These are the only periodic jobs. There is no streak-rollover or cache warm-up j
 
 Full deploy and operations detail: [Deployment and Operations](Deployment-and-Operations.md).
 
-`backend/Dockerfile` builds one image (`python:3.12-slim`, `pip install -r requirements.txt`, copies `backend/` to `/app` and `data/` to `/data`). Compose runs it as:
+`backend/Dockerfile` builds one multi-stage image (`python:3.12-slim-trixie`; the hashed lock `requirements.txt` is installed in a builder stage and only the virtualenv, `backend/` as `/app` and `data/` as `/data` reach the runtime stage, which runs as the non-root user `app`). Compose runs it as:
 
 | Service | Command |
 |---------|---------|
-| `django` | `migrate` -> `collectstatic --noinput` -> `gunicorn config.wsgi:application --workers 3` |
-| `celery` | `celery -A config worker -l info` |
-| `celery-beat` | `celery -A config beat -l info` |
+| `django` | `collectstatic --noinput` -> `gunicorn config.wsgi:application` (`WEB_CONCURRENCY` workers, default 3). Migrations run once from the deploy workflow |
+| `celery` | `celery -A config worker -l info --concurrency=$CELERY_CONCURRENCY` (default 2) |
+| `celery-beat` | `celery -A config beat -l info -s /tmp/celerybeat-schedule` |
 | `bot` | `python manage.py run_bot` |
 
 ## Working on it
@@ -191,15 +197,12 @@ Full deploy and operations detail: [Deployment and Operations](Deployment-and-Op
 - **Add a periodic job:** define a `@shared_task(name="app.task_name")` in `apps/<app>/tasks.py`, then add an entry to `CELERY_BEAT_SCHEDULE` in `config/settings/base.py`.
 - **Run tasks without a worker:** use `config.settings.local` (eager mode).
 - **Tests:** `cd backend && pytest` uses `config.settings.test` from `pytest.ini` (`testpaths = apps`). CI runs `manage.py check`, `makemigrations --check --dry-run`, then pytest with coverage. See [Testing and CI](Testing-and-CI.md).
-- **Dependencies:** a single `backend/requirements.txt` with version ranges. It includes test tooling (`pytest`, `pytest-django`, `pytest-cov`, `factory-boy`, `pytest-asyncio`).
+- **Dependencies:** `backend/requirements.in` holds the runtime ranges; `backend/requirements-dev.txt` includes it and adds the test tooling (`pytest`, `pytest-django`, `pytest-cov`, `factory-boy`, `pytest-asyncio`); `backend/requirements.txt` (compiled from `requirements.in` by pip-compile) pins everything with hashes for the image. Install `requirements-dev.txt` to work on the code. To refresh the lock see [Updating the dependency lock](Deployment-and-Operations.md#updating-the-dependency-lock).
 
 ## Known gaps
 
-- The daily Discover feed runs on a 24 h interval from beat start, not at a fixed hour.
 - No Celery task time limits are configured for long LLM-backed tasks.
 - `RAG_CHUNK_SIZE` and `RAG_CHUNK_OVERLAP` are defined but unused.
 - `prod.py` reads its variables with `os.environ` while `base.py` uses decouple, so prod-only vars are not picked up from a bare `.env` outside Compose.
 - `dev.py` and `local.py` overlap and their difference is not documented in the files.
 - Tests run on SQLite while production runs PostgreSQL.
-- `backend/celerybeat-schedule` (the beat state file) is not in `.gitignore`.
-- Test tooling ships in the production image because there is no separate dev requirements file.

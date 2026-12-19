@@ -126,12 +126,10 @@ Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnrea
 | `conversation` | Default tutor (FR: patient B1-B2 tutor; EN: "Claire") | prose | `ChatView`, `VoiceChatView`, bot |
 | `grammar_correction` | Correct a text and list errors | prose | `ChatView` |
 | `grammar_explanation` | Explain a grammar point (under 200 words) | prose | `ChatView`, agents with that mode |
-| `rag_conversation` | Conversation prompt plus a `{context}` slot for document excerpts | prose | `ChatView` when RAG finds context |
 | `image_query` | Read text in an image, translate it, explain it | prose | `ImageQueryView`, bot |
 | `roleplay_*` (10) | hotel, airport, bank, school, job_interview, restaurant, doctor, market, train, pharmacy | prose, in character | `ChatView` |
 | `exam_ee_grading` | Writing exam grader, score /20 | strict JSON | `apps/exam_prep/tasks.py` |
 | `exam_eo_grading` | Speaking exam grader (from a transcript), score /20 | strict JSON | `apps/exam_prep/tasks.py` |
-| `news_generator` | Generate a B1-B2 news article plus vocab, expressions and grammar points | JSON | `apps/discover/services.py` |
 
 The EN JSON prompts reuse the FR key names "for compatibility" (`article_fr`, `example_fr`, `feedback_fr`), so downstream parsers stay the same.
 
@@ -141,7 +139,7 @@ Other prompt sources outside this file:
 |---|---|---|
 | Agent personas | `Agent.system_prompt` / `system_prompt_en` (DB, seeded) | [Agents](Agents.md) |
 | Structured-blocks instruction | `apps/agents/prompts.py` | [Agentic Blocks](Agentic-Blocks.md) |
-| Agentic-mode footer | `apps/assistant/agentic_prompt.py` | [Agentic Blocks](Agentic-Blocks.md) |
+| Block instruction, documents section, agentic-mode footer | `apps/assistant/prompt_parts.py`, composed by `apps/assistant/system_prompt.py` | [Agentic Blocks](Agentic-Blocks.md) |
 | Learner context block | built by `services/memory/context.py` | [Memory](Memory.md) |
 | Memory extractor | `services/memory/prompts.py` | [Memory](Memory.md) |
 | Dictionary lookup and conjugation | `apps/dictionary/views.py` | Dictionary |
@@ -162,7 +160,7 @@ Every caller that expects JSON reads the reply with `services/llm/json_reply.py`
 
 It looks at the whole reply, then inside each code fence (any tag), then at each bracketed span that opens outside any other one (at most 200, each decoded on its own, so a reply full of brackets stays linear), and takes the first value of the expected type. JSON must be strict: a trailing comma, NaN or Infinity, a very deep nest or a cut-off reply is rejected, and an object is never pulled out of a broken one. A quote or an unmatched bracket in the prose before the JSON can hide it. With `expect=dict`, a list holding exactly one object gives that object (JSON mode sometimes wraps it).
 
-Callers: dictionary lookup, conjugation and seed, exam EE/EO grading, YouTube transcript extraction, notes quiz (`expect=list`), discover news adaptation and synthetic news, the memory extractor, the session writer, and practice and chat marking. `apps/assistant/blocks.py` is separate: it pulls a trailing ```blocks fence out of a prose chat reply and salvages broken items one by one.
+Callers: dictionary lookup, conjugation and seed, exam EE/EO grading, YouTube transcript extraction, notes quiz (`expect=list`), discover news adaptation, the memory extractor, the session writer, and practice and chat marking. `apps/assistant/blocks.py` is separate: it pulls a trailing ```blocks fence out of a prose chat reply and salvages broken items one by one.
 
 **Native JSON mode.** `AIPool.generate(messages, system_prompt, json=True)` asks each model for JSON output: Gemini gets `response_mime_type="application/json"`, OpenAI-compatible providers get `response_format={"type": "json_object"}`. Gemma models on the Gemini API ignore the flag. JSON mode gives an object, so the notes quiz (a JSON array) does not use it. The prompt must still ask for JSON: Groq answers JSON mode with a 400 when no message holds the word "json", so the OpenAI-compatible provider sends `response_format` only when a message says it.
 
@@ -199,4 +197,4 @@ All of these are read through `python-decouple` in `config/settings/base.py`, so
 - Each request builds a new pool, but the providers (and their HTTP connections) are shared across requests (`shared_provider`).
 - The limits are typed in by hand and can drift from the providers' real limits.
 - The LLM cache helper lives in `apps/dictionary/cache.py`, not in `services/llm/cache.py` as the design spec described.
-- The embedding default is `gemini-embedding-2` at 768 dimensions (`text-embedding-004` was retired on 2026-01-14). The TTS default (`gemini-2.5-flash-preview-tts`, setting `GEMINI_TTS_MODEL`) should be checked against Google's current model list. Chunks record their embedding model; see [Documents and RAG](Documents-and-RAG.md) before changing it.
+- The embedding default is `gemini-embedding-2` at 768 dimensions (`text-embedding-004` was retired on 2026-01-14). The TTS default is `gemini-3.8-flash-tts` (setting `GEMINI_TTS_MODEL`; the 2.5 preview shuts down on 2027-01-30), and TTS needs the `v1beta` API. Chunks record their embedding model; see [Documents and RAG](Documents-and-RAG.md) before changing it.

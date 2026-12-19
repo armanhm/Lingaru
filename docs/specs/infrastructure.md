@@ -176,7 +176,7 @@ Invariants:
 
 | Job | Where | Schedule |
 |---|---|---|
-| `discover.generate_daily_feed` | celery-beat, then celery | every 86400s |
+| `discover.generate_daily_feed` | celery-beat, then celery | 03:15 UTC |
 | `discover.fetch_real_news_pipeline` (`max_total=10`) | celery-beat, then celery | 07:00 and 19:00 UTC |
 | `documents.process_document` | celery, on upload | on demand |
 | `exam_prep.grade_response` | celery, on EE/EO submit | on demand |
@@ -203,15 +203,15 @@ Invariants:
 | D-3 | Only `bot` has a restart policy; other services do not come back after a host reboot. |
 | D-4 | Backups cover Postgres only and stay on the same host; there is no restore test. |
 | D-5 | The backup and restore scripts hardcode database and role `lingaru` rather than reading `DB_NAME` / `DB_USER`. |
-| D-6 | No compose-level log rotation, resource limits, or healthchecks for app containers. |
+| D-6 | Resolved: json-file log rotation, memory and CPU caps, and healthchecks (all but `bot`) are in `docker-compose.yml`. |
 | D-7 | Images are built on the production host; nothing is published to a registry. |
 | D-8 | `VITE_SENTRY_*` is not supplied to the nginx image build, so frontend Sentry is off in production. `SENTRY_RELEASE` is not stamped by the deploy. |
 | D-9 | Resolved: `testpaths` covers `apps`, `services` and `tests`, and CI runs them on a Postgres 16 service. A bare local `pytest` still uses SQLite. |
 | D-10 | No `LOGGING` setting; production emits only WARNING+ app logs to stderr. |
 | D-11 | `config/celery.py` and `config/wsgi.py` default `DJANGO_SETTINGS_MODULE` to `config.settings.dev`; production relies on compose setting it. |
 | D-12 | Django 5.1 is past its upstream support window; the pinned range (`<5.2`) blocks upgrades. |
-| D-13 | Dependabot's docker ecosystem covers `/backend` only. (The Node build stage moved from 20 to 22 in November 2026.) |
-| D-14 | `frontend/Dockerfile` is unused. |
-| D-15 | `backend/celerybeat-schedule` (local Beat state) is not listed in `.gitignore`. |
+| D-13 | Resolved: Dependabot also covers `/nginx` and `docker-compose.yml`. |
+| D-14 | Resolved: `frontend/Dockerfile` was deleted. |
+| D-15 | Resolved: `celerybeat-schedule*` is in `.gitignore`. |
 | Q-1 | Where is TLS terminated, and what forwarded headers does that layer pass to nginx? |
 | Q-2 | Is the backup cron installed on the server, and where are copies kept? |

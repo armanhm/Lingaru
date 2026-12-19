@@ -63,12 +63,24 @@ describe("News front page", () => {
     await waitFor(() => expect(api.getNews).toHaveBeenCalledTimes(3));
   });
 
-  it("toasts when generating fails", async () => {
-    api.generateNews.mockRejectedValue(new Error("x"));
+  it("says the sources have nothing new on a 503", async () => {
+    api.generateNews.mockRejectedValue({ response: { status: 503 } });
     renderPage();
     await screen.findByText("Première");
     await userEvent.click(screen.getByRole("button", { name: /new article/i }));
-    await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.stringMatching(/Could not write/), "error"));
+    await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.stringMatching(/No new articles from the sources/), "error"));
+  });
+
+  it.each([
+    ["a network error", new Error("x")],
+    ["a server error", { response: { status: 500 } }],
+  ])("toasts a generic message on %s", async (_label, error) => {
+    api.generateNews.mockRejectedValue(error);
+    renderPage();
+    await screen.findByText("Première");
+    await userEvent.click(screen.getByRole("button", { name: /new article/i }));
+    await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.stringMatching(/Something went wrong/), "error"));
+    expect(toast.showToast).not.toHaveBeenCalledWith(expect.stringMatching(/No new articles/), "error");
   });
 
   it("says so when there are no articles", async () => {

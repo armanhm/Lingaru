@@ -9,6 +9,8 @@ Idempotent: rows already present are skipped (no LLM call).
 
 import csv
 import logging
+import os
+import tempfile
 import time
 from pathlib import Path
 
@@ -25,6 +27,21 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_CSV_PATH = Path(settings.BASE_DIR).parent / "data" / "dictionary_seed_fr.csv"
 FAILURE_LOG_PATH = Path(settings.BASE_DIR).parent / "data" / "dictionary_seed_failures.log"
+# In the Docker image /data belongs to root and the app user cannot write
+# there, so the log falls back to the temp directory.
+FALLBACK_FAILURE_LOG_PATH = Path(tempfile.gettempdir()) / FAILURE_LOG_PATH.name
+
+
+def failure_log_path_for_write() -> Path:
+    if os.access(FAILURE_LOG_PATH.parent, os.W_OK):
+        return FAILURE_LOG_PATH
+    return FALLBACK_FAILURE_LOG_PATH
+
+
+def failure_log_path_for_read() -> Path:
+    if FAILURE_LOG_PATH.exists() or not FALLBACK_FAILURE_LOG_PATH.exists():
+        return FAILURE_LOG_PATH
+    return FALLBACK_FAILURE_LOG_PATH
 
 
 class Command(BaseCommand):
@@ -149,13 +166,12 @@ class Command(BaseCommand):
                 time.sleep(opts["sleep"])
 
         if failures:
-            FAILURE_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-            with FAILURE_LOG_PATH.open("w", encoding="utf-8") as f:
+            log_path = failure_log_path_for_write()
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            with log_path.open("w", encoding="utf-8") as f:
                 for lemma in failures:
                     f.write(f"{lemma}\n")
-            self.stdout.write(
-                self.style.WARNING(f"Wrote {len(failures)} failures to {FAILURE_LOG_PATH}")
-            )
+            self.stdout.write(self.style.WARNING(f"Wrote {len(failures)} failures to {log_path}"))
 
         self.stdout.write(
             self.style.SUCCESS(f"Done: {created} created, {skipped} skipped, {failed} failed.")
@@ -183,9 +199,10 @@ class Command(BaseCommand):
         return rows
 
     def _filter_to_failures(self, rows: list[dict]) -> list[dict]:
-        if not FAILURE_LOG_PATH.exists():
+        log_path = failure_log_path_for_read()
+        if not log_path.exists():
             self.stdout.write(self.style.WARNING("No failure log found; nothing to retry."))
             return []
-        with FAILURE_LOG_PATH.open("r", encoding="utf-8") as f:
+        with log_path.open("r", encoding="utf-8") as f:
             failed_lemmas = {line.strip() for line in f if line.strip()}
         return [r for r in rows if r["lemma"] in failed_lemmas]

@@ -71,7 +71,7 @@ jobs:
                 backend=true; frontend=true; image=true; webimage=true ;;
               .dockerignore)
                 backend=true; image=true; webimage=true ;;
-              backend/Dockerfile|backend/requirements*.txt)
+              backend/Dockerfile|backend/requirements*)
                 backend=true; image=true ;;
               backend/*|data/*)
                 backend=true ;;
@@ -165,12 +165,36 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements.in
+            backend/requirements-dev.txt
 
+      # requirements-dev.txt = runtime ranges (requirements.in) plus the test tooling.
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+
+      # The production image installs backend/requirements.txt with hashes. It
+      # is compiled from requirements.in by pip-compile, the layout Dependabot
+      # updates itself (it re-runs pip-compile when it bumps requirements.in).
+      # Fail when requirements.in changed and the lock was not regenerated.
+      # pip-compile keeps the versions already in the lock unless asked to
+      # upgrade, so this only fails on a real drift. Keep the pip-tools
+      # version equal to the one Dependabot documents, so the output matches.
+      # pip-tools 7.5.3 breaks on the newest pip (ImportError: stdlib_pkgs), so
+      # it runs in a throwaway venv with pip 25.3, the version it was checked
+      # with; the job's own pip stays untouched.
+      - name: Lock file is up to date
+        run: |
+          python -m venv "$RUNNER_TEMP/piptools"
+          "$RUNNER_TEMP/piptools/bin/pip" install "pip==25.3" "pip-tools==7.5.3"
+          "$RUNNER_TEMP/piptools/bin/pip-compile" --generate-hashes --output-file=requirements.txt requirements.in --quiet
+          git diff --exit-code requirements.txt || {
+            echo "::error::backend/requirements.txt is out of date. Regenerate it with pip 25.3 and pip-tools 7.5.3 (see docs/wiki/Deployment-and-Operations.md): cd backend && pip-compile --generate-hashes --output-file=requirements.txt requirements.in"
+            exit 1
+          }
 
       - name: Django system check
         run: python manage.py check
@@ -253,7 +277,7 @@ jobs:
         run: docker build -t lingaru-web:ci -f nginx/Dockerfile .
 
   # On pull requests this runs only when the backend image's inputs
-  # change (Dockerfile, requirements, .dockerignore): building the image
+  # change (Dockerfile, requirements, lock, .dockerignore): building the image
   # is the slowest step in CI. Pushes to main and the weekly scheduled
   # run always scan, so new advisories still show up.
   security-scan:
@@ -278,6 +302,14 @@ jobs:
       # on the server.
       - name: Native modules import in the image
         run: docker run --rm lingaru-backend:scan python -c "import psycopg2, PIL.Image, cryptography.hazmat.bindings._rust, pydantic_core"
+
+      # The image must run as a non-root user and must not carry test tooling.
+      - name: Image runs as non-root without test dependencies
+        run: |
+          docker run --rm lingaru-backend:scan sh -c '[ "$(id -u)" != 0 ]'
+          if docker run --rm lingaru-backend:scan python -c "import pytest" 2>/dev/null; then
+            echo "::error::pytest is installed in the production image"; exit 1
+          fi
 
       # Findings print directly into the job log as a table. Code scanning
       # (Security tab integration) is intentionally disabled; re-enable

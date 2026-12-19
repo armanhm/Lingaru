@@ -58,14 +58,14 @@ Shared fixtures in `backend/conftest.py`:
 
 Factories live in `backend/tests/factories.py` (factory-boy). `UserFactory()` gives a learner with a unique username and email, the password `DEFAULT_PASSWORD` and `target_language="fr"`; pass any field to override it, for example `UserFactory(target_language="en", telegram_id=4242)`.
 
-Plugins in `requirements.txt`: `pytest-django`, `pytest-cov`, `pytest-asyncio` (bot handlers), `factory-boy`.
+Plugins in `requirements-dev.txt` (the production image installs the hashed `requirements.txt` only): `pytest-django`, `pytest-cov`, `pytest-asyncio` (bot handlers), `factory-boy`.
 
 ### Run locally
 
 ```bash
 cd backend
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 pytest                                # apps/, services/ and tests/ (testpaths)
 pytest services                       # service-layer tests (explicit path)
@@ -154,7 +154,7 @@ Celery: `config.settings.test` does not enable eager mode. Code paths that call 
 |---|---|---|---|
 | `ci.yml` (CI) | push to `main`, `dev`; every PR (any base branch, so stacked PRs are checked); manual; weekly schedule (Monday); `concurrency` cancels superseded runs of the same kind | `changes`: lists the changed files through the GitHub API and decides which jobs below run (see "Skipping unaffected jobs") | yes |
 | | | `backend-lint`: Ruff check and format check (Python 3.12) | yes |
-| | | `backend`: `pip install -r requirements.txt`, `manage.py check`, `makemigrations --check --dry-run`, `pytest --cov=apps --cov=services`, PR coverage comment (`MishaKav/pytest-coverage-comment`) | yes |
+| | | `backend`: `pip install -r requirements-dev.txt`, lock-file freshness check (`pip-compile`), `manage.py check`, `makemigrations --check --dry-run`, `pytest --cov=apps --cov=services`, PR coverage comment (`MishaKav/pytest-coverage-comment`) | yes |
 | | | `frontend`: one job, one `npm ci`: `npm run tokens -- --check`, `npm run lint`, `npm run test:unit`, `npm test`, `npm run build`, `npm run check:build` (Node version from `frontend/.nvmrc`) | yes |
 | | | `security-scan`: build backend image, import its native modules, Trivy scan for CRITICAL/HIGH with known fixes, table output; on PRs only when the image's inputs change | no for findings (`exit-code: 0`); a failed build or import fails the job |
 | | | `web-image`: `docker build -f nginx/Dockerfile .` (the production web image, not pushed); on PRs only when `nginx/**`, the frontend lockfile, `frontend/.nvmrc` or `.dockerignore` change | yes |
@@ -171,7 +171,7 @@ On pull requests, the `changes` job classifies the changed files and each other 
 | Changed path | Jobs that run |
 |---|---|
 | `backend/**`, `data/**` | `backend-lint`, `backend` |
-| `backend/Dockerfile`, `backend/requirements*.txt` | `backend-lint`, `backend`, `security-scan` |
+| `backend/Dockerfile`, `backend/requirements*` | `backend-lint`, `backend`, `security-scan` |
 | `.dockerignore` | `backend-lint`, `backend`, `security-scan`, `web-image` |
 | `frontend/**` | `frontend` |
 | `frontend/package.json`, `frontend/package-lock.json`, `frontend/.nvmrc` | `frontend`, `web-image` |
@@ -207,18 +207,20 @@ Screenshots are platform-sensitive. If you regenerate baselines on macOS they ma
 
 ### Trivy
 
-The `security-scan` job builds `backend/Dockerfile` as `lingaru-backend:scan` and scans the image (OS packages and Python deps), filtered to `CRITICAL,HIGH` with `ignore-unfixed: true`. Findings appear in the job log only; the SARIF upload is disabled. On pull requests the job runs only when `backend/Dockerfile`, `backend/requirements*.txt`, `.dockerignore` or `ci.yml` changes. It always runs on pushes to `main`, on manual runs and on the weekly scheduled run, because the base image tag floats, requirement ranges can resolve to newer versions, and the advisory database changes daily. Since the image has no compiler, the build is also the check that every dependency still installs from a wheel, and a step imports the modules with native parts (`psycopg2`, Pillow, `cryptography`, `pydantic_core`) so a missing runtime library fails in CI.
+The `security-scan` job builds `backend/Dockerfile` as `lingaru-backend:scan` and scans the image (OS packages and Python deps), filtered to `CRITICAL,HIGH` with `ignore-unfixed: true`. Findings appear in the job log only; the SARIF upload is disabled. On pull requests the job runs only when `backend/Dockerfile`, `backend/requirements*`, `.dockerignore` or `ci.yml` changes. It always runs on pushes to `main`, on manual runs and on the weekly scheduled run, because the base image tag floats, requirement ranges can resolve to newer versions, and the advisory database changes daily. Since the image has no compiler, the build is also the check that every dependency still installs from a wheel, and a step imports the modules with native parts (`psycopg2`, Pillow, `cryptography`, `pydantic_core`) so a missing runtime library fails in CI, and another asserts that the image runs as a non-root user and has no `pytest`.
 
 ### Dependabot
 
-`.github/dependabot.yml` puts every ecosystem into one multi-ecosystem group named `weekly`, so all version updates arrive as a single pull request per week (Dependabot's weekly check runs on Monday).
+`.github/dependabot.yml` puts every ecosystem except pip into one multi-ecosystem group named `weekly`, so those version updates arrive as a single pull request per week (Dependabot's weekly check runs on Monday). The pip ecosystem has its own weekly PR, so a slow Python review does not hold up the group. Dependabot bumps `backend/requirements.in` and re-runs pip-compile on `backend/requirements.txt` itself, so that PR arrives with a matching lock (details in [Deployment and Operations](Deployment-and-Operations.md#updating-the-dependency-lock)).
 
 | Ecosystem | Directory | Ignored |
 |---|---|---|
-| pip | `/backend` | nothing |
+| pip | `/backend` | nothing (own PR, outside the group) |
 | npm | `/frontend` | ESLint and `@eslint/js` majors; `@playwright/test` entirely (its version is tied to the visual-regression container image) |
 | github-actions | `/` | nothing |
 | docker | `/backend` | Python image major and minor versions |
+| docker | `/nginx` | Node image majors |
+| docker-compose | `/` | Postgres and Redis image majors |
 
 The combined PR includes major versions. If one update in it breaks CI, take that package out with a comment on the PR (`@dependabot ignore <dependency> major version`) or add an `ignore` rule, and Dependabot rebuilds the PR without it. Security updates are not on this schedule: they can open their own PR at any time.
 
@@ -252,6 +254,6 @@ The combined PR includes major versions. If one update in it breaks CI, take tha
 - Visual regression covers only two public pages; the sweep covers the rest but runs by hand, not in CI.
 - Vitest covers the `components/ui/` library, the toast context, the shell and one Settings test; most pages have no component tests.
 - No end-to-end tests against a running backend.
-- Dependabot's docker ecosystem watches `/backend` only; `nginx/Dockerfile` and compose images get no update PRs.
+- The `backend` job's lock check runs pip-compile with the pip-tools version Dependabot documents (7.5.3). If a Dependabot pip PR ever fails it (for example after Dependabot moves to a newer pip-tools), regenerate the lock by hand (command in [Deployment and Operations](Deployment-and-Operations.md#updating-the-dependency-lock)) and push to the PR branch.
 - GitHub Actions are pinned by tag rather than commit SHA, except the Trivy action, which is pinned to the commit of a release.
 - The README describes CI steps (filesystem Trivy scan, Playwright e2e in CI) that differ from the workflows above.

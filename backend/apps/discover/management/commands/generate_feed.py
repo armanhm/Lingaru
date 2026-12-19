@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from apps.discover.services import generate_daily_cards
+from apps.discover.cards import generate_daily_cards
 
 
 class Command(BaseCommand):

@@ -41,7 +41,6 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-9c** `/admin/ai-pool/` is a read-only page for staff users. It lists each enabled model with its usage and state, and today's calls per job and outcome.
 - **FR-10** `get_system_prompt(language, mode)` returns `SYSTEM_PROMPTS[language][mode]`. An unknown `language` resolves to `fr`, and an unknown `mode` resolves to that language's `conversation`.
 - **FR-11** Every language in `SYSTEM_PROMPTS` defines the same set of modes (parity enforced by `services/llm/tests/test_prompts.py`).
-- **FR-12** The `rag_conversation` prompt contains exactly one `{context}` placeholder and no other `str.format` fields.
 
 ## 3. Data model
 
@@ -52,11 +51,9 @@ Prompt registry (`SYSTEM_PROMPTS`, languages `fr` and `en`):
 | Mode | Output contract |
 |---|---|
 | `conversation`, `grammar_correction`, `grammar_explanation`, `image_query` | prose |
-| `rag_conversation` | prose; template with `{context}` |
 | `roleplay_hotel`, `roleplay_airport`, `roleplay_bank`, `roleplay_school`, `roleplay_job_interview`, `roleplay_restaurant`, `roleplay_doctor`, `roleplay_market`, `roleplay_train`, `roleplay_pharmacy` | prose, in character |
 | `exam_ee_grading` | JSON `{score, max_score:20, grammar_score, vocabulary_score, coherence_score, task_score, spelling_score, feedback_fr, feedback_en, errors:[{original, corrected, explanation}], corrected_text}` |
 | `exam_eo_grading` | JSON `{score, max_score:20, fluency_score, vocabulary_score, grammar_score, task_score, coherence_score, feedback_fr, feedback_en, pronunciation_notes, grammar_notes}` |
-| `news_generator` | JSON `{title, summary, topic, level, article_fr, article_en, vocabulary[6]{french, english, pos, example_fr}, expressions[3]{fr, en, note}, grammar_points[2]{title, explanation, example_fr}}` |
 
 For `en`, the JSON prompts keep the FR key names (`*_fr`) for schema compatibility.
 
@@ -115,6 +112,6 @@ None in this layer. Celery tasks in other apps (`exam_prep`, `content`, `discove
 - LLM JSON parsing is reimplemented in about seven modules. There is no shared helper, and the providers' native JSON modes are not used.
 - The cache-first helper described in `docs/superpowers/specs/2026-06-27-llm-cache-layer-design.md` as `services/llm/cache.py` lives in `apps/dictionary/cache.py`.
 - `pytest.ini` `testpaths = apps` excludes `services/**` tests from default and CI runs.
-- Model defaults should be reviewed against provider deprecation schedules. The embedding default is `models/gemini-embedding-2` at 768 dimensions (`text-embedding-004` was retired on 2026-01-14); see `documents-rag.md` before changing it. The TTS default (`gemini-2.5-flash-preview-tts`, now `GEMINI_TTS_MODEL`) is unconfirmed.
+- Model defaults should be reviewed against provider deprecation schedules. The embedding default is `models/gemini-embedding-2` at 768 dimensions (`text-embedding-004` was retired on 2026-01-14); see `documents-rag.md` before changing it. The TTS default is `gemini-3.8-flash-tts` (`GEMINI_TTS_MODEL`; the 2.5 preview shuts down on 2027-01-30), and TTS needs the `v1beta` API.
 - OpenRouter's 429 wording is unconfirmed: if it matches neither the minute nor the day pattern in `openai_compat.py`, it reads as an unclear limit (60 s park, the day after 3 in a row). Check a real reply before adding OpenRouter models.
 - There is no same-model retry on 429 or 5xx: the pool parks the model and sends to the next one, which keeps the live deadline and `AI_POOL_MAX_SENDS` for models with room.

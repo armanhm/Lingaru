@@ -19,7 +19,7 @@ flowchart LR
       Q[user message] --> QE[embed_query]
       K --> R[cosine similarity in Python<br/>top 5, min 0.3]
       QE --> R
-      R --> F["rag_conversation prompt with {context}"]
+      R --> F["documents section in the composed prompt"]
     end
 ```
 
@@ -64,7 +64,7 @@ flowchart LR
 4. `services/rag/retriever.py::rank_chunks`: pure-Python cosine similarity. Keep chunks with similarity ≥ `RAG_MIN_SIMILARITY`, sort descending, take the top `RAG_TOP_K`.
 5. Format the excerpts and return them, or `None` if nothing qualifies.
 
-`ChatView` then **replaces** the system prompt with `get_system_prompt(lang, "rag_conversation").format(context=...)` and sets `rag_used=True`. The memory block (if enabled) is prepended afterwards. Any exception in retrieval is caught and the standard prompt is used.
+`ChatView` passes the excerpts to `compose_system_prompt`, which adds them as a delimited documents section after the tutor prompt and the block instruction and before the agentic footer, and sets `rag_used=True`. Nothing else in the prompt is replaced. Any exception in retrieval is caught and the prompt is composed without documents.
 
 ### Other endpoints
 
@@ -113,7 +113,6 @@ Both are registered in admin.
 - Retrieval loads every chunk and its embedding into Python on each conversation turn and does brute-force cosine. There is no vector index (pgvector would fit since Postgres is the DB).
 - Every conversation turn for users with documents makes a query-embedding API call, even for greetings.
 - The similarity threshold (0.3) is permissive, so excerpts (up to about 10k chars) are injected on most turns.
-- When context is found, the RAG prompt replaces the whole system prompt, dropping the agentic footer for that turn.
 - Chunking ignores the `RAG_CHUNK_*` settings, splits mid-word or mid-sentence, does not record page numbers, and does not guard against `overlap >= chunk_size`.
 - Re-running `process_document` duplicates chunks.
 - TXT files that are not UTF-8 fail to process.

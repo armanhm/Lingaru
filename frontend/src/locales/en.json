@@ -922,7 +922,8 @@
     "error": "We could not load the news.",
     "generated_one": "New article ready.",
     "generated_other": "{{count}} new articles ready.",
-    "generateFailed": "Could not write an article. Try again later.",
+    "generateFailed": "No new articles from the sources right now. Try again later.",
+    "generateError": "Something went wrong. Try again later.",
     "readMinutes": "{{count}} min",
     "levelLine": "Level {{level}}",
     "pageTitle": "News",
@@ -1232,7 +1233,17 @@
       "practiceCount_one": "{{count}} question based on this video",
       "practiceCount_other": "{{count}} questions based on this video",
       "practiceNow": "Practice now",
-      "minute": "At {{time}}"
+      "minute": "At {{time}}",
+      "errors": {
+        "no_captions": "This video has no captions in the lesson's language.",
+        "captions_disabled": "Captions are turned off for this video.",
+        "video_unavailable": "This video is unavailable (private, removed, age restricted or region locked).",
+        "bad_url": "This is not a valid YouTube address.",
+        "bad_reply": "The AI did not return usable content for this video. Try again later.",
+        "internal_error": "Something went wrong while processing this video.",
+        "fetch_failed": "YouTube refused the request for this video's captions.",
+        "ai_unavailable": "The AI was not available. Try again later."
+      }
     }
   },
 

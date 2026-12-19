@@ -8,7 +8,8 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - text chat, voice chat and image query endpoints
 - conversation history endpoints
 - system-prompt composition per turn
-- the structured **block protocol** (`blocks.py`, `agentic_prompt.py`)
+- the system prompt composer (`system_prompt.py`, `prompt_parts.py`)
+- the structured **block protocol** (`blocks.py`)
 
 **Out of scope:**
 - LLM routing and the prompt registry ([llm-layer.md](llm-layer.md))
@@ -26,12 +27,12 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-3** A new conversation is titled with the first 50 chars of the message (plus `...` if truncated).
 - **FR-4** The user message is persisted before the LLM call. The assistant message is persisted after a successful call with `provider`, `tokens_used` and `blocks`.
 - **FR-5** The LLM receives the full ordered message history of the conversation (all prior turns plus the new message) as `{role, content}`.
-- **FR-6** The system prompt is composed in this order:
-  1. `get_system_prompt(target_language, mode)`.
-  2. If `agent_slug` matches an active agent, use that agent's prompt instead (`system_prompt_en` for `target_language == "en"` when non-empty, else `system_prompt`; the mode prompt if both are empty).
-  3. If `user.mode == "agentic"`, append the agentic footer for `target_language`.
-  4. If `mode == "conversation"` and no agent is active and RAG returns context, replace the prompt with `rag_conversation` formatted with the context.
-  5. If `LINGARU_MEMORY_ENABLED` and the learner context is non-empty, prepend it followed by a blank line.
+- **FR-6** `compose_system_prompt(user, mode=, agent=, documents=, learner_context=)` (`apps/assistant/system_prompt.py`) builds the system prompt at request time from these parts, in this fixed order (`PART_ORDER`), joined by a blank line. Each part is optional and appears at most once:
+  1. Learner context: if `LINGARU_MEMORY_ENABLED` and `assemble_user_context` is non-empty.
+  2. Base: the active agent's persona (`system_prompt_en` for `target_language == "en"` when non-empty, else `system_prompt`, with a known legacy `structured-payloads:v1` copy removed), else `get_system_prompt(target_language, mode)`.
+  3. Block instruction (`BLOCK_INSTRUCTION[lang]`): on agent turns and for `user.mode == "agentic"`.
+  4. Documents: if `mode == "conversation"`, no agent is active and RAG returns excerpts, a section with the excerpts between `<documents>` tags.
+  5. Agentic footer (`AGENTIC_FOOTER[lang]`): if `user.mode == "agentic"`.
 - **FR-7** RAG and memory-assembly failures never fail the turn. They are logged and skipped.
 - **FR-8** If both LLM providers fail, the endpoint returns 503 with a generic message.
 - **FR-9** The reply is passed through `extract_blocks`. The stored `content` is the prose with block fences removed, and `blocks` is the validated list.
@@ -39,7 +40,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-11** When a conversation reaches exactly 5 user messages, the user gets 15 XP (`activity_type="ai_conversation"`, `source_id="conversation_<id>"`) and `check_streak` runs.
 
 **Voice**
-- **FR-12** Voice chat transcribes the uploaded audio, then runs a turn with the mode prompt plus the agentic footer (no agent, RAG or memory), parses blocks, and synthesises the prose to audio. A TTS failure yields `ai_response_audio_url: null`, not an error. An STT or LLM failure yields 503.
+- **FR-12** Voice chat transcribes the uploaded audio, then runs a turn with `compose_system_prompt(user, mode=mode)` (so agentic users get the block instruction and the footer; no agent, RAG or memory), parses blocks, and synthesises the prose to audio. A TTS failure yields `ai_response_audio_url: null`, not an error. An STT or LLM failure yields 503.
 - **FR-13** Voice chat applies the same 5-message XP rule as FR-11.
 
 **Image**
@@ -148,10 +149,14 @@ Paginated (`PageNumberPagination`, 20): `{count, next, previous, results: [{id, 
 
 ### 5.1 Prompt composition
 See FR-6. Invariants:
+- Every chat path (text chat, agent runs, voice chat) calls `compose_system_prompt`; no path appends or replaces prompt text itself, so no part can be dropped (#78).
 - An active agent disables RAG for the turn.
-- The memory block is always the outermost prefix.
-- The agentic footer is idempotent: `append_agentic_footer` checks for a per-language marker before appending.
-- Agentic footer markers: FR `## En mode agent : invoque les fonctionnalités`; EN `you may emit a fenced`.
+- The memory block is always the outermost prefix; the agentic footer is always last.
+- A part whose text is already in the prompt (for example pasted into a persona by an admin) is not added again. The block instruction and the footer are also skipped when their heading (first line) is in the persona, so a copy an admin edited there wins. Only the persona is checked for headings, never the learner context.
+- Excerpts are concatenated, never passed through `str.format`, so braces in a document are safe. A closing `</documents>` tag inside them (any case or spacing) becomes `[/documents]`.
+- The composer logs nothing; the prompt holds learner text.
+- The FR and EN footers are built from the same `ROUTES` and `WIDGETS` tables, which tests keep equal to `ALLOWED_ACTION_ROUTES` and `ALLOWED_FEATURE_WIDGETS`.
+- The EN block instruction leaves out `vocab_card` and `expression`: their renderers show the French field as the headword, with French audio.
 
 ### 5.2 Block protocol
 
@@ -226,18 +231,16 @@ None. All work is synchronous inside the request. TTS in voice chat and memory e
 | `services.tts.service.get_or_create_audio` | voice reply audio |
 | `apps.agents.models.Agent` | agent prompt lookup |
 | `apps.gamification.services` | `award_xp`, `check_streak` |
-| `apps.assistant.agentic_prompt`, `apps.assistant.blocks` | footer, block parsing |
+| `apps.assistant.system_prompt`, `apps.assistant.prompt_parts`, `apps.assistant.blocks` | prompt composition, block parsing |
 
 ## 8. Deviations / open questions
 
-- RAG replaces the composed prompt (FR-6 step 4), which discards the agentic footer added in step 3. The intended order is probably "persona + RAG section + footer".
 - Voice chat uses the learner's `target_language` for STT and TTS (#80). It does not apply agents, RAG or memory.
 - Image query does not use history, agents, memory or the footer, and does not run `extract_blocks`.
 - The LLM history is unbounded (no window or summary), so per-turn token cost grows with conversation length.
 - Blocks are stripped from `content`, so later turns do not see what was rendered.
 - The user message (and a new conversation) is saved before the LLM call, so a 503 leaves an unanswered turn.
 - `ConversationListView` annotates with `Count`, which disables `Meta.ordering` (Django ignores model ordering in GROUP BY queries). List order is unspecified (`UnorderedObjectListWarning` in tests).
-- Agentic footer content differs greatly between FR (full route and widget tables, rules) and EN (a short summary). No parity test.
 - The block-parsing fallbacks (strategies 2-3) are heuristic. Open question: are they still needed once prompts reliably emit the ` ```blocks ` fence?
 - Text, voice, image and bot entry points each compose prompts independently, and the XP logic is duplicated. Open question: consolidate into one turn service?
 - Memory extraction adds a synchronous second LLM call per turn when enabled.

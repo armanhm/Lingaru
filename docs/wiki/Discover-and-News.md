@@ -1,6 +1,6 @@
 # Discover and News
 
-> Discover is the "Explore" feed of bite-sized cards: Word of the Day, Grammar Tip and Trivia. News is a separate reading surface that takes real French headlines from curated RSS feeds and has an LLM rewrite them at B1-B2, with vocabulary, expressions and grammar points pulled out. Both are stored as `DiscoverCard` rows, shared by every learner of a given target language.
+> Discover is the "Explore" feed of bite-sized cards: Word of the Day, Grammar Tip and Trivia. News is a separate reading surface that takes real headlines from curated RSS feeds in the learner's language (French or English) and has an LLM rewrite them at B1-B2, with vocabulary, expressions and grammar points pulled out. Both are stored as `DiscoverCard` rows, shared by every learner of a given target language.
 
 **Code:** `backend/apps/discover/` · **Spec:** [specs/discover-news.md](../specs/discover-news.md)
 
@@ -12,7 +12,7 @@ flowchart TB
       V[(content.Vocabulary)]
       G[(content.GrammarRule)]
       T[(TriviaTemplate<br/>from data/discover_trivia_fr.json)]
-      RSS[11 curated FR RSS feeds<br/>sources.py]
+      RSS[16 curated RSS feeds, 11 FR and 5 EN<br/>sources.py]
     end
     subgraph Generators
       W[generate_word_card]
@@ -41,14 +41,14 @@ flowchart TB
 | Term | Meaning |
 |---|---|
 | `DiscoverCard` | One displayable card. Global (not per-user) and scoped by `language`. |
-| Daily feed | One word, one grammar and one trivia card per active target language, made by Celery every 24 h |
+| Daily feed | One word, one grammar and one trivia card per active target language, made by Celery at 03:15 UTC |
 | Trivia bank | Hand-authored `TriviaTemplate` rows loaded from JSON. A template is copied into a `DiscoverCard` when picked. |
-| News pipeline | RSS fetch, then LLM rewrite, then save as a `news` card. Runs twice a day in Celery or on demand. |
+| News pipeline | RSS fetch, then LLM rewrite, then save as a `news` card. Runs twice a day in Celery or on demand. News is RSS only: no article is invented. |
 | History | `UserDiscoverHistory(user, card)` records which cards a user has seen or interacted with. It drives "unseen first" ordering and the one-time XP award. |
 
 ## How it works
 
-### Discover feed generation (`services.py`)
+### Discover feed generation (`cards.py`)
 
 `generate_daily_cards()` collects the distinct `User.target_language` values, falling back to `["fr"]` if there are none. For each language it runs three generators:
 
@@ -56,10 +56,10 @@ flowchart TB
 |---|---|---|---|
 | `generate_word_card(lang)` | random `content.Vocabulary` in `lang` | `french, english, pronunciation, example, gender, part_of_speech`. The title is the target-language headword (English for `en`, French otherwise). | 24 h |
 | `generate_grammar_card(lang)` | random legacy `content.GrammarRule` in `lang` | `explanation, formula, examples, exceptions`; summary is the first 200 characters of the explanation | 24 h |
-| `generate_trivia_card(lang)` | `trivia.generate_daily_trivia_card`: random active `TriviaTemplate` in `lang` | `fact_fr, fact_en`; the card also copies the template's `title`, `summary` and `level` | 24 h |
+| `generate_trivia_card(lang)` | `trivia.generate_daily_trivia_card`: random active `TriviaTemplate` in `lang` that is not already in the feed, else the one whose last card is oldest | `fact_fr, fact_en, template_id`; the card also copies the template's `title`, `summary` and `level` | 24 h |
 
 - A failing generator is logged and skipped.
-- If a language has no trivia bank (EN today), its trivia card is skipped.
+- If a language has no trivia bank (EN today), its trivia card is skipped. When every template is already in the feed (the shared bank is used up), the daily card takes the template shown longest ago, so it keeps coming.
 - None of these generators call an LLM.
 
 ### Feed reading
@@ -67,7 +67,7 @@ flowchart TB
 - `GET /api/discover/feed/` returns every non-news card in the user's language. Expired cards are included on purpose, so the feed does not look empty.
 - Each card is annotated with `seen` and `interacted` from `UserDiscoverHistory`.
 - Ordering is unseen first, then `-generated_at`. Pages hold 20 cards.
-- `POST /api/discover/generate-more/` runs `generate_daily_cards()` `rounds` times (default 3, clamped to 1..5) and returns the new cards.
+- `POST /api/discover/generate-more/` runs `generate_learner_cards(user, rounds)`: `rounds` (default 3, clamped to 1..5) of word, grammar and trivia cards in the requester's language only, and returns the new cards. Its trivia goes through the per-user picker.
 - On the frontend, Discover (`/discover`) is a Library page on the sky: a header with "Generate more" under it, then the postcards ([Frontend Design System](Frontend-Design-System.md)).
 
 ### Interacting
@@ -81,8 +81,9 @@ flowchart TB
 ### Trivia bank (Phase 3 of the content plan)
 
 - `data/discover_trivia_fr.json` holds 100 entries, loaded with `python manage.py seed_discover_trivia_fr`. See [Content Data Pipeline](Content-Data-Pipeline.md).
-- `trivia.pick_trivia_template(user, lang)` prefers templates the user has not seen (`UserTriviaSeen`) and falls back to a random seen one.
-- `generate_trivia_card_from_bank(user, lang)` copies the template into a card and records it as seen. This per-user path exists but is not wired into a view yet. The daily task and generate-more use the random, non-tracking `generate_daily_trivia_card`.
+- The feed is shared, so generate-more never copies a template into a second card while its card is still there (only the daily fallback above may). A trivia card stores `content_json["template_id"]`; older cards without it are matched on the title.
+- `trivia.pick_trivia_template(user, lang)` picks among templates not in the feed, preferring ones the user has not seen (`UserTriviaSeen`). It returns `None` when every template is in the feed.
+- `generate_trivia_card_from_bank(user, lang)` copies the template into a card and records it as seen. It re-checks the feed inside a transaction with `select_for_update()` on the template, so two requests at once cannot copy it twice. generate-more uses it; the daily task uses `generate_daily_trivia_card` (same feed check plus the fallback, no per-user tracking).
 
 ### News pipeline (`news_fetcher.py`)
 
@@ -103,19 +104,28 @@ sequenceDiagram
     end
 ```
 
-- **Sources:** 11 feeds in `sources.py` (France Info, Le Monde sections, France 24, L'Equipe). Each has a default `topic` and `level`. A `preferred` source contributes up to 3 items per run; the others contribute 1.
+- **Sources:** 16 feeds in `sources.py`. Each has a `language` (the learners it serves), a default `topic` (a slug of `NEWS_TOPIC_SLUGS`) and a `level`. A `preferred` source contributes up to 3 items per run; the others contribute 1.
+
+  | Language | Feeds |
+  |---|---|
+  | `fr` (11) | France Info (preferred), Le Monde (Une, International, Politique, Economie, Sciences, Planete, Culture, Pixels), France 24, L'Equipe |
+  | `en` (5) | BBC News World (preferred), BBC News Science & Environment, BBC News Technology, BBC News Entertainment & Arts, NPR News |
+
+  Every source is used the same way: only the feed's headline and short summary are read, the model rewrites them, and the card keeps `source_url` so the learner can read the original. No article body is copied. The English feeds were checked by hand on 2026-12-19; VOA Learning English was left out because its feed stopped in March 2025.
+- **Rewrite prompt by language:** `ADAPT_SYSTEM_PROMPT` for French items, `ADAPT_SYSTEM_PROMPT_EN` for English ones (learners of English whose first language is French). Both fill the same keys: for an English card `article_en` is the English text and `article_fr` its French translation, which is how the News page and the bot read it.
+- **Batch size:** `max_total` caps the items of each language, so a scheduled run rewrites up to 10 French and up to 10 English items (in practice fewer: one item per source, three from a preferred one).
 - **Item cleanup:** HTML is stripped from titles and summaries with a regex. Titles are capped at 280 characters and summaries at 1200 before they go to the LLM.
-- **Topic and level:** the topic from the LLM is used if it is in the valid set, otherwise the source default. Level comes from the LLM, else the source, else `B1`.
+- **Checks on the rewrite:** the topic from the LLM is used if it is in `NEWS_TOPIC_SLUGS`, otherwise the source default. The level must be a CEFR level (A1 to C2): the LLM's, else the source's, else `B1`. The title is clamped to the 300-character column and falls back to the headline. The feed's published date is kept as `content_json["published_at"]` (ISO 8601, UTC, or null).
 
 ### On-demand news (`POST /api/news/generate/`)
 
-`generate_news_card(topic, lang)` runs `count` times (default 3, clamped to 1..5). Each run tries three layers in order:
+`news.generate_news_cards(language=, topic=, count=)` gets the learner's `target_language` from the view and `count` (default 3, clamped to 1..5). It reads the language's RSS sources once (`sources_for(language, topic)`: the topic's sources in that language, or all of the language's sources for no, an unknown or an uncovered topic), taking up to `count` items from each source (so a topic with one source per language can still fill the request), then rewrites fresh items one by one until `count` cards are saved, with at most `2 * count` rewrite attempts.
 
-1. **RSS (FR only):** `fetch_one_fresh_card(topic)` fetches from the sources for that topic and rewrites the first fresh item.
-2. **LLM synthetic:** the `news_generator` prompt asks the LLM to write a simplified article.
-3. **Curated mock:** `_curated_news_mock(topic)` returns a hand-written article (9 topics) stored inline in `services.py`.
+News is RSS only (Phase 3 of the content plan). Nothing is invented:
 
-The endpoint returns 503 if no card was produced.
+- A language with no RSS sources gets no card (today `fr` and `en` both have sources).
+- When no item is fresh, the feed fails, or the rewrite fails, no card is made.
+- The endpoint then returns 503 `{"detail": "No new articles from the news sources right now."}`; the News page shows a toast and keeps the articles it has (or its empty state).
 
 ### News reading
 
@@ -136,9 +146,10 @@ The endpoint returns 503 if no card was produced.
 
 | Setting | Effect |
 |---|---|
-| `CELERY_BEAT_SCHEDULE["generate-daily-discover-feed"]` | every 86400 s from when beat starts |
+| `CELERY_BEAT_SCHEDULE["generate-daily-discover-feed"]` | `crontab(hour=3, minute=15)` UTC |
+| `CELERY_BEAT_SCHEDULE["discover-prune-old-cards"]` | `crontab(hour=4, minute=50)` UTC (retention, #95) |
 | `CELERY_BEAT_SCHEDULE["fetch-real-news-morning" / "-evening"]` | `crontab(7:00)` and `crontab(19:00)` UTC, `max_total=10` |
-| `GEMINI_*`, `GROQ_*` | LLM router used for the news rewrite and the synthetic layer |
+| `GEMINI_*`, `GROQ_*` | LLM router used for the news rewrite |
 | `sources.RSS_SOURCES` | code constant: the feed list, topics and preferred flag |
 | `CARD_EXPIRY_HOURS = 24`, `NEWS_CARD_LIFETIME_DAYS = 7` | module constants |
 
@@ -149,7 +160,7 @@ The endpoint returns 503 if no card was produced.
 | Seed the trivia bank | `python manage.py seed_discover_trivia_fr [--dry-run] [--force]` |
 | Make today's feed now | `python manage.py generate_feed` |
 | Pull real news now | `python manage.py fetch_news [--max 10] [--clear]` |
-| Seed one article per topic | `python manage.py seed_news [--clear]` (FR); `python manage.py seed_news_en` (EN, skips topics that already have an active article). Both go through `generate_news_card`, so they try RSS (FR) and the LLM before the curated mock. |
+| Seed one article per topic | `python manage.py seed_news [--language LANG] [--clear]` (`LANG` is `fr`, the default, or `en`): one card per topic from that language's RSS sources (network and LLM needed); a topic with no fresh item is skipped. `--clear` deletes that language's news first. |
 | Tests | `pytest apps/discover` |
 
 - **Adding trivia:** append entries to `data/discover_trivia_fr.json` with a unique `slug`, then re-run the seed. Use `--force` to update existing slugs.
@@ -158,17 +169,10 @@ The endpoint returns 503 if no card was produced.
 
 ## Known gaps
 
-- `DiscoverCard` rows are never pruned, and the feed shows expired cards, so the table and the feed grow without limit.
-- Generate-more creates cards for every active language, not only the requester's. Each round adds new shared cards.
-- Trivia picks are random with no per-user dedupe, so the same template can appear several times in the feed. The per-user picker (`generate_trivia_card_from_bank`) is unused.
+- The feed shows expired cards; they go with the nightly prune 30 days after expiry (#95).
 - There is no EN trivia bank. EN learners get no trivia cards.
-- News still has the LLM-synthetic and curated-mock layers. The content plan says news should be RSS-only. The mock is about 790 lines of inline Python in `services.py`.
-- The curated mock articles are French. EN learners fall back to them when the LLM is unavailable.
-- News topic counts include expired cards, but the list does not.
-- No composite index on `(language, type, generated_at)`. Duplicate detection loads every stored news `source_url`.
-- `news_fetcher` (fetch, rewrite, save) has no direct unit tests.
+- Articles invented before #99 (no `source_url`) stay listed until they expire, within 7 days.
+- English sources cover world, science, tech, culture and society only; other topics read all English sources.
 - Generation (`generate-more`, `news/generate`) runs synchronously in the request rather than as a background job.
-- The news topic list is defined in four places (`models.py`, `services.py`, `news_fetcher.py`, `sources.py`).
-- `TriviaTemplate` is not registered in Django admin.
 
 Related: [Telegram Bot](Telegram-Bot.md) (`/news`), [Content Data Pipeline](Content-Data-Pipeline.md).

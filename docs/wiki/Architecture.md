@@ -107,7 +107,7 @@ React 18 + Vite 5 + Tailwind 3 + React Router 6 + Axios + i18next. One file per 
 
 1. `Assistant.jsx` posts `/api/assistant/chat/` with `{message, mode, conversation_id?, agent_slug?}`.
 2. `ChatView` loads or creates the `Conversation`, stores the user `Message`, loads the history.
-3. It builds the system prompt: the agent's persona or the mode prompt, then the agentic footer, then RAG excerpts (conversation mode), then the LEARNER CONTEXT block (when memory is enabled).
+3. It builds the system prompt with `compose_system_prompt`, in a fixed order: the LEARNER CONTEXT block (when memory is enabled), the agent's persona or the mode prompt, the block instruction (agents and agentic users), the RAG excerpts (conversation mode, no agent), then the agentic footer.
 4. `AIPool` picks a model for the job and calls it, then tries the next one on failure.
 5. `blocks.extract_blocks` strips structured JSON blocks from the reply. The text and the blocks are saved on the assistant `Message`; XP is awarded.
 6. The frontend renders the prose plus a card per block.
@@ -120,7 +120,7 @@ Celery tasks live in `apps/*/tasks.py`. Beat (`CELERY_BEAT_SCHEDULE` in `config/
 
 | Job | When |
 |-----|------|
-| `discover.generate_daily_feed` | Every 24 h, counted from when beat starts |
+| `discover.generate_daily_feed` | 03:15 UTC |
 | `discover.fetch_real_news_pipeline` | 07:00 and 19:00 UTC |
 
 On-demand tasks include document processing, video-lesson processing and exam EE/EO grading. There is no scheduled streak job: streaks are evaluated when activity is recorded. Most user-triggered LLM calls run inline in the request. See [Configuration and Settings](Configuration-and-Settings.md).

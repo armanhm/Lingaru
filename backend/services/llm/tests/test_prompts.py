@@ -45,6 +45,8 @@ def test_all_existing_modes_have_en_versions():
 
 
 def test_no_prompt_without_a_caller_is_left():
-    """trivia_generator lost its last caller when Discover trivia moved to the JSON bank."""
+    """trivia_generator lost its last caller when Discover trivia moved to the JSON
+    bank, news_generator when news became RSS only (#99)."""
     for language in ("fr", "en"):
         assert "trivia_generator" not in SYSTEM_PROMPTS[language]
+        assert "news_generator" not in SYSTEM_PROMPTS[language]

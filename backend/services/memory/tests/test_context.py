@@ -116,3 +116,90 @@ def test_inactive_notes_excluded_for_all_categories():
     out = assemble_user_context(user)
     for cat in ("goal", "preference", "background", "weakness", "other"):
         assert f"inactive {cat}" not in out
+
+
+@pytest.mark.django_db
+def test_each_note_category_keeps_its_newest_notes_oldest_first():
+    """#79: a learner with many notes sends a bounded block, the newest notes of each kind."""
+    from services.memory.context import MAX_NOTES_PER_CATEGORY
+
+    user = User.objects.create_user(username="notesy", email="ns@x.com", password="x")
+    for i in range(MAX_NOTES_PER_CATEGORY + 5):
+        MemoryNote.objects.create(user=user, content=f"goal note {i:02d}", category="goal")
+        MemoryNote.objects.create(user=user, content=f"pref note {i:02d}", category="preference")
+
+    out = assemble_user_context(user)
+
+    for kind in ("goal", "pref"):
+        assert f"{kind} note 04" not in out
+        assert f"{kind} note 05" in out
+        last = MAX_NOTES_PER_CATEGORY + 4
+        assert f"{kind} note {last:02d}" in out
+        assert out.index(f"{kind} note 05") < out.index(f"{kind} note {last:02d}")
+
+
+def _reviewed(card, days_ago):
+    """Record a review of `card` `days_ago` days back, the way the review view does (#87)."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.gamification.models import XPTransaction
+    from apps.progress.services import SRS_REVIEW_ACTIVITY, srs_review_source_id
+
+    when = timezone.now() - timedelta(days=days_ago)
+    txn = XPTransaction.objects.create(
+        user=card.user,
+        activity_type=SRS_REVIEW_ACTIVITY,
+        xp_amount=10,
+        source_id=srs_review_source_id(card.id, when.date()),
+    )
+    XPTransaction.objects.filter(pk=txn.pk).update(created_at=when)
+
+
+@pytest.mark.django_db
+def test_this_week_counts_the_card_reviews_done_in_the_last_seven_days():
+    """#87: a card reviewed long ago whose next review is still ahead is not a review this week."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.progress.models import SRSCard
+
+    user = User.objects.create_user(username="reviewer", email="rv@x.com", password="x")
+    later = timezone.now() + timedelta(days=30)
+    today_and_before = SRSCard.objects.create(
+        user=user, word="chat", language="fr", last_quality=4, next_review_at=later
+    )
+    last_month = SRSCard.objects.create(
+        user=user, word="chien", language="fr", last_quality=5, next_review_at=later
+    )
+    SRSCard.objects.create(user=user, word="oiseau", language="fr", last_quality=3)
+    _reviewed(today_and_before, 0)
+    _reviewed(today_and_before, 3)
+    _reviewed(last_month, 10)
+
+    out = assemble_user_context(user)
+
+    assert "2 SRS reviews" in out
+
+
+@pytest.mark.django_db
+def test_this_week_skips_srs_when_nothing_was_reviewed():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.progress.models import SRSCard
+
+    user = User.objects.create_user(username="idle", email="idle@x.com", password="x")
+    card = SRSCard.objects.create(
+        user=user,
+        word="chat",
+        language="fr",
+        last_quality=4,
+        next_review_at=timezone.now() + timedelta(days=3),
+    )
+    _reviewed(card, 8)
+
+    assert "SRS" not in assemble_user_context(user)

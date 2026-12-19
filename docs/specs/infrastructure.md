@@ -113,9 +113,12 @@ Read from `.env` (python-decouple `config()` in `base.py`; `os.environ` in `prod
 | `GROQ_API_KEY`, `GROQ_MODEL` | yes, for AI and STT | services/llm, services/stt | |
 | `TELEGRAM_BOT_TOKEN` | yes, for bot | apps/bot | Bot raises at startup if empty |
 | `LINGARU_MEMORY_ENABLED` | no | assistant | Default `False` |
-| `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_RELEASE` | no | prod | |
+| `LOG_LEVEL`, `LOG_FORMAT` | no | base, prod | `INFO`; `text` (`json` in prod) |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_RELEASE` | no | prod | `SENTRY_RELEASE` set by the deploy |
 | `LINGARU_HTTP_PORT` | no | compose | Default `80` |
-| `VITE_API_URL`, `VITE_SENTRY_*` | no | frontend build | Build-time only |
+| `TRUSTED_PROXY_CIDR` | yes, in compose | compose (nginx realip) | `127.0.0.1/32` when nginx is reached directly |
+| `NUM_PROXIES` | no | base (DRF throttles) | Default `1` (nginx) |
+| `VITE_API_URL`, `VITE_SENTRY_*` | no | frontend build | Build-time only; compose passes `VITE_SENTRY_DSN` (from `.env`) and the release as nginx build args |
 
 ### 4.6 Deploy contract
 
@@ -205,9 +208,9 @@ Invariants:
 | D-5 | The backup and restore scripts hardcode database and role `lingaru` rather than reading `DB_NAME` / `DB_USER`. |
 | D-6 | Resolved: json-file log rotation, memory and CPU caps, and healthchecks (all but `bot`) are in `docker-compose.yml`. |
 | D-7 | Images are built on the production host; nothing is published to a registry. |
-| D-8 | `VITE_SENTRY_*` is not supplied to the nginx image build, so frontend Sentry is off in production. `SENTRY_RELEASE` is not stamped by the deploy. |
+| D-8 | Resolved (#102): compose passes `VITE_SENTRY_DSN`, the release and the environment to the nginx image build, and the deploy stamps `SENTRY_RELEASE` with the commit SHA. Source maps are not uploaded. |
 | D-9 | Resolved: `testpaths` covers `apps`, `services` and `tests`, and CI runs them on a Postgres 16 service. A bare local `pytest` still uses SQLite. |
-| D-10 | No `LOGGING` setting; production emits only WARNING+ app logs to stderr. |
+| D-10 | Resolved (#102): `LOGGING` (`config/logging_setup.py`) sends every backend process to the console, JSON in production, level from `LOG_LEVEL`. |
 | D-11 | `config/celery.py` and `config/wsgi.py` default `DJANGO_SETTINGS_MODULE` to `config.settings.dev`; production relies on compose setting it. |
 | D-12 | Django 5.1 is past its upstream support window; the pinned range (`<5.2`) blocks upgrades. |
 | D-13 | Resolved: Dependabot also covers `/nginx` and `docker-compose.yml`. |

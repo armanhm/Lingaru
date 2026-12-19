@@ -520,3 +520,117 @@ describe("Assistant: French copy", () => {
     expect(fr.assistant.bubble.you).toBe(fr.agentRun.you);
   });
 });
+
+describe("Assistant: earlier messages (#79)", () => {
+  const NEWEST = [
+    { id: 11, role: "user", content: "Et demain, il pleut ?" },
+    { id: 12, role: "assistant", content: "Oui, prends un parapluie." },
+  ];
+  const OLDER = [
+    { id: 9, role: "user", content: "Quel temps fait-il ?" },
+    { id: 10, role: "assistant", content: "Il fait beau aujourd'hui." },
+  ];
+
+  beforeEach(() => {
+    api.getConversation.mockImplementation(async (id, page) =>
+      page?.before === 11
+        ? { data: { id, messages: structuredClone(OLDER), has_more: false, next_before: null } }
+        : { data: { id, messages: structuredClone(NEWEST), has_more: true, next_before: 11 } },
+    );
+  });
+
+  const earlier = () => within(log()).findByRole("button", { name: en.assistant.earlier.show });
+
+  it("loads the page before the oldest message shown, keeping the order", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await within(log()).findByText("Oui, prends un parapluie.");
+
+    await user.click(await earlier());
+
+    expect(api.getConversation).toHaveBeenLastCalledWith(3, { before: 11 });
+    await within(log()).findByText("Quel temps fait-il ?");
+    const text = log().textContent;
+    const order = ["Quel temps fait-il ?", "Il fait beau aujourd'hui.", "Et demain, il pleut ?", "Oui, prends un parapluie."]
+      .map((s) => text.indexOf(s));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order[0]).toBeGreaterThanOrEqual(0);
+    // The start of the conversation is shown: nothing earlier to load.
+    expect(within(log()).queryByRole("button", { name: en.assistant.earlier.show })).toBeNull();
+  });
+
+  it("keeps the reading position instead of jumping to the end", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await within(log()).findByText("Oui, prends un parapluie.");
+    const thread = log().closest("[data-chat-thread]");
+    // Each item in the log is 100 px tall; the learner is at the top.
+    Object.defineProperty(thread, "scrollHeight", { configurable: true, get: () => log().children.length * 100 });
+    thread.scrollTop = 0;
+    const before = log().children.length;
+    const scrolls = Element.prototype.scrollIntoView.mock.calls.length;
+
+    await user.click(await earlier());
+    await within(log()).findByText("Quel temps fait-il ?");
+
+    const added = log().children.length - before;
+    expect(added).toBeGreaterThan(0);
+    expect(thread.scrollTop).toBe(added * 100);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(scrolls);
+  });
+
+  it("offers nothing when the whole conversation is shown", async () => {
+    api.getConversation.mockImplementation(async (id) => ({ data: { id, messages: structuredClone(THREADS[id]), has_more: false } }));
+    renderPage();
+    await resumed();
+    expect(within(log()).queryByRole("button", { name: en.assistant.earlier.show })).toBeNull();
+  });
+
+  it("says when the earlier messages would not load, and keeps the button", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await within(log()).findByText("Oui, prends un parapluie.");
+    api.getConversation.mockRejectedValueOnce(new Error("offline"));
+
+    await user.click(await earlier());
+
+    expect(await screen.findByText(en.assistant.earlier.failed)).toBeInTheDocument();
+    expect(await earlier()).toBeEnabled();
+    expect(within(log()).getByText("Oui, prends un parapluie.")).toBeInTheDocument();
+  });
+
+  it("lets the next chat load its own earlier messages when the learner moves on mid-load", async () => {
+    const user = userEvent.setup();
+    let finishA;
+    api.getConversation.mockImplementation((id, page) => {
+      if (id === 3 && page?.before) return new Promise((resolve) => { finishA = resolve; });
+      if (id === 2) {
+        return Promise.resolve({
+          data: { id, messages: structuredClone(THREADS[2]), has_more: !page?.before, next_before: page?.before ? null : 5 },
+        });
+      }
+      return Promise.resolve({ data: { id, messages: structuredClone(NEWEST), has_more: true, next_before: 11 } });
+    });
+    renderPage();
+    await within(log()).findByText("Oui, prends un parapluie.");
+    await user.click(await earlier());
+
+    const side = screen.getByRole("navigation", { name: en.assistant.recentSessions });
+    await user.click(within(side).getByRole("button", { name: "Au café" }));
+    await within(log()).findByText("Tout de suite !");
+
+    const button = await earlier();
+    expect(button).toBeEnabled();
+    expect(button).not.toHaveAttribute("aria-busy", "true");
+    // The first chat's late answer changes nothing here.
+    finishA({ data: { id: 3, messages: structuredClone(OLDER), has_more: false, next_before: null } });
+    await user.click(button);
+    expect(api.getConversation).toHaveBeenLastCalledWith(2, { before: 5 });
+    expect(within(log()).queryByText("Quel temps fait-il ?")).toBeNull();
+  });
+
+  it("has its label in French too", () => {
+    expect(fr.assistant.earlier.show).toBe("Afficher les messages précédents");
+    expect(fr.assistant.earlier.failed).toMatch(/précédents/);
+  });
+});

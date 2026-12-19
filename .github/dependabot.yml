@@ -20,6 +20,12 @@ updates:
     schedule:
       interval: weekly
     labels: [dependencies]
+    ignore:
+      # python-telegram-bot 22.8 declares httpx>=0.27,<0.29, so an httpx 0.29 lock
+      # cannot be installed next to it. Remove this once a python-telegram-bot
+      # release allows httpx 0.29.
+      - dependency-name: "httpx"
+        versions: [">=0.29"]
 
   - package-ecosystem: npm
     directory: /frontend

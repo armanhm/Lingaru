@@ -214,3 +214,26 @@ def test_memory_context_survives_rag_template_replacement(authed_client, user):
     assert "Document excerpt about French verbs" in sp
     assert "LEARNER CONTEXT" in sp
     assert "Prepping for TCF June 15" in sp
+
+
+@pytest.mark.django_db
+@override_settings(LINGARU_MEMORY_ENABLED=True)
+def test_turn_without_memory_intent_makes_one_model_call(authed_client, user):
+    """#87: the extractor's model is only asked when the learner may ask to remember."""
+    fake_chat_router = mock.Mock()
+    fake_chat_router.generate.return_value = _llm("Bonjour !")
+
+    with (
+        mock.patch("apps.assistant.views.create_llm_router", return_value=fake_chat_router),
+        mock.patch("services.memory.extractor.create_llm_router") as extractor_factory,
+    ):
+        response = authed_client.post(
+            "/api/assistant/chat/",
+            {"message": "How do I conjugate aller?", "mode": "conversation"},
+            format="json",
+        )
+
+    assert response.status_code == 200
+    assert "memory_saved" not in response.json()
+    extractor_factory.assert_not_called()
+    assert not user.memory_extraction_logs.exists()

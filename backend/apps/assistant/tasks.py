@@ -63,6 +63,15 @@ def check_chat_message(self, message_id: int) -> dict:
     return {"status": "done"}
 
 
+@shared_task(name="assistant.summarize_conversation")
+def summarize_conversation(conversation_id: int) -> dict:
+    """Refresh the rolling summary of one conversation (#79). Never retried: a failed refresh
+    keeps the old summary, and the next turn queues another. Never logs message text."""
+    from .summary import refresh_summary
+
+    return {"status": refresh_summary(conversation_id)}
+
+
 def _store(message_id: int, marks: list[dict]) -> None:
     """Record the marks into practice and store them, in the one transaction that moves the
     message from pending to done: a rerun finds it done, or already holding corrections, and

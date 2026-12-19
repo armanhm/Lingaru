@@ -84,7 +84,10 @@ flowchart LR
 | `DEFAULT_AUTO_FIELD` | `BigAutoField` | All models |
 | `RAG_TOP_K`, `RAG_MIN_SIMILARITY` | `5`, `0.3` | `services/rag/context.py` |
 | `RAG_CHUNK_SIZE`, `RAG_CHUNK_OVERLAP` | `2000`, `200` | Defined but not read; `services/rag/chunker.py` has its own defaults |
-| `ASSISTANT_CHECK_IN_THREAD` | `False` (`True` in `local.py`) | `apps/assistant/tasks.py`: where Celery runs eagerly, the chat message check runs in a thread beside the reply instead of on the queue ([AI Assistant](AI-Assistant.md#corrections-in-the-chat)) |
+| `CHAT_HISTORY_MAX_TOKENS` | `6000` | `apps/assistant/history.py`: the history one chat turn sends, summary included (approximate tokens, characters / 4) |
+| `CHAT_SUMMARY_TRIGGER_TOKENS`, `CHAT_SUMMARY_INPUT_MAX_TOKENS`, `CHAT_SUMMARY_MAX_TOKENS` | `1500`, `4000`, `400` | `apps/assistant/summary.py`: the room a refresh leaves free in the history window (so the chat grows by about this much between refreshes), what one refresh reads, the summary's longest length |
+| `CHAT_DOCUMENTS_MAX_TOKENS`, `CHAT_LEARNER_CONTEXT_MAX_TOKENS` | `1600`, `600` | `apps/assistant/system_prompt.py`: caps on the document excerpts and the LEARNER CONTEXT block |
+| `ASSISTANT_CHECK_IN_THREAD` | `False` (`True` in `local.py`) | `apps/assistant/tasks.py`: where Celery runs eagerly, the chat message check and the conversation summary run in a thread beside the reply instead of on the queue ([AI Assistant](AI-Assistant.md#corrections-in-the-chat)) |
 
 ## Environment variables
 
@@ -130,13 +133,18 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `OPENROUTER_API_KEY` | `base.py` | empty | Key for an OpenRouter entry in the AI pool. |
 | `AI_POOL_MODELS_JSON` | `base.py` | unset | JSON list that replaces the pool's model list (ids, limits, providers). See [LLM Providers and Prompts](LLM-Providers-and-Prompts.md). |
 | `AI_POOL_JOBS_JSON` | `base.py` | unset | JSON object that replaces the model order per job (`light`, `writing`, `chat`, `vision`, `tools`). |
+| `LOG_LEVEL` | `base.py` -> `config/logging_setup.py` | `INFO` | Level for our code (`apps`, `services`, `config`) and Celery: `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Other libraries stay at `WARNING`. Anything else stops startup with ImproperlyConfigured. |
+| `NUM_PROXIES` | `base.py` (`REST_FRAMEWORK`) | `1` | Proxies Django sees in front of it: nginx, which sends exactly one client address in `X-Forwarded-For`. DRF throttles (login 10/minute, transcribe 60/hour) count per that address. |
+| `TRUSTED_PROXY_CIDR` | `docker-compose.yml` (nginx, `nginx/templates/realip.conf.template`) | required (compose refuses to start without it) | The outer proxy's address or CIDR as nginx sees it. Only it may name the client in `X-Forwarded-For`. `127.0.0.1/32` when nginx is reached directly, and for local Docker. |
+| `LOG_FORMAT` | `base.py`, `prod.py` | `text` (`json` in `prod.py`) | `text`: one readable line per record. `json`: one JSON object per line. See [Deployment and Operations](Deployment-and-Operations.md#logs). |
 | `LINGARU_MEMORY_ENABLED` | `base.py` -> `services/memory/__init__.py` | `False` | Kill switch for chat-memory injection/extraction. The `/api/memory/` REST endpoints work either way. |
 | `CSRF_TRUSTED_ORIGINS` | `prod.py` (`os.environ`) | empty | Comma-separated, scheme included, e.g. `https://lingaru.app`. Needed for admin login behind nginx. |
 | `SESSION_COOKIE_SECURE` | `prod.py` (`os.environ`) | `False` | Accepts `1/true/yes`. Set to true once served over HTTPS. |
 | `CSRF_COOKIE_SECURE` | `prod.py` (`os.environ`) | `False` | Same as above. |
 | `SENTRY_DSN` | `prod.py` (`os.environ`) | empty | Sentry is initialised only when set (Django, Celery and logging integrations). |
 | `SENTRY_ENVIRONMENT` | `prod.py` (`os.environ`) | `production` | Sentry environment tag. |
-| `SENTRY_RELEASE` | `prod.py` (`os.environ`) | unset | Optional release (git SHA). |
+| `SENTRY_RELEASE` | `prod.py` (`os.environ`); `docker-compose.yml` | unset | Release (the commit SHA). The deploy workflow exports it; compose hands it to the backend services and, as `VITE_SENTRY_RELEASE`, to the frontend build. |
+| `VITE_SENTRY_DSN` | `docker-compose.yml` (nginx build arg) | empty | Frontend Sentry DSN, written into the bundle at build time. Empty leaves Sentry out of the bundle. |
 | `SENTRY_TRACES_SAMPLE_RATE` | `prod.py` (`os.environ`) | `0.1` | Performance trace sampling. |
 | `LINGARU_HTTP_PORT` | `docker-compose.yml` (nginx) | `80` | Host port for nginx. |
 

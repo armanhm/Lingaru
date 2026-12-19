@@ -5,6 +5,8 @@ from pathlib import Path
 
 from decouple import Csv, config
 
+from config.logging_setup import build_logging
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 SECRET_KEY = config("DJANGO_SECRET_KEY", default="insecure-dev-key-change-in-production")
@@ -12,6 +14,14 @@ SECRET_KEY = config("DJANGO_SECRET_KEY", default="insecure-dev-key-change-in-pro
 DEBUG = config("DEBUG", default=False, cast=bool)
 
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv())
+
+# Logging (config/logging_setup.py): everything to the console, where docker
+# logs reads it. LOG_LEVEL is for our code and Celery (DEBUG, INFO, WARNING,
+# ERROR); other libraries stay at WARNING. LOG_FORMAT is text (readable, the
+# default here) or json (one object per line, the production default).
+LOG_LEVEL = config("LOG_LEVEL", default="INFO")
+LOG_FORMAT = config("LOG_FORMAT", default="text")
+LOGGING = build_logging(LOG_LEVEL, LOG_FORMAT)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -123,7 +133,12 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
-    "DEFAULT_THROTTLE_RATES": {"transcribe": "60/hour"},
+    "DEFAULT_THROTTLE_RATES": {"transcribe": "60/hour", "login": "10/minute"},
+    # Throttles count per client address. nginx works the client out (realip, trusting
+    # only TRUSTED_PROXY_CIDR) and sends Django that one address as X-Forwarded-For, so
+    # nginx is the only proxy Django sees. With no header (runserver) the socket address
+    # is used.
+    "NUM_PROXIES": config("NUM_PROXIES", default=1, cast=int),
 }
 
 # JWT
@@ -154,8 +169,9 @@ CACHES = {
 # Celery
 CELERY_BROKER_URL = config("CELERY_BROKER_URL", default=REDIS_URL)
 CELERY_RESULT_BACKEND = config("CELERY_RESULT_BACKEND", default=REDIS_URL)
-# Run the chat message check in a thread of its own rather than on the queue. Turned on where
-# Celery runs eagerly (local settings), so the check never holds up the tutor's reply.
+# Run the chat message check and the conversation summary in a thread of their own rather than
+# on the queue. Turned on where Celery runs eagerly (local settings), so neither holds up the
+# tutor's reply.
 ASSISTANT_CHECK_IN_THREAD = False
 
 # Telegram Bot
@@ -374,3 +390,20 @@ RAG_CHUNK_SIZE = 2000
 RAG_CHUNK_OVERLAP = 200
 RAG_TOP_K = 5
 RAG_MIN_SIMILARITY = 0.3
+
+# What one chat turn may carry (#79), in approximate tokens (characters / 4).
+# The history sent to the model (the rolling summary included); the newest
+# learner message is always sent, even when it alone is longer.
+CHAT_HISTORY_MAX_TOKENS = 6000
+# The summary is refreshed once the history window is cut, and it summarises
+# ahead: it leaves this much room in the window, so the conversation grows by
+# about this much between two refreshes.
+CHAT_SUMMARY_TRIGGER_TOKENS = 1500
+# The most of that older part one refresh reads (the newest of it), and the
+# longest summary kept.
+CHAT_SUMMARY_INPUT_MAX_TOKENS = 4000
+CHAT_SUMMARY_MAX_TOKENS = 400
+# The learner's document excerpts and the LEARNER CONTEXT block in the system
+# prompt.
+CHAT_DOCUMENTS_MAX_TOKENS = 1600
+CHAT_LEARNER_CONTEXT_MAX_TOKENS = 600

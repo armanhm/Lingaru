@@ -31,19 +31,23 @@ def _validated_score(grading, max_score: float) -> tuple[float, float]:
     The row's own max_score is authoritative (the session total was built
     from it), so an LLM-supplied max_score is ignored. Raises ValueError on
     a non-dict payload or a missing/non-numeric/non-finite score so the
-    caller's retry / GRADING_FAILED path handles it.
+    caller's retry / GRADING_FAILED path handles it. The messages name the
+    value's type only: Celery logs each retry with the message, and the value
+    is the model's.
     """
     if not isinstance(grading, dict):
         raise ValueError("LLM grading payload is not an object")
     raw = grading.get("score")
     if raw is None or isinstance(raw, bool):
-        raise ValueError(f"LLM grading has invalid score: {raw!r}")
+        raise ValueError(f"LLM grading has invalid score of type {type(raw).__name__}")
     try:
         score = float(raw)
     except (TypeError, ValueError):
-        raise ValueError(f"LLM grading has non-numeric score: {raw!r}") from None
+        raise ValueError(
+            f"LLM grading has non-numeric score of type {type(raw).__name__}"
+        ) from None
     if not math.isfinite(score):
-        raise ValueError(f"LLM grading has non-finite score: {raw!r}")
+        raise ValueError(f"LLM grading has non-finite score of type {type(raw).__name__}")
     return min(max(score, 0.0), float(max_score)), float(max_score)
 
 

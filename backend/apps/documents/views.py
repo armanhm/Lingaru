@@ -51,7 +51,7 @@ class DocumentUploadView(APIView):
             try:
                 process_document(document.id)
             except Exception as proc_exc:
-                logger.error("Sync processing failed: %s", proc_exc)
+                logger.error("Sync processing failed: %s", type(proc_exc).__name__)
 
         return Response(
             DocumentSerializer(document).data,

@@ -1,0 +1,7 @@
+# Who the client is. The image renders this file into conf.d/realip.conf when the
+# container starts (envsubst; compose requires TRUSTED_PROXY_CIDR in .env). Only a
+# request coming from that address or range may name the client in X-Forwarded-For;
+# from anywhere else the connecting peer is the client.
+set_real_ip_from ${TRUSTED_PROXY_CIDR};
+real_ip_header X-Forwarded-For;
+real_ip_recursive on;

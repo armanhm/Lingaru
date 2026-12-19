@@ -13,6 +13,12 @@ x-redis-env: &redis-env
   CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}@redis:6379/0
   CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}@redis:6379/0
 
+# Sentry release, the git SHA the deploy workflow exports (empty by hand,
+# unless .env sets it). Backend services read it at run time; the nginx build
+# writes it into the frontend bundle.
+x-sentry-env: &sentry-env
+  SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+
 # Memory and CPU caps sized for a small single server (about 4 GB, 2 vCPU).
 # Each service reads its own variable, so a bigger box can raise them from .env.
 # A container over its memory cap is killed and restarted, not the whole host.
@@ -85,7 +91,7 @@ services:
     cpus: ${DJANGO_CPUS:-1.0}
     env_file: .env
     environment:
-      <<: *redis-env
+      <<: [*redis-env, *sentry-env]
       DJANGO_SETTINGS_MODULE: config.settings.prod
       # Gunicorn's worker count (read by gunicorn itself).
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-3}
@@ -123,7 +129,7 @@ services:
     cpus: ${CELERY_CPUS:-1.0}
     env_file: .env
     environment:
-      <<: *redis-env
+      <<: [*redis-env, *sentry-env]
       DJANGO_SETTINGS_MODULE: config.settings.prod
     depends_on:
       postgres:
@@ -147,7 +153,7 @@ services:
     cpus: ${BEAT_CPUS:-0.25}
     env_file: .env
     environment:
-      <<: *redis-env
+      <<: [*redis-env, *sentry-env]
       DJANGO_SETTINGS_MODULE: config.settings.prod
     depends_on:
       postgres:
@@ -173,7 +179,7 @@ services:
     cpus: ${BOT_CPUS:-0.5}
     env_file: .env
     environment:
-      <<: *redis-env
+      <<: [*redis-env, *sentry-env]
       DJANGO_SETTINGS_MODULE: config.settings.prod
     depends_on:
       postgres:
@@ -194,9 +200,25 @@ services:
       # in for the multi-stage build.
       context: .
       dockerfile: nginx/Dockerfile
+      # Frontend Sentry, written into the bundle at build time (empty DSN:
+      # no Sentry in the bundle). VITE_SENTRY_DSN comes from .env.
+      args:
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+        VITE_SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+        VITE_SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
     logging: *default-logging
     mem_limit: ${NGINX_MEM_LIMIT:-64m}
     cpus: ${NGINX_CPUS:-0.5}
+    environment:
+      # The outer proxy's address or range as nginx sees it (nginx/templates/
+      # realip.conf.template). Required, like REDIS_PASSWORD: a forgotten value
+      # behind a proxy would count every client as the proxy. The outer proxy
+      # must set or append X-Forwarded-For with the client's address (HAProxy:
+      # `option forwardfor`; Caddy, Traefik and nginx do it by default). A proxy
+      # on this host reaches nginx from the default network's gateway (see
+      # networks below); LINGARU_HTTP_PORT must then be bound to the proxy only,
+      # e.g. 127.0.0.1:8081.
+      TRUSTED_PROXY_CIDR: "${TRUSTED_PROXY_CIDR:?set TRUSTED_PROXY_CIDR in .env: the outer proxy's address as nginx sees it, or 127.0.0.1/32 when nginx is reached directly}"
     ports:
       # Host port can be overridden via LINGARU_HTTP_PORT in .env
       # (useful when 80 is already taken by another service like HAProxy).
@@ -208,6 +230,18 @@ services:
     depends_on:
       django:
         condition: service_healthy
+
+# A fixed subnet, so the gateway address a proxy on this host is seen from
+# (TRUSTED_PROXY_CIDR) never changes when the network is recreated. A private
+# /24 unlikely to clash; LINGARU_SUBNET and LINGARU_GATEWAY move it (for example
+# a second checkout running at the same time). Changing the subnet of an existing
+# network: docs/wiki/Deployment-and-Operations.md#upgrading-an-existing-server.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${LINGARU_SUBNET:-10.212.48.0/24}
+          gateway: ${LINGARU_GATEWAY:-10.212.48.1}
 
 volumes:
   postgres_data:

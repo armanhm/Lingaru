@@ -30,7 +30,7 @@ flowchart LR
 | Document | One uploaded file owned by a user, with a `processed` flag and an optional `processing_error`. |
 | Chunk | A fixed-size character window of the extracted text, plus its embedding vector. |
 | Embedding | A Gemini `gemini-embedding-2` vector of `GEMINI_EMBEDDING_DIMENSIONS` (768) floats. Documents use task type `RETRIEVAL_DOCUMENT` and queries use `RETRIEVAL_QUERY`. Each chunk records the model in `embedding_model`; chunks from before the field are labelled `models/text-embedding-004` (retired). |
-| Context | Up to `RAG_TOP_K` excerpts formatted as `[Excerpt i from "<title>"]:\n<content>`, joined by blank lines. |
+| Context | Up to `RAG_TOP_K` excerpts formatted as `[Excerpt i from "<title>"]:\n<content>`, joined by blank lines. The chat prompt keeps the whole excerpts that fit `CHAT_DOCUMENTS_MAX_TOKENS` (1600), most relevant first. |
 | `rag_used` | Boolean in the chat response. True when context was injected for this turn. |
 
 ## How it works

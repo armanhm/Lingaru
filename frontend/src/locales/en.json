@@ -865,6 +865,10 @@
       "corrections": "Corrections",
       "with": "with"
     },
+    "earlier": {
+      "show": "Show earlier messages",
+      "failed": "Could not load the earlier messages. Try again."
+    },
     "errors": {
       "loadConversation": "Could not load this conversation.",
       "imageAnalysis": "Image analysis failed.",

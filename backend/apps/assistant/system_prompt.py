@@ -12,6 +12,13 @@ once; the order is fixed:
 4. ``documents``: the learner's retrieved excerpts, in a delimited section.
 5. ``agentic_footer``: the ``action`` and ``feature_widget`` blocks, for
    agentic users.
+6. ``summary``: the rolling summary of the earlier part of a long
+   conversation (#79), last, so the model reads it right before the
+   messages that continue it.
+
+The learner context and the excerpts are capped here (#79):
+``CHAT_LEARNER_CONTEXT_MAX_TOKENS`` (cut on a line end) and
+``CHAT_DOCUMENTS_MAX_TOKENS`` (whole excerpts, most relevant first).
 
 A part already in the persona (exact text, or for the block instruction
 and the footer, their heading) is not added again.
@@ -22,12 +29,29 @@ failure handling); this module only assembles text and never logs it.
 
 from __future__ import annotations
 
+from django.conf import settings
+
 from apps.agents.prompts import strip_block_instruction
 from services.llm.prompts import get_system_prompt
 
-from .prompt_parts import AGENTIC_FOOTER, BLOCK_INSTRUCTION, documents_section
+from .history import CHARS_PER_TOKEN
+from .prompt_parts import (
+    AGENTIC_FOOTER,
+    BLOCK_INSTRUCTION,
+    clip_documents,
+    clip_lines,
+    documents_section,
+    summary_section,
+)
 
-PART_ORDER = ("learner_context", "base", "block_instruction", "documents", "agentic_footer")
+PART_ORDER = (
+    "learner_context",
+    "base",
+    "block_instruction",
+    "documents",
+    "agentic_footer",
+    "summary",
+)
 LANGUAGES = ("fr", "en")
 # Parts skipped when their heading is already in the persona.
 HEADED_PARTS = ("block_instruction", "agentic_footer")
@@ -63,16 +87,24 @@ def prompt_parts(
     agent=None,
     documents: str | None = None,
     learner_context: str = "",
+    summary: str = "",
 ) -> dict[str, str]:
     """Every part of the prompt by name, in ``PART_ORDER``; absent parts are ''."""
     language = prompt_language(user)
     agentic = getattr(user, "mode", None) == "agentic"
+    learner_context = clip_lines(
+        learner_context or "", settings.CHAT_LEARNER_CONTEXT_MAX_TOKENS * CHARS_PER_TOKEN
+    )
+    documents = clip_documents(
+        documents or "", settings.CHAT_DOCUMENTS_MAX_TOKENS * CHARS_PER_TOKEN
+    )
     return {
-        "learner_context": (learner_context or "").strip(),
+        "learner_context": learner_context,
         "base": base_prompt(language, mode, agent).strip(),
         "block_instruction": BLOCK_INSTRUCTION[language] if (agent or agentic) else "",
-        "documents": documents_section(documents) if (documents or "").strip() else "",
+        "documents": documents_section(documents) if documents else "",
         "agentic_footer": AGENTIC_FOOTER[language] if agentic else "",
+        "summary": summary_section(summary) if (summary or "").strip() else "",
     }
 
 
@@ -83,12 +115,14 @@ def compose_system_prompt(
     agent=None,
     documents: str | None = None,
     learner_context: str = "",
+    summary: str = "",
 ) -> str:
     """The system prompt for one chat turn of ``user``.
 
     ``mode`` is the chat mode (conversation, grammar_correction, a
     roleplay...), ``agent`` the active ``Agent`` or None, ``documents`` the
-    retrieved excerpts or None, ``learner_context`` the memory block or ''.
+    retrieved excerpts or None, ``learner_context`` the memory block or '',
+    ``summary`` the conversation's rolling summary or ''.
     Parts are joined by a blank line. A part is not added again when its
     exact text is already in the prompt, and the block instruction or the
     footer is not added when its heading (first line) is already in the
@@ -97,7 +131,12 @@ def compose_system_prompt(
     learner-written notes.
     """
     parts = prompt_parts(
-        user, mode=mode, agent=agent, documents=documents, learner_context=learner_context
+        user,
+        mode=mode,
+        agent=agent,
+        documents=documents,
+        learner_context=learner_context,
+        summary=summary,
     )
     composed = ""
     for name in PART_ORDER:

@@ -27,7 +27,7 @@ flowchart LR
 | Styling | Tailwind CSS 3.4 + `@tailwindcss/typography`, plus custom classes in `index.css` |
 | i18n | i18next + react-i18next + browser language detector |
 | Markdown | react-markdown 10 + remark-gfm |
-| Errors | `@sentry/react`; a no-op when `VITE_SENTRY_DSN` is empty at build time |
+| Errors | `@sentry/react`; a no-op when `VITE_SENTRY_DSN` is empty at build time. `dataCollection` sends no query strings and no user details (`src/sentry.test.jsx` checks it) |
 | Build | Vite 5 |
 | Lint / tests | ESLint 9 flat config; Playwright visual snapshots; Lighthouse CI |
 
@@ -199,8 +199,8 @@ There are no client-side persistent models. The user object comes from `GET /use
 | Variable | Where | Effect |
 |---|---|---|
 | `VITE_API_URL` | build | API base; defaults to `/api` |
-| `VITE_SENTRY_DSN` | build | Enables Sentry; empty means the init is compiled out |
-| `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_RELEASE`, `VITE_SENTRY_TRACES_SAMPLE_RATE` | build | Sentry tagging and sampling |
+| `VITE_SENTRY_DSN` | build | Enables Sentry; empty leaves the SDK out of the bundle. In Docker, compose passes it to the nginx build from the server `.env` |
+| `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_RELEASE`, `VITE_SENTRY_TRACES_SAMPLE_RATE` | build | Sentry tagging and sampling. In Docker the release is the deployed commit SHA |
 | Vite dev proxy | `vite.config.js` | `/api` → `http://localhost:8000` on port 5173 |
 
 `VITE_*` values are baked in at build time; they are not read at runtime. See `frontend/.env.example`.
@@ -247,6 +247,5 @@ npx playwright test   # visual snapshots of /login and /register (needs a build)
 - `useVoiceRecorder` hard-codes `audio/webm;codecs=opus`, so recording fails on Safari/iOS.
 - Several preferences in Settings (for example `quiz_difficulty`, `flashcard_order`, `autoplay_audio`, `dictation_rounds`) have no consumer.
 - Assistant: the "Translate" composer button has no action, and the corrections ("Erreurs") drawer is always empty because the backend does not return `issues`.
-- The production nginx build does not pass `VITE_SENTRY_DSN`, so frontend error reporting is off in production.
 - No unit or component tests. Playwright covers only 2 public-page screenshots.
 - Six relative-time helpers and several copies of `shuffle`, `stripAccents` and `resolveAudioUrl` are duplicated across pages.

@@ -18,9 +18,19 @@ that bite first-deploy:
 
 import os
 
+from decouple import config
+
+from config.logging_setup import build_logging
+
 from .base import *  # noqa: F401, F403
+from .base import LOG_LEVEL
 
 DEBUG = False
+
+# One JSON object per line for docker logs and any log collector; set
+# LOG_FORMAT=text to read the lines by eye.
+LOG_FORMAT = config("LOG_FORMAT", default="json")
+LOGGING = build_logging(LOG_LEVEL, LOG_FORMAT)
 
 # ── Origins that may submit forms / API POSTs to this server ─────
 # Each entry MUST include the scheme. Examples:
@@ -51,24 +61,10 @@ X_FRAME_OPTIONS = "DENY"
 
 # ── Sentry (errors + perf) ───────────────────────────────────────
 # DSN is empty in dev/local; only initialize when an explicit DSN is set
-# in the environment. Free-tier-friendly sample rates: 100% of errors,
-# 10% of transactions for performance traces.
+# in the environment. The options live in config/sentry.py, which works on
+# sentry-sdk 2.x and 3.x and is tested against the installed version.
 SENTRY_DSN = os.environ.get("SENTRY_DSN", "").strip()
 if SENTRY_DSN:
-    import sentry_sdk
-    from sentry_sdk.integrations.celery import CeleryIntegration
-    from sentry_sdk.integrations.django import DjangoIntegration
-    from sentry_sdk.integrations.logging import LoggingIntegration
+    from config.sentry import init_sentry
 
-    sentry_sdk.init(
-        dsn=SENTRY_DSN,
-        integrations=[
-            DjangoIntegration(),
-            CeleryIntegration(),
-            LoggingIntegration(level=None, event_level=None),
-        ],
-        environment=os.environ.get("SENTRY_ENVIRONMENT", "production"),
-        release=os.environ.get("SENTRY_RELEASE") or None,
-        traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.1")),
-        send_default_pii=False,
-    )
+    init_sentry(SENTRY_DSN)

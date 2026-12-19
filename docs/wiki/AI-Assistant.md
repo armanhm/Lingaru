@@ -52,7 +52,7 @@ sequenceDiagram
     CV->>DB: get Conversation(pk, user) or create (title = first 50 chars)
     CV->>DB: insert Message(role=user, correction_status=pending if it qualifies)
     Note over CV: a qualifying message queues assistant.check_chat_message on commit
-    CV->>DB: load ALL messages of the conversation (history)
+    CV->>DB: build_history: newest messages within CHAT_HISTORY_MAX_TOKENS + rolling summary
     opt agent_slug
         CV->>AG: Agent(slug, is_active=True)
     end
@@ -63,12 +63,13 @@ sequenceDiagram
     opt LINGARU_MEMORY_ENABLED
         CV->>MEM: assemble_user_context(user)
     end
-    Note over CV: compose_system_prompt(user, mode, agent, excerpts, learner context)
+    Note over CV: compose_system_prompt(user, mode, agent, excerpts, learner context, summary)
     CV->>LLM: generate(history, prompt)
     LLM-->>CV: LLMResponse(content, provider, tokens)
     CV->>BL: extract_blocks(content)
     BL-->>CV: (prose, blocks)
     CV->>DB: insert Message(role=assistant, content=prose, blocks, provider, tokens_used)
+    Note over CV: once the window was cut or this reply fills it, queues assistant.summarize_conversation on commit
     opt LINGARU_MEMORY_ENABLED
         CV->>MEM: maybe_extract_note(user, message, prose)
         Note over MEM: second LLM call (light job), may save a MemoryNote
@@ -120,7 +121,7 @@ The reply is not passed through `extract_blocks`.
 | Endpoint | Behaviour |
 |---|---|
 | `GET /api/assistant/conversations/` | The user's conversations, paginated (20 per page), each with `message_count`. |
-| `GET /api/assistant/conversations/<id>/` | One conversation with **all** of its messages (`id, role, content, blocks, provider, tokens_used, created_at, corrections, correction_status`). 404 if not owned. |
+| `GET /api/assistant/conversations/<id>/` | One conversation with a page of its messages (`id, role, content, blocks, provider, tokens_used, created_at, corrections, correction_status`): the newest 50 by default (`?limit=` up to 100), oldest first within the page, with `has_more` and `next_before`; `?before=<message id>` gives the page before that message. 400 on a bad cursor, 404 if not owned. The chat page shows the newest page and a "Show earlier messages" button that loads the page before. |
 
 ### Corrections in the chat
 
@@ -142,7 +143,7 @@ Nothing about a check is logged but the message id and an error type name.
 
 | Model | Purpose | Key fields |
 |---|---|---|
-| `Conversation` (`assistant_conversations`) | A chat thread | `user`, `title` (300), `context` (nullable, `agent:<slug>`), `created_at`. Ordering `-created_at`. |
+| `Conversation` (`assistant_conversations`) | A chat thread | `user`, `title` (300), `context` (nullable, `agent:<slug>`), `created_at`, `summary` (rolling recap of the part not sent), `summary_through` (id of the last message it covers), `summary_updated_at`. Ordering `-created_at`. |
 | `Message` (`assistant_messages`) | One turn | `conversation`, `role` (`user`/`assistant`), `content`, `blocks` (JSON list), `provider` (`gemini`/`groq`, nullable), `tokens_used`, `corrections` (JSON list, the check's corrections of a learner message), `correction_status` (`""`, `pending`, `done`, `failed`), `created_at`. Ordering `created_at`. |
 | `ImageQuery` (`assistant_image_queries`) | Audit of an image question | `user`, `conversation` (SET_NULL), `image_file`, `question`, `ai_response`, `created_at` |
 
@@ -153,9 +154,12 @@ Nothing about a check is logged but the message id and an error type name.
 | `GEMINI_API_KEY`, `GROQ_API_KEY`, `GEMINI_MODEL`, `GROQ_MODEL` | LLM providers (see [LLM Providers and Prompts](LLM-Providers-and-Prompts.md)) |
 | `LINGARU_MEMORY_ENABLED` (default `False`) | Learner-context injection and post-turn note extraction ([Memory](Memory.md)) |
 | `RAG_TOP_K` (5), `RAG_MIN_SIMILARITY` (0.3) | Document retrieval ([Documents and RAG](Documents-and-RAG.md)) |
+| `CHAT_HISTORY_MAX_TOKENS` (6000) | The history one turn sends (web chat, voice chat, the bot), the rolling summary included; approximate tokens (characters / 4). The newest learner message is always sent. |
+| `CHAT_SUMMARY_TRIGGER_TOKENS` (1500), `CHAT_SUMMARY_INPUT_MAX_TOKENS` (4000), `CHAT_SUMMARY_MAX_TOKENS` (400) | The room a refresh leaves free in the window (it summarises ahead, so the chat grows by about this much between refreshes), how much one refresh reads, and the summary's longest length |
+| `CHAT_DOCUMENTS_MAX_TOKENS` (1600), `CHAT_LEARNER_CONTEXT_MAX_TOKENS` (600) | Caps on the excerpts (whole excerpts, most relevant first) and on the LEARNER CONTEXT block in the system prompt |
 | `User.target_language`, `User.mode` | Prompt language, and whether the block instruction and the agentic footer are added |
 | `User.correct_chat_messages` (default `True`) | Whether the learner's typed messages are checked for mistakes |
-| `ASSISTANT_CHECK_IN_THREAD` (`True` in `local.py` only) | Runs the chat check in a thread beside the reply where Celery is eager, instead of on the queue |
+| `ASSISTANT_CHECK_IN_THREAD` (`True` in `local.py` only) | Runs the chat check and the conversation summary in a thread beside the reply where Celery is eager, instead of on the queue |
 
 ## Working on it
 
@@ -178,7 +182,7 @@ Nothing about a check is logged but the message id and an error type name.
 
 - Voice chat transcribes and synthesises in the learner's `target_language`. It does not use agents, RAG or memory.
 - Image queries ignore conversation history and do not parse blocks.
-- History sent to the LLM is the full conversation, with no windowing or summarisation, so cost grows with conversation length.
+- The history window counts approximate tokens (characters / 4), not a provider's tokenizer. A conversation summarised for the first time after it grew long keeps a recap of only the newest part of what is not sent (`CHAT_SUMMARY_INPUT_MAX_TOKENS`). In steady state, at most about one exchange is briefly neither sent nor summarised, between the turn that cuts the window and its refresh.
 - `extract_blocks` strips blocks from `content`, so later turns cannot see the quizzes or widgets the assistant already emitted.
 - The user message and a new conversation are saved before the LLM call. A 503 leaves a turn with no reply.
 - The conversation list uses `annotate(Count)`, which drops `Meta.ordering`, so the list order is not guaranteed.

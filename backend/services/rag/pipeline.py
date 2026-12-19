@@ -101,7 +101,9 @@ def process_document(document_id: int) -> None:
         )
 
     except Exception as exc:
-        logger.error("Failed to process document %d: %s", document.id, exc)
+        # The type only: an extraction or provider error can quote the
+        # document's text. The message is kept on the document below.
+        logger.error("Failed to process document %d: %s", document.id, type(exc).__name__)
         document.processing_error = str(exc)
         # A document that still has chunks stays searchable (and is not
         # "processing"): only a first-run failure leaves it unprocessed.

@@ -1,6 +1,8 @@
 import copy
 import os
 
+from config.logging_setup import build_logging
+
 from .base import *  # noqa: F401, F403
 from .base import _AI_POOL_JOBS_DEFAULT, _AI_POOL_MODELS_DEFAULT
 
@@ -53,6 +55,12 @@ GEMINI_EMBEDDING_MODEL = "models/gemini-embedding-2"
 GEMINI_EMBEDDING_DIMENSIONS = 768
 GROQ_MODEL = "openai/gpt-oss-120b"
 LINGARU_MEMORY_ENABLED = False
+# The same logging whatever LOG_LEVEL or LOG_FORMAT the .env sets.
+LOG_LEVEL = "INFO"
+LOG_FORMAT = "text"
+# The rate limit tests assume the production proxy chain, whatever NUM_PROXIES the .env sets.
+REST_FRAMEWORK = {**REST_FRAMEWORK, "NUM_PROXIES": 1}  # noqa: F405
+LOGGING = build_logging(LOG_LEVEL, LOG_FORMAT)
 
 CELERY_BROKER_URL = "memory://"
 CELERY_RESULT_BACKEND = "cache+memory://"

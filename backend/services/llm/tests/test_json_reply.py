@@ -1,8 +1,11 @@
 """The one parser of model replies that should hold JSON (issue #86)."""
 
+import time
+
 import pytest
 
 from services.llm.json_reply import (
+    MAX_OPENINGS,
     JsonReplyError,
     is_json_reply,
     json_reply_or_none,
@@ -124,3 +127,30 @@ def test_is_json_reply_and_or_none():
     assert is_json_reply("[1]", expect=list) is True
     assert json_reply_or_none('x {"a": 1}') == {"a": 1}
     assert json_reply_or_none("nope") is None
+
+
+@pytest.mark.parametrize("unit", ["{x} ", "[a] ", "{ ", "[1, "])
+def test_a_reply_full_of_brackets_stays_fast(unit):
+    text = unit * (200_000 // len(unit))
+    started = time.perf_counter()
+    assert json_reply_or_none(text) is None
+    assert json_reply_or_none(text, expect=list) is None
+    assert time.perf_counter() - started < 0.5
+
+
+def test_only_the_first_openings_are_tried():
+    noise = "[a] " * MAX_OPENINGS
+    assert json_reply_or_none(noise + '{"a": 1}') is None
+    assert json_reply_or_none("[a] " * (MAX_OPENINGS - 1) + '{"a": 1}') == {"a": 1}
+
+
+def test_a_very_deep_nest_is_no_answer():
+    deep = "[" * 100_000 + "]" * 100_000
+    assert json_reply_or_none(deep) is None
+    assert json_reply_or_none(deep, expect=list) is None
+    assert json_reply_or_none('{"a": ' + deep + "}") is None
+
+
+@pytest.mark.parametrize("text", ['{"a": NaN}', '{"a": Infinity}', '{"a": -Infinity}'])
+def test_nan_and_infinity_are_not_json(text):
+    assert json_reply_or_none(text) is None

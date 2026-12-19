@@ -6,10 +6,13 @@ looked for in this order, and the first one of the expected type wins:
 
 1. the whole reply;
 2. the inside of each ``` code fence, whatever its tag;
-3. each object or array that opens outside any other one, left to right.
+3. each object or array that opens outside any other one, left to right
+   (at most MAX_OPENINGS of them, so a reply full of brackets stays cheap).
 
-Strict JSON only: a trailing comma, a comment or a cut-off reply is
-rejected, and an object nested in a broken one is never taken instead.
+Strict JSON only: a trailing comma, a comment, NaN or Infinity, or a cut-off
+reply is rejected, and an object nested in a broken one is never taken
+instead. A quote or an unmatched bracket in the prose before the JSON can
+hide it (the bracket scan then never gets back to the outer level).
 With expect=dict, a list that holds exactly one object gives that object.
 
 The error never carries the reply: replies can echo what a learner wrote.
@@ -17,8 +20,9 @@ The error never carries the reply: replies can echo what a learner wrote.
 
 import json
 import re
+from itertools import chain
 
-_DECODER = json.JSONDecoder()
+MAX_OPENINGS = 200
 _FENCE = re.compile(r"```[ \t]*[A-Za-z]*[ \t]*\n?(.*?)```", re.DOTALL)
 _OPENERS = {"{": "}", "[": "]"}
 _CLOSERS = set(_OPENERS.values())
@@ -64,30 +68,34 @@ def is_json_reply(text, *, expect: type = dict) -> bool:
 
 def _candidates(text: str):
     """Every decoded value, in the order the module docstring gives."""
-    try:
-        yield json.loads(text)
-    except ValueError:
-        pass
-    for match in _FENCE.finditer(text):
+    pieces = chain(
+        [text],
+        (match.group(1).strip() for match in _FENCE.finditer(text)),
+        (text[start : end + 1] for start, end in _outer_spans(text)),
+    )
+    for piece in pieces:
         try:
-            yield json.loads(match.group(1).strip())
-        except ValueError:
-            pass
-    for start in _outer_openings(text):
-        try:
-            value, _ = _DECODER.raw_decode(text, start)
-        except ValueError:
+            yield json.loads(piece, parse_constant=_no_constant)
+        except (ValueError, RecursionError):
+            # RecursionError: a very deep nest is no answer either.
             continue
-        yield value
 
 
-def _outer_openings(text: str):
-    """Positions of each { or [ that opens outside any other one.
+def _no_constant(name: str):
+    raise ValueError(f"{name} is not JSON")
 
+
+def _outer_spans(text: str):
+    """(start, end) of each bracketed span that opens outside any other one.
+
+    Each span is decoded on its own (never against the whole text at an
+    offset), and at most MAX_OPENINGS are tried, so the work stays linear.
     Quotes count only inside brackets, so an apostrophe or a quoted word in
     the prose around the JSON does not hide it.
     """
     depth = 0
+    start = 0
+    found = 0
     in_string = escaped = False
     for index, char in enumerate(text):
         if in_string:
@@ -99,10 +107,17 @@ def _outer_openings(text: str):
                 in_string = False
         elif char in _OPENERS:
             if depth == 0:
-                yield index
+                start = index
             depth += 1
         elif char in _CLOSERS:
-            depth = max(depth - 1, 0)
+            if depth == 0:
+                continue
+            depth -= 1
+            if depth == 0:
+                yield start, index
+                found += 1
+                if found >= MAX_OPENINGS:
+                    return
         elif char == '"' and depth > 0:
             in_string = True
 

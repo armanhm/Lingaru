@@ -48,6 +48,10 @@ BEFORE = {
     "nested_trailing_comma": ('{"a": {"b": 1},}', [R, R, R, R, R, R, R, {"b": 1}]),
     "empty_array": ("[]", [[], [], [], R, [], [], R, R]),
     "array_of_strings": ('["x", "y"]', [["x", "y"]] * 6 + [R, R]),
+    # Added in review: outcomes from running the parsers as they were on 248cdb8.
+    "quoted_brace_in_prose": ('Use "{" then {"a": 1}', [R, R, R, R, R, R, R, OBJ]),
+    "quoted_bracket_in_prose": ('Say "[" and then {"a": 1}', [OBJ, OBJ, R, R, R, R, OBJ, OBJ]),
+    "unmatched_opener_in_prose": ('Note [1 then {"a": 1}', [OBJ, OBJ, R, R, R, R, OBJ, OBJ]),
 }
 
 
@@ -78,17 +82,31 @@ AFTER = {
     "nested_trailing_comma": (R, R),
     "empty_array": (R, []),
     "array_of_strings": (R, ["x", "y"]),
+    "quoted_brace_in_prose": (R, R),
+    "quoted_bracket_in_prose": (R, R),
+    "unmatched_opener_in_prose": (R, R),
 }
 
-# Well-formed replies a parser used to read that the helper now rejects, and why.
-# Each one was a value pulled out of broken JSON (a trailing comma): a strict
-# reading sends the pool on to the next model instead.
+# Replies a parser used to read that the helper now rejects, deliberately.
+# A value pulled out of broken JSON (a trailing comma): a strict reading sends
+# the pool on to the next model instead. A quote or an unmatched bracket in
+# the prose before the JSON: the bracket scan never gets back to the outer
+# level, the price of a linear scan that never takes an inner object.
 SALVAGE_DROPPED = {
     ("dictionary", "trailing_comma_array"),
     ("exam", "trailing_comma_array"),
     ("memory", "trailing_comma_array"),
     ("sessions", "trailing_comma_array"),
     ("sessions", "nested_trailing_comma"),
+    ("sessions", "quoted_brace_in_prose"),
+    ("dictionary", "quoted_bracket_in_prose"),
+    ("exam", "quoted_bracket_in_prose"),
+    ("memory", "quoted_bracket_in_prose"),
+    ("sessions", "quoted_bracket_in_prose"),
+    ("dictionary", "unmatched_opener_in_prose"),
+    ("exam", "unmatched_opener_in_prose"),
+    ("memory", "unmatched_opener_in_prose"),
+    ("sessions", "unmatched_opener_in_prose"),
 }
 
 

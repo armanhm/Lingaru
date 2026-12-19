@@ -15,6 +15,7 @@ from telegram.ext import (
 from apps.assistant.models import Conversation, ImageQuery, Message
 from apps.bot.handlers.common import reply_long
 from apps.bot.handlers.start import get_or_create_telegram_user
+from apps.bot.threads import db_worker
 from services.llm.factory import create_llm_router
 from services.llm.prompts import get_system_prompt
 from services.stt.groq_whisper import GroqWhisperProvider
@@ -82,6 +83,7 @@ def _save_image_query(user, conversation, image_data, caption, ai_response):
     )
 
 
+@db_worker
 def _generate_sync(messages, system_prompt):
     return create_llm_router("chat", "live").generate(
         messages=messages, system_prompt=system_prompt
@@ -93,6 +95,7 @@ async def _generate(messages, system_prompt):
     return await asyncio.to_thread(_generate_sync, messages, system_prompt)
 
 
+@db_worker
 def _generate_with_image(messages, image_data, mime_type, system_prompt):
     return create_llm_router("vision", "live").generate_with_image(
         messages=messages,

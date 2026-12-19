@@ -30,6 +30,7 @@ from telegram.ext import (
 
 from apps.agents.models import Agent
 from apps.bot.handlers.common import HTML, esc, reply_long
+from apps.bot.threads import db_worker
 from services.llm.factory import create_llm_router
 
 logger = logging.getLogger(__name__)
@@ -45,6 +46,7 @@ def _get_agent_by_slug(slug: str) -> Agent | None:
     return Agent.objects.filter(slug=slug, is_active=True).first()
 
 
+@db_worker
 def _run_agent_sync(agent: Agent, user_text: str) -> str:
     """Synchronous wrapper around the LLM call so we can dispatch with
     `sync_to_async`. Returns the LLM's text reply (or a friendly error).
@@ -68,7 +70,7 @@ def _run_agent_sync(agent: Agent, user_text: str) -> str:
         return prose.strip() or "(empty response)"
     except Exception as exc:
         logger.warning("Agent %s LLM call failed: %s", agent.slug, exc)
-        return f"⚠️ Agent failed: {exc.__class__.__name__}. Try again later."
+        return f"Agent failed: {exc.__class__.__name__}. Try again later."
 
 
 async def agents_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -86,16 +88,9 @@ async def agents_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     keyboard_rows = []
     row = []
     for agent in agents:
-        lines.append(
-            f"{esc(agent.emoji)} <b>{esc(agent.name)}</b>, "
-            f"{esc(agent.tagline or agent.description[:80])}"
-        )
-        row.append(
-            InlineKeyboardButton(
-                f"{agent.emoji} {agent.name}",
-                callback_data=f"agent:{agent.slug}",
-            )
-        )
+        # No agent.emoji: the app shows no default emoji.
+        lines.append(f"<b>{esc(agent.name)}</b>, {esc(agent.tagline or agent.description[:80])}")
+        row.append(InlineKeyboardButton(agent.name, callback_data=f"agent:{agent.slug}"))
         if len(row) == 2:
             keyboard_rows.append(row)
             row = []
@@ -122,7 +117,7 @@ async def agent_picked(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
 
     context.user_data["pending_agent_slug"] = slug
     await query.edit_message_text(
-        f"{esc(agent.emoji)} <b>{esc(agent.name)}</b>, send me the text you'd like me to run "
+        f"<b>{esc(agent.name)}</b>, send me the text you'd like me to run "
         f"this on. Use /cancel to abort.",
         parse_mode=HTML,
     )
@@ -147,7 +142,8 @@ async def agent_run(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         return ASK_INPUT
 
     await update.message.chat.send_action("typing")
-    # Pure LLM call (no ORM): run it on a worker thread, not the event loop.
+    # The LLM call runs on a worker thread, not the event loop; the pool's
+    # call-log write there is why _run_agent_sync is a db_worker.
     reply = await asyncio.to_thread(_run_agent_sync, agent, user_text)
 
     await reply_long(update.message, reply or "(no response)")

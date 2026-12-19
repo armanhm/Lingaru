@@ -70,3 +70,33 @@ def test_random_quiz_lesson_only_picks_the_learners_language(learner, other):
     response = client.get("/api/practice/quiz/random-lesson/")
     assert response.status_code == 200
     assert response.json()["lesson_id"] == own.id
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("learner, other", PAIRS)
+def test_quiz_answer_is_checked_against_the_sessions_questions(learner, other):
+    """An answer counts only for a question of the session's lesson; any other question,
+    in the learner's language or not, reads as missing and is not recorded."""
+    from apps.practice.models import QuizAnswer
+    from apps.progress.models import MistakeEntry
+
+    own = _lesson_with_question(learner)
+    same_language = _lesson_with_question(learner).questions.get()
+    other_language = _lesson_with_question(other).questions.get()
+    client = _client(learner)
+    session_id = client.post(
+        "/api/practice/quiz/start/", {"lesson_id": own.id}, format="json"
+    ).json()["session_id"]
+    url = f"/api/practice/quiz/{session_id}/answer/"
+
+    for question in (same_language, other_language):
+        refused = client.post(url, {"question_id": question.id, "answer": "b"}, format="json")
+        assert refused.status_code == 404
+        assert refused.json() == {"detail": "Question not found."}
+    assert not QuizAnswer.objects.exists()
+    assert not MistakeEntry.objects.exists()
+
+    own_question = own.questions.get()
+    answered = client.post(url, {"question_id": own_question.id, "answer": "a"}, format="json")
+    assert answered.status_code == 200
+    assert answered.json()["is_correct"] is True

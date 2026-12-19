@@ -51,7 +51,7 @@ sequenceDiagram
 ### Answer (`QuizAnswerView`)
 
 1. Loads the session for the current user (404 otherwise). Completed sessions return `400`.
-2. Loads the question (404 if missing). A second answer to the same question returns `400`.
+2. Loads the question among the session's lesson questions (404 `Question not found.` if it is missing or belongs to another lesson). A second answer to the same question returns `400`.
 3. Grades with `answers_match(user_answer, correct_answer, strictness=Strictness.LENIENT)` (the shared grader in `apps/core/grading.py`):
 
 | Rule | Example accepted |

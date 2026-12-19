@@ -49,22 +49,27 @@ All backend containers set `DJANGO_SETTINGS_MODULE=config.settings.prod` and get
 
 ### Images
 
-`backend/Dockerfile` is multi-stage. The `builder` stage creates a virtualenv and installs `backend/requirements.lock` with `--require-hashes`. The `runtime` stage (`python:3.12-slim-trixie`) copies only that virtualenv, the code (`/app`) and `data/` (`/data`). Every dependency installs from a wheel (`psycopg2-binary` bundles libpq), so neither stage needs gcc or `libpq-dev`; if a future dependency must compile, add the compiler to the builder stage only.
+`backend/Dockerfile` is multi-stage. The `builder` stage creates a virtualenv and installs `backend/requirements.txt` (the hashed lock) with `--require-hashes`. The `runtime` stage (`python:3.12-slim-trixie`) copies only that virtualenv, the code (`/app`) and `data/` (`/data`). Every dependency installs from a wheel (`psycopg2-binary` bundles libpq), so neither stage needs gcc or `libpq-dev`; if a future dependency must compile, add the compiler to the builder stage only.
 
 - **Non-root.** The image runs as user `app` (uid 10001). The one-shot `volume-perms` service (root, `chown` of the static and media volumes, then exits) runs before `django` on every `up`, so volumes created root-owned by older deploys need no manual step. The code is owned by root; only `/app/staticfiles` and `/app/media` belong to `app`. The nginx image is `nginxinc/nginx-unprivileged` (user `nginx`, listens on 8080; compose maps the host port to it). Postgres and Redis use the official images, which start as root only to fix volume ownership and then drop to their own user.
-- **No test tooling.** The image installs the runtime lock only. Test dependencies are in `backend/requirements-dev.txt`, used by CI and local development.
+- **No test tooling.** The image installs the runtime lock only (`requirements.txt`). Test dependencies are in `backend/requirements-dev.txt`, used by CI and local development.
 - **Healthchecks.** The backend image has `HEALTHCHECK` on `/api/health/` (`backend/healthcheck.py`, sends the first `ALLOWED_HOSTS` entry as the Host header). Compose adds: `django` (same probe), `nginx` (GET `/` on 8080), `celery` (`celery inspect ping` against its own node), `celery-beat` (only that its process exists), plus Postgres and Redis. `nginx` waits for `django` to be healthy. `bot` has none (the image check is disabled for it): it serves no port and `restart: unless-stopped` covers a crash.
 - **Pinned bases.** `python:3.12-slim-trixie`, `node:22.24-alpine`, `nginxinc/nginx-unprivileged:1.31-alpine`, `postgres:16.16-alpine`, `redis:7.4-alpine`. Dependabot watches `/backend`, `/nginx` and `docker-compose.yml`; Postgres and Redis majors and the Python and Node runtimes are never bumped automatically.
 
 ### Updating the dependency lock
 
-`backend/requirements.txt` holds the runtime ranges and `backend/requirements.lock` the exact versions with hashes that the image installs. After changing `requirements.txt` (including a Dependabot bump), regenerate the lock and commit it; CI fails when the lock is stale:
+`backend/requirements.in` holds the runtime ranges and `backend/requirements.txt` is the lock compiled from it by `pip-compile --generate-hashes`: exact versions with hashes, which the image installs. This is the layout Dependabot's pip ecosystem updates natively ([pip and pip-compile](https://docs.github.com/en/code-security/dependabot/ecosystems-supported-by-dependabot/supported-ecosystems-and-repositories#pip-and-pip-compile)): it bumps `requirements.in` and re-runs pip-compile on `requirements.txt`, so its pull requests arrive with a matching lock and no manual step. The lock is compiled on Linux with Python 3.12, which is what the image runs; keep the `pip-compile` header at the top of `requirements.txt` (Dependabot finds the file by the `--output-file` option recorded there and reuses the header).
+
+When you change `requirements.in` yourself, regenerate the lock and commit it. CI fails when the lock is stale:
 
 ```bash
 cd backend
-uv pip compile requirements.txt --universal --python-version 3.12 --generate-hashes -o requirements.lock
+pip install "pip-tools==7.5.3"   # the version CI and Dependabot use
+pip-compile --generate-hashes --output-file=requirements.txt requirements.in
 # add --upgrade to move every pin to the newest version the ranges allow
 ```
+
+Run it with Python 3.12. Dependencies that exist only for other platforms (for example `colorama` on Windows) are left out, as the image is Linux only.
 
 ### Resource limits
 

@@ -125,9 +125,9 @@ Lingaru/
 │   │   ├── tts/            # Text-to-speech
 │   │   ├── stt/            # Speech-to-text
 │   │   └── rag/            # Document retrieval
-│   ├── requirements.txt      # runtime dependencies
-│   ├── requirements-dev.txt  # + test tooling (CI and local)
-│   └── requirements.lock     # hashed lock the image installs
+│   ├── requirements.in       # runtime dependency ranges (the input)
+│   ├── requirements.txt      # hashed lock compiled by pip-compile; the image installs it
+│   └── requirements-dev.txt  # requirements.in + test tooling (CI and local)
 ├── frontend/
 │   ├── src/
 │   │   ├── api/            # Axios client

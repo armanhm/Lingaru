@@ -1,9 +1,11 @@
 """The production Sentry init, on whichever sentry-sdk major is installed.
 
-prod.py only calls init when SENTRY_DSN is set, so nothing else in the suite
-runs it. sentry-sdk 3 rejects options that 2.x accepted (an unknown option is a
-TypeError at init, which would stop every process that loads the production
-settings), so these tests run the real init against the installed SDK.
+House rule: no learner text, chat messages, model replies or documents leave the
+app. prod.py only calls init when SENTRY_DSN is set, so nothing else in the suite
+runs it, and sentry-sdk 3 rejects options that 2.x accepted (an unknown option
+is a TypeError at init). So the main test runs the real init against the
+installed SDK, sends a failing request through the real WSGI stack and checks
+every envelope the SDK would send.
 """
 
 import json
@@ -18,68 +20,118 @@ from config import sentry as sentry_setup
 
 BACKEND = Path(__file__).resolve().parent.parent
 
+# Lowercase letters only, so it reads the same in JSON, a URL and a cookie.
+MARK = "zqxjlearnertextmarker"
+
 # Runs in a child process: sentry_sdk.init patches Django, Celery and logging
 # for the whole interpreter, which must not leak into the rest of the suite.
-# Every hook returns None and the transport is a no-op, so nothing is ever
-# sent; the DSN host is reserved (.invalid) and never resolves either way.
+# The transport records envelopes instead of sending them, and the DSN host is
+# reserved (.invalid), so nothing leaves the machine.
 REAL_INIT = r"""
-import json, logging
+import io, json, logging, os, sys, types
 
 import django
 
 django.setup()
 
+from django.core.wsgi import get_wsgi_application
+from django.test.utils import override_settings
+from django.urls import path
+from rest_framework.permissions import AllowAny
+from rest_framework.views import APIView
+
 import sentry_sdk
-from sentry_sdk.consts import DEFAULT_OPTIONS
 from sentry_sdk.transport import Transport
 
 from config.sentry import sdk_major, sentry_options
 
-seen = {"events": 0, "log_breadcrumbs": 0, "logs": 0}
+MARK = os.environ["SENTRY_PROBE_MARK"]  # not argv: the SDK records sys.argv
+sent = []
 
 
-class NullTransport(Transport):
+class RecordingTransport(Transport):
     def capture_envelope(self, envelope):
-        pass
+        sent.append(envelope)
 
 
-def drop_event(event, hint):
-    seen["events"] += 1
+class Boom(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        learner_text = request.data["text"]  # a frame local holding learner text
+        logging.getLogger("apps.probe").warning("working on %s", learner_text)
+        raise RuntimeError("boom")
 
 
-def drop_breadcrumb(crumb, hint):
-    if crumb.get("category") == "probe":
-        seen["log_breadcrumbs"] += 1
+urls = types.ModuleType("sentry_probe_urls")
+urls.urlpatterns = [path("boom/", Boom.as_view())]
+sys.modules["sentry_probe_urls"] = urls
 
-
-def drop_log(log, hint):
-    seen["logs"] += 1
-
-
-options = sentry_options("https://public@sentry.invalid/1", environ={})
-options.update(transport=NullTransport, before_send=drop_event, before_breadcrumb=drop_breadcrumb)
-if "before_send_log" in DEFAULT_OPTIONS:
-    options["before_send_log"] = drop_log
+# Sample every trace so transactions and spans are checked too.
+options = sentry_options("https://public@sentry.invalid/1", environ={"SENTRY_TRACES_SAMPLE_RATE": "1.0"})
+options["transport"] = RecordingTransport
 sentry_sdk.init(**options)
 
-probe = logging.getLogger("probe")
-probe.setLevel(logging.INFO)
-probe.info("a learner sentence")
-probe.error("a learner sentence")
+body = json.dumps({"text": "Je suis une phrase " + MARK}).encode()
+environ = {
+    "REQUEST_METHOD": "POST",
+    "PATH_INFO": "/boom/",
+    "QUERY_STRING": "q=" + MARK,
+    "SERVER_NAME": "testserver",
+    "SERVER_PORT": "80",
+    "SERVER_PROTOCOL": "HTTP/1.1",
+    "REMOTE_ADDR": "192.0.2.7",
+    "CONTENT_TYPE": "application/json",
+    "CONTENT_LENGTH": str(len(body)),
+    "HTTP_HOST": "testserver",
+    "HTTP_AUTHORIZATION": "Bearer " + MARK + "auth",
+    "HTTP_COOKIE": "sessionid=" + MARK + "sid; csrftoken=" + MARK + "csrf; i18next=" + MARK + "lang",
+    "HTTP_REFERER": "https://testserver/notes/?q=" + MARK,
+    "HTTP_X_FORWARDED_FOR": "192.0.2.8",
+    "HTTP_USER_AGENT": "probe",
+    "wsgi.input": io.BytesIO(body),
+    "wsgi.errors": sys.stderr,
+    "wsgi.url_scheme": "http",
+    "wsgi.version": (1, 0),
+    "wsgi.multithread": False,
+    "wsgi.multiprocess": False,
+    "wsgi.run_once": False,
+}
+status = []
+with override_settings(
+    ROOT_URLCONF="sentry_probe_urls",
+    ALLOWED_HOSTS=["testserver"],
+    DEBUG=False,
+    DEBUG_PROPAGATE_EXCEPTIONS=False,
+):
+    app = get_wsgi_application()  # the handler Sentry wraps in its WSGI middleware
+    b"".join(app(environ, lambda s, headers, exc_info=None: status.append(s)))
+sentry_sdk.flush()
 
-resolved = sentry_sdk.get_client().options
+payloads, events = [], []
+for envelope in sent:
+    payloads.append(envelope.serialize().decode("utf-8", "replace"))
+    for item in envelope.items:
+        if item.type in ("event", "transaction"):
+            events.append({"item_type": item.type, **item.payload.json})
+
 print(json.dumps({
     "major": sdk_major(),
-    "send_default_pii": resolved.get("send_default_pii"),
-    "data_collection": resolved.get("data_collection"),
-    "seen": seen,
+    "status": status[0] if status else None,
+    "payloads": payloads,
+    "events": events,
 }, default=str))
 """
 
 
 @pytest.fixture(scope="module")
-def real_init():
-    env = {**os.environ, "DJANGO_SETTINGS_MODULE": "config.settings.test"}
+def sent():
+    env = {
+        **os.environ,
+        "DJANGO_SETTINGS_MODULE": "config.settings.test",
+        "SENTRY_PROBE_MARK": MARK,
+    }
     env.pop("SENTRY_DSN", None)
     done = subprocess.run(
         [sys.executable, "-c", REAL_INIT],
@@ -89,28 +141,49 @@ def real_init():
         text=True,
         timeout=120,
     )
-    assert done.returncode == 0, done.stderr[-2000:]
+    assert done.returncode == 0, done.stderr[-3000:]
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
-def test_the_installed_sdk_accepts_every_option(real_init):
-    assert real_init["major"] == sentry_setup.sdk_major()
+def _errors(sent):
+    return [event for event in sent["events"] if event.get("exception")]
 
 
-def test_log_records_become_no_events_breadcrumbs_or_sentry_logs(real_init):
-    assert real_init["seen"] == {"events": 0, "log_breadcrumbs": 0, "logs": 0}
+def test_the_installed_sdk_accepts_every_option_and_reports_the_error(sent):
+    assert sent["major"] == sentry_setup.sdk_major()
+    assert sent["status"].startswith("500")
+    errors = _errors(sent)
+    assert len(errors) == 1
+    assert errors[0]["exception"]["values"][-1]["type"] == "RuntimeError"
 
 
-def test_the_installed_sdk_collects_no_personal_data(real_init):
-    if real_init["major"] >= 3:
-        collected = real_init["data_collection"]
-        assert collected["user_info"] is False
-        assert collected["http_bodies"] == []
-        assert collected["gen_ai"] == {"inputs": False, "outputs": False}
-        assert collected["database_query_data"] is False
-        assert collected["queues"] is False
-    else:
-        assert real_init["send_default_pii"] is False
+def test_no_learner_text_credential_cookie_or_address_is_ever_sent(sent):
+    secrets = [MARK, "192.0.2.7", "192.0.2.8"]
+    leaks = [
+        (secret, payload[:200])
+        for payload in sent["payloads"]
+        for secret in secrets
+        if secret in payload
+    ]
+    assert leaks == []
+
+
+def test_events_carry_no_request_body_query_cookies_or_user(sent):
+    assert sent["events"]
+    for event in sent["events"]:
+        request = event.get("request", {})
+        assert "data" not in request
+        assert "query_string" not in request
+        assert "cookies" not in request
+        assert "?" not in request.get("url", "")
+        headers = {name.lower() for name in request.get("headers", {})}
+        assert headers.isdisjoint({"authorization", "cookie", "referer", "x-forwarded-for"})
+        assert not event.get("user")
+
+
+def test_log_lines_become_no_breadcrumbs(sent):
+    for event in sent["events"]:
+        assert not (event.get("breadcrumbs") or {}).get("values")
 
 
 @pytest.mark.parametrize("major", [2, 3])
@@ -124,13 +197,21 @@ def test_logging_integration_options_turn_every_capture_off(major):
         assert set(options) == {"level", "event_level"}
 
 
-def test_sdk_2_keeps_send_default_pii_off():
-    assert sentry_setup.privacy_options(2) == {"send_default_pii": False}
+def test_sdk_2_options():
+    options = sentry_setup.privacy_options(2)
+    assert options["send_default_pii"] is False
+    assert options["include_local_variables"] is False
+    assert options["max_request_body_size"] == "never"
+    assert options["before_send"] is sentry_setup.scrub_event
+    assert options["before_send_transaction"] is sentry_setup.scrub_event
+    assert "data_collection" not in options
 
 
-def test_sdk_3_drops_send_default_pii_for_restrictive_data_collection():
+def test_sdk_3_options():
     options = sentry_setup.privacy_options(3)
-    assert set(options) == {"data_collection"}
+    assert "send_default_pii" not in options
+    assert options["max_request_body_size"] == "never"
+    assert options["before_send"] is sentry_setup.scrub_event
     collected = options["data_collection"]
     assert collected["user_info"] is False
     assert collected["http_bodies"] == []
@@ -139,15 +220,44 @@ def test_sdk_3_drops_send_default_pii_for_restrictive_data_collection():
     assert collected["graphql"] == {"document": False, "variables": False}
     assert collected["database_query_data"] is False
     assert collected["queues"] is False
-    # 2.x scrubbed passwords, tokens and keys out of frame variables by default; 3.x
-    # only does so when asked.
-    assert collected["stack_frame_variables"] == {"mode": "denylist"}
+    assert collected["stack_frame_variables"] is False
+    assert collected["cookies"] == {"mode": "off"}
+    assert collected["url_query_params"] == {"mode": "off"}
+    assert collected["http_headers"]["request"]["mode"] == "allowlist"
 
 
 def test_sdk_3_options_are_a_fresh_copy_each_time():
     first = sentry_setup.privacy_options(3)
     first["data_collection"]["gen_ai"]["inputs"] = True
     assert sentry_setup.privacy_options(3)["data_collection"]["gen_ai"]["inputs"] is False
+
+
+def test_scrub_event_keeps_only_safe_request_fields():
+    event = {
+        "request": {
+            "url": "https://example.test/notes/?q=phrase#top",
+            "method": "GET",
+            "data": {"text": "phrase"},
+            "query_string": "q=phrase",
+            "cookies": {"sessionid": "s"},
+            "headers": {
+                "Content-Type": "application/json",
+                "Referer": "https://x/?q=phrase",
+                "Authorization": "B",
+            },
+        }
+    }
+    assert sentry_setup.scrub_event(event, {}) == {
+        "request": {
+            "url": "https://example.test/notes/",
+            "method": "GET",
+            "headers": {"Content-Type": "application/json"},
+        }
+    }
+
+
+def test_scrub_event_leaves_an_event_without_request_alone():
+    assert sentry_setup.scrub_event({"message": "x"}, {}) == {"message": "x"}
 
 
 def test_environment_release_and_sample_rate_come_from_the_environment():
@@ -174,6 +284,20 @@ def test_defaults_without_environment():
     assert names == ["CeleryIntegration", "DjangoIntegration", "LoggingIntegration"]
 
 
-def test_sdk_major_reads_the_leading_number():
-    assert sentry_setup.sdk_major("2.78.0") == 2
-    assert sentry_setup.sdk_major("3.1.0") == 3
+@pytest.mark.parametrize(
+    ("version", "major"),
+    [("2.78.0", 2), ("3.1.0", 3), ("3.2.0b1", 3), ("10.0.0rc1", 10), ("3", 3)],
+)
+def test_sdk_major_reads_the_leading_digits(version, major):
+    assert sentry_setup.sdk_major(version) == major
+
+
+def test_init_turns_off_agent_hints_and_passes_the_options(monkeypatch):
+    calls = []
+    monkeypatch.setenv("SENTRY_AGENT_HINTS", "unset-below")
+    monkeypatch.delenv("SENTRY_AGENT_HINTS")
+    monkeypatch.setattr(sentry_setup.sentry_sdk, "init", lambda **options: calls.append(options))
+    sentry_setup.init_sentry("https://public@sentry.invalid/1", environ={})
+    assert os.environ["SENTRY_AGENT_HINTS"] == "0"
+    assert calls[0]["before_send"] is sentry_setup.scrub_event
+    assert calls[0]["max_request_body_size"] == "never"

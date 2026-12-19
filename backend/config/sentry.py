@@ -3,30 +3,37 @@
 Nothing here runs unless SENTRY_DSN is set (see config/settings/prod.py).
 Free-tier-friendly sample rates: every error, 10% of transactions.
 
-sentry-sdk 3 changed two things this init depends on:
+House rule: no learner text, chat messages, model replies or documents leave
+the app. They reach Sentry through request bodies, query strings (search
+boxes), headers such as Referer, cookies and the local variables of a failing
+frame, so on both majors none of those are sent:
 
-* ``send_default_pii`` is gone, and an unknown option is a TypeError at init,
-  which would stop every process that loads the production settings. Its
-  replacement, ``data_collection``, collects more by default than
-  ``send_default_pii=False`` did (user identity, request bodies, LLM prompts and
-  replies), and learner text travels in exactly those, so 3.x gets the
-  restrictive settings below.
-* LoggingIntegration renamed its options: ``level`` now means Sentry logs and
-  breadcrumbs moved to ``breadcrumb_level``. Without the new name, log lines
-  would start going out as breadcrumbs.
+* no request bodies (``max_request_body_size="never"``);
+* no frame local variables (2.x ``include_local_variables``, 3.x
+  ``stack_frame_variables``);
+* no query strings, cookies or unlisted headers: 3.x drops them through
+  ``data_collection`` (which also covers span attributes), and ``scrub_event``
+  removes them from every error event (and every 2.x transaction) as a last
+  line;
+* log lines become no events, breadcrumbs or Sentry logs.
 
-Remove the 2.x branches once requirements.txt is on 3.x for good.
+sentry-sdk 3 also removed ``send_default_pii`` (an unknown option is a
+TypeError at init, which would stop every process that loads the production
+settings) and renamed the LoggingIntegration options. Remove the 2.x branches
+once requirements.txt is on 3.x for good. tests/test_sentry_setup.py sends a
+failing request through the real init and checks what would be sent.
 """
 
 import copy
 import os
+import re
 
 import sentry_sdk
 
-_NOT_PERSONAL = ["forwarded", "-ip", "remote-", "via", "-user"]
+# Request headers that may be sent: none can carry credentials, addresses or
+# learner text (Referer can, through a search URL).
+KEPT_HEADERS = ("content-type", "content-length", "host", "user-agent")
 
-# The sentry-sdk 3 migration guide's equivalent of send_default_pii=False, plus
-# the frame-variable scrubbing 2.x did by default.
 DATA_COLLECTION_3 = {
     "user_info": False,
     "http_bodies": [],
@@ -35,23 +42,46 @@ DATA_COLLECTION_3 = {
     "mcp": {"inputs": False, "outputs": False},
     "database_query_data": False,
     "queues": False,
-    "http_headers": {"request": {"mode": "denylist", "terms": _NOT_PERSONAL}},
-    "cookies": {"mode": "denylist", "terms": _NOT_PERSONAL},
-    "url_query_params": {"mode": "denylist", "terms": _NOT_PERSONAL},
-    "stack_frame_variables": {"mode": "denylist"},
+    "http_headers": {"request": {"mode": "allowlist", "terms": list(KEPT_HEADERS)}},
+    "cookies": {"mode": "off"},
+    "url_query_params": {"mode": "off"},
+    "stack_frame_variables": False,
 }
 
 
 def sdk_major(version: str | None = None) -> int:
     """Major version of sentry-sdk, the installed one unless given."""
-    return int((version or sentry_sdk.VERSION).split(".")[0])
+    return int(re.match(r"\d+", version or sentry_sdk.VERSION).group())
+
+
+def scrub_event(event, hint):
+    """Drop the request fields that can carry learner text or credentials."""
+    request = event.get("request")
+    if isinstance(request, dict):
+        for field in ("data", "query_string", "cookies"):
+            request.pop(field, None)
+        url = request.get("url")
+        if isinstance(url, str):
+            request["url"] = url.split("?", 1)[0].split("#", 1)[0]
+        headers = request.get("headers")
+        if isinstance(headers, dict):
+            request["headers"] = {
+                name: value for name, value in headers.items() if name.lower() in KEPT_HEADERS
+            }
+    return event
 
 
 def privacy_options(major: int) -> dict:
-    """Keep personal data and learner text out of events."""
+    """Keep personal data and learner text out of everything sent."""
+    common = {"max_request_body_size": "never", "before_send": scrub_event}
     if major >= 3:
-        return {"data_collection": copy.deepcopy(DATA_COLLECTION_3)}
-    return {"send_default_pii": False}
+        return {**common, "data_collection": copy.deepcopy(DATA_COLLECTION_3)}
+    return {
+        **common,
+        "send_default_pii": False,
+        "include_local_variables": False,
+        "before_send_transaction": scrub_event,
+    }
 
 
 def logging_options(major: int) -> dict:
@@ -83,4 +113,7 @@ def sentry_options(dsn: str, environ=os.environ) -> dict:
 
 
 def init_sentry(dsn: str, environ=os.environ) -> None:
+    # The SDK prints setup hints to stderr when it thinks a coding agent runs
+    # it; never in production.
+    os.environ.setdefault("SENTRY_AGENT_HINTS", "0")
     sentry_sdk.init(**sentry_options(dsn, environ))

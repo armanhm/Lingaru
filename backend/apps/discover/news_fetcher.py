@@ -87,6 +87,7 @@ def fetch_real_news(
       {
         "source_id":   str,   # the RSS_SOURCES["id"]
         "source_name": str,   # display name
+        "language":    str,   # the learners the source serves ("fr", "en")
         "topic":       str,   # default topic from the source
         "level":       str,   # rough CEFR difficulty hint
         "title":       str,   # raw headline from the feed
@@ -162,6 +163,7 @@ def fetch_real_news(
                 {
                     "source_id": src["id"],
                     "source_name": src["name"],
+                    "language": src.get("language", "fr"),
                     "topic": src.get("topic", "misc"),
                     "level": src.get("level", "B1"),
                     "title": title[:280],
@@ -218,24 +220,69 @@ ADAPT_SYSTEM_PROMPT = (
     "shorter article (60-100 words is fine), quality over length."
 )
 
+# For learners of English (French speakers). The keys stay the same as the
+# French schema (the News page reads article_en as the text and article_fr
+# as its translation for them); example_fr stays a French line.
+ADAPT_SYSTEM_PROMPT_EN = (
+    "You rewrite real English news headlines into bite-sized study material "
+    "for a B1-B2 learner of English whose first language is French. Output ONLY "
+    "valid JSON (no markdown, no fences) matching this schema strictly:\n"
+    "{\n"
+    '  "title": "<English headline, faithful to the original, max 90 chars>",\n'
+    '  "summary": "<1-2 sentence French summary>",\n'
+    '  "topic": "<one of: politics, sports, culture, economy, science, tech, '
+    'society, environ, world>",\n'
+    '  "level": "<A2 | B1 | B2>",\n'
+    '  "article_en": "<140-180 word English rewrite at the chosen level, keep '
+    'the facts of the original, simplify vocabulary>",\n'
+    '  "article_fr": "<full French translation of the rewrite>",\n'
+    '  "vocabulary": [\n'
+    '    {"english": "...", "french": "...", "pos": "...", "example_fr": "<French translation of an example>"},\n'
+    "    ... 6 entries total\n"
+    "  ],\n"
+    '  "expressions": [\n'
+    '    {"en": "...", "fr": "...", "note": "..."},\n'
+    "    ... 3 entries total\n"
+    "  ],\n"
+    '  "grammar_points": [\n'
+    '    {"title": "...", "explanation": "...", "example_fr": "<French translation of the example>"},\n'
+    "    ... 2 entries total\n"
+    "  ]\n"
+    "}\n"
+    "Rules:\n"
+    "- Stay faithful to the source. Do not invent quotes or numbers not "
+    "present in the headline/summary.\n"
+    "- The vocabulary entries must come from your English rewrite, not arbitrary words.\n"
+    "- Grammar points are about English grammar, explained in simple English.\n"
+    "- Use the source's default topic if it fits; otherwise pick the closest match.\n"
+    "- If the headline is too thin to write a 140-word article, write a "
+    "shorter article (60-100 words is fine), quality over length."
+)
+
+ADAPT_PROMPTS = {
+    "fr": (ADAPT_SYSTEM_PROMPT, "French"),
+    "en": (ADAPT_SYSTEM_PROMPT_EN, "English"),
+}
+
 
 def adapt_news_for_learners(item: dict) -> Optional[dict]:
     """Send one feed item through the LLM rewrite. Returns the parsed JSON dict
     or None on failure (caller decides whether to fall back / skip)."""
 
+    system_prompt, language_name = ADAPT_PROMPTS.get(item.get("language"), ADAPT_PROMPTS["fr"])
     user_msg = (
         f"Source: {item['source_name']} ({item['source_id']})\n"
         f"Default topic: {item['topic']}\n"
         f"Original headline: {item['title']}\n"
         f"Original summary: {item['summary'] or '(none, work from headline only)'}\n\n"
-        f"Rewrite this for a French learner per the schema."
+        f"Rewrite this for a learner of {language_name} per the schema."
     )
 
     try:
         router = create_llm_router("light", "background", check=is_json_reply)
         response = router.generate(
             messages=[{"role": "user", "content": user_msg}],
-            system_prompt=ADAPT_SYSTEM_PROMPT,
+            system_prompt=system_prompt,
             json=True,
         )
     except Exception as exc:
@@ -311,7 +358,7 @@ def save_adapted_card(item: dict, adapted: dict) -> Optional[DiscoverCard]:
             "source_domain": _domain_of(item["source_url"]),
             "published_at": published.isoformat() if published else None,
         },
-        language="fr",
+        language=item.get("language", "fr"),
         generated_at=now,
         expires_at=now + timedelta(days=NEWS_CARD_LIFETIME_DAYS),
     )
@@ -328,11 +375,19 @@ def run_news_pipeline(
 ) -> tuple[int, int]:
     """Fetch fresh items from RSS, rewrite each via LLM, save as DiscoverCard.
 
-    Returns (created_count, skipped_count).
+    `max_total` caps the items of each language (French and English sources
+    each get up to that many per run). Returns (created_count, skipped_count).
     """
     items = fetch_real_news(sources=sources, limit_per_source=limit_per_source)
     if max_total is not None:
-        items = items[:max_total]
+        taken: dict[str, int] = {}
+        capped = []
+        for item in items:
+            language = item.get("language", "fr")
+            if taken.get(language, 0) < max_total:
+                taken[language] = taken.get(language, 0) + 1
+                capped.append(item)
+        items = capped
 
     if not items:
         logger.info("News pipeline: no fresh RSS items to process.")

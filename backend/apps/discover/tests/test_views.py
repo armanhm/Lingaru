@@ -240,13 +240,13 @@ class TestNewsGenerateEndpoint:
         assert resp.json()["generated"] == 1
         assert resp.json()["cards"][0]["title"] == "Vrai"
 
-    def test_an_english_learner_gets_no_card_in_another_language(self, auth_client, user):
+    def test_an_english_learner_reads_only_english_sources(self, auth_client, user):
         user.target_language = "en"
         user.save(update_fields=["target_language"])
-        with patch("apps.discover.news_fetcher.fetch_real_news") as fetch:
+        with patch("apps.discover.news_fetcher.fetch_real_news", return_value=[]) as fetch:
             resp = auth_client.post("/api/news/generate/")
         assert resp.status_code == 503
-        fetch.assert_not_called()
+        assert {s["language"] for s in fetch.call_args.kwargs["sources"]} == {"en"}
         assert not DiscoverCard.objects.exists()
 
     def test_nothing_fresh_is_an_honest_503_and_no_card(self, auth_client):

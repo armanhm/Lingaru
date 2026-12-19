@@ -10,7 +10,7 @@ import pytest
 
 from apps.discover import news
 from apps.discover.models import DiscoverCard
-from apps.discover.sources import sources_for_topic
+from apps.discover.sources import RSS_SOURCES, sources_for
 
 
 def _item(n=1, topic="world"):
@@ -105,23 +105,44 @@ class TestGenerateNewsCards:
         assert "detail-xyz" not in logged
         assert "RuntimeError" in logged
 
-    @pytest.mark.parametrize("language", ["en", "de"])
+    @pytest.mark.parametrize("language", ["de", "es"])
     def test_languages_without_rss_sources_make_nothing(self, language, no_model):
         with patch.object(news.news_fetcher, "fetch_real_news") as fetch:
             assert news.generate_news_cards(language=language, count=3) == []
         fetch.assert_not_called()
         assert not DiscoverCard.objects.exists()
 
-    def test_a_known_topic_reads_its_sources(self):
+    @pytest.mark.parametrize("language", ["fr", "en"])
+    def test_a_language_reads_only_its_own_sources(self, language):
         with patch.object(news.news_fetcher, "fetch_real_news", return_value=[]) as fetch:
-            news.generate_news_cards(language="fr", topic="sports")
-        assert fetch.call_args.kwargs["sources"] == sources_for_topic("sports")
+            news.generate_news_cards(language=language)
+        sources = fetch.call_args.kwargs["sources"]
+        assert sources
+        assert {s["language"] for s in sources} == {language}
+        assert sources == sources_for(language)
+
+    @pytest.mark.parametrize("language, topic", [("fr", "sports"), ("en", "science")])
+    def test_a_known_topic_reads_its_sources_in_that_language(self, language, topic):
+        with patch.object(news.news_fetcher, "fetch_real_news", return_value=[]) as fetch:
+            news.generate_news_cards(language=language, topic=topic)
+        sources = fetch.call_args.kwargs["sources"]
+        assert sources == sources_for(language, topic)
+        assert {(s["language"], s["topic"]) for s in sources} == {(language, topic)}
 
     @pytest.mark.parametrize("topic", [None, "", "nope", ["sports"]])
-    def test_a_missing_or_unknown_topic_reads_every_source(self, topic):
+    def test_a_missing_or_unknown_topic_reads_every_source_of_the_language(self, topic):
         with patch.object(news.news_fetcher, "fetch_real_news", return_value=[]) as fetch:
-            news.generate_news_cards(language="fr", topic=topic)
-        assert fetch.call_args.kwargs["sources"] is None
+            news.generate_news_cards(language="en", topic=topic)
+        assert fetch.call_args.kwargs["sources"] == sources_for("en")
+
+    def test_an_english_card_is_saved_in_english(self):
+        item = {**_item(1), "language": "en"}
+        with (
+            patch.object(news.news_fetcher, "fetch_real_news", return_value=[item]),
+            patch.object(news.news_fetcher, "adapt_news_for_learners", return_value=ADAPTED),
+        ):
+            [card] = news.generate_news_cards(language="en")
+        assert card.language == "en"
 
     def test_the_language_is_required(self):
         with pytest.raises(TypeError):
@@ -134,7 +155,8 @@ def test_no_invented_article_is_left_in_the_code():
 
 
 @pytest.mark.django_db
-def test_seed_news_asks_rss_for_one_french_card_per_topic():
+@pytest.mark.parametrize("args, language", [((), "fr"), (("--language", "en"), "en")])
+def test_seed_news_asks_rss_for_one_card_per_topic(args, language):
     from io import StringIO
 
     from django.core.management import call_command
@@ -144,15 +166,27 @@ def test_seed_news_asks_rss_for_one_french_card_per_topic():
     with patch(
         "apps.discover.management.commands.seed_news.generate_news_cards", return_value=[]
     ) as generate:
-        call_command("seed_news", stdout=StringIO())
+        call_command("seed_news", *args, stdout=StringIO())
 
     topics = sorted(c.kwargs["topic"] for c in generate.call_args_list)
     assert topics == sorted(NEWS_TOPIC_SLUGS - {"misc"})
-    assert {c.kwargs["language"] for c in generate.call_args_list} == {"fr"}
+    assert {c.kwargs["language"] for c in generate.call_args_list} == {language}
 
 
 def test_every_rss_source_topic_is_a_known_slug():
     from apps.discover.models import NEWS_TOPIC_SLUGS
-    from apps.discover.sources import RSS_SOURCES
 
     assert {s["topic"] for s in RSS_SOURCES} <= NEWS_TOPIC_SLUGS
+
+
+def test_every_rss_source_is_well_formed():
+    from apps.users.constants import LANGUAGE_CODES
+
+    ids = [s["id"] for s in RSS_SOURCES]
+    assert len(ids) == len(set(ids))
+    for s in RSS_SOURCES:
+        assert s["language"] in LANGUAGE_CODES
+        assert s["url"].startswith("https://")
+        assert s["name"]
+    # English learners have sources of their own (3 to 5 feeds).
+    assert 3 <= len(sources_for("en")) <= 5

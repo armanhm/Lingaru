@@ -74,3 +74,24 @@ async def test_no_news_message_does_not_send_the_learner_to_the_server():
     assert text.startswith("No news cards yet")
     assert "manage.py" not in text
     assert "server" not in text
+
+
+@pytest.mark.django_db
+def test_an_english_card_leads_with_the_english_text():
+    from apps.bot.handlers.news import _format_news_card
+
+    card = DiscoverCard.objects.create(
+        type="news",
+        title="Headline",
+        language="en",
+        source_url="https://www.bbc.co.uk/news/x",
+        content_json={
+            "article_en": "English text.",
+            "article_fr": "Texte francais.",
+            "vocabulary": [{"english": "headline", "french": "titre"}],
+        },
+    )
+    text = _format_news_card(card)
+    assert text.index("English text.") < text.index("Texte francais.")
+    assert "headline, titre" in text
+    assert "Read the original article" in text

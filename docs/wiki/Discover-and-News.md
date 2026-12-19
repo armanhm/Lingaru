@@ -1,6 +1,6 @@
 # Discover and News
 
-> Discover is the "Explore" feed of bite-sized cards: Word of the Day, Grammar Tip and Trivia. News is a separate reading surface that takes real French headlines from curated RSS feeds and has an LLM rewrite them at B1-B2, with vocabulary, expressions and grammar points pulled out. Both are stored as `DiscoverCard` rows, shared by every learner of a given target language.
+> Discover is the "Explore" feed of bite-sized cards: Word of the Day, Grammar Tip and Trivia. News is a separate reading surface that takes real headlines from curated RSS feeds in the learner's language (French or English) and has an LLM rewrite them at B1-B2, with vocabulary, expressions and grammar points pulled out. Both are stored as `DiscoverCard` rows, shared by every learner of a given target language.
 
 **Code:** `backend/apps/discover/` · **Spec:** [specs/discover-news.md](../specs/discover-news.md)
 
@@ -12,7 +12,7 @@ flowchart TB
       V[(content.Vocabulary)]
       G[(content.GrammarRule)]
       T[(TriviaTemplate<br/>from data/discover_trivia_fr.json)]
-      RSS[11 curated FR RSS feeds<br/>sources.py]
+      RSS[16 curated RSS feeds, 11 FR and 5 EN<br/>sources.py]
     end
     subgraph Generators
       W[generate_word_card]
@@ -104,17 +104,26 @@ sequenceDiagram
     end
 ```
 
-- **Sources:** 11 feeds in `sources.py` (France Info, Le Monde sections, France 24, L'Equipe). Each has a default `topic` and `level`. A `preferred` source contributes up to 3 items per run; the others contribute 1.
+- **Sources:** 16 feeds in `sources.py`. Each has a `language` (the learners it serves), a default `topic` (a slug of `NEWS_TOPIC_SLUGS`) and a `level`. A `preferred` source contributes up to 3 items per run; the others contribute 1.
+
+  | Language | Feeds |
+  |---|---|
+  | `fr` (11) | France Info (preferred), Le Monde (Une, International, Politique, Economie, Sciences, Planete, Culture, Pixels), France 24, L'Equipe |
+  | `en` (5) | BBC News World (preferred), BBC News Science & Environment, BBC News Technology, BBC News Entertainment & Arts, NPR News |
+
+  Every source is used the same way: only the feed's headline and short summary are read, the model rewrites them, and the card keeps `source_url` so the learner can read the original. No article body is copied. The English feeds were checked by hand on 2026-12-19; VOA Learning English was left out because its feed stopped in March 2025.
+- **Rewrite prompt by language:** `ADAPT_SYSTEM_PROMPT` for French items, `ADAPT_SYSTEM_PROMPT_EN` for English ones (learners of English whose first language is French). Both fill the same keys: for an English card `article_en` is the English text and `article_fr` its French translation, which is how the News page and the bot read it.
+- **Batch size:** `max_total` caps the items of each language, so a scheduled run rewrites up to 10 French and up to 10 English items (in practice fewer: one item per source, three from a preferred one).
 - **Item cleanup:** HTML is stripped from titles and summaries with a regex. Titles are capped at 280 characters and summaries at 1200 before they go to the LLM.
 - **Checks on the rewrite:** the topic from the LLM is used if it is in `NEWS_TOPIC_SLUGS`, otherwise the source default. The level must be a CEFR level (A1 to C2): the LLM's, else the source's, else `B1`. The title is clamped to the 300-character column and falls back to the headline. The feed's published date is kept as `content_json["published_at"]` (ISO 8601, UTC, or null).
 
 ### On-demand news (`POST /api/news/generate/`)
 
-`news.generate_news_cards(language=, topic=, count=)` gets the learner's `target_language` from the view and `count` (default 3, clamped to 1..5). It reads the RSS sources once (the topic's sources, or every source for no or an unknown topic), then rewrites fresh items one by one until `count` cards are saved.
+`news.generate_news_cards(language=, topic=, count=)` gets the learner's `target_language` from the view and `count` (default 3, clamped to 1..5). It reads the language's RSS sources once (`sources_for(language, topic)`: the topic's sources in that language, or all of the language's sources for no, an unknown or an uncovered topic), then rewrites fresh items one by one until `count` cards are saved.
 
 News is RSS only (Phase 3 of the content plan). Nothing is invented:
 
-- A language with no RSS sources (only `fr` has them) gets no card.
+- A language with no RSS sources gets no card (today `fr` and `en` both have sources).
 - When no item is fresh, the feed fails, or the rewrite fails, no card is made.
 - The endpoint then returns 503 `{"detail": "No new articles from the news sources right now."}`; the News page shows a toast and keeps the articles it has (or its empty state).
 
@@ -151,7 +160,7 @@ News is RSS only (Phase 3 of the content plan). Nothing is invented:
 | Seed the trivia bank | `python manage.py seed_discover_trivia_fr [--dry-run] [--force]` |
 | Make today's feed now | `python manage.py generate_feed` |
 | Pull real news now | `python manage.py fetch_news [--max 10] [--clear]` |
-| Seed one article per topic | `python manage.py seed_news [--clear]`: one French card per topic from the RSS sources (network and LLM needed); a topic with no fresh item is skipped. |
+| Seed one article per topic | `python manage.py seed_news [--language LANG] [--clear]` (`LANG` is `fr`, the default, or `en`): one card per topic from that language's RSS sources (network and LLM needed); a topic with no fresh item is skipped. `--clear` deletes that language's news first. |
 | Tests | `pytest apps/discover` |
 
 - **Adding trivia:** append entries to `data/discover_trivia_fr.json` with a unique `slug`, then re-run the seed. Use `--force` to update existing slugs.
@@ -162,7 +171,8 @@ News is RSS only (Phase 3 of the content plan). Nothing is invented:
 
 - The feed shows expired cards; they go with the nightly prune 30 days after expiry (#95).
 - There is no EN trivia bank. EN learners get no trivia cards.
-- There are no EN RSS sources, so EN learners get no new news cards. Articles invented before #99 drop off the list when they expire (7 days).
+- Articles invented before #99 (no `source_url`) stay listed until they expire, within 7 days.
+- English sources cover world, science, tech, culture and society only; other topics read all English sources.
 - Generation (`generate-more`, `news/generate`) runs synchronously in the request rather than as a background job.
 - Two generate-more requests at the same moment can still copy the same trivia template (the feed check is not locked).
 

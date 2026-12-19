@@ -49,30 +49,39 @@ def _mark_seen(user, card) -> None:
 
 
 def _format_news_card(card) -> str:
-    """Format a news-type card for Telegram (HTML; all card text is escaped)."""
+    """Format a news-type card for Telegram (HTML; all card text is escaped).
+
+    The learner's language leads: for an English card the English text and
+    headwords come first, the French translation second.
+    """
     content = card.content_json or {}
+    learns_english = card.language == "en"
     parts = [f"<b>{esc(card.title)}</b>"]
 
     source_name = content.get("source_name")
     if source_name:
         parts.append(italic(source_name))
 
-    if content.get("article_fr"):
-        parts.append(f"\n{esc(content['article_fr'])}")
-    if content.get("article_en"):
-        parts.append("\n" + italic(content["article_en"]))
+    text_key, translation_key = (
+        ("article_en", "article_fr") if learns_english else ("article_fr", "article_en")
+    )
+    if content.get(text_key):
+        parts.append(f"\n{esc(content[text_key])}")
+    if content.get(translation_key):
+        parts.append("\n" + italic(content[translation_key]))
 
     # The RSS pipeline saves under `vocabulary`; older synthetic cards used
     # `key_vocabulary`. Read both so we don't break on legacy rows.
     vocab = content.get("vocabulary") or content.get("key_vocabulary") or []
     if vocab:
-        vocab_lines = [
-            f"  • {esc(v.get('french', ''))}, {esc(v.get('english', ''))}" for v in vocab[:5]
-        ]
-        parts.append("\n<b>Vocabulaire:</b>\n" + "\n".join(vocab_lines))
+        word, meaning = ("english", "french") if learns_english else ("french", "english")
+        vocab_lines = [f"  • {esc(v.get(word, ''))}, {esc(v.get(meaning, ''))}" for v in vocab[:5]]
+        label = "Vocabulary" if learns_english else "Vocabulaire"
+        parts.append(f"\n<b>{label}:</b>\n" + "\n".join(vocab_lines))
 
     if card.source_url:
-        parts.append(f'\n<a href="{esc_attr(card.source_url)}">Lire l\'article original →</a>')
+        link = "Read the original article" if learns_english else "Lire l'article original"
+        parts.append(f'\n<a href="{esc_attr(card.source_url)}">{esc(link)} →</a>')
 
     return "\n".join(parts)
 

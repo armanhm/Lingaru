@@ -106,6 +106,7 @@ class TestFetchRealNews:
         assert item == {
             "source_id": "s",
             "source_name": "Source s",
+            "language": "fr",
             "topic": "sports",
             "level": "B1",
             "title": "Un titre",
@@ -263,3 +264,44 @@ class TestRunNewsPipeline:
         ):
             assert news_fetcher.run_news_pipeline() == (0, 0)
         adapt.assert_not_called()
+
+
+# ---- English sources (#99) ---------------------------------------------------
+
+
+@pytest.mark.django_db
+class TestEnglishSources:
+    def test_an_item_carries_its_sources_language(self):
+        sources = [_source("f", language="fr"), _source("e", language="en")]
+        feeds = {
+            "https://feed.test/f": _feed(_entry("f")),
+            "https://feed.test/e": _feed(_entry("e")),
+        }
+        with patch("feedparser.parse", side_effect=lambda url, **kw: feeds[url]):
+            items = news_fetcher.fetch_real_news(sources=sources)
+        assert {i["source_id"]: i["language"] for i in items} == {"f": "fr", "e": "en"}
+
+    def test_an_english_item_is_saved_as_an_english_card(self):
+        card = news_fetcher.save_adapted_card(_item(language="en"), {"title": "T"})
+        assert card.language == "en"
+
+    @pytest.mark.parametrize("language, marker", [("fr", "French"), ("en", "English")])
+    def test_the_rewrite_prompt_follows_the_items_language(self, language, marker):
+        with patch("apps.discover.news_fetcher.create_llm_router") as factory:
+            factory.return_value.generate.return_value = MagicMock(content='{"title": "T"}')
+            news_fetcher.adapt_news_for_learners({**_item(language=language), "summary": ""})
+        kwargs = factory.return_value.generate.call_args.kwargs
+        assert f"real {marker} news headlines" in kwargs["system_prompt"]
+        assert f"learner of {marker}" in kwargs["messages"][0]["content"]
+
+    def test_the_pipeline_caps_each_language_separately(self):
+        items = [_item(source_url=f"https://ex.test/fr{i}") for i in range(3)] + [
+            _item(source_url=f"https://ex.test/en{i}", language="en") for i in range(3)
+        ]
+        with (
+            patch.object(news_fetcher, "fetch_real_news", return_value=items),
+            patch.object(news_fetcher, "adapt_news_for_learners", return_value={"title": "T"}),
+        ):
+            assert news_fetcher.run_news_pipeline(max_total=2) == (4, 0)
+        assert DiscoverCard.objects.filter(language="fr").count() == 2
+        assert DiscoverCard.objects.filter(language="en").count() == 2

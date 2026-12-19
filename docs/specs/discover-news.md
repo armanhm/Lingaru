@@ -29,11 +29,11 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-5 | Word, grammar and trivia cards expire 24 h after generation. News cards expire 7 days after generation. |
 | FR-6 | The feed lists every non-news card in the user's `target_language`, whether expired or not. Each card carries `seen` and `interacted` booleans for the requesting user. Ordering is `seen` ascending, then `generated_at` descending. |
 | FR-7 | A user's first interaction with a card creates or updates `UserDiscoverHistory(interacted=True)` and awards 3 XP. Later interactions award 0. |
-| FR-8 | `fetch_real_news()` reads each configured RSS source and skips entries with no link, no title, or a link already stored as a news `source_url`. It takes at most 3 items from a `preferred` source and 1 from any other (or `limit_per_source` when given), then shuffles the result. |
-| FR-9 | `adapt_news_for_learners(item)` sends the headline and summary to the LLM with `ADAPT_SYSTEM_PROMPT`. Code fences are stripped before parsing the JSON. It returns `None` on an LLM or parse failure. |
-| FR-10 | `save_adapted_card()` stores a `fr` `news` card with `source_url` and `content_json` containing `article_fr, article_en, vocabulary, expressions, grammar_points, source_name, source_id, source_domain, published_at` (the feed date, ISO 8601 UTC, or null). The topic must be in `NEWS_TOPIC_SLUGS`, else the source default. The level must be a CEFR level (A1 to C2, uppercased, first 2 characters): the LLM's, else the source's, else `B1`. The title is clamped to 300 characters and falls back to the headline (first 90 characters) when missing or not text. |
-| FR-11 | `run_news_pipeline(max_total)` processes at most `max_total` fresh items and returns `(created, skipped)`. |
-| FR-12 | `news.generate_news_cards(language=, topic=, count=)` is RSS only. For a language with no RSS sources (anything but `fr`) it returns `[]` without fetching. Otherwise it reads the topic's sources once (every source when the topic is missing, unknown or matches no source), then rewrites fresh items in order until `count` cards are saved. A feed error, no fresh item or a failed rewrite yields fewer cards or `[]`; nothing is invented. Errors are logged by type only. |
+| FR-8 | `fetch_real_news()` reads each configured RSS source (each item carries its source's `language`) and skips entries with no link, no title, or a link already stored as a news `source_url`. It takes at most 3 items from a `preferred` source and 1 from any other (or `limit_per_source` when given), then shuffles the result. |
+| FR-9 | `adapt_news_for_learners(item)` sends the headline and summary to the LLM with `ADAPT_SYSTEM_PROMPT` (French items) or `ADAPT_SYSTEM_PROMPT_EN` (English items; same keys, with `article_en` as the text and `article_fr` its French translation). Code fences are stripped before parsing the JSON. It returns `None` on an LLM or parse failure. |
+| FR-10 | `save_adapted_card()` stores a `news` card in the item's language with `source_url` and `content_json` containing `article_fr, article_en, vocabulary, expressions, grammar_points, source_name, source_id, source_domain, published_at` (the feed date, ISO 8601 UTC, or null). The topic must be in `NEWS_TOPIC_SLUGS`, else the source default. The level must be a CEFR level (A1 to C2, uppercased, first 2 characters): the LLM's, else the source's, else `B1`. The title is clamped to 300 characters and falls back to the headline (first 90 characters) when missing or not text. |
+| FR-11 | `run_news_pipeline(max_total)` processes at most `max_total` fresh items per language and returns `(created, skipped)`. |
+| FR-12 | `news.generate_news_cards(language=, topic=, count=)` is RSS only. For a language with no RSS sources it returns `[]` without fetching (`fr` and `en` have sources). Otherwise it reads only that language's sources, once: `sources_for(language, topic)`, the topic's sources in that language, or all of them when the topic is missing, unknown or matches no source of the language; then rewrites fresh items in order until `count` cards are saved. A feed error, no fresh item or a failed rewrite yields fewer cards or `[]`; nothing is invented. Errors are logged by type only. |
 | FR-13 | News list and detail are limited to `type="news"` and the user's `target_language`. The list also excludes expired cards. Opening the detail view marks the card seen and awards no XP. |
 | FR-14 | `seed_discover_trivia_fr` loads `data/discover_trivia_fr.json` into `TriviaTemplate`, keyed on `(slug, "fr")`. It skips existing slugs unless `--force`. It validates the required keys and that slugs are unique within the file. |
 | FR-15 | `pick_trivia_template(user, lang)` picks among active templates not in the feed (FR-4): one the user has not seen when one exists, otherwise any of them, or `None`. `generate_trivia_card_from_bank` also records `UserTriviaSeen`. |
@@ -137,7 +137,7 @@ All endpoints require JWT authentication (`IsAuthenticated`). All are language-s
 ### `POST /api/news/generate/`
 
 - **Body:**
-  - `topic`: optional; a known slug reads that topic's RSS sources, anything else reads every source.
+  - `topic`: optional; a known slug reads that topic's RSS sources in the learner's language, anything else reads all of that language's sources.
   - `count`: default 3, clamped to 1..5 (invalid values become 3).
 - **201:** `{generated: int, cards: NewsDetail[]}`.
 - **503:** `{"detail": "No new articles from the news sources right now."}` when no card was created (nothing fresh, feed or rewrite failure, or a language with no sources).
@@ -164,7 +164,7 @@ All endpoints require JWT authentication (`IsAuthenticated`). All are language-s
 | `discover.fetch_real_news_pipeline` | Celery task | 07:00 and 19:00 UTC, `max_total=10` | `run_news_pipeline`; returns `{created, skipped}` |
 | `generate_feed` | mgmt cmd | manual | same as the daily task |
 | `fetch_news [--max N] [--clear]` | mgmt cmd | manual | runs the RSS pipeline; `--clear` deletes all news cards first |
-| `seed_news [--clear]` | mgmt cmd | manual | `generate_news_cards(language="fr", topic=t, count=1)` per topic except `misc`; a topic with no fresh item is skipped |
+| `seed_news [--language fr\|en] [--clear]` | mgmt cmd | manual | `generate_news_cards(language=..., topic=t, count=1)` per topic except `misc` (default `fr`); a topic with no fresh item is skipped; `--clear` deletes that language's news cards first |
 | `seed_discover_trivia_fr [--path] [--force] [--dry-run]` | mgmt cmd | after deploy | loads the trivia bank |
 
 ## 7. Dependencies
@@ -172,7 +172,7 @@ All endpoints require JWT authentication (`IsAuthenticated`). All are language-s
 - **Apps:** `content` (`Vocabulary`, `GrammarRule`), `users` (`target_language`), `gamification` (`award_xp`).
 - **Services:** `services.llm.factory.create_llm_router` (the news rewrite, with `ADAPT_SYSTEM_PROMPT`).
 - **Libraries:** `feedparser`.
-- **External:** the 11 RSS endpoints in `apps/discover/sources.py`.
+- **External:** the 16 RSS endpoints in `apps/discover/sources.py` (11 French, 5 English: BBC News and NPR).
 - **Data:** `data/discover_trivia_fr.json`.
 
 ## 8. Deviations / open questions
@@ -183,7 +183,7 @@ All endpoints require JWT authentication (`IsAuthenticated`). All are language-s
 | D-2 | Resolved (#99): `generate-more` makes cards in the requester's language only. |
 | D-3 | Resolved (#99): generate-more uses the per-user picker, and both pickers skip templates already in the feed. Two simultaneous requests can still copy the same template (the check is not locked). |
 | D-4 | Resolved (#99): `POST /api/news/generate/` passes `request.user.target_language`. |
-| D-5 | Resolved (#99): news is RSS only; the LLM-synthetic layer, the curated mock articles, the `news_generator` prompts and `seed_news_en` are gone. EN has no RSS sources, so EN learners get no new news cards. |
+| D-5 | Resolved (#99): news is RSS only; the LLM-synthetic layer, the curated mock articles, the `news_generator` prompts and `seed_news_en` are gone. English learners get news from five English feeds (BBC News, NPR). |
 | D-6 | Resolved (#99): the synthetic layer is gone. |
 | D-7 | Resolved (#99): see FR-10. |
 | D-8 | Resolved (#99): topic counts leave out expired cards. |

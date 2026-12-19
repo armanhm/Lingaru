@@ -1,7 +1,8 @@
 """News cards made on demand (the News page's generate button).
 
 News is RSS only (content plan, Phase 3): every card is a real headline
-from a French source, rewritten for learners by news_fetcher. Nothing is
+from a source in the learner's language (sources.py: French and English),
+rewritten for learners by news_fetcher. Nothing is
 invented. When the feeds have nothing new, or the rewrite fails, no card
 is made and the caller shows what it already has.
 """
@@ -10,20 +11,18 @@ import logging
 
 from apps.discover import news_fetcher
 from apps.discover.models import NEWS_TOPIC_SLUGS, DiscoverCard
-from apps.discover.sources import sources_for_topic
+from apps.discover.sources import RSS_LANGUAGES, sources_for
 
 logger = logging.getLogger(__name__)
-
-# Languages with RSS sources (apps/discover/sources.py is French only).
-RSS_LANGUAGES = frozenset({"fr"})
 
 
 def generate_news_cards(*, language: str, topic=None, count: int = 1) -> list[DiscoverCard]:
     """Up to `count` news cards from fresh RSS items, for `language`.
 
-    The feeds are read once; items are rewritten one by one until `count`
-    cards are saved or the items run out. An unknown topic reads every
-    source. Returns [] for a language with no sources.
+    Only the language's own sources are read, once; items are rewritten one
+    by one until `count` cards are saved or the items run out. An unknown
+    topic reads every source of the language. Returns [] for a language
+    with no sources.
     """
     if language not in RSS_LANGUAGES:
         return []
@@ -32,7 +31,7 @@ def generate_news_cards(*, language: str, topic=None, count: int = 1) -> list[Di
 
     try:
         items = news_fetcher.fetch_real_news(
-            sources=sources_for_topic(topic) if topic else None,
+            sources=sources_for(language, topic),
             limit_per_source=1,
         )
     except Exception as exc:

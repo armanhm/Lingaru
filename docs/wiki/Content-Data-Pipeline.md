@@ -78,7 +78,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `seed_exam_exercises`, `seed_exam_all_levels` | exam_prep | CE/CO/EE/EO exercises A1-C2 | `get_or_create(section, level, title)`; edits are not applied |
 | `seed_agents` (`--clear`), `seed_agents_en` (`--force`) | agents | Agent gallery and its EN fields | `update_or_create` by slug / fills empty `_en` fields |
 | `seed_badges` | gamification | Badge definitions | `get_or_create` |
-| `seed_news` | discover | One French news card per topic from the RSS sources (RSS only, nothing invented) | adds; a topic with no fresh item is skipped |
+| `seed_news [--language fr\|en]` | discover | One news card per topic from that language's RSS sources (RSS only, nothing invented) | adds; a topic with no fresh item is skipped |
 | `seed_flashcards [--username]` | progress | An SRS card for **every** vocabulary item for every user (or one user) | `get_or_create` |
 
 ### Seeding a fresh database (recommended order)

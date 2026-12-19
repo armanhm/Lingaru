@@ -52,7 +52,7 @@ flowchart LR
    - Model `GEMINI_TTS_MODEL` (default `gemini-2.5-flash-preview-tts`), voice `Aoede`, `response_modalities=["AUDIO"]`.
    - The returned 16-bit PCM is wrapped in a WAV container, with the sample rate parsed from the MIME type (default 24000).
    - The client times out after 20 s (`TIMEOUT_MS` in `services/tts/gemini_provider.py`).
-   - Any exception falls back to `GTTSProvider` and starts a Gemini cooldown of `TTS_GEMINI_COOLDOWN_SECONDS` (3600). During it the service skips Gemini entirely: the DB lookup uses the gTTS key and a miss is made with gTTS. A cache error means no cooldown (Gemini first, as before).
+   - Any exception falls back to `GTTSProvider`. A provider-side failure (quota or rate limit (429, `RESOURCE_EXHAUSTED`), a 5xx, a timeout or a connection error; `is_provider_outage` in `services/tts/gemini_provider.py`) also starts a Gemini cooldown of `TTS_GEMINI_COOLDOWN_SECONDS` (3600). Any other error, such as a 4xx (a safety block, an invalid request) or a reply with no audio (`GeminiTTSNoAudio`), falls back for that request only: the cooldown is shared by every learner. During it the service skips Gemini entirely: the DB lookup uses the gTTS key and a miss is made with gTTS. A cache error means no cooldown (Gemini first, as before).
 5. With no Gemini key, use `GTTSProvider` (Google Translate TTS, `lang=language`, MP3) directly. Both providers write through a temporary file and a rename.
 6. `get_or_create` the `AudioClip` on the key of the voice that spoke. Two requests racing on the same text end on one row: the loser reads the winner's.
 
@@ -115,7 +115,7 @@ Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), langu
 | `GROQ_API_KEY` | Required for STT (`GroqWhisperProvider` reads it by default) |
 | `MEDIA_ROOT` / `MEDIA_URL` | Where audio files are written and how `audio_url` is built |
 | `TTS_MAX_CHARS` | Longest text one clip reads (default 1000) |
-| `TTS_GEMINI_COOLDOWN_SECONDS` | How long Gemini TTS is skipped after it fails (default 3600; 0 turns it off) |
+| `TTS_GEMINI_COOLDOWN_SECONDS` | How long Gemini TTS is skipped after a provider-side failure (default 3600; 0 turns it off) |
 | `RETENTION_TTS_UNUSED_DAYS`, `RETENTION_PRONUNCIATION_AUDIO_DAYS` | Nightly prune of unused clips (90) and pronunciation recordings (30) |
 | Constants | `GEMINI_TTS_MODEL`, `VOICE_NAME` (`services/tts/gemini_provider.py`); `WHISPER_MODEL` (`services/stt/groq_whisper.py`) |
 

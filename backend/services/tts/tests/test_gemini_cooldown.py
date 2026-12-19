@@ -1,15 +1,28 @@
-"""After a Gemini TTS failure, the service skips Gemini for a while and serves
-or makes gTTS clips (review of #89). Outside the cooldown Gemini is tried first."""
+"""After a provider-side Gemini TTS failure (quota, rate limit, timeout,
+connection, 5xx) the service skips Gemini for a while and serves or makes gTTS
+clips (review of #89). Outside the cooldown Gemini is tried first. A failure
+tied to one request (a 4xx such as a safety block, a reply with no audio) falls
+back for that request only: the cooldown is shared by every learner."""
 
 import logging
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
 from django.core.cache import cache
+from google.genai import errors
 
 from apps.media.models import AudioClip
+from services.tts.gemini_provider import GeminiTTSNoAudio
 from services.tts.keys import clip_cache_key
 from services.tts.service import GEMINI_COOLDOWN_KEY, get_or_create_audio
+
+
+def _api_error(code, status):
+    body = {"error": {"code": code, "status": status, "message": "refused"}}
+    if code >= 500:
+        return errors.ServerError(code, body)
+    return errors.ClientError(code, body)
 
 
 @pytest.fixture
@@ -20,7 +33,7 @@ def providers(settings):
         patch("services.tts.service.GeminiTTSProvider") as gemini,
         patch("services.tts.service.GTTSProvider") as gtts,
     ):
-        gemini.return_value.synthesize.side_effect = RuntimeError("quota")
+        gemini.return_value.synthesize.side_effect = _api_error(429, "RESOURCE_EXHAUSTED")
         gtts.return_value.synthesize.return_value = MagicMock(
             audio_path="audio/g.mp3", provider="gtts"
         )
@@ -98,4 +111,50 @@ def test_a_broken_cache_tries_gemini_as_before(providers, caplog):
         get_or_create_audio("Bonjour", language="fr")
 
     assert clip.provider == "gtts"
+    assert gemini.return_value.synthesize.call_count == 2
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "error",
+    [
+        _api_error(429, "RESOURCE_EXHAUSTED"),
+        _api_error(503, "UNAVAILABLE"),
+        httpx.ReadTimeout("timed out"),
+        httpx.ConnectError("refused"),
+        TimeoutError(),
+    ],
+    ids=["429", "503", "timeout", "connect", "builtin-timeout"],
+)
+def test_provider_side_errors_start_the_cooldown(providers, error):
+    gemini, _ = providers
+    gemini.return_value.synthesize.side_effect = error
+
+    clip = get_or_create_audio("Bonjour", language="fr")
+
+    assert clip.provider == "gtts"
+    assert cache.get(GEMINI_COOLDOWN_KEY)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "error",
+    [
+        _api_error(400, "INVALID_ARGUMENT"),
+        _api_error(403, "PERMISSION_DENIED"),
+        GeminiTTSNoAudio("no audio in the reply"),
+        RuntimeError("unexpected"),
+    ],
+    ids=["400", "403", "safety-block-no-audio", "other"],
+)
+def test_request_errors_fall_back_once_without_a_cooldown(providers, error):
+    gemini, gtts = providers
+    gemini.return_value.synthesize.side_effect = error
+
+    first = get_or_create_audio("Bonjour", language="fr")
+    assert first.provider == "gtts"
+    assert cache.get(GEMINI_COOLDOWN_KEY) is None
+
+    get_or_create_audio("Merci", language="fr")
+
     assert gemini.return_value.synthesize.call_count == 2

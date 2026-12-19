@@ -179,8 +179,9 @@ GEMINI_TTS_MODEL = config("GEMINI_TTS_MODEL", default="gemini-2.5-flash-preview-
 # The frontend splits long text into 1000-character requests
 # (frontend/src/lib/splitForTts.js): keep this at 1000 or more.
 TTS_MAX_CHARS = config("TTS_MAX_CHARS", default=1000, cast=int)
-# After a Gemini TTS failure (spent quota, 20 s timeout), skip Gemini for this
-# long and serve or make gTTS clips; 0 turns the cooldown off.
+# After a provider-side Gemini TTS failure (quota or rate limit, 5xx, the 20 s
+# timeout, a connection error), skip Gemini for this long and serve or make
+# gTTS clips; 0 turns the cooldown off. Other errors fall back once.
 TTS_GEMINI_COOLDOWN_SECONDS = config("TTS_GEMINI_COOLDOWN_SECONDS", default=3600, cast=int)
 
 GROQ_API_KEY = config("GROQ_API_KEY", default="")

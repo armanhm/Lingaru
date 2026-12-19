@@ -9,7 +9,7 @@ from django.utils import timezone
 from apps.media.models import AudioClip
 from apps.users.constants import LANGUAGE_CODES
 
-from .gemini_provider import GeminiTTSProvider
+from .gemini_provider import GeminiTTSProvider, is_provider_outage
 from .gtts_provider import GTTSProvider
 from .keys import clip_cache_key
 
@@ -80,8 +80,10 @@ def _mark_used(clip: AudioClip) -> None:
         clip.last_used_at = now
 
 
-# Set for TTS_GEMINI_COOLDOWN_SECONDS after a Gemini TTS failure (quota spent,
-# timeout): meanwhile the service serves and makes gTTS clips only.
+# Set for TTS_GEMINI_COOLDOWN_SECONDS after a provider-side Gemini TTS failure
+# (quota, rate limit, timeout, connection, 5xx): meanwhile the service serves
+# and makes gTTS clips only. It is shared by every learner, so a failure tied
+# to one request (a 4xx, a reply with no audio) never starts it.
 GEMINI_COOLDOWN_KEY = "tts:gemini:cooldown"
 
 
@@ -110,7 +112,8 @@ def _synthesize(clean_text: str, language: str, use_gemini: bool):
         try:
             return GeminiTTSProvider().synthesize(text=clean_text, language=language)
         except Exception as exc:
-            _start_gemini_cooldown()
+            if is_provider_outage(exc):
+                _start_gemini_cooldown()
             logger.warning("Gemini TTS failed, falling back to gTTS: %s", type(exc).__name__)
     return GTTSProvider().synthesize(text=clean_text, language=language)
 
@@ -123,9 +126,11 @@ def get_or_create_audio(text: str, language: str) -> AudioClip:
     same text can both miss and synthesise (the providers write the same file
     atomically); get_or_create then keeps one row and the loser reads it.
 
-    After a Gemini failure the service skips Gemini for
-    TTS_GEMINI_COOLDOWN_SECONDS and serves or makes the gTTS clip instead, so a
-    spent quota or a slow API does not cost every play a failing call.
+    After a provider-side Gemini failure (quota, rate limit, timeout,
+    connection, 5xx) the service skips Gemini for TTS_GEMINI_COOLDOWN_SECONDS
+    and serves or makes the gTTS clip instead, so a spent quota or a slow API
+    does not cost every play a failing call. Any other Gemini error falls back
+    to gTTS for that request only.
 
     Raises:
         ValueError: the language is not a supported one.

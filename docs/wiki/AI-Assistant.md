@@ -182,7 +182,7 @@ Nothing about a check is logged but the message id and an error type name.
 ## Known gaps
 
 - When RAG finds context it replaces the whole system prompt, so the agentic footer appended earlier is lost for that turn.
-- Voice chat transcribes and synthesises in French for all learners. It ignores `target_language` and does not use agents, RAG or memory.
+- Voice chat transcribes and synthesises in the learner's `target_language`. It does not use agents, RAG or memory.
 - Image queries ignore conversation history and do not parse blocks.
 - History sent to the LLM is the full conversation, with no windowing or summarisation, so cost grows with conversation length.
 - `extract_blocks` strips blocks from `content`, so later turns cannot see the quizzes or widgets the assistant already emitted.

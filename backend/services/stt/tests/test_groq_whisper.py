@@ -49,7 +49,7 @@ class TestGroqWhisperProvider:
         mock_client.audio.transcriptions.create.return_value = "  Bonjour  \n"
 
         provider = GroqWhisperProvider(api_key="fake-key")
-        result = provider.transcribe(audio_file=MagicMock())
+        result = provider.transcribe(audio_file=MagicMock(), language="fr")
 
         assert result.transcription == "Bonjour"
 
@@ -61,4 +61,4 @@ class TestGroqWhisperProvider:
 
         provider = GroqWhisperProvider(api_key="fake-key")
         with pytest.raises(Exception, match="API error"):
-            provider.transcribe(audio_file=MagicMock())
+            provider.transcribe(audio_file=MagicMock(), language="fr")

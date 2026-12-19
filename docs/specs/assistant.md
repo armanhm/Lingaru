@@ -231,7 +231,7 @@ None. All work is synchronous inside the request. TTS in voice chat and memory e
 ## 8. Deviations / open questions
 
 - RAG replaces the composed prompt (FR-6 step 4), which discards the agentic footer added in step 3. The intended order is probably "persona + RAG section + footer".
-- Voice chat uses `language="fr"` for both STT and TTS regardless of `target_language`. It does not apply agents, RAG or memory.
+- Voice chat uses the learner's `target_language` for STT and TTS (#80). It does not apply agents, RAG or memory.
 - Image query does not use history, agents, memory or the footer, and does not run `extract_blocks`.
 - The LLM history is unbounded (no window or summary), so per-turn token cost grows with conversation length.
 - Blocks are stripped from `content`, so later turns do not see what was rendered.

@@ -11,7 +11,7 @@ class STTResult:
 
 class BaseSTTProvider(ABC):
     @abstractmethod
-    def transcribe(self, audio_file, language: str = "fr") -> STTResult:
+    def transcribe(self, audio_file, language: str) -> STTResult:
         """Transcribe an audio file to text.
 
         Args:

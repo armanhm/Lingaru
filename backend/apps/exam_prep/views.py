@@ -114,7 +114,7 @@ class SessionStartView(APIView):
                 passage = ex.content.get("passage_fr", "")
                 if passage and "audio_url" not in ex.content:
                     try:
-                        clip = get_or_create_audio(passage, language="fr")
+                        clip = get_or_create_audio(passage, language=ex.language)
                         if clip and hasattr(clip, "audio_file"):
                             ex.content["audio_url"] = request.build_absolute_uri(
                                 clip.audio_file.url

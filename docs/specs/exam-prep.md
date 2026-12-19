@@ -24,7 +24,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-1 | The hub returns, for each section CO, CE, EE and EO (in that order): its label, the number of active exercises in the user's `target_language`, and the user's `sessions_completed`, `best_score_pct` and `estimated_cefr`. Values default to 0 or "" when there is no progress yet. |
 | FR-2 | The exercise list returns active exercises in the user's language, optionally filtered by `section` and `level`. Ordering is `order`, then `cefr_level`. |
 | FR-3 | Starting a session requires a valid `section` and `cefr_level`; `mode` defaults to `practice`. With no matching active exercises in the user's language, the response is 404. |
-| FR-4 | Starting a CO session attaches `content.audio_url` (absolute URL) to each exercise from TTS of `passage_fr`. A TTS failure is ignored. The URL is not persisted. |
+| FR-4 | Starting a CO session attaches `content.audio_url` (absolute URL) to each exercise from TTS of `passage_fr` in the exercise's `language` (#80). A TTS failure is ignored. The URL is not persisted. |
 | FR-5 | The session `max_score` is the total number of questions for CO and CE, and 20 × the number of exercises for EE and EO. `time_limit_seconds` is the sum of the exercise limits in `mock` mode and 0 in `practice` mode. |
 | FR-6 | Responding to a completed session returns 400. Responding to another user's session returns 404. The exercise must exist in the user's language, otherwise 404. |
 | FR-7 | CO and CE answers are graded synchronously. Correct means the trimmed, case-insensitive answer equals `correct_answer`; it scores 1, otherwise 0, with max 1. An out-of-range `question_index` returns 400. |
@@ -121,6 +121,6 @@ Base path `/api/exam-prep/`. Every endpoint requires `IsAuthenticated`. None are
 | D-5 | `respond` does not check that the exercise belongs to the session's section or level. |
 | D-6 | Resolved (#90): `ExamSession` and `ExamProgress` carry `language` (migrations `exam_prep.0006` and `0007`), and the hub and history read only the learner's language. |
 | D-7 | Resolved (#117): the never-written `ExamProgress.exercises_completed` was dropped. |
-| D-8 | CO audio is generated synchronously at session start and is hard-coded to French TTS. |
+| D-8 | CO audio is generated synchronously at session start (in the exercise's language since #80). |
 | D-9 | Exercise content is Python literals in two seed commands with duplicated logic, and edits do not update existing rows (`get_or_create`). Content plan Phase 4 (`data/exam_prep_fr.json`) is not started. |
 | D-10 | The README hub description (countdown, readiness gauge, week plan, weak topics; filter by exam) does not match the API. |

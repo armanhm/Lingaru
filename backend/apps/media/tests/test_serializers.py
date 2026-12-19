@@ -7,7 +7,8 @@ class TestTTSRequestSerializer:
         s = TTSRequestSerializer(data={"text": "Bonjour"})
         assert s.is_valid()
         assert s.validated_data["text"] == "Bonjour"
-        assert s.validated_data["language"] == "fr"
+        # No default here: the view falls back to the learner's target language.
+        assert "language" not in s.validated_data
 
     def test_valid_data_with_language(self):
         s = TTSRequestSerializer(data={"text": "Hello", "language": "en"})

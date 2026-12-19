@@ -66,12 +66,16 @@ async def test_news_twice_sends_two_different_articles():
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.asyncio
-async def test_no_news_message_does_not_send_the_learner_to_the_server():
-    await sync_to_async(UserFactory)(telegram_id=TELEGRAM_ID)
+@pytest.mark.parametrize(
+    "language, start",
+    [("fr", "Pas encore d'article"), ("en", "No news cards yet")],
+)
+async def test_no_news_message_is_in_the_learners_language(language, start):
+    await sync_to_async(UserFactory)(telegram_id=TELEGRAM_ID, target_language=language)
     update = make_update("/news", user_id=TELEGRAM_ID)
     await news_command(update, make_context())
     text = sent_texts(update)[0]
-    assert text.startswith("No news cards yet")
+    assert text.startswith(start)
     assert "manage.py" not in text
     assert "server" not in text
 

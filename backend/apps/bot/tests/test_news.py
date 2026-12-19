@@ -148,7 +148,8 @@ class TestNewsCommand:
 
         tg_update.message.reply_text.assert_called_once()
         text = tg_update.message.reply_text.call_args[0][0]
-        assert "No news" in text or "no discover" in text.lower() or "not available" in text.lower()
+        # The learner (made from the Telegram user) learns French by default.
+        assert text.startswith("Pas encore d'article")
 
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.news.get_random_discover_card")

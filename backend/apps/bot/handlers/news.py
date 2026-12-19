@@ -44,6 +44,13 @@ def get_random_discover_card(language: str, user=None):
     return None
 
 
+# The empty answer, in the learner's language.
+NO_NEWS = {
+    "fr": "Pas encore d'article. De nouveaux articles arrivent deux fois par jour, réessaie plus tard.",
+    "en": "No news cards yet. New articles arrive twice a day, try again later.",
+}
+
+
 def _mark_seen(user, card) -> None:
     UserDiscoverHistory.objects.get_or_create(user=user, card=card)
 
@@ -109,9 +116,7 @@ async def news_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     card = await db_sync_to_async(get_random_discover_card)(user.target_language, user=user)
 
     if card is None:
-        await update.message.reply_text(
-            "No news cards yet. New articles arrive twice a day, try again later."
-        )
+        await update.message.reply_text(NO_NEWS.get(user.target_language, NO_NEWS["fr"]))
         return
 
     if card.type == "news":

@@ -141,16 +141,18 @@ describe("the client's refresh on 401", () => {
       );
   };
 
-  it("does not write its tokens over another learner's who signed in meanwhile", async () => {
+  it("does not write its tokens over another learner's who signed in meanwhile, nor retry as them", async () => {
     signInElsewhereDuring({ status: 200, data: { access: "new", refresh: "r2" } });
     const seen = [];
     client.defaults.adapter = (config) => {
       seen.push(config.headers.Authorization);
       return config.headers.Authorization === "Bearer old" ? refusedFor(config) : Promise.resolve({ status: 200, data: {}, headers: {}, config });
     };
-    await client.get("/users/me/");
+    const err = await client.get("/users/me/").catch((e) => e);
+    expect(err.response.status).toBe(401);
+    expect(seen).toEqual(["Bearer old"]);
     expect(tokens()).toEqual(["other-access", "other-refresh"]);
-    expect(seen).toEqual(["Bearer old", "Bearer other-access"]);
+    expect(nav.goTo).not.toHaveBeenCalled();
   });
 
   it("does not clear another learner's tokens when its refresh is refused", async () => {

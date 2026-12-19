@@ -45,8 +45,9 @@ function signInAgain() {
 //
 // The stored tokens may change while the call runs (a logout, another
 // learner signing in on this tab). The answer then belongs to a session that
-// is gone: nothing is written or cleared, the waiters retry with whatever
-// access token is stored now, or fail with their 401 when there is none.
+// is gone: nothing is written or cleared, and the waiters fail with their
+// 401 without a retry, since a request the previous learner started (an
+// answer, a save) must never run as someone else.
 let refreshInFlight = null;
 
 class SessionChanged extends Error {}
@@ -57,11 +58,7 @@ function refreshSession(refreshToken) {
     refreshInFlight = axios
       .post(`${API_BASE_URL}/users/token/refresh/`, { refresh: refreshToken })
       .then((response) => {
-        if (!stillOurs()) {
-          const current = localStorage.getItem("access_token");
-          if (!current) throw new SessionChanged();
-          return current;
-        }
+        if (!stillOurs()) throw new SessionChanged();
         const { access, refresh } = response.data;
         localStorage.setItem("access_token", access);
         if (refresh) localStorage.setItem("refresh_token", refresh);

@@ -21,6 +21,24 @@ from .serializers import (
 )
 
 
+def _annotate_user_history(qs, user):
+    user_history = UserDiscoverHistory.objects.filter(
+        user=user,
+        card=OuterRef("pk"),
+    )
+    return qs.annotate(
+        seen=Exists(user_history),
+        interacted=Case(
+            When(
+                Exists(user_history.filter(interacted=True)),
+                then=Value(True),
+            ),
+            default=Value(False),
+            output_field=BooleanField(),
+        ),
+    )
+
+
 class FeedPagination(PageNumberPagination):
     page_size = 20
 
@@ -37,22 +55,7 @@ class FeedView(APIView):
         # News keeps its own expiry filter (see NewsListView).
         qs = DiscoverCard.objects.filter(language=request.user.target_language).exclude(type="news")
 
-        # Annotate with seen/interacted from user's history
-        user_history = UserDiscoverHistory.objects.filter(
-            user=request.user,
-            card=OuterRef("pk"),
-        )
-        qs = qs.annotate(
-            seen=Exists(user_history),
-            interacted=Case(
-                When(
-                    Exists(user_history.filter(interacted=True)),
-                    then=Value(True),
-                ),
-                default=Value(False),
-                output_field=BooleanField(),
-            ),
-        )
+        qs = _annotate_user_history(qs, request.user)
 
         # Order: unseen first, then by generated_at descending
         qs = qs.order_by("seen", "-generated_at")
@@ -139,24 +142,6 @@ class InteractView(APIView):
 # ── News ────────────────────────────────────────────────────────────
 
 
-def _annotate_user_history(qs, user):
-    user_history = UserDiscoverHistory.objects.filter(
-        user=user,
-        card=OuterRef("pk"),
-    )
-    return qs.annotate(
-        seen=Exists(user_history),
-        interacted=Case(
-            When(
-                Exists(user_history.filter(interacted=True)),
-                then=Value(True),
-            ),
-            default=Value(False),
-            output_field=BooleanField(),
-        ),
-    )
-
-
 class NewsListPagination(PageNumberPagination):
     page_size = 24
 
@@ -179,11 +164,11 @@ class NewsListView(APIView):
 
     def get(self, request):
         now = timezone.now()
-        lang = request.user.target_language
-        qs = DiscoverCard.objects.filter(
+        live = DiscoverCard.objects.filter(
             type="news",
-            language=lang,
+            language=request.user.target_language,
         ).filter(models.Q(expires_at__isnull=True) | models.Q(expires_at__gt=now))
+        qs = live
 
         topic = request.query_params.get("topic")
         if topic:
@@ -196,12 +181,9 @@ class NewsListView(APIView):
         page = paginator.paginate_queryset(qs, request)
         serializer = NewsListSerializer(page, many=True, context={"today_article_id": today_id})
 
-        # Surface available topics + counts so the frontend can render filter chips.
+        # Topics + counts for the filter chips: the same live articles as the list.
         topic_counts = list(
-            DiscoverCard.objects.filter(type="news", language=lang)
-            .values("topic")
-            .annotate(count=models.Count("id"))
-            .order_by("-count")
+            live.values("topic").annotate(count=models.Count("id")).order_by("-count")
         )
 
         return paginator.get_paginated_response(

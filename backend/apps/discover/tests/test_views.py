@@ -255,3 +255,27 @@ class TestNewsGenerateEndpoint:
         assert resp.status_code == 503
         assert resp.json()["detail"] == "No new articles from the news sources right now."
         assert not DiscoverCard.objects.exists()
+
+
+@pytest.mark.django_db
+def test_news_topic_counts_leave_out_expired_articles(auth_client):
+    now = timezone.now()
+    for topic, expires_at in [
+        ("sports", now + timedelta(days=1)),
+        ("sports", None),
+        ("sports", now - timedelta(hours=1)),
+        ("culture", now - timedelta(hours=1)),
+    ]:
+        DiscoverCard.objects.create(type="news", title="t", topic=topic, expires_at=expires_at)
+
+    topics = auth_client.get("/api/news/").json()["results"]["topics"]
+
+    assert topics == [{"topic": "sports", "count": 2}]
+
+
+def test_trivia_templates_are_in_the_admin():
+    from django.contrib import admin
+
+    from apps.discover.models import TriviaTemplate
+
+    assert admin.site.is_registered(TriviaTemplate)

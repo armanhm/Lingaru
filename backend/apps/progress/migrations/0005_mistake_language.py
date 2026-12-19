@@ -22,4 +22,9 @@ class Migration(migrations.Migration):
             model_name='mistakeentry',
             index=models.Index(fields=['user', 'language', '-created_at'], name='mistake_user_lang_created_idx'),
         ),
+        # Redundant now: every list filters user and language, which the new index serves.
+        migrations.RemoveIndex(
+            model_name='mistakeentry',
+            name='mistake_user_created_idx',
+        ),
     ]

@@ -143,9 +143,8 @@ class MistakeEntry(models.Model):
         db_table = "progress_mistakes"
         ordering = ["-created_at"]
         indexes = [
-            # The weekly insights and the chat memory: one learner's newest first.
-            models.Index(fields=["user", "-created_at"], name="mistake_user_created_idx"),
-            # The journal list: one learner's newest first in the target language.
+            # The journal list, the weekly insights and the chat memory: one learner's
+            # newest first in the target language.
             models.Index(
                 fields=["user", "language", "-created_at"], name="mistake_user_lang_created_idx"
             ),

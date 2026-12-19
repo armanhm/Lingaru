@@ -70,7 +70,6 @@ function renderAt(path) {
 }
 
 const sheet = () => screen.getByRole("main").querySelector(".page-sheet");
-const column = () => screen.getByRole("main").querySelector("[data-column]");
 
 beforeEach(() => {
   window.matchMedia = vi.fn((query) => ({
@@ -101,17 +100,15 @@ describe("App routes: each route renders where it declares", () => {
     expect(routes.length).toBeGreaterThan(0);
   });
 
-  it("sky: no sheet, no column; a plain Surface: the sheet; fill: main does not scroll", async () => {
+  it("sky: no sheet; a plain Surface: the sheet; fill: main does not scroll", async () => {
     for (const { path, element, name } of routes) {
       const view = renderAt("/" + path.replace(/:\w+/g, "1"));
       const text = await screen.findByText(`${name} page`, {}, { timeout: 3000 });
       expect(screen.getAllByRole("main"), path).toHaveLength(1);
       if (/^<Surface sky[\s>]/.test(element)) {
         expect(sheet(), path).toBeNull();
-        expect(column(), path).toBeNull();
       } else {
         expect(sheet(), path).toContainElement(text);
-        expect(column(), path).toBeNull();
       }
       if (/^<Surface[^>]*\bfill\b/.test(element)) expect(screen.getByRole("main"), path).toHaveClass("overflow-hidden");
       view.unmount();

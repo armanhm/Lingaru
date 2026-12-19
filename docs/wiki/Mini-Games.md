@@ -26,9 +26,10 @@ The hub at `/mini-games` (`MiniGames.jsx`) lists the six games as tiles on the L
 | Term | Meaning |
 |---|---|
 | **Phase** | The round's state in `useMiniGame`: `loading` (or `error`, `short` when there are too few words) → `playing` → `done`; a page adds its own count-in or look before play. |
-| **Round** | One vocabulary item. Rounds are chained until the configured count is reached. |
-| **Score** | Count of correct rounds. Match Pairs uses a moves-based formula instead. Sent to the backend on completion. |
-| **Inline variant** | A one-round version rendered inside a chat reply via a `feature_widget` block. It awards no XP and links to the full page. |
+| **Round** | One play-through of a game, as `useMiniGame` counts it: the configured number of items (words, questions or pairs), one after another, then the end. Again starts a new round. |
+| **Item** | One word, question or pair in a round; each gets exactly one answer. |
+| **Score** | Count of items answered right in a round. Match Pairs uses a moves-based formula instead. Sent to the backend on completion. |
+| **Inline variant** | A one-item version rendered inside a chat reply via a `feature_widget` block. It awards no XP and links to the full page. |
 | **Accent-insensitive** | Typed answers are compared after NFD normalisation and diacritic stripping, so `demenager` matches `déménager`. |
 
 ## How it works
@@ -48,7 +49,7 @@ The hub at `/mini-games` (`MiniGames.jsx`) lists the six games as tiles on the L
 
 - On `done`, each page calls `submitMiniGameScore(game, score, total)` → `POST /api/gamification/mini-game/score/`.
 - The backend awards **2 XP per score point** (`XP_PER_CORRECT = 2`) and records an XP transaction of type `mini_game_<game>`. A score of 0 or less returns `{xp_earned: 0}`.
-- The backend allows these `game` values: `word_scramble`, `match_pairs`, `gender_snap`, `speed_round`, `missing_letter`.
+- The backend allows these `game` values (`MiniGameScoreView.VALID_GAMES`): `word_scramble`, `match_pairs`, `gender_snap`, `speed_round`, `missing_letter`, `listening_challenge`.
 - Match Pairs score = `pairs + max(0, pairs + 4 - moves)`: a base score plus up to 4 bonus points for finishing in few moves.
 - `useMiniGame` sends the score once, at the end (a timer running out sends the answers given so far, the real score); a failure says so in a toast. The end card (`GameResults` on `ExerciseEnd`) shows the counts, the XP earned and each answer of the round; Again asks for new words and starts a new round in place, with no reload.
 
@@ -87,7 +88,7 @@ Inline widgets do not submit scores or award XP.
 | Concern | Shared? | Where |
 |---|---|---|
 | Vocab fetch | Yes | The pages call `getRandomWords` (`api/content.js`), which unwraps the response with `normalizeVocabResponse`, as the inline widgets do. |
-| Phase machine, round advance, score, XP submit | Yes | `useMiniGame` (`components/games/`): one answer per item however fast keys come, the score sent once, late answers after leaving dropped |
+| Phase machine, the move to the next item, score, XP submit | Yes | `useMiniGame` (`components/games/`): one answer per item however fast keys come, the score sent once, late answers after leaving dropped |
 | The bar, loading and error states, the end, "Again" | Yes | `GameShell` and `GameResults` on the Exercise pattern. Again starts a new round in place. |
 | `shuffle()`, `stripAccents()` and the game rules | Yes | `lib/text.js` (`shuffle`, `stripAccents`, `stripArticle`) and `lib/games.js` (`sameWord`, `pickBlanks`, `buildSpeedQuestions`, `buildPairCards`, `pairScore`, ...), used by the pages and the widgets |
 | TTS URL resolution | Yes | `resolveMediaUrl` (`lib/media.js`) |

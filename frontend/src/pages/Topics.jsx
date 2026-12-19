@@ -7,7 +7,7 @@ import { PageState } from "../components/patterns";
 import { LIBRARY_PAGE, LibraryHeader, Tile, TileGrid } from "../components/patterns/library";
 
 // The seed content bundles C1 and C2 as one difficulty_level 5, so the two
-// share one chip. The en dash is part of the fixed label, like the CEFR names.
+// share one chip, labelled C1-C2 (a fixed label, like the CEFR names).
 const LEVELS = [
   { key: "A1", difficulty: 1, label: "A1" },
   { key: "A2", difficulty: 2, label: "A2" },

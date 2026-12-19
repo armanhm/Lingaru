@@ -478,7 +478,7 @@ describe("NewsArticle", () => {
   });
 
   it("the article sits on the sky with the menu", async () => {
-    // App.jsx: the route declares <Surface sky>, outside the column group.
+    // App.jsx: the route declares <Surface sky>.
     expect(shellRoute("news/:id")).toEqual({
       element: "<Surface sky><NewsArticle /></Surface>",
       inGroup: false,

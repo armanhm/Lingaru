@@ -298,7 +298,7 @@ describe("Flashcards", () => {
   });
 
   it("sits on the sky with focus chrome", async () => {
-    // App.jsx: the route declares <Surface sky focus>, outside the column group.
+    // App.jsx: the route declares <Surface sky focus>.
     expect(shellRoute("practice/srs")).toEqual({
       element: "<Surface sky focus><SRSReview /></Surface>",
       inGroup: false,

@@ -51,7 +51,6 @@ async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     user, _ = await sync_to_async(get_or_create_telegram_user)(
         telegram_id=tg_user.id,
         first_name=tg_user.first_name or "",
-        username=tg_user.username,
     )
 
     stats = await sync_to_async(get_user_stats)(user)

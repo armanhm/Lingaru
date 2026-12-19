@@ -21,6 +21,10 @@ class QuizSession(models.Model):
     class Meta:
         db_table = "practice_quiz_sessions"
         ordering = ["-started_at"]
+        indexes = [
+            # Badge checks count a learner's completed quizzes.
+            models.Index(fields=["user", "completed_at"], name="quiz_user_done_idx"),
+        ]
 
     def __str__(self):
         return f"{self.user.username}, {self.lesson.title}"

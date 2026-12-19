@@ -48,6 +48,14 @@ class DiscoverCard(models.Model):
     class Meta:
         db_table = "discover_cards"
         ordering = ["-generated_at"]
+        indexes = [
+            # News list, topic counts and the daily article pick.
+            models.Index(fields=["type", "language", "-generated_at"], name="discover_news_idx"),
+            # Discover feed (every type but news), newest first.
+            models.Index(fields=["language", "-generated_at"], name="discover_lang_gen_idx"),
+            # Dedupe of fetched articles: news cards by source URL.
+            models.Index(fields=["type", "source_url"], name="discover_type_url_idx"),
+        ]
 
     def __str__(self):
         return f"[{self.type}] {self.title}"

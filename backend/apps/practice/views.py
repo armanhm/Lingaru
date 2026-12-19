@@ -84,8 +84,9 @@ class QuizAnswerView(APIView):
         question_id = serializer.validated_data["question_id"]
         user_answer = serializer.validated_data["answer"]
 
+        # Only a question of this session's lesson can be answered in it.
         try:
-            question = Question.objects.get(pk=question_id)
+            question = Question.objects.get(pk=question_id, lesson_id=session.lesson_id)
         except Question.DoesNotExist:
             return Response(
                 {"detail": "Question not found."},

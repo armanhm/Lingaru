@@ -149,7 +149,7 @@ Nothing about a check is logged but the message id and an error type name.
 |---|---|---|
 | `Conversation` (`assistant_conversations`) | A chat thread | `user`, `title` (300), `context` (nullable, `agent:<slug>`), `created_at`. Ordering `-created_at`. |
 | `Message` (`assistant_messages`) | One turn | `conversation`, `role` (`user`/`assistant`), `content`, `blocks` (JSON list), `provider` (`gemini`/`groq`, nullable), `tokens_used`, `corrections` (JSON list, the check's corrections of a learner message), `correction_status` (`""`, `pending`, `done`, `failed`), `created_at`. Ordering `created_at`. |
-| `ImageQuery` (`assistant_image_queries`) | Audit of an image question | `user`, `conversation` (SET_NULL), `image_file`, `question`, `extracted_text` (unused), `ai_response`, `created_at` |
+| `ImageQuery` (`assistant_image_queries`) | Audit of an image question | `user`, `conversation` (SET_NULL), `image_file`, `question`, `ai_response`, `created_at` |
 
 ## Configuration
 
@@ -190,5 +190,4 @@ Nothing about a check is logged but the message id and an error type name.
 - The conversation list uses `annotate(Count)`, which drops `Meta.ordering`, so the list order is not guaranteed.
 - Text, voice, image and the Telegram bot each build prompts separately, and the XP logic is duplicated between text and voice.
 - Memory extraction runs synchronously on every turn when enabled, adding a second LLM call.
-- `ImageQuery.extracted_text` is never written.
 - A chat message whose check is left pending (a queue that was down, a worker that stopped) is never queued again.

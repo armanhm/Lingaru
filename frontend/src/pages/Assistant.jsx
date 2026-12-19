@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useMemo, useId } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -12,7 +12,7 @@ import {
 import { deleteMemoryNote, getMemoryCount, listMemoryNotes } from "../api/memory";
 import useVoiceRecorder from "../hooks/useVoiceRecorder";
 import { useAuth } from "../contexts/AuthContext";
-import { cx } from "../components/ui";
+import { Button, cx } from "../components/ui";
 import { PageState } from "../components/patterns";
 import { CHAT_PAGE, CHAT_TOOL, ChatSideList, ChatThread, Composer } from "../components/patterns/chat";
 import {
@@ -87,6 +87,15 @@ export default function Assistant() {
   // Bumped when a conversation is shown, so opening one scrolls to its end
   // even when it has as many messages as the one before.
   const [shownThread, setShownThread] = useState(0);
+  // A long conversation opens on its newest messages (#79): `earlierCursor`
+  // is the id to load the page before, null when its start is shown.
+  const [earlierCursor, setEarlierCursor] = useState(null);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const [earlierError, setEarlierError] = useState(false);
+  const earlierRef = useRef(null);
+  // The thread's height and position before earlier messages go in on top,
+  // so the learner stays on the message they were reading.
+  const keepPositionRef = useRef(null);
 
   const [historyOpen, setHistoryOpen] = useState(false);
   const [tuteurOpen, setTuteurOpen] = useState(false);
@@ -127,10 +136,24 @@ export default function Assistant() {
 
   const scrollToBottom = () =>
     messagesEndRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  // Earlier messages put in on top keep the reading position: the thread
+  // moves down by what they added, before the page is painted.
+  useLayoutEffect(() => {
+    const kept = keepPositionRef.current;
+    if (!kept) return;
+    kept.thread.scrollTop = kept.top + (kept.thread.scrollHeight - kept.height);
+    kept.done = true;
+  }, [messages.length]);
   // A new message, the tutor starting to write or a conversation opened
   // scrolls the thread down; a message that changes in place (its
-  // corrections arriving or going, its id) does not.
-  useEffect(() => { scrollToBottom(); }, [messages.length, loading, shownThread]);
+  // corrections arriving or going, its id) does not, nor do earlier ones.
+  useEffect(() => {
+    if (keepPositionRef.current?.done) {
+      keepPositionRef.current = null;
+      return;
+    }
+    scrollToBottom();
+  }, [messages.length, loading, shownThread]);
 
   // The check of the learner's last message: its corrections land on that
   // message (found by id) when they are done.
@@ -223,6 +246,8 @@ export default function Assistant() {
       if (thread !== threadRef.current) return;
       const loaded = (res.data.messages || []).map(withIssues);
       setMessages(loaded);
+      setEarlierCursor(res.data.has_more ? res.data.next_before ?? null : null);
+      setEarlierError(false);
       setConversationId(id);
       setShownThread((n) => n + 1);
       setError(null);
@@ -236,10 +261,37 @@ export default function Assistant() {
     }
   }, [t, stopCorrections, watchCorrections]);
 
+  // The page before the oldest message shown, put in on top.
+  const loadEarlier = useCallback(async () => {
+    if (!conversationId || earlierCursor == null || loadingEarlier) return;
+    const thread = threadRef.current;
+    setLoadingEarlier(true);
+    setEarlierError(false);
+    try {
+      const res = await getConversation(conversationId, { before: earlierCursor });
+      if (thread !== threadRef.current) return;
+      const older = (res.data.messages || []).map(withIssues);
+      const scroller = earlierRef.current?.closest("[data-chat-thread]");
+      if (scroller && older.length) {
+        keepPositionRef.current = { thread: scroller, top: scroller.scrollTop, height: scroller.scrollHeight };
+      }
+      // The cursor is the oldest message shown, so the page never repeats one.
+      if (older.length) setMessages((prev) => [...older, ...prev]);
+      setEarlierCursor(res.data.has_more ? res.data.next_before ?? null : null);
+    } catch {
+      if (thread === threadRef.current) setEarlierError(true);
+    } finally {
+      if (thread === threadRef.current) setLoadingEarlier(false);
+    }
+  }, [conversationId, earlierCursor, loadingEarlier]);
+
   const startNewChat = useCallback(() => {
     stopCorrections();
     threadRef.current += 1;
     setMessages([]);
+    setEarlierCursor(null);
+    setEarlierError(false);
+    setLoadingEarlier(false);
     setConversationId(null);
     setError(null);
     setImageFile(null);
@@ -630,6 +682,20 @@ export default function Assistant() {
         />
 
         <ChatThread label={t("assistant.title")} composer={composer}>
+          {!isEmpty && earlierCursor != null && (
+            <div className="flex flex-col items-center gap-2">
+              <Button
+                ref={earlierRef}
+                variant="secondary"
+                size="sm"
+                loading={loadingEarlier}
+                onClick={loadEarlier}
+              >
+                {t("assistant.earlier.show")}
+              </Button>
+              {earlierError && <PageState kind="error" message={t("assistant.earlier.failed")} />}
+            </div>
+          )}
           {isEmpty ? (
             <EmptyThread
               eyebrow={mode === "roleplay" ? t("assistant.empty.scenarioEyebrow") : t(activeMode.labelKey)}
@@ -641,7 +707,7 @@ export default function Assistant() {
           ) : (
             messages.map((m, i) => (
               <AssistantMessage
-                key={i}
+                key={m.id != null ? `m${m.id}` : `i${i}`}
                 msg={m}
                 onUndoMemorySave={handleUndoMemorySave}
                 onDismissCorrection={handleDismissCorrection}

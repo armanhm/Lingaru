@@ -150,9 +150,3 @@ class NewsDetailSerializer(serializers.ModelSerializer):
 
     def get_source_domain(self, obj):
         return self._content(obj).get("source_domain") or ""
-
-
-class InteractSerializer(serializers.Serializer):
-    """Empty serializer, interaction is just a POST to the card's URL."""
-
-    pass

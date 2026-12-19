@@ -161,6 +161,8 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 
 ### Beat schedule (`CELERY_BEAT_SCHEDULE` in `base.py`)
 
+`CELERY_TIMEZONE` is `UTC`: every crontab below is a UTC time.
+
 | Entry | Task | Schedule | Args |
 |-------|------|----------|------|
 | `core-build-due-sessions` | `core.build_due_sessions` | `crontab(minute=5)` (hourly) | none |
@@ -170,7 +172,7 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `memory-prune-extraction-logs` | `memory.prune_extraction_logs` | `crontab(hour=4, minute=55)` UTC | none |
 | `media-prune-pronunciation-audio` | `media.prune_pronunciation_audio` | `crontab(hour=5, minute=0)` UTC | none |
 | `media-prune-tts-cache` | `media.prune_tts_cache` | `crontab(hour=5, minute=5)` UTC | none |
-| `generate-daily-discover-feed` | `discover.generate_daily_feed` | Every 86400 s (interval counted from when beat starts, not a fixed clock time) | none |
+| `generate-daily-discover-feed` | `discover.generate_daily_feed` | `crontab(hour=3, minute=15)` UTC | none |
 | `fetch-real-news-morning` | `discover.fetch_real_news_pipeline` | `crontab(hour=7, minute=0)` UTC | `max_total=10` |
 | `fetch-real-news-evening` | `discover.fetch_real_news_pipeline` | `crontab(hour=19, minute=0)` UTC | `max_total=10` |
 
@@ -199,7 +201,6 @@ Full deploy and operations detail: [Deployment and Operations](Deployment-and-Op
 
 ## Known gaps
 
-- The daily Discover feed runs on a 24 h interval from beat start, not at a fixed hour.
 - No Celery task time limits are configured for long LLM-backed tasks.
 - `RAG_CHUNK_SIZE` and `RAG_CHUNK_OVERLAP` are defined but unused.
 - `prod.py` reads its variables with `os.environ` while `base.py` uses decouple, so prod-only vars are not picked up from a bare `.env` outside Compose.

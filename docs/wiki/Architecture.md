@@ -120,7 +120,7 @@ Celery tasks live in `apps/*/tasks.py`. Beat (`CELERY_BEAT_SCHEDULE` in `config/
 
 | Job | When |
 |-----|------|
-| `discover.generate_daily_feed` | Every 24 h, counted from when beat starts |
+| `discover.generate_daily_feed` | 03:15 UTC |
 | `discover.fetch_real_news_pipeline` | 07:00 and 19:00 UTC |
 
 On-demand tasks include document processing, video-lesson processing and exam EE/EO grading. There is no scheduled streak job: streaks are evaluated when activity is recorded. Most user-triggered LLM calls run inline in the request. See [Configuration and Settings](Configuration-and-Settings.md).

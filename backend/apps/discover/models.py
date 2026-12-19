@@ -67,6 +67,10 @@ class DiscoverCard(models.Model):
         return timezone.now() > self.expires_at
 
 
+# The one list of news topic slugs (views, fetcher, seed commands).
+NEWS_TOPIC_SLUGS = frozenset(slug for slug, _ in DiscoverCard.NEWS_TOPICS)
+
+
 class TriviaTemplate(models.Model):
     """Hand-authored trivia bank loaded from `data/discover_trivia_*.json`.
 

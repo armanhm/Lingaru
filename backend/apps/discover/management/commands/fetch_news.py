@@ -1,10 +1,10 @@
 """Pull fresh news from RSS sources and rewrite via LLM.
 
 Usage:
-    # Default, up to 10 items across all sources
+    # Default, up to 10 items per language (French and English sources)
     python manage.py fetch_news
 
-    # Limit how many items get processed total
+    # Limit how many items get processed per language
     python manage.py fetch_news --max 5
 
     # Drop ALL existing news cards before fetching (use with care)
@@ -20,14 +20,14 @@ from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):
-    help = "Fetch fresh French news from RSS, rewrite at B1-B2, save as DiscoverCards."
+    help = "Fetch fresh news from the French and English RSS sources, rewrite at B1-B2, save as DiscoverCards."
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--max",
             type=int,
             default=10,
-            help="Maximum total items to process (default 10).",
+            help="Maximum items to process per language (default 10).",
         )
         parser.add_argument(
             "--clear",

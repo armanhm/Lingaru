@@ -244,7 +244,7 @@ Celery Beat schedule (`CELERY_BEAT_SCHEDULE` in `base.py`):
 | Entry | Task | Schedule |
 |---|---|---|
 | `core-build-due-sessions` | `core.build_due_sessions` | every hour at minute 5 |
-| `generate-daily-discover-feed` | `discover.generate_daily_feed` | every 86400s |
+| `generate-daily-discover-feed` | `discover.generate_daily_feed` | 03:15 UTC |
 | `fetch-real-news-morning` | `discover.fetch_real_news_pipeline` (`max_total=10`) | 07:00 UTC |
 | `fetch-real-news-evening` | `discover.fetch_real_news_pipeline` (`max_total=10`) | 19:00 UTC |
 | `aipool-delete-old-calls`, `core-delete-old-followups` | `aipool.delete_old_calls`, `core.delete_old_followups` | 04:30, 04:40 UTC |
@@ -284,7 +284,7 @@ Management commands (run with `docker compose exec django python manage.py <cmd>
 |---|---|
 | content | `seed_topics_fr`, `seed_content`, `seed_content_en`, `seed_extended_content`, `seed_questions_en`, `seed_demo_data` |
 | grammar | `seed_grammar`, `seed_grammar_booster_fr` |
-| discover | `seed_discover_trivia_fr`, `seed_news`, `seed_news_en`, `fetch_news`, `generate_feed` |
+| discover | `seed_discover_trivia_fr`, `seed_news`, `fetch_news`, `generate_feed` |
 | exam_prep | `seed_exam_exercises`, `seed_exam_all_levels` |
 | dictionary | `seed_dictionary_fr` |
 | agents | `seed_agents`, `seed_agents_en` |

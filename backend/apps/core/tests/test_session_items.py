@@ -153,6 +153,7 @@ def test_session_writer_asks_for_writing_background(user):
     assert check('{"questions": "none"}') is False
     assert check('{"examples": []}') is False
     assert check("no json") is False
+    assert factory.return_value.generate.call_args.kwargs["json"] is True
 
 
 def test_fallback_prefers_grammar_drills_then_questions_then_vocabulary(user, lesson):

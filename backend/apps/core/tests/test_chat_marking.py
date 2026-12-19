@@ -135,6 +135,7 @@ def test_mark_uses_the_background_priority_and_its_own_prompt(user, accord):
     assert factory.call_args.args[:2] == ("writing", "background")
     assert factory.call_args.kwargs["in_request"] is False
     messages, system = router.generate.call_args.args
+    assert router.generate.call_args.kwargs["json"] is True
     assert system.startswith(CHAT_PROMPT_FR)
     assert "grammar:accord | " in messages[0]["content"]
     assert messages[0]["content"].endswith(TEXT)

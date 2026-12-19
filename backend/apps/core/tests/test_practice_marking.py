@@ -282,6 +282,7 @@ def test_task_marks_with_fake_router(session, accord, django_capture_on_commit_c
     check = factory.call_args.kwargs["check"]
     assert check(json.dumps(reply)) is True
     assert check(json.dumps(_mark(score=25))) is False
+    assert factory.return_value.generate.call_args.kwargs["json"] is True
     message = factory.return_value.generate.call_args.args[0][0]["content"]
     assert "grammar:subj | le subjonctif" in message
     assert "grammar:accord | l'accord de l'adjectif" in message

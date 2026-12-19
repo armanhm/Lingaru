@@ -1,6 +1,5 @@
 """Writing a learner's session questions: one AI call, validated, with a fallback."""
 
-import json
 import logging
 import random
 import re
@@ -9,6 +8,7 @@ from apps.assistant.blocks import validate_quiz_question
 from apps.content.models import Question
 from apps.grammar.models import GrammarDrillItem
 from services.llm.factory import create_llm_router
+from services.llm.json_reply import json_reply_or_none
 
 from ..lemmas import normalize_lemma
 from ..models import MapPoint, Trap
@@ -88,27 +88,9 @@ def _vocabulary_points(vocabulary) -> dict[str, MapPoint]:
     return {p.key: p for p in MapPoint.objects.filter(key__in=keys)}
 
 
-def _extract_json(text: str) -> dict | None:
-    """The first JSON object in the reply, which may sit in a code fence or among prose."""
-    if not isinstance(text, str):
-        return None
-    decoder = json.JSONDecoder()
-    start = text.find("{")
-    while start != -1:
-        try:
-            value, _ = decoder.raw_decode(text, start)
-        except ValueError:
-            start = text.find("{", start + 1)
-            continue
-        if isinstance(value, dict):
-            return value
-        start = text.find("{", start + 1)
-    return None
-
-
 def _has_questions(text: str) -> bool:
     """The pool's check on a reply: it holds a JSON object with a list of questions."""
-    data = _extract_json(text)
+    data = json_reply_or_none(text)
     return data is not None and isinstance(data.get("questions"), list)
 
 
@@ -168,8 +150,8 @@ def write_items_with_ai(targets, article, level):
             targets, article, level, vocabulary, target.label_fr if target else ""
         )
         router = create_llm_router("writing", "background", check=_has_questions)
-        reply = router.generate([{"role": "user", "content": prompt}], SYSTEM_PROMPT)
-        data = _extract_json(reply.content)
+        reply = router.generate([{"role": "user", "content": prompt}], SYSTEM_PROMPT, json=True)
+        data = json_reply_or_none(reply.content)
         if data is None or not isinstance(data.get("questions"), list):
             return None
         valid_keys = {t.key for t in targets} | set(_vocabulary_points(vocabulary))

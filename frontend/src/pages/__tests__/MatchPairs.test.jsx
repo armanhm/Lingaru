@@ -153,6 +153,8 @@ describe("MatchPairs", () => {
     turn(1);
     turn(2);
     expect(status()).toHaveTextContent("A pair: la gare and station.");
+    expect(within(status()).getByText("la gare")).toHaveAttribute("lang", "fr");
+    expect(within(status()).getByText("station")).toHaveAttribute("lang", "en");
     expect(card(1)).toHaveAccessibleName(`la gare ${en.miniGames.matchPairs.matched}`);
     expect(card(2)).toHaveAccessibleName(`station ${en.miniGames.matchPairs.matched}`);
     expect(within(card(1)).getByText(en.miniGames.matchPairs.matched)).toHaveClass("sr-only");
@@ -162,6 +164,8 @@ describe("MatchPairs", () => {
     turn(3);
     turn(6);
     expect(status()).toHaveTextContent("Not a pair: le pont and gently.");
+    expect(within(status()).getByText("le pont")).toHaveAttribute("lang", "fr");
+    expect(within(status()).getByText("gently")).toHaveAttribute("lang", "en");
     expect(card(3)).toHaveAccessibleName("le pont");
     expect(card(6)).toHaveAccessibleName("gently");
     expect(screen.getByText("2 moves")).toBeInTheDocument();

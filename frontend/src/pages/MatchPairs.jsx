@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { getRandomWords } from "../api/content";
 import { useAuth } from "../contexts/AuthContext";
 import { GLASS_FOCUS, cx } from "../components/ui";
@@ -110,8 +110,9 @@ function Board({ cards, look, finish, onStats }) {
   // Every pair is found: nothing more.
   const overRef = useRef(false);
   const missTimer = useRef(null);
-  // The live line: the look's countdown, then each pair or miss.
-  const [said, setSaid] = useState("");
+  // The live line: the look's countdown, then each pair or miss. Kept as
+  // its parts (the key and the two cards), so each word keeps its language.
+  const [said, setSaid] = useState(null);
 
   const setTurned = (list) => {
     turnedRef.current = list;
@@ -124,7 +125,7 @@ function Board({ cards, look, finish, onStats }) {
     onEnd: () => {
       lookingRef.current = false;
       setLooking(false);
-      setSaid(t("miniGames.matchPairs.start"));
+      setSaid({ key: "start" });
     },
   });
 
@@ -160,7 +161,7 @@ function Board({ cards, look, finish, onStats }) {
       setMatched(found);
       setTurned([]);
       const [french, english] = a.lang === "fr" ? [a, b] : [b, a];
-      setSaid(t("miniGames.matchPairs.pair", { french: french.text, english: english.text }));
+      setSaid({ key: "pair", cards: [french, english] });
       onStats({ found: found.size, moves: moveCount, seconds: elapsedRef.current });
       if (found.size === pairs) {
         overRef.current = true;
@@ -168,13 +169,13 @@ function Board({ cards, look, finish, onStats }) {
       }
     } else {
       lockRef.current = true;
-      setSaid(t("miniGames.matchPairs.miss", { first: a.text, second: b.text }));
+      setSaid({ key: "miss", cards: [a, b] });
       onStats({ found: matchedRef.current.size, moves: moveCount, seconds: elapsedRef.current });
       missTimer.current = setTimeout(() => {
         lockRef.current = false;
         setTurned([]);
         // Cleared, so the same miss again is announced again.
-        setSaid("");
+        setSaid(null);
       }, MISS_MS);
     }
   };
@@ -185,7 +186,7 @@ function Board({ cards, look, finish, onStats }) {
         {t("miniGames.matchPairs.prompt")}
       </h2>
       <p role="status" className="m-0 mt-2 min-h-6 text-body text-fg-2">
-        {looking ? t("miniGames.matchPairs.look", { seconds: left }) : said}
+        {looking ? t("miniGames.matchPairs.look", { seconds: left }) : <Said said={said} />}
       </p>
       <p className="m-0 mt-1 flex min-h-6 flex-wrap justify-center gap-x-4 text-small tabular-nums text-fg-2">
         {!looking && (
@@ -264,6 +265,32 @@ function PairCard({ card, place, up, matched, onPress }) {
         </span>
       </span>
     </button>
+  );
+}
+
+// What the live line says after the look: the start, or a pair or a miss
+// with each card's word in its own language.
+function Said({ said }) {
+  const { t } = useTranslation();
+  if (!said) return null;
+  if (said.key === "start") return t("miniGames.matchPairs.start");
+  const [a, b] = said.cards;
+  const word = (card) => <span lang={card.lang} />;
+  if (said.key === "pair") {
+    return (
+      <Trans
+        i18nKey="miniGames.matchPairs.pair"
+        values={{ french: a.text, english: b.text }}
+        components={{ fr: word(a), en: word(b) }}
+      />
+    );
+  }
+  return (
+    <Trans
+      i18nKey="miniGames.matchPairs.miss"
+      values={{ first: a.text, second: b.text }}
+      components={{ a: word(a), b: word(b) }}
+    />
   );
 }
 

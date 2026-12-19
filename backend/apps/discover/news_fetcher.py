@@ -13,7 +13,6 @@ own. The scheduler lives in apps/discover/tasks.py (Celery).
 
 from __future__ import annotations
 
-import json
 import logging
 import random
 import re
@@ -26,6 +25,7 @@ from django.utils import timezone
 from apps.discover.models import DiscoverCard
 from apps.discover.sources import RSS_SOURCES
 from services.llm.factory import create_llm_router
+from services.llm.json_reply import JsonReplyError, is_json_reply, parse_json_reply
 
 logger = logging.getLogger(__name__)
 
@@ -219,25 +219,6 @@ ADAPT_SYSTEM_PROMPT = (
 )
 
 
-def _parse_llm_json(raw: str) -> dict:
-    """LLMs love wrapping JSON in code fences. Strip them, then parse."""
-    txt = raw.strip()
-    if txt.startswith("```"):
-        # remove leading and trailing fences
-        txt = re.sub(r"^```(?:json)?\s*", "", txt)
-        txt = re.sub(r"\s*```$", "", txt)
-    return json.loads(txt)
-
-
-def _parses_as_json(text: str) -> bool:
-    """The pool's check on a reply: _parse_llm_json can read it."""
-    try:
-        _parse_llm_json(text)
-    except ValueError:
-        return False
-    return True
-
-
 def adapt_news_for_learners(item: dict) -> Optional[dict]:
     """Send one feed item through the LLM rewrite. Returns the parsed JSON dict
     or None on failure (caller decides whether to fall back / skip)."""
@@ -251,18 +232,19 @@ def adapt_news_for_learners(item: dict) -> Optional[dict]:
     )
 
     try:
-        router = create_llm_router("light", "background", check=_parses_as_json)
+        router = create_llm_router("light", "background", check=is_json_reply)
         response = router.generate(
             messages=[{"role": "user", "content": user_msg}],
             system_prompt=ADAPT_SYSTEM_PROMPT,
+            json=True,
         )
     except Exception as exc:
         logger.warning("LLM call failed for %s: %s", item["source_id"], exc)
         return None
 
     try:
-        return _parse_llm_json(response.content)
-    except (json.JSONDecodeError, AttributeError) as exc:
+        return parse_json_reply(response.content)
+    except JsonReplyError as exc:
         # Model output stays out of the logs: its length and the error type only.
         logger.warning(
             "LLM returned unparseable JSON for %s: %s, reply of %d characters",

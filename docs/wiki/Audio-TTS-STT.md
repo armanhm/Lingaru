@@ -37,7 +37,7 @@ flowchart LR
 
 | Term | Meaning |
 |---|---|
-| `AudioClip` | Cached TTS output. Unique on `(text_content, language)`, where `text_content` is the markdown-stripped text. |
+| `AudioClip` | Cached TTS output. Unique on `cache_key`, a sha256 of the normalised markdown-stripped text, the language and the voice (`services/tts/keys.py`). |
 | Disk cache | Both providers name files with an MD5 of the inputs (Gemini: `gemini-tts:<lang>:<voice>:<text>` to `.wav`; gTTS: `<lang>:<text>` to `.mp3`) under `MEDIA_ROOT/audio/`. They skip synthesis if the file already exists. |
 | Accuracy | Word-level in-order match ratio between the expected text and the transcription (0.0 to 1.0, two decimals). |
 
@@ -46,13 +46,16 @@ flowchart LR
 ### TTS (`services/tts/service.py::get_or_create_audio(text, language="fr")`)
 
 1. `strip_markdown(text)` removes fenced code, inline code markers, headers, bold and italic, links, list markers, blockquotes and rules, and collapses blank lines.
-2. DB cache: `AudioClip.objects.filter(text_content=clean, language=language).first()`. A hit is returned as-is.
-3. On a miss, if `GEMINI_API_KEY` is set, try `GeminiTTSProvider`:
+2. Guards: a language other than `fr`/`en` raises `ValueError`; a clean text over `TTS_MAX_CHARS` (1000) raises `TTSTextTooLong`. Neither reaches a provider.
+3. DB cache: the clip whose `cache_key` is `clip_cache_key(clean, language, voice)`, the voice being Gemini's when `GEMINI_API_KEY` is set, else gTTS. A hit refreshes `last_used_at` at most once a day.
+4. On a miss, if `GEMINI_API_KEY` is set, try `GeminiTTSProvider`:
    - Model `GEMINI_TTS_MODEL` (default `gemini-2.5-flash-preview-tts`), voice `Aoede`, `response_modalities=["AUDIO"]`.
    - The returned 16-bit PCM is wrapped in a WAV container, with the sample rate parsed from the MIME type (default 24000).
    - Any exception falls back to `GTTSProvider`.
-4. With no Gemini key, use `GTTSProvider` (Google Translate TTS, `lang=language`, MP3) directly.
-5. Create the `AudioClip(text_content, audio_file=<relative path>, language, provider="gemini_tts"|"gtts")`.
+5. With no Gemini key, use `GTTSProvider` (Google Translate TTS, `lang=language`, MP3) directly. Both providers write through a temporary file and a rename.
+6. `get_or_create` the `AudioClip` on the key of the voice that spoke. Two requests racing on the same text end on one row: the loser reads the winner's.
+
+Voice chat (web and Telegram) passes `speakable(reply)`: the reply if it fits `TTS_MAX_CHARS`, else its first sentences that fit. Unused clips are deleted after `RETENTION_TTS_UNUSED_DAYS` (90) by the nightly `media.prune_tts_cache` (see [Retention](Deployment-and-Operations.md#retention)).
 
 The `language` value only reaches gTTS as `lang`. Gemini TTS takes no language parameter, so the voice reads whatever text it gets.
 
@@ -92,13 +95,13 @@ The `language` value only reaches gTTS as `lang`. Gemini TTS takes no language p
 
 ### `POST /api/media/tts/`
 
-Request `{text (≤ 1000, non-blank after strip), language? (`fr` or `en`, default the learner's target language; anything else is a 400)}`. Returns 200 with `{id, text_content, language, provider, audio_url, created_at}`.
+Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), language? (`fr` or `en`, default the learner's target language; anything else is a 400)}`. Returns 200 with `{id, text_content, language, provider, audio_url, created_at}`; 400 "Text is too long to read aloud (at most N characters)." over the cap; 503 when synthesis fails.
 
 ## Data model
 
 | Model | Table | Purpose | Key fields |
 |---|---|---|---|
-| `AudioClip` | `media_audio_clips` | Shared TTS cache | `text_content` (Text), `audio_file` (`audio/`), `language` (≤ 10, default `fr`), `provider` (choices list only `gtts`; `gemini_tts` is also written), `created_at`. Unique `(text_content, language)`. |
+| `AudioClip` | `media_audio_clips` | Shared TTS cache | `text_content` (Text), `audio_file` (`audio/`), `language` (≤ 10, default `fr`), `provider` (`gtts`, `gemini_tts`), `cache_key` (unique), `created_at`, `last_used_at` (indexed). |
 | `PronunciationAttempt` | `media_pronunciation_attempts` | One pronunciation try | `user`, `vocabulary` (SET_NULL), `expected_text`, `audio_file` (`pronunciation/`), `transcription`, `accuracy_score`, `feedback`, `created_at` |
 
 `AudioClip` is registered in admin.
@@ -110,6 +113,8 @@ Request `{text (≤ 1000, non-blank after strip), language? (`fr` or `en`, defau
 | `GEMINI_API_KEY` | Enables Gemini TTS (otherwise gTTS only) |
 | `GROQ_API_KEY` | Required for STT (`GroqWhisperProvider` reads it by default) |
 | `MEDIA_ROOT` / `MEDIA_URL` | Where audio files are written and how `audio_url` is built |
+| `TTS_MAX_CHARS` | Longest text one clip reads (default 1000) |
+| `RETENTION_TTS_UNUSED_DAYS`, `RETENTION_PRONUNCIATION_AUDIO_DAYS` | Nightly prune of unused clips (90) and pronunciation recordings (30) |
 | Constants | `GEMINI_TTS_MODEL`, `VOICE_NAME` (`services/tts/gemini_provider.py`); `WHISPER_MODEL` (`services/stt/groq_whisper.py`) |
 
 ## Working on it
@@ -120,7 +125,7 @@ Request `{text (≤ 1000, non-blank after strip), language? (`fr` or `en`, defau
   - `apps/media/tests/`: models, serializers, views.
 - `services/` tests are outside `pytest.ini`'s `testpaths`, so run `python -m pytest services/tts services/stt` explicitly.
 - **Mocking:** patch `services.tts.service.GeminiTTSProvider` / `GTTSProvider` and `apps.media.views.GroqWhisperProvider`.
-- **Change voice or model:** the voice is part of the Gemini file hash, but **not** of the `AudioClip` DB key. Existing clips keep the old voice until their rows are deleted.
+- **Change voice or model:** the voice is part of the Gemini file hash and of `cache_key` (`GEMINI_VOICE` in `services/tts/keys.py`), so a new voice makes new clips and the old ones age out through the prune. The model name is not in the key: cached clips keep playing after a model change. Changing the key rules needs a migration that recomputes every key (see `apps/media/migrations/0003`).
 - **Pre-generate audio** for vocab lists in a Celery task rather than on first play.
 
 ## Known gaps

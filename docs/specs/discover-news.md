@@ -179,7 +179,7 @@ All endpoints require JWT authentication (`IsAuthenticated`). All are language-s
 
 | # | Deviation |
 |---|---|
-| D-1 | `DiscoverCard` has no retention policy. The feed shows expired cards on purpose, so rows grow without limit. |
+| D-1 | Resolved (#95): `discover.prune_old_cards` deletes cards 30 days after expiry (`RETENTION_DISCOVER_CARD_DAYS`), keeping cards a daily session points at and news a learner opened. See [Retention](../wiki/Deployment-and-Operations.md#retention). |
 | D-2 | `generate-more` creates shared cards for every language on every call. Intent is probably the requester's language only. |
 | D-3 | Trivia selection for the feed does not use `UserTriviaSeen`, so duplicate trivia cards can appear. `generate_trivia_card_from_bank` and `pick_trivia_template` are only called from tests. |
 | D-4 | `POST /api/news/generate/` does not pass `request.user.target_language`, so EN users get FR-generated cards that the EN-scoped list then hides. |

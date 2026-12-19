@@ -17,7 +17,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-1** `get_or_create_audio(text, language)` (no default language since #80) strips markdown from `text`, refuses a language outside `fr`/`en` (`ValueError`) and a clean text over `TTS_MAX_CHARS` (`TTSTextTooLong`, default 1000), then returns the `AudioClip` whose `cache_key` matches, if there is one (#89). `cache_key` is the sha256 of the normalised text (NFC, whitespace collapsed), the language and the voice (`services/tts/keys.py`: `gtts`, or `gemini_tts:Aoede` when a Gemini key is set). A hit refreshes `last_used_at` at most once a day.
 - **FR-2** On a miss it synthesises audio:
   - With `GEMINI_API_KEY`: Gemini TTS (`GEMINI_TTS_MODEL`, default `gemini-2.5-flash-preview-tts`, a preview name; voice `Aoede`), PCM wrapped as WAV at the sample rate given in the response MIME type (default 24 kHz, mono, 16-bit).
-  - Any Gemini exception falls back to gTTS (MP3, `lang=language`).
+  - Any Gemini exception, including the client's 20 s timeout, falls back to gTTS (MP3, `lang=language`) and starts a cooldown (`TTS_GEMINI_COOLDOWN_SECONDS`, default 3600, a flag in the Django cache). During it the service skips Gemini: it looks up the gTTS key and serves that clip, or makes one with gTTS. If the cache is down it tries Gemini first as usual.
   - Without a Gemini key: gTTS directly.
 - **FR-3** Providers write to `MEDIA_ROOT/audio/<md5>.<wav|mp3>`. The hash covers `gemini-tts:<lang>:<voice>:<text>` for Gemini and `<lang>:<text>` for gTTS. An existing file is reused without calling the provider.
 - **FR-4** The clip is saved with `get_or_create` on the key of the voice that actually spoke (a gTTS fallback is keyed as gTTS, so the next request tries Gemini again). When two requests race, the unique key keeps one row and the loser reads it. Providers write their file through a temporary file and a rename.
@@ -70,7 +70,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | `created_at` | DateTimeField auto_now_add | |
 | `last_used_at` | DateTimeField, indexed, default now | refreshed on a hit at most once a day; read by the TTS prune |
 
-The table acts as the TTS cache. Migrations 0002 to 0004 (#89) replaced the `(text_content, language)` unique constraint with `cache_key`: 0003 backfills keys and sets `last_used_at = created_at`. Rows whose texts differed only in whitespace or Unicode form collide on the new key: the oldest keeps it, the others get an unreachable `legacy-duplicate` key and age out through the TTS prune.
+The table acts as the TTS cache. Migrations 0002 to 0004 (#89) replaced the `(text_content, language)` unique constraint with `cache_key`: 0003 backfills keys and sets `last_used_at` to the migration time (a full retention period of grace, so the first prune night does not remake every old clip); 0004 keys any clip the old code inserted after 0003 before the column turns NOT NULL. Rows whose texts differed only in whitespace or Unicode form collide on the new key: the oldest keeps it, the others get an unreachable `legacy-duplicate` key and age out through the TTS prune.
 
 ### `PronunciationAttempt` (`media_pronunciation_attempts`)
 | Field | Type | Notes |

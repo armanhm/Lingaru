@@ -453,7 +453,8 @@ class VoiceChatView(APIView):
             clip = get_or_create_audio(text=speakable(prose), language=language)
             audio_url = request.build_absolute_uri(clip.audio_file.url)
         except Exception as exc:
-            logger.warning("TTS failed in voice chat: %s", exc)
+            # The type only: a provider error can quote the text it was given.
+            logger.warning("TTS failed in voice chat: %s", type(exc).__name__)
             audio_url = None
 
         # Gamification: XP for voice conversation at 5+ exchanges

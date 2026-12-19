@@ -33,3 +33,13 @@ def test_model_comes_from_settings(settings, tmp_path):
 
 def test_default_model_is_unchanged(settings):
     assert settings.GEMINI_TTS_MODEL == "gemini-2.5-flash-preview-tts"
+
+
+def test_the_client_has_a_timeout(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    settings.GEMINI_API_KEY = "test-key"
+    with patch("services.tts.gemini_provider.genai.Client") as client:
+        GeminiTTSProvider()
+
+    http_options = client.call_args.kwargs["http_options"]
+    assert http_options.timeout == 20_000

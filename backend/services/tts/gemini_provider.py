@@ -16,6 +16,10 @@ logger = logging.getLogger(__name__)
 
 # The model is settings.GEMINI_TTS_MODEL (a preview name by default).
 
+# A slow or stuck API call fails after this long (milliseconds); the service
+# then falls back to gTTS and starts its Gemini cooldown.
+TIMEOUT_MS = 20_000
+
 # A natural French voice (also part of the TTS cache key, services/tts/keys.py)
 VOICE_NAME = GEMINI_VOICE
 
@@ -49,7 +53,10 @@ class GeminiTTSProvider(BaseTTSProvider):
     """Text-to-speech using Google Gemini 2.5 Flash TTS preview."""
 
     def __init__(self):
-        self._client = genai.Client(api_key=settings.GEMINI_API_KEY)
+        self._client = genai.Client(
+            api_key=settings.GEMINI_API_KEY,
+            http_options=types.HttpOptions(timeout=TIMEOUT_MS),
+        )
 
     def synthesize(self, text: str, language: str) -> TTSResult:
         # Deterministic filename based on text + voice

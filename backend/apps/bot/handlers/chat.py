@@ -329,7 +329,8 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         with open(clip.audio_file.path, "rb") as audio_file:
             await update.message.reply_voice(voice=audio_file)
     except Exception as exc:
-        logger.warning("TTS failed in Telegram voice chat: %s", exc)
+        # The type only: a provider error can quote the text it was given.
+        logger.warning("TTS failed in Telegram voice chat: %s", type(exc).__name__)
 
     # Always send text too
     await reply_long(update.message, llm_response.content)

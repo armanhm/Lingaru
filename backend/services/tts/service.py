@@ -3,6 +3,7 @@ import re
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.cache import cache
 from django.utils import timezone
 
 from apps.media.models import AudioClip
@@ -79,12 +80,37 @@ def _mark_used(clip: AudioClip) -> None:
         clip.last_used_at = now
 
 
-def _synthesize(clean_text: str, language: str):
-    """Prefer Gemini TTS, fall back to gTTS."""
-    if settings.GEMINI_API_KEY:
+# Set for TTS_GEMINI_COOLDOWN_SECONDS after a Gemini TTS failure (quota spent,
+# timeout): meanwhile the service serves and makes gTTS clips only.
+GEMINI_COOLDOWN_KEY = "tts:gemini:cooldown"
+
+
+def _gemini_cooling_down() -> bool:
+    try:
+        return bool(cache.get(GEMINI_COOLDOWN_KEY))
+    except Exception as exc:
+        # Fail open: without the cache, try Gemini first as before.
+        logger.debug("TTS cooldown read failed: %s", type(exc).__name__)
+        return False
+
+
+def _start_gemini_cooldown() -> None:
+    seconds = settings.TTS_GEMINI_COOLDOWN_SECONDS
+    if seconds <= 0:
+        return
+    try:
+        cache.set(GEMINI_COOLDOWN_KEY, True, seconds)
+    except Exception as exc:
+        logger.debug("TTS cooldown write failed: %s", type(exc).__name__)
+
+
+def _synthesize(clean_text: str, language: str, use_gemini: bool):
+    """Gemini TTS when asked, gTTS when it is not or when it fails."""
+    if use_gemini:
         try:
             return GeminiTTSProvider().synthesize(text=clean_text, language=language)
         except Exception as exc:
+            _start_gemini_cooldown()
             logger.warning("Gemini TTS failed, falling back to gTTS: %s", type(exc).__name__)
     return GTTSProvider().synthesize(text=clean_text, language=language)
 
@@ -97,6 +123,10 @@ def get_or_create_audio(text: str, language: str) -> AudioClip:
     same text can both miss and synthesise (the providers write the same file
     atomically); get_or_create then keeps one row and the loser reads it.
 
+    After a Gemini failure the service skips Gemini for
+    TTS_GEMINI_COOLDOWN_SECONDS and serves or makes the gTTS clip instead, so a
+    spent quota or a slow API does not cost every play a failing call.
+
     Raises:
         ValueError: the language is not a supported one.
         TTSTextTooLong: the text, without markdown, is over TTS_MAX_CHARS.
@@ -108,7 +138,9 @@ def get_or_create_audio(text: str, language: str) -> AudioClip:
     if len(clean_text) > settings.TTS_MAX_CHARS:
         raise TTSTextTooLong(len(clean_text), settings.TTS_MAX_CHARS)
 
-    preferred = "gemini_tts" if settings.GEMINI_API_KEY else "gtts"
+    # During a Gemini cooldown the gTTS clip is the one to serve or make.
+    use_gemini = bool(settings.GEMINI_API_KEY) and not _gemini_cooling_down()
+    preferred = "gemini_tts" if use_gemini else "gtts"
     clip = AudioClip.objects.filter(
         cache_key=clip_cache_key(clean_text, language, preferred)
     ).first()
@@ -119,7 +151,7 @@ def get_or_create_audio(text: str, language: str) -> AudioClip:
         )
         return clip
 
-    result = _synthesize(clean_text, language)
+    result = _synthesize(clean_text, language, use_gemini)
 
     # Keyed by the voice that actually spoke: a gTTS fallback is not cached as
     # a Gemini clip, so the next request tries Gemini again.

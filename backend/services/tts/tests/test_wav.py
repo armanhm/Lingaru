@@ -15,7 +15,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from services.tts.gemini_provider import GeminiTTSProvider
-from services.tts.wav import FADE_MS, gemini_audio_to_wav, repair_nested_wav
+from services.tts.wav import FADE_MS, UnsupportedWav, gemini_audio_to_wav, repair_nested_wav
 
 RATE = 24000
 
@@ -153,3 +153,97 @@ def test_repair_leaves_a_clean_clip_and_other_files_alone():
     assert repair_nested_wav(clean) is None
     assert repair_nested_wav(b"ID3\x04\x00fake mp3") is None
     assert repair_nested_wav(b"") is None
+
+
+def _riff(*chunks):
+    body = b"WAVE" + b"".join(chunks)
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
+def _fmt(audio_format=1, channels=1, rate=RATE, bits=16, extra=b""):
+    block = channels * bits // 8
+    return _chunk(
+        b"fmt ",
+        struct.pack("<HHIIHH", audio_format, channels, rate, rate * block, block, bits) + extra,
+    )
+
+
+def test_data_before_fmt_still_parses():
+    pcm = _tone(2400)
+    out = gemini_audio_to_wav(_riff(_chunk(b"data", pcm), _fmt()), "audio/wav")
+    _assert_clean(out, expected_frames=2400)
+
+
+def test_an_odd_size_chunk_before_data_is_skipped_with_its_pad_byte():
+    pcm = _tone(2400)
+    reply = _riff(_fmt(), _chunk(b"LIST", b"abc"), _chunk(b"data", pcm))
+    _assert_clean(gemini_audio_to_wav(reply, "audio/wav"), expected_frames=2400)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        _riff(_chunk(b"data", _tone(240))),  # no fmt
+        _riff(_fmt(audio_format=3, bits=32), _chunk(b"data", b"\x00" * 960)),  # float
+        _riff(_fmt(bits=32), _chunk(b"data", b"\x00" * 960)),  # 32-bit
+        _riff(_fmt(bits=12), _chunk(b"data", b"\x00" * 480)),
+        _riff(_fmt(channels=0), _chunk(b"data", b"\x00" * 480)),
+        _riff(  # extensible with a float SubFormat
+            _fmt(
+                audio_format=0xFFFE, extra=struct.pack("<HHI", 22, 16, 4) + b"\x03" + b"\x00" * 15
+            ),
+            _chunk(b"data", b"\x00" * 480),
+        ),
+    ],
+)
+def test_a_wav_reply_it_cannot_read_raises_instead_of_playing_as_noise(reply):
+    """The provider then falls back to gTTS; the RIFF bytes never become samples."""
+    with pytest.raises(UnsupportedWav):
+        gemini_audio_to_wav(reply, "audio/L16;rate=24000")
+
+
+def test_stereo_fades_each_channel():
+    frames = 2400
+    pcm = struct.pack(f"<{frames * 2}h", *([9000, -9000] * frames))
+    out = gemini_audio_to_wav(_riff(_fmt(channels=2), _chunk(b"data", pcm)), "audio/wav")
+    with wave.open(io.BytesIO(out)) as w:
+        assert w.getnchannels() == 2 and w.getnframes() == frames
+        s = struct.unpack(f"<{frames * 2}h", w.readframes(frames))
+    assert s[:2] == (0, 0) and s[-2:] == (0, 0)
+    assert s[frames] == 9000 and s[frames + 1] == -9000
+    fade = RATE * FADE_MS // 1000
+    assert s[2 * (fade // 2)] == -s[2 * (fade // 2) + 1] > 0
+
+
+def test_a_clip_under_10_ms_fades_symmetrically():
+    frames = 101
+    pcm = struct.pack(f"<{frames}h", *([8000] * frames))
+    _, _, _, _, s = _read(gemini_audio_to_wav(pcm, "audio/L16;rate=24000"))
+    assert len(s) == frames and s[0] == 0 and s[-1] == 0
+    assert all(s[i] == s[-1 - i] for i in range(frames))
+    assert s[frames // 2] == 8000
+
+
+def test_the_provider_writes_nothing_for_a_wav_it_cannot_read(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    part = MagicMock()
+    part.inline_data.data = _riff(_fmt(audio_format=3, bits=32), _chunk(b"data", b"\x00" * 960))
+    part.inline_data.mime_type = "audio/wav"
+    response = MagicMock()
+    response.candidates = [MagicMock(content=MagicMock(parts=[part]))]
+    with patch("services.tts.gemini_provider.genai.Client") as client:
+        client.return_value.models.generate_content.return_value = response
+        with pytest.raises(UnsupportedWav):
+            GeminiTTSProvider().synthesize("bonjour", language="fr")
+    assert not list(tmp_path.rglob("*.wav"))
+
+
+def test_repair_raises_for_a_nested_wav_it_cannot_read():
+    nested = io.BytesIO()
+    with wave.open(nested, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(_riff(_fmt(audio_format=3, bits=32), _chunk(b"data", b"\x00" * 960)))
+    with pytest.raises(UnsupportedWav):
+        repair_nested_wav(nested.getvalue())

@@ -97,6 +97,20 @@ def test_a_second_run_finds_nothing_left(clips):
     assert "checked=3 affected=0 repaired=0 missing=1" in _run("--apply")
 
 
+def test_an_unreadable_clip_is_counted_and_the_run_goes_on(clips):
+    float_reply = _wav(b"\x00" * 960)
+    float_reply = float_reply[:20] + struct.pack("<H", 3) + float_reply[22:]
+    (clips / "audio" / "odd.wav").write_bytes(_wav(float_reply))
+    AudioClip.objects.create(
+        text_content="bizarre", audio_file="audio/odd.wav", language="fr", provider="gemini_tts"
+    )
+
+    out = _run("--apply")
+
+    assert "checked=4 affected=2 repaired=2 missing=1 errors=1" in out
+    assert (clips / "audio" / "odd.wav").read_bytes() == _wav(float_reply)
+
+
 def test_the_output_never_holds_clip_text(clips):
     out = _run("--apply")
     assert "mot" not in out and "perdu" not in out

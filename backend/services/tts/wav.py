@@ -33,32 +33,45 @@ def is_wav(data: bytes) -> bool:
     return len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WAVE"
 
 
-def parse_wav(data: bytes) -> PCM | None:
-    """The samples and format of a PCM WAV file; None if it is not one.
+class UnsupportedWav(ValueError):
+    """A RIFF/WAVE file whose samples are not integer PCM this module can read."""
 
-    Chunks other than fmt and data (C2PA, LIST and so on) are skipped. A data
-    size past the end of the bytes (a streamed WAV says 0xFFFFFFFF) is cut to
-    the bytes that are there.
+
+_PCM_SUBFORMAT = b"\x01\x00\x00\x00\x00\x00\x10\x00\x80\x00\x00\xaa\x00\x38\x9b\x71"
+
+
+def parse_wav(data: bytes) -> PCM | None:
+    """The samples and format of an integer PCM WAV file; None if it is not one.
+
+    fmt and data are read in any order; other chunks (C2PA, LIST and so on)
+    are skipped. A data size past the end of the bytes (a streamed WAV says
+    0xFFFFFFFF) is cut to the bytes that are there. Float, extensible
+    non-PCM, 32-bit or odd bit depths give None.
     """
     if not is_wav(data):
         return None
-    fmt = None
+    fmt = samples = None
     pos = 12
     while pos + 8 <= len(data):
         cid = data[pos : pos + 4]
         size = struct.unpack("<I", data[pos + 4 : pos + 8])[0]
         body = data[pos + 8 : pos + 8 + size]
-        if cid == b"fmt " and len(body) >= 16:
-            fmt = struct.unpack("<HHIIHH", body[:16])
-        elif cid == b"data":
-            if fmt is None:
-                return None
-            audio_format, channels, rate, _, _, bits = fmt
-            if audio_format not in (1, 0xFFFE) or bits % 8 or not channels:
-                return None
-            return PCM(data=body, rate=rate, channels=channels, sample_width=bits // 8)
+        if cid == b"fmt " and fmt is None:
+            fmt = body
+        elif cid == b"data" and samples is None:
+            samples = body
         pos += 8 + size + (size & 1)
-    return None
+    if fmt is None or samples is None or len(fmt) < 16:
+        return None
+    audio_format, channels, rate, _, _, bits = struct.unpack("<HHIIHH", fmt[:16])
+    if audio_format == 0xFFFE:
+        if len(fmt) < 40 or fmt[24:40] != _PCM_SUBFORMAT:
+            return None
+    elif audio_format != 1:
+        return None
+    if bits not in (8, 16, 24) or not channels or not rate:
+        return None
+    return PCM(data=samples, rate=rate, channels=channels, sample_width=bits // 8)
 
 
 def _parse_rate(mime_type: str) -> int:
@@ -110,9 +123,11 @@ def pcm_to_wav(pcm: PCM) -> bytes:
 
 def gemini_audio_to_wav(data: bytes, mime_type: str) -> bytes:
     """A clean WAV file from a Gemini TTS reply, whether it is a WAV or raw PCM."""
-    pcm = parse_wav(data) if is_wav(data) else None
+    if not is_wav(data):
+        return pcm_to_wav(PCM(data=data, rate=_parse_rate(mime_type)))
+    pcm = parse_wav(data)
     if pcm is None:
-        pcm = PCM(data=data, rate=_parse_rate(mime_type))
+        raise UnsupportedWav("Gemini TTS sent a WAV this module cannot read")
     return pcm_to_wav(pcm)
 
 
@@ -121,12 +136,13 @@ def repair_nested_wav(file_bytes: bytes) -> bytes | None:
 
     Clips made before the fix wrapped the model's WAV reply as if it were PCM,
     so its header and C2PA chunk played as noise. Returns None for any other
-    file (a clean WAV, an MP3).
+    file (a clean WAV, an MP3). Raises UnsupportedWav when the nested WAV is
+    one parse_wav cannot read.
     """
     outer = parse_wav(file_bytes)
-    if outer is None:
+    if outer is None or not is_wav(outer.data):
         return None
     inner = parse_wav(outer.data)
     if inner is None:
-        return None
+        raise UnsupportedWav("the nested WAV is not integer PCM")
     return pcm_to_wav(inner)

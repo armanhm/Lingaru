@@ -10,6 +10,8 @@ manage.py repair_tts_clips          # dry run: counts only, nothing written
 manage.py repair_tts_clips --apply  # rewrite the affected files
 """
 
+import struct
+import wave
 from pathlib import Path
 
 from django.conf import settings
@@ -17,7 +19,7 @@ from django.core.management.base import BaseCommand
 
 from apps.media.models import AudioClip
 from services.tts.files import write_atomically
-from services.tts.wav import repair_nested_wav
+from services.tts.wav import UnsupportedWav, repair_nested_wav
 
 
 class Command(BaseCommand):
@@ -35,22 +37,25 @@ class Command(BaseCommand):
             .distinct()
         )
         root = Path(settings.MEDIA_ROOT)
-        checked = affected = repaired = missing = 0
+        checked = affected = repaired = missing = errors = 0
         for name in names.iterator():
             path = root / name
             if not path.is_file():
                 missing += 1
                 continue
             checked += 1
-            fixed = repair_nested_wav(path.read_bytes())
-            if fixed is None:
-                continue
-            affected += 1
-            if apply:
-                write_atomically(path, lambda tmp, data=fixed: Path(tmp).write_bytes(data))
-                repaired += 1
+            try:
+                fixed = repair_nested_wav(path.read_bytes())
+                if fixed is None:
+                    continue
+                affected += 1
+                if apply:
+                    write_atomically(path, lambda tmp, data=fixed: Path(tmp).write_bytes(data))
+                    repaired += 1
+            except (OSError, wave.Error, UnsupportedWav, struct.error):
+                errors += 1
         mode = "applied" if apply else "dry run, nothing written"
         self.stdout.write(
             f"Gemini TTS clips: checked={checked} affected={affected} "
-            f"repaired={repaired} missing={missing} ({mode})"
+            f"repaired={repaired} missing={missing} errors={errors} ({mode})"
         )

@@ -1,4 +1,4 @@
-"""SM-2 spaced repetition service, saved words and mistake recording."""
+"""Flashcard reviews (SM-2 from apps.core.sm2), saved words and mistake recording."""
 
 import unicodedata
 from datetime import timedelta
@@ -9,55 +9,11 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.content.models import Question, Vocabulary
+from apps.core.sm2 import sm2_update
 from apps.notes.constants import OUR_NOTES_LESSON_TITLE, OUR_NOTES_TOPIC_NAME
 
 from .models import MistakeEntry, SRSCard
 from .words import fold_word
-
-# ---------------------------------------------------------------------------
-# SM-2 pure algorithm (no ORM, easy to unit-test)
-# ---------------------------------------------------------------------------
-
-
-def sm2_update(
-    quality: int,
-    repetitions: int,
-    ease_factor: float,
-    interval_days: int,
-) -> tuple[int, float, int]:
-    """Apply one SM-2 review step.
-
-    Args:
-        quality: User self-rating 0-5 (0=blackout, 5=perfect).
-        repetitions: Current repetition count.
-        ease_factor: Current ease factor (>= 1.3).
-        interval_days: Current interval in days.
-
-    Returns:
-        (new_repetitions, new_ease_factor, new_interval_days)
-    """
-    if quality < 0 or quality > 5:
-        raise ValueError("quality must be 0-5")
-
-    # Update ease factor
-    new_ef = ease_factor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02))
-    new_ef = max(new_ef, 1.3)
-
-    if quality < 3:
-        # Failed, reset
-        new_reps = 0
-        new_interval = 1
-    else:
-        new_reps = repetitions + 1
-        if new_reps == 1:
-            new_interval = 1
-        elif new_reps == 2:
-            new_interval = 6
-        else:
-            new_interval = round(interval_days * new_ef)
-
-    return new_reps, new_ef, new_interval
-
 
 # ---------------------------------------------------------------------------
 # Django-level helpers

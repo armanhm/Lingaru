@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 
 from apps.core.models import Attempt, LearnerPointState
-from apps.progress.services import sm2_update
+from apps.core.sm2 import sm2_update
 
 logger = logging.getLogger(__name__)
 

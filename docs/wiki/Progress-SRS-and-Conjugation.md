@@ -36,9 +36,9 @@ flowchart LR
 
 ## How it works
 
-### SM-2 scheduling (`apps/progress/services.py`)
+### SM-2 scheduling (`apps/core/sm2.py`)
 
-`sm2_update(quality, repetitions, ease_factor, interval_days)` is a pure function:
+`sm2_update(quality, repetitions, ease_factor, interval_days)` is a pure function, shared with the learner state and the Grammar Booster (which passes its own step options). `review_card` in `apps/progress/services.py` applies it to a card:
 
 | Step | Rule |
 |------|------|
@@ -137,7 +137,7 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 
 - **Tests:** `pytest apps/progress` (`test_srs_service.py` for the pure algorithm, `test_srs_api.py`, `test_mistakes.py`, `test_conjugation.py`, `test_saved_words.py` for saving words, the reuse rule and personal cards in the due list, the review and `/daily`).
 - **Seed:** `python manage.py seed_conjugations`, then `python manage.py seed_flashcards --username <you>`.
-- **Changing SM-2:** change `sm2_update` only, and add a case to `test_srs_service.py`. The [Grammar Booster](Grammar-Booster.md) has its own scheduler in `apps/grammar/scoring.py`; keep them consistent if you change one.
+- **Changing SM-2:** change `apps/core/sm2.py` only, and add a case to `test_srs_service.py` and `apps/core/tests/test_sm2.py`. It also schedules map points and [Grammar Booster](Grammar-Booster.md) topics; `apps/core/tests/test_sm2_callers.py` pins all three.
 - **Gotcha:** the SRS code is `apps/progress/services.py` (a module, not a package).
 
 ## Known gaps
@@ -150,8 +150,8 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 - `ConjugationListView` re-parses every conjugation prompt on each request.
 - New users get no SRS cards unless `seed_flashcards` is run, they use the notes flow or they save words from an article or a lesson.
 - `seed_flashcards` creates cards for all vocabulary in all languages, one `get_or_create` at a time.
-- EF is lowered on lapses; classic SM-2 keeps EF unchanged on a lapse. Intent unclear.
+- EF is lowered on lapses; classic SM-2 keeps EF unchanged on a lapse. Intent unclear; the current rule is pinned in `apps/core/tests/test_sm2.py`.
 - `get_or_create_card` and `LessonCompletionSerializer` are unused.
 - Missing composite indexes: `SRSCard(user, next_review_at)`, `MistakeEntry(user, created_at)`.
-- The Grammar Booster forks SM-2 (`apps/grammar/scoring.py`); the two should share one implementation.
+- The Grammar Booster shares `sm2_update` but keeps its own steps (2-day first interval, growth by the previous ease, 0.1-day intervals).
 - Invalid `limit` on `srs/due/` (non-numeric or negative) causes a server error.

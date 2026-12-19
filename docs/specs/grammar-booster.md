@@ -119,7 +119,7 @@ Shapes:
 | Mastery delta | `+5 × correct − 3 × wrong`, clamped to [0, 100] |
 | Status | `mastered`: score ≥ 80 and attempts ≥ 10; `practiced`: ≥ 50; `learning`: below 50 with attempts > 0; `not_started`: no attempts |
 | SM-2 quality | `round(accuracy × 5)` |
-| Interval | q < 3: 1 day; first session: 2 days; interval < 6: 6 days; otherwise `round(interval × ease, 1)` |
+| Interval | q < 3: 1 day; first session: 2 days; interval < 6: 6 days; otherwise `round(interval × ease, 1)` with the ease before the session (shared `sm2_update` in `apps/core/sm2.py`) |
 | Ease | `max(1.3, ease + 0.1 − (5−q)(0.08 + (5−q) × 0.02))` |
 | Drill session size | at most 10 items; diagnostic: at most 12 |
 | Accuracy (response) | `round(score / total × 100, 1)` or 0 |
@@ -149,5 +149,5 @@ There are no Celery tasks.
 | D-4 | Answer grading is reported by the client. XP and session scores are not idempotent: answers are not deduplicated per drill item, `score` is not capped at `total`, and `drill_item_id` is not checked against the session. |
 | D-5 | Query counts: the hub runs one topic query per category, `categories/` runs one count per category, and diagnostic runs one drill query per topic. |
 | D-6 | `seed_grammar` deletes the drills no longer listed for its topics, which sets `GrammarAnswer.drill_item` to NULL in their history. |
-| D-7 | The status thresholds are duplicated between `models.GrammarMastery.status` and `scoring.status_for`. |
+| D-7 | Resolved: `GrammarMastery.status` calls `scoring.status_for`, the one place for the thresholds. |
 | D-8 | The `StartSessionView` docstring says "Returns 8-12 drill items", but the code caps at 10 (drill) or 12 (diagnostic). |

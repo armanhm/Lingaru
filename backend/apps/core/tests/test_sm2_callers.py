@@ -171,3 +171,11 @@ def test_grammar_status_labels(score, attempts, status):
 
 def test_grammar_status_without_a_record():
     assert status_for(None) == "not_started"
+
+
+def test_grammar_mastery_with_more_right_answers_than_items():
+    # Drill answers are client-reported and not deduplicated (grammar spec D-4), so a
+    # session's score can pass its total: the quality then goes above 5 (here 6).
+    m = _mastery()
+    update_mastery(m, 6, 5)
+    assert (m.interval_days, round(m.ease_factor, 4), m.mastery_score) == (2.0, 2.66, 33)

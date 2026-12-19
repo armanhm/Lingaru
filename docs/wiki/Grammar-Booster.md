@@ -66,7 +66,7 @@ flowchart LR
 | Score delta | `+5 × correct − 3 × wrong`, clamped to 0..100 |
 | Attempts | `attempts += total`, `correct_count += correct` |
 | Quality | `round(accuracy × 5)` on a 0-5 scale |
-| Interval | quality < 3 → 1 day; first session → 2 days; current interval < 6 → 6 days; otherwise `interval × ease` |
+| Interval | quality < 3 → 1 day; first session → 2 days; current interval < 6 → 6 days; otherwise `round(interval × ease, 1)` with the ease before the session (the shared `sm2_update` in `apps/core/sm2.py`) |
 | Ease | `max(1.3, ease + 0.1 − (5−q) × (0.08 + (5−q) × 0.02))` |
 | Next review | `now + interval_days` |
 
@@ -121,7 +121,6 @@ pytest apps/grammar
 - The hub runs one query per category (the prefetch is discarded by `.filter()`). `categories/` runs one count per category, and diagnostic mode one drills query per topic.
 - XP awards and session scores are not idempotent: answers are not deduplicated per drill item, and `score` is not capped at `total`.
 - Answers are not checked to belong to the session's topic or language.
-- The mastery `status` logic is duplicated in `GrammarMastery.status` and `scoring.status_for`.
-- There are no tests for the session start, answer and complete flow or for mastery scheduling.
+- There are no tests for the session start, answer and complete flow (mastery scheduling is pinned in `apps/core/tests/test_sm2_callers.py`).
 
 Related: [Exam Prep](Exam-Prep.md), [Content Data Pipeline](Content-Data-Pipeline.md).

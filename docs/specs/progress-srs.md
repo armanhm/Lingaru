@@ -183,7 +183,7 @@ Not language-scoped.
 
 ## 5. Business rules & invariants
 
-### SM-2 (`sm2_update` in `apps/progress/services.py`)
+### SM-2 (`sm2_update` in `apps/core/sm2.py`, applied by `review_card` in `apps/progress/services.py`)
 
 | Parameter | Value |
 |-----------|-------|
@@ -253,8 +253,8 @@ No Celery tasks. Management commands:
 | D-4 | Lesson completion accepts client-reported `score` and `total_questions` without type or range validation; non-integers or negatives produce a server error. The server-graded `QuizSession` score is not used. |
 | D-5 | Lessons and quizzes never create SRS cards on their own; new users have none unless `seed_flashcards` is run, the notes flow is used or the learner saves words from an article or a lesson. Intended product behaviour is unclear. |
 | D-6 | `seed_flashcards` covers all languages and runs one `get_or_create` per pair. |
-| D-7 | EF is reduced on lapses; classic SM-2 leaves EF unchanged on a lapse. Intent unclear. |
-| D-8 | The Grammar Booster has a separate SM-2-like scheduler (`apps/grammar/scoring.py`, float intervals) instead of reusing the canonical one in `apps/progress/services.py`. |
+| D-7 | EF is reduced on lapses; classic SM-2 leaves EF unchanged on a lapse. Intent unclear; the current rule is pinned by `apps/core/tests/test_sm2.py`. |
+| D-8 | The Grammar Booster uses the shared `sm2_update` with its own steps (2-day first interval, growth by the previous ease, 0.1-day intervals, a step read from its interval). Whether it should use the flashcard steps is undecided. |
 | D-9 | `ConjugationListView` parses every conjugation prompt on each request. |
 | D-10 | Non-numeric or negative `limit` on `srs/due/` produces a server error. |
 | D-11 | Missing composite indexes: `SRSCard(user, next_review_at)`, `MistakeEntry(user, created_at)`, `MistakeEntry(user, reviewed)`. |

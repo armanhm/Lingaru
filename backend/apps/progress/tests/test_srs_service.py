@@ -1,6 +1,6 @@
 import pytest
 
-from apps.progress.services import sm2_update
+from apps.core.sm2 import sm2_update
 
 
 class TestSM2Update:

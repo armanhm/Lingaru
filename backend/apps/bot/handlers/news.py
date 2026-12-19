@@ -11,12 +11,12 @@ Pipeline alignment with the web app:
 
 import logging
 
-from asgiref.sync import sync_to_async
 from telegram import Update
 from telegram.ext import ContextTypes
 
 from apps.bot.handlers.common import HTML, esc, esc_attr, italic, reply_long
 from apps.bot.handlers.start import get_or_create_telegram_user
+from apps.bot.threads import db_sync_to_async
 from apps.core.sampling import random_row
 from apps.discover.models import DiscoverCard
 
@@ -82,11 +82,11 @@ def _format_trivia_card(card) -> str:
 async def news_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Handle the /news command, send the freshest news card in the learner's language."""
     tg_user = update.effective_user
-    user, _ = await sync_to_async(get_or_create_telegram_user)(
+    user, _ = await db_sync_to_async(get_or_create_telegram_user)(
         telegram_id=tg_user.id,
         first_name=tg_user.first_name or "",
     )
-    card = await sync_to_async(get_random_discover_card)(user.target_language)
+    card = await db_sync_to_async(get_random_discover_card)(user.target_language)
 
     if card is None:
         await update.message.reply_text(

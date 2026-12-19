@@ -1,11 +1,11 @@
 import logging
 
-from asgiref.sync import sync_to_async
 from telegram import Update
 from telegram.ext import ContextTypes
 
 from apps.bot.handlers.common import HTML, esc, italic
 from apps.bot.handlers.start import get_or_create_telegram_user
+from apps.bot.threads import db_sync_to_async
 from apps.content.models import Vocabulary
 from apps.core.sampling import random_row
 from services.tts.service import get_or_create_audio
@@ -28,11 +28,11 @@ def learned_and_meaning(vocab) -> tuple[str, str]:
 async def word_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Handle the /word command, send a random vocabulary item."""
     tg_user = update.effective_user
-    user, _ = await sync_to_async(get_or_create_telegram_user)(
+    user, _ = await db_sync_to_async(get_or_create_telegram_user)(
         telegram_id=tg_user.id,
         first_name=tg_user.first_name or "",
     )
-    vocab = await sync_to_async(get_random_vocabulary)(user.target_language)
+    vocab = await db_sync_to_async(get_random_vocabulary)(user.target_language)
 
     if vocab is None:
         await update.message.reply_text("No vocabulary items available yet. Check back later!")
@@ -57,7 +57,7 @@ async def word_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 
     # Send audio of the word learned (TTS + ORM both sync, wrap them)
     try:
-        clip = await sync_to_async(get_or_create_audio)(text=learned, language=vocab.language)
+        clip = await db_sync_to_async(get_or_create_audio)(text=learned, language=vocab.language)
         audio_path = clip.audio_file.path
         with open(audio_path, "rb") as audio_file:
             await update.message.reply_audio(audio=audio_file)

@@ -9,6 +9,7 @@ worker thread: drop a broken or expired connection before and after.
 
 import functools
 
+from asgiref.sync import sync_to_async
 from django.db import connections
 
 
@@ -32,3 +33,14 @@ def db_worker(func):
 
     wrapper.db_worker = True
     return wrapper
+
+
+def db_sync_to_async(func):
+    """sync_to_async for ORM code, with the connection refresh of db_worker.
+
+    The bot's sync_to_async calls share one thread whose connection no
+    request cycle ever closes. This wraps the function so a dead or expired
+    connection is dropped before and after each call (Django reconnects on
+    the next query). Use it instead of asgiref's sync_to_async in the bot.
+    """
+    return sync_to_async(db_worker(func))

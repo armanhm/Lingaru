@@ -1,3 +1,6 @@
+import random
+from unittest.mock import patch
+
 import pytest
 
 from apps.content.models import Lesson, Topic
@@ -48,3 +51,42 @@ def test_random_rows_are_distinct_and_capped(lessons, django_assert_num_queries)
 def test_random_rows_on_an_empty_queryset(lessons, django_assert_num_queries):
     with django_assert_num_queries(1):
         assert random_rows(Lesson.objects.filter(title="missing"), 3) == []
+
+
+# Rows deleted between the read that sizes the pick and the read that
+# fetches it. A stale offset past the end, or a picked id that is gone,
+# stands in for that delete.
+
+
+@pytest.mark.django_db
+def test_random_row_retries_after_a_stale_offset(lessons):
+    offsets = iter([len(lessons), 0])  # the first offset is past the end
+    with patch("apps.core.sampling.random.randrange", side_effect=lambda n: next(offsets)):
+        row = random_row(Lesson.objects.all())
+    assert row == min(lessons, key=lambda lesson: lesson.pk)
+
+
+@pytest.mark.django_db
+def test_random_row_falls_back_to_the_last_row_when_both_tries_miss(lessons):
+    with patch("apps.core.sampling.random.randrange", side_effect=lambda n: n):
+        row = random_row(Lesson.objects.all())
+    assert row == max(lessons, key=lambda lesson: lesson.pk)
+
+
+@pytest.mark.django_db
+def test_random_rows_retries_when_a_picked_row_is_gone(lessons):
+    real_sample = random.sample
+    calls = []
+
+    def sample_then_delete(population, k):
+        picked = real_sample(population, k)
+        if not calls:
+            Lesson.objects.filter(pk=picked[0]).delete()
+        calls.append(picked)
+        return picked
+
+    with patch("apps.core.sampling.random.sample", side_effect=sample_then_delete):
+        rows = random_rows(Lesson.objects.all(), 3)
+    assert len(calls) == 2
+    assert len(rows) == 3
+    assert all(Lesson.objects.filter(pk=row.pk).exists() for row in rows)

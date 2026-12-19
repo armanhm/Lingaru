@@ -84,7 +84,10 @@ flowchart LR
 | `DEFAULT_AUTO_FIELD` | `BigAutoField` | All models |
 | `RAG_TOP_K`, `RAG_MIN_SIMILARITY` | `5`, `0.3` | `services/rag/context.py` |
 | `RAG_CHUNK_SIZE`, `RAG_CHUNK_OVERLAP` | `2000`, `200` | Defined but not read; `services/rag/chunker.py` has its own defaults |
-| `ASSISTANT_CHECK_IN_THREAD` | `False` (`True` in `local.py`) | `apps/assistant/tasks.py`: where Celery runs eagerly, the chat message check runs in a thread beside the reply instead of on the queue ([AI Assistant](AI-Assistant.md#corrections-in-the-chat)) |
+| `CHAT_HISTORY_MAX_TOKENS` | `6000` | `apps/assistant/history.py`: the history one chat turn sends, summary included (approximate tokens, characters / 4) |
+| `CHAT_SUMMARY_TRIGGER_TOKENS`, `CHAT_SUMMARY_INPUT_MAX_TOKENS`, `CHAT_SUMMARY_MAX_TOKENS` | `1500`, `4000`, `400` | `apps/assistant/summary.py`: when a conversation's rolling summary is refreshed, what one refresh reads, its longest length |
+| `CHAT_DOCUMENTS_MAX_TOKENS`, `CHAT_LEARNER_CONTEXT_MAX_TOKENS` | `1600`, `600` | `apps/assistant/system_prompt.py`: caps on the document excerpts and the LEARNER CONTEXT block |
+| `ASSISTANT_CHECK_IN_THREAD` | `False` (`True` in `local.py`) | `apps/assistant/tasks.py`: where Celery runs eagerly, the chat message check and the conversation summary run in a thread beside the reply instead of on the queue ([AI Assistant](AI-Assistant.md#corrections-in-the-chat)) |
 
 ## Environment variables
 

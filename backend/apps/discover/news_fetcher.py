@@ -55,10 +55,25 @@ def _domain_of(url: str) -> str:
         return ""
 
 
-def _existing_source_urls() -> set[str]:
-    """All source_urls already saved as DiscoverCard so we can skip duplicates."""
-    qs = DiscoverCard.objects.filter(type="news").exclude(source_url__isnull=True)
-    return set(qs.exclude(source_url="").values_list("source_url", flat=True))
+_URL_CHUNK = 500  # stays under SQLite's bound-variable limit
+
+
+def _existing_source_urls(urls) -> set[str]:
+    """The given source URLs that are already saved as news cards.
+
+    Only the candidates are looked up (an indexed ``IN`` query, in chunks),
+    so the cost does not grow with the number of stored articles.
+    """
+    wanted = sorted({u for u in urls if u})
+    found: set[str] = set()
+    for start in range(0, len(wanted), _URL_CHUNK):
+        chunk = wanted[start : start + _URL_CHUNK]
+        found.update(
+            DiscoverCard.objects.filter(type="news", source_url__in=chunk)
+            .order_by()
+            .values_list("source_url", flat=True)
+        )
+    return found
 
 
 def fetch_real_news(
@@ -82,7 +97,7 @@ def fetch_real_news(
     import feedparser
 
     sources = sources or RSS_SOURCES
-    seen = _existing_source_urls()
+    seen: set[str] = set()
     out: list[dict] = []
 
     for src in sources:
@@ -113,6 +128,9 @@ def fetch_real_news(
         if feed.bozo and not feed.entries:
             logger.warning("RSS feed empty/invalid for %s: %s", src["id"], feed.bozo_exception)
             continue
+
+        links = [(e.get("link") or "").strip() for e in feed.entries]
+        seen |= _existing_source_urls(link for link in links if link not in seen)
 
         picked = 0
         for entry in feed.entries:

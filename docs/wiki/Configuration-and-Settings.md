@@ -108,7 +108,8 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `TELEGRAM_BOT_TOKEN` | `base.py` -> `apps/bot/bot.py` | empty | Required for the `bot` service; `run_bot` exits with an error if empty. |
 | `GEMINI_API_KEY` | `base.py` | empty | Enables the Gemini models in the AI pool, embeddings. |
 | `GEMINI_MODEL` | `base.py` | `gemini-3.1-flash-lite` | Renames the API model name of the `gemini-3.1-flash-lite` pool model. |
-| `GEMINI_EMBEDDING_MODEL` | `base.py` | `models/text-embedding-004` | RAG embeddings. |
+| `GEMINI_EMBEDDING_MODEL` | `base.py` | `models/gemini-embedding-2` | RAG embeddings. Changing it leaves older chunks unsearchable until re-embedded. |
+| `GEMINI_EMBEDDING_DIMENSIONS` | `base.py` | `768` | Vector size asked on every embed call. |
 | `GEMINI_TTS_MODEL` | `base.py` | `gemini-2.5-flash-preview-tts` | Gemini text-to-speech model (a preview name). |
 | `LOCAL_CACHE` | `local.py` | `file` | Local cache: `file` (shared by the web app and the bot), `redis` (`REDIS_URL`, atomic) or `memory` (per process). |
 | `LOCAL_CACHE_DIR` | `local.py` | `backend/.cache/django` | Directory of the local file cache. |

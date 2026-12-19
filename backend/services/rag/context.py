@@ -21,12 +21,12 @@ def retrieve_context_for_query(user_id: int, query: str) -> str | None:
     """
     embedding_model = settings.GEMINI_EMBEDDING_MODEL
 
-    # Processed chunks with vectors from the current model. A vector from
-    # another model is not comparable; a blank model predates the field.
+    # Processed chunks with vectors from the current model only: a vector
+    # from another model (or the retired one) cannot be compared.
     user_chunks = DocumentChunk.objects.filter(
         document__user_id=user_id,
         document__processed=True,
-        embedding_model__in=(embedding_model, ""),
+        embedding_model=embedding_model,
     ).exclude(embedding=[])
 
     if not user_chunks.exists():

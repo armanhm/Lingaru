@@ -197,4 +197,4 @@ All of these are read through `python-decouple` in `config/settings/base.py`, so
 - The limits are typed in by hand and can drift from the providers' real limits.
 - JSON output parsing is duplicated across about seven modules. Native JSON mode is not used; the `check` function rejects bad JSON instead.
 - The LLM cache helper lives in `apps/dictionary/cache.py`, not in `services/llm/cache.py` as the design spec described.
-- The embedding default (`text-embedding-004`) and the TTS default (`gemini-2.5-flash-preview-tts`, setting `GEMINI_TTS_MODEL`) should be checked against Google's current model list. Chunks record their embedding model; see [Documents and RAG](Documents-and-RAG.md) before changing it.
+- The embedding default is `gemini-embedding-2` at 768 dimensions (`text-embedding-004` was retired on 2026-01-14). The TTS default (`gemini-2.5-flash-preview-tts`, setting `GEMINI_TTS_MODEL`) should be checked against Google's current model list. Chunks record their embedding model; see [Documents and RAG](Documents-and-RAG.md) before changing it.

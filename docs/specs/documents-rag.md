@@ -60,10 +60,10 @@ Ordering `-uploaded_at`.
 | `content` | TextField | ≤ 2000 chars |
 | `chunk_index` | PositiveIntegerField | 0-based |
 | `page_number` | PositiveIntegerField, null | not populated |
-| `embedding` | JSONField list[float] | default `[]`; 768 floats for `text-embedding-004` |
-| `embedding_model` | CharField(100), blank | the `GEMINI_EMBEDDING_MODEL` that produced `embedding`; blank for chunks made before the field (migration `0002`) |
+| `embedding` | JSONField list[float] | default `[]`; `GEMINI_EMBEDDING_DIMENSIONS` floats (768) |
+| `embedding_model` | CharField(100), blank | the `GEMINI_EMBEDDING_MODEL` that produced `embedding`. Migration `0003` labels chunks from before the field `models/text-embedding-004` (reversible). |
 
-Ordering `chunk_index`. There is no vector index. Retrieval compares only chunks whose `embedding_model` is the current `GEMINI_EMBEDDING_MODEL` or blank, and `rank_chunks` skips any vector whose length differs from the query's.
+Ordering `chunk_index`. There is no vector index. Retrieval compares only chunks whose `embedding_model` is the current `GEMINI_EMBEDDING_MODEL`, and `rank_chunks` skips any vector whose length differs from the query's. `GeminiEmbedder` asks for `GEMINI_EMBEDDING_DIMENSIONS` on every call (documents and queries alike).
 
 Documents carry no `language` discriminator. Retrieval is scoped by user only.
 
@@ -105,7 +105,7 @@ In `config/settings/local.py`, `CELERY_TASK_ALWAYS_EAGER=True`, so the task runs
 | `google-genai` (`genai.Client().models.embed_content`) | embeddings |
 | `PyPDF2>=3,<4` | PDF text extraction (deprecated upstream; successor `pypdf`) |
 | Celery + Redis broker | async processing |
-| Settings | `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL` (default `models/text-embedding-004`), `RAG_TOP_K`, `RAG_MIN_SIMILARITY`, `RAG_CHUNK_SIZE`/`RAG_CHUNK_OVERLAP` (defined but unused) |
+| Settings | `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL` (default `models/gemini-embedding-2`), `GEMINI_EMBEDDING_DIMENSIONS` (default 768), `RAG_TOP_K`, `RAG_MIN_SIMILARITY`, `RAG_CHUNK_SIZE`/`RAG_CHUNK_OVERLAP` (defined but unused) |
 
 ## 8. Deviations / open questions
 
@@ -121,5 +121,5 @@ In `config/settings/local.py`, `CELERY_TASK_ALWAYS_EAGER=True`, so the task runs
 - When the Celery broker is unavailable, upload latency includes the broker connection retries before the synchronous fallback runs.
 - The upload response reflects the pre-processing state even when processing ran synchronously.
 - The document list (`annotate(Count)`) does not apply `Meta.ordering` (Django drops model ordering in GROUP BY queries), so its order is unspecified.
-- `services/rag/tests/test_embedder.py` targets the legacy `google.generativeai` API and fails against the current `genai.Client` implementation. It is not run in CI because `pytest.ini` has `testpaths = apps`.
-- The default embedding model (`models/text-embedding-004`) is unconfirmed against Google's current model list. Vectors from two models are not comparable. Before changing `GEMINI_EMBEDDING_MODEL`: first label the blank (pre-field) chunks with the old model name, then re-embed every chunk with the new model in batches (for example a management command that reads `content`, calls `embed_batch` and writes `embedding` and `embedding_model` together). Until a chunk is re-embedded, retrieval skips it rather than comparing it.
+- Google retired `models/text-embedding-004` on 2026-01-14. The default is now `models/gemini-embedding-2` at 768 dimensions. Chunks from the retired model are labelled with its name and skipped by retrieval: vectors from two models are not comparable. Changing `GEMINI_EMBEDDING_MODEL` or `GEMINI_EMBEDDING_DIMENSIONS` again also leaves older chunks unsearchable until they are re-embedded.
+- Re-embedding old documents: there is no command for it yet (follow-up). `process_document` cannot be re-run on a document, because it appends a second set of chunks instead of replacing them. Until a command exists, a learner gets document search back by deleting the document and uploading it again; the new chunks use the current model. A command would, per document, embed the chunk texts in batches of 100 with `embed_batch` and write `embedding` and `embedding_model` together, within the free-tier embedding quota.

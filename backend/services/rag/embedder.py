@@ -1,29 +1,38 @@
 import logging
 
+from django.conf import settings
 from google import genai
 from google.genai import types
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_EMBEDDING_MODEL = "models/text-embedding-004"
-
 
 class GeminiEmbedder:
-    """Generate text embeddings using Gemini's embedding API."""
+    """Generate text embeddings using Gemini's embedding API.
+
+    The model and the vector size default to GEMINI_EMBEDDING_MODEL and
+    GEMINI_EMBEDDING_DIMENSIONS. Every call asks for the same size, so
+    document and query vectors can always be compared.
+    """
 
     def __init__(
         self,
         api_key: str,
-        model: str = DEFAULT_EMBEDDING_MODEL,
+        model: str | None = None,
+        dimensions: int | None = None,
     ):
-        self.model = model
+        self.model = model or settings.GEMINI_EMBEDDING_MODEL
+        self.dimensions = dimensions or settings.GEMINI_EMBEDDING_DIMENSIONS
         self._client = genai.Client(api_key=api_key)
+
+    def _config(self, task_type: str) -> types.EmbedContentConfig:
+        return types.EmbedContentConfig(task_type=task_type, output_dimensionality=self.dimensions)
 
     def embed(self, text: str) -> list[float]:
         result = self._client.models.embed_content(
             model=self.model,
             contents=text,
-            config=types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT"),
+            config=self._config("RETRIEVAL_DOCUMENT"),
         )
         embedding = result.embeddings[0].values
         logger.debug("Generated embedding: %d dimensions", len(embedding))
@@ -33,7 +42,7 @@ class GeminiEmbedder:
         result = self._client.models.embed_content(
             model=self.model,
             contents=text,
-            config=types.EmbedContentConfig(task_type="RETRIEVAL_QUERY"),
+            config=self._config("RETRIEVAL_QUERY"),
         )
         return list(result.embeddings[0].values)
 
@@ -41,7 +50,7 @@ class GeminiEmbedder:
         result = self._client.models.embed_content(
             model=self.model,
             contents=texts,
-            config=types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT"),
+            config=self._config("RETRIEVAL_DOCUMENT"),
         )
         embeddings = [list(e.values) for e in result.embeddings]
         logger.info("Generated %d embeddings in batch", len(embeddings))

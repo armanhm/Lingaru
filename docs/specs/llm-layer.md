@@ -115,6 +115,6 @@ None in this layer. Celery tasks in other apps (`exam_prep`, `content`, `discove
 - LLM JSON parsing is reimplemented in about seven modules. There is no shared helper, and the providers' native JSON modes are not used.
 - The cache-first helper described in `docs/superpowers/specs/2026-06-27-llm-cache-layer-design.md` as `services/llm/cache.py` lives in `apps/dictionary/cache.py`.
 - `pytest.ini` `testpaths = apps` excludes `services/**` tests from default and CI runs.
-- Model defaults should be reviewed against provider deprecation schedules. The embedding default (`models/text-embedding-004`) and the TTS default (`gemini-2.5-flash-preview-tts`, now `GEMINI_TTS_MODEL`) are unconfirmed; see `documents-rag.md` before changing the embedding model.
+- Model defaults should be reviewed against provider deprecation schedules. The embedding default is `models/gemini-embedding-2` at 768 dimensions (`text-embedding-004` was retired on 2026-01-14); see `documents-rag.md` before changing it. The TTS default (`gemini-2.5-flash-preview-tts`, now `GEMINI_TTS_MODEL`) is unconfirmed.
 - OpenRouter's 429 wording is unconfirmed: if it matches neither the minute nor the day pattern in `openai_compat.py`, it reads as an unclear limit (60 s park, the day after 3 in a row). Check a real reply before adding OpenRouter models.
 - There is no same-model retry on 429 or 5xx: the pool parks the model and sends to the next one, which keeps the live deadline and `AI_POOL_MAX_SENDS` for models with room.

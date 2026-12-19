@@ -1,12 +1,13 @@
 import random
 
-from django.db.models import Count, Prefetch
+from django.db.models import Count, Prefetch, Q, prefetch_related_objects
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.attempts import safe_record_attempt
+from apps.core.sampling import random_rows
 from apps.core.spotting import spots_drill
 from apps.core.tagging import points_for_drill_item
 from apps.gamification.services import award_xp, check_streak
@@ -62,16 +63,19 @@ class HubView(APIView):
 
     def get(self, request):
         lang = request.user.target_language
-        categories = GrammarCategory.objects.filter(language=lang).prefetch_related("topics")
+        categories = GrammarCategory.objects.filter(language=lang).prefetch_related(
+            Prefetch(
+                "topics",
+                queryset=GrammarTopic.objects.filter(is_active=True, language=lang),
+                to_attr="active_topics",
+            )
+        )
 
         category_payload = []
-        all_user_mastery = {
-            m.topic_id: m
-            for m in GrammarMastery.objects.filter(user=request.user).select_related("topic")
-        }
+        all_user_mastery = {m.topic_id: m for m in GrammarMastery.objects.filter(user=request.user)}
 
         for cat in categories:
-            topics = list(cat.topics.filter(is_active=True, language=lang))
+            topics = cat.active_topics
             if not topics:
                 continue
             mastered = sum(
@@ -106,33 +110,43 @@ class HubView(APIView):
                 }
             )
 
-        # Recommend next topic: due-for-review first, else weakest, else first not-started
+        # Recommend next topic: due-for-review first, else weakest, else first not-started.
+        # The due records come from the mastery rows already loaded above.
         now = timezone.now()
-        due_records = (
-            GrammarMastery.objects.filter(user=request.user, next_review_at__lte=now)
-            .select_related("topic")
-            .order_by("next_review_at")
-        )
+        due_records = [
+            m
+            for m in all_user_mastery.values()
+            if m.next_review_at is not None and m.next_review_at <= now
+        ]
 
+        topics_for_card = GrammarTopic.objects.select_related("category").annotate(
+            drill_count_annotated=Count("drills")
+        )
         recommended = None
-        if due_records.exists():
-            recommended = due_records.first().topic
+        if due_records:
+            due = min(due_records, key=lambda m: m.next_review_at)
+            recommended = topics_for_card.get(pk=due.topic_id)
         else:
             # weakest non-mastered
             non_mastered = [m for m in all_user_mastery.values() if status_for(m) != "mastered"]
             if non_mastered:
                 weakest = min(non_mastered, key=lambda m: m.mastery_score)
-                recommended = weakest.topic
+                recommended = topics_for_card.get(pk=weakest.topic_id)
             else:
                 # first not-started
                 started_ids = set(all_user_mastery.keys())
                 first_new = (
-                    GrammarTopic.objects.filter(is_active=True, language=lang)
+                    topics_for_card.filter(is_active=True, language=lang)
                     .exclude(id__in=started_ids)
                     .first()
                 )
                 if first_new:
                     recommended = first_new
+        if recommended is not None:
+            # The serializer reads the learner's mastery from this list
+            # instead of querying for it.
+            m = all_user_mastery.get(recommended.id)
+            recommended._prefetched_user_mastery = [m] if m else []
 
         return Response(
             {
@@ -146,7 +160,7 @@ class HubView(APIView):
                 "total_mastered": sum(
                     1 for m in all_user_mastery.values() if status_for(m) == "mastered"
                 ),
-                "due_for_review": due_records.count(),
+                "due_for_review": len(due_records),
             }
         )
 
@@ -155,7 +169,9 @@ class CategoryListView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        cats = GrammarCategory.objects.filter(language=request.user.target_language)
+        cats = GrammarCategory.objects.filter(language=request.user.target_language).annotate(
+            topic_count_annotated=Count("topics", filter=Q(topics__is_active=True))
+        )
         return Response(GrammarCategorySerializer(cats, many=True).data)
 
 
@@ -244,9 +260,9 @@ class StartSessionView(APIView):
             )
             if len(topics) < 5:
                 # fall back: any level
-                topics = list(
-                    GrammarTopic.objects.filter(is_active=True, language=lang).order_by("?")[:12]
-                )
+                topics = random_rows(GrammarTopic.objects.filter(is_active=True, language=lang), 12)
+            # One query for every topic's drills, not one per topic.
+            prefetch_related_objects(topics, "drills")
             drills = []
             for t in topics:
                 items = list(t.drills.all())

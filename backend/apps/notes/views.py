@@ -167,9 +167,9 @@ class NoteAddToSrsView(APIView):
 
             vocab_ids = {vocab.pk for vocab in vocab_by_word.values()}
             carded = set(
-                SRSCard.objects.filter(
-                    user=request.user, vocabulary_id__in=vocab_ids
-                ).values_list("vocabulary_id", flat=True)
+                SRSCard.objects.filter(user=request.user, vocabulary_id__in=vocab_ids).values_list(
+                    "vocabulary_id", flat=True
+                )
             )
             new_ids = vocab_ids - carded
             SRSCard.objects.bulk_create(

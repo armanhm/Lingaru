@@ -106,6 +106,76 @@ describe("the client's refresh on 401", () => {
     expect(tokens()).toEqual(["new", "r2"]);
   });
 
+  const refusedFor = (config) =>
+    Promise.reject(
+      new AxiosError("HTTP 401", AxiosError.ERR_BAD_RESPONSE, config, null, { status: 401, data: {}, headers: {}, config }),
+    );
+
+  it("gives every request sharing a refused refresh its own 401, and redirects once", async () => {
+    let refreshes = 0;
+    axios.defaults.adapter = (config) => {
+      refreshes += 1;
+      return new Promise((_, reject) =>
+        setTimeout(() => reject(new AxiosError("HTTP 401", AxiosError.ERR_BAD_RESPONSE, config, null, { status: 401, data: {}, headers: {}, config })), 20),
+      );
+    };
+    client.defaults.adapter = refusedFor;
+    const errors = await Promise.all(["/a/", "/b/", "/c/"].map((url) => client.get(url).catch((e) => e)));
+    expect(refreshes).toBe(1);
+    expect(errors.map((e) => [e.response.status, e.config.url])).toEqual([[401, "/a/"], [401, "/b/"], [401, "/c/"]]);
+    expect(nav.goTo).toHaveBeenCalledTimes(1);
+    expect(tokens()).toEqual([null, null]);
+  });
+
+  // Another learner signs in on this tab while a refresh is still running.
+  const signInElsewhereDuring = (answer) => {
+    axios.defaults.adapter = (config) =>
+      new Promise((resolve, reject) =>
+        setTimeout(() => {
+          localStorage.setItem("access_token", "other-access");
+          localStorage.setItem("refresh_token", "other-refresh");
+          const response = { status: answer.status, data: answer.data ?? {}, headers: {}, config };
+          if (answer.status === 200) resolve(response);
+          else reject(new AxiosError(`HTTP ${answer.status}`, AxiosError.ERR_BAD_RESPONSE, config, null, response));
+        }, 5),
+      );
+  };
+
+  it("does not write its tokens over another learner's who signed in meanwhile", async () => {
+    signInElsewhereDuring({ status: 200, data: { access: "new", refresh: "r2" } });
+    const seen = [];
+    client.defaults.adapter = (config) => {
+      seen.push(config.headers.Authorization);
+      return config.headers.Authorization === "Bearer old" ? refusedFor(config) : Promise.resolve({ status: 200, data: {}, headers: {}, config });
+    };
+    await client.get("/users/me/");
+    expect(tokens()).toEqual(["other-access", "other-refresh"]);
+    expect(seen).toEqual(["Bearer old", "Bearer other-access"]);
+  });
+
+  it("does not clear another learner's tokens when its refresh is refused", async () => {
+    signInElsewhereDuring({ status: 401 });
+    client.defaults.adapter = refusedFor;
+    const err = await client.get("/users/me/").catch((e) => e);
+    expect(err.response.status).toBe(401);
+    expect(tokens()).toEqual(["other-access", "other-refresh"]);
+    expect(nav.goTo).not.toHaveBeenCalled();
+  });
+
+  it("does not retry when the learner signed out while the refresh ran", async () => {
+    axios.defaults.adapter = (config) =>
+      new Promise((resolve) =>
+        setTimeout(() => {
+          localStorage.clear();
+          resolve({ status: 200, data: { access: "new", refresh: "r2" }, headers: {}, config });
+        }, 5),
+      );
+    client.defaults.adapter = refusedFor;
+    const err = await client.get("/users/me/").catch((e) => e);
+    expect(err.response.status).toBe(401);
+    expect(tokens()).toEqual([null, null]);
+  });
+
   it.each([[401], [500]])("keeps the tokens when the retried request fails with %i after a good refresh", async (status) => {
     routes["GET /users/me/"] = 401;
     routes["POST /users/token/refresh/"] = { status: 200, data: { access: "new" } };

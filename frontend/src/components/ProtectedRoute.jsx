@@ -23,8 +23,8 @@ export default function ProtectedRoute({ children }) {
   // Retry; the button is only marked busy, never disabled, for that reason.
   if (!user && bootFailed) {
     return (
-      <div role="alert" className="mx-auto max-w-md py-16 text-center">
-        <p className="m-0 mb-4 text-body text-fg">{t("auth.unreachable")}</p>
+      <div className="mx-auto max-w-md py-16 text-center">
+        <p role="alert" className="m-0 mb-4 text-body text-fg">{t("auth.unreachable")}</p>
         <div className="flex flex-col items-center gap-2">
           <Button
             variant="secondary"
@@ -40,8 +40,9 @@ export default function ProtectedRoute({ children }) {
             {t("auth.otherAccount")}
           </Button>
         </div>
-        {/* Stays mounted so the polite line is announced when it fills. */}
-        <p role="status" aria-live="polite" className="m-0 mt-3 min-h-5 text-small text-fg-2">
+        {/* A polite live region (role status), outside the alert and always
+            mounted, so only this line is announced when it fills. */}
+        <p role="status" className="m-0 mt-3 min-h-5 text-small text-fg-2">
           {retryFailed ? t("auth.stillUnreachable") : ""}
         </p>
       </div>

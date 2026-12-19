@@ -42,20 +42,33 @@ function signInAgain() {
 // token from their last password sign-in expires), and parallel refreshes
 // with the same token could refuse each other once rotation blacklists the
 // old one. A refused refresh ends the session here, once.
+//
+// The stored tokens may change while the call runs (a logout, another
+// learner signing in on this tab). The answer then belongs to a session that
+// is gone: nothing is written or cleared, the waiters retry with whatever
+// access token is stored now, or fail with their 401 when there is none.
 let refreshInFlight = null;
+
+class SessionChanged extends Error {}
 
 function refreshSession(refreshToken) {
   if (!refreshInFlight) {
+    const stillOurs = () => localStorage.getItem("refresh_token") === refreshToken;
     refreshInFlight = axios
       .post(`${API_BASE_URL}/users/token/refresh/`, { refresh: refreshToken })
       .then((response) => {
+        if (!stillOurs()) {
+          const current = localStorage.getItem("access_token");
+          if (!current) throw new SessionChanged();
+          return current;
+        }
         const { access, refresh } = response.data;
         localStorage.setItem("access_token", access);
         if (refresh) localStorage.setItem("refresh_token", refresh);
         return access;
       })
       .catch((refreshError) => {
-        if (refreshRefused(refreshError)) {
+        if (refreshRefused(refreshError) && stillOurs()) {
           localStorage.removeItem("access_token");
           localStorage.removeItem("refresh_token");
           signInAgain();
@@ -83,9 +96,10 @@ client.interceptors.response.use(
         try {
           access = await refreshSession(refreshToken);
         } catch (refreshError) {
-          // Refused: the session is over, report the original 401. Anything
-          // else is an outage: report that, the tokens are kept.
-          return Promise.reject(refreshRefused(refreshError) ? error : refreshError);
+          // Refused, or the session changed meanwhile: report the original
+          // 401. Anything else is an outage: report that, the tokens are kept.
+          const ended = refreshRefused(refreshError) || refreshError instanceof SessionChanged;
+          return Promise.reject(ended ? error : refreshError);
         }
         originalRequest.headers.Authorization = `Bearer ${access}`;
         return client(originalRequest);

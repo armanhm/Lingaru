@@ -762,7 +762,7 @@
     "pendingNote": "Ceci est une version privée. Les inscriptions sont vérifiées à la main pour garder l'expérience ciblée.",
     "unreachable": "Lingaru n'a pas pu joindre le serveur. Ta session est toujours ouverte.",
     "otherAccount": "Te connecter avec un autre compte",
-    "stillUnreachable": "Toujours hors d'atteinte. Réessaie dans un instant.",
+    "stillUnreachable": "Le serveur est toujours injoignable. Réessaie dans un instant.",
     "backToSignIn": "Retour à la connexion",
     "logout": "Se déconnecter"
   },

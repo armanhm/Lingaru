@@ -80,7 +80,7 @@ describe("the notice when the server could not be reached", () => {
     renderApp();
     await notice();
     const status = screen.getByRole("status");
-    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).not.toHaveAttribute("aria-live");
     expect(status).toHaveTextContent("");
 
     client.get.mockRejectedValueOnce(offline());
@@ -93,6 +93,18 @@ describe("the notice when the server could not be reached", () => {
     expect(screen.getByRole("status")).toHaveTextContent("");
     await act(async () => pending.reject(offline()));
     expect(screen.getByRole("status")).toHaveTextContent("Still out of reach. Try again in a moment.");
+  });
+
+  it("keeps the alert to the message alone, with the buttons and the status line beside it", async () => {
+    renderApp();
+    const alert = await notice();
+    expect(alert.tagName).toBe("P");
+    expect(alert).toHaveTextContent(/^Lingaru could not reach the server\. Your session is still open\.$/);
+    expect(alert).not.toContainElement(retry());
+    expect(alert).not.toContainElement(screen.getByRole("status"));
+    expect(alert.parentElement).toContainElement(retry());
+    expect(alert.parentElement).toContainElement(screen.getByRole("status"));
+    expect(alert.parentElement).not.toHaveAttribute("role");
   });
 
   it("shows the page once a retry succeeds", async () => {
@@ -136,6 +148,6 @@ describe("the notice when the server could not be reached", () => {
     expect(screen.getByRole("button", { name: "Te connecter avec un autre compte" })).toBeInTheDocument();
     client.get.mockRejectedValueOnce(offline());
     await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
-    expect(await screen.findByText("Toujours hors d'atteinte. Réessaie dans un instant.")).toBeInTheDocument();
+    expect(await screen.findByText("Le serveur est toujours injoignable. Réessaie dans un instant.")).toBeInTheDocument();
   });
 });

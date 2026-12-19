@@ -126,7 +126,7 @@ Request `{text (≤ 1000, non-blank after strip), language? (default "fr")}`. Re
 ## Known gaps
 
 - STT is called with `language="fr"` in pronunciation check and voice chat, and voice-chat TTS uses `fr`, whatever the learner's `target_language`.
-- Dictation picks from all `Vocabulary`, not only the learner's target language. `order_by("?")` is a full random sort.
+- Dictation picks from all `Vocabulary`, not only the learner's target language.
 - `AudioPlayButton` and `api/media.js::generateTTS` send only `text`, so `audio` blocks' `lang` and EN content are synthesised with `language="fr"`.
 - XP awards for pronunciation (5) and dictation (15) are not idempotent: every call awards again.
 - `TTSView` has no error handling. An unsupported `language` (gTTS `ValueError`) or a provider failure returns 500. Concurrent first requests for the same text can hit the unique constraint.

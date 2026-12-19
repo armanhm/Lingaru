@@ -237,6 +237,6 @@ Defined in `apps/content/tasks.py` (`bind=True`, `max_retries=2`). Triggered by 
 | D-8 | `seed_content` skips if any topic exists, so it is skipped after `seed_content_en` or `seed_conjugations` has run. |
 | D-9 | `VideoVocabulary` and `VideoExpression` have no `language` field although every other content table is language-discriminated. |
 | D-10 | README endpoint table omits `lessons/{id}/video/` and `vocabulary/random/`. |
-| D-11 | Content admin has no `language` column or filter; `LessonAdmin.has_video` runs one query per row. |
+| D-11 | Content admin has no `language` column or filter. (`LessonAdmin.has_video` now reads an `Exists` annotation, #94.) |
 | D-12 | No composite indexes for `Topic(language, order)`, `Lesson(topic, order)`, `Question(lesson, type)`. |
 | D-13 | `duration_seconds` and `timestamp_seconds` are never populated. |

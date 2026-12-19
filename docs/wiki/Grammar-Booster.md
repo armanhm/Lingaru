@@ -118,7 +118,6 @@ pytest apps/grammar
 - Lessons come from two sources: the JSON booster (49 topics, no drills) and `seed_grammar` (10 lessons plus the drills of 11 topics). They share one category taxonomy and the `futur-simple` slug.
 - `GrammarCategory.slug` and `GrammarTopic.slug` are globally unique, not unique per language, so EN content cannot reuse FR slugs.
 - In the hub, the mastery map and the due-for-review query are not filtered by language. A user who switches language can be recommended a topic from the other language.
-- The hub runs one query per category (the prefetch is discarded by `.filter()`). `categories/` runs one count per category, and diagnostic mode one drills query per topic.
 - XP awards and session scores are not idempotent: answers are not deduplicated per drill item, and `score` is not capped at `total`.
 - Answers are not checked to belong to the session's topic or language.
 - The mastery `status` logic is duplicated in `GrammarMastery.status` and `scoring.status_for`.

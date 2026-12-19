@@ -142,7 +142,7 @@ There are no Celery tasks.
 
 | # | Deviation |
 |---|---|
-| D-1 | `NoteListSerializer.word_count` uses `source="words.count"`, so the list runs N+1 queries. An annotated `Count("words")` would fix it. |
+| D-1 | Resolved (#94): `NoteListView` annotates `Count("words")`, so the list is one query, and add-to-SRS uses bulk lookups and inserts instead of two `get_or_create` per word. |
 | D-2 | `generate-quiz` writes new shared content (Lesson and Questions) on every call, with no dedupe per note. |
 | D-3 | `_parse_quiz_json` does not catch `JSONDecodeError` from the fallback parse, and does not validate that items are dicts. Those cases return 500 instead of the documented error body. |
 | D-4 | add-to-srs sets `Vocabulary.french = word` for English words, a workaround for the FR-centric `Vocabulary` model. |

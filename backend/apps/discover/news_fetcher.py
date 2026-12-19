@@ -16,13 +16,13 @@ from __future__ import annotations
 import logging
 import random
 import re
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Optional
 from urllib.parse import urlparse
 
 from django.utils import timezone
 
-from apps.discover.models import DiscoverCard
+from apps.discover.models import NEWS_TOPIC_SLUGS, DiscoverCard
 from apps.discover.sources import RSS_SOURCES
 from services.llm.factory import create_llm_router
 from services.llm.json_reply import JsonReplyError, is_json_reply, parse_json_reply
@@ -35,6 +35,7 @@ NEWS_CARD_LIFETIME_DAYS = 7
 MAX_ITEMS_PER_SOURCE_DEFAULT = 1
 MAX_ITEMS_PREFERRED_SOURCE = 3  # RFI is "preferred" → fetch more
 SUMMARY_TRIM_CHARS = 1200  # cap text we send to the LLM
+CEFR_LEVELS = frozenset({"A1", "A2", "B1", "B2", "C1", "C2"})
 
 
 # ── RSS fetch ───────────────────────────────────────────────────────
@@ -150,11 +151,10 @@ def fetch_real_news(
             for key in ("published_parsed", "updated_parsed"):
                 t = entry.get(key)
                 if t:
-                    from datetime import datetime
-
+                    # feedparser normalises these to UTC.
                     try:
-                        published = datetime(*t[:6])
-                    except Exception:
+                        published = datetime(*t[:6], tzinfo=UTC)
+                    except (TypeError, ValueError):
                         pass
                     break
 
@@ -257,38 +257,48 @@ def adapt_news_for_learners(item: dict) -> Optional[dict]:
 
 # ── Persist ─────────────────────────────────────────────────────────
 
-VALID_TOPICS = {
-    "politics",
-    "sports",
-    "culture",
-    "economy",
-    "science",
-    "tech",
-    "society",
-    "environ",
-    "world",
-    "misc",
-}
+TITLE_MAX = DiscoverCard._meta.get_field("title").max_length
+
+
+def _text(value) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _level(*candidates) -> str:
+    """The first candidate that is a CEFR level (case and a trailing '+'
+    ignored), else B1."""
+    for value in candidates:
+        level = _text(value)[:2].upper()
+        if level in CEFR_LEVELS:
+            return level
+    return "B1"
 
 
 def save_adapted_card(item: dict, adapted: dict) -> Optional[DiscoverCard]:
-    """Persist the rewritten article as a DiscoverCard with type=news."""
+    """Persist the rewritten article as a DiscoverCard with type=news.
+
+    The model's fields are checked: the title is clamped to the column
+    (falling back to the headline), the level must be a CEFR level and the
+    topic a known slug (else the source's). The feed's published date is
+    kept as ISO 8601 in content_json["published_at"].
+    """
     if not adapted:
         return None
 
-    topic = adapted.get("topic") or item.get("topic") or "misc"
-    if topic not in VALID_TOPICS:
-        topic = item.get("topic", "misc")
+    topic = adapted.get("topic")
+    if not isinstance(topic, str) or topic not in NEWS_TOPIC_SLUGS:
+        topic = item.get("topic") or "misc"
 
-    level = (adapted.get("level") or item.get("level") or "B1")[:2].upper()
+    title = _text(adapted.get("title")) or item["title"][:90]
+    published = item.get("published")
 
     now = timezone.now()
     card = DiscoverCard.objects.create(
         type="news",
-        title=adapted.get("title") or item["title"][:90],
-        summary=adapted.get("summary", ""),
+        title=title[:TITLE_MAX],
+        summary=_text(adapted.get("summary")),
         topic=topic,
-        level=level,
+        level=_level(adapted.get("level"), item.get("level")),
         source_url=item["source_url"],
         content_json={
             "article_fr": adapted.get("article_fr", ""),
@@ -299,7 +309,9 @@ def save_adapted_card(item: dict, adapted: dict) -> Optional[DiscoverCard]:
             "source_name": item["source_name"],
             "source_id": item["source_id"],
             "source_domain": _domain_of(item["source_url"]),
+            "published_at": published.isoformat() if published else None,
         },
+        language="fr",
         generated_at=now,
         expires_at=now + timedelta(days=NEWS_CARD_LIFETIME_DAYS),
     )

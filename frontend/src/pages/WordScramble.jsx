@@ -127,7 +127,7 @@ function Board({ word, last, seconds, answer, onNext }) {
     let why = null;
     if (extra.timedOut) why = t("miniGames.timeUp");
     else if (extra.skipped) why = t("miniGames.skipped");
-    setOutcome({ correct, given: given || t("miniGames.noAnswer"), why });
+    setOutcome({ correct, given, why });
     focusExerciseCard();
   };
 
@@ -265,6 +265,7 @@ function Board({ word, last, seconds, answer, onNext }) {
           <ExerciseFeedback
             correct={outcome.correct}
             given={outcome.given}
+            noAnswer={!outcome.given}
             expected={word.french}
             why={outcome.why}
             lang="fr"

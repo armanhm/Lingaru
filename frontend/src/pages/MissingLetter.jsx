@@ -149,7 +149,7 @@ function Board({ word, last, lives, answer, onNext }) {
           .split("")
           .map((ch, i) => (blanks.includes(i) ? letters[i] || "_" : ch))
           .join("")
-      : t("miniGames.noAnswer");
+      : "";
     setOutcome({ correct, given, letters, why: extra.skipped ? t("miniGames.skipped") : null });
     focusExerciseCard();
   };
@@ -158,7 +158,10 @@ function Board({ word, last, lives, answer, onNext }) {
   // so it shows but nothing moves on until the composition ends.
   const write = (place, value, composing = false) => {
     if (settledRef.current) return;
-    const letter = value.slice(-1);
+    const last = value.slice(-1);
+    const letter = last.trim();
+    // A space is not a letter: the blank keeps what it had.
+    if (last && !letter) return;
     const letters = { ...typedRef.current };
     if (letter) letters[place] = letter;
     else delete letters[place];
@@ -180,6 +183,10 @@ function Board({ word, last, lives, answer, onNext }) {
   const keyDown = (place, event) => {
     if (settledRef.current || event.nativeEvent.isComposing) return;
     const { key } = event;
+    if (key.length === 1 && !key.trim()) {
+      event.preventDefault();
+      return;
+    }
     if (key.length === 1 && typedRef.current[place] && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
       write(place, key);
@@ -303,6 +310,7 @@ function Board({ word, last, lives, answer, onNext }) {
           <ExerciseFeedback
             correct={outcome.correct}
             given={outcome.given}
+            noAnswer={!outcome.given}
             expected={word.french}
             why={outcome.why}
             lang="fr"

@@ -13,6 +13,10 @@ const CLEAR_AFTER_MS = 1500;
  * "Not quite", the learner's answer (`given`) struck through and the right
  * one (`expected`) beside it (the StruckAnswer that chat's Correction uses
  * too). Then an optional short `why`. `lang` is the answers' language.
+ * `noAnswer` (optional): the learner gave nothing (the time ran out, a
+ * skip), so there is nothing to strike: "No answer" is said in words, in
+ * the interface's language, and the right one follows. Without it the
+ * result is as above.
  *
  * The verdict is a word, never only a colour. The whole result is announced
  * once, politely: a live region is filled after it mounts (one that mounts
@@ -20,13 +24,15 @@ const CLEAR_AFTER_MS = 1500;
  * question (key={question.id}), so each answer is a new result, announced
  * anew even when two in a row are right.
  */
-export function ExerciseFeedback({ correct, given, expected, why, lang }) {
+export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer = false }) {
   const { t } = useTranslation();
   const live = useRef(null);
   const verdict = correct ? t("exercise.feedback.right") : t("exercise.feedback.wrong");
-  const answer = correct
-    ? expected ?? given
-    : t("exercise.feedback.said", { given, expected });
+  const none = !correct && noAnswer;
+  let answer;
+  if (correct) answer = expected ?? given;
+  else if (none) answer = t("exercise.feedback.saidNone", { expected });
+  else answer = t("exercise.feedback.said", { given, expected });
   const said = [verdict, answer, why].filter(Boolean).join(". ");
 
   useEffect(() => {
@@ -52,11 +58,21 @@ export function ExerciseFeedback({ correct, given, expected, why, lang }) {
         {correct && <SuccessIcon mono size={18} />}
         {verdict}
       </p>
-      {correct ? (
+      {correct && (
         <p lang={lang} className="m-0 mt-2 text-h3 font-semibold break-words text-ok">
           {expected ?? given}
         </p>
-      ) : (
+      )}
+      {none && (
+        <>
+          <p className="m-0 mt-2 text-body text-fg-2">{t("exercise.feedback.noAnswer")}</p>
+          <p className="m-0 mt-1 text-h3 font-semibold break-words text-ok">
+            <span className="sr-only">{t("exercise.feedback.expected")} </span>
+            <span lang={lang}>{expected}</span>
+          </p>
+        </>
+      )}
+      {!correct && !none && (
         <StruckAnswer
           wrong={given}
           right={expected}

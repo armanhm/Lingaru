@@ -396,12 +396,21 @@ function ExamRound({ section, sessionId, again, onStarted }) {
   return page(
     <>
       <ExerciseCard labelledBy={choice ? promptId : titleId}>
-        <p className="m-0 flex flex-wrap items-baseline justify-center gap-x-3 text-small text-fg-2">
-          <span id={titleId} lang="fr" className="font-semibold text-fg">
-            {exercise.title}
-          </span>
+        {/* The exercise's title names a writing or speaking card, so it is
+           the heading under the bar's h1 there; a question names a reading
+           or listening card (its own h2), so there the title is a quiet line. */}
+        <div className="m-0 flex flex-wrap items-baseline justify-center gap-x-3 text-small text-fg-2">
+          {choice ? (
+            <span id={titleId} lang="fr" className="font-semibold text-fg">
+              {exercise.title}
+            </span>
+          ) : (
+            <h2 id={titleId} lang="fr" className="m-0 text-small font-semibold text-fg">
+              {exercise.title}
+            </h2>
+          )}
           <span>{t("examPrep.exercise.meta", { level: exercise.cefr_level || level, place })}</span>
-        </p>
+        </div>
 
         {section === "CE" && exercise.content?.text_fr && (
           <div

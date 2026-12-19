@@ -1862,11 +1862,8 @@
     "scoreNotSaved": "Ton score n'a pas pu être enregistré. Aucun XP gagné.",
     "xp": "+{{count}} XP gagnés",
     "results": "Tes mots",
-    "right": "Juste",
-    "wrong": "Faux",
     "timeUp": "Temps écoulé.",
     "skipped": "Passé.",
-    "noAnswer": "Pas de réponse",
     "seeResults": "Voir les résultats",
     "timer": {
       "left": "Encore {{count}} s",
@@ -1994,7 +1991,9 @@
       "wrong": "Pas tout à fait",
       "given": "Ta réponse",
       "expected": "La bonne réponse",
-      "said": "Ta réponse : {{given}}. La bonne réponse : {{expected}}"
+      "said": "Ta réponse : {{given}}. La bonne réponse : {{expected}}",
+      "noAnswer": "Pas de réponse",
+      "saidNone": "Pas de réponse. La bonne réponse : {{expected}}"
     },
     "end": {
       "title": "Séance terminée",

@@ -273,10 +273,10 @@ describe("ListeningChallenge", () => {
     expect(items).toHaveLength(3);
     expect(within(items[0]).getByText("l'école")).toHaveAttribute("lang", "fr");
     expect(items[0]).toHaveTextContent("school");
-    expect(items[0]).toHaveTextContent(en.miniGames.right);
+    expect(items[0]).toHaveTextContent(en.exercise.feedback.right);
     expect(items[0]).not.toHaveTextContent("You wrote");
     expect(items[1]).toHaveTextContent("la gare");
-    expect(items[1]).toHaveTextContent(en.miniGames.wrong);
+    expect(items[1]).toHaveTextContent(en.exercise.feedback.wrong);
     expect(items[1]).toHaveTextContent("You wrote garage");
     expect(within(items[1]).getByText("garage")).toHaveAttribute("lang", "fr");
     expect(items[1]).toHaveTextContent("1 hint used");

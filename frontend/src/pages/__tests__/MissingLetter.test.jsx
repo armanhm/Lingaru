@@ -218,6 +218,29 @@ describe("MissingLetter", () => {
     expect(fields[1]).toHaveFocus();
   });
 
+  it("a space is not a letter: an empty blank stays empty and a filled one keeps its letter", async () => {
+    const user = userEvent.setup();
+    getRandomWords.mockResolvedValue([WORDS[2], WORDS[0], WORDS[1]]);
+    open();
+    await screen.findByRole("region", { name: "gently" });
+    const fields = blanks();
+    await user.keyboard(" ");
+    expect(fields[0]).toHaveValue("");
+    expect(fields[0]).toHaveFocus();
+    // A phone's keyboard sends the space as input, with no key to read.
+    fireEvent.change(fields[0], { target: { value: " " } });
+    expect(fields[0]).toHaveValue("");
+    expect(fields[0]).toHaveFocus();
+    await user.keyboard("o");
+    act(() => fields[0].focus());
+    await user.keyboard(" ");
+    expect(fields[0]).toHaveValue("o");
+    expect(fields[0]).toHaveFocus();
+    await user.click(fields[1]);
+    await user.keyboard("uc");
+    expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
+  });
+
   it("filling every blank checks the word: Right, focus on the card", async () => {
     const user = userEvent.setup();
     const { container } = open();
@@ -298,7 +321,10 @@ describe("MissingLetter", () => {
     await user.click(screen.getByRole("button", { name: en.miniGames.missingLetter.skip }));
     expect(await screen.findByText(en.exercise.feedback.wrong)).toBeInTheDocument();
     expect(screen.getByText(en.miniGames.skipped)).toBeInTheDocument();
-    expect(screen.getByText(en.miniGames.noAnswer).closest("del")).not.toBeNull();
+    // Nothing given: said in words, not struck through and not tagged French.
+    const none = screen.getByText(en.exercise.feedback.noAnswer);
+    expect(none.closest("del")).toBeNull();
+    expect(none.closest('[lang="fr"]')).toBeNull();
     expect(within(card).getByText(lives(2))).toBeInTheDocument();
     expect(card).toHaveFocus();
   });

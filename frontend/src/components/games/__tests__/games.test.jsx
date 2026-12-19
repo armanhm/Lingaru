@@ -534,10 +534,10 @@ describe("GameResults", () => {
     expect(gare).toHaveAttribute("lang", "fr");
     expect(gare).toHaveClass("font-semibold");
     expect(within(rows[0]).getByText("station")).toBeInTheDocument();
-    expect(within(rows[0]).getByText(en.miniGames.right)).toHaveClass("sr-only");
-    expect(within(rows[0]).getByText(en.miniGames.right).parentElement).toHaveClass("text-ok");
-    expect(within(rows[1]).getByText(en.miniGames.wrong)).toHaveClass("sr-only");
-    expect(within(rows[1]).getByText(en.miniGames.wrong).parentElement).toHaveClass("text-fg");
+    expect(within(rows[0]).getByText(en.exercise.feedback.right)).toHaveClass("sr-only");
+    expect(within(rows[0]).getByText(en.exercise.feedback.right).parentElement).toHaveClass("text-ok");
+    expect(within(rows[1]).getByText(en.exercise.feedback.wrong)).toHaveClass("sr-only");
+    expect(within(rows[1]).getByText(en.exercise.feedback.wrong).parentElement).toHaveClass("text-fg");
 
     expect(screen.getByRole("link", { name: en.miniGames.back })).toHaveAttribute("href", "/mini-games");
     await user.click(screen.getByRole("button", { name: en.exercise.end.again }));

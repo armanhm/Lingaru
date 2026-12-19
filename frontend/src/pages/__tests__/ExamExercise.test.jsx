@@ -436,6 +436,10 @@ describe("ExamExercise", () => {
     const field = screen.getByRole("textbox", { name: X.writeLabel });
     expect(field).toHaveFocus();
     expect(card(EE_SESSION.exercises[0].title)).toContainElement(field);
+    // The card is named by a heading under the bar's h1, the exercise's French title.
+    const title = within(card(EE_SESSION.exercises[0].title)).getByRole("heading", { level: 2, name: EE_SESSION.exercises[0].title });
+    expect(title).toHaveAttribute("lang", "fr");
+    expect(title).toHaveClass("text-small", "font-semibold");
     expect(screen.getByText(EE_SESSION.exercises[0].content.prompt_fr)).toHaveAttribute("lang", "fr");
     await user.type(field, "Je suis allé");
     expect(screen.getByText(fill(X.wordsLimit_other, { count: 3, limit: 120 }))).toBeInTheDocument();
@@ -539,6 +543,7 @@ describe("ExamExercise", () => {
     voice.start.mockRejectedValueOnce(Object.assign(new Error("no"), { name: "NotAllowedError" }));
     open("EO");
     const exercise = card(EO_SESSION.exercises[0].title);
+    expect(within(exercise).getByRole("heading", { level: 2, name: EO_SESSION.exercises[0].title })).toHaveAttribute("lang", "fr");
     expect(within(exercise).getByText(EO_SESSION.exercises[0].content.prompt_fr)).toHaveAttribute("lang", "fr");
     expect(within(exercise).getByText(fill(X.duration, { seconds: 60 }))).toBeInTheDocument();
 

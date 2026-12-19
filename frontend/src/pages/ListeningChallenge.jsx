@@ -303,7 +303,7 @@ function HeardResult({ result }) {
     <div className="flex items-start gap-3">
       <span className={cx("mt-0.5 inline-flex shrink-0", correct ? "text-ok" : "text-fg")}>
         {correct ? <SuccessIcon mono size={18} /> : <CloseIcon mono size={18} />}
-        <span className="sr-only">{correct ? t("miniGames.right") : t("miniGames.wrong")}</span>
+        <span className="sr-only">{correct ? t("exercise.feedback.right") : t("exercise.feedback.wrong")}</span>
       </span>
       <span className="min-w-0 break-words">
         <span lang="fr" className="font-semibold text-fg">

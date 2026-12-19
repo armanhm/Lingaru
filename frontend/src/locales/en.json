@@ -1862,11 +1862,8 @@
     "scoreNotSaved": "Couldn't save your score. No XP was awarded.",
     "xp": "+{{count}} XP earned",
     "results": "Your words",
-    "right": "Right",
-    "wrong": "Wrong",
     "timeUp": "Time's up.",
     "skipped": "Skipped.",
-    "noAnswer": "No answer",
     "seeResults": "See results",
     "timer": {
       "left": "{{count}} s left",
@@ -1994,7 +1991,9 @@
       "wrong": "Not quite",
       "given": "Your answer",
       "expected": "The answer",
-      "said": "Your answer: {{given}}. The answer: {{expected}}"
+      "said": "Your answer: {{given}}. The answer: {{expected}}",
+      "noAnswer": "No answer",
+      "saidNone": "No answer. The answer: {{expected}}"
     },
     "end": {
       "title": "Session done",

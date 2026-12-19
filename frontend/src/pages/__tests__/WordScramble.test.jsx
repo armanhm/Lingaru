@@ -264,7 +264,10 @@ describe("WordScramble", () => {
     expect(container.querySelectorAll("[data-exercise-feedback]")).toHaveLength(1);
     expect(container.querySelector('[data-exercise-feedback="wrong"]')).not.toBeNull();
     expect(screen.getByText(en.miniGames.timeUp)).toBeInTheDocument();
-    expect(screen.getByText(en.miniGames.noAnswer).closest("del")).not.toBeNull();
+    // Nothing given: said in words, not struck through and not tagged French.
+    const none = screen.getByText(en.exercise.feedback.noAnswer);
+    expect(none.closest("del")).toBeNull();
+    expect(none.closest('[lang="fr"]')).toBeNull();
     expect(card).toHaveFocus();
     act(() => vi.advanceTimersByTime(30000));
     expect(container.querySelectorAll("[data-exercise-feedback]")).toHaveLength(1);

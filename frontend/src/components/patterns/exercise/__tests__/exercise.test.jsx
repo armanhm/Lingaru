@@ -402,6 +402,23 @@ describe("ExerciseFeedback", () => {
     expect(screen.getByText(en.exercise.feedback.given)).not.toHaveAttribute("lang");
   });
 
+  it("no answer given (noAnswer): said in words in the interface's language, never struck through, then the right one", () => {
+    vi.useFakeTimers();
+    try {
+      inCard(<ExerciseFeedback noAnswer expected="j'achète" why="Time's up." lang="fr" />);
+      const none = screen.getByText(en.exercise.feedback.noAnswer);
+      expect(none.closest("del")).toBeNull();
+      expect(none.closest("[lang]")).toBeNull();
+      const right = screen.getByText("j'achète");
+      expect(right).toHaveAttribute("lang", "fr");
+      expect(right.closest("p")).toHaveClass("text-ok");
+      expect(document.querySelector("del")).toBeNull();
+      expect(screen.getByRole("status")).toHaveTextContent("Not quite. No answer. The answer: j'achète. Time's up.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("announces the result once in a polite status, then clears it", () => {
     vi.useFakeTimers();
     try {

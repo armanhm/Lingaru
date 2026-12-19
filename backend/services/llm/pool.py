@@ -29,7 +29,7 @@ from .errors import (
     QuotaExceeded,
     RequestRejected,
 )
-from .factory import build_provider
+from .factory import shared_provider
 from .tools import ToolSpec
 
 logger = logging.getLogger(__name__)
@@ -64,7 +64,7 @@ class AIPool:
         in_request: bool | None = None,
         clock: Callable[[], datetime] = timezone.now,
         monotonic: Callable[[], float] = time.monotonic,
-        provider_for: Callable[[ModelSpec], BaseProvider] = build_provider,
+        provider_for: Callable[[ModelSpec], BaseProvider] = shared_provider,
     ):
         if priority not in PRIORITIES:
             raise ValueError(f"Unknown AI priority: {priority!r}")

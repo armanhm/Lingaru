@@ -60,16 +60,17 @@ sequenceDiagram
     API->>C: process_video_lesson.delay(video_id)
     API-->>S: 201 (new) / 200 (replaced)
     C->>C: status=processing, extract 11-char id, set thumbnail
-    C->>YT: list transcripts, fetch FR (manual, else auto) and optional EN
+    C->>YT: list transcripts, fetch the lesson's language (manual, else auto) and the other language if there
     C->>LLM: transcript excerpt (first 6000 chars) -> JSON
     LLM-->>C: {vocabulary[], expressions[], questions[]}
-    C->>C: delete old video vocab/expressions and [VIDEO] questions, create new rows
-    C->>C: status=ready (or failed + error_message)
+    C->>C: one transaction: delete old video vocab/expressions and [VIDEO] questions, bulk create new rows (questions tagged with the lesson's language)
+    C->>C: status=ready (or failed + a reason code in error_message)
 ```
 
 - Attaching a video through the API needs a staff or superuser account. It works on a lesson in either language (staff manage both), and the video takes the lesson's language. Saving a `VideoLesson` in admin with a new or changed URL also queues the task.
 - `GET /api/content/lessons/{id}/video/` returns the current `VideoLesson` (with extracted vocabulary and expressions) so the UI can poll `status`.
-- Failure handling: a `ValueError` (bad URL, no French captions) marks the video `failed` without retry. Other errors (transcript fetch refused, LLM/JSON errors) mark it `failed` and retry up to 2 times, 60 s apart.
+- Language: the task reads the lesson's `language` (French captions and French prompt, or English captions and English prompt) and tags the generated questions with it. A video with no captions in that language ends `failed`.
+- Failure handling: permanent errors (`no_captions`, `captions_disabled`, `video_unavailable`, `bad_url`, `bad_reply`) set `failed` with that code in `error_message` and do not retry. Transient ones (network, provider 5xx or rate limit, AI pool exhausted) retry up to 3 times with backoff (60, 120, 240 s), the status staying `processing`, and end `failed` (`fetch_failed`, `ai_unavailable`) only when the retries are used up. After a failed re-run the old generated content stays in the database but the lesson page shows the video's words and expressions only for a `ready` video, so they stay hidden until a successful run. Transcripts and model replies are never logged or stored in the status.
 
 ## Data model
 

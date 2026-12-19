@@ -1238,7 +1238,17 @@
       "practiceCount_one": "{{count}} question sur cette vidéo",
       "practiceCount_other": "{{count}} questions sur cette vidéo",
       "practiceNow": "S'exercer",
-      "minute": "À {{time}}"
+      "minute": "À {{time}}",
+      "errors": {
+        "no_captions": "Cette vidéo n'a pas de sous-titres dans la langue de la leçon.",
+        "captions_disabled": "Les sous-titres sont désactivés pour cette vidéo.",
+        "video_unavailable": "Cette vidéo n'est pas disponible (privée, supprimée, réservée aux adultes ou bloquée dans ta région).",
+        "bad_url": "Ce n'est pas une adresse YouTube valide.",
+        "bad_reply": "L'IA n'a pas renvoyé de contenu utilisable pour cette vidéo. Réessaie plus tard.",
+        "internal_error": "Une erreur s'est produite pendant le traitement de cette vidéo.",
+        "fetch_failed": "YouTube a refusé la demande des sous-titres de cette vidéo.",
+        "ai_unavailable": "L'IA n'était pas disponible. Réessaie plus tard."
+      }
     }
   },
 

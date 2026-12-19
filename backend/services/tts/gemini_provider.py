@@ -9,13 +9,15 @@ from google import genai
 from google.genai import types
 
 from .base import BaseTTSProvider, TTSResult
+from .files import write_atomically
+from .keys import GEMINI_VOICE
 
 logger = logging.getLogger(__name__)
 
 # The model is settings.GEMINI_TTS_MODEL (a preview name by default).
 
-# A natural French voice
-VOICE_NAME = "Aoede"
+# A natural French voice (also part of the TTS cache key, services/tts/keys.py)
+VOICE_NAME = GEMINI_VOICE
 
 
 def _pcm_to_wav(
@@ -89,7 +91,7 @@ class GeminiTTSProvider(BaseTTSProvider):
         sample_rate = _parse_sample_rate(part.inline_data.mime_type)
 
         wav_data = _pcm_to_wav(pcm_data, sample_rate=sample_rate)
-        full_path.write_bytes(wav_data)
+        write_atomically(full_path, lambda tmp: Path(tmp).write_bytes(wav_data))
 
         logger.info(
             "Gemini TTS generated: length=%d, language=%s, file='%s'",

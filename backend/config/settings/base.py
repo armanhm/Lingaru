@@ -174,6 +174,9 @@ GEMINI_EMBEDDING_DIMENSIONS = config("GEMINI_EMBEDDING_DIMENSIONS", default=768,
 # Text-to-speech (services/tts/gemini_provider.py). Still a preview name;
 # set GEMINI_TTS_MODEL to move to a stable model without a code change.
 GEMINI_TTS_MODEL = config("GEMINI_TTS_MODEL", default="gemini-2.5-flash-preview-tts")
+# Longest text, without markdown, one TTS clip reads. /api/media/tts/ answers
+# 400 above it; voice chat speaks the first sentences that fit (issue #89).
+TTS_MAX_CHARS = config("TTS_MAX_CHARS", default=1000, cast=int)
 
 GROQ_API_KEY = config("GROQ_API_KEY", default="")
 GROQ_MODEL = config("GROQ_MODEL", default="openai/gpt-oss-120b")

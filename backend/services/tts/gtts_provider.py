@@ -6,6 +6,7 @@ from django.conf import settings
 from gtts import gTTS
 
 from .base import BaseTTSProvider, TTSResult
+from .files import write_atomically
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +31,7 @@ class GTTSProvider(BaseTTSProvider):
 
         # Generate audio
         tts = gTTS(text=text, lang=language, slow=False)
-        tts.save(str(full_path))
+        write_atomically(full_path, tts.save)
 
         logger.info(
             "TTS generated: length=%d, language=%s, file='%s'", len(text), language, relative_path

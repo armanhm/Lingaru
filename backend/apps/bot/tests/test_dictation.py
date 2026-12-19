@@ -14,6 +14,8 @@ from apps.bot.handlers.dictation import (
 @pytest.fixture
 def update():
     mock = AsyncMock()
+    # The handler looks the learner up by Telegram id for their language.
+    mock.effective_user = MagicMock(id=4242, first_name="Tester")
     mock.message = AsyncMock()
     mock.message.reply_text = AsyncMock()
     mock.message.reply_audio = AsyncMock()
@@ -27,7 +29,7 @@ def context():
     return mock
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(transaction=True)
 class TestDictationCommand:
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.dictation.get_or_create_audio")
@@ -35,6 +37,7 @@ class TestDictationCommand:
     async def test_starts_dictation(self, mock_pick, mock_audio, update, context):
         mock_vocab = MagicMock()
         mock_vocab.example_sentence = "Bonjour, comment allez-vous?"
+        mock_vocab.language = "fr"
         mock_pick.return_value = mock_vocab
 
         mock_clip = MagicMock()

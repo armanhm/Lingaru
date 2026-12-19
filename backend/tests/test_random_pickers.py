@@ -111,7 +111,7 @@ def test_word_card_picks_from_its_language(vocab):
 @pytest.mark.django_db
 def test_bot_word_picker(vocab):
     with CaptureQueriesContext(connection) as ctx:
-        item = get_random_vocabulary()
+        item = get_random_vocabulary("fr")
     assert _no_random_sort(ctx)
     assert item is not None
 
@@ -120,7 +120,7 @@ def test_bot_word_picker(vocab):
 def test_bot_dictation_picker(vocab):
     with_sentence = {v.id for v in vocab if v.example_sentence}
     with CaptureQueriesContext(connection) as ctx:
-        item = get_dictation_vocabulary()
+        item = get_dictation_vocabulary("fr")
     assert _no_random_sort(ctx)
     assert item.id in with_sentence
 
@@ -155,14 +155,14 @@ def test_bot_quiz_lesson_picker(lesson):
     Question.objects.create(lesson=lesson, type="mcq", prompt="q", correct_answer="a", difficulty=1)
     Lesson.objects.create(topic=lesson.topic, type="vocab", title="Empty", order=2, difficulty=1)
     with CaptureQueriesContext(connection) as ctx:
-        picked = pick_quiz_lesson("food")
+        picked = pick_quiz_lesson("food", "fr")
     assert _no_random_sort(ctx)
     assert picked == lesson
     # The handler reads the topic name on the event loop: it must be loaded.
     with CaptureQueriesContext(connection) as ctx:
         assert picked.topic.name_en == "Food"
     assert len(ctx.captured_queries) == 0
-    assert pick_quiz_lesson("nothing like it") is None
+    assert pick_quiz_lesson("nothing like it", "fr") is None
 
 
 @pytest.mark.django_db

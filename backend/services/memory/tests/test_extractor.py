@@ -57,14 +57,16 @@ def test_extractor_uses_the_background_share_inside_the_request(user):
     with mock.patch(
         "services.memory.extractor.create_llm_router", return_value=fake_router
     ) as factory:
-        maybe_extract_note(user=user, user_message="Salut", assistant_response="Salut !")
+        maybe_extract_note(
+            user=user, user_message="Souviens-toi de mon examen", assistant_response="Promis !"
+        )
 
     assert factory.call_args.args == ("light", "background")
     assert factory.call_args.kwargs["in_request"] is True
 
 
 @pytest.mark.django_db
-def test_volunteered_fact_returns_none_and_logs(user):
+def test_model_says_no_returns_none_and_logs(user):
     """LLM returns remember=false: no note, but a log row is still written."""
     fake_router = mock.Mock()
     fake_router.generate.return_value = _llm_response(
@@ -74,8 +76,8 @@ def test_volunteered_fact_returns_none_and_logs(user):
     with mock.patch("services.memory.extractor.create_llm_router", return_value=fake_router):
         note = maybe_extract_note(
             user=user,
-            user_message="I love jazz, by the way.",
-            assistant_response="Cool, what's your favorite album?",
+            user_message="I can never remember the gender of nouns.",
+            assistant_response="Let's practise a few.",
         )
 
     assert note is None
@@ -213,3 +215,41 @@ def test_extractor_uses_the_pool(user):
     check = factory.call_args.kwargs["check"]
     assert check('```json\n{"remember": false}\n```') is True
     assert check("this is not json") is False
+
+
+@pytest.mark.django_db
+def test_message_without_memory_intent_skips_the_model_call(user, django_assert_num_queries):
+    """A volunteered fact cannot be saved (the prompt rejects it): no call, no log, no query."""
+    with mock.patch("services.memory.extractor.create_llm_router") as factory:
+        with django_assert_num_queries(0):
+            note = maybe_extract_note(
+                user=user,
+                user_message="I love jazz, by the way.",
+                assistant_response="Cool, what's your favorite album?",
+            )
+
+    assert note is None
+    factory.assert_not_called()
+    assert not MemoryExtractionLog.objects.filter(user=user).exists()
+
+
+@pytest.mark.django_db
+def test_sample_turns_skip_the_model_call_unless_they_may_ask_to_remember(user):
+    """Over the made-up sample, the model is called for every ask and few other turns."""
+    from .turn_samples import ASK_TO_REMEMBER, EVERYDAY_TURNS
+
+    fake_router = mock.Mock()
+    fake_router.generate.return_value = _llm_response('{"remember": false}')
+
+    with mock.patch("services.memory.extractor.create_llm_router", return_value=fake_router):
+        for message in ASK_TO_REMEMBER:
+            maybe_extract_note(user=user, user_message=message, assistant_response="ok")
+        asks_called = fake_router.generate.call_count
+        for message in EVERYDAY_TURNS:
+            maybe_extract_note(user=user, user_message=message, assistant_response="ok")
+        everyday_called = fake_router.generate.call_count - asks_called
+
+    assert asks_called == len(ASK_TO_REMEMBER)
+    assert everyday_called == 5  # of 55: the five that hold a trigger word
+    # A log row only for a turn the extractor ran on.
+    assert MemoryExtractionLog.objects.filter(user=user).count() == asks_called + everyday_called

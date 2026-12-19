@@ -27,7 +27,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-3** An exception in one section skips that section (WARNING log). An exception outside the section loop returns `""` (ERROR log). The function never raises.
 
 **Extraction**
-- **FR-4** `maybe_extract_note(*, user, user_message, assistant_response, message=None)` never raises and writes exactly one `MemoryExtractionLog` row per call.
+- **FR-4** `maybe_extract_note(*, user, user_message, assistant_response, message=None)` never raises. If the user message has no ask to remember (`services.memory.intent.has_memory_intent`: English and French words for remember, save, note, don't forget and kin), it returns `None` with no LLM call, no query and no log row (#87). Otherwise it writes exactly one `MemoryExtractionLog` row per call.
 - **FR-5** If the user already has 3 or more `extracted=True` logs in the last 24 h, it returns `None` without an LLM call. The log has `raw_output="cap reached: ..."`.
 - **FR-6** Otherwise it calls an LLM (through the AI pool, job `light`, background priority, with a JSON check) with `EXTRACTOR_SYSTEM_PROMPT` and one user message containing the user text and the first 400 characters of the assistant response.
 - **FR-7** Output is parsed as JSON (fenced, whole string, or first `{` to last `}`). An LLM or parse error is logged with `extracted=False` and the error text, and the function returns `None`.
@@ -118,7 +118,7 @@ None. Extraction runs synchronously in the chat request. Migration `0003` backfi
 - The design's 60 s per-user context cache and Sentry spans (`memory.assemble`, `memory.extract`) are not implemented. Each chat turn runs about 9 queries for context.
 - The design says the extractor reuses the blocks JSON-salvage helper. It has its own parser instead.
 - The design's chat response example uses `message`. The implementation uses `reply` (see [assistant.md](assistant.md)).
-- Extraction makes an LLM call on every turn below the cap, with no intent pre-filter. That doubles LLM calls per turn.
+- Resolved (#87): a keyword pre-filter skips the extractor's LLM call, and its log row, on turns with no ask to remember. It knows English and French only.
 - Resolved (#95): `memory.prune_extraction_logs` deletes logs older than 30 days (`RETENTION_MEMORY_LOG_DAYS`) except the log of a note that still exists. See [Retention](../wiki/Deployment-and-Operations.md#retention).
 - The "SRS reviews" count filters `last_quality > 0, next_review_at >= now - 7d`. That counts reviewed cards with an upcoming or recent due date, not reviews performed in the last 7 days.
 - There is no cap on the number or total length of notes injected.

@@ -1,8 +1,10 @@
 """Post-turn memory extractor. Detects 'remember X' intent in a chat
 turn and persists a MemoryNote with source='assistant_detected'.
 
-Runs SYNCHRONOUSLY in the chat request, so it adds one more AI call to
-the turn. Never raises, always writes a MemoryExtractionLog audit row.
+Runs SYNCHRONOUSLY in the chat request. A message with no memory intent
+(see intent.py) returns at once: no AI call, no query, no log row. Otherwise
+it adds one more AI call to the turn and writes a MemoryExtractionLog audit
+row. Never raises.
 
 Routing: the AI pool's light job at background priority, so this thin
 classification call never takes a learner's room on a model. It still runs
@@ -20,6 +22,7 @@ from apps.memory.models import MAX_NOTE_CONTENT_LENGTH, MemoryExtractionLog, Mem
 from services.llm.factory import create_llm_router
 from services.llm.json_reply import is_json_reply, parse_json_reply
 
+from .intent import has_memory_intent
 from .prompts import EXTRACTOR_SYSTEM_PROMPT, build_extractor_user_message
 
 logger = logging.getLogger(__name__)
@@ -37,14 +40,20 @@ def maybe_extract_note(
 ) -> MemoryNote | None:
     """Try to extract a memory-worthy fact from the just-finished turn.
 
-    Returns the saved MemoryNote on success, None otherwise. Always
-    writes a MemoryExtractionLog row (extracted=True if a note was
+    Returns the saved MemoryNote on success, None otherwise. A message
+    without memory intent returns None and writes nothing. Any other call
+    writes one MemoryExtractionLog row (extracted=True if a note was
     created, extracted=False otherwise with the failure reason in
     raw_output).
 
     Never raises.
     """
-    # Cap check first: do not even make the LLM call if we are over.
+    # The prompt saves only explicit asks to remember: without one, the
+    # model can only say no, so it is not asked (#87).
+    if not has_memory_intent(user_message):
+        return None
+
+    # Cap check next: do not even make the LLM call if we are over.
     cutoff = timezone.now() - timedelta(hours=24)
     recent_success_count = MemoryExtractionLog.objects.filter(
         user=user,

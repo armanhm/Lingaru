@@ -12,6 +12,7 @@ flowchart TB
       A["assemble_user_context(user)"] -->|prepend| P[system prompt]
       P --> L[LLM reply]
       L --> X["maybe_extract_note(user, msg, reply)"]
+      X --> F{"asks to remember?<br/>(keyword pre-filter)"}
     end
     subgraph Reads
       U[User profile] --> A
@@ -20,9 +21,10 @@ flowchart TB
       G[(grammar.GrammarMastery)] --> A
       Y[(LessonCompletion, ExamSession, SRSCard)] --> A
     end
-    X -->|"LLM call (light job), strict JSON"| D{remember?}
+    F -->|"yes: LLM call (light job), strict JSON"| D{remember?}
+    F -->|no| SKIP[no call, no log]
     D -->|yes| W[(MemoryNote source=assistant_detected)]
-    X --> LOG[(MemoryExtractionLog, every call)]
+    D --> LOG[(MemoryExtractionLog, every extractor run)]
     S[Settings > Memory tab] -->|/api/memory/notes/| N
 ```
 
@@ -72,12 +74,13 @@ Example:
 
 ### Note extraction (`services/memory/extractor.py`)
 
-1. **Cap check.** If 3 or more `MemoryExtractionLog(extracted=True)` rows exist in the last 24 h, log `cap reached` and return `None` without calling the LLM.
-2. **LLM call.** The call goes through the AI pool as a background `light` job, and a reply that is not valid JSON is rejected so the next model is tried. The input is the system prompt `EXTRACTOR_SYSTEM_PROMPT` plus one user message containing the user text and the first 400 chars of the reply.
-3. **Parse.** `services.llm.json_reply.parse_json_reply` reads the JSON object (whole reply, code fence, or among prose; the call asks for native JSON mode). A reply that holds no object, or an LLM error, writes a log row with the error and returns `None`.
-4. **Decide.** If `remember` is false, or `content` is empty, write a log row and return `None`.
-5. **Save.** The category is normalised (unknown values become `other`) and the content is truncated to 500 chars. The note is created as `MemoryNote(source="assistant_detected", language=user.target_language)` and a log row with `extracted=True` and the note link is written.
-6. `ChatView` returns `memory_saved: {id, content, category}`. The frontend shows a "Saved to memory" chip with **Undo**, which calls DELETE on the note.
+1. **Pre-filter.** `services/memory/intent.py` looks for an ask to remember in the user message: English and French words for remember, remind, save, note, store, write down, don't forget, keep in mind, from now on (souviens-toi, rappelle-toi, retiens, n'oublie pas, garde en tete, note que, enregistre, desormais...), matched on lowercased, accent-free text. Without one it returns `None` at once: no LLM call, no query, no log row. The prompt rejects volunteered facts ("I love jazz"), so such a message could only come back `remember=false`. On the made-up sample in `services/memory/tests/turn_samples.py` it lets all 35 asks through and skips 50 of 55 everyday turns. A false positive ("I can never remember genders") costs one light call, as every turn did before.
+2. **Cap check.** If 3 or more `MemoryExtractionLog(extracted=True)` rows exist in the last 24 h, log `cap reached` and return `None` without calling the LLM.
+3. **LLM call.** The call goes through the AI pool as a background `light` job, and a reply that is not valid JSON is rejected so the next model is tried. The input is the system prompt `EXTRACTOR_SYSTEM_PROMPT` plus one user message containing the user text and the first 400 chars of the reply.
+4. **Parse.** `services.llm.json_reply.parse_json_reply` reads the JSON object (whole reply, code fence, or among prose; the call asks for native JSON mode). A reply that holds no object, or an LLM error, writes a log row with the error and returns `None`.
+5. **Decide.** If `remember` is false, or `content` is empty, write a log row and return `None`.
+6. **Save.** The category is normalised (unknown values become `other`) and the content is truncated to 500 chars. The note is created as `MemoryNote(source="assistant_detected", language=user.target_language)` and a log row with `extracted=True` and the note link is written.
+7. `ChatView` returns `memory_saved: {id, content, category}`. The frontend shows a "Saved to memory" chip with **Undo**, which calls DELETE on the note.
 
 The prompt rules:
 - Only explicit "remember / save / note / don't forget" requests qualify. Volunteered facts do not.
@@ -100,7 +103,7 @@ Notes owned by another user return 404.
 | Model | Table | Purpose | Key fields |
 |---|---|---|---|
 | `MemoryNote` | `memory_notes` | A fact to remember | `user`, `content` (Text, 500 at the API), `category`, `source`, `is_active`, `language` (fr/en, default fr, indexed), timestamps. Indexes `(user, is_active, -updated_at)`, `(user, language, is_active)`. |
-| `MemoryExtractionLog` | `memory_extraction_log` | Audit of every extractor run, also used for the daily cap | `user`, `message` (FK to `assistant.Message`, SET_NULL), `note` (SET_NULL), `extracted`, `raw_output` (≤ 2000 chars stored), `created_at`. Index `(user, -created_at)`. |
+| `MemoryExtractionLog` | `memory_extraction_log` | Audit of every extractor run (not of turns the pre-filter skipped), also used for the daily cap | `user`, `message` (FK to `assistant.Message`, SET_NULL), `note` (SET_NULL), `extracted`, `raw_output` (≤ 2000 chars stored), `created_at`. Index `(user, -created_at)`. |
 
 Both are registered in Django admin.
 
@@ -117,18 +120,17 @@ Both are registered in Django admin.
 
 - **Tests:**
   - `apps/memory/tests/`: models, REST views, language backfill migration.
-  - `services/memory/tests/`: context, extractor, language scoping.
+  - `services/memory/tests/`: context, extractor, pre-filter (`test_intent.py`, sample turns in `turn_samples.py`), language scoping.
   - `apps/assistant/tests/test_chat_with_memory.py`: the "memory never breaks chat" invariant.
 - `services/` tests are outside `pytest.ini`'s `testpaths`, so run them explicitly: `python -m pytest services/memory`.
 - **Tests and `.env`:** if your repo-root `.env` sets `LINGARU_MEMORY_ENABLED=true` with real keys, chat tests that do not patch `maybe_extract_note` make real extractor calls. Export `LINGARU_MEMORY_ENABLED=false` when running tests.
 - **Add a context section:** write a `_fetch_*` helper that returns markdown or `""`, and add it to the tuple in `assemble_user_context`. Keep each section to one or two lines.
-- **Tune extraction:** edit `services/memory/prompts.py`. False positives can be reviewed in admin on `MemoryExtractionLog`.
+- **Tune extraction:** edit `services/memory/prompts.py`. When the prompt learns a new kind of ask, add its words to `services/memory/intent.py` and a sample to `turn_samples.py`, or the pre-filter will skip it. False positives can be reviewed in admin on `MemoryExtractionLog`.
 
 ## Known gaps
 
 - The 60 s per-user context cache and the Sentry spans (`memory.assemble`, `memory.extract`) from the design spec are not implemented. Each turn runs about 9 queries.
-- The extractor makes a synchronous second LLM call on every text-chat turn, even when the message has no "remember" intent. A keyword pre-filter would skip most calls.
-- `MemoryExtractionLog` gets one row per chat turn and has no retention policy.
+- The pre-filter knows English and French only. A learner who asks in another language (say Spanish) gets no note.
 - The "SRS reviews" figure in the "This week" section counts reviewed cards whose next review falls in or after the last 7 days. It overstates the reviews actually done this week.
 - There is no cap on the number of notes injected.
 - Memory is only wired into `ChatView`. Voice chat, image queries and the Telegram bot do not use it.

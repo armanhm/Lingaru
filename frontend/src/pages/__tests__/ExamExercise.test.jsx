@@ -457,6 +457,10 @@ describe("ExamExercise", () => {
     expect(vocabulary.tagName).toBe("DT");
     expect(vocabulary.nextElementSibling).toHaveTextContent(X.notScored);
     expect(criteria.textContent).not.toMatch(/[\u2013\u2014-]/);
+    // Two columns on a phone, three from sm: five narrow columns in the
+    // card broke "Orthographe" and "Vocabulary" inside the word.
+    expect(criteria).toHaveClass("grid", "auto-rows-fr", "grid-cols-2", "sm:grid-cols-3");
+    expect(criteria).not.toHaveClass("sm:grid-cols-5");
     const struck = screen.getByText("je suis allé").closest("del");
     expect(struck).toBeInTheDocument();
     expect(screen.getByText("je suis allée").closest("ins")).toBeInTheDocument();

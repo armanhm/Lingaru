@@ -840,7 +840,7 @@ function GradingResult({ grading, criteria, transcription }) {
           {t("examPrep.exercise.score", { score: grading.score ?? 0, max: grading.max_score || 20 })}
         </span>
       </p>
-      <dl className="m-0 mt-4 grid auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-5">
+      <dl className="m-0 mt-4 grid auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3">
         {criteria.map((key) => (
           <div key={key} className="h-full rounded-lg border border-(--glass-edge) px-2 py-2 text-center">
             <dt className="text-small break-words text-fg-2">{t(`examPrep.exercise.criteria.${key}`)}</dt>

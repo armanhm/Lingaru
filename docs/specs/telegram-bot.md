@@ -83,7 +83,7 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 
 ## 5. Business rules & invariants
 
-- **ORM access:** every Django ORM call must run in a sync function wrapped with `sync_to_async`. Lazy relation access must not happen inside a coroutine.
+- **ORM access:** every Django ORM call must run in a sync function wrapped with `db_sync_to_async`. Lazy relation access must not happen inside a coroutine.
 - **Worker threads:** a function the bot runs with `asyncio.to_thread` that reaches the database (the AI pool writes its call log there) is wrapped with `apps.bot.threads.db_worker`, which drops a broken or expired connection before and after, as Django does around a web request.
 - **Sync thread:** ORM calls from handlers use `apps.bot.threads.db_sync_to_async(func)(...)` (asgiref's `sync_to_async` over `db_worker`), never `sync_to_async` directly, so the shared thread drops a dead or expired connection (`DB_CONN_MAX_AGE`) before and after each call. `apps/bot/tests/test_threads.py` enforces it.
 - **Quiz grading:** case-insensitive exact string match (FR-13). The session `score` is recomputed from `QuizAnswer.is_correct` on completion.

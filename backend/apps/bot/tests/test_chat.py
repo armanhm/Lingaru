@@ -35,7 +35,7 @@ def make_context():
     return context
 
 
-# Async handler tests reach the ORM through sync_to_async, on a thread that is not
+# Async handler tests reach the ORM through db_sync_to_async, on a thread that is not
 # the test's own, so their writes escape a rolled-back test transaction and leak into
 # later tests (apps/assistant failed after apps/bot). transaction=True flushes instead.
 @pytest.mark.django_db(transaction=True)

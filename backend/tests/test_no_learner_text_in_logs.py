@@ -83,3 +83,34 @@ def test_stt_does_not_log_the_transcript(mock_groq, caplog):
     assert result.transcription == SECRET
     assert caplog.records
     assert "Bertrand" not in caplog.text
+
+
+@pytest.mark.django_db
+@patch("services.rag.pipeline.GeminiEmbedder")
+def test_document_task_failure_does_not_log_the_text(mock_embedder_cls, caplog, settings, tmp_path):
+    """Celery logs a failed task's exception and traceback at ERROR (and Sentry would send
+    them): the task fails with an exception that names the error type only."""
+    from apps.documents.models import Document
+    from apps.documents.tasks import process_document_task
+    from apps.users.models import User
+
+    settings.MEDIA_ROOT = tmp_path
+    user = User.objects.create_user(username="task_user", password="x")
+    document = Document.objects.create(user=user, title="Diary", file_type="txt")
+    document.file.save("diary.txt", ContentFile(SECRET.encode()), save=True)
+    mock_embedder_cls.return_value.embed_batch.side_effect = RuntimeError(
+        f"400 INVALID_ARGUMENT: bad value {SECRET!r}"
+    )
+    caplog.set_level(logging.DEBUG)
+
+    result = process_document_task.apply(args=[document.id], throw=False)
+
+    assert result.failed()
+    assert "RuntimeError" in repr(result.result)
+    assert "Bertrand" not in repr(result.result)
+    assert "Bertrand" not in (result.traceback or "")
+    assert any(r.name.startswith("celery") and r.levelno >= logging.ERROR for r in caplog.records)
+    assert "Bertrand" not in caplog.text
+    # The owner still sees the provider's message on the document.
+    document.refresh_from_db()
+    assert "INVALID_ARGUMENT" in document.processing_error

@@ -57,7 +57,7 @@ flowchart LR
 | `/start` | `handlers/start.py` | Get or create the user. Reply "Bienvenue" (new) or "Welcome back". |
 | `/help` | `handlers/help.py` | Static command list |
 | `/word` | `handlers/word.py` | Random `content.Vocabulary`. Markdown card (word, pronunciation, POS, gender, example), then a TTS audio clip of the word. |
-| `/news` | `handlers/news.py` | Newest `DiscoverCard(type="news")` in the user's target language; falls back to a random news or trivia card in it. Shows source attribution and a link to the original article. |
+| `/news` | `handlers/news.py` | A random live (not expired) `DiscoverCard(type="news")` in the user's target language, preferring ones the user has not seen; then any news card, then a trivia card. The card is recorded as seen, so `/news` rotates. Shows source attribution and a link to the original article. |
 | `/daily` | `handlers/daily.py` | Up to 10 due SRS cards from `progress.services.get_due_cards` (scoped to the user's target language) |
 | `/stats` | `handlers/stats.py` | Level, XP, streaks, badge count, completed quizzes and accuracy |
 | `/upload` | `handlers/upload.py` | Static text pointing to the web Documents page |
@@ -165,7 +165,6 @@ The bot owns no models. It reads and writes:
 - Dynamic text is sent with Markdown v1 without escaping. `**bold**` is not valid v1 syntax.
 - Chat replies longer than 4096 characters are not chunked (agents replies are).
 - The whole chat history is sent to the LLM on every turn, so token use grows with conversation length.
-- `/news` always returns the same newest card rather than a random or unseen one, and ignores expiry.
 - `/start` always creates a separate Telegram-only account. There is no in-bot flow to attach Telegram to an existing web account.
 - The README bot section lists only `/start /quiz /word /daily /stats`.
 

@@ -1,16 +1,17 @@
-"""`/news` Telegram command, surfaces a real headline in the learner's target
-language rewritten at B1-B2, sourced from the RSS pipeline first and falling
-back to whatever news/trivia DiscoverCards already exist in that language.
+"""`/news` Telegram command: a real headline in the learner's target language,
+rewritten at B1-B2 by the RSS pipeline, or a trivia card when there is no news.
 
-Pipeline alignment with the web app:
-  1. Try to grab the freshest *news* card in the learner's language.
-  2. If none, fall back to any news or trivia card in it (legacy path).
-  3. Show source attribution + link when available so the learner can
-     read the original article.
+  1. Pick at random among the learner's live news (not expired), preferring
+     articles they have not seen, so /news rotates instead of repeating.
+  2. Else any news card, then a trivia card, in the same order.
+  3. Record the card as seen (as opening it on the web does) and show the
+     source attribution and link when there is one.
 """
 
 import logging
 
+from django.db.models import Q
+from django.utils import timezone
 from telegram import Update
 from telegram.ext import ContextTypes
 
@@ -18,23 +19,33 @@ from apps.bot.handlers.common import HTML, esc, esc_attr, italic, reply_long
 from apps.bot.handlers.start import get_or_create_telegram_user
 from apps.bot.threads import db_sync_to_async
 from apps.core.sampling import random_row
-from apps.discover.models import DiscoverCard
+from apps.discover.models import DiscoverCard, UserDiscoverHistory
 
 logger = logging.getLogger(__name__)
 
 
-def get_random_discover_card(language: str):
-    """Return a random news or trivia DiscoverCard in the language, or None.
+def get_random_discover_card(language: str, user=None):
+    """A random news or trivia DiscoverCard in the language, or None.
 
-    Prefers fresh news (RSS pipeline) over older content; falls back to
-    trivia if no news cards exist. Used by both the bot and the tests.
+    Order: live news, any news, trivia. With a user, each step first
+    tries the cards that user has not seen.
     """
     cards = DiscoverCard.objects.filter(language=language)
-    news = cards.filter(type="news").order_by("-generated_at").first()
-    if news is not None:
-        return news
+    news = cards.filter(type="news")
+    live = news.filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()))
+    for pool in (live, news, cards.filter(type="trivia")):
+        if user is not None:
+            card = random_row(pool.exclude(view_history__user=user))
+            if card is not None:
+                return card
+        card = random_row(pool)
+        if card is not None:
+            return card
+    return None
 
-    return random_row(cards.filter(type__in=["news", "trivia"]))
+
+def _mark_seen(user, card) -> None:
+    UserDiscoverHistory.objects.get_or_create(user=user, card=card)
 
 
 def _format_news_card(card) -> str:
@@ -86,12 +97,11 @@ async def news_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         telegram_id=tg_user.id,
         first_name=tg_user.first_name or "",
     )
-    card = await db_sync_to_async(get_random_discover_card)(user.target_language)
+    card = await db_sync_to_async(get_random_discover_card)(user.target_language, user=user)
 
     if card is None:
         await update.message.reply_text(
-            "No news cards yet, the RSS pipeline runs at 07:00 and 19:00 UTC. "
-            "Try again in a bit, or run `python manage.py fetch_news` on the server."
+            "No news cards yet. New articles arrive twice a day, try again later."
         )
         return
 
@@ -101,3 +111,4 @@ async def news_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         text = _format_trivia_card(card)
 
     await reply_long(update.message, text, parse_mode=HTML, disable_web_page_preview=False)
+    await db_sync_to_async(_mark_seen)(user, card)

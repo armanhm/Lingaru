@@ -93,6 +93,12 @@ def tg_context():
 
 @pytest.mark.django_db(transaction=True)
 class TestNewsCommand:
+    @pytest.fixture(autouse=True)
+    def _no_history(self):
+        # The picker is mocked with a MagicMock card, which cannot be stored.
+        with patch("apps.bot.handlers.news._mark_seen"):
+            yield
+
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.news.get_random_discover_card")
     async def test_sends_news_card(self, mock_get_card, tg_update, tg_context):

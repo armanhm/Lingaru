@@ -1,0 +1,76 @@
+"""/news rotates through the learner's articles and never points at manage.py (#99)."""
+
+from datetime import timedelta
+
+import pytest
+from asgiref.sync import sync_to_async
+from django.utils import timezone
+
+from apps.bot.handlers.news import get_random_discover_card, news_command
+from apps.bot.tests.helpers import make_context, make_update, sent_texts
+from apps.discover.models import DiscoverCard, UserDiscoverHistory
+from tests.factories import UserFactory
+
+TELEGRAM_ID = 9191
+
+
+def _news(title, expires_in=timedelta(days=1), language="fr"):
+    return DiscoverCard.objects.create(
+        type="news",
+        title=title,
+        content_json={"article_fr": "Article."},
+        language=language,
+        expires_at=timezone.now() + expires_in,
+    )
+
+
+@pytest.mark.django_db
+def test_the_picker_prefers_live_articles_the_learner_has_not_seen():
+    user = UserFactory()
+    seen = _news("Seen")
+    _news("Expired", expires_in=timedelta(days=-1))
+    fresh = _news("Fresh")
+    UserDiscoverHistory.objects.create(user=user, card=seen)
+
+    for _ in range(10):
+        assert get_random_discover_card("fr", user=user) == fresh
+
+
+@pytest.mark.django_db
+def test_the_picker_falls_back_to_a_seen_then_an_expired_article():
+    user = UserFactory()
+    expired = _news("Expired", expires_in=timedelta(days=-1))
+    assert get_random_discover_card("fr", user=user) == expired
+
+    seen = _news("Seen")
+    UserDiscoverHistory.objects.create(user=user, card=seen)
+    assert get_random_discover_card("fr", user=user) == seen
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.asyncio
+async def test_news_twice_sends_two_different_articles():
+    await sync_to_async(UserFactory)(telegram_id=TELEGRAM_ID)
+    await sync_to_async(_news)("Premier")
+    await sync_to_async(_news)("Second")
+
+    titles = []
+    for _ in range(2):
+        update = make_update("/news", user_id=TELEGRAM_ID)
+        await news_command(update, make_context())
+        titles.append(sent_texts(update)[0].split("</b>")[0])
+
+    assert sorted(titles) == ["<b>Premier", "<b>Second"]
+    assert await UserDiscoverHistory.objects.filter(user__telegram_id=TELEGRAM_ID).acount() == 2
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.asyncio
+async def test_no_news_message_does_not_send_the_learner_to_the_server():
+    await sync_to_async(UserFactory)(telegram_id=TELEGRAM_ID)
+    update = make_update("/news", user_id=TELEGRAM_ID)
+    await news_command(update, make_context())
+    text = sent_texts(update)[0]
+    assert text.startswith("No news cards yet")
+    assert "manage.py" not in text
+    assert "server" not in text

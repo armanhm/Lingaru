@@ -77,7 +77,7 @@ CEFR from rank (`cefr.py`):
 
 | Model | Purpose | Key fields |
 |---|---|---|
-| `DictionaryCache` | Global cache of LLM dictionary and conjugation output | `kind`, `key` (indexed), `result` JSON, `cefr_level` (indexed, null), `source` (indexed), timestamps; unique `(kind, key)` |
+| `DictionaryCache` | Global cache of LLM dictionary and conjugation output | `kind`, `language` (indexed, default `fr`), `key` (indexed), `result` JSON, `cefr_level` (indexed, null), `source` (indexed), timestamps; unique `(kind, language, key)` |
 
 ## Configuration
 

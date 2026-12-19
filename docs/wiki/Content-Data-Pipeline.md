@@ -157,7 +157,7 @@ Keep keys stable. Renaming a slug creates a new row and leaves the old one in pl
 3. Create the banks: `data/topics_<lang>_<level>.json`, `data/grammar_booster_<lang>.json`, `data/discover_trivia_<lang>.json`.
 4. Write the loaders. The current loaders hard-code `language="fr"` and `fr` filenames. Either generalise them with a `--language` flag (preferred: one loader per content type) or copy them as `seed_<feature>_<lang>.py`.
 5. Exam content and grammar drills are still Python literals. They need a bank first (plan Phase 4).
-6. Check language-agnostic gaps: `DictionaryCache` has no language column, and some bot commands do not filter by language.
+6. Check language-agnostic gaps: `DictionaryCache` rows are per language (unique `(kind, language, key)`), so write the new language's rows with its code; some bot commands do not filter by language.
 
 ### Regenerate the dictionary lemma list
 

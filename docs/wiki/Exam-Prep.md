@@ -48,7 +48,7 @@ sequenceDiagram
 
 1. Validate `section`, `cefr_level` and `mode` (default `practice`).
 2. Load the active exercises for that section and level in the user's `target_language`, ordered by `order`. If there are none, return 404.
-3. **CO:** for each exercise without `audio_url`, synthesise `passage_fr` with `get_or_create_audio` (cached in `media.AudioClip`) and attach the absolute URL to the response. A TTS failure is ignored.
+3. **CO:** for each exercise without `audio_url`, synthesise `passage_fr` in the exercise's language with `get_or_create_audio` (cached in `media.AudioClip`) and attach the absolute URL to the response. A TTS failure is ignored.
 4. **Max score:**
    - CO and CE: the total number of questions.
    - EE and EO: 20 per exercise.
@@ -152,7 +152,7 @@ celery -A config worker -l info            # required for EE/EO grading locally
 - The LLM `score` is saved without type or range checks. A non-numeric value fails after the retry handler and leaves the response `pending`.
 - Completing a session while EE/EO grading is still pending counts those answers as 0.
 - The completion percentage is computed over answered questions, not over the session's `max_score`. Repeated answers to one question are all counted.
-- CO audio is synthesised synchronously at session start and always in French.
+- CO audio is synthesised synchronously at session start.
 - There is no EN exam content (the seeds default to `language="fr"`).
 - The two seed commands duplicate each other (identical `handle()`), and content is Python literals. Plan Phase 4 is not started.
 - Several parsers duplicate `dictionary.parsing.parse_json_response` (`tasks._parse_grading_json`).

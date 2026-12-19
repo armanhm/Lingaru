@@ -44,9 +44,9 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
   Every tier below 0.95 includes `Expected: "<expected>", You said: "<transcription>"`.
 
 **Endpoints**
-- **FR-10** TTS endpoint: returns the clip for the requested text and language, generating it if needed.
+- **FR-10** TTS endpoint: returns the clip for the requested text and language, generating it if needed. With no `language`, it speaks the learner's `target_language` (#80).
 - **FR-11** Pronunciation check:
-  1. Transcribe the upload (`language="fr"`) and score it against `expected_text`.
+  1. Transcribe the upload in the language of the `vocabulary_id` word when one is given, else in the learner's `target_language` (#80), and score it against `expected_text`.
   2. Persist a `PronunciationAttempt` with the audio file.
   3. Award 5 XP (`pronunciation`, `source_id="pronunciation_<attempt id>"`) and update the streak.
   4. An STT failure returns 503.
@@ -89,14 +89,14 @@ Base `/api/media/`. Auth: JWT `IsAuthenticated`.
 
 | Method | Path | Request | Response |
 |---|---|---|---|
-| POST | `tts/` | JSON `{text: string ≤1000, non-blank after strip; language?: string ≤10, default "fr"}` | 200 `AudioClip`; 400 |
+| POST | `tts/` | JSON `{text: string ≤1000, non-blank after strip; language?: string ≤10, default the learner's `target_language`}` | 200 `AudioClip`; 400 |
 | POST | `pronunciation/check/` | multipart `{audio: file, expected_text: string ≤1000, vocabulary_id?: int\|null}` | 200 `{id, expected_text, transcription, accuracy_score, feedback, created_at}`; 400; 503 |
 | GET | `dictation/start/` | | 200 `{sentence_id: <vocabulary id>, audio_clip: AudioClip}`; 404 `{"detail": "No sentences available for dictation."}` |
 | POST | `dictation/check/` | JSON `{audio_clip_id: int, user_text: string ≤2000}` | 200 `{correct: bool, expected, user_text, accuracy: float, feedback}`; 400; 404 `{"detail": "Audio clip not found."}` |
 
 `AudioClip` = `{id, text_content, language, provider, audio_url (absolute when a request is in context), created_at}`.
 
-Language scoping: dictation start picks from the learner's `target_language` (#90). TTS honours the `language` field. Pronunciation check uses French.
+Language scoping: dictation start picks from the learner's `target_language` (#90). TTS honours the `language` field, else uses the `target_language`. Pronunciation check and transcribe listen in the content's language (the word or the exam exercise), else the `target_language` (#80).
 
 ## 5. Business rules & invariants
 
@@ -127,8 +127,8 @@ There are no Celery tasks in this app. All synthesis and transcription run synch
 
 ## 8. Deviations / open questions
 
-- Pronunciation check always uses French (`language="fr"`). Dictation check compares text and needs no language. Voice chat uses `fr` for STT and TTS too ([assistant.md](assistant.md)).
-- The frontend `generateTTS(text)` and `AudioPlayButton` never send `language`, so every TTS request is `fr`.
+- Dictation check compares text and needs no language. No speech call in app code hard-codes its language: `backend/tests/test_speech_language_guard.py` fails on a literal or missing `language` (#80).
+- The frontend `generateTTS(text)` and `AudioPlayButton` never send `language`, so a TTS request is read in the learner's `target_language` even when the text is in the other language. Sending the content's language is tracked in #202.
 - XP awards for pronunciation and dictation are not idempotent. Every call awards again.
 - `TTSView` has no exception handling. Provider errors, an unsupported `language` for gTTS, or a race on the unique constraint (filter-then-create without `get_or_create`) return 500.
 - The unique constraint is on a free `TextField`. Long texts (for example whole voice-chat replies) can exceed practical index-row limits. Open question: key the cache on a hash column.

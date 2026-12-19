@@ -1,0 +1,339 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import i18n from "../../i18n";
+import en from "../../locales/en.json";
+import fr from "../../locales/fr.json";
+
+vi.mock("../../api/content", () => ({ getRandomWords: vi.fn() }));
+vi.mock("../../api/gamification", () => ({ submitMiniGameScore: vi.fn() }));
+vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
+const showToast = vi.fn();
+vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));
+const auth = vi.hoisted(() => ({ user: null }));
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
+
+import { getRandomWords } from "../../api/content";
+import { submitMiniGameScore } from "../../api/gamification";
+import { shellRoute } from "../../test/routeTable";
+import { keyPaths } from "../../test/localeKeys";
+import MissingLetter from "../MissingLetter";
+
+// Made-up words. With Math.random fixed at 0.99 the first letters after the
+// first are the blanks: "gare" g_re, "pont" p_nt, "doucement" d___ement.
+const WORDS = [
+  { french: "la gare", english: "station" },
+  { french: "le pont", english: "bridge" },
+  { french: "doucement", english: "gently" },
+];
+
+function open() {
+  return render(
+    <MemoryRouter initialEntries={["/mini-games/missing-letter"]}>
+      <Routes>
+        <Route path="/mini-games/missing-letter" element={<MissingLetter />} />
+        <Route path="/mini-games" element={<p>The hub</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const blanks = () => screen.getAllByRole("textbox");
+const lives = (count) => i18n.t("miniGames.missingLetter.lives", { count, max: 3 });
+
+// Every word right.
+async function playRound(user) {
+  await screen.findByRole("region", { name: "station" });
+  await user.keyboard("a");
+  await screen.findByText(en.exercise.feedback.right);
+  await user.keyboard("{Enter}");
+  await screen.findByRole("region", { name: "bridge" });
+  await user.keyboard("o");
+  await user.keyboard("{Enter}");
+  await screen.findByRole("region", { name: "gently" });
+  await user.keyboard("ouc");
+  await user.click(await screen.findByRole("button", { name: en.miniGames.seeResults }));
+}
+
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+  vi.clearAllMocks();
+  vi.spyOn(Math, "random").mockReturnValue(0.99);
+  auth.user = {
+    username: "camille",
+    target_language: "fr",
+    preferences: { word_scramble_rounds: 3, word_scramble_timer: 30, missing_letter_rounds: 3 },
+  };
+  getRandomWords.mockResolvedValue(structuredClone(WORDS));
+  submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 6 } });
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await i18n.changeLanguage("en");
+});
+
+describe("MissingLetter", () => {
+  it("is an exercise on the sky in focus", () => {
+    expect(shellRoute("mini-games/missing-letter")).toEqual({
+      element: "<Surface sky focus><MissingLetter /></Surface>",
+      inGroup: false,
+    });
+  });
+
+  it("shows the English word and the French word with its blanks as letter fields", async () => {
+    open();
+    const card = await screen.findByRole("region", { name: "station" });
+    expect(getRandomWords).toHaveBeenCalledWith(3, { singleWord: true });
+    expect(screen.getByRole("heading", { level: 1, name: en.miniGames.names.missingLetter })).toBeInTheDocument();
+    expect(screen.getByText("0 of 3")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: en.exercise.leave })).toHaveAttribute("href", "/mini-games");
+    expect(within(card).getByText(en.miniGames.missingLetter.prompt)).toBeInTheDocument();
+    expect(within(card).getByText(lives(3))).toBeInTheDocument();
+
+    const fields = blanks();
+    expect(fields).toHaveLength(1);
+    const [blank] = fields;
+    expect(blank).toHaveAccessibleName("Letter 2 of 4");
+    expect(blank).toHaveAttribute("maxlength", "1");
+    expect(blank).toHaveAttribute("lang", "fr");
+    expect(blank).toHaveAttribute("autocomplete", "off");
+    expect(blank).toHaveAttribute("autocapitalize", "off");
+    expect(blank).toHaveAttribute("spellcheck", "false");
+    expect(blank).toHaveFocus();
+    // The kept letters, as text, in French.
+    for (const letter of ["g", "r", "e"]) expect(within(card).getByText(letter).closest("[lang]")).toHaveAttribute("lang", "fr");
+  });
+
+  it("a phone can type: each blank is a field, typing moves on, Backspace in an empty blank goes back", async () => {
+    const user = userEvent.setup();
+    getRandomWords.mockResolvedValue([WORDS[2], WORDS[0], WORDS[1]]);
+    open();
+    await screen.findByRole("region", { name: "gently" });
+    const fields = blanks();
+    expect(fields.map((f) => f.getAttribute("aria-label"))).toEqual([
+      "Letter 2 of 9",
+      "Letter 3 of 9",
+      "Letter 4 of 9",
+    ]);
+    expect(fields[0]).toHaveFocus();
+    await user.keyboard("o");
+    expect(fields[0]).toHaveValue("o");
+    expect(fields[1]).toHaveFocus();
+    // Backspace in an empty blank clears the one before and goes there.
+    await user.keyboard("{Backspace}");
+    expect(fields[0]).toHaveFocus();
+    expect(fields[0]).toHaveValue("");
+    await user.keyboard("o");
+    expect(fields[0]).toHaveValue("o");
+    expect(fields[1]).toHaveFocus();
+    await user.keyboard("u");
+    expect(fields[2]).toHaveFocus();
+    expect(screen.queryByText(en.exercise.feedback.right)).toBeNull();
+    await user.keyboard("C");
+    expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
+  });
+
+  it("filling every blank checks the word: Right, focus on the card", async () => {
+    const user = userEvent.setup();
+    const { container } = open();
+    const card = await screen.findByRole("region", { name: "station" });
+    await user.keyboard("a");
+    expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
+    expect(card).toHaveFocus();
+    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+    // The blank is now its letter, right.
+    const word = container.querySelector("[data-word]");
+    expect(within(word).getByText("a")).toHaveClass("text-ok");
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+    expect(within(card).getByText(lives(3))).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: i18n.t("reading.listen", { text: "la gare" }) })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: en.miniGames.missingLetter.next })).toBeInTheDocument();
+  });
+
+  it("a wrong letter costs a life and shows the word", async () => {
+    const user = userEvent.setup();
+    const { container } = open();
+    const card = await screen.findByRole("region", { name: "station" });
+    await user.keyboard("x");
+    expect(await screen.findByText(en.exercise.feedback.wrong)).toBeInTheDocument();
+    expect(card).toHaveFocus();
+    expect(within(card).getByText(lives(2))).toBeInTheDocument();
+    expect(lives(2)).toBe("2 of 3 lives");
+    // In the word: the wrong letter struck, the right one beside it.
+    const word = container.querySelector("[data-word]");
+    expect(within(word).getByText("x").closest("del")).not.toBeNull();
+    expect(within(word).getByText("a").closest("ins")).not.toBeNull();
+    // In the feedback: what was typed, and the word.
+    expect(screen.getByText("gxre").closest("del")).not.toBeNull();
+    expect(screen.getByText("la gare").closest("ins")).not.toBeNull();
+  });
+
+  it("Enter continues once; out of lives the game ends", async () => {
+    const user = userEvent.setup();
+    auth.user.preferences.missing_letter_rounds = 5;
+    getRandomWords.mockResolvedValue([
+      ...WORDS,
+      { french: "la tarte", english: "tart" },
+      { french: "le marché", english: "market" },
+    ]);
+    open();
+    await screen.findByRole("region", { name: "station" });
+    expect(getRandomWords).toHaveBeenCalledWith(5, { singleWord: true });
+    await user.keyboard("x");
+    await screen.findByText(en.exercise.feedback.wrong);
+    await user.keyboard("{Enter}{Enter}");
+    await screen.findByRole("region", { name: "bridge" });
+    expect(screen.queryByRole("region", { name: "gently" })).toBeNull();
+    await user.keyboard("x");
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "gently" });
+    await user.keyboard("xxx");
+    expect(await screen.findByText(lives(0))).toBeInTheDocument();
+    // No lives left: Next ends the game.
+    expect(screen.getByRole("button", { name: en.miniGames.seeResults })).toBeInTheDocument();
+    await user.keyboard("{Enter}");
+    const end = await screen.findByRole("region", { name: en.exercise.end.title });
+    expect(end).toHaveFocus();
+    expect(within(end).getByText("0 of 3 right")).toBeInTheDocument();
+    expect(within(end).getByText(lives(0))).toBeInTheDocument();
+    expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
+    expect(submitMiniGameScore).toHaveBeenCalledWith("missing_letter", 0, 5);
+  });
+
+  it("Skip costs a life; Clear empties the blanks", async () => {
+    const user = userEvent.setup();
+    getRandomWords.mockResolvedValue([WORDS[2], WORDS[0], WORDS[1]]);
+    open();
+    const card = await screen.findByRole("region", { name: "gently" });
+    await user.keyboard("ou");
+    await user.click(screen.getByRole("button", { name: en.miniGames.missingLetter.clear }));
+    for (const field of blanks()) expect(field).toHaveValue("");
+    expect(blanks()[0]).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: en.miniGames.missingLetter.skip }));
+    expect(await screen.findByText(en.exercise.feedback.wrong)).toBeInTheDocument();
+    expect(screen.getByText(en.miniGames.skipped)).toBeInTheDocument();
+    expect(screen.getByText(en.miniGames.noAnswer).closest("del")).not.toBeNull();
+    expect(within(card).getByText(lives(2))).toBeInTheDocument();
+    expect(card).toHaveFocus();
+  });
+
+  it("a double click on Skip records one answer and costs one life", async () => {
+    const user = userEvent.setup();
+    open();
+    const card = await screen.findByRole("region", { name: "station" });
+    const skip = screen.getByRole("button", { name: en.miniGames.missingLetter.skip });
+    act(() => {
+      skip.click();
+      skip.click();
+    });
+    expect(within(card).getByText(lives(2))).toBeInTheDocument();
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "bridge" });
+    await user.keyboard("o");
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "gently" });
+    await user.keyboard("ouc");
+    await user.keyboard("{Enter}");
+    const end = await screen.findByRole("region", { name: en.exercise.end.title });
+    expect(within(end).getByText("2 of 3 right")).toBeInTheDocument();
+    expect(within(end).getByText(lives(2))).toBeInTheDocument();
+    expect(submitMiniGameScore).toHaveBeenCalledWith("missing_letter", 2, 3);
+  });
+
+  it("the last letter, then Skip at once: one result and the real score", async () => {
+    const user = userEvent.setup();
+    const { container } = open();
+    const card = await screen.findByRole("region", { name: "station" });
+    const skip = screen.getByRole("button", { name: en.miniGames.missingLetter.skip });
+    act(() => {
+      fireEvent.change(blanks()[0], { target: { value: "a" } });
+      skip.click();
+    });
+    expect(container.querySelectorAll("[data-exercise-feedback]")).toHaveLength(1);
+    expect(container.querySelector('[data-exercise-feedback="right"]')).not.toBeNull();
+    expect(screen.queryByText(en.miniGames.skipped)).toBeNull();
+    expect(within(card).getByText(lives(3))).toBeInTheDocument();
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "bridge" });
+    await user.keyboard("o");
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "gently" });
+    await user.keyboard("ouc");
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: en.exercise.end.title });
+    expect(submitMiniGameScore).toHaveBeenCalledWith("missing_letter", 3, 3);
+  });
+
+  it("after Next the next word's first blank has focus", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole("region", { name: "station" });
+    await user.keyboard("a");
+    await user.click(await screen.findByRole("button", { name: en.miniGames.missingLetter.next }));
+    await screen.findByRole("region", { name: "bridge" });
+    const [blank] = blanks();
+    expect(blank).toHaveAccessibleName("Letter 2 of 4");
+    expect(blank).toHaveFocus();
+    expect(blank).toHaveValue("");
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+  });
+
+  it("ends with the score, the lives and each word, sent once", async () => {
+    const user = userEvent.setup();
+    open();
+    await playRound(user);
+    const end = await screen.findByRole("region", { name: en.exercise.end.title });
+    expect(within(end).getByText("3 of 3 right")).toBeInTheDocument();
+    expect(within(end).getByText(lives(3))).toBeInTheDocument();
+    expect(await within(end).findByText("+6 XP earned")).toBeInTheDocument();
+    expect(within(within(end).getByRole("list", { name: en.miniGames.results })).getAllByRole("listitem")).toHaveLength(3);
+    expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
+    expect(submitMiniGameScore).toHaveBeenCalledWith("missing_letter", 3, 3);
+  });
+
+  it("Again starts a new round in place", async () => {
+    const user = userEvent.setup();
+    open();
+    await playRound(user);
+    await screen.findByText("+6 XP earned");
+    await user.click(screen.getByRole("button", { name: en.exercise.end.again }));
+    const card = await screen.findByRole("region", { name: "station" });
+    expect(getRandomWords).toHaveBeenCalledTimes(2);
+    const [blank] = blanks();
+    expect(blank).toHaveFocus();
+    expect(card).not.toHaveFocus();
+    expect(screen.getByText("0 of 3")).toBeInTheDocument();
+    expect(within(card).getByText(lives(3))).toBeInTheDocument();
+  });
+
+  it("too few words says so with the way back; a failed load offers Retry", async () => {
+    const user = userEvent.setup();
+    getRandomWords.mockResolvedValueOnce(WORDS.slice(0, 2));
+    const first = open();
+    expect(await screen.findByText(en.miniGames.short)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: en.miniGames.back })).toHaveAttribute("href", "/mini-games");
+    first.unmount();
+
+    getRandomWords.mockRejectedValueOnce(new Error("offline"));
+    open();
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.miniGames.loadError);
+    await user.click(screen.getByRole("button", { name: en.common.retry }));
+    await screen.findByRole("region", { name: "station" });
+    expect(blanks()[0]).toHaveFocus();
+  });
+
+  it("speaks French with tu, with the same keys", async () => {
+    expect(keyPaths(fr.miniGames.missingLetter)).toEqual(keyPaths(en.miniGames.missingLetter));
+    expect(JSON.stringify(fr.miniGames.missingLetter)).not.toMatch(/\b(vous|votre|vos)\b/i);
+    await i18n.changeLanguage("fr");
+    open();
+    const card = await screen.findByRole("region", { name: "station" });
+    expect(within(card).getByText(fr.miniGames.missingLetter.prompt)).toBeInTheDocument();
+    expect(blanks()[0]).toHaveAccessibleName("Lettre 2 sur 4");
+    expect(within(card).getByText("Vies : 3 sur 3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: fr.miniGames.missingLetter.skip })).toBeInTheDocument();
+  });
+});

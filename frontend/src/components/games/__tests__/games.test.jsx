@@ -332,6 +332,16 @@ describe("useCountdown", () => {
     expect(onEnd).not.toHaveBeenCalled();
   });
 
+  it("with no time left, ends only while running", () => {
+    const onEnd = vi.fn();
+    const { rerender } = render(<Clock onEnd={onEnd} seconds={0} running={false} />);
+    expect(onEnd).not.toHaveBeenCalled();
+    rerender(<Clock onEnd={onEnd} seconds={0} running={false} resetKey={1} />);
+    expect(onEnd).not.toHaveBeenCalled();
+    rerender(<Clock onEnd={onEnd} seconds={0} running resetKey={1} />);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
   it("starts again when its reset key changes", () => {
     const onEnd = vi.fn();
     const { rerender } = render(<Clock onEnd={onEnd} resetKey="0-0" />);
@@ -424,6 +434,19 @@ describe("GameShell", () => {
     screen.getByRole("button", { name: "Skip" }).focus();
     rerender(shell(game("playing", { round: 1 })));
     expect(screen.getByRole("button", { name: "Skip" })).toHaveFocus();
+  });
+
+  it("after an Again that ends short, the notice card takes focus", () => {
+    const { rerender } = render(shell(game("playing")));
+    rerender(shell(game("loading", { round: 1 })));
+    rerender(shell(game("short", { round: 1 })));
+    expect(screen.getByRole("region", { name: en.miniGames.short })).toHaveFocus();
+  });
+
+  it("a first load that is short takes no focus", () => {
+    const { rerender } = render(shell(game("loading")));
+    rerender(shell(game("short")));
+    expect(document.body).toHaveFocus();
   });
 
   it("after Again a field that took focus keeps it", () => {

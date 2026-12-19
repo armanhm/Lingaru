@@ -6,7 +6,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
  *   seconds   where it starts, and starts again
  *   running   it counts only while true (one setInterval, cleared when it
  *             stops, when it reaches 0 and on unmount)
- *   onEnd     runs once when `left` reaches 0, from an effect, never inside
+ *   onEnd     runs once when `left` reaches 0 while running (a count that
+ *             starts at 0 ends only once it runs), from an effect, never inside
  *             a state updater (an updater may run twice; an effect after a
  *             change runs once, StrictMode or not). The latest onEnd is
  *             called, so it may read the page's current state.
@@ -39,10 +40,10 @@ export function useCountdown({ seconds, running, onEnd, resetKey }) {
   // The count that already ended, so its end runs once.
   const endedRef = useRef(-1);
   useEffect(() => {
-    if (left > 0 || endedRef.current === count) return;
+    if (!running || left > 0 || endedRef.current === count) return;
     endedRef.current = count;
     onEndRef.current?.();
-  }, [left, count]);
+  }, [running, left, count]);
 
   return left;
 }

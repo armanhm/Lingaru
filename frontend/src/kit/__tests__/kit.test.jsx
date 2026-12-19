@@ -125,6 +125,14 @@ describe("the UI kit", () => {
     expect(within(list).getAllByRole("link")).toHaveLength(6);
   });
 
+  it("the word scramble frame starts a round on the fixtures", async () => {
+    render(<FrameApp route="/mini-games/word-scramble" initial={DEFAULT_STATE} />);
+    const tiles = await screen.findByRole("group", { name: "Letters" }, { timeout: 4000 });
+    // The fixtures' first word, "le réfrigérateur": 13 tiles.
+    expect(within(tiles).getAllByRole("button")).toHaveLength(13);
+    expect(screen.getByRole("region", { name: "fridge" })).toBeInTheDocument();
+  });
+
   it.each(PLACE_SCREENS.map((s) => [s.id, s.route]))("the place frame %s renders its page",async (_id, route) => {
     const { container } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
     expect(await screen.findByRole("main", {}, { timeout: 4000 })).toBeInTheDocument();

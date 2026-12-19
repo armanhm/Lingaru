@@ -1886,6 +1886,26 @@
       "speedRound": "Speed",
       "missingLetter": "Spelling",
       "listening": "Listening"
+    },
+    "wordScramble": {
+      "prompt": "Spell the French word for",
+      "article": "Article: <fr>{{article}}</fr>",
+      "answer": "Your answer",
+      "letters": "Letters",
+      "empty": "Letter {{place}} of {{total}}, empty",
+      "takeBack": "Take back {{letter}}",
+      "skip": "Skip",
+      "clear": "Clear",
+      "next": "Next word"
+    },
+    "missingLetter": {
+      "prompt": "Fill in the missing letters of the French word for",
+      "article": "Article: <fr>{{article}}</fr>",
+      "blank": "Letter {{place}} of {{total}}",
+      "lives": "{{count}} of {{max}} lives",
+      "skip": "Skip",
+      "clear": "Clear",
+      "next": "Next word"
     }
   },
   "chat": {
@@ -1985,7 +2005,8 @@
       "practice1-review": "Today, the review",
       "ask-agents": "Ask, the agents",
       "ask-agent-run": "Ask, an agent's run",
-      "practice2-mini-games": "Mini games, the hub"
+      "practice2-mini-games": "Mini games, the hub",
+      "practice2-word-scramble": "Mini games, Word scramble"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

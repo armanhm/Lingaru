@@ -1,0 +1,362 @@
+import { StrictMode } from "react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import i18n from "../../i18n";
+import en from "../../locales/en.json";
+import fr from "../../locales/fr.json";
+
+vi.mock("../../api/content", () => ({ getRandomWords: vi.fn() }));
+vi.mock("../../api/gamification", () => ({ submitMiniGameScore: vi.fn() }));
+vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
+const showToast = vi.fn();
+vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));
+const auth = vi.hoisted(() => ({ user: null }));
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
+
+import { getRandomWords } from "../../api/content";
+import { submitMiniGameScore } from "../../api/gamification";
+import { shellRoute } from "../../test/routeTable";
+import { keyPaths } from "../../test/localeKeys";
+import WordScramble from "../WordScramble";
+
+// Made-up words. With Math.random fixed at 0 the tiles of "gare" read
+// a, r, e, g (never the word itself).
+const WORDS = [
+  { french: "la gare", english: "station" },
+  { french: "le pont", english: "bridge" },
+  { french: "doucement", english: "gently" },
+];
+
+function open({ strict = false } = {}) {
+  const ui = (
+    <MemoryRouter initialEntries={["/mini-games/word-scramble"]}>
+      <Routes>
+        <Route path="/mini-games/word-scramble" element={<WordScramble />} />
+        <Route path="/mini-games" element={<p>The hub</p>} />
+      </Routes>
+    </MemoryRouter>
+  );
+  return render(strict ? <StrictMode>{ui}</StrictMode> : ui);
+}
+
+// Lets the mocked load settle (for tests on fake timers, where findBy* waits
+// on timers that do not run).
+const flush = () => act(async () => {});
+
+// Keys as the page hears them, one render each, where userEvent would wait on
+// timers that are fake.
+function press(...keys) {
+  for (const key of keys) fireEvent.keyDown(document.activeElement ?? document.body, { key });
+}
+
+const letters = () => screen.getByRole("group", { name: en.miniGames.wordScramble.letters });
+const answer = () => screen.getByRole("group", { name: en.miniGames.wordScramble.answer });
+
+// The first word right, the second skipped, the third right.
+async function playRound(user) {
+  await screen.findByRole("region", { name: "station" });
+  await user.keyboard("gare");
+  await screen.findByText(en.exercise.feedback.right);
+  await user.keyboard("{Enter}");
+  await screen.findByRole("region", { name: "bridge" });
+  await user.click(screen.getByRole("button", { name: en.miniGames.wordScramble.skip }));
+  await user.keyboard("{Enter}");
+  await screen.findByRole("region", { name: "gently" });
+  await user.keyboard("doucement");
+  await user.click(await screen.findByRole("button", { name: en.miniGames.seeResults }));
+}
+
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+  vi.clearAllMocks();
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  auth.user = {
+    username: "camille",
+    target_language: "fr",
+    preferences: { word_scramble_rounds: 3, word_scramble_timer: 30, missing_letter_rounds: 3 },
+  };
+  getRandomWords.mockResolvedValue(structuredClone(WORDS));
+  submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 6 } });
+});
+afterEach(async () => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  await i18n.changeLanguage("en");
+});
+
+describe("WordScramble", () => {
+  it("is an exercise on the sky in focus", () => {
+    expect(shellRoute("mini-games/word-scramble")).toEqual({
+      element: "<Surface sky focus><WordScramble /></Surface>",
+      inGroup: false,
+    });
+  });
+
+  it("asks for the French word for the English one; the bar counts words and leads back", async () => {
+    open();
+    const card = await screen.findByRole("region", { name: "station" });
+    expect(getRandomWords).toHaveBeenCalledWith(3, { singleWord: true });
+    expect(screen.getByRole("heading", { level: 1, name: en.miniGames.names.wordScramble })).toBeInTheDocument();
+    expect(screen.getByText("0 of 3")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: en.exercise.leave })).toHaveAttribute("href", "/mini-games");
+    expect(within(card).getByRole("timer")).toHaveTextContent("30 s left");
+    expect(within(card).getByText(en.miniGames.wordScramble.prompt)).toBeInTheDocument();
+    // The article, a hint, in French.
+    expect(within(card).getByText("la")).toHaveAttribute("lang", "fr");
+    // Never on the first load.
+    expect(document.body).toHaveFocus();
+  });
+
+  it("the letter tiles are buttons a keyboard reaches (#113)", async () => {
+    const user = userEvent.setup();
+    const { container } = open();
+    const card = await screen.findByRole("region", { name: "station" });
+    const tiles = within(letters()).getAllByRole("button");
+    expect(tiles).toHaveLength(4);
+    expect(tiles.map((b) => b.textContent)).toEqual(["a", "r", "e", "g"]);
+    for (const tile of tiles) expect(tile).not.toHaveAttribute("tabindex", "-1");
+    // Only the card itself (focused from code) is out of the tab order.
+    expect(container.querySelectorAll('[tabindex="-1"]')).toHaveLength(1);
+    expect(within(answer()).queryAllByRole("button")).toHaveLength(0);
+    expect(within(answer()).getByText("Letter 1 of 4, empty")).toHaveClass("sr-only");
+
+    act(() => card.focus());
+    await user.tab();
+    expect(tiles[0]).toHaveFocus();
+    await user.keyboard("{Enter}");
+    const placed = within(answer()).getAllByRole("button");
+    expect(placed).toHaveLength(1);
+    expect(placed[0]).toHaveTextContent("a");
+    expect(placed[0]).toHaveAccessibleName("Take back a");
+    expect(tiles[0]).toHaveAttribute("aria-disabled", "true");
+    expect(tiles[0]).toHaveFocus();
+
+    // A used tile takes nothing more; the placed letter goes back.
+    await user.keyboard("{Enter}");
+    expect(within(answer()).getAllByRole("button")).toHaveLength(1);
+    await user.click(placed[0]);
+    expect(within(answer()).queryAllByRole("button")).toHaveLength(0);
+    expect(tiles[0]).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("typing a letter places a matching tile, accents aside; Backspace takes the last back", async () => {
+    const user = userEvent.setup();
+    getRandomWords.mockResolvedValue([{ french: "le café", english: "coffee" }, ...WORDS.slice(1)]);
+    open();
+    await screen.findByRole("region", { name: "coffee" });
+    await user.keyboard("e");
+    expect(within(answer()).getAllByRole("button").map((b) => b.textContent)).toEqual(["é"]);
+    await user.keyboard("C");
+    expect(within(answer()).getAllByRole("button").map((b) => b.textContent)).toEqual(["é", "c"]);
+    // A letter the word does not have does nothing.
+    await user.keyboard("z");
+    expect(within(answer()).getAllByRole("button")).toHaveLength(2);
+    await user.keyboard("{Backspace}");
+    expect(within(answer()).getAllByRole("button").map((b) => b.textContent)).toEqual(["é"]);
+    await user.click(screen.getByRole("button", { name: en.miniGames.wordScramble.clear }));
+    expect(within(answer()).queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("wraps its tiles at 320 px", async () => {
+    open();
+    await screen.findByRole("region", { name: "station" });
+    for (const group of [answer(), letters()]) {
+      expect(group).toHaveClass("flex", "flex-wrap", "justify-center");
+    }
+    for (const tile of within(letters()).getAllByRole("button")) expect(tile).toHaveClass("size-11");
+  });
+
+  it("spelling the word shows Right with the word, focus on the card", async () => {
+    const user = userEvent.setup();
+    const { container } = open();
+    const card = await screen.findByRole("region", { name: "station" });
+    await user.keyboard("gare");
+    expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
+    expect(container.querySelector('[data-exercise-feedback="right"]')).not.toBeNull();
+    const word = within(container.querySelector("[data-exercise-feedback]")).getByText("la gare");
+    expect(word).toHaveAttribute("lang", "fr");
+    expect(card).toHaveFocus();
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: i18n.t("reading.listen", { text: "la gare" }) })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: en.miniGames.wordScramble.next })).toBeInTheDocument();
+    // The tiles stay, used, and take no more.
+    for (const tile of within(letters()).getAllByRole("button")) expect(tile).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("button", { name: en.miniGames.wordScramble.skip })).toBeNull();
+  });
+
+  it("a wrong spelling is struck through with the word beside it", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole("region", { name: "station" });
+    await user.keyboard("egar");
+    expect(await screen.findByText(en.exercise.feedback.wrong)).toBeInTheDocument();
+    expect(screen.getByText("egar").closest("del")).not.toBeNull();
+    expect(screen.getByText("la gare").closest("ins")).not.toBeNull();
+    expect(screen.getByRole("region", { name: "station" })).toHaveFocus();
+  });
+
+  it("Enter continues once", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole("region", { name: "station" });
+    await user.keyboard("gare");
+    await screen.findByText(en.exercise.feedback.right);
+    await user.keyboard("{Enter}{Enter}");
+    const card = await screen.findByRole("region", { name: "bridge" });
+    expect(screen.queryByRole("region", { name: "gently" })).toBeNull();
+    // After Next the new word's card has focus, and its timer starts again.
+    expect(card).toHaveFocus();
+    expect(within(card).getByRole("timer")).toHaveTextContent("30 s left");
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+  });
+
+  it("time running out counts as wrong once, even in StrictMode (#110)", async () => {
+    vi.useFakeTimers();
+    const { container } = open({ strict: true });
+    await flush();
+    const card = screen.getByRole("region", { name: "station" });
+    act(() => vi.advanceTimersByTime(29000));
+    expect(within(card).getByRole("timer")).toHaveTextContent("1 s left");
+    expect(container.querySelector("[data-exercise-feedback]")).toBeNull();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(container.querySelectorAll("[data-exercise-feedback]")).toHaveLength(1);
+    expect(container.querySelector('[data-exercise-feedback="wrong"]')).not.toBeNull();
+    expect(screen.getByText(en.miniGames.timeUp)).toBeInTheDocument();
+    expect(screen.getByText(en.miniGames.noAnswer).closest("del")).not.toBeNull();
+    expect(card).toHaveFocus();
+    act(() => vi.advanceTimersByTime(30000));
+    expect(container.querySelectorAll("[data-exercise-feedback]")).toHaveLength(1);
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+
+    press("Enter");
+    press(..."pont");
+    press("Enter");
+    press(..."doucement");
+    press("Enter");
+    await flush();
+    expect(screen.getByRole("heading", { name: en.exercise.end.title })).toBeInTheDocument();
+    expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
+    expect(submitMiniGameScore).toHaveBeenCalledWith("word_scramble", 2, 3);
+  });
+
+  it("the last letter and the end of the time in one tick give one result and the real score", async () => {
+    vi.useFakeTimers();
+    const { container } = open();
+    await flush();
+    // The last letter first, then the last second, before React renders.
+    press(..."gar");
+    act(() => vi.advanceTimersByTime(29000));
+    act(() => {
+      fireEvent.keyDown(document.body, { key: "e" });
+      vi.advanceTimersByTime(1000);
+    });
+    expect(container.querySelectorAll("[data-exercise-feedback]")).toHaveLength(1);
+    expect(container.querySelector('[data-exercise-feedback="right"]')).not.toBeNull();
+    expect(screen.queryByText(en.miniGames.timeUp)).toBeNull();
+    act(() => vi.advanceTimersByTime(5000));
+    expect(container.querySelectorAll("[data-exercise-feedback]")).toHaveLength(1);
+
+    // The last second first, then the last letter.
+    press("Enter");
+    press(..."pon");
+    act(() => vi.advanceTimersByTime(29000));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+      fireEvent.keyDown(document.body, { key: "t" });
+    });
+    expect(container.querySelectorAll("[data-exercise-feedback]")).toHaveLength(1);
+    expect(container.querySelector('[data-exercise-feedback="right"]')).not.toBeNull();
+    expect(screen.queryByText(en.miniGames.timeUp)).toBeNull();
+
+    press("Enter");
+    press(..."doucement");
+    press("Enter");
+    await flush();
+    expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
+    expect(submitMiniGameScore).toHaveBeenCalledWith("word_scramble", 3, 3);
+  });
+
+  it("Skip counts as wrong and shows the word", async () => {
+    const user = userEvent.setup();
+    const { container } = open();
+    await screen.findByRole("region", { name: "station" });
+    await user.keyboard("g");
+    await user.click(screen.getByRole("button", { name: en.miniGames.wordScramble.skip }));
+    expect(await screen.findByText(en.exercise.feedback.wrong)).toBeInTheDocument();
+    expect(screen.getByText(en.miniGames.skipped)).toBeInTheDocument();
+    expect(container.querySelector('del [lang="fr"]')).toHaveTextContent(/^g$/);
+    expect(screen.getByText("la gare").closest("ins")).not.toBeNull();
+    expect(screen.getByRole("region", { name: "station" })).toHaveFocus();
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+  });
+
+  it("ends with the score, the XP and each word, sent once", async () => {
+    const user = userEvent.setup();
+    open();
+    await playRound(user);
+    const end = await screen.findByRole("region", { name: en.exercise.end.title });
+    expect(within(end).getByRole("heading", { name: en.exercise.end.title })).toBeInTheDocument();
+    expect(within(end).getByText("2 of 3 right")).toBeInTheDocument();
+    expect(await within(end).findByText("+6 XP earned")).toBeInTheDocument();
+    expect(within(within(end).getByRole("list", { name: en.miniGames.results })).getAllByRole("listitem")).toHaveLength(3);
+    expect(end).toHaveFocus();
+    expect(screen.getByText("3 of 3")).toBeInTheDocument();
+    expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
+    expect(submitMiniGameScore).toHaveBeenCalledWith("word_scramble", 2, 3);
+  });
+
+  it("Again starts a new round in place", async () => {
+    const user = userEvent.setup();
+    open();
+    await playRound(user);
+    await screen.findByText("+6 XP earned");
+    await user.click(screen.getByRole("button", { name: en.exercise.end.again }));
+    const card = await screen.findByRole("region", { name: "station" });
+    expect(getRandomWords).toHaveBeenCalledTimes(2);
+    expect(card).toHaveFocus();
+    expect(screen.getByText("0 of 3")).toBeInTheDocument();
+    expect(within(card).getByRole("timer")).toHaveTextContent("30 s left");
+    expect(within(answer()).queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("leaving stops the timer", async () => {
+    vi.useFakeTimers();
+    const { unmount } = open();
+    await flush();
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.getByRole("timer")).toHaveTextContent("25 s left");
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    act(() => vi.advanceTimersByTime(60000));
+    expect(submitMiniGameScore).not.toHaveBeenCalled();
+  });
+
+  it("too few words says so with the way back; a failed load offers Retry", async () => {
+    const user = userEvent.setup();
+    getRandomWords.mockResolvedValueOnce(WORDS.slice(0, 2));
+    const first = open();
+    expect(await screen.findByText(en.miniGames.short)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: en.miniGames.back })).toHaveAttribute("href", "/mini-games");
+    first.unmount();
+
+    getRandomWords.mockRejectedValueOnce(new Error("offline"));
+    open();
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.miniGames.loadError);
+    await user.click(screen.getByRole("button", { name: en.common.retry }));
+    expect(await screen.findByRole("region", { name: "station" })).toHaveFocus();
+  });
+
+  it("speaks French with tu, with the same keys", async () => {
+    expect(keyPaths(fr.miniGames.wordScramble)).toEqual(keyPaths(en.miniGames.wordScramble));
+    expect(JSON.stringify(fr.miniGames.wordScramble)).not.toMatch(/\b(vous|votre|vos)\b/i);
+    await i18n.changeLanguage("fr");
+    open();
+    const card = await screen.findByRole("region", { name: "station" });
+    expect(within(card).getByText(fr.miniGames.wordScramble.prompt)).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: fr.miniGames.wordScramble.letters })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: fr.miniGames.wordScramble.skip })).toBeInTheDocument();
+    expect(screen.getByText("Lettre 1 sur 4, vide")).toBeInTheDocument();
+  });
+});

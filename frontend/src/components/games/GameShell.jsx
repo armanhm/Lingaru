@@ -28,8 +28,9 @@ const HUB = "/mini-games";
  * Focus, which every game relies on: never on the first load. After Again
  * (a new round) and after a Retry, once the round is playing, the card takes
  * focus once, as the button that had it is gone, unless focus is already
- * inside the card (a field with autoFocus wins). A Retry, or an Again, that
- * fails puts focus on the error line.
+ * inside the card (a field with autoFocus wins). An Again that finds too few
+ * words puts focus on that notice's card. A Retry, or an Again, that fails
+ * puts focus on the error line.
  */
 export function GameShell({ title, game, done, total, backTo = HUB, unavailable = false, children }) {
   const { t } = useTranslation();
@@ -51,6 +52,10 @@ export function GameShell({ title, game, done, total, backTo = HUB, unavailable 
       now.pending = false;
       const card = document.getElementById(FOCUS_SKIP_TARGET);
       if (!card?.contains(document.activeElement)) focusExerciseCard();
+    } else if (phase === "short") {
+      // The notice is a card too.
+      now.pending = false;
+      focusExerciseCard();
     } else if (phase === "error") {
       now.pending = false;
       messageRef.current?.focus();

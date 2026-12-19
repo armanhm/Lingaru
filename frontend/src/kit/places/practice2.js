@@ -1,4 +1,7 @@
 // The Practice 2 project's frames: the mini-games and exam pages on their page
 // patterns, joined with the other places' frames in PLACE_SCREENS (kitState).
 // Their fixtures are in fixtures/practice2.js. Later tasks add their frames here.
-export const PRACTICE2_SCREENS = [{ id: "practice2-mini-games", route: "/mini-games", learner: "fr" }];
+export const PRACTICE2_SCREENS = [
+  { id: "practice2-mini-games", route: "/mini-games", learner: "fr" },
+  { id: "practice2-word-scramble", route: "/mini-games/word-scramble", learner: "fr" },
+];

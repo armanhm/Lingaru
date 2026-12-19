@@ -1886,6 +1886,26 @@
       "speedRound": "Vitesse",
       "missingLetter": "Orthographe",
       "listening": "Écoute"
+    },
+    "wordScramble": {
+      "prompt": "Écris le mot français pour",
+      "article": "Article : <fr>{{article}}</fr>",
+      "answer": "Ta réponse",
+      "letters": "Lettres",
+      "empty": "Lettre {{place}} sur {{total}}, vide",
+      "takeBack": "Reprendre {{letter}}",
+      "skip": "Passer",
+      "clear": "Effacer",
+      "next": "Mot suivant"
+    },
+    "missingLetter": {
+      "prompt": "Complète les lettres qui manquent au mot français pour",
+      "article": "Article : <fr>{{article}}</fr>",
+      "blank": "Lettre {{place}} sur {{total}}",
+      "lives": "Vies : {{count}} sur {{max}}",
+      "skip": "Passer",
+      "clear": "Effacer",
+      "next": "Mot suivant"
     }
   },
   "chat": {
@@ -1985,7 +2005,8 @@
       "practice1-review": "Aujourd'hui, la révision",
       "ask-agents": "Demander, les agents",
       "ask-agent-run": "Demander, la session d'un agent",
-      "practice2-mini-games": "Mini-jeux, l'accueil"
+      "practice2-mini-games": "Mini-jeux, l'accueil",
+      "practice2-word-scramble": "Mini-jeux, Mots mélangés"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

@@ -156,14 +156,15 @@ export default function App({ sky = null }) {
           <Route path="practice/dictation" element={<Surface sky focus><Dictation /></Surface>} />
           <Route path="practice/pronunciation" element={<Surface sky focus><Pronunciation /></Surface>} />
           <Route path="grammar/drill/:sessionId" element={<Surface sky focus><GrammarDrill /></Surface>} />
+          {/* Practice 2's mini-games on the Exercise pattern. */}
+          <Route path="mini-games/word-scramble" element={<Surface sky focus><WordScramble /></Surface>} />
+          <Route path="mini-games/missing-letter" element={<Surface sky focus><MissingLetter /></Surface>} />
           {/* The rest keep the padded column inside the sheet: one plain
              Surface for the group. */}
           <Route element={<Surface><ColumnPage /></Surface>}>
-            <Route path="mini-games/word-scramble" element={<WordScramble />} />
             <Route path="mini-games/match-pairs" element={<MatchPairs />} />
             <Route path="mini-games/gender-snap" element={<GenderSnap />} />
             <Route path="mini-games/speed-round" element={<SpeedRound />} />
-            <Route path="mini-games/missing-letter" element={<MissingLetter />} />
             <Route path="mini-games/listening-challenge" element={<ListeningChallenge />} />
             <Route path="exam-prep" element={<ExamPrepHub />} />
             <Route path="exam-prep/:section" element={<ExamSection />} />

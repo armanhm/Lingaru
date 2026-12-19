@@ -182,8 +182,10 @@ WIDGETS = (
     ),
     (
         "grammar_topic",
-        'fiche de grammaire, config.slug requis (ex. "subjonctif-present")',
-        'a grammar sheet, config.slug required (e.g. "subjonctif-present")',
+        "fiche de grammaire pour « qu'est-ce que le subjonctif ? » ou « explique X », "
+        'config.slug du sujet requis (ex. "subjonctif-present")',
+        'a grammar sheet for "what is the present perfect?" or "explain X", '
+        'config.slug of the topic required (e.g. "subjonctif-present")',
     ),
     (
         "minigame",

@@ -85,3 +85,18 @@ def test_parts_hold_no_em_dash_and_no_emoji():
     for text in texts:
         assert "\u2014" not in text
         assert not EMOJI.search(text)
+
+
+@pytest.mark.parametrize(
+    ("language", "triggers"),
+    [("fr", ("qu'est-ce que", "explique")), ("en", ("what is", "explain"))],
+)
+def test_grammar_questions_route_to_the_grammar_sheet(language, triggers):
+    """Kept from the old FR routing table: "explain X" is not obvious from the key."""
+    line = next(
+        line
+        for line in AGENTIC_FOOTER[language].splitlines()
+        if line.startswith("- `grammar_topic`")
+    )
+    for trigger in triggers:
+        assert trigger in line.lower()

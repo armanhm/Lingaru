@@ -12,6 +12,10 @@ class GrammarCategorySerializer(serializers.ModelSerializer):
         fields = ("id", "name", "slug", "description", "icon", "order", "topic_count")
 
     def get_topic_count(self, obj):
+        # CategoryListView annotates the count, so the list is one query.
+        annotated = getattr(obj, "topic_count_annotated", None)
+        if annotated is not None:
+            return annotated
         return obj.topics.filter(is_active=True).count()
 
 

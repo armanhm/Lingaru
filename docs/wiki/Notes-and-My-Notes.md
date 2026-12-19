@@ -114,7 +114,7 @@ pytest apps/notes apps/my_notes
 
 ## Known gaps
 
-- The Our Notes list makes one `COUNT` query per note for `word_count` (`source="words.count"`) and is not paginated.
+- The Our Notes list is not paginated.
 - `generate-quiz` creates a new shared Lesson and Questions on every call, so repeated clicks accumulate quiz lessons under "Our Notes".
 - `_parse_quiz_json` does not catch a failed fallback parse or non-dict items. Those cases return 500 instead of the friendly error.
 - The "Our Notes" topic get-or-create is duplicated between `_get_or_create_our_notes_lesson` and `NoteGenerateQuizView`.

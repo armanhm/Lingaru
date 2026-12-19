@@ -136,5 +136,4 @@ There are no Celery tasks in this app. All synthesis and transcription run synch
 - Whisper uploads are always labelled `audio/webm`, whatever the actual container (for example `audio/mp4` from Safari).
 - Gemini TTS writes uncompressed WAV, and voice chat synthesises the full reply with no length cap.
 - The Gemini TTS model is a preview model, and its voice is not part of the `AudioClip` key.
-- `DictationStartView` uses `order_by("?")` (full random sort).
 - `services/**` tests (scoring, providers) are not collected by default (`pytest.ini` `testpaths = apps`).

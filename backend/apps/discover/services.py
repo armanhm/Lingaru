@@ -8,6 +8,7 @@ from typing import Optional
 from django.utils import timezone
 
 from apps.content.models import GrammarRule, Vocabulary
+from apps.core.sampling import random_row
 from apps.discover.models import DiscoverCard
 from services.llm.factory import create_llm_router
 from services.llm.prompts import get_system_prompt
@@ -23,7 +24,7 @@ def generate_word_card(language: str = "fr") -> Optional[DiscoverCard]:
     English word with the French translation as a hint; for FR
     learners (default) the title is the French word with the English
     translation as a hint."""
-    vocab = Vocabulary.objects.filter(language=language).order_by("?").first()
+    vocab = random_row(Vocabulary.objects.filter(language=language))
     if vocab is None:
         logger.warning(
             "No vocabulary items available for word card generation (language=%s).",
@@ -59,7 +60,7 @@ def generate_word_card(language: str = "fr") -> Optional[DiscoverCard]:
 def generate_grammar_card(language: str = "fr") -> Optional[DiscoverCard]:
     """Generate a Grammar Tip card from a random GrammarRule entry
     in the target language."""
-    rule = GrammarRule.objects.filter(language=language).order_by("?").first()
+    rule = random_row(GrammarRule.objects.filter(language=language))
     if rule is None:
         logger.warning(
             "No grammar rules available for grammar card generation (language=%s).",

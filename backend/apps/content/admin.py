@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.db.models import Exists, OuterRef
 from django.utils.html import format_html
 
 from .models import (
@@ -106,9 +107,17 @@ class LessonAdmin(admin.ModelAdmin):
         VideoLessonInline,
     ]
 
+    def get_queryset(self, request):
+        # has_video reads this flag instead of a query per row.
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(has_video_flag=Exists(VideoLesson.objects.filter(lesson=OuterRef("pk"))))
+        )
+
     @admin.display(description="Video", boolean=True)
     def has_video(self, obj):
-        return hasattr(obj, "video") and obj.video is not None
+        return obj.has_video_flag
 
 
 @admin.register(Vocabulary)

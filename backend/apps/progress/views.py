@@ -201,7 +201,11 @@ class LessonCompleteView(APIView):
             check_streak(request.user)
 
         # Find the next lesson in the same topic
-        next_lesson = lesson.topic.lessons.filter(order__gt=lesson.order).order_by("order").first()
+        next_lesson = (
+            Lesson.objects.filter(topic_id=lesson.topic_id, order__gt=lesson.order)
+            .order_by("order")
+            .first()
+        )
 
         return Response(
             {
@@ -228,7 +232,7 @@ class TopicProgressView(APIView):
         from apps.content.models import Topic
 
         try:
-            topic = Topic.objects.prefetch_related("lessons").get(pk=topic_id)
+            topic = Topic.objects.get(pk=topic_id)
         except Topic.DoesNotExist:
             return Response({"detail": "Topic not found."}, status=status.HTTP_404_NOT_FOUND)
 

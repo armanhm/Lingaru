@@ -6,6 +6,7 @@ from telegram.ext import ContextTypes
 
 from apps.bot.handlers.common import HTML, esc, italic
 from apps.content.models import Vocabulary
+from apps.core.sampling import random_row
 from services.tts.service import get_or_create_audio
 
 logger = logging.getLogger(__name__)
@@ -13,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 def get_random_vocabulary():
     """Return a random Vocabulary item, or None if the table is empty."""
-    item = Vocabulary.objects.order_by("?").first()
+    item = random_row(Vocabulary.objects.all())
     return item
 
 

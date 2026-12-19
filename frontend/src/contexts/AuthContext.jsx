@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import client from "../api/client";
 
 const AuthContext = createContext(null);
@@ -38,28 +38,48 @@ function detectTimezone(me, onSaved) {
   }
 }
 
+// Only the server refusing the session ends it. The client already tried a
+// refresh on 401, so a 401 (or 403) here means the tokens are no longer good.
+// Anything else (no network, a 5xx) keeps the tokens so a retry can succeed.
+function isAuthFailure(err) {
+  const status = err?.response?.status;
+  return status === 401 || status === 403;
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem("access_token")));
+  const [bootFailed, setBootFailed] = useState(false);
 
-  useEffect(() => {
-    const token = localStorage.getItem("access_token");
-    if (token) {
+  const loadMe = useCallback(
+    () =>
       client
         .get("/users/me/")
         .then((res) => {
           setUser(res.data);
           detectTimezone(res.data, (timezone) => setUser((u) => (u ? { ...u, timezone } : u)));
         })
-        .catch(() => {
-          localStorage.removeItem("access_token");
-          localStorage.removeItem("refresh_token");
+        .catch((err) => {
+          if (isAuthFailure(err)) {
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("refresh_token");
+          } else {
+            setBootFailed(true);
+          }
         })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, []);
+        .finally(() => setLoading(false)),
+    [],
+  );
+
+  useEffect(() => {
+    if (localStorage.getItem("access_token")) loadMe();
+  }, [loadMe]);
+
+  const retryBoot = () => {
+    setLoading(true);
+    setBootFailed(false);
+    return loadMe();
+  };
 
   const login = async (username, password) => {
     const response = await client.post("/users/login/", { username, password });
@@ -67,6 +87,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem("refresh_token", response.data.refresh);
     const userResponse = await client.get("/users/me/");
     setUser(userResponse.data);
+    setBootFailed(false);
     return userResponse.data;
   };
 
@@ -87,13 +108,14 @@ export function AuthProvider({ children }) {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     setUser(null);
+    setBootFailed(false);
   };
 
   const refreshUser = () =>
     client.get("/users/me/").then((res) => setUser(res.data));
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, bootFailed, retryBoot, login, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

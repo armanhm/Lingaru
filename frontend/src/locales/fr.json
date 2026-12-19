@@ -760,6 +760,7 @@
     "pendingBody": "Ton compte {{username}} a été créé. Un administrateur doit l'approuver avant que tu puisses te connecter.",
     "pendingEmail": "Nous enverrons une confirmation à {{email}} dès que ton accès sera activé.",
     "pendingNote": "Ceci est une version privée. Les inscriptions sont vérifiées à la main pour garder l'expérience ciblée.",
+    "unreachable": "Lingaru n'a pas pu joindre le serveur. Ta session est toujours ouverte.",
     "backToSignIn": "Retour à la connexion",
     "logout": "Se déconnecter"
   },

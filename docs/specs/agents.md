@@ -8,7 +8,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - the agent catalogue (`Agent`)
 - per-user run index (`AgentRun`)
 - gallery, detail, start and runs endpoints
-- the structured-blocks instruction appended to agent prompts (`prompts.py`)
+- the legacy structured-blocks marker and `strip_block_instruction` (`prompts.py`)
 - the seed commands
 
 **Out of scope:**
@@ -24,9 +24,9 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-4** For a user with `target_language == "en"`, the list and detail payloads substitute `name`, `tagline`, `description`, `best_for`, `capabilities`, `suggested_questions` with their `_en` counterparts when those are non-empty. Otherwise the FR values are returned.
 - **FR-5** `POST start/` creates a new `Conversation` owned by the caller (title `"<agent.name>, nouvelle session"`, `context="agent:<slug>"`) and an `AgentRun` linking user, agent and conversation. It returns 201.
 - **FR-6** `GET runs/` returns the caller's 20 most recent runs for that agent, each with the message count of its conversation, computed with a single aggregate query.
-- **FR-7** At chat time, an agent's prompt replaces the mode prompt: `system_prompt_en` for EN learners when non-empty, else `system_prompt` (see [assistant.md](assistant.md)).
-- **FR-8** `ensure_block_instruction(prompt)` appends `BLOCK_FENCE_INSTRUCTION` once. It is idempotent via the marker `<!-- structured-payloads:v1 -->`.
-- **FR-9** `seed_agents` upserts the 9 FR agents by slug and applies FR-8 to `system_prompt`. `--clear` deletes all agents first.
+- **FR-7** At chat time, an agent's persona replaces the mode prompt: `system_prompt_en` for EN learners when non-empty, else `system_prompt`. The block instruction is added at request time for FR and EN alike by `compose_system_prompt` (see [assistant.md](assistant.md) FR-6).
+- **FR-8** Agent rows store the persona only. `strip_block_instruction(prompt)` removes the legacy marker `<!-- structured-payloads:v1 -->` together with one of the two frozen wordings once written behind it, and keeps any text before and after it. A prompt whose text after the marker is not a known wording (edited by hand) is returned unchanged. Migration `0005` does the same to both prompt fields with its own frozen copy, and the composer applies it again as a guard.
+- **FR-9** `seed_agents` upserts the 9 FR agents by slug, personas only. `--clear` deletes all agents first.
 - **FR-10** `seed_agents_en` fills empty `_en` fields and `system_prompt_en` for known slugs. `--force` overwrites. Unknown slugs are reported and skipped.
 
 ## 3. Data model
@@ -84,7 +84,7 @@ Chat with an agent: `POST /api/assistant/chat/` with `agent_slug=<slug>` and `co
 - The catalogue is admin-managed (`/admin/agents/agent/`, with `order` and `is_active` editable from the list view).
 - An inactive agent is invisible to every endpoint and is ignored by chat (`agent_slug` resolves to nothing, so the mode prompt is used).
 - If `system_prompt_en` is empty, EN learners get the FR prompt (an intentional fallback per the multi-language design).
-- The blocks instruction marker (`structured-payloads:v1`) must be bumped together with a data migration when the instruction text changes (precedent: migration `0002_append_blocks_instruction`).
+- The block instruction lives in code (`apps/assistant/prompt_parts.py`), so changing its text needs no data migration.
 - Seeded catalogue (slug: mode / output_shape):
   - `grammar-coach`: grammar_explanation / structured
   - `writing-editor`: grammar_correction / structured
@@ -102,12 +102,14 @@ There are no Celery tasks. Management commands:
 
 | Command | Effect |
 |---|---|
-| `python manage.py seed_agents [--clear]` | Upsert the 9 FR agents and append the blocks instruction |
+| `python manage.py seed_agents [--clear]` | Upsert the 9 FR agents (personas only) |
 | `python manage.py seed_agents_en [--force]` | Backfill the EN display fields and `system_prompt_en` |
 
 Migrations:
 - `0002` appends the blocks instruction to existing `system_prompt`s. It is reversible: the reverse truncates at the marker.
 - `0003`/`0004` add the EN fields.
+- `0002` holds a frozen copy of the text it writes (it no longer imports app code).
+- `0005` removes the instruction `0002` and `seed_agents` stored, from `system_prompt` and `system_prompt_en` (#78): only the marker plus a known frozen wording, keeping admin text before and after it. Rows edited by hand are left untouched and their slugs printed. Reverse: appends the frozen FR instruction to every `system_prompt` without the marker; not a lossless round trip.
 
 ## 7. Dependencies
 
@@ -117,12 +119,10 @@ Migrations:
 
 ## 8. Deviations / open questions
 
-- `system_prompt_en` never receives `BLOCK_FENCE_INSTRUCTION` (neither `seed_agents_en` nor migration `0002` applies it), so EN agents do not emit content blocks.
 - `pages/AgentRun.jsx` does not render `Message.blocks`, so blocks emitted in agent runs are not shown on that page.
-- Some FR agent prompts (grammar-coach, exam-coach) also describe the legacy ` ```quiz ` format, which conflicts with the `quiz` block instruction appended below it.
+- The seeded personas no longer teach the legacy ` ```quiz ` fence (grammar-coach and exam-coach now ask for a `quiz` block). Rows already in a database keep the old wording until `seed_agents` runs again; the frontend still parses old ` ```quiz ` messages.
 - `Conversation.context = "agent:<slug>"` is read only by `assistant/corrections.py`, to keep agent runs out of the chat corrections. The agent is chosen per request from `agent_slug`, so a client could switch agents mid-conversation.
 - `Agent.mode` and `output_shape` have no backend effect (the frontend passes `mode` to chat; `output_shape` is display only).
 - The start-run conversation title is always French.
 - The `seed_agents` help text and docstring say "8" agents. The seed defines 9.
 - There are no view-level tests for list, detail and start.
-- The instruction text is baked into stored prompts instead of being composed at request time. Open question: should agent rows store only the persona?

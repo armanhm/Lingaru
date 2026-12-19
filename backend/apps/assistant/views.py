@@ -27,6 +27,7 @@ from .serializers import (
     ConversationDetailSerializer,
     ConversationListSerializer,
 )
+from .system_prompt import compose_system_prompt
 from .tasks import queue_check
 
 logger = logging.getLogger(__name__)
@@ -90,8 +91,7 @@ class ChatView(APIView):
         ).order_by("created_at")
         messages = [{"role": msg.role, "content": msg.content} for msg in prior_messages]
 
-        # Get system prompt, agent's prompt wins when one is supplied;
-        # otherwise fall back to the language+mode default.
+        # The active agent, if any. Its persona replaces the mode prompt.
         agent = None
         if agent_slug:
             try:
@@ -101,64 +101,42 @@ class ChatView(APIView):
             except Exception as exc:  # pragma: no cover, defensive
                 logger.warning("Agent lookup failed for slug=%s: %s", agent_slug, exc)
 
-        if agent:
-            # When the user is learning EN AND the agent has an EN prompt,
-            # use the EN one. Otherwise fall back to the agent's primary
-            # (FR) prompt. If even that is empty, use the mode default.
-            agent_prompt = (
-                agent.system_prompt_en
-                if request.user.target_language == "en" and agent.system_prompt_en
-                else agent.system_prompt
-            )
-            if agent_prompt:
-                system_prompt = agent_prompt
-            else:
-                system_prompt = get_system_prompt(request.user.target_language, mode)
-        else:
-            system_prompt = get_system_prompt(request.user.target_language, mode)
-
-        # Agentic mode users get an extra footer that documents the
-        # `action` and `feature_widget` block types so the LLM knows it
-        # can invoke features inline. Other modes don't see this, keeps
-        # the general/exam chat focused on pedagogy, not navigation.
-        if getattr(request.user, "mode", None) == "agentic":
-            from apps.assistant.agentic_prompt import append_agentic_footer
-
-            system_prompt = append_agentic_footer(system_prompt, request.user.target_language)
-
-        # RAG: retrieve relevant context for conversation mode
+        # RAG: retrieve the learner's document excerpts for conversation mode
         # (skipped when an agent is in charge, agents have their own focused brief).
-        rag_used = False
+        documents = None
         if mode == "conversation" and agent is None:
             try:
-                context = retrieve_context_for_query(
+                documents = retrieve_context_for_query(
                     user_id=request.user.id,
                     query=user_message,
                 )
-                if context:
-                    system_prompt = get_system_prompt(
-                        request.user.target_language, "rag_conversation"
-                    ).format(context=context)
-                    rag_used = True
             except Exception as exc:
-                logger.warning("RAG retrieval failed, using standard prompt: %s", exc)
+                # The type only: an embedding error can quote the query it was given.
+                logger.warning(
+                    "RAG retrieval failed, using standard prompt: %s", type(exc).__name__
+                )
+        rag_used = bool(documents)
 
-        # Memory layer (Phase B): prepend the user's LEARNER CONTEXT block.
-        # Placed AFTER the RAG block so that when RAG fires (which fully
-        # replaces system_prompt with the rag_conversation template) the
-        # memory context is preserved on top, not overwritten.
+        # Memory layer (Phase B): the user's LEARNER CONTEXT block.
         # The call-site try/except is a deliberate belt-and-suspenders
         # guard: assemble_user_context already swallows internally, but
         # "memory cannot break a chat turn" is a hard invariant pinned by
         # test_assembler_failure_does_not_break_chat. Gated on the flag.
+        learner_context = ""
         if is_memory_enabled():
             try:
                 learner_context = assemble_user_context(request.user)
             except Exception as exc:
                 logger.warning("assemble_user_context unexpectedly raised: %s", exc)
-                learner_context = ""
-            if learner_context:
-                system_prompt = f"{learner_context}\n\n{system_prompt}"
+
+        # One composer for every path, so no part can be dropped (#78).
+        system_prompt = compose_system_prompt(
+            request.user,
+            mode=mode,
+            agent=agent,
+            documents=documents,
+            learner_context=learner_context,
+        )
 
         # Call LLM
         try:
@@ -408,14 +386,10 @@ class VoiceChatView(APIView):
         ).order_by("created_at")
         messages = [{"role": msg.role, "content": msg.content} for msg in prior_messages]
 
-        system_prompt = get_system_prompt(request.user.target_language, mode)
-
-        # Agentic mode: same footer the text chat gets, so spoken requests
-        # like "hey show me the news" can invoke widgets too.
-        if getattr(request.user, "mode", None) == "agentic":
-            from apps.assistant.agentic_prompt import append_agentic_footer
-
-            system_prompt = append_agentic_footer(system_prompt, request.user.target_language)
+        # Same composer as the text chat, so spoken requests like "show me
+        # the news" can invoke widgets too. Voice has no agent, documents or
+        # learner context.
+        system_prompt = compose_system_prompt(request.user, mode=mode)
 
         # 2. LLM: generate response
         try:

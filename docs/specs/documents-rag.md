@@ -9,8 +9,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - `backend/services/rag/`: text extraction, chunking, Gemini embeddings, similarity ranking, context retrieval for chat.
 
 **Out of scope:**
-- How `ChatView` injects the context ([assistant.md](assistant.md) FR-6 step 4).
-- The `rag_conversation` prompt text ([llm-layer.md](llm-layer.md)).
+- How `ChatView` injects the context ([assistant.md](assistant.md) FR-6 part 4, `documents_section` in `apps/assistant/prompt_parts.py`).
 
 ## 2. Requirements
 
@@ -115,7 +114,6 @@ In `config/settings/local.py`, `CELERY_TASK_ALWAYS_EAGER=True`, so the task runs
 - Retrieval loads every chunk embedding of the user into Python and computes cosine similarity in pure Python on each eligible chat turn. Open question: move to pgvector with an ANN index.
 - Every eligible chat turn makes a query-embedding API call, including trivial messages.
 - `RAG_MIN_SIMILARITY=0.3` is permissive for this embedding model. Up to about 10k chars of context may be added to most turns.
-- The RAG prompt replaces the composed system prompt, dropping the agentic footer ([assistant.md](assistant.md)).
 - Non-UTF-8 text files fail processing. `processing_error` holds raw exception text rather than a user-facing message.
 - Deleting a `Document` does not delete the stored file.
 - When the Celery broker is unavailable, upload latency includes the broker connection retries before the synchronous fallback runs.

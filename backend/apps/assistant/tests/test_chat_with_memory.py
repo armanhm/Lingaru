@@ -179,10 +179,10 @@ def test_assembler_failure_does_not_break_chat(authed_client, user):
 @pytest.mark.django_db
 @override_settings(LINGARU_MEMORY_ENABLED=True)
 def test_memory_context_survives_rag_template_replacement(authed_client, user):
-    """Regression: when RAG fires it fully replaces system_prompt with the
-    rag_conversation template; an earlier-prepended LEARNER CONTEXT block
-    must NOT be wiped. We assert the chat router sees both the RAG context
-    and the LEARNER CONTEXT in the same system_prompt."""
+    """Regression: when RAG fired it used to replace system_prompt with a
+    template, and the LEARNER CONTEXT block must NOT be wiped. We assert the
+    chat router sees both the RAG context and the LEARNER CONTEXT in the
+    same system_prompt (both are parts of the composed prompt since #78)."""
     MemoryNote.objects.create(user=user, content="Prepping for TCF June 15", category="goal")
 
     fake_chat_router = mock.Mock()

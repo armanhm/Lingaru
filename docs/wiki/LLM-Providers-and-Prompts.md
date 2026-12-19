@@ -126,7 +126,6 @@ Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnrea
 | `conversation` | Default tutor (FR: patient B1-B2 tutor; EN: "Claire") | prose | `ChatView`, `VoiceChatView`, bot |
 | `grammar_correction` | Correct a text and list errors | prose | `ChatView` |
 | `grammar_explanation` | Explain a grammar point (under 200 words) | prose | `ChatView`, agents with that mode |
-| `rag_conversation` | Conversation prompt plus a `{context}` slot for document excerpts | prose | `ChatView` when RAG finds context |
 | `image_query` | Read text in an image, translate it, explain it | prose | `ImageQueryView`, bot |
 | `roleplay_*` (10) | hotel, airport, bank, school, job_interview, restaurant, doctor, market, train, pharmacy | prose, in character | `ChatView` |
 | `exam_ee_grading` | Writing exam grader, score /20 | strict JSON | `apps/exam_prep/tasks.py` |
@@ -141,7 +140,7 @@ Other prompt sources outside this file:
 |---|---|---|
 | Agent personas | `Agent.system_prompt` / `system_prompt_en` (DB, seeded) | [Agents](Agents.md) |
 | Structured-blocks instruction | `apps/agents/prompts.py` | [Agentic Blocks](Agentic-Blocks.md) |
-| Agentic-mode footer | `apps/assistant/agentic_prompt.py` | [Agentic Blocks](Agentic-Blocks.md) |
+| Block instruction, documents section, agentic-mode footer | `apps/assistant/prompt_parts.py`, composed by `apps/assistant/system_prompt.py` | [Agentic Blocks](Agentic-Blocks.md) |
 | Learner context block | built by `services/memory/context.py` | [Memory](Memory.md) |
 | Memory extractor | `services/memory/prompts.py` | [Memory](Memory.md) |
 | Dictionary lookup and conjugation | `apps/dictionary/views.py` | Dictionary |

@@ -172,8 +172,12 @@ class NoteAddToSrsView(APIView):
                 )
             )
             new_ids = vocab_ids - carded
+            # A concurrent add-to-SRS for the same words may insert a card
+            # after the lookup above; skip it rather than fail on the
+            # unique (user, vocabulary) constraint.
             SRSCard.objects.bulk_create(
-                [SRSCard(user=request.user, vocabulary_id=pk) for pk in sorted(new_ids)]
+                [SRSCard(user=request.user, vocabulary_id=pk) for pk in sorted(new_ids)],
+                ignore_conflicts=True,
             )
             created_count = len(new_ids)
             existing_count = len(note_words) - created_count

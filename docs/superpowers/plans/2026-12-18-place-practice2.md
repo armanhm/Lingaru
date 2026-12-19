@@ -14,11 +14,11 @@
 - #110: `SpeedRound` sends a stale score when its timer runs out (the interval's closure reads the starting `score`), and `SpeedRound` and `WordScramble` run timer side effects inside `setTimeLeft` updaters (they run twice under StrictMode). Task 3 (`useCountdown`), Task 5 and Task 6.
 - #113: `WordScramble`'s letter tiles, answer slots and buttons have `tabIndex={-1}`, so a keyboard cannot reach them. Task 5. The low-contrast `text-surface-400/300` captions on the ten pages go with their old markup.
 
-All paths below are relative to the worktree `/Users/arman/PycharmProjects/Lingaru/.claude/worktrees/p2` (branch `design/practice2`, from main `a8d0c00`). Every command runs in `frontend/` unless it says otherwise. `frontend/node_modules` is a symlink: keep it, never reinstall over it. Do not push. Do not start dev servers except the kit for screenshots (`BROWSER=none`).
+All paths below are relative to the worktree `/Users/arman/PycharmProjects/Lingaru/.claude/worktrees/p2` (branch `place/practice2`, from main `75c51f7`). Every command runs in `frontend/` unless it says otherwise. `frontend/node_modules` is a symlink: keep it, never reinstall over it. Do not push. Do not start dev servers except the kit for screenshots (`BROWSER=none`).
 
 ## Owner questions
 
-The plan is written with the recommended answer to each; it can proceed as written if the owner agrees.
+The owner approved all five recommendations on 2026-12-19; the plan is written with them.
 
 1. **Game timers.** Word scramble (30 s per word), Speed round (45 s per game, after a 3, 2, 1 count-in) and Match pairs (a 3 s look at the cards, then a running clock) keep their timers, their lengths and the Settings that change them. *Recommendation:* keep all of them as they are; show the time as a quiet text count ("23 s left") with a thin bar in the card instead of the coloured ring, announce "10 seconds left" once to screen readers, and do not pause when the tab is hidden (as today). The Settings already let a learner lengthen each timer, which is what WCAG 2.2.1 asks of a timed game.
 2. **The games' own looks.** Today each game has its own gradients, colours and headlines ("Perfect memory!"). *Recommendation:* all six sit in the same glass Exercise card with the same bar and end, and each keeps its board and its mechanic: letter tiles (Word scramble), flip cards (Match pairs, the flip turns off under reduced motion), the swipe card (Gender snap), the blanks (Missing letter), the big listen button (Listening). Dropped: the pink and blue gender colours (the words "la, feminine" and "le, masculine" carry it), the gradients, the headlines, confetti and the per-word "+2 XP" promise (the real XP comes from the server at the end and shows there).

@@ -4,8 +4,9 @@ prompt on every text-chat turn. Read-only.
 Resilience: error handling lives in TWO places, intentionally:
 
 1. The section loop in `_database_sections` (and the profile line in
-   `assemble_user_context`) wraps each `_fetch_*` call in try/except. This is the load-bearing layer: a failing section is
-   logged at WARNING and skipped, the rest of the context still renders.
+   `assemble_user_context`) wraps each `_fetch_*` call in try/except.
+   This is the load-bearing layer: a failing section is logged at
+   WARNING and skipped, the rest of the context still renders.
 2. The outer try/except in `assemble_user_context` catches anything that
    blows up outside the section loop (e.g. user object mid-deletion).
    Logged at ERROR, returns "".
@@ -17,9 +18,10 @@ section-level errors.
 
 Cache (#87): the sections read from the database are cached per user and
 language for CONTEXT_CACHE_SECONDS, under a version that every note and
-mistake write bumps (apps.memory.signals), so a new note shows on the next
-turn. The profile line reads only the user row already in hand and is rebuilt
-on every call. Lessons, mock exams, reviews and grammar mastery may lag by up
+mistake write bumps while memory is on (apps.memory.signals; not the rows
+an account deletion removes), so a new note shows on the next turn. The
+profile line reads only the user row already in hand and is rebuilt on
+every call. Lessons, mock exams, reviews and grammar mastery may lag by up
 to a minute. A cache outage falls back to building the block.
 """
 

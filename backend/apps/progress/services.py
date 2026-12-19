@@ -45,11 +45,15 @@ def get_due_cards(user, limit: int = 20):
 
 # A flashcard review earns its XP once per card per day; the award is the review log (#87).
 SRS_REVIEW_ACTIVITY = "srs_review"
+# Reads back the key srs_review_source_id writes: change both together.
 _SRS_REVIEW_SOURCE = re.compile(r"srs_card_(\d+)_\d{4}-\d{2}-\d{2}")
 
 
 def srs_review_source_id(card_id: int, day: date) -> str:
-    """The XP award's idempotency key for a review of a card on a day."""
+    """The XP award's idempotency key for a review of a card on a day.
+
+    _SRS_REVIEW_SOURCE parses it back in srs_reviews_since: keep them in step.
+    """
     return f"srs_card_{card_id}_{day.isoformat()}"
 
 

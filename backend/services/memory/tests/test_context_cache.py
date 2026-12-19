@@ -22,6 +22,12 @@ User = get_user_model()
 COLD_QUERIES = 6
 
 
+@pytest.fixture(autouse=True)
+def memory_on(settings):
+    """Note and mistake writes bump the version only while memory is on."""
+    settings.LINGARU_MEMORY_ENABLED = True
+
+
 @pytest.fixture
 def learner(db):
     user = User.objects.create_user(

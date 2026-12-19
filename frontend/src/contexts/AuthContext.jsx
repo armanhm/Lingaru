@@ -38,6 +38,24 @@ function detectTimezone(me, onSaved) {
   }
 }
 
+const SESSION_OWNER = "lingaru:session-owner";
+
+// sessionStorage holds per-learner state (exam and grammar session payloads,
+// the resume link). It records whose it is: when a different learner signs in
+// on the same tab it is cleared first, while the same learner signing back in
+// after an expiry keeps it. Unowned storage (no record yet) is kept and
+// claimed. Silent when storage is unavailable.
+function claimSessionStorage(me) {
+  if (me?.id == null) return;
+  try {
+    const owner = sessionStorage.getItem(SESSION_OWNER);
+    if (owner !== null && owner !== String(me.id)) sessionStorage.clear();
+    sessionStorage.setItem(SESSION_OWNER, String(me.id));
+  } catch {
+    // storage unavailable: nothing to claim
+  }
+}
+
 // Only the server refusing the session ends it. The client already tried a
 // refresh on 401, so a 401 (or 403) here means the tokens are no longer good.
 // Anything else (no network, a 5xx) keeps the tokens so a retry can succeed.
@@ -59,6 +77,7 @@ export function AuthProvider({ children }) {
       client
         .get("/users/me/")
         .then((res) => {
+          claimSessionStorage(res.data);
           setUser(res.data);
           setBootFailed(false);
           detectTimezone(res.data, (timezone) => setUser((u) => (u ? { ...u, timezone } : u)));
@@ -107,6 +126,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem("access_token", response.data.access);
     localStorage.setItem("refresh_token", response.data.refresh);
     const userResponse = await client.get("/users/me/");
+    claimSessionStorage(userResponse.data);
     setUser(userResponse.data);
     setBootFailed(false);
     return userResponse.data;

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
+import { returnPath } from "../lib/returnPath";
 import { AuthPanel, AuthLink } from "../components/auth/AuthPanel";
 import { AUTH_ERROR_ID } from "../components/auth/authIds";
 import { SettingsRow, SETTINGS_FIELD } from "../components/patterns/settings";
@@ -16,6 +17,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -23,7 +25,11 @@ export default function Login() {
     setLoading(true);
     try {
       await login(username, password);
-      navigate("/");
+      // Back to the page the learner asked for, when it is safe: the router
+      // state from ProtectedRoute first, then ?next from the client's forced
+      // sign-out (api/client.js).
+      const next = new URLSearchParams(location.search).get("next");
+      navigate(returnPath(location.state?.from ?? next), { replace: true });
     } catch (err) {
       // Surface the server's message when it's specific (e.g. account
       // pending approval), otherwise fall back to a generic line. A string

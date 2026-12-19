@@ -5,11 +5,13 @@ tied to one request (a 4xx such as a safety block, a reply with no audio) falls
 back for that request only: the cooldown is shared by every learner."""
 
 import logging
+from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
 from django.core.cache import cache
+from django.utils import timezone
 from google.genai import errors
 
 from apps.media.models import AudioClip
@@ -158,3 +160,37 @@ def test_request_errors_fall_back_once_without_a_cooldown(providers, error):
     get_or_create_audio("Merci", language="fr")
 
     assert gemini.return_value.synthesize.call_count == 2
+
+
+@pytest.mark.django_db
+def test_during_the_cooldown_a_cached_gemini_clip_is_still_served(providers):
+    gemini, gtts = providers
+    cached = AudioClip.objects.create(
+        text_content="Salut", audio_file="audio/s.wav", language="fr", provider="gemini_tts"
+    )
+    AudioClip.objects.filter(pk=cached.pk).update(last_used_at=timezone.now() - timedelta(days=40))
+    cache.set(GEMINI_COOLDOWN_KEY, True, 60)
+
+    clip = get_or_create_audio("Salut", language="fr")
+
+    assert clip.pk == cached.pk
+    assert AudioClip.objects.count() == 1
+    gemini.assert_not_called()
+    gtts.assert_not_called()
+    clip.refresh_from_db()
+    assert timezone.now() - clip.last_used_at < timedelta(minutes=1)
+
+
+@pytest.mark.django_db
+def test_during_the_cooldown_the_gemini_clip_wins_over_the_gtts_one(providers):
+    gemini, gtts = providers
+    AudioClip.objects.create(
+        text_content="Salut", audio_file="audio/s.mp3", language="fr", provider="gtts"
+    )
+    preferred = AudioClip.objects.create(
+        text_content="Salut", audio_file="audio/s.wav", language="fr", provider="gemini_tts"
+    )
+    cache.set(GEMINI_COOLDOWN_KEY, True, 60)
+
+    assert get_or_create_audio("Salut", language="fr").pk == preferred.pk
+    gtts.assert_not_called()

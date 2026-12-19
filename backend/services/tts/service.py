@@ -128,7 +128,8 @@ def get_or_create_audio(text: str, language: str) -> AudioClip:
 
     After a provider-side Gemini failure (quota, rate limit, timeout,
     connection, 5xx) the service skips Gemini for TTS_GEMINI_COOLDOWN_SECONDS
-    and serves or makes the gTTS clip instead, so a spent quota or a slow API
+    without calling it: a cached clip of either voice is served (the Gemini
+    one first) and a new one is made with gTTS, so a spent quota or a slow API
     does not cost every play a failing call. Any other Gemini error falls back
     to gTTS for that request only.
 
@@ -143,12 +144,26 @@ def get_or_create_audio(text: str, language: str) -> AudioClip:
     if len(clean_text) > settings.TTS_MAX_CHARS:
         raise TTSTextTooLong(len(clean_text), settings.TTS_MAX_CHARS)
 
-    # During a Gemini cooldown the gTTS clip is the one to serve or make.
-    use_gemini = bool(settings.GEMINI_API_KEY) and not _gemini_cooling_down()
-    preferred = "gemini_tts" if use_gemini else "gtts"
-    clip = AudioClip.objects.filter(
-        cache_key=clip_cache_key(clean_text, language, preferred)
-    ).first()
+    has_gemini = bool(settings.GEMINI_API_KEY)
+    use_gemini = has_gemini and not _gemini_cooling_down()
+    if use_gemini:
+        clip = AudioClip.objects.filter(
+            cache_key=clip_cache_key(clean_text, language, "gemini_tts")
+        ).first()
+    elif has_gemini:
+        # Cooling down: serve a cached clip of either voice, the Gemini one
+        # first; only a phrase with neither is made, with gTTS.
+        keys = {
+            clip_cache_key(clean_text, language, provider): provider
+            for provider in ("gemini_tts", "gtts")
+        }
+        found = list(AudioClip.objects.filter(cache_key__in=keys))
+        found.sort(key=lambda c: keys[c.cache_key] != "gemini_tts")
+        clip = found[0] if found else None
+    else:
+        clip = AudioClip.objects.filter(
+            cache_key=clip_cache_key(clean_text, language, "gtts")
+        ).first()
     if clip:
         _mark_used(clip)
         logger.debug(

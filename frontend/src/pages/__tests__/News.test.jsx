@@ -68,7 +68,7 @@ describe("News front page", () => {
     renderPage();
     await screen.findByText("Première");
     await userEvent.click(screen.getByRole("button", { name: /new article/i }));
-    await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.stringMatching(/Could not write/), "error"));
+    await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.stringMatching(/No new articles from the sources/), "error"));
   });
 
   it("says so when there are no articles", async () => {

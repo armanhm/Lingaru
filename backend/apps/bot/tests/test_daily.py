@@ -8,18 +8,12 @@ from django.utils import timezone
 from apps.bot.handlers.daily import _get_due_card_list, _get_user_by_telegram_id, daily_command
 from apps.content.models import Lesson, Topic, Vocabulary
 from apps.progress.models import SRSCard
-
-User = get_user_model()
+from tests.factories import UserFactory
 
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user(
-        username="botdaily",
-        email="daily@example.com",
-        password="testpass123!",
-        telegram_id=12345,
-    )
+    return UserFactory(telegram_id=12345)
 
 
 @pytest.fixture

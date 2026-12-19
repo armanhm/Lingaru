@@ -169,7 +169,6 @@ The endpoint returns 503 if no card was produced.
 - `news_fetcher` (fetch, rewrite, save) has no direct unit tests.
 - Generation (`generate-more`, `news/generate`) runs synchronously in the request rather than as a background job.
 - The news topic list is defined in four places (`models.py`, `services.py`, `news_fetcher.py`, `sources.py`).
-- The LLM `trivia_generator` prompts in `services/llm/prompts.py` are unused leftovers.
 - `TriviaTemplate` is not registered in Django admin.
 
 Related: [Telegram Bot](Telegram-Bot.md) (`/news`), [Content Data Pipeline](Content-Data-Pipeline.md).

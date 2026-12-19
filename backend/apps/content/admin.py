@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.db.models import Exists, OuterRef
 from django.utils.html import format_html
 
 from .models import (
@@ -17,14 +18,14 @@ from .models import (
 class LessonInline(admin.TabularInline):
     model = Lesson
     extra = 1
-    fields = ("title", "type", "order", "difficulty")
+    fields = ("title", "type", "language", "order", "difficulty")
     ordering = ("order",)
 
 
 @admin.register(Topic)
 class TopicAdmin(admin.ModelAdmin):
-    list_display = ("name_fr", "name_en", "order", "difficulty_level")
-    list_filter = ("difficulty_level",)
+    list_display = ("name_fr", "name_en", "language", "order", "difficulty_level")
+    list_filter = ("language", "difficulty_level")
     search_fields = ("name_fr", "name_en", "description")
     ordering = ("order",)
     inlines = [LessonInline]
@@ -33,13 +34,21 @@ class TopicAdmin(admin.ModelAdmin):
 class VocabularyInline(admin.TabularInline):
     model = Vocabulary
     extra = 1
-    fields = ("french", "english", "pronunciation", "gender", "part_of_speech", "example_sentence")
+    fields = (
+        "french",
+        "english",
+        "language",
+        "pronunciation",
+        "gender",
+        "part_of_speech",
+        "example_sentence",
+    )
 
 
 class GrammarRuleInline(admin.StackedInline):
     model = GrammarRule
     extra = 0
-    fields = ("title", "explanation", "formula", "examples", "exceptions")
+    fields = ("title", "language", "explanation", "formula", "examples", "exceptions")
 
 
 class ReadingTextInline(admin.StackedInline):
@@ -47,6 +56,7 @@ class ReadingTextInline(admin.StackedInline):
     extra = 0
     fields = (
         "title",
+        "language",
         "content_fr",
         "content_en",
         "vocabulary_highlights",
@@ -57,13 +67,21 @@ class ReadingTextInline(admin.StackedInline):
 class QuestionInline(admin.TabularInline):
     model = Question
     extra = 1
-    fields = ("type", "prompt", "correct_answer", "wrong_answers", "difficulty")
+    fields = ("type", "language", "prompt", "correct_answer", "wrong_answers", "difficulty")
 
 
 class VideoLessonInline(admin.StackedInline):
     model = VideoLesson
     extra = 0
-    fields = ("youtube_url", "status", "title", "transcript_fr", "transcript_en", "error_message")
+    fields = (
+        "youtube_url",
+        "language",
+        "status",
+        "title",
+        "transcript_fr",
+        "transcript_en",
+        "error_message",
+    )
     readonly_fields = (
         "status",
         "title",
@@ -77,8 +95,8 @@ class VideoLessonInline(admin.StackedInline):
 
 @admin.register(Lesson)
 class LessonAdmin(admin.ModelAdmin):
-    list_display = ("title", "topic", "type", "order", "difficulty", "has_video")
-    list_filter = ("type", "difficulty", "topic")
+    list_display = ("title", "topic", "language", "type", "order", "difficulty", "has_video")
+    list_filter = ("language", "type", "difficulty", "topic")
     search_fields = ("title",)
     ordering = ("topic__order", "order")
     inlines = [
@@ -89,34 +107,44 @@ class LessonAdmin(admin.ModelAdmin):
         VideoLessonInline,
     ]
 
+    def get_queryset(self, request):
+        # has_video reads this flag instead of a query per row.
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(has_video_flag=Exists(VideoLesson.objects.filter(lesson=OuterRef("pk"))))
+        )
+
     @admin.display(description="Video", boolean=True)
     def has_video(self, obj):
-        return hasattr(obj, "video") and obj.video is not None
+        return obj.has_video_flag
 
 
 @admin.register(Vocabulary)
 class VocabularyAdmin(admin.ModelAdmin):
-    list_display = ("french", "english", "gender", "part_of_speech", "lesson")
-    list_filter = ("gender", "part_of_speech")
+    list_display = ("french", "english", "language", "gender", "part_of_speech", "lesson")
+    list_filter = ("language", "gender", "part_of_speech")
     search_fields = ("french", "english")
 
 
 @admin.register(GrammarRule)
 class GrammarRuleAdmin(admin.ModelAdmin):
-    list_display = ("title", "lesson")
+    list_display = ("title", "lesson", "language")
+    list_filter = ("language",)
     search_fields = ("title", "explanation")
 
 
 @admin.register(ReadingText)
 class ReadingTextAdmin(admin.ModelAdmin):
-    list_display = ("title", "lesson")
+    list_display = ("title", "lesson", "language")
+    list_filter = ("language",)
     search_fields = ("title", "content_fr", "content_en")
 
 
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ("prompt_short", "type", "difficulty", "lesson")
-    list_filter = ("type", "difficulty")
+    list_display = ("prompt_short", "type", "language", "difficulty", "lesson")
+    list_filter = ("language", "type", "difficulty")
     search_fields = ("prompt", "correct_answer")
 
     @admin.display(description="Prompt")
@@ -138,8 +166,8 @@ class VideoExpressionInline(admin.TabularInline):
 
 @admin.register(VideoLesson)
 class VideoLessonAdmin(admin.ModelAdmin):
-    list_display = ("lesson", "title", "status", "youtube_preview", "created_at")
-    list_filter = ("status",)
+    list_display = ("lesson", "title", "language", "status", "youtube_preview", "created_at")
+    list_filter = ("language", "status")
     search_fields = ("lesson__title", "title", "youtube_url")
     readonly_fields = (
         "youtube_id",
@@ -156,6 +184,7 @@ class VideoLessonAdmin(admin.ModelAdmin):
     )
     fields = (
         "lesson",
+        "language",
         "youtube_url",
         "youtube_preview",
         "youtube_id",

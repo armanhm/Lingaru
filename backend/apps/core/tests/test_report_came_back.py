@@ -14,17 +14,6 @@ UTC = dt_tz.utc
 NOW = datetime(2026, 12, 2, 12, 0, tzinfo=UTC)  # a Wednesday; its Monday is 2026-11-30
 
 
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="cb",
-        email="cb@example.com",
-        password="pw12345!x",
-        target_language="fr",
-        timezone="Europe/Paris",
-    )
-
-
 def _point(kind="word", slug="maison"):
     return MapPoint.objects.create(
         kind=kind, key=f"{kind}:{slug}", label_fr=slug, label_en="", cefr_level="A1"

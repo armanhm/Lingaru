@@ -5,13 +5,6 @@ from django.db import IntegrityError, transaction
 from apps.core.models import Attempt, MapPoint
 
 
-@pytest.fixture
-def user(db):
-    return get_user_model().objects.create_user(
-        username="core_u", email="core_u@example.com", password="pw12345!x"
-    )
-
-
 @pytest.mark.django_db
 def test_map_point_key_is_unique():
     MapPoint.objects.create(kind="word", key="word:maison", label_fr="maison")

@@ -258,5 +258,5 @@ No Celery tasks. Management commands:
 | D-9 | `ConjugationListView` parses every conjugation prompt on each request. |
 | D-10 | Non-numeric or negative `limit` on `srs/due/` produces a server error. |
 | D-11 | Missing composite indexes: `SRSCard(user, next_review_at)`, `MistakeEntry(user, created_at)`, `MistakeEntry(user, reviewed)`. |
-| D-12 | `get_or_create_card` and `LessonCompletionSerializer` are unused. |
+| D-12 | `get_or_create_card` is unused (left to the shared SM-2 module work, #98). |
 | D-13 | README endpoint table omits `lessons/{id}/complete/` and `topics/{id}/`. |

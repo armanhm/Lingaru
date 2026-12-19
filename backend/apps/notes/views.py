@@ -3,6 +3,7 @@ import logging
 import re
 
 from django.db import transaction
+from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
@@ -19,8 +20,8 @@ from .serializers import NoteDetailSerializer, NoteListSerializer
 logger = logging.getLogger(__name__)
 
 
-def _get_or_create_our_notes_lesson() -> Lesson:
-    """Return the shared Lesson used as a container for note-imported Vocabulary."""
+def _get_or_create_our_notes_topic() -> Topic:
+    """Return the shared Topic that holds every lesson built from Our Notes."""
     topic, _ = Topic.objects.get_or_create(
         name_en=OUR_NOTES_TOPIC_NAME,
         language="en",
@@ -32,6 +33,12 @@ def _get_or_create_our_notes_lesson() -> Lesson:
             "difficulty_level": 1,
         },
     )
+    return topic
+
+
+def _get_or_create_our_notes_lesson() -> Lesson:
+    """Return the shared Lesson used as a container for note-imported Vocabulary."""
+    topic = _get_or_create_our_notes_topic()
     lesson, _ = Lesson.objects.get_or_create(
         title=OUR_NOTES_LESSON_TITLE,
         language="en",
@@ -55,7 +62,7 @@ class NoteListView(generics.ListAPIView):
         return Note.objects.filter(
             language=self.request.user.target_language,
             is_active=True,
-        )
+        ).annotate(word_count=Count("words"))
 
 
 class NoteDetailView(generics.RetrieveAPIView):
@@ -138,28 +145,48 @@ class NoteAddToSrsView(APIView):
         )
 
         lesson = _get_or_create_our_notes_lesson()
-        created_count = 0
-        existing_count = 0
+        note_words = list(note.words.all())
 
         with transaction.atomic():
-            for nw in note.words.all():
-                vocab, _ = Vocabulary.objects.get_or_create(
-                    english=nw.word,
-                    french=nw.word,
-                    language="en",
-                    lesson=lesson,
-                    defaults={
-                        "example_sentence": nw.example or "",
-                    },
+            # Bulk version of a Vocabulary get_or_create plus an SRSCard
+            # get_or_create per word: a constant number of queries.
+            names = {nw.word for nw in note_words}
+            vocab_by_word = {}
+            for vocab in Vocabulary.objects.filter(
+                english__in=names, language="en", lesson=lesson
+            ).order_by("pk"):
+                if vocab.french == vocab.english:
+                    vocab_by_word.setdefault(vocab.english, vocab)
+            new_vocab = []
+            for nw in note_words:
+                if nw.word not in vocab_by_word:
+                    vocab = Vocabulary(
+                        english=nw.word,
+                        french=nw.word,
+                        language="en",
+                        lesson=lesson,
+                        example_sentence=nw.example or "",
+                    )
+                    vocab_by_word[nw.word] = vocab
+                    new_vocab.append(vocab)
+            Vocabulary.objects.bulk_create(new_vocab)
+
+            vocab_ids = {vocab.pk for vocab in vocab_by_word.values()}
+            carded = set(
+                SRSCard.objects.filter(user=request.user, vocabulary_id__in=vocab_ids).values_list(
+                    "vocabulary_id", flat=True
                 )
-                _, was_created = SRSCard.objects.get_or_create(
-                    user=request.user,
-                    vocabulary=vocab,
-                )
-                if was_created:
-                    created_count += 1
-                else:
-                    existing_count += 1
+            )
+            new_ids = vocab_ids - carded
+            # A concurrent add-to-SRS for the same words may insert a card
+            # after the lookup above; skip it rather than fail on the
+            # unique (user, vocabulary) constraint.
+            SRSCard.objects.bulk_create(
+                [SRSCard(user=request.user, vocabulary_id=pk) for pk in sorted(new_ids)],
+                ignore_conflicts=True,
+            )
+            created_count = len(new_ids)
+            existing_count = len(note_words) - created_count
 
         return Response({"created": created_count, "existing": existing_count})
 
@@ -229,17 +256,7 @@ class NoteGenerateQuizView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
-        topic, _ = Topic.objects.get_or_create(
-            name_en=OUR_NOTES_TOPIC_NAME,
-            language="en",
-            defaults={
-                "name_fr": OUR_NOTES_TOPIC_NAME,
-                "description": "Vocabulary imported from Our Notes.",
-                "icon": "",
-                "order": 9999,
-                "difficulty_level": 1,
-            },
-        )
+        topic = _get_or_create_our_notes_topic()
 
         with transaction.atomic():
             lesson = Lesson.objects.create(

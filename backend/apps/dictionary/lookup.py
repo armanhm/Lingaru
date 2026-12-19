@@ -6,67 +6,15 @@ Shared by the Dictionary and Conjugator pages and by the follow-up tools.
 from apps.dictionary.cache import cached_or_call
 from apps.dictionary.models import DictionaryCache
 from apps.dictionary.parsing import parse_json_response
+from apps.dictionary.prompts import (
+    CONJUGATE_SYSTEM_PROMPT,
+    LOOKUP_SYSTEM_PROMPT_EN,
+    LOOKUP_SYSTEM_PROMPT_FR,
+)
 from services.llm.factory import create_llm_router
 
 WORD_MAX = 100
 VERB_MAX = 60
-
-LOOKUP_SYSTEM_PROMPT_FR = (
-    "You are a French-English dictionary assistant. "
-    "Given a French word or phrase, respond ONLY with valid JSON (no markdown, no extra text) "
-    "in this exact structure:\n"
-    '{"word": "...", "part_of_speech": "noun|verb|adjective|adverb|pronoun|preposition|conjunction|interjection", '
-    '"definitions": [{"fr": "...", "en": "..."}], '
-    '"examples": [{"fr": "...", "en": "..."}], '
-    '"synonyms": ["...", "..."], '
-    '"antonyms": ["...", "..."], '
-    '"etymology": "...", '
-    '"register": "formal|informal|neutral|slang", '
-    '"gender": "masculine|feminine|invariable|null"}\n'
-    "Include 2-3 definitions, 2-3 example sentences, up to 5 synonyms, up to 3 antonyms. "
-    "etymology and gender may be null if not applicable. "
-    "Always respond with JSON only, no prose, no markdown."
-)
-
-# Keep backward-compatible name used in older code paths / tests.
-LOOKUP_SYSTEM_PROMPT = LOOKUP_SYSTEM_PROMPT_FR
-
-CONJUGATE_SYSTEM_PROMPT = (
-    "You are a French verb conjugation engine. "
-    "Given a French infinitive verb, respond ONLY with valid JSON (no markdown, no extra text) "
-    "in this exact structure:\n"
-    '{"verb": "...", "auxiliary": "avoir|etre", '
-    '"past_participle": "...", "present_participle": "...", '
-    '"tenses": {'
-    '"Présent": {"je": "...", "tu": "...", "il/elle": "...", "nous": "...", "vous": "...", "ils/elles": "..."}, '
-    '"Imparfait": {"je": "...", "tu": "...", "il/elle": "...", "nous": "...", "vous": "...", "ils/elles": "..."}, '
-    '"Passé composé": {"je": "...", "tu": "...", "il/elle": "...", "nous": "...", "vous": "...", "ils/elles": "..."}, '
-    '"Futur simple": {"je": "...", "tu": "...", "il/elle": "...", "nous": "...", "vous": "...", "ils/elles": "..."}, '
-    '"Conditionnel présent": {"je": "...", "tu": "...", "il/elle": "...", "nous": "...", "vous": "...", "ils/elles": "..."}, '
-    '"Subjonctif présent": {"que je": "...", "que tu": "...", "qu\'il/elle": "...", "que nous": "...", "que vous": "...", "qu\'ils/elles": "..."}, '
-    '"Impératif": {"tu": "...", "nous": "...", "vous": "..."}, '
-    '"Plus-que-parfait": {"j\'": "...", "tu": "...", "il/elle": "...", "nous": "...", "vous": "...", "ils/elles": "..."}'
-    "}}\n"
-    "Fill in correct conjugated forms with proper French accents. "
-    "Always respond with JSON only, no prose, no markdown."
-)
-
-LOOKUP_SYSTEM_PROMPT_EN = (
-    "You are an English dictionary assistant. "
-    "Given an English word or phrase, respond ONLY with valid JSON "
-    "(no markdown, no extra text) in this exact structure:\n"
-    '{"word": "...", "part_of_speech": "noun|verb|adjective|adverb|pronoun|preposition|conjunction|interjection", '
-    '"definitions": [{"fr": "...", "en": "..."}], '
-    '"examples": [{"fr": "...", "en": "..."}], '
-    '"synonyms": ["...", "..."], '
-    '"antonyms": ["...", "..."], '
-    '"etymology": "...", '
-    '"register": "formal|informal|neutral|slang", '
-    '"gender": null}\n'
-    "Include 2-3 definitions, 2-3 example sentences, up to 5 synonyms, up to 3 antonyms. "
-    "etymology may be null if not applicable. gender is always null for English. "
-    "Always respond with JSON only, no prose, no markdown."
-)
 
 
 def _parses_as_json(text: str) -> bool:

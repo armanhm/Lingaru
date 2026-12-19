@@ -3,6 +3,8 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.sampling import random_rows
+
 from .models import Lesson, Topic, VideoLesson, Vocabulary
 from .serializers import (
     LessonDetailSerializer,
@@ -59,9 +61,9 @@ class RandomVocabularyView(APIView):
             qs = qs.exclude(french__contains=" ").filter(french__regex=r"^.{3,}$")
         if gendered:
             qs = qs.filter(gender__in=["m", "f"])
-        vocab = qs.order_by("?")[:count]
+        vocab = random_rows(qs, count)
         if count == 1:
-            v = vocab.first()
+            v = vocab[0] if vocab else None
             if not v:
                 return Response({"detail": "No vocabulary available."}, status=404)
             return Response(VocabularySerializer(v).data)

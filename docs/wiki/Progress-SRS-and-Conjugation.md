@@ -151,7 +151,7 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 - New users get no SRS cards unless `seed_flashcards` is run, they use the notes flow or they save words from an article or a lesson.
 - `seed_flashcards` creates cards for all vocabulary in all languages, one `get_or_create` at a time.
 - EF is lowered on lapses; classic SM-2 keeps EF unchanged on a lapse. Intent unclear; the current rule is pinned in `apps/core/tests/test_sm2.py`.
-- `get_or_create_card` and `LessonCompletionSerializer` are unused.
+- `get_or_create_card` is unused.
 - Missing composite indexes: `SRSCard(user, next_review_at)`, `MistakeEntry(user, created_at)`.
 - The Grammar Booster shares `sm2_update` but keeps its own steps (2-day first interval, growth by the previous ease, 0.1-day intervals).
 - Invalid `limit` on `srs/due/` (non-numeric or negative) causes a server error.

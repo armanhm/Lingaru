@@ -9,6 +9,7 @@ from apps.core.attempts import new_ref, record_attempt
 from apps.core.models import LearnerPointState, MapPoint
 from apps.core.report.build import build_report
 from apps.exam_prep.models import ExamSession
+from tests.factories import UserFactory
 
 User = get_user_model()
 URL = "/api/core/report/"
@@ -17,14 +18,7 @@ NOW = datetime(2026, 12, 2, 12, 0, tzinfo=dt_tz.utc)
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user(
-        username="rp",
-        email="rp@example.com",
-        password="pw12345!x",
-        target_language="fr",
-        timezone="Europe/Paris",
-        tcf_target_nclc=7,
-    )
+    return UserFactory(tcf_target_nclc=7)
 
 
 def _session(user, section="CO", level="B2", ratio=0.8, days=5, score=True, max_score=10):

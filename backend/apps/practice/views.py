@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 from apps.content.models import Lesson, Question
 from apps.core.attempts import safe_record_attempt
 from apps.core.grading import Strictness, answers_match
+from apps.core.sampling import random_row
 from apps.core.skills import quiz_skill
 from apps.core.tagging import points_for_question
 from apps.gamification.services import award_xp, check_streak
@@ -30,9 +31,10 @@ class QuizStartView(APIView):
         serializer.is_valid(raise_exception=True)
 
         lesson_id = serializer.validated_data["lesson_id"]
-        questions = Question.objects.filter(lesson_id=lesson_id)
+        # One read serves the empty check, the total and the payload.
+        questions = list(Question.objects.filter(lesson_id=lesson_id))
 
-        if not questions.exists():
+        if not questions:
             return Response(
                 {"detail": "This lesson has no questions available."},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -41,7 +43,7 @@ class QuizStartView(APIView):
         session = QuizSession.objects.create(
             user=request.user,
             lesson_id=lesson_id,
-            total_questions=questions.count(),
+            total_questions=len(questions),
         )
 
         return Response(
@@ -200,12 +202,10 @@ class RandomQuizLessonView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        lesson = (
+        lesson = random_row(
             Lesson.objects.annotate(qc=Count("questions"))
             .filter(qc__gt=0)
             .exclude(questions__type="conjugation")
-            .order_by("?")
-            .first()
         )
         if not lesson:
             return Response({"detail": "No quizzes available."}, status=status.HTTP_404_NOT_FOUND)

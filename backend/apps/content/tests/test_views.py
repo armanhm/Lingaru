@@ -16,11 +16,6 @@ User = get_user_model()
 
 
 @pytest.fixture
-def api_client():
-    return APIClient()
-
-
-@pytest.fixture
 def authenticated_client(api_client, db):
     user = User.objects.create_user(
         username="testuser",

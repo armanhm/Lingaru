@@ -87,7 +87,6 @@ class ImageQuery(models.Model):
     )
     image_file = models.ImageField(upload_to="image_queries/")
     question = models.TextField(blank=True, default="")
-    extracted_text = models.TextField(blank=True, default="")
     ai_response = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 

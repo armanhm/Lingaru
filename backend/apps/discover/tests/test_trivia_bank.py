@@ -25,8 +25,6 @@ from apps.discover.trivia import (
     pick_trivia_template,
 )
 
-User = get_user_model()
-
 
 @pytest.fixture
 def fr_bank(db):
@@ -50,13 +48,6 @@ def fr_bank(db):
         slug="t-en", language="en", title="EN", fact_fr="English fact", is_active=True
     )
     return templates
-
-
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="trivia", email="t@x.com", password="p", target_language="fr"
-    )
 
 
 # ---- pick_trivia_template ----------------------------------------------------

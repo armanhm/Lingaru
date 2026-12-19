@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -29,6 +30,16 @@ class HubView(APIView):
 
     def get(self, request):
         lang = request.user.target_language
+        # Two queries for the four sections: one grouped count, one
+        # progress lookup.
+        exercise_counts = dict(
+            ExamExercise.objects.filter(is_active=True, language=lang)
+            .order_by()
+            .values("section")
+            .annotate(n=Count("id"))
+            .values_list("section", "n")
+        )
+        progress_by_section = {p.section: p for p in ExamProgress.objects.filter(user=request.user)}
         sections = []
         for code, label in [
             ("CO", "Compréhension orale"),
@@ -36,10 +47,8 @@ class HubView(APIView):
             ("EE", "Expression écrite"),
             ("EO", "Expression orale"),
         ]:
-            exercise_count = ExamExercise.objects.filter(
-                section=code, is_active=True, language=lang
-            ).count()
-            progress = ExamProgress.objects.filter(user=request.user, section=code).first()
+            exercise_count = exercise_counts.get(code, 0)
+            progress = progress_by_section.get(code)
             sections.append(
                 {
                     "code": code,

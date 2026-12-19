@@ -54,6 +54,9 @@ Shared fixtures in `backend/conftest.py`:
 | `create_user` | a saved `User` |
 | `api_client` | `rest_framework.test.APIClient` |
 | `authenticated_client` | `api_client` with `force_authenticate(create_user)` |
+| `user` | a saved learner from `UserFactory` (a test file may still define its own `user`) |
+
+Factories live in `backend/tests/factories.py` (factory-boy). `UserFactory()` gives a learner with a unique username and email, the password `DEFAULT_PASSWORD` and `target_language="fr"`; pass any field to override it, for example `UserFactory(target_language="en", telegram_id=4242)`.
 
 Plugins in `requirements.txt`: `pytest-django`, `pytest-cov`, `pytest-asyncio` (bot handlers), `factory-boy`.
 

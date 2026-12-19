@@ -13,7 +13,6 @@ class TestGetOrCreateTelegramUser:
         user, created = get_or_create_telegram_user(
             telegram_id=123456789,
             first_name="Jean",
-            username="jean_fr",
         )
         assert created is True
         assert user.telegram_id == 123456789
@@ -31,7 +30,6 @@ class TestGetOrCreateTelegramUser:
         user, created = get_or_create_telegram_user(
             telegram_id=123456789,
             first_name="Jean",
-            username="jean_fr",
         )
         assert created is False
         assert user.pk == existing.pk
@@ -41,7 +39,6 @@ class TestGetOrCreateTelegramUser:
         user, created = get_or_create_telegram_user(
             telegram_id=987654321,
             first_name="Marie",
-            username=None,
         )
         assert created is True
         assert user.telegram_id == 987654321
@@ -52,7 +49,6 @@ class TestGetOrCreateTelegramUser:
         user, created = get_or_create_telegram_user(
             telegram_id=111222333,
             first_name="Pierre",
-            username="pierre_fr",
         )
         assert created is True
         assert user.has_usable_password() is False
@@ -67,7 +63,6 @@ class TestGetOrCreateTelegramUser:
         user, created = get_or_create_telegram_user(
             telegram_id=555666777,
             first_name="Luc",
-            username="luc_fr",
         )
         assert created is True
         assert user.telegram_id == 555666777

@@ -140,7 +140,7 @@ The pages show the work the core did, lightly. The steps of a session or review 
 
 ## Code
 
-- Backend: `backend/apps/core` (`models.py`, `map_builder.py`, `lemmas.py`, `tagging.py`, `attempts.py`, `skills.py`, `backfill.py`, `views.py`).
+- Backend: `backend/apps/core` (`models.py`, `map_builder.py`, `lemmas.py`, `tagging.py`, `attempts.py`, `skills.py`, `backfill.py`, `views.py`, `sampling.py`: `random_row` and `random_rows` pick random rows without `order_by("?")`).
 - Sessions: `backend/apps/core/sessions/` (`selection.py`, `items.py`, `prompts.py`, `builder.py`, `today.py`), `tasks.py`, `backend/services/weather`.
 - Traps and review: `backend/apps/core/` (`traps.py`, `spotting.py`, `sessions/review.py`), commands `spot_traps` and `traps_table`, data `data/traps_fr.json`.
 - Follow-ups: `backend/apps/core/followups/` (`limits.py`, `hints.py`, `tools.py`, `prompts.py`, `loop.py`, `views.py`, `serializers.py`), tasks `core.run_followup` and `core.delete_old_followups`, tool calling in `backend/services/llm/` (`tools.py`, `pool.py`).

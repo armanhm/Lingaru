@@ -29,15 +29,7 @@ class User(AbstractUser):
     # Self-reported CEFR level. We accept "unsure" so a user who'd rather
     # take a placement test (Phase 4) doesn't have to guess. Distinct from
     # `target_level` (where they want to GET to), this is where they ARE.
-    PROFICIENCY_CHOICES = [
-        ("A1", "A1 - Beginner"),
-        ("A2", "A2 - Elementary"),
-        ("B1", "B1 - Intermediate"),
-        ("B2", "B2 - Upper Intermediate"),
-        ("C1", "C1 - Advanced"),
-        ("C2", "C2 - Proficiency"),
-        ("unsure", "Pas sûr / placement test"),
-    ]
+    PROFICIENCY_CHOICES = LEVEL_CHOICES + [("unsure", "Pas sûr / placement test")]
 
     email = models.EmailField(unique=True)
     telegram_id = models.BigIntegerField(unique=True, null=True, blank=True)
@@ -84,7 +76,7 @@ class User(AbstractUser):
         help_text=(
             "Language for the app chrome (nav, settings, buttons). Distinct "
             "from native_language (the language the user thinks in) and from "
-            "the language being learned (always French). Null means: detect "
+            "target_language (the language being learned). Null means: detect "
             "from the browser on first load."
         ),
     )

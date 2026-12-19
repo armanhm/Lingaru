@@ -16,6 +16,7 @@ from telegram.ext import (
 from apps.bot.handlers.start import get_or_create_telegram_user
 from apps.content.models import Lesson, Question
 from apps.core.grading import Strictness, answers_match
+from apps.core.sampling import random_row
 from apps.practice.models import QuizAnswer, QuizSession
 
 logger = logging.getLogger(__name__)
@@ -44,8 +45,15 @@ def pick_quiz_lesson(topic_name: str | None) -> Lesson | None:
             Q(topic__name_en__icontains=topic_name) | Q(topic__name_fr__icontains=topic_name)
         )
 
-    lesson = lessons.order_by("?").first()
+    lesson = random_row(lessons)
     return lesson
+
+
+def get_shuffled_questions(lesson) -> list[Question]:
+    """The lesson's questions in random order, shuffled here, not by the database."""
+    questions = list(Question.objects.filter(lesson=lesson))
+    random.shuffle(questions)
+    return questions
 
 
 def check_answer(user_answer: str, correct_answer: str) -> bool:
@@ -111,7 +119,6 @@ async def quiz_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     user, _ = await sync_to_async(get_or_create_telegram_user)(
         telegram_id=tg_user.id,
         first_name=tg_user.first_name or "",
-        username=tg_user.username,
     )
 
     # Parse optional topic argument
@@ -125,15 +132,12 @@ async def quiz_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         return ConversationHandler.END
 
     session = await sync_to_async(create_quiz_session)(user, lesson)
-    questions = await sync_to_async(
-        lambda: list(Question.objects.filter(lesson=lesson).order_by("?"))
-    )()
+    questions = await sync_to_async(get_shuffled_questions)(lesson)
 
     # Store quiz state in context.user_data
     context.user_data["quiz_session_id"] = session.id
     context.user_data["quiz_questions"] = [q.id for q in questions]
     context.user_data["quiz_current_index"] = 0
-    context.user_data["quiz_score"] = 0
 
     await update.message.reply_text(
         f"Starting quiz: {lesson.title}\n"
@@ -164,7 +168,6 @@ async def quiz_answer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
     answer = await sync_to_async(record_answer)(session, question, user_answer)
 
     if answer.is_correct:
-        context.user_data["quiz_score"] += 1
         feedback = "Correct!"
     else:
         feedback = f"Incorrect. The answer was: {question.correct_answer}"
@@ -190,7 +193,7 @@ async def quiz_answer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
         )
 
         # Clean up user_data
-        for key in ["quiz_session_id", "quiz_questions", "quiz_current_index", "quiz_score"]:
+        for key in ["quiz_session_id", "quiz_questions", "quiz_current_index"]:
             context.user_data.pop(key, None)
 
         return ConversationHandler.END
@@ -220,7 +223,7 @@ async def quiz_cancel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
 
         await sync_to_async(_close)()
 
-    for key in ["quiz_session_id", "quiz_questions", "quiz_current_index", "quiz_score"]:
+    for key in ["quiz_session_id", "quiz_questions", "quiz_current_index"]:
         context.user_data.pop(key, None)
 
     await update.message.reply_text("Quiz cancelled. Use /quiz to start a new one!")

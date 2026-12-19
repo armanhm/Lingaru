@@ -29,13 +29,6 @@ OPEN_ITEM = {
 
 
 @pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="tl", email="tl@example.com", password="pw12345!x", target_language="fr"
-    )
-
-
-@pytest.fixture
 def other(db):
     return User.objects.create_user(
         username="ot", email="ot@example.com", password="pw12345!x", target_language="fr"

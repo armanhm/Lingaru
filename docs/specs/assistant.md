@@ -81,7 +81,6 @@ Meta ordering `created_at`.
 | `conversation` | FK `Conversation`, SET_NULL, null | |
 | `image_file` | ImageField `image_queries/` | |
 | `question` | TextField, default `""` | |
-| `extracted_text` | TextField, default `""` | not written by current code |
 | `ai_response` | TextField, default `""` | |
 | `created_at` | DateTimeField auto_now_add | |
 
@@ -238,7 +237,6 @@ None. All work is synchronous inside the request. TTS in voice chat and memory e
 - Blocks are stripped from `content`, so later turns do not see what was rendered.
 - The user message (and a new conversation) is saved before the LLM call, so a 503 leaves an unanswered turn.
 - `ConversationListView` annotates with `Count`, which disables `Meta.ordering` (Django ignores model ordering in GROUP BY queries). List order is unspecified (`UnorderedObjectListWarning` in tests).
-- `ImageQuery.extracted_text` is never populated.
 - Agentic footer content differs greatly between FR (full route and widget tables, rules) and EN (a short summary). No parity test.
 - The block-parsing fallbacks (strategies 2-3) are heuristic. Open question: are they still needed once prompts reliably emit the ` ```blocks ` fence?
 - Text, voice, image and bot entry points each compose prompts independently, and the XP logic is duplicated. Open question: consolidate into one turn service?

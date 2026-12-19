@@ -81,7 +81,7 @@ class Vocabulary(models.Model):
         verbose_name_plural = "vocabulary"
 
     def __str__(self):
-        return f"{self.french} \u2014 {self.english}"
+        return f"{self.french}, {self.english}"
 
 
 class GrammarRule(models.Model):

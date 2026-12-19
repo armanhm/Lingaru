@@ -31,11 +31,11 @@ def context():
 class TestDictationCommand:
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.dictation.get_or_create_audio")
-    @patch("apps.bot.handlers.dictation.Vocabulary")
-    async def test_starts_dictation(self, MockVocab, mock_audio, update, context):
+    @patch("apps.bot.handlers.dictation.get_dictation_vocabulary")
+    async def test_starts_dictation(self, mock_pick, mock_audio, update, context):
         mock_vocab = MagicMock()
         mock_vocab.example_sentence = "Bonjour, comment allez-vous?"
-        MockVocab.objects.exclude.return_value.order_by.return_value.first.return_value = mock_vocab
+        mock_pick.return_value = mock_vocab
 
         mock_clip = MagicMock()
         mock_clip.id = 1
@@ -50,9 +50,9 @@ class TestDictationCommand:
         update.message.reply_text.assert_called()
 
     @pytest.mark.asyncio
-    @patch("apps.bot.handlers.dictation.Vocabulary")
-    async def test_no_sentences_available(self, MockVocab, update, context):
-        MockVocab.objects.exclude.return_value.order_by.return_value.first.return_value = None
+    @patch("apps.bot.handlers.dictation.get_dictation_vocabulary")
+    async def test_no_sentences_available(self, mock_pick, update, context):
+        mock_pick.return_value = None
 
         result = await dictation_command(update, context)
 

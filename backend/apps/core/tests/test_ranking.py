@@ -10,19 +10,7 @@ from apps.core.learner.ranking import Target, new_trap, rank_targets, score_stat
 from apps.core.models import DailySession, LearnerPointState, MapPoint, Trap
 from apps.core.sessions.builder import _target_steps
 
-User = get_user_model()
 NOW = timezone.now()
-
-
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="rk",
-        email="rk@example.com",
-        password="pw12345!x",
-        target_language="fr",
-        target_level="B2",
-    )
 
 
 def _point(slug, kind="grammar", **kw):

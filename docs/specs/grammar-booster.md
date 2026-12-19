@@ -147,7 +147,7 @@ There are no Celery tasks.
 | D-2 | Category and topic slugs are globally unique although the tables are language-scoped. `(slug, language)` would match the multi-language design. `seed_grammar` upserts by slug without a language. |
 | D-3 | In the hub, `GrammarMastery` (for the aggregates, `due_for_review` and the recommendation) is not filtered by `topic__language`. |
 | D-4 | Answer grading is reported by the client. XP and session scores are not idempotent: answers are not deduplicated per drill item, `score` is not capped at `total`, and `drill_item_id` is not checked against the session. |
-| D-5 | Query counts: the hub runs one topic query per category, `categories/` runs one count per category, and diagnostic runs one drill query per topic. |
+| D-5 | Resolved (#94): the hub uses a filtered topics prefetch, `categories/` annotates its topic count, and diagnostic prefetches drills in one query. Each has a query-count test. |
 | D-6 | `seed_grammar` deletes the drills no longer listed for its topics, which sets `GrammarAnswer.drill_item` to NULL in their history. |
 | D-7 | Resolved: `GrammarMastery.status` calls `scoring.status_for`, the one place for the thresholds. |
 | D-8 | The `StartSessionView` docstring says "Returns 8-12 drill items", but the code caps at 10 (drill) or 12 (diagnostic). |

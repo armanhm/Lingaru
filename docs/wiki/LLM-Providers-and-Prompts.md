@@ -132,9 +132,8 @@ Providers raise typed errors (`QuotaExceeded`, `ProviderTimeout`, `ProviderUnrea
 | `exam_ee_grading` | Writing exam grader, score /20 | strict JSON | `apps/exam_prep/tasks.py` |
 | `exam_eo_grading` | Speaking exam grader (from a transcript), score /20 | strict JSON | `apps/exam_prep/tasks.py` |
 | `news_generator` | Generate a B1-B2 news article plus vocab, expressions and grammar points | JSON | `apps/discover/services.py` |
-| `trivia_generator` | Generate a trivia fact | JSON | no callers (Discover trivia now comes from a JSON bank) |
 
-The EN JSON prompts reuse the FR key names "for compatibility" (`fact_fr`, `article_fr`, `example_fr`, `feedback_fr`), so downstream parsers stay the same.
+The EN JSON prompts reuse the FR key names "for compatibility" (`article_fr`, `example_fr`, `feedback_fr`), so downstream parsers stay the same.
 
 Other prompt sources outside this file:
 
@@ -197,6 +196,5 @@ All of these are read through `python-decouple` in `config/settings/base.py`, so
 - Pools and SDK clients are rebuilt on every call, so connections are not reused.
 - The limits are typed in by hand and can drift from the providers' real limits.
 - JSON output parsing is duplicated across about seven modules. Native JSON mode is not used; the `check` function rejects bad JSON instead.
-- `trivia_generator` is unused.
 - The LLM cache helper lives in `apps/dictionary/cache.py`, not in `services/llm/cache.py` as the design spec described.
 - Default models (`gemini-2.0-flash`, `text-embedding-004`, `gemini-2.5-flash-preview-tts`) should be checked against Google's current deprecation schedule.

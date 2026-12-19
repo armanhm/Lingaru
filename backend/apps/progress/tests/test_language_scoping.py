@@ -1,6 +1,7 @@
 """Progress endpoints only read and write the learner's target language (issue #90)."""
 
 import pytest
+from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from apps.content.models import Lesson, Question, Topic
@@ -83,3 +84,24 @@ def test_mistake_list_leaves_out_mistakes_in_another_language(learner, other):
     body = response.json()
     rows = body["results"] if isinstance(body, dict) else body
     assert sorted(row["user_answer"] for row in rows) == ["chat", "own"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("learner, other", PAIRS)
+def test_conjugation_check_and_verbs_read_only_the_learners_language(learner, other):
+    """Scoped in #133; pinned here with the other endpoints of the issue."""
+    cache.clear()  # the verb list is cached per language across tests
+    _, client = _learner(learner)
+    lesson = _lesson(other)
+    Question.objects.create(
+        lesson=lesson,
+        type="conjugation",
+        prompt="Conjugate etre (present, je)",
+        correct_answer=f"answer-{other}",
+        difficulty=1,
+        language=other,
+    )
+    check = {"verb": "etre", "tense": "present", "subject": "je", "answer": f"answer-{other}"}
+
+    assert client.post("/api/progress/conjugation/check/", check, format="json").status_code == 404
+    assert client.get("/api/progress/conjugation/verbs/").json()["verbs"] == []

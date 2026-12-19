@@ -211,8 +211,9 @@ services:
     cpus: ${NGINX_CPUS:-0.5}
     environment:
       # The outer proxy's address or range as nginx sees it (nginx/templates/
-      # realip.conf.template). Empty in .env: no proxy is trusted.
-      TRUSTED_PROXY_CIDR: ${TRUSTED_PROXY_CIDR:-127.0.0.1/32}
+      # realip.conf.template). Required, like REDIS_PASSWORD: a forgotten value
+      # behind a proxy would count every client as the proxy.
+      TRUSTED_PROXY_CIDR: "${TRUSTED_PROXY_CIDR:?set TRUSTED_PROXY_CIDR in .env: the outer proxy's address as nginx sees it, or 127.0.0.1/32 when nginx is reached directly}"
     ports:
       # Host port can be overridden via LINGARU_HTTP_PORT in .env
       # (useful when 80 is already taken by another service like HAProxy).

@@ -135,7 +135,6 @@ class ExamProgress(models.Model):
     )
     section = models.CharField(max_length=2, choices=SECTION_CHOICES)
     best_score_pct = models.FloatField(default=0)
-    exercises_completed = models.PositiveIntegerField(default=0)
     sessions_completed = models.PositiveIntegerField(default=0)
     estimated_cefr_level = models.CharField(max_length=2, blank=True, default="")
     updated_at = models.DateTimeField(auto_now=True)

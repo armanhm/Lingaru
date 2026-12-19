@@ -14,5 +14,9 @@ export function initSentry() {
     tracesSampleRate: Number(import.meta.env.VITE_SENTRY_TRACES_SAMPLE_RATE ?? 0.1),
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 0,
+    // No query strings and no user details in anything Sentry collects: breadcrumbs,
+    // request URLs and http spans would otherwise keep ?q=, ?words= and the like, which
+    // carry what the learner typed (issue #102).
+    dataCollection: { urlQueryParams: false, userInfo: false },
   });
 }

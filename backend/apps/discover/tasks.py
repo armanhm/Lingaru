@@ -1,8 +1,9 @@
 """Celery tasks for the Discover + News surfaces.
 
 Schedule
-  - generate_daily_feed      , once a day (configured in config/celery.py)
+  - generate_daily_feed      , once a day at 03:15 UTC (CELERY_BEAT_SCHEDULE)
   - fetch_real_news_pipeline , twice a day (07:00 + 19:00 UTC)
+  - prune_old_cards          , nightly at 04:50 UTC (issue #95)
 """
 
 import logging

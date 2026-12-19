@@ -1,6 +1,9 @@
 """generate-more is scoped to the requester, and trivia never repeats a
 template in a learner's feed (issue #99)."""
 
+from datetime import timedelta
+from unittest.mock import patch
+
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -88,11 +91,10 @@ def test_no_duplicate_trivia_template_in_a_learners_feed(api_client, content):
     user = UserFactory(target_language="fr")
     client = _client(api_client, user)
 
-    # The daily task and many generate-more clicks, more rounds than the bank holds.
+    # The daily task, then many generate-more clicks, more rounds than the bank holds.
     generate_daily_cards()
     for _ in range(3):
         client.post("/api/discover/generate-more/", {"rounds": 5}, format="json")
-    generate_daily_cards()
 
     feed, page = [], 1
     while page:
@@ -137,10 +139,72 @@ def test_a_seen_template_comes_back_only_once_its_card_left_the_feed(content):
 
 
 @pytest.mark.django_db
-def test_the_daily_trivia_never_repeats_a_template_in_the_feed(content):
-    made = [generate_daily_trivia_card("fr") for _ in range(BANK_SIZE + 2)]
-    assert made[BANK_SIZE:] == [None, None]
-    assert len(set(_trivia_template_ids("fr"))) == BANK_SIZE
+def test_the_daily_trivia_uses_every_template_before_repeating_one(content):
+    made = [generate_daily_trivia_card("fr") for _ in range(BANK_SIZE)]
+    assert len({c.content_json["template_id"] for c in made}) == BANK_SIZE
+
+
+@pytest.mark.django_db
+def test_the_daily_trivia_falls_back_to_the_template_shown_longest_ago(content):
+    """The shared bank can run out: the daily card still comes, from the
+    template whose last card is the oldest."""
+    now = timezone.now()
+    templates = list(TriviaTemplate.objects.filter(language="fr").order_by("slug"))
+    for age_days, template in zip([1, 5, 3], templates, strict=True):
+        DiscoverCard.objects.create(
+            type="trivia",
+            title=template.title,
+            language="fr",
+            content_json={"template_id": template.id},
+            generated_at=now - timedelta(days=age_days),
+        )
+    oldest = templates[1]
+
+    card = generate_daily_trivia_card("fr")
+
+    assert card is not None
+    assert card.content_json["template_id"] == oldest.id
+
+
+@pytest.mark.django_db
+def test_the_daily_fallback_reads_legacy_cards_by_title(content):
+    now = timezone.now()
+    templates = list(TriviaTemplate.objects.filter(language="fr").order_by("slug"))
+    for age_days, template in zip([2, 9, 4], templates, strict=True):
+        DiscoverCard.objects.create(
+            type="trivia",
+            title=template.title,
+            language="fr",
+            generated_at=now - timedelta(days=age_days),
+        )
+    assert generate_daily_trivia_card("fr").content_json["template_id"] == templates[1].id
+
+
+@pytest.mark.django_db
+def test_generate_more_still_never_repeats_when_the_bank_is_used_up(content):
+    user = UserFactory(target_language="fr")
+    for _ in range(BANK_SIZE):
+        generate_daily_trivia_card("fr")
+    assert generate_trivia_card_from_bank(user, "fr") is None
+
+
+@pytest.mark.django_db
+def test_the_per_user_path_rechecks_the_feed_under_a_lock(content):
+    """Two requests can pick the same template; the second must not copy it."""
+    user = UserFactory(target_language="fr")
+    template = TriviaTemplate.objects.filter(language="fr").first()
+    generate_daily_trivia_card("fr")  # may or may not be this template
+    DiscoverCard.objects.create(
+        type="trivia",
+        title="Another title",
+        language="fr",
+        content_json={"template_id": template.id},
+    )
+    before = DiscoverCard.objects.count()
+    with patch("apps.discover.trivia.pick_trivia_template", return_value=template):
+        assert generate_trivia_card_from_bank(user, "fr") is None
+    assert DiscoverCard.objects.count() == before
+    assert not UserTriviaSeen.objects.filter(user=user, template=template).exists()
 
 
 @pytest.mark.django_db

@@ -92,9 +92,3 @@ class AgentRunSerializer(serializers.ModelSerializer):
         if annotated is not None:
             return annotated
         return obj.conversation.messages.count() if obj.conversation_id else 0
-
-
-class StartAgentRunSerializer(serializers.Serializer):
-    """Empty body, POST /api/agents/<slug>/start/ creates a fresh conversation."""
-
-    pass

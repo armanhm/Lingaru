@@ -123,7 +123,6 @@ Migrations:
 - `Conversation.context = "agent:<slug>"` is not used server-side. The agent is chosen per request from `agent_slug`, so a client could switch agents mid-conversation.
 - `Agent.mode` and `output_shape` have no backend effect (the frontend passes `mode` to chat; `output_shape` is display only).
 - The start-run conversation title is always French.
-- `StartAgentRunSerializer` is unused.
 - The `seed_agents` help text and docstring say "8" agents. The seed defines 9.
 - There are no view-level tests for list, detail and start.
 - The instruction text is baked into stored prompts instead of being composed at request time. Open question: should agent rows store only the persona?

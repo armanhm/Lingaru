@@ -56,6 +56,7 @@ class UserSerializer(serializers.ModelSerializer):
             "timezone",
             "tcf_target_nclc",
             "tcf_exam_date",
+            "correct_chat_messages",
             "date_joined",
             "is_staff",
         )

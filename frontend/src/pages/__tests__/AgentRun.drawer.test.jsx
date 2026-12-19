@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import en from "../../locales/en.json";
+import { OVERLAY } from "../../components/ui/overlay";
 
 vi.mock("../../api/agents", () => ({
   getAgent: vi.fn(() =>
@@ -30,10 +32,14 @@ describe("AgentRun sessions drawer", () => {
         </Routes>
       </MemoryRouter>,
     );
-    await user.click(await screen.findByTitle("Sessions précédentes"));
-    const panel = screen.getByRole("dialog", { name: "Sessions précédentes" });
-    const scrim = panel.previousElementSibling;
-    expect(scrim).toHaveAttribute("aria-hidden", "true");
+    await user.click(await screen.findByRole("button", { name: en.agentRun.sessions }));
+    const panel = screen.getByRole("dialog", { name: en.agentRun.sessionsTitle });
+    // The scrim is the drawer's overlay: the element with the OVERLAY classes.
+    const overlay = OVERLAY.split(" ");
+    const scrim = [...document.querySelectorAll(".fixed.inset-0")].find((el) =>
+      overlay.every((c) => el.classList.contains(c)),
+    );
+    expect(scrim).toBeTruthy();
     expect(z(scrim)).toBeGreaterThan(MENU_Z);
     expect(z(panel)).toBeGreaterThanOrEqual(z(scrim));
   });

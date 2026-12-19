@@ -96,6 +96,10 @@ class User(AbstractUser):
         help_text="Target NCLC level (4 to 10) for the TCF. Null means no TCF target.",
     )
     tcf_exam_date = models.DateField(null=True, blank=True)
+    correct_chat_messages = models.BooleanField(
+        default=True,
+        help_text="Check the learner's own chat messages and keep their corrections.",
+    )
 
     class Meta:
         db_table = "users"

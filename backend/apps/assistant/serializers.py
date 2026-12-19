@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from .corrections import public_corrections
 from .models import Conversation, Message
 
 
@@ -24,9 +25,12 @@ class ChatRequestSerializer(serializers.Serializer):
     mode = serializers.ChoiceField(choices=MODE_CHOICES, default="conversation")
     conversation_id = serializers.IntegerField(required=False, allow_null=True)
     agent_slug = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    check_mistakes = serializers.BooleanField(required=False, default=True)
 
 
 class MessageSerializer(serializers.ModelSerializer):
+    corrections = serializers.SerializerMethodField()
+
     class Meta:
         model = Message
         fields = (
@@ -36,8 +40,13 @@ class MessageSerializer(serializers.ModelSerializer):
             "blocks",
             "provider",
             "tokens_used",
+            "corrections",
+            "correction_status",
             "created_at",
         )
+
+    def get_corrections(self, message) -> list[dict]:
+        return public_corrections(message)
 
 
 class ConversationListSerializer(serializers.ModelSerializer):

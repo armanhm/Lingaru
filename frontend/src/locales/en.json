@@ -467,6 +467,10 @@
         "daily_reminder": {
           "label": "Daily reminder",
           "hint": "Receive a reminder to practice each day (requires Telegram)"
+        },
+        "correct_chat": {
+          "label": "Correct my messages in chat",
+          "hint": "The assistant marks the mistakes in what you write, and they join your practice."
         }
       },
       "order": {
@@ -863,7 +867,8 @@
       "imageAnalysis": "Image analysis failed.",
       "sendFailed": "Failed to send the message.",
       "voiceFailed": "Voice send failed.",
-      "micDenied": "Microphone denied. Allow access to talk."
+      "micDenied": "Microphone denied. Allow access to talk.",
+      "dismissFailed": "That correction could not be removed. Try again."
     },
     "placeholderBubble": {
       "image": "[Image sent for analysis]",
@@ -872,10 +877,38 @@
   },
 
   "agents": {
+    "eyebrow": "Tools that keep you focused",
     "pageTitle": "Agents",
-    "pageSubtitle": "Specialized AI tutors for grammar, writing, vocabulary and more.",
+    "count_one": "{{count}} agent",
+    "count_other": "{{count}} agents",
+    "listLabel": "Agents",
     "empty": "No agents available yet. The administrator can add some via the Django panel.",
-    "tryIt": "Try it"
+    "error": "The agents could not be loaded.",
+    "tip": "You can also call any agent from the <assistant>Assistant</assistant>: type <code>@</code> and its name, such as <code>@grammar</code> or <code>@correct</code>."
+  },
+
+  "agentRun": {
+    "back": "All agents",
+    "sessions": "Sessions",
+    "sessionsTitle": "Previous sessions",
+    "newSession": "New session",
+    "you": "You",
+    "capabilities": "What it does",
+    "bestFor": "Use it for",
+    "start": "To begin",
+    "fieldLabel": "Your message",
+    "send": "Send",
+    "placeholder": "Ask your question",
+    "hint": "Enter to send, Shift+Enter for a new line",
+    "loadError": "The agent could not be loaded.",
+    "sendError": "The message could not be sent.",
+    "newSessionError": "A new session could not start.",
+    "resumeError": "That session could not be loaded.",
+    "noSessions": "No sessions yet.",
+    "sessionMeta_one": "{{date}}, {{count}} message",
+    "sessionMeta_other": "{{date}}, {{count}} messages",
+    "untitled": "Untitled session",
+    "tip": "Type <code>@{{slug}}</code> in the <assistant>Assistant</assistant> to call this agent during a conversation."
   },
 
   "news": {
@@ -1710,7 +1743,8 @@
   "chat": {
     "correction": {
       "wrong": "You wrote",
-      "right": "Correction"
+      "right": "Correction",
+      "notAMistake": "Not a mistake"
     }
   },
   "exercise": {
@@ -1789,7 +1823,9 @@
       "practice1-quiz": "Quiz, a question",
       "practice1-grammar-topic": "Grammar, a topic",
       "practice1-grammar-library": "Grammar, the library",
-      "practice1-review": "Today, the review"
+      "practice1-review": "Today, the review",
+      "ask-agents": "Ask, the agents",
+      "ask-agent-run": "Ask, an agent's run"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

@@ -50,6 +50,18 @@ class Message(models.Model):
     # plain text only". See services.assistant.blocks for the schema and the
     # frontend's <MessageBlocks> for the renderer registry.
     blocks = models.JSONField(default=list, blank=True)
+    # The check of a learner's own typed message: the corrections the marker found (each
+    # {"id", "original", "corrected", "reason", "point"}) and where the check stands.
+    CORRECTION_STATUS_CHOICES = [
+        ("", "Not checked"),
+        ("pending", "Pending"),
+        ("done", "Done"),
+        ("failed", "Failed"),
+    ]
+    corrections = models.JSONField(default=list, blank=True)
+    correction_status = models.CharField(
+        max_length=8, blank=True, default="", choices=CORRECTION_STATUS_CHOICES
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

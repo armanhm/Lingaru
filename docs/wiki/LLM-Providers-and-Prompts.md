@@ -160,11 +160,11 @@ Every caller that expects JSON reads the reply with `services/llm/json_reply.py`
 - `json_reply_or_none(text, *, expect=dict)` returns `None` instead of raising.
 - `is_json_reply(text, *, expect=dict)` is the pool `check` for a reply that must hold JSON.
 
-It looks at the whole reply, then inside each code fence (any tag), then at each object or array that opens outside any other one, and takes the first value of the expected type. JSON must be strict: a trailing comma or a cut-off reply is rejected, and an object is never pulled out of a broken one. With `expect=dict`, a list holding exactly one object gives that object (JSON mode sometimes wraps it).
+It looks at the whole reply, then inside each code fence (any tag), then at each bracketed span that opens outside any other one (at most 200, each decoded on its own, so a reply full of brackets stays linear), and takes the first value of the expected type. JSON must be strict: a trailing comma, NaN or Infinity, a very deep nest or a cut-off reply is rejected, and an object is never pulled out of a broken one. A quote or an unmatched bracket in the prose before the JSON can hide it. With `expect=dict`, a list holding exactly one object gives that object (JSON mode sometimes wraps it).
 
 Callers: dictionary lookup, conjugation and seed, exam EE/EO grading, YouTube transcript extraction, notes quiz (`expect=list`), discover news adaptation and synthetic news, the memory extractor, the session writer, and practice and chat marking. `apps/assistant/blocks.py` is separate: it pulls a trailing ```blocks fence out of a prose chat reply and salvages broken items one by one.
 
-**Native JSON mode.** `AIPool.generate(messages, system_prompt, json=True)` asks each model for JSON output: Gemini gets `response_mime_type="application/json"`, OpenAI-compatible providers get `response_format={"type": "json_object"}`. Gemma models on the Gemini API have no JSON mode and ignore the flag. JSON mode gives an object, so the notes quiz (a JSON array) does not use it. The prompt must still ask for JSON (OpenAI-compatible JSON mode requires it).
+**Native JSON mode.** `AIPool.generate(messages, system_prompt, json=True)` asks each model for JSON output: Gemini gets `response_mime_type="application/json"`, OpenAI-compatible providers get `response_format={"type": "json_object"}`. Gemma models on the Gemini API ignore the flag. JSON mode gives an object, so the notes quiz (a JSON array) does not use it. The prompt must still ask for JSON: Groq answers JSON mode with a 400 when no message holds the word "json", so the OpenAI-compatible provider sends `response_format` only when a message says it.
 
 ## Data model
 

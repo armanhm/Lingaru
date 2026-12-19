@@ -103,6 +103,8 @@ def process_document(document_id: int) -> None:
     except Exception as exc:
         logger.error("Failed to process document %d: %s", document.id, exc)
         document.processing_error = str(exc)
-        document.processed = False
+        # A document that still has chunks stays searchable (and is not
+        # "processing"): only a first-run failure leaves it unprocessed.
+        document.processed = DocumentChunk.objects.filter(document=document).exists()
         document.save()
         raise

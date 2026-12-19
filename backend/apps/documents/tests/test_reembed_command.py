@@ -90,7 +90,7 @@ def test_limit_and_user_filters():
 def test_continues_past_a_failure_and_reports_counts():
     user = UserFactory()
     bad = make_doc(user, True, "a")
-    good = make_doc(user, True, "b")
+    make_doc(user, True, "b")
 
     def fake(doc_id):
         if doc_id == bad.id:
@@ -102,7 +102,6 @@ def test_continues_past_a_failure_and_reports_counts():
     assert "1 re-embedded" in out and "1 failed" in out
     assert str(bad.id) in out
     assert "title" not in out
-    assert good.id != bad.id
 
 
 @pytest.mark.django_db

@@ -156,3 +156,31 @@ class TestReprocessReplacesChunks(TestCase):
             list(DocumentChunk.objects.filter(document=self.document).values_list("pk", flat=True)),
             [old.pk],
         )
+
+    @patch("services.rag.pipeline.GeminiEmbedder")
+    def test_failed_rerun_keeps_document_searchable(self, mock_embedder_cls):
+        mock_embedder_cls.return_value.embed_batch.side_effect = Exception("quota")
+        self.document.processed = True
+        self.document.save()
+        DocumentChunk.objects.create(
+            document=self.document, content="old", chunk_index=0, embedding=[0.9] * 4
+        )
+
+        with self.assertRaises(Exception):
+            process_document(self.document.id)
+
+        self.document.refresh_from_db()
+        self.assertTrue(self.document.processed)
+        self.assertIn("quota", self.document.processing_error)
+        self.assertEqual(DocumentChunk.objects.filter(document=self.document).count(), 1)
+
+    @patch("services.rag.pipeline.GeminiEmbedder")
+    def test_empty_text_rerun_keeps_old_chunks(self, mock_embedder_cls):
+        doc = Document.objects.create(
+            user=self.user, title="E", file=ContentFile(b"", name="e.txt"), file_type="txt"
+        )
+        DocumentChunk.objects.create(document=doc, content="old", chunk_index=0)
+
+        process_document(doc.id)
+
+        self.assertEqual(DocumentChunk.objects.filter(document=doc).count(), 1)

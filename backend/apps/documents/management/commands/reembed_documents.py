@@ -32,9 +32,9 @@ class Command(BaseCommand):
         qs = Document.objects.filter(id__in=stale_docs).order_by("id")
         if options["user"] is not None:
             qs = qs.filter(user_id=options["user"])
-        ids = list(qs.values_list("id", flat=True))
         if options["limit"] is not None:
-            ids = ids[: max(options["limit"], 0)]
+            qs = qs[: max(options["limit"], 0)]
+        ids = list(qs.values_list("id", flat=True))
 
         if options["dry_run"]:
             self.stdout.write(f"Dry run: {len(ids)} document(s) would be re-embedded.")
@@ -45,9 +45,9 @@ class Command(BaseCommand):
             try:
                 process_document(doc_id)
                 done += 1
-            except Exception:
+            except Exception as exc:
                 # The pipeline already stored the error on the document.
-                logger.warning("Re-embed failed for document %d", doc_id)
+                logger.warning("Re-embed failed for document %d (%s)", doc_id, type(exc).__name__)
                 failed.append(doc_id)
 
         summary = f"{done} re-embedded, {len(failed)} failed."

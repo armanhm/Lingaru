@@ -7,9 +7,20 @@ WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm ci --no-audit --no-fund
 
-# Copy source and build
+# Sentry for the browser (frontend/src/sentry.js). Vite writes these into
+# the bundle at build time: with an empty DSN the Sentry SDK is left out of
+# the bundle altogether. A DSN is meant to be public (it only allows sending
+# events). Declared after npm ci so a new release does not reinstall.
+ARG VITE_SENTRY_DSN=""
+ARG VITE_SENTRY_RELEASE=""
+ARG VITE_SENTRY_ENVIRONMENT=""
+
+# Copy source and build. Source maps are not built today; if they ever are,
+# upload them to Sentry in this stage and delete them here, so nginx never
+# serves the original source (docs/wiki/Deployment-and-Operations.md#monitoring-and-alerts).
 COPY frontend/ ./
-RUN npm run build
+RUN npm run build \
+ && find dist -name '*.map' -delete
 
 # ─── Stage 2: nginx serving the build + reverse-proxy ──────
 # The unprivileged image runs as the nginx user (not root), keeps its pid file

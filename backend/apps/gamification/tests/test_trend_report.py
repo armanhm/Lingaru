@@ -1,0 +1,165 @@
+"""Characterisation of the trend report response (issue #92)."""
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from apps.content.models import Lesson, Question, Topic, Vocabulary
+from apps.gamification.models import UserStats, XPTransaction
+from apps.progress.models import LessonCompletion, MistakeEntry, SRSCard
+from tests.factories import UserFactory
+
+NOW = datetime(2026, 3, 15, 12, 0, tzinfo=UTC)
+
+
+@pytest.fixture(autouse=True)
+def fixed_now(monkeypatch):
+    monkeypatch.setattr(timezone, "now", lambda: NOW)
+
+
+def _get(user):
+    client = APIClient()
+    client.force_authenticate(user)
+    return client.get("/api/gamification/trend/")
+
+
+def _xp(user, activity, amount, days_ago, hour=10):
+    txn = XPTransaction.objects.create(user=user, activity_type=activity, xp_amount=amount)
+    when = (NOW - timedelta(days=days_ago)).replace(hour=hour)
+    XPTransaction.objects.filter(pk=txn.pk).update(created_at=when)
+
+
+def _learner_with_data():
+    user = UserFactory(target_language="fr")
+    topic = Topic.objects.create(
+        name_fr="Theme", name_en="Topic", order=1, difficulty_level=1, language="fr"
+    )
+    lesson = Lesson.objects.create(
+        topic=topic, type="vocab", title="L", order=1, difficulty=1, language="fr"
+    )
+    question = Question.objects.create(
+        lesson=lesson,
+        type="fill_blank",
+        prompt="P",
+        correct_answer="a",
+        difficulty=1,
+        language="fr",
+    )
+    _xp(user, "lesson", 100, 0)
+    _xp(user, "lesson", 20, 0, hour=11)
+    _xp(user, "quiz", 50, 2)
+    _xp(user, "conjugation_drill", 10, 6)
+    _xp(user, "lesson", 999, 9)  # outside the window
+    second = Lesson.objects.create(
+        topic=topic, type="vocab", title="L2", order=2, difficulty=1, language="fr"
+    )
+    for done, score, total in ((lesson, 8, 10), (second, 6, 10)):
+        LessonCompletion.objects.create(user=user, lesson=done, score=score, total_questions=total)
+    for kind in ("grammar", "grammar", "spelling"):
+        MistakeEntry.objects.create(
+            user=user,
+            question=question,
+            user_answer="x",
+            correct_answer="a",
+            mistake_type=kind,
+        )
+    past = NOW - timedelta(days=1)
+    for i in range(7):
+        vocab = Vocabulary.objects.create(
+            lesson=lesson, french=f"mot{i}", english=f"w{i}", language="fr"
+        )
+        SRSCard.objects.create(
+            user=user,
+            vocabulary=vocab,
+            next_review_at=past,
+            interval_days=30 if i < 2 else 1,
+        )
+    UserStats.objects.update_or_create(user=user, defaults={"current_streak": 4, "level": 3})
+    return user
+
+
+@pytest.mark.django_db
+def test_report_for_a_learner_with_data():
+    user = _learner_with_data()
+
+    body = _get(user).json()
+
+    assert body["week"] == {
+        "total_xp": 180,
+        "lessons_completed": 2,
+        "avg_score_pct": 70,
+        "mistakes": 3,
+        "daily_xp": [
+            {"date": "2026-03-09", "xp": 10},
+            {"date": "2026-03-10", "xp": 0},
+            {"date": "2026-03-11", "xp": 0},
+            {"date": "2026-03-12", "xp": 0},
+            {"date": "2026-03-13", "xp": 50},
+            {"date": "2026-03-14", "xp": 0},
+            {"date": "2026-03-15", "xp": 120},
+        ],
+    }
+    assert body["srs"] == {"total": 7, "due": 7, "mastered": 2}
+    assert body["streak"] == 4
+    assert body["level"] == 3
+    assert body["top_activities"] == [
+        {"activity_type": "lesson", "total": 120, "count": 2},
+        {"activity_type": "quiz", "total": 50, "count": 1},
+        {"activity_type": "conjugation_drill", "total": 10, "count": 1},
+    ]
+    assert body["top_mistake_types"] == [
+        {"mistake_type": "grammar", "n": 2},
+        {"mistake_type": "spelling", "n": 1},
+    ]
+    assert len(body["sample_mistakes"]) == 3
+    assert set(body["sample_mistakes"][0]) == {"user_answer", "correct_answer", "mistake_type"}
+    assert body["insights"] == [
+        {
+            "type": "ok",
+            "text": "You earned 180 XP this week. Try to hit 200 XP for a strong week.",
+        },
+        {
+            "type": "ok",
+            "text": "4-day streak going. Don't break it, log in tomorrow!",
+        },
+        {
+            "type": "tip",
+            "text": "You made 3 mistakes this week, mostly in grammar. Review them in the Mistakes journal.",
+        },
+        {
+            "type": "warn",
+            "text": "7 SRS cards are due for review. Don't let them pile up!",
+        },
+    ]
+
+
+@pytest.mark.django_db
+def test_report_for_a_learner_with_no_data():
+    user = UserFactory(target_language="fr")
+
+    body = _get(user).json()
+
+    assert body["week"]["total_xp"] == 0
+    assert body["week"]["lessons_completed"] == 0
+    assert body["week"]["avg_score_pct"] is None
+    assert body["week"]["mistakes"] == 0
+    assert [d["xp"] for d in body["week"]["daily_xp"]] == [0] * 7
+    assert body["week"]["daily_xp"][-1]["date"] == "2026-03-15"
+    assert body["srs"] == {"total": 0, "due": 0, "mastered": 0}
+    assert body["streak"] == 0
+    assert body["top_activities"] == []
+    assert body["top_mistake_types"] == []
+    assert body["sample_mistakes"] == []
+    assert body["insights"] == [
+        {
+            "type": "warn",
+            "text": "No activity this week. Even 10 minutes a day makes a difference!",
+        },
+        {
+            "type": "warn",
+            "text": "Your streak reset. Start a new one today, every day counts.",
+        },
+        {"type": "great", "text": "Zero mistakes this week, flawless!"},
+    ]

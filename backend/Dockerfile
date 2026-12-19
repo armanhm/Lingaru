@@ -12,9 +12,10 @@ RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 # Install from the hashed lock: every file is verified against its hash.
-# Regenerate it after changing requirements.txt (see requirements.lock).
-COPY backend/requirements.lock /tmp/requirements.lock
-RUN pip install --require-hashes -r /tmp/requirements.lock
+# requirements.txt is compiled from requirements.in by pip-compile (Dependabot
+# regenerates it itself when it bumps requirements.in).
+COPY backend/requirements.txt /tmp/requirements.txt
+RUN pip install --require-hashes -r /tmp/requirements.txt
 
 # ─── Stage 2: slim runtime ─────────────────────────────────
 FROM python:3.12-slim-trixie AS runtime

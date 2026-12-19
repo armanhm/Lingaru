@@ -167,24 +167,28 @@ jobs:
           cache: pip
           cache-dependency-path: |
             backend/requirements.txt
+            backend/requirements.in
             backend/requirements-dev.txt
 
-      # requirements-dev.txt = runtime requirements plus the test tooling.
+      # requirements-dev.txt = runtime ranges (requirements.in) plus the test tooling.
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
-      # The production image installs backend/requirements.lock with hashes.
-      # Fail when requirements.txt changed (for example a Dependabot bump)
-      # and the lock was not regenerated. uv keeps the versions already in
-      # the lock unless asked to upgrade, so this only fails on a real drift.
+      # The production image installs backend/requirements.txt with hashes. It
+      # is compiled from requirements.in by pip-compile, the layout Dependabot
+      # updates itself (it re-runs pip-compile when it bumps requirements.in).
+      # Fail when requirements.in changed and the lock was not regenerated.
+      # pip-compile keeps the versions already in the lock unless asked to
+      # upgrade, so this only fails on a real drift. Keep the pip-tools
+      # version equal to the one Dependabot documents, so the output matches.
       - name: Lock file is up to date
         run: |
-          pip install "uv==0.10.2"
-          uv pip compile requirements.txt --universal --python-version 3.12 --generate-hashes -o requirements.lock
-          git diff --exit-code requirements.lock || {
-            echo "::error::backend/requirements.lock is out of date. Regenerate it: cd backend && uv pip compile requirements.txt --universal --python-version 3.12 --generate-hashes -o requirements.lock"
+          pip install "pip-tools==7.5.3"
+          pip-compile --generate-hashes --output-file=requirements.txt requirements.in --quiet
+          git diff --exit-code requirements.txt || {
+            echo "::error::backend/requirements.txt is out of date. Regenerate it: cd backend && pip-compile --generate-hashes --output-file=requirements.txt requirements.in"
             exit 1
           }
 

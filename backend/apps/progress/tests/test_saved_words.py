@@ -444,7 +444,7 @@ async def test_daily_list_shows_a_personal_card(user, personal_card_fr):
     def fake_sync_to_async(fn):
         return AsyncMock(return_value=next(returns))
 
-    with patch("apps.bot.handlers.daily.sync_to_async", side_effect=fake_sync_to_async):
+    with patch("apps.bot.handlers.daily.db_sync_to_async", side_effect=fake_sync_to_async):
         await daily_command(update, MagicMock())
 
     text = update.message.reply_text.call_args[0][0]

@@ -1,6 +1,8 @@
 """Query-count regressions for quiz start and the random quiz lesson
 (issue #94)."""
 
+import re
+
 import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
@@ -75,7 +77,11 @@ def test_random_quiz_lesson_avoids_order_by_random(client, topic, django_assert_
             response = client.get("/api/practice/quiz/random-lesson/")
         assert response.status_code == 200
         seen.add(response.data["lesson_id"])
-        assert all("RANDOM()" not in q["sql"].upper() for q in captured.captured_queries)
+        # RANDOM() on PostgreSQL, RAND() on the SQLite test database.
+        assert not any(
+            re.search(r"\bRAND(OM)?\(\)", q["sql"], re.IGNORECASE)
+            for q in captured.captured_queries
+        )
     assert seen == eligible
 
 

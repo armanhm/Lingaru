@@ -16,6 +16,7 @@ from telegram import Update
 from telegram.ext import ContextTypes
 
 from apps.bot.handlers.common import HTML, esc, esc_attr, italic, reply_long
+from apps.core.sampling import random_row
 from apps.discover.models import DiscoverCard
 
 logger = logging.getLogger(__name__)
@@ -31,7 +32,7 @@ def get_random_discover_card():
     if news is not None:
         return news
 
-    return DiscoverCard.objects.filter(type__in=["news", "trivia"]).order_by("?").first()
+    return random_row(DiscoverCard.objects.filter(type__in=["news", "trivia"]))
 
 
 def _format_news_card(card) -> str:

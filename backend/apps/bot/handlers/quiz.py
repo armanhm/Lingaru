@@ -15,6 +15,7 @@ from telegram.ext import (
 
 from apps.bot.handlers.start import get_or_create_telegram_user
 from apps.content.models import Lesson, Question
+from apps.core.sampling import random_row
 from apps.practice.models import QuizAnswer, QuizSession
 
 logger = logging.getLogger(__name__)
@@ -43,7 +44,7 @@ def pick_quiz_lesson(topic_name: str | None) -> Lesson | None:
             Q(topic__name_en__icontains=topic_name) | Q(topic__name_fr__icontains=topic_name)
         )
 
-    lesson = lessons.order_by("?").first()
+    lesson = random_row(lessons)
     return lesson
 
 

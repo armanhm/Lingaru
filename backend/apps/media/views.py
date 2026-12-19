@@ -11,6 +11,7 @@ from services.tts.service import get_or_create_audio
 from services.stt.groq_whisper import GroqWhisperProvider
 from services.stt.scoring import calculate_accuracy, generate_feedback
 from apps.core.attempts import new_ref, safe_record_attempt
+from apps.core.sampling import random_row
 from apps.core.tagging import points_for_missed_words
 from apps.gamification.services import award_xp, check_streak
 from .models import AudioClip, PronunciationAttempt
@@ -154,9 +155,7 @@ class DictationStartView(APIView):
 
     def get(self, request):
         # Pick a random vocabulary item that has an example sentence
-        vocab = Vocabulary.objects.exclude(
-            example_sentence="",
-        ).order_by("?").first()
+        vocab = random_row(Vocabulary.objects.exclude(example_sentence=""))
 
         if vocab is None:
             return Response(

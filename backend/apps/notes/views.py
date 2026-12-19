@@ -250,7 +250,12 @@ class NoteGenerateQuizView(APIView):
         try:
             questions_data = _parse_quiz_json(llm_response.content)
         except ValueError as exc:
-            logger.error("Quiz JSON parse failed: %s\nraw=%s", exc, llm_response.content)
+            # The reply can echo the learner's note: its length and the error type only.
+            logger.error(
+                "Quiz JSON parse failed: %s, reply of %d characters",
+                type(exc).__name__,
+                len(llm_response.content or ""),
+            )
             return Response(
                 {"detail": "Quiz generation produced invalid output. Please retry."},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,

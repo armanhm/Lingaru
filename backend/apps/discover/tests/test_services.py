@@ -235,6 +235,25 @@ class TestNewsPool:
         assert check('```json\n{"title": "T"}\n```') is True
         assert check("not json") is False
 
+    @patch("apps.discover.news_fetcher.create_llm_router")
+    def test_unparseable_adaptation_logs_no_reply_text(self, factory, caplog):
+        from apps.discover.news_fetcher import adapt_news_for_learners
+
+        factory.return_value.generate.return_value = MagicMock(content="SECRET-REPLY {")
+        item = {
+            "source_name": "Source",
+            "source_id": "src-1",
+            "topic": "world",
+            "title": "Titre",
+            "summary": "",
+        }
+
+        assert adapt_news_for_learners(item) is None
+
+        logged = " ".join(r.getMessage() for r in caplog.records)
+        assert "SECRET-REPLY" not in logged
+        assert "JSONDecodeError" in logged
+
 
 @pytest.mark.django_db
 class TestGenerateDailyCards:

@@ -90,3 +90,19 @@ class TestRetrieveContextForQuery(TestCase):
         result = retrieve_context_for_query(self.user.id, "test query")
 
         self.assertIsNone(result)
+
+    @patch("services.rag.context.GeminiEmbedder")
+    def test_logs_no_query_text(self, mock_embedder_cls):
+        """The query is the learner's chat message: it never reaches the log."""
+        DocumentChunk.objects.create(
+            document=self.document,
+            content="Le subjonctif est utilise apres certains verbes.",
+            chunk_index=0,
+            embedding=[1.0] + [0.0] * 767,
+        )
+        mock_embedder_cls.return_value.embed_query.return_value = [1.0] + [0.0] * 767
+
+        with self.assertLogs("services.rag.context", level="DEBUG") as logs:
+            retrieve_context_for_query(self.user.id, "SECRET-QUERY about the subjunctive")
+
+        self.assertNotIn("SECRET-QUERY", " ".join(logs.output))

@@ -67,10 +67,6 @@ def retrieve_context_for_query(user_id: int, query: str) -> str | None:
         context_parts.append(f'[Excerpt {i} from "{source}"]:\n{chunk["content"]}')
 
     context = "\n\n".join(context_parts)
-    logger.info(
-        "Retrieved %d RAG chunks for user %d (query: %.50s...)",
-        len(ranked),
-        user_id,
-        query,
-    )
+    # Never the query itself: it is the learner's chat message.
+    logger.info("Retrieved %d RAG chunks for user %d", len(ranked), user_id)
     return context

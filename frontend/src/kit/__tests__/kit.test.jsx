@@ -15,6 +15,7 @@ import client, { setApiMode, setLearner } from "../fakeClient";
 import KitBoard from "../KitBoard";
 import FrameApp from "../FrameApp";
 import { DEFAULT_STATE, PATTERN_SCREENS, PLACE_SCREENS, SCREENS, STATE_MESSAGE, readFrameParams } from "../kitState";
+import { READ_SCREENS } from "../places/read";
 import { TODAY_FR } from "../fixtures/core";
 import { PRACTICE_SCREENS } from "../places/practice";
 
@@ -147,6 +148,40 @@ describe("the UI kit", () => {
     const { container } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
     expect(await screen.findByRole("main", {}, { timeout: 4000 })).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/something went wrong/i);
+  });
+
+  it("the board has both frames for each Read screen", () => {
+    const { container } = render(<KitBoard />);
+    expect(screen.getByRole("heading", { level: 3, name: "Places" })).toBeInTheDocument();
+    expect(READ_SCREENS.map((s) => s.id)).toContain("read-lesson");
+    expect(PLACE_SCREENS).toEqual(expect.arrayContaining(READ_SCREENS));
+    for (const s of READ_SCREENS) {
+      const frames = container.querySelectorAll(`iframe[data-screen="${s.id}"]`);
+      expect([...frames].map((f) => f.getAttribute("width")), s.id).toEqual(["390", "1280"]);
+      for (const f of frames) {
+        const src = new URL(f.getAttribute("src"), "http://kit.test/kit.html");
+        expect(src.searchParams.get("frame")).toBe(s.route);
+        expect(src.searchParams.get("learner")).toBe(s.learner);
+      }
+    }
+  });
+
+  it.each(READ_SCREENS.map((s) => [s.id, s.route, s.learner]))("the %s frame renders its page", async (_id, route, learner) => {
+    setLearner(learner);
+    const { container } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
+    expect(await screen.findByRole("main", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1 }, { timeout: 4000 })).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/something went wrong/i);
+  });
+
+  it("the lesson frame marks its words, one of them already saved", async () => {
+    const user = userEvent.setup();
+    setLearner("fr");
+    render(<FrameApp route="/lesson/12" initial={DEFAULT_STATE} />);
+    const words = await screen.findAllByRole("button", { name: "le panier" }, { timeout: 4000 });
+    expect(words[0]).toHaveAttribute("aria-haspopup", "dialog");
+    await user.click(words[0]);
+    expect(await within(screen.getByRole("dialog")).findByRole("button", { name: "Saved" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("screens render with the fake client and no network", async () => {

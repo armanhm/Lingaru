@@ -104,16 +104,26 @@ export default function App({ sky = null }) {
           <Route path="today/review" element={<Surface sky focus><Review /></Surface>} />
           <Route path="report" element={<Surface><Report /></Surface>} />
           <Route path="progress" element={<Surface><Progress /></Surface>} />
-          <Route path="topics/:id" element={<Surface><TopicDetail /></Surface>} />
-          <Route path="lesson/:id" element={<Surface><LessonDetail /></Surface>} />
           <Route path="grammar/library" element={<Surface sky><GrammarLibrary /></Surface>} />
           <Route path="grammar/topics/:slug" element={<Surface sky><GrammarTopic /></Surface>} />
-          <Route path="dictionary" element={<Surface><Dictionary /></Surface>} />
           {/* The pattern pilots sit on the sky, outside the column: the news
              article (Reading), Grammar (Library), the Assistant (Chat),
              which fills the height, with its own scrolling thread, and
              Settings. */}
           <Route path="news/:id" element={<Surface sky><NewsArticle /></Surface>} />
+          {/* Read's pages on the Reading pattern, on the sky like the article:
+             a lesson, an Our notes page and the dictionary. */}
+          <Route path="lesson/:id" element={<Surface sky><LessonDetail /></Surface>} />
+          <Route path="our-notes/:id" element={<Surface sky><OurNotesDetail /></Surface>} />
+          <Route path="dictionary" element={<Surface sky><Dictionary /></Surface>} />
+          {/* Read's pages on the Library pattern, on the sky: the news front
+             page, Discover, Documents, Topics and a topic, and Our notes. */}
+          <Route path="news" element={<Surface sky><News /></Surface>} />
+          <Route path="discover" element={<Surface sky><Discover /></Surface>} />
+          <Route path="documents" element={<Surface sky><Documents /></Surface>} />
+          <Route path="topics" element={<Surface sky><Topics /></Surface>} />
+          <Route path="topics/:id" element={<Surface sky><TopicDetail /></Surface>} />
+          <Route path="our-notes" element={<Surface sky><OurNotes /></Surface>} />
           <Route path="grammar" element={<Surface sky><GrammarHub /></Surface>} />
           <Route path="assistant" element={<Surface sky fill><Assistant /></Surface>} />
           {/* An agent's run, on the Chat pattern as the Assistant is. */}
@@ -128,6 +138,9 @@ export default function App({ sky = null }) {
           {/* Exercises sit on the sky in focus: the header and the menu step
              aside, and the page's own bar leads back. */}
           <Route path="practice/srs" element={<Surface sky focus><SRSReview /></Surface>} />
+          {/* Read's exercise: reviewing Our notes, one note at a time. */}
+          <Route path="our-notes/review" element={<Surface sky focus><OurNotesReview /></Surface>} />
+          <Route path="our-notes/review/:id" element={<Surface sky focus><OurNotesReview /></Surface>} />
           <Route path="practice/quiz/random" element={<Surface sky focus><RandomQuiz /></Surface>} />
           <Route path="practice/quiz/:lessonId" element={<Surface sky focus><Quiz /></Surface>} />
           <Route path="practice/conjugation" element={<Surface sky focus><ConjugationDrill /></Surface>} />
@@ -137,15 +150,7 @@ export default function App({ sky = null }) {
           {/* The rest keep the padded column inside the sheet: one plain
              Surface for the group. */}
           <Route element={<Surface><ColumnPage /></Surface>}>
-            <Route path="topics" element={<Topics />} />
-            <Route path="documents" element={<Documents />} />
-            <Route path="discover" element={<Discover />} />
-            <Route path="news" element={<News />} />
             <Route path="progress/mistakes" element={<MistakeJournal />} />
-            <Route path="our-notes" element={<OurNotes />} />
-            <Route path="our-notes/review" element={<OurNotesReview />} />
-            <Route path="our-notes/review/:id" element={<OurNotesReview />} />
-            <Route path="our-notes/:id" element={<OurNotesDetail />} />
             <Route path="my-notes" element={<MyNotes />} />
             <Route path="my-notes/new" element={<MyNotesEdit key="my-note-editor" />} />
             <Route path="my-notes/public/:id" element={<MyNotesPublic />} />

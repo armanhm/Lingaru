@@ -1,5 +1,6 @@
 import { ASK_SCREENS } from "./places/ask";
 import { PRACTICE_SCREENS } from "./places/practice";
+import { READ_SCREENS } from "./places/read";
 
 // What the control bar sets, the screens on the board, and how the board and
 // its frames talk: a frame is the kit page itself loaded with ?frame=<route>,
@@ -47,7 +48,7 @@ export const PATTERN_SCREENS = [
 
 // The place projects' pages, each on its page pattern: each project lists
 // its own frames in places/<project>.js, joined here.
-export const PLACE_SCREENS = [...ASK_SCREENS, ...PRACTICE_SCREENS];
+export const PLACE_SCREENS = [...ASK_SCREENS, ...PRACTICE_SCREENS, ...READ_SCREENS];
 
 const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
 

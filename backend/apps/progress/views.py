@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 
 from apps.content.models import Question
 from apps.core.attempts import new_ref, safe_record_attempt
-from apps.core.tagging import points_for_question, points_for_vocabulary
+from apps.core.tagging import points_for_question, points_for_text, points_for_vocabulary
 from apps.gamification.services import award_xp, check_streak
 
 from .models import LessonCompletion, MistakeEntry, SRSCard
@@ -15,8 +15,13 @@ from .serializers import (
     MistakeMarkReviewedSerializer,
     SRSCardSerializer,
     SRSReviewSerializer,
+    SRSSaveWordSerializer,
 )
-from .services import get_due_cards, review_card
+from .services import can_save_words, get_due_cards, review_card, save_word, saved_words
+
+# Most words one saved-words question may ask about, and the longest word it reads.
+SAVED_WORDS_MAX = 200
+SAVED_WORD_MAX_LENGTH = 300
 
 
 class SRSDueCardsView(APIView):
@@ -69,12 +74,53 @@ class SRSReviewView(APIView):
             skill="structures",
             is_correct=quality >= 3,
             score=quality / 5,
-            prompt=card.vocabulary.french,
-            expected_answer=card.vocabulary.english,
-            points=lambda: points_for_vocabulary(card.vocabulary),
+            prompt=card.french_text,
+            expected_answer=card.english_text,
+            points=lambda: (
+                points_for_vocabulary(card.vocabulary)
+                if card.vocabulary_id is not None
+                # The card's French side: a learner of English saved the English word.
+                else points_for_text(card.french_text)
+            ),
         )
 
         return Response(SRSCardSerializer(updated_card).data)
+
+
+class SRSCardCreateView(APIView):
+    """POST /api/progress/srs/cards/, save a tapped word to the learner's flashcards."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request):
+        serializer = SRSSaveWordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not can_save_words(request.user):
+            return Response(
+                {"detail": "Choose the language you learn before saving words."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        card, created = save_word(request.user, **serializer.validated_data)
+        return Response(
+            {"id": card.id, "saved": True, "created": created},
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+class SRSSavedWordsView(APIView):
+    """GET /api/progress/srs/cards/saved/?words=a&words=b, which words are saved."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        words = request.query_params.getlist("words")
+        if len(words) > SAVED_WORDS_MAX:
+            return Response(
+                {"detail": f"Ask about at most {SAVED_WORDS_MAX} words."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        words = [word for word in words if len(word) <= SAVED_WORD_MAX_LENGTH]
+        return Response({"saved": saved_words(request.user, words)})
 
 
 class MistakeListView(generics.ListAPIView):

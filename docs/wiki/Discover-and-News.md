@@ -68,6 +68,7 @@ flowchart TB
 - Each card is annotated with `seen` and `interacted` from `UserDiscoverHistory`.
 - Ordering is unseen first, then `-generated_at`. Pages hold 20 cards.
 - `POST /api/discover/generate-more/` runs `generate_daily_cards()` `rounds` times (default 3, clamped to 1..5) and returns the new cards.
+- On the frontend, Discover (`/discover`) is a Library page on the sky: a header with "Generate more" under it, then the postcards ([Frontend Design System](Frontend-Design-System.md)).
 
 ### Interacting
 
@@ -120,6 +121,7 @@ The endpoint returns 503 if no card was produced.
 
 - `GET /api/news/?topic=` lists non-expired news cards in the user's language, unseen first, 24 per page, together with topic counts.
 - `GET /api/news/<id>/` returns the full article and marks it seen (no XP).
+- On the frontend, News (`/news`) is a Library page on the sky (the header holds the title, the level and the French topic chips, over the newsprint front page), and an article (`/news/:id`) is a Reading page whose marked words offer Look it up and Save to flashcards ([Frontend Design System](Frontend-Design-System.md)).
 
 ## Data model
 

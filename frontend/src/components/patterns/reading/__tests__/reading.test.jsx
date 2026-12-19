@@ -220,6 +220,130 @@ describe("WordCard", () => {
     render(<WordCard word="emprunter" meaning="to borrow" />);
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("WordCard shows each of its actions, and `action` alone still works", () => {
+    const look = vi.fn();
+    const save = vi.fn();
+    const { rerender } = render(
+      <WordCard
+        word="emprunter"
+        meaning="to borrow"
+        action={{ label: "Ignored", onClick: () => {} }}
+        actions={[
+          { label: "Look it up", onClick: look },
+          { label: "Save to flashcards", onClick: save },
+        ]}
+      />,
+    );
+    const card = screen.getByRole("dialog", { name: "emprunter" });
+    const buttons = within(card).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Look it up", "Save to flashcards"]);
+    // One wrapping row, each button at least 44 px tall.
+    expect(buttons[0].parentElement).toBe(buttons[1].parentElement);
+    expect(buttons[0].parentElement).toHaveClass("flex", "flex-wrap");
+    for (const button of buttons) {
+      expect(button).toHaveClass("min-h-11");
+      expect(button).not.toHaveAttribute("aria-disabled");
+    }
+    fireEvent.click(buttons[1]);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(look).not.toHaveBeenCalled();
+
+    rerender(<WordCard word="emprunter" meaning="to borrow" action={{ label: "Look it up", onClick: look }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Look it up" }));
+    expect(look).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("a done action reads its label with a check, is aria-disabled and keeps focus when clicked", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<WordCard word="emprunter" meaning="to borrow" actions={[{ label: "Saved", onClick, state: "done" }]} />);
+    const button = screen.getByRole("button", { name: "Saved" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toBeDisabled();
+    const check = button.querySelector("svg");
+    expect(check).toHaveAttribute("aria-hidden", "true");
+    expect(check).toHaveAttribute("width", "16");
+    expect(button.firstChild).toBe(check);
+    await user.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(button).toHaveFocus();
+  });
+
+  it("a busy action is aria-busy and ignores clicks", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<WordCard word="emprunter" meaning="to borrow" actions={[{ label: "Save to flashcards", onClick, state: "busy" }]} />);
+    const button = screen.getByRole("button", { name: "Save to flashcards" });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button.querySelector("svg")).toBeNull();
+    await user.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("an action's note is one quiet line in a status", () => {
+    const { rerender } = render(
+      <WordCard word="emprunter" meaning="to borrow" actions={[{ label: "Save to flashcards", onClick: () => {} }]} />,
+    );
+    const status = screen.getByRole("status");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toBeEmptyDOMElement();
+    rerender(
+      <WordCard
+        word="emprunter"
+        meaning="to borrow"
+        actions={[{ label: "Save to flashcards", onClick: () => {}, state: "error", note: "Could not save it. Try again." }]}
+      />,
+    );
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("Could not save it. Try again.");
+    expect(status).toHaveClass("text-fg-2");
+    // An error leaves the button usable.
+    expect(screen.getByRole("button", { name: "Save to flashcards" })).not.toHaveAttribute("aria-disabled");
+    // Under the buttons.
+    const row = screen.getByRole("button").parentElement;
+    expect(row.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("MarkedText actions", () => {
+  it("MarkedText gives each action the item and the sentence it was tapped in", async () => {
+    const user = userEvent.setup();
+    const look = vi.fn();
+    const onClick = vi.fn();
+    marked({
+      action: { label: "Ignored", onClick: () => {} },
+      actions: [
+        { label: "Look it up", onClick: look },
+        { label: "Save to flashcards", onClick },
+      ],
+    });
+    await user.click(screen.getByRole("button", { name: "réviser" }));
+    const card = screen.getByRole("dialog", { name: "réviser" });
+    expect(within(card).queryByRole("button", { name: "Ignored" })).toBeNull();
+    await user.click(within(card).getByRole("button", { name: "Save to flashcards" }));
+    expect(onClick).toHaveBeenCalledWith({ text: "réviser", meaning: "to revise" }, { sentence: "Les étudiants viennent y réviser au chaud." });
+
+    // The phrase in the second sentence of the second paragraph.
+    await user.click(screen.getByRole("button", { name: "La bibliothèque" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Look it up" }));
+    expect(look).toHaveBeenCalledWith({ text: "la bibliothèque", meaning: "the library" }, { sentence: "La bibliothèque est calme." });
+  });
+
+  it("MarkedText takes actions as a function of the item", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    marked({
+      actions: (item) => [{ label: item.text === "réviser" ? "Saved" : "Save to flashcards", state: item.text === "réviser" ? "done" : "ready", onClick }],
+    });
+    await user.click(screen.getByRole("button", { name: "réviser" }));
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Saved" })).toHaveAttribute("aria-disabled", "true");
+    await user.click(screen.getByRole("button", { name: "La bibliothèque" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save to flashcards" }));
+    expect(onClick).toHaveBeenCalledWith({ text: "la bibliothèque", meaning: "the library" }, { sentence: "La bibliothèque est calme." });
+  });
 });
 
 describe("ReadingSheet and ReadingMeta", () => {
@@ -281,8 +405,16 @@ describe("ReadingTools", () => {
   it("has French labels with the same keys, and no em-dash", async () => {
     expect(Object.keys(fr.reading).sort()).toEqual(Object.keys(en.reading).sort());
     expect(fr.reading.lookUp).toBe("Cherche-le");
+    expect(en.reading.saveToFlashcards).toBe("Save to flashcards");
+    expect(en.reading.saved).toBe("Saved");
+    expect(en.reading.saveFailed).toBe("Could not save it. Try again.");
+    expect(fr.reading.saveToFlashcards).toBe("Ajouter aux cartes mémoire");
+    expect(fr.reading.saved).toBe("Ajouté");
+    expect(fr.reading.saveFailed).toBe("Impossible de l'ajouter. Réessaie.");
     const dash = String.fromCodePoint(0x2014);
     for (const value of Object.values(fr.reading)) expect(value).not.toContain(dash);
+    for (const value of Object.values(en.reading)) expect(value).not.toContain(dash);
+    for (const key of ["saveToFlashcards", "saved", "saveFailed"]) expect(fr.reading[key]).not.toMatch(/\b(vous|votre|vos)\b/i);
     await i18n.changeLanguage("fr");
     render(<ReadingTools translation={{ text: "The text.", lang: "en" }} />);
     expect(screen.getByRole("group", { name: fr.reading.tools })).toBeInTheDocument();

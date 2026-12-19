@@ -8,6 +8,8 @@ class SRSCardAdmin(admin.ModelAdmin):
     list_display = (
         "user",
         "vocabulary",
+        "word",
+        "language",
         "ease_factor",
         "interval_days",
         "next_review_at",

@@ -31,6 +31,8 @@ Pre-warm path: `seed_dictionary_fr` reads `data/dictionary_seed_fr.csv`, calls t
 
 ## How it works
 
+On the frontend, the dictionary (`/dictionary`) is a Reading page on the sky: one reading sheet around the Dictionary and Conjugator tabs, with the word or verb as the reading title ([Frontend Design System](Frontend-Design-System.md)).
+
 ### Lookup (`DictionaryLookupView`)
 
 1. `word = request.data["word"].strip().lower()`. An empty word returns 400 and a word longer than 100 characters returns 400.

@@ -115,7 +115,8 @@ MyNoteDetail fields: `id, title, kind, body_markdown, tags, language, is_favorit
 | Rule | Value |
 |---|---|
 | Our Notes identity | `(language, note_number)` is unique; the import is idempotent and replaces words |
-| Shared SRS container | Topic "Our Notes" (EN, order 9999) → Lesson "Our Notes vocabulary" (EN, vocab, order 9999) |
+| Shared SRS container | Topic "Our Notes" (EN, order 9999) → Lesson "Our Notes vocabulary" (EN, vocab, order 9999). The two names are the constants `OUR_NOTES_TOPIC_NAME` and `OUR_NOTES_LESSON_TITLE` in `apps/notes/constants.py` (names and values unchanged; `views.py` imports them), so `apps.progress` can leave these hidden rows out when it reuses a lesson row for a saved word ([progress-srs.md](progress-srs.md), "Saving a word"). |
+| The note's "Add to flashcards" | Unchanged: it calls `add-to-srs` (FR-N4). The word card's "Save to flashcards" on an article or a lesson is a different path (`POST /api/progress/srs/cards/`) and never creates rows in the Our Notes lesson. |
 | Quiz lessons | One new Lesson per `generate-quiz` call, `order=0`, `difficulty=1`, EN |
 | Tag limits | ≤ 20 tags, ≤ 40 characters each, lowercased and unique |
 | Suggested tags | Split on commas and newlines, `#` stripped, ≤ 40 characters, first 5 unique |
@@ -134,6 +135,7 @@ There are no Celery tasks.
 - `services.llm.factory.create_llm_router`.
 - `content.Topic`, `Lesson`, `Question` and `Vocabulary` (notes add-to-srs and generate-quiz).
 - `progress.SRSCard`.
+- `apps.progress.services` imports `apps/notes/constants.py` (the reverse direction): the Our Notes names, nothing else.
 - `users.User.target_language`.
 
 ## 8. Deviations / open questions

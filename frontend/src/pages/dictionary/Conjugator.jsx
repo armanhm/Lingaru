@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import AudioPlayButton from "../../components/AudioPlayButton";
-import { Button, FilterChips, SheetGap, SheetHeading, SheetTitle } from "../../components/ui";
+import { Button, FilterChips, SheetGap, SheetHeading } from "../../components/ui";
+import { EntryTitle } from "./EntryTitle";
 
 /*
  * A verb conjugated: its auxiliary and participles, then one tense at a time
@@ -67,9 +68,7 @@ export function Conjugator({ result, titleRef }) {
 
   return (
     <article>
-      <SheetTitle ref={titleRef} note={<AudioPlayButton text={verb} />}>
-        <span lang="fr">{verb}</span>
-      </SheetTitle>
+      <EntryTitle word={verb} lang="fr" titleRef={titleRef} />
 
       {(auxiliary || past_participle || present_participle) && (
         <dl className="m-0 mb-6 flex flex-wrap gap-x-6 gap-y-1">

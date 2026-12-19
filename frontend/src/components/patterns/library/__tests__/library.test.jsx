@@ -122,6 +122,26 @@ describe("LibraryHeader", () => {
     expect(screen.getByRole("button", { name: "All" })).toHaveTextContent(/^All$/);
   });
 
+  it("gives a chip its lang when the option has one", () => {
+    render(
+      <LibraryHeader
+        eyebrow="Read"
+        title="News"
+        filters={{
+          options: [
+            { value: "", label: "Tous", lang: "fr" },
+            { value: "tenses", label: "Tenses" },
+          ],
+          value: "",
+          onChange: () => {},
+          label: "Topics",
+        }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Tous" })).toHaveAttribute("lang", "fr");
+    expect(screen.getByRole("button", { name: "Tenses" })).not.toHaveAttribute("lang");
+  });
+
   it("keeps the line's room while it loads, so nothing shifts", () => {
     const { rerender } = render(<LibraryHeader eyebrow="Practice" title="Grammar" line="" />);
     const room = screen.getByRole("heading", { level: 1 }).nextElementSibling;

@@ -32,7 +32,7 @@ def _xp(user, activity, amount, days_ago, hour=10):
 
 
 def _learner_with_data():
-    user = UserFactory(target_language="fr")
+    user = UserFactory(target_language="fr", timezone="UTC")
     topic = Topic.objects.create(
         name_fr="Theme", name_en="Topic", order=1, difficulty_level=1, language="fr"
     )
@@ -137,7 +137,7 @@ def test_report_for_a_learner_with_data():
 
 @pytest.mark.django_db
 def test_report_for_a_learner_with_no_data():
-    user = UserFactory(target_language="fr")
+    user = UserFactory(target_language="fr", timezone="UTC")
 
     body = _get(user).json()
 
@@ -175,10 +175,53 @@ def test_report_query_count_is_flat(django_assert_num_queries):
 
 @pytest.mark.django_db
 def test_report_buckets_a_late_evening_xp_on_its_own_day():
-    user = UserFactory(target_language="fr")
+    user = UserFactory(target_language="fr", timezone="UTC")
     _xp(user, "lesson", 30, 1, hour=23)
     _xp(user, "lesson", 5, 0, hour=0)
 
     daily = _get(user).json()["week"]["daily_xp"]
 
     assert daily[-2:] == [{"date": "2026-03-14", "xp": 30}, {"date": "2026-03-15", "xp": 5}]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "zone, before, after",
+    [
+        # NOW is 2026-03-15 12:00 UTC. Auckland is UTC+13 (local 01:00 on the 16th).
+        (
+            "Pacific/Auckland",
+            (NOW.replace(hour=10, minute=59), "2026-03-15"),
+            (NOW.replace(hour=11), "2026-03-16"),
+        ),
+        # Los Angeles is UTC-7 (local 05:00 on the 15th); midnight is 07:00 UTC.
+        (
+            "America/Los_Angeles",
+            (NOW.replace(hour=6, minute=59), "2026-03-14"),
+            (NOW.replace(hour=7), "2026-03-15"),
+        ),
+    ],
+)
+def test_daily_buckets_follow_the_learners_timezone(zone, before, after):
+    user = UserFactory(target_language="fr", timezone=zone)
+    for when, _day in (before, after):
+        txn = XPTransaction.objects.create(user=user, activity_type="lesson", xp_amount=10)
+        XPTransaction.objects.filter(pk=txn.pk).update(created_at=when)
+
+    daily = {d["date"]: d["xp"] for d in _get(user).json()["week"]["daily_xp"]}
+
+    assert daily[before[1]] == 10
+    assert daily[after[1]] == 10
+
+
+@pytest.mark.django_db
+def test_an_invalid_timezone_falls_back_to_europe_paris():
+    user = UserFactory(target_language="fr", timezone="Not/AZone")
+    txn = XPTransaction.objects.create(user=user, activity_type="lesson", xp_amount=10)
+    XPTransaction.objects.filter(pk=txn.pk).update(
+        created_at=(NOW - timedelta(days=1)).replace(hour=23, minute=30)
+    )
+
+    daily = _get(user).json()["week"]["daily_xp"]
+
+    assert daily[-1] == {"date": "2026-03-15", "xp": 10}  # 00:30 in Paris

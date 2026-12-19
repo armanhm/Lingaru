@@ -7,6 +7,7 @@ cards and mistakes are counted in the learner's target language only.
 """
 
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from django.db.models import Avg, Count, Q, Sum
 from django.db.models.functions import TruncDate
@@ -23,6 +24,7 @@ STRONG_WEEK_XP = 200
 LONG_STREAK = 7
 GOOD_STREAK = 3
 DUE_PILE_UP = 5
+DEFAULT_ZONE = "Europe/Paris"
 MASTERED_INTERVAL_DAYS = 21
 STEADY_LESSONS = 3
 
@@ -140,11 +142,20 @@ def build_insights(
 # ── Data gathering ───────────────────────────────────────────────────────────
 
 
+def learner_zone(user) -> ZoneInfo:
+    """The learner's timezone; an invalid stored value means Europe/Paris."""
+    try:
+        return ZoneInfo(user.timezone)
+    except Exception:
+        return ZoneInfo(DEFAULT_ZONE)
+
+
 def _xp_summary(user, now, week_ago) -> tuple[int, list[dict], list[dict]]:
     """Total XP, XP per activity and the 7 daily buckets, from one query."""
+    zone = learner_zone(user)
     rows = (
         XPTransaction.objects.filter(user=user, created_at__gte=week_ago)
-        .annotate(day=TruncDate("created_at"))
+        .annotate(day=TruncDate("created_at", tzinfo=zone))
         .values("day", "activity_type")
         .annotate(total=Sum("xp_amount"), n=Count("id"))
     )
@@ -156,7 +167,7 @@ def _xp_summary(user, now, week_ago) -> tuple[int, list[dict], list[dict]]:
         entry["total"] += row["total"]
         entry["count"] += row["n"]
 
-    today = timezone.localtime(now).date()
+    today = now.astimezone(zone).date()
     daily = [
         {"date": day.isoformat(), "xp": by_day.get(day, 0)}
         for day in (today - timedelta(days=i) for i in range(WINDOW_DAYS - 1, -1, -1))

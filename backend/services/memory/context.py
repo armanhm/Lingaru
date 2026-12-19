@@ -153,8 +153,8 @@ def _fetch_weakest_topics(user) -> str:
 def _fetch_recent_activity(user) -> str:
     """One-line summary of activity in the last 7 days."""
     from apps.exam_prep.models import ExamSession
-    from apps.progress.models import LessonCompletion, SRSCard
-    from apps.progress.services import cards_in_language
+    from apps.progress.models import LessonCompletion
+    from apps.progress.services import srs_reviews_since
 
     since = timezone.now() - timedelta(days=7)
     language = user.target_language
@@ -165,11 +165,8 @@ def _fetch_recent_activity(user) -> str:
     mocks = ExamSession.objects.filter(
         user=user, language=language, completed_at__gte=since, mode="mock"
     ).count()
-    srs_reviews = (
-        SRSCard.objects.filter(user=user, last_quality__gt=0, next_review_at__gte=since)
-        .filter(cards_in_language(language))
-        .count()
-    )
+    # Reviews done this week, not cards whose next review falls after a week ago (#87).
+    srs_reviews = srs_reviews_since(user, language, since)
 
     if lessons == 0 and mocks == 0 and srs_reviews == 0:
         return ""

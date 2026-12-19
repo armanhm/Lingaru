@@ -22,7 +22,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
   2. `**Goals:**`: bullet list of active `goal` notes in the user's `target_language`, oldest first.
   3. `**Recent mistakes (last 7 days):**`: top 3 `MistakeEntry.mistake_type` values by count, as `<type> (<n>x)`, counting mistakes recorded in `target_language` (`MistakeEntry.language`, which covers chat corrections too).
   4. `**Weakest grammar topics:**`: 3 lowest `GrammarMastery.mastery_score` rows with `attempts > 0` on a topic in `target_language`, as `<topic title> (<int>%)`.
-  5. `**This week:**`: non-zero counts of lessons completed, mock exams completed, and SRS cards (see deviations) in the last 7 days, each in `target_language`.
+  5. `**This week:**`: non-zero counts of lessons completed, mock exams completed, and flashcard reviews done (read from the `srs_review` XP awards, one per card per day) in the last 7 days, each in `target_language`.
   6. `**Preferences:**`, `**Weaknesses (user-reported):**`, `**Background:**`: active notes of those categories in `target_language`, oldest first.
 - **FR-3** An exception in one section skips that section (WARNING log). An exception outside the section loop returns `""` (ERROR log). The function never raises.
 
@@ -105,7 +105,8 @@ None. Extraction runs synchronously in the chat request. Migration `0003` backfi
 | Dependency | Use |
 |---|---|
 | `services.llm.factory.create_llm_router` | extractor LLM call (job `light`, background) |
-| `apps.progress` (`MistakeEntry`, `LessonCompletion`, `SRSCard`) | context sections |
+| `apps.progress` (`MistakeEntry`, `LessonCompletion`, `SRSCard`, `srs_reviews_since`) | context sections |
+| `apps.gamification` (`XPTransaction`, `srs_review` awards) | the weekly flashcard review count |
 | `apps.grammar.GrammarMastery` | weakest topics |
 | `apps.exam_prep.ExamSession` | mock exam count |
 | `apps.assistant.Message` | log FK |
@@ -120,6 +121,6 @@ None. Extraction runs synchronously in the chat request. Migration `0003` backfi
 - The design's chat response example uses `message`. The implementation uses `reply` (see [assistant.md](assistant.md)).
 - Resolved (#87): a keyword pre-filter skips the extractor's LLM call, and its log row, on turns with no ask to remember. It knows English and French only.
 - Resolved (#95): `memory.prune_extraction_logs` deletes logs older than 30 days (`RETENTION_MEMORY_LOG_DAYS`) except the log of a note that still exists. See [Retention](../wiki/Deployment-and-Operations.md#retention).
-- The "SRS reviews" count filters `last_quality > 0, next_review_at >= now - 7d`. That counts reviewed cards with an upcoming or recent due date, not reviews performed in the last 7 days.
+- Resolved (#87): the "SRS reviews" count reads the `srs_review` XP awards of the last 7 days (one per card per day) on cards in the learner's language, not `next_review_at`, which counted nearly every card ever reviewed.
 - There is no cap on the number or total length of notes injected.
 - Only `ChatView` uses memory. Voice chat, image queries and the Telegram bot do not.

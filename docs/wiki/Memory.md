@@ -19,7 +19,7 @@ flowchart TB
       N[(MemoryNote<br/>language = target)] --> A
       M[(progress.MistakeEntry)] --> A
       G[(grammar.GrammarMastery)] --> A
-      Y[(LessonCompletion, ExamSession, SRSCard)] --> A
+      Y[(LessonCompletion, ExamSession, SRSCard, XPTransaction)] --> A
     end
     F -->|"yes: LLM call (light job), strict JSON"| D{remember?}
     F -->|no| SKIP[no call, no log]
@@ -55,7 +55,7 @@ Sections are built in this order. Each runs in its own `try/except`, and a faili
 | 2 | `**Goals:**` | `MemoryNote` | active, `category=goal`, matching language, the newest 10, oldest first |
 | 3 | `**Recent mistakes (last 7 days):**` | `progress.MistakeEntry` | top 3 `mistake_type` values by count, matching `MistakeEntry.language` (chat corrections included) |
 | 4 | `**Weakest grammar topics:**` | `grammar.GrammarMastery` | bottom 3 by `mastery_score`, `attempts > 0`, topic in the matching language |
-| 5 | `**This week:**` | `LessonCompletion`, `ExamSession(mode=mock)`, `SRSCard` | counts over the last 7 days in the matching language, omitted if all are zero |
+| 5 | `**This week:**` | `LessonCompletion`, `ExamSession(mode=mock)`, flashcard reviews | counts over the last 7 days in the matching language, omitted if all are zero. Reviews are read from the `srs_review` XP awards (one per card per day, the only record of when a review was done; `progress.services.srs_reviews_since`), scoped to cards in the language |
 | 6 | Preferences / Weaknesses (user-reported) / Background | `MemoryNote` | active, matching language, the newest 10 of each category (oldest first), grouped by category. The chat composer also cuts the whole block to `CHAT_LEARNER_CONTEXT_MAX_TOKENS` (600) |
 
 Output: `"## LEARNER CONTEXT\n\n" + sections joined by blank lines`. If there are no sections it returns `""`, and the caller skips injection. `ChatView` prepends the block after the RAG step, so the block survives when RAG replaces the prompt.
@@ -131,7 +131,6 @@ Both are registered in Django admin.
 
 - The 60 s per-user context cache and the Sentry spans (`memory.assemble`, `memory.extract`) from the design spec are not implemented. Each turn runs about 9 queries.
 - The pre-filter knows English and French only. A learner who asks in another language (say Spanish) gets no note.
-- The "SRS reviews" figure in the "This week" section counts reviewed cards whose next review falls in or after the last 7 days. It overstates the reviews actually done this week.
 - There is no cap on the number of notes injected.
 - Memory is only wired into `ChatView`. Voice chat, image queries and the Telegram bot do not use it.
 - The extractor has its own JSON parser, although the design called for reusing the blocks salvage helper.

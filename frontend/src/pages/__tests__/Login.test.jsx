@@ -17,9 +17,9 @@ import Login from "../Login";
 
 const EMOJI = /\p{Extended_Pictographic}/u;
 
-const renderLogin = () =>
+const renderLogin = (entry = "/login") =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <Login />
     </MemoryRouter>,
   );
@@ -72,7 +72,25 @@ describe("Login, one glass panel on the sky in focus", () => {
     await userEvent.type(screen.getByLabelText("Password"), "secret-123");
     await userEvent.click(screen.getByRole("button", { name: "Open my notebook" }));
     expect(auth.login).toHaveBeenCalledWith("camille", "secret-123");
-    expect(nav.navigate).toHaveBeenCalledWith("/");
+    expect(nav.navigate).toHaveBeenCalledWith("/", { replace: true });
+  });
+
+  const signInFrom = async (from) => {
+    auth.login.mockResolvedValue({});
+    renderLogin({ pathname: "/login", state: { from } });
+    await userEvent.type(screen.getByLabelText("Username"), "camille");
+    await userEvent.type(screen.getByLabelText("Password"), "secret-123");
+    await userEvent.click(screen.getByRole("button", { name: "Open my notebook" }));
+  };
+
+  it("returns to the page the learner asked for", async () => {
+    await signInFrom({ pathname: "/practice/exam/listening", search: "?part=2", hash: "" });
+    expect(nav.navigate).toHaveBeenCalledWith("/practice/exam/listening?part=2", { replace: true });
+  });
+
+  it("goes home when the page asked for is not a same-app path", async () => {
+    await signInFrom({ pathname: "//example.com/x" });
+    expect(nav.navigate).toHaveBeenCalledWith("/", { replace: true });
   });
 
   it("shows the server's detail inside the label, as one alert, without shaking", async () => {

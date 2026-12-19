@@ -30,7 +30,7 @@ The dev override (`docker-compose.dev.yml`) runs Django with `runserver` and hot
 | localhost:5433 | PostgreSQL (mapped from 5432) |
 | localhost:6379 | Redis |
 
-Migrations run automatically when the `django` container starts.
+Migrations do not run when the `django` container starts. After the first `docker compose up`, run `docker compose run --rm django python manage.py migrate` (the deploy workflow does this for production).
 
 ## Option B: SQLite backend + Vite (fastest iteration)
 
@@ -38,7 +38,7 @@ Migrations run automatically when the `django` container starts.
 # Backend
 cd backend
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 export DJANGO_SETTINGS_MODULE=config.settings.local   # SQLite, DEBUG, eager Celery, file cache
 python manage.py migrate
 python manage.py createsuperuser

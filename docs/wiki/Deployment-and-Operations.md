@@ -37,17 +37,62 @@ flowchart LR
 
 | Service | Image / build | Command | Ports | Volumes | Restart |
 |---|---|---|---|---|---|
-| `postgres` | `postgres:16-alpine` | default | none | `postgres_data:/var/lib/postgresql/data` | none |
-| `redis` | `redis:7-alpine` | default | none | `redis_data:/data` | none |
-| `django` | `backend/Dockerfile` | `migrate` then `collectstatic` then `gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3` | none (internal 8000) | `static_files`, `media_files` | none |
-| `celery` | `backend/Dockerfile` | `celery -A config worker -l info` | none | none | none |
-| `celery-beat` | `backend/Dockerfile` | `celery -A config beat -l info` | none | none | none |
-| `bot` | `backend/Dockerfile` | `python manage.py run_bot` (long polling, `drop_pending_updates=True`) | none | none | `unless-stopped` |
-| `nginx` | `nginx/Dockerfile` (multi-stage: `node:22-alpine` builds the frontend, then `nginx:alpine`) | default | `${LINGARU_HTTP_PORT:-80}:80` | `static_files:ro`, `media_files:ro` | none |
+| `postgres` | `postgres:16.16-alpine` | default | none | `postgres_data:/var/lib/postgresql/data` | unless-stopped |
+| `redis` | `redis:7.4-alpine` | `redis-server --requirepass $REDIS_PASSWORD` | none | `redis_data:/data` | unless-stopped |
+| `django` | `backend/Dockerfile` | `collectstatic` then `gunicorn config.wsgi:application --bind 0.0.0.0:8000` (`WEB_CONCURRENCY` workers, default 3) | none (internal 8000) | `static_files`, `media_files` | unless-stopped |
+| `celery` | `backend/Dockerfile` | `celery -A config worker -l info --concurrency=${CELERY_CONCURRENCY:-2}` | none | none | unless-stopped |
+| `celery-beat` | `backend/Dockerfile` | `celery -A config beat -l info -s /tmp/celerybeat-schedule` | none | none | unless-stopped |
+| `bot` | `backend/Dockerfile` | `python manage.py run_bot` (long polling, `drop_pending_updates=True`) | none | none | unless-stopped |
+| `nginx` | `nginx/Dockerfile` (multi-stage: `node:22.24-alpine` builds the frontend, then `nginxinc/nginx-unprivileged:1.31-alpine`) | default | `${LINGARU_HTTP_PORT:-80}:8080` | `static_files:ro`, `media_files:ro` | unless-stopped |
 
-All backend containers set `DJANGO_SETTINGS_MODULE=config.settings.prod`. Postgres and Redis have compose healthchecks (`pg_isready`, `redis-cli ping`), and the app services wait on `service_healthy`.
+All backend containers set `DJANGO_SETTINGS_MODULE=config.settings.prod` and get `REDIS_URL`, `CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND` from compose, built from `REDIS_PASSWORD`. Migrations are not run at container start; the deploy runs them once (see [Migrations](#migrations)).
 
-The backend image is `python:3.12-slim` with `pip install -r backend/requirements.txt` (no compiler: every dependency installs from a wheel, and `psycopg2-binary` bundles libpq), the code at `/app` and `data/` at `/data`.
+### Images
+
+`backend/Dockerfile` is multi-stage. The `builder` stage creates a virtualenv and installs `backend/requirements.lock` with `--require-hashes`. The `runtime` stage (`python:3.12-slim-trixie`) copies only that virtualenv, the code (`/app`) and `data/` (`/data`). Every dependency installs from a wheel (`psycopg2-binary` bundles libpq), so neither stage needs gcc or `libpq-dev`; if a future dependency must compile, add the compiler to the builder stage only.
+
+- **Non-root.** The image runs as user `app` (uid 10001). The one-shot `volume-perms` service (root, `chown` of the static and media volumes, then exits) runs before `django` on every `up`, so volumes created root-owned by older deploys need no manual step. The code is owned by root; only `/app/staticfiles` and `/app/media` belong to `app`. The nginx image is `nginxinc/nginx-unprivileged` (user `nginx`, listens on 8080; compose maps the host port to it). Postgres and Redis use the official images, which start as root only to fix volume ownership and then drop to their own user.
+- **No test tooling.** The image installs the runtime lock only. Test dependencies are in `backend/requirements-dev.txt`, used by CI and local development.
+- **Healthchecks.** The backend image has `HEALTHCHECK` on `/api/health/` (`backend/healthcheck.py`, sends the first `ALLOWED_HOSTS` entry as the Host header). Compose adds: `django` (same probe), `nginx` (GET `/` on 8080), `celery` (`celery inspect ping` against its own node), `celery-beat` (only that its process exists), plus Postgres and Redis. `nginx` waits for `django` to be healthy. `bot` has none (the image check is disabled for it): it serves no port and `restart: unless-stopped` covers a crash.
+- **Pinned bases.** `python:3.12-slim-trixie`, `node:22.24-alpine`, `nginxinc/nginx-unprivileged:1.31-alpine`, `postgres:16.16-alpine`, `redis:7.4-alpine`. Dependabot watches `/backend`, `/nginx` and `docker-compose.yml`; Postgres and Redis majors and the Python and Node runtimes are never bumped automatically.
+
+### Updating the dependency lock
+
+`backend/requirements.txt` holds the runtime ranges and `backend/requirements.lock` the exact versions with hashes that the image installs. After changing `requirements.txt` (including a Dependabot bump), regenerate the lock and commit it; CI fails when the lock is stale:
+
+```bash
+cd backend
+uv pip compile requirements.txt --universal --python-version 3.12 --generate-hashes -o requirements.lock
+# add --upgrade to move every pin to the newest version the ranges allow
+```
+
+### Resource limits
+
+Each service has `mem_limit` and `cpus` sized for a small single server (about 4 GB RAM, 2 vCPU). The sum of the memory caps is about 2.7 GB, leaving room for the OS. Override any of them in `.env`:
+
+| Service | Memory (`*_MEM_LIMIT`) | CPUs (`*_CPUS`) |
+|---|---|---|
+| `postgres` (`POSTGRES_`) | 768m | 1.0 |
+| `redis` (`REDIS_`) | 192m | 0.5 |
+| `django` (`DJANGO_`) | 640m | 1.0 |
+| `celery` (`CELERY_`) | 640m | 1.0 |
+| `celery-beat` (`BEAT_`) | 160m | 0.25 |
+| `bot` (`BOT_`) | 256m | 0.5 |
+| `nginx` (`NGINX_`) | 64m | 0.5 |
+
+A container that goes over its memory cap is killed and restarted by `restart: unless-stopped`; watch `docker compose ps` and `docker stats` after changing worker counts. `WEB_CONCURRENCY` (gunicorn workers, default 3) and `CELERY_CONCURRENCY` (Celery processes, default 2) set the concurrency; keep them in line with the caps.
+
+### Logs
+
+Every service uses the `json-file` driver with `max-size: 10m` and `max-file: 5`, so each container keeps at most 50 MB of logs.
+
+### Redis password
+
+Redis starts with `--requirepass` from `REDIS_PASSWORD` in `.env`; compose will not start without it. Compose builds `REDIS_URL`, `CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND` as `redis://:<password>@redis:6379/0` and these override any URL in `.env`. Use URL-safe characters (`openssl rand -hex 24`). Running Django outside Docker needs no change: the settings default to `redis://localhost:6379/0`, and `REDIS_URL` and the Celery URLs can still be set by hand.
+
+### Upgrading an existing server
+
+Add `REDIS_PASSWORD` to the server `.env` first (compose stops with a clear message otherwise). Nothing else is manual: `volume-perms` fixes the ownership of the `static_files` and `media_files` volumes, and the Redis volume is unaffected.
 
 ### Dev override
 
@@ -59,7 +104,7 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 
 ## nginx
 
-`nginx/nginx.conf` (one `server` on `:80`, `server_name _`, `client_max_body_size 10M`):
+`nginx/nginx.conf` (one `server` on `:8080` inside the container, published on the host as `${LINGARU_HTTP_PORT:-80}`, `server_name _`, `client_max_body_size 10M`):
 
 | Location | Behaviour |
 |---|---|
@@ -96,7 +141,10 @@ Defined in `.env` at the repo root. Settings live in `backend/config/settings/ba
 | `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | Secure cookie flags | Default `False`. Set `True` when served over HTTPS |
 | `CORS_ALLOWED_ORIGINS` | CORS allowlist | Only needed if the SPA is served from another origin |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Postgres | `DB_HOST=postgres` in compose. Also feed `POSTGRES_*` for the postgres container |
-| `REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Cache and Celery | `redis://redis:6379/0` in compose |
+| `REDIS_PASSWORD` | Redis `requirepass` and the Redis URLs | Required in compose. URL-safe characters only. Compose builds the three Redis URLs from it |
+| `REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Cache and Celery | Set by compose in Docker. Only needed outside Docker; default `redis://localhost:6379/0` |
+| `WEB_CONCURRENCY`, `CELERY_CONCURRENCY` | Gunicorn workers, Celery worker processes | Defaults 3 and 2 |
+| `POSTGRES_`, `REDIS_`, `DJANGO_`, `CELERY_`, `BEAT_`, `BOT_`, `NGINX_` + `MEM_LIMIT` / `CPUS` | Per-service memory and CPU caps | See [Resource limits](#resource-limits) |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL` | Gemini LLM, vision, embeddings | |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Groq LLM and Whisper STT | |
 | `TELEGRAM_BOT_TOKEN` | Bot | `bot` exits at startup if unset |
@@ -136,7 +184,7 @@ curl -fsS https://<host>/api/health/
 
 ### Migrations
 
-- The `django` container command runs `python manage.py migrate` before gunicorn starts, so migrations apply as soon as the new container boots. Step 5 of the deploy runs `migrate` again; that run is normally a no-op.
+- The `django` container does not run `migrate` at start. The deploy runs it once as a one-off (`docker compose run --rm django python manage.py migrate`) after a database backup. On a fresh host run it by hand.
 - `celery`, `celery-beat` and `bot` start with the new code at the same time as `django`. They are not ordered after migrations.
 - Rollback restores code only. Migrations already applied stay applied, so a rolled-back deploy runs old code against the new schema. Until this changes, keep migrations backward compatible (add nullable columns and new tables first; drop or rename in a later release).
 - To reverse a reversible migration by hand: `docker compose exec django python manage.py migrate <app> <previous_migration>`, run before resetting the code.
@@ -255,7 +303,7 @@ After every content seed, rebuild the core map: `docker compose exec django pyth
 
 | Symptom | Check | Fix |
 |---|---|---|
-| Site down / 502 from nginx | `docker compose ps`; `docker compose logs --tail=100 django` | If `django` exited (often a failing `migrate` at boot), fix and `docker compose up -d django`. After a host reboot, run `docker compose up -d` (most services have no restart policy) |
+| Site down / 502 from nginx | `docker compose ps`; `docker compose logs --tail=100 django` | If `django` exited (often a failing `collectstatic` or a missing env var), fix and `docker compose up -d django`. After a host reboot the services restart on their own (`restart: unless-stopped`); if not, run `docker compose up -d` |
 | Health probe 503 | `docker compose logs postgres`; `docker compose exec postgres pg_isready` | `docker compose up -d postgres`; check disk space (`df -h`) |
 | Deploy red, site healthy | Actions log: did rollback run? | Fix forward on `main`; if a migration was applied, check schema compatibility of the rolled-back code |
 | Requests time out under load | `docker compose logs django \| grep -i timeout` | gunicorn runs 3 sync workers with a 30s timeout and AI calls are synchronous. Restart `django`; consider more workers or threads |
@@ -276,15 +324,13 @@ After every content seed, rebuild the core map: `docker compose exec django pyth
 
 ## Known gaps
 
-- Only `bot` has a restart policy; other services stay down after a crash or host reboot.
 - No disk-usage alert. The retention prunes bound the TTS cache, pronunciation recordings, Discover cards and memory logs, but image-query uploads and documents still grow.
 - Backups are Postgres-only and stored on the same host; there is no off-host copy, no media backup and no scheduled restore test.
 - Rollback does not reverse database migrations, and no backup is taken automatically before a deploy.
-- Migrations run both at `django` container start and in a separate deploy step; workers start with new code before migrations finish.
+- Workers (`celery`, `celery-beat`, `bot`) start with the new code at the same time as `django`, possibly before migrations finish.
 - Images are built on the production host; there is no registry and no tagged images to roll back to.
-- Containers have no compose-level log rotation, resource limits or healthchecks (except Postgres and Redis).
+- The `bot` container has no healthcheck.
 - No `LOGGING` config in settings; app INFO logs are not emitted in production.
 - `VITE_SENTRY_DSN` is not passed to the nginx image build (`.env*` files are excluded by `.dockerignore`), so frontend Sentry is inactive in production builds.
 - `SENTRY_RELEASE` is not set by the deploy workflow.
-- `frontend/Dockerfile` is unused (compose builds the frontend in `nginx/Dockerfile`).
 - No uptime monitoring or alerting is defined in the repo.

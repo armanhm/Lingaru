@@ -216,7 +216,7 @@ npm run build      # dist/
 npx playwright test   # visual snapshots of /login and /register (needs a build)
 ```
 
-- **Production build:** `nginx/Dockerfile` runs `npm ci && npm run build` and copies `dist/` into nginx. `nginx/nginx.conf` falls back to `index.html` for client-side routes. `frontend/Dockerfile` is not used by compose.
+- **Production build:** `nginx/Dockerfile` runs `npm ci && npm run build` and copies `dist/` into nginx. `nginx/nginx.conf` falls back to `index.html` for client-side routes.
 - **CI:** `ci.yml` runs lint and build. `lighthouse.yml` and `visual-regression.yml` run on PRs to `main` and `dev`.
 
 ### Adding a page

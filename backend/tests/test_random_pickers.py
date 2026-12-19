@@ -18,11 +18,12 @@ from rest_framework.test import APIClient
 
 from apps.bot.handlers.dictation import get_dictation_vocabulary
 from apps.bot.handlers.news import get_random_discover_card
-from apps.bot.handlers.quiz import pick_quiz_lesson
+from apps.bot.handlers.quiz import get_shuffled_questions, pick_quiz_lesson
 from apps.bot.handlers.word import get_random_vocabulary
-from apps.content.models import Lesson, Question, Topic, Vocabulary
-from apps.discover.models import DiscoverCard
-from apps.discover.services import generate_word_card
+from apps.content.models import GrammarRule, Lesson, Question, Topic, Vocabulary
+from apps.discover.models import DiscoverCard, TriviaTemplate, UserTriviaSeen
+from apps.discover.services import generate_grammar_card, generate_word_card
+from apps.discover.trivia import generate_daily_trivia_card, pick_trivia_template
 
 User = get_user_model()
 RANDOM_SORT = re.compile(r"\bRAND(OM)?\(\)", re.IGNORECASE)
@@ -162,3 +163,40 @@ def test_bot_quiz_lesson_picker(lesson):
         assert picked.topic.name_en == "Food"
     assert len(ctx.captured_queries) == 0
     assert pick_quiz_lesson("nothing like it") is None
+
+
+@pytest.mark.django_db
+def test_grammar_card_picker(lesson):
+    GrammarRule.objects.create(lesson=lesson, title="Rule", explanation="x", language="fr")
+    with CaptureQueriesContext(connection) as ctx:
+        card = generate_grammar_card("fr")
+    assert _no_random_sort(ctx)
+    assert card.title == "Rule"
+
+
+@pytest.mark.django_db
+def test_trivia_pickers_prefer_unseen(client):
+    user = User.objects.get(username="picker")
+    seen, unseen = (
+        TriviaTemplate.objects.create(slug=f"t{i}", title=f"T{i}", fact_fr="f", language="fr")
+        for i in range(2)
+    )
+    UserTriviaSeen.objects.create(user=user, template=seen)
+    with CaptureQueriesContext(connection) as ctx:
+        picked = pick_trivia_template(user, "fr")
+        daily = generate_daily_trivia_card("fr")
+    assert _no_random_sort(ctx)
+    assert picked == unseen
+    assert daily.title in {"T0", "T1"}
+
+
+@pytest.mark.django_db
+def test_bot_quiz_questions_are_shuffled_in_python(lesson):
+    for i in range(4):
+        Question.objects.create(
+            lesson=lesson, type="mcq", prompt=f"q{i}", correct_answer="a", difficulty=1
+        )
+    with CaptureQueriesContext(connection) as ctx:
+        questions = get_shuffled_questions(lesson)
+    assert _no_random_sort(ctx)
+    assert sorted(q.prompt for q in questions) == ["q0", "q1", "q2", "q3"]

@@ -60,7 +60,7 @@ def generate_word_card(language: str = "fr") -> Optional[DiscoverCard]:
 def generate_grammar_card(language: str = "fr") -> Optional[DiscoverCard]:
     """Generate a Grammar Tip card from a random GrammarRule entry
     in the target language."""
-    rule = GrammarRule.objects.filter(language=language).order_by("?").first()
+    rule = random_row(GrammarRule.objects.filter(language=language))
     if rule is None:
         logger.warning(
             "No grammar rules available for grammar card generation (language=%s).",

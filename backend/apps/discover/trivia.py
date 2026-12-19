@@ -12,6 +12,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from apps.core.sampling import random_row
 from apps.discover.models import DiscoverCard, TriviaTemplate, UserTriviaSeen
 
 CARD_EXPIRY_HOURS = 24
@@ -34,7 +35,7 @@ def pick_trivia_template(user, language: str) -> TriviaTemplate | None:
 
     unseen = base_qs.exclude(id__in=list(seen_ids))
     pool = unseen if unseen.exists() else base_qs
-    return pool.order_by("?").first()
+    return random_row(pool)
 
 
 def _materialize(template: TriviaTemplate, language: str) -> DiscoverCard:
@@ -70,9 +71,7 @@ def generate_daily_trivia_card(language: str = "fr") -> DiscoverCard | None:
     no per-user tracking here, since this card is the "today's trivia" for
     everyone on that language. Returns None if the bank is empty.
     """
-    template = (
-        TriviaTemplate.objects.filter(language=language, is_active=True).order_by("?").first()
-    )
+    template = random_row(TriviaTemplate.objects.filter(language=language, is_active=True))
     if template is None:
         return None
     return _materialize(template, language)

@@ -14,8 +14,6 @@ messages, queries, TTS text, transcripts, document text, replies). Log its
 length, or fingerprint() when two records must be matched up.
 """
 
-import hashlib
-import hmac
 import json
 import logging
 from datetime import UTC, datetime
@@ -117,11 +115,15 @@ def build_logging(level: str = "INFO", fmt: str = "text") -> dict:
     }
 
 
+# Its own salt, so a fingerprint is never the same value as any other HMAC
+# Django derives from SECRET_KEY.
+FINGERPRINT_SALT = "lingaru.logging.fingerprint"
+
+
 def fingerprint(value: str) -> str:
     """A short keyed hash of `value` (12 hex characters) to log in its place.
     Equal values give equal fingerprints, so records can be matched up, and
     without SECRET_KEY nobody can confirm a guess by hashing it."""
-    from django.conf import settings
+    from django.utils.crypto import salted_hmac
 
-    key = str(settings.SECRET_KEY).encode()
-    return hmac.new(key, (value or "").encode(), hashlib.sha256).hexdigest()[:12]
+    return salted_hmac(FINGERPRINT_SALT, value or "", algorithm="sha256").hexdigest()[:12]

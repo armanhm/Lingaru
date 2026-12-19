@@ -42,7 +42,11 @@ ADAPTED = {
 @pytest.fixture
 def no_model():
     """Any model call fails the test: news never asks a model to write an article."""
-    with patch("services.llm.factory.create_llm_router", side_effect=AssertionError("model")):
+    # news_fetcher imported the name, so the binding there is the one to patch.
+    with (
+        patch("apps.discover.news_fetcher.create_llm_router", side_effect=AssertionError("model")),
+        patch("services.llm.factory.create_llm_router", side_effect=AssertionError("model")),
+    ):
         yield
 
 
@@ -82,6 +86,43 @@ class TestGenerateNewsCards:
         ):
             news.generate_news_cards(language="fr", count=2)
         assert fetch.call_count == 1
+
+    def test_a_single_source_topic_still_makes_count_cards(self):
+        from types import SimpleNamespace
+
+        [source] = sources_for("fr", "sports")  # one French sports feed
+        entries = [{"link": f"https://ex.test/s{i}", "title": f"Sport {i}"} for i in range(5)]
+        feed = SimpleNamespace(bozo=False, entries=entries, bozo_exception=None)
+        with (
+            patch("feedparser.parse", return_value=feed) as parse,
+            patch.object(news.news_fetcher, "adapt_news_for_learners", return_value=ADAPTED),
+        ):
+            cards = news.generate_news_cards(language="fr", topic="sports", count=3)
+        assert len(cards) == 3
+        assert parse.call_count == 1
+        assert parse.call_args.args[0] == source["url"]
+
+    def test_a_failed_rewrite_then_a_good_one_still_makes_a_card(self):
+        with (
+            patch.object(news.news_fetcher, "fetch_real_news", return_value=[_item(1), _item(2)]),
+            patch.object(news.news_fetcher, "adapt_news_for_learners", side_effect=[None, ADAPTED]),
+        ):
+            cards = news.generate_news_cards(language="fr", count=1)
+        assert [c.source_url for c in cards] == ["https://ex.test/article-2"]
+
+    def test_rewrite_attempts_are_capped_at_twice_the_count(self):
+        items = [_item(i) for i in range(10)]
+        with (
+            patch.object(news.news_fetcher, "fetch_real_news", return_value=items),
+            patch.object(news.news_fetcher, "adapt_news_for_learners", return_value=None) as adapt,
+        ):
+            assert news.generate_news_cards(language="fr", count=2) == []
+        assert adapt.call_count == 4
+
+    def test_reads_as_many_items_per_source_as_cards_asked(self):
+        with patch.object(news.news_fetcher, "fetch_real_news", return_value=[]) as fetch:
+            news.generate_news_cards(language="fr", count=3)
+        assert fetch.call_args.kwargs["limit_per_source"] == 3
 
     def test_no_fresh_item_makes_no_card(self, no_model):
         with patch.object(news.news_fetcher, "fetch_real_news", return_value=[]):

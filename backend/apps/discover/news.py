@@ -19,10 +19,12 @@ logger = logging.getLogger(__name__)
 def generate_news_cards(*, language: str, topic=None, count: int = 1) -> list[DiscoverCard]:
     """Up to `count` news cards from fresh RSS items, for `language`.
 
-    Only the language's own sources are read, once; items are rewritten one
-    by one until `count` cards are saved or the items run out. An unknown
-    topic reads every source of the language. Returns [] for a language
-    with no sources.
+    Only the language's own sources are read, once, taking up to `count`
+    items from each (so a topic with a single source can still fill the
+    request). Items are rewritten one by one until `count` cards are saved,
+    the items run out, or 2 * count rewrites were tried (a bound on model
+    calls). An unknown topic reads every source of the language. Returns []
+    for a language with no sources.
     """
     if language not in RSS_LANGUAGES:
         return []
@@ -32,14 +34,14 @@ def generate_news_cards(*, language: str, topic=None, count: int = 1) -> list[Di
     try:
         items = news_fetcher.fetch_real_news(
             sources=sources_for(language, topic),
-            limit_per_source=1,
+            limit_per_source=count,
         )
     except Exception as exc:
         logger.warning("RSS news fetch failed: %s", type(exc).__name__)
         return []
 
     cards: list[DiscoverCard] = []
-    for item in items:
+    for item in items[: 2 * count]:
         if len(cards) >= count:
             break
         adapted = news_fetcher.adapt_news_for_learners(item)

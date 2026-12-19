@@ -70,7 +70,7 @@ def make_context(conversation_id=None, user_id=None):
     return context
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(transaction=True)
 class TestChatPhoto:
     """Test that photo messages in /chat mode trigger image queries."""
 
@@ -187,7 +187,7 @@ class TestChatPhoto:
         assert any("unavailable" in t.lower() for t in reply_texts)
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(transaction=True)
 class TestChatVoice:
     """Test that voice messages in /chat mode trigger voice conversation."""
 

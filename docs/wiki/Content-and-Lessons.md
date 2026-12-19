@@ -67,7 +67,7 @@ sequenceDiagram
     C->>C: status=ready (or failed + error_message)
 ```
 
-- Attaching a video through the API needs a staff or superuser account. Saving a `VideoLesson` in admin with a new or changed URL also queues the task.
+- Attaching a video through the API needs a staff or superuser account. It works on a lesson in either language (staff manage both), and the video takes the lesson's language. Saving a `VideoLesson` in admin with a new or changed URL also queues the task.
 - `GET /api/content/lessons/{id}/video/` returns the current `VideoLesson` (with extracted vocabulary and expressions) so the UI can poll `status`.
 - Failure handling: a `ValueError` (bad URL, no French captions) marks the video `failed` without retry. Other errors (transcript fetch refused, LLM/JSON errors) mark it `failed` and retry up to 2 times, 60 s apart.
 

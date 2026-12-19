@@ -26,12 +26,8 @@ def cards_in_language(language: str) -> Q:
 
 
 def mistakes_in_language(language: str) -> Q:
-    """MistakeEntry filter: mistakes on a question in the language.
-
-    A mistake with no question (a chat correction) carries no language, so it
-    stays visible in every language rather than disappear.
-    """
-    return Q(question__language=language) | Q(question__isnull=True)
+    """MistakeEntry filter: mistakes made in the language (every mistake has its own)."""
+    return Q(language=language)
 
 
 def get_due_cards(user, limit: int = 20):
@@ -233,13 +229,18 @@ def record_mistake(
     correct_answer: str,
     mistake_type: Optional[str] = None,
 ) -> MistakeEntry:
-    """Create a MistakeEntry. Auto-classifies if mistake_type is not given."""
+    """Create a MistakeEntry. Auto-classifies if mistake_type is not given.
+
+    The language is the question's; with no question (a chat correction) it is the
+    learner's target language now.
+    """
     if mistake_type is None:
         mistake_type = classify_mistake(question)
 
     return MistakeEntry.objects.create(
         user=user,
         question=question,
+        language=question.language if question is not None else user.target_language,
         user_answer=user_answer,
         correct_answer=correct_answer,
         mistake_type=mistake_type,

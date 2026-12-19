@@ -20,9 +20,9 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-2** Otherwise it returns `"## LEARNER CONTEXT\n\n" + "\n\n".join(sections) + "\n"`. Sections appear in this order, each omitted when empty:
   1. `**Profile:**`: present values of `target_level` (as `<x> target`), `proficiency_level`, `mode=<x>`, `native=<x>`, `<n> min/day goal`, joined with ` . `.
   2. `**Goals:**`: bullet list of active `goal` notes in the user's `target_language`, oldest first.
-  3. `**Recent mistakes (last 7 days):**`: top 3 `MistakeEntry.mistake_type` values by count, as `<type> (<n>x)`.
-  4. `**Weakest grammar topics:**`: 3 lowest `GrammarMastery.mastery_score` rows with `attempts > 0`, as `<topic title> (<int>%)`.
-  5. `**This week:**`: non-zero counts of lessons completed, mock exams completed, and SRS cards (see deviations) in the last 7 days.
+  3. `**Recent mistakes (last 7 days):**`: top 3 `MistakeEntry.mistake_type` values by count, as `<type> (<n>x)`, counting mistakes recorded in `target_language` (`MistakeEntry.language`, which covers chat corrections too).
+  4. `**Weakest grammar topics:**`: 3 lowest `GrammarMastery.mastery_score` rows with `attempts > 0` on a topic in `target_language`, as `<topic title> (<int>%)`.
+  5. `**This week:**`: non-zero counts of lessons completed, mock exams completed, and SRS cards (see deviations) in the last 7 days, each in `target_language`.
   6. `**Preferences:**`, `**Weaknesses (user-reported):**`, `**Background:**`: active notes of those categories in `target_language`, oldest first.
 - **FR-3** An exception in one section skips that section (WARNING log). An exception outside the section loop returns `""` (ERROR log). The function never raises.
 
@@ -114,12 +114,12 @@ None. Extraction runs synchronously in the chat request. Migration `0003` backfi
 ## 8. Deviations / open questions
 
 - Resolved (#90): `POST notes/` sets the learner's language and the REST endpoints are scoped to it.
+- Resolved (#90 follow-up): every context section reads only the learner's `target_language` (mistakes on a question, weakest topics, lessons, mock exams, SRS cards); the unneeded `hasattr(ExamSession, "mode")` guard is gone.
 - The design's 60 s per-user context cache and Sentry spans (`memory.assemble`, `memory.extract`) are not implemented. Each chat turn runs about 9 queries for context.
 - The design says the extractor reuses the blocks JSON-salvage helper. It has its own parser instead.
 - The design's chat response example uses `message`. The implementation uses `reply` (see [assistant.md](assistant.md)).
 - Extraction makes an LLM call on every turn below the cap, with no intent pre-filter. That doubles LLM calls per turn.
 - `MemoryExtractionLog` grows by one row per chat turn with no retention policy.
 - The "SRS reviews" count filters `last_quality > 0, next_review_at >= now - 7d`. That counts reviewed cards with an upcoming or recent due date, not reviews performed in the last 7 days.
-- `_fetch_recent_activity` keeps a `hasattr(ExamSession, "mode")` guard that is no longer needed.
 - There is no cap on the number or total length of notes injected.
 - Only `ChatView` uses memory. Voice chat, image queries and the Telegram bot do not.

@@ -83,8 +83,9 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 
 ## 5. Business rules & invariants
 
-- **ORM access:** every Django ORM call must run in a sync function wrapped with `sync_to_async`. Lazy relation access must not happen inside a coroutine.
+- **ORM access:** every Django ORM call must run in a sync function wrapped with `db_sync_to_async`. Lazy relation access must not happen inside a coroutine.
 - **Worker threads:** a function the bot runs with `asyncio.to_thread` that reaches the database (the AI pool writes its call log there) is wrapped with `apps.bot.threads.db_worker`, which drops a broken or expired connection before and after, as Django does around a web request.
+- **Sync thread:** ORM calls from handlers use `apps.bot.threads.db_sync_to_async(func)(...)` (asgiref's `sync_to_async` over `db_worker`), never `sync_to_async` directly, so the shared thread drops a dead or expired connection (`DB_CONN_MAX_AGE`) before and after each call. `apps/bot/tests/test_threads.py` enforces it.
 - **Quiz grading:** case-insensitive exact string match (FR-13). The session `score` is recomputed from `QuizAnswer.is_correct` on completion.
 - **Dictation:** pass threshold is accuracy ≥ 0.9. The feedback text comes from `services.stt.scoring.generate_feedback`.
 - **Telegram limits:** messages are at most 4096 characters. The agents flow chunks at 3800.
@@ -120,4 +121,4 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 | D-7 | There is no in-bot flow to attach a Telegram account to an existing web account. `/start` creates a separate account. The web Settings copy implies linking. Intent needs a decision. |
 | D-8 | Resolved (#117): the unread `quiz_score` and the unused `username` argument of `get_or_create_telegram_user` were removed. |
 | D-9 | The voice STT provider uploads OGG audio labelled as `audio.webm`. It is unclear whether Groq always detects the real format. |
-| D-10 | The ORM calls wrapped with `sync_to_async` run on one shared thread whose connection is never refreshed either; only the `asyncio.to_thread` workers use `db_worker` (#218). |
+| D-10 | Resolved (#218): the ORM calls the bot hands to the shared `sync_to_async` thread go through `apps.bot.threads.db_sync_to_async`, which refreshes the connection like `db_worker`. A test scans `apps/bot` and fails on a direct `sync_to_async`. |

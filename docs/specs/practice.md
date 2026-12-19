@@ -62,7 +62,7 @@ Base path `/api/practice/`. All endpoints require an authenticated user.
 | 201 | `{session_id: int, questions: [question]}`; question objects per `QuizQuestionSerializer` in `apps/practice/serializers.py`: `id`, `type`, `prompt`, `difficulty`, `options` (shuffled list for MCQ, else `[]`) and the fields the client quiz UI needs. |
 | 400 | `{"lesson_id": ["Lesson not found."]}` or `{"detail": "This lesson has no questions available."}` |
 
-Language scoping: none today (see D-2).
+Language scoping: only lessons in the learner's `target_language` (see D-2).
 
 ### POST `/api/practice/quiz/{session_id}/answer/`
 
@@ -71,7 +71,7 @@ Language scoping: none today (see D-2).
 | Request | `{question_id: int, answer: str (non-empty)}` |
 | 200 | `{is_correct: bool, correct_answer: str, explanation: str, user_answer: str}` |
 | 400 | `{"detail": "This quiz is already completed."}`, `{"detail": "This question was already answered."}`, or field validation errors |
-| 404 | `{"detail": "Quiz session not found."}` (missing or other user's) or `{"detail": "Question not found."}` |
+| 404 | `{"detail": "Quiz session not found."}` (missing or other user's) or `{"detail": "Question not found."}` (missing, or not a question of the session's lesson, see D-1) |
 
 ### POST `/api/practice/quiz/{session_id}/complete/`
 
@@ -101,7 +101,7 @@ Open sessions appear with `score` and `completed_at` null. Not language-scoped.
 | 200 | `{lesson_id: int, title: str}` |
 | 404 | `{"detail": "No quizzes available."}` |
 
-Language scoping: none today (see D-2).
+Language scoping: only lessons in the learner's `target_language` (see D-2).
 
 ## 5. Business rules & invariants
 
@@ -151,7 +151,7 @@ None.
 
 | # | Item |
 |---|------|
-| D-1 | The answer endpoint does not verify that `question_id` belongs to the session's lesson, so a session can collect answers (and score, and XP) from other lessons. |
+| D-1 | Resolved (#90 follow-up): an answer is checked against the session's questions; a question outside the session's lesson is a 404 `Question not found.` and is not recorded. |
 | D-2 | Resolved (#90): `quiz/start/` and `quiz/random-lesson/` only use lessons in the learner's `target_language`. A lesson in the other language answers like a missing one (400 `{"lesson_id": ["Lesson not found."]}` on start, 404 when no lesson is left to pick). |
 | D-3 | Completion is not atomic: two concurrent completions of one session can both award XP. |
 | D-4 | Two concurrent answers to the same question can surface the unique-constraint violation as a server error instead of `400`. |

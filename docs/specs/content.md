@@ -154,7 +154,7 @@ Language-scoped (404 cross-language). Response (`LessonDetailSerializer`):
 | 200 | `{id, youtube_url, youtube_id, title, thumbnail_url, duration_seconds, transcript_fr, transcript_en, status, error_message, vocabulary: [{id, french, english, pronunciation, example_sentence, timestamp_seconds}], expressions: [{id, expression_fr, expression_en, context_sentence, timestamp_seconds}]}` |
 | 404 | `{"detail": "Lesson not found."}` or `{"detail": "No video attached to this lesson."}` |
 
-Not language-scoped today (see D-1).
+Only lessons in the learner's `target_language`; a lesson in the other language is a 404 (see D-1).
 
 ### POST `/api/content/lessons/{id}/video/`
 
@@ -162,7 +162,8 @@ Not language-scoped today (see D-1).
 |---|---|
 | Permission | Authenticated and `is_staff` or `is_superuser` |
 | Request | `{youtube_url}` |
-| 201 / 200 | Video object (created / replaced). All derived fields reset, `status: "pending"`. Task queued. |
+| 201 / 200 | Video object (created / replaced). All derived fields reset, `status: "pending"`, `language` set to the lesson's. Task queued. |
+| Language | Any lesson, whatever the staff member's own `target_language` (staff manage both languages, see D-1). |
 | 400 | `{"detail": "youtube_url is required."}` |
 | 403 | `{"detail": "Only staff can attach videos to lessons."}` |
 | 404 | `{"detail": "Lesson not found."}` |
@@ -227,8 +228,8 @@ Defined in `apps/content/tasks.py` (`bind=True`, `max_retries=2`). Triggered by 
 
 | # | Item |
 |---|------|
-| D-1 | Partly resolved (#90): `LessonVideoView` GET is a 404 for a lesson in another language. POST (staff only, to attach a video) still accepts any lesson. |
-| D-2 | The video task does not copy `lesson.language` to `VideoLesson` or generated `Question` rows (they default to `fr`), and the transcript language and LLM prompt are fixed to French. |
+| D-1 | Resolved (#90 and its follow-up): `LessonVideoView` GET is a 404 for a lesson in another language. POST (staff only, to attach a video) accepts a lesson in either language on purpose, since staff manage both, and the video takes the lesson's `language`. |
+| D-2 | The video task does not copy `lesson.language` to generated `Question` rows (they default to `fr`), and the transcript language and LLM prompt are fixed to French, so a video on an English lesson fails without French captions. (`VideoLesson.language` follows the lesson since the #90 follow-up.) |
 | D-3 | The video task deletes and re-creates rows one by one outside a transaction; a failure part-way leaves partial content. |
 | D-4 | Permanent transcript errors (captions disabled, video unavailable) are retried like transient errors, and the status flips between `failed` and `processing` during retries. |
 | D-5 | The allowed question-type list in `tasks.py` duplicates `Question.TYPE_CHOICES`. |

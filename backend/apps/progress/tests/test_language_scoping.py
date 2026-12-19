@@ -71,13 +71,26 @@ def test_topic_progress_is_404_for_a_topic_in_another_language(learner, other):
 def test_mistake_list_leaves_out_mistakes_in_another_language(learner, other):
     user, client = _learner(learner)
     MistakeEntry.objects.create(
-        user=user, question=_question(learner), user_answer="own", correct_answer="a"
+        user=user,
+        question=_question(learner),
+        language=learner,
+        user_answer="own",
+        correct_answer="a",
     )
     MistakeEntry.objects.create(
-        user=user, question=_question(other), user_answer="foreign", correct_answer="a"
+        user=user,
+        question=_question(other),
+        language=other,
+        user_answer="foreign",
+        correct_answer="a",
     )
-    # A chat correction has no question, so no known language: it stays visible.
-    MistakeEntry.objects.create(user=user, question=None, user_answer="chat", correct_answer="a")
+    # A chat correction has no question: it keeps the language it was recorded in.
+    MistakeEntry.objects.create(
+        user=user, question=None, language=learner, user_answer="chat", correct_answer="a"
+    )
+    MistakeEntry.objects.create(
+        user=user, question=None, language=other, user_answer="chat-foreign", correct_answer="a"
+    )
 
     response = client.get("/api/progress/mistakes/")
     assert response.status_code == 200

@@ -103,10 +103,13 @@ def _fetch_recent_mistakes(user) -> str:
     from collections import Counter
 
     from apps.progress.models import MistakeEntry
+    from apps.progress.services import mistakes_in_language
 
     since = timezone.now() - timedelta(days=7)
-    recents = MistakeEntry.objects.filter(user=user, created_at__gte=since).values_list(
-        "mistake_type", flat=True
+    recents = (
+        MistakeEntry.objects.filter(user=user, created_at__gte=since)
+        .filter(mistakes_in_language(user.target_language))
+        .values_list("mistake_type", flat=True)
     )
     counter = Counter(recents)
     top = counter.most_common(3)
@@ -121,7 +124,9 @@ def _fetch_weakest_topics(user) -> str:
     from apps.grammar.models import GrammarMastery
 
     rows = (
-        GrammarMastery.objects.filter(user=user, attempts__gt=0)
+        GrammarMastery.objects.filter(
+            user=user, attempts__gt=0, topic__language=user.target_language
+        )
         .select_related("topic")
         .order_by("mastery_score")[:3]
     )
@@ -135,18 +140,22 @@ def _fetch_recent_activity(user) -> str:
     """One-line summary of activity in the last 7 days."""
     from apps.exam_prep.models import ExamSession
     from apps.progress.models import LessonCompletion, SRSCard
+    from apps.progress.services import cards_in_language
 
     since = timezone.now() - timedelta(days=7)
+    language = user.target_language
 
-    lessons = LessonCompletion.objects.filter(user=user, completed_at__gte=since).count()
-    mocks = (
-        ExamSession.objects.filter(user=user, completed_at__gte=since, mode="mock").count()
-        if hasattr(ExamSession, "mode")
-        else 0
-    )
-    srs_reviews = SRSCard.objects.filter(
-        user=user, last_quality__gt=0, next_review_at__gte=since
+    lessons = LessonCompletion.objects.filter(
+        user=user, lesson__language=language, completed_at__gte=since
     ).count()
+    mocks = ExamSession.objects.filter(
+        user=user, language=language, completed_at__gte=since, mode="mock"
+    ).count()
+    srs_reviews = (
+        SRSCard.objects.filter(user=user, last_quality__gt=0, next_review_at__gte=since)
+        .filter(cards_in_language(language))
+        .count()
+    )
 
     if lessons == 0 and mocks == 0 and srs_reviews == 0:
         return ""

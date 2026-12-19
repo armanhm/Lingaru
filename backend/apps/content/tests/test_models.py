@@ -163,7 +163,7 @@ class TestVocabularyModel:
         assert vocab.english == "bread"
         assert vocab.gender == "m"
         assert vocab.audio_url is None
-        assert str(vocab) == "le pain \u2014 bread"
+        assert str(vocab) == "le pain, bread"
 
     def test_vocabulary_with_audio(self):
         topic = Topic.objects.create(

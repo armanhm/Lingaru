@@ -37,7 +37,9 @@ def retrieve_context_for_query(user_id: int, query: str) -> str | None:
         embedder = GeminiEmbedder(api_key=settings.GEMINI_API_KEY, model=embedding_model)
         query_embedding = embedder.embed_query(query)
     except Exception as exc:
-        logger.error("Failed to embed query for RAG: %s", exc)
+        # The type only: a provider error can echo the request, which is the
+        # learner's chat message.
+        logger.error("Failed to embed query for RAG: %s", type(exc).__name__)
         return None
 
     # Load chunks with embeddings into memory for ranking

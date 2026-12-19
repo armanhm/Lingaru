@@ -114,3 +114,17 @@ def test_document_task_failure_does_not_log_the_text(mock_embedder_cls, caplog, 
     # The owner still sees the provider's message on the document.
     document.refresh_from_db()
     assert "INVALID_ARGUMENT" in document.processing_error
+
+
+@pytest.mark.parametrize("raw", [f"about 7, {SECRET}", float("nan"), None])
+def test_exam_score_error_does_not_quote_the_model(raw):
+    """The grading task retries on any error, and Celery logs the retry with the error's
+    message: a bad score names its type, never the model's value."""
+    from apps.exam_prep.tasks import _validated_score
+
+    with pytest.raises(ValueError) as caught:
+        _validated_score({"score": raw}, 20)
+
+    assert "Bertrand" not in str(caught.value)
+    assert "nan" not in str(caught.value)
+    assert type(raw).__name__ in str(caught.value)

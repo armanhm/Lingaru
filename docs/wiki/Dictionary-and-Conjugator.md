@@ -100,7 +100,7 @@ pytest apps/dictionary
 - **Changing a prompt:** existing cache rows keep their old shape. To regenerate, delete the affected rows in admin or the shell and re-seed.
 - **Correcting one entry:** edit or delete the `DictionaryCache` row. The next lookup refills it if you deleted it.
 - **Parser:** always use `apps.dictionary.parsing.parse_json_response`. The seed command and the views share it.
-- **Prompts:** `LOOKUP_SYSTEM_PROMPT_FR` and `CONJUGATE_SYSTEM_PROMPT` live in `views.py`, and the seed command imports them from there.
+- **Prompts:** `LOOKUP_SYSTEM_PROMPT_FR`, `LOOKUP_SYSTEM_PROMPT_EN` and `CONJUGATE_SYSTEM_PROMPT` live in `prompts.py`; `lookup.py` and the seed command import them from there.
 
 ## Known gaps
 
@@ -110,7 +110,6 @@ pytest apps/dictionary
 - A cache miss calls the LLM synchronously inside the request.
 - There is no admin action to purge or refresh stale rows. This is listed as a plan follow-up.
 - Runtime rows take the user's `target_level` as `cefr_level`, which says more about the user than about the word.
-- `views.py` keeps back-compat aliases (`LOOKUP_SYSTEM_PROMPT`, `_parse_json_response`). The prompts would be cleaner in a `prompts.py`.
 - `admin.py` registers nothing for this app.
 
 Related: [Content Data Pipeline](Content-Data-Pipeline.md).

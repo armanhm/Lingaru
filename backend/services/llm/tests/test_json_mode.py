@@ -39,6 +39,18 @@ def test_openai_compatible_asks_for_a_json_object():
     assert "response_format" not in seen[1]
 
 
+def test_openai_compatible_skips_json_mode_when_no_message_says_json():
+    # Groq answers JSON mode with a 400 when no message holds the word "json".
+    seen = []
+    provider = _openai(seen)
+    provider.generate([{"role": "user", "content": "Bonjour"}], "Reply briefly.", json=True)
+    provider.generate([{"role": "user", "content": "Reply in Json."}], "Tutor.", json=True)
+    provider.generate([{"role": "user", "content": "Bonjour"}], "Return ONLY JSON.", json=True)
+    assert "response_format" not in seen[0]
+    assert seen[1]["response_format"] == {"type": "json_object"}
+    assert seen[2]["response_format"] == {"type": "json_object"}
+
+
 def _gemini(MockClient, model):
     client = MagicMock()
     MockClient.return_value = client

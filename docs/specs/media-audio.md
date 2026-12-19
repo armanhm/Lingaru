@@ -50,7 +50,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
   2. Persist a `PronunciationAttempt` with the audio file.
   3. Award 5 XP (`pronunciation`, `source_id="pronunciation_<attempt id>"`) and update the streak.
   4. An STT failure returns 503.
-- **FR-12** Dictation start: pick a random `Vocabulary` with a non-empty `example_sentence`, ensure a TTS clip for it (`fr`), and return the clip. If none exists, return 404.
+- **FR-12** Dictation start: pick a random `Vocabulary` in the learner's `target_language` with a non-empty `example_sentence`, ensure a TTS clip for it in that language, and return the clip. If none exists, return 404.
 - **FR-13** Dictation check:
   1. Score `user_text` against the clip's `text_content`. `correct = accuracy >= 0.9`.
   2. Award 15 XP (`dictation`, `source_id="dictation_clip_<clip id>"`) and update the streak.
@@ -96,7 +96,7 @@ Base `/api/media/`. Auth: JWT `IsAuthenticated`.
 
 `AudioClip` = `{id, text_content, language, provider, audio_url (absolute when a request is in context), created_at}`.
 
-Language scoping: none. TTS honours the `language` field. Pronunciation check and dictation use French.
+Language scoping: dictation start picks from the learner's `target_language` (#90). TTS honours the `language` field. Pronunciation check uses French.
 
 ## 5. Business rules & invariants
 
@@ -127,7 +127,7 @@ There are no Celery tasks in this app. All synthesis and transcription run synch
 
 ## 8. Deviations / open questions
 
-- Pronunciation check and dictation always use French (`language="fr"`). Dictation does not filter `Vocabulary` by `target_language`. Voice chat uses `fr` for STT and TTS too ([assistant.md](assistant.md)).
+- Pronunciation check always uses French (`language="fr"`). Dictation check compares text and needs no language. Voice chat uses `fr` for STT and TTS too ([assistant.md](assistant.md)).
 - The frontend `generateTTS(text)` and `AudioPlayButton` never send `language`, so every TTS request is `fr`.
 - XP awards for pronunciation and dictation are not idempotent. Every call awards again.
 - `TTSView` has no exception handling. Provider errors, an unsupported `language` for gTTS, or a race on the unique constraint (filter-then-create without `get_or_create`) return 500.

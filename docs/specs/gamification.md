@@ -222,7 +222,7 @@ No Celery tasks or beat entries. Management command `seed_badges`: `get_or_creat
 | D-5 | `check_streak` uses `date.today()` (server local date) rather than `timezone.localdate()` or the learner's time zone. |
 | D-6 | Callers run `award_xp` before `check_streak`, so streak badges are granted one activity late. |
 | D-7 | `check_badges` issues several count queries on every award; perfect-quiz counting uses `QuerySet.extra()`. |
-| D-8 | Trend SRS counts are not filtered by `target_language`, so `srs.due` can differ from `/api/progress/srs/due/`. The view issues about 13 queries and buckets daily XP in Python. |
+| D-8 | Partly resolved (#90): the trend SRS counts and mistakes now read only the learner's `target_language` (same filter as `/api/progress/srs/due/`). XP and lesson counts stay across languages. The view still issues about 13 queries and buckets daily XP in Python. |
 | D-9 | XP amounts are hard-coded at call sites; `XP_VALUES`, `DAILY_STREAK_CAP` and `streak_freeze_available` are unused. |
 | D-10 | `ACTIVITY_LABELS` lists unused types (`streak_bonus`, `daily_bonus`, `voice_chat`, `document_upload`, `video_lesson`) and lacks emitted ones (`mini_game_*`, `discover_interact`, `grammar_*`, `exam_*`). |
 | D-11 | The `level` badge criteria duplicate `total_xp`. |

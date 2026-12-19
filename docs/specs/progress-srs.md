@@ -249,7 +249,7 @@ No Celery tasks. Management commands:
 |---|------|
 | D-1 | XP awards are not idempotent: every SRS review POST awards 10 XP (cards need not be due), and every repeated correct conjugation check awards 10 XP again. |
 | D-2 | Conjugation lookup matches `verb`, `tense` and `subject` as case-insensitive substrings of the prompt and takes the first match by id. Colliding inputs pick the wrong question: `voir` matches `avoir`, `pouvoir`, `devoir`, `savoir`, `recevoir`; `prendre` matches `comprendre`, `apprendre`; subject `tu` matches every `futur_simple` prompt. |
-| D-3 | Conjugation endpoints, mistakes, lesson completion and topic progress are not filtered by `target_language`. |
+| D-3 | Resolved (#133, #90): conjugation, mistakes, lesson completion and topic progress read only the learner's `target_language`. A lesson or topic in the other language is a 404. Mistakes without a question (chat corrections) have no language and stay listed in every language. |
 | D-4 | Lesson completion accepts client-reported `score` and `total_questions` without type or range validation; non-integers or negatives produce a server error. The server-graded `QuizSession` score is not used. |
 | D-5 | Lessons and quizzes never create SRS cards on their own; new users have none unless `seed_flashcards` is run, the notes flow is used or the learner saves words from an article or a lesson. Intended product behaviour is unclear. |
 | D-6 | `seed_flashcards` covers all languages and runs one `get_or_create` per pair. |

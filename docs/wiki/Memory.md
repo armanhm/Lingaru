@@ -37,7 +37,7 @@ The two service functions are the only chat-side entry points (`services/memory/
 | Memory note | A short fact (≤ 500 chars) in one of five categories: `goal`, `preference`, `background`, `weakness`, `other`. |
 | Source | `user` (Settings tab) or `assistant_detected` (extractor). The API never lets a client set the source. |
 | Soft delete | DELETE sets `is_active=False`. Inactive notes are not injected. |
-| Language scoping | Notes carry `language` (`fr`/`en`). Context assembly only reads notes matching `user.target_language`. |
+| Language scoping | Notes carry `language` (`fr`/`en`). A note made in Settings gets `user.target_language`, and the REST list, edit and delete only see that language. Context assembly only reads notes matching `user.target_language`. |
 | Extraction cap | At most **3** successful auto-extractions per user in a rolling 24 h window. |
 | Kill switch | `LINGARU_MEMORY_ENABLED`. When off, chat does neither injection nor extraction, but the REST endpoints keep working. |
 
@@ -126,7 +126,6 @@ Both are registered in Django admin.
 
 ## Known gaps
 
-- Notes created through `POST /api/memory/notes/` keep the model default `language="fr"`, and the list endpoint is not language-scoped. EN learners' manually written notes are therefore not injected into the EN assistant.
 - The 60 s per-user context cache and the Sentry spans (`memory.assemble`, `memory.extract`) from the design spec are not implemented. Each turn runs about 9 queries.
 - The extractor makes a synchronous second LLM call on every text-chat turn, even when the message has no "remember" intent. A keyword pre-filter would skip most calls.
 - `MemoryExtractionLog` gets one row per chat turn and has no retention policy.

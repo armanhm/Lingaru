@@ -91,3 +91,27 @@ export function listeningHint(target, hintsUsed) {
 export function formatClock(seconds) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
+
+// The letter circles of a word game (Word scramble), sized to the row's
+// `width` in px: the full 44 px with 8 px between them when the word fits,
+// else smaller with 4 px between them, never below a tappable minimum (28 px
+// for a word of up to 10 letters, 32 px for a longer one). A word that cannot
+// fit one line at that minimum is split into balanced lines (`perLine` a line,
+// 7 and 6 for 13 letters, never 12 and 1). With no width known yet (before
+// layout) the word is drawn on one line at full size.
+const TILE_MAX = 44;
+const GAP_WIDE = 8;
+const GAP_TIGHT = 4;
+
+export function tileLayout(count, width) {
+  const n = Math.max(1, count);
+  const fits = (perLine, size, gap) => perLine * size + (perLine - 1) * gap <= width;
+  if (!width || fits(n, TILE_MAX, GAP_WIDE)) return { perLine: n, lines: 1, size: TILE_MAX, gap: GAP_WIDE };
+  const min = n <= 10 ? 28 : 32;
+  const most = Math.max(1, Math.floor((width + GAP_TIGHT) / (min + GAP_TIGHT)));
+  const lines = Math.ceil(n / most);
+  const perLine = Math.ceil(n / lines);
+  if (fits(perLine, TILE_MAX, GAP_WIDE)) return { perLine, lines, size: TILE_MAX, gap: GAP_WIDE };
+  const room = Math.floor(((width - (perLine - 1) * GAP_TIGHT) / perLine) * 10) / 10;
+  return { perLine, lines, size: Math.min(TILE_MAX, room), gap: GAP_TIGHT };
+}

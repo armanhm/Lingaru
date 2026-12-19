@@ -4,7 +4,7 @@ import { getRandomWords } from "../api/content";
 import { useAuth } from "../contexts/AuthContext";
 import AudioPlayButton from "../components/AudioPlayButton";
 import { GLASS_FOCUS, cx } from "../components/ui";
-import { GameResults, GameShell, GameTimer, useCountdown, useMiniGame } from "../components/games";
+import { GAME_EDGE, GameResults, GameShell, GameTimer, useCountdown, useMiniGame, useWidth } from "../components/games";
 import {
   ExerciseCard,
   ExerciseFeedback,
@@ -12,7 +12,7 @@ import {
   focusExerciseCard,
   useExerciseKeys,
 } from "../components/patterns/exercise";
-import { findLetter, sameWord, scrambleLetters } from "../lib/games";
+import { findLetter, sameWord, scrambleLetters, tileLayout } from "../lib/games";
 import { foldText, stripArticle } from "../lib/text";
 
 /*
@@ -28,16 +28,22 @@ import { foldText, stripArticle } from "../lib/text";
 const DEFAULT_ROUNDS = 8;
 const DEFAULT_TIMER = 30;
 
-// A tile or a filled slot: a round glass button at least 44 px.
-const TILE =
-  "glass-control inline-flex size-11 shrink-0 items-center justify-center text-h3 font-semibold uppercase text-fg " +
-  "transition-colors duration-150 ease-out motion-reduce:transition-none";
+// A tile or a filled slot: a round glass button, its size (44 px, smaller
+// on a narrow card, never below a tappable minimum) and its letter's size
+// set by tileLayout. Its edge keeps 3:1 against the card (GAME_EDGE).
+const TILE = cx(
+  "glass-control inline-flex shrink-0 items-center justify-center font-semibold leading-none uppercase text-fg",
+  "transition-colors duration-150 ease-out motion-reduce:transition-none",
+  GAME_EDGE,
+);
 const BUTTON_TILE = cx(
   TILE,
   "cursor-pointer hover:bg-(--sheet-fill) aria-disabled:cursor-default aria-disabled:opacity-40",
   GLASS_FOCUS,
 );
-const ROW = "flex flex-wrap justify-center gap-2";
+// The answer slots and the tiles: the same lines (one when the word fits,
+// else balanced ones), so both rows wrap alike.
+const ROW = "mx-auto flex max-w-full flex-wrap justify-center";
 
 export default function WordScramble() {
   const { t } = useTranslation();
@@ -111,6 +117,10 @@ function Board({ word, last, seconds, answer, onNext }) {
   const [outcome, setOutcome] = useState(null);
   const slotsRef = useRef(null);
   const tilesRef = useRef([]);
+  const [boardRef, width] = useWidth();
+  const { perLine, lines, size, gap } = tileLayout(letters.length, width);
+  const rowStyle = { width: perLine * size + (perLine - 1) * gap, gap };
+  const tileStyle = { width: size, height: size, fontSize: Math.round(size / 2) };
 
   const setPlaced = (list) => {
     placedRef.current = list;
@@ -211,53 +221,72 @@ function Board({ word, last, seconds, answer, onNext }) {
         </p>
       )}
 
-      <div ref={slotsRef} role="group" aria-label={t("miniGames.wordScramble.answer")} lang="fr" className={cx(ROW, "mt-6 min-h-11")}>
-        {letters.map((_, slot) => {
-          const tile = placed[slot];
-          if (tile === undefined) {
-            return (
-              <span key={slot} className="inline-flex size-11 shrink-0 rounded-full border border-dashed border-(--glass-edge)">
-                <span className="sr-only">{t("miniGames.wordScramble.empty", { place: slot + 1, total: letters.length })}</span>
+      <div ref={boardRef} className="mt-6">
+        <div
+          ref={slotsRef}
+          role="group"
+          aria-label={t("miniGames.wordScramble.answer")}
+          lang="fr"
+          data-lines={lines}
+          className={ROW}
+          style={rowStyle}
+        >
+          {letters.map((_, slot) => {
+            const tile = placed[slot];
+            if (tile === undefined) {
+              return (
+                <span key={slot} style={tileStyle} className={cx("inline-flex shrink-0 rounded-full border border-dashed", GAME_EDGE)}>
+                  <span className="sr-only">{t("miniGames.wordScramble.empty", { place: slot + 1, total: letters.length })}</span>
+                </span>
+              );
+            }
+            const letter = letters[tile];
+            return outcome ? (
+              <span key={slot} style={tileStyle} className={TILE}>
+                {letter}
               </span>
+            ) : (
+              <button
+                key={slot}
+                type="button"
+                onClick={() => takeBack(slot)}
+                aria-label={t("miniGames.wordScramble.takeBack", { letter })}
+                style={tileStyle}
+                className={BUTTON_TILE}
+              >
+                {letter}
+              </button>
             );
-          }
-          const letter = letters[tile];
-          return outcome ? (
-            <span key={slot} className={TILE}>
-              {letter}
-            </span>
-          ) : (
-            <button
-              key={slot}
-              type="button"
-              onClick={() => takeBack(slot)}
-              aria-label={t("miniGames.wordScramble.takeBack", { letter })}
-              className={BUTTON_TILE}
-            >
-              {letter}
-            </button>
-          );
-        })}
-      </div>
+          })}
+        </div>
 
-      <div role="group" aria-label={t("miniGames.wordScramble.letters")} lang="fr" className={cx(ROW, "mt-4")}>
-        {letters.map((letter, i) => {
-          const used = !!outcome || placed.includes(i);
-          return (
-            <button
-              key={i}
-              ref={(node) => {
-                tilesRef.current[i] = node;
-              }}
-              type="button"
-              onClick={() => place(i)}
-              aria-disabled={used ? "true" : undefined}
-              className={BUTTON_TILE}
-            >
-              {letter}
-            </button>
-          );
-        })}
+        <div
+          role="group"
+          aria-label={t("miniGames.wordScramble.letters")}
+          lang="fr"
+          data-lines={lines}
+          className={cx(ROW, "mt-4")}
+          style={rowStyle}
+        >
+          {letters.map((letter, i) => {
+            const used = !!outcome || placed.includes(i);
+            return (
+              <button
+                key={i}
+                ref={(node) => {
+                  tilesRef.current[i] = node;
+                }}
+                type="button"
+                onClick={() => place(i)}
+                aria-disabled={used ? "true" : undefined}
+                style={tileStyle}
+                className={BUTTON_TILE}
+              >
+                {letter}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {outcome ? (

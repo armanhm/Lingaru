@@ -199,13 +199,43 @@ describe("WordScramble", () => {
     expect(within(answer()).queryAllByRole("button")).toHaveLength(0);
   });
 
-  it("wraps its tiles at 320 px", async () => {
+  // The card's row is 254 px wide at 320 px (jsdom has no layout: the width
+  // is given). Both rows are sized alike, so they wrap alike.
+  function atWidth(px) {
+    return vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(px);
+  }
+  const lineWidth = (n, size, gap) => `${n * size + (n - 1) * gap}px`;
+
+  it("a short word sits on one line in both rows, its circles at full size, with a stronger edge", async () => {
+    atWidth(254);
     open();
     await screen.findByRole("region", { name: "station" });
     for (const group of [answer(), letters()]) {
       expect(group).toHaveClass("flex", "flex-wrap", "justify-center");
+      expect(group).toHaveAttribute("data-lines", "1");
+      expect(group.style.width).toBe(lineWidth(4, 44, 8));
     }
-    for (const tile of within(letters()).getAllByRole("button")) expect(tile).toHaveClass("size-11");
+    for (const tile of within(letters()).getAllByRole("button")) {
+      expect(tile.style.width).toBe("44px");
+      expect(tile.style.height).toBe("44px");
+      expect(tile).toHaveClass("border-fg/50", "dark:border-fg/40");
+    }
+    const slot = answer().querySelector("span.border-dashed");
+    expect(slot).toHaveClass("border-fg/50", "dark:border-fg/40");
+  });
+
+  it("a long word splits into two balanced lines in both rows (7 and 6 for 13 letters)", async () => {
+    atWidth(254);
+    getRandomWords.mockResolvedValue([{ french: "le réfrigérateur", english: "fridge" }, ...WORDS.slice(0, 2)]);
+    open();
+    await screen.findByRole("region", { name: "fridge" });
+    const size = within(letters()).getAllByRole("button")[0].style.width;
+    expect(parseFloat(size)).toBeGreaterThanOrEqual(32);
+    for (const group of [answer(), letters()]) {
+      expect(group).toHaveAttribute("data-lines", "2");
+      // Room for exactly 7 circles a line: the 13 wrap as 7 and 6.
+      expect(group.style.width).toBe(lineWidth(7, parseFloat(size), 4));
+    }
   });
 
   it("spelling the word shows Right with the word, focus on the card", async () => {

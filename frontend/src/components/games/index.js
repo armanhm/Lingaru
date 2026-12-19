@@ -7,3 +7,5 @@ export { useCountdown } from "./useCountdown";
 export { GameShell } from "./GameShell";
 export { GameResults } from "./GameResults";
 export { GameTimer } from "./GameTimer";
+export { useWidth } from "./useWidth";
+export { GAME_EDGE } from "./styles";

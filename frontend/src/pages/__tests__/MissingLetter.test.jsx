@@ -131,6 +131,8 @@ describe("MissingLetter", () => {
       "Letter 4 of 9",
     ]);
     expect(fields[0]).toHaveFocus();
+    // Each blank's edge keeps 3:1 against the card (GAME_EDGE, gated in the token tests).
+    for (const field of fields) expect(field).toHaveClass("border-fg/50", "dark:border-fg/40");
     await user.keyboard("o");
     expect(fields[0]).toHaveValue("o");
     expect(fields[1]).toHaveFocus();

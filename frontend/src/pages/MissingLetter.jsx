@@ -4,7 +4,7 @@ import { getRandomWords } from "../api/content";
 import { useAuth } from "../contexts/AuthContext";
 import AudioPlayButton from "../components/AudioPlayButton";
 import { cx } from "../components/ui";
-import { GameResults, GameShell, useMiniGame } from "../components/games";
+import { GAME_EDGE, GameResults, GameShell, useMiniGame } from "../components/games";
 import {
   ExerciseCard,
   ExerciseFeedback,
@@ -32,12 +32,14 @@ const DEFAULT_ROUNDS = 8;
 const MAX_LIVES = 3;
 
 // A blank: a one-letter field in the look of Input (ui/Input.jsx), sized
-// like a letter.
-const BLANK =
+// like a letter, its edge strong enough to find on the card (GAME_EDGE).
+const BLANK = cx(
   "h-12 w-10 rounded-md glass-control p-0 text-center text-h3 font-semibold text-fg " +
-  "transition-colors duration-150 ease-out motion-reduce:transition-none " +
-  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent " +
-  "focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
+    "transition-colors duration-150 ease-out motion-reduce:transition-none " +
+    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent " +
+    "focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
+  GAME_EDGE,
+);
 const LETTER = "inline-flex h-12 min-w-6 items-center justify-center text-h3 font-semibold";
 // The letters a key outside the blanks types into the first empty one.
 const TYPED = "abcdefghijklmnopqrstuvwxyzàâäçéèêëîïôöùûüÿœæ";

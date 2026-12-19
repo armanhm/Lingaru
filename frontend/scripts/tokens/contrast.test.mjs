@@ -230,3 +230,23 @@ test('text on the newsprint passes by day and by night', () => {
   }
   assert.deepEqual(failures, []);
 });
+
+// The word games' letter circles and blanks (components/games/styles.js,
+// GAME_EDGE): the ink at a light and a dark alpha, against the card's glass
+// over every sky, keeps 3:1 (WCAG 1.4.11, a control's edge). The alphas are
+// read from that file, so the class and the gate cannot drift apart.
+test('the word games\' letter edge keeps 3:1 on glass over every sky', () => {
+  const source = readFileSync(new URL('../../src/components/games/styles.js', import.meta.url), 'utf8');
+  const m = source.match(/border-fg\/(\d+) dark:border-fg\/(\d+)/);
+  assert.ok(m, 'GAME_EDGE not found');
+  const alpha = { light: Number(m[1]) / 100, dark: Number(m[2]) / 100 };
+  const failures = [];
+  for (const sky of skyBackgrounds()) {
+    const glass = tokens.sky.glass[sky.mode];
+    const card = composite(glass.fill, glass.alpha, sky.hex);
+    const edge = composite(tokens.semantic.fg[sky.mode], alpha[sky.mode], card);
+    const ratio = contrastRatio(edge, card);
+    if (ratio < 3) failures.push(`${sky.label}: ${ratio.toFixed(2)} < 3`);
+  }
+  assert.deepEqual(failures, []);
+});

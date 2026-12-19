@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
   scrambleLetters, findLetter, sameWord, pickBlanks, buildSpeedQuestions,
-  buildPairCards, pairScore, heardRight, listeningHint, formatClock,
+  buildPairCards, pairScore, heardRight, listeningHint, formatClock, tileLayout,
 } from "./games.js";
 
 const seq = (...values) => { let i = 0; return () => values[i++ % values.length]; };
@@ -80,6 +80,54 @@ describe("games", () => {
   test("listeningHint of an empty word is an empty hint", () => {
     assert.deepEqual(listeningHint("", 1), { pattern: "", length: 0 });
     assert.deepEqual(listeningHint("", 2), { pattern: "", length: 0 });
+  });
+
+  // The row widths measured in the exercise card: 190 px on a 256 px phone,
+  // 254 px at 320 px, 324 px at 390 px, 488 px from sm.
+  test("tileLayout keeps the full size and room when the word fits", () => {
+    assert.deepEqual(tileLayout(5, 488), { perLine: 5, lines: 1, size: 44, gap: 8 });
+    assert.deepEqual(tileLayout(9, 488), { perLine: 9, lines: 1, size: 44, gap: 8 });
+  });
+
+  test("tileLayout shrinks a word onto one line, never below its tappable minimum", () => {
+    // 10 letters at 390 px: one line at 28 px or more (28 is for words up to 10 letters).
+    const ten = tileLayout(10, 324);
+    assert.equal(ten.lines, 1);
+    assert.ok(ten.size >= 28 && ten.size < 44);
+    // 7 letters at 320 px: one line.
+    assert.equal(tileLayout(7, 254).lines, 1);
+    // Longer than 10 letters: 32 px is the floor.
+    const eleven = tileLayout(11, 488);
+    assert.equal(eleven.lines, 1);
+    assert.ok(eleven.size >= 32);
+  });
+
+  test("tileLayout splits a word that cannot fit into balanced lines, never 12 and 1", () => {
+    // travailler at 320 px and at 256 px: 5 and 5.
+    assert.deepEqual(tileLayout(10, 254), { perLine: 5, lines: 2, size: 44, gap: 8 });
+    const small = tileLayout(10, 190);
+    assert.equal(small.perLine, 5);
+    assert.equal(small.lines, 2);
+    assert.ok(small.size >= 28);
+    // réfrigérateur (13) at 320 px: 7 and 6.
+    assert.equal(tileLayout(13, 254).perLine, 7);
+    assert.equal(tileLayout(13, 254).lines, 2);
+    // quatre-vingt-dix (16), the longest word the game can serve: at 320 px
+    // three lines (6, 6, 4); at 256 px, where 32 px allows 5 a line, four of 4.
+    assert.deepEqual({ ...tileLayout(16, 254), size: undefined }, { perLine: 6, lines: 3, size: undefined, gap: 4 });
+    const longest = tileLayout(16, 190);
+    assert.equal(longest.perLine, 4);
+    assert.equal(longest.lines, 4);
+    assert.ok(longest.size >= 32);
+    // Every size fits its line.
+    for (const [n, w] of [[10, 254], [10, 190], [13, 254], [16, 190], [16, 254]]) {
+      const { perLine, size, gap } = tileLayout(n, w);
+      assert.ok(perLine * size + (perLine - 1) * gap <= w + 0.01, `${n} in ${w}`);
+    }
+  });
+
+  test("tileLayout with no width known (before layout) draws one line at full size", () => {
+    assert.deepEqual(tileLayout(8, 0), { perLine: 8, lines: 1, size: 44, gap: 8 });
   });
 
   test("formatClock is m:ss", () => {

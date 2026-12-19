@@ -230,7 +230,7 @@ jobs:
                 echo "rollback: DB restored from $BACKUP_FILE (previous data saved in a lingaru-prerestore-* dump)"
               else
                 echo "::error::DB restore FAILED; DB unchanged (atomic). Restarting the NEW code on the current schema. Dump: $BACKUP_FILE"
-                docker compose up -d </dev/null
+                SENTRY_RELEASE="$(git rev-parse HEAD)" docker compose up -d </dev/null
                 return 1
               fi
             elif [ "$APPLIED" != no ]; then

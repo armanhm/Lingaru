@@ -169,6 +169,7 @@ def test_report_for_a_learner_with_no_data():
 def test_report_query_count_is_flat(django_assert_num_queries):
     user = _learner_with_data()
 
+    # Assumes the stats row exists (the fixture creates it): a first read would insert it.
     with django_assert_num_queries(6):
         assert _get(user).status_code == 200
 
@@ -225,3 +226,31 @@ def test_an_invalid_timezone_falls_back_to_europe_paris():
     daily = _get(user).json()["week"]["daily_xp"]
 
     assert daily[-1] == {"date": "2026-03-15", "xp": 10}  # 00:30 in Paris
+
+
+@pytest.mark.django_db
+def test_week_runs_over_the_learners_last_seven_local_days():
+    # Auckland is UTC+13: NOW is 01:00 on 2026-03-16 local, so the week opens at
+    # local midnight of 2026-03-10, which is 2026-03-09 11:00 UTC.
+    user = UserFactory(target_language="fr", timezone="Pacific/Auckland")
+    opens = datetime(2026, 3, 9, 11, 0, tzinfo=UTC)
+    for when, xp in ((opens - timedelta(minutes=1), 500), (opens, 7), (NOW, 3)):
+        txn = XPTransaction.objects.create(user=user, activity_type="lesson", xp_amount=xp)
+        XPTransaction.objects.filter(pk=txn.pk).update(created_at=when)
+
+    week = _get(user).json()["week"]
+
+    assert week["daily_xp"][0] == {"date": "2026-03-10", "xp": 7}
+    assert week["total_xp"] == 10
+    assert week["total_xp"] == sum(d["xp"] for d in week["daily_xp"])
+
+
+@pytest.mark.django_db
+def test_equal_activity_totals_break_ties_by_name():
+    user = UserFactory(target_language="fr", timezone="UTC")
+    _xp(user, "quiz", 20, 0)
+    _xp(user, "lesson", 20, 0)
+
+    top = _get(user).json()["top_activities"]
+
+    assert [t["activity_type"] for t in top] == ["lesson", "quiz"]

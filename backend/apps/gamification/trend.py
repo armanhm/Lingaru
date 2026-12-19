@@ -6,8 +6,8 @@ functions of those numbers so they can be tested without a database. SRS
 cards and mistakes are counted in the learner's target language only.
 """
 
-from datetime import timedelta
-from zoneinfo import ZoneInfo
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db.models import Avg, Count, Q, Sum
 from django.db.models.functions import TruncDate
@@ -146,8 +146,14 @@ def learner_zone(user) -> ZoneInfo:
     """The learner's timezone; an invalid stored value means Europe/Paris."""
     try:
         return ZoneInfo(user.timezone)
-    except Exception:
+    except (ZoneInfoNotFoundError, ValueError, TypeError):
         return ZoneInfo(DEFAULT_ZONE)
+
+
+def week_start(now, zone) -> datetime:
+    """Local midnight that opens the learner's last seven days (today and the 6 before)."""
+    today = now.astimezone(zone).date()
+    return datetime.combine(today - timedelta(days=WINDOW_DAYS - 1), time.min, tzinfo=zone)
 
 
 def _xp_summary(user, now, week_ago) -> tuple[int, list[dict], list[dict]]:
@@ -185,7 +191,7 @@ def _xp_summary(user, now, week_ago) -> tuple[int, list[dict], list[dict]]:
 def weekly_report(user, now=None) -> dict:
     """The coach panel payload for the learner's last 7 days."""
     now = now or timezone.now()
-    week_ago = now - timedelta(days=WINDOW_DAYS)
+    week_ago = week_start(now, learner_zone(user))
     language = user.target_language
 
     total_xp, daily_xp, top_activities = _xp_summary(user, now, week_ago)

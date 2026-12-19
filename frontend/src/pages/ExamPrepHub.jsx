@@ -62,12 +62,16 @@ export default function ExamPrepHub() {
       <TileGrid label={t("examPrep.hub.sectionsLabel")}>
         {(hub.sections || []).map((s) => {
           const place = CEFR_LEVELS.indexOf(s.estimated_cefr);
-          const status = t("examPrep.hub.tileStatus", {
-            skill: t(`examPrep.sections.${s.code}.skill`, { defaultValue: "" }),
-            exercises: t("examPrep.hub.exercises", { count: s.exercise_count ?? 0 }),
-            sessions: t("examPrep.hub.sessions", { count: s.sessions_completed ?? 0 }),
-            level: place >= 0 ? t("examPrep.hub.estimated", { level: s.estimated_cefr }) : t("examPrep.hub.notStarted"),
-          });
+          // A section the page has no name for has no skill either: no part
+          // is left empty.
+          const status = [
+            t(`examPrep.sections.${s.code}.skill`, { defaultValue: "" }),
+            t("examPrep.hub.exercises", { count: s.exercise_count ?? 0 }),
+            t("examPrep.hub.sessions", { count: s.sessions_completed ?? 0 }),
+            place >= 0 ? t("examPrep.hub.estimated", { level: s.estimated_cefr }) : t("examPrep.hub.notStarted"),
+          ]
+            .filter(Boolean)
+            .join(" · ");
           return (
             <Tile
               key={s.code}
@@ -132,7 +136,9 @@ function ExamPanel({ exam }) {
       <p lang="fr" className="m-0 mt-1 text-small text-fg-2">
         {t(`examPrep.hub.${exam}.name`)}
       </p>
-      <p className="m-0 mt-1 text-small font-medium text-fg-2">{t(`examPrep.hub.${exam}.issuer`)}</p>
+      <p lang="fr" className="m-0 mt-1 text-small font-medium text-fg-2">
+        {t(`examPrep.hub.${exam}.issuer`)}
+      </p>
       <p className="m-0 mt-4 text-body text-fg">{t(`examPrep.hub.${exam}.about`)}</p>
       <dl className="m-0 mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-small">
         {FACTS.map((fact) => (

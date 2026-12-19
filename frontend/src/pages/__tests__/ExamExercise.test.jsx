@@ -320,6 +320,39 @@ describe("ExamExercise", () => {
     expect(submitExamResponse).toHaveBeenCalledTimes(1);
   });
 
+  it("Space and Enter in the passage scroll it and stay on the answer", async () => {
+    const user = userEvent.setup();
+    open();
+    await user.keyboard("1");
+    const question = card(Q1.prompt);
+    await waitFor(() => expect(question).toHaveFocus());
+    const passage = screen.getByRole("region", { name: X.passage });
+    act(() => passage.focus());
+    const space = fireEvent.keyDown(passage, { key: " " });
+    const enter = fireEvent.keyDown(passage, { key: "Enter" });
+    // Not taken: the browser scrolls the passage as it would.
+    expect(space).toBe(true);
+    expect(enter).toBe(true);
+    expect(screen.getByRole("button", { name: X.continue })).toBeInTheDocument();
+    expect(card(Q1.prompt)).toBeInTheDocument();
+  });
+
+  it("an answer that comes back after leaving changes nothing", async () => {
+    const user = userEvent.setup();
+    const pending = deferred();
+    submitExamResponse.mockReturnValueOnce(pending.promise);
+    open();
+    await user.keyboard("1");
+    await user.click(screen.getByRole("link", { name: en.exercise.leave }));
+    expect(probe()).toBe("/exam-prep/CE?level=B1");
+    await act(async () => pending.resolve(right(Q1.options[0])));
+    expect(probe()).toBe("/exam-prep/CE?level=B1");
+    expect(screen.queryByText(en.exercise.feedback.right)).toBeNull();
+    expect(submitExamResponse).toHaveBeenCalledTimes(1);
+    expect(completeExamSession).not.toHaveBeenCalled();
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
   it("an answer that cannot be sent says so in the card and the choices work again", async () => {
     const user = userEvent.setup();
     submitExamResponse.mockRejectedValueOnce(new Error("offline"));
@@ -351,6 +384,25 @@ describe("ExamExercise", () => {
     expect(screen.getByRole("link", { name: en.exercise.leave })).toHaveAttribute("href", "/exam-prep/CO?level=A2");
     unmount();
     expect(sounds[0].pause).toHaveBeenCalled();
+  });
+
+  it("listening: the passage stops once the session is being saved, and stays stopped at the end", async () => {
+    const user = userEvent.setup();
+    sessionStorage.clear();
+    seed(CO_SESSION);
+    const saved = deferred();
+    completeExamSession.mockReturnValueOnce(saved.promise);
+    open("CO");
+    await user.click(screen.getByRole("button", { name: X.listen }));
+    expect(sounds).toHaveLength(1);
+    await user.keyboard("2");
+    expect(sounds[0].pause).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: X.seeResults }));
+    expect(await screen.findByText(X.finishing)).toBeInTheDocument();
+    expect(sounds[0].pause).toHaveBeenCalled();
+    await act(async () => saved.resolve({ data: { percentage: 100, cefr_estimate: "A2", xp_earned: 5 } }));
+    expect(await screen.findByRole("region", { name: en.exercise.end.title })).toBeInTheDocument();
+    expect(sounds).toHaveLength(1);
   });
 
   it("listening without an audio address speaks the passage, and a sound that cannot be made leaves the questions", async () => {
@@ -436,24 +488,41 @@ describe("ExamExercise", () => {
     expect(await screen.findByText(fill(X.score, { score: 14, max: 20 }))).toBeInTheDocument();
   });
 
+  it("writing: a grade the server could not make says so, and Submit works again", async () => {
+    const user = userEvent.setup();
+    sessionStorage.clear();
+    seed(EE_SESSION);
+    submitExamResponse.mockResolvedValue({ data: { response_id: 88, grading_status: "pending" } });
+    pollExamGrading.mockResolvedValueOnce({ status: "failed" });
+    open("EE");
+    const field = screen.getByRole("textbox", { name: X.writeLabel });
+    await user.type(field, "Salut Malik");
+    await user.click(screen.getByRole("button", { name: X.submit }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(X.gradeErrors.failed);
+    expect(field).toHaveValue("Salut Malik");
+    expect(screen.getByText("0 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: X.submit })).not.toHaveAttribute("aria-disabled");
+  });
+
   it("leaving while grading stops the poll and changes nothing", async () => {
     const user = userEvent.setup();
-    const errors = vi.spyOn(console, "error");
     sessionStorage.clear();
     seed(EE_SESSION);
     const graded = deferred();
     submitExamResponse.mockResolvedValue({ data: { response_id: 88, grading_status: "pending" } });
     pollExamGrading.mockReturnValueOnce(graded.promise);
-    const { unmount } = open("EE");
+    open("EE");
     await user.type(screen.getByRole("textbox", { name: X.writeLabel }), "Salut Malik");
     await user.click(screen.getByRole("button", { name: X.submit }));
     await waitFor(() => expect(pollExamGrading).toHaveBeenCalledTimes(1));
     const { signal } = pollExamGrading.mock.calls[0][1];
     expect(signal.aborted).toBe(false);
-    unmount();
+    await user.click(screen.getByRole("link", { name: en.exercise.leave }));
+    expect(probe()).toBe("/exam-prep/EE?level=B1");
     expect(signal.aborted).toBe(true);
     await act(async () => graded.resolve(structuredClone(DONE)));
-    expect(errors).not.toHaveBeenCalled();
+    expect(screen.queryByText(fill(X.score, { score: 14, max: 20 }))).toBeNull();
+    expect(probe()).toBe("/exam-prep/EE?level=B1");
     expect(showToast).not.toHaveBeenCalled();
     expect(completeExamSession).not.toHaveBeenCalled();
   });
@@ -497,6 +566,8 @@ describe("ExamExercise", () => {
     await user.click(screen.getByRole("button", { name: X.record }));
     await user.click(await screen.findByRole("button", { name: X.stop }));
     expect(await screen.findByRole("alert")).toHaveTextContent(X.gradeErrors.server);
+    // Retry is the exercise's own quiet action, as the others in the card.
+    expect(screen.getByRole("button", { name: en.common.retry })).toHaveClass("glass", "text-accent");
     await user.click(screen.getByRole("button", { name: en.common.retry }));
     expect(await screen.findByText(fill(X.score, { score: 14, max: 20 }))).toBeInTheDocument();
     expect(transcribeAudio).toHaveBeenCalledTimes(2);

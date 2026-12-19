@@ -11,7 +11,7 @@ import {
 import { generateTTS, transcribeAudio } from "../api/media";
 import useVoiceRecorder from "../hooks/useVoiceRecorder";
 import { useToast } from "../contexts/ToastContext";
-import { Button, Field, GLASS_FOCUS, Textarea, cx } from "../components/ui";
+import { Field, GLASS_FOCUS, Textarea, cx } from "../components/ui";
 import { PlayIcon, PronunciationIcon } from "../components/icons";
 import { Expandable, PageState } from "../components/patterns";
 import { StruckAnswer } from "../components/patterns/StruckAnswer";
@@ -181,7 +181,10 @@ function ExamRound({ section, sessionId, again, onStarted }) {
   }, [again, data, section]);
 
   const step = steps[stepIdx];
-  const listen = usePassageAudio(section === "CO" ? step?.exercise : null);
+  // The passage sounds only while its questions are on screen: once the
+  // session is being saved, at the end and while Again starts, it stops.
+  const between = completing || completeFailed || summary || starting || startFailed;
+  const listen = usePassageAudio(section === "CO" && !between ? step?.exercise : null);
   const stepDone = answered > stepIdx;
 
   const choose = async (option) => {
@@ -274,10 +277,12 @@ function ExamRound({ section, sessionId, again, onStarted }) {
   }, [section, level, onStarted, focusCard]);
 
   // While a result shows, Enter or Space goes on (Escape is the bar's, the
-  // digits the answer buttons').
+  // digits the answer buttons'); in the reading passage they are the
+  // passage's own, so Space scrolls it.
   const keys = useMemo(() => {
     if (!stepDone) return {};
     const go = (e) => {
+      if (e.target?.closest?.("[data-exam-passage]")) return;
       e.preventDefault();
       next();
     };
@@ -400,6 +405,7 @@ function ExamRound({ section, sessionId, again, onStarted }) {
 
         {section === "CE" && exercise.content?.text_fr && (
           <div
+            data-exam-passage=""
             role="region"
             aria-label={t("examPrep.exercise.passage")}
             tabIndex={0}
@@ -792,9 +798,9 @@ function SpeakingStep({ exercise, sessionId, onGraded, nextAction }) {
         )}
         {problem && canRetry && !busy && !isRecording && (
           <div className="mt-4">
-            <Button variant="secondary" onClick={retry}>
+            <button type="button" onClick={retry} className={EXERCISE_ACTION.secondary}>
               {t("common.retry")}
-            </Button>
+            </button>
           </div>
         )}
       </div>

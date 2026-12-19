@@ -66,22 +66,27 @@ describe("ExamPrepHub", () => {
     expect(links.map((a) => a.getAttribute("href"))).toEqual(CODES.map((c) => `/exam-prep/${c}`));
 
     CODES.forEach((code, i) => {
-      const name = en.examPrep.sections[code].name;
       // The title is French, marked as such.
-      expect(within(links[i]).getByText(name)).toHaveAttribute("lang", "fr");
-      expect(en.examPrep.sections[code].skill).toBe(SKILLS[code]);
+      expect(within(links[i]).getByText(en.examPrep.sections[code].name)).toHaveAttribute("lang", "fr");
     });
-
-    expect(links[1]).toHaveAccessibleName(
-      `${en.examPrep.sections.CE.name} Reading · 4 exercises · 2 completed · Level B1`,
-    );
-    expect(links[2]).toHaveAccessibleName(
-      `${en.examPrep.sections.EE.name} Writing · 1 exercise · 0 completed · ${en.examPrep.hub.notStarted}`,
-    );
+    const names = [
+      `${en.examPrep.sections.CO.name} ${SKILLS.CO} · 3 exercises · 1 session completed · Level A2`,
+      `${en.examPrep.sections.CE.name} ${SKILLS.CE} · 4 exercises · 2 sessions completed · Level B1`,
+      `${en.examPrep.sections.EE.name} ${SKILLS.EE} · 1 exercise · 0 sessions completed · ${en.examPrep.hub.notStarted}`,
+      `${en.examPrep.sections.EO.name} ${SKILLS.EO} · 2 exercises · 0 sessions completed · ${en.examPrep.hub.notStarted}`,
+    ];
+    links.forEach((a, i) => expect(a).toHaveAccessibleName(names[i]));
 
     // The bar is the level's place out of six, empty when not started.
     const bars = links.map((a) => within(a).getByRole("progressbar"));
     expect(bars.map((b) => b.getAttribute("aria-valuenow"))).toEqual(["33", "50", "0", "0"]);
+  });
+
+  it("a section the page has no name for shows its code, with no empty skill before the counts", async () => {
+    api.getExamHub.mockResolvedValue({ data: { sections: [section("XY", { exercise_count: 1 })] } });
+    renderPage();
+    const list = await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+    expect(within(list).getByRole("link")).toHaveAccessibleName(`XY 1 exercise · 0 sessions completed · ${en.examPrep.hub.notStarted}`);
   });
 
   it("explains the TEF and the TCF and the CEFR levels, with no en dash", async () => {
@@ -95,6 +100,8 @@ describe("ExamPrepHub", () => {
       expect(within(panel).getByRole("heading", { level: 3, name: exam })).toBeInTheDocument();
       const key = exam.toLowerCase();
       expect(within(panel).getByText(en.examPrep.hub[key].name)).toHaveAttribute("lang", "fr");
+      // The issuer's name is French too.
+      expect(within(panel).getByText(en.examPrep.hub[key].issuer)).toHaveAttribute("lang", "fr");
       const dl = panel.querySelector("dl");
       expect(dl).not.toBeNull();
       expect(dl.querySelectorAll("dt")).toHaveLength(4);
@@ -153,7 +160,7 @@ describe("ExamPrepHub", () => {
     expect(screen.getByRole("heading", { level: 1, name: fr.examPrep.hub.title })).toBeInTheDocument();
     const list = await screen.findByRole("list", { name: fr.examPrep.hub.sectionsLabel });
     expect(within(list).getAllByRole("link")[1]).toHaveAccessibleName(
-      `${fr.examPrep.sections.CE.name} ${fr.examPrep.sections.CE.skill} · 4 exercices · 2 terminées · Niveau B1`,
+      `${fr.examPrep.sections.CE.name} ${fr.examPrep.sections.CE.skill} · 4 exercices · 2 séances terminées · Niveau B1`,
     );
   });
 });

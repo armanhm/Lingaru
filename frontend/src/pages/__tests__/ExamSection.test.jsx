@@ -168,6 +168,20 @@ describe("ExamSection", () => {
     await act(async () => start.resolve({ data: structuredClone(SESSION) }));
   });
 
+  it("while starting, the level stays as it is: the session is the level shown", async () => {
+    const start = deferred();
+    api.startExamSession.mockReturnValue(start.promise);
+    renderPage("/exam-prep/CE?level=B1");
+    await userEvent.click(await startButton());
+    const group = screen.getByRole("group", { name: en.examPrep.section.level });
+    await userEvent.click(within(group).getByRole("button", { name: "B2" }));
+    expect(within(group).getByRole("button", { name: "B1" })).toHaveAttribute("aria-pressed", "true");
+    expect(probe()).toBe("/exam-prep/CE?level=B1");
+    expect(api.getExamExercises).toHaveBeenCalledTimes(1);
+    await act(async () => start.resolve({ data: structuredClone(SESSION) }));
+    expect(probe()).toBe("/exam-prep/CE/41");
+  });
+
   it("a start that fails says why, on glass, and Start works again", async () => {
     api.startExamSession.mockRejectedValueOnce({ response: { data: { detail: "SERVER-DETAIL" } } });
     renderPage("/exam-prep/CE?level=B1");

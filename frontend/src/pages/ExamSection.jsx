@@ -74,7 +74,9 @@ export default function ExamSection() {
     setAttempt((a) => a + 1);
   }, [markRetry]);
 
+  // While a session starts, the level shown is the session's: it stays.
   const chooseLevel = (next) => {
+    if (startingRef.current) return;
     const nextParams = new URLSearchParams(params);
     nextParams.set("level", next);
     setStartError(null);

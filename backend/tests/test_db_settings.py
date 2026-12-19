@@ -3,10 +3,12 @@ from django.db import connection
 
 
 def test_base_settings_keep_connections_with_health_checks():
+    from decouple import config
+
     from config.settings import base
 
     db = base.DATABASES["default"]
-    assert db["CONN_MAX_AGE"] == 60
+    assert db["CONN_MAX_AGE"] == config("DB_CONN_MAX_AGE", default=60, cast=int)
     assert db["CONN_HEALTH_CHECKS"] is True
 
 

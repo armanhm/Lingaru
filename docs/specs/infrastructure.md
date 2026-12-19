@@ -106,6 +106,7 @@ Read from `.env` (python-decouple `config()` in `base.py`; `os.environ` in `prod
 | `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | yes (`True` under HTTPS) | prod | Default `False` |
 | `CORS_ALLOWED_ORIGINS` | no | base | CSV |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | yes | base, postgres container | `DB_HOST=postgres` |
+| `DB_CONN_MAX_AGE` | no | base | `60` (seconds; `0` closes after each request; health checks on) |
 | `REDIS_URL` | yes | cache | |
 | `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | no | Celery | Default to `REDIS_URL` |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL` | yes, for AI | services/llm, services/rag | Model defaults in `base.py` |

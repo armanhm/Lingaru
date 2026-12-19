@@ -100,6 +100,7 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `DB_USER` | `base.py`, compose `postgres` | `lingaru` | PostgreSQL user. |
 | `DB_PASSWORD` | `base.py`, compose `postgres` | `lingaru` | PostgreSQL password. |
 | `DB_HOST` | `base.py` | `localhost` | `postgres` inside Compose. |
+| `DB_CONN_MAX_AGE` | `base.py` | `60` | Seconds a PostgreSQL connection stays open between requests; `0` closes it after each request. `CONN_HEALTH_CHECKS` is on, so a dead connection is replaced before reuse. Not used by the local SQLite or test settings. |
 | `DB_PORT` | `base.py` | `5432` | The dev override publishes Postgres on host port 5433. |
 | `CORS_ALLOWED_ORIGINS` | `base.py` | `http://localhost:5173,http://localhost:3000` | Comma-separated. Ignored when `CORS_ALLOW_ALL_ORIGINS=True` (dev/local). |
 | `REDIS_URL` | `base.py` | `redis://localhost:6379/0` | Cache backend; default for the Celery URLs. |

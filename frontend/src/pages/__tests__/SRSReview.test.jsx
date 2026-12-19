@@ -42,11 +42,14 @@ function cardPose(el) {
   const t = el.style.transform;
   const move = t.match(/translate\(\s*(-?[\d.]+)px\s*(?:,\s*(-?[\d.]+)px\s*)?\)/);
   const turn = t.match(/rotate\(\s*(-?[\d.]+)deg\s*\)/);
+  const size = t.match(/scale\(\s*(-?[\d.]+)\s*(?:,\s*(-?[\d.]+)\s*)?\)/);
   // "+ 0" turns a -0 into 0 so toEqual compares the plain numbers.
   return {
     x: move ? Number(move[1]) + 0 : null,
     y: move ? Number(move[2] ?? 0) + 0 : null,
     rotate: turn ? Number(turn[1]) + 0 : null,
+    // scale(s) and scale(s, s) are the same; an uneven pair reads as null.
+    scale: size && (size[2] === undefined || size[2] === size[1]) ? Number(size[1]) : null,
   };
 }
 
@@ -242,12 +245,12 @@ describe("Flashcards", () => {
     fireEvent.pointerDown(card, { clientX: 200, clientY: 200, pointerId: 1 });
     fireEvent.pointerMove(card, { clientX: 240, clientY: 210, pointerId: 1 });
     // Mid drag the card follows the pointer, which also proves cardPose reads offsets.
-    expect(cardPose(card)).toMatchObject({ x: 40, y: 10 });
+    expect(cardPose(card)).toMatchObject({ x: 40, y: 10, scale: 1.02 });
     expect(cardPose(card).rotate).toBeGreaterThan(0);
     fireEvent.pointerUp(card, { clientX: 240, clientY: 210, pointerId: 1 });
     expect(submitSRSReview).not.toHaveBeenCalled();
-    // Back at rest: no x or y offset and no tilt.
-    expect(cardPose(card)).toEqual({ x: 0, y: 0, rotate: 0 });
+    // Back at rest: no x or y offset, no tilt, normal size.
+    expect(cardPose(card)).toEqual({ x: 0, y: 0, rotate: 0, scale: 1 });
   });
 
   it("nothing due shows the calm empty state", async () => {

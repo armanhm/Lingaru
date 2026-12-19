@@ -209,6 +209,10 @@ services:
     logging: *default-logging
     mem_limit: ${NGINX_MEM_LIMIT:-64m}
     cpus: ${NGINX_CPUS:-0.5}
+    environment:
+      # The outer proxy's address or range as nginx sees it (nginx/templates/
+      # realip.conf.template). Empty in .env: no proxy is trusted.
+      TRUSTED_PROXY_CIDR: ${TRUSTED_PROXY_CIDR:-127.0.0.1/32}
     ports:
       # Host port can be overridden via LINGARU_HTTP_PORT in .env
       # (useful when 80 is already taken by another service like HAProxy).

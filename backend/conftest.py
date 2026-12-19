@@ -74,6 +74,15 @@ def _fresh_shared_providers():
     clear_shared_providers()
 
 
+@pytest.fixture(autouse=True)
+def _empty_cache():
+    """Each test starts with an empty cache: ids repeat across tests, cached values must not."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+
+
 @pytest.fixture
 def user_data():
     return {

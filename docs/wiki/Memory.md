@@ -52,11 +52,13 @@ Sections are built in this order. Each runs in its own `try/except`, and a faili
 | # | Section | Source | Rule |
 |---|---|---|---|
 | 1 | `**Profile:**` | `User` | `target_level`, `proficiency_level`, `mode`, `native_language`, `daily_goal_minutes` (only the fields that are set) |
-| 2 | `**Goals:**` | `MemoryNote` | active, `category=goal`, matching language, the newest 10, oldest first |
+| 2 | `**Goals:**` | `MemoryNote` | active, `category=goal`, matching language, the newest 10, oldest first (every kind is loaded in one query) |
 | 3 | `**Recent mistakes (last 7 days):**` | `progress.MistakeEntry` | top 3 `mistake_type` values by count, matching `MistakeEntry.language` (chat corrections included) |
 | 4 | `**Weakest grammar topics:**` | `grammar.GrammarMastery` | bottom 3 by `mastery_score`, `attempts > 0`, topic in the matching language |
 | 5 | `**This week:**` | `LessonCompletion`, `ExamSession(mode=mock)`, flashcard reviews | counts over the last 7 days in the matching language, omitted if all are zero. Reviews are read from the `srs_review` XP awards (one per card per day, the only record of when a review was done; `progress.services.srs_reviews_since`), scoped to cards in the language |
 | 6 | Preferences / Weaknesses (user-reported) / Background | `MemoryNote` | active, matching language, the newest 10 of each category (oldest first), grouped by category. The chat composer also cuts the whole block to `CHAT_LEARNER_CONTEXT_MAX_TOKENS` (600) |
+
+**Cache (#87).** Sections 2 to 6 are cached for 60 s (`CONTEXT_CACHE_SECONDS`) under `memory:context:sections:<user id>:<language>`, stamped with the learner's context version (`memory:context:version:<user id>`). Every `MemoryNote` and `MistakeEntry` save or delete bumps the version (`apps/memory/signals.py`, again on commit), so a new note or mistake shows on the next turn. The profile line reads only the user row already loaded and is rebuilt every call, so a profile or language change shows at once. Lesson, mock exam, review and grammar counts may lag by up to a minute. A cold call runs 6 queries (7 when the learner has review awards this week: notes of every kind in one query, mistakes, grammar topics, lessons, mock exams, review awards and their cards); a warm call runs none. A block with a failed section is not cached, and a cache outage falls back to building the block.
 
 Output: `"## LEARNER CONTEXT\n\n" + sections joined by blank lines`. If there are no sections it returns `""`, and the caller skips injection. `ChatView` prepends the block after the RAG step, so the block survives when RAG replaces the prompt.
 
@@ -124,13 +126,12 @@ Both are registered in Django admin.
   - `apps/assistant/tests/test_chat_with_memory.py`: the "memory never breaks chat" invariant.
 - `services/` tests are outside `pytest.ini`'s `testpaths`, so run them explicitly: `python -m pytest services/memory`.
 - **Tests and `.env`:** if your repo-root `.env` sets `LINGARU_MEMORY_ENABLED=true` with real keys, chat tests that do not patch `maybe_extract_note` make real extractor calls. Export `LINGARU_MEMORY_ENABLED=false` when running tests.
-- **Add a context section:** write a `_fetch_*` helper that returns markdown or `""`, and add it to the tuple in `assemble_user_context`. Keep each section to one or two lines.
+- **Add a context section:** write a `_fetch_*(user, notes)` helper that returns markdown or `""`, and add it to the tuple in `_database_sections`. Keep each section to one or two lines. If it reads a table whose writes should show on the next turn, bump the context version on those writes (`apps/memory/signals.py`); otherwise it may lag by up to 60 s.
 - **Tune extraction:** edit `services/memory/prompts.py`. When the prompt learns a new kind of ask, add its words to `services/memory/intent.py` and a sample to `turn_samples.py`, or the pre-filter will skip it. False positives can be reviewed in admin on `MemoryExtractionLog`.
 
 ## Known gaps
 
-- The 60 s per-user context cache and the Sentry spans (`memory.assemble`, `memory.extract`) from the design spec are not implemented. Each turn runs about 9 queries.
+- The Sentry spans (`memory.assemble`, `memory.extract`) from the design spec are not implemented.
 - The pre-filter knows English and French only. A learner who asks in another language (say Spanish) gets no note.
-- There is no cap on the number of notes injected.
 - Memory is only wired into `ChatView`. Voice chat, image queries and the Telegram bot do not use it.
 - The extractor has its own JSON parser, although the design called for reusing the blocks salvage helper.

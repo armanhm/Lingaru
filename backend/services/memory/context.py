@@ -3,8 +3,8 @@ prompt on every text-chat turn. Read-only.
 
 Resilience: error handling lives in TWO places, intentionally:
 
-1. The section loop in `assemble_user_context` wraps each `_fetch_*` call
-   in try/except. This is the load-bearing layer: a failing section is
+1. The section loop in `_database_sections` (and the profile line in
+   `assemble_user_context`) wraps each `_fetch_*` call in try/except. This is the load-bearing layer: a failing section is
    logged at WARNING and skipped, the rest of the context still renders.
 2. The outer try/except in `assemble_user_context` catches anything that
    blows up outside the section loop (e.g. user object mid-deletion).
@@ -14,13 +14,24 @@ We deliberately removed the inner `_safe` decorator on each helper to
 avoid double-logging on failures and to keep the per-section helpers
 readable. The loop's try/except is the single source of resilience for
 section-level errors.
+
+Cache (#87): the sections read from the database are cached per user and
+language for CONTEXT_CACHE_SECONDS, under a version that every note and
+mistake write bumps (apps.memory.signals), so a new note shows on the next
+turn. The profile line reads only the user row already in hand and is rebuilt
+on every call. Lessons, mock exams, reviews and grammar mastery may lag by up
+to a minute. A cache outage falls back to building the block.
 """
 
 from __future__ import annotations
 
 import logging
+import uuid
 from datetime import timedelta
 
+from django.core.cache import cache
+from django.db.models import F, Window
+from django.db.models.functions import RowNumber
 from django.utils import timezone
 
 from apps.memory.models import MemoryNote
@@ -30,19 +41,137 @@ logger = logging.getLogger(__name__)
 # The newest active notes of each category the block lists (#79); the
 # composer also caps the whole block (CHAT_LEARNER_CONTEXT_MAX_TOKENS).
 MAX_NOTES_PER_CATEGORY = 10
+# The note categories the block shows ("other" is kept but not sent).
+SHOWN_NOTE_CATEGORIES = ("goal", "preference", "weakness", "background")
+
+# How long a learner's assembled sections are reused (the design's 60 s).
+CONTEXT_CACHE_SECONDS = 60
+# A version outlives any cached block; a lost version only costs one rebuild.
+_VERSION_SECONDS = 24 * 60 * 60
 
 
-def _newest_notes(user, category: str) -> list[str]:
-    """The newest MAX_NOTES_PER_CATEGORY active notes of a category, oldest first."""
-    contents = list(
+def _version_key(user_id) -> str:
+    return f"memory:context:version:{user_id}"
+
+
+def _sections_key(user_id, language) -> str:
+    return f"memory:context:sections:{user_id}:{language}"
+
+
+def bump_context_version(user_id) -> None:
+    """Make the next assemble_user_context for this user rebuild its sections."""
+    try:
+        cache.set(_version_key(user_id), uuid.uuid4().hex, _VERSION_SECONDS)
+    except Exception as exc:
+        # The cached block then lives out its 60 s at most.
+        logger.warning("memory.context version bump failed: %s", type(exc).__name__)
+
+
+def _load_notes(user) -> dict[str, list[str]]:
+    """The newest MAX_NOTES_PER_CATEGORY active notes of each shown category,
+    oldest first, in one query."""
+    rows = (
         MemoryNote.objects.filter(
-            user=user, category=category, is_active=True, language=user.target_language
+            user=user,
+            is_active=True,
+            language=user.target_language,
+            category__in=SHOWN_NOTE_CATEGORIES,
         )
-        .order_by("-created_at", "-pk")
-        .values_list("content", flat=True)[:MAX_NOTES_PER_CATEGORY]
+        .annotate(
+            newest=Window(
+                RowNumber(),
+                partition_by=[F("category")],
+                order_by=[F("created_at").desc(), F("pk").desc()],
+            )
+        )
+        .filter(newest__lte=MAX_NOTES_PER_CATEGORY)
+        .order_by("category", "created_at", "pk")
+        .values_list("category", "content")
     )
-    contents.reverse()
-    return contents
+    by_category: dict[str, list[str]] = {}
+    for category, content in rows:
+        by_category.setdefault(category, []).append(content)
+    return by_category
+
+
+class _Notes:
+    """The learner's notes by category, loaded on first use by whichever section asks."""
+
+    def __init__(self, user):
+        self._user = user
+        self._by_category: dict[str, list[str]] | None = None
+
+    def __call__(self, category: str) -> list[str]:
+        if self._by_category is None:
+            self._by_category = _load_notes(self._user)
+        return self._by_category.get(category, [])
+
+
+def _stored_sections(user) -> tuple[str, list[str] | None]:
+    """The current version for this user and, if still valid, its cached sections."""
+    version_key = _version_key(user.id)
+    found = cache.get_many([version_key, _sections_key(user.id, user.target_language)])
+    version = found.get(version_key)
+    if version is None:
+        version = uuid.uuid4().hex
+        if not cache.add(version_key, version, _VERSION_SECONDS):
+            # Another request set it first.
+            version = cache.get(version_key) or version
+        return version, None
+    stored = found.get(_sections_key(user.id, user.target_language))
+    if isinstance(stored, dict) and stored.get("version") == version:
+        return version, stored["sections"]
+    return version, None
+
+
+def _database_sections(user) -> tuple[list[str], bool]:
+    """Every section read from the database, and whether all of them were built."""
+    sections: list[str] = []
+    complete = True
+    notes = _Notes(user)
+    for fn in (
+        _fetch_goal_notes,
+        _fetch_recent_mistakes,
+        _fetch_weakest_topics,
+        _fetch_recent_activity,
+        _fetch_preference_weakness_background_notes,
+    ):
+        try:
+            result = fn(user, notes)
+            if result:
+                sections.append(result)
+        except Exception as exc:
+            complete = False
+            logger.warning(
+                "memory.context.%s failed: %s",
+                getattr(fn, "__name__", repr(fn)),
+                exc,
+            )
+    return sections, complete
+
+
+def _cached_database_sections(user) -> list[str]:
+    """The database sections, from the cache when the learner's version still matches."""
+    try:
+        version, sections = _stored_sections(user)
+    except Exception as exc:
+        logger.warning("memory.context cache read failed: %s", type(exc).__name__)
+        return _database_sections(user)[0]
+    if sections is not None:
+        return sections
+
+    sections, complete = _database_sections(user)
+    if complete:
+        # A section that failed is not kept for a minute; the next turn retries it.
+        try:
+            cache.set(
+                _sections_key(user.id, user.target_language),
+                {"version": version, "sections": sections},
+                CONTEXT_CACHE_SECONDS,
+            )
+        except Exception as exc:
+            logger.warning("memory.context cache write failed: %s", type(exc).__name__)
+    return sections
 
 
 def assemble_user_context(user) -> str:
@@ -54,29 +183,19 @@ def assemble_user_context(user) -> str:
 
     try:
         sections: list[str] = []
+        try:
+            identity = _fetch_identity(user)
+            if identity:
+                sections.append(identity)
+        except Exception as exc:
+            logger.warning("memory.context._fetch_identity failed: %s", exc)
 
-        for fn in (
-            _fetch_identity,
-            _fetch_goal_notes,
-            _fetch_recent_mistakes,
-            _fetch_weakest_topics,
-            _fetch_recent_activity,
-            _fetch_preference_weakness_background_notes,
-        ):
-            try:
-                result = fn(user)
-                if result:
-                    sections.append(result)
-            except Exception as exc:
-                logger.warning(
-                    "memory.context.%s failed: %s",
-                    getattr(fn, "__name__", repr(fn)),
-                    exc,
-                )
+        sections.extend(_cached_database_sections(user))
 
         if not sections:
             return ""
 
+        # Profile first, then goals, mistakes, topics, activity, other notes.
         return "## LEARNER CONTEXT\n\n" + "\n\n".join(sections) + "\n"
     except Exception as exc:
         logger.error("assemble_user_context failed for user=%s: %s", getattr(user, "id", None), exc)
@@ -85,7 +204,8 @@ def assemble_user_context(user) -> str:
 
 # -------- Per-section helpers --------
 # Each returns either a markdown chunk or ''. Exceptions propagate to
-# the loop in assemble_user_context, which handles them uniformly.
+# the loop in _database_sections, which handles them uniformly. The
+# database sections take `notes`, the learner's notes loaded once.
 
 
 def _fetch_identity(user) -> str:
@@ -105,14 +225,14 @@ def _fetch_identity(user) -> str:
     return "**Profile:** " + " . ".join(parts)
 
 
-def _fetch_goal_notes(user) -> str:
-    contents = _newest_notes(user, "goal")
+def _fetch_goal_notes(user, notes) -> str:
+    contents = notes("goal")
     if not contents:
         return ""
     return "**Goals:**\n" + "\n".join(f"- {c}" for c in contents)
 
 
-def _fetch_recent_mistakes(user) -> str:
+def _fetch_recent_mistakes(user, notes) -> str:
     """Top 3 mistake types from the last 7 days, grouped by type."""
     from collections import Counter
 
@@ -133,7 +253,7 @@ def _fetch_recent_mistakes(user) -> str:
     return f"**Recent mistakes (last 7 days):** {formatted}"
 
 
-def _fetch_weakest_topics(user) -> str:
+def _fetch_weakest_topics(user, notes) -> str:
     """Bottom 3 GrammarMastery rows by mastery_score, only topics the user has touched."""
     from apps.grammar.models import GrammarMastery
 
@@ -150,7 +270,7 @@ def _fetch_weakest_topics(user) -> str:
     return "**Weakest grammar topics:** " + ", ".join(parts)
 
 
-def _fetch_recent_activity(user) -> str:
+def _fetch_recent_activity(user, notes) -> str:
     """One-line summary of activity in the last 7 days."""
     from apps.exam_prep.models import ExamSession
     from apps.progress.models import LessonCompletion
@@ -182,7 +302,7 @@ def _fetch_recent_activity(user) -> str:
     return "**This week:** " + ", ".join(parts)
 
 
-def _fetch_preference_weakness_background_notes(user) -> str:
+def _fetch_preference_weakness_background_notes(user, notes) -> str:
     """The newest active MemoryNote rows in preference/weakness/background, grouped."""
     headings = {
         "preference": "Preferences",
@@ -191,7 +311,7 @@ def _fetch_preference_weakness_background_notes(user) -> str:
     }
     out_chunks: list[str] = []
     for cat, heading in headings.items():
-        contents = _newest_notes(user, cat)
+        contents = notes(cat)
         if not contents:
             continue
         out_chunks.append(f"**{heading}:**\n" + "\n".join(f"- {c}" for c in contents))

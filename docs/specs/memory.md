@@ -25,6 +25,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
   5. `**This week:**`: non-zero counts of lessons completed, mock exams completed, and flashcard reviews done (read from the `srs_review` XP awards, one per card per day) in the last 7 days, each in `target_language`.
   6. `**Preferences:**`, `**Weaknesses (user-reported):**`, `**Background:**`: active notes of those categories in `target_language`, oldest first.
 - **FR-3** An exception in one section skips that section (WARNING log). An exception outside the section loop returns `""` (ERROR log). The function never raises.
+- **FR-3a** (#87) The sections after the profile line are cached per user and language for 60 s under a version that every `MemoryNote` and `MistakeEntry` save or delete bumps (and bumps again on commit). A warm call runs no query. A block with a failed section is not cached; a cache error falls back to building the block.
 
 **Extraction**
 - **FR-4** `maybe_extract_note(*, user, user_message, assistant_response, message=None)` never raises. If the user message has no ask to remember (`services.memory.intent.has_memory_intent`: English and French words for remember, save, note, don't forget and kin), it returns `None` with no LLM call, no query and no log row (#87). Otherwise it writes exactly one `MemoryExtractionLog` row per call.
@@ -116,11 +117,11 @@ None. Extraction runs synchronously in the chat request. Migration `0003` backfi
 
 - Resolved (#90): `POST notes/` sets the learner's language and the REST endpoints are scoped to it.
 - Resolved (#90 follow-up): every context section reads only the learner's `target_language` (mistakes on a question, weakest topics, lessons, mock exams, SRS cards); the unneeded `hasattr(ExamSession, "mode")` guard is gone.
-- The design's 60 s per-user context cache and Sentry spans (`memory.assemble`, `memory.extract`) are not implemented. Each chat turn runs about 9 queries for context.
+- Resolved (#87): the 60 s per-user context cache. It is keyed on the user id, the language and a version that note and mistake writes bump, not on the design's `user.updated_at` (the user model has none); the profile line is rebuilt every call instead. A cold call runs 6 or 7 queries (notes of every kind in one), a warm call none. The Sentry spans (`memory.assemble`, `memory.extract`) are still not implemented.
 - The design says the extractor reuses the blocks JSON-salvage helper. It has its own parser instead.
 - The design's chat response example uses `message`. The implementation uses `reply` (see [assistant.md](assistant.md)).
 - Resolved (#87): a keyword pre-filter skips the extractor's LLM call, and its log row, on turns with no ask to remember. It knows English and French only.
 - Resolved (#95): `memory.prune_extraction_logs` deletes logs older than 30 days (`RETENTION_MEMORY_LOG_DAYS`) except the log of a note that still exists. See [Retention](../wiki/Deployment-and-Operations.md#retention).
 - Resolved (#87): the "SRS reviews" count reads the `srs_review` XP awards of the last 7 days (one per card per day) on cards in the learner's language, not `next_review_at`, which counted nearly every card ever reviewed.
-- There is no cap on the number or total length of notes injected.
+- Resolved (#79): notes are capped where they are built (the newest 10 of each kind) and the composer cuts the whole block to `CHAT_LEARNER_CONTEXT_MAX_TOKENS` (600).
 - Only `ChatView` uses memory. Voice chat, image queries and the Telegram bot do not.

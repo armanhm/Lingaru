@@ -133,7 +133,13 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
-    "DEFAULT_THROTTLE_RATES": {"transcribe": "60/hour"},
+    "DEFAULT_THROTTLE_RATES": {"transcribe": "60/hour", "login": "10/minute"},
+    # Proxies in front of Django that each append the address they got the request from to
+    # X-Forwarded-For: the TLS proxy outside the repo, then nginx. Throttles count per the
+    # address that many entries from the right, so a forged header cannot pick a fresh
+    # bucket. Set 1 when nginx is reached directly; with no header (runserver) the socket
+    # address is used.
+    "NUM_PROXIES": config("NUM_PROXIES", default=2, cast=int),
 }
 
 # JWT

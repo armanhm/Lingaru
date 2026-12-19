@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework import exceptions, generics, permissions, status
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView
 
@@ -63,6 +64,9 @@ class ApprovalAwareTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 class ApprovalAwareTokenObtainPairView(TokenObtainPairView):
     serializer_class = ApprovalAwareTokenObtainPairSerializer
+    # Login attempts per client address ("login" in DEFAULT_THROTTLE_RATES).
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "login"
 
 
 class MeView(generics.RetrieveUpdateAPIView):

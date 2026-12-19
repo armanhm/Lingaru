@@ -21,8 +21,8 @@ from apps.bot.handlers.news import get_random_discover_card
 from apps.bot.handlers.quiz import get_shuffled_questions, pick_quiz_lesson
 from apps.bot.handlers.word import get_random_vocabulary
 from apps.content.models import GrammarRule, Lesson, Question, Topic, Vocabulary
+from apps.discover.cards import generate_grammar_card, generate_word_card
 from apps.discover.models import DiscoverCard, TriviaTemplate, UserTriviaSeen
-from apps.discover.services import generate_grammar_card, generate_word_card
 from apps.discover.trivia import generate_daily_trivia_card, pick_trivia_template
 
 User = get_user_model()

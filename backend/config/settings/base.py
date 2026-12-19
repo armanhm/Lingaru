@@ -316,9 +316,10 @@ RETENTION_PRONUNCIATION_AUDIO_DAYS = config(
 # TTS clips not played for this long.
 RETENTION_TTS_UNUSED_DAYS = config("RETENTION_TTS_UNUSED_DAYS", default=90, cast=int)
 
-# Celery Beat schedule
+# Celery Beat schedule. Every crontab below is in UTC.
 from celery.schedules import crontab  # noqa: E402
 
+CELERY_TIMEZONE = "UTC"
 CELERY_BEAT_SCHEDULE = {
     # Hourly: builds sessions for learners whose local time is 03:00-05:59.
     "core-build-due-sessions": {
@@ -350,9 +351,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "media.prune_tts_cache",
         "schedule": crontab(hour=5, minute=5),
     },
+    # Daily Discover feed (word, grammar, trivia per active language), 03:15 UTC.
     "generate-daily-discover-feed": {
         "task": "discover.generate_daily_feed",
-        "schedule": 86400.0,  # every 24 hours (in seconds)
+        "schedule": crontab(hour=3, minute=15),
     },
     # Real-news pipeline runs twice a day at 07:00 and 19:00 UTC.
     # Each run pulls ~10 fresh RSS items and rewrites them at B1-B2.

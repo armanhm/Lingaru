@@ -114,20 +114,6 @@ SYSTEM_PROMPTS = {
             '"feedback_fr": "...", "feedback_en": "...", '
             '"pronunciation_notes": "...", "grammar_notes": "..."}'
         ),
-        "news_generator": (
-            "Generate a short, plausible French news article tailored to a B1-B2 learner. "
-            "Pick a topic from: politics, sports, culture, economy, science, tech, society, "
-            "environment ('environ'), world. Respond ONLY in JSON with keys: "
-            "title (French headline, max 80 chars), "
-            "summary (English, 1-2 sentences), "
-            "topic (one of: politics, sports, culture, economy, science, tech, society, environ, world), "
-            "level (CEFR level: A2, B1, B2, or C1), "
-            "article_fr (French article, 100-180 words), "
-            "article_en (English translation), "
-            "vocabulary (list of 6 objects: {'french', 'english', 'pos', 'example_fr'} ; pos is the part of speech), "
-            "expressions (list of 3 objects: {'fr', 'en', 'note'} ; idioms/collocations from the article with a short note on usage), "
-            "grammar_points (list of 2 objects: {'title', 'explanation', 'example_fr'} ; grammar features illustrated by the article)."
-        ),
     },
     "en": {
         "conversation": (
@@ -229,20 +215,6 @@ SYSTEM_PROMPTS = {
             '"task_score": N, "coherence_score": N, '
             '"feedback_fr": "...", "feedback_en": "...", '
             '"pronunciation_notes": "...", "grammar_notes": "..."}'
-        ),
-        "news_generator": (
-            "Generate a short, plausible English news article tailored to a B1-B2 learner. "
-            "Pick a topic from: politics, sports, culture, economy, science, tech, society, "
-            "environment ('environ'), world. Respond ONLY in JSON with keys: "
-            "title (English headline, max 80 chars), "
-            "summary (English, 1-2 sentences), "
-            "topic (one of: politics, sports, culture, economy, science, tech, society, environ, world), "
-            "level (CEFR level: A2, B1, B2, or C1), "
-            "article_fr (English article, 100-180 words, use this key for compatibility), "
-            "article_en (English article repeated or paraphrased), "
-            "vocabulary (list of 6 objects: {'french', 'english', 'pos', 'example_fr'} ; pos is the part of speech), "
-            "expressions (list of 3 objects: {'fr', 'en', 'note'} ; idioms/collocations from the article with a short note on usage), "
-            "grammar_points (list of 2 objects: {'title', 'explanation', 'example_fr'} ; grammar features illustrated by the article)."
         ),
     },
 }

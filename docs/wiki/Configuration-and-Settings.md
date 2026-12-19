@@ -164,6 +164,8 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 
 ### Beat schedule (`CELERY_BEAT_SCHEDULE` in `base.py`)
 
+`CELERY_TIMEZONE` is `UTC`: every crontab below is a UTC time.
+
 | Entry | Task | Schedule | Args |
 |-------|------|----------|------|
 | `core-build-due-sessions` | `core.build_due_sessions` | `crontab(minute=5)` (hourly) | none |
@@ -173,7 +175,7 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `memory-prune-extraction-logs` | `memory.prune_extraction_logs` | `crontab(hour=4, minute=55)` UTC | none |
 | `media-prune-pronunciation-audio` | `media.prune_pronunciation_audio` | `crontab(hour=5, minute=0)` UTC | none |
 | `media-prune-tts-cache` | `media.prune_tts_cache` | `crontab(hour=5, minute=5)` UTC | none |
-| `generate-daily-discover-feed` | `discover.generate_daily_feed` | Every 86400 s (interval counted from when beat starts, not a fixed clock time) | none |
+| `generate-daily-discover-feed` | `discover.generate_daily_feed` | `crontab(hour=3, minute=15)` UTC | none |
 | `fetch-real-news-morning` | `discover.fetch_real_news_pipeline` | `crontab(hour=7, minute=0)` UTC | `max_total=10` |
 | `fetch-real-news-evening` | `discover.fetch_real_news_pipeline` | `crontab(hour=19, minute=0)` UTC | `max_total=10` |
 
@@ -183,7 +185,7 @@ These are the only periodic jobs. There is no streak-rollover or cache warm-up j
 
 Full deploy and operations detail: [Deployment and Operations](Deployment-and-Operations.md).
 
-`backend/Dockerfile` builds one multi-stage image (`python:3.12-slim-trixie`; the lock `requirements.lock` is installed in a builder stage and only the virtualenv, `backend/` as `/app` and `data/` as `/data` reach the runtime stage, which runs as the non-root user `app`). Compose runs it as:
+`backend/Dockerfile` builds one multi-stage image (`python:3.12-slim-trixie`; the hashed lock `requirements.txt` is installed in a builder stage and only the virtualenv, `backend/` as `/app` and `data/` as `/data` reach the runtime stage, which runs as the non-root user `app`). Compose runs it as:
 
 | Service | Command |
 |---------|---------|
@@ -198,11 +200,10 @@ Full deploy and operations detail: [Deployment and Operations](Deployment-and-Op
 - **Add a periodic job:** define a `@shared_task(name="app.task_name")` in `apps/<app>/tasks.py`, then add an entry to `CELERY_BEAT_SCHEDULE` in `config/settings/base.py`.
 - **Run tasks without a worker:** use `config.settings.local` (eager mode).
 - **Tests:** `cd backend && pytest` uses `config.settings.test` from `pytest.ini` (`testpaths = apps`). CI runs `manage.py check`, `makemigrations --check --dry-run`, then pytest with coverage. See [Testing and CI](Testing-and-CI.md).
-- **Dependencies:** `backend/requirements.txt` holds the runtime ranges; `backend/requirements-dev.txt` includes it and adds the test tooling (`pytest`, `pytest-django`, `pytest-cov`, `factory-boy`, `pytest-asyncio`); `backend/requirements.lock` pins everything with hashes for the image. Install `requirements-dev.txt` to work on the code. To refresh the lock see [Updating the dependency lock](Deployment-and-Operations.md#updating-the-dependency-lock).
+- **Dependencies:** `backend/requirements.in` holds the runtime ranges; `backend/requirements-dev.txt` includes it and adds the test tooling (`pytest`, `pytest-django`, `pytest-cov`, `factory-boy`, `pytest-asyncio`); `backend/requirements.txt` (compiled from `requirements.in` by pip-compile) pins everything with hashes for the image. Install `requirements-dev.txt` to work on the code. To refresh the lock see [Updating the dependency lock](Deployment-and-Operations.md#updating-the-dependency-lock).
 
 ## Known gaps
 
-- The daily Discover feed runs on a 24 h interval from beat start, not at a fixed hour.
 - No Celery task time limits are configured for long LLM-backed tasks.
 - `RAG_CHUNK_SIZE` and `RAG_CHUNK_OVERLAP` are defined but unused.
 - `prod.py` reads its variables with `os.environ` while `base.py` uses decouple, so prod-only vars are not picked up from a bare `.env` outside Compose.

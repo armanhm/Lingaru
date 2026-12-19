@@ -49,7 +49,8 @@ async def test_news_command_sends_a_card_in_the_learners_language(learner, other
 
     update = make_update("/news", user_id=TELEGRAM_ID)
     await news_command(update, make_context())
-    assert sent_texts(update)[0].startswith("No news cards yet")
+    empty = {"fr": "Pas encore d'article", "en": "No news cards yet"}[learner]
+    assert sent_texts(update)[0].startswith(empty)
 
     await sync_to_async(_card)("news", learner)
     update = make_update("/news", user_id=TELEGRAM_ID)

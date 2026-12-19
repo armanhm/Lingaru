@@ -176,7 +176,7 @@ Invariants:
 
 | Job | Where | Schedule |
 |---|---|---|
-| `discover.generate_daily_feed` | celery-beat, then celery | every 86400s |
+| `discover.generate_daily_feed` | celery-beat, then celery | 03:15 UTC |
 | `discover.fetch_real_news_pipeline` (`max_total=10`) | celery-beat, then celery | 07:00 and 19:00 UTC |
 | `documents.process_document` | celery, on upload | on demand |
 | `exam_prep.grade_response` | celery, on EE/EO submit | on demand |

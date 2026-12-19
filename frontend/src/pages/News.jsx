@@ -62,8 +62,11 @@ export default function News() {
       const res = await generateNews(topic || undefined);
       showToast(t("news.generated", { count: res?.data?.generated ?? 1 }), "success");
       load(topic);
-    } catch {
-      showToast(t("news.generateFailed"), "error");
+    } catch (err) {
+      // 503: the sources had nothing new (news is RSS only). Anything else is
+      // a plain failure.
+      const noneNew = err?.response?.status === 503;
+      showToast(t(noneNew ? "news.generateFailed" : "news.generateError"), "error");
     } finally {
       setGenerating(false);
     }

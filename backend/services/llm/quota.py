@@ -5,7 +5,8 @@ which web and Celery share.
 """
 
 import math
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.core.cache import cache
@@ -106,23 +107,36 @@ def release(spec: ModelSpec, *, tokens: int, now: datetime) -> None:
     _decr(_mkey(spec, "tokens", now), tokens, MINUTE_TTL)
 
 
-def _parked_key(spec: ModelSpec) -> str:
-    return f"{PREFIX}{spec.id}:parked"
+def _parked_key(spec: ModelSpec, slot: str) -> str:
+    # The day slot keeps the key every park used before the slots.
+    return f"{PREFIX}{spec.id}:parked" if slot == "day" else f"{PREFIX}{spec.id}:parked:{slot}"
+
+
+def _park_slot(spec: ModelSpec, until: datetime) -> str:
+    """The day slot for a park that ends as the model's day starts, else short.
+
+    The cache has no atomic "keep the later value", so the two kinds live
+    under their own keys: a short park written at the same moment as a
+    day-long one can never replace it.
+    """
+    local = until.astimezone(ZoneInfo(spec.day_zone))
+    return "day" if local.time() == time.min else "short"
 
 
 def park(spec: ModelSpec, *, until: datetime, reason: str) -> None:
     """Park a model until a time; a later park already in place stays."""
-    current = cache.get(_parked_key(spec))
+    key = _parked_key(spec, _park_slot(spec, until))
+    current = cache.get(key)
     if current and current[0] >= until:
         return
-    cache.set(_parked_key(spec), (until, reason), PARK_TTL)
+    cache.set(key, (until, reason), PARK_TTL)
 
 
 def parked(spec: ModelSpec, now: datetime) -> tuple[datetime, str] | None:
-    value = cache.get(_parked_key(spec))
-    if not value or value[0] <= now:
-        return None
-    return value
+    """The latest park still running, or None."""
+    values = cache.get_many([_parked_key(spec, "day"), _parked_key(spec, "short")]).values()
+    running = [value for value in values if value and value[0] > now]
+    return max(running, key=lambda value: value[0]) if running else None
 
 
 def _unclear_key(spec: ModelSpec, day: str) -> str:

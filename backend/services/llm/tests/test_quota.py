@@ -151,3 +151,21 @@ def test_unclear_quota_starts_at_zero_on_a_new_provider_day():
     assert quota.note_unclear_quota(spec, NOW + timedelta(days=1)) == 1
     quota.note_success(spec)
     assert quota.note_unclear_quota(spec, NOW + timedelta(days=1)) == 1
+
+
+def test_a_short_park_racing_a_day_park_never_replaces_it():
+    """Two parks at the same moment both read "no park" before either writes."""
+    spec = make(day_zone="America/Los_Angeles")
+    day_end = datetime(2026, 12, 3, 8, 0, tzinfo=timezone.utc)  # Pacific midnight
+    with patch.object(cache, "get", return_value=None):  # every read is stale
+        quota.park(spec, until=day_end, reason="day limit")
+        quota.park(spec, until=NOW + timedelta(minutes=3), reason="timeout")
+    assert quota.parked(spec, NOW) == (day_end, "day limit")
+
+
+def test_a_short_park_still_shows_while_no_day_park_is_set():
+    spec = make(day_zone="America/Los_Angeles")
+    until = NOW + timedelta(seconds=60)
+    quota.park(spec, until=until, reason="rate limit")
+    assert quota.parked(spec, NOW) == (until, "rate limit")
+    assert quota.parked(spec, until) is None

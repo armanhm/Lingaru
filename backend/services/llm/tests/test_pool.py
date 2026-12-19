@@ -580,3 +580,16 @@ def test_build_provider():
     assert isinstance(gemma, GeminiProvider)
     assert gemma.model == "gemma-4-31b-it"
     client.assert_called_once_with(api_key="fake-g")
+
+
+def test_bad_request_gives_back_its_reservation():
+    fakes = Fakes(**{FLASH_LITE: [RequestRejected("400")]})
+    assert make_pool(fakes).generate(USER, "Tutor.").model == FLASH_LITE_2
+    usage = quota.usage(spec(FLASH_LITE), NOW)
+    assert (usage["day_requests"], usage["minute_requests"], usage["minute_tokens"]) == (0, 0, 0)
+
+
+def test_server_error_keeps_its_reservation():
+    fakes = Fakes(**{FLASH_LITE: [ProviderFailed("500")]})
+    assert make_pool(fakes).generate(USER, "Tutor.").model == FLASH_LITE_2
+    assert quota.usage(spec(FLASH_LITE), NOW)["day_requests"] == 1

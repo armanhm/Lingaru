@@ -104,7 +104,7 @@ Lessons and quizzes do not create cards automatically.
 ### Mistake journal
 
 - `record_mistake(user, question, user_answer, correct_answer, mistake_type=None)` is called by the practice answer endpoint and the conjugation check. If `mistake_type` is not given, `classify_mistake` maps question type `conjugation` -> `conjugation`, everything else -> `other`.
-- `GET /api/progress/mistakes/?type=&reviewed=true|false` lists the user's mistakes, newest first, DRF-paginated.
+- `GET /api/progress/mistakes/?type=&reviewed=true|false` lists the user's mistakes in their `target_language` (chat corrections too, each in the language it was recorded in), newest first, DRF-paginated. Switching language switches the journal.
 - `POST /api/progress/mistakes/reviewed/` `{mistake_ids: [1..100 ids]}` marks the user's own mistakes as reviewed; returns `{updated}`.
 
 ### Conjugation drills
@@ -126,7 +126,7 @@ Conjugation data is stored as `content.Question` rows with `type="conjugation"` 
 | Model | Purpose | Key fields |
 |-------|---------|------------|
 | `SRSCard` | SM-2 state per user and word | `user` FK, `vocabulary` FK (nullable), the personal card's `word`, `meaning`, `example`, `language`, `source`, `source_id` and `word_key`, `ease_factor` (2.5), `interval_days` (0), `repetitions` (0), `next_review_at` (now), `last_quality` (0); unique `(user, vocabulary)`; check `srs_card_vocabulary_or_own_word` (a vocabulary row or an own word, never both); unique `(user, language, word_key)` for personal cards (`unique_personal_srs_word`); ordered by `next_review_at`. Migration `0003_srscard_personal_word` reverses only while no personal card exists. |
-| `MistakeEntry` | Mistake journal row | `user` FK, `question` FK (nullable, `SET_NULL`), `user_answer`, `correct_answer`, `mistake_type`, `created_at`, `reviewed`; ordered newest first |
+| `MistakeEntry` | Mistake journal row | `user` FK, `question` FK (nullable, `SET_NULL`), `language` (the question's, else the learner's `target_language` when recorded), `user_answer`, `correct_answer`, `mistake_type`, `created_at`, `reviewed`; ordered newest first |
 | `LessonCompletion` | Best result per lesson | `user` FK, `lesson` FK, `completed_at`, `score`, `total_questions`; unique `(user, lesson)` |
 
 ## Configuration
@@ -144,7 +144,6 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 
 - XP awards are not idempotent: every SRS review POST and every repeated correct conjugation check awards XP again, and cards do not need to be due to be reviewed.
 - Conjugation lookup uses substring matching, so colliding inputs pick the wrong question (`voir` matches `avoir`, `pouvoir`, `devoir`, `savoir`, `recevoir`; `prendre` matches `comprendre`, `apprendre`; subject `tu` matches every `futur_simple` prompt).
-- Conjugation endpoints, lesson completion, topic progress and the mistake list are not filtered by `target_language`.
 - Lesson completion trusts the client-reported `score`/`total_questions` and does not validate their type or range.
 - Conjugation checks use `Strictness.EXACT` while quizzes use `Strictness.LENIENT` (`apps/core/grading.py`).
 - `ConjugationListView` re-parses every conjugation prompt on each request.

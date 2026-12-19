@@ -31,7 +31,9 @@ def _content(user, language, *, cards):
         difficulty=1,
         language=language,
     )
-    MistakeEntry.objects.create(user=user, question=question, user_answer="x", correct_answer="a")
+    MistakeEntry.objects.create(
+        user=user, question=question, language=language, user_answer="x", correct_answer="a"
+    )
     past = timezone.now() - timedelta(days=1)
     for i in range(cards):
         vocab = Vocabulary.objects.create(

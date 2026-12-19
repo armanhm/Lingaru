@@ -103,9 +103,9 @@ Both are registered in admin.
   - `apps/assistant/tests/test_chat_rag.py`
 - Run the service tests explicitly: `python -m pytest services/rag`. They are outside `pytest.ini`'s `testpaths`.
 - Upload tests run noticeably slower when no broker is reachable, because `.delay()` retries the connection before the view falls back to synchronous processing. Setting `CELERY_TASK_ALWAYS_EAGER=True` in test settings avoids this.
-- **Reprocess a document:** delete its chunks first (`DocumentChunk.objects.filter(document=...).delete()`), then call `process_document(id)`. The pipeline does not clear old chunks.
+- **Reprocess a document:** call `process_document(id)`. It replaces the document's chunks in one transaction, after the new embeddings succeed; a failed run keeps the old chunks.
 - **Changing the embedding model:** vectors from two models are not comparable. Retrieval compares only chunks of the current model, so older chunks (including the `text-embedding-004` ones) give no context until re-embedded.
-- **Re-embedding old documents:** there is no command for it yet (follow-up). `process_document` cannot be re-run on a document, because it appends a second set of chunks instead of replacing them. Until a command exists, a learner gets document search back by deleting the document and uploading it again; the new chunks use the current model.
+- **Re-embedding old documents:** run `python manage.py reembed_documents --dry-run` to count the documents with chunks from another model (or a blank `embedding_model`), then `python manage.py reembed_documents` to re-process them one at a time. Options: `--limit N`, `--user <id>`. A failing document is skipped; the command prints the counts and the failed ids, and logs ids only, never titles or text.
 
 ## Known gaps
 

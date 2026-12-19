@@ -38,9 +38,9 @@ def test_xp_history_uses_user_created_index():
     assert "xp_user_created_idx" in plan(qs)
 
 
-def test_mistake_journal_uses_user_created_index():
-    qs = MistakeEntry.objects.filter(user=UserFactory())
-    assert "mistake_user_created_idx" in plan(qs)
+def test_mistake_journal_uses_user_language_created_index():
+    qs = MistakeEntry.objects.filter(user=UserFactory(), language="fr")
+    assert "mistake_user_lang_created_idx" in plan(qs)
 
 
 def test_leaderboard_and_rank_use_total_xp_index():

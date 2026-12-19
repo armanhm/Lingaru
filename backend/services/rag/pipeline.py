@@ -1,6 +1,7 @@
 import logging
 
 from django.conf import settings
+from django.db import transaction
 
 from apps.documents.models import Document, DocumentChunk
 from services.rag.chunker import chunk_text
@@ -12,6 +13,8 @@ logger = logging.getLogger(__name__)
 
 def process_document(document_id: int) -> None:
     """Process a document: extract text, chunk, embed, store.
+
+    Safe to re-run: the document's chunks are replaced, not appended to.
 
     This is the main RAG pipeline orchestrator. Called by Celery task
     or synchronously in dev/test.
@@ -80,7 +83,12 @@ def process_document(document_id: int) -> None:
                 )
             )
 
-        DocumentChunk.objects.bulk_create(chunk_objects)
+        # Replace, never append: re-processing must not leave two sets of
+        # chunks. The embeddings above already succeeded, so a failed run
+        # never reaches this point and keeps the old chunks.
+        with transaction.atomic():
+            DocumentChunk.objects.filter(document=document).delete()
+            DocumentChunk.objects.bulk_create(chunk_objects)
 
         document.processed = True
         document.processing_error = None
@@ -95,6 +103,8 @@ def process_document(document_id: int) -> None:
     except Exception as exc:
         logger.error("Failed to process document %d: %s", document.id, exc)
         document.processing_error = str(exc)
-        document.processed = False
+        # A document that still has chunks stays searchable (and is not
+        # "processing"): only a first-run failure leaves it unprocessed.
+        document.processed = DocumentChunk.objects.filter(document=document).exists()
         document.save()
         raise

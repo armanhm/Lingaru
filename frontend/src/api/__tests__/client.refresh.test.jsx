@@ -60,6 +60,65 @@ describe("the client's refresh on 401", () => {
     expect(nav.goTo).not.toHaveBeenCalled();
   });
 
+  it("stores the rotated refresh token the refresh answer carries", async () => {
+    routes["GET /users/me/"] = 401;
+    routes["POST /users/token/refresh/"] = { status: 200, data: { access: "new", refresh: "r2" } };
+    client.defaults.adapter = (config) =>
+      config.headers.Authorization === "Bearer new"
+        ? Promise.resolve({ status: 200, data: {}, headers: {}, config })
+        : adapter(config);
+    await client.get("/users/me/");
+    expect(tokens()).toEqual(["new", "r2"]);
+  });
+
+  it("keeps the refresh token when the answer carries none", async () => {
+    routes["GET /users/me/"] = 401;
+    routes["POST /users/token/refresh/"] = { status: 200, data: { access: "new" } };
+    client.defaults.adapter = (config) =>
+      config.headers.Authorization === "Bearer new"
+        ? Promise.resolve({ status: 200, data: {}, headers: {}, config })
+        : adapter(config);
+    await client.get("/users/me/");
+    expect(tokens()).toEqual(["new", "r"]);
+  });
+
+  it("makes one refresh call for several requests refused at once, and retries them all", async () => {
+    let refreshes = 0;
+    axios.defaults.adapter = (config) => {
+      refreshes += 1;
+      return new Promise((resolve) =>
+        setTimeout(() => resolve({ status: 200, data: { access: "new", refresh: "r2" }, headers: {}, config }), 20),
+      );
+    };
+    const seen = [];
+    client.defaults.adapter = (config) => {
+      seen.push(`${config.url} ${config.headers.Authorization}`);
+      return config.headers.Authorization === "Bearer new"
+        ? Promise.resolve({ status: 200, data: config.url, headers: {}, config })
+        : Promise.reject(
+            new AxiosError("HTTP 401", AxiosError.ERR_BAD_RESPONSE, config, null, { status: 401, data: {}, headers: {}, config }),
+          );
+    };
+    const answers = await Promise.all(["/a/", "/b/", "/c/"].map((url) => client.get(url)));
+    expect(answers.map((r) => r.data)).toEqual(["/a/", "/b/", "/c/"]);
+    expect(refreshes).toBe(1);
+    expect(seen.filter((s) => s.endsWith("Bearer new")).sort()).toEqual(["/a/ Bearer new", "/b/ Bearer new", "/c/ Bearer new"]);
+    expect(tokens()).toEqual(["new", "r2"]);
+  });
+
+  it.each([[401], [500]])("keeps the tokens when the retried request fails with %i after a good refresh", async (status) => {
+    routes["GET /users/me/"] = 401;
+    routes["POST /users/token/refresh/"] = { status: 200, data: { access: "new" } };
+    client.defaults.adapter = (config) =>
+      config.headers.Authorization === "Bearer new" ? adapter({ ...config, url: `/retried-${status}` }) : adapter(config);
+    routes[`GET /retried-${status}`] = status;
+    const err = await client.get("/users/me/").catch((e) => e);
+    expect(err.response.status).toBe(status);
+    expect(tokens()).toEqual(["new", "r"]);
+    expect(nav.goTo).not.toHaveBeenCalled();
+    expect(calls.filter((c) => c === "POST /users/token/refresh/")).toHaveLength(1);
+  });
+
   it("signs out on a refused refresh and sends the learner to sign in with the page kept, once", async () => {
     routes["GET /users/me/"] = 401;
     routes["POST /users/token/refresh/"] = 401;

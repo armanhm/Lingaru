@@ -36,6 +36,39 @@ function signInAgain() {
   goTo(`/login?next=${encodeURIComponent(pathname + search + hash)}`);
 }
 
+// One refresh at a time: requests refused together wait for the same call.
+// The backend rotates refresh tokens, so the answer's `refresh` replaces the
+// stored one (without it an active learner would be signed out when the
+// token from their last password sign-in expires), and parallel refreshes
+// with the same token could refuse each other once rotation blacklists the
+// old one. A refused refresh ends the session here, once.
+let refreshInFlight = null;
+
+function refreshSession(refreshToken) {
+  if (!refreshInFlight) {
+    refreshInFlight = axios
+      .post(`${API_BASE_URL}/users/token/refresh/`, { refresh: refreshToken })
+      .then((response) => {
+        const { access, refresh } = response.data;
+        localStorage.setItem("access_token", access);
+        if (refresh) localStorage.setItem("refresh_token", refresh);
+        return access;
+      })
+      .catch((refreshError) => {
+        if (refreshRefused(refreshError)) {
+          localStorage.removeItem("access_token");
+          localStorage.removeItem("refresh_token");
+          signInAgain();
+        }
+        throw refreshError;
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
+  return refreshInFlight;
+}
+
 client.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -48,18 +81,12 @@ client.interceptors.response.use(
       if (refreshToken) {
         let access;
         try {
-          const response = await axios.post(`${API_BASE_URL}/users/token/refresh/`, {
-            refresh: refreshToken,
-          });
-          access = response.data.access;
+          access = await refreshSession(refreshToken);
         } catch (refreshError) {
-          if (!refreshRefused(refreshError)) return Promise.reject(refreshError);
-          localStorage.removeItem("access_token");
-          localStorage.removeItem("refresh_token");
-          signInAgain();
-          return Promise.reject(error);
+          // Refused: the session is over, report the original 401. Anything
+          // else is an outage: report that, the tokens are kept.
+          return Promise.reject(refreshRefused(refreshError) ? error : refreshError);
         }
-        localStorage.setItem("access_token", access);
         originalRequest.headers.Authorization = `Bearer ${access}`;
         return client(originalRequest);
       }

@@ -18,7 +18,9 @@ class MemoryNoteListCreateView(ListCreateAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        qs = MemoryNote.objects.filter(user=self.request.user)
+        qs = MemoryNote.objects.filter(
+            user=self.request.user, language=self.request.user.target_language
+        )
         if self.request.query_params.get("include_inactive", "").lower() not in (
             "1",
             "true",
@@ -28,7 +30,9 @@ class MemoryNoteListCreateView(ListCreateAPIView):
         return qs
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user, source="user")
+        serializer.save(
+            user=self.request.user, source="user", language=self.request.user.target_language
+        )
 
 
 class MemoryNoteDetailView(APIView):
@@ -39,7 +43,9 @@ class MemoryNoteDetailView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def _get_note(self, request, pk):
-        return get_object_or_404(MemoryNote, pk=pk, user=request.user)
+        return get_object_or_404(
+            MemoryNote, pk=pk, user=request.user, language=request.user.target_language
+        )
 
     def patch(self, request, pk):
         note = self._get_note(request, pk)

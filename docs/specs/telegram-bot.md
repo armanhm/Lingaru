@@ -112,7 +112,7 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 |---|---|
 | D-1 | `quiz_start` reads `lesson.topic.name_en` inside the coroutine without `select_related`, which can raise `SynchronousOnlyOperation`. |
 | D-2 | In `chat.py`, `router.generate`, `router.generate_with_image` and `GroqWhisperProvider.transcribe` run on the event loop instead of through `sync_to_async`. |
-| D-3 | `/word`, `/dictation`, `/quiz` and `/news` ignore `User.target_language`. TTS and STT are hard-coded to `"fr"`. This is inconsistent with the multi-language rule. |
+| D-3 | Partly resolved (#90): `/word`, `/dictation` and `/quiz` pick content in `User.target_language`, and `/word` and `/dictation` voice it in that language. `/news` still ignores it, and STT is still hard-coded to `"fr"`. |
 | D-4 | Markdown v1 replies do not escape dynamic text. Daily, word and dictation use `**...**`, which is not v1 bold. |
 | D-5 | `/chat` does not chunk replies longer than 4096 characters, and sends the full history on every turn. |
 | D-6 | `/news` (`get_random_discover_card`) returns the newest card deterministically and does not check `expires_at`. |

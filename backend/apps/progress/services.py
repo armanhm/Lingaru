@@ -20,15 +20,28 @@ from .words import fold_word
 # ---------------------------------------------------------------------------
 
 
+def cards_in_language(language: str) -> Q:
+    """SRSCard filter: cards whose word is in the language, shared or personal."""
+    return Q(vocabulary__language=language) | Q(vocabulary__isnull=True, language=language)
+
+
+def mistakes_in_language(language: str) -> Q:
+    """MistakeEntry filter: mistakes on a question in the language.
+
+    A mistake with no question (a chat correction) carries no language, so it
+    stays visible in every language rather than disappear.
+    """
+    return Q(question__language=language) | Q(question__isnull=True)
+
+
 def get_due_cards(user, limit: int = 20):
     """Return SRSCards due for review, oldest first, scoped to the user's
     current target language. Cards backed by vocabulary in another
     language remain in the DB so progress is preserved across switches."""
     now = timezone.now()
-    language = user.target_language
     return (
         SRSCard.objects.filter(user=user, next_review_at__lte=now)
-        .filter(Q(vocabulary__language=language) | Q(vocabulary__isnull=True, language=language))
+        .filter(cards_in_language(user.target_language))
         .select_related("vocabulary")[:limit]
     )
 

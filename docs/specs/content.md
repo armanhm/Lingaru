@@ -227,7 +227,7 @@ Defined in `apps/content/tasks.py` (`bind=True`, `max_retries=2`). Triggered by 
 
 | # | Item |
 |---|------|
-| D-1 | `LessonVideoView` (GET and POST) does not filter by `target_language`, contrary to FR-2 and the README v2 note. |
+| D-1 | Partly resolved (#90): `LessonVideoView` GET is a 404 for a lesson in another language. POST (staff only, to attach a video) still accepts any lesson. |
 | D-2 | The video task does not copy `lesson.language` to `VideoLesson` or generated `Question` rows (they default to `fr`), and the transcript language and LLM prompt are fixed to French. |
 | D-3 | The video task deletes and re-creates rows one by one outside a transaction; a failure part-way leaves partial content. |
 | D-4 | Permanent transcript errors (captions disabled, video unavailable) are retried like transient errors, and the status flips between `failed` and `processing` during retries. |

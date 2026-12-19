@@ -71,6 +71,13 @@ class ExamSession(models.Model):
     score = models.FloatField(null=True, blank=True)
     max_score = models.FloatField(null=True, blank=True)
     time_limit_seconds = models.PositiveIntegerField(default=0)
+    # The language of the exercises, set from the learner's target language at start.
+    language = models.CharField(
+        max_length=8,
+        choices=LANGUAGE_CHOICES,
+        default="fr",
+        db_index=True,
+    )
 
     class Meta:
         db_table = "exam_prep_sessions"
@@ -128,7 +135,7 @@ class ExamResponse(models.Model):
 
 
 class ExamProgress(models.Model):
-    """Aggregated progress per user per section."""
+    """Aggregated progress per user, section and language."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="exam_progress"
@@ -138,12 +145,19 @@ class ExamProgress(models.Model):
     sessions_completed = models.PositiveIntegerField(default=0)
     estimated_cefr_level = models.CharField(max_length=2, blank=True, default="")
     updated_at = models.DateTimeField(auto_now=True)
+    language = models.CharField(
+        max_length=8,
+        choices=LANGUAGE_CHOICES,
+        default="fr",
+        db_index=True,
+    )
 
     class Meta:
         db_table = "exam_prep_progress"
         constraints = [
             models.UniqueConstraint(
-                fields=["user", "section"], name="unique_exam_progress_per_section"
+                fields=["user", "section", "language"],
+                name="unique_exam_progress_per_section_language",
             ),
         ]
 

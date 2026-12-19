@@ -27,7 +27,9 @@ class QuizStartView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def post(self, request):
-        serializer = QuizStartSerializer(data=request.data)
+        serializer = QuizStartSerializer(
+            data=request.data, context={"language": request.user.target_language}
+        )
         serializer.is_valid(raise_exception=True)
 
         lesson_id = serializer.validated_data["lesson_id"]
@@ -203,7 +205,8 @@ class RandomQuizLessonView(APIView):
 
     def get(self, request):
         lesson = random_row(
-            Lesson.objects.annotate(qc=Count("questions"))
+            Lesson.objects.filter(language=request.user.target_language)
+            .annotate(qc=Count("questions"))
             .filter(qc__gt=0)
             .exclude(questions__type="conjugation")
         )

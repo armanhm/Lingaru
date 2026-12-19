@@ -101,11 +101,11 @@ class Command(BaseCommand):
         for cat_spec in categories_data:
             category, cat_created = GrammarCategory.objects.update_or_create(
                 slug=cat_spec["slug"],
+                language="fr",
                 defaults={
                     "name": cat_spec["name"],
                     "icon": cat_spec.get("icon", ""),
                     "order": cat_spec.get("order", 0),
-                    "language": "fr",
                 },
             )
             if cat_created:
@@ -117,7 +117,7 @@ class Command(BaseCommand):
                 title = topic_spec["title"]
                 slug = topic_spec["slug"]
 
-                existing = GrammarTopic.objects.filter(slug=slug).first()
+                existing = GrammarTopic.objects.filter(slug=slug, language="fr").first()
                 if existing and not opts["force"]:
                     self.stdout.write(f"{prefix} {title} (skipped, exists)")
                     skipped += 1
@@ -132,10 +132,10 @@ class Command(BaseCommand):
                     "formula": topic_spec.get("formula", ""),
                     "examples": topic_spec.get("examples", []),
                     "order": order_idx * 10,
-                    "language": "fr",
                 }
                 _, was_created = GrammarTopic.objects.update_or_create(
                     slug=slug,
+                    language="fr",
                     defaults=defaults,
                 )
                 if was_created:

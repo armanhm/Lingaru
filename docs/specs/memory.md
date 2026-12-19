@@ -83,7 +83,7 @@ Base `/api/memory/`. Auth: JWT `IsAuthenticated`.
 
 `Note` = `{id, content, category, source, is_active, created_at, updated_at}`. `language` is not exposed.
 
-Language scoping: none in the REST API today (see deviations). Context assembly filters notes by `user.target_language`.
+Language scoping: `POST notes/` sets `language=user.target_language`; `GET notes/`, `PATCH` and `DELETE notes/<id>/` only see notes in that language (another language's note is a 404). Context assembly filters notes by `user.target_language`.
 
 Chat side effect: `POST /api/assistant/chat/` returns `memory_saved: {id, content, category}` when FR-9 fires.
 
@@ -113,7 +113,7 @@ None. Extraction runs synchronously in the chat request. Migration `0003` backfi
 
 ## 8. Deviations / open questions
 
-- `POST notes/` does not set `language`, so user-authored notes are always `fr`. `GET notes/` is not filtered by language. EN learners' manual notes are never injected. Expected: `language=request.user.target_language` on create, and a list filtered to that language.
+- Resolved (#90): `POST notes/` sets the learner's language and the REST endpoints are scoped to it.
 - The design's 60 s per-user context cache and Sentry spans (`memory.assemble`, `memory.extract`) are not implemented. Each chat turn runs about 9 queries for context.
 - The design says the extractor reuses the blocks JSON-salvage helper. It has its own parser instead.
 - The design's chat response example uses `message`. The implementation uses `reply` (see [assistant.md](assistant.md)).

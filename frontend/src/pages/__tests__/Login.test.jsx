@@ -75,13 +75,15 @@ describe("Login, one glass panel on the sky in focus", () => {
     expect(nav.navigate).toHaveBeenCalledWith("/", { replace: true });
   });
 
-  const signInFrom = async (from) => {
+  const signInAt = async (entry) => {
     auth.login.mockResolvedValue({});
-    renderLogin({ pathname: "/login", state: { from } });
+    renderLogin(entry);
     await userEvent.type(screen.getByLabelText("Username"), "camille");
     await userEvent.type(screen.getByLabelText("Password"), "secret-123");
     await userEvent.click(screen.getByRole("button", { name: "Open my notebook" }));
   };
+
+  const signInFrom = (from, search = "") => signInAt({ pathname: "/login", search, state: { from } });
 
   it("returns to the page the learner asked for", async () => {
     await signInFrom({ pathname: "/practice/exam/listening", search: "?part=2", hash: "" });
@@ -90,6 +92,21 @@ describe("Login, one glass panel on the sky in focus", () => {
 
   it("goes home when the page asked for is not a same-app path", async () => {
     await signInFrom({ pathname: "//example.com/x" });
+    expect(nav.navigate).toHaveBeenCalledWith("/", { replace: true });
+  });
+
+  it("returns to the page named in ?next after a forced sign-out", async () => {
+    await signInAt("/login?next=%2Fpractice%2Fexam%2Flistening%3Fpart%3D2%23q3");
+    expect(nav.navigate).toHaveBeenCalledWith("/practice/exam/listening?part=2#q3", { replace: true });
+  });
+
+  it("prefers the router state over ?next", async () => {
+    await signInFrom({ pathname: "/read" }, "?next=%2Fpractice");
+    expect(nav.navigate).toHaveBeenCalledWith("/read", { replace: true });
+  });
+
+  it("goes home when ?next is not a same-app path", async () => {
+    await signInAt("/login?next=%2F%2Fexample.com");
     expect(nav.navigate).toHaveBeenCalledWith("/", { replace: true });
   });
 

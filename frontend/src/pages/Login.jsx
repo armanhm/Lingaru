@@ -25,8 +25,11 @@ export default function Login() {
     setLoading(true);
     try {
       await login(username, password);
-      // Back to the page ProtectedRoute was asked for, when it is safe.
-      navigate(returnPath(location.state?.from), { replace: true });
+      // Back to the page the learner asked for, when it is safe: the router
+      // state from ProtectedRoute first, then ?next from the client's forced
+      // sign-out (api/client.js).
+      const next = new URLSearchParams(location.search).get("next");
+      navigate(returnPath(location.state?.from ?? next), { replace: true });
     } catch (err) {
       // Surface the server's message when it's specific (e.g. account
       // pending approval), otherwise fall back to a generic line. A string

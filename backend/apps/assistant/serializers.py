@@ -73,8 +73,15 @@ class VoiceChatRequestSerializer(serializers.Serializer):
 
 
 class ConversationDetailSerializer(serializers.ModelSerializer):
-    messages = MessageSerializer(many=True, read_only=True)
+    """The conversation itself; the detail view adds a page of its messages (#79)."""
 
     class Meta:
         model = Conversation
-        fields = ("id", "title", "context", "created_at", "messages")
+        fields = ("id", "title", "context", "created_at")
+
+
+class MessagePageQuerySerializer(serializers.Serializer):
+    """The detail view's query: the page before a message id, and its size."""
+
+    before = serializers.IntegerField(required=False, min_value=1)
+    limit = serializers.IntegerField(required=False, min_value=1)

@@ -50,11 +50,11 @@ Sections are built in this order. Each runs in its own `try/except`, and a faili
 | # | Section | Source | Rule |
 |---|---|---|---|
 | 1 | `**Profile:**` | `User` | `target_level`, `proficiency_level`, `mode`, `native_language`, `daily_goal_minutes` (only the fields that are set) |
-| 2 | `**Goals:**` | `MemoryNote` | active, `category=goal`, matching language, oldest first |
+| 2 | `**Goals:**` | `MemoryNote` | active, `category=goal`, matching language, the newest 10, oldest first |
 | 3 | `**Recent mistakes (last 7 days):**` | `progress.MistakeEntry` | top 3 `mistake_type` values by count, matching `MistakeEntry.language` (chat corrections included) |
 | 4 | `**Weakest grammar topics:**` | `grammar.GrammarMastery` | bottom 3 by `mastery_score`, `attempts > 0`, topic in the matching language |
 | 5 | `**This week:**` | `LessonCompletion`, `ExamSession(mode=mock)`, `SRSCard` | counts over the last 7 days in the matching language, omitted if all are zero |
-| 6 | Preferences / Weaknesses (user-reported) / Background | `MemoryNote` | active, matching language, grouped by category |
+| 6 | Preferences / Weaknesses (user-reported) / Background | `MemoryNote` | active, matching language, the newest 10 of each category (oldest first), grouped by category. The chat composer also cuts the whole block to `CHAT_LEARNER_CONTEXT_MAX_TOKENS` (600) |
 
 Output: `"## LEARNER CONTEXT\n\n" + sections joined by blank lines`. If there are no sections it returns `""`, and the caller skips injection. `ChatView` prepends the block after the RAG step, so the block survives when RAG replaces the prompt.
 

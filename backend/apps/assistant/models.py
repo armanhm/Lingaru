@@ -11,6 +11,12 @@ class Conversation(models.Model):
     title = models.CharField(max_length=300)
     context = models.CharField(max_length=200, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # The rolling summary of the part of a long conversation the model is no
+    # longer sent (#79): a short recap, refreshed in the background, and the
+    # id of the last message it covers. Empty and None until one is made.
+    summary = models.TextField(blank=True, default="")
+    summary_through = models.PositiveBigIntegerField(null=True, blank=True)
+    summary_updated_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "assistant_conversations"

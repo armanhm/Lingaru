@@ -85,6 +85,17 @@ describe("chat game widgets", () => {
     expect(screen.getByRole("button", { name: "station" }).disabled).toBe(true);
   });
 
+  it("match pairs inline: the counter counts pairs, not cards", async () => {
+    content.list = WORDS;
+    const user = userEvent.setup();
+    draw(<MatchPairsInline />);
+    await screen.findByRole("button", { name: "la gare" });
+    expect(screen.getByText("0/4 paires")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "la gare" }));
+    await user.click(screen.getByRole("button", { name: "station" }));
+    expect(await screen.findByText("1/4 paires")).toBeTruthy();
+  });
+
   it("speed round inline: answering the shown translation is judged", async () => {
     content.list = WORDS;
     const user = userEvent.setup();

@@ -77,6 +77,11 @@ describe("games", () => {
     assert.equal(listeningHint("maison", 5).pattern, "m____n");
   });
 
+  test("listeningHint of an empty word is an empty hint", () => {
+    assert.deepEqual(listeningHint("", 1), { pattern: "", length: 0 });
+    assert.deepEqual(listeningHint("", 2), { pattern: "", length: 0 });
+  });
+
   test("formatClock is m:ss", () => {
     assert.equal(formatClock(65), "1:05");
     assert.equal(formatClock(0), "0:00");

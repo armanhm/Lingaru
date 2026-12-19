@@ -81,6 +81,7 @@ export function heardRight(guess, word) {
 export function listeningHint(target, hintsUsed) {
   if (hintsUsed <= 0) return null;
   const length = target.length;
+  if (length === 0) return { pattern: "", length: 0 };
   if (hintsUsed === 1 || length < 2) {
     return { pattern: target[0] + "_".repeat(length - 1), length };
   }

@@ -17,8 +17,9 @@ export default function MatchPairsInline() {
   const [selected, setSelected] = useState([]);    // ids of currently picked unmatched cards
   const [wrongFlash, setWrongFlash] = useState([]);
   const [loading, setLoading] = useState(true);
-  const matchedCount = cards.filter((c) => c.matched).length;
-  const done = cards.length > 0 && matchedCount === cards.length;
+  // Pairs found: each pair has one French card.
+  const pairsFound = cards.filter((c) => c.matched && c.lang === "fr").length;
+  const done = cards.length > 0 && pairsFound === cards.length / 2;
 
   const loadRound = useCallback(async () => {
     setLoading(true);
@@ -97,7 +98,7 @@ export default function MatchPairsInline() {
             })}
           </div>
           <p className="text-[11px] text-center text-surface-500 dark:text-surface-400">
-            {matchedCount}/{cards.length / 2} paires
+            {pairsFound}/{cards.length / 2} paires
           </p>
           {done && (
             <p className="text-[12px] text-center font-semibold text-success-700 dark:text-success-300">

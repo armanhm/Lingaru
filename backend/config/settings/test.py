@@ -1,3 +1,4 @@
+import copy
 import os
 
 from .base import *  # noqa: F401, F403
@@ -17,7 +18,9 @@ if not os.environ.get("DB_HOST"):
         }
     }
 
-# Tests open and close connections themselves; never keep one alive.
+# Tests open and close connections themselves; never keep one alive. Copy first so
+# base.DATABASES (the production values) is not changed in place.
+DATABASES = copy.deepcopy(DATABASES)  # noqa: F405
 DATABASES["default"]["CONN_MAX_AGE"] = 0  # noqa: F405
 
 # Faster password hashing for tests

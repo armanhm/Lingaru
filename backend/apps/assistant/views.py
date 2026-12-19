@@ -27,6 +27,8 @@ from .serializers import (
     ChatRequestSerializer,
     ConversationDetailSerializer,
     ConversationListSerializer,
+    MessagePageQuerySerializer,
+    MessageSerializer,
 )
 from .summary import queue_summary_if_due
 from .system_prompt import compose_system_prompt
@@ -470,14 +472,38 @@ class ConversationListView(generics.ListAPIView):
         ).annotate(message_count=Count("messages"))
 
 
-class ConversationDetailView(generics.RetrieveAPIView):
-    serializer_class = ConversationDetailSerializer
-    permission_classes = (permissions.IsAuthenticated,)
+class ConversationDetailView(APIView):
+    """One conversation with a page of its messages (#79): the newest page by default, oldest
+    first within it; ``?before=<message id>`` gives the page before that message and
+    ``?limit=`` its size (MESSAGE_PAGE_SIZE, at most MESSAGE_PAGE_MAX). ``has_more`` says
+    whether older messages exist and ``next_before`` is the cursor for them."""
 
-    def get_queryset(self):
-        return Conversation.objects.filter(
-            user=self.request.user,
-        ).prefetch_related("messages")
+    permission_classes = (permissions.IsAuthenticated,)
+    MESSAGE_PAGE_SIZE = 50
+    MESSAGE_PAGE_MAX = 100
+
+    def get(self, request, pk):
+        conversation = get_object_or_404(Conversation, pk=pk, user=request.user)
+        query = MessagePageQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        before = query.validated_data.get("before")
+        limit = min(
+            query.validated_data.get("limit") or self.MESSAGE_PAGE_SIZE, self.MESSAGE_PAGE_MAX
+        )
+
+        rows = Message.objects.filter(conversation=conversation)
+        if before is not None:
+            rows = rows.filter(pk__lt=before)
+        page = list(rows.order_by("-pk")[: limit + 1])
+        has_more = len(page) > limit
+        page = page[:limit]
+        page.reverse()
+
+        body = ConversationDetailSerializer(conversation).data
+        body["messages"] = MessageSerializer(page, many=True).data
+        body["has_more"] = has_more
+        body["next_before"] = page[0].pk if has_more else None
+        return Response(body)
 
 
 class MessageCorrectionsView(APIView):

@@ -56,7 +56,6 @@ Prompt registry (`SYSTEM_PROMPTS`, languages `fr` and `en`):
 | `roleplay_hotel`, `roleplay_airport`, `roleplay_bank`, `roleplay_school`, `roleplay_job_interview`, `roleplay_restaurant`, `roleplay_doctor`, `roleplay_market`, `roleplay_train`, `roleplay_pharmacy` | prose, in character |
 | `exam_ee_grading` | JSON `{score, max_score:20, grammar_score, vocabulary_score, coherence_score, task_score, spelling_score, feedback_fr, feedback_en, errors:[{original, corrected, explanation}], corrected_text}` |
 | `exam_eo_grading` | JSON `{score, max_score:20, fluency_score, vocabulary_score, grammar_score, task_score, coherence_score, feedback_fr, feedback_en, pronunciation_notes, grammar_notes}` |
-| `news_generator` | JSON `{title, summary, topic, level, article_fr, article_en, vocabulary[6]{french, english, pos, example_fr}, expressions[3]{fr, en, note}, grammar_points[2]{title, explanation, example_fr}}` |
 
 For `en`, the JSON prompts keep the FR key names (`*_fr`) for schema compatibility.
 

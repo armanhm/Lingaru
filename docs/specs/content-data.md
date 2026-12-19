@@ -116,7 +116,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_agents` / `seed_agents_en` | `--clear` / `--force` | Agent gallery |
 | `seed_badges` | none | Badge definitions |
 | `seed_flashcards` | `--username` | SRS card per vocabulary item per user |
-| `seed_news`, `seed_news_en`, `generate_feed`, `fetch_news` | see [discover-news](discover-news.md) | Discover and news cards |
+| `seed_news`, `generate_feed`, `fetch_news` | see [discover-news](discover-news.md) | Discover and news cards |
 
 ## 5. Business rules & invariants
 
@@ -139,7 +139,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 ## 7. Dependencies
 
 - Django ORM models in `content`, `grammar`, `discover`, `dictionary`, `notes`, `exam_prep`, `progress`, `agents` and `gamification`.
-- The LLM router (`seed_dictionary_fr`, `seed_news*`, `fetch_news`).
+- The LLM router (`seed_dictionary_fr`, `seed_news`, `fetch_news`).
 - `scripts/build_dictionary_seed_fr.py` (offline CSV builder).
 
 ## 8. Deviations / open questions

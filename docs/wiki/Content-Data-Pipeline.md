@@ -78,7 +78,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `seed_exam_exercises`, `seed_exam_all_levels` | exam_prep | CE/CO/EE/EO exercises A1-C2 | `get_or_create(section, level, title)`; edits are not applied |
 | `seed_agents` (`--clear`), `seed_agents_en` (`--force`) | agents | Agent gallery and its EN fields | `update_or_create` by slug / fills empty `_en` fields |
 | `seed_badges` | gamification | Badge definitions | `get_or_create` |
-| `seed_news`, `seed_news_en` | discover | One news card per topic (RSS, then LLM, then curated mock) | FR always adds; EN skips topics with an active card |
+| `seed_news` | discover | One French news card per topic from the RSS sources (RSS only, nothing invented) | adds; a topic with no fresh item is skipped |
 | `seed_flashcards [--username]` | progress | An SRS card for **every** vocabulary item for every user (or one user) | `get_or_create` |
 
 ### Seeding a fresh database (recommended order)
@@ -124,7 +124,7 @@ For the per-model detail, see [Content and Lessons](Content-and-Lessons.md), [Gr
 | Item | Effect |
 |---|---|
 | `BASE_DIR` (settings) | Determines where `data/` is resolved |
-| `GEMINI_*`, `GROQ_*` | Needed only for `seed_dictionary_fr`, `seed_news*` and `fetch_news` |
+| `GEMINI_*`, `GROQ_*` | Needed only for `seed_dictionary_fr`, `seed_news` and `fetch_news` |
 
 ## Working on it
 

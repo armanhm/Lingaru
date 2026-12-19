@@ -16,6 +16,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.bot.handlers.dictation import get_dictation_vocabulary
 from apps.bot.handlers.news import get_random_discover_card
 from apps.bot.handlers.quiz import pick_quiz_lesson
 from apps.bot.handlers.word import get_random_vocabulary
@@ -112,6 +113,15 @@ def test_bot_word_picker(vocab):
         item = get_random_vocabulary()
     assert _no_random_sort(ctx)
     assert item is not None
+
+
+@pytest.mark.django_db
+def test_bot_dictation_picker(vocab):
+    with_sentence = {v.id for v in vocab if v.example_sentence}
+    with CaptureQueriesContext(connection) as ctx:
+        item = get_dictation_vocabulary()
+    assert _no_random_sort(ctx)
+    assert item.id in with_sentence
 
 
 @pytest.mark.django_db

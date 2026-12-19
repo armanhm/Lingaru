@@ -12,6 +12,7 @@ from telegram.ext import (
 
 from apps.bot.handlers.common import HTML, esc, reply_long
 from apps.content.models import Vocabulary
+from apps.core.sampling import random_row
 from services.stt.scoring import calculate_accuracy, generate_feedback
 from services.tts.service import get_or_create_audio
 
@@ -21,11 +22,14 @@ logger = logging.getLogger(__name__)
 WAITING_FOR_ANSWER = 0
 
 
+def get_dictation_vocabulary():
+    """Return a random Vocabulary item with an example sentence, or None."""
+    return random_row(Vocabulary.objects.exclude(example_sentence=""))
+
+
 async def dictation_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     """Handle /dictation, start a dictation exercise."""
-    vocab = await sync_to_async(
-        lambda: Vocabulary.objects.exclude(example_sentence="").order_by("?").first()
-    )()
+    vocab = await sync_to_async(get_dictation_vocabulary)()
 
     if vocab is None:
         await update.message.reply_text(

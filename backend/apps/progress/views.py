@@ -19,12 +19,14 @@ from .serializers import (
     SRSSaveWordSerializer,
 )
 from .services import (
+    SRS_REVIEW_ACTIVITY,
     can_save_words,
     get_due_cards,
     mistakes_in_language,
     review_card,
     save_word,
     saved_words,
+    srs_review_source_id,
 )
 
 # Most words one saved-words question may ask about, and the longest word it reads.
@@ -69,9 +71,9 @@ class SRSReviewView(APIView):
         # A card is scheduled at most once per day, so one award per card per day.
         award_xp(
             request.user,
-            activity_type="srs_review",
+            activity_type=SRS_REVIEW_ACTIVITY,
             xp_amount=10,
-            source_id=f"srs_card_{card.id}_{timezone.localdate().isoformat()}",
+            source_id=srs_review_source_id(card.id, timezone.localdate()),
         )
         check_streak(request.user)
 

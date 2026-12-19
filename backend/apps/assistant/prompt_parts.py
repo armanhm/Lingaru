@@ -16,6 +16,8 @@ The footer's route and widget lists are built from ``ROUTES`` and
 
 from __future__ import annotations
 
+import re
+
 # --- block instruction -------------------------------------------------------
 
 _FR_BLOCK_INSTRUCTION = """## Optional: structured render blocks
@@ -110,19 +112,22 @@ BLOCK_INSTRUCTION = {"fr": _FR_BLOCK_INSTRUCTION, "en": _EN_BLOCK_INSTRUCTION}
 # --- documents section -------------------------------------------------------
 
 DOCUMENTS_HEADING = "## The learner's documents"
+_CLOSING_TAG = re.compile(r"<\s*/\s*documents\s*>", re.IGNORECASE)
 
 
 def documents_section(excerpts: str) -> str:
     """Wrap retrieved excerpts in a delimited section.
 
     Plain concatenation, not ``str.format``: the excerpts are the learner's
-    own text and may contain braces.
+    own text and may contain braces. A closing tag inside them is
+    neutralised so the section ends only where it should.
     """
+    excerpts = _CLOSING_TAG.sub("[/documents]", excerpts.strip())
     return (
         f"{DOCUMENTS_HEADING}\n\n"
         "The learner has uploaded study materials. Relevant excerpts follow, "
         "between the <documents> tags.\n\n"
-        f"<documents>\n{excerpts.strip()}\n</documents>\n\n"
+        f"<documents>\n{excerpts}\n</documents>\n\n"
         "Use these excerpts as reference when they are relevant, and integrate "
         "any grammar rule or vocabulary they hold naturally into your answer. "
         "Do not force a reference when they are unrelated to the question; then "

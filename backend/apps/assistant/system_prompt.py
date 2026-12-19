@@ -13,6 +13,9 @@ once; the order is fixed:
 5. ``agentic_footer``: the ``action`` and ``feature_widget`` blocks, for
    agentic users.
 
+A part already in the persona (exact text, or for the block instruction
+and the footer, their heading) is not added again.
+
 The caller fetches the learner context and the excerpts (with its own
 failure handling); this module only assembles text and never logs it.
 """
@@ -26,6 +29,8 @@ from .prompt_parts import AGENTIC_FOOTER, BLOCK_INSTRUCTION, documents_section
 
 PART_ORDER = ("learner_context", "base", "block_instruction", "documents", "agentic_footer")
 LANGUAGES = ("fr", "en")
+# Parts skipped when their heading is already in the persona.
+HEADED_PARTS = ("block_instruction", "agentic_footer")
 
 
 def prompt_language(user) -> str:
@@ -84,8 +89,12 @@ def compose_system_prompt(
     ``mode`` is the chat mode (conversation, grammar_correction, a
     roleplay...), ``agent`` the active ``Agent`` or None, ``documents`` the
     retrieved excerpts or None, ``learner_context`` the memory block or ''.
-    Parts are joined by a blank line; a part whose text is already in the
-    prompt (an admin pasted it into a persona, say) is not added again.
+    Parts are joined by a blank line. A part is not added again when its
+    exact text is already in the prompt, and the block instruction or the
+    footer is not added when its heading (first line) is already in the
+    persona: an admin pasted or edited a copy there, and it wins. Only the
+    persona is checked for headings, never the learner context, which holds
+    learner-written notes.
     """
     parts = prompt_parts(
         user, mode=mode, agent=agent, documents=documents, learner_context=learner_context
@@ -94,6 +103,8 @@ def compose_system_prompt(
     for name in PART_ORDER:
         text = parts[name]
         if not text or text in composed:
+            continue
+        if name in HEADED_PARTS and text.splitlines()[0] in parts["base"]:
             continue
         composed = f"{composed}\n\n{text}" if composed else text
     return composed

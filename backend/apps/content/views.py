@@ -101,7 +101,7 @@ class LessonVideoView(APIView):
 
     def get(self, request, pk):
         try:
-            lesson = Lesson.objects.get(pk=pk)
+            lesson = Lesson.objects.get(pk=pk, language=request.user.target_language)
         except Lesson.DoesNotExist:
             return Response({"detail": "Lesson not found."}, status=status.HTTP_404_NOT_FOUND)
 

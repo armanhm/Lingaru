@@ -11,8 +11,9 @@ class QuizStartSerializer(serializers.Serializer):
     lesson_id = serializers.IntegerField()
 
     def validate_lesson_id(self, value):
+        # A lesson in another language reads as missing, like one that does not exist.
         try:
-            Lesson.objects.get(pk=value)
+            Lesson.objects.get(pk=value, language=self.context["language"])
         except Lesson.DoesNotExist:
             raise serializers.ValidationError("Lesson not found.")
         return value

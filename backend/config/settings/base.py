@@ -84,6 +84,12 @@ DATABASES = {
         "PASSWORD": config("DB_PASSWORD", default="lingaru"),
         "HOST": config("DB_HOST", default="localhost"),
         "PORT": config("DB_PORT", default="5432"),
+        # Keep a connection open between requests (seconds; 0 closes after each
+        # request) and check it is alive before reuse, so a restarted database
+        # does not fail the next request. Settings that define their own
+        # DATABASES (local SQLite, tests) are not affected.
+        "CONN_MAX_AGE": config("DB_CONN_MAX_AGE", default=60, cast=int),
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 

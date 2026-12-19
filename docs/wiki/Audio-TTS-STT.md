@@ -92,7 +92,7 @@ The `language` value only reaches gTTS as `lang`. Gemini TTS takes no language p
 
 ### `POST /api/media/tts/`
 
-Request `{text (≤ 1000, non-blank after strip), language? (default "fr")}`. Returns 200 with `{id, text_content, language, provider, audio_url, created_at}`.
+Request `{text (≤ 1000, non-blank after strip), language? (`fr` or `en`, default the learner's target language; anything else is a 400)}`. Returns 200 with `{id, text_content, language, provider, audio_url, created_at}`.
 
 ## Data model
 
@@ -125,9 +125,7 @@ Request `{text (≤ 1000, non-blank after strip), language? (default "fr")}`. Re
 
 ## Known gaps
 
-- STT is called with `language="fr"` in pronunciation check and voice chat, and voice-chat TTS uses `fr`, whatever the learner's `target_language`.
-- Dictation picks from all `Vocabulary`, not only the learner's target language.
-- `AudioPlayButton` and `api/media.js::generateTTS` send only `text`, so `audio` blocks' `lang` and EN content are synthesised with `language="fr"`.
+- `AudioPlayButton` and `api/media.js::generateTTS` send only `text`, so `audio` blocks' `lang` is ignored and the clip is read in the learner's `target_language` (#202).
 - XP awards for pronunciation (5) and dictation (15) are not idempotent: every call awards again.
 - `TTSView` has no error handling. An unsupported `language` (gTTS `ValueError`) or a provider failure returns 500. Concurrent first requests for the same text can hit the unique constraint.
 - A unique index on a free `TextField` is fragile for long texts (for example long voice-chat replies). A hash key column would be safer.

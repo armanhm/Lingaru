@@ -1,10 +1,10 @@
-"""`/news` Telegram command, surfaces a real French headline rewritten at
-B1-B2, sourced from the RSS pipeline first and falling back to whatever
-news/trivia DiscoverCards already exist.
+"""`/news` Telegram command, surfaces a real headline in the learner's target
+language rewritten at B1-B2, sourced from the RSS pipeline first and falling
+back to whatever news/trivia DiscoverCards already exist in that language.
 
 Pipeline alignment with the web app:
-  1. Try to grab the freshest unread *news* card from the DB.
-  2. If none, fall back to any news or trivia card (legacy path).
+  1. Try to grab the freshest *news* card in the learner's language.
+  2. If none, fall back to any news or trivia card in it (legacy path).
   3. Show source attribution + link when available so the learner can
      read the original article.
 """
@@ -16,23 +16,25 @@ from telegram import Update
 from telegram.ext import ContextTypes
 
 from apps.bot.handlers.common import HTML, esc, esc_attr, italic, reply_long
+from apps.bot.handlers.start import get_or_create_telegram_user
 from apps.core.sampling import random_row
 from apps.discover.models import DiscoverCard
 
 logger = logging.getLogger(__name__)
 
 
-def get_random_discover_card():
-    """Return a random news or trivia DiscoverCard, or None.
+def get_random_discover_card(language: str):
+    """Return a random news or trivia DiscoverCard in the language, or None.
 
     Prefers fresh news (RSS pipeline) over older content; falls back to
     trivia if no news cards exist. Used by both the bot and the tests.
     """
-    news = DiscoverCard.objects.filter(type="news").order_by("-generated_at").first()
+    cards = DiscoverCard.objects.filter(language=language)
+    news = cards.filter(type="news").order_by("-generated_at").first()
     if news is not None:
         return news
 
-    return random_row(DiscoverCard.objects.filter(type__in=["news", "trivia"]))
+    return random_row(cards.filter(type__in=["news", "trivia"]))
 
 
 def _format_news_card(card) -> str:
@@ -78,8 +80,13 @@ def _format_trivia_card(card) -> str:
 
 
 async def news_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Handle the /news command, send the freshest news card we have."""
-    card = await sync_to_async(get_random_discover_card)()
+    """Handle the /news command, send the freshest news card in the learner's language."""
+    tg_user = update.effective_user
+    user, _ = await sync_to_async(get_or_create_telegram_user)(
+        telegram_id=tg_user.id,
+        first_name=tg_user.first_name or "",
+    )
+    card = await sync_to_async(get_random_discover_card)(user.target_language)
 
     if card is None:
         await update.message.reply_text(

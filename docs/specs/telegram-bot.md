@@ -27,7 +27,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-7 | `/daily` resolves the user without creating one. If none is found, it replies "You haven't linked your account yet. Use /start first." |
 | FR-8 | `/daily` lists up to 10 SRS cards due now for the user's `target_language` (`progress.services.get_due_cards`), as "french, english" lines, or reports that none are due. |
 | FR-9 | `/word` sends one random `Vocabulary` (french, english, optional pronunciation, POS, gender (except `a`), and example), then tries to send a TTS clip of the French word. A TTS failure is logged and does not fail the command. |
-| FR-10 | `/news` sends the newest `DiscoverCard` of type `news`. If none exists, it sends a random `news` or `trivia` card. If there is no card at all, it sends an explanatory message. News cards show the title, source name, `article_fr`, `article_en`, up to 5 vocabulary items (from the `vocabulary` or legacy `key_vocabulary` key) and a link to `source_url`. |
+| FR-10 | `/news` sends the newest `DiscoverCard` of type `news` in the user's `target_language`. If none exists, it sends a random `news` or `trivia` card in that language. If there is no card at all, it sends an explanatory message. News cards show the title, source name, `article_fr`, `article_en`, up to 5 vocabulary items (from the `vocabulary` or legacy `key_vocabulary` key) and a link to `source_url`. |
 | FR-11 | `/stats` reports level name, total XP, current and longest streak, badge count, completed quiz count, total correct over total questions, and accuracy % (0 when there are no questions). |
 | FR-12 | `/quiz [topic]` picks a random `Lesson` with at least one `Question`, optionally filtered by `topic.name_en` or `topic.name_fr` containing the argument (case-insensitive). It creates a `QuizSession` with `total_questions` set to the lesson's question count, asks every question in random order, records each answer as a `QuizAnswer`, and on the last answer completes the session with `score` = number of correct answers. |
 | FR-13 | Quiz answers are correct when `strip().lower()` matches the stored `correct_answer`. MCQ prompts list the correct answer and `wrong_answers` in shuffled order. |
@@ -46,7 +46,7 @@ The bot owns no tables. The fields it depends on:
 | Model | Fields used | Notes |
 |---|---|---|
 | `users.User` | `telegram_id` BigInteger unique null; `first_name`; `username`; `target_language` | `telegram_id` is the only link between Telegram and Lingaru |
-| `content.Vocabulary` | `french`, `english`, `pronunciation`, `part_of_speech`, `gender`, `example_sentence` | has a `language` field; the bot does not filter on it today |
+| `content.Vocabulary` | `french`, `english`, `pronunciation`, `part_of_speech`, `gender`, `example_sentence` | has a `language` field; `/word`, `/dictation` and `/quiz` filter on it (#90) |
 | `content.Lesson` / `Question` / `Topic` | lesson `title`, `topic.name_en/name_fr`, question `type`, `prompt`, `correct_answer`, `wrong_answers`, `explanation` | |
 | `practice.QuizSession` / `QuizAnswer` | `user`, `lesson`, `total_questions`, `score`, `completed_at`; answer `session`, `question`, `user_answer`, `is_correct` | |
 | `progress.SRSCard` | via `get_due_cards(user, limit=10)` | language-scoped |
@@ -113,7 +113,7 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 |---|---|
 | D-1 | `quiz_start` reads `lesson.topic.name_en` inside the coroutine without `select_related`, which can raise `SynchronousOnlyOperation`. |
 | D-2 | In `chat.py`, `router.generate`, `router.generate_with_image` and `GroqWhisperProvider.transcribe` run on the event loop instead of through `sync_to_async`. |
-| D-3 | Partly resolved (#90): `/word`, `/dictation` and `/quiz` pick content in `User.target_language`, and `/word` and `/dictation` voice it in that language. `/news` still ignores it, and STT is still hard-coded to `"fr"`. |
+| D-3 | Resolved (#90, #80): `/word`, `/dictation`, `/quiz` and `/news` pick content in `User.target_language`; `/word` and `/dictation` voice it in the item's language, and `/chat` voice messages use the `target_language` for STT and TTS. |
 | D-4 | Markdown v1 replies do not escape dynamic text. Daily, word and dictation use `**...**`, which is not v1 bold. |
 | D-5 | `/chat` does not chunk replies longer than 4096 characters, and sends the full history on every turn. |
 | D-6 | `/news` (`get_random_discover_card`) returns the newest card deterministically and does not check `expires_at`. |

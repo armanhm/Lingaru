@@ -57,7 +57,7 @@ flowchart LR
 | `/start` | `handlers/start.py` | Get or create the user. Reply "Bienvenue" (new) or "Welcome back". |
 | `/help` | `handlers/help.py` | Static command list |
 | `/word` | `handlers/word.py` | Random `content.Vocabulary`. Markdown card (word, pronunciation, POS, gender, example), then a TTS audio clip of the word. |
-| `/news` | `handlers/news.py` | Newest `DiscoverCard(type="news")`; falls back to a random news or trivia card. Shows source attribution and a link to the original article. |
+| `/news` | `handlers/news.py` | Newest `DiscoverCard(type="news")` in the user's target language; falls back to a random news or trivia card in it. Shows source attribution and a link to the original article. |
 | `/daily` | `handlers/daily.py` | Up to 10 due SRS cards from `progress.services.get_due_cards` (scoped to the user's target language) |
 | `/stats` | `handlers/stats.py` | Level, XP, streaks, badge count, completed quizzes and accuracy |
 | `/upload` | `handlers/upload.py` | Static text pointing to the web Documents page |
@@ -96,7 +96,7 @@ sequenceDiagram
 | `/chat` | Creates `assistant.Conversation(title="Telegram chat", context="telegram")`; stores `conversation_id` and `user_id` in `user_data` |
 | Text | Saves a user `Message`. Sends the full conversation history plus `get_system_prompt(user.target_language, "conversation")` to the LLM router. Removes any fenced `blocks` payload with `assistant.blocks.extract_blocks`, saves the assistant `Message` and replies. |
 | Photo | Downloads the largest size. Calls `router.generate_with_image` with the `image_query` prompt, saves an `ImageQuery` and two `Message` rows, then replies. |
-| Voice | Downloads the OGG, transcribes it with `GroqWhisperProvider`, echoes "I heard: ...", runs the LLM, then replies with a TTS voice note and the text. |
+| Voice | Downloads the OGG, transcribes it with `GroqWhisperProvider` in the user's target language, echoes "I heard: ...", runs the LLM, then replies with a TTS voice note and the text. |
 | `/endchat` | Clears the state |
 
 ### `/dictation` conversation
@@ -162,7 +162,6 @@ The bot owns no models. It reads and writes:
 
 - `/quiz` reads `lesson.topic` inside the coroutine, so the header line can raise `SynchronousOnlyOperation`. The async quiz handlers have no tests.
 - In `/chat`, LLM and STT calls run directly on the event loop, so one slow reply delays all other users.
-- `/word`, `/dictation`, `/quiz` and `/news` do not filter by `target_language`. TTS and STT are hard-coded to French.
 - Dynamic text is sent with Markdown v1 without escaping. `**bold**` is not valid v1 syntax.
 - Chat replies longer than 4096 characters are not chunked (agents replies are).
 - The whole chat history is sent to the LLM on every turn, so token use grows with conversation length.

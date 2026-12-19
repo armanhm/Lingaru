@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 class GTTSProvider(BaseTTSProvider):
     """Text-to-speech using Google Translate TTS (gTTS). Free, no API key needed."""
 
-    def synthesize(self, text: str, language: str = "fr") -> TTSResult:
+    def synthesize(self, text: str, language: str) -> TTSResult:
         # Build a deterministic filename from text + language
         text_hash = hashlib.md5(f"{language}:{text}".encode()).hexdigest()
         filename = f"{text_hash}.mp3"
@@ -32,6 +32,8 @@ class GTTSProvider(BaseTTSProvider):
         tts = gTTS(text=text, lang=language, slow=False)
         tts.save(str(full_path))
 
-        logger.info("TTS generated: %d characters, file='%s'", len(text), relative_path)
+        logger.info(
+            "TTS generated: length=%d, language=%s, file='%s'", len(text), language, relative_path
+        )
 
         return TTSResult(audio_path=relative_path, provider="gtts")

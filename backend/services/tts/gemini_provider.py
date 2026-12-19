@@ -49,7 +49,7 @@ class GeminiTTSProvider(BaseTTSProvider):
     def __init__(self):
         self._client = genai.Client(api_key=settings.GEMINI_API_KEY)
 
-    def synthesize(self, text: str, language: str = "fr") -> TTSResult:
+    def synthesize(self, text: str, language: str) -> TTSResult:
         # Deterministic filename based on text + voice
         text_hash = hashlib.md5(f"gemini-tts:{language}:{VOICE_NAME}:{text}".encode()).hexdigest()
         filename = f"{text_hash}.wav"
@@ -91,5 +91,10 @@ class GeminiTTSProvider(BaseTTSProvider):
         wav_data = _pcm_to_wav(pcm_data, sample_rate=sample_rate)
         full_path.write_bytes(wav_data)
 
-        logger.info("Gemini TTS generated: %d characters, file='%s'", len(text), relative_path)
+        logger.info(
+            "Gemini TTS generated: length=%d, language=%s, file='%s'",
+            len(text),
+            language,
+            relative_path,
+        )
         return TTSResult(audio_path=relative_path, provider="gemini_tts")

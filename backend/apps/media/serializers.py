@@ -1,10 +1,14 @@
 from rest_framework import serializers
+
+from apps.users.constants import LANGUAGE_CHOICES
+
 from .models import AudioClip, PronunciationAttempt
 
 
 class TTSRequestSerializer(serializers.Serializer):
     text = serializers.CharField(max_length=1000)
-    language = serializers.CharField(max_length=10, default="fr", required=False)
+    # Left out, the view speaks the learner's target language.
+    language = serializers.ChoiceField(choices=LANGUAGE_CHOICES, required=False)
 
     def validate_text(self, value):
         value = value.strip()

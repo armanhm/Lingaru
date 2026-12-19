@@ -35,7 +35,7 @@ def strip_markdown(text: str) -> str:
     return text.strip()
 
 
-def get_or_create_audio(text: str, language: str = "fr") -> AudioClip:
+def get_or_create_audio(text: str, language: str) -> AudioClip:
     """Return an AudioClip for the given text, generating audio if needed.
 
     Checks the database first (cache). If not found, generates via gTTS,
@@ -54,7 +54,9 @@ def get_or_create_audio(text: str, language: str = "fr") -> AudioClip:
     # Check DB cache (use clean text as key)
     clip = AudioClip.objects.filter(text_content=clean_text, language=language).first()
     if clip:
-        logger.debug("TTS DB cache hit: clip %d", clip.id)
+        logger.debug(
+            "TTS DB cache hit: id=%d, length=%d, language=%s", clip.id, len(clean_text), language
+        )
         return clip
 
     # Generate audio, prefer Gemini TTS, fall back to gTTS
@@ -78,5 +80,7 @@ def get_or_create_audio(text: str, language: str = "fr") -> AudioClip:
         provider=result.provider,
     )
 
-    logger.info("AudioClip created: id=%d, %d characters", clip.id, len(clean_text))
+    logger.info(
+        "AudioClip created: id=%d, length=%d, language=%s", clip.id, len(clean_text), language
+    )
     return clip

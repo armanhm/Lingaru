@@ -37,7 +37,7 @@ class TTSView(APIView):
         serializer.is_valid(raise_exception=True)
 
         text = serializer.validated_data["text"]
-        language = serializer.validated_data.get("language", "fr")
+        language = serializer.validated_data.get("language") or request.user.target_language
 
         clip = get_or_create_audio(text=text, language=language)
 
@@ -57,11 +57,19 @@ class PronunciationCheckView(APIView):
         audio_file = serializer.validated_data["audio"]
         expected_text = serializer.validated_data["expected_text"]
         vocabulary_id = serializer.validated_data.get("vocabulary_id")
+        language = request.user.target_language
+        if vocabulary_id:
+            word_language = (
+                Vocabulary.objects.filter(pk=vocabulary_id)
+                .values_list("language", flat=True)
+                .first()
+            )
+            language = word_language or language
 
         # Transcribe, GroqWhisperProvider reads the file internally
         try:
             stt = GroqWhisperProvider()
-            stt_result = stt.transcribe(audio_file=audio_file, language="fr")
+            stt_result = stt.transcribe(audio_file=audio_file, language=language)
         except Exception as exc:
             return Response(
                 {"detail": f"Speech recognition failed: {exc}"},

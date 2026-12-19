@@ -1,4 +1,7 @@
-"""Gemini TTS reads its model from settings (#85); no real API is called."""
+"""Gemini TTS reads its model from settings (#85); no real API is called.
+
+That the text stays out of the logs is tested in test_no_text_in_logs.py.
+"""
 
 from unittest.mock import MagicMock, patch
 
@@ -16,18 +19,16 @@ def _audio_response():
     return response
 
 
-def test_model_comes_from_settings(settings, tmp_path, caplog):
+def test_model_comes_from_settings(settings, tmp_path):
     settings.MEDIA_ROOT = str(tmp_path)
     settings.GEMINI_TTS_MODEL = "tts-model-from-settings"
-    caplog.set_level("DEBUG")
     with patch("services.tts.gemini_provider.genai.Client") as client:
         client.return_value.models.generate_content.return_value = _audio_response()
-        result = GeminiTTSProvider().synthesize("SECRET-TEXT bonjour", language="fr")
+        result = GeminiTTSProvider().synthesize("bonjour", language="fr")
 
     call = client.return_value.models.generate_content.call_args
     assert call.kwargs["model"] == "tts-model-from-settings"
     assert (tmp_path / result.audio_path).exists()
-    assert "SECRET-TEXT" not in " ".join(r.getMessage() for r in caplog.records)
 
 
 def test_default_model_is_unchanged(settings):

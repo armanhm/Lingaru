@@ -145,7 +145,7 @@ def test_bot_news_fallback_picks_trivia(db):
         expires_at=now + timedelta(hours=1),
     )
     with CaptureQueriesContext(connection) as ctx:
-        card = get_random_discover_card()
+        card = get_random_discover_card("fr")
     assert _no_random_sort(ctx)
     assert card == trivia
 

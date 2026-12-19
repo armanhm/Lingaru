@@ -17,7 +17,7 @@ class GroqWhisperProvider(BaseSTTProvider):
         self.api_key = api_key or settings.GROQ_API_KEY
         self.client = Groq(api_key=self.api_key)
 
-    def transcribe(self, audio_file, language: str = "fr") -> STTResult:
+    def transcribe(self, audio_file, language: str) -> STTResult:
         # Groq requires the file tuple to have a proper extension so it can
         # detect the audio format. Django's uploaded file may have name "blob"
         # or no extension, so we force it to "audio.webm".

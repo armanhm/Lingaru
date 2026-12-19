@@ -18,5 +18,14 @@ FROM nginx:alpine
 RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx/nginx.conf /etc/nginx/conf.d/
 
+# Fail the image build on an invalid nginx config. The "django" upstream host
+# only resolves inside the compose network, so test a copy with it replaced by
+# 127.0.0.1; this validates syntax and directives, not the live upstream.
+RUN mkdir /tmp/nginx-test \
+ && sed 's/server django:8000;/server 127.0.0.1:8000;/' /etc/nginx/conf.d/nginx.conf > /tmp/nginx-test/site.conf \
+ && printf 'events {}\nhttp {\n  include /tmp/nginx-test/site.conf;\n}\n' > /tmp/nginx-test/main.conf \
+ && nginx -t -c /tmp/nginx-test/main.conf \
+ && rm -rf /tmp/nginx-test
+
 # Drop the React build into nginx's web root
 COPY --from=frontend-build /app/dist /usr/share/nginx/html

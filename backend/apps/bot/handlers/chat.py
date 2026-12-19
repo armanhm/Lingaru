@@ -105,10 +105,10 @@ def _generate_with_image(messages, image_data, mime_type, system_prompt):
     )
 
 
-def _transcribe(audio_bytes):
+def _transcribe(audio_bytes, language):
     audio_io = io.BytesIO(audio_bytes)
     audio_io.name = "voice.ogg"
-    return GroqWhisperProvider().transcribe(audio_file=audio_io, language="fr")
+    return GroqWhisperProvider().transcribe(audio_file=audio_io, language=language)
 
 
 async def _download_telegram_file(file_obj):
@@ -281,9 +281,17 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     file_obj = await voice.get_file()
     audio_bytes = await file_obj.download_as_bytearray()
 
+    # Resolve the Django user: speech in and out uses their target language
+    from apps.users.models import User
+
+    user = await sync_to_async(User.objects.filter(pk=context.user_data.get("user_id")).first)()
+    if user is None:
+        await update.message.reply_text("Chat session lost. Use /chat to start a new one.")
+        return ConversationHandler.END
+
     # STT: transcribe
     try:
-        stt_result = await asyncio.to_thread(_transcribe, bytes(audio_bytes))
+        stt_result = await asyncio.to_thread(_transcribe, bytes(audio_bytes), user.target_language)
     except Exception as exc:
         logger.error("STT failed in Telegram voice chat: %s", exc)
         await update.message.reply_text("Sorry, I couldn't understand the audio. Please try again.")
@@ -295,11 +303,6 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     # Save user message and build history
     await sync_to_async(_save_user_message)(conversation, user_text)
     messages = await sync_to_async(_get_message_history)(conversation)
-
-    # Resolve the Django user to get their target language
-    from apps.users.models import User
-
-    user = await sync_to_async(User.objects.get)(pk=context.user_data.get("user_id"))
 
     # LLM: generate response
     try:
@@ -322,7 +325,7 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     try:
         clip = await sync_to_async(get_or_create_audio)(
             text=llm_response.content,
-            language="fr",
+            language=user.target_language,
         )
         with open(clip.audio_file.path, "rb") as audio_file:
             await update.message.reply_voice(voice=audio_file)

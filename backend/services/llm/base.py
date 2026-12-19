@@ -27,6 +27,7 @@ class BaseProvider(ABC):
         system_prompt: str,
         *,
         timeout: float | None = None,
+        json: bool = False,
     ) -> LLMResponse:
         """Generate a response from the LLM.
 
@@ -34,6 +35,10 @@ class BaseProvider(ABC):
             messages: List of {"role": "user"|"assistant", "content": "..."} dicts.
             system_prompt: System instruction for the model.
             timeout: Seconds to wait for the provider; None uses the provider default.
+            json: Ask for the provider's native JSON output (a JSON object) when it
+                has one; a provider or model without it ignores the flag. The
+                prompt must still ask for JSON. Read the reply with
+                services.llm.json_reply.
 
         Returns:
             LLMResponse with the generated content, provider name, and token usage.

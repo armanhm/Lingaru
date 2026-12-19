@@ -252,7 +252,7 @@ class TestNewsPool:
 
         logged = " ".join(r.getMessage() for r in caplog.records)
         assert "SECRET-REPLY" not in logged
-        assert "JSONDecodeError" in logged
+        assert "JsonReplyError" in logged
 
 
 @pytest.mark.django_db

@@ -102,7 +102,7 @@ class Fake:
             output_tokens=5,
         )
 
-    def generate(self, messages, system_prompt, *, timeout=None):
+    def generate(self, messages, system_prompt, *, timeout=None, json=False):
         return self._play("text", messages, system_prompt, timeout)
 
     def generate_with_image(

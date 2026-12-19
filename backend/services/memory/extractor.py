@@ -11,15 +11,14 @@ inside the chat request (in_request=True), so it keeps the live deadline.
 
 from __future__ import annotations
 
-import json
 import logging
-import re
 from datetime import timedelta
 
 from django.utils import timezone
 
 from apps.memory.models import MAX_NOTE_CONTENT_LENGTH, MemoryExtractionLog, MemoryNote
 from services.llm.factory import create_llm_router
+from services.llm.json_reply import is_json_reply, parse_json_reply
 
 from .prompts import EXTRACTOR_SYSTEM_PROMPT, build_extractor_user_message
 
@@ -63,7 +62,7 @@ def maybe_extract_note(
 
     raw_output = ""
     try:
-        router = create_llm_router("light", "background", check=_parses_as_json, in_request=True)
+        router = create_llm_router("light", "background", check=is_json_reply, in_request=True)
         response = router.generate(
             messages=[
                 {
@@ -72,9 +71,10 @@ def maybe_extract_note(
                 }
             ],
             system_prompt=EXTRACTOR_SYSTEM_PROMPT,
+            json=True,
         )
         raw_output = response.content
-        payload = _parse_json(raw_output)
+        payload = parse_json_reply(raw_output)
     except Exception as exc:
         MemoryExtractionLog.objects.create(
             user=user,
@@ -93,7 +93,9 @@ def maybe_extract_note(
         )
         return None
 
-    content = (payload.get("content") or "").strip()
+    content = payload.get("content")
+    # Only text is a note: a number, list or object counts as no content.
+    content = content.strip() if isinstance(content, str) else ""
     if not content:
         MemoryExtractionLog.objects.create(
             user=user,
@@ -125,43 +127,3 @@ def maybe_extract_note(
         raw_output=raw_output[:2000],
     )
     return note
-
-
-# -------- helpers --------
-
-
-_FENCE_RE = re.compile(r"```(?:json)?\s*(.+?)\s*```", re.DOTALL)
-
-
-def _parse_json(text: str) -> dict:
-    """Parse the extractor LLM output. Tolerate markdown fences.
-
-    Falls back to a permissive substring scan for the first {...}
-    block if the model emitted commentary before/after the JSON.
-    """
-    text = text.strip()
-
-    fence_match = _FENCE_RE.search(text)
-    if fence_match:
-        candidate = fence_match.group(1).strip()
-        return json.loads(candidate)
-
-    if text.startswith("{") and text.endswith("}"):
-        return json.loads(text)
-
-    # Permissive scan
-    start = text.find("{")
-    end = text.rfind("}")
-    if start != -1 and end > start:
-        return json.loads(text[start : end + 1])
-
-    raise ValueError("no JSON object found in extractor output")
-
-
-def _parses_as_json(text: str) -> bool:
-    """The pool's check on a reply: _parse_json can read it."""
-    try:
-        _parse_json(text)
-    except ValueError:
-        return False
-    return True

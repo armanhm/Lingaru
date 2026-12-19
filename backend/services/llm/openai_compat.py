@@ -53,11 +53,17 @@ class OpenAICompatibleProvider(BaseProvider):
         system_prompt: str,
         *,
         timeout: float | None = None,
+        json: bool = False,
     ) -> LLMResponse:
         body = {
             "model": self.model,
             "messages": [{"role": "system", "content": system_prompt}, *messages],
         }
+        if json and _says_json(body["messages"]):
+            # JSON mode: the reply is one valid JSON object. Without the word
+            # "json" in a message, Groq refuses the request (400), so a prompt
+            # that does not say it is sent without JSON mode.
+            body["response_format"] = {"type": "json_object"}
         message, usage = self._read(self._post(body, _timeout(timeout)))
         try:
             content = message["content"]
@@ -173,6 +179,14 @@ class OpenAICompatibleProvider(BaseProvider):
         if response.status_code >= 400:
             raise ProviderFailed(f"{label} returned {response.status_code}")
         return response
+
+
+def _says_json(messages: list[dict]) -> bool:
+    """Some message's text holds the word "json", in any case."""
+    return any(
+        isinstance(message.get("content"), str) and "json" in message["content"].lower()
+        for message in messages
+    )
 
 
 def _count(value) -> int:

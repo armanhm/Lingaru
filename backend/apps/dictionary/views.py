@@ -32,7 +32,8 @@ class DictionaryLookupView(APIView):
                 status=status.HTTP_502_BAD_GATEWAY,
             )
         except Exception as exc:
-            logger.error("Dictionary lookup failed for %r: %s", word, exc)
+            # The word is learner text: the error type only.
+            logger.error("Dictionary lookup failed: %s", type(exc).__name__)
             return Response(
                 {"detail": "Dictionary lookup failed. Please try again."},
                 status=status.HTTP_502_BAD_GATEWAY,
@@ -71,7 +72,7 @@ class VerbConjugatorView(APIView):
                 status=status.HTTP_502_BAD_GATEWAY,
             )
         except Exception as exc:
-            logger.error("Conjugation failed for %r: %s", verb, exc)
+            logger.error("Conjugation failed: %s", type(exc).__name__)
             return Response(
                 {"detail": "Conjugation failed. Please try again."},
                 status=status.HTTP_502_BAD_GATEWAY,

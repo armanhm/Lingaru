@@ -4,11 +4,11 @@ call, and the strict reading of its mark."""
 import math
 
 from services.llm.factory import create_llm_router
+from services.llm.json_reply import json_reply_or_none
 
 from ..learner.difficulty import effective_level
 from ..models import MapPoint, PracticeAnswer
 from ..report.bands import LEVELS
-from ..sessions.items import _extract_json
 
 MAX_ALLOWED = 40
 MAX_CORRECTIONS = 3
@@ -78,7 +78,7 @@ def _correction(raw, allowed: set[str]) -> dict | None:
 
 def parse_mark(text: str, allowed: set[str]) -> dict | None:
     """The mark in the reply, every field checked; None when there is no JSON object."""
-    data = _extract_json(text)
+    data = json_reply_or_none(text)
     if data is None:
         return None
     level = data.get("level")
@@ -154,6 +154,7 @@ def mark_answer(answer: PracticeAnswer) -> dict:
     reply = router.generate(
         [{"role": "user", "content": _message(answer, item, target, level, allowed)}],
         SYSTEM_PROMPT,
+        json=True,
     )
     mark = parse_mark(reply.content, keys)
     if not usable(mark):

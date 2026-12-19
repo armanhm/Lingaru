@@ -30,7 +30,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-7 | A runtime write never overwrites an existing row's `cefr_level` or `source`. |
 | FR-8 | `seed_dictionary_fr` reads `rank,lemma,part_of_speech` rows, lowercases lemmas, sorts by rank, skips lemmas already cached as `lookup`, and writes new rows with `source="seed"` and `cefr_level = cefr_from_rank(rank)`. |
 | FR-9 | `cefr_from_rank` maps 1-500 → A1, 501-1000 → A2, 1001-1700 → B1, 1701-2400 → B2, 2401-2800 → C1, 2801 and above → C2, and raises `ValueError` for ranks below 1. |
-| FR-10 | `parse_json_response` accepts plain JSON, JSON inside a fence, or the first `{...}` span in prose. It returns `None` on failure. |
+| FR-10 | The reply is read with `services.llm.json_reply.json_reply_or_none` (the shared parser, #86): a JSON object as the whole reply, inside a code fence, or among prose. A list, a number or broken JSON gives `None`. The call asks the pool for native JSON mode (`json=True`). |
 
 ## 3. Data model
 

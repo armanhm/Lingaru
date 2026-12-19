@@ -116,7 +116,6 @@ pytest apps/notes apps/my_notes
 
 - The Our Notes list is not paginated.
 - `generate-quiz` creates a new shared Lesson and Questions on every call, so repeated clicks accumulate quiz lessons under "Our Notes".
-- `_parse_quiz_json` does not catch a failed fallback parse or non-dict items. Those cases return 500 instead of the friendly error.
 - The "Our Notes" topic get-or-create is duplicated between `_get_or_create_our_notes_lesson` and `NoteGenerateQuizView`.
 - add-to-srs stores the English word in `Vocabulary.french` too, as a workaround for a FR-centric model.
 - The Our Notes prompts and imports are hard-coded to English. `import_notes --force` is a documented no-op.

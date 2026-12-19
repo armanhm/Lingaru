@@ -4,9 +4,9 @@ its own JSON-only prompt, and the strict reading of its corrections."""
 import uuid
 
 from services.llm.factory import create_llm_router
+from services.llm.json_reply import json_reply_or_none
 
 from ..learner.difficulty import effective_level
-from ..sessions.items import _extract_json
 from .marking import MAX_CORRECTIONS, _correction, allowed_points
 
 MIN_WORDS = 3
@@ -57,7 +57,7 @@ def worth_checking(text: str) -> bool:
 def parse_chat_mark(reply: str, allowed: set[str], message: str) -> list[dict] | None:
     """The corrections in the reply that fix words the learner wrote; None when the reply holds
     no corrections list."""
-    data = _extract_json(reply)
+    data = json_reply_or_none(reply)
     if data is None or not isinstance(data.get("corrections"), list):
         return None
     # Filtered before the cap, so a dropped correction leaves room for the next valid one.
@@ -94,7 +94,9 @@ def mark_chat_message(user, text: str) -> list[dict]:
         check=lambda reply: parse_chat_mark(reply, keys, text) is not None,
         in_request=False,
     )
-    reply = router.generate([{"role": "user", "content": "\n".join(lines)}], _system_prompt(user))
+    reply = router.generate(
+        [{"role": "user", "content": "\n".join(lines)}], _system_prompt(user), json=True
+    )
     corrections = parse_chat_mark(reply.content, keys, text)
     if corrections is None:
         raise ValueError("The reply held no usable check")

@@ -33,7 +33,8 @@ This is the story of Lingaru, a French and English learning app, from its first 
 13. [The four place projects](#13-the-four-place-projects)
 14. [Side quests: paying down the debt](#14-side-quests-paying-down-the-debt)
 15. [v3.0.0: the third release](#15-v300-the-third-release)
-16. [Where things stand](#where-things-stand)
+16. [After v3.0.0: a day of review-driven fixes](#16-after-v300-a-day-of-review-driven-fixes)
+17. [Where things stand](#where-things-stand)
 
 ---
 
@@ -391,6 +392,58 @@ The owner asked for a release once a good batch of features had merged, so that 
 The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for a learner first, with a section on migrations and the steps to run after them.
 
 **Lesson.** Release notes are easier when the evolution log is kept as the work happens: most of v3.0.0's notes came from these chapters and the pull request descriptions.
+
+---
+
+## 16. After v3.0.0: a day of review-driven fixes
+
+**Dates:** 19 December 2026, the afternoon after the release. Nine pull requests merged in about an hour and a half, one after another, each built by an agent, read by a second, fixed and merged when CI was green.
+
+**For a learner.**
+
+- **Read aloud speaks again in the better voice** (#262). The voice had gone quiet again after a library update, and every tap fell back to the plain backup voice.
+- **Video lessons follow the lesson's language,** and a video that fails to process leaves the old content in place instead of a half-written lesson (#263).
+- **Agent chats keep their widgets when you use your documents.** Before, the document excerpts replaced the tutor's whole instructions, so agentic learners lost their cards and action buttons on those turns. Learners of English now get cards and quizzes from agents too (#265).
+- **Long chats stay quick and cheap.** The tutor still knows the early part of a long conversation through a short recap, a long conversation opens on its newest 50 messages, and a button loads earlier ones (#274).
+- **News is real news.** "New article" no longer invents articles: it rewrites real headlines from the sources, and says so when there is nothing new. Learners of English get real English news from BBC News and NPR. The daily Discover cards arrive at 03:15 UTC, "Generate more" only adds cards in your language, and a trivia fact no longer shows up twice in the feed. Telegram `/news` rotates through articles instead of sending the newest one each time (#273).
+- **The Conjugator opens 36 common verbs from checked tables,** with no model call: all 8 tenses, accents, both participles, and the unaccented spelling works too. Persons are always listed in order (je, tu, il, nous, vous, ils), and the imperative shows the form alone ("sois", not "tu sois") (#275).
+
+**For a developer.**
+
+- **TTS.** The client is pinned to the `v1beta` API and the default model is `gemini-3.8-flash-tts`. A contract error (a 400 "Unknown name" or a 404 for the model) starts the cooldown and logs one warning with the error type and status only (#262).
+- **One prompt composer.** `compose_system_prompt` builds the system prompt for text chat, agent runs and voice chat from five optional parts in a fixed order. Agent rows now hold the persona only, and migration `agents/0005` removes the old copy of the block instruction (#265).
+- **Docker.** Multi-stage, non-root images with health checks, memory and CPU limits, log rotation, a Redis password, a one-shot `volume-perms` container that sets volume ownership on every deploy, and Dependabot watching the nginx image and compose file (#266).
+- **Lock file.** `requirements.in` is the input and `requirements.txt` is the hashed pip-compile output the image installs, the layout Dependabot updates by itself. CI regenerates the lock and fails on drift (#272).
+- **Discover.** `services.py` split into `cards.py` and `news.py`, RSS-only news, a `language` on each source, trivia cards that record their `template_id`, and a locked re-check so two requests cannot copy the same template (#273).
+- **Chat cost.** One history builder for web, voice and bot, capped at 6,000 approximate tokens, with `Conversation.summary` refreshed by the Celery task `assistant.summarize_conversation`. Document excerpts are capped at 1,600 tokens and the learner context at 600. Conversation detail is paged (#274).
+- **Conjugations.** `seed_conjugations_fr` writes 39 cache rows (36 verbs and 3 unaccented aliases) from `data/conjugations_fr.json`. It is idempotent, has `--force` and `--dry-run`, and makes no model call (#275).
+- **Tests.** Backend: 2,727 passed at the first merge and 2,928 at the last. Frontend: 1,466 (#264, which also made two timing-sensitive tests deterministic).
+
+**Pull requests:** #262, #263, #264, #265, #266, #272, #273, #274, #275. Practice 2 is built and reviewed on its branch and waits for the owner's look.
+
+**Stories worth keeping**
+
+- **The voice went silent again.** google-genai 3.0 switched its default to the stable `v1` API, and Gemini TTS is served only on `v1beta`: every call answered 400 "Unknown name speechConfig", so the app always fell back to the backup voice, with nothing broken on screen. It was another silent Google change, after the retired embedding model (chapter 14). While there we found that the preview TTS model shuts down on 30 January 2027, so the default moved to its stable successor. Lesson: pin the API version where a feature needs it, and give a contract error (400 or 404) a cooldown instead of a retry. A safety block still does not start the pause (#262).
+- **The scratchpad was cleared overnight.** The agent rules and scripts the side quests depend on lived in a temporary folder, and the machine cleared it. They were recovered, and the durable copies now live in a private folder outside git. Lesson: a file the work depends on needs a durable home.
+- **A merge before reading CI.** The controller merged in the same command that printed the CI result, and that result showed a failing frontend test. Main passed later, and the flaky test was made deterministic in #264. The PR is frank that the failure was never reproduced: the cause is read from the code (the tests polled for a retry that takes about 10 milliseconds, with a one-second budget on a loaded runner), and the new assertions will say which step was missing if it fails again. New rule: read CI first, then merge as a separate step.
+- **A swapped field.** In the video lessons work (#263), review read the English prompt against the data shape and found the French and English fields mapped the wrong way round. Lesson: the review that reads the prompt against the data is worth its cost.
+- **A migration that could eat an admin's words.** The first plan for stripping the old built-in instruction text from agent rows would have removed anything an admin had written after it. Review caught it. The migration now cuts only the marker plus a known frozen wording; a row edited by hand is left alone and its slug is printed (#265). Lesson: a data migration matches exact known text, never "everything after a marker".
+- **Hardening that undid itself.** Review of the Docker change (#266) found quiet problems. Starting Redis through `sh -c` skipped the image's step that drops to its own user, so the change meant to remove root would have brought it back; Redis now starts through the image's own entrypoint. The bot would always show as unhealthy because it inherited the web probe; its check is turned off. The deploy notes asked for a volume step that could not be done before merging; the `volume-perms` container replaced it. The images were built, and the security scan ran, in CI, because there was no Docker on the machine. Lesson: hardening needs a reviewer who reads the upstream entrypoint.
+- **A lock Dependabot could not update.** The hashed lock from #266 was made with uv, which Dependabot cannot regenerate, so every weekly Dependabot update would have failed the freshness check. The fix (#272) moved to the pip-compile layout. CI first broke on it: pip-tools 7.5.3 fails with the pip that ships with the runner's Python, so the check now runs in a throwaway environment with a pinned pip. A workflow that pushed the regenerated lock was rejected: pushes made with the default token do not start CI, and it needs a secret. Dependabot then rebuilt its Python PRs with matching locks.
+- **Real news only.** Removing invented articles would have left learners of English with nothing, so five English feeds joined the 11 French ones (BBC World, Science, Technology and Entertainment and Arts, and NPR), each opened by hand once. A learning-English feed that stopped in March 2025 was left out. Review found that a topic with one source made only one article per click; the request now tries up to twice as many rewrites as it needs. Trivia never repeats, and when the bank is used up the daily card reuses the fact shown longest ago, so it can appear twice in the feed until the older card is pruned. Decision: learners of English keep what they had; new features for them need the owner (#273).
+- **A ticked box that was never done.** The chat cost issue (#79) had its first acceptance box ticked, yet every message still sent the whole conversation. History is now bounded. The review then simulated 400 turns and found that a simple rolling summary left a stretch of recent chat that was neither sent nor summarised; summarising ahead brought it down to about 6 tokens on average, below one exchange at the peak (#274). Lesson: simulate the steady state, not one turn, and check ticked boxes against the code.
+- **A scope check.** An earlier triage had called learners of English a non-goal. The owner confirmed it, so the English trivia bank is parked and the conjugation cache went ahead alone (#275, part of #129).
+- **French tables, read by hand.** The drill tables could not seed the cache: they are unaccented, cover five tenses, and use keys a learner would not type. So 36 verbs were written out with all 8 tenses, and a test checks them against all 948 forms in the drill tables once accents are removed (it checks spelling, not accents). The forms the drills do not cover were read by a reviewer, and the PR names its one known limit: sortir lists only the auxiliary être. Review also found that PostgreSQL's `jsonb` does not keep key order, so cached tables would have listed "j', tu, nous, vous, il, ils"; the page now sorts the persons.
+
+**Lessons learned**
+
+- **Pin the version a feature needs, and treat a contract error as a cooldown, not a retry** (#262).
+- **A file the work depends on needs a durable home,** not a temporary folder.
+- **Read CI, then merge.** Two separate steps.
+- **A data migration matches exact known text** (#265).
+- **A hardening change needs a reader of the upstream entrypoint** (#266).
+- **Choose tools the automation can run itself:** a lock Dependabot cannot update blocks every weekly update (#272).
+- **Check ticked boxes, and simulate the steady state** (#274).
 
 ---
 

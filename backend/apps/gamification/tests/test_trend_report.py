@@ -163,3 +163,22 @@ def test_report_for_a_learner_with_no_data():
         },
         {"type": "great", "text": "Zero mistakes this week, flawless!"},
     ]
+
+
+@pytest.mark.django_db
+def test_report_query_count_is_flat(django_assert_num_queries):
+    user = _learner_with_data()
+
+    with django_assert_num_queries(6):
+        assert _get(user).status_code == 200
+
+
+@pytest.mark.django_db
+def test_report_buckets_a_late_evening_xp_on_its_own_day():
+    user = UserFactory(target_language="fr")
+    _xp(user, "lesson", 30, 1, hour=23)
+    _xp(user, "lesson", 5, 0, hour=0)
+
+    daily = _get(user).json()["week"]["daily_xp"]
+
+    assert daily[-2:] == [{"date": "2026-03-14", "xp": 30}, {"date": "2026-03-15", "xp": 5}]

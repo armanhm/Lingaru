@@ -4,10 +4,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from asgiref.sync import sync_to_async
+from telegram.ext import ConversationHandler
 
 from apps.assistant.models import Conversation
 from apps.bot.handlers.chat import CHATTING, chat_voice
-from apps.bot.tests.helpers import make_context, make_update
+from apps.bot.tests.helpers import make_context, make_update, sent_texts
 from services.llm.base import LLMResponse
 from services.stt.base import STTResult
 from tests.factories import UserFactory
@@ -51,3 +52,22 @@ async def test_chat_voice_uses_the_learners_language(mock_stt_cls, mock_router, 
 
     assert stt.transcribe.call_args.kwargs["language"] == learner
     mock_tts.assert_called_once_with(text="A reply.", language=learner)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.asyncio
+@pytest.mark.parametrize("user_id", [None, 999999])
+@patch("apps.bot.handlers.chat.get_or_create_audio")
+@patch("apps.bot.handlers.chat.GroqWhisperProvider")
+async def test_chat_voice_without_a_known_learner_ends_the_chat(mock_stt_cls, mock_tts, user_id):
+    _, conversation = await sync_to_async(_learner_and_conversation)("en")
+    update, context = _voice_update(), make_context()
+    context.user_data["conversation_id"] = conversation.id
+    if user_id is not None:
+        context.user_data["user_id"] = user_id
+
+    assert await chat_voice(update, context) == ConversationHandler.END
+
+    assert sent_texts(update) == ["Chat session lost. Use /chat to start a new one."]
+    mock_stt_cls.assert_not_called()
+    mock_tts.assert_not_called()

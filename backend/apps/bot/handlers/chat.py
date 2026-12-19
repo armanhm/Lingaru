@@ -281,7 +281,10 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     # Resolve the Django user: speech in and out uses their target language
     from apps.users.models import User
 
-    user = await sync_to_async(User.objects.get)(pk=context.user_data.get("user_id"))
+    user = await sync_to_async(User.objects.filter(pk=context.user_data.get("user_id")).first)()
+    if user is None:
+        await update.message.reply_text("Chat session lost. Use /chat to start a new one.")
+        return ConversationHandler.END
 
     # STT: transcribe
     try:

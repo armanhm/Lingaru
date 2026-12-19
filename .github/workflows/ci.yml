@@ -181,7 +181,7 @@ jobs:
       # the lock unless asked to upgrade, so this only fails on a real drift.
       - name: Lock file is up to date
         run: |
-          pip install "uv>=0.10,<1"
+          pip install "uv==0.10.2"
           uv pip compile requirements.txt --universal --python-version 3.12 --generate-hashes -o requirements.lock
           git diff --exit-code requirements.lock || {
             echo "::error::backend/requirements.lock is out of date. Regenerate it: cd backend && uv pip compile requirements.txt --universal --python-version 3.12 --generate-hashes -o requirements.lock"

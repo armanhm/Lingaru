@@ -92,7 +92,7 @@ The `language` value only reaches gTTS as `lang`. Gemini TTS takes no language p
 
 ### `POST /api/media/tts/`
 
-Request `{text (≤ 1000, non-blank after strip), language? (default "fr")}`. Returns 200 with `{id, text_content, language, provider, audio_url, created_at}`.
+Request `{text (≤ 1000, non-blank after strip), language? (`fr` or `en`, default the learner's target language; anything else is a 400)}`. Returns 200 with `{id, text_content, language, provider, audio_url, created_at}`.
 
 ## Data model
 

@@ -159,12 +159,12 @@ export default function App({ sky = null }) {
           {/* Practice 2's mini-games on the Exercise pattern. */}
           <Route path="mini-games/word-scramble" element={<Surface sky focus><WordScramble /></Surface>} />
           <Route path="mini-games/missing-letter" element={<Surface sky focus><MissingLetter /></Surface>} />
+          <Route path="mini-games/gender-snap" element={<Surface sky focus><GenderSnap /></Surface>} />
+          <Route path="mini-games/speed-round" element={<Surface sky focus><SpeedRound /></Surface>} />
           {/* The rest keep the padded column inside the sheet: one plain
              Surface for the group. */}
           <Route element={<Surface><ColumnPage /></Surface>}>
             <Route path="mini-games/match-pairs" element={<MatchPairs />} />
-            <Route path="mini-games/gender-snap" element={<GenderSnap />} />
-            <Route path="mini-games/speed-round" element={<SpeedRound />} />
             <Route path="mini-games/listening-challenge" element={<ListeningChallenge />} />
             <Route path="exam-prep" element={<ExamPrepHub />} />
             <Route path="exam-prep/:section" element={<ExamSection />} />

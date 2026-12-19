@@ -1906,6 +1906,25 @@
       "skip": "Skip",
       "clear": "Clear",
       "next": "Next word"
+    },
+    "speedRound": {
+      "prompt": "Is this the right translation?",
+      "intro_one": "{{count}} question, {{seconds}} seconds",
+      "intro_other": "{{count}} questions, {{seconds}} seconds",
+      "go": "Go!",
+      "answers": "True or false",
+      "true": "True",
+      "false": "False",
+      "keys": "Keys 1 and 2, ← and →, or F and T (V for vrai)",
+      "itMeant": "It means {{english}}.",
+      "answerWas": "The answer: {{answer}}"
+    },
+    "genderSnap": {
+      "prompt": "Le or la?",
+      "answers": "The article",
+      "la": "la, feminine",
+      "le": "le, masculine",
+      "keys": "Keys 1 and 2, ← and →, or swipe the card"
     }
   },
   "chat": {
@@ -2006,7 +2025,8 @@
       "ask-agents": "Ask, the agents",
       "ask-agent-run": "Ask, an agent's run",
       "practice2-mini-games": "Mini games, the hub",
-      "practice2-word-scramble": "Mini games, Word scramble"
+      "practice2-word-scramble": "Mini games, Word scramble",
+      "practice2-gender-snap": "Mini games, Gender snap"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

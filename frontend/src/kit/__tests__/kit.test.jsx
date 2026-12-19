@@ -133,6 +133,13 @@ describe("the UI kit", () => {
     expect(screen.getByRole("region", { name: "fridge" })).toBeInTheDocument();
   });
 
+  it("the gender snap frame asks le or la on the fixtures", async () => {
+    render(<FrameApp route="/mini-games/gender-snap" initial={DEFAULT_STATE} />);
+    // The fixtures' first gendered word, "le réfrigérateur", without its article.
+    expect(await screen.findByRole("region", { name: "réfrigérateur" }, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "The article" })).toBeInTheDocument();
+  });
+
   it.each(PLACE_SCREENS.map((s) => [s.id, s.route]))("the place frame %s renders its page",async (_id, route) => {
     const { container } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
     expect(await screen.findByRole("main", {}, { timeout: 4000 })).toBeInTheDocument();

@@ -1906,6 +1906,25 @@
       "skip": "Passer",
       "clear": "Effacer",
       "next": "Mot suivant"
+    },
+    "speedRound": {
+      "prompt": "Est-ce la bonne traduction ?",
+      "intro_one": "{{count}} question, {{seconds}} secondes",
+      "intro_other": "{{count}} questions, {{seconds}} secondes",
+      "go": "C'est parti !",
+      "answers": "Vrai ou faux",
+      "true": "Vrai",
+      "false": "Faux",
+      "keys": "Touches 1 et 2, ← et →, ou F et V (T aussi)",
+      "itMeant": "Ça veut dire {{english}}.",
+      "answerWas": "La réponse : {{answer}}"
+    },
+    "genderSnap": {
+      "prompt": "Le ou la ?",
+      "answers": "L'article",
+      "la": "la, féminin",
+      "le": "le, masculin",
+      "keys": "Touches 1 et 2, ← et →, ou fais glisser la carte"
     }
   },
   "chat": {
@@ -2006,7 +2025,8 @@
       "ask-agents": "Demander, les agents",
       "ask-agent-run": "Demander, la session d'un agent",
       "practice2-mini-games": "Mini-jeux, l'accueil",
-      "practice2-word-scramble": "Mini-jeux, Mots mélangés"
+      "practice2-word-scramble": "Mini-jeux, Mots mélangés",
+      "practice2-gender-snap": "Mini-jeux, Le ou la"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

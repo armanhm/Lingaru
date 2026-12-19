@@ -116,6 +116,8 @@ Read from `.env` (python-decouple `config()` in `base.py`; `os.environ` in `prod
 | `LOG_LEVEL`, `LOG_FORMAT` | no | base, prod | `INFO`; `text` (`json` in prod) |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_RELEASE` | no | prod | `SENTRY_RELEASE` set by the deploy |
 | `LINGARU_HTTP_PORT` | no | compose | Default `80` |
+| `TRUSTED_PROXY_CIDR` | when an outer proxy is used | compose (nginx realip) | Empty: no proxy trusted |
+| `NUM_PROXIES` | no | base (DRF throttles) | Default `1` (nginx) |
 | `VITE_API_URL`, `VITE_SENTRY_*` | no | frontend build | Build-time only; compose passes `VITE_SENTRY_DSN` (from `.env`) and the release as nginx build args |
 
 ### 4.6 Deploy contract

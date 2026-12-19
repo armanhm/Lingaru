@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from apps.agents.prompts import BLOCK_FENCE_INSTRUCTION_MARK
+from apps.agents.prompts import BLOCK_FENCE_INSTRUCTION_MARK, LEGACY_BLOCK_INSTRUCTION
 from apps.assistant.prompt_parts import AGENTIC_FOOTER, BLOCK_INSTRUCTION, DOCUMENTS_HEADING
 from apps.assistant.system_prompt import PART_ORDER, compose_system_prompt, prompt_parts
 from services.llm.prompts import get_system_prompt
@@ -104,10 +104,19 @@ def test_unknown_language_falls_back_to_fr():
     assert prompt.endswith(AGENTIC_FOOTER["fr"])
 
 
-def test_a_baked_legacy_instruction_is_cut_from_the_persona():
-    baked = f"Tu es Coach Lumen.\n\n{BLOCK_FENCE_INSTRUCTION_MARK}\n## Optional: old wording\n"
-    prompt = compose_system_prompt(_user(), agent=_agent(fr=baked))
+def _baked(persona, after=""):
+    return f"{persona}\n\n{BLOCK_FENCE_INSTRUCTION_MARK}\n{LEGACY_BLOCK_INSTRUCTION}\n{after}"
+
+
+def test_a_baked_legacy_instruction_is_replaced_by_the_current_one():
+    prompt = compose_system_prompt(_user(), agent=_agent(fr=_baked("Tu es Coach Lumen.")))
     assert prompt == f"Tu es Coach Lumen.\n\n{BLOCK_INSTRUCTION['fr']}"
+
+
+def test_admin_text_after_a_baked_instruction_is_kept():
+    stored = _baked("Tu es Coach Lumen.", after="\nSois bref.\n")
+    prompt = compose_system_prompt(_user(), agent=_agent(fr=stored))
+    assert prompt == f"Tu es Coach Lumen.\n\nSois bref.\n\n{BLOCK_INSTRUCTION['fr']}"
 
 
 def test_a_part_already_pasted_in_a_persona_is_not_added_again():

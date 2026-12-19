@@ -19,7 +19,7 @@ from django.test import override_settings
 from rest_framework.test import APIClient
 
 from apps.agents.models import Agent
-from apps.agents.prompts import BLOCK_FENCE_INSTRUCTION_MARK
+from apps.agents.prompts import BLOCK_FENCE_INSTRUCTION_MARK, LEGACY_BLOCK_INSTRUCTION
 from apps.assistant.prompt_parts import AGENTIC_FOOTER, BLOCK_INSTRUCTION, DOCUMENTS_HEADING
 from apps.assistant.system_prompt import compose_system_prompt
 from apps.users.models import User
@@ -235,7 +235,9 @@ def test_agent_rows_hold_the_persona_only(seeded_agents):
 def test_a_row_with_the_old_baked_instruction_sends_it_once(make_user, seeded_agents):
     agent = seeded_agents[0]
     persona = agent.system_prompt
-    agent.system_prompt = f"{persona}\n\n{BLOCK_FENCE_INSTRUCTION_MARK}\n## Optional: old text\n"
+    agent.system_prompt = (
+        f"{persona}\n\n{BLOCK_FENCE_INSTRUCTION_MARK}\n{LEGACY_BLOCK_INSTRUCTION}\n"
+    )
     agent.save(update_fields=["system_prompt"])
     prompt = _chat_prompt(make_user("fr"), agent_slug=agent.slug)
     assert prompt == f"{persona}\n\n{BLOCKS['fr']}"

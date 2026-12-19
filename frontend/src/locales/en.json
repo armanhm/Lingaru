@@ -1926,6 +1926,7 @@
       "true": "True",
       "false": "False",
       "keys": "Keys 1 and 2, ← and →, or F and T (V for vrai)",
+      "swipe": "Swipe the card: right for true, left for false",
       "itMeant": "It means {{english}}.",
       "answerWas": "The answer: {{answer}}"
     },

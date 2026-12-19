@@ -4,7 +4,7 @@ import { getRandomWords } from "../api/content";
 import { useAuth } from "../contexts/AuthContext";
 import AudioPlayButton from "../components/AudioPlayButton";
 import { cx } from "../components/ui";
-import { GameResults, GameShell, useMiniGame } from "../components/games";
+import { GameResults, GameShell, SWIPE_THRESHOLD, SwipeOverlay, useMiniGame, useSwipe } from "../components/games";
 import {
   AnswerButtons,
   ExerciseCard,
@@ -26,7 +26,6 @@ import { stripArticle } from "../lib/text";
  */
 
 const DEFAULT_ROUNDS = 10;
-const SWIPE_THRESHOLD = 60;
 const FLY_DISTANCE = 500;
 const FLY_MS = 350;
 // How long the result shows before the card flies off.
@@ -95,10 +94,6 @@ function Board({ game, form }) {
   const wordId = useId();
   const { item: word, index, answer, next } = game;
 
-  // The drag under way, read by the handlers ahead of React's renders.
-  const drag = useRef(null);
-  const [dx, setDx] = useState(0);
-  const [dragging, setDragging] = useState(false);
   // The article chosen for this word, until the next one shows.
   const [chosen, setChosen] = useState(null);
   // Where the card flies once its result has shown.
@@ -120,9 +115,7 @@ function Board({ game, form }) {
   const choose = (article) => {
     const masculine = article === "le";
     if (!answer(masculine === word.isM, { chose: article })) return false;
-    drag.current = null;
-    setDragging(false);
-    setDx(0);
+    swipe.reset();
     setChosen(article);
     pause.current = setTimeout(() => {
       setFlyTo(masculine ? FLY_DISTANCE : -FLY_DISTANCE);
@@ -137,32 +130,11 @@ function Board({ game, form }) {
 
   const busy = chosen !== null;
 
-  // A drag of the card: past the threshold it answers (right le, left la);
-  // short of it, or an answer not taken, the card springs back. Not from a
-  // button in the card (the sound).
-  const onPointerDown = (e) => {
-    if (busy || e.target.closest?.("button")) return;
-    drag.current = { x: e.clientX, dx: 0 };
-    setDragging(true);
-    setDx(0);
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  };
-  const onPointerMove = (e) => {
-    const now = drag.current;
-    if (!now) return;
-    now.dx = e.clientX - now.x;
-    setDx(now.dx);
-  };
-  const onPointerUp = () => {
-    const now = drag.current;
-    if (!now) return;
-    drag.current = null;
-    setDragging(false);
-    let taken = false;
-    if (now.dx > SWIPE_THRESHOLD) taken = choose("le");
-    else if (now.dx < -SWIPE_THRESHOLD) taken = choose("la");
-    if (!taken) setDx(0);
-  };
+  // A drag of the card (useSwipe): past the threshold it answers (right le,
+  // left la); short of it, mostly up or down, or an answer not taken, the
+  // card springs back. Not from a button in the card (the sound).
+  const swipe = useSwipe({ onSwipe: (side) => choose(side === "right" ? "le" : "la"), disabled: busy });
+  const { dx, dragging } = swipe;
 
   const bindings = busy
     ? {}
@@ -186,10 +158,7 @@ function Board({ game, form }) {
     <>
       <ExerciseCard
         labelledBy={wordId}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        {...swipe.handlers}
         className={cx(
           // A phone still scrolls the page up and down; a sideways drag is the swipe.
           "touch-pan-y select-none",
@@ -199,7 +168,14 @@ function Board({ game, form }) {
         )}
         style={{ transform: `translateX(${tx}px) rotate(${tx * 0.05}deg)`, opacity: flyTo ? 0 : 1 }}
       >
-        {dragging && <SwipeOverlay dx={dx} />}
+        {dragging && (
+          <SwipeOverlay
+            dx={dx}
+            threshold={SWIPE_THRESHOLD}
+            left={{ value: "la", label: "la", lang: "fr" }}
+            right={{ value: "le", label: "le", lang: "fr" }}
+          />
+        )}
         <p className="m-0 text-small text-fg-2">{t("miniGames.genderSnap.prompt")}</p>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
           <h2 id={wordId} lang="fr" className="m-0 text-h1 break-words text-fg">
@@ -234,25 +210,5 @@ function Board({ game, form }) {
         ]}
       />
     </>
-  );
-}
-
-// While the card is dragged: the article it leans toward, as a word on the
-// card (la to the left, le to the right), stronger the further it goes.
-function SwipeOverlay({ dx }) {
-  const lean = Math.max(-1, Math.min(1, dx / SWIPE_THRESHOLD));
-  if (lean === 0) return null;
-  const article = lean > 0 ? "le" : "la";
-  return (
-    <div
-      aria-hidden="true"
-      data-swipe={article}
-      className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-panel bg-(--sheet-fill)"
-      style={{ opacity: Math.abs(lean) * 0.92 }}
-    >
-      <span lang="fr" className="text-display font-semibold text-fg">
-        {article}
-      </span>
-    </div>
   );
 }

@@ -4,7 +4,16 @@ import { getRandomWords } from "../api/content";
 import { useAuth } from "../contexts/AuthContext";
 import { cx } from "../components/ui";
 import { CloseIcon, SuccessIcon } from "../components/icons";
-import { GameResults, GameShell, GameTimer, useCountdown, useMiniGame } from "../components/games";
+import {
+  GameResults,
+  GameShell,
+  GameTimer,
+  SWIPE_THRESHOLD,
+  SwipeOverlay,
+  useCountdown,
+  useMiniGame,
+  useSwipe,
+} from "../components/games";
 import {
   AnswerButtons,
   ExerciseCard,
@@ -18,7 +27,8 @@ import { buildSpeedQuestions } from "../lib/games";
  * Speed round (/mini-games/speed-round), on the Exercise pattern: after a
  * count-in of 3, 2, 1, a French word and a translation, right or not, as
  * many as the learner can in the time. True and False are the buttons, keys
- * 1 and 2, the arrows, and T, F and V (vrai). Each answer shows its result
+ * 1 and 2, the arrows, T, F and V (vrai), and a swipe of the card (right
+ * true, left false), as in Gender snap. Each answer shows its result
  * for a moment, then the next word. When the time runs out the round ends
  * with the answers given and the real score (#110). The round, the score
  * and Again are useMiniGame's.
@@ -88,15 +98,22 @@ function Board({ game, seconds }) {
   // was the one) and only then shows it: keys and clicks faster than React's
   // renders give one result.
   const choose = (saidTrue) => {
-    if (!answer(saidTrue === item.isCorrect, { saidTrue })) return;
+    if (!answer(saidTrue === item.isCorrect, { saidTrue })) return false;
+    swipe.reset();
     setShown({ saidTrue });
     timer.current = setTimeout(() => {
       setShown(null);
       next();
     }, RESULT_MS);
+    return true;
   };
 
   const busy = shown !== null;
+  // A sideways drag of the card (useSwipe): past the threshold it answers
+  // (right true, left false); short of it, mostly up or down, or after an
+  // answer, the card springs back and nothing is answered.
+  const swipe = useSwipe({ onSwipe: (side) => choose(side === "right"), disabled: !started || busy });
+  const { dx, dragging } = swipe;
   let bindings = {};
   if (started && !busy) {
     const sayFalse = (e) => {
@@ -115,7 +132,25 @@ function Board({ game, seconds }) {
 
   return (
     <>
-      <ExerciseCard labelledBy={started ? wordId : promptId}>
+      <ExerciseCard
+        labelledBy={started ? wordId : promptId}
+        {...swipe.handlers}
+        className={cx(
+          // A phone still scrolls the page up and down; a sideways drag is the swipe.
+          "touch-pan-y select-none",
+          started && (dragging ? "cursor-grabbing" : "cursor-grab"),
+          dragging ? "transition-none" : "transition-transform duration-200 ease-out motion-reduce:transition-none",
+        )}
+        style={dx ? { transform: `translateX(${dx}px)` } : undefined}
+      >
+        {dragging && (
+          <SwipeOverlay
+            dx={dx}
+            threshold={SWIPE_THRESHOLD}
+            left={{ value: "false", label: word(false) }}
+            right={{ value: "true", label: word(true) }}
+          />
+        )}
         {started ? (
           <>
             <GameTimer left={left} total={seconds} />
@@ -160,7 +195,13 @@ function Board({ game, seconds }) {
       {started && (
         <AnswerButtons
           label={t("miniGames.speedRound.answers")}
-          keysHint={t("miniGames.speedRound.keys")}
+          keysHint={
+            <>
+              {/* A phone has no keys: it is told about the swipe instead. */}
+              <span className="pointer-coarse:hidden">{t("miniGames.speedRound.keys")}</span>
+              <span className="hidden pointer-coarse:inline">{t("miniGames.speedRound.swipe")}</span>
+            </>
+          }
           busy={busy}
           options={[
             { key: "false", label: word(false), tone: "neutral", onChoose: () => choose(false) },

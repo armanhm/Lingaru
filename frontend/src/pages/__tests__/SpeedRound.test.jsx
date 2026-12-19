@@ -219,6 +219,114 @@ describe("SpeedRound", () => {
     expect(screen.getByText("2 of 3")).toBeInTheDocument();
   });
 
+  // A drag of the card from (100, 100) by dx and dy, released there.
+  function drag(card, dx, dy = 0) {
+    fireEvent.pointerDown(card, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(card, { clientX: 100 + dx, clientY: 100 + dy, pointerId: 1 });
+    fireEvent.pointerUp(card, { clientX: 100 + dx, clientY: 100 + dy, pointerId: 1 });
+  }
+
+  it("a swipe of the card answers: right True, left False", async () => {
+    const { container } = await start();
+    const card = screen.getByRole("region", { name: "la gare" });
+    // A phone still scrolls the page; only a sideways drag is the swipe.
+    expect(card).toHaveClass("touch-pan-y", "select-none");
+    // While dragged, the card leans toward its answer, in words.
+    fireEvent.pointerDown(card, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(card, { clientX: 200, clientY: 100, pointerId: 1 });
+    expect(card.querySelector('[data-swipe="true"]')).toHaveTextContent("True");
+    expect(card.style.transform).toBe("translateX(100px)");
+    fireEvent.pointerUp(card, { clientX: 200, clientY: 100, pointerId: 1 });
+    expect(card.querySelector("[data-swipe]")).toBeNull();
+    expect(results(container)).toHaveLength(1);
+    expect(said(container)).toBe("True");
+    expect(container.querySelector('[data-exercise-feedback="right"]')).not.toBeNull();
+    // The card springs back to show the result.
+    expect(card.style.transform).toBe("");
+    tick(500);
+    expect(card).toHaveAccessibleName("le pont");
+
+    fireEvent.pointerDown(card, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(card, { clientX: 20, clientY: 100, pointerId: 1 });
+    expect(card.querySelector('[data-swipe="false"]')).toHaveTextContent("False");
+    fireEvent.pointerUp(card, { clientX: 20, clientY: 100, pointerId: 1 });
+    expect(results(container)).toHaveLength(1);
+    expect(said(container)).toBe("False");
+    // "le pont" is not "station": False is right.
+    expect(container.querySelector('[data-exercise-feedback="right"]')).not.toBeNull();
+    expect(screen.getByText("2 of 3")).toBeInTheDocument();
+  });
+
+  it("a short drag springs back and answers nothing; so does a drag mostly up or down", async () => {
+    const { container } = await start();
+    const card = screen.getByRole("region", { name: "la gare" });
+    drag(card, 40);
+    expect(results(container)).toHaveLength(0);
+    expect(card.style.transform).toBe("");
+    drag(card, -59);
+    expect(results(container)).toHaveLength(0);
+    // Down (a page scrolled by mouse) past the threshold sideways too: not a swipe.
+    drag(card, 80, 200);
+    expect(results(container)).toHaveLength(0);
+    drag(card, 0, -300);
+    expect(results(container)).toHaveLength(0);
+    // A drag the browser takes over (the page scrolls) answers nothing either.
+    fireEvent.pointerDown(card, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(card, { clientX: 300, clientY: 100, pointerId: 1 });
+    fireEvent.pointerCancel(card, { pointerId: 1 });
+    expect(results(container)).toHaveLength(0);
+    expect(card.style.transform).toBe("");
+    expect(screen.getByText("0 of 3")).toBeInTheDocument();
+    expect(submitMiniGameScore).not.toHaveBeenCalled();
+  });
+
+  it("a swipe after an answer does nothing, and none during the count-in", async () => {
+    const { container } = open();
+    await flush();
+    const counting = screen.getByRole("region", { name: en.miniGames.speedRound.prompt });
+    drag(counting, 120);
+    expect(results(container)).toHaveLength(0);
+    tick(3000);
+    const card = screen.getByRole("region", { name: "la gare" });
+    press("ArrowLeft");
+    expect(results(container)).toHaveLength(1);
+    expect(said(container)).toBe("False");
+    // While the result shows, a swipe neither moves the card nor answers.
+    fireEvent.pointerDown(card, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(card, { clientX: 220, clientY: 100, pointerId: 1 });
+    expect(card.querySelector("[data-swipe]")).toBeNull();
+    expect(card.style.transform).toBe("");
+    fireEvent.pointerUp(card, { clientX: 220, clientY: 100, pointerId: 1 });
+    expect(results(container)).toHaveLength(1);
+    expect(said(container)).toBe("False");
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+    tick(500);
+    expect(card).toHaveAccessibleName("le pont");
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+  });
+
+  it("a key during a drag answers once and the drag then answers nothing", async () => {
+    const { container } = await start();
+    const card = screen.getByRole("region", { name: "la gare" });
+    fireEvent.pointerDown(card, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(card, { clientX: 200, clientY: 100, pointerId: 1 });
+    press("ArrowLeft");
+    expect(card.querySelector("[data-swipe]")).toBeNull();
+    fireEvent.pointerUp(card, { clientX: 200, clientY: 100, pointerId: 1 });
+    expect(results(container)).toHaveLength(1);
+    expect(said(container)).toBe("False");
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+  });
+
+  it("on a touch screen the hint names the swipe; with a mouse, the keys", async () => {
+    await start();
+    const keys = screen.getByText(en.miniGames.speedRound.keys);
+    const swipe = screen.getByText(en.miniGames.speedRound.swipe);
+    expect(keys).toHaveClass("pointer-coarse:hidden");
+    expect(swipe).toHaveClass("hidden", "pointer-coarse:inline");
+    expect(keys.parentElement).toBe(swipe.parentElement);
+  });
+
   it("an answer useMiniGame refuses shows nothing and holds nothing", async () => {
     refuse.on = true;
     const { container } = await start();

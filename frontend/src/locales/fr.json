@@ -1926,6 +1926,7 @@
       "true": "Vrai",
       "false": "Faux",
       "keys": "Touches 1 et 2, ← et →, ou F et V (T aussi)",
+      "swipe": "Glisse la carte : à droite pour vrai, à gauche pour faux",
       "itMeant": "Ça veut dire {{english}}.",
       "answerWas": "La réponse : {{answer}}"
     },

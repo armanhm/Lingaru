@@ -197,6 +197,23 @@ describe("GenderSnap", () => {
     expect(screen.getByText("la pont").closest("del")).not.toBeNull();
   });
 
+  it("a drag mostly up or down, or one the browser takes over, answers nothing", async () => {
+    const { container } = open();
+    await flush();
+    const card = screen.getByRole("region", { name: "gare" });
+    fireEvent.pointerDown(card, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(card, { clientX: 180, clientY: 300, pointerId: 1 });
+    fireEvent.pointerUp(card, { clientX: 180, clientY: 300, pointerId: 1 });
+    expect(results(container)).toHaveLength(0);
+    expect(card.style.transform).toContain("translateX(0px)");
+    fireEvent.pointerDown(card, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(card, { clientX: 250, clientY: 100, pointerId: 1 });
+    fireEvent.pointerCancel(card, { pointerId: 1 });
+    expect(results(container)).toHaveLength(0);
+    expect(card.style.transform).toContain("translateX(0px)");
+    expect(screen.getByText("0 of 5")).toBeInTheDocument();
+  });
+
   it("one answer however fast keys come", async () => {
     const { container } = open();
     await flush();

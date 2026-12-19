@@ -1,6 +1,4 @@
-import json
 import logging
-import re
 
 from django.db import transaction
 from django.db.models import Count
@@ -12,6 +10,7 @@ from rest_framework.views import APIView
 from apps.content.models import Lesson, Question, Topic, Vocabulary
 from apps.progress.models import SRSCard
 from services.llm.factory import create_llm_router
+from services.llm.json_reply import JsonReplyError, parse_json_reply
 
 from .constants import OUR_NOTES_LESSON_TITLE, OUR_NOTES_TOPIC_NAME
 from .models import Note
@@ -250,10 +249,16 @@ class NoteGenerateQuizView(APIView):
         try:
             questions_data = _parse_quiz_json(llm_response.content)
         except ValueError as exc:
-            logger.error("Quiz JSON parse failed: %s\nraw=%s", exc, llm_response.content)
+            # The reply can echo the learner's note: its length and the error type only.
+            logger.error(
+                "Quiz JSON parse failed: %s, reply of %d characters",
+                type(exc).__name__,
+                len(llm_response.content or ""),
+            )
+            # The AI answered, but not with a quiz: a bad gateway, as the dictionary says.
             return Response(
                 {"detail": "Quiz generation produced invalid output. Please retry."},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                status=status.HTTP_502_BAD_GATEWAY,
             )
 
         topic = _get_or_create_our_notes_topic()
@@ -272,10 +277,10 @@ class NoteGenerateQuizView(APIView):
                 Question.objects.create(
                     lesson=lesson,
                     type="mcq",
-                    prompt=item.get("prompt", ""),
-                    correct_answer=item.get("correct_answer", ""),
-                    wrong_answers=item.get("wrong_answers", []),
-                    explanation=item.get("explanation", ""),
+                    prompt=item["prompt"],
+                    correct_answer=item["correct_answer"],
+                    wrong_answers=_strings(item.get("wrong_answers")),
+                    explanation=_text(item.get("explanation")),
                     difficulty=1,
                     language="en",
                 )
@@ -296,25 +301,31 @@ def _is_quiz(text: str) -> bool:
 
 
 def _parse_quiz_json(raw: str) -> list[dict]:
-    """Extract a list of MCQ dicts from a raw LLM response.
+    """The MCQ objects in a model reply: a JSON array, read by parse_json_reply.
 
-    Strips ```json``` fences if present, falls back to the first [...] block.
+    Items that are not objects with a non-empty prompt and correct answer
+    (strings) are dropped. Raises ValueError (JsonReplyError) when no
+    question is left.
     """
-    text = raw.strip()
-    fence_match = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
-    if fence_match:
-        text = fence_match.group(1).strip()
+    questions = [
+        item
+        for item in parse_json_reply(raw, expect=list)
+        if isinstance(item, dict)
+        and _text(item.get("prompt"))
+        and _text(item.get("correct_answer"))
+    ]
+    if not questions:
+        raise JsonReplyError("the reply holds no quiz question")
+    return questions
 
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError:
-        array_match = re.search(r"\[.*\]", text, re.DOTALL)
-        if not array_match:
-            raise ValueError("no JSON array found in LLM output")
-        data = json.loads(array_match.group(0))
 
-    if not isinstance(data, list):
-        raise ValueError("LLM output is not a JSON array")
-    if not data:
-        raise ValueError("LLM output is an empty array")
-    return data
+def _text(value) -> str:
+    """A string field from the model, or "" (the columns take no NULL)."""
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _strings(value) -> list[str]:
+    """The wrong answers: the strings of a list, anything else gives none."""
+    if not isinstance(value, list):
+        return []
+    return [answer for answer in value if isinstance(answer, str)]

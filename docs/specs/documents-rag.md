@@ -60,9 +60,10 @@ Ordering `-uploaded_at`.
 | `content` | TextField | ≤ 2000 chars |
 | `chunk_index` | PositiveIntegerField | 0-based |
 | `page_number` | PositiveIntegerField, null | not populated |
-| `embedding` | JSONField list[float] | default `[]`; 768 floats for `text-embedding-004` |
+| `embedding` | JSONField list[float] | default `[]`; `GEMINI_EMBEDDING_DIMENSIONS` floats (768) |
+| `embedding_model` | CharField(100), blank | the `GEMINI_EMBEDDING_MODEL` that produced `embedding`. Migration `0003` labels chunks from before the field `models/text-embedding-004` (reversible). |
 
-Ordering `chunk_index`. There is no vector index and no record of which embedding model produced each vector.
+Ordering `chunk_index`. There is no vector index. Retrieval compares only chunks whose `embedding_model` is the current `GEMINI_EMBEDDING_MODEL`, and `rank_chunks` skips any vector whose length differs from the query's. `GeminiEmbedder` asks for `GEMINI_EMBEDDING_DIMENSIONS` on every call (documents and queries alike).
 
 Documents carry no `language` discriminator. Retrieval is scoped by user only.
 
@@ -104,7 +105,7 @@ In `config/settings/local.py`, `CELERY_TASK_ALWAYS_EAGER=True`, so the task runs
 | `google-genai` (`genai.Client().models.embed_content`) | embeddings |
 | `PyPDF2>=3,<4` | PDF text extraction (deprecated upstream; successor `pypdf`) |
 | Celery + Redis broker | async processing |
-| Settings | `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL` (default `models/text-embedding-004`), `RAG_TOP_K`, `RAG_MIN_SIMILARITY`, `RAG_CHUNK_SIZE`/`RAG_CHUNK_OVERLAP` (defined but unused) |
+| Settings | `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL` (default `models/gemini-embedding-2`), `GEMINI_EMBEDDING_DIMENSIONS` (default 768), `RAG_TOP_K`, `RAG_MIN_SIMILARITY`, `RAG_CHUNK_SIZE`/`RAG_CHUNK_OVERLAP` (defined but unused) |
 
 ## 8. Deviations / open questions
 
@@ -120,5 +121,5 @@ In `config/settings/local.py`, `CELERY_TASK_ALWAYS_EAGER=True`, so the task runs
 - When the Celery broker is unavailable, upload latency includes the broker connection retries before the synchronous fallback runs.
 - The upload response reflects the pre-processing state even when processing ran synchronously.
 - The document list (`annotate(Count)`) does not apply `Meta.ordering` (Django drops model ordering in GROUP BY queries), so its order is unspecified.
-- `services/rag/tests/test_embedder.py` targets the legacy `google.generativeai` API and fails against the current `genai.Client` implementation. It is not run in CI because `pytest.ini` has `testpaths = apps`.
-- The embedding model is not recorded per chunk, so changing `GEMINI_EMBEDDING_MODEL` requires re-embedding everything. The default model should be checked against Google's deprecation schedule.
+- Google retired `models/text-embedding-004` on 2026-01-14. The default is now `models/gemini-embedding-2` at 768 dimensions. Chunks from the retired model are labelled with its name and skipped by retrieval: vectors from two models are not comparable. Changing `GEMINI_EMBEDDING_MODEL` or `GEMINI_EMBEDDING_DIMENSIONS` again also leaves older chunks unsearchable until they are re-embedded.
+- Re-embedding old documents: `python manage.py reembed_documents` re-processes every document that has a chunk from another model or with a blank `embedding_model` (`--dry-run` counts only, `--limit N`, `--user <id>`). It runs synchronously, one document at a time, through `process_document` and the same `GeminiEmbedder` (batches of 100), so it stays within the free-tier embedding quota; a failing document is skipped and its id listed at the end. `process_document` replaces a document's chunks in one transaction after the new embeddings succeed, so a failed run keeps the old chunks and the document stays searchable (`processed` stays true while it has chunks; `processing_error` records the failure). The empty-text and no-chunks outcomes do not delete old chunks either: a bad extraction must not wipe working search.

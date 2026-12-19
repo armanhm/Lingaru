@@ -13,6 +13,7 @@ This is the story of Lingaru, a French and English learning app, from its first 
 - One entry per milestone, added when a project or a batch of work merges. A small fix does not get an entry; it belongs to the chapter it finishes.
 - Screenshots for a new chapter go in `docs/evolution/<year>-<month>/`, taken headless from the UI kit build (`npm run kit:build`), at 1280 by 800, by day and at night.
 - Lessons are short and concrete: what happened, and what we do differently now. Each one points to the pull request, spec or review it comes from.
+- Incidents and decisions get a short story of their own: what we noticed, how we checked it, what we chose and why (for example a retired AI model, chapter 14).
 - The house rules apply here too: no em-dashes, no emoji, made-up names in examples.
 
 ## Chapters
@@ -30,7 +31,9 @@ This is the story of Lingaru, a French and English learning app, from its first 
 11. [The sky](#11-the-sky)
 12. [Page patterns](#12-page-patterns)
 13. [The four place projects](#13-the-four-place-projects)
-14. [Where things stand](#where-things-stand)
+14. [Side quests: paying down the debt](#14-side-quests-paying-down-the-debt)
+15. [v3.0.0: the third release](#15-v300-the-third-release)
+16. [Where things stand](#where-things-stand)
 
 ---
 
@@ -327,16 +330,78 @@ This is the story of Lingaru, a French and English learning app, from its first 
 - **Test-first fixes found real bugs.** Writing the failing test first turned up a reply landing in the wrong chat (#237), a note edit lost while a save was in flight (#240), and Conjugation recording a double press twice (#238).
 - **One shared kit scaffold across parallel branches.** The four branches used the same "Places" group and one line per place to join their frames, so merging them meant keeping one copy and adding a line (#237, #239, #240).
 
+## 14. Side quests: paying down the debt
+
+**Dates:** 18 to 19 December 2026, alongside Practice 2.
+
+**How the work ran.** The owner asked for one main thread (Practice 2) and, beside it, two to four "side quests": open issues, each built by its own agent on its own branch, reviewed by a second agent, fixed, and merged once review and CI were green. Each batch starts with a triage pass: the November issues were checked against the code, and each got a current checklist comment (none of the fifteen checked was fully done, so none was closed). When the running load drops, the next issue that touches none of the running work is pulled in.
+
+**For a learner.**
+
+- **The right language everywhere.** Quizzes, the random quiz, lessons, topic progress, mistakes, the grammar hub's recommendation, dictation and the bot's /quiz, /word, /dictation and /news only pick content in the language you learn (#246). Speech goes the same way: pronunciation, voice chat on the web and in the bot, and exam listening speak and listen in the content's language, else yours (#249).
+- **Staying signed in.** A network blip at start-up no longer signs you out: a calm notice offers Retry and retries by itself when you are back online. After signing in you land on the page you asked for, even after a week away, and you stay signed in while you use the app daily. Logging out clears your session data, and a different person signing in on the same tab never sees yours (#247).
+- **Faster first visit.** The first download is about 17% smaller (807 kB to 670 kB raw): the markdown library loads only on pages that show formatted text, and libraries are cached apart from the app so an update does not make you download them again (#248).
+- **Agent runs show their cards and tables,** as the Assistant does (#245).
+
+**For a developer.** One grading module and one SM-2 scheduler in `apps/core` replace the copies (#241); a 300,000-case old-against-new comparison showed identical grades and schedules. Twelve N+1 hot spots fixed with query-count tests, and `order_by("?")` replaced by `apps/core/sampling.py` (#244). Dead code, two never-written columns and 31 copied test fixtures removed; one user factory (#243). Language scoping with migrations for grammar slugs per language and exam sessions with a language (#246). A token refresh that keeps the rotated refresh token, runs once for parallel requests, and never retries a request after the session changed (#247). Vendor chunks, lazy markdown, gzip and year-long caching of hashed assets, and an `nginx -t` step in the image build (#248). A guard test that fails when a speech call hard-codes its language, and no language defaults left in the speech services (#249).
+
+**Pull requests:** #241 (#98), #242 (this log), #243 (#117), #244 (#94), #245 (#119), #246 (#90), #247 (#110), #248 (#81), #249 (#80).
+
+**Stories worth keeping**
+
+- **A retired AI model.** Reviewing the AI pool follow-ups (#218, #85), the reviewer noted that Google had announced the retirement of `text-embedding-004`, the model that embeds uploaded documents for search. We checked rather than guessed: Google's deprecation page gave a shutdown date of 14 January 2026, so document search had been failing for months without anyone noticing; the API's model list for our key showed only `gemini-embedding-001` and `gemini-embedding-2`; one call with the single word "bonjour" confirmed that both accept our task types and a 768-dimension size. The live database held no documents, so the switch would lose nothing. We chose `gemini-embedding-2` (Google's recommended replacement) at 768 dimensions for both documents and queries, recorded the model on every chunk so vectors of different models are never compared, and labelled old chunks with the retired model. Lesson: a dependency can die silently; record which model made stored data, and check provider lifecycles when touching AI code.
+- **Logs that held learner text.** The house rule says never log learner text, yet three reviews found it: the start of spoken text in the speech service, a learner's chat query in the RAG context, a document title, and raw model replies in two error paths. All now log only a length, a language or an error type, each with a test that fails if the text comes back. Lesson: a rule needs a test, not only a line in a document.
+- **A sign-out bug hiding in old code.** Reviewing the sign-in fix, the reviewer saw that the app threw away the new refresh token the server sends on each refresh, so even a daily learner was signed out a week after their last password sign-in. It sat next to the lines being changed, so it was fixed in the same pull request (#247).
+- **Honest numbers.** The first version of the speed work claimed "the entry file is 53% smaller". The reviewer added up everything a first visit downloads and found the total had not changed (807 kB before, 819 kB after). Rather than reword the claim, the markdown library was made to load on demand, which made the real saving 17% (#248). Lesson: measure what the learner downloads, not one file.
+- **Tests that could not fail.** Before Practice 2's first task, a pre-flight check of its plan found 21 issues, among them "leaving the game changes nothing" tests that would pass even if the code were broken (React 19 no longer warns about state set after unmount) and a test file the runner never collected. In the speech fix, the new guard test missed the bot's wrapped calls, which was exactly one of the bugs being fixed. Lesson: for every rule, break the code on purpose once and watch its test fail.
+- **Two parallel branches, one file.** The audio fix (#249) and the AI pool fix both rewrote the same log lines. The reviewer resolved the merge in a scratch copy first and wrote down which side to take where, so the real merge was mechanical.
+
+### The second batch
+
+**Dates:** 19 December 2026, the same day, while Practice 2 built its games.
+
+**For a learner.**
+
+- **Each mistake keeps its language** (#257), and the report and the tutor's memory count only your language (#254). After a switch from French to English, your old French corrections stay out of your English list.
+- **The weekly trend** runs over your last seven days in your own timezone, so the total matches the bars (#255).
+- **Document search works again** on the replacement embedding model (#253), and older documents can be processed again (#258).
+- **Read aloud** makes one clip per phrase, explains text that is too long, and stops retrying the better voice on every tap once its free quota is spent (#260). An @mention before an accented letter no longer eats your French, and read aloud no longer drops punctuation that starts a piece (#252). A quiz in My Notes no longer fails on a malformed AI reply (#259).
+
+**For a developer.** Composite indexes and persistent connections (#250). Frontend tests for mentions, the quiz enhancer and the read-aloud splitter (#252). Shared AI clients, a shared local file cache and the new embedding model (#253). Language scoping follow-ups (#254). The trend report as a service in six queries instead of thirteen (#255). A `db_sync_to_async` helper for the bot, with a source scan that fails on a bare `sync_to_async` (#256). A language field on mistakes (#257). `reembed_documents` (#258). One JSON reply reader and native JSON mode (#259). A race-safe audio cache and four nightly prunes (#260).
+
+**Pull requests:** #250 (#93), #251 (this log), #252 (#83), #253 (#218, #85), #254 (follow-ups to #90), #255 (#92), #256, #257, #258, #259 (#86), #260 (#89, #95).
+
+**Stories worth keeping**
+
+- **A rule only a real call could find.** The JSON reply work (#86) sent every structured AI request in "JSON mode". Its tests used fake providers, so they all passed. Before merging, we made a handful of tiny real calls: Gemini accepted JSON mode, but Groq answered 400 unless a message contains the word "json". Every current prompt did say "JSON", so nothing was broken yet; the provider now asks for JSON mode only when a message says the word, so a future prompt cannot turn every Groq call into an error. Lesson: fakes test our code, not the provider's rules; check a new provider feature with one real call.
+- **A parser that slowed down with the size of the reply.** The same reviewer measured the new reader on odd replies full of brackets: 100 KB took a second, 1 MB took two minutes, because each failed attempt counted lines from the start. Decoding each candidate on its own slice made 1 MB take 2 milliseconds. Lesson: give a reviewer a size to try, not only the shapes.
+- **A test that changed production settings.** The connection settings test (#93) passed locally and failed only in CI on PostgreSQL: the test settings changed the shared settings dictionary in place, so the production value read 0. The test settings now take their own copy. A teardown warning in the same log turned out to appear on main too, so it was left alone after checking.
+- **Bot tests that leaked into other tests.** Four reviews in a row saw assistant tests fail when the bot tests ran first. The cause: the bot writes through a worker thread with its own database connection, so its rows were committed outside the test's transaction and survived the rollback. Five test classes now use transactional tests (#256). Lesson: a failure that depends on test order is a real bug, even if the usual order is green.
+- **A week that did not add up.** The trend report's bars were the learner's local days, but its total was a rolling seven times twenty-four hours, so the bars did not sum to the headline number. The builder had also assumed users have no timezone; the field exists, and the controller checked before the review. The week now starts at local midnight six days ago (#255).
+- **One learner's input, everyone's voice.** To spare the free quota, the audio fix stops asking the better voice for an hour after it fails. An automated security check pointed out that this pause is shared by everyone, so a request that fails because of its own text (a safety block) would switch every learner to the backup voice. The pause now starts only on provider-side errors: quota, timeouts and server errors (#260).
+
+---
+
+## 15. v3.0.0: the third release
+
+**Date:** 19 December 2026, seven months after v2.0.0.
+
+The owner asked for a release once a good batch of features had merged, so that months do not pass without one. v3.0.0 gathers everything since May: the core learning engine and the morning session (chapter 8), the AI pool (chapter 9), asking, the TCF report, writing and speaking (chapter 10), the sky and the page patterns (chapters 11 and 12), the four place projects (chapter 13) and both batches of side quests (chapter 14). Practice 2, which moves the mini-games and exam prep onto the calm pages, was half built on its branch and waits for the owner's look on a local preview, so it goes into the next release; the notes say so.
+
+The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for a learner first, with a section on migrations and the steps to run after them.
+
+**Lesson.** Release notes are easier when the evolution log is kept as the work happens: most of v3.0.0's notes came from these chapters and the pull request descriptions.
+
 ---
 
 ## Where things stand
 
-**Mid-December 2026.** About 1,000 commits since 4 April 2026, 707 of them since v2.0.0, and 111 merged pull requests since v2.0.0 (31 of them dependency updates). The front end, which had no unit tests in November, ran 1,388 after the last merge (#240); the backend suite passed 1,787 at the sky foundation (#229). The last release was v2.0.0 in May; the notes for the next one are drafted in [`releases/v3.0.0.md`](releases/v3.0.0.md).
+**19 December 2026, at v3.0.0.** About 880 commits since v2.0.0 and 132 merged pull requests since then, counting this release's notes (31 of them dependency updates). The front end, which had no unit tests in November, runs 1,466; the backend suite runs 2,723. The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md).
 
 **Next**
 
-- **Practice 2:** the six mini-games, the mini-games hub, exam prep, an exam section and an exam exercise, the last pages still on the old sheet (place projects spec, section 3). With it, the chat composer's send button moves to `aria-disabled` across the pattern (#237, later work).
-- **Side quests on open issues,** alongside the main work, so technical debt does not grow: the Phase 1 cooldown issues (#78 to #119), the AI pool follow-ups (#218), the Cahier follow-ups (#202), and the Phase 2 ideas still open (tool calling in the assistant #122, streamed replies #124, account deletion and data export #125, memory of past conversations #126, adapting the tutor's level #127, reopenable sessions #128, an English trivia bank #129).
+- **Practice 2:** the six mini-games, the mini-games hub, exam prep, an exam section and an exam exercise, the last pages still on the old sheet (place projects spec, section 3). Tasks 1 to 7 are built and reviewed on its branch (the shared game kit, the hub and all six games); the exam pages, a final sweep, the whole-branch review and the owner's look on a local preview remain. With it, the chat composer's send button moves to `aria-disabled` across the pattern (#237, later work).
+- **Side quests on open issues,** alongside the main work, so technical debt does not grow (chapter 14). None in flight at the release. Follow-ups found on the way: audio compression (#89) and a disk alert (#95) need a decision; audio files with no row are never pruned; a Groq JSON-mode rejection gives back tokens it spent; the Listening challenge shows nothing when a clip fails. On the live app at release, the better voice answered a first request with a client error and the backup voice played; whether that kind of error should also start the pause needs a look. Still open: the rest of the Phase 1 cooldown issues, the Cahier follow-ups (#202), and the Phase 2 ideas still open (tool calling in the assistant #122, streamed replies #124, account deletion and data export #125, memory of past conversations #126, adapting the tutor's level #127, reopenable sessions #128, an English trivia bank #129).
 
 **Parked ideas**
 

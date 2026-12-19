@@ -19,10 +19,14 @@ def retrieve_context_for_query(user_id: int, query: str) -> str | None:
     Returns:
         Formatted context string, or None if no relevant chunks found.
     """
-    # Check if user has any processed documents with chunks
+    embedding_model = settings.GEMINI_EMBEDDING_MODEL
+
+    # Processed chunks with vectors from the current model only: a vector
+    # from another model (or the retired one) cannot be compared.
     user_chunks = DocumentChunk.objects.filter(
         document__user_id=user_id,
         document__processed=True,
+        embedding_model=embedding_model,
     ).exclude(embedding=[])
 
     if not user_chunks.exists():
@@ -30,14 +34,7 @@ def retrieve_context_for_query(user_id: int, query: str) -> str | None:
 
     # Generate query embedding
     try:
-        embedder = GeminiEmbedder(
-            api_key=settings.GEMINI_API_KEY,
-            model=getattr(
-                settings,
-                "GEMINI_EMBEDDING_MODEL",
-                "models/text-embedding-004",
-            ),
-        )
+        embedder = GeminiEmbedder(api_key=settings.GEMINI_API_KEY, model=embedding_model)
         query_embedding = embedder.embed_query(query)
     except Exception as exc:
         logger.error("Failed to embed query for RAG: %s", exc)
@@ -67,10 +64,6 @@ def retrieve_context_for_query(user_id: int, query: str) -> str | None:
         context_parts.append(f'[Excerpt {i} from "{source}"]:\n{chunk["content"]}')
 
     context = "\n\n".join(context_parts)
-    logger.info(
-        "Retrieved %d RAG chunks for user %d (query: %.50s...)",
-        len(ranked),
-        user_id,
-        query,
-    )
+    # Never the query itself: it is the learner's chat message.
+    logger.info("Retrieved %d RAG chunks for user %d", len(ranked), user_id)
     return context

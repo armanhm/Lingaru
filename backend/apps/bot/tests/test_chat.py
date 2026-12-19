@@ -35,7 +35,10 @@ def make_context():
     return context
 
 
-@pytest.mark.django_db
+# Async handler tests reach the ORM through db_sync_to_async, on a thread that is not
+# the test's own, so their writes escape a rolled-back test transaction and leak into
+# later tests (apps/assistant failed after apps/bot). transaction=True flushes instead.
+@pytest.mark.django_db(transaction=True)
 class TestChatStart:
     @pytest.mark.asyncio
     async def test_chat_start_sends_welcome(self):
@@ -51,7 +54,7 @@ class TestChatStart:
         assert "conversation_id" in context.user_data
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(transaction=True)
 class TestChatMessage:
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.chat.create_llm_router")
@@ -97,7 +100,7 @@ class TestChatMessage:
         assert "sorry" in call_text.lower() or "unavailable" in call_text.lower()
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(transaction=True)
 class TestChatEnd:
     @pytest.mark.asyncio
     async def test_chat_end_cleans_up(self):
@@ -114,6 +117,7 @@ class TestChatEnd:
         assert "conversation_id" not in context.user_data
 
 
+@pytest.mark.django_db  # db_worker functions check the thread's connections
 class TestChatPool:
     @patch("apps.bot.handlers.chat.create_llm_router")
     def test_bot_chat_asks_for_chat_live(self, mock_factory):

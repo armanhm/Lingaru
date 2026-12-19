@@ -128,6 +128,38 @@ describe("AgentRun on the Chat pattern", () => {
     expect(document.body.textContent).not.toContain(String.fromCodePoint(0x2014));
   });
 
+  it("renders a reply's blocks under the tutor bubble, live and in a resumed session", async () => {
+    const user = userEvent.setup();
+    const blocks = [{ type: "vocab_card", french: "la boulangerie", english: "the bakery" }];
+    assistant.sendChatMessage.mockResolvedValue({
+      data: { reply: "Voici un mot.", conversation_id: 3, provider: "fake", blocks },
+    });
+    assistant.getConversation.mockImplementation(async (id) => ({
+      data: {
+        id,
+        messages: [
+          { id: 1, role: "user", content: "Un mot ?", blocks: [{ type: "vocab_card", french: "nope", english: "nope" }] },
+          { id: 2, role: "assistant", content: "Voici un autre mot.", blocks: [{ type: "vocab_card", french: "le fromage", english: "the cheese" }] },
+        ],
+      },
+    }));
+    renderPage();
+    await title();
+    await user.click(within(log()).getByRole("button", { name: STARTER }));
+    const word = await within(log()).findByText("la boulangerie");
+    expect(within(log()).getByText("the bakery")).toBeInTheDocument();
+    const bubble = within(log()).getByText("Voici un mot.").closest("[data-bubble]");
+    expect(bubble).toHaveAttribute("data-bubble", "tutor");
+    expect(bubble.parentElement).toContainElement(word);
+
+    await user.click(screen.getByRole("button", { name: `${en.agentRun.sessions} 2` }));
+    const drawer = screen.getByRole("dialog", { name: en.agentRun.sessionsTitle });
+    await user.click(within(drawer).getAllByRole("button").find((b) => b.textContent.includes("Au marché")));
+    expect(await within(log()).findByText("le fromage")).toBeInTheDocument();
+    // Only the tutor's messages carry blocks.
+    expect(within(log()).queryByText("nope")).toBeNull();
+  });
+
   it("Enter sends and Shift+Enter keeps a new line", async () => {
     const user = userEvent.setup();
     renderPage();

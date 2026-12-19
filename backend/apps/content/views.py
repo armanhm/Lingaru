@@ -101,7 +101,7 @@ class LessonVideoView(APIView):
 
     def get(self, request, pk):
         try:
-            lesson = Lesson.objects.get(pk=pk)
+            lesson = Lesson.objects.get(pk=pk, language=request.user.target_language)
         except Lesson.DoesNotExist:
             return Response({"detail": "Lesson not found."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -127,6 +127,8 @@ class LessonVideoView(APIView):
                 {"detail": "youtube_url is required."}, status=status.HTTP_400_BAD_REQUEST
             )
 
+        # Not scoped to the staff member's own target_language: staff manage the
+        # lessons of both languages. The video takes the language of its lesson.
         try:
             lesson = Lesson.objects.get(pk=pk)
         except Lesson.DoesNotExist:
@@ -137,6 +139,7 @@ class LessonVideoView(APIView):
             lesson=lesson,
             defaults={
                 "youtube_url": youtube_url,
+                "language": lesson.language,
                 "status": "pending",
                 "error_message": "",
                 "youtube_id": "",

@@ -192,10 +192,34 @@ Celery Beat schedule (`CELERY_BEAT_SCHEDULE` in `base.py`):
 | `generate-daily-discover-feed` | `discover.generate_daily_feed` | every 86400s |
 | `fetch-real-news-morning` | `discover.fetch_real_news_pipeline` (`max_total=10`) | 07:00 UTC |
 | `fetch-real-news-evening` | `discover.fetch_real_news_pipeline` (`max_total=10`) | 19:00 UTC |
+| `aipool-delete-old-calls`, `core-delete-old-followups` | `aipool.delete_old_calls`, `core.delete_old_followups` | 04:30, 04:40 UTC |
+| `discover-prune-old-cards`, `memory-prune-extraction-logs`, `media-prune-pronunciation-audio`, `media-prune-tts-cache` | the retention prunes (see [Retention](#retention)) | 04:50, 04:55, 05:00, 05:05 UTC |
 
 `core.build_due_sessions` builds the nightly Today session for each active learner of French whose local time is 03:00 to 05:59 (a learner's session day starts at 03:00 local). Only one run goes at a time (a 55 minute cache lock), and a failure for one learner never stops the others. It needs `celery-beat` and `celery` running. If they are down, learners still get a saved-question session on their first visit of the session day, but no AI-written one. The AI budget is 30 calls per UTC night. The weather part needs outbound HTTPS from the host to `api.open-meteo.com` and `geocoding-api.open-meteo.com`; without it sessions are built with no weather. No extra key is needed for Open-Meteo, and the AI keys are only needed for AI-written questions. To check a learner by hand: `docker compose exec django python manage.py build_sessions --user USERNAME` (add `--no-ai` for saved questions only). It prints the status and the step log.
 
 On-demand tasks: `documents.process_document` (RAG ingestion after upload), `exam_prep.grade_response` (EE/EO grading; the frontend polls `/api/exam-prep/responses/<id>/grading/`), `content.process_video_lesson`. Beat keeps its schedule state in `celerybeat-schedule` inside the container's working directory.
+
+### Retention
+
+Tables and media that grow with use are pruned nightly by Celery beat (issue #95). Each prune is idempotent (a second run finds nothing), deletes in batches of `RETENTION_BATCH_SIZE` (500), logs only counts, and is off when its days setting is `0`. All periods are env variables (see [Configuration and Settings](Configuration-and-Settings.md#environment-variables)).
+
+| What | Kept for (default) | Deleted | Never deleted |
+|---|---|---|---|
+| Discover cards (`discover_cards`) | 30 days after the card expired (`RETENTION_DISCOVER_CARD_DAYS`) | The card and its view history | Cards with no expiry, cards a daily session points at, news a learner opened |
+| Memory extraction logs (`memory_extraction_log`) | 30 days (`RETENTION_MEMORY_LOG_DAYS`) | Misses, and logs whose note was deleted | The log of a note that still exists (why it was saved) |
+| Pronunciation recordings (`media/pronunciation/`) | 30 days (`RETENTION_PRONUNCIATION_AUDIO_DAYS`) | The audio file; the attempt's `audio_file` is emptied first | The attempt, its transcription, score and feedback |
+| TTS cache (`media_audio_clips`, `media/audio/`) | 90 days since last played (`RETENTION_TTS_UNUSED_DAYS`) | The clip row, then its file unless another clip uses it, then any clip made from that file while it was being deleted | Nothing else: a pruned phrase is synthesised again on its next play |
+
+Rows change before files are deleted, so a prune never leaves a row pointing at a missing file. Also pruned elsewhere: AI call records after 30 days (`aipool.delete_old_calls`) and follow-ups (`core.delete_old_followups`).
+
+Run the prunes by hand, for example before a backup or to see what the next night will do:
+
+```bash
+docker compose exec django python manage.py prune_retention --dry-run      # counts only
+docker compose exec django python manage.py prune_retention --only tts_cache
+```
+
+Not covered: image-query uploads (`media/image_queries/`) and uploaded documents (`media/documents/`) are kept, and there is no disk-usage alert.
 
 ### Seeding content
 
@@ -240,7 +264,7 @@ After every content seed, rebuild the core map: `docker compose exec django pyth
 | News or Discover not refreshing | `docker compose logs celery-beat celery` | Restart both; run `python manage.py fetch_news` by hand |
 | Bot silent | `docker compose logs bot` | Check `TELEGRAM_BOT_TOKEN`. Only one process may poll a token, so stop any local bot using the same token. `docker compose restart bot` |
 | New user cannot log in | Django admin, Users list (inactive first) | Select the user, then "Approve selected accounts" |
-| Disk filling up | `docker system df`; `du -sh` on the volumes; `~/backups` | Prune old images (`docker image prune`); TTS audio in `media/audio/` grows with use; container logs are not rotated by compose |
+| Disk filling up | `docker system df`; `du -sh` on the volumes; `~/backups` | Prune old images (`docker image prune`); `python manage.py prune_retention --dry-run` shows what the nightly prunes will free, and lower `RETENTION_*_DAYS` frees more (see [Retention](#retention)); container logs are not rotated by compose |
 | Need to restore data | See [Restore](#restore) | Stop writers first |
 
 ## Working on it
@@ -253,6 +277,7 @@ After every content seed, rebuild the core map: `docker compose exec django pyth
 ## Known gaps
 
 - Only `bot` has a restart policy; other services stay down after a crash or host reboot.
+- No disk-usage alert. The retention prunes bound the TTS cache, pronunciation recordings, Discover cards and memory logs, but image-query uploads and documents still grow.
 - Backups are Postgres-only and stored on the same host; there is no off-host copy, no media backup and no scheduled restore test.
 - Rollback does not reverse database migrations, and no backup is taken automatically before a deploy.
 - Migrations run both at `django` container start and in a separate deploy step; workers start with new code before migrations finish.

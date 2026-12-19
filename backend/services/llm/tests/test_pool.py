@@ -102,7 +102,7 @@ class Fake:
             output_tokens=5,
         )
 
-    def generate(self, messages, system_prompt, *, timeout=None):
+    def generate(self, messages, system_prompt, *, timeout=None, json=False):
         return self._play("text", messages, system_prompt, timeout)
 
     def generate_with_image(
@@ -580,3 +580,49 @@ def test_build_provider():
     assert isinstance(gemma, GeminiProvider)
     assert gemma.model == "gemma-4-31b-it"
     client.assert_called_once_with(api_key="fake-g")
+
+
+def test_bad_request_gives_back_its_reservation():
+    fakes = Fakes(**{FLASH_LITE: [RequestRejected("400")]})
+    assert make_pool(fakes).generate(USER, "Tutor.").model == FLASH_LITE_2
+    usage = quota.usage(spec(FLASH_LITE), NOW)
+    assert (usage["day_requests"], usage["minute_requests"], usage["minute_tokens"]) == (0, 0, 0)
+
+
+def test_server_error_keeps_its_reservation():
+    fakes = Fakes(**{FLASH_LITE: [ProviderFailed("500")]})
+    assert make_pool(fakes).generate(USER, "Tutor.").model == FLASH_LITE_2
+    assert quota.usage(spec(FLASH_LITE), NOW)["day_requests"] == 1
+
+
+def test_a_cache_outage_still_answers(monkeypatch):
+    monkeypatch.setattr(quota, "_cache_down", False)
+    from redis.exceptions import ConnectionError as RedisConnectionError
+
+    class Broken:
+        def __getattr__(self, name):
+            def fail(*args, **kwargs):
+                raise RedisConnectionError("cache down")
+
+            return fail
+
+    fakes = Fakes()
+    with patch.object(quota, "cache", Broken()):
+        assert make_pool(fakes).generate(USER, "Tutor.").model == FLASH_LITE
+    assert outcomes() == [(FLASH_LITE, "answered")]
+
+
+def test_provider_clients_are_reused_across_requests(settings):
+    """Each request builds a new pool; the SDK clients behind it are shared (#85)."""
+    with patch("services.llm.gemini.genai.Client") as client:
+        first = create_llm_router("chat")._provider(spec(FLASH_LITE))
+        second = create_llm_router("vision")._provider(spec(FLASH_LITE))
+        assert first is second
+        assert client.call_count == 1
+        groq = create_llm_router("chat")._provider(spec(GROQ))
+        assert groq is create_llm_router("tools")._provider(spec(GROQ))
+
+        settings.GEMINI_API_KEY = "fake-g2"  # a new key gets a new client
+        third = create_llm_router("chat")._provider(spec(FLASH_LITE))
+        assert third is not first
+        assert third.api_key == "fake-g2"

@@ -35,7 +35,7 @@ flowchart LR
 |--------|---------|----|-------|--------|-------------------|
 | `base.py` | (imported by all) | PostgreSQL from `DB_*` | Redis (`REDIS_URL`) | Redis broker/backend | Everything shared |
 | `dev.py` | `docker-compose.dev.yml` | PostgreSQL | Redis | Real worker | `DEBUG=True`, `CORS_ALLOW_ALL_ORIGINS=True` |
-| `local.py` | Running without Docker (`export DJANGO_SETTINGS_MODULE=config.settings.local`) | SQLite `backend/db.sqlite3` | LocMem | `CELERY_TASK_ALWAYS_EAGER=True`, `CELERY_TASK_EAGER_PROPAGATES=True` (tasks run inline) | `DEBUG=True`, all CORS origins, JWT access 7 d / refresh 30 d |
+| `local.py` | Running without Docker (`export DJANGO_SETTINGS_MODULE=config.settings.local`) | SQLite `backend/db.sqlite3` | File cache in `backend/.cache/django`, shared by the web app and the bot (`LOCAL_CACHE`) | `CELERY_TASK_ALWAYS_EAGER=True`, `CELERY_TASK_EAGER_PROPAGATES=True` (tasks run inline) | `DEBUG=True`, all CORS origins, JWT access 7 d / refresh 30 d |
 | `prod.py` | `docker-compose.yml` (django, celery, celery-beat, bot) | PostgreSQL | Redis | Real worker | `DEBUG=False`, CSRF trusted origins, cookie flags, proxy headers, optional Sentry |
 | `test.py` | `pytest.ini`, CI | SQLite in-memory | LocMem | (base: Redis; tests mock `.delay`) | `DEBUG=True`, MD5 password hasher |
 
@@ -100,6 +100,7 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `DB_USER` | `base.py`, compose `postgres` | `lingaru` | PostgreSQL user. |
 | `DB_PASSWORD` | `base.py`, compose `postgres` | `lingaru` | PostgreSQL password. |
 | `DB_HOST` | `base.py` | `localhost` | `postgres` inside Compose. |
+| `DB_CONN_MAX_AGE` | `base.py` | `60` | Seconds a PostgreSQL connection stays open between requests; `0` closes it after each request. `CONN_HEALTH_CHECKS` is on, so a dead connection is replaced before reuse. Not used by the local SQLite or test settings. |
 | `DB_PORT` | `base.py` | `5432` | The dev override publishes Postgres on host port 5433. |
 | `CORS_ALLOWED_ORIGINS` | `base.py` | `http://localhost:5173,http://localhost:3000` | Comma-separated. Ignored when `CORS_ALLOW_ALL_ORIGINS=True` (dev/local). |
 | `REDIS_URL` | `base.py` | `redis://localhost:6379/0` | Cache backend; default for the Celery URLs. |
@@ -108,7 +109,18 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `TELEGRAM_BOT_TOKEN` | `base.py` -> `apps/bot/bot.py` | empty | Required for the `bot` service; `run_bot` exits with an error if empty. |
 | `GEMINI_API_KEY` | `base.py` | empty | Enables the Gemini models in the AI pool, embeddings. |
 | `GEMINI_MODEL` | `base.py` | `gemini-3.1-flash-lite` | Renames the API model name of the `gemini-3.1-flash-lite` pool model. |
-| `GEMINI_EMBEDDING_MODEL` | `base.py` | `models/text-embedding-004` | RAG embeddings. |
+| `GEMINI_EMBEDDING_MODEL` | `base.py` | `models/gemini-embedding-2` | RAG embeddings. Changing it leaves older chunks unsearchable until re-embedded. |
+| `GEMINI_EMBEDDING_DIMENSIONS` | `base.py` | `768` | Vector size asked on every embed call. |
+| `GEMINI_TTS_MODEL` | `base.py` | `gemini-2.5-flash-preview-tts` | Gemini text-to-speech model (a preview name). |
+| `TTS_MAX_CHARS` | `base.py` | `1000` | Longest text (without markdown) one TTS clip reads. `POST /api/media/tts/` answers 400 above it; voice chat speaks the sentences that fit. The frontend splits long text into 1000-character requests (`frontend/src/lib/splitForTts.js`), so keep it at 1000 or more. See [Audio, TTS and STT](Audio-TTS-STT.md). |
+| `TTS_GEMINI_COOLDOWN_SECONDS` | `base.py` | `3600` | After a provider-side Gemini TTS failure (quota or rate limit (429, `RESOURCE_EXHAUSTED`), a 5xx, a timeout or a connection error) the service skips Gemini this long and serves a cached clip of either voice (Gemini first) and makes new ones with gTTS. Other errors fall back to gTTS for that request only. `0` turns it off. |
+| `RETENTION_BATCH_SIZE` | `base.py` | `500` | Rows per batch in the retention prunes. |
+| `RETENTION_DISCOVER_CARD_DAYS` | `base.py` | `30` | Days after its expiry a Discover card is deleted. `0` turns the prune off (same for every `RETENTION_*_DAYS`). See [Retention](Deployment-and-Operations.md#retention). |
+| `RETENTION_MEMORY_LOG_DAYS` | `base.py` | `30` | Days a memory extraction log is kept, unless it records a note that still exists. |
+| `RETENTION_PRONUNCIATION_AUDIO_DAYS` | `base.py` | `30` | Days a pronunciation recording is kept. The attempt and its score stay. |
+| `RETENTION_TTS_UNUSED_DAYS` | `base.py` | `90` | Days a TTS clip may go unplayed before it and its file are deleted. |
+| `LOCAL_CACHE` | `local.py` | `file` | Local cache: `file` (shared by the web app and the bot), `redis` (`REDIS_URL`, atomic) or `memory` (per process). |
+| `LOCAL_CACHE_DIR` | `local.py` | `backend/.cache/django` | Directory of the local file cache. The web app and the bot must share it (same checkout or same value). Clear it with `rm -r backend/.cache/django`, for example after fixing a refused API key: AI pool parks survive a restart. |
 | `GROQ_API_KEY` | `base.py` | empty | Enables `groq-gpt-oss-120b` in the AI pool, and Whisper STT. |
 | `GROQ_MODEL` | `base.py` | `openai/gpt-oss-120b` | Model name of `groq-gpt-oss-120b`. |
 | `OPENROUTER_API_KEY` | `base.py` | empty | Key for an OpenRouter entry in the AI pool. |
@@ -138,16 +150,27 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `assistant.check_chat_message` | `apps/assistant/tasks.py` | A typed Assistant message that qualifies for a check, once saved. See [AI Assistant](AI-Assistant.md#corrections-in-the-chat). |
 | `discover.generate_daily_feed` | `apps/discover/tasks.py` | Beat |
 | `discover.fetch_real_news_pipeline` | `apps/discover/tasks.py` | Beat |
+| `discover.prune_old_cards` | `apps/discover/tasks.py` | Beat (retention) |
+| `memory.prune_extraction_logs` | `apps/memory/tasks.py` | Beat (retention) |
+| `media.prune_pronunciation_audio` | `apps/media/tasks.py` | Beat (retention) |
+| `media.prune_tts_cache` | `apps/media/tasks.py` | Beat (retention) |
 
 ### Beat schedule (`CELERY_BEAT_SCHEDULE` in `base.py`)
 
 | Entry | Task | Schedule | Args |
 |-------|------|----------|------|
+| `core-build-due-sessions` | `core.build_due_sessions` | `crontab(minute=5)` (hourly) | none |
+| `aipool-delete-old-calls` | `aipool.delete_old_calls` | `crontab(hour=4, minute=30)` UTC | none |
+| `core-delete-old-followups` | `core.delete_old_followups` | `crontab(hour=4, minute=40)` UTC | none |
+| `discover-prune-old-cards` | `discover.prune_old_cards` | `crontab(hour=4, minute=50)` UTC | none |
+| `memory-prune-extraction-logs` | `memory.prune_extraction_logs` | `crontab(hour=4, minute=55)` UTC | none |
+| `media-prune-pronunciation-audio` | `media.prune_pronunciation_audio` | `crontab(hour=5, minute=0)` UTC | none |
+| `media-prune-tts-cache` | `media.prune_tts_cache` | `crontab(hour=5, minute=5)` UTC | none |
 | `generate-daily-discover-feed` | `discover.generate_daily_feed` | Every 86400 s (interval counted from when beat starts, not a fixed clock time) | none |
 | `fetch-real-news-morning` | `discover.fetch_real_news_pipeline` | `crontab(hour=7, minute=0)` UTC | `max_total=10` |
 | `fetch-real-news-evening` | `discover.fetch_real_news_pipeline` | `crontab(hour=19, minute=0)` UTC | `max_total=10` |
 
-These are the only periodic jobs. There is no streak-rollover or cache warm-up job.
+These are the only periodic jobs. There is no streak-rollover or cache warm-up job. The four `prune` entries are the retention policy: see [Retention](Deployment-and-Operations.md#retention).
 
 ## Deployment shape
 

@@ -1,3 +1,4 @@
+import copy
 import os
 
 from .base import *  # noqa: F401, F403
@@ -16,6 +17,11 @@ if not os.environ.get("DB_HOST"):
             "NAME": ":memory:",
         }
     }
+
+# Tests open and close connections themselves; never keep one alive. Copy first so
+# base.DATABASES (the production values) is not changed in place.
+DATABASES = copy.deepcopy(DATABASES)  # noqa: F405
+DATABASES["default"]["CONN_MAX_AGE"] = 0  # noqa: F405
 
 # Faster password hashing for tests
 PASSWORD_HASHERS = [
@@ -42,6 +48,9 @@ TELEGRAM_BOT_TOKEN = ""
 AI_POOL_MODELS = _AI_POOL_MODELS_DEFAULT
 AI_POOL_JOBS = _AI_POOL_JOBS_DEFAULT
 GEMINI_MODEL = "gemini-3.1-flash-lite"
+GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"
+GEMINI_EMBEDDING_MODEL = "models/gemini-embedding-2"
+GEMINI_EMBEDDING_DIMENSIONS = 768
 GROQ_MODEL = "openai/gpt-oss-120b"
 LINGARU_MEMORY_ENABLED = False
 

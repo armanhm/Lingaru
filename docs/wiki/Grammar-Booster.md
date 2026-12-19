@@ -81,8 +81,8 @@ flowchart LR
 
 | Model | Purpose | Key fields |
 |---|---|---|
-| `GrammarCategory` | Category | `name`, `slug` (unique), `description`, `icon`, `order`, `language` |
-| `GrammarTopic` | Grammar point | `category` FK, `title`, `slug` (unique), `cefr_level`, `summary`, `explanation` (markdown), `formula`, `examples`/`exceptions`/`common_mistakes` JSON, `order`, `is_active`, `language` |
+| `GrammarCategory` | Category | `name`, `slug` (unique per language), `description`, `icon`, `order`, `language` |
+| `GrammarTopic` | Grammar point | `category` FK, `title`, `slug` (unique per language), `cefr_level`, `summary`, `explanation` (markdown), `formula`, `examples`/`exceptions`/`common_mistakes` JSON, `order`, `is_active`, `language` |
 | `GrammarDrillItem` | Exercise | `topic` FK, `type`, `prompt`, `correct_answer`, `options` JSON, `explanation`, `difficulty` 1-5, `language` |
 | `GrammarMastery` | Per-user SRS state | `user`+`topic` unique, `attempts`, `correct_count`, `mastery_score`, `last_drilled_at`, `next_review_at`, `interval_days`, `ease_factor` |
 | `GrammarSession` | Drill or diagnostic run | `user`, `topic` (null for diagnostic), `mode`, `score`, `total`, `mastery_before/after`, `completed_at` |
@@ -116,8 +116,6 @@ pytest apps/grammar
 
 - None of the 49 topics in `grammar_booster_fr.json` have drills, and the loader never creates `GrammarDrillItem`. Starting a drill on them returns "No drills available for this topic yet". The refactor plan said drills would live in the JSON.
 - Lessons come from two sources: the JSON booster (49 topics, no drills) and `seed_grammar` (10 lessons plus the drills of 11 topics). They share one category taxonomy and the `futur-simple` slug.
-- `GrammarCategory.slug` and `GrammarTopic.slug` are globally unique, not unique per language, so EN content cannot reuse FR slugs.
-- In the hub, the mastery map and the due-for-review query are not filtered by language. A user who switches language can be recommended a topic from the other language.
 - XP awards and session scores are not idempotent: answers are not deduplicated per drill item, and `score` is not capped at `total`.
 - Answers are not checked to belong to the session's topic or language.
 - There are no tests for the session start, answer and complete flow (mastery scheduling is pinned in `apps/core/tests/test_sm2_callers.py`).

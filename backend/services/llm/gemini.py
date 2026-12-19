@@ -19,6 +19,8 @@ from .errors import (
 from .tools import ToolCall, ToolSpec, dump_arguments
 
 PROVIDER = "gemini"
+# Gemma on the Gemini API has no JSON mode (response_mime_type): it is not asked.
+GEMMA_PREFIX = "gemma-"
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +38,7 @@ class GeminiProvider(BaseProvider):
         system_prompt: str,
         *,
         timeout: float | None = None,
+        json: bool = False,
     ) -> LLMResponse:
         # Convert messages to Gemini's content format
         contents = []
@@ -43,7 +46,8 @@ class GeminiProvider(BaseProvider):
             role = "user" if msg["role"] == "user" else "model"
             contents.append(types.Content(role=role, parts=[types.Part(text=msg["content"])]))
 
-        response = self._send(contents, system_prompt, timeout)
+        json_mode = json and not self.model.startswith(GEMMA_PREFIX)
+        response = self._send(contents, system_prompt, timeout, json_mode=json_mode)
         return self._reply(response, "Gemini response")
 
     def generate_with_image(
@@ -108,7 +112,15 @@ class GeminiProvider(BaseProvider):
         )
         return self._reply(response, "Gemini tools response", content=text, tool_calls=calls)
 
-    def _send(self, contents, system_prompt: str, timeout: float | None, *, tools=None):
+    def _send(
+        self,
+        contents,
+        system_prompt: str,
+        timeout: float | None,
+        *,
+        tools=None,
+        json_mode: bool = False,
+    ):
         """One generate_content call, with SDK and network errors made typed."""
         http_options = None
         if timeout is not None:
@@ -122,6 +134,7 @@ class GeminiProvider(BaseProvider):
             automatic_function_calling=(
                 types.AutomaticFunctionCallingConfig(disable=True) if tools else None
             ),
+            response_mime_type="application/json" if json_mode else None,
         )
         try:
             return self._client.models.generate_content(

@@ -91,7 +91,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | Loader | Key | Language |
 |---|---|---|
 | `seed_topics_fr` | `Topic(name_fr, language)` | `fr` |
-| `seed_grammar_booster_fr` | `GrammarCategory.slug`, `GrammarTopic.slug` (global unique) | `fr` |
+| `seed_grammar_booster_fr` | `GrammarCategory.slug`, `GrammarTopic.slug` (unique per language) | `fr` |
 | `seed_discover_trivia_fr` | `TriviaTemplate(slug, language)` | `fr` |
 | `seed_dictionary_fr` | `DictionaryCache(kind="lookup", key=lemma)` | none (no column) |
 | `import_notes` | `Note(language, note_number)` | `en` |

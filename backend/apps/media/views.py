@@ -37,9 +37,17 @@ class TTSView(APIView):
         serializer.is_valid(raise_exception=True)
 
         text = serializer.validated_data["text"]
-        language = serializer.validated_data.get("language", "fr")
+        language = serializer.validated_data.get("language") or request.user.target_language
 
-        clip = get_or_create_audio(text=text, language=language)
+        try:
+            clip = get_or_create_audio(text=text, language=language)
+        except Exception as exc:
+            # The type only: a provider error can quote the text it was given.
+            logger.warning("TTS failed: %s", type(exc).__name__)
+            return Response(
+                {"detail": "Audio is unavailable right now. Please try again."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
 
         return Response(
             AudioClipSerializer(clip, context={"request": request}).data,
@@ -57,11 +65,19 @@ class PronunciationCheckView(APIView):
         audio_file = serializer.validated_data["audio"]
         expected_text = serializer.validated_data["expected_text"]
         vocabulary_id = serializer.validated_data.get("vocabulary_id")
+        language = request.user.target_language
+        if vocabulary_id:
+            word_language = (
+                Vocabulary.objects.filter(pk=vocabulary_id)
+                .values_list("language", flat=True)
+                .first()
+            )
+            language = word_language or language
 
         # Transcribe, GroqWhisperProvider reads the file internally
         try:
             stt = GroqWhisperProvider()
-            stt_result = stt.transcribe(audio_file=audio_file, language="fr")
+            stt_result = stt.transcribe(audio_file=audio_file, language=language)
         except Exception as exc:
             return Response(
                 {"detail": f"Speech recognition failed: {exc}"},
@@ -155,7 +171,10 @@ class DictationStartView(APIView):
 
     def get(self, request):
         # Pick a random vocabulary item that has an example sentence
-        vocab = random_row(Vocabulary.objects.exclude(example_sentence=""))
+        language = request.user.target_language
+        vocab = random_row(
+            Vocabulary.objects.filter(language=language).exclude(example_sentence="")
+        )
 
         if vocab is None:
             return Response(
@@ -164,7 +183,7 @@ class DictationStartView(APIView):
             )
 
         sentence = vocab.example_sentence
-        clip = get_or_create_audio(text=sentence, language="fr")
+        clip = get_or_create_audio(text=sentence, language=language)
 
         return Response({
             "sentence_id": vocab.id,

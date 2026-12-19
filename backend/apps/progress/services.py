@@ -20,15 +20,24 @@ from .words import fold_word
 # ---------------------------------------------------------------------------
 
 
+def cards_in_language(language: str) -> Q:
+    """SRSCard filter: cards whose word is in the language, shared or personal."""
+    return Q(vocabulary__language=language) | Q(vocabulary__isnull=True, language=language)
+
+
+def mistakes_in_language(language: str) -> Q:
+    """MistakeEntry filter: mistakes made in the language (every mistake has its own)."""
+    return Q(language=language)
+
+
 def get_due_cards(user, limit: int = 20):
     """Return SRSCards due for review, oldest first, scoped to the user's
     current target language. Cards backed by vocabulary in another
     language remain in the DB so progress is preserved across switches."""
     now = timezone.now()
-    language = user.target_language
     return (
         SRSCard.objects.filter(user=user, next_review_at__lte=now)
-        .filter(Q(vocabulary__language=language) | Q(vocabulary__isnull=True, language=language))
+        .filter(cards_in_language(user.target_language))
         .select_related("vocabulary")[:limit]
     )
 
@@ -220,13 +229,18 @@ def record_mistake(
     correct_answer: str,
     mistake_type: Optional[str] = None,
 ) -> MistakeEntry:
-    """Create a MistakeEntry. Auto-classifies if mistake_type is not given."""
+    """Create a MistakeEntry. Auto-classifies if mistake_type is not given.
+
+    The language is the question's; with no question (a chat correction) it is the
+    learner's target language now.
+    """
     if mistake_type is None:
         mistake_type = classify_mistake(question)
 
     return MistakeEntry.objects.create(
         user=user,
         question=question,
+        language=question.language if question is not None else user.target_language,
         user_answer=user_answer,
         correct_answer=correct_answer,
         mistake_type=mistake_type,

@@ -37,7 +37,7 @@ The two service functions are the only chat-side entry points (`services/memory/
 | Memory note | A short fact (≤ 500 chars) in one of five categories: `goal`, `preference`, `background`, `weakness`, `other`. |
 | Source | `user` (Settings tab) or `assistant_detected` (extractor). The API never lets a client set the source. |
 | Soft delete | DELETE sets `is_active=False`. Inactive notes are not injected. |
-| Language scoping | Notes carry `language` (`fr`/`en`). Context assembly only reads notes matching `user.target_language`. |
+| Language scoping | Notes carry `language` (`fr`/`en`). A note made in Settings gets `user.target_language`, and the REST list, edit and delete only see that language. Context assembly only reads notes matching `user.target_language`. |
 | Extraction cap | At most **3** successful auto-extractions per user in a rolling 24 h window. |
 | Kill switch | `LINGARU_MEMORY_ENABLED`. When off, chat does neither injection nor extraction, but the REST endpoints keep working. |
 
@@ -51,9 +51,9 @@ Sections are built in this order. Each runs in its own `try/except`, and a faili
 |---|---|---|---|
 | 1 | `**Profile:**` | `User` | `target_level`, `proficiency_level`, `mode`, `native_language`, `daily_goal_minutes` (only the fields that are set) |
 | 2 | `**Goals:**` | `MemoryNote` | active, `category=goal`, matching language, oldest first |
-| 3 | `**Recent mistakes (last 7 days):**` | `progress.MistakeEntry` | top 3 `mistake_type` values by count |
-| 4 | `**Weakest grammar topics:**` | `grammar.GrammarMastery` | bottom 3 by `mastery_score`, `attempts > 0` |
-| 5 | `**This week:**` | `LessonCompletion`, `ExamSession(mode=mock)`, `SRSCard` | counts over the last 7 days, omitted if all are zero |
+| 3 | `**Recent mistakes (last 7 days):**` | `progress.MistakeEntry` | top 3 `mistake_type` values by count, matching `MistakeEntry.language` (chat corrections included) |
+| 4 | `**Weakest grammar topics:**` | `grammar.GrammarMastery` | bottom 3 by `mastery_score`, `attempts > 0`, topic in the matching language |
+| 5 | `**This week:**` | `LessonCompletion`, `ExamSession(mode=mock)`, `SRSCard` | counts over the last 7 days in the matching language, omitted if all are zero |
 | 6 | Preferences / Weaknesses (user-reported) / Background | `MemoryNote` | active, matching language, grouped by category |
 
 Output: `"## LEARNER CONTEXT\n\n" + sections joined by blank lines`. If there are no sections it returns `""`, and the caller skips injection. `ChatView` prepends the block after the RAG step, so the block survives when RAG replaces the prompt.
@@ -74,7 +74,7 @@ Example:
 
 1. **Cap check.** If 3 or more `MemoryExtractionLog(extracted=True)` rows exist in the last 24 h, log `cap reached` and return `None` without calling the LLM.
 2. **LLM call.** The call goes through the AI pool as a background `light` job, and a reply that is not valid JSON is rejected so the next model is tried. The input is the system prompt `EXTRACTOR_SYSTEM_PROMPT` plus one user message containing the user text and the first 400 chars of the reply.
-3. **Parse.** `_parse_json` tries a fenced block, then the whole string, then the span from the first `{` to the last `}`. A parse or LLM error writes a log row with the error and returns `None`.
+3. **Parse.** `services.llm.json_reply.parse_json_reply` reads the JSON object (whole reply, code fence, or among prose; the call asks for native JSON mode). A reply that holds no object, or an LLM error, writes a log row with the error and returns `None`.
 4. **Decide.** If `remember` is false, or `content` is empty, write a log row and return `None`.
 5. **Save.** The category is normalised (unknown values become `other`) and the content is truncated to 500 chars. The note is created as `MemoryNote(source="assistant_detected", language=user.target_language)` and a log row with `extracted=True` and the note link is written.
 6. `ChatView` returns `memory_saved: {id, content, category}`. The frontend shows a "Saved to memory" chip with **Undo**, which calls DELETE on the note.
@@ -126,7 +126,6 @@ Both are registered in Django admin.
 
 ## Known gaps
 
-- Notes created through `POST /api/memory/notes/` keep the model default `language="fr"`, and the list endpoint is not language-scoped. EN learners' manually written notes are therefore not injected into the EN assistant.
 - The 60 s per-user context cache and the Sentry spans (`memory.assemble`, `memory.extract`) from the design spec are not implemented. Each turn runs about 9 queries.
 - The extractor makes a synchronous second LLM call on every text-chat turn, even when the message has no "remember" intent. A keyword pre-filter would skip most calls.
 - `MemoryExtractionLog` gets one row per chat turn and has no retention policy.

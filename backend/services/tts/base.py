@@ -10,12 +10,12 @@ class TTSResult:
 
 class BaseTTSProvider(ABC):
     @abstractmethod
-    def synthesize(self, text: str, language: str = "fr") -> TTSResult:
+    def synthesize(self, text: str, language: str) -> TTSResult:
         """Generate an audio file from text.
 
         Args:
             text: The text to synthesize.
-            language: BCP-47 language code (default "fr").
+            language: BCP-47 language code.
 
         Returns:
             TTSResult with the path to the generated audio file and provider name.

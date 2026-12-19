@@ -56,3 +56,21 @@ def test_lookup_functions():
         conjugate_verb("a" * 61, "fr")
     with fake("nope"), pytest.raises(CacheMissResult):
         lookup_word("zzz", "fr")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("url", "body", "target"),
+    [
+        ("/api/dictionary/lookup/", {"word": "secretword"}, "lookup_word"),
+        ("/api/dictionary/conjugate/", {"verb": "secretverb"}, "conjugate_verb"),
+    ],
+)
+def test_an_unexpected_error_logs_no_learner_text(authenticated_client, caplog, url, body, target):
+    error = RuntimeError("failed on secretword secretverb")
+    with patch(f"apps.dictionary.views.{target}", side_effect=error):
+        response = authenticated_client.post(url, body, format="json")
+    assert response.status_code == 502
+    logged = " ".join(record.getMessage() for record in caplog.records)
+    assert "RuntimeError" in logged
+    assert "secret" not in logged

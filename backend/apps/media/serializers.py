@@ -1,15 +1,25 @@
+from django.conf import settings
 from rest_framework import serializers
+
+from apps.users.constants import LANGUAGE_CHOICES
+
 from .models import AudioClip, PronunciationAttempt
 
 
 class TTSRequestSerializer(serializers.Serializer):
-    text = serializers.CharField(max_length=1000)
-    language = serializers.CharField(max_length=10, default="fr", required=False)
+    text = serializers.CharField()
+    # Left out, the view speaks the learner's target language.
+    language = serializers.ChoiceField(choices=LANGUAGE_CHOICES, required=False)
 
     def validate_text(self, value):
         value = value.strip()
         if not value:
             raise serializers.ValidationError("Text cannot be empty.")
+        limit = settings.TTS_MAX_CHARS
+        if len(value) > limit:
+            raise serializers.ValidationError(
+                f"Text is too long to read aloud (at most {limit} characters)."
+            )
         return value
 
 

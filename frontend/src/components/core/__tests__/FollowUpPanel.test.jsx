@@ -103,6 +103,8 @@ describe("FollowUpPanel", () => {
       kind: "ask",
       question: "Why not la here?",
     });
+    await import("../../ui/ReadingMarkdownImpl"); // the markdown renderer loads on demand
+    await flush();
     expect(screen.getByText("Look at the noun.")).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toHaveValue("");
   });

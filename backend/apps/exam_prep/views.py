@@ -39,7 +39,9 @@ class HubView(APIView):
             .annotate(n=Count("id"))
             .values_list("section", "n")
         )
-        progress_by_section = {p.section: p for p in ExamProgress.objects.filter(user=request.user)}
+        progress_by_section = {
+            p.section: p for p in ExamProgress.objects.filter(user=request.user, language=lang)
+        }
         sections = []
         for code, label in [
             ("CO", "Compréhension orale"),
@@ -112,7 +114,7 @@ class SessionStartView(APIView):
                 passage = ex.content.get("passage_fr", "")
                 if passage and "audio_url" not in ex.content:
                     try:
-                        clip = get_or_create_audio(passage, language="fr")
+                        clip = get_or_create_audio(passage, language=ex.language)
                         if clip and hasattr(clip, "audio_file"):
                             ex.content["audio_url"] = request.build_absolute_uri(
                                 clip.audio_file.url
@@ -135,6 +137,7 @@ class SessionStartView(APIView):
             mode=mode,
             time_limit_seconds=total_time,
             max_score=total_max,
+            language=request.user.target_language,
         )
 
         return Response(
@@ -387,7 +390,7 @@ class SessionCompleteView(APIView):
                     xp += XP_EXAM_PERFECT
 
                 progress, _ = ExamProgress.objects.get_or_create(
-                    user=request.user, section=session.section
+                    user=request.user, section=session.section, language=session.language
                 )
                 progress.sessions_completed += 1
                 if pct > progress.best_score_pct:
@@ -418,7 +421,9 @@ class SessionHistoryView(APIView):
 
     def get(self, request):
         section = request.query_params.get("section", "")
-        qs = ExamSession.objects.filter(user=request.user, completed_at__isnull=False)
+        qs = ExamSession.objects.filter(
+            user=request.user, completed_at__isnull=False, language=request.user.target_language
+        )
         if section:
             qs = qs.filter(section=section)
         return Response(SessionHistorySerializer(qs[:20], many=True).data)

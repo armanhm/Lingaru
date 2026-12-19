@@ -13,7 +13,6 @@ own. The scheduler lives in apps/discover/tasks.py (Celery).
 
 from __future__ import annotations
 
-import json
 import logging
 import random
 import re
@@ -26,6 +25,7 @@ from django.utils import timezone
 from apps.discover.models import DiscoverCard
 from apps.discover.sources import RSS_SOURCES
 from services.llm.factory import create_llm_router
+from services.llm.json_reply import JsonReplyError, is_json_reply, parse_json_reply
 
 logger = logging.getLogger(__name__)
 
@@ -55,10 +55,25 @@ def _domain_of(url: str) -> str:
         return ""
 
 
-def _existing_source_urls() -> set[str]:
-    """All source_urls already saved as DiscoverCard so we can skip duplicates."""
-    qs = DiscoverCard.objects.filter(type="news").exclude(source_url__isnull=True)
-    return set(qs.exclude(source_url="").values_list("source_url", flat=True))
+_URL_CHUNK = 500  # stays under SQLite's bound-variable limit
+
+
+def _existing_source_urls(urls) -> set[str]:
+    """The given source URLs that are already saved as news cards.
+
+    Only the candidates are looked up (an indexed ``IN`` query, in chunks),
+    so the cost does not grow with the number of stored articles.
+    """
+    wanted = sorted({u for u in urls if u})
+    found: set[str] = set()
+    for start in range(0, len(wanted), _URL_CHUNK):
+        chunk = wanted[start : start + _URL_CHUNK]
+        found.update(
+            DiscoverCard.objects.filter(type="news", source_url__in=chunk)
+            .order_by()
+            .values_list("source_url", flat=True)
+        )
+    return found
 
 
 def fetch_real_news(
@@ -82,7 +97,7 @@ def fetch_real_news(
     import feedparser
 
     sources = sources or RSS_SOURCES
-    seen = _existing_source_urls()
+    seen: set[str] = set()
     out: list[dict] = []
 
     for src in sources:
@@ -113,6 +128,9 @@ def fetch_real_news(
         if feed.bozo and not feed.entries:
             logger.warning("RSS feed empty/invalid for %s: %s", src["id"], feed.bozo_exception)
             continue
+
+        links = [(e.get("link") or "").strip() for e in feed.entries]
+        seen |= _existing_source_urls(link for link in links if link not in seen)
 
         picked = 0
         for entry in feed.entries:
@@ -201,25 +219,6 @@ ADAPT_SYSTEM_PROMPT = (
 )
 
 
-def _parse_llm_json(raw: str) -> dict:
-    """LLMs love wrapping JSON in code fences. Strip them, then parse."""
-    txt = raw.strip()
-    if txt.startswith("```"):
-        # remove leading and trailing fences
-        txt = re.sub(r"^```(?:json)?\s*", "", txt)
-        txt = re.sub(r"\s*```$", "", txt)
-    return json.loads(txt)
-
-
-def _parses_as_json(text: str) -> bool:
-    """The pool's check on a reply: _parse_llm_json can read it."""
-    try:
-        _parse_llm_json(text)
-    except ValueError:
-        return False
-    return True
-
-
 def adapt_news_for_learners(item: dict) -> Optional[dict]:
     """Send one feed item through the LLM rewrite. Returns the parsed JSON dict
     or None on failure (caller decides whether to fall back / skip)."""
@@ -233,23 +232,25 @@ def adapt_news_for_learners(item: dict) -> Optional[dict]:
     )
 
     try:
-        router = create_llm_router("light", "background", check=_parses_as_json)
+        router = create_llm_router("light", "background", check=is_json_reply)
         response = router.generate(
             messages=[{"role": "user", "content": user_msg}],
             system_prompt=ADAPT_SYSTEM_PROMPT,
+            json=True,
         )
     except Exception as exc:
         logger.warning("LLM call failed for %s: %s", item["source_id"], exc)
         return None
 
     try:
-        return _parse_llm_json(response.content)
-    except (json.JSONDecodeError, AttributeError) as exc:
+        return parse_json_reply(response.content)
+    except JsonReplyError as exc:
+        # Model output stays out of the logs: its length and the error type only.
         logger.warning(
-            "LLM returned unparseable JSON for %s: %s\nRaw: %s",
+            "LLM returned unparseable JSON for %s: %s, reply of %d characters",
             item["source_id"],
-            exc,
-            (response.content or "")[:300],
+            type(exc).__name__,
+            len(response.content or ""),
         )
         return None
 

@@ -56,3 +56,131 @@ def test_extractor_writes_note_with_callers_target_language():
 
     assert note is not None
     assert note.language == "en"
+
+
+def _topic_and_lesson(language):
+    from apps.content.models import Lesson, Question, Topic
+
+    topic = Topic.objects.create(
+        name_fr=f"Theme {language}",
+        name_en=f"Topic {language}",
+        order=1,
+        difficulty_level=1,
+        language=language,
+    )
+    lesson = Lesson.objects.create(
+        topic=topic,
+        type="vocab",
+        title=f"Lesson {language}",
+        order=1,
+        difficulty=1,
+        language=language,
+    )
+    question = Question.objects.create(
+        lesson=lesson,
+        type="mcq",
+        prompt="Prompt",
+        correct_answer="a",
+        difficulty=1,
+        language=language,
+    )
+    return lesson, question
+
+
+def _grammar_topic(language, title):
+    from apps.grammar.models import GrammarCategory, GrammarTopic
+
+    category = GrammarCategory.objects.create(
+        name=f"Category {language}", slug=f"category-{language}", language=language
+    )
+    topic = GrammarTopic.objects.create(
+        category=category,
+        title=title,
+        slug=f"topic-{language}",
+        explanation="x",
+        language=language,
+    )
+    return topic
+
+
+def _learner(language):
+    return User.objects.create_user(
+        username=f"ctx_{language}",
+        email=f"ctx_{language}@x.com",
+        password="x",
+        target_language=language,
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("learner, other", [("fr", "en"), ("en", "fr")])
+def test_context_mock_exam_count_reads_only_the_learners_language(learner, other):
+    from django.utils import timezone
+
+    from apps.exam_prep.models import ExamSession
+
+    user = _learner(learner)
+    for language in (learner, other, other):
+        ExamSession.objects.create(
+            user=user,
+            section="CO",
+            cefr_level="B1",
+            mode="mock",
+            completed_at=timezone.now(),
+            language=language,
+        )
+
+    out = assemble_user_context(user)
+
+    assert "1 mock exam" in out and "mock exams" not in out
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("learner, other", [("fr", "en"), ("en", "fr")])
+def test_context_lessons_reviews_mistakes_and_topics_read_only_the_learners_language(
+    learner, other
+):
+    """Lessons, SRS reviews, mistakes and weakest topics in the other language stay
+    out of the learner context; a chat correction (no question) stays in."""
+    from apps.grammar.models import GrammarMastery
+    from apps.progress.models import LessonCompletion, MistakeEntry, SRSCard
+
+    user = _learner(learner)
+    own_lesson, own_question = _topic_and_lesson(learner)
+    other_lesson, other_question = _topic_and_lesson(other)
+
+    LessonCompletion.objects.create(user=user, lesson=own_lesson)
+    LessonCompletion.objects.create(user=user, lesson=other_lesson)
+    LessonCompletion.objects.create(user=user, lesson=_topic_and_lesson(other)[0])
+    SRSCard.objects.create(user=user, word="one", language=learner, last_quality=4)
+    SRSCard.objects.create(user=user, word="two", language=other, last_quality=4)
+    SRSCard.objects.create(user=user, word="three", language=other, last_quality=4)
+    for question, kind, lang in (
+        (own_question, "gender", learner),
+        (other_question, "spelling", other),
+        (None, "other", learner),
+        (None, "preposition", other),
+    ):
+        MistakeEntry.objects.create(
+            user=user,
+            question=question,
+            language=lang,
+            user_answer="b",
+            correct_answer="a",
+            mistake_type=kind,
+        )
+    for language, title, score in ((learner, "Own topic", 40.0), (other, "Other topic", 10.0)):
+        topic = _grammar_topic(language, title)
+        GrammarMastery.objects.create(user=user, topic=topic, attempts=3, mastery_score=score)
+
+    out = assemble_user_context(user)
+
+    assert "1 lesson completed" in out
+    assert "1 SRS review" in out and "SRS reviews" not in out
+    assert (
+        "gender (1x)" in out
+        and "other (1x)" in out
+        and "spelling" not in out
+        and "preposition" not in out
+    )
+    assert "Own topic" in out and "Other topic" not in out

@@ -48,7 +48,7 @@ sequenceDiagram
 
 1. Validate `section`, `cefr_level` and `mode` (default `practice`).
 2. Load the active exercises for that section and level in the user's `target_language`, ordered by `order`. If there are none, return 404.
-3. **CO:** for each exercise without `audio_url`, synthesise `passage_fr` with `get_or_create_audio` (cached in `media.AudioClip`) and attach the absolute URL to the response. A TTS failure is ignored.
+3. **CO:** for each exercise without `audio_url`, synthesise `passage_fr` in the exercise's language with `get_or_create_audio` (cached in `media.AudioClip`) and attach the absolute URL to the response. A TTS failure is ignored.
 4. **Max score:**
    - CO and CE: the total number of questions.
    - EE and EO: 20 per exercise.
@@ -89,7 +89,7 @@ Expected grading JSON (from the prompt):
 1. `score = Σ response.score`, `max = Σ response.max_score` (at least 1).
 2. `pct = score / max × 100`.
 3. XP: `practice` 15, `mock` 30, plus 50 if `pct == 100`. Activity type is `exam_<section>_<mode>`. Also calls `check_streak`.
-4. Update `ExamProgress(user, section)`: `sessions_completed += 1`, `best_score_pct = max(...)`, `estimated_cefr_level = score_to_cefr(best)`.
+4. Update `ExamProgress(user, section, session.language)`: `sessions_completed += 1`, `best_score_pct = max(...)`, `estimated_cefr_level = score_to_cefr(best)`.
 
 CEFR thresholds (`scoring.py`):
 
@@ -152,11 +152,9 @@ celery -A config worker -l info            # required for EE/EO grading locally
 - The LLM `score` is saved without type or range checks. A non-numeric value fails after the retry handler and leaves the response `pending`.
 - Completing a session while EE/EO grading is still pending counts those answers as 0.
 - The completion percentage is computed over answered questions, not over the session's `max_score`. Repeated answers to one question are all counted.
-- `ExamProgress` and `ExamSession` have no `language`, so FR and EN progress are merged.
-- CO audio is synthesised synchronously at session start and always in French.
+- CO audio is synthesised synchronously at session start.
 - There is no EN exam content (the seeds default to `language="fr"`).
 - The two seed commands duplicate each other (identical `handle()`), and content is Python literals. Plan Phase 4 is not started.
-- Several parsers duplicate `dictionary.parsing.parse_json_response` (`tasks._parse_grading_json`).
 - The README describes a hub with "countdown, readiness gauge, week plan, weak topics" and an exam filter, none of which exist. The async grading endpoint is not documented there.
 
 Related: [Grammar Booster](Grammar-Booster.md), [Content Data Pipeline](Content-Data-Pipeline.md).

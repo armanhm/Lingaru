@@ -14,17 +14,18 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 ## 2. Requirements
 
 **TTS**
-- **FR-1** `get_or_create_audio(text, language="fr")` strips markdown from `text` and returns the existing `AudioClip` for `(clean_text, language)` if there is one.
+- **FR-1** `get_or_create_audio(text, language)` (no default language since #80) strips markdown from `text`, refuses a language outside `fr`/`en` (`ValueError`) and a clean text over `TTS_MAX_CHARS` (`TTSTextTooLong`, default 1000), then returns the `AudioClip` whose `cache_key` matches, if there is one (#89). `cache_key` is the sha256 of the normalised text (NFC, whitespace collapsed), the language and the voice (`services/tts/keys.py`: `gtts`, or `gemini_tts:Aoede` when a Gemini key is set). A hit refreshes `last_used_at` at most once a day.
 - **FR-2** On a miss it synthesises audio:
-  - With `GEMINI_API_KEY`: Gemini TTS (`gemini-2.5-flash-preview-tts`, voice `Aoede`), PCM wrapped as WAV at the sample rate given in the response MIME type (default 24 kHz, mono, 16-bit).
-  - Any Gemini exception falls back to gTTS (MP3, `lang=language`).
+  - With `GEMINI_API_KEY`: Gemini TTS (`GEMINI_TTS_MODEL`, default `gemini-2.5-flash-preview-tts`, a preview name; voice `Aoede`), PCM wrapped as WAV at the sample rate given in the response MIME type (default 24 kHz, mono, 16-bit).
+  - Any Gemini exception falls back to gTTS (MP3, `lang=language`). A provider-side failure (quota or rate limit (429, `RESOURCE_EXHAUSTED`), a 5xx, a timeout or a connection error; the client times out after 20 s) also starts a cooldown (`TTS_GEMINI_COOLDOWN_SECONDS`, default 3600, a flag in the Django cache). During it the service skips Gemini: it looks up both keys and serves a cached clip of either voice (the Gemini one first) and makes a new one with gTTS only when neither exists. Any other error (a 4xx such as a safety block, a reply with no audio) falls back for that request only. If the cache is down there is no cooldown.
   - Without a Gemini key: gTTS directly.
 - **FR-3** Providers write to `MEDIA_ROOT/audio/<md5>.<wav|mp3>`. The hash covers `gemini-tts:<lang>:<voice>:<text>` for Gemini and `<lang>:<text>` for gTTS. An existing file is reused without calling the provider.
-- **FR-4** A new `AudioClip(text_content=clean_text, audio_file="audio/<file>", language, provider="gemini_tts"|"gtts")` is created and returned.
+- **FR-4** The clip is saved with `get_or_create` on the key of the voice that actually spoke (a gTTS fallback is keyed as gTTS, so the next request tries Gemini again). When two requests race, the unique key keeps one row and the loser reads it. Providers write their file through a temporary file and a rename.
+- **FR-4b** Voice chat (web and Telegram) speaks `speakable(reply)`: the reply when it fits `TTS_MAX_CHARS`, else its first sentences that fit. The full reply text is still shown.
 - **FR-5** `strip_markdown` removes fenced code blocks, inline-code backticks, ATX headers, bold and italic markers, link syntax (keeping the text), list markers, blockquote markers and horizontal rules, collapses 3+ newlines to 2, and trims.
 
 **STT**
-- **FR-6** `GroqWhisperProvider.transcribe(audio_file, language="fr")` sends the bytes to Groq `whisper-large-v3` as `("audio.webm", bytes, "audio/webm")` with `response_format="text"` and the language hint, and returns the stripped transcription.
+- **FR-6** `GroqWhisperProvider.transcribe(audio_file, language)` (no default language) sends the bytes to Groq `whisper-large-v3` as `("audio.webm", bytes, "audio/webm")` with `response_format="text"` and the language hint, and returns the stripped transcription.
 
 **Scoring**
 - **FR-7** `normalize_text`: lowercase, trim, NFC, remove characters other than word characters, whitespace and apostrophes, collapse whitespace.
@@ -44,13 +45,13 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
   Every tier below 0.95 includes `Expected: "<expected>", You said: "<transcription>"`.
 
 **Endpoints**
-- **FR-10** TTS endpoint: returns the clip for the requested text and language, generating it if needed.
+- **FR-10** TTS endpoint: returns the clip for the requested text and language, generating it if needed. With no `language`, it speaks the learner's `target_language` (#80).
 - **FR-11** Pronunciation check:
-  1. Transcribe the upload (`language="fr"`) and score it against `expected_text`.
+  1. Transcribe the upload in the language of the `vocabulary_id` word when one is given, else in the learner's `target_language` (#80), and score it against `expected_text`.
   2. Persist a `PronunciationAttempt` with the audio file.
   3. Award 5 XP (`pronunciation`, `source_id="pronunciation_<attempt id>"`) and update the streak.
   4. An STT failure returns 503.
-- **FR-12** Dictation start: pick a random `Vocabulary` with a non-empty `example_sentence`, ensure a TTS clip for it (`fr`), and return the clip. If none exists, return 404.
+- **FR-12** Dictation start: pick a random `Vocabulary` in the learner's `target_language` with a non-empty `example_sentence`, ensure a TTS clip for it in that language, and return the clip. If none exists, return 404.
 - **FR-13** Dictation check:
   1. Score `user_text` against the clip's `text_content`. `correct = accuracy >= 0.9`.
   2. Award 15 XP (`dictation`, `source_id="dictation_clip_<clip id>"`) and update the streak.
@@ -64,10 +65,12 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | `text_content` | TextField | markdown-stripped text |
 | `audio_file` | FileField `audio/` | relative path set by the provider |
 | `language` | CharField(10) | default `fr` |
-| `provider` | CharField(20) | choices list `gtts` only; code also writes `gemini_tts` |
+| `provider` | CharField(20) | choices `gtts`, `gemini_tts` |
+| `cache_key` | CharField(64), unique | sha256 of normalised text, language and voice; filled by `save()` when empty |
 | `created_at` | DateTimeField auto_now_add | |
+| `last_used_at` | DateTimeField, indexed, default now | refreshed on a hit at most once a day; read by the TTS prune |
 
-Constraint `UniqueConstraint(text_content, language, name="unique_text_language")`. The table acts as the TTS cache.
+The table acts as the TTS cache. Migrations 0002 to 0004 (#89) replaced the `(text_content, language)` unique constraint with `cache_key`: 0003 backfills keys and sets `last_used_at` to the migration time (a full retention period of grace, so the first prune night does not remake every old clip); 0004 keys any clip the old code inserted after 0003 before the column turns NOT NULL. Rows whose texts differed only in whitespace or Unicode form collide on the new key: the oldest keeps it, the others get an unreachable `legacy-duplicate` key and age out through the TTS prune.
 
 ### `PronunciationAttempt` (`media_pronunciation_attempts`)
 | Field | Type | Notes |
@@ -89,14 +92,14 @@ Base `/api/media/`. Auth: JWT `IsAuthenticated`.
 
 | Method | Path | Request | Response |
 |---|---|---|---|
-| POST | `tts/` | JSON `{text: string ≤1000, non-blank after strip; language?: string ≤10, default "fr"}` | 200 `AudioClip`; 400 |
+| POST | `tts/` | JSON `{text: string ≤`TTS_MAX_CHARS` (1000), non-blank after strip; language?: `fr` or `en`, default the learner's `target_language`}` | 200 `AudioClip`; 400 (also for any other language; over the cap: "Text is too long to read aloud (at most N characters)."); 503 `{"detail": "Audio is unavailable right now. Please try again."}` when synthesis fails |
 | POST | `pronunciation/check/` | multipart `{audio: file, expected_text: string ≤1000, vocabulary_id?: int\|null}` | 200 `{id, expected_text, transcription, accuracy_score, feedback, created_at}`; 400; 503 |
 | GET | `dictation/start/` | | 200 `{sentence_id: <vocabulary id>, audio_clip: AudioClip}`; 404 `{"detail": "No sentences available for dictation."}` |
 | POST | `dictation/check/` | JSON `{audio_clip_id: int, user_text: string ≤2000}` | 200 `{correct: bool, expected, user_text, accuracy: float, feedback}`; 400; 404 `{"detail": "Audio clip not found."}` |
 
 `AudioClip` = `{id, text_content, language, provider, audio_url (absolute when a request is in context), created_at}`.
 
-Language scoping: none. TTS honours the `language` field. Pronunciation check and dictation use French.
+Language scoping: dictation start picks from the learner's `target_language` (#90). TTS honours the `language` field, else uses the `target_language`. Pronunciation check and transcribe listen in the content's language (the word or the exam exercise), else the `target_language` (#80).
 
 ## 5. Business rules & invariants
 
@@ -107,12 +110,14 @@ Language scoping: none. TTS honours the `language` field. Pronunciation check an
 
 - Each award is followed by `check_streak(user)`.
 - Dictation is correct at accuracy ≥ 0.9.
-- An `AudioClip` is synthesised at most once per `(clean text, language)`. The disk file is also reused across DB resets.
+- An `AudioClip` is synthesised at most once per `(normalised text, language, voice)` while it is in use. The disk file is also reused across DB resets.
 - Gemini TTS ignores `language`: it reads the text as given. Only gTTS uses `language`.
 
 ## 6. Background jobs
 
-There are no Celery tasks in this app. All synthesis and transcription run synchronously in the request. Other apps (bot, exam prep, voice chat) call the same services inline.
+All synthesis and transcription run synchronously in the request. Other apps (bot, exam prep, voice chat) call the same services inline.
+
+Retention (#95, `apps/media/retention.py`, nightly from beat): `media.prune_pronunciation_audio` empties `audio_file` on attempts older than `RETENTION_PRONUNCIATION_AUDIO_DAYS` (30) and then deletes the recordings; `media.prune_tts_cache` deletes clips not played for `RETENTION_TTS_UNUSED_DAYS` (90), then each file unless another clip uses it. See [Retention](../wiki/Deployment-and-Operations.md#retention).
 
 ## 7. Dependencies
 
@@ -127,13 +132,11 @@ There are no Celery tasks in this app. All synthesis and transcription run synch
 
 ## 8. Deviations / open questions
 
-- Pronunciation check and dictation always use French (`language="fr"`). Dictation does not filter `Vocabulary` by `target_language`. Voice chat uses `fr` for STT and TTS too ([assistant.md](assistant.md)).
-- The frontend `generateTTS(text)` and `AudioPlayButton` never send `language`, so every TTS request is `fr`.
+- Dictation check compares text and needs no language. Speech calls do not hard-code their language (#80). `backend/tests/test_speech_language_guard.py` scans `apps/` and `services/` for `transcribe`, `get_or_create_audio` and `synthesize` calls, direct or wrapped in `sync_to_async`, `database_sync_to_async`, `asyncio.to_thread` or `run_in_executor`, and fails on a language given as a string literal or an ALL_CAPS constant, or left out. Calls that spread `*args` or `**kwargs` are not judged. A legitimate fixed language goes in the test's `ALLOWED` set (empty). The speech functions have no default language, so a call without one also fails at run time. The TTS layer logs the clip id, text length and language, never the text.
+- The frontend `generateTTS(text)` and `AudioPlayButton` never send `language`, so a TTS request is read in the learner's `target_language` even when the text is in the other language. Sending the content's language is tracked in #202.
 - XP awards for pronunciation and dictation are not idempotent. Every call awards again.
-- `TTSView` has no exception handling. Provider errors, an unsupported `language` for gTTS, or a race on the unique constraint (filter-then-create without `get_or_create`) return 500.
-- The unique constraint is on a free `TextField`. Long texts (for example whole voice-chat replies) can exceed practical index-row limits. Open question: key the cache on a hash column.
-- `AudioClip.PROVIDER_CHOICES` omits `gemini_tts`.
+- Resolved (#89): the cache is keyed on a unique sha256 `cache_key` with `get_or_create`, `TTSView` answers 400 over the cap and 503 on a provider error, the service refuses other languages, and `gemini_tts` is a provider choice.
 - Whisper uploads are always labelled `audio/webm`, whatever the actual container (for example `audio/mp4` from Safari).
-- Gemini TTS writes uncompressed WAV, and voice chat synthesises the full reply with no length cap.
-- The Gemini TTS model is a preview model, and its voice is not part of the `AudioClip` key.
+- Gemini TTS writes uncompressed WAV (about 48 KB per second). Compressing it needs an encoder the image does not have (no ffmpeg; the standard library has no MP3 or Opus encoder and `audioop` is gone in Python 3.13), so it is left for a change that adds one. The TTS prune bounds the disk use meanwhile.
+- The Gemini TTS model is a preview model. Its voice is part of the `AudioClip` key, the model name is not: changing `GEMINI_TTS_MODEL` keeps serving cached clips.
 - `services/**` tests (scoring, providers) are not collected by default (`pytest.ini` `testpaths = apps`).

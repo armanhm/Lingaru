@@ -17,9 +17,9 @@ from django.core.management.base import BaseCommand, CommandError
 
 from apps.dictionary.cefr import cefr_from_rank
 from apps.dictionary.models import DictionaryCache
-from apps.dictionary.parsing import parse_json_response
 from apps.dictionary.prompts import LOOKUP_SYSTEM_PROMPT_FR
 from services.llm.factory import create_llm_router
+from services.llm.json_reply import is_json_reply, json_reply_or_none
 
 logger = logging.getLogger(__name__)
 
@@ -91,9 +91,7 @@ class Command(BaseCommand):
                 self.stdout.write(f"  ... ({len(rows) - 10} more)")
             return
 
-        router = create_llm_router(
-            "light", "background", check=lambda text: parse_json_response(text) is not None
-        )
+        router = create_llm_router("light", "background", check=is_json_reply)
         failures: list[str] = []
 
         # Pre-fetch all existing LOOKUP keys in one query so the per-lemma
@@ -122,8 +120,9 @@ class Command(BaseCommand):
                 llm_result = router.generate(
                     messages=[{"role": "user", "content": lemma}],
                     system_prompt=LOOKUP_SYSTEM_PROMPT_FR,
+                    json=True,
                 )
-                parsed = parse_json_response(llm_result.content)
+                parsed = json_reply_or_none(llm_result.content)
                 if parsed is None:
                     raise ValueError("malformed JSON from LLM")
 

@@ -1,6 +1,5 @@
 """Discover card generation service."""
 
-import json
 import logging
 from datetime import timedelta
 from typing import Optional
@@ -11,6 +10,7 @@ from apps.content.models import GrammarRule, Vocabulary
 from apps.core.sampling import random_row
 from apps.discover.models import DiscoverCard
 from services.llm.factory import create_llm_router
+from services.llm.json_reply import JsonReplyError, is_json_reply, parse_json_reply
 from services.llm.prompts import get_system_prompt
 
 logger = logging.getLogger(__name__)
@@ -162,13 +162,14 @@ def generate_news_card(topic: Optional[str] = None, language: str = "fr") -> Opt
 
     data = None
     try:
-        router = create_llm_router("light", "background", check=_parses_as_json)
+        router = create_llm_router("light", "background", check=is_json_reply)
         response = router.generate(
             messages=[{"role": "user", "content": user_msg}],
             system_prompt=get_system_prompt(language, "news_generator"),
+            json=True,
         )
-        data = json.loads(response.content)
-    except (RuntimeError, json.JSONDecodeError, KeyError) as exc:
+        data = parse_json_reply(response.content)
+    except (RuntimeError, JsonReplyError, KeyError) as exc:
         logger.warning("LLM-synthetic news failed, falling back to curated mock: %s", exc)
 
     # \u2500\u2500 Layer 3: curated mock \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -198,15 +199,6 @@ def generate_news_card(topic: Optional[str] = None, language: str = "fr") -> Opt
         expires_at=now + timedelta(hours=CARD_EXPIRY_HOURS * 7),  # news lives for a week
     )
     return card
-
-
-def _parses_as_json(text: str) -> bool:
-    """The pool's check on a news reply: it is plain JSON, as parsed above."""
-    try:
-        json.loads(text)
-    except ValueError:
-        return False
-    return True
 
 
 def _curated_news_mock(topic: Optional[str]) -> dict:

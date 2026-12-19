@@ -1,6 +1,5 @@
 import logging
 
-from asgiref.sync import sync_to_async
 from telegram import Update
 from telegram.ext import (
     CommandHandler,
@@ -11,6 +10,8 @@ from telegram.ext import (
 )
 
 from apps.bot.handlers.common import HTML, esc, reply_long
+from apps.bot.handlers.start import get_or_create_telegram_user
+from apps.bot.threads import db_sync_to_async
 from apps.content.models import Vocabulary
 from apps.core.sampling import random_row
 from services.stt.scoring import calculate_accuracy, generate_feedback
@@ -22,14 +23,19 @@ logger = logging.getLogger(__name__)
 WAITING_FOR_ANSWER = 0
 
 
-def get_dictation_vocabulary():
-    """Return a random Vocabulary item with an example sentence, or None."""
-    return random_row(Vocabulary.objects.exclude(example_sentence=""))
+def get_dictation_vocabulary(language: str):
+    """Return a random Vocabulary item in the language with an example sentence, or None."""
+    return random_row(Vocabulary.objects.filter(language=language).exclude(example_sentence=""))
 
 
 async def dictation_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     """Handle /dictation, start a dictation exercise."""
-    vocab = await sync_to_async(get_dictation_vocabulary)()
+    tg_user = update.effective_user
+    user, _ = await db_sync_to_async(get_or_create_telegram_user)(
+        telegram_id=tg_user.id,
+        first_name=tg_user.first_name or "",
+    )
+    vocab = await db_sync_to_async(get_dictation_vocabulary)(user.target_language)
 
     if vocab is None:
         await update.message.reply_text(
@@ -38,7 +44,7 @@ async def dictation_command(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         return ConversationHandler.END
 
     sentence = vocab.example_sentence
-    clip = await sync_to_async(get_or_create_audio)(text=sentence, language="fr")
+    clip = await db_sync_to_async(get_or_create_audio)(text=sentence, language=vocab.language)
 
     # Store the clip ID and expected text in context for later comparison
     context.user_data["dictation_clip_id"] = clip.id

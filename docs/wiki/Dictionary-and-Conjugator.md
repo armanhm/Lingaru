@@ -41,7 +41,7 @@ On the frontend, the dictionary (`/dictionary`) is a Reading page on the sky: on
    - otherwise: `LOOKUP_SYSTEM_PROMPT_FR`.
 3. `cache.cached_or_call(kind=LOOKUP, key=word, llm_fn, default_cefr=user.target_level)`:
    - **Hit:** `{result, provider: "cache", cefr_level, source}`.
-   - **Miss:** calls `llm_fn()`, parses with `parsing.parse_json_response` (handles plain JSON, fenced JSON, or the first `{...}` in prose), then `get_or_create`. If a concurrent request already wrote the row, that row is returned unchanged.
+   - **Miss:** calls `llm_fn()`, parses with `services.llm.json_reply.json_reply_or_none` (a JSON object as the whole reply, in a code fence, or among prose), then `get_or_create`. If a concurrent request already wrote the row, that row is returned unchanged.
    - **`None` result:** raises `CacheMissResult`, which the view returns as 502. Nothing is cached.
 
 ### Conjugation (`VerbConjugatorView`)
@@ -99,7 +99,7 @@ pytest apps/dictionary
 
 - **Changing a prompt:** existing cache rows keep their old shape. To regenerate, delete the affected rows in admin or the shell and re-seed.
 - **Correcting one entry:** edit or delete the `DictionaryCache` row. The next lookup refills it if you deleted it.
-- **Parser:** always use `apps.dictionary.parsing.parse_json_response`. The seed command and the views share it.
+- **Parser:** always use `services.llm.json_reply` (`json_reply_or_none`, with `is_json_reply` as the pool check). The seed command and the views share it with every other JSON caller.
 - **Prompts:** `LOOKUP_SYSTEM_PROMPT_FR`, `LOOKUP_SYSTEM_PROMPT_EN` and `CONJUGATE_SYSTEM_PROMPT` live in `prompts.py`; `lookup.py` and the seed command import them from there.
 
 ## Known gaps

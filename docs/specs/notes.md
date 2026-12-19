@@ -22,7 +22,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-N2 | Detail returns one active note in the user's language, with its words ordered by `order`, then `id`. It returns 404 otherwise. |
 | FR-N3 | `ask` requires a non-empty `question`. It calls the LLM with a system prompt listing the note's words (with definitions and examples) and instructs it to answer using only those words. It returns `{answer}`, or 503 when the LLM fails. |
 | FR-N4 | `add-to-srs` ensures the shared "Our Notes" `Topic` (`name_en="Our Notes"`, `language="en"`, `order=9999`) and its `Lesson` ("Our Notes vocabulary", `type=vocab`) exist. For each word it gets or creates `Vocabulary(english=word, french=word, language="en", lesson)` and the user's `SRSCard`, all in one transaction. It returns counts. |
-| FR-N5 | `generate-quiz` requires at least one word (400 otherwise). It asks the LLM for a JSON array of 5-10 MCQs, parses it (fence-tolerant, with a fallback to the first `[...]`), creates an EN `Lesson` "Quiz: Note <n>" under the "Our Notes" topic with `content={note_id, note_number}` and one `Question(type="mcq")` per item in a transaction, and returns 201. |
+| FR-N5 | `generate-quiz` requires at least one word (400 otherwise). It asks the LLM for a JSON array of 5-10 MCQs, parses it with the shared reply parser (`services/llm/json_reply.py`, fence- and prose-tolerant; items that are not objects with a non-empty string `prompt` and `correct_answer` are dropped, and no question left is a 502; a missing `explanation` is stored as "" and `wrong_answers` keeps only the strings of a list), creates an EN `Lesson` "Quiz: Note <n>" under the "Our Notes" topic with `content={note_id, note_number}` and one `Question(type="mcq")` per item in a transaction, and returns 201. |
 | FR-N6 | `import_notes` upserts notes keyed on `(language="en", note_number)` with `is_active=True`, replaces each note's words in file order, all in a single transaction. |
 
 ### My Notes (`apps.my_notes`)
@@ -94,7 +94,7 @@ All endpoints require `IsAuthenticated`.
 | GET | `/api/notes/<pk>/` | n/a | 200 `{id, note_number, date, title, words: [{id, word, definition, example, order}]}`; 404 |
 | POST | `/api/notes/<pk>/ask/` | `{question: str}` | 200 `{answer}`; 400 `{"detail": "question is required."}`; 404; 503 `{"detail": "AI service is temporarily unavailable. Please try again."}` |
 | POST | `/api/notes/<pk>/add-to-srs/` | n/a | 200 `{created: int, existing: int}`; 404 |
-| POST | `/api/notes/<pk>/generate-quiz/` | n/a | 201 `{lesson_id, question_count}`; 400 `{"detail": "Note has no words to quiz on."}`; 404; 500 `{"detail": "Quiz generation produced invalid output. Please retry."}`; 503 |
+| POST | `/api/notes/<pk>/generate-quiz/` | n/a | 201 `{lesson_id, question_count}`; 400 `{"detail": "Note has no words to quiz on."}`; 404; 502 `{"detail": "Quiz generation produced invalid output. Please retry."}`; 503 |
 
 ### `/api/my-notes/`
 
@@ -144,7 +144,7 @@ There are no Celery tasks.
 |---|---|
 | D-1 | Resolved (#94): `NoteListView` annotates `Count("words")`, so the list is one query, and add-to-SRS uses bulk lookups and inserts instead of two `get_or_create` per word. |
 | D-2 | `generate-quiz` writes new shared content (Lesson and Questions) on every call, with no dedupe per note. |
-| D-3 | `_parse_quiz_json` does not catch `JSONDecodeError` from the fallback parse, and does not validate that items are dicts. Those cases return 500 instead of the documented error body. |
+| D-3 | Resolved (#86): `_parse_quiz_json` reads the reply with `services.llm.json_reply.parse_json_reply(expect=list)` and keeps only objects with a non-empty string `prompt` and `correct_answer`; `explanation` and `wrong_answers` are made safe before saving. Any unusable reply returns 502 with the documented error body. |
 | D-4 | add-to-srs sets `Vocabulary.french = word` for English words, a workaround for the FR-centric `Vocabulary` model. |
 | D-5 | `Note.language` and `MyNote.language` use `max_length=2`; other content tables use 8. |
 | D-6 | Both lists are unpaginated even though the project default is `PageNumberPagination` with 20 per page. |

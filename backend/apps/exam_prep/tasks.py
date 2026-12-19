@@ -11,7 +11,6 @@ the view; they don't need this path.
 import json
 import logging
 import math
-import re
 
 from celery import shared_task
 from django.utils import timezone
@@ -20,30 +19,10 @@ from apps.core.attempts import safe_record_attempt
 from apps.core.skills import exam_skill
 from apps.exam_prep.models import ExamResponse
 from services.llm.factory import create_llm_router
+from services.llm.json_reply import is_json_reply, json_reply_or_none
 from services.llm.prompts import get_system_prompt
 
 logger = logging.getLogger(__name__)
-
-
-def _parse_grading_json(text: str) -> dict | None:
-    """Strip markdown fences and parse the LLM's grading JSON.
-
-    Mirrors the shape used by the dictionary parser. Returns None on
-    any failure, caller decides whether to mark the response as failed.
-    """
-    text = text.strip()
-    text = re.sub(r"^```(?:json)?\s*", "", text)
-    text = re.sub(r"\s*```$", "", text)
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        match = re.search(r"\{.*\}", text, re.DOTALL)
-        if match:
-            try:
-                return json.loads(match.group())
-            except json.JSONDecodeError:
-                pass
-    return None
 
 
 def _validated_score(grading, max_score: float) -> tuple[float, float]:
@@ -127,14 +106,15 @@ def grade_response(self, response_id: int) -> dict:
         router = create_llm_router(
             "writing",
             "live",
-            check=lambda text: _parse_grading_json(text) is not None,
+            check=is_json_reply,
             in_request=False,
         )
         llm_result = router.generate(
             messages=[{"role": "user", "content": user_msg}],
             system_prompt=system_prompt,
+            json=True,
         )
-        grading = _parse_grading_json(llm_result.content)
+        grading = json_reply_or_none(llm_result.content)
         if grading is None:
             raise ValueError("LLM returned unparseable JSON")
         ai_score, ai_max = _validated_score(grading, response.max_score)

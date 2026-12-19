@@ -27,7 +27,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-7 | `/daily` resolves the user without creating one. If none is found, it replies "You haven't linked your account yet. Use /start first." |
 | FR-8 | `/daily` lists up to 10 SRS cards due now for the user's `target_language` (`progress.services.get_due_cards`), as "french, english" lines, or reports that none are due. |
 | FR-9 | `/word` sends one random `Vocabulary` (french, english, optional pronunciation, POS, gender (except `a`), and example), then tries to send a TTS clip of the French word. A TTS failure is logged and does not fail the command. |
-| FR-10 | `/news` sends the newest `DiscoverCard` of type `news`. If none exists, it sends a random `news` or `trivia` card. If there is no card at all, it sends an explanatory message. News cards show the title, source name, `article_fr`, `article_en`, up to 5 vocabulary items (from the `vocabulary` or legacy `key_vocabulary` key) and a link to `source_url`. |
+| FR-10 | `/news` sends the newest `DiscoverCard` of type `news` in the user's `target_language`. If none exists, it sends a random `news` or `trivia` card in that language. If there is no card at all, it sends an explanatory message. News cards show the title, source name, `article_fr`, `article_en`, up to 5 vocabulary items (from the `vocabulary` or legacy `key_vocabulary` key) and a link to `source_url`. |
 | FR-11 | `/stats` reports level name, total XP, current and longest streak, badge count, completed quiz count, total correct over total questions, and accuracy % (0 when there are no questions). |
 | FR-12 | `/quiz [topic]` picks a random `Lesson` with at least one `Question`, optionally filtered by `topic.name_en` or `topic.name_fr` containing the argument (case-insensitive). It creates a `QuizSession` with `total_questions` set to the lesson's question count, asks every question in random order, records each answer as a `QuizAnswer`, and on the last answer completes the session with `score` = number of correct answers. |
 | FR-13 | Quiz answers are correct when `strip().lower()` matches the stored `correct_answer`. MCQ prompts list the correct answer and `wrong_answers` in shuffled order. |
@@ -36,7 +36,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-16 | LLM replies sent to Telegram have any fenced structured `blocks` payload removed (`assistant.blocks.extract_blocks`). |
 | FR-17 | If the LLM fails in `/chat`, the bot replies with a "temporarily unavailable" message and the conversation stays open. |
 | FR-18 | `/dictation` sends a TTS clip of a random vocabulary `example_sentence` and grades the typed reply by word-level accuracy. It is correct when accuracy is 0.9 or higher. `/cancel` aborts. |
-| FR-19 | `/agents` lists active agents ordered by `order`, `name`, with inline buttons (`callback_data = "agent:<slug>"`, 2 per row). Tapping a button asks for input. The next text message is run through the LLM with `agent.system_prompt`, and the reply is sent in chunks of 3800 characters or less. An LLM failure is replied as "Agent failed: <ExceptionClass>". `/cancel` aborts. |
+| FR-19 | `/agents` lists active agents ordered by `order`, `name`, with inline buttons (`callback_data = "agent:<slug>"`, 2 per row). Tapping a button asks for input. The next text message is run through the LLM with `agent.system_prompt`, and the reply is sent in chunks of 3800 characters or less. An LLM failure is replied as "Agent failed: <ExceptionClass>". `/cancel` aborts. The list, buttons and prompt show the agent name without `agent.emoji` (the app shows no default emoji). |
 | FR-20 | `/help` and `/upload` return static text. |
 
 ## 3. Data model
@@ -46,7 +46,7 @@ The bot owns no tables. The fields it depends on:
 | Model | Fields used | Notes |
 |---|---|---|
 | `users.User` | `telegram_id` BigInteger unique null; `first_name`; `username`; `target_language` | `telegram_id` is the only link between Telegram and Lingaru |
-| `content.Vocabulary` | `french`, `english`, `pronunciation`, `part_of_speech`, `gender`, `example_sentence` | has a `language` field; the bot does not filter on it today |
+| `content.Vocabulary` | `french`, `english`, `pronunciation`, `part_of_speech`, `gender`, `example_sentence` | has a `language` field; `/word`, `/dictation` and `/quiz` filter on it (#90) |
 | `content.Lesson` / `Question` / `Topic` | lesson `title`, `topic.name_en/name_fr`, question `type`, `prompt`, `correct_answer`, `wrong_answers`, `explanation` | |
 | `practice.QuizSession` / `QuizAnswer` | `user`, `lesson`, `total_questions`, `score`, `completed_at`; answer `session`, `question`, `user_answer`, `is_correct` | |
 | `progress.SRSCard` | via `get_due_cards(user, limit=10)` | language-scoped |
@@ -83,7 +83,9 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 
 ## 5. Business rules & invariants
 
-- **ORM access:** every Django ORM call must run in a sync function wrapped with `sync_to_async`. Lazy relation access must not happen inside a coroutine.
+- **ORM access:** every Django ORM call must run in a sync function wrapped with `db_sync_to_async`. Lazy relation access must not happen inside a coroutine.
+- **Worker threads:** a function the bot runs with `asyncio.to_thread` that reaches the database (the AI pool writes its call log there) is wrapped with `apps.bot.threads.db_worker`, which drops a broken or expired connection before and after, as Django does around a web request.
+- **Sync thread:** ORM calls from handlers use `apps.bot.threads.db_sync_to_async(func)(...)` (asgiref's `sync_to_async` over `db_worker`), never `sync_to_async` directly, so the shared thread drops a dead or expired connection (`DB_CONN_MAX_AGE`) before and after each call. `apps/bot/tests/test_threads.py` enforces it.
 - **Quiz grading:** case-insensitive exact string match (FR-13). The session `score` is recomputed from `QuizAnswer.is_correct` on completion.
 - **Dictation:** pass threshold is accuracy ≥ 0.9. The feedback text comes from `services.stt.scoring.generate_feedback`.
 - **Telegram limits:** messages are at most 4096 characters. The agents flow chunks at 3800.
@@ -112,10 +114,11 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 |---|---|
 | D-1 | `quiz_start` reads `lesson.topic.name_en` inside the coroutine without `select_related`, which can raise `SynchronousOnlyOperation`. |
 | D-2 | In `chat.py`, `router.generate`, `router.generate_with_image` and `GroqWhisperProvider.transcribe` run on the event loop instead of through `sync_to_async`. |
-| D-3 | `/word`, `/dictation`, `/quiz` and `/news` ignore `User.target_language`. TTS and STT are hard-coded to `"fr"`. This is inconsistent with the multi-language rule. |
+| D-3 | Resolved (#90, #80): `/word`, `/dictation`, `/quiz` and `/news` pick content in `User.target_language`; `/word` and `/dictation` voice it in the item's language, and `/chat` voice messages use the `target_language` for STT and TTS. |
 | D-4 | Markdown v1 replies do not escape dynamic text. Daily, word and dictation use `**...**`, which is not v1 bold. |
 | D-5 | `/chat` does not chunk replies longer than 4096 characters, and sends the full history on every turn. |
 | D-6 | `/news` (`get_random_discover_card`) returns the newest card deterministically and does not check `expires_at`. |
 | D-7 | There is no in-bot flow to attach a Telegram account to an existing web account. `/start` creates a separate account. The web Settings copy implies linking. Intent needs a decision. |
 | D-8 | Resolved (#117): the unread `quiz_score` and the unused `username` argument of `get_or_create_telegram_user` were removed. |
 | D-9 | The voice STT provider uploads OGG audio labelled as `audio.webm`. It is unclear whether Groq always detects the real format. |
+| D-10 | Resolved (#218): the ORM calls the bot hands to the shared `sync_to_async` thread go through `apps.bot.threads.db_sync_to_async`, which refreshes the connection like `db_worker`. A test scans `apps/bot` and fails on a direct `sync_to_async`. |

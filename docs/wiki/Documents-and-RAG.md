@@ -12,7 +12,7 @@ flowchart LR
       U[POST /api/documents/upload/] --> D[(Document)]
       D --> E[extract_text<br/>PyPDF2 or UTF-8]
       E --> C[chunk_text<br/>2000 chars, 200 overlap]
-      C --> M[GeminiEmbedder.embed_batch<br/>text-embedding-004, 100 per call]
+      C --> M[GeminiEmbedder.embed_batch<br/>gemini-embedding-2, 768 dims, 100 per call]
       M --> K[(DocumentChunk.embedding<br/>JSON list of floats)]
     end
     subgraph Retrieve ["Chat turn (ChatView, mode=conversation, no agent)"]
@@ -29,7 +29,7 @@ flowchart LR
 |---|---|
 | Document | One uploaded file owned by a user, with a `processed` flag and an optional `processing_error`. |
 | Chunk | A fixed-size character window of the extracted text, plus its embedding vector. |
-| Embedding | A Gemini `text-embedding-004` vector (768 floats). Documents use task type `RETRIEVAL_DOCUMENT` and queries use `RETRIEVAL_QUERY`. |
+| Embedding | A Gemini `gemini-embedding-2` vector of `GEMINI_EMBEDDING_DIMENSIONS` (768) floats. Documents use task type `RETRIEVAL_DOCUMENT` and queries use `RETRIEVAL_QUERY`. Each chunk records the model in `embedding_model`; chunks from before the field are labelled `models/text-embedding-004` (retired). |
 | Context | Up to `RAG_TOP_K` excerpts formatted as `[Excerpt i from "<title>"]:\n<content>`, joined by blank lines. |
 | `rag_used` | Boolean in the chat response. True when context was injected for this turn. |
 
@@ -88,7 +88,8 @@ Both are registered in admin.
 | Setting | Default | Used by |
 |---|---|---|
 | `GEMINI_API_KEY` | | Embeddings (required for both ingest and retrieval) |
-| `GEMINI_EMBEDDING_MODEL` | `models/text-embedding-004` | `pipeline.py`, `context.py` |
+| `GEMINI_EMBEDDING_MODEL` | `models/gemini-embedding-2` | `embedder.py`, `pipeline.py`, `context.py` |
+| `GEMINI_EMBEDDING_DIMENSIONS` | `768` | `embedder.py` |
 | `RAG_TOP_K` | 5 | retrieval |
 | `RAG_MIN_SIMILARITY` | 0.3 | retrieval |
 | `RAG_CHUNK_SIZE` / `RAG_CHUNK_OVERLAP` | 2000 / 200 | **not read**: the pipeline hard-codes 2000/200 |
@@ -102,8 +103,9 @@ Both are registered in admin.
   - `apps/assistant/tests/test_chat_rag.py`
 - Run the service tests explicitly: `python -m pytest services/rag`. They are outside `pytest.ini`'s `testpaths`.
 - Upload tests run noticeably slower when no broker is reachable, because `.delay()` retries the connection before the view falls back to synchronous processing. Setting `CELERY_TASK_ALWAYS_EAGER=True` in test settings avoids this.
-- **Reprocess a document:** delete its chunks first (`DocumentChunk.objects.filter(document=...).delete()`), then call `process_document(id)`. The pipeline does not clear old chunks.
-- **Changing the embedding model:** all existing chunks must be re-embedded, because the model is not recorded per chunk.
+- **Reprocess a document:** call `process_document(id)`. It replaces the document's chunks in one transaction, after the new embeddings succeed; a failed run keeps the old chunks.
+- **Changing the embedding model:** vectors from two models are not comparable. Retrieval compares only chunks of the current model, so older chunks (including the `text-embedding-004` ones) give no context until re-embedded.
+- **Re-embedding old documents:** run `python manage.py reembed_documents --dry-run` to count the documents with chunks from another model (or a blank `embedding_model`), then `python manage.py reembed_documents` to re-process them one at a time. Options: `--limit N`, `--user <id>`. A failing document is skipped; the command prints the counts and the failed ids, and logs ids only, never titles or text.
 
 ## Known gaps
 
@@ -118,5 +120,5 @@ Both are registered in admin.
 - `processing_error` stores the raw exception text instead of a user-friendly message.
 - Deleting a document does not delete the stored file.
 - PyPDF2 is deprecated in favour of `pypdf`.
-- The default embedding model should be checked against Google's deprecation schedule. If embedding fails, retrieval silently returns no context.
+- If embedding fails, retrieval silently returns no context.
 - The document list uses `annotate(Count)`, which drops `Meta.ordering`, so its order is not guaranteed.

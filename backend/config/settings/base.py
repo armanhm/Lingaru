@@ -84,6 +84,12 @@ DATABASES = {
         "PASSWORD": config("DB_PASSWORD", default="lingaru"),
         "HOST": config("DB_HOST", default="localhost"),
         "PORT": config("DB_PORT", default="5432"),
+        # Keep a connection open between requests (seconds; 0 closes after each
+        # request) and check it is alive before reuse, so a restarted database
+        # does not fail the next request. Settings that define their own
+        # DATABASES (local SQLite, tests) are not affected.
+        "CONN_MAX_AGE": config("DB_CONN_MAX_AGE", default=60, cast=int),
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 
@@ -159,10 +165,24 @@ TELEGRAM_BOT_TOKEN = config("TELEGRAM_BOT_TOKEN", default="")
 GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
 GEMINI_MODEL = config("GEMINI_MODEL", default="gemini-3.1-flash-lite")
 
-GEMINI_EMBEDDING_MODEL = config(
-    "GEMINI_EMBEDDING_MODEL",
-    default="models/text-embedding-004",
-)
+# RAG embeddings (services/rag/embedder.py). Google retired
+# models/text-embedding-004 on 2026-01-14. Chunks record their model:
+# changing it means re-embedding (docs/specs/documents-rag.md).
+GEMINI_EMBEDDING_MODEL = config("GEMINI_EMBEDDING_MODEL", default="models/gemini-embedding-2")
+# Vector size asked on every embed call (the model's own default is 3072).
+GEMINI_EMBEDDING_DIMENSIONS = config("GEMINI_EMBEDDING_DIMENSIONS", default=768, cast=int)
+# Text-to-speech (services/tts/gemini_provider.py). Still a preview name;
+# set GEMINI_TTS_MODEL to move to a stable model without a code change.
+GEMINI_TTS_MODEL = config("GEMINI_TTS_MODEL", default="gemini-2.5-flash-preview-tts")
+# Longest text, without markdown, one TTS clip reads. /api/media/tts/ answers
+# 400 above it; voice chat speaks the first sentences that fit (issue #89).
+# The frontend splits long text into 1000-character requests
+# (frontend/src/lib/splitForTts.js): keep this at 1000 or more.
+TTS_MAX_CHARS = config("TTS_MAX_CHARS", default=1000, cast=int)
+# After a provider-side Gemini TTS failure (quota or rate limit, 5xx, the 20 s
+# timeout, a connection error), skip Gemini for this long: serve cached clips
+# of either voice, make new ones with gTTS; 0 turns the cooldown off. Other errors fall back once.
+TTS_GEMINI_COOLDOWN_SECONDS = config("TTS_GEMINI_COOLDOWN_SECONDS", default=3600, cast=int)
 
 GROQ_API_KEY = config("GROQ_API_KEY", default="")
 GROQ_MODEL = config("GROQ_MODEL", default="openai/gpt-oss-120b")
@@ -279,6 +299,21 @@ AI_POOL_TIMEOUT_BACKGROUND = 60
 # above. os.environ.get would have ignored .env entries silently.
 LINGARU_MEMORY_ENABLED = config("LINGARU_MEMORY_ENABLED", default=False, cast=bool)
 
+# Retention (issue #95): days a row or file is kept; 0 turns that prune off.
+# Each runs nightly from the beat schedule below, or by hand with
+# `manage.py prune_retention [--dry-run]`.
+RETENTION_BATCH_SIZE = config("RETENTION_BATCH_SIZE", default=500, cast=int)
+# Discover cards, counted from the card's expiry.
+RETENTION_DISCOVER_CARD_DAYS = config("RETENTION_DISCOVER_CARD_DAYS", default=30, cast=int)
+# Memory extraction logs that are not the record of a saved note.
+RETENTION_MEMORY_LOG_DAYS = config("RETENTION_MEMORY_LOG_DAYS", default=30, cast=int)
+# Pronunciation recordings (the attempt and its score stay).
+RETENTION_PRONUNCIATION_AUDIO_DAYS = config(
+    "RETENTION_PRONUNCIATION_AUDIO_DAYS", default=30, cast=int
+)
+# TTS clips not played for this long.
+RETENTION_TTS_UNUSED_DAYS = config("RETENTION_TTS_UNUSED_DAYS", default=90, cast=int)
+
 # Celery Beat schedule
 from celery.schedules import crontab  # noqa: E402
 
@@ -295,6 +330,23 @@ CELERY_BEAT_SCHEDULE = {
     "aipool-delete-old-calls": {
         "task": "aipool.delete_old_calls",
         "schedule": crontab(hour=4, minute=30),
+    },
+    # Retention prunes (issue #95; policy in docs/wiki/Deployment-and-Operations.md).
+    "discover-prune-old-cards": {
+        "task": "discover.prune_old_cards",
+        "schedule": crontab(hour=4, minute=50),
+    },
+    "memory-prune-extraction-logs": {
+        "task": "memory.prune_extraction_logs",
+        "schedule": crontab(hour=4, minute=55),
+    },
+    "media-prune-pronunciation-audio": {
+        "task": "media.prune_pronunciation_audio",
+        "schedule": crontab(hour=5, minute=0),
+    },
+    "media-prune-tts-cache": {
+        "task": "media.prune_tts_cache",
+        "schedule": crontab(hour=5, minute=5),
     },
     "generate-daily-discover-feed": {
         "task": "discover.generate_daily_feed",

@@ -41,7 +41,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | Model (table) | Field | Type | Constraints / notes |
 |---|---|---|---|
 | `GrammarCategory` (`grammar_categories`) | `name` | Char(100) | |
-| | `slug` | Slug(120) | **unique (global)** |
+| | `slug` | Slug(120) | unique per `(slug, language)` |
 | | `description` | Text | |
 | | `icon` | Char(10) | emoji |
 | | `order` | PositiveInt | |
@@ -49,7 +49,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | | *Meta* | | ordering `order, name` |
 | `GrammarTopic` (`grammar_topics`) | `category` | FK GrammarCategory | cascade, related `topics` |
 | | `title` | Char(200) | |
-| | `slug` | Slug(200) | **unique (global)** |
+| | `slug` | Slug(200) | unique per `(slug, language)` |
 | | `cefr_level` | Char(2) | A1..C2, default A2 |
 | | `summary` | Char(300) | |
 | | `explanation` | Text | markdown |
@@ -144,8 +144,8 @@ There are no Celery tasks.
 | # | Deviation |
 |---|---|
 | D-1 | The JSON booster (49 topics) contains no drills and the loader creates none, so those topics cannot be drilled. `docs/superpowers/plans/2026-06-24-grammar-booster-json-refactor.md` says drills are authored in the JSON. |
-| D-2 | Category and topic slugs are globally unique although the tables are language-scoped. `(slug, language)` would match the multi-language design. `seed_grammar` upserts by slug without a language. |
-| D-3 | In the hub, `GrammarMastery` (for the aggregates, `due_for_review` and the recommendation) is not filtered by `topic__language`. |
+| D-2 | Resolved (#90): category and topic slugs are unique per `(slug, language)` (migration `grammar.0004`), and both seeds look rows up in French only. |
+| D-3 | Resolved (#90): the hub reads `GrammarMastery` filtered by `topic__language`. |
 | D-4 | Answer grading is reported by the client. XP and session scores are not idempotent: answers are not deduplicated per drill item, `score` is not capped at `total`, and `drill_item_id` is not checked against the session. |
 | D-5 | Resolved (#94): the hub uses a filtered topics prefetch, `categories/` annotates its topic count, and diagnostic prefetches drills in one query. Each has a query-count test. |
 | D-6 | `seed_grammar` deletes the drills no longer listed for its topics, which sets `GrammarAnswer.drill_item` to NULL in their history. |

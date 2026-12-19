@@ -65,6 +65,10 @@ class SRSCard(models.Model):
             ),
         ]
         ordering = ["next_review_at"]
+        indexes = [
+            # get_due_cards and the insights counts: one learner's cards by due time.
+            models.Index(fields=["user", "next_review_at"], name="srs_user_due_idx"),
+        ]
 
     def __str__(self):
         return f"SRS: {self.user.username}, {self.french_text}"
@@ -129,12 +133,22 @@ class MistakeEntry(models.Model):
         choices=MISTAKE_TYPE_CHOICES,
         default="other",
     )
+    # The language the mistake was made in: the question's, else the learner's target
+    # language at the time (a chat correction has no question).
+    language = models.CharField(max_length=8, choices=LANGUAGE_CHOICES, default="fr")
     created_at = models.DateTimeField(auto_now_add=True)
     reviewed = models.BooleanField(default=False)
 
     class Meta:
         db_table = "progress_mistakes"
         ordering = ["-created_at"]
+        indexes = [
+            # The journal list, the weekly insights and the chat memory: one learner's
+            # newest first in the target language.
+            models.Index(
+                fields=["user", "language", "-created_at"], name="mistake_user_lang_created_idx"
+            ),
+        ]
 
     def __str__(self):
         return f"Mistake: {self.user_answer} (correct: {self.correct_answer})"

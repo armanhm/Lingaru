@@ -90,33 +90,33 @@ def empty_topic(db):
 class TestPickQuizLesson:
     def test_pick_random_lesson_no_filter(self, topic_with_lessons):
         topic, lesson = topic_with_lessons
-        result = pick_quiz_lesson(topic_name=None)
+        result = pick_quiz_lesson(topic_name=None, language="fr")
         assert result is not None
         assert result.pk == lesson.pk
 
     def test_pick_lesson_by_topic_name(self, topic_with_lessons):
         topic, lesson = topic_with_lessons
-        result = pick_quiz_lesson(topic_name="Greetings")
+        result = pick_quiz_lesson(topic_name="Greetings", language="fr")
         assert result is not None
         assert result.pk == lesson.pk
 
     def test_pick_lesson_by_partial_topic_name(self, topic_with_lessons):
         topic, lesson = topic_with_lessons
-        result = pick_quiz_lesson(topic_name="greet")
+        result = pick_quiz_lesson(topic_name="greet", language="fr")
         assert result is not None
         assert result.pk == lesson.pk
 
     def test_pick_lesson_nonexistent_topic(self, topic_with_lessons):
-        result = pick_quiz_lesson(topic_name="nonexistent_topic_xyz")
+        result = pick_quiz_lesson(topic_name="nonexistent_topic_xyz", language="fr")
         assert result is None
 
     def test_pick_lesson_returns_none_when_no_questions(self, empty_topic):
         # Empty topic has no lessons, so no questions
-        result = pick_quiz_lesson(topic_name="Empty")
+        result = pick_quiz_lesson(topic_name="Empty", language="fr")
         assert result is None
 
     def test_pick_lesson_returns_none_when_db_empty(self, db):
-        result = pick_quiz_lesson(topic_name=None)
+        result = pick_quiz_lesson(topic_name=None, language="fr")
         assert result is None
 
 

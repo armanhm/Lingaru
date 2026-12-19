@@ -49,6 +49,8 @@ def rank_chunks(
 
     scored = []
     for chunk in chunks:
+        if len(chunk["embedding"]) != len(query_embedding):
+            continue  # another embedding model: not comparable
         sim = cosine_similarity(query_embedding, chunk["embedding"])
         if sim >= min_similarity:
             scored.append({**chunk, "similarity": sim})

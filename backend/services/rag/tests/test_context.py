@@ -106,3 +106,32 @@ class TestRetrieveContextForQuery(TestCase):
             retrieve_context_for_query(self.user.id, "SECRET-QUERY about the subjunctive")
 
         self.assertNotIn("SECRET-QUERY", " ".join(logs.output))
+
+    @patch("services.rag.context.GeminiEmbedder")
+    def test_skips_chunks_from_another_embedding_model(self, mock_embedder_cls):
+        """A vector from another model is not comparable; a chunk from before the
+        field (blank model) is kept (#85)."""
+        vector = [1.0] + [0.0] * 767
+        for index, (content, model) in enumerate(
+            [
+                ("Chunk from the current model.", "models/embedder-a"),
+                ("Chunk from an older model.", "models/embedder-old"),
+                ("Chunk from before the field.", ""),
+            ]
+        ):
+            DocumentChunk.objects.create(
+                document=self.document,
+                content=content,
+                chunk_index=index,
+                embedding=vector,
+                embedding_model=model,
+            )
+        mock_embedder_cls.return_value.embed_query.return_value = vector
+
+        with self.settings(GEMINI_EMBEDDING_MODEL="models/embedder-a"):
+            result = retrieve_context_for_query(self.user.id, "query")
+
+        self.assertEqual(mock_embedder_cls.call_args.kwargs["model"], "models/embedder-a")
+        self.assertIn("current model", result)
+        self.assertIn("before the field", result)
+        self.assertNotIn("older model", result)

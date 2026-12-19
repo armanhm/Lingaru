@@ -57,3 +57,14 @@ class TestRankChunks(TestCase):
         results = rank_chunks(query_embedding, chunks, top_k=10)
 
         self.assertEqual(len(results), 1)
+
+
+class TestRankChunksMixedModels(TestCase):
+    def test_skips_a_vector_of_another_length(self):
+        """A vector of another size comes from another model: never compared (#85)."""
+        chunks = [
+            {"id": 1, "content": "same model", "embedding": [1.0, 0.0, 0.0]},
+            {"id": 2, "content": "other model", "embedding": [1.0, 0.0]},
+        ]
+        results = rank_chunks([1.0, 0.0, 0.0], chunks)
+        self.assertEqual([chunk["id"] for chunk in results], [1])

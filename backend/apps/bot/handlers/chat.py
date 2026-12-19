@@ -18,7 +18,7 @@ from apps.bot.threads import db_sync_to_async, db_worker
 from services.llm.factory import create_llm_router
 from services.llm.prompts import get_system_prompt
 from services.stt.groq_whisper import GroqWhisperProvider
-from services.tts.service import get_or_create_audio
+from services.tts.service import get_or_create_audio, speakable
 
 logger = logging.getLogger(__name__)
 
@@ -323,7 +323,7 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     # TTS: generate audio response
     try:
         clip = await db_sync_to_async(get_or_create_audio)(
-            text=llm_response.content,
+            text=speakable(llm_response.content),
             language=user.target_language,
         )
         with open(clip.audio_file.path, "rb") as audio_file:

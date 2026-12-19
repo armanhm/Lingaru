@@ -42,7 +42,10 @@
     "listen": "Listen to \"{{text}}\"",
     "stopAudio": "Stop audio",
     "tools": "Reading tools",
-    "lookUp": "Look it up"
+    "lookUp": "Look it up",
+    "saveToFlashcards": "Save to flashcards",
+    "saved": "Saved",
+    "saveFailed": "Could not save it. Try again."
   },
 
   "notebook": {
@@ -468,6 +471,10 @@
         "daily_reminder": {
           "label": "Daily reminder",
           "hint": "Receive a reminder to practice each day (requires Telegram)"
+        },
+        "correct_chat": {
+          "label": "Correct my messages in chat",
+          "hint": "The assistant marks the mistakes in what you write, and they join your practice."
         }
       },
       "order": {
@@ -866,7 +873,8 @@
       "imageAnalysis": "Image analysis failed.",
       "sendFailed": "Failed to send the message.",
       "voiceFailed": "Voice send failed.",
-      "micDenied": "Microphone denied. Allow access to talk."
+      "micDenied": "Microphone denied. Allow access to talk.",
+      "dismissFailed": "That correction could not be removed. Try again."
     },
     "placeholderBubble": {
       "image": "[Image sent for analysis]",
@@ -875,10 +883,38 @@
   },
 
   "agents": {
+    "eyebrow": "Tools that keep you focused",
     "pageTitle": "Agents",
-    "pageSubtitle": "Specialized AI tutors for grammar, writing, vocabulary and more.",
+    "count_one": "{{count}} agent",
+    "count_other": "{{count}} agents",
+    "listLabel": "Agents",
     "empty": "No agents available yet. The administrator can add some via the Django panel.",
-    "tryIt": "Try it"
+    "error": "The agents could not be loaded.",
+    "tip": "You can also call any agent from the <assistant>Assistant</assistant>: type <code>@</code> and its name, such as <code>@grammar</code> or <code>@correct</code>."
+  },
+
+  "agentRun": {
+    "back": "All agents",
+    "sessions": "Sessions",
+    "sessionsTitle": "Previous sessions",
+    "newSession": "New session",
+    "you": "You",
+    "capabilities": "What it does",
+    "bestFor": "Use it for",
+    "start": "To begin",
+    "fieldLabel": "Your message",
+    "send": "Send",
+    "placeholder": "Ask your question",
+    "hint": "Enter to send, Shift+Enter for a new line",
+    "loadError": "The agent could not be loaded.",
+    "sendError": "The message could not be sent.",
+    "newSessionError": "A new session could not start.",
+    "resumeError": "That session could not be loaded.",
+    "noSessions": "No sessions yet.",
+    "sessionMeta_one": "{{date}}, {{count}} message",
+    "sessionMeta_other": "{{date}}, {{count}} messages",
+    "untitled": "Untitled session",
+    "tip": "Type <code>@{{slug}}</code> in the <assistant>Assistant</assistant> to call this agent during a conversation."
   },
 
   "news": {
@@ -1056,6 +1092,8 @@
     "shelfLabel": "Topics at level {{level}}",
     "lessons_one": "{{count}} lesson",
     "lessons_other": "{{count}} lessons",
+    "lessonsDone_one": "{{done}} of {{count}} lesson done",
+    "lessonsDone_other": "{{done}} of {{count}} lessons done",
     "empty": "No {{level}} topics yet. Pick another level, or check back soon.",
     "loading": "Loading topics…",
     "error": "We could not load the topics."
@@ -1117,6 +1155,34 @@
       "startDrill": "Start a drill",
       "starting": "Starting…",
       "drillError": "We could not start the drill. Try again."
+    },
+    "drill": {
+      "title": "Grammar drill",
+      "choices": "The choices",
+      "label": {
+        "fill_blank": "Type the missing word or words",
+        "transform": "Rewrite the sentence",
+        "error_detect": "Type the wrong word from the sentence",
+        "reorder": "Type the sentence in order",
+        "default": "Type your answer"
+      },
+      "placeholder": "Your answer…",
+      "check": "Check",
+      "next": "Next",
+      "seeResults": "See results",
+      "finishing": "Saving your drill…",
+      "completeError": "We could not save your drill.",
+      "starting": "Starting a new drill…",
+      "againError": "We could not start a new drill.",
+      "mastery": "Mastery",
+      "masteryValue": "{{percent}}%",
+      "mastered": "Topic mastered. It comes back for review in a few weeks.",
+      "climbed": "Your mastery rose by {{delta}}. Another drill takes it higher.",
+      "repeat": "Repetition is the path. The next round will feel easier.",
+      "xp": "Drill done, +{{xp}} XP",
+      "expired": "This drill has expired. Start a new one from a grammar topic.",
+      "backToGrammar": "Back to Grammar",
+      "backToTopic": "Back to the topic"
     }
   },
 
@@ -1133,6 +1199,7 @@
     "questions_one": "{{count}} question",
     "questions_other": "{{count}} questions",
     "startQuiz": "Start the quiz",
+    "listenReading": "Listen to the text",
     "video": {
       "heading": "Video lesson",
       "replace": "Replace video",
@@ -1176,12 +1243,12 @@
     "loading": "Loading the notebook…",
     "error": "We could not load this topic.",
     "back": "All topics",
-    "lessons": "Lessons",
     "lessonsLabel": "Lessons in this topic",
+    "continueWith": "Continue with",
     "noLessons": "No lessons yet. Check back soon.",
     "done_one": "{{done}} of {{count}} lesson done",
     "done_other": "{{done}} of {{count}} lessons done",
-    "completed": "done",
+    "completed": "Completed",
     "count_one": "{{count}} lesson",
     "count_other": "{{count}} lessons",
     "types": {
@@ -1219,32 +1286,67 @@
       "trivia": "Culture"
     }
   },
+  "documents": {
+    "title": "Documents",
+    "subtitle": "Upload your French textbooks and notes: the assistant uses them for grounded answers.",
+    "uploadTitle": "Upload a document",
+    "titleLabel": "Title",
+    "titlePlaceholder": "Document title",
+    "fileLabel": "File",
+    "formats": "PDF or TXT, best under 10 MB.",
+    "upload": "Upload",
+    "needTitle": "Enter a title for the document.",
+    "uploadFailed": "The upload failed. Try again.",
+    "uploaded": "Document uploaded.",
+    "listLabel": "Your documents",
+    "loading": "Loading your documents…",
+    "error": "We could not load your documents.",
+    "empty": "No documents yet. Upload a textbook or your notes and the assistant will use them.",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "pagesUnknown": "Pages unknown",
+    "chunks_one": "{{count}} chunk",
+    "chunks_other": "{{count}} chunks",
+    "status": {
+      "indexed": "Indexed",
+      "processing": "Processing…",
+      "error": "Error"
+    },
+    "delete": "Delete",
+    "confirmDelete": "Delete \"{{title}}\"? This cannot be undone.",
+    "deleted": "Document deleted.",
+    "deleteFailed": "Could not delete the document."
+  },
 
   "ourNotes": {
     "pageTitle": "Our Notes",
     "pageSubtitle": "A curated library of 80 study notes (~1,275 words). Each note has a vocabulary list with definitions and examples.",
     "untitled": "Untitled",
-    "wordCount": "{{count}} words",
+    "wordCount_one": "{{count}} word",
+    "wordCount_other": "{{count}} words",
     "empty": "No notes yet",
     "comingSoonForFrench": "Coming soon for French",
+    "notesLabel": "All the notes",
+    "listLabel": "The notes",
+    "error": "We could not load the notes.",
     "detail": {
       "backToList": "Back to notes",
       "noteHeader": "Note {{number}}",
       "vocabulary": "Vocabulary",
+      "error": "We could not load this note.",
       "notFound": "Note not found",
       "example": "Example"
     },
     "review": {
+      "title": "Notes review",
       "cta": "Review notes",
       "ctaSingleNote": "Review this note",
       "previous": "Previous",
       "next": "Next",
       "hint": "Swipe or use ← / → keys",
-      "counter": "{{current}} / {{total}}",
-      "loadError": "Couldn't load the note. Try again.",
+      "loadError": "We could not load this note.",
       "jumpTo": "Jump to",
       "shuffle": "Shuffle",
-      "askAi": "Ask AI",
       "fullNote": "Full note"
     },
     "assistant": {
@@ -1610,15 +1712,126 @@
   "practice": {
     "dictation": {
       "title": "Dictation",
-      "subtitle": "Listen and type what you hear."
+      "subtitle": "Listen and type what you hear.",
+      "readyTitle": "Tune your ear",
+      "readyLine": "You hear a French sentence, then type it back exactly, accents and all.",
+      "start": "Start dictation",
+      "startError": "Could not start the dictation.",
+      "listenTitle": "Listen, then type what you hear",
+      "replay": "Replay",
+      "typeLabel": "The sentence you heard",
+      "placeholder": "Type the French sentence…",
+      "check": "Check",
+      "checking": "Checking…",
+      "checkError": "Could not check your sentence.",
+      "accuracy": "Accuracy",
+      "next": "Next sentence",
+      "xpSession": "XP this session: {{xp}}",
+      "openAssistant": "Open assistant"
     },
     "pronunciation": {
       "title": "Pronunciation",
-      "subtitle": "Read aloud and get scored on your pronunciation."
+      "subtitle": "Read aloud and get scored on your pronunciation.",
+      "listen": "Listen",
+      "record": "Record yourself",
+      "stop": "Stop recording",
+      "recordHint": "Press once to start, then again to stop.",
+      "analysing": "Listening to your recording…",
+      "accuracy": "accuracy",
+      "heard": "We heard",
+      "expected": "Expected",
+      "tryAgain": "Try again",
+      "next": "Next word",
+      "denied": "The microphone is blocked. Allow it in your browser's settings to practise here.",
+      "micError": "Could not use the microphone.",
+      "checkError": "Could not check your recording.",
+      "loadError": "Could not load a word.",
+      "openAssistant": "Open assistant"
     },
     "conjugation": {
       "title": "Conjugation",
-      "subtitle": "Drill verb conjugations across tenses."
+      "subtitle": "Drill verb conjugations across tenses.",
+      "setupTitle": "Conjugation drill",
+      "setupLine": "Pick a verb and tense, we'll quiz all six pronouns.",
+      "verb": "Verb",
+      "tense": "Tense",
+      "start": "Start drill",
+      "conjugate": "Conjugate",
+      "answerLabel": "Your conjugation",
+      "placeholder": "Type the conjugation…",
+      "check": "Check",
+      "next": "Next",
+      "seeResults": "See results",
+      "results": "Your answers",
+      "checkError": "Error checking answer.",
+      "loadError": "Could not load the verbs.",
+      "openAssistant": "Open assistant"
+    },
+    "quiz": {
+      "title": "Quiz",
+      "finding": "Finding a quiz…",
+      "noneYet": "No quizzes available yet. Add content first.",
+      "choices": "The choices",
+      "translateLabel": "Your translation",
+      "fillLabel": "The missing word",
+      "placeholder": "Type your answer…",
+      "check": "Check",
+      "checking": "Checking…",
+      "continue": "Continue",
+      "answerError": "Could not send your answer. Try again.",
+      "startError": "Could not start the quiz.",
+      "noQuestions": "This lesson has no quiz questions yet.",
+      "finishing": "Adding up your score…",
+      "completeError": "Could not finish the quiz.",
+      "backToLesson": "Back to the lesson",
+      "nextLesson": "Next lesson",
+      "showAnswers": "Show your answers",
+      "answers": "Your answers",
+      "wrongOrder": "Not in that order",
+      "wrongPick": "Another word",
+      "allMatched": "Every pair matched",
+      "lessonXp": "Lesson complete, +{{xp}} XP",
+      "quizXp": "Quiz complete, +{{xp}} XP",
+      "matchPairs": {
+        "title": "Match the pairs",
+        "lineFr": "Tap a French word, then its English translation.",
+        "lineEn": "Tap an English word, then its translation.",
+        "french": "French",
+        "english": "English",
+        "translation": "Translation"
+      },
+      "oddOneOut": {
+        "title": "Which word does not belong?",
+        "lineCategory": "Three words share something. Find the odd one out.",
+        "line": "Find the word that does not fit with the others.",
+        "right": "Right",
+        "wasOdd": "The odd one",
+        "others": "The other three:"
+      },
+      "reorder": {
+        "title": "Build the sentence",
+        "line": "Tap the words in order to make a French sentence.",
+        "answer": "Your sentence",
+        "empty": "Tap the words below to build the sentence.",
+        "words": "The words",
+        "clear": "Clear",
+        "check": "Check"
+      },
+      "errorDetect": {
+        "title": "Spot the mistake",
+        "line": "Tap the word with a mistake.",
+        "right": "Right. The word should be",
+        "mistake": "The mistake was",
+        "shouldBe": "it should be"
+      },
+      "listenChoose": {
+        "title": "What did you hear?",
+        "line": "Listen, then pick the word you heard.",
+        "play": "Play the word",
+        "autoplay": "The word plays by itself.",
+        "played_one": "Played once. Tap to hear it again.",
+        "played_other": "Played {{count}} times. Tap to hear it again."
+      }
     },
     "srs": {
       "title": "Flashcards",
@@ -1642,7 +1855,8 @@
   "chat": {
     "correction": {
       "wrong": "You wrote",
-      "right": "Correction"
+      "right": "Correction",
+      "notAMistake": "Not a mistake"
     }
   },
   "exercise": {
@@ -1723,7 +1937,18 @@
       "you-public-note": "You, a shared note",
       "you-note-editor": "You, the note editor",
       "you-login": "You, sign in",
-      "you-not-found": "You, a missing page"
+      "you-not-found": "You, a missing page",
+      "read-lesson": "Read, a lesson",
+      "read-news": "Read, the news",
+      "read-topic": "Read, a topic",
+      "read-notes-review": "Read, the notes review",
+      "practice1-conjugation": "Conjugation, a drill",
+      "practice1-quiz": "Quiz, a question",
+      "practice1-grammar-topic": "Grammar, a topic",
+      "practice1-grammar-library": "Grammar, the library",
+      "practice1-review": "Today, the review",
+      "ask-agents": "Ask, the agents",
+      "ask-agent-run": "Ask, an agent's run"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

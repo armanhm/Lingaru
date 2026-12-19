@@ -22,6 +22,9 @@ import { CloseGlyph, SearchGlyph, SparkleGlyph } from "./icons";
  * closes it, and focus goes back to the button that opened it. ui/Drawer
  * itself has no left side and a fixed padding and width, which these
  * narrower panels with their own sections cannot override.
+ *
+ * ChatDrawer, the frame the three share, is exported for an agent's run
+ * (its Sessions drawer): `side` "left" or "right", `title` names the dialog.
  */
 
 const EYEBROW = "text-eyebrow font-semibold uppercase tracking-[0.14em] text-fg-2";
@@ -29,7 +32,7 @@ const CHOICE =
   "rounded-xl border text-left transition-colors duration-150 ease-out motion-reduce:transition-none " + GLASS_FOCUS;
 const choiceState = (active) => (active ? "border-accent bg-accent/10" : "border-line hover:border-line-strong");
 
-function Drawer({ open, onClose, side = "left", title, children }) {
+export function ChatDrawer({ open, onClose, side = "left", title, children }) {
   const { t } = useTranslation();
   const focus = useFocusRestore();
   const left = side === "left";
@@ -81,7 +84,7 @@ export function HistoryDrawer({
   }, [conversations, search]);
 
   return (
-    <Drawer open={open} onClose={onClose} side="left" title={t("assistant.drawer.conversationsTitle")}>
+    <ChatDrawer open={open} onClose={onClose} side="left" title={t("assistant.drawer.conversationsTitle")}>
       <div className="space-y-3 border-b border-line p-3">
         <button
           type="button"
@@ -179,7 +182,7 @@ export function HistoryDrawer({
           );
         })}
       </ul>
-    </Drawer>
+    </ChatDrawer>
   );
 }
 
@@ -195,7 +198,7 @@ export function TuteurDrawer({ open, onClose, mode, onModeChange, scenario, onSc
   );
   const sc = scenariosByValue[scenario] || scenarios[0];
   return (
-    <Drawer open={open} onClose={onClose} side="right" title={t("assistant.drawer.tuteurTitle")}>
+    <ChatDrawer open={open} onClose={onClose} side="right" title={t("assistant.drawer.tuteurTitle")}>
       <div className="space-y-5 p-5">
         <div>
           <p className="text-h4 font-semibold text-fg">{TUTOR.name}</p>
@@ -252,7 +255,7 @@ export function TuteurDrawer({ open, onClose, mode, onModeChange, scenario, onSc
           </div>
         )}
       </div>
-    </Drawer>
+    </ChatDrawer>
   );
 }
 
@@ -260,7 +263,7 @@ export function TuteurDrawer({ open, onClose, mode, onModeChange, scenario, onSc
 export function ErreursDrawer({ open, onClose, mistakes }) {
   const { t } = useTranslation();
   return (
-    <Drawer open={open} onClose={onClose} side="right" title={t("assistant.drawer.erreursTitle")}>
+    <ChatDrawer open={open} onClose={onClose} side="right" title={t("assistant.drawer.erreursTitle")}>
       <div className="p-5">
         <div className="mb-3 flex items-baseline justify-between">
           <p className={EYEBROW}>{t("assistant.drawer.erreursCount")}</p>
@@ -280,6 +283,6 @@ export function ErreursDrawer({ open, onClose, mistakes }) {
           </ul>
         )}
       </div>
-    </Drawer>
+    </ChatDrawer>
   );
 }

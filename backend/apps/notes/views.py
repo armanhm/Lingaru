@@ -12,13 +12,11 @@ from apps.content.models import Lesson, Question, Topic, Vocabulary
 from apps.progress.models import SRSCard
 from services.llm.factory import create_llm_router
 
+from .constants import OUR_NOTES_LESSON_TITLE, OUR_NOTES_TOPIC_NAME
 from .models import Note
 from .serializers import NoteDetailSerializer, NoteListSerializer
 
 logger = logging.getLogger(__name__)
-
-OUR_NOTES_TOPIC_NAME = "Our Notes"
-OUR_NOTES_LESSON_TITLE = "Our Notes vocabulary"
 
 
 def _get_or_create_our_notes_lesson() -> Lesson:

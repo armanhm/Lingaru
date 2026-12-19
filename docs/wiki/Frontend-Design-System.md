@@ -164,7 +164,9 @@ Progress (`pages/Progress.jsx`) is a Library page on the sky: a `LibraryHeader`,
 
 #### Page patterns
 
-Five patterns give pages one calm look on the sky: Exercise, Reading, Library, Chat and Settings (`components/patterns/`). A page picks a pattern, declares its surface at its route and puts its markup into the pattern's pieces. The full table of pieces and props is in the [spec](../specs/design-system.md#page-patterns). The UI kit has a "Page patterns" group with a frame for each of the five finished pilots (`PATTERN_SCREENS`), a "Places" group with the place projects' pages (`PLACE_SCREENS`, one array per place in `src/kit/places/`, for example `YOU_SCREENS` in `places/you.js`, with that place's fixtures in `src/kit/fixtures/<place>.js`), and a "Pattern pieces" section with the shared states and an exercise's feedback; turn the control bar to see each on a day and a night sky.
+Five patterns give pages one calm look on the sky: Exercise, Reading, Library, Chat and Settings (`components/patterns/`). A page picks a pattern, declares its surface at its route and puts its markup into the pattern's pieces. The full table of pieces and props is in the [spec](../specs/design-system.md#page-patterns). The UI kit has a "Page patterns" group with a frame for each of the five finished pilots, a "Places" group with the frames of the pages the place projects moved (Practice's: `/practice/conjugation?verb=parler`, `/practice/quiz/1`, `/grammar/topics/passe-compose-avoir`, `/grammar/library`, `/today/review?id=5`; Read's: a lesson, News, a topic and the Our notes review; You's: `YOU_SCREENS` in `places/you.js`, the report, the mistake journal, My notes, a shared note, the note editor, sign-in and the missing page), and a "Pattern pieces" section with the shared states and an exercise's feedback; turn the control bar to see each on a day and a night sky.
+
+Three pieces take an optional prop that leaves every other use as it was: `ExerciseBar`'s `titleId` gives the exercise's name an id, so a card that holds several prompts (Today's review) is named by it; `ExerciseEnd`'s `children` are drawn under the counts (each answer of the round) and its `action` joins the row between Again and the way back (Next lesson); `LibraryHeader`'s `moreFilters` draws more filter rows, each its own labelled group, under the first (the grammar library's level and mastery, under its category in `filters`).
 
 **To move a page onto a pattern:**
 
@@ -174,8 +176,15 @@ Five patterns give pages one calm look on the sky: Exercise, Reading, Library, C
 4. Text straight on the sky uses `fg` and `link-sky`, never a muted token.
 5. Loading, empty and error are `PageState` from `components/patterns`: a quiet loading line, one empty line with an optional action, one error line in `err` with Retry when the page can retry (`onRetry`, with `useRetryFocus`). `on="panel"` inside a glass panel, a card or a sheet; on the sky, empty and error bring their own glass.
 6. A long block on a page (a list of many questions, a long text) uses `Expandable` from `components/patterns`: by items (the first few, "Show all N") or by height (a clamp with a colourless mask fade, "Show more"). It keeps hidden items mounted, never hides the item with focus and opens when focus moves into the clamped part. A Settings group is one glass panel with its title and line at its top, so a section starts level with the section list; put nothing on the sky above the first group.
-7. An exercise page calls `focusExerciseCard()` itself after a step that removes the focused control (a reveal, an answer, the end, a Retry, a new round). It shows each answer's result with `ExerciseFeedback`, keyed by the question, and gives `ExerciseEnd` an `onAgain` that starts a new round.
-8. A reading page passes the learned text and its `{ text, meaning }` items to `MarkedText` (kept with `useMemo`, so it is not marked again on every render); the first occurrence of each is marked.
+7. An exercise page calls `focusExerciseCard()` itself after a step that removes the focused control (a reveal, an answer, the end, a Retry, a new round), never on first load; a step that shows a new text answer field lets the field take focus instead (`autoFocus`). A page opened by a control that is gone once it loads (Today's review, opened by Start) focuses its card when it arrives. It shows each answer's result with `ExerciseFeedback`, keyed by the question, and gives `ExerciseEnd` an `onAgain` that starts a new round.
+8. A reading page passes the learned text and its `{ text, meaning }` items to `MarkedText` (kept with `useMemo`, so it is not marked again on every render); the first occurrence of each is marked. A tapped word opens a `WordCard`. To give the card Look it up and Save to flashcards, pass `actions` (a function of the word) instead of `action`, and take Save from `useSaveWords`:
+
+   ```jsx
+   const { saveAction } = useSaveWords({ words: items.map((i) => i.text), source: "lesson", sourceId: lesson?.id });
+   <MarkedText text={text} items={items} lang="fr" meaningLang="en" actions={(item) => [lookUp, saveAction(item)]} />
+   ```
+
+   Call the hook before any early return. It asks once which words are saved; Save then reads "Saved" with a check (`aria-disabled`, focus stays), ignores a second tap while it saves, and keeps Save with a quiet note when it fails. The example saved is the sentence the word was tapped in (`sentenceAround`, at most 300 characters). A page that passes only `action` keeps its one action.
 9. Add English and French strings with the same keys, and check the page in the kit at every phase and weather, at 320 px and with reduced motion (a frame's address takes `&api=wait` or `&api=fail` to show the loading or error state). A new colour goes in `tokens.json` and in `contrastPairs`.
 
 **Pages outside the shell.** Sign-in, registration and the not-found page have no `Layout` around them: no header, menu or scroll fades, and no `<main id="main-content">`. Declare them on the sky all the same (`<Surface sky focus>` for sign-in and registration, `<Surface sky>` for the catch-all `*`), and let the page draw its own `main`. Sign-in and registration are built on `AuthPanel` (`components/auth/`): the wordmark, a tagline and one `SettingsGroup` with a `SettingsRow` per field. Check such a route with `publicRoute("/login")` from `src/test/routeTable.js` (it gives `{ element }`), not with `shellRoute`.
@@ -199,7 +208,7 @@ New role utilities: `bg-sheet` (the sheet; use `ring-offset-sheet` for a focus r
 
 #### Making a page a sheet
 
-1. In `frontend/src/App.jsx`, declare its route with a plain `<Surface>` outside the `<Route element={<ColumnPage />}>` group, next to `topics/:id`, `grammar/library`, `lesson/:id`, `grammar/topics/:slug` and `dictionary` (`news/:id`, `grammar` and the You pages are pattern pages on the sky now). Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`grammar/library` is a sheet while `grammar` is on the sky). The router matches without case and ignores a trailing slash.
+1. In `frontend/src/App.jsx`, declare its route with a plain `<Surface>` outside the `<Route element={<ColumnPage />}>` group. No route does this today: the former sheets (`progress`, `topics/:id`, `lesson/:id`, `dictionary`, `grammar/library` and `grammar/topics/:slug`) are pattern pages on the sky now. Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`grammar/library` is its own route beside `grammar`). The router matches without case and ignores a trailing slash.
 2. Make the page render a `Sheet` as its root. The `Sheet` draws the canvas and the sheet on it; put the content inside.
 
 ```jsx
@@ -324,7 +333,7 @@ import { coverColor } from "../lib/coverColor";
 
 #### The reading styles
 
-A lesson, a grammar topic and a dictionary entry are sheets built from `Prose`, `Example`, `TranslationToggle`, `ReadingMarkdown` and `Formula` (all from `components/ui`), with `AudioPlayButton` for sound.
+A lesson and a dictionary entry are sheets built from `Prose`, `Example`, `TranslationToggle`, `ReadingMarkdown` and `Formula` (all from `components/ui`), with `AudioPlayButton` for sound. A grammar topic uses the same parts inside the Reading pattern's `ReadingSheet` on the sky.
 
 ```jsx
 <SheetHeading level={3}>{rule.title}</SheetHeading>
@@ -337,22 +346,24 @@ A lesson, a grammar topic and a dictionary entry are sheets built from `Prose`, 
 - **No fills.** A formula is a `Formula` (an indented block with a 2 px left rule that wraps, never scrolls sideways); tables are plain with hairline row lines; code has a hairline border.
 - **`AudioPlayButton`** now uses the drawn Play icon and the sheet focus ring and 44 px target (`sheet-hit`); it takes `size` (`xs`, `sm`, `md`) and `tone="on-dark"` for chat bubbles.
 - **The dictionary uses the real `Tabs`** (Dictionary and Conjugator are two panels), which added about 7.6 KB gzipped to the bundle. Use `Tabs` for panels and the filter group (above) for filters.
+- **The lesson and the dictionary are Reading pattern pages now** (on the sky, inside one `ReadingSheet`). They keep these parts; a lesson's reading text is a `MarkedText` with `ReadingTools` (Listen, the translation), and the dictionary's word or verb is the reading title (`pages/dictionary/EntryTitle.jsx`).
 
 #### The front page, the postcard and the newsprint tones
 
-News (`pages/News.jsx`, built from `components/news/FrontPage.jsx`) is a front page on newsprint, in the page column: the masthead "Le Journal de Lingaru", a French date and the level, topic filters, a lead story, a side column of up to three, and the rest in two columns. Discover (`pages/Discover.jsx`) is a grid of `Postcard`s, one column on phones and two from `md`. The full rules are in the [spec](../specs/design-system.md#31012-the-front-page-the-postcard-and-the-newsprint-tones).
+News (`pages/News.jsx`) is a Library page on the sky: the `LibraryHeader` holds the h1 "News", the level and the French topic chips, and under it `components/news/FrontPage.jsx` is a newsprint panel with the glass edge: the masthead "Le Journal de Lingaru" (a `p lang="fr"`, not a heading), a French date, a lead story, a side column of up to three, and the rest in two columns. Discover (`pages/Discover.jsx`) is a grid of `Postcard`s, one column on phones and two from `md`. The full rules are in the [spec](../specs/design-system.md#31012-the-front-page-the-postcard-and-the-newsprint-tones).
 
 ```jsx
-<FrontPage date={new Date()} level="B1" filters={{ items: NEWS_TOPICS, active, onSelect }}
-  articles={articles} onGenerate={generate} generating={busy} />
+<FrontPage date={new Date()} articles={articles} onGenerate={generate} generating={busy}>
+  {/* optional: a PageState on="panel" for loading, error or empty */}
+</FrontPage>
 
 <Postcard title="un reportage" summary="report" stamp="Mot" stampLabel={t("discover.stamp.word")}
   seenLabel={card.interacted ? t("discover.seen") : undefined}
   back={<Example text={card.example} lang="fr" />} expanded={open} onToggle={() => setOpen(!open)} />
 ```
 
-- **The newsprint tones are the third set of fixed colours**, `--newsprint` and `--newsprint-line` in `index.css`: warm `#EFE8D6` by day, `#1C1F26` by night. Use only `fg`, `fg-2`, `fg-3` or `accent` text on them (5.0:1 or more on both); the rule colour is decoration. Use them only for the front page.
-- **The filters look like tabs but are filter buttons** (`role="group"`, `aria-pressed`), like the level chips above.
+- **The newsprint tones are the third set of fixed colours**, `--newsprint` and `--newsprint-line` in `index.css`: warm `#EFE8D6` by day, `#1C1F26` by night. The text on them is only `fg`, `fg-2`, `fg-3`, `err` for an error line and `pen` for the link to today's session, all five gated on both tones at 4.5:1 (`contrast.test.mjs`); `accent` is only the focus ring there, and the rule colour is decoration. Use them only for the front page.
+- **The topic filters are the Library header's chips** (`role="group"`, `aria-pressed`), each label `lang="fr"` through the filter option's `lang`. The front page has none of its own.
 - **A postcard has no address lines and no shadow**, and its stamp is a short French word in a red dashed frame, named for screen readers by `stampLabel`. "Vu" marks a card already opened.
 - **An article** (a Reading pattern page now; this is its Cahier form) has a kit `Tabs` for Vocabulary, Expressions and Grammar; the tabs wrap at 320 px. For a learner of English the French-only examples show as a quiet translation line, because the news generator writes French examples only.
 
@@ -419,6 +430,7 @@ In `frontend/`, run `npm run kit`. It serves the kit on port 5180 and opens `kit
 The board shows the sky tokens (every phase and weather, glass, radii, type), every `ui/` component, the Cahier pieces and the icons, and screens in frames: "Page patterns" for the five pilots and "Places" for the place projects' pages (`src/kit/places/`). A control bar picks the phase, the weather, the theme, the learner (Camille, learning French, or Lea, learning English) and the language.
 
 - **A fake API.** The kit build swaps `src/api/client.js` for `src/kit/fakeClient.js` (`vite.kit.config.mjs`). Requests are answered from fixtures with made-up learners (`src/kit/fixtures/`), after a short delay so loading states show. Nothing leaves the page. To show a new screen with data, add its replies to the fixtures.
+- **A place project's frames.** Each place project keeps its frames in its own file in `src/kit/places/` (ids prefixed with the project, such as `practice1-quiz` or `read-lesson`) and its fixtures in its own file in `src/kit/fixtures/` (Ask's and Read's spread first into `ROUTES`, Practice's in `practice1.js` spread last). `PLACE_SCREENS` in `kitState.js` joins the places' lists and the board draws them in the "Places" group; `PATTERN_SCREENS` stays the five pilots. Our notes frames use Lea (`learner: "en"`), because Our notes are in English.
 - **Frames.** A screen is an iframe of the kit page (`?frame=<route>`), so it has its own viewport: the phone frame gets the phone breakpoints, and the shell's fixed sky and menu stay inside the frame. Frames load when they scroll near and follow the control bar through messages, so a change never reloads them.
 - **Never in the app.** The kit is a separate build. `npm run check:build` (after `npm run build`, and in CI) fails if the marker `data-ui-kit` is in `dist/assets/*.js`.
 - **Never serve `dist-kit/` from the app's own origin.** The fake client writes a token (`access_token`) to `localStorage`, which would break the real app's sign-in on that origin. Use another port or host.
@@ -479,7 +491,7 @@ Not applicable. Tokens are static files; the sky choice comes from the saved `th
 - Four overlays are still hand-built: `OnboardingModal`, `AIResultModal`, `AgentRun` and the Assistant's local `Drawer` (`pages/assistant/Drawers.jsx`). Settings, the note editor's delete confirmation and the dictionary search use `Dialog`.
 - Not built yet: `Popover`/`Menu`, `Tooltip`, `ErrorState`, `Stepper`, toast actions (see the T-item table in the spec).
 - Visual regression covers `/login` and `/register` (now on the sky); the UI kit is not snapshotted.
-- Cahier today: the learning pages not yet moved (Topics as a shelf; a topic page, the grammar library, a lesson, a grammar topic and the dictionary as sheets; News as a front page; Discover as postcards). The other pages keep their layout, emoji and inline icons until their family's project (practice, conversation and notes, home, account).
+- Cahier today: no learning page; Progress, sign-in, registration, the grammar hub, the grammar library, a grammar topic and the Read pages are pattern pages on the sky (News keeps its newsprint front page and Discover its postcards inside them). The mini-games and exam prep keep their layout, emoji and inline icons until their project.
 - `Cover` and `Label` are used by no page now; only the kit's Cahier gallery shows them.
 - At 320 px the activity names in the recent-XP list on Progress are cut short with an ellipsis.
 - Notes in red pen no longer truncate themselves: a note much longer than about 12 characters would overflow the sheet at 320 px. Today's notes are all short; keep new ones short too.

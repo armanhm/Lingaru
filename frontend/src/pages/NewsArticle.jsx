@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
+import { useSaveWords } from "../hooks/useSaveWords";
 import { getNewsArticle, interactWithNews } from "../api/news";
 import { useAuth } from "../contexts/AuthContext";
 import AudioPlayButton from "../components/AudioPlayButton";
@@ -27,7 +28,8 @@ import { MarkedText, READING_FOCUS, ReadingMeta, ReadingSheet, ReadingTools } fr
  * and minutes as chips with the paper's name and the day, the title, the
  * summary and the source; then the article in the language being learned,
  * with this article's vocabulary and expressions marked (a tap gives the
- * meaning and "Look it up" opens the dictionary at that word); then Listen
+ * meaning, "Look it up" opens the dictionary at that word and "Save to
+ * flashcards" adds it to the learner's own cards); then Listen
  * and the translation; then the vocabulary, expressions and grammar points
  * in tabs, under "Words in this article". For a learner of English the two
  * texts swap, and the English text is the one marked.
@@ -171,6 +173,7 @@ function ArticleSheet({ id }) {
       ...(article.expressions || []).map((item) => ({ text: learnsEnglish ? item.en : item.fr, meaning: learnsEnglish ? item.fr : item.en })),
     ];
   }, [article, learnsEnglish]);
+  const { saveAction } = useSaveWords({ words: known.map((k) => k.text), source: "news", sourceId: article?.id });
 
   if (failed) {
     return (
@@ -242,7 +245,7 @@ function ArticleSheet({ id }) {
       )}
 
       <section aria-label={t("news.articleLabel")}>
-        <MarkedText text={text} items={known} lang={lang} meaningLang={translationLang} action={lookUp} />
+        <MarkedText text={text} items={known} lang={lang} meaningLang={translationLang} actions={(item) => [lookUp, saveAction(item)]} />
         <ReadingTools
           listen={{ text, label: t("news.listenArticle") }}
           translation={translation ? { text: translation, lang: translationLang } : null}

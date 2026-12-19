@@ -3,6 +3,8 @@ import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
+import en from "../../locales/en.json";
+import { shellRoute } from "../../test/routeTable";
 
 const h = vi.hoisted(() => ({
   getGrammarTopic: vi.fn(),
@@ -119,6 +121,18 @@ describe("GrammarTopic", () => {
     expect(h.navigate).toHaveBeenCalledWith("/grammar/drill/5");
   });
 
+  it("opens no drill when the learner left before it started", async () => {
+    let started;
+    h.startGrammarSession.mockReturnValue(new Promise((resolve) => (started = resolve)));
+    const { unmount } = renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Start a drill" }));
+    unmount();
+
+    started({ data: { session_id: 7, questions: [] } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(h.navigate).not.toHaveBeenCalled();
+  });
+
   it("says so when a drill cannot start, and keeps the topic", async () => {
     h.startGrammarSession.mockRejectedValue(new Error("x"));
     renderPage();
@@ -140,5 +154,38 @@ describe("GrammarTopic", () => {
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument());
     expect(h.getGrammarTopic).toHaveBeenCalledTimes(2);
+  });
+
+  it("is a reading page on the sky", () => {
+    expect(shellRoute("grammar/topics/:slug")).toEqual({
+      element: "<Surface sky><GrammarTopic /></Surface>",
+      inGroup: false,
+    });
+  });
+
+  it("sits on one reading sheet, the back link first", async () => {
+    renderPage();
+    const title = await screen.findByRole("heading", { level: 1, name: "Le passe compose" });
+    const sheet = document.querySelector("[data-reading-sheet]");
+    expect(sheet).toContainElement(title);
+    const back = screen.getByRole("link", { name: "All grammar topics" });
+    expect(sheet).toContainElement(back);
+    expect(back.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("loading is one quiet status line, with the back link", () => {
+    h.getGrammarTopic.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    expect(screen.getByRole("status")).toHaveTextContent(en.grammar.topic.loading);
+    expect(screen.getByRole("link", { name: "All grammar topics" })).toHaveAttribute("href", "/grammar/library");
+  });
+
+  it("after a Retry that works, focus is on the title", async () => {
+    h.getGrammarTopic.mockRejectedValueOnce(new Error("x"));
+    renderPage();
+    expect(screen.getByRole("link", { name: "All grammar topics" })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    const title = await screen.findByRole("heading", { level: 1 });
+    await waitFor(() => expect(title).toHaveFocus());
   });
 });

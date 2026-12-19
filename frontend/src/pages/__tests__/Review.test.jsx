@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../i18n";
+import en from "../../locales/en.json";
 
 const authValue = { user: { username: "ada", target_language: "fr" } };
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
@@ -18,6 +19,7 @@ vi.mock("../../api/core", () => ({
   answerFollowUp: vi.fn(),
 }));
 
+import { shellRoute } from "../../test/routeTable";
 import Review from "../Review";
 import {
   answerReview,
@@ -111,10 +113,38 @@ describe("Review", () => {
     expect(screen.getByText("Found 15 due points, practising 2")).toBeInTheDocument();
   });
 
-  it("moves focus to the title once the review arrives", async () => {
+  it("moves focus to the card once the review arrives", async () => {
     renderReview();
-    const title = await screen.findByRole("heading", { level: 1, name: "Review" });
-    await waitFor(() => expect(title).toHaveFocus());
+    await screen.findByRole("list", { name: "Questions" });
+    await waitFor(() => expect(screen.getByRole("region", { name: "Review" })).toHaveFocus());
+  });
+
+  it("is an exercise on the sky in focus", () => {
+    expect(shellRoute("today/review")).toEqual({
+      element: "<Surface sky focus><Review /></Surface>",
+      inGroup: false,
+    });
+  });
+
+  it("its bar counts the answers and Leave goes to Today", async () => {
+    answerReview.mockResolvedValueOnce({
+      data: {
+        correct: true,
+        result: answered("currently", true, "currently"),
+        summary: { answered: 1, total: 2, score: 1 },
+      },
+    });
+    renderReview();
+    expect(await screen.findByText("0 of 2")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "currently" }));
+    expect(await screen.findByText("1 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: en.exercise.leave })).toHaveAttribute("href", "/today");
+  });
+
+  it("loading is one quiet status line", () => {
+    getReview.mockReturnValue(new Promise(() => {}));
+    renderReview();
+    expect(screen.getByRole("status")).toHaveTextContent(en.review.loading);
   });
 
   it("writes the steps in once per review", async () => {
@@ -188,9 +218,28 @@ describe("Review", () => {
     expect(await screen.findByText("at /today/review?id=6")).toBeInTheDocument();
     expect(await screen.findByText("Found 3 due points")).toBeInTheDocument();
     expect(getReview).toHaveBeenLastCalledWith(6);
-    // The Review again link is gone: the new review's title takes focus.
-    const title = screen.getByRole("heading", { level: 1, name: "Review" });
-    await waitFor(() => expect(title).toHaveFocus());
+    // The Review again link is gone: the new review's card takes focus.
+    await waitFor(() => expect(screen.getByRole("region", { name: "Review" })).toHaveFocus());
+  });
+
+  it("stays on Today when Leave is pressed while Review again is starting", async () => {
+    getReview.mockResolvedValue(
+      reply({
+        items: [{ id: "q1", kind: "true_false", prompt: "Le pain est féminin.", answer: answered(false, true, false) }],
+        summary: { answered: 1, total: 1, score: 1 },
+      }),
+    );
+    let started;
+    startReview.mockReturnValue(new Promise((resolve) => (started = resolve)));
+    renderReview();
+    await userEvent.click(await screen.findByRole("button", { name: "Review again" }));
+    await userEvent.click(screen.getByRole("link", { name: en.exercise.leave }));
+    expect(await screen.findByText("today page")).toBeInTheDocument();
+
+    started({ data: { id: 6 } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByText("today page")).toBeInTheDocument();
+    expect(getReview).not.toHaveBeenCalledWith(6);
   });
 
   it("shows when the next review is once nothing is still due", async () => {
@@ -264,7 +313,7 @@ describe("Review", () => {
     renderReview();
     expect(await screen.findByRole("alert")).toHaveTextContent("We could not load this review.");
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Review" })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Questions" })).toBeInTheDocument();
   });
 
   it("sends learners of English to Today", async () => {

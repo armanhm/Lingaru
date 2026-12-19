@@ -14,8 +14,10 @@ vi.mock("../../api/client", async () => import("../fakeClient"));
 import client, { setApiMode, setLearner } from "../fakeClient";
 import KitBoard from "../KitBoard";
 import FrameApp from "../FrameApp";
-import { DEFAULT_STATE, PATTERN_SCREENS, SCREENS, STATE_MESSAGE, readFrameParams } from "../kitState";
+import { DEFAULT_STATE, PATTERN_SCREENS, PLACE_SCREENS, SCREENS, STATE_MESSAGE, readFrameParams } from "../kitState";
+import { READ_SCREENS } from "../places/read";
 import { TODAY_FR } from "../fixtures/core";
+import { PRACTICE_SCREENS } from "../places/practice";
 
 const frontend = join(import.meta.dirname, "../../..");
 
@@ -77,10 +79,109 @@ describe("the UI kit", () => {
     }
   });
 
+  // The place projects' pages, after the pilots: each project's frames come
+  // from its own file in kit/places, joined in kitState.
+  it("the board has a Places group with each place's frames", () => {
+    const { container } = render(<KitBoard />);
+    const group = screen.getByRole("group", { name: "Places" });
+    expect(PLACE_SCREENS.map((s) => s.route)).toContain("/practice/conjugation?verb=parler");
+    expect(new Set(PLACE_SCREENS.map((s) => s.id)).size).toBe(PLACE_SCREENS.length);
+    for (const s of PLACE_SCREENS) {
+      const frames = group.querySelectorAll(`iframe[data-screen="${s.id}"]`);
+      expect([...frames].map((f) => f.getAttribute("width")), s.id).toEqual(["390", "1280"]);
+      const src = new URL(frames[0].getAttribute("src"), "http://kit.test/kit.html");
+      expect(src.searchParams.get("frame")).toBe(s.route);
+      expect(container.querySelectorAll(`iframe[data-screen="${s.id}"]`)).toHaveLength(2);
+    }
+  });
+
+  it("the Places group has its intro", () => {
+    render(<KitBoard />);
+    const group = screen.getByRole("group", { name: "Places" });
+    expect(within(group).getByText(i18n.t("kit.sections.placesIntro"))).toBeInTheDocument();
+  });
+
+  // A frame's name is its kit.screens key; a missing key would show the raw id.
+  it.each(PRACTICE_SCREENS.map((s) => [s.id]))("the Practice frame %s has a name in both locales", (id) => {
+    for (const lng of ["en", "fr"]) {
+      expect(i18n.exists(`kit.screens.${id}`, { lng }), `${lng} ${id}`).toBe(true);
+    }
+  });
+
+  it.each(PLACE_SCREENS.map((s) => [s.id, s.route]))("the place frame %s renders its page",async (_id, route) => {
+    const { container } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
+    expect(await screen.findByRole("main", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/something went wrong/i);
+  });
+
+  it("the conjugation frame starts its drill on the fixtures", async () => {
+    render(<FrameApp route="/practice/conjugation?verb=parler" initial={DEFAULT_STATE} />);
+    expect(await screen.findByRole("textbox", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByText("parler · présent")).toBeInTheDocument();
+  });
+
+  it("the quiz frame asks its first question on the fixtures", async () => {
+    render(<FrameApp route="/practice/quiz/1" initial={DEFAULT_STATE} />);
+    const choices = await screen.findByRole("group", { name: "The choices" }, { timeout: 4000 });
+    expect(choices.querySelectorAll("button")).toHaveLength(4);
+    expect(screen.getByRole("region", { name: "Que veut dire « la boulangerie du coin » ?" })).toBeInTheDocument();
+  });
+
+  it("the grammar topic frame opens its topic on the fixtures", async () => {
+    render(<FrameApp route="/grammar/topics/passe-compose-avoir" initial={DEFAULT_STATE} />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Le passé composé avec avoir" }, { timeout: 4000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByText("sujet + avoir (présent) + participe passé")).toBeInTheDocument();
+  });
+
+  it("the review frame opens its review on the fixtures", async () => {
+    render(<FrameApp route="/today/review?id=5" initial={DEFAULT_STATE} />);
+    expect(await screen.findByRole("region", { name: "Review" }, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByText("2 of 4")).toBeInTheDocument();
+    expect(screen.getByText("Que veut dire « emprunter un livre » ?")).toBeInTheDocument();
+    expect(screen.getByText("elles sont passées")).toBeInTheDocument();
+  });
+
   it.each(PATTERN_SCREENS.map((s) => [s.id, s.route]))("the %s frame renders its page", async (_id, route) => {
     const { container } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
     expect(await screen.findByRole("main", {}, { timeout: 4000 })).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/something went wrong/i);
+  });
+
+  it("the board has both frames for each Read screen", () => {
+    const { container } = render(<KitBoard />);
+    expect(screen.getByRole("heading", { level: 3, name: "Places" })).toBeInTheDocument();
+    expect(READ_SCREENS.map((s) => s.id)).toContain("read-lesson");
+    expect(PLACE_SCREENS).toEqual(expect.arrayContaining(READ_SCREENS));
+    for (const s of READ_SCREENS) {
+      const frames = container.querySelectorAll(`iframe[data-screen="${s.id}"]`);
+      expect([...frames].map((f) => f.getAttribute("width")), s.id).toEqual(["390", "1280"]);
+      for (const f of frames) {
+        const src = new URL(f.getAttribute("src"), "http://kit.test/kit.html");
+        expect(src.searchParams.get("frame")).toBe(s.route);
+        expect(src.searchParams.get("learner")).toBe(s.learner);
+      }
+    }
+  });
+
+  it.each(READ_SCREENS.map((s) => [s.id, s.route, s.learner]))("the %s frame renders its page", async (_id, route, learner) => {
+    setLearner(learner);
+    const { container } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
+    expect(await screen.findByRole("main", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1 }, { timeout: 4000 })).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/something went wrong/i);
+  });
+
+  it("the lesson frame marks its words, one of them already saved", async () => {
+    const user = userEvent.setup();
+    setLearner("fr");
+    render(<FrameApp route="/lesson/12" initial={DEFAULT_STATE} />);
+    const words = await screen.findAllByRole("button", { name: "le panier" }, { timeout: 4000 });
+    expect(words[0]).toHaveAttribute("aria-haspopup", "dialog");
+    await user.click(words[0]);
+    expect(await within(screen.getByRole("dialog")).findByRole("button", { name: "Saved" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("screens render with the fake client and no network", async () => {

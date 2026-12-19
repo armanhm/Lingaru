@@ -37,6 +37,8 @@ Content is read-only for learners and authored by seed commands or Django admin.
 
 ### Browsing
 
+On the frontend, Topics (`/topics`) and a topic (`/topics/:id`) are Library pages on the sky, and a lesson (`/lesson/:id`) is a Reading page whose reading text marks the lesson's words, each with Look it up and Save to flashcards ([Frontend Design System](Frontend-Design-System.md)).
+
 | Step | Endpoint | Notes |
 |------|----------|-------|
 | List topics | `GET /api/content/topics/` | Unpaginated list, language-filtered, ordered by `order`. `lesson_count` comes from a single `COUNT` annotation. |

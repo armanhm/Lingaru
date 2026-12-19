@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
+import { shellRoute } from "../../test/routeTable";
 
 const api = vi.hoisted(() => ({ getTopics: vi.fn() }));
 const auth = vi.hoisted(() => ({ user: { target_level: "B2" } }));
@@ -51,6 +52,24 @@ afterEach(async () => {
 });
 
 describe("Topics", () => {
+  it("sits on the sky as a Library page", async () => {
+    expect(shellRoute("topics")).toEqual({ element: "<Surface sky><Topics /></Surface>", inGroup: false });
+    const { container } = renderPage();
+    await shelf();
+    expect(container.firstChild).toHaveClass("max-w-6xl");
+  });
+
+  it("shows the levels as the header's chips", async () => {
+    renderPage();
+    await shelf();
+    const header = screen.getByRole("heading", { level: 1, name: "Topics" }).closest("header");
+    expect(within(header).getByText("Read")).toBeInTheDocument();
+    expect(within(header).getByText(/pick a notebook/i)).toBeInTheDocument();
+    const group = within(header).getByRole("group", { name: "Level" });
+    expect(within(group).getAllByRole("button").map((c) => c.textContent)).toEqual(["A1", "A2", "B1", "B2", "C1–C2"]);
+    expect(within(group).getByRole("button", { name: "B2" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("shows the title, the description and five level chips", async () => {
     renderPage();
     await shelf();
@@ -82,10 +101,11 @@ describe("Topics", () => {
     const list = await shelf();
     const links = within(list).getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["/topics/2", "/topics/3", "/topics/4"]);
-    expect(links[0]).toHaveAccessibleName(/Sujet 2, Topic 2, 3 lessons, 2 of 3 lessons done/);
-    expect(within(links[0]).getByText("2/3")).toBeInTheDocument();
-    expect(links[1]).toHaveAccessibleName(/1 lesson, Finished/);
-    expect(links[1]).not.toHaveAccessibleName(/1 lessons/);
+    expect(links[0]).toHaveAccessibleName("Sujet 2 Topic 2 2 of 3 lessons done");
+    expect(within(links[0]).getByText("Sujet 2")).toHaveAttribute("lang", "fr");
+    expect(within(links[0]).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "67");
+    expect(links[1]).toHaveAccessibleName(/1 of 1 lesson done$/);
+    expect(within(links[1]).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
   });
 
   it("shows no progress for a topic without completed_lessons", async () => {
@@ -93,7 +113,8 @@ describe("Topics", () => {
     const list = await shelf();
     const link = within(list).getByRole("link", { name: /Sujet 4/ });
     expect(link).toHaveAccessibleName(/3 lessons$/);
-    expect(link).not.toHaveTextContent("/3");
+    expect(link).not.toHaveTextContent(/of 3/);
+    expect(within(link).queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
   it("changes the shelf with the chip", async () => {
@@ -111,7 +132,7 @@ describe("Topics", () => {
     renderPage();
     await shelf();
     await userEvent.click(screen.getByRole("button", { name: "A2" }));
-    expect(screen.getByText(/no A2 topics yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/no A2 topics yet/i).closest("[data-page-state]")).toHaveAttribute("data-page-state", "empty");
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
@@ -137,6 +158,7 @@ describe("Topics", () => {
     renderPage();
     const list = await screen.findByRole("list", { name: /sujets/i });
     expect(screen.getByRole("heading", { level: 1, name: "Sujets" })).toBeInTheDocument();
-    expect(within(list).getByRole("link", { name: /3 leçons, Leçons faites : 2 sur 3/ })).toBeInTheDocument();
+    expect(within(list).getByRole("link", { name: "Sujet 2 Topic 2 2 sur 3 leçons terminées" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Niveau" })).toBeInTheDocument();
   });
 });

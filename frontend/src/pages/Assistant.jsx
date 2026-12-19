@@ -7,6 +7,7 @@ import {
   getConversation,
   sendImageQuery,
   sendVoiceChat,
+  dismissCorrection,
 } from "../api/assistant";
 import { deleteMemoryNote, getMemoryCount, listMemoryNotes } from "../api/memory";
 import useVoiceRecorder from "../hooks/useVoiceRecorder";
@@ -25,6 +26,8 @@ import {
   findActiveMention,
   parseMentions,
   stripMentions,
+  toIssues,
+  withIssues,
 } from "./assistant/content";
 import { AssistantBar, MemoryNotes } from "./assistant/AssistantBar";
 import { ImagePreviewBanner, MentionEcho, MentionPopover, RecordingLine } from "./assistant/ComposerParts";
@@ -32,6 +35,7 @@ import { EmptyThread } from "./assistant/EmptyThread";
 import { ErreursDrawer, HistoryDrawer, TuteurDrawer } from "./assistant/Drawers";
 import { AssistantMessage, TypingIndicator } from "./assistant/Message";
 import { GlobeGlyph, ImageGlyph, MicGlyph } from "./assistant/icons";
+import useCorrectionsPoll from "./assistant/useCorrectionsPoll";
 
 /*
  * The Assistant (/assistant), on the Chat pattern (components/patterns/chat),
@@ -76,6 +80,13 @@ export default function Assistant() {
   const [conversations, setConversations] = useState([]);
   const [error, setError] = useState(null);
   const [imageFile, setImageFile] = useState(null);
+  // The corrections a "Not a mistake" is removing, as "messageId:correctionId"
+  // (the state draws them; the ref guards against a second press).
+  const [dismissing, setDismissing] = useState(() => new Set());
+  const dismissingRef = useRef(new Set());
+  // Bumped when a conversation is shown, so opening one scrolls to its end
+  // even when it has as many messages as the one before.
+  const [shownThread, setShownThread] = useState(0);
 
   const [historyOpen, setHistoryOpen] = useState(false);
   const [tuteurOpen, setTuteurOpen] = useState(false);
@@ -107,8 +118,8 @@ export default function Assistant() {
     if (mentionIndex >= mentionMatches.length) setMentionIndex(0);
   }, [mentionMatches.length, mentionIndex]);
 
-  // Mistakes are derived per-message, not yet provided by the backend.
-  // We keep the UI for future wiring.
+  // The Erreurs drawer lists every correction of the learner's messages in
+  // this thread (each message's `issues`, from its stored corrections).
   const mistakes = useMemo(
     () => messages.flatMap((m) => (m.role === "user" && m.issues) ? m.issues : []),
     [messages]
@@ -116,7 +127,32 @@ export default function Assistant() {
 
   const scrollToBottom = () =>
     messagesEndRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
-  useEffect(() => { scrollToBottom(); }, [messages, loading]);
+  // A new message, the tutor starting to write or a conversation opened
+  // scrolls the thread down; a message that changes in place (its
+  // corrections arriving or going, its id) does not.
+  useEffect(() => { scrollToBottom(); }, [messages.length, loading, shownThread]);
+
+  // The check of the learner's last message: its corrections land on that
+  // message (found by id) when they are done.
+  const correctionsPoll = useCorrectionsPoll(
+    useCallback((messageId, corrections) => {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId
+            ? { ...m, corrections, correction_status: "done", issues: toIssues(corrections) }
+            : m
+        )
+      );
+    }, [])
+  );
+  const { watch: watchCorrections, stop: stopCorrections } = correctionsPoll;
+  // Counts the threads opened (a conversation, a new chat): an answer that
+  // comes back after the learner moved on (a reply, a conversation opened
+  // before another) changes nothing.
+  const threadRef = useRef(0);
+  // The thread number of a conversation being opened: while it is the
+  // current thread, nothing is sent (it would go to the chat being left).
+  const openingRef = useRef(null);
 
   // Memory helpers
   const refreshMemoryCount = async () => {
@@ -178,17 +214,31 @@ export default function Assistant() {
   }, [conversations]);
 
   const loadConversation = useCallback(async (id) => {
+    stopCorrections();
+    threadRef.current += 1;
+    const thread = threadRef.current;
+    openingRef.current = thread;
     try {
       const res = await getConversation(id);
-      setMessages(res.data.messages || []);
+      if (thread !== threadRef.current) return;
+      const loaded = (res.data.messages || []).map(withIssues);
+      setMessages(loaded);
       setConversationId(id);
+      setShownThread((n) => n + 1);
       setError(null);
+      // A last message still being checked is watched as a fresh one is.
+      const lastMine = [...loaded].reverse().find((m) => m.role === "user");
+      if (lastMine?.correction_status === "pending" && lastMine.id != null) watchCorrections(lastMine.id);
     } catch {
-      setError(t("assistant.errors.loadConversation"));
+      if (thread === threadRef.current) setError(t("assistant.errors.loadConversation"));
+    } finally {
+      if (openingRef.current === thread) openingRef.current = null;
     }
-  }, [t]);
+  }, [t, stopCorrections, watchCorrections]);
 
   const startNewChat = useCallback(() => {
+    stopCorrections();
+    threadRef.current += 1;
     setMessages([]);
     setConversationId(null);
     setError(null);
@@ -196,7 +246,7 @@ export default function Assistant() {
     // Mark resume as done so the auto-resume effect doesn't immediately
     // pull the previous conversation back when the list refreshes.
     resumedRef.current = true;
-  }, []);
+  }, [stopCorrections]);
 
   // Image upload
   const handleImageSelect = (e) => {
@@ -212,6 +262,7 @@ export default function Assistant() {
   const handleSend = useCallback(async () => {
     const trimmed = input.trim();
     if (loading) return;
+    if (openingRef.current === threadRef.current) return;
     if (!trimmed && !imageFile) return;
     setError(null);
     setLoading(true);
@@ -225,8 +276,10 @@ export default function Assistant() {
       };
       setMessages((prev) => [...prev, userMessage]);
       setInput("");
+      const thread = threadRef.current;
       try {
         const res = await sendImageQuery(imageFile, trimmed, conversationId);
+        if (thread !== threadRef.current) return;
         const assistantMessage = {
           role: "assistant",
           content: res.data.ai_response,
@@ -235,7 +288,7 @@ export default function Assistant() {
         setMessages((prev) => [...prev, assistantMessage]);
         setConversationId(res.data.conversation_id);
       } catch (err) {
-        setError(err.response?.data?.detail || t("assistant.errors.imageAnalysis"));
+        if (thread === threadRef.current) setError(err.response?.data?.detail || t("assistant.errors.imageAnalysis"));
       } finally {
         setLoading(false);
         setImageFile(null);
@@ -263,8 +316,20 @@ export default function Assistant() {
       outgoingText = cleaned ? `${lastAgent.directive}\n\n${cleaned}` : lastAgent.directive;
     }
 
+    const thread = threadRef.current;
     try {
-      const res = await sendChatMessage(outgoingText, outgoingMode, conversationId);
+      // An @agent turn is a tool's run, not the learner's practice: no check.
+      const res = lastAgent
+        ? await sendChatMessage(outgoingText, outgoingMode, conversationId, null, { checkMistakes: false })
+        : await sendChatMessage(outgoingText, outgoingMode, conversationId);
+      // The learner opened another chat meanwhile: this reply belongs to the
+      // one they left, so it neither lands here nor points back there.
+      if (thread !== threadRef.current) return;
+      const messageId = res.data.user_message_id;
+      if (messageId != null) {
+        setMessages((prev) => prev.map((m) => (m === userMessage ? { ...m, id: messageId } : m)));
+        if (res.data.corrections_pending && !lastAgent) watchCorrections(messageId);
+      }
       const assistantMessage = {
         role: "assistant",
         content: res.data.reply,
@@ -279,11 +344,43 @@ export default function Assistant() {
         refreshMemoryCount();
       }
     } catch (err) {
-      setError(err.response?.data?.detail || t("assistant.errors.sendFailed"));
+      if (thread === threadRef.current) setError(err.response?.data?.detail || t("assistant.errors.sendFailed"));
     } finally {
       setLoading(false);
     }
-  }, [input, loading, mode, scenario, conversationId, imageFile, t]);
+  }, [input, loading, mode, scenario, conversationId, imageFile, t, watchCorrections]);
+
+  // "Not a mistake": the correction leaves the message (and so its count, its
+  // underline and the Erreurs drawer), and the learner is back in the field.
+  // A failed removal keeps it and says so on the page's error line.
+  // The correction is removed here by its id, not replaced by the server's
+  // list, so two removals answering out of order cannot bring one back. While
+  // one runs, its button stays focused and does nothing (aria-disabled).
+  const handleDismissCorrection = useCallback(async (msg, issue) => {
+    const key = `${msg.id}:${issue.id}`;
+    if (dismissingRef.current.has(key)) return;
+    dismissingRef.current.add(key);
+    setDismissing(new Set(dismissingRef.current));
+    const failed = t("assistant.errors.dismissFailed");
+    // Only a failed removal's line goes; another error stays.
+    setError((e) => (e === failed ? null : e));
+    try {
+      await dismissCorrection(msg.id, issue.id);
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== msg.id) return m;
+          const left = (m.corrections || []).filter((c) => c.id !== issue.id);
+          return { ...m, corrections: left, issues: toIssues(left) };
+        })
+      );
+      textareaRef.current?.focus();
+    } catch {
+      setError(failed);
+    } finally {
+      dismissingRef.current.delete(key);
+      setDismissing(new Set(dismissingRef.current));
+    }
+  }, [t]);
 
   // Voice
   const handleVoiceToggle = useCallback(async () => {
@@ -294,8 +391,10 @@ export default function Assistant() {
       setError(null);
       const userMessage = { role: "user", content: t("assistant.placeholderBubble.voice") };
       setMessages((prev) => [...prev, userMessage]);
+      const thread = threadRef.current;
       try {
         const res = await sendVoiceChat(blob, conversationId);
+        if (thread !== threadRef.current) return;
         setMessages((prev) => {
           const updated = [...prev];
           updated[updated.length - 1] = { role: "user", content: res.data.transcription };
@@ -311,7 +410,7 @@ export default function Assistant() {
         setMessages((prev) => [...prev, assistantMessage]);
         setConversationId(res.data.conversation_id);
       } catch (err) {
-        setError(err.response?.data?.detail || t("assistant.errors.voiceFailed"));
+        if (thread === threadRef.current) setError(err.response?.data?.detail || t("assistant.errors.voiceFailed"));
       } finally {
         setLoading(false);
       }
@@ -541,7 +640,13 @@ export default function Assistant() {
             />
           ) : (
             messages.map((m, i) => (
-              <AssistantMessage key={i} msg={m} onUndoMemorySave={handleUndoMemorySave} />
+              <AssistantMessage
+                key={i}
+                msg={m}
+                onUndoMemorySave={handleUndoMemorySave}
+                onDismissCorrection={handleDismissCorrection}
+                dismissing={dismissing}
+              />
             ))
           )}
           {loading && <TypingIndicator />}

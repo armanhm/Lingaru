@@ -6,4 +6,5 @@ export { MarkedText } from "./MarkedText";
 export { WordCard } from "./WordCard";
 export { ReadingTools } from "./ReadingTools";
 export { markWords } from "./markWords";
+export { sentenceAround } from "./sentence";
 export { READING_FOCUS, READING_TOOL } from "./styles";

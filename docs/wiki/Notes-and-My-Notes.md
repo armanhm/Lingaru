@@ -41,7 +41,7 @@ flowchart LR
 |---|---|---|
 | Note number | notes | Stable ordinal of a study note (1..80); unique per language |
 | NoteWord | notes | A word or phrase in a note, with optional definition and example, ordered |
-| "Our Notes" topic and lesson | notes | A shared `content.Topic` named "Our Notes" (EN) and lesson "Our Notes vocabulary" that hold the vocabulary created by add-to-srs |
+| "Our Notes" topic and lesson | notes | A shared `content.Topic` named "Our Notes" (EN) and lesson "Our Notes vocabulary" that hold the vocabulary created by add-to-srs. Their names are `OUR_NOTES_TOPIC_NAME` and `OUR_NOTES_LESSON_TITLE` in `apps/notes/constants.py` |
 | Kind | my_notes | `grammar`, `dialog`, `vocabulary`, `listening`, `writing`, `reading`, `freeform` (default) |
 | Tags | my_notes | Lowercased, de-duplicated strings: at most 20 tags, each at most 40 characters |
 | Public note | my_notes | `is_public=True`; any signed-in user can read it at `/api/my-notes/public/<id>/` |
@@ -60,6 +60,10 @@ flowchart LR
 | Generate quiz | `POST /api/notes/<pk>/generate-quiz/`: the LLM returns a JSON array of 5-10 MCQs. A new EN `Lesson` "Quiz: Note N" is created under the "Our Notes" topic with one `Question` per item. Returns `{lesson_id, question_count}` (201). |
 
 The prompts are English-vocabulary-specific because the imported notes are English.
+
+The note's "Add to flashcards" button still calls add-to-srs, as before. It is not the word card's "Save to flashcards" on an article or a lesson, which goes through `POST /api/progress/srs/cards/` (see [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md)). That path never reuses the hidden Our Notes rows: `apps.progress` imports the two constants from `apps/notes/constants.py` to leave them out. Keep the names there; `notes/views.py` imports them too.
+
+On the frontend the Our notes pages sit on the sky, each on a page pattern: the list `/our-notes` is a Library page (a total, Review notes, a tile per note), a note `/our-notes/:id` is a Reading page (its words, then the note's actions and the assistant), and the review `/our-notes/review` is an Exercise page (one note per card; Previous and Next, the arrow keys or a swipe move between notes; Shuffle, and a Jump to list).
 
 ### My Notes (`apps.my_notes`)
 

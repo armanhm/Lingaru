@@ -1,13 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
+import { shellRoute } from "../../test/routeTable";
 
 const api = vi.hoisted(() => ({ getNews: vi.fn(), generateNews: vi.fn() }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
+const auth = vi.hoisted(() => ({ user: { target_level: "B2" } }));
 vi.mock("../../api/news", () => api);
-vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ user: { target_level: "B2" } }) }));
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => toast }));
 
 import News from "../News";
@@ -20,6 +22,7 @@ const ok = (articles = ARTICLES) => ({ data: { articles, topics: [] } });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  auth.user = { target_level: "B2" };
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 10, 30, 12));
   api.getNews.mockResolvedValue(ok());
@@ -97,11 +100,78 @@ describe("News front page", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Du sport" })).toBeInTheDocument();
   });
 
-  it("has the masthead as the page's h1, and moves focus to it after a successful Retry", async () => {
+  it("has News as the page's h1 and moves focus to it after a successful Retry", async () => {
     api.getNews.mockRejectedValueOnce(new Error("boom"));
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
     await screen.findByRole("heading", { level: 2, name: "Première" });
-    expect(screen.getByRole("heading", { level: 1, name: "Le Journal de Lingaru" })).toHaveFocus();
+    expect(screen.getByRole("heading", { level: 1, name: "News" })).toHaveFocus();
+  });
+
+  it("sits on the sky as a Library page", async () => {
+    expect(shellRoute("news")).toEqual({ element: "<Surface sky><News /></Surface>", inGroup: false });
+    const { container } = renderPage();
+    await screen.findByText("Première");
+    expect(container.firstChild).toHaveClass("max-w-6xl");
+  });
+
+  it("has the Library header: Read, News, the level, and the French topic chips", async () => {
+    renderPage();
+    await screen.findByText("Première");
+    const header = screen.getByRole("heading", { level: 1, name: "News" }).closest("header");
+    expect(within(header).getByText("Read")).toBeInTheDocument();
+    expect(within(header).getByText("Level B2")).toBeInTheDocument();
+    const group = within(header).getByRole("group", { name: "Topics" });
+    const chips = within(group).getAllByRole("button");
+    expect(chips).toHaveLength(10);
+    expect(chips[0]).toHaveTextContent(/^Tous$/);
+    for (const chip of chips) expect(chip).toHaveAttribute("lang", "fr");
+    expect(group.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+    expect(chips[0]).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(within(group).getByRole("button", { name: "Monde" }));
+    await waitFor(() => expect(api.getNews).toHaveBeenLastCalledWith({ topic: "world" }));
+    expect(within(group).getByRole("button", { name: "Monde" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("keeps the header's line room while the learner's level is not known", async () => {
+    auth.user = {};
+    renderPage();
+    await screen.findByText("Première");
+    const header = screen.getByRole("heading", { level: 1, name: "News" }).closest("header");
+    const line = header.querySelector("h1 + p");
+    expect(line).not.toBeNull();
+    expect(line).toHaveAttribute("aria-hidden", "true");
+    expect(within(header).queryByText(/^Level/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the masthead and the date inside the newsprint page", async () => {
+    const { container } = renderPage();
+    await screen.findByText("Première");
+    const page = container.querySelector("[data-front-page]");
+    expect(page).not.toBeNull();
+    const masthead = within(page).getByText("Le Journal de Lingaru");
+    expect(masthead.tagName).toBe("P");
+    expect(masthead).toHaveAttribute("lang", "fr");
+    expect(within(page).getByText(/lundi 30 novembre 2026/)).toHaveAttribute("lang", "fr");
+    expect(within(page).getByRole("button", { name: /new article/i })).toBeInTheDocument();
+    expect(within(page).getByRole("heading", { level: 2, name: "Première" })).toBeInTheDocument();
+    // The level is said once, in the header.
+    expect(screen.getAllByText(/B2/)).toHaveLength(1);
+  });
+
+  it("shows its loading, error and empty states inside the newsprint page", async () => {
+    let fail;
+    api.getNews.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    const { container } = renderPage();
+    const page = () => container.querySelector("[data-front-page]");
+    expect(within(page()).getByRole("status")).toHaveTextContent("Loading the news…");
+    fail(new Error("x"));
+    const alert = await within(page()).findByRole("alert");
+    expect(alert.closest("[data-page-state]")).toHaveAttribute("data-page-state", "error");
+    expect(alert).toHaveClass("text-err");
+    api.getNews.mockResolvedValueOnce(ok([]));
+    await userEvent.click(within(page()).getByRole("button", { name: "Retry" }));
+    const empty = await within(page()).findByText(/No articles for this topic/);
+    expect(empty.closest("[data-page-state]")).toHaveAttribute("data-page-state", "empty");
   });
 });

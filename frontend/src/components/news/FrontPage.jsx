@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Button, FilterChips, cx } from "../ui";
+import { Button, cx } from "../ui";
+import { PageState } from "../patterns";
 import { fullDate } from "../../lib/frenchDate";
 
 // The paper's own French words, whatever the interface language.
@@ -55,11 +56,14 @@ function Story({ article, lead = false }) {
 }
 
 /**
- * The news front page, lying on the desk. `filters` is
- * { items: [{ key, label }], active, onSelect }. Children replace the
- * stories (loading, failure).
+ * The news front page, a sheet of newsprint lying on the sky (the Library
+ * page's header above it holds the page's h1 and the topic chips). It keeps
+ * the paper's masthead (a large French line, not a heading), the French
+ * date, "New article", then the stories as h2s: the lead, up to three beside
+ * it and the rest below. Children replace the stories (the page's loading,
+ * error and empty states).
  */
-export function FrontPage({ date, level, filters, articles, onGenerate, generating, titleRef, children }) {
+export function FrontPage({ date, articles, onGenerate, generating, children }) {
   const { t } = useTranslation();
   const [lead, ...others] = articles;
   const side = others.slice(0, 3);
@@ -67,7 +71,7 @@ export function FrontPage({ date, level, filters, articles, onGenerate, generati
 
   let body;
   if (children) body = children;
-  else if (!lead) body = <p className="m-0 text-body text-fg-2">{t("news.emptyArticles")}</p>;
+  else if (!lead) body = <PageState kind="empty" on="panel" message={t("news.emptyArticles")} />;
   else {
     body = (
       <>
@@ -101,31 +105,24 @@ export function FrontPage({ date, level, filters, articles, onGenerate, generati
   }
 
   return (
-    <div className="mx-auto max-w-5xl bg-[var(--newsprint)] px-5 py-6 text-fg sm:px-8 sm:py-8">
-      <header className="border-b-4 border-fg pb-3 text-center">
-        <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} lang="fr" className="m-0 focus:outline-hidden font-editorial text-[38px] font-normal leading-none text-fg [overflow-wrap:anywhere] sm:text-[56px]">
+    <div
+      data-front-page=""
+      className="min-w-0 rounded-panel border border-(--glass-edge) bg-[var(--newsprint)] px-5 py-6 text-fg sm:px-8 sm:py-8"
+    >
+      <div className="border-b-4 border-fg pb-3 text-center">
+        <p lang="fr" className="m-0 font-editorial text-[38px] font-normal leading-none text-fg [overflow-wrap:anywhere] sm:text-[56px]">
           Le Journal de Lingaru
-        </h1>
-      </header>
+        </p>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 border-b border-[var(--newsprint-line)] py-1 text-small text-fg-2">
         <p className="m-0">
           <span lang="fr">{fullDate(date)}</span>
-          {level ? ` · ${t("news.levelLine", { level })}` : ""}
         </p>
         <Button variant="quiet" size="sm" loading={generating} onClick={onGenerate}>
           {t("news.newArticle")}
         </Button>
       </div>
-      <FilterChips
-        label={t("news.filtersLabel")}
-        options={filters.items.map((f) => ({ ...f, lang: "fr" }))}
-        value={filters.active}
-        onChange={filters.onSelect}
-        variant="tabs"
-        surface="newsprint"
-        className="mb-6 border-b border-[var(--newsprint-line)]"
-      />
-      {body}
+      <div className="mt-6">{body}</div>
     </div>
   );
 }

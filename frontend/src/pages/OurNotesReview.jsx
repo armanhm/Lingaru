@@ -1,161 +1,271 @@
-import { useEffect, useState, useCallback, useRef } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { listNotes, getNote, generateNoteQuiz } from "../api/notes";
 import { useAuth } from "../contexts/AuthContext";
-import { PageHeader, EmptyState } from "../components/ui";
-import { NotesIcon, WarningIcon } from "../components/icons";
+import { useRetryFocus } from "../hooks/useRetryFocus";
+import { Button, Example, GLASS_FOCUS, cx } from "../components/ui";
+import { Expandable, PageState } from "../components/patterns";
+import { SETTINGS_ITEM_CHOSEN, SETTINGS_ITEM_HOVER } from "../components/patterns/settings/styles";
+import {
+  ExerciseBar,
+  ExerciseCard,
+  useExerciseKeys,
+  focusExerciseCard,
+  EXERCISE_ACTION,
+  EXERCISE_BODY,
+  EXERCISE_PAGE,
+} from "../components/patterns/exercise";
 
-const SWIPE_THRESHOLD = 80;
-const FLY_DISTANCE = 600;
-const FLY_DURATION = 300;
+/*
+ * Reviewing Our notes (/our-notes/review, /our-notes/review/:id), on the
+ * Exercise pattern: one note at a time in the card, its words with their
+ * definitions and examples. Previous and Next, the arrow keys or a swipe of
+ * the card move between notes (the card flies off, except under reduced
+ * motion); Shuffle opens another at random; the list under the card jumps
+ * to any note. Each move replaces the address, so the address opens the same
+ * note again. Our notes are in English: a learner of French is told they are
+ * coming.
+ */
 
+const SWIPE_THRESHOLD = 80; // px to commit a swipe
+const FLY_DISTANCE = 600; // px off-screen
+const FLY_DURATION = 300; // ms the card takes to fly off
 
-function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+// How many notes the jump-to list shows before "Show more".
+const JUMP_LIMIT = 12;
 
-function formatTelegramDate(iso) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}/${m}/${day}`;
+const BACK_TO = "/our-notes";
+
+const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+
+// A date from the API ("2026-11-02") is a day, not an instant: it is read
+// as that day where the learner is, never as UTC midnight.
+function formatDay(dateStr, locale) {
+  if (!dateStr) return null;
+  try {
+    const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+    const date = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(dateStr);
+    return new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", day: "numeric" }).format(date);
+  } catch {
+    return dateStr;
+  }
 }
+
+const numberOf = (note) => note.note_number ?? note.id;
+
+// The look of an action outside a request: dimmed when it cannot act.
+const INERT = "disabled:cursor-default disabled:opacity-60 aria-disabled:cursor-default aria-disabled:opacity-60";
 
 export default function OurNotesReview() {
   const { user } = useAuth();
   const { id: routeId } = useParams();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lineId = useId();
+  const jumpId = useId();
   const isEn = user?.target_language === "en";
+  const dateLocale = i18n.language?.startsWith("fr") ? "fr-FR" : "en-US";
 
-  const [notes, setNotes] = useState([]);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [currentNote, setCurrentNote] = useState(null);
-  const [listLoading, setListLoading] = useState(true);
-  const [listError, setListError] = useState(null);
-  const [detailError, setDetailError] = useState(null);
+  const [notes, setNotes] = useState(null);
+  const [listFailed, setListFailed] = useState(false);
+  const [listAttempt, setListAttempt] = useState(0);
+  // The note opened at /our-notes/review (no id in the address).
+  const [randomIndex, setRandomIndex] = useState(0);
+
+  const [loaded, setLoaded] = useState(null); // { id, data } of the last note loaded
+  const [noteFailed, setNoteFailed] = useState(null); // the id of a note that could not load
+  const [noteAttempt, setNoteAttempt] = useState(0);
+
+  const [quizBusy, setQuizBusy] = useState(false);
+  const [quizFailed, setQuizFailed] = useState(null); // the id of the note whose quiz failed
+  const quizBusyRef = useRef(false);
 
   const [dragging, setDragging] = useState(false);
   const [dx, setDx] = useState(0);
-  const [exiting, setExiting] = useState(null);
+  const [exiting, setExiting] = useState(null); // { x } while the card flies off
   const startRef = useRef(null);
   const transitioningRef = useRef(false);
   const swipeTimeoutRef = useRef(null);
+  // Set by a move to another note: the new card takes focus once it shows.
+  const movedRef = useRef(false);
+  const liveRef = useRef(true);
+  const cardRef = useRef(null);
+  const listMessageRef = useRef(null);
 
-  useEffect(() => () => {
-    if (swipeTimeoutRef.current) clearTimeout(swipeTimeoutRef.current);
+  useEffect(() => {
+    liveRef.current = true;
+    return () => {
+      liveRef.current = false;
+      if (swipeTimeoutRef.current) clearTimeout(swipeTimeoutRef.current);
+    };
   }, []);
 
-  const [quizLoading, setQuizLoading] = useState(false);
-  const [quizError, setQuizError] = useState(null);
-
   useEffect(() => {
-    if (!isEn) {
-      setListLoading(false);
-      return;
-    }
+    if (!isEn) return undefined;
+    let live = true;
     listNotes()
       .then((res) => {
+        if (!live) return;
         const list = res.data.results || res.data || [];
-        const sorted = [...list].sort(
-          (a, b) => (a.note_number ?? a.id) - (b.note_number ?? b.id),
-        );
+        const sorted = [...list].sort((a, b) => numberOf(a) - numberOf(b));
         setNotes(sorted);
+        setRandomIndex(Math.floor(Math.random() * sorted.length));
       })
-      .catch((err) => setListError(err.response?.data?.detail || "Failed to load notes."))
-      .finally(() => setListLoading(false));
-  }, [isEn]);
+      .catch(() => {
+        if (live) setListFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [isEn, listAttempt]);
+
+  // The note in the address (the first when it is not in the list), or the
+  // one picked at random when the address has none.
+  let activeIndex = -1;
+  if (notes?.length) {
+    activeIndex = routeId ? Math.max(0, notes.findIndex((n) => String(n.id) === String(routeId))) : randomIndex;
+  }
+  const head = activeIndex >= 0 ? notes[activeIndex] : null;
+  const headId = head?.id;
 
   useEffect(() => {
-    if (!notes.length) return;
-    if (routeId) {
-      const idx = notes.findIndex((n) => String(n.id) === String(routeId));
-      setActiveIndex(idx >= 0 ? idx : 0);
-    } else {
-      setActiveIndex(Math.floor(Math.random() * notes.length));
-    }
-  }, [notes, routeId]);
+    if (headId == null) return undefined;
+    let live = true;
+    getNote(headId)
+      .then((res) => {
+        if (live) setLoaded({ id: headId, data: res.data });
+      })
+      .catch(() => {
+        if (live) setNoteFailed(headId);
+      });
+    return () => {
+      live = false;
+    };
+  }, [headId, noteAttempt]);
 
+  // After a move the new card takes focus (the control that had it may be
+  // gone or disabled). Not on the first load.
   useEffect(() => {
-    if (!notes.length) return;
-    const note = notes[activeIndex];
-    if (!note) return;
-    let cancelled = false;
-    setDetailError(null);
-    getNote(note.id)
-      .then((res) => { if (!cancelled) setCurrentNote(res.data); })
-      .catch(() => { if (!cancelled) setDetailError(t("ourNotes.review.loadError")); });
-    return () => { cancelled = true; };
-  }, [notes, activeIndex, t]);
+    if (!movedRef.current) return;
+    movedRef.current = false;
+    focusExerciseCard();
+  }, [headId]);
 
-  const goTo = useCallback((newIndex) => {
-    if (newIndex < 0 || newIndex >= notes.length) return;
-    setActiveIndex(newIndex);
-    const target = notes[newIndex];
-    if (target) {
-      navigate(`/our-notes/review/${target.id}`, { replace: true });
-    }
-  }, [notes, navigate]);
+  // After the list's Retry, focus goes to the card (or back to the message).
+  const markListRetry = useRetryFocus({
+    failed: listFailed,
+    ready: notes !== null,
+    titleRef: cardRef,
+    messageRef: listMessageRef,
+  });
 
-  const shuffleToRandom = useCallback(() => {
-    if (notes.length <= 1) return;
+  const retryList = useCallback(() => {
+    markListRetry();
+    setListFailed(false);
+    setNotes(null);
+    setListAttempt((a) => a + 1);
+  }, [markListRetry]);
+
+  // The note could not load: ask again. Its Retry goes away, so the card
+  // takes focus.
+  const retryNote = useCallback(() => {
+    setNoteFailed(null);
+    setNoteAttempt((a) => a + 1);
+    focusExerciseCard();
+  }, []);
+
+  const goTo = useCallback(
+    (index) => {
+      if (!notes || index < 0 || index >= notes.length || index === activeIndex) return;
+      movedRef.current = true;
+      setNoteFailed(null);
+      navigate(`/our-notes/review/${notes[index].id}`, { replace: true });
+    },
+    [notes, activeIndex, navigate],
+  );
+
+  // Previous or Next (buttons, keys, swipe): the card flies off, then the
+  // next one shows. A move while one is under way is ignored.
+  const swipeTo = useCallback(
+    (direction) => {
+      if (transitioningRef.current || !notes) return;
+      const next = direction === "next" ? activeIndex + 1 : activeIndex - 1;
+      if (next < 0 || next >= notes.length) return;
+      if (prefersReducedMotion()) {
+        setDx(0);
+        setDragging(false);
+        goTo(next);
+        return;
+      }
+      transitioningRef.current = true;
+      setExiting({ x: direction === "next" ? -FLY_DISTANCE : FLY_DISTANCE });
+      if (swipeTimeoutRef.current) clearTimeout(swipeTimeoutRef.current);
+      swipeTimeoutRef.current = setTimeout(() => {
+        swipeTimeoutRef.current = null;
+        transitioningRef.current = false;
+        setExiting(null);
+        setDx(0);
+        setDragging(false);
+        goTo(next);
+      }, FLY_DURATION);
+    },
+    [notes, activeIndex, goTo],
+  );
+
+  // Shuffle and the jump-to list move at once, but not while a card flies.
+  const jump = (index) => {
+    if (!transitioningRef.current) goTo(index);
+  };
+
+  const shuffle = () => {
+    if (!notes || notes.length <= 1) return;
     let next;
     do {
       next = Math.floor(Math.random() * notes.length);
     } while (next === activeIndex);
-    goTo(next);
-  }, [notes.length, activeIndex, goTo]);
+    jump(next);
+  };
 
-  const handleGenerateQuiz = useCallback(async () => {
-    const note = notes[activeIndex];
-    if (!note || quizLoading) return;
-    setQuizLoading(true);
-    setQuizError(null);
+  const words = loaded && head && loaded.id === headId ? (loaded.data?.words ?? []) : null;
+
+  const generateQuiz = async () => {
+    if (quizBusyRef.current || !words) return;
+    const id = headId;
+    quizBusyRef.current = true;
+    setQuizBusy(true);
+    setQuizFailed(null);
     try {
-      const res = await generateNoteQuiz(note.id);
+      const res = await generateNoteQuiz(id);
+      if (!liveRef.current) return;
       const lessonId = res.data?.lesson_id ?? res.data?.id;
-      if (lessonId) {
-        navigate(`/practice/quiz/${lessonId}`);
-      } else {
-        setQuizError(t("ourNotes.actions.quizError"));
-      }
+      if (lessonId) navigate(`/practice/quiz/${lessonId}`);
+      else setQuizFailed(id);
     } catch {
-      setQuizError(t("ourNotes.actions.quizError"));
+      if (liveRef.current) setQuizFailed(id);
     } finally {
-      setQuizLoading(false);
+      quizBusyRef.current = false;
+      if (liveRef.current) setQuizBusy(false);
     }
-  }, [notes, activeIndex, quizLoading, navigate, t]);
+  };
 
-  const swipeTo = useCallback((direction) => {
-    if (transitioningRef.current) return;
-    const nextIndex = direction === "next" ? activeIndex + 1 : activeIndex - 1;
-    if (nextIndex < 0 || nextIndex >= notes.length) return;
-    transitioningRef.current = true;
-    setExiting({ x: direction === "next" ? -FLY_DISTANCE : FLY_DISTANCE });
-    if (swipeTimeoutRef.current) clearTimeout(swipeTimeoutRef.current);
-    swipeTimeoutRef.current = setTimeout(() => {
-      goTo(nextIndex);
-      setExiting(null);
-      setDx(0);
-      setDragging(false);
-      transitioningRef.current = false;
-      swipeTimeoutRef.current = null;
-    }, FLY_DURATION);
-  }, [activeIndex, notes.length, goTo]);
+  // The arrows move between notes (Escape is the bar's).
+  const keys = useMemo(() => {
+    if (!head) return {};
+    const step = (direction) => (event) => {
+      event.preventDefault();
+      swipeTo(direction);
+    };
+    return { ArrowLeft: step("prev"), ArrowRight: step("next") };
+  }, [head, swipeTo]);
+  useExerciseKeys({ bindings: keys });
 
+  /* Swipe: a horizontal drag of the card moves; a vertical one scrolls. */
   const onPointerDown = (e) => {
     if (exiting || transitioningRef.current) return;
-    // Track origin + intent. We don't lock the pointer or set
-    // `dragging` until the user has moved far enough HORIZONTALLY for
-    // us to be confident this is a swipe (not a tap, not a scroll).
-    startRef.current = {
-      x: e.clientX,
-      y: e.clientY,
-      pointerId: e.pointerId,
-      committed: false,
-    };
+    // Nothing is captured until the drag is clearly sideways (not a tap,
+    // not a scroll).
+    startRef.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId, committed: false };
     setDx(0);
   };
 
@@ -165,9 +275,6 @@ export default function OurNotesReview() {
     const deltaX = e.clientX - start.x;
     const deltaY = e.clientY - start.y;
     if (!start.committed) {
-      // Wait until the user has moved at least 10px in some direction.
-      // If the dominant axis is vertical, let the browser scroll the
-      // page naturally, bail out of swipe tracking entirely.
       if (Math.abs(deltaX) < 10 && Math.abs(deltaY) < 10) return;
       if (Math.abs(deltaY) > Math.abs(deltaX)) {
         startRef.current = null;
@@ -175,7 +282,11 @@ export default function OurNotesReview() {
       }
       start.committed = true;
       setDragging(true);
-      try { e.currentTarget.setPointerCapture(start.pointerId); } catch (_e) { /* ignore */ }
+      try {
+        e.currentTarget.setPointerCapture(start.pointerId);
+      } catch {
+        /* no pointer capture here */
+      }
     }
     setDx(deltaX);
   };
@@ -183,148 +294,93 @@ export default function OurNotesReview() {
   const onPointerUp = () => {
     const start = startRef.current;
     startRef.current = null;
-    if (!start || !start.committed) {
-      setDragging(false);
+    setDragging(false);
+    if (!start?.committed) {
       setDx(0);
       return;
     }
-    setDragging(false);
-    if (dx < -SWIPE_THRESHOLD && activeIndex < notes.length - 1) {
-      swipeTo("next");
-    } else if (dx > SWIPE_THRESHOLD && activeIndex > 0) {
-      swipeTo("prev");
-    } else {
-      setDx(0);
-    }
+    if (dx < -SWIPE_THRESHOLD && activeIndex < notes.length - 1) swipeTo("next");
+    else if (dx > SWIPE_THRESHOLD && activeIndex > 0) swipeTo("prev");
+    else setDx(0);
   };
 
-  useEffect(() => {
-    const handler = (e) => {
-      if (exiting || transitioningRef.current) return;
-      if (e.key === "ArrowRight" && activeIndex < notes.length - 1) {
-        swipeTo("next");
-      } else if (e.key === "ArrowLeft" && activeIndex > 0) {
-        swipeTo("prev");
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [activeIndex, notes.length, exiting, swipeTo]);
-
+  /* ── renders ── */
+  // The bar stays in every state, so Leave (and Escape) is always there.
+  let body;
   if (!isEn) {
-    return (
-      <div className="max-w-2xl mx-auto">
-        <PageHeader
-          eyebrow="Our Notes"
-          title={t("ourNotes.pageTitle")}
-          gradient
-        />
-        <div className="card p-6">
-          <EmptyState
-            title={t("ourNotes.comingSoonForFrench")}
-            action={
-              <Link to="/settings/profile" className="btn-primary btn-lg">
-                {t("nav.settings")}
-              </Link>
-            }
-          />
-        </div>
-      </div>
+    body = (
+      <PageState
+        kind="empty"
+        message={t("ourNotes.comingSoonForFrench")}
+        action={
+          <Button asChild variant="secondary">
+            <Link to="/settings/profile">{t("nav.settings")}</Link>
+          </Button>
+        }
+      />
     );
-  }
+  } else if (listFailed) {
+    body = <PageState kind="error" message={t("ourNotes.error")} onRetry={retryList} messageRef={listMessageRef} />;
+  } else if (notes === null) {
+    body = <PageState kind="loading" className="py-16 text-center" />;
+  } else if (notes.length === 0) {
+    body = <PageState kind="empty" message={t("ourNotes.empty")} />;
+  } else {
+    const date = formatDay(head.date, dateLocale);
+    const title = head.title?.trim();
 
-  if (listLoading) {
-    return (
-      <div className="flex justify-center items-center py-20">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600" />
-      </div>
-    );
-  }
+    const tx = exiting ? exiting.x : dx;
+    const rotate = tx * 0.04;
+    const scale = exiting ? 0.95 : dragging ? 1.01 : 1;
+    const transition = dragging
+      ? "none"
+      : `transform ${FLY_DURATION}ms cubic-bezier(.4,.9,.3,1), opacity ${FLY_DURATION}ms ease`;
 
-  if (listError) {
-    return (
-      <div className="max-w-xl mx-auto">
-        <EmptyState icon={WarningIcon} title="Couldn't load notes" subtitle={listError} tone="warn" />
-      </div>
-    );
-  }
-
-  if (!notes.length) {
-    return (
-      <div className="max-w-xl mx-auto">
-        <EmptyState icon={NotesIcon} title={t("ourNotes.empty")} />
-      </div>
-    );
-  }
-
-  const headNote = notes[activeIndex];
-  const noteNumber = headNote?.note_number ?? headNote?.id;
-  const title = headNote?.title;
-  const dateStr = formatTelegramDate(headNote?.date);
-  const wordsLoaded = currentNote && String(currentNote.id) === String(headNote?.id);
-  const words = wordsLoaded ? currentNote.words : [];
-
-  const tx = exiting ? exiting.x : dx;
-  const rotate = tx * 0.04;
-  const scale = exiting ? 0.95 : (dragging ? 1.01 : 1);
-  const transition = dragging ? "none" : `transform ${FLY_DURATION}ms cubic-bezier(.4,.9,.3,1), opacity ${FLY_DURATION}ms ease`;
-
-  const leftHintOp = dragging ? clamp(dx / SWIPE_THRESHOLD, 0, 1) : 0;
-  const rightHintOp = dragging ? clamp(-dx / SWIPE_THRESHOLD, 0, 1) : 0;
-
-  const actionButtons = [
-    { key: "shuffle", label: t("ourNotes.review.shuffle"), onClick: shuffleToRandom, disabled: notes.length <= 1 },
-    { key: "quiz", label: quizLoading ? t("ourNotes.actions.generatingQuiz") : t("ourNotes.actions.generateQuiz"), onClick: handleGenerateQuiz, disabled: quizLoading || !wordsLoaded },
-    { key: "full", label: t("ourNotes.review.fullNote"), onClick: () => navigate(`/our-notes/${headNote?.id}`), disabled: !headNote },
-  ];
-
-  return (
-    <div className="max-w-2xl mx-auto select-none relative">
-      <div className="mb-4">
-        <Link
-          to="/our-notes"
-          className="inline-flex items-center gap-1.5 text-caption font-medium text-surface-500 dark:text-surface-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors focus-ring rounded-md -mx-1 px-1 py-0.5"
-        >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-          {t("ourNotes.detail.backToList")}
-        </Link>
-      </div>
-
-      <div className="relative overflow-visible" style={{ minHeight: 400 }}>
-        <aside className="hidden lg:flex absolute left-0 top-0 -translate-x-[calc(100%+1rem)] h-full z-20 flex-col items-center pointer-events-none">
-          <div className="sticky top-(--header-clearance) pointer-events-auto">
-            <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/90 dark:bg-surface-800/90 backdrop-blur-md border border-surface-200 dark:border-surface-700 shadow-lg ring-1 ring-black/3 dark:ring-white/4">
-              {actionButtons.map((btn) => (
-                <button
-                  key={btn.key}
-                  type="button"
-                  onClick={btn.onClick}
-                  disabled={btn.disabled}
-                  className="group relative w-20 h-14 px-1 flex items-center justify-center rounded-xl bg-surface-50 dark:bg-surface-700/60 border border-surface-100 dark:border-surface-600/40 text-2xl shadow-xs hover:bg-primary-50 dark:hover:bg-primary-900/30 hover:border-primary-200 dark:hover:border-primary-700 hover:shadow-md hover:scale-110 active:scale-95 transition-all duration-200 ease-out focus-ring disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
-                  aria-label={btn.label}
-                >
-                  <span className="text-[10px] font-semibold uppercase tracking-wide leading-tight text-center text-surface-700 dark:text-surface-200">
-                    {btn.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-            {quizError && (
-              <p className="w-20 mt-2 text-[10px] text-danger-600 dark:text-danger-400 text-center">
-                {quizError}
+    let content;
+    if (noteFailed === headId) {
+      content = <PageState kind="error" on="panel" message={t("ourNotes.review.loadError")} onRetry={retryNote} />;
+    } else if (!words) {
+      content = <PageState kind="loading" on="panel" />;
+    } else {
+      content = (
+        <ul lang="en" className="m-0 list-none space-y-5 p-0 text-left">
+          {words.map((w) => (
+            <li key={w.id ?? w.word}>
+              <p className="m-0 text-body text-fg [overflow-wrap:anywhere]">
+                <span className="font-semibold">{w.word}</span>
+                {w.definition && (
+                  <>
+                    {": "}
+                    <span className="text-fg-2">{w.definition}</span>
+                  </>
+                )}
               </p>
-            )}
-          </div>
-        </aside>
-        <div
-          key={headNote?.id}
+              {w.example && (
+                <div className="mt-1 pl-4">
+                  <Example text={w.example} lang="en" />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      );
+    }
+
+    const atStart = activeIndex === 0;
+    const atEnd = activeIndex === notes.length - 1;
+    const quizInert = quizBusy || !words;
+
+    body = (
+      <>
+        <ExerciseCard
+          key={headId}
+          ref={cardRef}
+          labelledBy={lineId}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          className="relative rounded-2xl bg-surface-900 text-surface-100 shadow-card p-6 sm:p-8 touch-pan-y dark:bg-surface-800 dark:ring-1 dark:ring-surface-700 animate-soft-zoom"
+          className="touch-pan-y select-none animate-soft-zoom motion-reduce:animate-none"
           style={{
             transform: `translateX(${tx}px) rotate(${rotate}deg) scale(${scale})`,
             transition,
@@ -332,129 +388,115 @@ export default function OurNotesReview() {
             cursor: notes.length > 1 ? "grab" : "default",
           }}
         >
-          <div
-            className="absolute inset-y-0 left-0 w-1.5 rounded-l-2xl bg-primary-400/80 pointer-events-none"
-            style={{ opacity: leftHintOp }}
-          />
-          <div
-            className="absolute inset-y-0 right-0 w-1.5 rounded-r-2xl bg-primary-400/80 pointer-events-none"
-            style={{ opacity: rightHintOp }}
-          />
+          <h2 id={lineId} className="m-0 text-h3 text-fg">
+            {t("ourNotes.detail.noteHeader", { number: numberOf(head) })}
+          </h2>
+          {(date || title) && (
+            <p className="m-0 mt-1 text-small text-fg-2">
+              {date}
+              {date && title && " · "}
+              {title && <span lang="en">{title}</span>}
+            </p>
+          )}
+          <div className="mt-6">{content}</div>
+        </ExerciseCard>
 
-          <p className="text-sm font-bold mb-5 text-surface-200">
-            {dateStr}{" "}
-            <span className="text-primary-400">#notes</span>{" "}
-            <span>note{noteNumber}</span>
-            {title && (
-              <span className="italic text-surface-300"> &quot;{title}&quot;</span>
-            )}
-          </p>
-
-          {detailError ? (
-            <p className="text-sm text-danger-300">{detailError}</p>
-          ) : !wordsLoaded ? (
-            <div className="space-y-3">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="space-y-1.5">
-                  <div className="skeleton h-4 w-3/4 rounded-sm bg-surface-700/60" />
-                  <div className="skeleton h-3 w-1/2 rounded-sm bg-surface-700/40 ml-4" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {words.map((w) => (
-                <div key={w.id}>
-                  <p className="text-[15px] leading-relaxed">
-                    <span className="font-bold underline decoration-primary-400/60 underline-offset-2">{w.word}</span>
-                    {w.definition && (
-                      <>
-                        : <span className="text-surface-200">{w.definition}</span>
-                      </>
-                    )}
-                  </p>
-                  {w.example && (
-                    <p className="text-[14px] leading-relaxed text-surface-400 mt-1 pl-5 italic">
-                      Ex: {w.example}
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
+        <div className="mx-auto mt-6 flex w-full max-w-[560px] flex-col items-center gap-3">
+          <div className="flex w-full justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => swipeTo("prev")}
+              disabled={atStart}
+              aria-keyshortcuts="ArrowLeft"
+              className={cx(EXERCISE_ACTION.secondary, INERT, "flex-1 sm:flex-none")}
+            >
+              {t("ourNotes.review.previous")}
+            </button>
+            <button
+              type="button"
+              onClick={() => swipeTo("next")}
+              disabled={atEnd}
+              aria-keyshortcuts="ArrowRight"
+              className={cx(EXERCISE_ACTION.primary, INERT, "flex-1 sm:flex-none")}
+            >
+              {t("ourNotes.review.next")}
+            </button>
+          </div>
+          <p className="m-0 text-center text-small text-fg">{t("ourNotes.review.hint")}</p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={shuffle}
+              disabled={notes.length <= 1}
+              className={cx(EXERCISE_ACTION.secondary, INERT)}
+            >
+              {t("ourNotes.review.shuffle")}
+            </button>
+            {/* aria-disabled, not disabled, so focus stays on it while the quiz is made. */}
+            <button
+              type="button"
+              onClick={generateQuiz}
+              aria-disabled={quizInert || undefined}
+              aria-busy={quizBusy || undefined}
+              className={cx(EXERCISE_ACTION.secondary, INERT)}
+            >
+              {quizBusy ? t("ourNotes.actions.generatingQuiz") : t("ourNotes.actions.generateQuiz")}
+            </button>
+            <Link to={`/our-notes/${headId}`} className={EXERCISE_ACTION.secondary}>
+              {t("ourNotes.review.fullNote")}
+            </Link>
+          </div>
+          {quizFailed === headId && (
+            <p role="alert" className="glass m-0 rounded-panel px-4 py-2 text-small text-err">
+              {t("ourNotes.actions.quizError")}
+            </p>
           )}
         </div>
-      </div>
 
-      <div className="flex items-center justify-between mt-6 gap-3">
-        <button
-          onClick={() => swipeTo("prev")}
-          disabled={activeIndex === 0}
-          className="btn-secondary btn-md disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          ← {t("ourNotes.review.previous")}
-        </button>
-        <button
-          onClick={() => swipeTo("next")}
-          disabled={activeIndex === notes.length - 1}
-          className="btn-primary btn-md disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          {t("ourNotes.review.next")} →
-        </button>
-      </div>
-
-      <p className="text-xs text-center text-surface-500 dark:text-surface-400 mt-3 pb-24 lg:pb-0">
-        {t("ourNotes.review.hint")}
-      </p>
-
-      <div
-        className="lg:hidden fixed bottom-(--menu-clearance) inset-x-0 z-30 bg-white/95 dark:bg-surface-900/95 backdrop-blur-md border-t border-surface-200 dark:border-surface-700"
-      >
-        <div className="grid grid-cols-3 max-w-md mx-auto">
-          {actionButtons.map((btn) => (
-            <button
-              key={btn.key}
-              type="button"
-              onClick={btn.onClick}
-              disabled={btn.disabled}
-              className="flex flex-col items-center justify-center gap-1 py-2.5 text-surface-700 dark:text-surface-200 hover:bg-primary-50 dark:hover:bg-primary-900/30 active:bg-primary-100 dark:active:bg-primary-900/50 transition-colors focus-ring disabled:opacity-40 disabled:cursor-not-allowed"
-              aria-label={btn.label}
-            >
-              <span className="text-[10px] font-semibold uppercase tracking-wide leading-none">
-                {btn.label}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <aside className="hidden lg:flex fixed right-0 top-1/2 -translate-y-1/2 z-30 flex-col items-end">
-        <div className="relative max-h-[80vh] py-2 pr-2 pl-32 -ml-32 overflow-y-auto overflow-x-visible scrollbar-thin">
-          <ul className="flex flex-col gap-1 items-end">
-            {notes.map((n, i) => {
-              const num = n.note_number ?? n.id;
-              const active = i === activeIndex;
+        <section aria-labelledby={jumpId} className="glass mx-auto mt-8 w-full max-w-[560px] rounded-panel px-5 py-5 sm:px-6">
+          <h2 id={jumpId} className="m-0 text-small font-semibold text-fg">
+            {t("ourNotes.review.jumpTo")}
+          </h2>
+          <Expandable
+            className="mt-3"
+            items={notes}
+            shown={(_, index) => index < JUMP_LIMIT || index === activeIndex}
+            listProps={{ "aria-labelledby": jumpId, className: "m-0 flex list-none flex-wrap gap-1 p-0" }}
+            renderItem={(note, { index, hidden }) => {
+              const current = index === activeIndex;
               return (
-                <li key={n.id} className="flex justify-end">
+                <li key={note.id} hidden={hidden}>
                   <button
                     type="button"
-                    onClick={() => goTo(i)}
-                    ref={(el) => {
-                      if (active && el && !dragging && !exiting) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
-                    }}
-                    className={`origin-right w-24 text-center whitespace-nowrap px-3 py-1 rounded-md text-sm font-medium transition-all duration-200 ease-out focus-ring backdrop-blur-sm shadow-xs hover:scale-150 hover:font-bold hover:shadow-md hover:z-10 relative ${
-                      active
-                        ? "bg-primary-600 text-white scale-110 ring-2 ring-primary-300 dark:ring-primary-700"
-                        : "bg-white/85 dark:bg-surface-800/85 text-surface-700 dark:text-surface-300 hover:bg-primary-50 dark:hover:bg-primary-900/30 hover:text-primary-700 dark:hover:text-primary-300"
-                    }`}
+                    aria-current={current ? "true" : undefined}
+                    onClick={() => jump(index)}
+                    className={cx(
+                      "min-h-11 min-w-11 cursor-pointer rounded-full px-3.5 text-small text-fg tabular-nums",
+                      "transition-colors duration-150 ease-out motion-reduce:transition-none",
+                      current ? SETTINGS_ITEM_CHOSEN : SETTINGS_ITEM_HOVER,
+                      GLASS_FOCUS,
+                    )}
                   >
-                    {t("ourNotes.detail.noteHeader", { number: num })}
+                    {t("ourNotes.detail.noteHeader", { number: numberOf(note) })}
                   </button>
                 </li>
               );
-            })}
-          </ul>
-        </div>
-      </aside>
+            }}
+          />
+        </section>
+      </>
+    );
+  }
+
+  return (
+    <div className={EXERCISE_PAGE}>
+      <ExerciseBar
+        title={t("ourNotes.review.title")}
+        done={head ? activeIndex + 1 : 0}
+        total={head ? notes.length : 0}
+        backTo={BACK_TO}
+      />
+      <div className={EXERCISE_BODY}>{body}</div>
     </div>
   );
 }

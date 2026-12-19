@@ -148,6 +148,9 @@ CACHES = {
 # Celery
 CELERY_BROKER_URL = config("CELERY_BROKER_URL", default=REDIS_URL)
 CELERY_RESULT_BACKEND = config("CELERY_RESULT_BACKEND", default=REDIS_URL)
+# Run the chat message check in a thread of its own rather than on the queue. Turned on where
+# Celery runs eagerly (local settings), so the check never holds up the tutor's reply.
+ASSISTANT_CHECK_IN_THREAD = False
 
 # Telegram Bot
 TELEGRAM_BOT_TOKEN = config("TELEGRAM_BOT_TOKEN", default="")

@@ -5,33 +5,19 @@ import AudioPlayButton from "../../components/AudioPlayButton";
 import QuizBlock, { splitChatMessage } from "../../components/QuizBlock";
 import MessageBlocks from "../../components/blocks/MessageBlocks";
 import { Bubble, Correction } from "../../components/patterns/chat";
-import { AGENTS_BY_KEY, TUTOR, plainText } from "./content";
+import { AGENTS_BY_KEY, PROSE, TUTOR, plainText } from "./content";
 
 /*
  * One message of the Assistant's thread, in the Chat pattern's Bubble
  * (moved from Assistant.jsx's ChatBubble). The tutor's replies keep their
  * markdown, quizzes, structured blocks, voice audio and the saved-to-memory
  * chip with Undo; the learner's messages keep their @agent pills. A message
- * that carries structured corrections (`issues`: from, to, note) underlines
- * each wrong part and shows it as a Correction in the bubble.
+ * that carries structured corrections (`issues`: id, from, to, note)
+ * underlines each wrong part in the bubble and shows each as a Correction in
+ * the bubble's footer, under the count line; one with an `id` (a stored
+ * correction) offers "Not a mistake" (`onDismissCorrection(msg, issue)`;
+ * `dismissing` is the Set of those on their way, as "messageId:correctionId").
  */
-
-// The tutor's markdown on glass: the typography plugin's colours follow the
-// app's text tokens, so it reads at every phase.
-const PROSE =
-  "prose max-w-none text-fg " +
-  "[--tw-prose-body:var(--color-fg)] [--tw-prose-headings:var(--color-fg)] [--tw-prose-bold:var(--color-fg)] " +
-  "[--tw-prose-bullets:var(--color-fg-2)] [--tw-prose-counters:var(--color-fg-2)] [--tw-prose-links:var(--color-accent)] " +
-  "[--tw-prose-code:var(--color-fg)] [--tw-prose-quotes:var(--color-fg-2)] [--tw-prose-th-borders:var(--color-line)] " +
-  "[--tw-prose-td-borders:var(--color-line)] [--tw-prose-hr:var(--color-line)] " +
-  // Headings stay inside a bubble's scale: none above 18 px.
-  "prose-p:my-1 prose-headings:mt-3 prose-headings:mb-1 prose-headings:font-semibold " +
-  "prose-h1:text-lg prose-h2:text-lg prose-h3:text-base prose-h4:text-base " +
-  "prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-strong:font-semibold prose-em:italic " +
-  "prose-code:rounded-sm prose-code:bg-(--sheet-fill) prose-code:px-1 prose-code:text-xs " +
-  "prose-table:my-2 prose-table:border-collapse prose-table:text-[12.5px] " +
-  "prose-th:border prose-th:px-2 prose-th:py-1.5 prose-th:text-left prose-th:font-semibold " +
-  "prose-td:border prose-td:px-2 prose-td:py-1";
 
 /* Text with its @agent tokens drawn as pills (bubbles and the composer's preview). */
 export function MentionedText({ text }) {
@@ -61,28 +47,50 @@ export function MentionedText({ text }) {
   return parts.length ? <>{parts}</> : <>{text}</>;
 }
 
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/*
+ * Where each correction sits in the text: its first occurrence, in any
+ * capitals, that no earlier correction already holds. Corrections not found
+ * are left out; the spans come back in text order and never overlap.
+ */
+function correctionSpans(text, issues) {
+  const spans = [];
+  const overlaps = (start, end) => spans.some((s) => start < s.end && s.start < end);
+  issues.forEach((iss) => {
+    if (typeof iss.from !== "string" || !iss.from) return;
+    for (const m of text.matchAll(new RegExp(escapeRegExp(iss.from), "giu"))) {
+      const start = m.index;
+      const end = start + m[0].length;
+      if (!overlaps(start, end)) {
+        spans.push({ start, end });
+        break;
+      }
+    }
+  });
+  return spans.sort((a, b) => a.start - b.start);
+}
+
 /* The learner's text with each corrected part underlined (the fixes follow as Correction pieces). */
 function CorrectedText({ text, issues }) {
   if (!issues || !issues.length) return <MentionedText text={text} />;
   const parts = [];
   let cursor = 0;
   let key = 0;
-  issues.forEach((iss) => {
-    const idx = text.indexOf(iss.from, cursor);
-    if (idx === -1) return;
-    if (idx > cursor) parts.push(<MentionedText key={key++} text={text.slice(cursor, idx)} />);
+  correctionSpans(text, issues).forEach(({ start, end }) => {
+    if (start > cursor) parts.push(<MentionedText key={key++} text={text.slice(cursor, start)} />);
     parts.push(
       <span key={key++} className="underline-wavy">
-        {iss.from}
+        {text.slice(start, end)}
       </span>
     );
-    cursor = idx + iss.from.length;
+    cursor = end;
   });
   if (cursor < text.length) parts.push(<MentionedText key={key++} text={text.slice(cursor)} />);
   return <>{parts}</>;
 }
 
-export function AssistantMessage({ msg, onUndoMemorySave }) {
+export function AssistantMessage({ msg, onUndoMemorySave, onDismissCorrection, dismissing }) {
   const { t } = useTranslation();
   const isUser = msg.role === "user";
   const speech = plainText(msg.content);
@@ -116,6 +124,20 @@ export function AssistantMessage({ msg, onUndoMemorySave }) {
             ? t("assistant.bubble.correctionOne", { count: issues.length })
             : t("assistant.bubble.correctionOther", { count: issues.length })}
         </p>
+      )}
+      {issues.length > 0 && (
+        <div className="mt-1.5 w-full space-y-1.5">
+          {issues.map((iss, i) => (
+            <Correction
+              key={iss.id ?? i}
+              wrong={iss.from}
+              right={iss.to}
+              why={iss.note}
+              onDismiss={iss.id != null && msg.id != null && onDismissCorrection ? () => onDismissCorrection(msg, iss) : undefined}
+              dismissing={!!dismissing?.has(`${msg.id}:${iss.id}`)}
+            />
+          ))}
+        </div>
       )}
       {!isUser && msg.memory_saved && !msg.memory_undone && (
         <div className="mt-2 flex flex-wrap items-center gap-x-2 px-1 text-caption text-fg">
@@ -155,18 +177,9 @@ export function AssistantMessage({ msg, onUndoMemorySave }) {
         <img src={msg.imagePreview} alt="Uploaded" className="mb-2 max-h-48 max-w-full rounded-xl sm:max-w-[280px]" />
       )}
       {isUser ? (
-        <>
-          <p className="whitespace-pre-wrap">
-            <CorrectedText text={msg.content} issues={issues} />
-          </p>
-          {issues.length > 0 && (
-            <div className="mt-2 space-y-1.5">
-              {issues.map((iss, i) => (
-                <Correction key={i} wrong={iss.from} right={iss.to} why={iss.note} />
-              ))}
-            </div>
-          )}
-        </>
+        <p className="whitespace-pre-wrap">
+          <CorrectedText text={msg.content} issues={issues} />
+        </p>
       ) : (
         <div className={PROSE}>
           {splitChatMessage(msg.content || "").map((seg, i) =>

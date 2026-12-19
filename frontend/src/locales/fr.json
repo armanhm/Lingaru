@@ -42,7 +42,10 @@
     "listen": "Écouter « {{text}} »",
     "stopAudio": "Arrêter l'audio",
     "tools": "Outils de lecture",
-    "lookUp": "Cherche-le"
+    "lookUp": "Cherche-le",
+    "saveToFlashcards": "Ajouter aux cartes mémoire",
+    "saved": "Ajouté",
+    "saveFailed": "Impossible de l'ajouter. Réessaie."
   },
 
   "notebook": {
@@ -468,6 +471,10 @@
         "daily_reminder": {
           "label": "Rappel quotidien",
           "hint": "Recevoir chaque jour un rappel pour t'entraîner (avec Telegram)"
+        },
+        "correct_chat": {
+          "label": "Corriger mes messages dans le chat",
+          "hint": "L'assistant relève les fautes dans ce que tu écris, et elles rejoignent ta pratique."
         }
       },
       "order": {
@@ -780,22 +787,22 @@
       "conversation": {
         "label": "Conversation",
         "description": "Pratique libre avec un tuteur",
-        "tagline": "Discutez librement en français, Claire vous corrigera au fil de la conversation."
+        "tagline": "Discute librement en français, Claire te corrigera au fil de la conversation."
       },
       "grammar_correction": {
         "label": "Correction",
-        "description": "Faites corriger un texte français",
-        "tagline": "Collez un texte français, Claire le corrigera et vous expliquera chaque erreur."
+        "description": "Fais corriger un texte français",
+        "tagline": "Colle un texte français, Claire le corrigera et t'expliquera chaque erreur."
       },
       "grammar_explanation": {
         "label": "Explication grammaire",
         "description": "Comprendre un point de grammaire",
-        "tagline": "Posez une question de grammaire, Claire vous l'explique avec des exemples concrets."
+        "tagline": "Pose une question de grammaire, Claire te l'explique avec des exemples concrets."
       },
       "roleplay": {
         "label": "Roleplay",
         "description": "Mise en situation guidée",
-        "tagline": "Choisissez une scène et jouez-la avec Claire dans la peau d'un personnage."
+        "tagline": "Choisis une scène et joue-la avec Claire dans la peau d'un personnage."
       }
     },
     "drawer": {
@@ -814,11 +821,11 @@
       "activeScenario": "Scénario actif",
       "erreursTitle": "Corrections · cette session",
       "erreursCount": "Erreurs",
-      "noMistakes": "Pas d'erreur détectée pour l'instant. Continuez à écrire, vos corrections apparaîtront ici."
+      "noMistakes": "Pas d'erreur détectée pour l'instant. Continue à écrire, tes corrections apparaîtront ici."
     },
     "bubble": {
-      "you": "Vous",
-      "withDocs": "Avec vos documents",
+      "you": "Toi",
+      "withDocs": "Avec tes documents",
       "correctionOne": "{{count}} correction",
       "correctionOther": "{{count}} corrections"
     },
@@ -836,22 +843,22 @@
       "stopRecording": "Arrêter l'enregistrement",
       "translate": "Traduire",
       "send": "Envoyer",
-      "recordingHint": "Enregistrement… cliquez le micro pour arrêter.",
-      "footerHelpPrefix": "Entrée pour envoyer · Shift+Entrée pour une nouvelle ligne · tapez ",
+      "recordingHint": "Enregistrement… clique sur le micro pour arrêter.",
+      "footerHelpPrefix": "Entrée pour envoyer · Shift+Entrée pour une nouvelle ligne · tape ",
       "footerHelpSuffix": " pour invoquer un agent ·",
       "agentsGallery": "galerie d'agents →"
     },
     "placeholders": {
-      "imageQuestion": "Posez une question sur l'image (optionnel)…",
-      "grammarCorrection": "Collez un texte français à corriger…",
-      "grammarExplanation": "Posez une question de grammaire…",
-      "roleplayDefault": "Dites quelque chose en français pour démarrer la scène…",
-      "conversation": "Écrivez en français… Claire vous corrigera gentiment."
+      "imageQuestion": "Pose une question sur l'image (optionnel)…",
+      "grammarCorrection": "Colle un texte français à corriger…",
+      "grammarExplanation": "Pose une question de grammaire…",
+      "roleplayDefault": "Dis quelque chose en français pour démarrer la scène…",
+      "conversation": "Écris en français… Claire te corrigera gentiment."
     },
     "empty": {
       "scenarioEyebrow": "Mise en situation",
-      "startScene": "Pour commencer la scène, essayez :",
-      "tryThese": "Essayez l'une de ces phrases"
+      "startScene": "Pour commencer la scène, essaie :",
+      "tryThese": "Essaie l'une de ces phrases"
     },
     "header": {
       "conversations": "Conversations",
@@ -866,7 +873,8 @@
       "imageAnalysis": "Échec de l'analyse de l'image.",
       "sendFailed": "Échec de l'envoi du message.",
       "voiceFailed": "Échec de l'envoi vocal.",
-      "micDenied": "Microphone refusé. Autorisez l'accès pour parler."
+      "micDenied": "Microphone refusé. Autorise l'accès pour parler.",
+      "dismissFailed": "Impossible de retirer cette correction. Réessaie."
     },
     "placeholderBubble": {
       "image": "[Image envoyée pour analyse]",
@@ -875,21 +883,49 @@
   },
 
   "agents": {
+    "eyebrow": "Des outils qui te concentrent",
     "pageTitle": "Agents",
-    "pageSubtitle": "Tuteurs IA spécialisés en grammaire, écriture, vocabulaire et plus.",
+    "count_one": "{{count}} agent",
+    "count_other": "{{count}} agents",
+    "listLabel": "Agents",
     "empty": "Aucun agent disponible pour l'instant. L'administrateur peut en ajouter via le panneau Django.",
-    "tryIt": "Essayer"
+    "error": "Impossible de charger les agents.",
+    "tip": "Tu peux aussi appeler un agent depuis l'<assistant>Assistant</assistant> : tape <code>@</code> puis son nom, par exemple <code>@grammar</code> ou <code>@correct</code>."
+  },
+
+  "agentRun": {
+    "back": "Tous les agents",
+    "sessions": "Sessions",
+    "sessionsTitle": "Sessions précédentes",
+    "newSession": "Nouvelle session",
+    "you": "Toi",
+    "capabilities": "Ce qu'il fait",
+    "bestFor": "À utiliser pour",
+    "start": "Pour commencer",
+    "fieldLabel": "Ton message",
+    "send": "Envoyer",
+    "placeholder": "Pose ta question",
+    "hint": "Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne",
+    "loadError": "Impossible de charger l'agent.",
+    "sendError": "Échec de l'envoi.",
+    "newSessionError": "Impossible de démarrer une nouvelle session.",
+    "resumeError": "Impossible de charger cette session.",
+    "noSessions": "Aucune session pour l'instant.",
+    "sessionMeta_one": "{{date}}, {{count}} message",
+    "sessionMeta_other": "{{date}}, {{count}} messages",
+    "untitled": "Session sans titre",
+    "tip": "Tape <code>@{{slug}}</code> dans l'<assistant>Assistant</assistant> pour appeler cet agent en pleine conversation."
   },
 
   "news": {
     "newArticle": "Nouvel article",
     "filtersLabel": "Thèmes",
-    "emptyArticles": "Aucun article pour ce thème. Écrivez-en un nouveau ou choisissez un autre thème.",
+    "emptyArticles": "Aucun article pour ce thème. Écris-en un nouveau ou choisis un autre thème.",
     "loading": "Chargement des actualités…",
     "error": "Impossible de charger les actualités.",
     "generated_one": "Nouvel article prêt.",
     "generated_other": "{{count}} nouveaux articles prêts.",
-    "generateFailed": "Impossible d'écrire un article. Réessayez plus tard.",
+    "generateFailed": "Impossible d'écrire un article. Réessaie plus tard.",
     "readMinutes": "{{count}} min",
     "levelLine": "Niveau {{level}}",
     "pageTitle": "Actualités",
@@ -1051,12 +1087,14 @@
   },
   "topics": {
     "title": "Sujets",
-    "description": "Choisissez un cahier pour l'ouvrir : des leçons de vocabulaire, de grammaire et de culture.",
+    "description": "Choisis un cahier pour l'ouvrir : des leçons de vocabulaire, de grammaire et de culture.",
     "levelsLabel": "Niveau",
     "shelfLabel": "Sujets du niveau {{level}}",
     "lessons_one": "{{count}} leçon",
     "lessons_other": "{{count}} leçons",
-    "empty": "Pas encore de sujets de niveau {{level}}. Choisissez un autre niveau, ou revenez bientôt.",
+    "lessonsDone_one": "{{done}} sur {{count}} leçon terminée",
+    "lessonsDone_other": "{{done}} sur {{count}} leçons terminées",
+    "empty": "Pas encore de sujets de niveau {{level}}. Choisis un autre niveau, ou reviens bientôt.",
     "loading": "Chargement des sujets…",
     "error": "Impossible de charger les sujets."
   },
@@ -1085,14 +1123,14 @@
     "back": "Booster de grammaire",
     "library": {
       "title": "Tous les sujets de grammaire",
-      "description": "Filtrez par catégorie, niveau ou degré de maîtrise.",
+      "description": "Filtre par catégorie, niveau ou degré de maîtrise.",
       "category": "Catégorie",
       "allCategories": "Toutes les catégories",
       "levelsLabel": "Niveau",
       "statusLabel": "Maîtrise",
       "all": "Tous",
       "listLabel": "Sujets de grammaire",
-      "empty": "Aucun sujet ne correspond à ces filtres. Essayez une autre combinaison.",
+      "empty": "Aucun sujet ne correspond à ces filtres. Essaie une autre combinaison.",
       "loading": "Chargement des sujets…",
       "error": "Impossible de charger les sujets.",
       "mastered": "Maîtrisé",
@@ -1116,7 +1154,35 @@
       "drillHint": "8 questions, environ 3 minutes. Rapporte de l’XP et de la maîtrise.",
       "startDrill": "Commencer un exercice",
       "starting": "Démarrage…",
-      "drillError": "Nous n’avons pas pu lancer l’exercice. Réessayez."
+      "drillError": "Nous n’avons pas pu lancer l’exercice. Réessaie."
+    },
+    "drill": {
+      "title": "Exercice de grammaire",
+      "choices": "Les choix",
+      "label": {
+        "fill_blank": "Tape le ou les mots manquants",
+        "transform": "Réécris la phrase",
+        "error_detect": "Tape le mot faux de la phrase",
+        "reorder": "Tape la phrase dans l’ordre",
+        "default": "Tape ta réponse"
+      },
+      "placeholder": "Ta réponse…",
+      "check": "Vérifier",
+      "next": "Suivant",
+      "seeResults": "Voir le résultat",
+      "finishing": "Enregistrement de ton exercice…",
+      "completeError": "Nous n’avons pas pu enregistrer ton exercice.",
+      "starting": "Lancement d’un nouvel exercice…",
+      "againError": "Nous n’avons pas pu lancer un nouvel exercice.",
+      "mastery": "Maîtrise",
+      "masteryValue": "{{percent}} %",
+      "mastered": "Sujet maîtrisé. Il reviendra en révision dans quelques semaines.",
+      "climbed": "Ta maîtrise a gagné {{delta}}. Un autre exercice la fera monter encore.",
+      "repeat": "C’est en répétant qu’on progresse. Le prochain tour sera plus facile.",
+      "xp": "Exercice terminé, +{{xp}} XP",
+      "expired": "Cet exercice a expiré. Lance-en un nouveau depuis un sujet de grammaire.",
+      "backToGrammar": "Retour à la grammaire",
+      "backToTopic": "Retour au sujet"
     }
   },
 
@@ -1133,6 +1199,7 @@
     "questions_one": "{{count}} question",
     "questions_other": "{{count}} questions",
     "startQuiz": "Commencer le quiz",
+    "listenReading": "Écouter le texte",
     "video": {
       "heading": "Leçon vidéo",
       "replace": "Remplacer la vidéo",
@@ -1149,22 +1216,22 @@
       "pending": "La vidéo est en attente de traitement...",
       "processing": "Récupération de la transcription et extraction du contenu, cela peut prendre une minute.",
       "failed": "Le traitement a échoué.",
-      "refresh": "Actualisez la page pour voir le résultat.",
+      "refresh": "Actualise la page pour voir le résultat.",
       "why": "Pourquoi cela arrive souvent",
       "whyText": "YouTube bloque les demandes de transcription venant d'adresses IP de centres de données (Hetzner, AWS, etc.). Cela fonctionne depuis une connexion domestique.",
       "workarounds": "Solutions",
       "workaround1": "Traiter la vidéo en local (ordinateur portable), puis exporter et charger les VideoLesson obtenues en production.",
       "workaround2": "Ou faire passer les appels YouTube sortants par un proxy résidentiel.",
       "addTitle": "Ajouter une vidéo YouTube",
-      "addHint": "Collez une adresse YouTube, nous extrairons la transcription et préparerons des exercices de vocabulaire.",
+      "addHint": "Colle une adresse YouTube, nous extrairons la transcription et préparerons des exercices de vocabulaire.",
       "urlLabel": "Adresse YouTube",
       "submit": "Ajouter la vidéo",
       "submitting": "Envoi...",
       "submitted": "Vidéo envoyée ! Le traitement va commencer.",
       "submitFailed": "Impossible d'envoyer la vidéo.",
-      "expired": "Session expirée, déconnectez-vous puis reconnectez-vous.",
+      "expired": "Session expirée, déconnecte-toi puis reconnecte-toi.",
       "staffOnly": "Seuls les membres du personnel peuvent ajouter des vidéos.",
-      "practiceTitle": "Exercez-vous sur ce que vous avez vu",
+      "practiceTitle": "Exerce-toi sur ce que tu as vu",
       "practiceCount_one": "{{count}} question sur cette vidéo",
       "practiceCount_other": "{{count}} questions sur cette vidéo",
       "practiceNow": "S'exercer",
@@ -1176,12 +1243,12 @@
     "loading": "Ouverture du cahier…",
     "error": "Nous n'avons pas pu charger ce sujet.",
     "back": "Tous les sujets",
-    "lessons": "Leçons",
     "lessonsLabel": "Leçons de ce sujet",
-    "noLessons": "Pas encore de leçons. Revenez bientôt.",
+    "continueWith": "Continuer avec",
+    "noLessons": "Pas encore de leçons. Reviens bientôt.",
     "done_one": "{{done}} sur {{count}} leçon terminée",
     "done_other": "{{done}} sur {{count}} leçons terminées",
-    "completed": "terminée",
+    "completed": "Terminée",
     "count_one": "{{count}} leçon",
     "count_other": "{{count}} leçons",
     "types": {
@@ -1202,8 +1269,8 @@
     "backToFront": "Retour au recto",
     "loading": "Chargement des cartes postales…",
     "error": "Impossible de charger les cartes postales.",
-    "empty": "Pas encore de cartes postales. Générez-en pour remplir le bureau.",
-    "generateFailed": "Impossible d'écrire de nouvelles cartes postales. Réessayez plus tard.",
+    "empty": "Pas encore de cartes postales. Génère-en pour remplir le bureau.",
+    "generateFailed": "Impossible d'écrire de nouvelles cartes postales. Réessaie plus tard.",
     "feedLabel": "Cartes postales",
     "pronunciation": "Prononciation",
     "example": "Exemple",
@@ -1219,52 +1286,87 @@
       "trivia": "Culture"
     }
   },
+  "documents": {
+    "title": "Documents",
+    "subtitle": "Ajoute tes manuels et tes notes de français : l'assistant s'en sert pour te répondre.",
+    "uploadTitle": "Ajouter un document",
+    "titleLabel": "Titre",
+    "titlePlaceholder": "Titre du document",
+    "fileLabel": "Fichier",
+    "formats": "PDF ou TXT, de préférence moins de 10 Mo.",
+    "upload": "Envoyer",
+    "needTitle": "Donne un titre au document.",
+    "uploadFailed": "L'envoi a échoué. Réessaie.",
+    "uploaded": "Document ajouté.",
+    "listLabel": "Tes documents",
+    "loading": "Chargement de tes documents…",
+    "error": "Impossible de charger tes documents.",
+    "empty": "Pas encore de document. Ajoute un manuel ou tes notes, et l'assistant s'en servira.",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "pagesUnknown": "Pages inconnues",
+    "chunks_one": "{{count}} extrait",
+    "chunks_other": "{{count}} extraits",
+    "status": {
+      "indexed": "Indexé",
+      "processing": "En cours…",
+      "error": "Erreur"
+    },
+    "delete": "Supprimer",
+    "confirmDelete": "Supprimer « {{title}} » ? C'est définitif.",
+    "deleted": "Document supprimé.",
+    "deleteFailed": "Impossible de supprimer le document."
+  },
 
   "ourNotes": {
     "pageTitle": "Nos notes",
     "pageSubtitle": "Une bibliothèque de 80 notes d'étude (~1 275 mots). Chaque note contient une liste de vocabulaire avec définitions et exemples.",
     "untitled": "Sans titre",
-    "wordCount": "{{count}} mots",
+    "wordCount_one": "{{count}} mot",
+    "wordCount_other": "{{count}} mots",
     "empty": "Pas encore de notes",
     "comingSoonForFrench": "Bientôt disponible pour le français",
+    "notesLabel": "Toutes les notes",
+    "listLabel": "Les notes",
+    "error": "Nous n'avons pas pu charger les notes.",
     "detail": {
       "backToList": "Retour aux notes",
       "noteHeader": "Note {{number}}",
       "vocabulary": "Vocabulaire",
+      "error": "Nous n'avons pas pu charger cette note.",
       "notFound": "Note introuvable",
       "example": "Exemple"
     },
     "review": {
+      "title": "Révision des notes",
       "cta": "Réviser les notes",
       "ctaSingleNote": "Réviser cette note",
       "previous": "Précédent",
       "next": "Suivant",
-      "hint": "Glissez ou utilisez les flèches ← / →",
-      "counter": "{{current}} / {{total}}",
-      "loadError": "Impossible de charger la note. Réessayez.",
+      "hint": "Glisse ou utilise les flèches ← / →",
+      "loadError": "Nous n'avons pas pu charger cette note.",
       "jumpTo": "Aller à",
       "shuffle": "Aléatoire",
-      "askAi": "Demander à l'IA",
       "fullNote": "Note complète"
     },
     "assistant": {
-      "title": "Posez une question sur cette note",
-      "subtitle": "L'assistant connaît les mots ci-dessus. Demandez des exemples, des comparaisons ou des phrases d'entraînement.",
+      "title": "Pose une question sur cette note",
+      "subtitle": "L'assistant connaît les mots ci-dessus. Demande des exemples, des comparaisons ou des phrases d'entraînement.",
       "placeholder": "Utilise 3 de ces mots dans une phrase sur ma matinée",
       "askButton": "Demander",
       "thinking": "Réflexion…",
-      "errorToast": "Impossible de joindre l'assistant. Réessayez.",
-      "kbdHint": "Appuyez sur ⌘ Entrée pour envoyer"
+      "errorToast": "Impossible de joindre l'assistant. Réessaie.",
+      "kbdHint": "Appuie sur ⌘ Entrée pour envoyer"
     },
     "actions": {
-      "addToSrs": "Ajouter aux flashcards",
+      "addToSrs": "Ajouter aux cartes mémoire",
       "addingToSrs": "Ajout en cours…",
-      "addedToSrs": "{{count}} flashcards ajoutées",
-      "allAlreadyInSrs": "Tous les mots sont déjà dans vos flashcards",
+      "addedToSrs": "Cartes mémoire ajoutées : {{count}}",
+      "allAlreadyInSrs": "Tous les mots sont déjà dans tes cartes mémoire",
       "generateQuiz": "Générer un quiz",
       "generatingQuiz": "Génération du quiz…",
-      "quizError": "Impossible de générer le quiz. Réessayez.",
-      "srsError": "Impossible d'ajouter aux flashcards. Réessayez."
+      "quizError": "Impossible de générer le quiz. Réessaie.",
+      "srsError": "Impossible d'ajouter aux cartes mémoire. Réessaie."
     }
   },
 
@@ -1610,15 +1712,126 @@
   "practice": {
     "dictation": {
       "title": "Dictée",
-      "subtitle": "Écoute et tape ce que tu entends."
+      "subtitle": "Écoute et tape ce que tu entends.",
+      "readyTitle": "Affûte ton oreille",
+      "readyLine": "Tu entends une phrase en français, puis tu la retapes exactement, accents compris.",
+      "start": "Commencer la dictée",
+      "startError": "Impossible de lancer la dictée.",
+      "listenTitle": "Écoute, puis tape ce que tu entends",
+      "replay": "Réécouter",
+      "typeLabel": "La phrase que tu as entendue",
+      "placeholder": "Tape la phrase en français…",
+      "check": "Vérifier",
+      "checking": "Je vérifie…",
+      "checkError": "Impossible de vérifier ta phrase.",
+      "accuracy": "Précision",
+      "next": "Phrase suivante",
+      "xpSession": "XP de la séance : {{xp}}",
+      "openAssistant": "Ouvrir l'assistant"
     },
     "pronunciation": {
       "title": "Prononciation",
-      "subtitle": "Lis à voix haute et reçois un score sur ta prononciation."
+      "subtitle": "Lis à voix haute et reçois un score sur ta prononciation.",
+      "listen": "Écouter",
+      "record": "Enregistre-toi",
+      "stop": "Arrêter l'enregistrement",
+      "recordHint": "Appuie une fois pour commencer, puis encore pour arrêter.",
+      "analysing": "On écoute ton enregistrement…",
+      "accuracy": "de précision",
+      "heard": "On a entendu",
+      "expected": "Attendu",
+      "tryAgain": "Réessayer",
+      "next": "Mot suivant",
+      "denied": "Le micro est bloqué. Autorise-le dans les réglages de ton navigateur pour t'entraîner ici.",
+      "micError": "Impossible d'utiliser le micro.",
+      "checkError": "Impossible de vérifier ton enregistrement.",
+      "loadError": "Impossible de charger un mot.",
+      "openAssistant": "Ouvrir l'assistant"
     },
     "conjugation": {
       "title": "Conjugaison",
-      "subtitle": "Entraîne-toi à conjuguer les verbes à différents temps."
+      "subtitle": "Entraîne-toi à conjuguer les verbes à différents temps.",
+      "setupTitle": "Exercice de conjugaison",
+      "setupLine": "Choisis un verbe et un temps, on t'interroge sur les six pronoms.",
+      "verb": "Verbe",
+      "tense": "Temps",
+      "start": "Commencer",
+      "conjugate": "Conjugue",
+      "answerLabel": "Ta conjugaison",
+      "placeholder": "Écris la conjugaison…",
+      "check": "Vérifier",
+      "next": "Suivant",
+      "seeResults": "Voir les résultats",
+      "results": "Tes réponses",
+      "checkError": "Impossible de vérifier ta réponse.",
+      "loadError": "Impossible de charger les verbes.",
+      "openAssistant": "Ouvrir l'assistant"
+    },
+    "quiz": {
+      "title": "Quiz",
+      "finding": "Je cherche un quiz…",
+      "noneYet": "Pas encore de quiz. Ajoute d'abord du contenu.",
+      "choices": "Les choix",
+      "translateLabel": "Ta traduction",
+      "fillLabel": "Le mot qui manque",
+      "placeholder": "Tape ta réponse…",
+      "check": "Vérifier",
+      "checking": "Je vérifie…",
+      "continue": "Continuer",
+      "answerError": "Impossible d'envoyer ta réponse. Réessaie.",
+      "startError": "Impossible de lancer le quiz.",
+      "noQuestions": "Cette leçon n'a pas encore de questions de quiz.",
+      "finishing": "Je compte tes points…",
+      "completeError": "Impossible de terminer le quiz.",
+      "backToLesson": "Retour à la leçon",
+      "nextLesson": "Leçon suivante",
+      "showAnswers": "Voir tes réponses",
+      "answers": "Tes réponses",
+      "wrongOrder": "Pas dans cet ordre",
+      "wrongPick": "Un autre mot",
+      "allMatched": "Toutes les paires sont trouvées",
+      "lessonXp": "Leçon terminée, +{{xp}} XP",
+      "quizXp": "Quiz terminé, +{{xp}} XP",
+      "matchPairs": {
+        "title": "Relie les paires",
+        "lineFr": "Touche un mot français, puis sa traduction anglaise.",
+        "lineEn": "Touche un mot anglais, puis sa traduction.",
+        "french": "Français",
+        "english": "Anglais",
+        "translation": "Traduction"
+      },
+      "oddOneOut": {
+        "title": "Quel mot n'a rien à faire là ?",
+        "lineCategory": "Trois mots ont quelque chose en commun. Trouve l'intrus.",
+        "line": "Trouve le mot qui ne va pas avec les autres.",
+        "right": "Juste",
+        "wasOdd": "L'intrus",
+        "others": "Les trois autres :"
+      },
+      "reorder": {
+        "title": "Construis la phrase",
+        "line": "Touche les mots dans l'ordre pour faire une phrase en français.",
+        "answer": "Ta phrase",
+        "empty": "Touche les mots ci-dessous pour construire la phrase.",
+        "words": "Les mots",
+        "clear": "Effacer",
+        "check": "Vérifier"
+      },
+      "errorDetect": {
+        "title": "Trouve l'erreur",
+        "line": "Touche le mot qui contient une erreur.",
+        "right": "Juste. Le bon mot est",
+        "mistake": "L'erreur était",
+        "shouldBe": "il fallait"
+      },
+      "listenChoose": {
+        "title": "Qu'as-tu entendu ?",
+        "line": "Écoute, puis choisis le mot que tu as entendu.",
+        "play": "Écouter le mot",
+        "autoplay": "Le mot se joue tout seul.",
+        "played_one": "Écouté une fois. Touche pour le réécouter.",
+        "played_other": "Écouté {{count}} fois. Touche pour le réécouter."
+      }
     },
     "srs": {
       "title": "Cartes mémoire",
@@ -1642,7 +1855,8 @@
   "chat": {
     "correction": {
       "wrong": "Tu as écrit",
-      "right": "Correction"
+      "right": "Correction",
+      "notAMistake": "Pas une faute"
     }
   },
   "exercise": {
@@ -1723,7 +1937,18 @@
       "you-public-note": "Toi, une note partagée",
       "you-note-editor": "Toi, l'éditeur de note",
       "you-login": "Toi, connexion",
-      "you-not-found": "Toi, une page introuvable"
+      "you-not-found": "Toi, une page introuvable",
+      "read-lesson": "Lire, une leçon",
+      "read-news": "Lire, les actualités",
+      "read-topic": "Lire, un sujet",
+      "read-notes-review": "Lire, la révision des notes",
+      "practice1-conjugation": "Conjugaison, un exercice",
+      "practice1-quiz": "Quiz, une question",
+      "practice1-grammar-topic": "Grammaire, un sujet",
+      "practice1-grammar-library": "Grammaire, la bibliothèque",
+      "practice1-review": "Aujourd'hui, la révision",
+      "ask-agents": "Demander, les agents",
+      "ask-agent-run": "Demander, la session d'un agent"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

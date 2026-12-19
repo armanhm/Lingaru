@@ -2,10 +2,21 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { shellRoute } from "../../test/routeTable";
 import i18n from "../../i18n";
+import en from "../../locales/en.json";
 
-const h = vi.hoisted(() => ({ getLesson: vi.fn(), user: { target_language: "fr" } }));
+const h = vi.hoisted(() => ({
+  getLesson: vi.fn(),
+  getSavedWords: vi.fn(),
+  saveWordToFlashcards: vi.fn(),
+  user: { target_language: "fr" },
+}));
 vi.mock("../../api/content", () => ({ getLesson: h.getLesson, submitLessonVideo: vi.fn() }));
+vi.mock("../../api/progress", () => ({
+  getSavedWords: h.getSavedWords,
+  saveWordToFlashcards: h.saveWordToFlashcards,
+}));
 vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ user: h.user }) }));
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
@@ -40,7 +51,10 @@ const LESSON = {
       exceptions: ["After a negation, use de."],
     },
   ],
-  reading_texts: [{ id: 3, title: "Au marche", content_fr: "Bonjour le marche.", content_en: "Hello the market." }],
+  // The French text holds the vocabulary's "la pomme", in its own paragraph.
+  reading_texts: [
+    { id: 3, title: "Au marche", content_fr: "Bonjour le marche.\n\nJe mange la pomme.", content_en: "Hello the market." },
+  ],
   questions: [
     { id: 1, type: "mcq", prompt: "Q one" },
     { id: 2, type: "mcq", prompt: "Q two" },
@@ -58,16 +72,103 @@ function renderPage() {
   );
 }
 
+// The vocabulary list, where each entry is set out.
+const vocabularyList = async () => screen.findByRole("list", { name: "Vocabulary" });
+// The marked words of the reading text: inline buttons that open a word card.
+const marks = () => [...document.querySelectorAll('span[role="button"][aria-haspopup="dialog"]')];
+
 beforeEach(() => {
   vi.clearAllMocks();
   h.user = { target_language: "fr" };
   h.getLesson.mockResolvedValue({ data: structuredClone(LESSON) });
+  h.getSavedWords.mockResolvedValue({ data: { saved: [] } });
+  h.saveWordToFlashcards.mockResolvedValue({ data: { id: 5, saved: true, created: true } });
 });
 afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
 describe("LessonDetail", () => {
+  it("sits on the sky as a Reading page", () => {
+    expect(shellRoute("lesson/:id")).toEqual({ element: "<Surface sky><LessonDetail /></Surface>", inGroup: false });
+  });
+
+  it("is a reading sheet: the lesson's type as a chip, the title, a way back", async () => {
+    renderPage();
+    const title = await screen.findByRole("heading", { level: 1, name: "At the market" });
+    const sheet = title.closest("[data-reading-sheet]");
+    expect(sheet).not.toBeNull();
+    expect(within(sheet.querySelector("[data-reading-meta]")).getByText(en.topic.types.vocabulary)).toBeInTheDocument();
+  });
+
+  it("marks the lesson's vocabulary in its reading text", async () => {
+    renderPage();
+    const word = await screen.findByRole("button", { name: "la pomme" });
+    expect(word).toHaveAttribute("aria-haspopup", "dialog");
+    expect(word.closest("[lang]")).toHaveAttribute("lang", "fr");
+    expect(marks().map((m) => m.textContent)).toEqual(["la pomme"]);
+    // One request for the lesson's words, as the page knows them.
+    expect(h.getSavedWords).toHaveBeenCalledTimes(1);
+    expect(h.getSavedWords).toHaveBeenCalledWith(["la pomme"]);
+  });
+
+  it("a marked word offers Look it up and Save to flashcards, saving with source lesson", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "la pomme" }));
+    const card = screen.getByRole("dialog", { name: "la pomme" });
+    expect(within(card).getByText("apple")).toHaveAttribute("lang", "en");
+    expect(within(card).getAllByRole("button").map((b) => b.textContent)).toEqual([en.reading.lookUp, en.reading.saveToFlashcards]);
+    await user.click(within(card).getByRole("button", { name: en.reading.saveToFlashcards }));
+    expect(h.saveWordToFlashcards).toHaveBeenCalledTimes(1);
+    expect(h.saveWordToFlashcards).toHaveBeenCalledWith({
+      word: "la pomme",
+      meaning: "apple",
+      example: "Je mange la pomme.",
+      source: "lesson",
+      sourceId: 7,
+    });
+    expect(await within(card).findByRole("button", { name: en.reading.saved })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("marks the English text for a learner of English", async () => {
+    const user = userEvent.setup();
+    h.user = { target_language: "en" };
+    const lesson = structuredClone(LESSON);
+    lesson.reading_texts[0].content_en = "Hello the market.\n\nI eat the apple.";
+    h.getLesson.mockResolvedValue({ data: lesson });
+    renderPage();
+    const word = await screen.findByRole("button", { name: "apple" });
+    expect(word.closest("[lang]")).toHaveAttribute("lang", "en");
+    expect(marks().map((m) => m.textContent)).toEqual(["apple"]);
+    await user.click(word);
+    const card = screen.getByRole("dialog", { name: "apple" });
+    expect(within(card).getByText("la pomme")).toHaveAttribute("lang", "fr");
+    await user.click(within(card).getByRole("button", { name: en.reading.saveToFlashcards }));
+    expect(h.saveWordToFlashcards).toHaveBeenCalledWith({
+      word: "apple",
+      meaning: "la pomme",
+      example: "I eat the apple.",
+      source: "lesson",
+      sourceId: 7,
+    });
+  });
+
+  it("gives each reading text a Listen button", async () => {
+    renderPage();
+    expect(await screen.findByRole("button", { name: en.lesson.listenReading })).toBeInTheDocument();
+  });
+
+  it("shows the loading line inside the reading sheet", async () => {
+    h.getLesson.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    const line = screen.getByRole("status");
+    expect(line).toHaveTextContent(en.lesson.loading);
+    expect(line).toHaveAttribute("data-page-state", "loading");
+    expect(line.closest("[data-reading-sheet]")).not.toBeNull();
+    expect(screen.getByRole("link", { name: en.lesson.allTopics })).toHaveAttribute("href", "/topics");
+  });
+
   it("shows the title and a link back to the topic, named after it", async () => {
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "At the market" })).toBeInTheDocument();
@@ -83,7 +184,7 @@ describe("LessonDetail", () => {
 
   it("sets a vocabulary entry: word, notes, translation, example with play buttons", async () => {
     renderPage();
-    const entry = (await screen.findByText("la pomme")).closest("li");
+    const entry = within(await vocabularyList()).getByText("la pomme").closest("li");
     expect(within(entry).getByText("feminine, noun")).toBeInTheDocument();
     expect(within(entry).getByText("apple")).toBeInTheDocument();
     expect(within(entry).getByText("Je mange une pomme.")).toHaveAttribute("lang", "fr");
@@ -113,8 +214,10 @@ describe("LessonDetail", () => {
     const body = await screen.findByText("Hello the market.");
     expect(body.closest("[lang]")).toHaveAttribute("lang", "en");
     await userEvent.click(screen.getByText("Show the translation"));
-    expect(screen.getByText("Bonjour le marche.")).toBeInTheDocument();
-    expect(screen.getByText("Hello the market.").compareDocumentPosition(screen.getByText("Bonjour le marche.")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The translation panel holds the whole French text, both paragraphs.
+    const translation = screen.getByText(/Bonjour le marche\./);
+    expect(translation).toBeInTheDocument();
+    expect(screen.getByText("Hello the market.").compareDocumentPosition(translation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("sets a grammar rule: a table, the formula apart, examples, exceptions", async () => {
@@ -129,8 +232,8 @@ describe("LessonDetail", () => {
   it("sets the reading as prose with the translation behind a toggle", async () => {
     renderPage();
     await screen.findByText("Bonjour le marche.");
-    const toggle = screen.getByText("Show the translation");
-    expect(toggle.closest("details")).not.toHaveAttribute("open");
+    const toggle = screen.getByRole("button", { name: "Show the translation" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(toggle);
     expect(screen.getByText("Hide the translation")).toBeInTheDocument();
     expect(screen.getByText("Hello the market.")).toBeInTheDocument();

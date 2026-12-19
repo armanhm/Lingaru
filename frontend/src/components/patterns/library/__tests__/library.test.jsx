@@ -122,6 +122,26 @@ describe("LibraryHeader", () => {
     expect(screen.getByRole("button", { name: "All" })).toHaveTextContent(/^All$/);
   });
 
+  it("gives a chip its lang when the option has one", () => {
+    render(
+      <LibraryHeader
+        eyebrow="Read"
+        title="News"
+        filters={{
+          options: [
+            { value: "", label: "Tous", lang: "fr" },
+            { value: "tenses", label: "Tenses" },
+          ],
+          value: "",
+          onChange: () => {},
+          label: "Topics",
+        }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Tous" })).toHaveAttribute("lang", "fr");
+    expect(screen.getByRole("button", { name: "Tenses" })).not.toHaveAttribute("lang");
+  });
+
   it("keeps the line's room while it loads, so nothing shifts", () => {
     const { rerender } = render(<LibraryHeader eyebrow="Practice" title="Grammar" line="" />);
     const room = screen.getByRole("heading", { level: 1 }).nextElementSibling;
@@ -161,6 +181,59 @@ describe("LibraryHeader", () => {
     expect(all).toHaveClass("bg-accent", "text-on-accent");
     expect(tenses).toHaveClass("glass", "text-fg");
     expect(tenses.className).not.toMatch(MUTED);
+  });
+
+  it("draws more filter rows under the first, each its own labelled group", async () => {
+    const onCategory = vi.fn();
+    const onLevel = vi.fn();
+    const onMastery = vi.fn();
+    render(
+      <LibraryHeader
+        eyebrow="Practice"
+        title="Grammar"
+        filters={{ options, value: "", onChange: onCategory, label: "Category" }}
+        moreFilters={[
+          {
+            options: [
+              { value: "", label: "All" },
+              { value: "A1", label: "A1" },
+              { value: "B1", label: "B1" },
+            ],
+            value: "",
+            onChange: onLevel,
+            label: "Level",
+          },
+          {
+            options: [
+              { value: "all", label: "All" },
+              { value: "learning", label: "Learning" },
+            ],
+            value: "all",
+            onChange: onMastery,
+            label: "Mastery",
+          },
+        ]}
+      />,
+    );
+    const groups = screen.getAllByRole("group");
+    expect(groups.map((g) => g.getAttribute("aria-label"))).toEqual(["Category", "Level", "Mastery"]);
+    const level = screen.getByRole("group", { name: "Level" });
+    await userEvent.setup().click(within(level).getByRole("button", { name: "B1" }));
+    expect(onLevel).toHaveBeenCalledTimes(1);
+    expect(onLevel).toHaveBeenCalledWith("B1");
+    expect(onCategory).not.toHaveBeenCalled();
+    expect(onMastery).not.toHaveBeenCalled();
+  });
+
+  it("without more filters, draws one row as before", () => {
+    render(
+      <LibraryHeader
+        eyebrow="Practice"
+        title="Grammar"
+        filters={{ options, value: "", onChange: () => {}, label: "Category" }}
+      />,
+    );
+    expect(screen.getAllByRole("group")).toHaveLength(1);
   });
 });
 

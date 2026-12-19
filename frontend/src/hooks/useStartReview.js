@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { startReview } from "../api/core";
 
@@ -17,12 +17,21 @@ export const SKY_LINK = `${LINK_BASE} text-link-sky`;
  * Starts a review ("due" or "weakest") and opens it. A second press while one
  * is starting is ignored. When it cannot start, `message` is the copy key to
  * show: "nothing to review right now" for a 409, else a try-again line.
+ * When the component that asked has gone (the learner pressed Leave while the
+ * review was starting), a late answer opens nothing.
  */
 export function useStartReview() {
   const navigate = useNavigate();
   const busy = useRef(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const start = async (mode) => {
     if (busy.current) return;
@@ -31,9 +40,9 @@ export function useStartReview() {
     setMessage("");
     try {
       const { data } = await startReview(mode);
-      navigate(`/today/review?id=${data.id}`);
+      if (mounted.current) navigate(`/today/review?id=${data.id}`);
     } catch (error) {
-      setMessage(error?.response?.status === 409 ? "review.nothingNow" : "review.startError");
+      if (mounted.current) setMessage(error?.response?.status === 409 ? "review.nothingNow" : "review.startError");
     } finally {
       busy.current = false;
       setPending(false);

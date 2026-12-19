@@ -4,8 +4,13 @@ import { getNews, generateNews } from "../api/news";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
-import { Button } from "../components/ui";
+import { PageState } from "../components/patterns";
+import { LIBRARY_PAGE, LibraryHeader } from "../components/patterns/library";
 import { FrontPage, NEWS_TOPICS } from "../components/news/FrontPage";
+
+// The topic chips keep the paper's own French words, whatever the interface
+// language.
+const TOPIC_OPTIONS = NEWS_TOPICS.map((topic) => ({ value: topic.key, label: topic.label, lang: "fr" }));
 
 export default function News() {
   const { t } = useTranslation();
@@ -42,7 +47,7 @@ export default function News() {
     load(topic);
   }, [topic, load]);
 
-  // After Retry, focus goes to the masthead (success) or the message (failure).
+  // After Retry, focus goes to the title (success) or the message (failure).
   const markRetry = useRetryFocus({ failed, ready: articles !== null, titleRef, messageRef });
 
   const retry = () => {
@@ -66,33 +71,27 @@ export default function News() {
 
   let status = null;
   if (failed) {
-    status = (
-      <div>
-        <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-body text-fg focus:outline-hidden">
-          {t("news.error")}
-        </p>
-        <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
-      </div>
-    );
+    status = <PageState kind="error" on="panel" message={t("news.error")} onRetry={retry} messageRef={messageRef} />;
   } else if (articles === null) {
-    status = (
-      <p role="status" aria-live="polite" className="m-0 text-body text-fg-2">
-        {t("news.loading")}
-      </p>
-    );
+    status = <PageState kind="loading" on="panel" message={t("news.loading")} />;
+  } else if (articles.length === 0) {
+    status = <PageState kind="empty" on="panel" message={t("news.emptyArticles")} />;
   }
 
+  const level = user?.target_level;
+
   return (
-    <FrontPage
-      date={new Date()}
-      level={user?.target_level}
-      filters={{ items: NEWS_TOPICS, active: topic, onSelect: setTopic }}
-      articles={articles ?? []}
-      onGenerate={handleGenerate}
-      generating={generating}
-      titleRef={titleRef}
-    >
-      {status}
-    </FrontPage>
+    <div className={LIBRARY_PAGE}>
+      <LibraryHeader
+        eyebrow={t("shell.places.read")}
+        title={t("news.pageTitle")}
+        line={level ? t("news.levelLine", { level }) : ""}
+        filters={{ options: TOPIC_OPTIONS, value: topic, onChange: setTopic, label: t("news.filtersLabel") }}
+        titleRef={titleRef}
+      />
+      <FrontPage date={new Date()} articles={articles ?? []} onGenerate={handleGenerate} generating={generating}>
+        {status}
+      </FrontPage>
+    </div>
   );
 }

@@ -16,7 +16,6 @@ describe("News today note", () => {
       <MemoryRouter>
         <FrontPage
           date={new Date(2026, 10, 30)}
-          filters={{ items: [], active: "", onSelect: () => {} }}
           articles={ARTICLES}
         />
       </MemoryRouter>,

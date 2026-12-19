@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import en from "../../locales/en.json";
+import fr from "../../locales/fr.json";
 
 /*
  * The Assistant on the Chat pattern. The API, the memory notes and the
@@ -16,6 +17,8 @@ const api = vi.hoisted(() => ({
   getConversation: vi.fn(),
   sendImageQuery: vi.fn(),
   sendVoiceChat: vi.fn(),
+  getMessageCorrections: vi.fn(),
+  dismissCorrection: vi.fn(),
 }));
 const memory = vi.hoisted(() => ({
   deleteMemoryNote: vi.fn(),
@@ -182,6 +185,25 @@ describe("Assistant on the sky", () => {
 });
 
 describe("Assistant: recent chats", () => {
+  it("sends nothing while a chat opens", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await resumed();
+    let open;
+    api.getConversation.mockImplementation(
+      (id) => new Promise((resolve) => { open = () => resolve({ data: { id, messages: structuredClone(THREADS[id]) } }); }),
+    );
+    const side = screen.getByRole("navigation", { name: en.assistant.recentSessions });
+    await user.click(within(side).getByRole("button", { name: "Au café" }));
+    await user.type(field(), "Un thé aussi.{Enter}");
+    expect(api.sendChatMessage).not.toHaveBeenCalled();
+
+    open();
+    expect(await within(log()).findByText("Tout de suite !")).toBeInTheDocument();
+    await user.type(field(), "{Enter}");
+    expect(api.sendChatMessage).toHaveBeenCalledWith("Un thé aussi.", "conversation", 2);
+  });
+
   it("show as the side list on wide screens", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -433,7 +455,8 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     });
     await user.click(within(screen.getByRole("navigation", { name: en.assistant.recentSessions })).getByRole("button", { name: "Au café" }));
     const bubble = (await within(log()).findAllByText("Je achète")).find((el) => el.closest("del"));
-    expect(bubble.closest("[data-bubble]")).toHaveAttribute("data-bubble", "me");
+    // The correction sits in the footer under the learner's bubble.
+    expect(bubble.closest("[data-bubble-row]").querySelector("[data-bubble]")).toHaveAttribute("data-bubble", "me");
     expect(within(log()).getByText("J'achète").closest("ins")).not.toBeNull();
     expect(within(log()).getByText("1 correction")).toBeInTheDocument();
 
@@ -483,5 +506,17 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     expect(api.sendImageQuery).toHaveBeenCalledWith(photo, "", 3);
     expect(await within(log()).findByText("C'est une boulangerie.")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("boulangerie.png")).toBeNull());
+  });
+});
+
+describe("Assistant: French copy", () => {
+  it("speaks to the learner as tu everywhere in the assistant namespace", () => {
+    const strings = [];
+    const walk = (node) =>
+      Object.values(node).forEach((v) => (typeof v === "string" ? strings.push(v) : walk(v)));
+    walk(fr.assistant);
+    expect(strings.length).toBeGreaterThan(50);
+    expect(strings.filter((s) => /(^|[^\p{L}])(vous|votre|vos)(?![\p{L}])/iu.test(s))).toEqual([]);
+    expect(fr.assistant.bubble.you).toBe(fr.agentRun.you);
   });
 });

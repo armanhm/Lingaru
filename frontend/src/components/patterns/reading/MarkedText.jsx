@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { markWords } from "./markWords";
 import { placeCard } from "./placeCard";
+import { sentenceAround } from "./sentence";
 import { WordCard } from "./WordCard";
 
 /*
@@ -20,6 +21,10 @@ import { WordCard } from "./WordCard";
  * tap anywhere outside the card, closes it and gives focus back to the word;
  * focus moving on (Tab, or a tap on another word) closes it and leaves focus
  * where it went. `action` ({ label, onClick(item) }) is the card's one action.
+ * `actions` (a list of WordCard actions, or a function of the item giving
+ * one, for a state per word) is shown instead when given; each one's
+ * `onClick(item, { sentence })` also gets the sentence this occurrence of the
+ * word was read in (sentenceAround: at most 300 characters, the word in it).
  */
 
 function toParagraphs(segments) {
@@ -53,8 +58,19 @@ const WORD =
   "hover:decoration-solid aria-expanded:decoration-solid " +
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
 
-export function MarkedText({ text, items, lang, meaningLang, action }) {
+// Where each segment starts in the text (the segments join to the text).
+function segmentStarts(segments) {
+  let at = 0;
+  return segments.map((segment) => {
+    const start = at;
+    at += segment.value.length;
+    return start;
+  });
+}
+
+export function MarkedText({ text, items, lang, meaningLang, action, actions }) {
   const segments = useMemo(() => markWords(text, items), [text, items]);
+  const starts = useMemo(() => segmentStarts(segments), [segments]);
   const paragraphs = useMemo(() => toParagraphs(segments), [segments]);
   const [open, setOpen] = useState(null); // the open word's item index
   const cardId = useId();
@@ -129,6 +145,12 @@ export function MarkedText({ text, items, lang, meaningLang, action }) {
   const renderWord = (segment) => {
     const isOpen = open === segment.index;
     const item = items[segment.index];
+    const cardActions = () => {
+      const list = typeof actions === "function" ? actions(item) : actions;
+      const start = starts[segment.key];
+      const sentence = () => sentenceAround(text || "", start, start + segment.value.length);
+      return (list || []).map((a) => ({ ...a, onClick: () => a.onClick(item, { sentence: sentence() }) }));
+    };
     return (
       <span key={segment.key}>
         <span
@@ -160,6 +182,7 @@ export function MarkedText({ text, items, lang, meaningLang, action }) {
             lang={lang}
             meaningLang={meaningLang}
             action={action && { label: action.label, onClick: () => action.onClick(item) }}
+            actions={actions ? cardActions() : undefined}
             onBlur={onCardBlur}
             className="absolute top-0 left-0 z-20"
           />

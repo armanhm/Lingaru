@@ -3,57 +3,19 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getGrammarTopics } from "../api/grammar";
-import {
-  Button,
-  FilterChips,
-  MarginNote,
-  MarkWord,
-  SHEET_FOCUS,
-  Select,
-  Sheet,
-  SheetBlock,
-  SheetGap,
-  SheetLine,
-  SheetTitle,
-  Skeleton,
-  cx,
-} from "../components/ui";
+import { PageState } from "../components/patterns";
+import { LIBRARY_PAGE, LIBRARY_SKY_LINK, LibraryHeader, Tile, TileGrid } from "../components/patterns/library";
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const STATUSES = ["not_started", "learning", "practiced", "mastered"];
 
-function Row({ t, topic }) {
-  const mastered = topic.status === "mastered";
-  const percent = Math.round(topic.mastery || 0);
-  return (
-    <li className="min-w-0">
-      <Link
-        to={`/grammar/topics/${topic.slug}`}
-        className={cx("flex min-h-11 min-w-0 items-start gap-3 py-2.5 leading-6 text-fg hover:text-accent-strong", SHEET_FOCUS)}
-      >
-        <span className="min-w-0 [overflow-wrap:anywhere]" data-testid="topic-title">{topic.title}</span>
-        <span
-          aria-hidden="true"
-          className="mb-2 hidden min-w-4 flex-1 self-end border-b-2 border-dotted border-pencil opacity-70 sm:block"
-        />
-        <span className="ml-auto flex shrink-0 items-center gap-3">
-          <MarginNote full={topic.cefr_level} />
-          {mastered ? (
-            <>
-              <MarkWord word="Vu" className="block size-7" />
-              <span className="sr-only">{t("grammar.library.mastered")}</span>
-            </>
-          ) : (
-            percent > 0 && (
-              <MarginNote full={`${percent}%`} srText={t("grammar.library.percent", { percent })} />
-            )
-          )}
-        </span>
-      </Link>
-    </li>
-  );
-}
-
+/*
+ * Every grammar topic, a library on the sky: the category, level and
+ * mastery are three chip rows under the title, the topics a grid of tiles,
+ * each with its level, its mastery in words and its bar (0 to 100 from the
+ * API, shown as 0..1). The category and level live in the address and are
+ * asked of the API; the mastery filters in the browser.
+ */
 export default function GrammarLibrary() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
@@ -114,88 +76,88 @@ export default function GrammarLibrary() {
   };
 
   const all = t("grammar.library.all");
-  const back = (
-    <SheetLine>
-      <Link to="/grammar" className={cx("sheet-hit relative text-fg-2 hover:text-accent-strong", SHEET_FOCUS)}>
-        {t("grammar.back")}
-      </Link>
-    </SheetLine>
-  );
+  const ready = !failed && topics !== null;
+
+  let filters;
+  let moreFilters;
+  if (ready) {
+    const categories = Object.entries(known);
+    // A category from the address that no topic has shown yet keeps its slug.
+    if (category && !known[category]) categories.push([category, category]);
+    filters = {
+      label: t("grammar.library.category"),
+      options: [
+        { value: "", label: t("grammar.library.allCategories") },
+        ...categories.map(([slug, name]) => ({ value: slug, label: name })),
+      ],
+      value: category,
+      onChange: (slug) => setParam("category", slug),
+    };
+    moreFilters = [
+      {
+        label: t("grammar.library.levelsLabel"),
+        options: [{ value: "", label: all }, ...LEVELS.map((l) => ({ value: l, label: l }))],
+        value: level,
+        onChange: (l) => setParam("level", l),
+      },
+      {
+        label: t("grammar.library.statusLabel"),
+        options: [{ value: "all", label: all }, ...STATUSES.map((s) => ({ value: s, label: t(`grammar.status.${s}`) }))],
+        value: statusFilter,
+        onChange: setStatusFilter,
+      },
+    ];
+  }
+
+  const statusOf = (topic) => {
+    const percent = Math.round(topic.mastery || 0);
+    let mastery;
+    if (topic.status === "mastered") mastery = t("grammar.library.mastered");
+    else if (percent > 0) mastery = t("grammar.library.percent", { percent });
+    // At 0% a topic already begun keeps its status word, as the Mastery filter has it.
+    else if (STATUSES.includes(topic.status)) mastery = t(`grammar.status.${topic.status}`);
+    else mastery = t("grammar.status.not_started");
+    return [topic.cefr_level, mastery].filter(Boolean).join(" · ");
+  };
 
   let body;
   if (failed) {
-    body = (
-      <SheetBlock>
-        <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-fg focus:outline-hidden">
-          {t("grammar.library.error")}
-        </p>
-        <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
-      </SheetBlock>
-    );
+    body = <PageState kind="error" message={t("grammar.library.error")} onRetry={retry} messageRef={messageRef} />;
   } else if (topics === null) {
-    body = (
-      <div role="status" aria-live="polite">
-        <span className="sr-only">{t("grammar.library.loading")}</span>
-        <div aria-hidden="true">
-          <Skeleton className="mb-3 h-4 w-full rounded-sm" />
-          <Skeleton className="h-24 w-full rounded-sm" />
-        </div>
-      </div>
-    );
+    body = <PageState kind="loading" message={t("grammar.library.loading")} />;
+  } else if (visible.length === 0) {
+    body = <PageState kind="empty" message={t("grammar.library.empty")} />;
   } else {
-    const options = Object.entries(known);
-    if (category && !known[category]) options.push([category, category]);
     body = (
-      <>
-        <SheetBlock className="mb-6 space-y-4">
-          <label className="block">
-            <span className="mb-1 block text-fg-2">{t("grammar.library.category")}</span>
-            <Select value={category} onChange={(e) => setParam("category", e.target.value)} wrapperClassName="max-w-sm">
-              <option value="">{t("grammar.library.allCategories")}</option>
-              {options.map(([slug, name]) => (
-                <option key={slug} value={slug}>{name}</option>
-              ))}
-            </Select>
-          </label>
-          <FilterChips
-            surface="sheet"
-            label={t("grammar.library.levelsLabel")}
-            value={level || "all"}
-            onChange={(k) => setParam("level", k === "all" ? "" : k)}
-            options={[{ key: "all", label: all }, ...LEVELS.map((l) => ({ key: l, label: l }))]}
+      <TileGrid label={t("grammar.library.listLabel")}>
+        {visible.map((topic) => (
+          <Tile
+            key={topic.id}
+            title={topic.title}
+            status={statusOf(topic)}
+            progress={(topic.mastery || 0) / 100}
+            to={`/grammar/topics/${topic.slug}`}
           />
-          <FilterChips
-            surface="sheet"
-            label={t("grammar.library.statusLabel")}
-            value={statusFilter}
-            onChange={setStatusFilter}
-            options={[{ key: "all", label: all }, ...STATUSES.map((s) => ({ key: s, label: t(`grammar.status.${s}`) }))]}
-          />
-        </SheetBlock>
-        {visible.length === 0 ? (
-          <SheetLine>
-            <p className="m-0 text-fg-2">{t("grammar.library.empty")}</p>
-          </SheetLine>
-        ) : (
-          <ul role="list" aria-label={t("grammar.library.listLabel")} className="m-0 list-none p-0">
-            {visible.map((topic) => (
-              <Row key={topic.id} t={t} topic={topic} />
-            ))}
-          </ul>
-        )}
-      </>
+        ))}
+      </TileGrid>
     );
   }
 
   return (
-    <Sheet>
-      {back}
-      <SheetTitle ref={titleRef}>{t("grammar.library.title")}</SheetTitle>
-      <SheetLine className="-mt-3 mb-2 md:-mt-5">
-        <p className="m-0 text-fg-2">{t("grammar.library.description")}</p>
-      </SheetLine>
-      <SheetGap />
+    <div className={LIBRARY_PAGE}>
+      <LibraryHeader
+        eyebrow={
+          <Link to="/grammar" className={LIBRARY_SKY_LINK}>
+            {t("grammar.back")}
+          </Link>
+        }
+        title={t("grammar.library.title")}
+        line={t("grammar.library.description")}
+        filters={filters}
+        moreFilters={moreFilters}
+        titleRef={titleRef}
+      />
       {body}
-    </Sheet>
+    </div>
   );
 }

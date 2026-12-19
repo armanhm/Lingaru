@@ -5,7 +5,8 @@ import { conjugateVerb, lookupWord } from "../../api/dictionary";
 import { useAuth } from "../../contexts/AuthContext";
 import { ComingSoonBadge } from "../../components/ui/ComingSoonBadge";
 import { isAvailable } from "../../lib/featureAvailability";
-import { Button, Sheet, SheetLine, Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui";
+import { ReadingSheet } from "../../components/patterns/reading";
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui";
 import { Conjugator } from "./Conjugator";
 import { DictionaryEntry } from "./DictionaryEntry";
 import { LookupStatus } from "./LookupStatus";
@@ -13,9 +14,12 @@ import { QuickPicks, SearchForm } from "./SearchForm";
 import { useLookup } from "./useLookup";
 
 /*
- * The dictionary: one sheet with two tabs, the dictionary and the verb
- * conjugator. A search happens on submit only (Enter or the button), from a
- * quick pick, or from the address: ?word= opens the dictionary on that word,
+ * The dictionary, a Reading page (<Surface sky> at its route): one reading
+ * sheet, with no way back and no title of its own, holding two tabs, the
+ * dictionary and the verb conjugator. The word found (or the verb
+ * conjugated) is the page's h1; until then a hidden h1 names the page.
+ * A search happens on submit only (Enter or the button), from a quick pick,
+ * or from the address: ?word= opens the dictionary on that word,
  * ?tab=conjugator (with an optional ?verb=) opens the conjugator.
  */
 
@@ -82,7 +86,7 @@ export default function DictionaryPage() {
   const showsEntry = (tab === "dictionary" ? dict : conj).status === "done";
 
   return (
-    <Sheet>
+    <ReadingSheet>
       {!showsEntry && <h1 className="sr-only">{t("dictionary.pageTitle")}</h1>}
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label={t("dictionary.pageTitle")}>
@@ -127,13 +131,13 @@ export default function DictionaryPage() {
 
         <TabsContent value="conjugator">
           {learnsEnglish ? (
-            <SheetLine>
-              <p className="m-0 mb-4 text-fg">{t("common.comingSoonForEnglish")}</p>
-              <p className="m-0 mb-4 text-fg-2">{t("common.askAssistantInstead")}</p>
+            <div className="min-w-0">
+              <p className="m-0 mb-4 text-body text-fg">{t("common.comingSoonForEnglish")}</p>
+              <p className="m-0 mb-4 text-body text-fg-2">{t("common.askAssistantInstead")}</p>
               <Button asChild>
                 <Link to="/assistant">{t("dictionary.openAssistant")}</Link>
               </Button>
-            </SheetLine>
+            </div>
           ) : (
             <ComingSoonBadge available={isAvailable("conjugation", user?.target_language)}>
               <SearchForm
@@ -172,6 +176,6 @@ export default function DictionaryPage() {
           )}
         </TabsContent>
       </Tabs>
-    </Sheet>
+    </ReadingSheet>
   );
 }

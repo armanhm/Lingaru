@@ -1,36 +1,31 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
+import { useSaveWords } from "../hooks/useSaveWords";
 import { getLesson } from "../api/content";
 import { useAuth } from "../contexts/AuthContext";
 import AudioPlayButton from "../components/AudioPlayButton";
 import VideoSection from "../components/VideoSection";
-import {
-  Button,
-  Example,
-  MarginNote,
-  Prose,
-  ReadingMarkdown,
-  Formula,
-  SHEET_FOCUS,
-  Sheet,
-  SheetBlock,
-  SheetGap,
-  SheetHeading,
-  SheetLine,
-  SheetTitle,
-  Skeleton,
-  TranslationToggle,
-  cx,
-} from "../components/ui";
+import { Button, Example, MarginNote, ReadingMarkdown, Formula, SheetGap, SheetHeading, SheetLine } from "../components/ui";
+import { PageState } from "../components/patterns";
+import { MarkedText, ReadingMeta, ReadingSheet, ReadingTools } from "../components/patterns/reading";
 
 /*
- * A lesson, opened: one sheet, sections in the order they have always had
- * (video, vocabulary, grammar rules, reading, practice). The language being
- * learned comes first and its translation beneath; for a learner of English
- * the word and its translation swap, as they always did.
+ * A lesson, opened: the Reading pattern on the sky (<Surface sky> in
+ * App.jsx). On the reading sheet: the way back to the topic, the lesson's
+ * type as a chip, the title, then the sections in the order they have always
+ * had (video, vocabulary, grammar rules, reading, practice). The language
+ * being learned comes first and its translation beneath; for a learner of
+ * English the word and its translation swap, as they always did. Each
+ * reading text has the lesson's vocabulary marked (a tap gives the meaning,
+ * "Look it up" opens the dictionary at that word and "Save to flashcards"
+ * adds it to the learner's own cards), then Listen and the translation.
  */
+
+// The API's lesson types (and their older spellings) and their labels'
+// keys under topic.types, as the topic page names them.
+const TYPE_KEYS = { vocab: "vocabulary", vocabulary: "vocabulary", grammar: "grammar", text: "text", reading: "text" };
 
 function Section({ id, title, note, children }) {
   return (
@@ -124,26 +119,37 @@ function GrammarRules({ rules, lang, t }) {
   );
 }
 
-function Reading({ texts, learnsEnglish, t }) {
+const NO_ITEMS = [];
+
+// Each text in the language being learned, with the lesson's vocabulary
+// (`items`) marked, then Listen and the translation. A learner of English
+// with no English text reads the French one, unmarked (its words are not the
+// ones being learned).
+function Reading({ texts, learnsEnglish, items, actions, t }) {
   if (!texts || texts.length === 0) return null;
   return (
     <Section id="lesson-reading" title={t("lesson.reading")} note={texts.length}>
       {texts.map((text) => {
-        const body = learnsEnglish ? text.content_en || text.content_fr : text.content_fr;
-        const other = learnsEnglish ? (text.content_en ? text.content_fr : null) : text.content_en;
+        const inEnglish = learnsEnglish && Boolean(text.content_en);
+        const body = inEnglish ? text.content_en : text.content_fr;
+        const other = inEnglish ? text.content_fr : learnsEnglish ? null : text.content_en;
+        const bodyLang = inEnglish ? "en" : "fr";
+        const otherLang = inEnglish ? "fr" : "en";
+        const learned = inEnglish === learnsEnglish;
         return (
-          <article key={text.id} className="mb-8 last:mb-0">
+          <article key={text.id} className="mb-12 last:mb-0">
             {text.title && <SheetHeading level={3}>{text.title}</SheetHeading>}
-            <Prose>
-              <div lang={body === text.content_en ? "en" : "fr"}>
-                <ReadingMarkdown>{body}</ReadingMarkdown>
-              </div>
-            </Prose>
-            {other && (
-              <TranslationToggle>
-                <ReadingMarkdown>{other}</ReadingMarkdown>
-              </TranslationToggle>
-            )}
+            <MarkedText
+              text={body || ""}
+              items={learned ? items : NO_ITEMS}
+              lang={bodyLang}
+              meaningLang={otherLang}
+              actions={learned ? actions : undefined}
+            />
+            <ReadingTools
+              listen={body ? { text: body, label: t("lesson.listenReading") } : null}
+              translation={other ? { text: other, lang: otherLang } : null}
+            />
           </article>
         );
       })}
@@ -175,6 +181,7 @@ export default function LessonDetail() {
 function LessonSheet({ id }) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [lesson, setLesson] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -205,53 +212,60 @@ function LessonSheet({ id }) {
     setAttempt((a) => a + 1);
   }, [markRetry]);
 
-  const backLink = (to, label) => (
-    <SheetLine>
-      <Link to={to} className={cx("sheet-hit relative text-fg-2 hover:text-accent-strong", SHEET_FOCUS)}>
-        {label}
-      </Link>
-    </SheetLine>
+  const learnsEnglish = (user?.target_language || lesson?.language || "fr") === "en";
+  const vocabulary = lesson ? lesson.vocabulary || lesson.vocab : null;
+
+  // The words marked in the reading texts: the lesson's vocabulary, in the
+  // language being learned, each with its meaning in the other language.
+  // Kept for the lesson, so MarkedText does not mark the texts again on
+  // every render.
+  const known = useMemo(
+    () =>
+      (vocabulary || [])
+        .map((word) => ({ text: learnsEnglish ? word.english : word.french, meaning: learnsEnglish ? word.french : word.english }))
+        .filter((item) => item.text),
+    [vocabulary, learnsEnglish],
   );
+  const { saveAction } = useSaveWords({ words: known.map((k) => k.text), source: "lesson", sourceId: lesson?.id });
+
+  const allTopics = { to: "/topics", label: t("lesson.allTopics") };
 
   if (failed) {
     return (
-      <Sheet>
-        {backLink("/topics", t("lesson.allTopics"))}
-        <SheetBlock className="mt-4">
-          <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-fg focus:outline-hidden">
-            {t("lesson.error")}
-          </p>
-          <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
-        </SheetBlock>
-      </Sheet>
+      <ReadingSheet back={allTopics}>
+        <PageState kind="error" on="panel" message={t("lesson.error")} onRetry={retry} messageRef={messageRef} />
+      </ReadingSheet>
     );
   }
 
   if (!lesson) {
     return (
-      <Sheet>
-        <div role="status" aria-live="polite">
-          <span className="sr-only">{t("lesson.loading")}</span>
-          <div aria-hidden="true">
-            <Skeleton className="mb-5 h-10 w-2/3 rounded-sm" />
-            <Skeleton className="mb-3 h-4 w-full rounded-sm" />
-            <Skeleton className="h-24 w-full rounded-sm" />
-          </div>
-        </div>
-      </Sheet>
+      <ReadingSheet back={allTopics}>
+        <PageState kind="loading" on="panel" message={t("lesson.loading")} />
+      </ReadingSheet>
     );
   }
 
   const isStaff = user?.is_staff || false;
   const videoQuestions = (lesson.questions || []).filter((q) => q.prompt.startsWith("[VIDEO]"));
-  const learnsEnglish = (user?.target_language || lesson.language || "fr") === "en";
   const lang = learnsEnglish ? "en" : "fr";
   const topic = lesson.topic;
+  const back = topic ? { to: `/topics/${topic.id}`, label: topic.name_fr } : allTopics;
+  const typeKey = TYPE_KEYS[lesson.type];
+
+  const lookUp = {
+    label: t("reading.lookUp"),
+    onClick: (item) => navigate(`/dictionary?word=${encodeURIComponent(item.text)}`),
+  };
+  const wordActions = (item) => [lookUp, saveAction(item)];
 
   return (
-    <Sheet>
-      {topic ? backLink(`/topics/${topic.id}`, topic.name_fr) : backLink("/topics", t("lesson.allTopics"))}
-      <SheetTitle ref={titleRef}>{lesson.title}</SheetTitle>
+    <ReadingSheet
+      back={back}
+      meta={typeKey ? <ReadingMeta chips={[t(`topic.types.${typeKey}`)]} /> : null}
+      title={lesson.title}
+      titleRef={titleRef}
+    >
       <VideoSection
         video={lesson.video}
         lessonId={id}
@@ -259,10 +273,10 @@ function LessonSheet({ id }) {
         lessonQuestionCount={videoQuestions.length}
         learnsEnglish={learnsEnglish}
       />
-      <Vocabulary items={lesson.vocabulary || lesson.vocab} learnsEnglish={learnsEnglish} lang={lang} t={t} />
+      <Vocabulary items={vocabulary} learnsEnglish={learnsEnglish} lang={lang} t={t} />
       <GrammarRules rules={lesson.grammar_rules} lang={lang} t={t} />
-      <Reading texts={lesson.reading_texts} learnsEnglish={learnsEnglish} t={t} />
+      <Reading texts={lesson.reading_texts} learnsEnglish={learnsEnglish} items={known} actions={wordActions} t={t} />
       <Practice questions={lesson.questions} lessonId={id} t={t} />
-    </Sheet>
+    </ReadingSheet>
   );
 }

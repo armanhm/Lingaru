@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.progress.models import LessonCompletion, MistakeEntry, SRSCard
+from apps.progress.services import cards_in_language, mistakes_in_language
 
 from .models import Badge, UserBadge, UserStats, XPTransaction
 from .serializers import (
@@ -171,7 +172,10 @@ class TrendReportView(APIView):
             avg_score_pct = round((avg_score / total_q) * 100) if total_q else None
 
         # ── Mistakes ─────────────────────────────────────────────────────────
-        mistakes_week = MistakeEntry.objects.filter(user=user, created_at__gte=week_ago)
+        language = user.target_language
+        mistakes_week = MistakeEntry.objects.filter(user=user, created_at__gte=week_ago).filter(
+            mistakes_in_language(language)
+        )
         mistakes_count = mistakes_week.count()
         mistake_types = list(
             mistakes_week.values("mistake_type").annotate(n=Count("id")).order_by("-n")[:3]
@@ -184,9 +188,10 @@ class TrendReportView(APIView):
         )
 
         # ── SRS ──────────────────────────────────────────────────────────────
-        srs_total = SRSCard.objects.filter(user=user).count()
-        srs_due = SRSCard.objects.filter(user=user, next_review_at__lte=now).count()
-        srs_mastered = SRSCard.objects.filter(user=user, interval_days__gte=21).count()
+        cards = SRSCard.objects.filter(user=user).filter(cards_in_language(language))
+        srs_total = cards.count()
+        srs_due = cards.filter(next_review_at__lte=now).count()
+        srs_mastered = cards.filter(interval_days__gte=21).count()
 
         # ── Stats (streak, level) ────────────────────────────────────────────
         stats = get_or_create_stats(user)

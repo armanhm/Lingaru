@@ -72,7 +72,10 @@ class HubView(APIView):
         )
 
         category_payload = []
-        all_user_mastery = {m.topic_id: m for m in GrammarMastery.objects.filter(user=request.user)}
+        all_user_mastery = {
+            m.topic_id: m
+            for m in GrammarMastery.objects.filter(user=request.user, topic__language=lang)
+        }
 
         for cat in categories:
             topics = cat.active_topics

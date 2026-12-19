@@ -13,7 +13,7 @@ export function splitForTts(text, max = TTS_MAX_CHARS) {
     }
     current += piece;
   };
-  for (const sentence of text.match(/[^.!?…\n]+[.!?…]*\s*|\n+/g) || [text]) {
+  for (const sentence of text.match(/[^.!?…\n]+[.!?…]*\s*|[.!?…]+\s*|\n+/g) || [text]) {
     if (sentence.length <= max) push(sentence);
     else for (let i = 0; i < sentence.length; i += max) push(sentence.slice(i, i + max));
   }

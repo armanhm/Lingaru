@@ -205,3 +205,32 @@ class TestAgentCancel:
         state = await agent_cancel(tg_update, tg_context)
         assert state == ConversationHandler.END
         assert "pending_agent_slug" not in tg_context.user_data
+
+
+@pytest.mark.django_db(transaction=True)
+class TestNoEmoji:
+    """The app shows no default emoji, the bot included (issue #218)."""
+
+    @patch("apps.bot.handlers.agents.create_llm_router")
+    def test_failure_reply_is_plain_text(self, mock_create_router, sample_agents):
+        mock_create_router.side_effect = RuntimeError("no api key")
+        result = _run_agent_sync(sample_agents[0], "x")
+        assert result.isascii()
+
+    @pytest.mark.asyncio
+    async def test_agent_list_and_buttons_show_no_emoji(self, sample_agents, tg_update, tg_context):
+        await agents_command(tg_update, tg_context)
+        text = tg_update.message.reply_text.call_args[0][0]
+        markup = tg_update.message.reply_text.call_args.kwargs["reply_markup"]
+        labels = [button.text for row in markup.inline_keyboard for button in row]
+        assert text.isascii()
+        assert labels == ["Correcteur", "Conjugueur"]
+
+    @pytest.mark.asyncio
+    async def test_input_prompt_shows_no_emoji(self, sample_agents, tg_context):
+        update = AsyncMock()
+        update.callback_query.data = "agent:correct"
+        await agent_picked(update, tg_context)
+        prompt = update.callback_query.edit_message_text.call_args[0][0]
+        assert "Correcteur" in prompt
+        assert prompt.isascii()

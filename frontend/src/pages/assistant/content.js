@@ -428,7 +428,7 @@ export function findActiveMention(text, caret) {
 /** Returns the array of complete @agent tokens currently in the text (only valid ones). */
 export function parseMentions(text) {
   const out = [];
-  const re = /(^|\s)@([a-zA-Z]+)\b/g;
+  const re = /(^|\s)@([a-zA-Z]+)(?![\p{L}\p{N}_])/gu;
   let match;
   while ((match = re.exec(text)) !== null) {
     const key = match[2].toLowerCase();
@@ -439,7 +439,7 @@ export function parseMentions(text) {
 
 /** Strip @agent tokens from text, used when sending to keep the conversation clean. */
 export function stripMentions(text) {
-  return text.replace(/(^|\s)@([a-zA-Z]+)\b/g, (full, lead, name) => {
+  return text.replace(/(^|\s)@([a-zA-Z]+)(?![\p{L}\p{N}_])/gu, (full, lead, name) => {
     return AGENTS_BY_KEY[name.toLowerCase()] ? lead : full;
   }).trim();
 }

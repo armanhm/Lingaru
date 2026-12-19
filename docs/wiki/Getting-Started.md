@@ -39,7 +39,7 @@ Migrations run automatically when the `django` container starts.
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-export DJANGO_SETTINGS_MODULE=config.settings.local   # SQLite, DEBUG, eager Celery, locmem cache
+export DJANGO_SETTINGS_MODULE=config.settings.local   # SQLite, DEBUG, eager Celery, file cache
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
@@ -51,6 +51,8 @@ npm run dev        # http://localhost:5173, proxies /api to :8000
 ```
 
 `config/settings/local.py` already exists in the repo. Celery tasks run inline (`CELERY_TASK_ALWAYS_EAGER`), so you do not need Redis or a worker.
+
+The local file cache lives in `backend/.cache/django`. The web app and the Telegram bot must run from the same checkout, or set the same `LOCAL_CACHE_DIR`, so they count AI calls together. The cache survives a restart, AI pool parks included: after fixing a refused API key, clear it with `rm -r backend/.cache/django` (from the repo root) and restart, or the model stays parked until the provider's next day.
 
 ## Load content
 

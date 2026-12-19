@@ -2,13 +2,13 @@
 
 > The protocol that turns an assistant reply into more than text. The LLM appends a fenced JSON segment to its prose. The backend validates it and strips it out. The frontend renders each entry as a card (vocab, audio, conjugation table, quiz) or as an inline feature widget or navigation button (agentic mode).
 
-**Code:** `backend/apps/assistant/blocks.py`, `backend/apps/assistant/agentic_prompt.py`, `backend/apps/agents/prompts.py`, `frontend/src/components/blocks/` · **Spec:** [specs/assistant.md](../specs/assistant.md) (section "Block protocol")
+**Code:** `backend/apps/assistant/blocks.py`, `backend/apps/assistant/prompt_parts.py`, `backend/apps/assistant/system_prompt.py`, `frontend/src/components/blocks/` · **Spec:** [specs/assistant.md](../specs/assistant.md) (section "Block protocol")
 
 ## Overview
 
 ```mermaid
 flowchart LR
-    P[System prompt<br/>agent block instruction<br/>+ agentic footer] --> L[LLM reply<br/>prose + fenced blocks JSON]
+    P[Composed system prompt<br/>block instruction<br/>+ agentic footer] --> L[LLM reply<br/>prose + fenced blocks JSON]
     L --> X["extract_blocks()"<br/>parse, validate, strip]
     X -->|prose| M[(Message.content)]
     X -->|validated blocks| B[(Message.blocks)]
@@ -26,9 +26,9 @@ flowchart LR
 |---|---|
 | Fence | A trailing ` ```blocks ` code fence holding a JSON array (or `{"blocks": [...]}`, or a single block object). |
 | Block | A dict with a `type`. It is kept only if its validator returns a cleaned copy. |
-| Content blocks | `audio`, `vocab_card`, `expression`, `conjugation_table`, `quiz`. Agents are taught these (`apps/agents/prompts.py`). |
-| Agentic blocks | `action` and `feature_widget`. Taught only to users whose `User.mode == "agentic"` (`apps/assistant/agentic_prompt.py`). |
-| Legacy quiz fence | ` ```quiz ` with `{title, questions:[{question, options, correct, explanation}]}`. Some seeded agent prompts still describe it. The backend does **not** parse it: it stays in `content` and the frontend's `components/QuizBlock.jsx` renders it. |
+| Content blocks | `audio`, `vocab_card`, `expression`, `conjugation_table`, `quiz`. Taught on agent turns and to agentic users (`BLOCK_INSTRUCTION` in `apps/assistant/prompt_parts.py`). |
+| Agentic blocks | `action` and `feature_widget`. Taught only to users whose `User.mode == "agentic"` (`AGENTIC_FOOTER` in `apps/assistant/prompt_parts.py`). |
+| Legacy quiz fence | ` ```quiz ` with `{title, questions:[{question, options, correct, explanation}]}`. Seeded agents no longer describe it (#78), but rows not re-seeded and old messages may still hold it. The backend does **not** parse it: it stays in `content` and the frontend's `components/QuizBlock.jsx` renders it. |
 
 ## How it works
 
@@ -36,11 +36,11 @@ flowchart LR
 
 | Source | Applied when | Teaches |
 |---|---|---|
-| `BLOCK_FENCE_INSTRUCTION` (`apps/agents/prompts.py`) | Stored at the end of every agent's FR `system_prompt` by migration `agents/0002` and `seed_agents` (marker `<!-- structured-payloads:v1 -->`) | content blocks |
-| `append_agentic_footer(prompt, lang)` (`apps/assistant/agentic_prompt.py`) | At request time in `ChatView` and `VoiceChatView` when `user.mode == "agentic"` (idempotent via a marker string) | `action` routes, `feature_widget` slugs, routing rules ("never a widget for greetings") |
+| `BLOCK_INSTRUCTION[lang]` (`apps/assistant/prompt_parts.py`) | At request time, by `compose_system_prompt`, on agent turns and for agentic users, in text and voice chat | content blocks (EN leaves out `vocab_card` and `expression`, whose renderers are French-only) |
+| `AGENTIC_FOOTER[lang]` (`apps/assistant/prompt_parts.py`) | At request time, by `compose_system_prompt`, last, when `user.mode == "agentic"` | `action` routes, `feature_widget` slugs, routing rules ("never a widget for greetings") |
 | Composer @-mention directives (`frontend/src/pages/Assistant.jsx`, `BLOCKS_FOOTER` and its examples) | The user picks `@grammar`, `@vocab`, `@conjugate` and similar in the main assistant | content blocks, with an inline example inside the user message |
 
-The FR agentic footer is detailed (route table, widget table, routing rules). The EN footer is a short summary.
+Both footers are built from the same `ROUTES` and `WIDGETS` tables and have the same sections and rules; `test_prompt_parts.py` keeps them equal to the allowlists in `blocks.py`. Agent rows store the persona only (migration `agents/0005` removed the old baked copy, keeping any admin text around it).
 
 ### 2. Parsing (`extract_blocks(raw_text) -> (prose, blocks)`)
 
@@ -118,21 +118,21 @@ Blocks are stored on `assistant.Message.blocks` (JSON list, default `[]`) for as
 
 | Setting | Effect |
 |---|---|
-| `User.mode == "agentic"` | Appends the agentic footer, which enables `action` and `feature_widget` |
-| `User.target_language` | Picks the FR or EN footer |
-| Agent prompt contents | Whether content blocks are requested (FR prompts include the instruction) |
+| `User.mode == "agentic"` | Adds the block instruction and the agentic footer, which enables `action` and `feature_widget` |
+| `User.target_language` | Picks the FR or EN block instruction and footer |
+| An active agent | Adds the block instruction for the learner's language |
 
 ## Working on it
 
 **Add a block type** (all four steps are needed):
 1. Add a validator to `BLOCK_VALIDATORS` in `blocks.py`.
 2. Add a renderer to `RENDERERS` in `MessageBlocks.jsx`.
-3. Teach it in a prompt (`apps/agents/prompts.py` or `agentic_prompt.py`).
+3. Teach it in `BLOCK_INSTRUCTION` or the footer tables in `apps/assistant/prompt_parts.py`.
 4. Add tests in `apps/assistant/tests/test_blocks.py`.
 
-If you change `BLOCK_FENCE_INSTRUCTION`, bump the marker (`structured-payloads:v1`) and add a data migration. The text is baked into the stored agent prompts.
+The prompt texts live in code only, so a wording change needs no data migration.
 
-**Add a widget or route:** extend `ALLOWED_FEATURE_WIDGETS` or `ALLOWED_ACTION_ROUTES`, the `REGISTRY` in `FeatureWidgetBlock.jsx` (or the React Router config), and the route or widget tables in the FR agentic footer.
+**Add a widget or route:** extend `ALLOWED_FEATURE_WIDGETS` or `ALLOWED_ACTION_ROUTES`, the `REGISTRY` in `FeatureWidgetBlock.jsx` (or the React Router config), and the `ROUTES` or `WIDGETS` table in `prompt_parts.py` (a test fails until they match).
 
 **Tests:**
 - `apps/assistant/tests/test_blocks.py` covers all strategies, salvage, every validator and the whitelists.
@@ -141,10 +141,8 @@ If you change `BLOCK_FENCE_INSTRUCTION`, bump the marker (`structured-payloads:v
 ## Known gaps
 
 - The agent run page (`/agents/<slug>`, `pages/AgentRun.jsx`) does not render `Message.blocks`. Content blocks that agents emit are stripped from the prose and never shown there.
-- Two quiz formats coexist. The legacy ` ```quiz ` fence (frontend-parsed) and `quiz` blocks (backend-validated) are sometimes both described in the same agent prompt.
-- EN agent prompts (`system_prompt_en`) do not include the block instruction, so EN learners rarely get content blocks from agents.
-- The EN agentic footer is much shorter than the FR one: it has no route or widget table.
+- Two quiz formats coexist in stored messages: the legacy ` ```quiz ` fence (frontend-parsed) and `quiz` blocks (backend-validated). Agent rows seeded before #78 keep the legacy wording until `seed_agents` runs again.
+- `vocab_card` and `expression` show the French field as the headword with French audio, so EN learners are not taught them.
 - `audio.lang` is validated but the frontend `AudioPlayButton` does not forward it, so TTS uses the server default (`fr`).
 - Blocks are removed from `Message.content`, so the LLM does not see them in later history.
 - Image-query replies are not parsed for blocks.
-- When RAG context is used in `ChatView`, the agentic footer is dropped for that turn (see [AI Assistant](AI-Assistant.md)).

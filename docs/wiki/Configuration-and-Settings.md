@@ -180,7 +180,7 @@ These are the only periodic jobs. There is no streak-rollover or cache warm-up j
 
 Full deploy and operations detail: [Deployment and Operations](Deployment-and-Operations.md).
 
-`backend/Dockerfile` builds one multi-stage image (`python:3.12-slim-trixie`; the lock `requirements.lock` is installed in a builder stage and only the virtualenv, `backend/` as `/app` and `data/` as `/data` reach the runtime stage, which runs as the non-root user `app`). Compose runs it as:
+`backend/Dockerfile` builds one multi-stage image (`python:3.12-slim-trixie`; the hashed lock `requirements.txt` is installed in a builder stage and only the virtualenv, `backend/` as `/app` and `data/` as `/data` reach the runtime stage, which runs as the non-root user `app`). Compose runs it as:
 
 | Service | Command |
 |---------|---------|
@@ -195,7 +195,7 @@ Full deploy and operations detail: [Deployment and Operations](Deployment-and-Op
 - **Add a periodic job:** define a `@shared_task(name="app.task_name")` in `apps/<app>/tasks.py`, then add an entry to `CELERY_BEAT_SCHEDULE` in `config/settings/base.py`.
 - **Run tasks without a worker:** use `config.settings.local` (eager mode).
 - **Tests:** `cd backend && pytest` uses `config.settings.test` from `pytest.ini` (`testpaths = apps`). CI runs `manage.py check`, `makemigrations --check --dry-run`, then pytest with coverage. See [Testing and CI](Testing-and-CI.md).
-- **Dependencies:** `backend/requirements.txt` holds the runtime ranges; `backend/requirements-dev.txt` includes it and adds the test tooling (`pytest`, `pytest-django`, `pytest-cov`, `factory-boy`, `pytest-asyncio`); `backend/requirements.lock` pins everything with hashes for the image. Install `requirements-dev.txt` to work on the code. To refresh the lock see [Updating the dependency lock](Deployment-and-Operations.md#updating-the-dependency-lock).
+- **Dependencies:** `backend/requirements.in` holds the runtime ranges; `backend/requirements-dev.txt` includes it and adds the test tooling (`pytest`, `pytest-django`, `pytest-cov`, `factory-boy`, `pytest-asyncio`); `backend/requirements.txt` (compiled from `requirements.in` by pip-compile) pins everything with hashes for the image. Install `requirements-dev.txt` to work on the code. To refresh the lock see [Updating the dependency lock](Deployment-and-Operations.md#updating-the-dependency-lock).
 
 ## Known gaps
 

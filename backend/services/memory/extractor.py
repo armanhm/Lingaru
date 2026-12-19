@@ -93,7 +93,9 @@ def maybe_extract_note(
         )
         return None
 
-    content = (payload.get("content") or "").strip()
+    content = payload.get("content")
+    # Only text is a note: a number, list or object counts as no content.
+    content = content.strip() if isinstance(content, str) else ""
     if not content:
         MemoryExtractionLog.objects.create(
             user=user,

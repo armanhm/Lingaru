@@ -33,3 +33,11 @@ def test_asks_for_json_and_reads_prose_around_the_object(user):
     assert note is not None and note.content == "Likes jazz"
     assert router.generate.call_args.kwargs["json"] is True
     assert factory.call_args.kwargs["check"]("[1]") is False
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("content", ["42", "[1]", '{"a": 1}', "true"])
+def test_a_content_that_is_not_text_saves_nothing(user, content):
+    note, _, _ = _extract(user, '{"remember": true, "content": ' + content + "}")
+    assert note is None
+    assert MemoryExtractionLog.objects.get(user=user).extracted is False

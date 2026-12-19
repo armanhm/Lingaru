@@ -39,7 +39,15 @@ class TTSView(APIView):
         text = serializer.validated_data["text"]
         language = serializer.validated_data.get("language") or request.user.target_language
 
-        clip = get_or_create_audio(text=text, language=language)
+        try:
+            clip = get_or_create_audio(text=text, language=language)
+        except Exception as exc:
+            # The type only: a provider error can quote the text it was given.
+            logger.warning("TTS failed: %s", type(exc).__name__)
+            return Response(
+                {"detail": "Audio is unavailable right now. Please try again."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
 
         return Response(
             AudioClipSerializer(clip, context={"request": request}).data,

@@ -4,18 +4,50 @@ import wave
 from io import BytesIO
 from pathlib import Path
 
+import httpx
 from django.conf import settings
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 
 from .base import BaseTTSProvider, TTSResult
+from .files import write_atomically
+from .keys import GEMINI_VOICE
 
 logger = logging.getLogger(__name__)
 
 # The model is settings.GEMINI_TTS_MODEL (a preview name by default).
 
-# A natural French voice
-VOICE_NAME = "Aoede"
+# A slow or stuck API call fails after this long (milliseconds); the service
+# then falls back to gTTS and starts its Gemini cooldown.
+TIMEOUT_MS = 20_000
+
+try:  # the SDK sends through httpx2 when it is installed, else httpx
+    import httpx2
+
+    _TRANSPORT_ERRORS = (httpx.TransportError, httpx2.TransportError)
+except ImportError:  # pragma: no cover
+    _TRANSPORT_ERRORS = (httpx.TransportError,)
+
+
+class GeminiTTSNoAudio(RuntimeError):
+    """The reply carried no audio (a safety block, for example)."""
+
+
+def is_provider_outage(exc: BaseException) -> bool:
+    """True for a failure on Gemini's side, not tied to the text asked for:
+    quota or rate limit (429, RESOURCE_EXHAUSTED), a 5xx, a timeout or a
+    connection error. A 4xx such as a safety block or an invalid request, a
+    reply without audio, or anything else is False.
+    """
+    if isinstance(exc, errors.ServerError):
+        return True
+    if isinstance(exc, errors.APIError):
+        return exc.code == 429 or exc.status == "RESOURCE_EXHAUSTED"
+    return isinstance(exc, (*_TRANSPORT_ERRORS, TimeoutError, ConnectionError))
+
+
+# A natural French voice (also part of the TTS cache key, services/tts/keys.py)
+VOICE_NAME = GEMINI_VOICE
 
 
 def _pcm_to_wav(
@@ -47,7 +79,10 @@ class GeminiTTSProvider(BaseTTSProvider):
     """Text-to-speech using Google Gemini 2.5 Flash TTS preview."""
 
     def __init__(self):
-        self._client = genai.Client(api_key=settings.GEMINI_API_KEY)
+        self._client = genai.Client(
+            api_key=settings.GEMINI_API_KEY,
+            http_options=types.HttpOptions(timeout=TIMEOUT_MS),
+        )
 
     def synthesize(self, text: str, language: str) -> TTSResult:
         # Deterministic filename based on text + voice
@@ -84,12 +119,18 @@ class GeminiTTSProvider(BaseTTSProvider):
             ),
         )
 
-        part = response.candidates[0].content.parts[0]
-        pcm_data = part.inline_data.data
-        sample_rate = _parse_sample_rate(part.inline_data.mime_type)
+        try:
+            part = response.candidates[0].content.parts[0]
+            pcm_data = part.inline_data.data
+            mime_type = part.inline_data.mime_type
+        except (AttributeError, IndexError, TypeError):
+            raise GeminiTTSNoAudio("Gemini TTS reply had no audio") from None
+        if not pcm_data:
+            raise GeminiTTSNoAudio("Gemini TTS reply had no audio")
+        sample_rate = _parse_sample_rate(mime_type)
 
         wav_data = _pcm_to_wav(pcm_data, sample_rate=sample_rate)
-        full_path.write_bytes(wav_data)
+        write_atomically(full_path, lambda tmp: Path(tmp).write_bytes(wav_data))
 
         logger.info(
             "Gemini TTS generated: length=%d, language=%s, file='%s'",

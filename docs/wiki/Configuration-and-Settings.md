@@ -112,6 +112,13 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `GEMINI_EMBEDDING_MODEL` | `base.py` | `models/gemini-embedding-2` | RAG embeddings. Changing it leaves older chunks unsearchable until re-embedded. |
 | `GEMINI_EMBEDDING_DIMENSIONS` | `base.py` | `768` | Vector size asked on every embed call. |
 | `GEMINI_TTS_MODEL` | `base.py` | `gemini-2.5-flash-preview-tts` | Gemini text-to-speech model (a preview name). |
+| `TTS_MAX_CHARS` | `base.py` | `1000` | Longest text (without markdown) one TTS clip reads. `POST /api/media/tts/` answers 400 above it; voice chat speaks the sentences that fit. The frontend splits long text into 1000-character requests (`frontend/src/lib/splitForTts.js`), so keep it at 1000 or more. See [Audio, TTS and STT](Audio-TTS-STT.md). |
+| `TTS_GEMINI_COOLDOWN_SECONDS` | `base.py` | `3600` | After a provider-side Gemini TTS failure (quota or rate limit (429, `RESOURCE_EXHAUSTED`), a 5xx, a timeout or a connection error) the service skips Gemini this long and serves a cached clip of either voice (Gemini first) and makes new ones with gTTS. Other errors fall back to gTTS for that request only. `0` turns it off. |
+| `RETENTION_BATCH_SIZE` | `base.py` | `500` | Rows per batch in the retention prunes. |
+| `RETENTION_DISCOVER_CARD_DAYS` | `base.py` | `30` | Days after its expiry a Discover card is deleted. `0` turns the prune off (same for every `RETENTION_*_DAYS`). See [Retention](Deployment-and-Operations.md#retention). |
+| `RETENTION_MEMORY_LOG_DAYS` | `base.py` | `30` | Days a memory extraction log is kept, unless it records a note that still exists. |
+| `RETENTION_PRONUNCIATION_AUDIO_DAYS` | `base.py` | `30` | Days a pronunciation recording is kept. The attempt and its score stay. |
+| `RETENTION_TTS_UNUSED_DAYS` | `base.py` | `90` | Days a TTS clip may go unplayed before it and its file are deleted. |
 | `LOCAL_CACHE` | `local.py` | `file` | Local cache: `file` (shared by the web app and the bot), `redis` (`REDIS_URL`, atomic) or `memory` (per process). |
 | `LOCAL_CACHE_DIR` | `local.py` | `backend/.cache/django` | Directory of the local file cache. The web app and the bot must share it (same checkout or same value). Clear it with `rm -r backend/.cache/django`, for example after fixing a refused API key: AI pool parks survive a restart. |
 | `GROQ_API_KEY` | `base.py` | empty | Enables `groq-gpt-oss-120b` in the AI pool, and Whisper STT. |
@@ -143,16 +150,27 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `assistant.check_chat_message` | `apps/assistant/tasks.py` | A typed Assistant message that qualifies for a check, once saved. See [AI Assistant](AI-Assistant.md#corrections-in-the-chat). |
 | `discover.generate_daily_feed` | `apps/discover/tasks.py` | Beat |
 | `discover.fetch_real_news_pipeline` | `apps/discover/tasks.py` | Beat |
+| `discover.prune_old_cards` | `apps/discover/tasks.py` | Beat (retention) |
+| `memory.prune_extraction_logs` | `apps/memory/tasks.py` | Beat (retention) |
+| `media.prune_pronunciation_audio` | `apps/media/tasks.py` | Beat (retention) |
+| `media.prune_tts_cache` | `apps/media/tasks.py` | Beat (retention) |
 
 ### Beat schedule (`CELERY_BEAT_SCHEDULE` in `base.py`)
 
 | Entry | Task | Schedule | Args |
 |-------|------|----------|------|
+| `core-build-due-sessions` | `core.build_due_sessions` | `crontab(minute=5)` (hourly) | none |
+| `aipool-delete-old-calls` | `aipool.delete_old_calls` | `crontab(hour=4, minute=30)` UTC | none |
+| `core-delete-old-followups` | `core.delete_old_followups` | `crontab(hour=4, minute=40)` UTC | none |
+| `discover-prune-old-cards` | `discover.prune_old_cards` | `crontab(hour=4, minute=50)` UTC | none |
+| `memory-prune-extraction-logs` | `memory.prune_extraction_logs` | `crontab(hour=4, minute=55)` UTC | none |
+| `media-prune-pronunciation-audio` | `media.prune_pronunciation_audio` | `crontab(hour=5, minute=0)` UTC | none |
+| `media-prune-tts-cache` | `media.prune_tts_cache` | `crontab(hour=5, minute=5)` UTC | none |
 | `generate-daily-discover-feed` | `discover.generate_daily_feed` | Every 86400 s (interval counted from when beat starts, not a fixed clock time) | none |
 | `fetch-real-news-morning` | `discover.fetch_real_news_pipeline` | `crontab(hour=7, minute=0)` UTC | `max_total=10` |
 | `fetch-real-news-evening` | `discover.fetch_real_news_pipeline` | `crontab(hour=19, minute=0)` UTC | `max_total=10` |
 
-These are the only periodic jobs. There is no streak-rollover or cache warm-up job.
+These are the only periodic jobs. There is no streak-rollover or cache warm-up job. The four `prune` entries are the retention policy: see [Retention](Deployment-and-Operations.md#retention).
 
 ## Deployment shape
 

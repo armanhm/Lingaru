@@ -33,3 +33,29 @@ def test_model_comes_from_settings(settings, tmp_path):
 
 def test_default_model_is_unchanged(settings):
     assert settings.GEMINI_TTS_MODEL == "gemini-2.5-flash-preview-tts"
+
+
+def test_the_client_has_a_timeout(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    settings.GEMINI_API_KEY = "test-key"
+    with patch("services.tts.gemini_provider.genai.Client") as client:
+        GeminiTTSProvider()
+
+    http_options = client.call_args.kwargs["http_options"]
+    assert http_options.timeout == 20_000
+
+
+def test_a_reply_without_audio_raises_no_audio(settings, tmp_path):
+    """A safety-blocked reply has no audio part."""
+    import pytest
+
+    from services.tts.gemini_provider import GeminiTTSNoAudio
+
+    settings.MEDIA_ROOT = str(tmp_path)
+    blocked = MagicMock()
+    blocked.candidates = [MagicMock(content=None)]
+    with patch("services.tts.gemini_provider.genai.Client") as client:
+        client.return_value.models.generate_content.return_value = blocked
+        with pytest.raises(GeminiTTSNoAudio):
+            GeminiTTSProvider().synthesize("bonjour", language="fr")
+    assert not list(tmp_path.rglob("*.wav"))

@@ -18,7 +18,7 @@ from services.memory import (
 )
 from services.rag.context import retrieve_context_for_query
 from services.stt.groq_whisper import GroqWhisperProvider
-from services.tts.service import get_or_create_audio
+from services.tts.service import get_or_create_audio, speakable
 
 from .corrections import public_corrections, should_check
 from .models import Conversation, Message
@@ -450,10 +450,11 @@ class VoiceChatView(APIView):
 
         # 3. TTS: generate audio of the response
         try:
-            clip = get_or_create_audio(text=prose, language=language)
+            clip = get_or_create_audio(text=speakable(prose), language=language)
             audio_url = request.build_absolute_uri(clip.audio_file.url)
         except Exception as exc:
-            logger.warning("TTS failed in voice chat: %s", exc)
+            # The type only: a provider error can quote the text it was given.
+            logger.warning("TTS failed in voice chat: %s", type(exc).__name__)
             audio_url = None
 
         # Gamification: XP for voice conversation at 5+ exchanges

@@ -119,7 +119,7 @@ None. Extraction runs synchronously in the chat request. Migration `0003` backfi
 - The design says the extractor reuses the blocks JSON-salvage helper. It has its own parser instead.
 - The design's chat response example uses `message`. The implementation uses `reply` (see [assistant.md](assistant.md)).
 - Extraction makes an LLM call on every turn below the cap, with no intent pre-filter. That doubles LLM calls per turn.
-- `MemoryExtractionLog` grows by one row per chat turn with no retention policy.
+- Resolved (#95): `memory.prune_extraction_logs` deletes logs older than 30 days (`RETENTION_MEMORY_LOG_DAYS`) except the log of a note that still exists. See [Retention](../wiki/Deployment-and-Operations.md#retention).
 - The "SRS reviews" count filters `last_quality > 0, next_review_at >= now - 7d`. That counts reviewed cards with an upcoming or recent due date, not reviews performed in the last 7 days.
 - There is no cap on the number or total length of notes injected.
 - Only `ChatView` uses memory. Voice chat, image queries and the Telegram bot do not.

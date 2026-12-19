@@ -4,9 +4,9 @@ from django.db import transaction
 
 from ..attempts import record_attempt
 from ..followups.hints import hint_given
+from ..grading import Strictness, answers_match, normalize
 from ..models import DailySession, MapPoint
 from ..spotting import unspotted_drill_answers
-from ..text import normalize
 
 
 def parse_boolean(value) -> bool | None:
@@ -25,7 +25,7 @@ def check_answer(item: dict, given) -> bool | None:
     if not isinstance(given, str) or not normalize(given):
         return None
     accepted = (item.get("accept") if item["kind"] == "short" else None) or [item["correct"]]
-    return normalize(given) in {normalize(a) for a in accepted}
+    return any(answers_match(given, a, strictness=Strictness.NORMALIZED) for a in accepted)
 
 
 def summary(session) -> dict:

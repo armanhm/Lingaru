@@ -4,7 +4,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 
 ## 1. Purpose & scope
 
-**In scope:** quiz sessions over a lesson's `Question`s: start, per-question answer grading, completion with scoring and XP, history, and random lesson selection. The answer-matching function `answers_match`.
+**In scope:** quiz sessions over a lesson's `Question`s: start, per-question answer grading, completion with scoring and XP, history, and random lesson selection. Its use of the shared answer matcher `answers_match` (`apps/core/grading.py`).
 
 **Out of scope:** question authoring (see [content](content.md)), mistake journal storage (see [progress-srs](progress-srs.md)), XP, streak and badge logic (see [gamification](gamification.md)), client-side mini-games, Grammar Booster drills and exam practice.
 
@@ -15,7 +15,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-1 | An authenticated user can start a quiz for any existing lesson that has at least one question; the session records how many questions the lesson had. |
 | FR-2 | Starting a quiz returns all of the lesson's questions. MCQ questions with distractors include shuffled `options`; other types return an empty `options` list. |
 | FR-3 | A user can answer each question of their own open session once. A second answer to the same question in the same session is rejected with `400`. |
-| FR-4 | Answers are graded with `answers_match` (case, leading French article, accents and one-character typos tolerated, see section 5). |
+| FR-4 | Answers are graded with `answers_match(..., strictness=Strictness.LENIENT)` (case, leading French article, accents and one-character typos tolerated, see section 5). |
 | FR-5 | The answer response reveals correctness, the correct answer, the explanation and the submitted answer. |
 | FR-6 | A wrong answer creates a `MistakeEntry` for the user via `progress.services.record_mistake`. |
 | FR-7 | Completing a session sets `score` (number of correct answers) and `completed_at`, awards XP and updates the streak. A completed session cannot be answered or completed again (`400`). |
@@ -105,7 +105,7 @@ Language scoping: none today (see D-2).
 
 ## 5. Business rules & invariants
 
-### Answer matching (`answers_match(user_answer, correct_answer)` in `apps/practice/views.py`)
+### Answer matching (`answers_match(user_answer, correct_answer, strictness=Strictness.LENIENT)` in `apps/core/grading.py`)
 
 Both strings are normalised (trim, lowercase, remove at most one leading `l'`, `le `, `la `, `les `, `un `, `une `). The answer is correct if any of these holds:
 
@@ -156,7 +156,7 @@ None.
 | D-3 | Completion is not atomic: two concurrent completions of one session can both award XP. |
 | D-4 | Two concurrent answers to the same question can surface the unique-constraint violation as a server error instead of `400`. |
 | D-5 | Accent and one-typo tolerance also applies to `conjugation` and gender-sensitive questions, where the accent or ending is the skill being tested. Intent unclear. |
-| D-6 | `answers_match` lives in `views.py`; conjugation checks in the progress app use a different exact comparison. |
+| D-6 | The shared grader is lenient here but exact for conjugation checks, exam questions and the Telegram quiz, which grades the same `Question` rows. |
 | D-7 | Quiz completion does not create a `LessonCompletion`; the client calls the progress endpoint separately with its own score. |
 | D-8 | Completion responses do not report XP earned or new badges. |
 | D-9 | README endpoint table omits `quiz/random-lesson/`. |

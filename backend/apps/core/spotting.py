@@ -10,8 +10,8 @@ from django.db import transaction
 
 from apps.grammar.models import GrammarDrillItem
 
+from .grading import normalize, strip_accents
 from .models import Trap
-from .text import normalize
 
 SPOT_SOURCES = (
     "core_session",
@@ -51,10 +51,6 @@ def tokens(text: str) -> tuple[str, ...]:
     return tuple(_TOKEN.findall(normalize(text)))
 
 
-def _strip_accents(text: str) -> str:
-    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
-
-
 def _accented_letters(text: str) -> int:
     return sum(1 for c in unicodedata.normalize("NFD", text) if unicodedata.combining(c))
 
@@ -83,7 +79,7 @@ def _lures() -> list[tuple[tuple, tuple, bool, int, str]]:
                 wrong, right = tokens(pair["wrong"]), tokens(pair["right"])
                 if not wrong or not right or wrong == right:
                     continue
-                accent_only = _strip_accents(" ".join(wrong)) == _strip_accents(" ".join(right))
+                accent_only = strip_accents(" ".join(wrong)) == strip_accents(" ".join(right))
                 lures.append((wrong, right, accent_only, trap.point_id, trap.point.key))
     cache.set(LURE_CACHE_KEY, lures, LURE_CACHE_SECONDS)
     return lures

@@ -1,6 +1,12 @@
 import pytest
 
-from apps.practice.views import answers_match
+from apps.core.grading import Strictness
+from apps.core.grading import answers_match as _answers_match
+
+
+def answers_match(given, expected):
+    """The practice quiz grades leniently."""
+    return _answers_match(given, expected, strictness=Strictness.LENIENT)
 
 
 class TestAnswersMatch:

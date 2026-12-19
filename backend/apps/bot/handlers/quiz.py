@@ -15,6 +15,7 @@ from telegram.ext import (
 
 from apps.bot.handlers.start import get_or_create_telegram_user
 from apps.content.models import Lesson, Question
+from apps.core.grading import Strictness, answers_match
 from apps.core.sampling import random_row
 from apps.practice.models import QuizAnswer, QuizSession
 
@@ -56,11 +57,8 @@ def get_shuffled_questions(lesson) -> list[Question]:
 
 
 def check_answer(user_answer: str, correct_answer: str) -> bool:
-    """Check if the user's answer matches the correct answer.
-
-    Case-insensitive, strips whitespace.
-    """
-    return user_answer.strip().lower() == correct_answer.strip().lower()
+    """Check if the user's answer matches the correct answer: trimmed, any case."""
+    return answers_match(user_answer, correct_answer, strictness=Strictness.EXACT)
 
 
 def build_question_text(question: Question) -> str:

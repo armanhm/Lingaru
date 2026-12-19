@@ -3,6 +3,8 @@ from django.db import models
 
 from apps.users.constants import LANGUAGE_CHOICES
 
+from .scoring import status_for
+
 CEFR_CHOICES = [
     ("A1", "A1"),
     ("A2", "A2"),
@@ -132,13 +134,7 @@ class GrammarMastery(models.Model):
 
     @property
     def status(self):
-        if self.attempts == 0:
-            return "not_started"
-        if self.mastery_score >= 80 and self.attempts >= 10:
-            return "mastered"
-        if self.mastery_score >= 50:
-            return "practiced"
-        return "learning"
+        return status_for(self)
 
 
 class GrammarSession(models.Model):

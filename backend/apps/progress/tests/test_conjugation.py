@@ -99,6 +99,27 @@ class TestConjugationCheck:
         # Should auto-record mistake
         assert MistakeEntry.objects.filter(user=user, mistake_type="conjugation").count() == 1
 
+    def test_answer_needs_its_accents(self, authenticated_client, conjugation_questions):
+        lesson = conjugation_questions[0].lesson
+        Question.objects.create(
+            lesson=lesson,
+            type="conjugation",
+            prompt="Conjugate parler (passe compose, j'ai)",
+            correct_answer="parlé",
+            wrong_answers=[],
+            explanation="j'ai parlé",
+            difficulty=2,
+        )
+        body = {"verb": "parler", "tense": "passe compose", "subject": "j'ai"}
+        wrong = authenticated_client.post(
+            "/api/progress/conjugation/check/", {**body, "answer": "parle"}, format="json"
+        )
+        right = authenticated_client.post(
+            "/api/progress/conjugation/check/", {**body, "answer": "Parlé"}, format="json"
+        )
+        assert wrong.data["is_correct"] is False
+        assert right.data["is_correct"] is True
+
     def test_missing_fields(self, authenticated_client, conjugation_questions):
         response = authenticated_client.post(
             "/api/progress/conjugation/check/",

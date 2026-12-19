@@ -257,6 +257,10 @@ def test_dictionary_asks_for_light_live_with_a_json_check(authenticated_client, 
     check = mock_router.call_args.kwargs["check"]
     assert check('```json\n{"word": "x"}\n```') is True
     assert check("not json at all") is False
+    # A bare number or a list is no dictionary entry (#86).
+    assert check("42") is False
+    assert check('["x"]') is False
+    assert mock_router.return_value.generate.call_args.kwargs["json"] is True
 
 
 @pytest.mark.django_db
@@ -274,3 +278,5 @@ def test_seed_asks_for_light_background_with_a_json_check(tmp_path):
     check = m.call_args.kwargs["check"]
     assert check('{"word": "bonjour"}') is True
     assert check("no json") is False
+    assert check("42") is False
+    assert m.return_value.generate.call_args.kwargs["json"] is True

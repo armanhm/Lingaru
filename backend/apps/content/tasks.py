@@ -1,10 +1,11 @@
 """Celery tasks for content processing, specifically YouTube video lessons."""
 
-import json
 import logging
 import re
 
 from celery import shared_task
+
+from services.llm.json_reply import is_json_reply, parse_json_reply
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +107,7 @@ def _call_llm(prompt: str) -> str:
     """Call the configured LLM and return the text response."""
     from services.llm.factory import create_llm_router
 
-    router = create_llm_router("writing", "background", check=_parses_as_json)
+    router = create_llm_router("writing", "background", check=is_json_reply)
     response = router.generate(
         messages=[{"role": "user", "content": prompt}],
         system_prompt=(
@@ -114,26 +115,9 @@ def _call_llm(prompt: str) -> str:
             "You extract learning content from French video transcripts. "
             "Always respond with valid JSON only, no markdown, no code fences."
         ),
+        json=True,
     )
     return response.content
-
-
-def _parse_json_response(text: str) -> dict | list:
-    """Strip any accidental markdown fences and parse JSON."""
-    text = text.strip()
-    # Remove ```json ... ``` wrappers if present
-    text = re.sub(r"^```(?:json)?\s*", "", text)
-    text = re.sub(r"\s*```$", "", text)
-    return json.loads(text)
-
-
-def _parses_as_json(text: str) -> bool:
-    """The pool's check on a reply: _parse_json_response can read it."""
-    try:
-        _parse_json_response(text)
-    except ValueError:
-        return False
-    return True
 
 
 def _extract_content_from_transcript(transcript_fr: str, lesson_title: str) -> dict:
@@ -200,7 +184,7 @@ Rules:
 """
 
     raw = _call_llm(prompt)
-    return _parse_json_response(raw)
+    return parse_json_reply(raw)
 
 
 @shared_task(name="content.process_video_lesson", bind=True, max_retries=2)

@@ -1,46 +1,28 @@
-"""What each ad-hoc parser of model replies accepts and rejects today (issue #86).
+"""What each old parser of model replies accepted, and what the callers accept now (#86).
 
-One table of replies, one column per parser. These pin the behaviour before
-the parsers move onto one shared helper, so every difference is a choice.
-A parser that returns None or raises ValueError counts as REJECT.
+BEFORE is the table pinned (and passing) against the seven ad-hoc parsers
+before they were deleted: one column per parser. AFTER is the shared helper,
+services.llm.json_reply, as the callers now use it: expect=dict for every
+caller but the notes quiz, which reads a JSON array (expect=list) and then
+keeps only question objects (see apps/notes/tests/test_views.py).
+
+A parser that returned None or raised ValueError counts as REJECT.
 """
-
-import json
 
 import pytest
 
-from apps.content.tasks import _parse_json_response as content
-from apps.core.sessions.items import _extract_json as sessions
-from apps.dictionary.parsing import parse_json_response as dictionary
-from apps.discover.news_fetcher import _parse_llm_json as news
-from apps.exam_prep.tasks import _parse_grading_json as exam
-from apps.notes.views import _parse_quiz_json as notes
-from services.memory.extractor import _parse_json as memory
-
-
-def discover(text):
-    """apps/discover/services.py reads the synthetic news reply with json.loads."""
-    return json.loads(text)
-
+from services.llm.json_reply import parse_json_reply
 
 REJECT = "REJECT"
 OBJ = {"a": 1}
 ARR = [{"a": 1}]
 R = REJECT
 
-PARSERS = {
-    "dictionary": dictionary,
-    "exam": exam,
-    "content": content,
-    "notes": notes,
-    "news": news,
-    "discover": discover,
-    "memory": memory,
-    "sessions": sessions,
-}
+PARSERS = ["dictionary", "exam", "content", "notes", "news", "discover", "memory", "sessions"]
+LIST_CALLERS = {"notes"}
 
 # case: (reply, [dictionary, exam, content, notes, news, discover, memory, sessions])
-CASES = {
+BEFORE = {
     "plain_object": ('{"a": 1}', [OBJ, OBJ, OBJ, R, OBJ, OBJ, OBJ, OBJ]),
     "plain_array": ('[{"a": 1}]', [ARR, ARR, ARR, ARR, ARR, ARR, OBJ, OBJ]),
     "fenced_json_object": ('```json\n{"a": 1}\n```', [OBJ, OBJ, OBJ, R, OBJ, R, OBJ, OBJ]),
@@ -69,17 +51,82 @@ CASES = {
 }
 
 
-def outcome(parse, text):
+# case: (expect=dict, expect=list)
+AFTER = {
+    "plain_object": (OBJ, R),
+    "plain_array": (OBJ, ARR),
+    "fenced_json_object": (OBJ, R),
+    "fenced_bare_object": (OBJ, R),
+    "fenced_upper_object": (OBJ, R),
+    "fenced_array": (OBJ, ARR),
+    "fence_unclosed": (OBJ, R),
+    "leading_prose_object": (OBJ, R),
+    "prose_around_object": (OBJ, R),
+    "leading_prose_array": (OBJ, ARR),
+    "prose_then_fence": (OBJ, R),
+    "fence_then_prose": (OBJ, R),
+    "trailing_comma_object": (R, R),
+    "trailing_comma_array": (R, R),
+    "empty": (R, R),
+    "whitespace": (R, R),
+    "prose_only": (R, R),
+    "scalar": (R, R),
+    "null": (R, R),
+    "truncated": (R, R),
+    "two_objects": (OBJ, R),
+    "braces_in_prose_first": (OBJ, R),
+    "nested_trailing_comma": (R, R),
+    "empty_array": (R, []),
+    "array_of_strings": (R, ["x", "y"]),
+}
+
+# Well-formed replies a parser used to read that the helper now rejects, and why.
+# Each one was a value pulled out of broken JSON (a trailing comma): a strict
+# reading sends the pool on to the next model instead.
+SALVAGE_DROPPED = {
+    ("dictionary", "trailing_comma_array"),
+    ("exam", "trailing_comma_array"),
+    ("memory", "trailing_comma_array"),
+    ("sessions", "trailing_comma_array"),
+    ("sessions", "nested_trailing_comma"),
+}
+
+
+def outcome(text, expect):
     try:
-        value = parse(text)
+        return parse_json_reply(text, expect=expect)
     except ValueError:
         return REJECT
-    return REJECT if value is None else value
 
 
-@pytest.mark.parametrize("case", CASES)
+@pytest.mark.parametrize("case", AFTER)
+def test_helper_outcome(case):
+    text = BEFORE[case][0]
+    as_object, as_list = AFTER[case]
+    assert outcome(text, dict) == as_object
+    assert outcome(text, list) == as_list
+
+
+def _usable(parser, value):
+    """What the caller could use: an object, or for the notes quiz a list."""
+    if parser in LIST_CALLERS:
+        return isinstance(value, list) and bool(value)
+    return isinstance(value, dict)
+
+
+@pytest.mark.parametrize("case", BEFORE)
 @pytest.mark.parametrize("parser", PARSERS)
-def test_parser_outcome(parser, case):
-    text, expected = CASES[case]
-    column = list(PARSERS).index(parser)
-    assert outcome(PARSERS[parser], text) == expected[column]
+def test_no_caller_loses_a_reply_it_could_use(parser, case):
+    text, before = BEFORE[case]
+    old = before[PARSERS.index(parser)]
+    if not _usable(parser, old) or (parser, case) in SALVAGE_DROPPED:
+        return
+    new = AFTER[case][1 if parser in LIST_CALLERS else 0]
+    assert new == old
+
+
+def test_the_salvage_list_is_exact():
+    for parser, case in SALVAGE_DROPPED:
+        old = BEFORE[case][1][PARSERS.index(parser)]
+        assert _usable(parser, old)
+        assert AFTER[case][1 if parser in LIST_CALLERS else 0] == REJECT

@@ -151,6 +151,8 @@ def test_grading_asks_for_writing_live_with_a_json_check(ee_setup):
     check = mock_router.call_args.kwargs["check"]
     assert check('```json\n{"score": 10}\n```') is True
     assert check("no grade here") is False
+    assert check("10") is False
+    assert mock_router.return_value.generate.call_args.kwargs["json"] is True
 
 
 # ---- task is idempotent on retry --------------------------------------------

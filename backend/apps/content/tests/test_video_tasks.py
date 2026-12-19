@@ -1,11 +1,10 @@
 """Tests for video lesson task helpers."""
 
-import json
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from apps.content.tasks import _extract_youtube_id, _parse_json_response
+from apps.content.tasks import _extract_youtube_id
 
 
 class TestExtractYoutubeId:
@@ -34,28 +33,25 @@ class TestExtractYoutubeId:
         assert _extract_youtube_id("") is None
 
 
-class TestParseJsonResponse:
-    def test_plain_json(self):
-        result = _parse_json_response('{"key": "value"}')
-        assert result == {"key": "value"}
+class TestExtractContent:
+    """The transcript reply is read with services.llm.json_reply (#86)."""
 
-    def test_strips_markdown_fences(self):
-        text = '```json\n{"key": "value"}\n```'
-        result = _parse_json_response(text)
-        assert result == {"key": "value"}
+    def _extract(self, reply):
+        from apps.content.tasks import _extract_content_from_transcript
 
-    def test_strips_plain_fences(self):
-        text = '```\n{"key": "value"}\n```'
-        result = _parse_json_response(text)
-        assert result == {"key": "value"}
+        with patch("apps.content.tasks._call_llm", return_value=reply):
+            return _extract_content_from_transcript("Bonjour.", "Lesson")
 
-    def test_json_array(self):
-        result = _parse_json_response("[1, 2, 3]")
-        assert result == [1, 2, 3]
+    def test_plain_and_fenced_json(self):
+        assert self._extract('{"key": "value"}') == {"key": "value"}
+        assert self._extract('```json\n{"key": "value"}\n```') == {"key": "value"}
+        assert self._extract('```\n{"key": "value"}\n```') == {"key": "value"}
 
-    def test_invalid_json_raises(self):
-        with pytest.raises(json.JSONDecodeError):
-            _parse_json_response("not valid json")
+    def test_a_list_or_invalid_json_raises(self):
+        with pytest.raises(ValueError):
+            self._extract("[1, 2, 3]")
+        with pytest.raises(ValueError):
+            self._extract("not valid json")
 
 
 class TestCallLlm:
@@ -70,3 +66,7 @@ class TestCallLlm:
         check = factory.call_args.kwargs["check"]
         assert check('```json\n{"vocabulary": []}\n```') is True
         assert check("not valid json") is False
+        # The task reads keys of an object: a list or a number is no answer (#86).
+        assert check("[1, 2, 3]") is False
+        assert check('Voici: {"vocabulary": []}') is True
+        assert factory.return_value.generate.call_args.kwargs["json"] is True

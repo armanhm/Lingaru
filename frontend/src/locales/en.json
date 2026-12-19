@@ -929,6 +929,7 @@
     "generated_one": "New article ready.",
     "generated_other": "{{count}} new articles ready.",
     "generateFailed": "No new articles from the sources right now. Try again later.",
+    "generateError": "Something went wrong. Try again later.",
     "readMinutes": "{{count}} min",
     "levelLine": "Level {{level}}",
     "pageTitle": "News",

@@ -929,6 +929,7 @@
     "generated_one": "Nouvel article prêt.",
     "generated_other": "{{count}} nouveaux articles prêts.",
     "generateFailed": "Pas de nouvel article dans les sources pour le moment. Réessaie plus tard.",
+    "generateError": "Un problème est survenu. Réessaie plus tard.",
     "readMinutes": "{{count}} min",
     "levelLine": "Niveau {{level}}",
     "pageTitle": "Actualités",

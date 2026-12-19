@@ -98,3 +98,61 @@ class TestProcessDocumentPipeline(TestCase):
         self.document.refresh_from_db()
         self.assertFalse(self.document.processed)
         self.assertIn("API rate limit", self.document.processing_error)
+
+
+class TestReprocessReplacesChunks(TestCase):
+    """Re-processing a document replaces its chunks instead of appending."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="reprocess", password="testpass123")
+        self.document = Document.objects.create(
+            user=self.user,
+            title="Doc",
+            file=ContentFile(b"Bonjour le monde.", name="r.txt"),
+            file_type="txt",
+        )
+
+    @patch("services.rag.pipeline.GeminiEmbedder")
+    def test_second_run_leaves_one_set_of_chunks(self, mock_embedder_cls):
+        mock_embedder_cls.return_value.embed_batch.return_value = [[0.1] * 768]
+
+        process_document(self.document.id)
+        process_document(self.document.id)
+
+        chunks = DocumentChunk.objects.filter(document=self.document)
+        self.assertEqual(chunks.count(), 1)
+        self.assertEqual([c.chunk_index for c in chunks], [0])
+
+    @patch("services.rag.pipeline.GeminiEmbedder")
+    def test_old_chunks_are_replaced_by_current_model_chunks(self, mock_embedder_cls):
+        mock_embedder_cls.return_value.embed_batch.return_value = [[0.2] * 768]
+        DocumentChunk.objects.create(
+            document=self.document,
+            content="old",
+            chunk_index=0,
+            embedding=[0.9] * 4,
+            embedding_model="models/text-embedding-004",
+        )
+
+        with self.settings(GEMINI_EMBEDDING_MODEL="models/embedder-b"):
+            process_document(self.document.id)
+
+        rows = list(DocumentChunk.objects.filter(document=self.document))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].embedding_model, "models/embedder-b")
+        self.assertEqual(len(rows[0].embedding), 768)
+
+    @patch("services.rag.pipeline.GeminiEmbedder")
+    def test_failed_run_keeps_the_old_chunks(self, mock_embedder_cls):
+        mock_embedder_cls.return_value.embed_batch.side_effect = Exception("quota")
+        old = DocumentChunk.objects.create(
+            document=self.document, content="old", chunk_index=0, embedding=[0.9] * 4
+        )
+
+        with self.assertRaises(Exception):
+            process_document(self.document.id)
+
+        self.assertEqual(
+            list(DocumentChunk.objects.filter(document=self.document).values_list("pk", flat=True)),
+            [old.pk],
+        )

@@ -74,8 +74,8 @@ export default function App({ sky = null }) {
       <ModeProvider>
       <ToastProvider>
       <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Surface sky focus><Login /></Surface>} />
+        <Route path="/register" element={<Surface sky focus><Register /></Surface>} />
         <Route
           path="/"
           element={
@@ -98,12 +98,19 @@ export default function App({ sky = null }) {
           <Route path="ask" element={<Surface sky><AskHub /></Surface>} />
           <Route path="you" element={<Surface sky><YouHub /></Surface>} />
           {/* Declared outside the column, these fill their surface edge to
-             edge. Today's review is an exercise on the sky in focus, the
-             grammar library and topics sit on the sky, the rest on the
-             glass sheet. */}
+             edge. Today's review is an exercise on the sky in focus; the
+             You pages, the grammar library and topics sit on the sky. */}
           <Route path="today/review" element={<Surface sky focus><Review /></Surface>} />
-          <Route path="report" element={<Surface><Report /></Surface>} />
-          <Route path="progress" element={<Surface><Progress /></Surface>} />
+          <Route path="report" element={<Surface sky><Report /></Surface>} />
+          <Route path="progress" element={<Surface sky><Progress /></Surface>} />
+          <Route path="progress/mistakes" element={<Surface sky><MistakeJournal /></Surface>} />
+          <Route path="my-notes" element={<Surface sky><MyNotes /></Surface>} />
+          <Route path="my-notes/public/:id" element={<Surface sky><MyNotesPublic /></Surface>} />
+          {/* The note editor (Settings rows and blocks): the same element at
+             both addresses, so a new note moving to /my-notes/:id keeps the
+             editor mounted (MyNotesEdit.jsx). */}
+          <Route path="my-notes/new" element={<Surface sky><MyNotesEdit key="my-note-editor" /></Surface>} />
+          <Route path="my-notes/:id" element={<Surface sky><MyNotesEdit key="my-note-editor" /></Surface>} />
           <Route path="grammar/library" element={<Surface sky><GrammarLibrary /></Surface>} />
           <Route path="grammar/topics/:slug" element={<Surface sky><GrammarTopic /></Surface>} />
           {/* The pattern pilots sit on the sky, outside the column: the news
@@ -150,11 +157,6 @@ export default function App({ sky = null }) {
           {/* The rest keep the padded column inside the sheet: one plain
              Surface for the group. */}
           <Route element={<Surface><ColumnPage /></Surface>}>
-            <Route path="progress/mistakes" element={<MistakeJournal />} />
-            <Route path="my-notes" element={<MyNotes />} />
-            <Route path="my-notes/new" element={<MyNotesEdit key="my-note-editor" />} />
-            <Route path="my-notes/public/:id" element={<MyNotesPublic />} />
-            <Route path="my-notes/:id" element={<MyNotesEdit key="my-note-editor" />} />
             <Route path="mini-games" element={<MiniGames />} />
             <Route path="mini-games/word-scramble" element={<WordScramble />} />
             <Route path="mini-games/match-pairs" element={<MatchPairs />} />
@@ -167,7 +169,7 @@ export default function App({ sky = null }) {
             <Route path="exam-prep/:section/:sessionId" element={<ExamExercise />} />
           </Route>
         </Route>
-        <Route path="*" element={<NotFound />} />
+        <Route path="*" element={<Surface sky><NotFound /></Surface>} />
       </Routes>
       </ToastProvider>
       </ModeProvider>

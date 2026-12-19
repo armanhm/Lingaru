@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
+import { shellRoute } from "../../test/routeTable";
 
 const authValue = { user: { username: "ada", target_language: "fr", tcf_target_nclc: 7 } };
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
@@ -283,6 +284,31 @@ describe("Report", () => {
     renderReport();
     expect(await screen.findByText("objectif NCLC 7 (B2), examen dans 19 semaines")).toBeInTheDocument();
     expect(screen.getByText("Cette semaine 12 %, en baisse par rapport à 31 %.")).toBeInTheDocument();
+  });
+
+  it("declares the sky at its route", () => {
+    expect(shellRoute("report")).toEqual({ element: "<Surface sky><Report /></Surface>", inGroup: false });
+  });
+
+  it("the four section tiles share a height", async () => {
+    renderReport();
+    const listening = await screen.findByRole("listitem", { name: "Listening" });
+    const list = listening.closest("ul");
+    // Side by side (from sm) the tiles share a height; stacked on a phone each keeps its own.
+    expect(list).toHaveClass("sm:auto-rows-fr", "sm:grid-cols-2");
+    expect(list).not.toHaveClass("auto-rows-fr");
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(4);
+    for (const item of items) expect(item).toHaveClass("h-full", "glass");
+  });
+
+  it("while loading: the title and one status line", async () => {
+    getReport.mockReturnValue(new Promise(() => {}));
+    renderReport();
+    expect(screen.getByRole("heading", { level: 1, name: "Ton rapport TCF" })).toBeInTheDocument();
+    const status = screen.getAllByRole("status");
+    expect(status).toHaveLength(1);
+    expect(status[0]).toHaveTextContent("Loading your report…");
   });
 
   it("sends an English learner to Today", async () => {

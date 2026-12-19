@@ -97,13 +97,14 @@ describe("Dictation", () => {
     const field = await start(user);
     await user.type(field, "  Le chat dort.  {Enter}");
     expect(checkDictation).toHaveBeenCalledWith(3, "Le chat dort.");
-    expect(await screen.findByText(en.exercise.feedback.wrong)).toBeInTheDocument();
+    // A busy CI runner can take over a second to settle the result: allow 3 s.
+    expect(await screen.findByText(en.exercise.feedback.wrong, {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText("Le chat dor.").closest("del")).not.toBeNull();
     expect(screen.getByText("Le chat dort.").closest("ins")).not.toBeNull();
     expect(screen.getByText("82%")).toBeInTheDocument();
     expect(screen.getByText(en.practice.dictation.accuracy, { exact: false })).toBeInTheDocument();
-    expect(await screen.findByText(i18n.t("practice.dictation.xpSession", { xp: 5 }))).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("region")).toHaveFocus());
+    expect(await screen.findByText(i18n.t("practice.dictation.xpSession", { xp: 5 }), {}, { timeout: 3000 })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("region")).toHaveFocus(), { timeout: 3000 });
   });
 
   it("Next sentence starts a new clip", async () => {

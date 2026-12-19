@@ -41,8 +41,19 @@ describe("Mark", () => {
     expect(screen.getByText("TB").getAttribute("font-size")).toBe("25");
     rerender(<Mark word="7 j." name="n" detail="d" earned />);
     expect(screen.getByText("7 j.").getAttribute("font-size")).toBe("17");
+    rerender(<Mark word="Oral" name="n" detail="d" earned />);
+    expect(screen.getByText("Oral").getAttribute("font-size")).toBe("17");
+    // Five wide characters step down again, to stay inside the loop.
     rerender(<Mark word="20/20" name="n" detail="d" earned />);
-    expect(screen.getByText("20/20").getAttribute("font-size")).toBe("17");
+    expect(screen.getByText("20/20").getAttribute("font-size")).toBe("13");
+  });
+
+  it("keeps the two streak marks one size: spaces and full stops are not wide", () => {
+    const { rerender } = render(<Mark word="7 j." name="n" detail="d" earned />);
+    expect(screen.getByText("7 j.").getAttribute("font-size")).toBe("17");
+    rerender(<Mark word="30 j." name="n" detail="d" earned />);
+    expect(screen.getByText("30 j.").getAttribute("font-size")).toBe("17");
+    expect(screen.getByText("30 j.").getAttribute("y")).toBe("38");
   });
 
   it("is 128 px tall, with a 62 px drawing (54 px below md)", () => {

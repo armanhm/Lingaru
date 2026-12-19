@@ -32,7 +32,8 @@
     "askAssistantInstead": "Pour l'instant, demande à l'assistant.",
     "backToPractice": "Retour à l'entraînement",
     "backToToday": "Retour à Aujourd'hui",
-    "notFound": "Oups, cette page n'existe pas."
+    "notFound": "Oups, cette page n'existe pas.",
+    "notFoundTitle": "Page introuvable"
   },
 
   "reading": {
@@ -734,6 +735,8 @@
 
   "auth": {
     "tagline": "Ton cahier de langues.",
+    "signInTitle": "Connexion",
+    "registerTitle": "Commencer un cahier",
     "signInPageTitle": "Connexion · Lingaru",
     "registerPageTitle": "Commencer un cahier · Lingaru",
     "username": "Nom d'utilisateur",
@@ -972,8 +975,8 @@
     "noTarget": "Ton rapport a besoin d'un objectif TCF.",
     "noTargetLink": "Choisis un objectif TCF dans les Paramètres",
     "target": "objectif NCLC {{nclc}} ({{band}})",
-    "examIn_one": "examen dans {{count}} semaine",
-    "examIn_other": "examen dans {{count}} semaines",
+    "examIn_one": "examen dans {{count}} semaine",
+    "examIn_other": "examen dans {{count}} semaines",
     "examThisWeek": "examen cette semaine",
     "examPassed": "date de l'examen passée.",
     "examPassedLink": "Modifie-la dans les Paramètres.",
@@ -1024,13 +1027,13 @@
       "title": "Les erreurs qui reviennent",
       "window": "Les 8 dernières semaines, sur les points que tu avais corrigés",
       "byWeek": "Les erreurs qui reviennent, par semaine",
-      "week": "Semaine du {{date}} : {{rate}} %",
+      "week": "Semaine du {{date}} : {{rate}} %",
       "weekEmpty": "Semaine du {{date}} : pas assez de réponses",
       "thisWeek": "Cette semaine",
       "latestWeek": "Dernière semaine",
-      "down": "{{when}} {{rate}} %, en baisse par rapport à {{first}} %.",
-      "up": "{{when}} {{rate}} %, en hausse par rapport à {{first}} %.",
-      "same": "{{when}} {{rate}} %, comme {{first}} %.",
+      "down": "{{when}} {{rate}} %, en baisse par rapport à {{first}} %.",
+      "up": "{{when}} {{rate}} %, en hausse par rapport à {{first}} %.",
+      "same": "{{when}} {{rate}} %, comme {{first}} %.",
       "notEnough": "Pas encore assez de réponses pour voir une tendance."
     },
     "points": {
@@ -1041,6 +1044,33 @@
     }
   },
 
+  "mistakeJournal": {
+    "title": "Journal des erreurs",
+    "line": "Toutes tes erreurs : revois-les et elles ne reviendront plus.",
+    "loading": "Chargement de tes erreurs…",
+    "error": "Impossible de charger tes erreurs.",
+    "markError": "On n'a pas pu les marquer comme revues.",
+    "empty": "Aucune erreur trouvée.",
+    "emptyFiltered": "Aucune erreur ne correspond à ces filtres.",
+    "typeFilter": "Type d'erreur",
+    "allTypes": "Tous les types",
+    "type": {
+      "gender": "Genre",
+      "conjugation": "Conjugaison",
+      "preposition": "Préposition",
+      "spelling": "Orthographe",
+      "other": "Autre"
+    },
+    "reviewedFilter": "Revues ou non",
+    "all": "Toutes",
+    "notReviewed": "À revoir",
+    "reviewed": "Déjà revues",
+    "reviewedChip": "Déjà revue",
+    "markReviewed_one": "Marquer {{count}} erreur comme revue",
+    "markReviewed_other": "Marquer {{count}} erreurs comme revues",
+    "list": "Erreurs",
+    "select": "Sélectionner : {{wrong}}, corrigé en {{right}}"
+  },
   "mistakesByPoint": {
     "title": "Par sujet",
     "window": "30 derniers jours",
@@ -1342,10 +1372,21 @@
 
   "myNotes": {
     "pageTitle": "Mes notes",
-    "pageSubtitle": "Votre espace de pratique privé : grammaire, dialogues, vocabulaire, tout ce que vous étudiez.",
-    "newSession": "+ Nouvelle session",
+    "pageSubtitle": "Ton espace de pratique privé : grammaire, dialogues, vocabulaire, tout ce que tu étudies.",
+    "newSession": "Nouvelle note",
     "searchPlaceholder": "Chercher dans tes notes…",
-    "toolbar": { "quote": "Citation", "link": "Lien" },
+    "toolbar": {
+      "quote": "Citation",
+      "link": "Lien",
+      "bold": "Gras",
+      "italic": "Italique",
+      "strike": "Barré",
+      "h1": "Titre 1",
+      "h2": "Titre 2",
+      "h3": "Titre 3",
+      "bullets": "Liste à puces",
+      "numbered": "Liste numérotée"
+    },
     "favoriteBadge": "Favori",
     "favoritesOnly": "Favoris",
     "languageAll": "Toutes",
@@ -1359,29 +1400,63 @@
       "reading": "Lecture",
       "freeform": "Libre"
     },
-    "emptyTitle": "Lancez votre première session",
-    "emptySubtitle": "Notez ce que vous étudiez : grammaire, dialogues, vocabulaire, tout.",
-    "untitled": "Session sans titre",
+    "emptyTitle": "Écris ta première note",
+    "emptySubtitle": "Note ce que tu étudies : grammaire, dialogues, vocabulaire, tout.",
+    "untitled": "Note sans titre",
     "addTag": "Ajouter un tag…",
     "delete": "Supprimer",
-    "deleteConfirm": "Supprimer cette session ?",
+    "deleteConfirm": "Supprimer cette note ?",
     "cancel": "Annuler",
     "save": "Enregistrer",
     "saved": "Enregistré",
     "saving": "Enregistrement…",
     "savedRelative": "Enregistré · {{time}}",
     "publicToggle": "Partager avec tous",
-    "publicHint": "Tout utilisateur ayant le lien peut consulter votre session (lecture seule).",
+    "publicHint": "Toute personne qui a le lien peut lire ta note, sans la modifier.",
     "copyShareLink": "Copier le lien",
     "copied": "Copié !",
-    "loadError": "Impossible de charger cette session.",
+    "loadError": "Impossible de charger cette note.",
     "sharedBadge": "Partagé",
-    "bodyPlaceholder": "Écrivez votre session ici. Markdown pris en charge, essayez # titres, **gras**, tableaux, blocs de code…",
+    "loading": "Chargement de tes notes…",
+    "listError": "Impossible de charger tes notes.",
+    "emptyFiltered": "Aucune note ne correspond à ces filtres.",
+    "languageLabel": "Langue",
+    "kindLabel": "Type de note",
+    "tagsLabel": "Tags",
+    "listLabel": "Notes",
+    "favoritesLabel": "Notes favorites",
+    "edit": {
+      "newTitle": "Nouvelle note",
+      "title": "Modifier la note",
+      "loading": "Chargement de la note…",
+      "saveError": "Pas enregistré. Réessaie avec Enregistrer.",
+      "details": "Détails",
+      "titleLabel": "Titre",
+      "favorite": "Favori",
+      "body": "Note",
+      "bodyLabel": "La note, en Markdown",
+      "viewLabel": "Éditeur ou aperçu",
+      "removeTag": "Retirer {{tag}}",
+      "deleteTitle": "Supprimer cette note",
+      "deleteHint": "C'est définitif.",
+      "deleted": "Note supprimée.",
+      "deleteError": "Impossible de supprimer cette note. Réessaie.",
+      "copyError": "Impossible de copier le lien. Réessaie."
+    },
+    "public": {
+      "loading": "Chargement de la note…",
+      "missing": "Cette note n'est pas partagée, ou elle n'existe plus.",
+      "backToList": "Retour à Mes notes",
+      "sharedBy": "Partagée par {{name}}",
+      "tagsLabel": "Tags",
+      "signUp": "Garde tes propres notes comme celle-ci : inscris-toi sur Lingaru"
+    },
+    "bodyPlaceholder": "Écris ta note ici. Markdown pris en charge : essaie # titres, **gras**, tableaux, blocs de code…",
     "preview": "Aperçu",
     "editor": "Éditeur",
     "ai": {
       "aiButton": "IA",
-      "aiActionRequiresSave": "Enregistrez la session avant d'utiliser l'IA",
+      "aiActionRequiresSave": "Enregistre la note d'abord pour utiliser l'IA",
       "categoryTransform": "Transformer",
       "categoryGenerate": "Générer",
       "suggestedTagsLabel": "Tags suggérés",
@@ -1409,7 +1484,7 @@
       "practiceQuestionsDescription": "3 questions avec réponses",
       "suggestTagsDescription": "Suggère 3 à 5 tags du contenu",
       "errors": {
-        "aiFailed": "Échec de la requête IA. Réessayez."
+        "aiFailed": "Échec de la requête IA. Réessaie."
       }
     }
   },
@@ -1474,15 +1549,11 @@
     "label": {
       "level": "Niveau",
       "experience": "Expérience",
-      "experienceShort": "XP",
       "streak": "Jours de suite",
-      "streakShort": "Série",
       "xpToNext": "{{xp}} XP avant {{level}}",
       "xp": "{{xp}} XP",
       "thisWeek": "{{xp}} cette semaine",
-      "longest": "Ton record : {{days}}",
-      "days_one": "{{days}} jour",
-      "days_other": "{{days}} jours"
+      "longest": "Ton record : {{days}}"
     },
     "marks": {
       "title": "Appréciations",
@@ -1860,6 +1931,13 @@
       "pattern-library": "Bibliothèque, grammaire",
       "pattern-chat": "Discussion, l'assistant",
       "pattern-settings": "Paramètres, profil",
+      "you-report": "Toi, le rapport TCF",
+      "you-mistakes": "Toi, le journal des erreurs",
+      "you-my-notes": "Toi, mes notes",
+      "you-public-note": "Toi, une note partagée",
+      "you-note-editor": "Toi, l'éditeur de note",
+      "you-login": "Toi, connexion",
+      "you-not-found": "Toi, une page introuvable",
       "read-lesson": "Lire, une leçon",
       "read-news": "Lire, les actualités",
       "read-topic": "Lire, un sujet",

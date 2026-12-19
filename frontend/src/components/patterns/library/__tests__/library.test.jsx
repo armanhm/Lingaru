@@ -425,4 +425,13 @@ describe("ContinueCard and StatCard", () => {
     expect(within(first).queryByRole("link")).toBeNull();
     expect(within(second).getByRole("link", { name: "Review them" })).toHaveAttribute("href", "/practice/srs");
   });
+
+  it("StatCard shows an optional detail under its value", () => {
+    wrap(<StatCard label="Days in a row" value="4" detail="Your longest: 9" />);
+    const [value, detail] = screen.getAllByRole("definition");
+    expect(value).toHaveTextContent("4");
+    expect(detail).toHaveTextContent("Your longest: 9");
+    expect(detail).toHaveClass("text-small", "text-fg-2");
+    expect(value.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

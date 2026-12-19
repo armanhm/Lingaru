@@ -3,6 +3,7 @@ import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
+import { publicRoute } from "../../test/routeTable";
 
 const auth = vi.hoisted(() => ({ login: vi.fn() }));
 const nav = vi.hoisted(() => ({ navigate: vi.fn() }));
@@ -32,7 +33,18 @@ afterEach(async () => {
   await act(() => i18n.changeLanguage("en"));
 });
 
-describe("Login, the cover", () => {
+describe("Login, one glass panel on the sky in focus", () => {
+  it("declares the sky in focus at its route, outside the shell", () => {
+    expect(publicRoute("/login")).toEqual({ element: "<Surface sky focus><Login /></Surface>" });
+  });
+
+  it("is one glass panel headed 'Sign in', with no canvas fill", () => {
+    const { container } = renderLogin();
+    expect(container.querySelectorAll("[data-settings-group]")).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Sign in" })).toBeInTheDocument();
+    expect(container.querySelector(".bg-canvas, [class*='md:bg-canvas']")).toBeNull();
+  });
+
   it("has the wordmark as its one h1, the tagline and no emoji", () => {
     const { container } = renderLogin();
     const h1s = screen.getAllByRole("heading", { level: 1 });
@@ -72,7 +84,7 @@ describe("Login, the cover", () => {
     const alerts = await screen.findAllByRole("alert");
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toHaveTextContent("Account pending approval.");
-    expect(alerts[0].closest("[data-cover-label]")).not.toBeNull();
+    expect(alerts[0].closest("[data-settings-group]")).not.toBeNull();
     expect(container.querySelector(".animate-shake")).toBeNull();
     expect(screen.getByLabelText("Password")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByLabelText("Password")).toHaveAccessibleDescription("Account pending approval.");

@@ -1,157 +1,193 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getMistakes, markMistakesReviewed } from "../api/progress";
-import { staggerDelay } from "../hooks/useAnimations";
-import { PageHeader } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
+import { useRetryFocus } from "../hooks/useRetryFocus";
+import { Button, Checkbox, FilterChips } from "../components/ui";
+import { PageState } from "../components/patterns";
+import { Correction } from "../components/patterns/chat";
+import { LIBRARY_PAGE, LibraryHeader } from "../components/patterns/library";
 import MistakesByPoint from "../components/core/MistakesByPoint";
-import { CheckIcon } from "../components/icons";
 
-const TYPE_LABELS = {
-  gender: "Gender",
-  conjugation: "Conjugation",
-  preposition: "Preposition",
-  spelling: "Spelling",
-  other: "Other",
-};
+/*
+ * The mistake journal, at /progress/mistakes: a library page on the sky.
+ * The header's chips filter by type; under it, for a learner of French, the
+ * mistakes grouped by what they are about; then the reviewed chips with the
+ * "Mark N as reviewed" button once some are chosen, and the list. Each
+ * mistake is a glass row: its checkbox, the question when there is one, the
+ * wrong answer struck through with the right one beside it, and quiet chips
+ * for its type and for "Reviewed". An entry from anywhere (an exercise, a
+ * chat correction) is drawn the same way: no question is simply no line,
+ * and a type this page does not know reads "Other". The filters live in
+ * the page's state; an empty filter is not sent.
+ */
 
-const TYPE_BADGE = {
-  gender: "badge-info",
-  conjugation: "badge-primary",
-  preposition: "badge-warn",
-  spelling: "badge-danger",
-  other: "badge bg-surface-100 dark:bg-surface-700 text-surface-600 dark:text-surface-400",
-};
+const TYPES = ["gender", "conjugation", "preposition", "spelling", "other"];
+
+const CHIP = "rounded-full border border-line px-2.5 py-0.5 text-small text-fg-2";
 
 export default function MistakeJournal() {
+  const { t } = useTranslation();
   const { user } = useAuth();
-  const [mistakes, setMistakes] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState({ type: "", reviewed: "" });
-  const [selected, setSelected] = useState(new Set());
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState({ status: "loading", mistakes: [] });
+  const [selected, setSelected] = useState(() => new Set());
+  const [marking, setMarking] = useState(false);
+  const [markFailed, setMarkFailed] = useState(false);
+  const titleRef = useRef(null);
+  const messageRef = useRef(null);
 
-  const fetchMistakes = (params = {}) => {
-    setLoading(true);
-    const query = {};
-    if (params.type || filter.type) query.type = params.type || filter.type;
-    if ((params.reviewed ?? filter.reviewed) !== "")
-      query.reviewed = params.reviewed ?? filter.reviewed;
-
-    getMistakes(query)
-      .then((res) => setMistakes(res.data.results || []))
-      .finally(() => setLoading(false));
-  };
-
+  // Each filter change, Retry and reload after marking asks again; a reply
+  // that arrives after a newer request is dropped.
   useEffect(() => {
-    fetchMistakes();
+    let live = true;
+    const query = {};
+    if (filter.type) query.type = filter.type;
+    if (filter.reviewed !== "") query.reviewed = filter.reviewed;
+    getMistakes(query)
+      .then((res) => {
+        if (live) setState({ status: "ready", mistakes: res.data.results || [] });
+      })
+      .catch(() => {
+        if (live) setState({ status: "error", mistakes: [] });
+      });
+    return () => {
+      live = false;
+    };
+  }, [filter, attempt]);
+
+  const markRetry = useRetryFocus({
+    failed: state.status === "error",
+    ready: state.status === "ready",
+    titleRef,
+    messageRef,
+  });
+
+  const reload = useCallback(() => {
+    setState({ status: "loading", mistakes: [] });
+    setAttempt((a) => a + 1);
   }, []);
 
-  const handleFilterChange = (key, value) => {
-    const newFilter = { ...filter, [key]: value };
-    setFilter(newFilter);
-    fetchMistakes(newFilter);
+  const retry = useCallback(() => {
+    markRetry();
+    reload();
+  }, [markRetry, reload]);
+
+  const changeFilter = (key, value) => {
+    if (filter[key] === value) return;
+    setState({ status: "loading", mistakes: [] });
+    setFilter((f) => ({ ...f, [key]: value }));
   };
 
   const toggleSelect = (id) => {
     setSelected((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
 
-  const handleMarkReviewed = async () => {
-    if (selected.size === 0) return;
-    await markMistakesReviewed([...selected]);
-    setSelected(new Set());
-    fetchMistakes();
+  const markReviewed = async () => {
+    if (selected.size === 0 || marking) return;
+    setMarking(true);
+    setMarkFailed(false);
+    try {
+      await markMistakesReviewed([...selected]);
+      setSelected(new Set());
+      reload();
+    } catch {
+      setMarkFailed(true);
+    } finally {
+      setMarking(false);
+    }
   };
 
-  return (
-    <div className="max-w-3xl mx-auto">
-      <PageHeader
-        eyebrow="Learn from slip-ups"
-        title="Mistake journal"
-        subtitle="Every mistake you've made, review them and they stop coming back."
-        gradient
-      />
+  const typeLabel = (type) => t(`mistakeJournal.type.${TYPES.includes(type) ? type : "other"}`);
+  const filtered = filter.type !== "" || filter.reviewed !== "";
 
-      {user?.target_language === "fr" && <MistakesByPoint />}
-
-      <div className="flex flex-wrap gap-3 mb-6">
-        <select
-          value={filter.type}
-          onChange={(e) => handleFilterChange("type", e.target.value)}
-          className="input w-auto"
-        >
-          <option value="">All types</option>
-          {Object.entries(TYPE_LABELS).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
-          ))}
-        </select>
-
-        <select
-          value={filter.reviewed}
-          onChange={(e) => handleFilterChange("reviewed", e.target.value)}
-          className="input w-auto"
-        >
-          <option value="">All</option>
-          <option value="false">Not reviewed</option>
-          <option value="true">Reviewed</option>
-        </select>
-
-        {selected.size > 0 && (
-          <button onClick={handleMarkReviewed} className="btn-primary btn-sm">
-            Mark {selected.size} as reviewed
-          </button>
-        )}
-      </div>
-
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600" />
-        </div>
-      ) : mistakes.length === 0 ? (
-        <div className="text-center py-16 animate-fade-in-up">
-          <CheckIcon size={40} className="mx-auto mb-3 text-ok" />
-          <p className="text-lg font-medium text-surface-600 dark:text-surface-400 mb-1">No mistakes found</p>
-          <p className="text-sm text-surface-400 dark:text-surface-500">Keep practicing, you're doing great!</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {mistakes.map((m, i) => (
-            <div
-              key={m.id}
-              className={`card p-4 flex items-start gap-3 animate-fade-in-up ${
-                m.reviewed ? "opacity-50" : ""
-              }`}
-              style={staggerDelay(i, 30)}
-            >
-              <input
-                type="checkbox"
+  let body;
+  if (state.status === "error") {
+    body = <PageState kind="error" message={t("mistakeJournal.error")} onRetry={retry} messageRef={messageRef} />;
+  } else if (state.status === "loading") {
+    body = <PageState kind="loading" message={t("mistakeJournal.loading")} />;
+  } else if (state.mistakes.length === 0) {
+    body = (
+      <PageState kind="empty" message={filtered ? t("mistakeJournal.emptyFiltered") : t("mistakeJournal.empty")} />
+    );
+  } else {
+    body = (
+      <ul role="list" aria-label={t("mistakeJournal.list")} className="m-0 flex list-none flex-col gap-3 p-0">
+        {state.mistakes.map((m) => (
+          <li key={m.id} className="glass flex min-w-0 items-start gap-3 rounded-lg p-4">
+            {/* The 44 px box pulls back so the tick lines up with the text. */}
+            <div className="-my-2.5 -ml-2.5 shrink-0">
+              <Checkbox
                 checked={selected.has(m.id)}
                 onChange={() => toggleSelect(m.id)}
-                className="mt-1 h-4 w-4 text-primary-600 rounded-sm border-surface-300 dark:border-surface-600 focus:ring-primary-500"
+                aria-label={t("mistakeJournal.select", { wrong: m.user_answer, right: m.correct_answer })}
               />
-              <div className="flex-1 min-w-0">
-                {m.question_prompt && (
-                  <p className="text-sm text-surface-500 dark:text-surface-400 mb-1.5">{m.question_prompt}</p>
-                )}
-                <p className="text-sm">
-                  <span className="text-danger-600 dark:text-danger-400 font-medium">Your answer: </span>
-                  <span className="text-danger-500 line-through">{m.user_answer}</span>
-                </p>
-                <p className="text-sm mt-0.5">
-                  <span className="text-success-600 dark:text-success-400 font-medium">Correct: </span>
-                  <span className="text-success-700 dark:text-success-300 font-semibold">{m.correct_answer}</span>
-                </p>
-              </div>
-              <span className={TYPE_BADGE[m.mistake_type] || TYPE_BADGE.other}>
-                {TYPE_LABELS[m.mistake_type] || m.mistake_type}
-              </span>
             </div>
-          ))}
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              {m.question_prompt && <p className="m-0 mb-2 text-small text-fg-2">{m.question_prompt}</p>}
+              <Correction wrong={m.user_answer} right={m.correct_answer} />
+              <div className="mt-2 flex flex-wrap gap-2">
+                <span className={CHIP}>{typeLabel(m.mistake_type)}</span>
+                {m.reviewed && <span className={CHIP}>{t("mistakeJournal.reviewedChip")}</span>}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <div className={LIBRARY_PAGE}>
+      <LibraryHeader
+        eyebrow={t("shell.places.you")}
+        title={t("mistakeJournal.title")}
+        line={t("mistakeJournal.line")}
+        titleRef={titleRef}
+        filters={{
+          label: t("mistakeJournal.typeFilter"),
+          options: [
+            { value: "", label: t("mistakeJournal.allTypes") },
+            ...TYPES.map((type) => ({ value: type, label: typeLabel(type) })),
+          ],
+          value: filter.type,
+          onChange: (value) => changeFilter("type", value),
+        }}
+      />
+      <div className="flex flex-col gap-6">
+        {user?.target_language === "fr" && <MistakesByPoint />}
+        <div className="flex flex-wrap items-center gap-3">
+          <FilterChips
+            label={t("mistakeJournal.reviewedFilter")}
+            options={[
+              { key: "", label: t("mistakeJournal.all") },
+              { key: "false", label: t("mistakeJournal.notReviewed") },
+              { key: "true", label: t("mistakeJournal.reviewed") },
+            ]}
+            value={filter.reviewed}
+            onChange={(value) => changeFilter("reviewed", value)}
+            surface="sky"
+          />
+          {selected.size > 0 && (
+            <Button onClick={markReviewed} disabled={marking}>
+              {t("mistakeJournal.markReviewed", { count: selected.size })}
+            </Button>
+          )}
+          {/* On glass: err is gated on glass, not on the bare sky. */}
+          {markFailed && (
+            <p role="alert" className="glass m-0 rounded-lg px-3 py-2 text-small text-err">
+              {t("mistakeJournal.markError")}
+            </p>
+          )}
         </div>
-      )}
+        {body}
+      </div>
     </div>
   );
 }

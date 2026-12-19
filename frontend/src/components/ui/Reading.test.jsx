@@ -57,6 +57,25 @@ describe("ReadingMarkdown", () => {
     expect(container.querySelectorAll("th")).toHaveLength(2);
     expect(container.innerHTML).not.toMatch(/odd:|even:|striped/);
   });
+
+  it("keeps markdown headings at their level by default", () => {
+    const { container } = render(<ReadingMarkdown>{"# Un\n\n## Deux"}</ReadingMarkdown>);
+    expect(container.querySelector("h1")).toHaveTextContent("Un");
+    expect(container.querySelector("h2")).toHaveTextContent("Deux");
+  });
+
+  it("demoteHeadings moves each heading one level down, h6 staying h6, each visibly set", () => {
+    const md = "# Un\n\n## Deux\n\n###### Six";
+    const { container } = render(<ReadingMarkdown demoteHeadings>{md}</ReadingMarkdown>);
+    expect(container.querySelector("h1")).toBeNull();
+    expect(container.querySelector("h2")).toHaveTextContent("Un");
+    expect(container.querySelector("h3")).toHaveTextContent("Deux");
+    expect([...container.querySelectorAll("h6")].map((h) => h.textContent)).toEqual(["Six"]);
+    for (const h of container.querySelectorAll("h2, h3, h6")) {
+      expect(h.className).toMatch(/font-semibold/);
+      expect(h.className).toMatch(/text-fg/);
+    }
+  });
 });
 
 describe("AudioPlayButton", () => {

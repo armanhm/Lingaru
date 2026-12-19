@@ -6,18 +6,22 @@ import { useAuth } from "../contexts/AuthContext";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import CameBackChart from "../components/core/report/CameBackChart";
 import SectionTile from "../components/core/report/SectionTile";
-import { Button, Sheet, SheetBlock, SheetGap, SheetHeading, SheetTitle, SHEET_FOCUS, Skeleton, cx } from "../components/ui";
+import { Button, cx } from "../components/ui";
+import { PageState } from "../components/patterns";
+import { LIBRARY_PAGE, LIBRARY_SKY_LINK, LibraryHeader } from "../components/patterns/library";
+import { YouPanel } from "../components/you/YouPanel";
+import { YOU_PANEL } from "../components/you/styles";
 
 /*
- * The TCF report, at /report (spec 4.3, layout B): the title with the target
- * and the weeks to the exam, the overall line, four section tiles (two by
- * two from sm, one column below), the weekly "mistakes that came back" and
- * the strongest and weakest points. Everything comes from
- * GET /core/report/; a learner of French without a target gets a line
+ * The TCF report, at /report (spec 4.3, layout B), a library page on the
+ * sky: the title with the target and the weeks to the exam as its line, the
+ * overall line in a glass panel, four section tiles (two by two from sm,
+ * one height per row there; one column below, each its natural height),
+ * the weekly "mistakes that came back" and the strongest and weakest
+ * points, each a glass panel. Everything comes
+ * from GET /core/report/; a learner of French without a target gets a line
  * pointing to Settings. Learners of English go to Today.
  */
-
-const LINK = cx("sheet-hit text-accent-strong underline", SHEET_FOCUS);
 
 const OVERALL_TONE = { behind: "text-warn", not_enough: "text-fg-3", on_track: "text-ok" };
 const OVERALL_KEY = { behind: "behind", not_enough: "notEnough", on_track: "onTrack" };
@@ -25,10 +29,10 @@ const OVERALL_KEY = { behind: "behind", not_enough: "notEnough", on_track: "onTr
 export default function Report() {
   const { user } = useAuth();
   if ((user?.target_language || "fr") === "en") return <Navigate to="/today" replace />;
-  return <ReportSheet />;
+  return <ReportPage />;
 }
 
-function ReportSheet() {
+function ReportPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [report, setReport] = useState(null);
@@ -65,71 +69,54 @@ function ReportSheet() {
     setAttempt((a) => a + 1);
   }, [markRetry]);
 
+  let body;
   if (failed) {
-    return (
-      <Sheet>
-        <SheetBlock className="mt-4">
-          <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-fg focus:outline-hidden">
-            {t("report.error")}
-          </p>
-          <Button variant="secondary" onClick={retry}>
-            {t("common.retry")}
+    body = <PageState kind="error" message={t("report.error")} onRetry={retry} messageRef={messageRef} />;
+  } else if (noTarget) {
+    body = (
+      <PageState
+        kind="empty"
+        message={t("report.noTarget")}
+        action={
+          <Button asChild variant="secondary">
+            <Link to="/settings/profile">{t("report.noTargetLink")}</Link>
           </Button>
-        </SheetBlock>
-      </Sheet>
+        }
+      />
     );
-  }
+  } else if (!report) {
+    body = <PageState kind="loading" message={t("report.loading")} />;
+  } else {
+    body = (
+      <div className="space-y-6">
+        <Overall report={report} />
 
-  if (noTarget) {
-    return (
-      <Sheet>
-        <SheetTitle ref={titleRef}>{t("report.title")}</SheetTitle>
-        <p className="m-0 mb-2 text-body text-fg">{t("report.noTarget")}</p>
-        <Link to="/settings/profile" className={cx(LINK, "text-body")}>
-          {t("report.noTargetLink")}
-        </Link>
-      </Sheet>
-    );
-  }
+        <section>
+          <h2 className="sr-only">{t("report.bySection")}</h2>
+          <ul role="list" className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:auto-rows-fr sm:grid-cols-2">
+            {report.sections.map((section) => (
+              <SectionTile key={section.skill} section={section} />
+            ))}
+          </ul>
+        </section>
 
-  if (!report) {
-    return (
-      <Sheet>
-        <div role="status" aria-live="polite">
-          <span className="sr-only">{t("report.loading")}</span>
-          <div aria-hidden="true">
-            <Skeleton className="mb-5 h-10 w-1/2 rounded-sm" />
-            <Skeleton className="mb-6 h-4 w-2/3 rounded-sm" />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {[0, 1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-36 w-full rounded-[6px]" />
-              ))}
-            </div>
-          </div>
-        </div>
-      </Sheet>
+        <CameBackChart weeks={report.came_back.weeks} enough={report.came_back.enough} />
+
+        <Points points={report.points} />
+      </div>
     );
   }
 
   return (
-    <Sheet>
-      <SheetTitle ref={titleRef}>{t("report.title")}</SheetTitle>
-      <Heading report={report} />
-      <Overall report={report} />
-
-      <h2 className="sr-only">{t("report.bySection")}</h2>
-      <ul role="list" className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:auto-rows-fr sm:grid-cols-2">
-        {report.sections.map((section) => (
-          <SectionTile key={section.skill} section={section} />
-        ))}
-      </ul>
-
-      <SheetGap />
-      <CameBackChart weeks={report.came_back.weeks} enough={report.came_back.enough} />
-
-      <SheetGap />
-      <Points points={report.points} />
-    </Sheet>
+    <div className={LIBRARY_PAGE}>
+      <LibraryHeader
+        eyebrow={t("shell.places.you")}
+        title={t("report.title")}
+        titleRef={titleRef}
+        line={report ? <Heading report={report} /> : ""}
+      />
+      {body}
+    </div>
   );
 }
 
@@ -142,17 +129,17 @@ function Heading({ report }) {
   else if (left && left.weeks === 0) parts.push(t("report.examThisWeek"));
   else if (left) parts.push(t("report.examIn", { count: left.weeks }));
   return (
-    <p className="-mt-3 mb-5 font-editorial text-[17px] italic text-pen md:-mt-5">
+    <>
       {parts.join(", ")}
       {left?.passed && (
         <>
           {" "}
-          <Link to="/settings/profile" className={cx(LINK, "not-italic font-sans text-small")}>
+          <Link to="/settings/profile" className={LIBRARY_SKY_LINK}>
             {t("report.examPassedLink")}
           </Link>
         </>
       )}
-    </p>
+    </>
   );
 }
 
@@ -165,7 +152,7 @@ function Overall({ report }) {
     overall.sections.map((s) => t(`report.sectionInLine.${s}`)),
   );
   return (
-    <div className="mb-5">
+    <div className={YOU_PANEL}>
       <p className={cx("m-0 text-body font-medium", OVERALL_TONE[overall.status] || "text-fg")}>
         {t(`report.overall.${OVERALL_KEY[overall.status] || "onTrack"}`, { sections })}
       </p>
@@ -185,8 +172,7 @@ function Points({ points }) {
     ...points.weakest.map((p) => ({ ...p, kind: "weak" })),
   ];
   return (
-    <section>
-      <SheetHeading>{t("report.points.title")}</SheetHeading>
+    <YouPanel title={t("report.points.title")}>
       {!points.enough || rows.length === 0 ? (
         <p className="m-0 text-small text-fg-2">{t("report.points.notEnough")}</p>
       ) : (
@@ -203,6 +189,6 @@ function Points({ points }) {
           ))}
         </ul>
       )}
-    </section>
+    </YouPanel>
   );
 }

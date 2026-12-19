@@ -3,6 +3,7 @@ import { render, screen, within, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
+import { shellRoute } from "../../test/routeTable";
 
 const api = vi.hoisted(() => ({
   getStats: vi.fn(),
@@ -517,7 +518,7 @@ describe("Progress: secondary requests fail quietly", () => {
 });
 
 describe("Progress: loading and errors", () => {
-  it("shows the title and keeps the rhythm while loading", () => {
+  it("shows the title and one loading line while loading", () => {
     api.getStats.mockImplementation(() => new Promise(() => {}));
     api.getBadges.mockImplementation(() => new Promise(() => {}));
     api.getLeaderboard.mockImplementation(() => new Promise(() => {}));
@@ -526,19 +527,16 @@ describe("Progress: loading and errors", () => {
     api.getOpenMistakeCount.mockImplementation(() => new Promise(() => {}));
     renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "Progress" })).toBeInTheDocument();
-    expect(screen.getByTestId("progress-loading")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading your progress");
   });
 
-  it("announces loading politely, once, from a live region that is there before its text", async () => {
+  it("announces loading once, as one status line", () => {
     for (const f of Object.values(api)) f.mockImplementation(() => new Promise(() => {}));
     renderPage();
     const regions = screen.getAllByRole("status");
     expect(regions).toHaveLength(1);
-    const region = regions[0];
-    expect(region).toHaveAttribute("aria-live", "polite");
-    expect(region.closest("[aria-busy='true']")).toBeNull();
-    expect(region).toBeEmptyDOMElement();
-    await waitFor(() => expect(region).toHaveTextContent("Loading your progress"));
+    expect(regions[0]).toHaveTextContent("Loading your progress");
+    expect(regions[0].closest("[aria-busy='true']")).toBeNull();
   });
 
   it("a primary request fails: one message and a retry button", async () => {
@@ -578,6 +576,38 @@ describe("Progress: loading and errors", () => {
 });
 
 describe("Progress: the page as a whole", () => {
+  it("declares the sky at its route", () => {
+    expect(shellRoute("progress")).toEqual({ element: "<Surface sky><Progress /></Surface>", inGroup: false });
+  });
+
+  it("the stat cards share one height side by side, and keep their own on a phone", async () => {
+    setup();
+    const { unmount } = renderPage();
+    const grid = await label();
+    expect(grid).toHaveClass("grid", "sm:auto-rows-fr", "sm:grid-cols-3");
+    expect(grid).not.toHaveClass("auto-rows-fr");
+    unmount();
+
+    const { next_level: _n, xp_to_next_level: _x, ...rest } = STATS;
+    setup({ stats: rest });
+    renderPage();
+    const two = await label();
+    expect(two).toHaveClass("sm:auto-rows-fr", "sm:grid-cols-2");
+    expect(two).not.toHaveClass("auto-rows-fr");
+    expect(two).not.toHaveClass("sm:grid-cols-3");
+  });
+
+  it("each section is a glass panel on the sky", async () => {
+    setup({
+      history: [{ id: 1, xp_amount: 5, activity_type: "quiz_correct", description: "x", created_at: "2026-11-29T09:00:00Z" }],
+    });
+    const { container } = renderPage();
+    await label();
+    expect(marks().closest("section")).toHaveClass("glass");
+    expect((await screen.findByRole("list", { name: "Recent XP" })).closest("section")).toHaveClass("glass");
+    expect(container.querySelector(".bg-sheet")).toBeNull();
+  });
+
   it("names the notebook from the username, truncated on one line", async () => {
     auth.user = { username: "abcdefghijklmnopqrstuvwxyz1234" };
     setup();

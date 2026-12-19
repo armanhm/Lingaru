@@ -174,7 +174,8 @@ describe("App routes: redirects, landings and unknown paths", () => {
   it("an unknown path reaches NotFound, outside the shell", async () => {
     renderAt("/no-such-page/here");
     expect(await screen.findByText(en.common.notFound)).toBeInTheDocument();
-    expect(screen.queryByRole("main")).toBeNull();
+    expect(document.getElementById("main-content")).toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
   });
 
   it("no route imports the Dashboard: its page is gone", () => {

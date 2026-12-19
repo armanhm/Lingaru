@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { SheetHeading, cx } from "../../ui";
+import { cx } from "../../ui";
+import { YouPanel } from "../../you/YouPanel";
 
 const percent = (rate) => Math.round(rate * 100);
 
@@ -15,7 +16,8 @@ function shortDate(start, lang) {
  * of 50% or more fills it, lower rates are drawn against 50%), a week without enough answers leaves it
  * empty. The bars are hidden from assistive technology, which reads a list
  * of the weeks instead; the caption compares the latest counted week (this
- * week when it counts) with the first counted one.
+ * week when it counts) with the first counted one. The whole is one glass
+ * panel (YouPanel) under its heading and window line.
  */
 export default function CameBackChart({ weeks, enough }) {
   const { t, i18n } = useTranslation();
@@ -39,9 +41,7 @@ export default function CameBackChart({ weeks, enough }) {
   const top = Math.max(0.5, ...counted.map((w) => w.rate));
 
   return (
-    <section>
-      <SheetHeading>{t("report.cameBack.title")}</SheetHeading>
-      <p className="-mt-2 mb-3 text-small text-fg-3">{t("report.cameBack.window")}</p>
+    <YouPanel title={t("report.cameBack.title")} description={t("report.cameBack.window")}>
       {showChart && (
         <>
           <div aria-hidden="true" className="mb-2 flex h-14 max-w-[260px] items-end gap-1.5">
@@ -76,6 +76,6 @@ export default function CameBackChart({ weeks, enough }) {
         </>
       )}
       <p className="m-0 text-small text-fg-2">{caption}</p>
-    </section>
+    </YouPanel>
   );
 }

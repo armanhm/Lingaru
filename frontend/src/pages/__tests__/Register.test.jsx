@@ -3,6 +3,7 @@ import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
+import { publicRoute } from "../../test/routeTable";
 
 const auth = vi.hoisted(() => ({ register: vi.fn() }));
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
@@ -30,7 +31,18 @@ beforeEach(async () => {
   await act(() => i18n.changeLanguage("en"));
 });
 
-describe("Register, the cover", () => {
+describe("Register, one glass panel on the sky in focus", () => {
+  it("declares the sky in focus at its route, outside the shell", () => {
+    expect(publicRoute("/register")).toEqual({ element: "<Surface sky focus><Register /></Surface>" });
+  });
+
+  it("is one glass panel headed 'Start a notebook', with no canvas fill", () => {
+    const { container } = renderRegister();
+    expect(container.querySelectorAll("[data-settings-group]")).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Start a notebook" })).toBeInTheDocument();
+    expect(container.querySelector(".bg-canvas, [class*='md:bg-canvas']")).toBeNull();
+  });
+
   it("has four labelled fields with the right autocomplete values and no emoji", () => {
     const { container } = renderRegister();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
@@ -50,7 +62,7 @@ describe("Register, the cover", () => {
     await userEvent.click(screen.getByRole("button", { name: "Start my notebook" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Passwords do not match.");
-    expect(alert.closest("[data-cover-label]")).not.toBeNull();
+    expect(alert.closest("[data-settings-group]")).not.toBeNull();
     expect(screen.getByLabelText("Confirm password")).toHaveAttribute("aria-invalid", "true");
     expect(container.querySelector(".animate-shake")).toBeNull();
     expect(auth.register).not.toHaveBeenCalled();
@@ -87,7 +99,7 @@ describe("Register, the cover", () => {
     expect(screen.getByLabelText("Username")).not.toHaveAttribute("aria-invalid");
   });
 
-  it("shows the pending-approval screen on the cover after a successful registration", async () => {
+  it("shows the pending-approval screen in the same panel after a successful registration", async () => {
     auth.register.mockResolvedValue({ username: "camille", email: "camille@example.com" });
     renderRegister();
     await fill();

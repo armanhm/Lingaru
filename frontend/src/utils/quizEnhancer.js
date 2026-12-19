@@ -1,4 +1,4 @@
-import { shuffle } from "../lib/text";
+import { shuffle } from "../lib/text.js";
 
 /**
  * Quiz Enhancer: generates diverse question types from standard quiz questions

@@ -22,10 +22,12 @@ const FADE = 32;
  * ("2/4"), `name` its accessible name in words ("Les temps, 2 of 4 mastered")
  * and `lang` the language of its label when it is not the interface's ("fr").
  * Pass `line` as "" while it loads: its room is kept, so nothing shifts.
+ * `moreFilters` (optional) is a list of more filters of the same shape, each
+ * drawn as its own row (its own labelled group) under the first, in order.
  * `titleRef` lets a page move focus to the title (after Retry): the title
  * has tabIndex -1.
  */
-export function LibraryHeader({ eyebrow, title, line, filters, titleRef }) {
+export function LibraryHeader({ eyebrow, title, line, filters, titleRef, moreFilters }) {
   return (
     <header className="mb-6 min-w-0">
       <div className="min-w-0">
@@ -40,6 +42,10 @@ export function LibraryHeader({ eyebrow, title, line, filters, titleRef }) {
         )}
       </div>
       {filters && <FilterRow filters={filters} />}
+      {moreFilters?.map((more, i) => (
+        // The rows never change places, so their place in the list is their key.
+        <FilterRow key={i} filters={more} />
+      ))}
     </header>
   );
 }

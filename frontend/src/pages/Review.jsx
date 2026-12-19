@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { answerReview, getReview, getReviewSummary, listFollowUps, reviewFeedback } from "../api/core";
@@ -11,16 +11,27 @@ import { useRetryFocus } from "../hooks/useRetryFocus";
 import { nothingDueText } from "../lib/nextReview";
 import { playOnce } from "../lib/playOnce";
 import { scoreLine } from "../lib/scoreLine";
-import { Button, Sheet, SheetBlock, SheetTitle, Skeleton, cx } from "../components/ui";
+import { cx } from "../components/ui";
+import { PageState } from "../components/patterns";
+import {
+  ExerciseBar,
+  ExerciseCard,
+  focusExerciseCard,
+  EXERCISE_BODY,
+  EXERCISE_PAGE,
+} from "../components/patterns/exercise";
 
 /*
- * One review, at /today/review?id=<id>: the title and how many points were
- * due when it was built (it holds at most 8 of them), the steps the core took (written in once per review), the questions in
- * the morning session's style (each with an "Ask" panel for a follow-up
- * question to the AI), the end line, and then "Review again" while
- * points are still due, or when the next review is. The server never sends a
- * solution before a question is answered. A review that is not the learner's
- * (404) sends them back to Today. French learners only.
+ * One review, at /today/review?id=<id>, on the Exercise pattern: the bar
+ * (Leave to Today, the name, how many questions are answered) over one card
+ * named by the bar's title. The card holds how many points were due when the
+ * review was built (it holds at most 8 of them), the steps the core took
+ * (written in once per review), the questions in the morning session's style
+ * (each with an "Ask" panel for a follow-up question to the AI), the end
+ * line, and then "Review again" while points are still due, or when the next
+ * review is. The server never sends a solution before a question is
+ * answered. A review that is not the learner's (404) sends them back to
+ * Today. French learners only.
  */
 
 // Questions rise in this far apart (ms), as on Today.
@@ -33,12 +44,13 @@ export default function Review() {
   const id = Number(params.get("id"));
   if (!Number.isInteger(id) || id < 1) return <Navigate to="/today" replace />;
   // A new id (after "Review again") starts from a clean page.
-  return <ReviewSheet key={id} id={id} />;
+  return <ReviewRound key={id} id={id} />;
 }
 
-function ReviewSheet({ id }) {
+function ReviewRound({ id }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const titleId = useId();
   const [review, setReview] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -51,7 +63,7 @@ function ReviewSheet({ id }) {
   const [followUpsLeft, setFollowUpsLeft] = useState(null);
   const { start, pending, message } = useStartReview();
   const messageRef = useRef(null);
-  const titleRef = useRef(null);
+  const cardRef = useRef(null);
   const queue = useRef(Promise.resolve());
 
   useEffect(() => {
@@ -86,14 +98,14 @@ function ReviewSheet({ id }) {
     };
   }, [id]);
 
-  const markRetry = useRetryFocus({ failed, ready: review !== null, titleRef, messageRef });
+  const markRetry = useRetryFocus({ failed, ready: review !== null, titleRef: cardRef, messageRef });
 
   // The control that opened this review (Start on Today, or Review again on
-  // the last one) unmounts on the way here, so focus goes to the title once
-  // the review arrives and the new page is announced.
+  // the last one) unmounts on the way here, so focus goes to the card once
+  // the review arrives and the review is announced by its name.
   const loaded = review !== null;
   useEffect(() => {
-    if (loaded) titleRef.current?.focus();
+    if (loaded) focusExerciseCard();
   }, [loaded]);
 
   const retry = useCallback(() => {
@@ -148,111 +160,102 @@ function ReviewSheet({ id }) {
     return run;
   };
 
+  const page = (children) => (
+    <div className={EXERCISE_PAGE}>
+      <ExerciseBar title={t("review.title")} done={answered} total={total} backTo="/today" titleId={titleId} />
+      <div className={EXERCISE_BODY}>{children}</div>
+    </div>
+  );
+
   if (failed) {
-    return (
-      <Sheet>
-        <SheetBlock className="mt-4">
-          <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 mb-4 text-fg focus:outline-hidden">
-            {t("review.error")}
-          </p>
-          <Button variant="secondary" onClick={retry}>{t("common.retry")}</Button>
-        </SheetBlock>
-      </Sheet>
+    return page(
+      <ExerciseCard labelledBy={titleId}>
+        <PageState kind="error" on="panel" message={t("review.error")} onRetry={retry} messageRef={messageRef} />
+      </ExerciseCard>,
     );
   }
 
   if (!review) {
-    return (
-      <Sheet>
-        <div role="status" aria-live="polite">
-          <span className="sr-only">{t("review.loading")}</span>
-          <div aria-hidden="true">
-            <Skeleton className="mb-5 h-10 w-1/3 rounded-sm" />
-            <Skeleton className="mb-3 h-4 w-2/3 rounded-sm" />
-            <Skeleton className="h-24 w-full rounded-sm" />
-          </div>
-        </div>
-      </Sheet>
-    );
+    return page(<PageState kind="loading" message={t("review.loading")} className="py-16 text-center" />);
   }
 
   const steps = review.steps || [];
   const notUsefulIds = review.feedback?.not_useful || [];
+  const dueNote = review.mode === "due" && review.due_found != null;
 
-  return (
-    <Sheet>
-      <SheetTitle
-        ref={titleRef}
-        note={review.mode === "due" && review.due_found != null ? t("review.dueNote", { count: review.due_found }) : undefined}
-      >
-        {t("review.title")}
-      </SheetTitle>
-      {steps.length > 0 && (
-        <WrittenLines
-          lines={steps}
-          play={playSteps}
-          aria-label={t("review.howMade")}
-          className="-mt-3 mb-6 text-small leading-[1.6] text-fg-2"
-        />
-      )}
-
-      <ol role="list" aria-label={t("review.questions")} className="m-0 list-none p-0">
-        {items.map((item, i) => (
-          <SessionQuestion
-            key={item.id}
-            item={item}
-            justAnswered={answeredHere.has(item.id)}
-            className="motion-rise"
-            style={{ "--motion-delay": `${i * QUESTION_STAGGER}ms` }}
-            onAnswer={answer}
-            notUseful={notUsefulIds.includes(item.id)}
-            onNotUseful={notUseful}
-            after={(promptId) => (
-              <FollowUpPanel
-                sessionKind="review"
-                sessionId={id}
-                itemId={item.id}
-                answered={Boolean(item.answer)}
-                threads={followUps.filter((f) => f.item_id === item.id)}
-                remaining={followUpsLeft}
-                onRemaining={setFollowUpsLeft}
-                describedBy={promptId}
-              />
-            )}
+  // The card is taller than the screen, so focusing it scrolls; the scroll
+  // margin keeps its top out from under the sticky bar.
+  return page(
+    <ExerciseCard labelledBy={titleId} ref={cardRef} className="scroll-mt-24">
+      <div className="text-left">
+        {dueNote && <p className="m-0 mb-2 text-small text-fg-2">{t("review.dueNote", { count: review.due_found })}</p>}
+        {steps.length > 0 && (
+          <WrittenLines
+            lines={steps}
+            play={playSteps}
+            aria-label={t("review.howMade")}
+            className="mb-6 text-small leading-[1.6] text-fg-2"
           />
-        ))}
-      </ol>
+        )}
 
-      {/* Always mounted, so the score is announced when it is filled;
-          written in only when the last answer arrives on this visit. */}
-      <p
-        role="status"
-        className={cx("m-0 mt-4 w-fit max-w-full font-editorial text-[20px] text-pen", done && answeredHere.size > 0 && "motion-pen")}
-      >
-        {done ? scoreLine(t, { answered, total, score, helped }) : null}
-      </p>
+        <ol role="list" aria-label={t("review.questions")} className="m-0 list-none p-0">
+          {items.map((item, i) => (
+            <SessionQuestion
+              key={item.id}
+              item={item}
+              justAnswered={answeredHere.has(item.id)}
+              className="motion-rise"
+              style={{ "--motion-delay": `${i * QUESTION_STAGGER}ms` }}
+              onAnswer={answer}
+              notUseful={notUsefulIds.includes(item.id)}
+              onNotUseful={notUseful}
+              after={(promptId) => (
+                <FollowUpPanel
+                  sessionKind="review"
+                  sessionId={id}
+                  itemId={item.id}
+                  answered={Boolean(item.answer)}
+                  threads={followUps.filter((f) => f.item_id === item.id)}
+                  remaining={followUpsLeft}
+                  onRemaining={setFollowUpsLeft}
+                  describedBy={promptId}
+                />
+              )}
+            />
+          ))}
+        </ol>
 
-      {done && after && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 text-small text-fg-2">
-          {after.due > 0 ? (
-            <>
-              <button
-                type="button"
-                className={REVIEW_LINK}
-                aria-disabled={pending || undefined}
-                onClick={() => start("due")}
-              >
-                {t("review.again")}
-              </button>{" "}
-              <span aria-hidden="true">·</span>{" "}
-              <span>{t("review.stillDue", { count: after.due })}</span>
-            </>
-          ) : (
-            <span>{nothingDueText(t, i18n.resolvedLanguage || i18n.language, after.next_due_at)}</span>
-          )}
-        </div>
-      )}
-      <p role="status" className="m-0 text-small text-fg">{message ? t(message) : ""}</p>
-    </Sheet>
+        {/* Always mounted, so the score is announced when it is filled;
+            written in only when the last answer arrives on this visit. */}
+        <p
+          role="status"
+          className={cx("m-0 mt-4 w-fit max-w-full font-editorial text-[20px] text-pen", done && answeredHere.size > 0 && "motion-pen")}
+        >
+          {done ? scoreLine(t, { answered, total, score, helped }) : null}
+        </p>
+
+        {done && after && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 text-small text-fg-2">
+            {after.due > 0 ? (
+              <>
+                <button
+                  type="button"
+                  className={REVIEW_LINK}
+                  aria-disabled={pending || undefined}
+                  onClick={() => start("due")}
+                >
+                  {t("review.again")}
+                </button>{" "}
+                <span aria-hidden="true">·</span>{" "}
+                <span>{t("review.stillDue", { count: after.due })}</span>
+              </>
+            ) : (
+              <span>{nothingDueText(t, i18n.resolvedLanguage || i18n.language, after.next_due_at)}</span>
+            )}
+          </div>
+        )}
+        <p role="status" className="m-0 text-small text-fg">{message ? t(message) : ""}</p>
+      </div>
+    </ExerciseCard>,
   );
 }

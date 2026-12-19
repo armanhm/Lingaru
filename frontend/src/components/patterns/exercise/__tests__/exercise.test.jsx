@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../../../i18n";
@@ -80,6 +80,19 @@ describe("ExerciseBar", () => {
     at(<ExerciseBar title="Flashcards" done={1} total={3} backTo="/today" />);
     await user.keyboard("{Escape}");
     expect(screen.getByTestId("where")).toHaveTextContent("/today");
+  });
+
+  it("can give its title an id, so a card can be named by it", () => {
+    at(
+      <>
+        <ExerciseBar title="Review" done={0} total={2} backTo="/today" titleId="t1" />
+        <ExerciseCard labelledBy="t1">
+          <p>A question</p>
+        </ExerciseCard>
+      </>,
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Review" })).toHaveAttribute("id", "t1");
+    expect(screen.getByRole("region", { name: "Review" })).toBeInTheDocument();
   });
 });
 
@@ -292,6 +305,21 @@ describe("ExerciseEnd", () => {
   it("takes another back label", () => {
     at(<ExerciseEnd right={1} total={1} review={0} onAgain={() => {}} backTo="/today" backLabel="Back to Today" />);
     expect(screen.getByRole("link", { name: "Back to Today" })).toHaveAttribute("href", "/today");
+  });
+
+  it("shows a page's own end content between the counts and the actions", () => {
+    at(<ExerciseEnd right={1} total={2} review={1} onAgain={() => {}} backTo="/practice"><p>Per pronoun</p></ExerciseEnd>);
+    const extra = screen.getByText("Per pronoun");
+    expect(screen.getByRole("region", { name: "Session done" })).toContainElement(extra);
+    expect(screen.getByText("1 of 2 right").compareDocumentPosition(extra) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(extra.compareDocumentPosition(screen.getByRole("button", { name: "Again" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("takes one more action beside Again and the way back", () => {
+    at(<ExerciseEnd right={1} total={1} review={0} onAgain={() => {}} backTo="/practice" action={<a href="/lesson/5">Next lesson</a>} />);
+    const row = screen.getByRole("button", { name: "Again" }).parentElement;
+    expect(within(row).getByRole("link", { name: "Next lesson" })).toBeInTheDocument();
+    expect(within(row).getByRole("link", { name: "Back to Practice" })).toBeInTheDocument();
   });
 });
 

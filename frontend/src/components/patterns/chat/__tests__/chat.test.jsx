@@ -88,6 +88,23 @@ describe("Correction", () => {
     const { container } = render(<Correction wrong="beau" right="belle" />);
     expect(container.querySelectorAll("p")).toHaveLength(1);
   });
+
+  it("Correction offers Not a mistake only when the page passes onDismiss", async () => {
+    const onDismiss = vi.fn();
+    const { rerender } = render(<Correction wrong="je achète" right="j'achète" why="Elision." />);
+    expect(screen.queryByRole("button")).toBeNull();
+    rerender(<Correction wrong="je achète" right="j'achète" why="Elision." onDismiss={onDismiss} />);
+    await userEvent.click(screen.getByRole("button", { name: en.chat.correction.notAMistake }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    rerender(<Correction wrong="je achète" right="j'achète" onDismiss={onDismiss} dismissing />);
+    // While it runs the button says so and ignores a press, but keeps the focus
+    // (a disabled button would drop it to the page).
+    const button = screen.getByRole("button", { name: en.chat.correction.notAMistake });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toBeDisabled();
+    await userEvent.click(button);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
 });
 
 function ControlledComposer({ onSend, onKeyDown, voice, disabled, canSend }) {

@@ -15,8 +15,13 @@ import { EXERCISE_ACTION } from "./styles";
  * its items anew. Nothing depends on the address, so it works the same on
  * any route. The button goes away with the end, so the page hands focus to
  * the new round's card once it shows (focusExerciseCard).
+ *
+ * Two optional extras, for a page with more to say at its end: `children`
+ * is drawn under the counts (for example each answer of the round), and
+ * `action` (a link or button styled EXERCISE_ACTION.secondary) joins the
+ * row between Again and the way back. Without them the end is as above.
  */
-export function ExerciseEnd({ right, total, review, onAgain, backTo, backLabel }) {
+export function ExerciseEnd({ right, total, review, onAgain, backTo, backLabel, children, action }) {
   const { t } = useTranslation();
   const titleId = useId();
 
@@ -29,10 +34,12 @@ export function ExerciseEnd({ right, total, review, onAgain, backTo, backLabel }
       <p className="m-0 mt-1 text-body text-fg-2">
         {review > 0 ? t("exercise.end.review", { count: review }) : t("exercise.end.reviewNone")}
       </p>
+      {children && <div className="mt-6">{children}</div>}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <button type="button" onClick={onAgain} className={EXERCISE_ACTION.secondary}>
           {t("exercise.end.again")}
         </button>
+        {action}
         <Link to={backTo} className={EXERCISE_ACTION.primary}>
           {backLabel ?? t("common.backToPractice")}
         </Link>

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { GLASS_FOCUS, cx } from "../../components/ui";
 import { CHAT_PAGE } from "../../components/patterns/chat";
-import { TUTOR } from "./content";
+import { BAR_BUTTON, TUTOR } from "./content";
 import { ChevronGlyph, FlagGlyph, MenuGlyph, NoteGlyph, SparkleGlyph, TutorGlyph } from "./icons";
 
 /*
@@ -15,11 +15,7 @@ import { ChevronGlyph, FlagGlyph, MenuGlyph, NoteGlyph, SparkleGlyph, TutorGlyph
  * uses on-sky tokens; its buttons are glass.
  */
 
-const ROUND_LOOK =
-  "glass-control min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-small font-semibold text-fg " +
-  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill) " +
-  GLASS_FOCUS;
-const ROUND = "inline-flex " + ROUND_LOOK;
+const ROUND = "inline-flex " + BAR_BUTTON;
 
 export function AssistantBar({
   title,
@@ -51,7 +47,7 @@ export function AssistantBar({
         type="button"
         onClick={onNewChat}
         title={t("assistant.header.newConversation")}
-        className={cx(ROUND_LOOK, "hidden px-3 sm:inline-flex")}
+        className={cx(BAR_BUTTON, "hidden px-3 sm:inline-flex")}
       >
         <SparkleGlyph className="h-3.5 w-3.5" /> {t("assistant.header.newShort")}
       </button>

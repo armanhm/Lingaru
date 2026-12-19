@@ -456,6 +456,8 @@ export default function Settings() {
 
   // Preferences
   const [prefs, setPrefs] = useState(DEFAULT_PREFS);
+  // Correct my messages in chat: a user field, saved with the Learning preferences.
+  const [correctChat, setCorrectChat] = useState(true);
   const [prefsSaving, setPrefsSaving] = useState(false);
 
   // Password
@@ -481,6 +483,7 @@ export default function Settings() {
       setProficiency(user.proficiency_level || "B1");
       setUiLanguage(user.ui_language || i18n.language?.split("-")[0] || "en");
       setPrefs({ ...DEFAULT_PREFS, ...(user.preferences || {}) });
+      setCorrectChat(user.correct_chat_messages ?? true);
     }
   }, [user]);
 
@@ -581,7 +584,7 @@ export default function Settings() {
   const handlePrefsSave = async () => {
     setPrefsSaving(true);
     try {
-      await client.patch("/users/me/", { preferences: prefs });
+      await client.patch("/users/me/", { preferences: prefs, correct_chat_messages: correctChat });
       await refreshUser();
       showToast(t("settings.prefs.savedToast"), "success");
     } catch {
@@ -733,6 +736,11 @@ export default function Settings() {
             <SettingsGroup title={t("settings.learning.coaching.title")} description={t("settings.learning.coaching.description")}>
               {switchRow("coaching_tips")}
               {switchRow("daily_reminder")}
+              <SettingsRow
+                {...rowText("learning", "correct_chat")}
+                htmlFor="pref-correct_chat"
+                control={<Switch id="pref-correct_chat" checked={correctChat} onCheckedChange={setCorrectChat} />}
+              />
             </SettingsGroup>
 
             {savePrefsButton}

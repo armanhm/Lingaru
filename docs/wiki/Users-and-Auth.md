@@ -35,6 +35,7 @@ New accounts are created inactive. A staff member approves them in Django admin,
 | `mode` | Audience persona: `general`, `exam` (TCF/TEF), `agentic` (assistant first). `null` means not onboarded yet; the frontend shows a picker. |
 | `target_level` | CEFR level the learner wants to reach (A1-C2, default B2). |
 | `proficiency_level` | Self-reported current CEFR level, or `unsure`. |
+| `correct_chat_messages` | Whether the Assistant checks the learner's typed messages and keeps their corrections (default `True`). Settings, Learning: "Correct my messages in chat". See [AI Assistant](AI-Assistant.md#corrections-in-the-chat). |
 | Pending approval | `is_active=False` after sign-up until a staff member activates the account. |
 
 ## How it works
@@ -55,7 +56,7 @@ A thin subclass of SimpleJWT's `TokenObtainPairView`. Before delegating to Simpl
 
 ### Profile (`MeView`)
 
-`GET /api/users/me/` returns the current user via `UserSerializer`. `PATCH` updates profile fields; the frontend uses it for onboarding (mode, levels), settings, and switching `target_language`. The two TCF fields, `tcf_target_nclc` and `tcf_exam_date`, are set here too (Settings). A learner of French with a target is a TCF learner (`is_tcf_learner`), and the report in [Lingaru Core](Lingaru-Core.md#your-tcf-report) turns on for them. Changing `target_language` instantly changes what every content endpoint returns; per-user progress rows (SRS cards, completions, mistakes) are kept.
+`GET /api/users/me/` returns the current user via `UserSerializer`. `PATCH` updates profile fields; the frontend uses it for onboarding (mode, levels), settings, and switching `target_language`. The two TCF fields, `tcf_target_nclc` and `tcf_exam_date`, are set here too (Settings), and so is `correct_chat_messages` (Settings, Learning, saved with the section's preferences). A learner of French with a target is a TCF learner (`is_tcf_learner`), and the report in [Lingaru Core](Lingaru-Core.md#your-tcf-report) turns on for them. Changing `target_language` instantly changes what every content endpoint returns; per-user progress rows (SRS cards, completions, mistakes) are kept.
 
 ### Change password (`ChangePasswordView`)
 
@@ -76,7 +77,7 @@ A thin subclass of SimpleJWT's `TokenObtainPairView`. Before delegating to Simpl
 
 | Model | Purpose | Key fields |
 |-------|---------|------------|
-| `User` (`users` table, extends `AbstractUser`) | Account + learner profile | `username`, `email` (unique), `is_active`, `telegram_id` (unique, nullable), `native_language`, `target_language`, `target_level`, `proficiency_level`, `daily_goal_minutes`, `mode`, `ui_language`, `preferences` (JSON), `tcf_target_nclc` (4 to 10, nullable), `tcf_exam_date` (nullable) |
+| `User` (`users` table, extends `AbstractUser`) | Account + learner profile | `username`, `email` (unique), `is_active`, `telegram_id` (unique, nullable), `native_language`, `target_language`, `target_level`, `proficiency_level`, `daily_goal_minutes`, `mode`, `ui_language`, `preferences` (JSON), `tcf_target_nclc` (4 to 10, nullable), `tcf_exam_date` (nullable), `correct_chat_messages` (default `True`) |
 
 `LANGUAGE_CHOICES` (`fr`, `en`) live in `apps/users/constants.py`, not in `models.py`, so other apps and their migrations can import them without a model import cycle. Every content model's `language` field uses them.
 

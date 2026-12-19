@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import i18n from "../../i18n";
+import { shellRoute } from "../../test/routeTable";
 
 const api = vi.hoisted(() => ({ getGrammarTopics: vi.fn() }));
 vi.mock("../../api/grammar", () => ({ getGrammarTopics: api.getGrammarTopics }));
@@ -28,10 +29,16 @@ const TOPICS = [
   topic(3, { category_slug: "pronouns", category_name: "Pronouns" }),
 ];
 
+function Probe() {
+  const location = useLocation();
+  return <p>at {location.pathname + location.search}</p>;
+}
+
 const renderPage = (url = "/grammar/library") =>
   render(
     <MemoryRouter initialEntries={[url]}>
       <GrammarLibrary />
+      <Probe />
     </MemoryRouter>,
   );
 
@@ -44,6 +51,13 @@ afterEach(async () => {
 });
 
 describe("GrammarLibrary", () => {
+  it("is a library on the sky", () => {
+    expect(shellRoute("grammar/library")).toEqual({
+      element: "<Surface sky><GrammarLibrary /></Surface>",
+      inGroup: false,
+    });
+  });
+
   it("lists the topics as links with the level, and the mastery as a mark or a percentage", async () => {
     renderPage();
     const list = await screen.findByRole("list", { name: "Grammar topics" });
@@ -53,12 +67,23 @@ describe("GrammarLibrary", () => {
     expect(rows[0]).toHaveTextContent("Sujet 1");
     expect(rows[0]).toHaveTextContent("A1");
     expect(rows[0]).toHaveTextContent("Mastered");
-    expect(rows[0].querySelector("svg text")).toHaveTextContent("Vu");
     expect(rows[1]).toHaveTextContent("B1");
     expect(rows[1]).toHaveTextContent("40%");
-    expect(rows[1].querySelector("svg")).toBeNull();
+    expect(within(rows[1]).getByRole("progressbar", { name: "Sujet 2" })).toHaveAttribute("aria-valuenow", "40");
     expect(rows[2]).not.toHaveTextContent("%");
     expect(list).not.toHaveTextContent("EMOJI");
+  });
+
+  it("a topic begun at 0% reads its status word, not New", async () => {
+    api.getGrammarTopics.mockResolvedValue({
+      data: [topic(4, { status: "learning", mastery: 0.2 }), topic(5, { status: "practiced", mastery: 0 })],
+    });
+    renderPage();
+    const list = await screen.findByRole("list", { name: "Grammar topics" });
+    const rows = within(list).getAllByRole("link");
+    expect(rows[0]).toHaveTextContent("A1 · Learning");
+    expect(rows[1]).toHaveTextContent("A1 · Practised");
+    expect(list).not.toHaveTextContent("New");
   });
 
   it("sends the category and level from the address to the API", async () => {
@@ -76,9 +101,30 @@ describe("GrammarLibrary", () => {
     expect(api.getGrammarTopics).toHaveBeenLastCalledWith({ category: undefined, level: "B1" });
     expect(within(levels).getByRole("button", { name: "B1" })).toHaveAttribute("aria-pressed", "true");
     api.getGrammarTopics.mockResolvedValue({ data: [TOPICS[1]] });
-    await userEvent.selectOptions(screen.getByLabelText("Category"), "pronouns");
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: "Pronouns" }),
+    );
     expect(api.getGrammarTopics).toHaveBeenLastCalledWith({ category: "pronouns", level: "B1" });
-    expect(await screen.findByRole("option", { name: "Pronouns" })).toBeInTheDocument();
+    await screen.findByRole("list", { name: "Grammar topics" });
+    const categories = screen.getByRole("group", { name: "Category" });
+    expect(within(categories).getByRole("button", { name: "Tenses" })).toBeInTheDocument();
+    expect(within(categories).getByRole("button", { name: "Pronouns" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("keeps the category and level in the address", async () => {
+    renderPage();
+    await screen.findByRole("list", { name: "Grammar topics" });
+    // URLSearchParams keeps the order the parameters were added: Pronouns first, then B1.
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: "Pronouns" }),
+    );
+    await screen.findByRole("list", { name: "Grammar topics" });
+    await userEvent.click(within(screen.getByRole("group", { name: "Level" })).getByRole("button", { name: "B1" }));
+    await screen.findByRole("list", { name: "Grammar topics" });
+    expect(screen.getByText("at /grammar/library?category=pronouns&level=B1")).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole("group", { name: "Level" })).getByRole("button", { name: "All" }));
+    await screen.findByRole("list", { name: "Grammar topics" });
+    expect(screen.getByText("at /grammar/library?category=pronouns")).toBeInTheDocument();
   });
 
   it("filters by mastery in the browser without another request", async () => {
@@ -114,5 +160,13 @@ describe("GrammarLibrary", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("We could not load the topics.");
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("list", { name: "Grammar topics" })).toBeInTheDocument();
+  });
+
+  it("after a Retry that works, focus is on the title", async () => {
+    api.getGrammarTopics.mockRejectedValueOnce(new Error("boom"));
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    const title = await screen.findByRole("heading", { level: 1, name: "All grammar topics" });
+    await waitFor(() => expect(title).toHaveFocus());
   });
 });

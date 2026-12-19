@@ -62,6 +62,7 @@ class Attempt(models.Model):
         ("core_followup", "Follow-up practice"),
         ("core_write", "Daily writing"),
         ("core_speak", "Daily speaking"),
+        ("core_chat", "Chat correction"),
     ]
     SKILL_CHOICES = [
         ("listening", "Listening"),

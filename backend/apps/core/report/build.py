@@ -35,6 +35,7 @@ NOT_IN_BANDS = ("exam", "core_chat")
 def _exam_sessions(user, since) -> dict[str, list[tuple[str, float]]]:
     rows = ExamSession.objects.filter(
         user=user,
+        language=user.target_language,
         completed_at__gte=since,
         score__isnull=False,
         max_score__gt=0,

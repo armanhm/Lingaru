@@ -449,11 +449,11 @@ The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for
 
 ## Where things stand
 
-**19 December 2026, at v3.0.0.** About 880 commits since v2.0.0 and 132 merged pull requests since then, counting this release's notes (31 of them dependency updates). The front end, which had no unit tests in November, runs 1,466; the backend suite runs 2,723. The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md).
+**19 December 2026, at v3.1.0.** About 880 commits since v2.0.0 and 132 merged pull requests since then, counting this release's notes (31 of them dependency updates). The front end, which had no unit tests in November, runs 1,466; the backend suite runs 2,723. The release notes are in [`releases/v3.1.0.md`](releases/v3.1.0.md); the earlier ones are in [`releases/v3.0.0.md`](releases/v3.0.0.md).
 
 **Next**
 
-- **Practice 2:** the six mini-games, the mini-games hub, exam prep, an exam section and an exam exercise, the last pages still on the old sheet (place projects spec, section 3). It is built and reviewed on its branch, and waits for the owner's look on a local preview. With it, the chat composer's send button moves to `aria-disabled` across the pattern (#237, later work).
+- **Practice 2:** the six mini-games, the mini-games hub, exam prep, an exam section and an exam exercise, the last pages still on the old sheet (place projects spec, section 3). It is released in v3.1.0 after three rounds of the owner's looks. With it, the chat composer's send button moves to `aria-disabled` across the pattern (#237, later work).
 - **Side quests on open issues,** alongside the main work, so technical debt does not grow (chapter 14). In flight: memory overhead (#87), logging (#102) and this week's Dependabot updates. Follow-ups found on the way: audio compression (#89) and a disk alert (#95) need a decision; audio files with no row are never pruned; a Groq JSON-mode rejection gives back tokens it spent; the Listening challenge shows nothing when a clip fails. On the live app at release, the better voice answered a first request with a client error and the backup voice played; whether that kind of error should also start the pause needs a look. Still open: the rest of the Phase 1 cooldown issues, the Cahier follow-ups (#202), and the Phase 2 ideas still open (tool calling in the assistant #122, streamed replies #124, account deletion and data export #125, memory of past conversations #126, adapting the tutor's level #127, reopenable sessions #128, an English trivia bank #129, parked by the owner).
 
 **Parked ideas**

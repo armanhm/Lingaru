@@ -4,7 +4,7 @@ import { getRandomWords } from "../api/content";
 import { useAuth } from "../contexts/AuthContext";
 import AudioPlayButton from "../components/AudioPlayButton";
 import { cx } from "../components/ui";
-import { GAME_EDGE, GameResults, GameShell, useMiniGame } from "../components/games";
+import { GAME_EDGE, GameResults, GameShell, useMiniGame, useWidth } from "../components/games";
 import {
   ExerciseCard,
   ExerciseFeedback,
@@ -12,7 +12,7 @@ import {
   focusExerciseCard,
   useExerciseKeys,
 } from "../components/patterns/exercise";
-import { pickBlanks, sameWord } from "../lib/games";
+import { pickBlanks, sameWord, tileLayout } from "../lib/games";
 import { stripArticle } from "../lib/text";
 
 /*
@@ -31,16 +31,21 @@ import { stripArticle } from "../lib/text";
 const DEFAULT_ROUNDS = 8;
 const MAX_LIVES = 3;
 
-// A blank: a one-letter field in the look of Input (ui/Input.jsx), sized
-// like a letter, its edge strong enough to find on the card (GAME_EDGE).
+// The word is one row of equal cells, a given letter or a blank, sized as
+// Word scramble's circles (tileLayout): one line when the word fits at a
+// tappable size, else balanced lines. A cell is a little taller than wide.
+const CELL_HEIGHT = 1.2;
+// A blank: a one-letter field in the look of Input (ui/Input.jsx), its edge
+// strong enough to find on the card (GAME_EDGE). Its letter is never under
+// 16 px, so a phone does not zoom in when it takes focus.
 const BLANK = cx(
-  "h-12 w-10 rounded-md glass-control p-0 text-center text-h3 font-semibold text-fg " +
+  "shrink-0 rounded-md glass-control p-0 text-center font-semibold text-fg " +
     "transition-colors duration-150 ease-out motion-reduce:transition-none " +
     "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent " +
     "focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
   GAME_EDGE,
 );
-const LETTER = "inline-flex h-12 min-w-6 items-center justify-center text-h3 font-semibold";
+const LETTER = "inline-flex shrink-0 flex-col items-center justify-center font-semibold leading-none";
 // The letters a key outside the blanks types into the first empty one.
 const TYPED = "abcdefghijklmnopqrstuvwxyzàâäçéèêëîïôöùûüÿœæ";
 
@@ -130,6 +135,11 @@ function Board({ word, last, lives, answer, onNext }) {
   const [typed, setTypedState] = useState({});
   const typedRef = useRef({});
   const fields = useRef({});
+  const [rowRef, width] = useWidth();
+  const { lines, perLine, size, gap } = tileLayout(target.length, width);
+  const rowStyle = { width: perLine * size + (perLine - 1) * gap, gap };
+  const cellStyle = { width: size, height: Math.round(size * CELL_HEIGHT), fontSize: Math.round(size / 2) };
+  const blankStyle = { ...cellStyle, fontSize: Math.max(16, Math.round(size / 2)) };
   // Set once this word has its answer: the blanks take nothing more.
   const settledRef = useRef(false);
   const [outcome, setOutcome] = useState(null);
@@ -256,55 +266,70 @@ function Board({ word, last, lives, answer, onNext }) {
         </p>
       )}
 
-      <div data-word lang="fr" className="mt-6 flex flex-wrap items-center justify-center gap-1">
-        {target.split("").map((ch, i) => {
-          if (!blanks.includes(i)) {
-            return (
-              <span key={i} className={cx(LETTER, "text-fg")}>
-                {ch}
-              </span>
-            );
-          }
-          if (outcome) {
-            const got = outcome.letters[i];
-            if (got && sameWord(got, ch)) {
+      <div ref={rowRef} className="mt-6">
+        <div
+          data-word
+          data-lines={lines}
+          lang="fr"
+          className="mx-auto flex max-w-full flex-wrap items-center justify-center"
+          style={rowStyle}
+        >
+          {target.split("").map((ch, i) => {
+            if (!blanks.includes(i)) {
               return (
-                <span key={i} className={cx(LETTER, "text-ok")}>
+                <span key={i} style={cellStyle} className={cx(LETTER, "text-fg")}>
                   {ch}
                 </span>
               );
             }
+            if (outcome) {
+              const got = outcome.letters[i];
+              if (got && sameWord(got, ch)) {
+                return (
+                  <span key={i} style={cellStyle} className={cx(LETTER, "text-ok")}>
+                    {ch}
+                  </span>
+                );
+              }
+              // A wrong letter stands struck through above the right one, so
+              // the cell keeps its width.
+              return (
+                <span key={i} style={cellStyle} className={cx(LETTER, "gap-0.5")}>
+                  {got && (
+                    <del className="font-medium text-err line-through decoration-2" style={{ fontSize: Math.round(size * 0.4) }}>
+                      {got}
+                    </del>
+                  )}
+                  <ins className="text-ok no-underline">{ch}</ins>
+                </span>
+              );
+            }
             return (
-              <span key={i} className={cx(LETTER, "gap-1")}>
-                {got && <del className="font-medium text-err line-through decoration-2">{got}</del>}
-                <ins className="text-ok no-underline">{ch}</ins>
-              </span>
+              <input
+                key={i}
+                ref={(node) => {
+                  fields.current[i] = node;
+                }}
+                type="text"
+                value={typed[i] ?? ""}
+                onChange={(e) => write(i, e.target.value, e.nativeEvent.isComposing)}
+                onCompositionEnd={(e) => write(i, e.currentTarget.value)}
+                onKeyDown={(e) => keyDown(i, e)}
+                onFocus={(e) => e.target.select()}
+                onMouseUp={(e) => e.preventDefault()}
+                maxLength={1}
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                lang="fr"
+                autoFocus={i === blanks[0]}
+                aria-label={t("miniGames.missingLetter.blank", { place: i + 1, total: target.length })}
+                style={blankStyle}
+                className={BLANK}
+              />
             );
-          }
-          return (
-            <input
-              key={i}
-              ref={(node) => {
-                fields.current[i] = node;
-              }}
-              type="text"
-              value={typed[i] ?? ""}
-              onChange={(e) => write(i, e.target.value, e.nativeEvent.isComposing)}
-              onCompositionEnd={(e) => write(i, e.currentTarget.value)}
-              onKeyDown={(e) => keyDown(i, e)}
-              onFocus={(e) => e.target.select()}
-              onMouseUp={(e) => e.preventDefault()}
-              maxLength={1}
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              lang="fr"
-              autoFocus={i === blanks[0]}
-              aria-label={t("miniGames.missingLetter.blank", { place: i + 1, total: target.length })}
-              className={BLANK}
-            />
-          );
-        })}
+          })}
+        </div>
       </div>
 
       {outcome ? (

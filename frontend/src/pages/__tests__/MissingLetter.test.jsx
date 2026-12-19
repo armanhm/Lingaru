@@ -243,6 +243,44 @@ describe("MissingLetter", () => {
     expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
   });
 
+  // The card's row is 254 px wide at 320 px (jsdom has no layout: the width
+  // is given). The given letters and the blanks are one row of equal cells,
+  // sized as Word scramble's circles (tileLayout).
+  const atWidth = (px) => vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(px);
+  const cells = (word) => [...word.children];
+
+  it("a short word sits on one line, its letters and blanks the same size", async () => {
+    atWidth(254);
+    getRandomWords.mockResolvedValue([{ french: "le jardin", english: "garden" }, ...WORDS.slice(0, 2)]);
+    const { container } = open();
+    await screen.findByRole("region", { name: "garden" });
+    const word = container.querySelector("[data-word]");
+    expect(word).toHaveAttribute("data-lines", "1");
+    expect(word).toHaveClass("flex", "flex-wrap", "justify-center");
+    const widths = cells(word).map((c) => c.style.width);
+    expect(new Set(widths).size).toBe(1);
+    expect(parseFloat(widths[0])).toBeGreaterThanOrEqual(28);
+    expect(word.style.width).toBe(`${6 * parseFloat(widths[0]) + 5 * parseFloat(word.style.gap)}px`);
+    // A blank's letter is never smaller than 16 px, so a phone does not zoom in on it.
+    for (const field of blanks()) expect(parseFloat(field.style.fontSize)).toBeGreaterThanOrEqual(16);
+  });
+
+  it("travailler splits into two balanced lines of 5 at 320 px, and typing still moves on", async () => {
+    const user = userEvent.setup();
+    atWidth(254);
+    getRandomWords.mockResolvedValue([{ french: "travailler", english: "to work" }, ...WORDS.slice(0, 2)]);
+    const { container } = open();
+    await screen.findByRole("region", { name: "to work" });
+    const word = container.querySelector("[data-word]");
+    expect(word).toHaveAttribute("data-lines", "2");
+    expect(word.style.width).toBe(`${5 * 44 + 4 * 8}px`);
+    for (const cell of cells(word)) expect(cell.style.width).toBe("44px");
+    const fields = blanks();
+    expect(fields[0]).toHaveFocus();
+    await user.keyboard("z");
+    expect(fields[1]).toHaveFocus();
+  });
+
   it("filling every blank checks the word: Right, focus on the card", async () => {
     const user = userEvent.setup();
     const { container } = open();

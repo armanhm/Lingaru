@@ -134,6 +134,7 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `AI_POOL_MODELS_JSON` | `base.py` | unset | JSON list that replaces the pool's model list (ids, limits, providers). See [LLM Providers and Prompts](LLM-Providers-and-Prompts.md). |
 | `AI_POOL_JOBS_JSON` | `base.py` | unset | JSON object that replaces the model order per job (`light`, `writing`, `chat`, `vision`, `tools`). |
 | `LOG_LEVEL` | `base.py` -> `config/logging_setup.py` | `INFO` | Level for our code (`apps`, `services`, `config`) and Celery: `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Other libraries stay at `WARNING`. Anything else stops startup with ImproperlyConfigured. |
+| `NUM_PROXIES` | `base.py` (`REST_FRAMEWORK`) | `2` | Proxies in front of Django that append to `X-Forwarded-For` (outer TLS proxy, nginx). DRF throttles (login 10/minute, transcribe 60/hour) count per the client address this many entries from the right. |
 | `LOG_FORMAT` | `base.py`, `prod.py` | `text` (`json` in `prod.py`) | `text`: one readable line per record. `json`: one JSON object per line. See [Deployment and Operations](Deployment-and-Operations.md#logs). |
 | `LINGARU_MEMORY_ENABLED` | `base.py` -> `services/memory/__init__.py` | `False` | Kill switch for chat-memory injection/extraction. The `/api/memory/` REST endpoints work either way. |
 | `CSRF_TRUSTED_ORIGINS` | `prod.py` (`os.environ`) | empty | Comma-separated, scheme included, e.g. `https://lingaru.app`. Needed for admin login behind nginx. |

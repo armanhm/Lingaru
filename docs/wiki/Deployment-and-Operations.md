@@ -99,8 +99,9 @@ The backend processes (gunicorn, Celery worker and beat, the bot) log to the con
 - **Level.** `LOG_LEVEL` (default `INFO`) applies to our code (`apps`, `services`, `config`) and to Celery. Other libraries log at `WARNING` and above; `httpx` and `httpcore` (their request URLs carry the Telegram bot token) and `gtts` are held at `WARNING` whatever the level. Django logs at `INFO` at most, so `LOG_LEVEL=DEBUG` never prints SQL.
 - **500s.** `django.request` errors carry the full traceback. They no longer go to `mail_admins`.
 - **Celery** uses the same config (the `setup_logging` receiver in `config/celery.py`), so `-l info` on its command line sets nothing. Its "Task ... succeeded" line shows `(result not logged)` instead of the return value.
-- **Failed logins** (API and admin) log a `WARNING` from `apps.users.signals`: `Login failed: username_len=10 username_fp=3f9c0a1b2d4e path=/api/users/login/`. The fingerprint is an HMAC of the name with `DJANGO_SECRET_KEY`: equal names give equal fingerprints, and the name is never logged. nginx's access log has the client address and the 401.
-- **No learner text.** No record carries what a learner wrote or what a model answered (chat messages, queries, TTS text, transcripts, document text, replies): log its length or `fingerprint()` from `config.logging_setup`. Where a provider error might echo the request, log the exception type. `backend/tests/test_no_learner_text_in_logs.py` fails if a known path logs the text.
+- **Failed logins** (API and admin) log a `WARNING` from `apps.users.signals`: `Login failed: username_len=10 username_fp=3f9c0a1b2d4e path=/api/users/login/`. The fingerprint is an HMAC of the name keyed with `DJANGO_SECRET_KEY` (Django's `salted_hmac`, its own salt): equal names give equal fingerprints, and the name is never logged. nginx's access log has the client address and the 401.
+- **Login rate limit.** The login view allows 10 attempts a minute per client address (DRF scoped throttle `login`); the 11th gets 429 and is logged once by `django.request`, without reaching the failed-login line. The client address is the `NUM_PROXIES`-th entry from the right of `X-Forwarded-For` (default 2: the outer TLS proxy, then nginx, each appending the address it got the request from). The outer proxy must set or append `X-Forwarded-For`; if nginx is reached directly, set `NUM_PROXIES=1`. A value too low makes every client share the proxy's address (and its limit); too high lets a forged header pick a fresh one. The transcribe throttle counts the same way.
+- **No learner text.** The rule: no record carries what a learner wrote or what a model answered (chat messages, queries, TTS text, transcripts, document text, replies); log its length or `fingerprint()` from `config.logging_setup`. Where a provider error might echo the request, log the exception type, and a Celery task that fails on such an error raises an exception naming the type only (`DocumentProcessingFailed`), since Celery logs a failed task's message and traceback. `backend/tests/test_no_learner_text_in_logs.py` fails if a known path logs the text. This covers the paths we know: the traceback of an unexpected 500 or task failure still carries its exception's message, and that message can hold a value from the request.
 - gunicorn's own lines (worker start, timeouts) keep gunicorn's plain format.
 
 ```bash
@@ -137,7 +138,7 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 | `/static/` | `alias /app/staticfiles/` (Django `collectstatic` output, admin CSS/JS) |
 | `/media/` | `alias /app/media/` (Django `MEDIA_ROOT`, e.g. generated TTS audio) |
 
-The access log uses the `lingaru` format: client address, time, method, path, status, bytes, request time, user agent and `X-Forwarded-For`. It leaves out the query string and the referer, because some GET requests carry what a learner typed (the notes search, saved words).
+The access log uses the `lingaru` format: client address, time, method, path, status, bytes, request time, user agent and `X-Forwarded-For`. It leaves out the query string and the referer, because some GET requests carry what a learner typed (the notes search, saved words). nginx's error log is not changed: on an upstream error (django down, a timeout) its line keeps the full request line, query string included.
 
 TLS is not configured in this repo. Production is reached over HTTPS, so TLS is terminated in front of this nginx (outside the repo). `LINGARU_HTTP_PORT` exists so nginx can bind a non-80 host port when another proxy owns 80. Django trusts `X-Forwarded-Proto: https` (`SECURE_PROXY_SSL_HEADER`) and uses `X-Forwarded-Host` (`USE_X_FORWARDED_HOST`).
 
@@ -175,6 +176,7 @@ Defined in `.env` at the repo root. Settings live in `backend/config/settings/ba
 | `TELEGRAM_BOT_TOKEN` | Bot | `bot` exits at startup if unset |
 | `LINGARU_MEMORY_ENABLED` | Chat memory injection and extraction | Default `false` |
 | `LOG_LEVEL`, `LOG_FORMAT` | Backend logging | Defaults `INFO` and `json` (production). See [Logs](#logs) |
+| `NUM_PROXIES` | Which `X-Forwarded-For` entry is the client, for the login and transcribe rate limits | Default `2` (outer TLS proxy and nginx); `1` when nginx is reached directly. See [Logs](#logs) |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE` | Backend Sentry | Sentry is initialised only when `SENTRY_DSN` is set |
 | `SENTRY_RELEASE` | Sentry release, backend and frontend | Set by the deploy workflow to the commit SHA; leave it out of `.env` |
 | `VITE_SENTRY_DSN` | Frontend Sentry, written into the bundle when the nginx image is built | Empty: no Sentry in the bundle. A browser DSN is public by design. Best a separate Sentry project (platform React) from the backend's |
@@ -323,7 +325,7 @@ After every content seed, rebuild the core map: `docker compose exec django pyth
 | Health probe | `GET /api/health/`: no auth. Runs `SELECT 1`; returns 200 `{"status":"ok","db":"ok"}` or 503 `{"status":"error",...}` |
 | Container logs | `docker compose logs -f --tail=200 <service>` (Docker `json-file` driver); JSON lines from the backend, see [Logs](#logs) |
 | Backend errors | Sentry, when `SENTRY_DSN` is set. Django, Celery and logging integrations; `traces_sample_rate` from env (default 0.1); `send_default_pii=False`; release = the deployed commit SHA |
-| Frontend errors | `@sentry/react` in `frontend/src/sentry.js`, in the bundle only if `VITE_SENTRY_DSN` was set when the nginx image was built; release = the deployed commit SHA; replays off |
+| Frontend errors | `@sentry/react` in `frontend/src/sentry.js`, in the bundle only if `VITE_SENTRY_DSN` was set when the nginx image was built; release = the deployed commit SHA; replays off; `dataCollection` keeps query strings and user details (IP address included) out of breadcrumbs, request URLs and spans |
 | Failed logins | `docker compose logs django \| grep "Login failed"` |
 | Uptime and alerts | Outside services, set up by hand: see [Monitoring and alerts](#monitoring-and-alerts) |
 | Deploy status | GitHub Actions run of "Deploy to Hetzner" (red job = rollback attempted) |
@@ -361,10 +363,10 @@ Check it: on the server, `docker compose exec django python manage.py shell -c "
 
 Production builds have no source maps, so frontend stack traces in Sentry point into minified code. The build stage in `nginx/Dockerfile` deletes any `*.map` file before nginx copies the build, so maps are never served publicly. To upload them to Sentry instead:
 
-1. In Sentry, create an organization auth token (Settings, Auth Tokens). Keep it out of the repo: add `SENTRY_AUTH_TOKEN` to the server `.env` only.
+1. In Sentry, create an organization auth token (Settings, Auth Tokens). Keep it out of the repo and out of the server `.env`: compose hands `.env` to every backend container through `env_file`. Put it in a file of its own outside the checkout, readable by the deploy user only (for example `~/.config/lingaru/sentry_auth_token`, mode 600).
 2. In `frontend/vite.config.js`, set `build.sourcemap` to `"hidden"` (maps are written, but the bundle does not point at them).
 3. In the build stage of `nginx/Dockerfile`, after `npm run build` and before the `find dist -name '*.map' -delete`, run `npx @sentry/cli sourcemaps inject dist` then `npx @sentry/cli sourcemaps upload --org <org> --project <frontend project> --release "$VITE_SENTRY_RELEASE" dist`, with the token mounted as a BuildKit secret (`RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN ...`), never as a build arg (build args are kept in the image history).
-4. In `docker-compose.yml`, give the nginx build `secrets: [sentry_auth_token]` and declare it at the top level as `sentry_auth_token: {environment: SENTRY_AUTH_TOKEN}`.
+4. In `docker-compose.yml`, give the nginx build `secrets: [sentry_auth_token]` and declare it at the top level from that file: `sentry_auth_token: {file: ${SENTRY_AUTH_TOKEN_FILE}}`, with `SENTRY_AUTH_TOKEN_FILE` holding the file's path (the path is not a secret).
 5. Deploy, raise a test error in the browser console (`throw new Error("map test")` from a click handler), and check that the Sentry issue shows the original file and line.
 
 ## Runbook

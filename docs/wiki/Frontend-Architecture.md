@@ -27,7 +27,7 @@ flowchart LR
 | Styling | Tailwind CSS 3.4 + `@tailwindcss/typography`, plus custom classes in `index.css` |
 | i18n | i18next + react-i18next + browser language detector |
 | Markdown | react-markdown 10 + remark-gfm |
-| Errors | `@sentry/react`; a no-op when `VITE_SENTRY_DSN` is empty at build time |
+| Errors | `@sentry/react`; a no-op when `VITE_SENTRY_DSN` is empty at build time. `dataCollection` sends no query strings and no user details (`src/sentry.test.jsx` checks it) |
 | Build | Vite 5 |
 | Lint / tests | ESLint 9 flat config; Playwright visual snapshots; Lighthouse CI |
 

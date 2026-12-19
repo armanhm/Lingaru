@@ -10,7 +10,8 @@ alone is over the budget.
 The caller puts ``summary`` in the system prompt (``compose_system_prompt``'s
 ``summary``, or ``summary_section`` for the bot), so the model reads it as
 the earlier part of the conversation. Only the newest rows are read, a page at
-a time, so a turn costs the same in a long conversation as in a short one.
+a time (one query unless the window holds more than ``PAGE_ROWS`` messages),
+so a turn costs the same in a long conversation as in a short one.
 This module only reads; it never logs message text.
 """
 
@@ -23,8 +24,10 @@ from django.conf import settings
 from .models import Message
 
 CHARS_PER_TOKEN = 4
-# Rows read per query, newest first, until the budget is spent.
-PAGE_ROWS = 50
+# Rows read per query, newest first, until the budget is spent: 200 rows cover
+# the default budget for messages of 120 characters or more, so a turn almost
+# always reads its window in one query.
+PAGE_ROWS = 200
 
 
 def approx_tokens(text: str | None) -> int:

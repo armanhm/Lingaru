@@ -226,3 +226,13 @@ def test_default_caps_bound_the_documents_and_the_learner_context():
     assert parts["documents"].count("[Excerpt ") == 3  # three whole chunks of RAG_CHUNK_SIZE
     assert len(parts["learner_context"]) <= 600 * 4
     assert parts["learner_context"].startswith("## LEARNER CONTEXT")
+
+
+def test_a_cut_learner_context_never_ends_on_an_empty_heading(settings):
+    settings.CHAT_LEARNER_CONTEXT_MAX_TOKENS = 25  # 100 characters
+    context = (
+        "## LEARNER CONTEXT\n\n**Goals:**\n- Pass the DELF B2\n\n**Background:**\n"
+        "- Lives in Montréal and studies French for work, every evening after dinner."
+    )
+    parts = prompt_parts(_user(), learner_context=context)
+    assert parts["learner_context"] == "## LEARNER CONTEXT\n\n**Goals:**\n- Pass the DELF B2"

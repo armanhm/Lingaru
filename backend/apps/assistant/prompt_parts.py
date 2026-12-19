@@ -165,8 +165,16 @@ def summary_section(summary: str) -> str:
 _EXCERPT_START = re.compile(r"\n\n(?=\[Excerpt \d+ from )")
 
 
+def _is_heading(line: str) -> bool:
+    line = line.strip()
+    return line.startswith("#") or (line.startswith("**") and line.endswith(":**"))
+
+
 def clip_lines(text: str, max_chars: int) -> str:
-    """``text`` cut to ``max_chars`` on a line end (a single long line is cut on a word)."""
+    """``text`` cut to ``max_chars`` on a line end (a single long line is cut on a word).
+
+    A heading left with nothing under it (``## ...`` or ``**...:**``) is dropped too.
+    """
     text = text.strip()
     if len(text) <= max_chars:
         return text
@@ -174,7 +182,11 @@ def clip_lines(text: str, max_chars: int) -> str:
     end = cut.rfind("\n")
     if end <= 0:
         end = cut.rfind(" ")
-    return (cut[:end] if end > 0 else cut).rstrip()
+        return (cut[:end] if end > 0 else cut).rstrip()
+    lines = cut[:end].rstrip().splitlines()
+    while len(lines) > 1 and (not lines[-1].strip() or _is_heading(lines[-1])):
+        lines.pop()
+    return "\n".join(lines).rstrip()
 
 
 def clip_documents(excerpts: str, max_chars: int) -> str:

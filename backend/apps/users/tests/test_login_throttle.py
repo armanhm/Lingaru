@@ -45,20 +45,22 @@ def test_the_eleventh_attempt_in_a_minute_is_refused_and_logged_once(caplog):
 
 
 @pytest.mark.django_db
-def test_the_limit_is_per_client_behind_the_proxies():
-    """nginx appends the address it got the request from; an outer TLS proxy does the same
-    before it. With NUM_PROXIES=2 the client is the second address from the right, so a
-    forged X-Forwarded-For cannot pick a fresh bucket and two clients do not share one."""
-    assert settings.REST_FRAMEWORK["NUM_PROXIES"] == 2
+def test_the_limit_is_per_client_behind_nginx():
+    """nginx resolves the client (realip, trusting only TRUSTED_PROXY_CIDR) and sends Django
+    exactly that one address in X-Forwarded-For. Django counts the last entry, so extra
+    entries in front of it do not start a new count, and two clients stay apart."""
+    assert settings.REST_FRAMEWORK["NUM_PROXIES"] == 1
     client = Client()
 
-    for forged in range(10):
-        _try(client, HTTP_X_FORWARDED_FOR=f"10.9.9.{forged}, 203.0.113.7, 198.51.100.1")
-    blocked = _try(client, HTTP_X_FORWARDED_FOR="10.9.9.99, 203.0.113.7, 198.51.100.1")
-    other = _try(client, HTTP_X_FORWARDED_FOR="203.0.113.8, 198.51.100.1")
+    for n in range(10):
+        _try(client, HTTP_X_FORWARDED_FOR=f"10.9.9.{n}, 203.0.113.7")
+    same_client = _try(client, HTTP_X_FORWARDED_FOR="10.9.9.99, 203.0.113.7")
+    plain = _try(client, HTTP_X_FORWARDED_FOR="203.0.113.7")
+    other_client = _try(client, HTTP_X_FORWARDED_FOR="203.0.113.8")
 
-    assert blocked.status_code == 429
-    assert other.status_code == 401
+    assert same_client.status_code == 429
+    assert plain.status_code == 429
+    assert other_client.status_code == 401
 
 
 @pytest.mark.django_db
@@ -66,13 +68,13 @@ def test_a_successful_login_is_not_held_back_by_another_client(django_user_model
     django_user_model.objects.create_user(username="quillard_b", password="right-password-123")
     client = Client()
     for _ in range(10):
-        _try(client, HTTP_X_FORWARDED_FOR="203.0.113.7, 198.51.100.1")
+        _try(client, HTTP_X_FORWARDED_FOR="203.0.113.7")
 
     response = client.post(
         LOGIN,
         {"username": "quillard_b", "password": "right-password-123"},
         content_type="application/json",
-        HTTP_X_FORWARDED_FOR="203.0.113.9, 198.51.100.1",
+        HTTP_X_FORWARDED_FOR="203.0.113.9",
     )
 
     assert response.status_code == 200

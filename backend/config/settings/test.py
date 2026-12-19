@@ -59,7 +59,7 @@ LINGARU_MEMORY_ENABLED = False
 LOG_LEVEL = "INFO"
 LOG_FORMAT = "text"
 # The rate limit tests assume the production proxy chain, whatever NUM_PROXIES the .env sets.
-REST_FRAMEWORK = {**REST_FRAMEWORK, "NUM_PROXIES": 2}  # noqa: F405
+REST_FRAMEWORK = {**REST_FRAMEWORK, "NUM_PROXIES": 1}  # noqa: F405
 LOGGING = build_logging(LOG_LEVEL, LOG_FORMAT)
 
 CELERY_BROKER_URL = "memory://"

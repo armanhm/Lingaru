@@ -250,6 +250,27 @@ def test_sample_turns_skip_the_model_call_unless_they_may_ask_to_remember(user):
         everyday_called = fake_router.generate.call_count - asks_called
 
     assert asks_called == len(ASK_TO_REMEMBER)
-    assert everyday_called == 5  # of 55: the five that hold a trigger word
+    assert everyday_called == 8  # of 58: the eight that hold a trigger word
     # A log row only for a turn the extractor ran on.
     assert MemoryExtractionLog.objects.filter(user=user).count() == asks_called + everyday_called
+
+
+@pytest.mark.django_db
+def test_a_learner_with_another_native_language_is_not_filtered(user):
+    """An ask in the learner's own language (here Spanish) still reaches the extractor."""
+    user.native_language = "es"
+    user.save()
+    fake_router = mock.Mock()
+    fake_router.generate.return_value = _llm_response(
+        '{"remember": true, "content": "User has the exam on June 15", "category": "goal"}'
+    )
+
+    with mock.patch("services.memory.extractor.create_llm_router", return_value=fake_router):
+        note = maybe_extract_note(
+            user=user,
+            user_message="Recuerda que mi examen es el 15 de junio",
+            assistant_response="Entendido.",
+        )
+
+    assert note is not None
+    fake_router.generate.assert_called_once()

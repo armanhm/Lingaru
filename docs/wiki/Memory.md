@@ -76,7 +76,7 @@ Example:
 
 ### Note extraction (`services/memory/extractor.py`)
 
-1. **Pre-filter.** `services/memory/intent.py` looks for an ask to remember in the user message: English and French words for remember, remind, save, note, store, write down, don't forget, keep in mind, from now on (souviens-toi, rappelle-toi, retiens, n'oublie pas, garde en tete, note que, enregistre, desormais...), matched on lowercased, accent-free text. Without one it returns `None` at once: no LLM call, no query, no log row. The prompt rejects volunteered facts ("I love jazz"), so such a message could only come back `remember=false`. On the made-up sample in `services/memory/tests/turn_samples.py` it lets all 35 asks through and skips 50 of 55 everyday turns. A false positive ("I can never remember genders") costs one light call, as every turn did before.
+1. **Pre-filter.** `services/memory/intent.py` looks for an ask to remember in the user message: English and French words for remember (and its usual typos), remind, save, note, store, keep, record, log, memo, write down, don't forget, keep in mind, from now on, in the future (souviens-toi, rappelle-toi, retiens, n'oublie pas, garde, note que, enregistre, desormais, a l'avenir...), matched on lowercased, accent-free text. Without one it returns `None` at once: no LLM call, no query, no log row. The prompt rejects volunteered facts ("I love jazz"), so such a message could only come back `remember=false`. The filter applies only to learners whose `native_language` is English or French (or unset); anyone else may ask in their own language, so the extractor runs on every turn for them. On the made-up sample in `services/memory/tests/turn_samples.py` it lets all 57 asks through and skips 50 of 58 everyday turns. A false positive ("I can never remember genders", "the future tense") costs one light call, as every turn did before.
 2. **Cap check.** If 3 or more `MemoryExtractionLog(extracted=True)` rows exist in the last 24 h, log `cap reached` and return `None` without calling the LLM.
 3. **LLM call.** The call goes through the AI pool as a background `light` job, and a reply that is not valid JSON is rejected so the next model is tried. The input is the system prompt `EXTRACTOR_SYSTEM_PROMPT` plus one user message containing the user text and the first 400 chars of the reply.
 4. **Parse.** `services.llm.json_reply.parse_json_reply` reads the JSON object (whole reply, code fence, or among prose; the call asks for native JSON mode). A reply that holds no object, or an LLM error, writes a log row with the error and returns `None`.
@@ -132,6 +132,6 @@ Both are registered in Django admin.
 ## Known gaps
 
 - The Sentry spans (`memory.assemble`, `memory.extract`) from the design spec are not implemented.
-- The pre-filter knows English and French only. A learner who asks in another language (say Spanish) gets no note.
+- The pre-filter knows English and French only. It is skipped for learners whose native language is another one, but an English or French speaker who asks in a third language gets no note.
 - Memory is only wired into `ChatView`. Voice chat, image queries and the Telegram bot do not use it.
 - The extractor has its own JSON parser, although the design called for reusing the blocks salvage helper.

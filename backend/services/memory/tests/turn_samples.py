@@ -46,6 +46,29 @@ ASK_TO_REMEMBER = [
     "Désormais, corrige toutes mes fautes d'accord.",
     "À partir de maintenant, parle-moi plus lentement.",
     "Mets ça dans ta mémoire : je suis professeur.",
+    # Misses found in review: other phrasings, typos, missing apostrophes.
+    "Write down that my exam is June 15",
+    "please write down my exam date",
+    "rember that I work nights",
+    "remeber I have a cat",
+    "rememebr my exam is in May",
+    "remembr I prefer short answers",
+    "don't forgot my exam is next week",
+    "noublie pas que je suis prof",
+    "rapelle-toi que je vis à Nantes",
+    "retien que je passe le DELF",
+    "Garde ça : je passe le TCF en juin.",
+    "Garde cette info, je suis infirmière.",
+    "Can you keep this info: I work in a bank.",
+    "keep it for later, my exam is on May 2",
+    "record that I am a beginner in listening",
+    "log that my goal is B2",
+    "keep track of my goal: C1 by December",
+    "memo: I am preparing a job interview",
+    "Fais un mémo : je prépare le TCF.",
+    "for future ref, I'm left-handed",
+    "In the future, call me Sam.",
+    "In future answer in French.",
 ]
 
 EVERYDAY_TURNS = [
@@ -105,4 +128,7 @@ EVERYDAY_TURNS = [
     "J'ai oublié comment on dit 'to borrow'.",
     "My teacher gave me a bad note on the test.",
     "How do I say 'save money' in French?",
+    "How do I say this in the future tense?",
+    "Keep it simple, please.",
+    "C'est quoi une mise en garde ?",
 ]

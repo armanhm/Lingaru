@@ -180,6 +180,44 @@ describe("MissingLetter", () => {
     expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
   });
 
+  it("a letter typed once focus has left the blanks goes into the first empty one", async () => {
+    const user = userEvent.setup();
+    getRandomWords.mockResolvedValue([WORDS[2], WORDS[0], WORDS[1]]);
+    open();
+    await screen.findByRole("region", { name: "gently" });
+    const fields = blanks();
+    await user.keyboard("o");
+    // Escape in a blank only blurs it.
+    await user.keyboard("{Escape}");
+    expect(document.body).toHaveFocus();
+    await user.keyboard("u");
+    expect(fields[1]).toHaveValue("u");
+    expect(fields[2]).toHaveFocus();
+    await user.keyboard("{Escape}");
+    await user.keyboard("É");
+    expect(await screen.findByText(en.exercise.feedback.wrong)).toBeInTheDocument();
+  });
+
+  it("an accent typed with a dead key (a composition) fills the blank once it is done", async () => {
+    getRandomWords.mockResolvedValue([WORDS[2], WORDS[0], WORDS[1]]);
+    open();
+    await screen.findByRole("region", { name: "gently" });
+    const fields = blanks();
+    // The dead key shows its mark in the field and nothing moves on yet.
+    fireEvent.compositionStart(fields[0]);
+    fireEvent.input(fields[0], { target: { value: "\u00b4" }, isComposing: true });
+    expect(fields[0]).toHaveValue("\u00b4");
+    expect(fields[0]).toHaveFocus();
+    // The letter that follows is the composition's, not a letter typed over the mark.
+    const next = fireEvent.keyDown(fields[0], { key: "e", isComposing: true });
+    expect(next).toBe(true);
+    fireEvent.input(fields[0], { target: { value: "\u00e9" }, isComposing: true });
+    expect(fields[1]).not.toHaveFocus();
+    fireEvent.compositionEnd(fields[0], { data: "\u00e9" });
+    expect(fields[0]).toHaveValue("\u00e9");
+    expect(fields[1]).toHaveFocus();
+  });
+
   it("filling every blank checks the word: Right, focus on the card", async () => {
     const user = userEvent.setup();
     const { container } = open();

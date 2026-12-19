@@ -121,7 +121,7 @@ describe("the UI kit", () => {
 
   it("the mini-games frame shows the six games on the fixtures", async () => {
     render(<FrameApp route="/mini-games" initial={DEFAULT_STATE} />);
-    const list = await screen.findByRole("list", { name: "Mini games" }, { timeout: 4000 });
+    const list = await screen.findByRole("list", { name: i18n.t("miniGames.listLabel") }, { timeout: 4000 });
     expect(within(list).getAllByRole("link")).toHaveLength(6);
   });
 

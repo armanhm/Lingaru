@@ -151,7 +151,7 @@ function Board({ game, seconds }) {
                not read); each number in it is new, so it bounces in. */}
             <p role="status" className="m-0 mt-8 text-display font-semibold tabular-nums text-fg">
               <span key={countIn} className="inline-block animate-bounce-in motion-reduce:animate-none">
-                {countIn > 0 ? countIn : t("miniGames.speedRound.go")}
+                {countIn > 0 ? countIn : null}
               </span>
             </p>
           </>

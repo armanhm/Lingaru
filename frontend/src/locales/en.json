@@ -510,7 +510,7 @@
         },
         "match_pairs_count": {
           "label": "Number of pairs",
-          "hint": "French–English pairs to match (more = harder)"
+          "hint": "French and English pairs to match (more is harder)"
         },
         "match_pairs_preview": {
           "label": "Preview time (sec)",
@@ -1914,7 +1914,6 @@
       "prompt": "Is this the right translation?",
       "intro_one": "{{count}} question, {{seconds}} seconds",
       "intro_other": "{{count}} questions, {{seconds}} seconds",
-      "go": "Go!",
       "answers": "True or false",
       "true": "True",
       "false": "False",
@@ -1927,7 +1926,9 @@
       "answers": "The article",
       "la": "la, feminine",
       "le": "le, masculine",
-      "keys": "Keys 1 and 2, ← and →, or swipe the card"
+      "keys": "Keys 1 and 2, ← and →, or swipe the card",
+      "masculin": "masculin",
+      "feminin": "féminin"
     },
     "matchPairs": {
       "prompt": "Find the pairs",

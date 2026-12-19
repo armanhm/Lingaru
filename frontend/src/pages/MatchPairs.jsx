@@ -129,15 +129,16 @@ function Board({ cards, look, finish, onStats }) {
     },
   });
 
-  // The time since the cards turned down, in seconds.
-  const elapsedRef = useRef(0);
+  // The time since the cards turned down, in seconds, read from the clock
+  // (a tab in the background gets fewer ticks; the ticks only redraw it).
+  const startedAt = useRef(0);
+  const sinceStart = () => Math.floor((Date.now() - startedAt.current) / 1000);
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     if (looking) return undefined;
+    startedAt.current = Date.now();
     const id = setInterval(() => {
-      if (overRef.current) return;
-      elapsedRef.current += 1;
-      setElapsed(elapsedRef.current);
+      if (!overRef.current) setElapsed(sinceStart());
     }, 1000);
     return () => clearInterval(id);
   }, [looking]);
@@ -162,7 +163,7 @@ function Board({ cards, look, finish, onStats }) {
       setTurned([]);
       const [french, english] = a.lang === "fr" ? [a, b] : [b, a];
       setSaid({ key: "pair", cards: [french, english] });
-      onStats({ found: found.size, moves: moveCount, seconds: elapsedRef.current });
+      onStats({ found: found.size, moves: moveCount, seconds: sinceStart() });
       if (found.size === pairs) {
         overRef.current = true;
         finish(pairScore(pairs, moveCount));
@@ -170,7 +171,7 @@ function Board({ cards, look, finish, onStats }) {
     } else {
       lockRef.current = true;
       setSaid({ key: "miss", cards: [a, b] });
-      onStats({ found: matchedRef.current.size, moves: moveCount, seconds: elapsedRef.current });
+      onStats({ found: matchedRef.current.size, moves: moveCount, seconds: sinceStart() });
       missTimer.current = setTimeout(() => {
         lockRef.current = false;
         setTurned([]);
@@ -185,7 +186,8 @@ function Board({ cards, look, finish, onStats }) {
       <h2 id={titleId} className="m-0 text-h2 text-fg">
         {t("miniGames.matchPairs.prompt")}
       </h2>
-      <p role="status" className="m-0 mt-2 min-h-6 text-body text-fg-2">
+      {/* Room for two lines on a phone, so the cards stay put when it wraps. */}
+      <p role="status" className="m-0 mt-2 min-h-12 text-body text-fg-2 sm:min-h-6">
         {looking ? t("miniGames.matchPairs.look", { seconds: left }) : <Said said={said} />}
       </p>
       <p className="m-0 mt-1 flex min-h-6 flex-wrap justify-center gap-x-4 text-small tabular-nums text-fg-2">

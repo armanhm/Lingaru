@@ -510,7 +510,7 @@
         },
         "match_pairs_count": {
           "label": "Nombre de paires",
-          "hint": "Paires français–anglais à associer (plus il y en a, plus c'est dur)"
+          "hint": "Paires français et anglais à associer (plus il y en a, plus c'est dur)"
         },
         "match_pairs_preview": {
           "label": "Temps d'aperçu (s)",
@@ -1914,7 +1914,6 @@
       "prompt": "Est-ce la bonne traduction ?",
       "intro_one": "{{count}} question, {{seconds}} secondes",
       "intro_other": "{{count}} questions, {{seconds}} secondes",
-      "go": "C'est parti !",
       "answers": "Vrai ou faux",
       "true": "Vrai",
       "false": "Faux",
@@ -1927,7 +1926,9 @@
       "answers": "L'article",
       "la": "la, féminin",
       "le": "le, masculin",
-      "keys": "Touches 1 et 2, ← et →, ou fais glisser la carte"
+      "keys": "Touches 1 et 2, ← et →, ou fais glisser la carte",
+      "masculin": "masculin",
+      "feminin": "féminin"
     },
     "matchPairs": {
       "prompt": "Retrouve les paires",

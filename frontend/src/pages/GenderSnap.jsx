@@ -31,8 +31,9 @@ const FLY_DISTANCE = 500;
 const FLY_MS = 350;
 // How long the result shows before the card flies off.
 const RESULT_MS = 1200;
-
-const ARTICLE = { la: "la", le: "le" };
+// A noun whose article is elided (l'arbre): "le arbre" is not French, so
+// its answer is the word as stored with its gender word.
+const ELIDED = /^l'/i;
 
 export default function GenderSnap() {
   const { t } = useTranslation();
@@ -40,11 +41,23 @@ export default function GenderSnap() {
   const available = isAvailable("gender_snap", user?.target_language);
   const rounds = user?.preferences?.gender_snap_rounds ?? DEFAULT_ROUNDS;
 
+  // The answer as the learner reads it, for `article` (le or la): the
+  // article and the word, or an elided noun as stored with its gender word.
+  const form = (word, article) =>
+    word.elided
+      ? `${word.stored}, ${t(article === "le" ? "miniGames.genderSnap.masculin" : "miniGames.genderSnap.feminin")}`
+      : `${article} ${word.display}`;
+
   const game = useMiniGame({
     game: "gender_snap",
+    // `french` is what the end list shows: the right answer's form.
     load: () =>
       getRandomWords(rounds, { singleWord: true, gendered: true }).then((words) =>
-        words.map((w) => ({ ...w, display: stripArticle(w.french), isM: w.gender === "m" })),
+        words.map((w) => {
+          const isM = w.gender === "m";
+          const word = { ...w, stored: w.french, display: stripArticle(w.french), isM, elided: ELIDED.test(w.french) };
+          return { ...word, french: word.elided ? form(word, isM ? "le" : "la") : w.french };
+        }),
       ),
     min: 5,
     enabled: available,
@@ -69,7 +82,7 @@ export default function GenderSnap() {
       {game.phase === "done" ? (
         <GameResults game={game} />
       ) : (
-        game.item && <Board key={game.round} game={game} />
+        game.item && <Board key={game.round} game={game} form={form} />
       )}
     </GameShell>
   );
@@ -77,7 +90,7 @@ export default function GenderSnap() {
 
 // One round. One card for every word, so focus on it (or on a button under
 // it) stays from word to word.
-function Board({ game }) {
+function Board({ game, form }) {
   const { t } = useTranslation();
   const wordId = useId();
   const { item: word, index, answer, next } = game;
@@ -105,7 +118,7 @@ function Board({ game }) {
   // was the one) and only then shows it: keys, clicks and a swipe faster
   // than React's renders give one result. Says whether it was taken.
   const choose = (article) => {
-    const masculine = article === ARTICLE.le;
+    const masculine = article === "le";
     if (!answer(masculine === word.isM, { chose: article })) return false;
     drag.current = null;
     setDragging(false);
@@ -146,8 +159,8 @@ function Board({ game }) {
     drag.current = null;
     setDragging(false);
     let taken = false;
-    if (now.dx > SWIPE_THRESHOLD) taken = choose(ARTICLE.le);
-    else if (now.dx < -SWIPE_THRESHOLD) taken = choose(ARTICLE.la);
+    if (now.dx > SWIPE_THRESHOLD) taken = choose("le");
+    else if (now.dx < -SWIPE_THRESHOLD) taken = choose("la");
     if (!taken) setDx(0);
   };
 
@@ -156,17 +169,17 @@ function Board({ game }) {
     : {
         ArrowLeft: (e) => {
           e.preventDefault();
-          choose(ARTICLE.la);
+          choose("la");
         },
         ArrowRight: (e) => {
           e.preventDefault();
-          choose(ARTICLE.le);
+          choose("le");
         },
       };
   useExerciseKeys({ bindings });
 
   const tx = flyTo || dx;
-  const right = word.isM ? ARTICLE.le : ARTICLE.la;
+  const right = word.isM ? "le" : "la";
   const pos = word.part_of_speech;
 
   return (
@@ -178,7 +191,8 @@ function Board({ game }) {
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         className={cx(
-          "touch-none select-none",
+          // A phone still scrolls the page up and down; a sideways drag is the swipe.
+          "touch-pan-y select-none",
           dragging
             ? "cursor-grabbing transition-none"
             : "cursor-grab transition-[transform,opacity] duration-350 ease-out motion-reduce:transition-none",
@@ -203,8 +217,8 @@ function Board({ game }) {
             <ExerciseFeedback
               key={index}
               correct={chosen === right}
-              given={`${chosen} ${word.display}`}
-              expected={`${right} ${word.display}`}
+              given={form(word, chosen)}
+              expected={form(word, right)}
               lang="fr"
             />
           )}
@@ -215,8 +229,8 @@ function Board({ game }) {
         keysHint={t("miniGames.genderSnap.keys")}
         busy={busy}
         options={[
-          { key: "la", label: t("miniGames.genderSnap.la"), onChoose: () => choose(ARTICLE.la) },
-          { key: "le", label: t("miniGames.genderSnap.le"), onChoose: () => choose(ARTICLE.le) },
+          { key: "la", label: t("miniGames.genderSnap.la"), onChoose: () => choose("la") },
+          { key: "le", label: t("miniGames.genderSnap.le"), onChoose: () => choose("le") },
         ]}
       />
     </>
@@ -228,7 +242,7 @@ function Board({ game }) {
 function SwipeOverlay({ dx }) {
   const lean = Math.max(-1, Math.min(1, dx / SWIPE_THRESHOLD));
   if (lean === 0) return null;
-  const article = lean > 0 ? ARTICLE.le : ARTICLE.la;
+  const article = lean > 0 ? "le" : "la";
   return (
     <div
       aria-hidden="true"

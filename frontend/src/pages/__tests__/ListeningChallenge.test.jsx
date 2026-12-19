@@ -210,6 +210,17 @@ describe("ListeningChallenge", () => {
     expect(field()).toHaveValue("");
   });
 
+  it("the next word stops the last word's clip", async () => {
+    const user = userEvent.setup();
+    await start();
+    await guess(user, "ecole");
+    expect(audios[0].pause).not.toHaveBeenCalled();
+    act(() => fireEvent.keyDown(card(), { key: "Enter" }));
+    await waitFor(() => expect(audios).toHaveLength(2));
+    expect(audios[0].pause).toHaveBeenCalled();
+    expect(audios[1].pause).not.toHaveBeenCalled();
+  });
+
   it("one check however fast Enter is pressed", async () => {
     const user = userEvent.setup();
     const { container } = await start();

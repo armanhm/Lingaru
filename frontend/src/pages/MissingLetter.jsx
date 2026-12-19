@@ -39,6 +39,8 @@ const BLANK =
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 const LETTER = "inline-flex h-12 min-w-6 items-center justify-center text-h3 font-semibold";
+// The letters a key outside the blanks types into the first empty one.
+const TYPED = "abcdefghijklmnopqrstuvwxyzàâäçéèêëîïôöùûüÿœæ";
 
 export default function MissingLetter() {
   const { t } = useTranslation();
@@ -152,14 +154,16 @@ function Board({ word, last, lives, answer, onNext }) {
     focusExerciseCard();
   };
 
-  const write = (place, value) => {
+  // `composing`: a dead key's mark is in the field (an accent on its way),
+  // so it shows but nothing moves on until the composition ends.
+  const write = (place, value, composing = false) => {
     if (settledRef.current) return;
     const letter = value.slice(-1);
     const letters = { ...typedRef.current };
     if (letter) letters[place] = letter;
     else delete letters[place];
     setTyped(letters);
-    if (!letter) return;
+    if (!letter || composing) return;
     if (blanks.every((b) => letters[b])) {
       settle(blanks.every((b) => sameWord(letters[b], target[b])));
       return;
@@ -174,7 +178,7 @@ function Board({ word, last, lives, answer, onNext }) {
   // letter selected on focus instead). Backspace in an empty blank clears the
   // one before and goes there.
   const keyDown = (place, event) => {
-    if (settledRef.current) return;
+    if (settledRef.current || event.nativeEvent.isComposing) return;
     const { key } = event;
     if (key.length === 1 && typedRef.current[place] && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
@@ -198,7 +202,8 @@ function Board({ word, last, lives, answer, onNext }) {
   };
 
   // Answered: Enter and Space go on. The blanks are text fields, whose keys
-  // useExerciseKeys leaves to them.
+  // useExerciseKeys leaves to them; a letter typed once focus has left them
+  // (Escape blurs a field) goes into the first empty one.
   let bindings = {};
   if (outcome) {
     const go = (e) => {
@@ -206,6 +211,18 @@ function Board({ word, last, lives, answer, onNext }) {
       onNext();
     };
     bindings = { Enter: go, " ": go };
+  } else {
+    const typeIn = (e) => {
+      const to = blanks.find((b) => !typedRef.current[b]);
+      if (to === undefined) return;
+      e.preventDefault();
+      fields.current[to]?.focus();
+      write(to, e.key);
+    };
+    for (const letter of TYPED) {
+      bindings[letter] = typeIn;
+      bindings[letter.toUpperCase()] = typeIn;
+    }
   }
   useExerciseKeys({ bindings });
 
@@ -263,7 +280,8 @@ function Board({ word, last, lives, answer, onNext }) {
               }}
               type="text"
               value={typed[i] ?? ""}
-              onChange={(e) => write(i, e.target.value)}
+              onChange={(e) => write(i, e.target.value, e.nativeEvent.isComposing)}
+              onCompositionEnd={(e) => write(i, e.currentTarget.value)}
               onKeyDown={(e) => keyDown(i, e)}
               onFocus={(e) => e.target.select()}
               onMouseUp={(e) => e.preventDefault()}

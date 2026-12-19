@@ -124,6 +124,22 @@ describe("MatchPairs", () => {
     expect(document.body).toHaveFocus();
   });
 
+  it("the clock counts real time, even when the browser holds back its ticks", async () => {
+    await start();
+    // A tab in the background: ten seconds pass and no tick runs.
+    vi.setSystemTime(Date.now() + 10000);
+    tick(1000);
+    expect(screen.getByText("Time 0:11")).toBeInTheDocument();
+    for (const place of [1, 2, 3, 4, 5, 6]) turn(place);
+    await flush();
+    expect(screen.getByText("3 pairs in 3 moves, in 0:11")).toBeInTheDocument();
+  });
+
+  it("the live line keeps room for two lines on a phone, so the cards do not jump when it wraps", async () => {
+    await start();
+    expect(status()).toHaveClass("min-h-12", "sm:min-h-6");
+  });
+
   it("the cards are buttons in the tab order; Enter turns one", async () => {
     // No look, and real timers: userEvent waits on timers that are fake.
     vi.useRealTimers();

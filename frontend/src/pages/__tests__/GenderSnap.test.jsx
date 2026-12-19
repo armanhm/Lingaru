@@ -270,6 +270,48 @@ describe("GenderSnap", () => {
     expect(end).toHaveFocus();
   });
 
+  it("an elided noun shows the French as stored with its gender word, in the result and the end list", async () => {
+    // Made-up words: l'arbre hides its article, so "le arbre" would be wrong French.
+    const elided = [
+      { french: "l'arbre", english: "tree", part_of_speech: "noun", gender: "m" },
+      { french: "l'eau", english: "water", part_of_speech: "noun", gender: "f" },
+      ...WORDS.slice(2),
+    ];
+    getRandomWords.mockResolvedValue(structuredClone(elided));
+    const { container } = open();
+    await flush();
+    expect(screen.getByRole("region", { name: "arbre" })).toBeInTheDocument();
+    press("ArrowRight");
+    const right = container.querySelector('[data-exercise-feedback="right"]');
+    expect(within(right).getByText("l'arbre, masculin")).toHaveAttribute("lang", "fr");
+    expect(screen.queryByText(/le arbre/)).toBeNull();
+    tick(PAUSE + FLY);
+    press("ArrowRight");
+    expect(screen.getByText("l'eau, masculin").closest("del")).not.toBeNull();
+    expect(screen.getByText("l'eau, féminin").closest("ins")).not.toBeNull();
+    tick(PAUSE + FLY);
+    for (const word of elided.slice(2)) {
+      press(word.gender === "m" ? "ArrowRight" : "ArrowLeft");
+      tick(PAUSE + FLY);
+    }
+    await flush();
+    const end = screen.getByRole("region", { name: en.exercise.end.title });
+    const items = within(within(end).getByRole("list", { name: en.miniGames.results })).getAllByRole("listitem");
+    expect(items.map((li) => li.querySelector('[lang="fr"]').textContent)).toEqual([
+      "l'arbre, masculin",
+      "l'eau, féminin",
+      ...WORDS.slice(2).map((w) => w.french),
+    ]);
+  });
+
+  it("the card lets a phone scroll the page up and down", async () => {
+    open();
+    await flush();
+    const card = screen.getByRole("region", { name: "gare" });
+    expect(card).toHaveClass("touch-pan-y");
+    expect(card).not.toHaveClass("touch-none");
+  });
+
   it("Again starts a new round in place", async () => {
     open();
     await flush();

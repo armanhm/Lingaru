@@ -1,6 +1,11 @@
 from datetime import timedelta
+from pathlib import Path
+
+from decouple import config
 
 from .base import *  # noqa: F401, F403
+from .base import BASE_DIR, REDIS_URL
+from .caches import local_caches
 
 DEBUG = True
 
@@ -29,9 +34,10 @@ CELERY_TASK_EAGER_PROPAGATES = True
 # Eager Celery would check a chat message inline, before the tutor's reply: run it beside.
 ASSISTANT_CHECK_IN_THREAD = True
 
-# Use local memory cache instead of Redis
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-    }
-}
+# One cache the web app and the bot share, so the AI pool counts their calls
+# together (see caches.py). LOCAL_CACHE=redis or memory picks another.
+CACHES = local_caches(
+    config("LOCAL_CACHE", default="file"),
+    cache_dir=Path(config("LOCAL_CACHE_DIR", default=str(BASE_DIR / ".cache" / "django"))),
+    redis_url=REDIS_URL,
+)

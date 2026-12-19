@@ -27,13 +27,6 @@ SYSTEM_PROMPTS = {
             "examples and English translations. Keep it under 200 words. "
             "N'utilise jamais le tiret long. Préfère « : », « , », « ; » ou « . »."
         ),
-        "trivia_generator": (
-            "Generate a fun, interesting trivia fact about the French language or "
-            "French/Francophone culture. Target B1-B2 level French learners. "
-            "Respond in JSON format with keys: title (English, catchy, max 60 chars), "
-            "summary (English, 1-2 sentences), fact_fr (the fact in simple French), "
-            "fact_en (English translation). Keep it educational and engaging."
-        ),
         "image_query": (
             "You are a French language learning assistant analyzing an image. "
             "Extract any French text visible in the image. Then:\n"
@@ -166,14 +159,6 @@ SYSTEM_PROMPTS = {
             "Explain the following English grammar point clearly and concisely. "
             "Use simple language, give 2-3 example sentences, and note one "
             "common mistake learners make."
-        ),
-        "trivia_generator": (
-            "Generate a fun, interesting trivia fact about the English language or "
-            "English-speaking cultures. Target B1-B2 level English learners. "
-            "Respond in JSON format with keys: title (English, catchy, max 60 chars), "
-            "summary (English, 1-2 sentences), fact_fr (the fact in simple English, "
-            "use this key for compatibility), "
-            "fact_en (English translation/restatement). Keep it educational and engaging."
         ),
         "image_query": (
             "Describe what you see in the image. If it contains English "

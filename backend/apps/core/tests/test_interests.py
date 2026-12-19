@@ -21,19 +21,6 @@ from apps.core.sessions.builder import _article_step
 from apps.core.sessions.selection import choose_article, choose_article_and_word
 from apps.discover.models import DiscoverCard
 
-User = get_user_model()
-
-
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="int",
-        email="int@example.com",
-        password="pw12345!x",
-        target_language="fr",
-        target_level="B2",
-    )
-
 
 def _card(topic, title=None, article=""):
     return DiscoverCard.objects.create(

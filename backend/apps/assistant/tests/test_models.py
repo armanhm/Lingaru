@@ -3,17 +3,6 @@ from django.contrib.auth import get_user_model
 
 from apps.assistant.models import Conversation, Message
 
-User = get_user_model()
-
-
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="aiuser",
-        email="ai@example.com",
-        password="testpass123!",
-    )
-
 
 @pytest.fixture
 def conversation(user):

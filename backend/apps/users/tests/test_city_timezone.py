@@ -5,13 +5,7 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-User = get_user_model()
 GEOCODE = "apps.users.serializers.geocode_city"
-
-
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(username="cityuser", email="city@example.com", password="x")
 
 
 @pytest.fixture

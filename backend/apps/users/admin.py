@@ -1,7 +1,19 @@
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.forms import UserChangeForm
 
 from .models import User
+
+
+class LingaruUserChangeForm(UserChangeForm):
+    """The admin change form; an emptied preferences box saves {} (the column is NOT NULL)."""
+
+    class Meta(UserChangeForm.Meta):
+        model = User
+
+    def clean_preferences(self):
+        value = self.cleaned_data.get("preferences")
+        return {} if value in (None, "") else value
 
 
 @admin.action(description="Approve selected accounts (set is_active=True)")
@@ -20,6 +32,7 @@ def suspend_users(modeladmin, request, queryset):
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
+    form = LingaruUserChangeForm
     list_display = (
         "username",
         "email",
@@ -27,10 +40,19 @@ class UserAdmin(BaseUserAdmin):
         "is_staff",
         "target_language",
         "target_level",
+        "mode",
         "telegram_id",
         "date_joined",
     )
-    list_filter = ("is_active", "is_staff", "target_language", "target_level")
+    list_filter = (
+        "is_active",
+        "is_staff",
+        "target_language",
+        "target_level",
+        "mode",
+        "proficiency_level",
+        "ui_language",
+    )
     # Pending approvals (is_active=False) come first, easy to spot.
     ordering = ("is_active", "-date_joined")
     list_per_page = 50
@@ -39,6 +61,18 @@ class UserAdmin(BaseUserAdmin):
     fieldsets = BaseUserAdmin.fieldsets + (
         (
             "Lingaru",
-            {"fields": ("telegram_id", "native_language", "target_level", "daily_goal_minutes")},
+            {
+                "fields": (
+                    "telegram_id",
+                    "target_language",
+                    "native_language",
+                    "ui_language",
+                    "target_level",
+                    "proficiency_level",
+                    "mode",
+                    "daily_goal_minutes",
+                    "preferences",
+                )
+            },
         ),
     )

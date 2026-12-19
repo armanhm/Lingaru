@@ -5,13 +5,6 @@ from rest_framework.test import APIClient
 
 from apps.users.models import is_tcf_learner
 
-User = get_user_model()
-
-
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(username="tcfuser", email="tcf@example.com", password="x")
-
 
 @pytest.fixture
 def client(user):

@@ -116,6 +116,5 @@ Agent prompt selection in chat is covered by `apps/assistant/tests/test_chat_lan
 - `Conversation.context` (`agent:<slug>`) is read only to keep agent runs out of the chat corrections. The agent is chosen per request from `agent_slug`, not from the conversation.
 - The run conversation title is always French ("nouvelle session").
 - There are no view tests for list, detail and start (only perf and serializer tests).
-- `StartAgentRunSerializer` is unused.
 - The `seed_agents` docstring and help text say "8 starter agents". The seed has 9.
 - The blocks instruction is stored inside DB prompts rather than composed at request time, so changing its wording needs a data migration.

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import LessonCompletion, MistakeEntry, SRSCard
+from .models import MistakeEntry, SRSCard
 
 
 class SRSCardSerializer(serializers.ModelSerializer):
@@ -67,10 +67,3 @@ class MistakeMarkReviewedSerializer(serializers.Serializer):
         min_length=1,
         max_length=100,
     )
-
-
-class LessonCompletionSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = LessonCompletion
-        fields = ("id", "lesson", "completed_at", "score", "total_questions")
-        read_only_fields = fields

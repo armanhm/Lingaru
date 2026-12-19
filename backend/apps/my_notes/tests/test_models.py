@@ -3,13 +3,6 @@ from django.contrib.auth import get_user_model
 
 from apps.my_notes.models import MyNote
 
-User = get_user_model()
-
-
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(username="alice", email="alice@x.com", password="x")
-
 
 @pytest.mark.django_db
 def test_create_with_required_fields(user):

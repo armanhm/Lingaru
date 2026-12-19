@@ -67,7 +67,7 @@ Ordering: `order`, `cefr_level`.
 
 ### `ExamProgress` (`exam_prep_progress`)
 
-- Fields: `user` FK, `section`, `best_score_pct` Float, `exercises_completed` (unused), `sessions_completed`, `estimated_cefr_level`, `updated_at`.
+- Fields: `user` FK, `section`, `best_score_pct` Float, `sessions_completed`, `estimated_cefr_level`, `updated_at`.
 - Unique `(user, section)`.
 - No `language`.
 
@@ -122,7 +122,7 @@ Base path `/api/exam-prep/`. Every endpoint requires `IsAuthenticated`. None are
 | D-4 | Completion is allowed while EE/EO responses are still `pending`, and the score is never recomputed after grading finishes. |
 | D-5 | `respond` does not check that the exercise belongs to the session's section or level. |
 | D-6 | `ExamSession` and `ExamProgress` have no `language`, so FR and EN progress are merged. |
-| D-7 | `ExamProgress.exercises_completed` is never written. |
+| D-7 | Resolved (#117): the never-written `ExamProgress.exercises_completed` was dropped. |
 | D-8 | CO audio is generated synchronously at session start and is hard-coded to French TTS. |
 | D-9 | Exercise content is Python literals in two seed commands with duplicated logic, and edits do not update existing rows (`get_or_create`). Content plan Phase 4 (`data/exam_prep_fr.json`) is not started. |
 | D-10 | The README hub description (countdown, readiness gauge, week plan, weak topics; filter by exam) does not match the API. |

@@ -4,6 +4,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
+from tests.factories import UserFactory
+
 User = get_user_model()
 
 # SDK entry points that talk to a paid or external service. Patched per
@@ -86,3 +88,9 @@ def api_client():
 def authenticated_client(api_client, create_user):
     api_client.force_authenticate(user=create_user)
     return api_client
+
+
+@pytest.fixture
+def user(db):
+    """A saved learner from UserFactory. A test file may still define its own."""
+    return UserFactory()

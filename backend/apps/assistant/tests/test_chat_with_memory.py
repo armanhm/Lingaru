@@ -23,13 +23,6 @@ User = get_user_model()
 
 
 @pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="alice", email="a@x.com", password="x", target_level="B2"
-    )
-
-
-@pytest.fixture
 def authed_client(user):
     c = APIClient()
     c.force_authenticate(user=user)

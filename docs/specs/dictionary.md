@@ -110,4 +110,4 @@ There are no Celery tasks.
 | D-3 | Runtime rows inherit the requester's `target_level` as `cefr_level`, which is not a property of the word. |
 | D-4 | The `result` shape is not validated before caching. |
 | D-5 | Cache misses call the LLM synchronously inside the request. |
-| D-6 | The prompts live in `views.py` and are imported by the seed command. Back-compat aliases `LOOKUP_SYSTEM_PROMPT` and `_parse_json_response` remain. |
+| D-6 | Resolved (#117): the prompts live in `prompts.py`, shared by `lookup.py` and the seed command; the back-compat aliases are gone. |

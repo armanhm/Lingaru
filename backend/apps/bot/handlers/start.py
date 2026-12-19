@@ -10,11 +10,7 @@ logger = logging.getLogger(__name__)
 User = get_user_model()
 
 
-def get_or_create_telegram_user(
-    telegram_id: int,
-    first_name: str,
-    username: str | None,
-) -> tuple:
+def get_or_create_telegram_user(telegram_id: int, first_name: str) -> tuple:
     """Find or create a Django user linked to a Telegram account.
 
     Returns (user, created) tuple.
@@ -53,7 +49,6 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     user, created = await sync_to_async(get_or_create_telegram_user)(
         telegram_id=tg_user.id,
         first_name=tg_user.first_name or "",
-        username=tg_user.username,
     )
 
     if created:

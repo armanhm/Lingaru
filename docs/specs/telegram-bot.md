@@ -59,7 +59,7 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 
 | Flow | Keys |
 |---|---|
-| quiz | `quiz_session_id`, `quiz_questions`, `quiz_current_index`, `quiz_score`, `quiz_lesson_title` |
+| quiz | `quiz_session_id`, `quiz_questions`, `quiz_current_index`, `quiz_lesson_title` |
 | chat | `conversation_id`, `user_id` |
 | dictation | `dictation_clip_id`, `dictation_expected` |
 | agents | `pending_agent_slug` |
@@ -117,5 +117,5 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 | D-5 | `/chat` does not chunk replies longer than 4096 characters, and sends the full history on every turn. |
 | D-6 | `/news` (`get_random_discover_card`) returns the newest card deterministically and does not check `expires_at`. |
 | D-7 | There is no in-bot flow to attach a Telegram account to an existing web account. `/start` creates a separate account. The web Settings copy implies linking. Intent needs a decision. |
-| D-8 | `quiz_score` in `user_data` is written but never read. The `username` argument of `get_or_create_telegram_user` is unused. |
+| D-8 | Resolved (#117): the unread `quiz_score` and the unused `username` argument of `get_or_create_telegram_user` were removed. |
 | D-9 | The voice STT provider uploads OGG audio labelled as `audio.webm`. It is unclear whether Groq always detects the real format. |

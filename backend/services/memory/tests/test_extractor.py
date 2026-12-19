@@ -22,11 +22,6 @@ def _llm_response(text: str) -> LLMResponse:
     return LLMResponse(content=text, provider="groq", tokens_used=42)
 
 
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(username="alice", email="a@x.com", password="x")
-
-
 @pytest.mark.django_db
 def test_explicit_remember_saves_note_and_log(user):
     """LLM returns remember=true: a note is created, a log row is written."""

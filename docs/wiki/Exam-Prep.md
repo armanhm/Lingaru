@@ -153,7 +153,6 @@ celery -A config worker -l info            # required for EE/EO grading locally
 - Completing a session while EE/EO grading is still pending counts those answers as 0.
 - The completion percentage is computed over answered questions, not over the session's `max_score`. Repeated answers to one question are all counted.
 - `ExamProgress` and `ExamSession` have no `language`, so FR and EN progress are merged.
-- `ExamProgress.exercises_completed` is never updated.
 - CO audio is synthesised synchronously at session start and always in French.
 - There is no EN exam content (the seeds default to `language="fr"`).
 - The two seed commands duplicate each other (identical `handle()`), and content is Python literals. Plan Phase 4 is not started.

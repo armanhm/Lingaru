@@ -15,12 +15,13 @@ from apps.bot.handlers.daily import daily_command
 from apps.bot.handlers.dictation import dictation_answer
 from apps.bot.handlers.news import news_command
 from apps.bot.handlers.word import word_command
-from apps.bot.tests.test_async_safety import make_context, make_update, sent_texts
+from apps.bot.tests.helpers import make_context, make_update, sent_texts
 from apps.content.models import Lesson, Topic, Vocabulary
 from apps.discover.models import DiscoverCard
 from apps.progress.models import SRSCard
 from apps.users.models import User
 from services.llm.base import LLMResponse
+from tests.factories import UserFactory
 
 NASTY = "a_b*c[d]`e<f>&g"
 
@@ -59,9 +60,7 @@ class TestChunking:
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user(
-        username="fmtuser", email="fmt@example.com", password="x-pass-123!", telegram_id=4242
-    )
+    return UserFactory(telegram_id=4242)
 
 
 @pytest.fixture

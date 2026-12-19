@@ -39,12 +39,16 @@ class TestImageQueryModel(TestCase):
                 b"fake-image-data",
                 content_type="image/jpeg",
             ),
-            extracted_text="Plat du jour",
             ai_response="This means 'dish of the day'.",
         )
         self.assertIsNotNone(query.id)
         self.assertIsNone(query.conversation)
         self.assertEqual(query.user, self.user)
+
+    def test_image_query_keeps_no_extracted_text_column(self):
+        """The reply already holds any text read from the image; no separate column."""
+        names = {f.name for f in ImageQuery._meta.get_fields()}
+        self.assertNotIn("extracted_text", names)
 
     def test_create_image_query_with_conversation(self):
         """ImageQuery can be linked to an existing conversation."""

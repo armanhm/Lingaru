@@ -65,3 +65,26 @@ class TestGetOrCreateAudio:
 
         assert clip.language == "en"
         mock_instance.synthesize.assert_called_once()
+
+
+@pytest.mark.django_db
+@patch("services.tts.service.GTTSProvider")
+def test_spoken_text_never_reaches_the_log(MockProvider, caplog):
+    """The text can be a learner's: log ids and lengths only (#218)."""
+    MockProvider.return_value.synthesize.return_value = MagicMock(
+        audio_path="audio/x.mp3", provider="gtts"
+    )
+    caplog.set_level("DEBUG")
+    get_or_create_audio("SECRET-TEXT bonjour", language="fr")
+    get_or_create_audio("SECRET-TEXT bonjour", language="fr")  # the cache hit logs too
+    assert "SECRET-TEXT" not in " ".join(r.getMessage() for r in caplog.records)
+
+
+def test_gtts_logs_no_text(tmp_path, settings, caplog):
+    from services.tts.gtts_provider import GTTSProvider
+
+    settings.MEDIA_ROOT = str(tmp_path)
+    caplog.set_level("DEBUG")
+    with patch("services.tts.gtts_provider.gTTS"):
+        GTTSProvider().synthesize("SECRET-TEXT bonjour", language="fr")
+    assert "SECRET-TEXT" not in " ".join(r.getMessage() for r in caplog.records)

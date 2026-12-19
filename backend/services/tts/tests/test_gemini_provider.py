@@ -19,6 +19,7 @@ def _audio_response():
 def test_model_comes_from_settings(settings, tmp_path, caplog):
     settings.MEDIA_ROOT = str(tmp_path)
     settings.GEMINI_TTS_MODEL = "tts-model-from-settings"
+    caplog.set_level("DEBUG")
     with patch("services.tts.gemini_provider.genai.Client") as client:
         client.return_value.models.generate_content.return_value = _audio_response()
         result = GeminiTTSProvider().synthesize("SECRET-TEXT bonjour", language="fr")

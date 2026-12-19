@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { Prose, Example, TranslationToggle, ReadingMarkdown, Formula } from "./Reading";
 import AudioPlayButton from "../AudioPlayButton";
 
@@ -50,25 +50,25 @@ describe("TranslationToggle", () => {
 });
 
 describe("ReadingMarkdown", () => {
-  it("renders a GFM table with header cells", () => {
+  it("renders a GFM table with header cells", async () => {
     const md = "| a | b |\n| - | - |\n| 1 | 2 |\n";
     const { container } = render(<ReadingMarkdown>{md}</ReadingMarkdown>);
-    expect(container.querySelector("table")).toBeInTheDocument();
+    await waitFor(() => expect(container.querySelector("table")).toBeInTheDocument());
     expect(container.querySelectorAll("th")).toHaveLength(2);
     expect(container.innerHTML).not.toMatch(/odd:|even:|striped/);
   });
 
-  it("keeps markdown headings at their level by default", () => {
+  it("keeps markdown headings at their level by default", async () => {
     const { container } = render(<ReadingMarkdown>{"# Un\n\n## Deux"}</ReadingMarkdown>);
-    expect(container.querySelector("h1")).toHaveTextContent("Un");
+    await waitFor(() => expect(container.querySelector("h1")).toHaveTextContent("Un"));
     expect(container.querySelector("h2")).toHaveTextContent("Deux");
   });
 
-  it("demoteHeadings moves each heading one level down, h6 staying h6, each visibly set", () => {
+  it("demoteHeadings moves each heading one level down, h6 staying h6, each visibly set", async () => {
     const md = "# Un\n\n## Deux\n\n###### Six";
     const { container } = render(<ReadingMarkdown demoteHeadings>{md}</ReadingMarkdown>);
+    await waitFor(() => expect(container.querySelector("h2")).toHaveTextContent("Un"));
     expect(container.querySelector("h1")).toBeNull();
-    expect(container.querySelector("h2")).toHaveTextContent("Un");
     expect(container.querySelector("h3")).toHaveTextContent("Deux");
     expect([...container.querySelectorAll("h6")].map((h) => h.textContent)).toEqual(["Six"]);
     for (const h of container.querySelectorAll("h2, h3, h6")) {

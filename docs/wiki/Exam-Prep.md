@@ -155,7 +155,6 @@ celery -A config worker -l info            # required for EE/EO grading locally
 - CO audio is synthesised synchronously at session start.
 - There is no EN exam content (the seeds default to `language="fr"`).
 - The two seed commands duplicate each other (identical `handle()`), and content is Python literals. Plan Phase 4 is not started.
-- Several parsers duplicate `dictionary.parsing.parse_json_response` (`tasks._parse_grading_json`).
 - The README describes a hub with "countdown, readiness gauge, week plan, weak topics" and an exam filter, none of which exist. The async grading endpoint is not documented there.
 
 Related: [Grammar Booster](Grammar-Booster.md), [Content Data Pipeline](Content-Data-Pipeline.md).

@@ -154,14 +154,17 @@ Other prompt sources outside this file:
 
 ### Parsing JSON output
 
-There is no shared JSON helper. Each JSON-producing caller strips fences and parses the output itself:
-- `apps/dictionary/parsing.py`
-- `apps/content/tasks.py`
-- `apps/exam_prep/tasks.py`
-- `apps/notes/views.py`
-- `apps/discover/news_fetcher.py`
-- `services/memory/extractor.py`
-- `apps/assistant/blocks.py`, for structured blocks
+Every caller that expects JSON reads the reply with `services/llm/json_reply.py` (#86):
+
+- `parse_json_reply(text, *, expect=dict)` returns the JSON object (or, with `expect=list`, the array) and raises `JsonReplyError` (a `ValueError`) when there is none. The error never carries the reply.
+- `json_reply_or_none(text, *, expect=dict)` returns `None` instead of raising.
+- `is_json_reply(text, *, expect=dict)` is the pool `check` for a reply that must hold JSON.
+
+It looks at the whole reply, then inside each code fence (any tag), then at each object or array that opens outside any other one, and takes the first value of the expected type. JSON must be strict: a trailing comma or a cut-off reply is rejected, and an object is never pulled out of a broken one. With `expect=dict`, a list holding exactly one object gives that object (JSON mode sometimes wraps it).
+
+Callers: dictionary lookup, conjugation and seed, exam EE/EO grading, YouTube transcript extraction, notes quiz (`expect=list`), discover news adaptation and synthetic news, the memory extractor, the session writer, and practice and chat marking. `apps/assistant/blocks.py` is separate: it pulls a trailing ```blocks fence out of a prose chat reply and salvages broken items one by one.
+
+**Native JSON mode.** `AIPool.generate(messages, system_prompt, json=True)` asks each model for JSON output: Gemini gets `response_mime_type="application/json"`, OpenAI-compatible providers get `response_format={"type": "json_object"}`. Gemma models on the Gemini API have no JSON mode and ignore the flag. JSON mode gives an object, so the notes quiz (a JSON array) does not use it. The prompt must still ask for JSON (OpenAI-compatible JSON mode requires it).
 
 ## Data model
 
@@ -195,6 +198,5 @@ All of these are read through `python-decouple` in `config/settings/base.py`, so
 - Counters live in the cache. If the cache is cleared, they start again from zero. If the cache is down, the pool fails open: it sends without counting or parking and logs the outage once.
 - Each request builds a new pool, but the providers (and their HTTP connections) are shared across requests (`shared_provider`).
 - The limits are typed in by hand and can drift from the providers' real limits.
-- JSON output parsing is duplicated across about seven modules. Native JSON mode is not used; the `check` function rejects bad JSON instead.
 - The LLM cache helper lives in `apps/dictionary/cache.py`, not in `services/llm/cache.py` as the design spec described.
 - The embedding default is `gemini-embedding-2` at 768 dimensions (`text-embedding-004` was retired on 2026-01-14). The TTS default (`gemini-2.5-flash-preview-tts`, setting `GEMINI_TTS_MODEL`) should be checked against Google's current model list. Chunks record their embedding model; see [Documents and RAG](Documents-and-RAG.md) before changing it.

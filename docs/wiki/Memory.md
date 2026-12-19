@@ -74,7 +74,7 @@ Example:
 
 1. **Cap check.** If 3 or more `MemoryExtractionLog(extracted=True)` rows exist in the last 24 h, log `cap reached` and return `None` without calling the LLM.
 2. **LLM call.** The call goes through the AI pool as a background `light` job, and a reply that is not valid JSON is rejected so the next model is tried. The input is the system prompt `EXTRACTOR_SYSTEM_PROMPT` plus one user message containing the user text and the first 400 chars of the reply.
-3. **Parse.** `_parse_json` tries a fenced block, then the whole string, then the span from the first `{` to the last `}`. A parse or LLM error writes a log row with the error and returns `None`.
+3. **Parse.** `services.llm.json_reply.parse_json_reply` reads the JSON object (whole reply, code fence, or among prose; the call asks for native JSON mode). A reply that holds no object, or an LLM error, writes a log row with the error and returns `None`.
 4. **Decide.** If `remember` is false, or `content` is empty, write a log row and return `None`.
 5. **Save.** The category is normalised (unknown values become `other`) and the content is truncated to 500 chars. The note is created as `MemoryNote(source="assistant_detected", language=user.target_language)` and a log row with `extracted=True` and the note link is written.
 6. `ChatView` returns `memory_saved: {id, content, category}`. The frontend shows a "Saved to memory" chip with **Undo**, which calls DELETE on the note.

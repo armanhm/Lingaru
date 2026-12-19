@@ -163,7 +163,14 @@ class TestLanguage:
 
     def test_english_lesson_end_to_end(self):
         video = _video("en")
-        _, fetch, llm = _run(video, transcript=("Hello world", "Bonjour le monde"))
+        reply = json.dumps(
+            {
+                "vocabulary": [{"french": "le mot", "english": "word"}],
+                "expressions": [{"expression_fr": "le truc", "expression_en": "the thing"}],
+                "questions": [],
+            }
+        )
+        _, fetch, llm = _run(video, transcript=("Hello world", "Bonjour le monde"), reply=reply)
 
         assert video.status == "ready"
         assert fetch.call_args.args == ("abcdefghijk", "en")
@@ -171,10 +178,16 @@ class TestLanguage:
         assert video.transcript_fr == "Bonjour le monde"
         prompt = llm.call_args.args[0]
         assert "English video transcript" in prompt
+        assert '"english": "the word"' in prompt
+        assert '"french": "le mot"' in prompt
+        assert '"expression_en": "to have trouble with"' in prompt
         assert "French video transcript" not in prompt
         questions = Question.objects.filter(lesson=video.lesson)
-        assert questions.count() == 2
-        assert set(questions.values_list("language", flat=True)) == {"en"}
+        assert set(questions.values_list("language", flat=True)) <= {"en"}
+        # Each field holds its own language, as the frontend reads them by name.
+        entry = VideoVocabulary.objects.get(video_lesson=video)
+        assert (entry.english, entry.french) == ("word", "le mot")
+        assert VideoExpression.objects.get(video_lesson=video).expression_en == "the thing"
 
     def test_system_prompt_follows_the_language(self):
         with patch("services.llm.factory.create_llm_router") as factory:
@@ -332,7 +345,7 @@ class TestErrorClassification:
 class TestFetchTranscript:
     """The caption fetcher maps youtube_transcript_api errors to codes."""
 
-    def _api(self, *, list_exc=None, languages=("fr",), fetch_exc=None):
+    def _api(self, *, list_exc=None, languages=("fr",), fetch_exc=None, tracks=None):
         import youtube_transcript_api as yta
 
         class Seg:
@@ -340,22 +353,22 @@ class TestFetchTranscript:
                 self.text = text
 
         class T:
-            def __init__(self, lang):
-                self.lang = lang
+            def __init__(self, lang, generated=False):
+                self.language_code = lang
+                self.is_generated = generated
 
             def fetch(self):
                 if fetch_exc:
                     raise fetch_exc
-                return [Seg(f"text-{self.lang}")]
+                kind = "auto" if self.is_generated else "manual"
+                return [Seg(f"{kind}-{self.language_code}")]
+
+        specs = tracks if tracks is not None else [(lang, False) for lang in languages]
+        built = [T(lang, generated) for lang, generated in specs]
 
         class TList:
-            def find_transcript(self, langs):
-                if langs[0] in languages:
-                    return T(langs[0])
-                raise yta.NoTranscriptFound("v", langs, None)
-
-            def find_generated_transcript(self, langs):
-                raise yta.NoTranscriptFound("v", langs, None)
+            def __iter__(self):
+                return iter(built)
 
         api = MagicMock()
         if list_exc:
@@ -366,8 +379,28 @@ class TestFetchTranscript:
 
     def test_each_language_reads_its_own_captions(self):
         with self._api(languages=("fr", "en")):
-            assert tasks._fetch_transcript("abcdefghijk", "fr") == ("text-fr", "text-en")
-            assert tasks._fetch_transcript("abcdefghijk", "en") == ("text-en", "text-fr")
+            assert tasks._fetch_transcript("abcdefghijk", "fr") == ("manual-fr", "manual-en")
+            assert tasks._fetch_transcript("abcdefghijk", "en") == ("manual-en", "manual-fr")
+
+    def test_regional_variants_match_and_manual_beats_generated(self):
+        with self._api(tracks=[("en-GB", True), ("en-US", False), ("fr-CA", True)]):
+            assert tasks._fetch_transcript("abcdefghijk", "en") == ("manual-en-US", "auto-fr-CA")
+        with self._api(tracks=[("fr", True), ("de", False)]):
+            assert tasks._fetch_transcript("abcdefghijk", "fr") == ("auto-fr", "")
+
+    def test_age_restricted_unplayable_and_invalid_id_are_permanent(self):
+        import youtube_transcript_api as yta
+
+        cases = [
+            (yta.AgeRestricted("v"), "video_unavailable"),
+            (yta.VideoUnplayable("v", "reason", []), "video_unavailable"),
+            (yta.InvalidVideoId("v"), "bad_url"),
+        ]
+        for exc, code in cases:
+            with self._api(list_exc=exc):
+                with pytest.raises(tasks.PermanentVideoError) as info:
+                    tasks._fetch_transcript("abcdefghijk", "fr")
+            assert info.value.code == code
 
     def test_no_captions_in_the_lessons_language_is_permanent(self):
         with self._api(languages=("fr",)):

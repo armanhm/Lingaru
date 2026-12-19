@@ -200,7 +200,7 @@ Language-scoped.
 
 ### Celery task `content.process_video_lesson(video_lesson_id)`
 
-Defined in `apps/content/tasks.py` (`bind=True`, `max_retries=2`). Triggered by `LessonVideoView.post` and by `VideoLessonAdmin.save_model` when the URL is new or changed. Not scheduled by beat.
+Defined in `apps/content/tasks.py` (`bind=True`, `max_retries=3`). Triggered by `LessonVideoView.post` and by `VideoLessonAdmin.save_model` when the URL is new or changed. Not scheduled by beat.
 
 ### Management commands
 
@@ -229,7 +229,7 @@ Defined in `apps/content/tasks.py` (`bind=True`, `max_retries=2`). Triggered by 
 | # | Item |
 |---|------|
 | D-1 | Resolved (#90 and its follow-up): `LessonVideoView` GET is a 404 for a lesson in another language. POST (staff only, to attach a video) accepts a lesson in either language on purpose, since staff manage both, and the video takes the lesson's `language`. |
-| D-2 | Resolved (#97): the video task processes a video in its lesson's language (captions, prompt, and the `language` of the generated `Question` rows), with an English prompt beside the French one. The vocabulary fields keep their `french` / `english` names: for an English lesson `french` holds the English word and `english` its French translation (same for `expression_fr` / `expression_en`). |
+| D-2 | Resolved (#97): the video task processes a video in its lesson's language (captions, prompt, and the `language` of the generated `Question` rows), with an English prompt beside the French one. Each field holds its own language in both prompts: `french` and `expression_fr` are French, `english` and `expression_en` are English (the frontend reads them by name). Regional caption tracks (`en-GB`, `fr-CA`) match their language. |
 | D-3 | Resolved (#97): replacement runs in one `transaction.atomic` with `bulk_create`; a failure part-way leaves the previous content intact, and a re-run replaces the video's generated rows. |
 | D-4 | Resolved (#97): permanent errors (`no_captions`, `captions_disabled`, `video_unavailable`, `bad_url`, `bad_reply`, `internal_error`) set `failed` with that fixed reason code in `error_message` and are not retried. Transient ones (network, provider 5xx or rate limit, pool exhausted) retry through Celery up to 3 times (60, 120, 240 s); status stays `processing` meanwhile and becomes `failed` (`fetch_failed` or `ai_unavailable`) only when the retries run out. |
 | D-5 | Resolved (#97): the task reads the allowed question types from `Question.TYPE_CHOICES`. |

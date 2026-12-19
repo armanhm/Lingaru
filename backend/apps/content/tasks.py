@@ -55,17 +55,25 @@ def _backoff(retries: int) -> int:
     return BACKOFF_SECONDS * 2**retries
 
 
+def _pick_captions(transcript_list, language: str):
+    """The captions for a language, regional variants included (en-GB, fr-CA).
+
+    A manual track wins over an auto-generated one. None when there is none.
+    """
+    matches = [
+        t
+        for t in transcript_list
+        if str(getattr(t, "language_code", "")).split("-")[0].lower() == language
+    ]
+    manual = [t for t in matches if not t.is_generated]
+    return (manual or matches or [None])[0]
+
+
 def _read_captions(transcript_list, language: str) -> str | None:
     """The captions of one language (manual first, then auto-generated), or None."""
-    from youtube_transcript_api import NoTranscriptFound
-
-    try:
-        found = transcript_list.find_transcript([language])
-    except NoTranscriptFound:
-        try:
-            found = transcript_list.find_generated_transcript([language])
-        except NoTranscriptFound:
-            return None
+    found = _pick_captions(transcript_list, language)
+    if found is None:
+        return None
     try:
         return " ".join(seg.text for seg in found.fetch())
     except Exception as exc:
@@ -82,14 +90,23 @@ def _fetch_transcript(video_id: str, language: str = "fr") -> tuple[str, str]:
     captions in `language`) or TransientVideoError (YouTube refused or the
     network failed: IP block, rate limit, timeout).
     """
-    from youtube_transcript_api import TranscriptsDisabled, VideoUnavailable, YouTubeTranscriptApi
+    from youtube_transcript_api import (
+        AgeRestricted,
+        InvalidVideoId,
+        TranscriptsDisabled,
+        VideoUnavailable,
+        VideoUnplayable,
+        YouTubeTranscriptApi,
+    )
 
     other = "en" if language == "fr" else "fr"
     try:
         transcript_list = YouTubeTranscriptApi().list(video_id)
     except TranscriptsDisabled:
         raise PermanentVideoError("captions_disabled") from None
-    except VideoUnavailable:
+    except InvalidVideoId:
+        raise PermanentVideoError("bad_url") from None
+    except (VideoUnavailable, VideoUnplayable, AgeRestricted):
         raise PermanentVideoError("video_unavailable") from None
     except Exception as exc:
         # Most commonly RequestBlocked / IpBlocked / TooManyRequests on a
@@ -135,10 +152,9 @@ def _call_llm(prompt: str, language: str = "fr") -> str:
     return response.content
 
 
-# In both prompts the JSON keys are the same. `french` and `english` (and
-# `expression_fr` / `expression_en`) hold the transcript's word and its
-# translation into the other language: French transcript, French word then
-# English gloss; English transcript, English word then French gloss.
+# In both prompts the JSON keys are the same and each field holds its own
+# language: `french` and `expression_fr` are French, `english` and
+# `expression_en` are English. The frontend reads the fields by name.
 _PROMPTS = {
     "fr": """
 Analyse this French video transcript for a lesson called "{title}".
@@ -202,15 +218,12 @@ Analyse this English video transcript for a lesson called "{title}".
 TRANSCRIPT:
 {excerpt}
 
-Extract the following and return ONLY valid JSON in this exact structure.
-Here "french" holds the English word from the video and "english" holds its
-French translation (the key names are fixed); likewise "expression_fr" holds
-the English expression and "expression_en" its French translation:
+Extract the following and return ONLY valid JSON in this exact structure:
 {{
   "vocabulary": [
     {{
-      "french": "the word",
-      "english": "le mot",
+      "french": "le mot",
+      "english": "the word",
       "pronunciation": "ðə wɜːd",
       "example_sentence": "sentence from transcript using this word",
       "timestamp_hint": "approximate position: beginning/middle/end"
@@ -218,8 +231,8 @@ the English expression and "expression_en" its French translation:
   ],
   "expressions": [
     {{
-      "expression_fr": "to have trouble with",
-      "expression_en": "avoir du mal à",
+      "expression_fr": "avoir du mal à",
+      "expression_en": "to have trouble with",
       "context_sentence": "sentence from transcript using this expression"
     }}
   ],
@@ -284,7 +297,7 @@ def _clip(value, limit: int) -> str:
 
 def _save_content(video, extracted: dict, language: str) -> None:
     """Replace the video's generated rows and mark it ready, all or nothing."""
-    from apps.content.models import Question, VideoExpression, VideoVocabulary
+    from apps.content.models import Question, VideoExpression, VideoLesson, VideoVocabulary
 
     valid_types = {value for value, _ in Question.TYPE_CHOICES}
 
@@ -332,6 +345,8 @@ def _save_content(video, extracted: dict, language: str) -> None:
         )
 
     with transaction.atomic():
+        # Lock the video first: two runs on one video write one after the other.
+        VideoLesson.objects.select_for_update().get(pk=video.pk)
         VideoVocabulary.objects.filter(video_lesson=video).delete()
         VideoExpression.objects.filter(video_lesson=video).delete()
         Question.objects.filter(lesson=video.lesson, prompt__startswith="[VIDEO]").delete()

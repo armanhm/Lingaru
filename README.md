@@ -82,7 +82,7 @@ For quick iteration you can run the backend with SQLite and the frontend dev ser
 # Backend
 cd backend
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 # Use local settings (SQLite, DEBUG=True)
 export DJANGO_SETTINGS_MODULE=config.settings.local
@@ -125,7 +125,9 @@ Lingaru/
 │   │   ├── tts/            # Text-to-speech
 │   │   ├── stt/            # Speech-to-text
 │   │   └── rag/            # Document retrieval
-│   └── requirements.txt
+│   ├── requirements.txt      # runtime dependencies
+│   ├── requirements-dev.txt  # + test tooling (CI and local)
+│   └── requirements.lock     # hashed lock the image installs
 ├── frontend/
 │   ├── src/
 │   │   ├── api/            # Axios client

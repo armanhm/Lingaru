@@ -38,7 +38,7 @@ Migrations run automatically when the `django` container starts.
 # Backend
 cd backend
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 export DJANGO_SETTINGS_MODULE=config.settings.local   # SQLite, DEBUG, eager Celery, file cache
 python manage.py migrate
 python manage.py createsuperuser

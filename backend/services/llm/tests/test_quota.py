@@ -169,3 +169,35 @@ def test_a_short_park_still_shows_while_no_day_park_is_set():
     quota.park(spec, until=until, reason="rate limit")
     assert quota.parked(spec, NOW) == (until, "rate limit")
     assert quota.parked(spec, until) is None
+
+
+class _BrokenCache:
+    """Every call fails as a Redis outage would."""
+
+    def __getattr__(self, name):
+        def fail(*args, **kwargs):
+            raise ConnectionError("cache down")
+
+        return fail
+
+
+def test_a_cache_outage_fails_open(caplog, monkeypatch):
+    monkeypatch.setattr(quota, "_cache_down", False)
+    spec = make(rpm=1, rpd=1)
+    with patch.object(quota, "cache", _BrokenCache()):
+        assert reserve(spec) is True
+        assert reserve(spec) is True  # nothing is counted, nothing blocks
+        assert quota.parked(spec, NOW) is None
+        assert quota.demoted(spec, "chat", NOW) is False
+        assert quota.note_bad_output(spec, "chat", NOW) is False
+        assert quota.note_unclear_quota(spec, NOW) == 0
+        quota.park(spec, until=NOW + timedelta(minutes=3), reason="timeout")
+        quota.settle(spec, estimated=10, actual=20, now=NOW)
+        quota.release(spec, tokens=10, now=NOW)
+        quota.note_success(spec)
+    down = [r for r in caplog.records if "cache" in r.getMessage().lower()]
+    assert len(down) == 1  # logged once per outage, with the error type only
+    assert "ConnectionError" in down[0].getMessage()
+    assert reserve(spec) is True  # the cache is back: counting again
+    assert reserve(spec) is False
+    assert any("back" in r.getMessage() for r in caplog.records)

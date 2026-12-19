@@ -593,3 +593,20 @@ def test_server_error_keeps_its_reservation():
     fakes = Fakes(**{FLASH_LITE: [ProviderFailed("500")]})
     assert make_pool(fakes).generate(USER, "Tutor.").model == FLASH_LITE_2
     assert quota.usage(spec(FLASH_LITE), NOW)["day_requests"] == 1
+
+
+def test_a_cache_outage_still_answers(monkeypatch):
+    monkeypatch.setattr(quota, "_cache_down", False)
+    from redis.exceptions import ConnectionError as RedisConnectionError
+
+    class Broken:
+        def __getattr__(self, name):
+            def fail(*args, **kwargs):
+                raise RedisConnectionError("cache down")
+
+            return fail
+
+    fakes = Fakes()
+    with patch.object(quota, "cache", Broken()):
+        assert make_pool(fakes).generate(USER, "Tutor.").model == FLASH_LITE
+    assert outcomes() == [(FLASH_LITE, "answered")]

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { getRandomVocabulary } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
+import { shuffle } from "../../../lib/text";
 
 /**
  * Inline Speed Round (single question variant): show a French word and a
@@ -11,15 +12,6 @@ import InlineRoundWidget from "../InlineRoundWidget";
  */
 
 const WRONG_RATIO = 0.5;   // 50% of inline rounds present a mismatched translation
-
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 export default function SpeedRoundInline() {
   const [question, setQuestion] = useState(null);   // { french, shownTranslation, isCorrect, real }

@@ -30,3 +30,9 @@ export function normalizeVocabResponse(data) {
   if (data && Array.isArray(data.results)) return data.results;
   return [];
 }
+
+/** Random vocabulary as an array: the request and the unwrapping in one. */
+export async function getRandomWords(count, options) {
+  const res = await getRandomVocabulary(count, options);
+  return normalizeVocabResponse(res.data);
+}

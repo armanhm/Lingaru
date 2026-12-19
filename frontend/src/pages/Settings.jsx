@@ -23,6 +23,7 @@ import {
 import { PageState } from "../components/patterns";
 import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
+import { formatRelative } from "../lib/relativeTime";
 import { NCLC_TARGETS, targetBand } from "../lib/tcf";
 import { ErrorIcon, PlusIcon, WarningIcon } from "../components/icons";
 
@@ -106,7 +107,7 @@ const GAME_GROUPS = [
 const BLOCK_LABEL = "mb-1.5 block text-small font-medium text-fg";
 
 function MemoryPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { showToast } = useToast();
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -217,14 +218,6 @@ function MemoryPanel() {
     setAdding(false);
   };
 
-  const formatRelative = (iso) => {
-    const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-    if (seconds < 60) return t("settings.memory.relativeTime.justNow");
-    if (seconds < 3600) return t("settings.memory.relativeTime.minutesAgo", { count: Math.floor(seconds / 60) });
-    if (seconds < 86400) return t("settings.memory.relativeTime.hoursAgo", { count: Math.floor(seconds / 3600) });
-    return t("settings.memory.relativeTime.daysAgo", { count: Math.floor(seconds / 86400) });
-  };
-
   const CATEGORIES = ["goal", "preference", "background", "weakness", "other"];
   const categoryOptions = CATEGORIES.map((c) => (
     <option key={c} value={c}>{t(`settings.memory.categories.${c}`)}</option>
@@ -333,7 +326,7 @@ function MemoryPanel() {
                               <p className="m-0 mt-1 text-small text-fg-2">
                                 {note.source === "user"
                                   ? t("settings.memory.sourceUser")
-                                  : t("settings.memory.sourceAssistant")} · {formatRelative(note.updated_at)}
+                                  : t("settings.memory.sourceAssistant")} · {formatRelative(note.updated_at, i18n.language)}
                               </p>
                             </div>
                             <div className="flex shrink-0 gap-1">

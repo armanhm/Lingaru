@@ -2,17 +2,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import { generateTTS } from "../../../api/media";
 import InlineRoundWidget from "../InlineRoundWidget";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
-
-function resolveAudioUrl(raw) {
-  if (!raw) return null;
-  return raw.startsWith("http") ? raw : `${API_BASE_URL.replace(/\/api$/, "")}${raw}`;
-}
-
-function stripAccents(s) {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
-}
+import { resolveMediaUrl } from "../../../lib/media";
+import { stripAccents, stripArticle } from "../../../lib/text";
 
 /**
  * Inline Listening Challenge: hear a French word, type what you heard.
@@ -41,13 +32,13 @@ export default function ListeningChallengeInline() {
         setWord(null);
         return;
       }
-      const cleaned = vocab.french.replace(/^(l'|le |la |les |un |une |des )/i, "");
+      const cleaned = stripArticle(vocab.french);
       setWord(vocab);
       setTarget(cleaned);
       // Generate audio (fire-and-forget; user can replay if it fails)
       try {
         const tts = await generateTTS(vocab.french);
-        setAudioUrl(resolveAudioUrl(tts.data.audio_url));
+        setAudioUrl(resolveMediaUrl(tts.data.audio_url));
       } catch {
         /* TTS may fail in offline / no-key environments; user sees no replay */
       }

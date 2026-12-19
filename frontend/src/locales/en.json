@@ -653,12 +653,6 @@
       "sourceUser": "Added manually",
       "sourceAssistant": "Detected from chat",
       "empty": "No notes yet. Add one above, or ask the assistant to remember something.",
-      "relativeTime": {
-        "justNow": "just now",
-        "minutesAgo": "{{count}}m ago",
-        "hoursAgo": "{{count}}h ago",
-        "daysAgo": "{{count}}d ago"
-      },
       "placeholderExample": "e.g. Always confuse depuis and pendant",
       "categories": {
         "goal": "Goals",
@@ -1596,11 +1590,6 @@
         "streakDays": "{{count}}-day streak",
         "today": "today",
         "noneYet": "No recent activity",
-        "now": "just now",
-        "minutes": "{{count}} min ago",
-        "hours": "{{count}}h ago",
-        "yesterday": "yesterday",
-        "days": "{{count}} days ago",
         "recently": "recently"
       },
       "exam": {

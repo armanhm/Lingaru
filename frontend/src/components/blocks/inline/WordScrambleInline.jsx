@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
+import { stripAccents, shuffle } from "../../../lib/text";
 
 /**
  * One round of Word Scramble inline. Mirrors the simplest form of the
@@ -12,19 +13,6 @@ import InlineRoundWidget from "../InlineRoundWidget";
  * giving the user a taste in the chat so they can decide whether to
  * jump into the focused page.
  */
-
-function stripAccents(s) {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
-}
-
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 export default function WordScrambleInline() {
   const [word, setWord] = useState(null);          // { french, english, ... } from /content/vocabulary/random/

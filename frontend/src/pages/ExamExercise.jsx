@@ -27,12 +27,7 @@ import { useCountUp, staggerDelay } from "../hooks/useAnimations";
 import { useToast } from "../contexts/ToastContext";
 import { TriumphHero } from "../components/ui";
 import { ErrorIcon, SuccessIcon } from "../components/icons";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
-function resolveAudioUrl(rawUrl) {
-  if (!rawUrl) return null;
-  return rawUrl.startsWith("http") ? rawUrl : `${API_BASE_URL.replace(/\/api$/, "")}${rawUrl}`;
-}
+import { resolveMediaUrl } from "../lib/media";
 
 const SECTION_NAMES = { CO: "Compréhension orale", CE: "Compréhension écrite", EE: "Expression écrite", EO: "Expression orale" };
 
@@ -105,13 +100,13 @@ export default function ExamExercise() {
 
     // Check if audio_url is already in content (from backend)
     if (currentExercise.content.audio_url) {
-      setAudioUrl(resolveAudioUrl(currentExercise.content.audio_url));
+      setAudioUrl(resolveMediaUrl(currentExercise.content.audio_url));
       return;
     }
 
     // Generate via TTS
     generateTTS(passage)
-      .then((res) => setAudioUrl(resolveAudioUrl(res.data.audio_url)))
+      .then((res) => setAudioUrl(resolveMediaUrl(res.data.audio_url)))
       .catch(() => {}); // TTS failure is non-fatal
   }, [section, exIdx, currentExercise]);
 

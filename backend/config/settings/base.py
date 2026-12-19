@@ -171,9 +171,10 @@ GEMINI_MODEL = config("GEMINI_MODEL", default="gemini-3.1-flash-lite")
 GEMINI_EMBEDDING_MODEL = config("GEMINI_EMBEDDING_MODEL", default="models/gemini-embedding-2")
 # Vector size asked on every embed call (the model's own default is 3072).
 GEMINI_EMBEDDING_DIMENSIONS = config("GEMINI_EMBEDDING_DIMENSIONS", default=768, cast=int)
-# Text-to-speech (services/tts/gemini_provider.py). Still a preview name;
-# set GEMINI_TTS_MODEL to move to a stable model without a code change.
-GEMINI_TTS_MODEL = config("GEMINI_TTS_MODEL", default="gemini-2.5-flash-preview-tts")
+# Text-to-speech (services/tts/gemini_provider.py). The stable successor of
+# gemini-2.5-flash-preview-tts, which Google shuts down on 30 January 2027
+# (gemini-3.8-flash-lite-tts is the cheaper option).
+GEMINI_TTS_MODEL = config("GEMINI_TTS_MODEL", default="gemini-3.8-flash-tts")
 # Longest text, without markdown, one TTS clip reads. /api/media/tts/ answers
 # 400 above it; voice chat speaks the first sentences that fit (issue #89).
 # The frontend splits long text into 1000-character requests

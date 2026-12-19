@@ -127,7 +127,7 @@ def get_or_create_audio(text: str, language: str) -> AudioClip:
     atomically); get_or_create then keeps one row and the loser reads it.
 
     After a provider-side Gemini failure (quota, rate limit, timeout,
-    connection, 5xx) the service skips Gemini for TTS_GEMINI_COOLDOWN_SECONDS
+    connection, 5xx, an API contract 400 or a 404 for the model) the service skips Gemini for TTS_GEMINI_COOLDOWN_SECONDS
     without calling it: a cached clip of either voice is served (the Gemini
     one first) and a new one is made with gTTS, so a spent quota or a slow API
     does not cost every play a failing call. Any other Gemini error falls back

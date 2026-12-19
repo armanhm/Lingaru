@@ -8,7 +8,8 @@ with source="seed"; a verb spelt with accents gets a second row under its
 unaccented spelling (etre, ecrire, connaitre), since a learner may type it.
 
 No model calls. Idempotent: a key already cached (seeded or from a model
-reply) is kept unless --force.
+reply) is kept unless --force, which replaces it as a seed row with no
+CEFR level (nothing ranks these verbs).
 """
 
 import json
@@ -63,11 +64,7 @@ class Command(BaseCommand):
         rows = {key: entry for entry in verbs for key in cache_keys(entry["verb"])}
         self.stdout.write(f"Conjugations FR: {len(verbs)} verbs, {len(rows)} cache keys.")
 
-        existing = set(
-            DictionaryCache.objects.filter(
-                kind=DictionaryCache.CONJUGATION, language="fr", key__in=list(rows)
-            ).values_list("key", flat=True)
-        )
+        existing = self._existing_keys(rows)
         to_create = [k for k in rows if k not in existing]
         to_replace = [k for k in rows if k in existing] if opts["force"] else []
         skipped = len(rows) - len(to_create) - len(to_replace)
@@ -93,17 +90,29 @@ class Command(BaseCommand):
                         source=DictionaryCache.SEED,
                     )
                     for key in to_create
-                ]
+                ],
+                # A lookup may cache one of these verbs meanwhile: keep its
+                # row rather than roll the whole run back.
+                ignore_conflicts=True,
             )
             for key in to_replace:
                 DictionaryCache.objects.filter(
                     kind=DictionaryCache.CONJUGATION, language="fr", key=key
-                ).update(result=rows[key], source=DictionaryCache.SEED, updated_at=now)
+                ).update(
+                    result=rows[key], source=DictionaryCache.SEED, cefr_level=None, updated_at=now
+                )
 
         self.stdout.write(
             self.style.SUCCESS(
                 f"Done: {len(to_create)} created, {len(to_replace)} replaced, {skipped} skipped."
             )
+        )
+
+    def _existing_keys(self, rows) -> set[str]:
+        return set(
+            DictionaryCache.objects.filter(
+                kind=DictionaryCache.CONJUGATION, language="fr", key__in=list(rows)
+            ).values_list("key", flat=True)
         )
 
     def _read(self, path: Path) -> list[dict]:

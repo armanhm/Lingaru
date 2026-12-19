@@ -14,6 +14,7 @@ import pytest
 from django.core.management import call_command
 
 from apps.dictionary.management.commands.seed_conjugations_fr import DEFAULT_PATH
+from apps.dictionary.management.commands.seed_conjugations_fr import Command as SeedCommand
 from apps.dictionary.models import DictionaryCache
 from apps.progress.management.commands.seed_conjugations import CONJUGATIONS
 
@@ -153,7 +154,28 @@ def test_seed_keeps_an_existing_entry_unless_forced():
     runtime.refresh_from_db()
     assert runtime.result["tenses"]["Présent"]["je"] == "parle"
     assert runtime.source == DictionaryCache.SEED
+    assert runtime.cefr_level is None
     assert _rows().filter(key="parler").count() == 1
+
+
+@pytest.mark.django_db
+def test_seed_survives_a_row_cached_meanwhile():
+    """A lookup may cache a verb between the existence check and the insert:
+    that row is kept and the run still completes."""
+    meanwhile = DictionaryCache.objects.create(
+        kind=DictionaryCache.CONJUGATION,
+        language="fr",
+        key="parler",
+        result={"verb": "parler"},
+        source=DictionaryCache.RUNTIME,
+    )
+
+    with patch.object(SeedCommand, "_existing_keys", return_value=set()):
+        _seed()
+
+    meanwhile.refresh_from_db()
+    assert meanwhile.result == {"verb": "parler"}
+    assert _rows().count() == 39
 
 
 @pytest.mark.django_db

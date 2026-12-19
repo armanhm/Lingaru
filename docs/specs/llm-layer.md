@@ -55,7 +55,6 @@ Prompt registry (`SYSTEM_PROMPTS`, languages `fr` and `en`):
 | `exam_ee_grading` | JSON `{score, max_score:20, grammar_score, vocabulary_score, coherence_score, task_score, spelling_score, feedback_fr, feedback_en, errors:[{original, corrected, explanation}], corrected_text}` |
 | `exam_eo_grading` | JSON `{score, max_score:20, fluency_score, vocabulary_score, grammar_score, task_score, coherence_score, feedback_fr, feedback_en, pronunciation_notes, grammar_notes}` |
 | `news_generator` | JSON `{title, summary, topic, level, article_fr, article_en, vocabulary[6]{french, english, pos, example_fr}, expressions[3]{fr, en, note}, grammar_points[2]{title, explanation, example_fr}}` |
-| `trivia_generator` | JSON `{title, summary, fact_fr, fact_en}` |
 
 For `en`, the JSON prompts keep the FR key names (`*_fr`) for schema compatibility.
 
@@ -112,7 +111,6 @@ None in this layer. Celery tasks in other apps (`exam_prep`, `content`, `discove
 - Pools and SDK clients are constructed on every call, so HTTP connections are not reused.
 - `generate_with_image` ignores all but the last message (no history).
 - Tool calling is used only by the follow-up loop.
-- `trivia_generator` has no remaining caller.
 - LLM JSON parsing is reimplemented in about seven modules. There is no shared helper, and the providers' native JSON modes are not used.
 - The cache-first helper described in `docs/superpowers/specs/2026-06-27-llm-cache-layer-design.md` as `services/llm/cache.py` lives in `apps/dictionary/cache.py`.
 - `pytest.ini` `testpaths = apps` excludes `services/**` tests from default and CI runs.

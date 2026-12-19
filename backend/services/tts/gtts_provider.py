@@ -32,6 +32,8 @@ class GTTSProvider(BaseTTSProvider):
         tts = gTTS(text=text, lang=language, slow=False)
         tts.save(str(full_path))
 
-        logger.info("TTS generated: text='%s', file='%s'", text[:50], relative_path)
+        logger.info(
+            "TTS generated: length=%d, language=%s, file='%s'", len(text), language, relative_path
+        )
 
         return TTSResult(audio_path=relative_path, provider="gtts")

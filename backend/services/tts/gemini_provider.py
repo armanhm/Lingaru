@@ -91,5 +91,10 @@ class GeminiTTSProvider(BaseTTSProvider):
         wav_data = _pcm_to_wav(pcm_data, sample_rate=sample_rate)
         full_path.write_bytes(wav_data)
 
-        logger.info("Gemini TTS generated: text='%s', file='%s'", text[:60], relative_path)
+        logger.info(
+            "Gemini TTS generated: length=%d, language=%s, file='%s'",
+            len(text),
+            language,
+            relative_path,
+        )
         return TTSResult(audio_path=relative_path, provider="gemini_tts")

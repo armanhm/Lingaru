@@ -54,7 +54,9 @@ def get_or_create_audio(text: str, language: str) -> AudioClip:
     # Check DB cache (use clean text as key)
     clip = AudioClip.objects.filter(text_content=clean_text, language=language).first()
     if clip:
-        logger.debug("TTS DB cache hit: text='%s'", clean_text[:50])
+        logger.debug(
+            "TTS DB cache hit: id=%d, length=%d, language=%s", clip.id, len(clean_text), language
+        )
         return clip
 
     # Generate audio, prefer Gemini TTS, fall back to gTTS
@@ -78,5 +80,7 @@ def get_or_create_audio(text: str, language: str) -> AudioClip:
         provider=result.provider,
     )
 
-    logger.info("AudioClip created: id=%d, text='%s'", clip.id, clean_text[:50])
+    logger.info(
+        "AudioClip created: id=%d, length=%d, language=%s", clip.id, len(clean_text), language
+    )
     return clip

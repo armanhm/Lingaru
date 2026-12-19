@@ -20,16 +20,20 @@ const TONES = {
  * easy or neutral. Keys 1 to n choose them, and one quiet line says so;
  * `keysHint` replaces that line when the page has more to say (arrows,
  * swiping). `label` names the group for screen readers. `disabled` holds
- * them while an answer is on its way. Each choice calls `onChoose()` with no
- * argument, from a click or a key alike.
+ * them while an answer is on its way (the buttons are disabled, so focus
+ * leaves them). `busy` (optional) holds them too but keeps focus, for a
+ * button that had it (an answer on its way, a result showing in a fast
+ * game): the buttons stay enabled and in the tab order, carry aria-disabled
+ * and ignore clicks and their digit keys. Each choice calls `onChoose()`
+ * with no argument, from a click or a key alike.
  *
  * More than four is a mistake in the page, not the learner's: they are all
  * drawn (the row wraps) and keyed, and development builds say so once in the
  * console, so a learner's page never breaks over it.
  */
-export function AnswerButtons({ options, label, keysHint, disabled = false }) {
+export function AnswerButtons({ options, label, keysHint, disabled = false, busy = false }) {
   const { t } = useTranslation();
-  const bindings = disabled
+  const bindings = disabled || busy
     ? {}
     : Object.fromEntries(options.map((option, i) => [String(i + 1), () => option.onChoose()]));
   useExerciseKeys({ bindings });
@@ -49,14 +53,17 @@ export function AnswerButtons({ options, label, keysHint, disabled = false }) {
             key={key}
             type="button"
             disabled={disabled}
-            onClick={() => onChoose()}
+            aria-disabled={busy && !disabled ? "true" : undefined}
+            onClick={() => {
+              if (!busy) onChoose();
+            }}
             className={cx(
               "glass min-h-12 min-w-20 cursor-pointer rounded-full px-4 text-body font-semibold sm:min-w-24 sm:px-7",
               TONES[tone] ?? TONES.neutral,
               "transition-[background-color,transform] duration-150 ease-out hover:bg-(--sheet-fill) active:scale-95",
               "motion-reduce:transition-none motion-reduce:active:scale-100",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent",
-              "disabled:cursor-default disabled:opacity-60",
+              "disabled:cursor-default disabled:opacity-60 aria-disabled:cursor-default aria-disabled:opacity-60",
             )}
           >
             {text}

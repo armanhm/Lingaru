@@ -1841,6 +1841,26 @@
       "saveError": "Cette note n'a pas pu être enregistrée."
     }
   },
+  "miniGames": {
+    "loading": "Chargement des mots…",
+    "short": "Pas assez de mots disponibles pour l'instant.",
+    "loadError": "Les mots n'ont pas pu se charger.",
+    "scoreNotSaved": "Ton score n'a pas pu être enregistré. Aucun XP gagné.",
+    "xp": "+{{count}} XP gagnés",
+    "results": "Tes mots",
+    "right": "Juste",
+    "wrong": "Faux",
+    "timeUp": "Temps écoulé.",
+    "skipped": "Passé.",
+    "noAnswer": "Pas de réponse",
+    "seeResults": "Voir les résultats",
+    "timer": {
+      "left": "Encore {{count}} s",
+      "tenLeft": "Plus que dix secondes"
+    },
+    "back": "Retour aux mini-jeux",
+    "comingSoonLine": "En attendant, essaie un autre mini-jeu."
+  },
   "chat": {
     "correction": {
       "wrong": "Tu as écrit",

@@ -1841,6 +1841,26 @@
       "saveError": "That rating could not be saved."
     }
   },
+  "miniGames": {
+    "loading": "Loading words…",
+    "short": "Not enough vocabulary words available.",
+    "loadError": "Failed to load words.",
+    "scoreNotSaved": "Couldn't save your score. No XP was awarded.",
+    "xp": "+{{count}} XP earned",
+    "results": "Your words",
+    "right": "Right",
+    "wrong": "Wrong",
+    "timeUp": "Time's up.",
+    "skipped": "Skipped.",
+    "noAnswer": "No answer",
+    "seeResults": "See results",
+    "timer": {
+      "left": "{{count}} s left",
+      "tenLeft": "Ten seconds left"
+    },
+    "back": "Back to Mini Games",
+    "comingSoonLine": "For now, try another mini game."
+  },
   "chat": {
     "correction": {
       "wrong": "You wrote",

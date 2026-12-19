@@ -164,6 +164,31 @@ describe("AnswerButtons", () => {
     for (const b of screen.getAllByRole("button")) expect(b).toBeDisabled();
     expect(chosen).toEqual([]);
   });
+
+  it("while busy, the buttons keep focus and take no answer", async () => {
+    const user = userEvent.setup();
+    const onChoose = vi.fn();
+    const two = [
+      { key: "le", label: "le", onChoose },
+      { key: "la", label: "la", onChoose },
+    ];
+    const { rerender } = render(<AnswerButtons options={two} />);
+    const first = screen.getByRole("button", { name: "le" });
+    first.focus();
+    rerender(<AnswerButtons options={two} busy />);
+    expect(first).toHaveFocus();
+    expect(first).toHaveAttribute("aria-disabled", "true");
+    expect(first).not.toBeDisabled();
+    await user.click(first);
+    await user.keyboard("1");
+    expect(onChoose).not.toHaveBeenCalled();
+    expect(first).toHaveFocus();
+  });
+
+  it("without busy, nothing changes", () => {
+    render(<AnswerButtons options={options(2, () => {})} />);
+    for (const b of screen.getAllByRole("button")) expect(b).not.toHaveAttribute("aria-disabled");
+  });
 });
 
 describe("useExerciseKeys", () => {
@@ -320,6 +345,21 @@ describe("ExerciseEnd", () => {
     const row = screen.getByRole("button", { name: "Again" }).parentElement;
     expect(within(row).getByRole("link", { name: "Next lesson" })).toBeInTheDocument();
     expect(within(row).getByRole("link", { name: "Back to Practice" })).toBeInTheDocument();
+  });
+
+  it("a page's own summary replaces the counts", () => {
+    at(
+      <ExerciseEnd right={6} total={6} review={0} onAgain={() => {}} backTo="/mini-games" summary={<p>6 pairs in 9 moves</p>}>
+        <p>Per pair</p>
+      </ExerciseEnd>,
+    );
+    const end = screen.getByRole("region", { name: "Session done" });
+    expect(within(end).getByText("6 pairs in 9 moves")).toBeInTheDocument();
+    expect(screen.queryByText(/right$/)).toBeNull();
+    expect(screen.queryByText("Nothing to review")).toBeNull();
+    expect(within(end).getByText("Per pair")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Again" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to Practice" })).toHaveAttribute("href", "/mini-games");
   });
 });
 

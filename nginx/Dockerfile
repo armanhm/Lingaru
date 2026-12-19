@@ -36,6 +36,8 @@ RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx/nginx.conf /etc/nginx/conf.d/
 # Rendered into /etc/nginx/conf.d at container start by the image's entrypoint
 # (envsubst on /etc/nginx/templates/*.template; conf.d belongs to the nginx user).
+# conf.d must stay writable: on a read-only filesystem the entrypoint only logs
+# that it cannot write, and nginx starts without realip.conf.
 COPY nginx/templates/ /etc/nginx/templates/
 
 # Trust no proxy unless compose names one: the connecting peer is the client.

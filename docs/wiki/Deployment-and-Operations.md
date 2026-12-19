@@ -100,7 +100,7 @@ The backend processes (gunicorn, Celery worker and beat, the bot) log to the con
 - **500s.** `django.request` errors carry the full traceback. They no longer go to `mail_admins`.
 - **Celery** uses the same config (the `setup_logging` receiver in `config/celery.py`), so `-l info` on its command line sets nothing. Its "Task ... succeeded" line shows `(result not logged)` instead of the return value.
 - **Failed logins** (API and admin) log a `WARNING` from `apps.users.signals`: `Login failed: username_len=10 username_fp=3f9c0a1b2d4e path=/api/users/login/`. The fingerprint is an HMAC of the name keyed with `DJANGO_SECRET_KEY` (Django's `salted_hmac`, its own salt): equal names give equal fingerprints, and the name is never logged. nginx's access log has the client address and the 401.
-- **Login rate limit.** The login view allows 10 attempts a minute per client address (DRF scoped throttle `login`); the 11th gets 429 and is logged once by `django.request`, without reaching the failed-login line. The client address is settled by nginx (see [nginx](#nginx)): it takes the client from `X-Forwarded-For` only when the request comes from `TRUSTED_PROXY_CIDR`, and otherwise uses the connecting peer. It then sends Django exactly that one address as `X-Forwarded-For`, and Django counts it (`NUM_PROXIES=1`, the default). `TRUSTED_PROXY_CIDR` is required: the outer proxy's address (or range) as nginx sees it when one is used, `127.0.0.1/32` when nginx is reached directly. Because the counted address comes from the proxy chain, the nginx host port (`LINGARU_HTTP_PORT`) should be reachable only by the outer proxy: bind it to the interface the proxy uses (for example `LINGARU_HTTP_PORT=127.0.0.1:8081` when the proxy runs on the same host), or allow only the proxy in the firewall. The transcribe throttle counts the same way.
+- **Login rate limit.** The login view allows 10 attempts a minute per client address (DRF scoped throttle `login`); the 11th gets 429 and is logged once by `django.request`, without reaching the failed-login line. The client address is settled by nginx (see [nginx](#nginx)): it takes the client from `X-Forwarded-For` only when the request comes from `TRUSTED_PROXY_CIDR`, and otherwise uses the connecting peer. It then sends Django exactly that one address as `X-Forwarded-For`, and Django counts it (`NUM_PROXIES=1`, the default). `TRUSTED_PROXY_CIDR` is required: the outer proxy's address (or range) as nginx sees it when one is used, `127.0.0.1/32` when nginx is reached directly. Because the counted address comes from the proxy chain, the nginx host port (`LINGARU_HTTP_PORT`) should be reachable only by the outer proxy: bind it to the interface the proxy uses, or allow only the proxy in the firewall. For a proxy on the same host this is required (see [nginx](#nginx)). The transcribe throttle counts the same way.
 - **No learner text.** The rule: no record carries what a learner wrote or what a model answered (chat messages, queries, TTS text, transcripts, document text, replies); log its length or `fingerprint()` from `config.logging_setup`. Where a provider error might echo the request, log the exception type, and a Celery task that fails on such an error raises an exception naming the type only (`DocumentProcessingFailed`), since Celery logs a failed task's message and traceback. `backend/tests/test_no_learner_text_in_logs.py` fails if a known path logs the text. This covers the paths we know: the traceback of an unexpected 500 or task failure still carries its exception's message, and that message can hold a value from the request.
 - gunicorn's own lines (worker start, timeouts) keep gunicorn's plain format.
 
@@ -116,9 +116,27 @@ Redis starts with `--requirepass` from `REDIS_PASSWORD` in `.env`; compose will 
 
 ### Upgrading an existing server
 
-Add `REDIS_PASSWORD` to the server `.env` first (compose stops with a clear message otherwise).
+Add `REDIS_PASSWORD` to the server `.env` first (compose stops with a clear message otherwise). Nothing else is manual for that change: `volume-perms` fixes the ownership of the `static_files` and `media_files` volumes, and the Redis volume is unaffected.
 
-**Required before the first deploy of the realip change (#102):** add `TRUSTED_PROXY_CIDR` to the server `.env`. Behind an outer proxy, use the proxy's address as nginx sees it: before the change, the access log's client address on proxied requests is the proxy (`docker compose logs --tail=20 nginx`), or read the gateway of the compose network (`docker network inspect <project>_default`) when the proxy runs on the same host. When nginx is reached directly, use `127.0.0.1/32`. Without it, compose refuses to start: the deploy fails at the build step, before migrations or any restart, and the rollback step puts the previous code back. Nothing else is manual: `volume-perms` fixes the ownership of the `static_files` and `media_files` volumes, and the Redis volume is unaffected.
+**Required before the first deploy of the realip change (#102):** add `TRUSTED_PROXY_CIDR` to the server `.env`. Behind an outer proxy on another host, use the proxy's address as nginx sees it: before the change, the access log's client address on proxied requests is the proxy (`docker compose logs --tail=20 nginx`). Behind a proxy on the same host, use the pinned gateway, `10.212.48.1/32`, and bind `LINGARU_HTTP_PORT` to `127.0.0.1` (see below). The proxy must set or append `X-Forwarded-For` (HAProxy: `option forwardfor`). When nginx is reached directly, use `127.0.0.1/32`. Without it, compose refuses to start: the deploy fails at the build step, before migrations or any restart, and the rollback step puts the previous code back.
+
+**Pinned network subnet (#102).** The same change pins the default network to `10.212.48.0/24`. A network created by an older deploy keeps the subnet Docker gave it, so the gateway in `TRUSTED_PROXY_CIDR` would not match. Recreate the network once, on deploy day, by hand, in a quiet hour (the site is down for about a minute):
+
+```bash
+cd $DEPLOY_PATH
+scripts/backup_db.sh predeploy
+git fetch origin main && git reset --hard origin/main
+# .env: TRUSTED_PROXY_CIDR=10.212.48.1/32 and LINGARU_HTTP_PORT=127.0.0.1:<port> for a proxy on this host
+export SENTRY_RELEASE=$(git rev-parse HEAD)
+docker compose build
+docker compose down            # never -v: the volumes hold the database and media
+docker compose run --rm -T django python manage.py migrate --noinput   # creates the network on the pinned subnet
+docker compose up -d
+docker network inspect "$(basename "$PWD")_default" --format '{{(index .IPAM.Config 0).Subnet}}'   # 10.212.48.0/24
+curl -fsS https://<your-domain>/api/health/
+```
+
+Then point the outer proxy at the new port if it changed. Run this right after the merge; if the automatic deploy has already run, run it anyway (it is safe to repeat), and a later automatic deploy finds nothing to change. With `COMPOSE_PROJECT_NAME` set, the network is `<that name>_default`.
 
 ### Dev override
 
@@ -140,7 +158,12 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 | `/static/` | `alias /app/staticfiles/` (Django `collectstatic` output, admin CSS/JS) |
 | `/media/` | `alias /app/media/` (Django `MEDIA_ROOT`, e.g. generated TTS audio) |
 
-**Client address.** `nginx/templates/realip.conf.template` is rendered into `conf.d/realip.conf` when the container starts (the image's envsubst step). It uses the realip module: `set_real_ip_from $TRUSTED_PROXY_CIDR`, `real_ip_header X-Forwarded-For`, `real_ip_recursive on`. A request from that address or range names its client in `X-Forwarded-For`; any other request's client is the connecting peer. Compose passes `TRUSTED_PROXY_CIDR` from `.env` and refuses to start while it is unset or empty, as with `REDIS_PASSWORD`; `127.0.0.1/32` trusts no outside proxy (nginx reached directly, local Docker, the dev override). The value is the proxy's address as nginx sees it: a proxy on the same host usually reaches the container through the compose network's gateway (for example `172.18.0.1/32`), so read the client address in the access log before you set it. `$remote_addr`, `X-Real-IP` and the `X-Forwarded-For` sent to Django all hold this client address.
+**Client address.** `nginx/templates/realip.conf.template` is rendered into `conf.d/realip.conf` when the container starts (the image's envsubst step). It uses the realip module: `set_real_ip_from $TRUSTED_PROXY_CIDR`, `real_ip_header X-Forwarded-For`, `real_ip_recursive on`. A request from that address or range names its client in `X-Forwarded-For`; any other request's client is the connecting peer. Compose passes `TRUSTED_PROXY_CIDR` from `.env` and refuses to start while it is unset or empty, as with `REDIS_PASSWORD`; `127.0.0.1/32` trusts no outside proxy (nginx reached directly, local Docker, the dev override). Requirements for an outer proxy:
+
+- It must set or append `X-Forwarded-For` with the client's address. HAProxy needs `option forwardfor`; Caddy, Traefik and nginx do it by default.
+- `TRUSTED_PROXY_CIDR` is its address as nginx sees it. A proxy on another host is seen with its own address. A proxy on the same host reaches the container through the compose network's gateway: `10.212.48.1/32` with the pinned subnet below.
+- A proxy on the same host: `LINGARU_HTTP_PORT` must be bound to the loopback interface (for example `LINGARU_HTTP_PORT=127.0.0.1:8081`, with the proxy forwarding to that address), because every connection Docker forwards from the host arrives from the same gateway address.
+- The compose file pins the default network to `10.212.48.0/24`, gateway `10.212.48.1` (`LINGARU_SUBNET`, `LINGARU_GATEWAY`), so the gateway stays the same after `docker compose down`. Change both only if they clash with another network on the host (two checkouts running at once need different values), and then update `TRUSTED_PROXY_CIDR` to match. `$remote_addr`, `X-Real-IP` and the `X-Forwarded-For` sent to Django all hold this client address.
 
 The access log uses the `lingaru` format: client address, time, method, path, status, bytes, request time, user agent and `X-Forwarded-For`. With an outer proxy and `TRUSTED_PROXY_CIDR` set, the client address is now the real client; before, it was the proxy. The `X-Forwarded-For` field is the header as received. It leaves out the query string and the referer, because some GET requests carry what a learner typed (the notes search, saved words). nginx's error log is not changed: on an upstream error (django down, a timeout) its line keeps the full request line, query string included.
 
@@ -180,6 +203,7 @@ Defined in `.env` at the repo root. Settings live in `backend/config/settings/ba
 | `TELEGRAM_BOT_TOKEN` | Bot | `bot` exits at startup if unset |
 | `LINGARU_MEMORY_ENABLED` | Chat memory injection and extraction | Default `false` |
 | `LOG_LEVEL`, `LOG_FORMAT` | Backend logging | Defaults `INFO` and `json` (production). See [Logs](#logs) |
+| `LINGARU_SUBNET`, `LINGARU_GATEWAY` | The compose default network | Defaults `10.212.48.0/24` and `10.212.48.1`. Change only on a clash; see [nginx](#nginx) |
 | `TRUSTED_PROXY_CIDR` | The outer proxy's address or CIDR as nginx sees it (nginx realip) | Required in compose. `127.0.0.1/32` when nginx is reached directly (also local Docker and the dev override). See [nginx](#nginx) |
 | `NUM_PROXIES` | Proxies Django sees in front of it, for the login and transcribe rate limits | Default `1` (nginx, which sends one client address). Leave it |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE` | Backend Sentry | Sentry is initialised only when `SENTRY_DSN` is set |

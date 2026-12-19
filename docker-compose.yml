@@ -212,7 +212,12 @@ services:
     environment:
       # The outer proxy's address or range as nginx sees it (nginx/templates/
       # realip.conf.template). Required, like REDIS_PASSWORD: a forgotten value
-      # behind a proxy would count every client as the proxy.
+      # behind a proxy would count every client as the proxy. The outer proxy
+      # must set or append X-Forwarded-For with the client's address (HAProxy:
+      # `option forwardfor`; Caddy, Traefik and nginx do it by default). A proxy
+      # on this host reaches nginx from the default network's gateway (see
+      # networks below); LINGARU_HTTP_PORT must then be bound to the proxy only,
+      # e.g. 127.0.0.1:8081.
       TRUSTED_PROXY_CIDR: "${TRUSTED_PROXY_CIDR:?set TRUSTED_PROXY_CIDR in .env: the outer proxy's address as nginx sees it, or 127.0.0.1/32 when nginx is reached directly}"
     ports:
       # Host port can be overridden via LINGARU_HTTP_PORT in .env
@@ -225,6 +230,18 @@ services:
     depends_on:
       django:
         condition: service_healthy
+
+# A fixed subnet, so the gateway address a proxy on this host is seen from
+# (TRUSTED_PROXY_CIDR) never changes when the network is recreated. A private
+# /24 unlikely to clash; LINGARU_SUBNET and LINGARU_GATEWAY move it (for example
+# a second checkout running at the same time). Changing the subnet of an existing
+# network: docs/wiki/Deployment-and-Operations.md#upgrading-an-existing-server.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${LINGARU_SUBNET:-10.212.48.0/24}
+          gateway: ${LINGARU_GATEWAY:-10.212.48.1}
 
 volumes:
   postgres_data:

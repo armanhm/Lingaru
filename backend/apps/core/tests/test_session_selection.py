@@ -11,19 +11,6 @@ from apps.core.models import DailySession, MapPoint
 from apps.core.sessions.selection import choose_article, choose_targets, learner_level
 from apps.discover.models import DiscoverCard
 
-User = get_user_model()
-
-
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="sel",
-        email="sel@example.com",
-        password="pw12345!x",
-        target_language="fr",
-        target_level="B2",
-    )
-
 
 def _point(kind, slug, **kw):
     return MapPoint.objects.create(

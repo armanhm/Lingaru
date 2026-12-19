@@ -9,17 +9,6 @@ from apps.assistant.serializers import (
     MessageSerializer,
 )
 
-User = get_user_model()
-
-
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="seruser",
-        email="ser@example.com",
-        password="testpass123!",
-    )
-
 
 @pytest.fixture
 def conversation(user):

@@ -8,20 +8,6 @@ from apps.media.models import AudioClip, PronunciationAttempt
 from apps.content.models import Topic, Lesson, Vocabulary
 from apps.gamification.models import UserStats, XPTransaction
 
-User = get_user_model()
-
-
-@pytest.fixture
-def api_client():
-    return APIClient()
-
-
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="audiouser", email="audio@example.com", password="testpass123!",
-    )
-
 
 @pytest.fixture
 def authenticated_client(api_client, user):

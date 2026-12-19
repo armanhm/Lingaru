@@ -13,13 +13,6 @@ URL = "/api/core/mistakes/by-point/"
 
 
 @pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="mk", email="mk@example.com", password="pw12345!x", target_language="fr"
-    )
-
-
-@pytest.fixture
 def client(user):
     c = APIClient()
     c.force_authenticate(user=user)

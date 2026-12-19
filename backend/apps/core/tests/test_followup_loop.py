@@ -16,8 +16,7 @@ from apps.discover.models import DiscoverCard
 from services.llm.base import LLMResponse
 from services.llm.pool import PoolExhausted
 from services.llm.tools import INVALID_ARGUMENTS, ToolCall
-
-User = get_user_model()
+from tests.factories import UserFactory
 
 OPEN_ITEM = {
     "id": "q1",
@@ -80,14 +79,7 @@ def calls(*pairs):
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user(
-        username="lp",
-        email="lp@example.com",
-        password="pw12345!x",
-        target_language="fr",
-        native_language="en",
-        proficiency_level="A2",
-    )
+    return UserFactory(proficiency_level="A2")
 
 
 @pytest.fixture

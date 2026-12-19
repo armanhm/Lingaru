@@ -9,19 +9,7 @@ from django.utils import timezone
 from apps.core.followups import limits
 from apps.core.models import DailySession, FollowUp, ReviewSession
 
-User = get_user_model()
 PARIS = ZoneInfo("Europe/Paris")
-
-
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="fu",
-        email="fu@example.com",
-        password="pw12345!x",
-        target_language="fr",
-        timezone="Europe/Paris",
-    )
 
 
 @pytest.fixture

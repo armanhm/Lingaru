@@ -23,6 +23,7 @@ from apps.core.models import (
 from apps.core.sessions import review
 from apps.core.sessions.builder import session_date
 from apps.core.sessions.today import answer_item, summary
+from tests.factories import UserFactory
 
 User = get_user_model()
 
@@ -64,12 +65,7 @@ ITEMS = [
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user(
-        username="helped",
-        email="helped@example.com",
-        password="pw12345!x",
-        target_language="fr",
-    )
+    return UserFactory(username="helped")
 
 
 @pytest.fixture

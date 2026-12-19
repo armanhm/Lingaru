@@ -38,16 +38,6 @@ def traps(db, tmp_path):
     build_map(csv_path=tmp_path / "no-words.csv")
 
 
-@pytest.fixture
-def user(db):
-    return get_user_model().objects.create_user(
-        username="spot_u",
-        email="spot_u@example.com",
-        password="pw12345!x",
-        target_language="fr",
-    )
-
-
 def _keys(points):
     return sorted(p.key for p in points)
 

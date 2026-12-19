@@ -8,11 +8,6 @@ User = get_user_model()
 
 
 @pytest.fixture
-def user(db):
-    return User.objects.create_user(username="alice", email="alice@example.com", password="x")
-
-
-@pytest.fixture
 def other_user(db):
     return User.objects.create_user(username="bob", email="bob@example.com", password="x")
 

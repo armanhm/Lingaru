@@ -41,7 +41,6 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-9c** `/admin/ai-pool/` is a read-only page for staff users. It lists each enabled model with its usage and state, and today's calls per job and outcome.
 - **FR-10** `get_system_prompt(language, mode)` returns `SYSTEM_PROMPTS[language][mode]`. An unknown `language` resolves to `fr`, and an unknown `mode` resolves to that language's `conversation`.
 - **FR-11** Every language in `SYSTEM_PROMPTS` defines the same set of modes (parity enforced by `services/llm/tests/test_prompts.py`).
-- **FR-12** The `rag_conversation` prompt contains exactly one `{context}` placeholder and no other `str.format` fields.
 
 ## 3. Data model
 
@@ -52,7 +51,6 @@ Prompt registry (`SYSTEM_PROMPTS`, languages `fr` and `en`):
 | Mode | Output contract |
 |---|---|
 | `conversation`, `grammar_correction`, `grammar_explanation`, `image_query` | prose |
-| `rag_conversation` | prose; template with `{context}` |
 | `roleplay_hotel`, `roleplay_airport`, `roleplay_bank`, `roleplay_school`, `roleplay_job_interview`, `roleplay_restaurant`, `roleplay_doctor`, `roleplay_market`, `roleplay_train`, `roleplay_pharmacy` | prose, in character |
 | `exam_ee_grading` | JSON `{score, max_score:20, grammar_score, vocabulary_score, coherence_score, task_score, spelling_score, feedback_fr, feedback_en, errors:[{original, corrected, explanation}], corrected_text}` |
 | `exam_eo_grading` | JSON `{score, max_score:20, fluency_score, vocabulary_score, grammar_score, task_score, coherence_score, feedback_fr, feedback_en, pronunciation_notes, grammar_notes}` |

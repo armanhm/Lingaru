@@ -1,5 +1,5 @@
 # ─── Stage 1: build the React/Vite frontend ────────────────
-FROM node:22-alpine AS frontend-build
+FROM node:22.24-alpine AS frontend-build
 
 WORKDIR /app
 
@@ -12,7 +12,13 @@ COPY frontend/ ./
 RUN npm run build
 
 # ─── Stage 2: nginx serving the build + reverse-proxy ──────
-FROM nginx:alpine
+# The unprivileged image runs as the nginx user (not root), keeps its pid file
+# and temp dirs under /tmp and so can listen on 8080 only; compose maps the
+# host port to it.
+FROM nginxinc/nginx-unprivileged:1.31-alpine
+
+# The image's default user is nginx; the build steps below edit /etc/nginx.
+USER root
 
 # Replace the default site
 RUN rm /etc/nginx/conf.d/default.conf
@@ -29,3 +35,11 @@ RUN mkdir /tmp/nginx-test \
 
 # Drop the React build into nginx's web root
 COPY --from=frontend-build /app/dist /usr/share/nginx/html
+
+USER nginx
+
+EXPOSE 8080
+
+# wget is in busybox; 127.0.0.1 avoids alpine resolving localhost to ::1.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]

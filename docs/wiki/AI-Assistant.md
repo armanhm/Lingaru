@@ -10,8 +10,8 @@ Three entry points write into the same `Conversation` / `Message` tables:
 
 | Endpoint | View | Input | Pipeline |
 |---|---|---|---|
-| `POST /api/assistant/chat/` | `ChatView` | text | agent → agentic footer → RAG → memory → LLM → blocks → memory extraction → XP |
-| `POST /api/assistant/voice-chat/` | `VoiceChatView` | audio | STT → LLM (mode prompt + agentic footer) → blocks → TTS → XP |
+| `POST /api/assistant/chat/` | `ChatView` | text | agent → RAG → memory → compose prompt → LLM → blocks → memory extraction → XP |
+| `POST /api/assistant/voice-chat/` | `VoiceChatView` | audio | STT → LLM (composed: mode prompt, plus block instruction and footer for agentic users) → blocks → TTS → XP |
 | `POST /api/assistant/image-query/` | `ImageQueryView` | image + optional question | Gemini vision (no history) |
 
 Two read endpoints list and open conversations. Two more serve the corrections of the learner's own messages (below).
@@ -26,7 +26,7 @@ The Telegram bot (`apps/bot/handlers/chat.py`, `agents.py`) has its own copy of 
 | Message | One turn, `role` `user` or `assistant`. Assistant messages store `provider`, `tokens_used` and `blocks`. |
 | Mode | Request field that selects the base system prompt (`conversation`, `grammar_correction`, `grammar_explanation`, ten `roleplay_*`). See [LLM Providers and Prompts](LLM-Providers-and-Prompts.md). |
 | Agent | A DB-stored persona selected by `agent_slug`. Its prompt replaces the mode prompt. See [Agents](Agents.md). |
-| User mode `agentic` | `User.mode == "agentic"` appends a footer that teaches the model to emit `action` / `feature_widget` blocks. See [Agentic Blocks](Agentic-Blocks.md). |
+| User mode `agentic` | `User.mode == "agentic"` adds the block instruction and a footer that teaches the model to emit `action` / `feature_widget` blocks. See [Agentic Blocks](Agentic-Blocks.md). |
 | Blocks | Structured payloads parsed out of the reply and rendered as cards. See [Agentic Blocks](Agentic-Blocks.md). |
 | Chat correction | A mistake the background check found in a message the learner typed: the words they wrote, the fix and a one-line reason. Shown under the learner's bubble with "Not a mistake". See [Corrections in the chat](#corrections-in-the-chat). |
 | Composer @-mentions | A frontend-only feature in `frontend/src/pages/Assistant.jsx`. Typing `@grammar`, `@vocab` and so on prepends a directive to the user's text and overrides the mode for that turn. It does **not** send `agent_slug`. |
@@ -55,20 +55,15 @@ sequenceDiagram
     CV->>DB: load ALL messages of the conversation (history)
     opt agent_slug
         CV->>AG: Agent(slug, is_active=True)
-        Note over CV: prompt = system_prompt_en if EN user and set, else system_prompt, else mode prompt
-    end
-    opt user.mode == "agentic"
-        Note over CV: append agentic footer (per language)
     end
     opt mode == conversation and no agent
         CV->>RAG: retrieve_context_for_query(user, message)
         RAG-->>CV: excerpts or None
-        Note over CV: if excerpts: prompt = rag_conversation.format(context)
     end
     opt LINGARU_MEMORY_ENABLED
         CV->>MEM: assemble_user_context(user)
-        Note over CV: prompt = LEARNER CONTEXT + "\n\n" + prompt
     end
+    Note over CV: compose_system_prompt(user, mode, agent, excerpts, learner context)
     CV->>LLM: generate(history, prompt)
     LLM-->>CV: LLMResponse(content, provider, tokens)
     CV->>BL: extract_blocks(content)
@@ -85,15 +80,15 @@ sequenceDiagram
     CV-->>FE: {reply, blocks, conversation_id, provider, tokens_used, rag_used, memory_saved?, user_message_id, corrections_pending}
 ```
 
-How the system prompt is assembled. Order matters:
+How the system prompt is assembled: `compose_system_prompt` (`apps/assistant/system_prompt.py`) joins these parts, in this fixed order, with a blank line. Each part is optional and appears once (#78):
 
-| Step | Condition | Effect on `system_prompt` |
+| Part | Condition | Text |
 |---|---|---|
-| 1 | always | `get_system_prompt(user.target_language, mode)` |
-| 2 | `agent_slug` resolves to an active agent | replaced by the agent prompt (EN prompt for EN learners when set) |
-| 3 | `user.mode == "agentic"` | agentic footer appended |
-| 4 | `mode == "conversation"`, no agent, RAG returned context | **replaced** by `rag_conversation` with the excerpts filled in |
-| 5 | memory flag on and context non-empty | learner context **prepended** |
+| 1. learner context | memory flag on and context non-empty | the LEARNER CONTEXT block |
+| 2. base | always | the agent's persona (EN persona for EN learners when set) or `get_system_prompt(user.target_language, mode)` |
+| 3. block instruction | an agent is active, or `user.mode == "agentic"` | the ```blocks schema, per language |
+| 4. documents | `mode == "conversation"`, no agent, RAG returned excerpts | the excerpts between `<documents>` tags |
+| 5. agentic footer | `user.mode == "agentic"` | `action` routes, `feature_widget` keys, rules, per language |
 
 Error handling:
 - An unknown or foreign `conversation_id` returns **404**.
@@ -104,7 +99,7 @@ Error handling:
 
 1. Transcribe the uploaded audio with Groq Whisper (`services/stt/groq_whisper.py`), language `fr`. An STT failure returns **503**.
 2. Resolve or create the conversation (title `Voice: <first 40 chars>`) and save the transcription as the user message.
-3. System prompt = `get_system_prompt(lang, mode)` plus the agentic footer for agentic users. **No agent, RAG or memory.**
+3. System prompt = `compose_system_prompt(user, mode=mode)`: the mode prompt, plus the block instruction and the agentic footer for agentic users. **No agent, RAG or memory.**
 4. LLM call (503 on failure), `extract_blocks`, then save the assistant message.
 5. Synthesise the prose with `get_or_create_audio(prose, language="fr")`. A TTS failure gives `ai_response_audio_url: null`.
 6. Same XP rule as text chat (5th user message gives +15 XP).
@@ -158,7 +153,7 @@ Nothing about a check is logged but the message id and an error type name.
 | `GEMINI_API_KEY`, `GROQ_API_KEY`, `GEMINI_MODEL`, `GROQ_MODEL` | LLM providers (see [LLM Providers and Prompts](LLM-Providers-and-Prompts.md)) |
 | `LINGARU_MEMORY_ENABLED` (default `False`) | Learner-context injection and post-turn note extraction ([Memory](Memory.md)) |
 | `RAG_TOP_K` (5), `RAG_MIN_SIMILARITY` (0.3) | Document retrieval ([Documents and RAG](Documents-and-RAG.md)) |
-| `User.target_language`, `User.mode` | Prompt language, and whether the agentic footer is appended |
+| `User.target_language`, `User.mode` | Prompt language, and whether the block instruction and the agentic footer are added |
 | `User.correct_chat_messages` (default `True`) | Whether the learner's typed messages are checked for mistakes |
 | `ASSISTANT_CHECK_IN_THREAD` (`True` in `local.py` only) | Runs the chat check in a thread beside the reply where Celery is eager, instead of on the queue |
 
@@ -181,7 +176,6 @@ Nothing about a check is logged but the message id and an error type name.
 
 ## Known gaps
 
-- When RAG finds context it replaces the whole system prompt, so the agentic footer appended earlier is lost for that turn.
 - Voice chat transcribes and synthesises in the learner's `target_language`. It does not use agents, RAG or memory.
 - Image queries ignore conversation history and do not parse blocks.
 - History sent to the LLM is the full conversation, with no windowing or summarisation, so cost grows with conversation length.

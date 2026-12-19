@@ -49,7 +49,7 @@ System prompts are never serialized to clients.
 
 1. `Agent.objects.filter(slug=agent_slug, is_active=True).first()`.
 2. If the user's `target_language == "en"` and `system_prompt_en` is non-empty, use it. Otherwise use `system_prompt`. If both are empty, use the mode prompt.
-3. The agentic footer is appended if `user.mode == "agentic"`.
+3. `compose_system_prompt` adds the block instruction for the learner's language (FR and EN), and the agentic footer if `user.mode == "agentic"`. Agent rows store the persona only (migration `0005`).
 4. RAG is **skipped** when an agent is active. Memory context is still prepended when enabled.
 
 The frontend sends `agent.mode` as the chat `mode`, but when an agent is active the server picks the prompt from the agent. The mode only matters as a fallback when the agent's prompts are empty.

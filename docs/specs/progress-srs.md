@@ -63,6 +63,7 @@ The card reads its sides through four properties, so callers never touch `vocabu
 |-------|------|-------|
 | `user` | FK `users.User`, `CASCADE`, related `mistakes` | |
 | `question` | FK `content.Question`, `SET_NULL`, nullable, related `mistakes` | |
+| `language` | `CharField(8)`, `LANGUAGE_CHOICES` | default `fr`. Set by `record_mistake`: the question's language, else the learner's `target_language` when recorded (a chat correction has no question). Every list filters on it through `mistakes_in_language`. |
 | `user_answer` | `TextField` | |
 | `correct_answer` | `TextField` | Copied at record time. |
 | `mistake_type` | `CharField(15)` | `gender`, `conjugation`, `preposition`, `spelling`, `other`; default `other` |
@@ -81,7 +82,7 @@ The card reads its sides through four properties, so callers never touch `vocabu
 
 Constraint `unique_lesson_completion_per_user` on `(user, lesson)`.
 
-No indexes beyond FKs and the unique constraints. Only a personal `SRSCard` has its own `language` field; the other models take their language, where they have one, from the content they point at.
+Indexes: the FKs, the unique constraints and, on `MistakeEntry`, `(user, language, -created_at)` (the journal list). A personal `SRSCard` and a `MistakeEntry` have their own `language` field; the other models take their language, where they have one, from the content they point at.
 
 ### Conjugation data (stored in `content.Question`)
 
@@ -249,7 +250,7 @@ No Celery tasks. Management commands:
 |---|------|
 | D-1 | XP awards are not idempotent: every SRS review POST awards 10 XP (cards need not be due), and every repeated correct conjugation check awards 10 XP again. |
 | D-2 | Conjugation lookup matches `verb`, `tense` and `subject` as case-insensitive substrings of the prompt and takes the first match by id. Colliding inputs pick the wrong question: `voir` matches `avoir`, `pouvoir`, `devoir`, `savoir`, `recevoir`; `prendre` matches `comprendre`, `apprendre`; subject `tu` matches every `futur_simple` prompt. |
-| D-3 | Resolved (#133, #90): conjugation, mistakes, lesson completion and topic progress read only the learner's `target_language`. A lesson or topic in the other language is a 404. Mistakes without a question (chat corrections) have no language and stay listed in every language. |
+| D-3 | Resolved (#133, #90): conjugation, mistakes, lesson completion and topic progress read only the learner's `target_language`. A lesson or topic in the other language is a 404. Every mistake has its own `language` (follow-up to #90): a chat correction no longer shows in every language. Migration `0005_mistake_language` adds the field and `0006_backfill_mistake_language` fills old rows: the question's language, else the learner's current `target_language` (a best guess for old chat corrections; rows whose question was deleted also take the learner's current language, and a learner whose target language is neither `fr` nor `en` keeps the default `fr`; reversing drops the column). Migration 0005 also drops the old `(user, -created_at)` index, which the new one replaces. |
 | D-4 | Lesson completion accepts client-reported `score` and `total_questions` without type or range validation; non-integers or negatives produce a server error. The server-graded `QuizSession` score is not used. |
 | D-5 | Lessons and quizzes never create SRS cards on their own; new users have none unless `seed_flashcards` is run, the notes flow is used or the learner saves words from an article or a lesson. Intended product behaviour is unclear. |
 | D-6 | `seed_flashcards` covers all languages and runs one `get_or_create` per pair. |

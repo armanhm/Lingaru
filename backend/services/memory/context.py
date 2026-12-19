@@ -27,6 +27,23 @@ from apps.memory.models import MemoryNote
 
 logger = logging.getLogger(__name__)
 
+# The newest active notes of each category the block lists (#79); the
+# composer also caps the whole block (CHAT_LEARNER_CONTEXT_MAX_TOKENS).
+MAX_NOTES_PER_CATEGORY = 10
+
+
+def _newest_notes(user, category: str) -> list[str]:
+    """The newest MAX_NOTES_PER_CATEGORY active notes of a category, oldest first."""
+    contents = list(
+        MemoryNote.objects.filter(
+            user=user, category=category, is_active=True, language=user.target_language
+        )
+        .order_by("-created_at", "-pk")
+        .values_list("content", flat=True)[:MAX_NOTES_PER_CATEGORY]
+    )
+    contents.reverse()
+    return contents
+
 
 def assemble_user_context(user) -> str:
     """Return the LEARNER CONTEXT markdown block for `user`, or '' if
@@ -89,10 +106,7 @@ def _fetch_identity(user) -> str:
 
 
 def _fetch_goal_notes(user) -> str:
-    notes = MemoryNote.objects.filter(
-        user=user, category="goal", is_active=True, language=user.target_language
-    ).order_by("created_at")
-    contents = [n.content for n in notes]
+    contents = _newest_notes(user, "goal")
     if not contents:
         return ""
     return "**Goals:**\n" + "\n".join(f"- {c}" for c in contents)
@@ -172,7 +186,7 @@ def _fetch_recent_activity(user) -> str:
 
 
 def _fetch_preference_weakness_background_notes(user) -> str:
-    """All active MemoryNote rows in preference/weakness/background, grouped."""
+    """The newest active MemoryNote rows in preference/weakness/background, grouped."""
     headings = {
         "preference": "Preferences",
         "weakness": "Weaknesses (user-reported)",
@@ -180,13 +194,7 @@ def _fetch_preference_weakness_background_notes(user) -> str:
     }
     out_chunks: list[str] = []
     for cat, heading in headings.items():
-        contents = list(
-            MemoryNote.objects.filter(
-                user=user, category=cat, is_active=True, language=user.target_language
-            )
-            .order_by("created_at")
-            .values_list("content", flat=True)
-        )
+        contents = _newest_notes(user, cat)
         if not contents:
             continue
         out_chunks.append(f"**{heading}:**\n" + "\n".join(f"- {c}" for c in contents))

@@ -29,7 +29,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-5** The LLM receives the full ordered message history of the conversation (all prior turns plus the new message) as `{role, content}`.
 - **FR-6** `compose_system_prompt(user, mode=, agent=, documents=, learner_context=)` (`apps/assistant/system_prompt.py`) builds the system prompt at request time from these parts, in this fixed order (`PART_ORDER`), joined by a blank line. Each part is optional and appears at most once:
   1. Learner context: if `LINGARU_MEMORY_ENABLED` and `assemble_user_context` is non-empty.
-  2. Base: the active agent's persona (`system_prompt_en` for `target_language == "en"` when non-empty, else `system_prompt`, cut at the legacy `structured-payloads:v1` marker), else `get_system_prompt(target_language, mode)`.
+  2. Base: the active agent's persona (`system_prompt_en` for `target_language == "en"` when non-empty, else `system_prompt`, with a known legacy `structured-payloads:v1` copy removed), else `get_system_prompt(target_language, mode)`.
   3. Block instruction (`BLOCK_INSTRUCTION[lang]`): on agent turns and for `user.mode == "agentic"`.
   4. Documents: if `mode == "conversation"`, no agent is active and RAG returns excerpts, a section with the excerpts between `<documents>` tags.
   5. Agentic footer (`AGENTIC_FOOTER[lang]`): if `user.mode == "agentic"`.
@@ -152,8 +152,8 @@ See FR-6. Invariants:
 - Every chat path (text chat, agent runs, voice chat) calls `compose_system_prompt`; no path appends or replaces prompt text itself, so no part can be dropped (#78).
 - An active agent disables RAG for the turn.
 - The memory block is always the outermost prefix; the agentic footer is always last.
-- A part whose text is already in the prompt (for example pasted into a persona by an admin) is not added again.
-- Excerpts are concatenated, never passed through `str.format`, so braces in a document are safe.
+- A part whose text is already in the prompt (for example pasted into a persona by an admin) is not added again. The block instruction and the footer are also skipped when their heading (first line) is in the persona, so a copy an admin edited there wins. Only the persona is checked for headings, never the learner context.
+- Excerpts are concatenated, never passed through `str.format`, so braces in a document are safe. A closing `</documents>` tag inside them (any case or spacing) becomes `[/documents]`.
 - The composer logs nothing; the prompt holds learner text.
 - The FR and EN footers are built from the same `ROUTES` and `WIDGETS` tables, which tests keep equal to `ALLOWED_ACTION_ROUTES` and `ALLOWED_FEATURE_WIDGETS`.
 - The EN block instruction leaves out `vocab_card` and `expression`: their renderers show the French field as the headword, with French audio.

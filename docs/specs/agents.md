@@ -25,7 +25,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-5** `POST start/` creates a new `Conversation` owned by the caller (title `"<agent.name>, nouvelle session"`, `context="agent:<slug>"`) and an `AgentRun` linking user, agent and conversation. It returns 201.
 - **FR-6** `GET runs/` returns the caller's 20 most recent runs for that agent, each with the message count of its conversation, computed with a single aggregate query.
 - **FR-7** At chat time, an agent's persona replaces the mode prompt: `system_prompt_en` for EN learners when non-empty, else `system_prompt`. The block instruction is added at request time for FR and EN alike by `compose_system_prompt` (see [assistant.md](assistant.md) FR-6).
-- **FR-8** Agent rows store the persona only. `strip_block_instruction(prompt)` cuts a prompt at the legacy marker `<!-- structured-payloads:v1 -->`; migration `0005` applies it to both prompt fields, and the composer applies it again as a guard.
+- **FR-8** Agent rows store the persona only. `strip_block_instruction(prompt)` removes the legacy marker `<!-- structured-payloads:v1 -->` together with one of the two frozen wordings once written behind it, and keeps any text before and after it. A prompt whose text after the marker is not a known wording (edited by hand) is returned unchanged. Migration `0005` does the same to both prompt fields with its own frozen copy, and the composer applies it again as a guard.
 - **FR-9** `seed_agents` upserts the 9 FR agents by slug, personas only. `--clear` deletes all agents first.
 - **FR-10** `seed_agents_en` fills empty `_en` fields and `system_prompt_en` for known slugs. `--force` overwrites. Unknown slugs are reported and skipped.
 
@@ -108,7 +108,8 @@ There are no Celery tasks. Management commands:
 Migrations:
 - `0002` appends the blocks instruction to existing `system_prompt`s. It is reversible: the reverse truncates at the marker.
 - `0003`/`0004` add the EN fields.
-- `0005` cuts the instruction `0002` baked in, from `system_prompt` and `system_prompt_en` (#78). Reverse: append it to `system_prompt` again.
+- `0002` holds a frozen copy of the text it writes (it no longer imports app code).
+- `0005` removes the instruction `0002` and `seed_agents` stored, from `system_prompt` and `system_prompt_en` (#78): only the marker plus a known frozen wording, keeping admin text before and after it. Rows edited by hand are left untouched and their slugs printed. Reverse: appends the frozen FR instruction to every `system_prompt` without the marker; not a lossless round trip.
 
 ## 7. Dependencies
 

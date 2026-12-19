@@ -40,7 +40,7 @@ flowchart LR
 | `AGENTIC_FOOTER[lang]` (`apps/assistant/prompt_parts.py`) | At request time, by `compose_system_prompt`, last, when `user.mode == "agentic"` | `action` routes, `feature_widget` slugs, routing rules ("never a widget for greetings") |
 | Composer @-mention directives (`frontend/src/pages/Assistant.jsx`, `BLOCKS_FOOTER` and its examples) | The user picks `@grammar`, `@vocab`, `@conjugate` and similar in the main assistant | content blocks, with an inline example inside the user message |
 
-Both footers are built from the same `ROUTES` and `WIDGETS` tables and have the same sections and rules; `test_prompt_parts.py` keeps them equal to the allowlists in `blocks.py`. Agent rows store the persona only (migration `agents/0005` cut the old baked copy).
+Both footers are built from the same `ROUTES` and `WIDGETS` tables and have the same sections and rules; `test_prompt_parts.py` keeps them equal to the allowlists in `blocks.py`. Agent rows store the persona only (migration `agents/0005` removed the old baked copy, keeping any admin text around it).
 
 ### 2. Parsing (`extract_blocks(raw_text) -> (prose, blocks)`)
 

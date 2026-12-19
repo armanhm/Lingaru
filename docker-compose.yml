@@ -1,7 +1,28 @@
+# Shared settings, referenced below with YAML anchors.
+x-logging: &default-logging
+  # json-file keeps logs forever by default; cap each container at 5 x 10 MB.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+# Redis requires a password (REDIS_PASSWORD in .env). These override the
+# URLs in .env (compose `environment` wins over `env_file`).
+x-redis-env: &redis-env
+  REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}@redis:6379/0
+  CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}@redis:6379/0
+  CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}@redis:6379/0
+
+# Memory and CPU caps sized for a small single server (about 4 GB, 2 vCPU).
+# Each service reads its own variable, so a bigger box can raise them from .env.
+# A container over its memory cap is killed and restarted, not the whole host.
 services:
   postgres:
     restart: unless-stopped
-    image: postgres:16-alpine
+    image: postgres:16.16-alpine
+    logging: *default-logging
+    mem_limit: ${POSTGRES_MEM_LIMIT:-768m}
+    cpus: ${POSTGRES_CPUS:-1.0}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     env_file: .env
@@ -17,7 +38,18 @@ services:
 
   redis:
     restart: unless-stopped
-    image: redis:7-alpine
+    image: redis:7.4-alpine
+    logging: *default-logging
+    mem_limit: ${REDIS_MEM_LIMIT:-192m}
+    cpus: ${REDIS_CPUS:-0.5}
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+      # redis-cli reads its password from this variable, so the healthcheck
+      # authenticates without the password on its command line.
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    # The shell reads the password from the environment, so it is not a
+    # literal in the command line.
+    command: ["sh", "-c", 'exec redis-server --requirepass "$$REDIS_PASSWORD"']
     volumes:
       - redis_data:/data
     healthcheck:
@@ -31,9 +63,15 @@ services:
     build: &backend-build
       context: .
       dockerfile: backend/Dockerfile
+    logging: *default-logging
+    mem_limit: ${DJANGO_MEM_LIMIT:-640m}
+    cpus: ${DJANGO_CPUS:-1.0}
     env_file: .env
     environment:
+      <<: *redis-env
       DJANGO_SETTINGS_MODULE: config.settings.prod
+      # Gunicorn's worker count (read by gunicorn itself).
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-3}
     volumes:
       - static_files:/app/staticfiles
       - media_files:/app/media
@@ -47,45 +85,83 @@ services:
     # before app containers are swapped. On a fresh host run that by hand.
     command: >
       sh -c "python manage.py collectstatic --noinput &&
-             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3"
+             gunicorn config.wsgi:application --bind 0.0.0.0:8000"
+    # GET /api/health/ (200 when the database answers). The long start
+    # period covers collectstatic.
+    healthcheck:
+      test: ["CMD", "python", "/app/healthcheck.py"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   celery:
     restart: unless-stopped
     build: *backend-build
+    logging: *default-logging
+    mem_limit: ${CELERY_MEM_LIMIT:-640m}
+    cpus: ${CELERY_CPUS:-1.0}
     env_file: .env
     environment:
+      <<: *redis-env
       DJANGO_SETTINGS_MODULE: config.settings.prod
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: celery -A config worker -l info
+    command: celery -A config worker -l info --concurrency=${CELERY_CONCURRENCY:-2}
+    healthcheck:
+      # Asks this worker (not the whole cluster) to answer a ping.
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 40s
 
   celery-beat:
     restart: unless-stopped
     build: *backend-build
+    logging: *default-logging
+    mem_limit: ${BEAT_MEM_LIMIT:-160m}
+    cpus: ${BEAT_CPUS:-0.25}
     env_file: .env
     environment:
+      <<: *redis-env
       DJANGO_SETTINGS_MODULE: config.settings.prod
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: celery -A config beat -l info
+    # The app user cannot write to /app, so the schedule file and the pid file
+    # go to /tmp (lost when the container is recreated, as before).
+    command: celery -A config beat -l info -s /tmp/celerybeat-schedule --pidfile=/tmp/celerybeat.pid
+    healthcheck:
+      # Beat has no ping; check that its process is alive.
+      test: ["CMD-SHELL", "kill -0 $$(cat /tmp/celerybeat.pid)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   bot:
     restart: unless-stopped
     build: *backend-build
+    logging: *default-logging
+    mem_limit: ${BOT_MEM_LIMIT:-256m}
+    cpus: ${BOT_CPUS:-0.5}
     env_file: .env
     environment:
+      <<: *redis-env
       DJANGO_SETTINGS_MODULE: config.settings.prod
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # No healthcheck: the bot long-polls Telegram and serves no port, and
+    # `restart: unless-stopped` already restarts it when the process exits.
     command: python manage.py run_bot
 
   nginx:
@@ -95,15 +171,20 @@ services:
       # in for the multi-stage build.
       context: .
       dockerfile: nginx/Dockerfile
+    logging: *default-logging
+    mem_limit: ${NGINX_MEM_LIMIT:-64m}
+    cpus: ${NGINX_CPUS:-0.5}
     ports:
       # Host port can be overridden via LINGARU_HTTP_PORT in .env
-      # (useful when 80 is already taken by another service like HAProxy)
-      - "${LINGARU_HTTP_PORT:-80}:80"
+      # (useful when 80 is already taken by another service like HAProxy).
+      # The nginx container is unprivileged and listens on 8080.
+      - "${LINGARU_HTTP_PORT:-80}:8080"
     volumes:
       - static_files:/app/staticfiles:ro
       - media_files:/app/media:ro
     depends_on:
-      - django
+      django:
+        condition: service_healthy
 
 volumes:
   postgres_data:

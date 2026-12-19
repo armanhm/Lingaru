@@ -56,10 +56,10 @@ flowchart TB
 |---|---|---|---|
 | `generate_word_card(lang)` | random `content.Vocabulary` in `lang` | `french, english, pronunciation, example, gender, part_of_speech`. The title is the target-language headword (English for `en`, French otherwise). | 24 h |
 | `generate_grammar_card(lang)` | random legacy `content.GrammarRule` in `lang` | `explanation, formula, examples, exceptions`; summary is the first 200 characters of the explanation | 24 h |
-| `generate_trivia_card(lang)` | `trivia.generate_daily_trivia_card`: random active `TriviaTemplate` in `lang` that is not already in the feed | `fact_fr, fact_en, template_id`; the card also copies the template's `title`, `summary` and `level` | 24 h |
+| `generate_trivia_card(lang)` | `trivia.generate_daily_trivia_card`: random active `TriviaTemplate` in `lang` that is not already in the feed, else the one whose last card is oldest | `fact_fr, fact_en, template_id`; the card also copies the template's `title`, `summary` and `level` | 24 h |
 
 - A failing generator is logged and skipped.
-- If a language has no trivia bank (EN today), or every template is already in the feed, its trivia card is skipped.
+- If a language has no trivia bank (EN today), its trivia card is skipped. When every template is already in the feed (the shared bank is used up), the daily card takes the template shown longest ago, so it keeps coming.
 - None of these generators call an LLM.
 
 ### Feed reading
@@ -81,9 +81,9 @@ flowchart TB
 ### Trivia bank (Phase 3 of the content plan)
 
 - `data/discover_trivia_fr.json` holds 100 entries, loaded with `python manage.py seed_discover_trivia_fr`. See [Content Data Pipeline](Content-Data-Pipeline.md).
-- The feed is shared, so a template is never copied into a second card while its card is still there. A trivia card stores `content_json["template_id"]`; older cards without it are matched on the title.
+- The feed is shared, so generate-more never copies a template into a second card while its card is still there (only the daily fallback above may). A trivia card stores `content_json["template_id"]`; older cards without it are matched on the title.
 - `trivia.pick_trivia_template(user, lang)` picks among templates not in the feed, preferring ones the user has not seen (`UserTriviaSeen`). It returns `None` when every template is in the feed.
-- `generate_trivia_card_from_bank(user, lang)` copies the template into a card and records it as seen. generate-more uses it; the daily task uses `generate_daily_trivia_card` (same feed check, no per-user tracking).
+- `generate_trivia_card_from_bank(user, lang)` copies the template into a card and records it as seen. It re-checks the feed inside a transaction with `select_for_update()` on the template, so two requests at once cannot copy it twice. generate-more uses it; the daily task uses `generate_daily_trivia_card` (same feed check plus the fallback, no per-user tracking).
 
 ### News pipeline (`news_fetcher.py`)
 
@@ -119,7 +119,7 @@ sequenceDiagram
 
 ### On-demand news (`POST /api/news/generate/`)
 
-`news.generate_news_cards(language=, topic=, count=)` gets the learner's `target_language` from the view and `count` (default 3, clamped to 1..5). It reads the language's RSS sources once (`sources_for(language, topic)`: the topic's sources in that language, or all of the language's sources for no, an unknown or an uncovered topic), then rewrites fresh items one by one until `count` cards are saved.
+`news.generate_news_cards(language=, topic=, count=)` gets the learner's `target_language` from the view and `count` (default 3, clamped to 1..5). It reads the language's RSS sources once (`sources_for(language, topic)`: the topic's sources in that language, or all of the language's sources for no, an unknown or an uncovered topic), taking up to `count` items from each source (so a topic with one source per language can still fill the request), then rewrites fresh items one by one until `count` cards are saved, with at most `2 * count` rewrite attempts.
 
 News is RSS only (Phase 3 of the content plan). Nothing is invented:
 
@@ -174,6 +174,5 @@ News is RSS only (Phase 3 of the content plan). Nothing is invented:
 - Articles invented before #99 (no `source_url`) stay listed until they expire, within 7 days.
 - English sources cover world, science, tech, culture and society only; other topics read all English sources.
 - Generation (`generate-more`, `news/generate`) runs synchronously in the request rather than as a background job.
-- Two generate-more requests at the same moment can still copy the same trivia template (the feed check is not locked).
 
 Related: [Telegram Bot](Telegram-Bot.md) (`/news`), [Content Data Pipeline](Content-Data-Pipeline.md).

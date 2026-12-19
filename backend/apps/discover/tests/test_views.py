@@ -133,59 +133,37 @@ class TestGenerateMoreEndpoint:
         resp = api_client.post("/api/discover/generate-more/")
         assert resp.status_code == 401
 
-    @patch("apps.discover.views.generate_daily_cards")
-    def test_generates_and_returns_cards(self, mock_generate, auth_client, db):
-        # Each call to generate_daily_cards yields up to 3 cards (word,
-        # grammar, trivia). The view now runs DEFAULT_ROUNDS rounds per
-        # request so the user gets a meaningful batch per click instead
-        # of a single trickle.
+    @patch("apps.discover.views.generate_learner_cards")
+    def test_generates_and_returns_cards(self, mock_generate, auth_client, user):
         now = timezone.now()
-        mock_cards_per_round = [
-            DiscoverCard.objects.create(
-                type="word",
-                title="New Word",
-                content_json={},
-                generated_at=now,
-            ),
-            DiscoverCard.objects.create(
-                type="trivia",
-                title="New Trivia",
-                content_json={},
-                generated_at=now,
-            ),
+        mock_generate.return_value = [
+            DiscoverCard.objects.create(type="word", title="New Word", generated_at=now),
+            DiscoverCard.objects.create(type="trivia", title="New Trivia", generated_at=now),
         ]
-        mock_generate.return_value = mock_cards_per_round
 
         resp = auth_client.post("/api/discover/generate-more/")
         assert resp.status_code == 200
         data = resp.json()
-        # DEFAULT_ROUNDS=3, generator returns 2 cards per round, so 6 total.
-        assert data["rounds"] == 3
-        assert data["generated"] == 6
-        assert len(data["cards"]) == 6
-        assert mock_generate.call_count == 3
+        assert data["rounds"] == 3  # DEFAULT_ROUNDS
+        assert data["generated"] == 2
+        assert [c["title"] for c in data["cards"]] == ["New Word", "New Trivia"]
+        mock_generate.assert_called_once_with(user, rounds=3)
 
-    @patch("apps.discover.views.generate_daily_cards")
-    def test_respects_rounds_param(self, mock_generate, auth_client, db):
-        mock_generate.return_value = [
-            DiscoverCard.objects.create(type="word", title="W", content_json={}),
-        ]
+    @patch("apps.discover.views.generate_learner_cards", return_value=[])
+    def test_respects_rounds_param(self, mock_generate, auth_client, user):
         resp = auth_client.post("/api/discover/generate-more/", {"rounds": 2}, format="json")
         assert resp.status_code == 200
         assert resp.json()["rounds"] == 2
-        assert mock_generate.call_count == 2
+        mock_generate.assert_called_once_with(user, rounds=2)
 
-    @patch("apps.discover.views.generate_daily_cards")
-    def test_caps_rounds_at_max(self, mock_generate, auth_client, db):
-        mock_generate.return_value = []
+    @patch("apps.discover.views.generate_learner_cards", return_value=[])
+    def test_caps_rounds_at_max(self, mock_generate, auth_client):
         resp = auth_client.post("/api/discover/generate-more/", {"rounds": 999}, format="json")
         assert resp.status_code == 200
         assert resp.json()["rounds"] == 5  # MAX_ROUNDS
 
-    @patch("apps.discover.views.generate_daily_cards")
+    @patch("apps.discover.views.generate_learner_cards", return_value=[])
     def test_returns_empty_when_generation_fails(self, mock_generate, auth_client):
-        mock_generate.return_value = []
-
         resp = auth_client.post("/api/discover/generate-more/")
         assert resp.status_code == 200
         data = resp.json()

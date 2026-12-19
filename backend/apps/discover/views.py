@@ -11,7 +11,7 @@ from apps.core.models import DailySession
 from apps.core.sessions.builder import session_date
 from apps.gamification.services import award_xp
 
-from .cards import generate_daily_cards
+from .cards import generate_learner_cards
 from .models import DiscoverCard, UserDiscoverHistory
 from .news import generate_news_cards
 from .serializers import (
@@ -64,12 +64,12 @@ class FeedView(APIView):
 
 
 class GenerateMoreView(APIView):
-    """Generate fresh Discover cards on demand.
+    """Fresh Discover cards on demand, in the requester's language only.
 
-    POST body (optional): {"rounds": <int 1-5>}, how many times to run
-    the generator set. Each round produces up to one word + grammar +
-    trivia card, so rounds=3 yields up to 9 new cards. We cap at 5 to
-    avoid LLM-budget runaways from a fast clicker.
+    POST body (optional): {"rounds": <int 1-5>}. Each round makes up to one
+    word, grammar and trivia card, so rounds=3 yields up to 9 new cards.
+    Trivia uses the per-user picker, so a template is never repeated in
+    the feed.
     """
 
     permission_classes = (permissions.IsAuthenticated,)
@@ -83,14 +83,12 @@ class GenerateMoreView(APIView):
         except (TypeError, ValueError):
             rounds = self.DEFAULT_ROUNDS
 
-        all_cards = []
-        for _ in range(rounds):
-            all_cards.extend(generate_daily_cards())
+        cards = generate_learner_cards(request.user, rounds=rounds)
 
-        serializer = DiscoverCardSerializer(all_cards, many=True)
+        serializer = DiscoverCardSerializer(cards, many=True)
         return Response(
             {
-                "generated": len(all_cards),
+                "generated": len(cards),
                 "rounds": rounds,
                 "cards": serializer.data,
             }

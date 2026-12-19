@@ -1,15 +1,43 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
-import { submitGrammarAnswer, completeGrammarSession } from "../api/grammar";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { submitGrammarAnswer, completeGrammarSession, startGrammarSession } from "../api/grammar";
 import { useToast } from "../contexts/ToastContext";
-import { TriumphHero, EmptyState } from "../components/ui";
 import { markActivity, clearActivity } from "../hooks/useResumeSession";
-import { ErrorIcon, SuccessIcon, WarningIcon } from "../components/icons";
+import { Field, Input, cx } from "../components/ui";
+import { ProgressBar } from "../components/ui/ProgressBar";
+import { PageState } from "../components/patterns";
+import {
+  AnswerButtons,
+  ExerciseBar,
+  ExerciseCard,
+  ExerciseEnd,
+  ExerciseFeedback,
+  useExerciseKeys,
+  focusExerciseCard,
+  EXERCISE_ACTION,
+  EXERCISE_BODY,
+  EXERCISE_PAGE,
+} from "../components/patterns/exercise";
 
+/*
+ * A grammar drill (/grammar/drill/:sessionId), on the Exercise pattern: one
+ * item at a time. The topic page starts the session and leaves its items in
+ * sessionStorage (grammar_session_<id>); this page reads them from there. A
+ * choice item is answered with the answer buttons under the card (keys 1 to
+ * 4), the other items in a field in the card. Each answer is checked here
+ * and sent to the server as it goes; the end shows the score and the
+ * topic's mastery, and Again starts a new drill of the same topic in place.
+ */
+
+// The pause between an answer and its verdict, so the learner sees what they
+// chose before the result lands.
 const FEEDBACK_DELAY = 350;
 
-/* ── Comparison helpers ─────────────────────────────────── */
-function stripAccents(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+/* Comparison: case, accents, spacing and a final stop do not count. */
+function stripAccents(s) {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
 function normalize(s) {
   return stripAccents((s || "").trim().toLowerCase()).replace(/\s+/g, " ").replace(/[.,!?;:]+$/, "");
 }
@@ -19,328 +47,355 @@ function isAnswerCorrect(item, userAnswer) {
   if (u === c) return true;
   // For comma-separated answers (e.g. "ne, pas") allow both orders
   if (c.includes(",")) {
-    const parts = c.split(",").map(p => normalize(p));
-    const userParts = u.split(/[,\s]+/).map(p => normalize(p));
-    return parts.every(p => userParts.includes(p));
+    const parts = c.split(",").map((p) => normalize(p));
+    const userParts = u.split(/[,\s]+/).map((p) => normalize(p));
+    return parts.every((p) => userParts.includes(p));
   }
   return false;
 }
 
-/* ── MCQ ─────────────────────────────────────────────────── */
-function MCQQuestion({ item, locked, selection, onSelect, feedback }) {
-  return (
-    <div>
-      <p className="text-h3 text-surface-900 dark:text-surface-100 mb-5 leading-snug">{item.prompt}</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {(item.options || []).map((opt, i) => {
-          const isSelected = selection === opt;
-          const isCorrect = feedback && opt === item.correct_answer;
-          const isWrongPick = feedback && isSelected && opt !== item.correct_answer;
-          let cls = "border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 text-surface-700 dark:text-surface-200 hover:border-primary-300 dark:hover:border-primary-700 hover:-translate-y-0.5 hover:shadow-card-hover";
-          if (feedback) {
-            if (isCorrect) cls = "border-success-400 bg-success-50 dark:bg-success-700/20 text-success-700 dark:text-success-200 shadow-glow-success";
-            else if (isWrongPick) cls = "border-danger-400 bg-danger-50 dark:bg-danger-700/20 text-danger-700 dark:text-danger-200 animate-shake";
-            else cls = "border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 text-surface-400 opacity-50";
-          } else if (isSelected) {
-            cls = "border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-primary-800 dark:text-primary-200 shadow-glow-primary";
-          }
-          return (
-            <button
-              key={i}
-              onClick={() => !locked && onSelect(opt)}
-              disabled={locked}
-              className={`p-4 rounded-2xl border-2 text-left font-medium transition-all duration-150 focus-ring active:scale-[0.98] ${cls}`}
-            >
-              <span className="flex items-center gap-3">
-                <span className={`shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-caption font-bold ${
-                  isSelected || (feedback && isCorrect) ? "bg-primary-500 text-white"
-                    : "bg-surface-100 dark:bg-surface-700 text-surface-500"
-                }`}>
-                  {String.fromCharCode(65 + i)}
-                </span>
-                <span className="flex-1">{opt}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
+function readSession(sessionId) {
+  try {
+    const payload = JSON.parse(sessionStorage.getItem(`grammar_session_${sessionId}`));
+    return payload?.items?.length ? payload : null;
+  } catch {
+    return null;
+  }
 }
 
-/* ── Text answer (fill_blank, transform, error_detect) ─── */
-function TextQuestion({ item, locked, value, onChange, onSubmit, feedback }) {
-  const ringClass = feedback
-    ? feedback.is_correct
-      ? "border-success-400 focus:border-success-500 focus:ring-success-500/30"
-      : "border-danger-400 focus:border-danger-500 focus:ring-danger-500/30"
-    : "";
-  const labelByType = {
-    fill_blank:   "Type the missing word(s)",
-    transform:    "Rewrite the sentence",
-    error_detect: "Type the wrong word from the sentence",
-    reorder:      "Type the sentence in order",
-  };
-  return (
-    <div>
-      <p className="text-h3 text-surface-900 dark:text-surface-100 mb-2 leading-snug">{item.prompt}</p>
-      <p className="text-caption text-surface-500 dark:text-surface-400 mb-4">{labelByType[item.type] || "Type your answer"}</p>
-      <form onSubmit={(e) => { e.preventDefault(); !locked && value.trim() && onSubmit(); }}>
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={locked}
-          autoFocus
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="Your answer…"
-          className={`input text-base ${ringClass}`}
-        />
-        {!locked && (
-          <button type="submit" disabled={!value.trim()} className="btn-primary btn-md mt-3">
-            Check
-          </button>
-        )}
-      </form>
-    </div>
-  );
-}
+const isTextItem = (item) => item?.type !== "mcq";
 
-/* ═══════════════════════════════════════════════════════════ */
-
+/*
+ * Each session is one mount of DrillRound, keyed by its id: Again starts a
+ * new session, stores it and moves to its address in place of the finished
+ * one (back does not replay it), so the new round starts clean. The round
+ * Again began hands focus to its card once it shows.
+ */
 export default function GrammarDrill() {
   const { sessionId } = useParams();
   const navigate = useNavigate();
+  const [startedHere, setStartedHere] = useState(null);
+  const onStarted = useCallback(
+    (id) => {
+      setStartedHere(String(id));
+      navigate(`/grammar/drill/${id}`, { replace: true });
+    },
+    [navigate],
+  );
+  return (
+    <DrillRound
+      key={sessionId}
+      sessionId={sessionId}
+      again={startedHere === sessionId}
+      onStarted={onStarted}
+    />
+  );
+}
+
+function DrillPage({ title, done = 0, total = 0, backTo, children }) {
+  return (
+    <div className={EXERCISE_PAGE}>
+      <ExerciseBar title={title} done={done} total={total} backTo={backTo} />
+      <div className={EXERCISE_BODY}>{children}</div>
+    </div>
+  );
+}
+
+function DrillRound({ sessionId, again, onStarted }) {
+  const { t } = useTranslation();
   const { showToast } = useToast();
+  const cardId = useId();
+  const [data] = useState(() => readSession(sessionId));
 
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
   const [idx, setIdx] = useState(0);
+  const [answered, setAnswered] = useState(0);
   const [score, setScore] = useState(0);
-  const [results, setResults] = useState([]);  // [{item, isCorrect, userAnswer}]
-
-  const [textValue, setTextValue] = useState("");
-  const [mcqSelection, setMcqSelection] = useState(null);
-  const [feedback, setFeedback] = useState(null);   // {is_correct} | null
-  const [submitting, setSubmitting] = useState(false);
-
-  const [done, setDone] = useState(false);
+  const [text, setText] = useState("");
+  const [locked, setLocked] = useState(false);       // answered: the verdict is coming or shown
+  const [feedback, setFeedback] = useState(null);    // { correct, given }
+  const [completing, setCompleting] = useState(false);
+  const [completeFailed, setCompleteFailed] = useState(false);
   const [summary, setSummary] = useState(null);
+  const [starting, setStarting] = useState(false);   // Again: a new session is on its way
+  const [startFailed, setStartFailed] = useState(false);
 
-  // Load session payload from sessionStorage
+  // One answer per item: a second press before the verdict shows is ignored.
+  const answeringRef = useRef(false);
+  // False once the round is gone: a timer or a result that comes back after
+  // that is dropped.
+  const aliveRef = useRef(true);
+  const timerRef = useRef(null);
   useEffect(() => {
-    const stored = sessionStorage.getItem(`grammar_session_${sessionId}`);
-    if (!stored) {
-      setError("Session expired. Please start a new drill from the topic page.");
-      return;
-    }
-    try {
-      const payload = JSON.parse(stored);
-      setData(payload);
-      markActivity(`Grammar drill: ${payload.topic?.title || "in progress"}`, `/grammar/topics/${payload.topic?.slug || ""}`);
-    } catch {
-      setError("Couldn't load session.");
-    }
-  }, [sessionId]);
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      clearTimeout(timerRef.current);
+    };
+  }, []);
 
-  const item = data?.items?.[idx];
-  const total = data?.items?.length ?? 0;
-  const progress = total > 0 ? (idx / total) * 100 : 0;
+  // Asks the card to take focus after the next render: after an answer, a
+  // Next, the end, a Retry or a new round, each of which removes the control
+  // that had focus. A new text item's field takes focus itself instead.
+  const [cardFocus, setCardFocus] = useState(0);
+  const focusCard = useCallback(() => setCardFocus((n) => n + 1), []);
+  useEffect(() => {
+    if (cardFocus) focusExerciseCard();
+  }, [cardFocus]);
 
-  const checkText = useCallback(() => {
-    if (!item || feedback || submitting) return;
-    const correct = isAnswerCorrect(item, textValue);
-    handleAnswered(textValue, correct);
-  }, [item, feedback, submitting, textValue]); // eslint-disable-line
+  const topic = data?.topic;
+  const items = useMemo(() => data?.items ?? [], [data]);
+  const total = items.length;
+  const item = items[idx];
+  const backTo = data ? `/grammar/topics/${topic?.slug || ""}` : "/grammar";
 
-  const handleSelectMcq = useCallback((opt) => {
-    if (feedback || submitting) return;
-    setMcqSelection(opt);
-    const correct = normalize(opt) === normalize(item.correct_answer);
-    handleAnswered(opt, correct);
-  }, [feedback, submitting, item]); // eslint-disable-line
+  useEffect(() => {
+    if (!data) return;
+    markActivity(`Grammar drill: ${data.topic?.title || "in progress"}`, `/grammar/topics/${data.topic?.slug || ""}`);
+    // A round begun by Again: its button is gone, and the card is on screen.
+    if (again && !isTextItem(data.items[0])) focusExerciseCard();
+  }, [data, again]);
 
-  const handleAnswered = (userAnswer, isCorrect) => {
-    setSubmitting(true);
-    setResults((prev) => [...prev, { item, isCorrect, userAnswer }]);
-    if (isCorrect) setScore((s) => s + 1);
-    submitGrammarAnswer(sessionId, item.id, userAnswer, isCorrect).catch(() => {});
-    setTimeout(() => {
-      setFeedback({ is_correct: isCorrect });
-      setSubmitting(false);
-    }, FEEDBACK_DELAY);
+  const answer = useCallback(
+    (given, correct) => {
+      if (answeringRef.current || !item) return;
+      answeringRef.current = true;
+      setLocked(true);
+      setAnswered((n) => n + 1);
+      if (correct) setScore((s) => s + 1);
+      // Sent as it goes; the verdict does not wait for it.
+      submitGrammarAnswer(sessionId, item.id, given, correct).catch(() => {});
+      timerRef.current = setTimeout(() => {
+        if (!aliveRef.current) return;
+        setFeedback({ correct, given: given.trim() });
+        focusCard();
+      }, FEEDBACK_DELAY);
+    },
+    [item, sessionId, focusCard],
+  );
+
+  const submitText = (e) => {
+    e.preventDefault();
+    if (text.trim()) answer(text, isAnswerCorrect(item, text));
   };
 
-  const handleNext = useCallback(async () => {
-    setFeedback(null);
-    setMcqSelection(null);
-    setTextValue("");
-    if (idx + 1 < total) {
-      setIdx((i) => i + 1);
-    } else {
-      try {
-        const res = await completeGrammarSession(sessionId);
-        setSummary(res.data);
-        setDone(true);
-        clearActivity();
-        if (res.data.xp_earned) showToast(`+${res.data.xp_earned} XP earned!`, "success");
-      } catch {
-        setError("Couldn't save your session. Please try again.");
-      }
+  const complete = useCallback(async () => {
+    setCompleteFailed(false);
+    setCompleting(true);
+    try {
+      const res = await completeGrammarSession(sessionId);
+      if (!aliveRef.current) return;
+      setSummary(res.data);
+      setCompleting(false);
+      clearActivity();
+      if (res.data.xp_earned) showToast(t("grammar.drill.xp", { xp: res.data.xp_earned }), "success");
+      focusCard();
+    } catch {
+      if (!aliveRef.current) return;
+      setCompleteFailed(true);
+      setCompleting(false);
+      focusCard();
     }
-  }, [idx, total, sessionId, showToast]);
+  }, [sessionId, showToast, focusCard, t]);
 
-  // Enter / Space to continue after feedback
-  useEffect(() => {
+  const handleNext = useCallback(() => {
     if (!feedback) return;
-    const handler = (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleNext(); }
+    setFeedback(null);
+    setText("");
+    setLocked(false);
+    answeringRef.current = false;
+    const next = items[idx + 1];
+    if (next) {
+      setIdx(idx + 1);
+      if (!isTextItem(next)) focusCard();
+    } else {
+      complete();
+    }
+  }, [feedback, items, idx, complete, focusCard]);
+
+  // Again: a new session of the same topic, as the topic page starts one.
+  const startAgain = useCallback(async () => {
+    setStartFailed(false);
+    setStarting(true);
+    focusCard();
+    try {
+      const res = await startGrammarSession({ topicId: topic.id, mode: "drill" });
+      if (!aliveRef.current) return;
+      sessionStorage.setItem(`grammar_session_${res.data.session_id}`, JSON.stringify(res.data));
+      onStarted(res.data.session_id);
+    } catch {
+      if (!aliveRef.current) return;
+      setStartFailed(true);
+      setStarting(false);
+      focusCard();
+    }
+  }, [topic, onStarted, focusCard]);
+
+  // While the verdict shows, Enter or Space goes on (Escape is the bar's,
+  // the digits the answer buttons').
+  const keys = useMemo(() => {
+    if (!feedback) return {};
+    const next = (e) => {
+      e.preventDefault();
+      handleNext();
     };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    return { Enter: next, " ": next };
   }, [feedback, handleNext]);
+  useExerciseKeys({ bindings: keys });
 
-  if (error) {
-    return <EmptyState icon={<WarningIcon size={40} className="text-warn-600 dark:text-warn-400" />} title="Drill unavailable" subtitle={error} tone="warn" action={
-      <Link to="/grammar" className="btn-primary btn-md">Back to Grammar</Link>
-    } />;
-  }
-
-  if (!data || !item) {
+  if (!data) {
     return (
-      <div className="flex justify-center items-center py-20">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600" />
-      </div>
+      <DrillPage title={t("grammar.drill.title")} backTo={backTo}>
+        <ExerciseCard labelledBy={cardId}>
+          <PageState
+            kind="empty"
+            on="panel"
+            id={cardId}
+            message={t("grammar.drill.expired")}
+            action={
+              <Link to="/grammar" className={EXERCISE_ACTION.secondary}>
+                {t("grammar.drill.backToGrammar")}
+              </Link>
+            }
+          />
+        </ExerciseCard>
+      </DrillPage>
     );
   }
 
-  /* ── Done ────────────────────────────────────────────── */
-  if (done && summary) {
-    const acc = summary.accuracy ?? 0;
-    const headline = acc === 100 ? "Perfect drill!" : acc >= 70 ? "Strong work" : acc >= 50 ? "Keep going" : "Practice pays off";
-    const subline = summary.new_status === "mastered"
-      ? "Topic mastered, it'll resurface for review in a few weeks."
-      : summary.mastery_delta > 0
-        ? `Mastery climbed by ${summary.mastery_delta} points. Repeat the drill to push higher.`
-        : "Repetition is the path. Try again, the next round will feel easier.";
+  const page = (children) => (
+    <DrillPage title={topic?.title} done={answered} total={total} backTo={backTo}>
+      {children}
+    </DrillPage>
+  );
 
-    return (
-      <TriumphHero
-        headline={headline}
-        subline={subline}
-        tone={acc >= 70 ? "celebratory" : acc >= 50 ? "neutral" : "retry"}
-        celebrate={acc >= 80}
-        stats={[
-          { value: `${summary.score}/${summary.total}`, label: "correct", color: "text-primary-600 dark:text-primary-400" },
-          { value: `${Math.round(acc)}%`, label: "accuracy", color: acc >= 70 ? "text-success-600 dark:text-success-400" : "text-warn-600 dark:text-warn-400" },
-          ...(summary.xp_earned ? [{ value: `+${summary.xp_earned}`, label: "XP earned", color: "text-accent-600 dark:text-accent-400" }] : []),
-        ]}
-        extra={
-          summary.mastery_after != null && (
-            <div className="mt-5">
-              <div className="flex items-center justify-between text-caption mb-1">
-                <span className="text-surface-500 dark:text-surface-400">Mastery</span>
-                <span className="font-bold text-surface-900 dark:text-surface-100">{Math.round(summary.mastery_after)}%</span>
-              </div>
-              <div className="w-full bg-surface-100 dark:bg-surface-800 rounded-full h-2 overflow-hidden">
-                <div
-                  className="h-2 rounded-full bg-linear-to-r from-primary-500 via-accent-500 to-success-500 transition-all duration-1000"
-                  style={{ width: `${Math.round(summary.mastery_after)}%` }}
-                />
-              </div>
-            </div>
-          )
-        }
-        actions={
-          <>
-            <Link to={`/grammar/topics/${data.topic.slug}`} className="btn-secondary btn-md">Topic page</Link>
-            <button onClick={() => navigate(`/grammar/topics/${data.topic.slug}`)} className="btn-primary btn-md">
-              Drill again
-            </button>
-          </>
-        }
-      />
-    );
-  }
-
-  /* ── Live drill ──────────────────────────────────────── */
-  const correctness = feedback ? feedback.is_correct : null;
-
-  return (
-    <div className="max-w-2xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <Link to={`/grammar/topics/${data.topic?.slug || ""}`} className="text-caption font-medium text-surface-500 hover:text-surface-700 dark:hover:text-surface-300 inline-flex items-center gap-1.5 focus-ring rounded-md -mx-1 px-1 py-0.5">
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-          Exit drill
-        </Link>
-        <div className="flex items-center gap-2">
-          <span className="badge-primary text-[10px]!">{data.topic?.cefr_level}</span>
-          <span className="text-caption text-surface-500 dark:text-surface-400 font-medium">
-            {idx + 1} / {total}
-          </span>
-        </div>
-      </div>
-
-      {/* Progress */}
-      <div className="w-full bg-surface-100 dark:bg-surface-800 rounded-full h-1.5 mb-6 overflow-hidden">
-        <div className="h-1.5 rounded-full bg-linear-to-r from-primary-500 via-primary-400 to-accent-500 transition-all duration-500"
-             style={{ width: `${progress}%` }} />
-      </div>
-
-      {/* Topic title */}
-      <p className="eyebrow-primary mb-1">Drilling</p>
-      <h1 className="text-h2 text-surface-900 dark:text-surface-100 mb-6">{data.topic?.title}</h1>
-
-      {/* Question card */}
-      <div
-        className={`card p-6 mb-4 transition-all duration-300 ${
-          correctness === true ? "ring-2 ring-success-500/50"
-            : correctness === false ? "ring-2 ring-danger-500/50"
-            : ""
-        }`}
-        key={item.id}
-      >
-        {item.type === "mcq" ? (
-          <MCQQuestion item={item} locked={!!feedback || submitting} selection={mcqSelection} onSelect={handleSelectMcq} feedback={feedback} />
+  if (starting || startFailed) {
+    return page(
+      <ExerciseCard labelledBy={cardId}>
+        {starting ? (
+          <PageState kind="loading" on="panel" id={cardId} message={t("grammar.drill.starting")} />
         ) : (
-          <TextQuestion item={item} locked={!!feedback || submitting} value={textValue} onChange={setTextValue} onSubmit={checkText} feedback={feedback} />
+          <PageState kind="error" on="panel" id={cardId} message={t("grammar.drill.againError")} onRetry={startAgain} />
         )}
-      </div>
+      </ExerciseCard>,
+    );
+  }
 
-      {/* Feedback panel */}
-      {feedback && (
-        <div className={`card p-4 mb-4 animate-fade-in-up ${
-          feedback.is_correct
-            ? "border-success-200 dark:border-success-800 bg-success-50 dark:bg-success-700/15"
-            : "border-danger-200 dark:border-danger-800 bg-danger-50 dark:bg-danger-700/15"
-        }`}>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xl">{feedback.is_correct ? <SuccessIcon size={20} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={20} className="text-danger-600 dark:text-danger-400" />}</span>
-            <span className={`font-bold ${feedback.is_correct ? "text-success-700 dark:text-success-200" : "text-danger-700 dark:text-danger-200"}`}>
-              {feedback.is_correct ? "Correct!" : "Not quite"}
-            </span>
-          </div>
-          {!feedback.is_correct && (
-            <p className="text-sm text-surface-700 dark:text-surface-300">
-              The answer was <strong className="text-surface-900 dark:text-surface-100">{item.correct_answer}</strong>
+  // The end: the score, then the topic's mastery and what it means.
+  if (summary) {
+    const right = summary.score ?? score;
+    const count = summary.total ?? total;
+    const line =
+      summary.new_status === "mastered"
+        ? t("grammar.drill.mastered")
+        : summary.mastery_delta > 0
+          ? t("grammar.drill.climbed", { delta: summary.mastery_delta })
+          : t("grammar.drill.repeat");
+    return page(
+      <ExerciseEnd
+        right={right}
+        total={count}
+        review={count - right}
+        onAgain={startAgain}
+        backTo={backTo}
+        backLabel={t("grammar.drill.backToTopic")}
+      >
+        {summary.mastery_after != null && (
+          <div className="mx-auto max-w-sm">
+            <p className="m-0 mb-2 flex items-baseline justify-between text-small">
+              <span className="text-fg-2">{t("grammar.drill.mastery")}</span>
+              <span className="font-semibold text-fg tabular-nums">
+                {t("grammar.drill.masteryValue", { percent: Math.round(summary.mastery_after) })}
+              </span>
             </p>
-          )}
-          {item.explanation && (
-            <p className="text-caption text-surface-600 dark:text-surface-400 mt-1.5">{item.explanation}</p>
-          )}
-          <button onClick={handleNext} className="btn-primary btn-sm mt-3">
-            {idx + 1 < total ? "Next →" : "See results"}
-          </button>
+            <ProgressBar value={summary.mastery_after / 100} label={t("grammar.drill.mastery")} />
+          </div>
+        )}
+        <p className="m-0 mx-auto mt-4 max-w-md text-body text-fg-2">{line}</p>
+      </ExerciseEnd>,
+    );
+  }
+
+  if (completing || completeFailed) {
+    return page(
+      <ExerciseCard labelledBy={cardId}>
+        {completing ? (
+          <PageState kind="loading" on="panel" id={cardId} message={t("grammar.drill.finishing")} />
+        ) : (
+          <PageState kind="error" on="panel" id={cardId} message={t("grammar.drill.completeError")} onRetry={complete} />
+        )}
+      </ExerciseCard>,
+    );
+  }
+
+  const last = idx + 1 >= total;
+
+  return page(
+    <>
+      <ExerciseCard labelledBy={cardId}>
+        {topic?.cefr_level && <p className="m-0 mb-2 text-small text-fg-2">{topic.cefr_level}</p>}
+        <h2 id={cardId} className="m-0 text-h3 break-words text-fg">
+          {item.prompt}
+        </h2>
+
+        {isTextItem(item) && !feedback && (
+          <form key={item.id} onSubmit={submitText} className="mx-auto mt-8 max-w-sm">
+            <div className="text-left">
+              <Field label={t(`grammar.drill.label.${item.type}`, { defaultValue: t("grammar.drill.label.default") })}>
+                <Input
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={t("grammar.drill.placeholder")}
+                  disabled={locked}
+                  autoFocus
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                />
+              </Field>
+            </div>
+            <button
+              type="submit"
+              disabled={!text.trim() || locked}
+              className={cx(EXERCISE_ACTION.primary, "mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50")}
+            >
+              {t("grammar.drill.check")}
+            </button>
+          </form>
+        )}
+
+        {feedback && (
+          <>
+            <ExerciseFeedback
+              key={item.id}
+              correct={feedback.correct}
+              given={feedback.given}
+              expected={item.correct_answer}
+              why={item.explanation}
+            />
+            <div className="mt-6">
+              <button type="button" onClick={handleNext} className={EXERCISE_ACTION.primary}>
+                {last ? t("grammar.drill.seeResults") : t("grammar.drill.next")}
+              </button>
+            </div>
+          </>
+        )}
+      </ExerciseCard>
+
+      {item.type === "mcq" && (
+        // Held to the card's width, so a long option wraps.
+        <div className="mx-auto w-full max-w-xl">
+          <AnswerButtons
+            label={t("grammar.drill.choices")}
+            disabled={locked}
+            options={(item.options ?? []).map((option, i) => ({
+              key: `${i}-${option}`,
+              label: option,
+              tone: "neutral",
+              onChoose: () => answer(option, normalize(option) === normalize(item.correct_answer)),
+            }))}
+          />
         </div>
       )}
-
-      <p className="text-caption text-center text-surface-400 dark:text-surface-500 mt-4">
-        Press <kbd className="kbd">Enter</kbd> to continue after answering
-      </p>
-    </div>
+    </>,
   );
 }

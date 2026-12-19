@@ -97,15 +97,17 @@ export default function App({ sky = null }) {
           <Route path="read" element={<Surface sky><ReadHub /></Surface>} />
           <Route path="ask" element={<Surface sky><AskHub /></Surface>} />
           <Route path="you" element={<Surface sky><YouHub /></Surface>} />
-          {/* Every other page sits on the glass sheet. Declared outside the
-             column, these fill the sheet edge to edge. */}
-          <Route path="today/review" element={<Surface><Review /></Surface>} />
+          {/* Declared outside the column, these fill their surface edge to
+             edge. Today's review is an exercise on the sky in focus, the
+             grammar library and topics sit on the sky, the rest on the
+             glass sheet. */}
+          <Route path="today/review" element={<Surface sky focus><Review /></Surface>} />
           <Route path="report" element={<Surface><Report /></Surface>} />
           <Route path="progress" element={<Surface><Progress /></Surface>} />
           <Route path="topics/:id" element={<Surface><TopicDetail /></Surface>} />
           <Route path="lesson/:id" element={<Surface><LessonDetail /></Surface>} />
-          <Route path="grammar/library" element={<Surface><GrammarLibrary /></Surface>} />
-          <Route path="grammar/topics/:slug" element={<Surface><GrammarTopic /></Surface>} />
+          <Route path="grammar/library" element={<Surface sky><GrammarLibrary /></Surface>} />
+          <Route path="grammar/topics/:slug" element={<Surface sky><GrammarTopic /></Surface>} />
           <Route path="dictionary" element={<Surface><Dictionary /></Surface>} />
           {/* The pattern pilots sit on the sky, outside the column: the news
              article (Reading), Grammar (Library), the Assistant (Chat),
@@ -126,18 +128,19 @@ export default function App({ sky = null }) {
           {/* Exercises sit on the sky in focus: the header and the menu step
              aside, and the page's own bar leads back. */}
           <Route path="practice/srs" element={<Surface sky focus><SRSReview /></Surface>} />
+          <Route path="practice/quiz/random" element={<Surface sky focus><RandomQuiz /></Surface>} />
+          <Route path="practice/quiz/:lessonId" element={<Surface sky focus><Quiz /></Surface>} />
+          <Route path="practice/conjugation" element={<Surface sky focus><ConjugationDrill /></Surface>} />
+          <Route path="practice/dictation" element={<Surface sky focus><Dictation /></Surface>} />
+          <Route path="practice/pronunciation" element={<Surface sky focus><Pronunciation /></Surface>} />
+          <Route path="grammar/drill/:sessionId" element={<Surface sky focus><GrammarDrill /></Surface>} />
           {/* The rest keep the padded column inside the sheet: one plain
              Surface for the group. */}
           <Route element={<Surface><ColumnPage /></Surface>}>
             <Route path="topics" element={<Topics />} />
-            <Route path="practice/quiz/random" element={<RandomQuiz />} />
-            <Route path="practice/quiz/:lessonId" element={<Quiz />} />
-            <Route path="practice/dictation" element={<Dictation />} />
-            <Route path="practice/pronunciation" element={<Pronunciation />} />
             <Route path="documents" element={<Documents />} />
             <Route path="discover" element={<Discover />} />
             <Route path="news" element={<News />} />
-            <Route path="practice/conjugation" element={<ConjugationDrill />} />
             <Route path="progress/mistakes" element={<MistakeJournal />} />
             <Route path="our-notes" element={<OurNotes />} />
             <Route path="our-notes/review" element={<OurNotesReview />} />
@@ -157,7 +160,6 @@ export default function App({ sky = null }) {
             <Route path="exam-prep" element={<ExamPrepHub />} />
             <Route path="exam-prep/:section" element={<ExamSection />} />
             <Route path="exam-prep/:section/:sessionId" element={<ExamExercise />} />
-            <Route path="grammar/drill/:sessionId" element={<GrammarDrill />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFound />} />

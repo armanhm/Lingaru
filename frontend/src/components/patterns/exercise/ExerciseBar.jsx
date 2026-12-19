@@ -14,8 +14,10 @@ import { useExerciseKeys } from "./useExerciseKeys";
  * Escape leaves too, except in a text field (useExerciseKeys). Leaving asks
  * nothing: an exercise saves each answer as it goes.
  * Until the total is known (0), only Leave and the name show.
+ * `titleId` (optional) is the name's id, for a card that holds several
+ * prompts and so is named by the exercise (ExerciseCard labelledBy).
  */
-export function ExerciseBar({ title, done = 0, total = 0, backTo }) {
+export function ExerciseBar({ title, done = 0, total = 0, backTo, titleId }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const leave = useCallback(() => navigate(backTo), [navigate, backTo]);
@@ -37,7 +39,7 @@ export function ExerciseBar({ title, done = 0, total = 0, backTo }) {
         >
           <CloseIcon mono size={20} />
         </Link>
-        <h1 className="m-0 min-w-0 shrink truncate text-small font-semibold text-fg">{title}</h1>
+        <h1 id={titleId} className="m-0 min-w-0 shrink truncate text-small font-semibold text-fg">{title}</h1>
         {count && (
           <>
             <ProgressBar value={done / total} label={count} className="min-w-10 flex-1" />

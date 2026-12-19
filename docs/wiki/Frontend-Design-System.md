@@ -162,7 +162,9 @@ Today (`pages/Today.jsx`, `components/today/`) is the home page for every learne
 
 #### Page patterns
 
-Five patterns give pages one calm look on the sky: Exercise, Reading, Library, Chat and Settings (`components/patterns/`). A page picks a pattern, declares its surface at its route and puts its markup into the pattern's pieces. The full table of pieces and props is in the [spec](../specs/design-system.md#page-patterns). The UI kit has a "Page patterns" group with a frame for each of the five finished pages, and a "Pattern pieces" section with the shared states and an exercise's feedback; turn the control bar to see each on a day and a night sky.
+Five patterns give pages one calm look on the sky: Exercise, Reading, Library, Chat and Settings (`components/patterns/`). A page picks a pattern, declares its surface at its route and puts its markup into the pattern's pieces. The full table of pieces and props is in the [spec](../specs/design-system.md#page-patterns). The UI kit has a "Page patterns" group with a frame for each of the five finished pilots, a "Places" group with the frames of the pages the place projects moved (Practice's: `/practice/conjugation?verb=parler`, `/practice/quiz/1`, `/grammar/topics/passe-compose-avoir`, `/grammar/library`, `/today/review?id=5`), and a "Pattern pieces" section with the shared states and an exercise's feedback; turn the control bar to see each on a day and a night sky.
+
+Three pieces take an optional prop that leaves every other use as it was: `ExerciseBar`'s `titleId` gives the exercise's name an id, so a card that holds several prompts (Today's review) is named by it; `ExerciseEnd`'s `children` are drawn under the counts (each answer of the round) and its `action` joins the row between Again and the way back (Next lesson); `LibraryHeader`'s `moreFilters` draws more filter rows, each its own labelled group, under the first (the grammar library's level and mastery, under its category in `filters`).
 
 **To move a page onto a pattern:**
 
@@ -172,7 +174,7 @@ Five patterns give pages one calm look on the sky: Exercise, Reading, Library, C
 4. Text straight on the sky uses `fg` and `link-sky`, never a muted token.
 5. Loading, empty and error are `PageState` from `components/patterns`: a quiet loading line, one empty line with an optional action, one error line in `err` with Retry when the page can retry (`onRetry`, with `useRetryFocus`). `on="panel"` inside a glass panel, a card or a sheet; on the sky, empty and error bring their own glass.
 6. A long block on a page (a list of many questions, a long text) uses `Expandable` from `components/patterns`: by items (the first few, "Show all N") or by height (a clamp with a colourless mask fade, "Show more"). It keeps hidden items mounted, never hides the item with focus and opens when focus moves into the clamped part. A Settings group is one glass panel with its title and line at its top, so a section starts level with the section list; put nothing on the sky above the first group.
-7. An exercise page calls `focusExerciseCard()` itself after a step that removes the focused control (a reveal, an answer, the end, a Retry, a new round). It shows each answer's result with `ExerciseFeedback`, keyed by the question, and gives `ExerciseEnd` an `onAgain` that starts a new round.
+7. An exercise page calls `focusExerciseCard()` itself after a step that removes the focused control (a reveal, an answer, the end, a Retry, a new round), never on first load; a step that shows a new text answer field lets the field take focus instead (`autoFocus`). A page opened by a control that is gone once it loads (Today's review, opened by Start) focuses its card when it arrives. It shows each answer's result with `ExerciseFeedback`, keyed by the question, and gives `ExerciseEnd` an `onAgain` that starts a new round.
 8. A reading page passes the learned text and its `{ text, meaning }` items to `MarkedText` (kept with `useMemo`, so it is not marked again on every render); the first occurrence of each is marked.
 9. Add English and French strings with the same keys, and check the page in the kit at every phase and weather, at 320 px and with reduced motion (a frame's address takes `&api=wait` or `&api=fail` to show the loading or error state). A new colour goes in `tokens.json` and in `contrastPairs`.
 
@@ -189,7 +191,7 @@ New role utilities: `bg-sheet` (the sheet; use `ring-offset-sheet` for a focus r
 
 #### Making a page a sheet
 
-1. In `frontend/src/App.jsx`, declare its route with a plain `<Surface>` outside the `<Route element={<ColumnPage />}>` group, next to `progress`, `topics/:id`, `grammar/library`, `lesson/:id`, `grammar/topics/:slug` and `dictionary` (`news/:id` and `grammar` are pattern pages on the sky now). Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
+1. In `frontend/src/App.jsx`, declare its route with a plain `<Surface>` outside the `<Route element={<ColumnPage />}>` group, next to `progress`, `topics/:id`, `lesson/:id` and `dictionary` (`news/:id`, `grammar`, `grammar/library`, `grammar/topics/:slug` and `today/review` are pattern pages on the sky now). Routes inside that group keep the centred `max-w-7xl` column; a route outside it is rendered edge to edge. Each route is decided where it is declared: a route with a parameter (`topics/:id`) moves the same way, and a child path is a separate route (`progress` is a sheet, `progress/mistakes` stays in the column). The router matches without case and ignores a trailing slash.
 2. Make the page render a `Sheet` as its root. The `Sheet` draws the canvas and the sheet on it; put the content inside.
 
 ```jsx
@@ -314,7 +316,7 @@ import { coverColor } from "../lib/coverColor";
 
 #### The reading styles
 
-A lesson, a grammar topic and a dictionary entry are sheets built from `Prose`, `Example`, `TranslationToggle`, `ReadingMarkdown` and `Formula` (all from `components/ui`), with `AudioPlayButton` for sound.
+A lesson and a dictionary entry are sheets built from `Prose`, `Example`, `TranslationToggle`, `ReadingMarkdown` and `Formula` (all from `components/ui`), with `AudioPlayButton` for sound. A grammar topic uses the same parts inside the Reading pattern's `ReadingSheet` on the sky.
 
 ```jsx
 <SheetHeading level={3}>{rule.title}</SheetHeading>
@@ -409,6 +411,7 @@ In `frontend/`, run `npm run kit`. It serves the kit on port 5180 and opens `kit
 The board shows the sky tokens (every phase and weather, glass, radii, type), every `ui/` component, the Cahier pieces and the icons, and screens in frames. A control bar picks the phase, the weather, the theme, the learner (Camille, learning French, or Lea, learning English) and the language.
 
 - **A fake API.** The kit build swaps `src/api/client.js` for `src/kit/fakeClient.js` (`vite.kit.config.mjs`). Requests are answered from fixtures with made-up learners (`src/kit/fixtures/`), after a short delay so loading states show. Nothing leaves the page. To show a new screen with data, add its replies to the fixtures.
+- **A place project's frames.** Each place project keeps its frames in its own file in `src/kit/places/` (ids prefixed with the project, such as `practice1-quiz`) and its fixtures in its own file in `src/kit/fixtures/` (Practice's in `practice1.js`, spread last into `ROUTES`). `PLACE_SCREENS` in `kitState.js` joins the places' lists and the board draws them in the "Places" group; `PATTERN_SCREENS` stays the five pilots.
 - **Frames.** A screen is an iframe of the kit page (`?frame=<route>`), so it has its own viewport: the phone frame gets the phone breakpoints, and the shell's fixed sky and menu stay inside the frame. Frames load when they scroll near and follow the control bar through messages, so a change never reloads them.
 - **Never in the app.** The kit is a separate build. `npm run check:build` (after `npm run build`, and in CI) fails if the marker `data-ui-kit` is in `dist/assets/*.js`.
 - **Never serve `dist-kit/` from the app's own origin.** The fake client writes a token (`access_token`) to `localStorage`, which would break the real app's sign-in on that origin. Use another port or host.
@@ -469,7 +472,7 @@ Not applicable. Tokens are static files; the sky choice comes from the saved `th
 - No page uses `Dialog`/`Drawer` yet. Six overlays are still hand-built: `OnboardingModal`, `AIResultModal`, `MyNotesEdit`, `Settings`, `AgentRun` and a local `Drawer` in `Assistant.jsx`.
 - Not built yet: `Popover`/`Menu`, `Tooltip`, `ErrorState`, `Stepper`, toast actions (see the T-item table in the spec).
 - Visual regression covers `/login` and `/register` (the cover); the UI kit is not snapshotted.
-- Cahier today: Progress, sign-in, registration, and all the learning pages (Topics and the grammar hub as shelves; a topic page, the grammar library, a lesson, a grammar topic, the dictionary and a news article as sheets; News as a front page; Discover as postcards). The other pages keep their layout, emoji and inline icons until their family's project (practice, conversation and notes, home, account).
+- Cahier today: Progress, sign-in, registration, and the learning pages not yet moved (Topics as a shelf; a topic page, a lesson and the dictionary as sheets; News as a front page; Discover as postcards). The grammar hub, the grammar library, a grammar topic and a news article are pattern pages on the sky now. The other pages keep their layout, emoji and inline icons until their family's project (practice, conversation and notes, home, account).
 - On Progress at about 768 px, the label's detail lines can end in an ellipsis (the values stay whole).
 - At 320 px the activity names in the recent-XP list on Progress are cut short with an ellipsis.
 - Notes in red pen no longer truncate themselves: a note much longer than about 12 characters would overflow the sheet at 320 px. Today's notes are all short; keep new ones short too.

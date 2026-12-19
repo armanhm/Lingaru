@@ -112,8 +112,8 @@ function examRespond({ body }) {
   return { is_correct, score: is_correct ? 1 : 0, max_score: 1, ai_feedback: "", question_index: body.question_index, ...known };
 }
 
-// A made-up grade for a writing or speaking answer: one criterion not
-// scored, two corrections, the corrected text, and the speaking notes.
+// A made-up grade for a writing answer (the kit's grade is the same for
+// every response): five criteria, two corrections and the corrected text.
 const EXAM_GRADING = {
   response_id: 9001,
   status: "done",
@@ -127,7 +127,6 @@ const EXAM_GRADING = {
     coherence_score: 3,
     task_score: 4,
     spelling_score: 1,
-    fluency_score: null,
     feedback_en: "A clear, friendly invitation that gives the day and the place. Watch the agreement of past participles.",
     errors: [
       { original: "je suis allé", corrected: "je suis allée", explanation: "The past participle agrees with Lucie." },
@@ -135,8 +134,6 @@ const EXAM_GRADING = {
     ],
     corrected_text:
       "Salut Malik,\n\nDimanche prochain, la fête du quartier aura lieu au jardin de la bibliothèque. Je suis allée voir le parc hier : il est prêt. Viens avec des chaises si tu peux !\n\nÀ dimanche,\nLucie",
-    pronunciation_notes: "The nasal vowels in jardin and pont are clear; the r is soft.",
-    grammar_notes: "Good use of the near future.",
   },
 };
 

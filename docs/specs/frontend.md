@@ -257,7 +257,6 @@ None in the client. Client-side polling:
 - **Sessions not resumable.** Exam and grammar drill pages cannot be reloaded in a new tab or shared, because they depend on `sessionStorage` hand-off.
 - **Return URL lost.** `ProtectedRoute` does not preserve the requested URL, so users always land on `/` after login.
 - **Full reloads.** "Play again" in games and the memory popover's "Manage" link (`<a href>`) trigger full page reloads.
-- **Sentry off in production.** `VITE_SENTRY_DSN` is not passed to the production nginx build, so frontend Sentry is compiled out.
 - **i18n.** 30 of 44 pages have no i18n (see [Internationalization](../wiki/Internationalization.md)).
 - **No `api/users.js`.** User endpoints are called from five modules directly.
 - **Open question:** should `ui_language` stay independent of `target_language`? The code currently does both (FR-23 plus a separate picker).

@@ -9,6 +9,29 @@ export function foldText(s) {
   return stripAccents(s.trim().toLowerCase());
 }
 
+// Trimmed and lower case, accents kept, in one Unicode form (NFC), so an
+// "é" typed as one character and as "e" with a combining mark are the same.
+export function lowerText(s) {
+  return s.trim().normalize("NFC").toLowerCase();
+}
+
+// The letters of `expected` whose accent `given` missed or changed (given
+// "hopital", expected "hôpital": ["ô"]), one for each place, in order. The two
+// are lined up at their ends, so a given word without the expected one's
+// leading article ("hopital" for "l'hôpital") still lines up. Empty when the
+// two are not the same word accents aside.
+export function accentFixes(given, expected) {
+  const a = lowerText(given);
+  const whole = lowerText(expected);
+  const b = whole.slice(Math.max(0, whole.length - a.length));
+  if (a.length !== b.length || stripAccents(a) !== stripAccents(b)) return [];
+  const fixes = [];
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) fixes.push(b[i]);
+  }
+  return fixes;
+}
+
 // Fisher-Yates on a copy. `random` is there for tests.
 export function shuffle(items, random = Math.random) {
   const a = [...items];

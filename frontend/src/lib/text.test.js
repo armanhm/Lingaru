@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { stripAccents, foldText, shuffle, stripArticle } from "./text.js";
+import { stripAccents, foldText, lowerText, accentFixes, shuffle, stripArticle } from "./text.js";
 
 test("stripAccents removes combining marks", () => {
   assert.equal(stripAccents("déménagé"), "demenage");
@@ -8,6 +8,28 @@ test("stripAccents removes combining marks", () => {
 
 test("foldText trims, lower-cases and strips accents", () => {
   assert.equal(foldText("  Élève "), "eleve");
+});
+
+test("lowerText trims and lower-cases, keeping the accents in one form", () => {
+  assert.equal(lowerText("  Élève "), "élève");
+  assert.equal(lowerText("e\u0301"), "\u00e9");
+});
+
+test("accentFixes names the expected letter at each place whose accent differs", () => {
+  assert.deepEqual(accentFixes("hopital", "hôpital"), ["ô"]);
+  assert.deepEqual(accentFixes("Ecole", "école"), ["é"]);
+  assert.deepEqual(accentFixes("refrigerateur", "réfrigérateur"), ["é", "é"]);
+  assert.deepEqual(accentFixes("élève", "élevé"), ["e", "é"]);
+});
+
+test("accentFixes lines a word without its article up with the expected one", () => {
+  assert.deepEqual(accentFixes("hopital", "l'hôpital"), ["ô"]);
+  assert.deepEqual(accentFixes("l'hopital", "l'hôpital"), ["ô"]);
+});
+
+test("accentFixes is empty for the same word or another word", () => {
+  assert.deepEqual(accentFixes("hôpital", "hôpital"), []);
+  assert.deepEqual(accentFixes("hopitaux", "hôpital"), []);
 });
 
 test("shuffle returns a new array with the same members and leaves the input alone", () => {

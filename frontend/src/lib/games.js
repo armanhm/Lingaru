@@ -1,7 +1,7 @@
 // Round logic of the mini-games, pure and shared with the chat widgets.
 // Every random choice takes `random` so tests can fix it.
 
-import { foldText, shuffle, stripArticle } from "./text.js";
+import { foldText, lowerText, shuffle, stripArticle } from "./text.js";
 
 // The letters shuffled; reshuffled up to 10 times while equal to the original.
 export function scrambleLetters(target, random = Math.random) {
@@ -24,8 +24,33 @@ export function findLetter(letters, used, key) {
   return letters.findIndex((l, i) => foldText(l) === base && !used.includes(i));
 }
 
+// How a typed or built word compares with the right one: "exact" (case and
+// spaces around aside), "accent" (right but for its accents: accepted, and
+// shown as mostly right) or "wrong".
+export function compareWord(guess, target) {
+  if (lowerText(guess) === lowerText(target)) return "exact";
+  if (foldText(guess) === foldText(target)) return "accent";
+  return "wrong";
+}
+
+// Accepted: exact or right but for its accents.
 export function sameWord(guess, target) {
-  return foldText(guess) === foldText(target);
+  return compareWord(guess, target) !== "wrong";
+}
+
+// The closer of two comparisons ("exact" before "accent" before "wrong").
+const RANK = { exact: 0, accent: 1, wrong: 2 };
+export function closer(a, b) {
+  return RANK[a] <= RANK[b] ? a : b;
+}
+
+// Missing letter's word: each blank's typed letter (`typed`, by place)
+// against the word's own. Wrong if any is wrong, else "accent" if any
+// differs only by its accent, else "exact".
+export function compareBlanks(typed, target, blanks) {
+  const kinds = blanks.map((b) => compareWord(typed[b] ?? "", target[b]));
+  if (kinds.includes("wrong")) return "wrong";
+  return kinds.includes("accent") ? "accent" : "exact";
 }
 
 // The first letter stays; about 40 percent blank, at least 1.
@@ -73,9 +98,14 @@ export function pairScore(pairs, moves) {
   return { score: pairs + Math.max(0, pairs + 4 - moves), total: pairs * 2 };
 }
 
-// Right with or without the leading article.
+// compareWord against the word with or without its leading article.
+export function heardWord(guess, word) {
+  return closer(compareWord(guess, stripArticle(word.french)), compareWord(guess, word.french));
+}
+
+// Right with or without the leading article, accents aside.
 export function heardRight(guess, word) {
-  return sameWord(guess, stripArticle(word.french)) || sameWord(guess, word.french);
+  return heardWord(guess, word) !== "wrong";
 }
 
 export function listeningHint(target, hintsUsed) {

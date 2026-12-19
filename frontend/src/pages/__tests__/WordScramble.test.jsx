@@ -267,6 +267,24 @@ describe("WordScramble", () => {
     expect(screen.getByRole("region", { name: "station" })).toHaveFocus();
   });
 
+  it("accented letters in each other's places are mostly right: amber, counted as right", async () => {
+    const user = userEvent.setup();
+    getRandomWords.mockResolvedValue([{ french: "l'élève", english: "pupil" }, WORDS[1], WORDS[2]]);
+    const { container } = open();
+    await screen.findByRole("region", { name: "pupil" });
+    // "e" places the plain e first; the next two take the accented tiles.
+    await user.keyboard("eleve");
+    const result = container.querySelector('[data-exercise-feedback="mostly"]');
+    expect(result).not.toBeNull();
+    expect(within(result).getByText(en.exercise.feedback.mostly)).toHaveClass("text-warn");
+    expect(within(result).getByText("l'élève")).toHaveClass("text-warn");
+    expect(result).toHaveTextContent(/Mind the accents: é, (è|e)/);
+    expect(result.querySelector("del")).toBeNull();
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+    // It counts as right: the sound of the word shows, as for a right one.
+    expect(screen.getByRole("button", { name: i18n.t("reading.listen", { text: "l'élève" }) })).toBeInTheDocument();
+  });
+
   it("Enter continues once", async () => {
     const user = userEvent.setup();
     open();

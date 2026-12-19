@@ -12,7 +12,7 @@ import {
   focusExerciseCard,
   useExerciseKeys,
 } from "../components/patterns/exercise";
-import { findLetter, sameWord, scrambleLetters, tileLayout } from "../lib/games";
+import { compareWord, findLetter, scrambleLetters, tileLayout } from "../lib/games";
 import { foldText, stripArticle } from "../lib/text";
 
 /*
@@ -20,9 +20,11 @@ import { foldText, stripArticle } from "../lib/text";
  * English word, the French one's letters shuffled as tiles, and a timer per
  * word. The learner places the tiles (a click, Enter on a focused tile, or
  * typing the letter, accents aside) and the word is checked when every slot
- * is full. A placed letter goes back with a click or Backspace. Skip and the
- * end of the time count as wrong. The round, the score and Again are
- * useMiniGame's; the page draws one word at a time.
+ * is full. A word whose accented letters stand in the wrong places ("èléve"
+ * for "élève") counts as right and shows as mostly right. A placed letter
+ * goes back with a click or Backspace. Skip and the end of the time count
+ * as wrong. The round, the score and Again are useMiniGame's; the page
+ * draws one word at a time.
  */
 
 const DEFAULT_ROUNDS = 8;
@@ -137,7 +139,7 @@ function Board({ word, last, seconds, answer, onNext }) {
     let why = null;
     if (extra.timedOut) why = t("miniGames.timeUp");
     else if (extra.skipped) why = t("miniGames.skipped");
-    setOutcome({ correct, given, why });
+    setOutcome({ correct, accent: !!extra.accent, given, why });
     focusExerciseCard();
   };
 
@@ -147,7 +149,8 @@ function Board({ word, last, seconds, answer, onNext }) {
     const list = [...now, i];
     setPlaced(list);
     if (list.length === letters.length) {
-      settle(sameWord(list.map((j) => letters[j]).join(""), target));
+      const kind = compareWord(list.map((j) => letters[j]).join(""), target);
+      settle(kind !== "wrong", kind === "accent" ? { accent: true } : {});
     }
   };
 
@@ -293,6 +296,7 @@ function Board({ word, last, seconds, answer, onNext }) {
         <>
           <ExerciseFeedback
             correct={outcome.correct}
+            mostly={outcome.accent}
             given={outcome.given}
             noAnswer={!outcome.given}
             expected={word.french}

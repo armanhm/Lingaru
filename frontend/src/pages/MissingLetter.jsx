@@ -12,7 +12,7 @@ import {
   focusExerciseCard,
   useExerciseKeys,
 } from "../components/patterns/exercise";
-import { pickBlanks, sameWord, tileLayout } from "../lib/games";
+import { compareBlanks, compareWord, pickBlanks, tileLayout } from "../lib/games";
 import { stripArticle } from "../lib/text";
 
 /*
@@ -20,7 +20,9 @@ import { stripArticle } from "../lib/text";
  * English word and the French one with some letters blank. Each blank is a
  * one-letter field, so a phone's keyboard can type into it; typing moves on
  * to the next blank, and Backspace in an empty blank goes back. The word is
- * checked when every blank is filled. A wrong word or Skip costs one of three
+ * checked when every blank is filled. A letter right but for its accent ("e"
+ * for "é") counts as right and shows as mostly right, the letter in amber
+ * under the one typed. A wrong word or Skip costs one of three
  * lives; with none left, Next ends the game. The round, the score and Again
  * are useMiniGame's; the page draws one word at a time.
  *
@@ -162,7 +164,7 @@ function Board({ word, last, lives, answer, onNext }) {
           .map((ch, i) => (blanks.includes(i) ? letters[i] || "_" : ch))
           .join("")
       : "";
-    setOutcome({ correct, given, letters, why: extra.skipped ? t("miniGames.skipped") : null });
+    setOutcome({ correct, accent: !!extra.accent, given, letters, why: extra.skipped ? t("miniGames.skipped") : null });
     focusExerciseCard();
   };
 
@@ -180,7 +182,8 @@ function Board({ word, last, lives, answer, onNext }) {
     setTyped(letters);
     if (!letter || composing) return;
     if (blanks.every((b) => letters[b])) {
-      settle(blanks.every((b) => sameWord(letters[b], target[b])));
+      const kind = compareBlanks(letters, target, blanks);
+      settle(kind !== "wrong", kind === "accent" ? { accent: true } : {});
       return;
     }
     const empty = blanks.filter((b) => !letters[b]);
@@ -284,7 +287,8 @@ function Board({ word, last, lives, answer, onNext }) {
             }
             if (outcome) {
               const got = outcome.letters[i];
-              if (got && sameWord(got, ch)) {
+              const kind = got ? compareWord(got, ch) : "wrong";
+              if (kind === "exact") {
                 return (
                   <span key={i} style={cellStyle} className={cx(LETTER, "text-ok")}>
                     {ch}
@@ -292,15 +296,20 @@ function Board({ word, last, lives, answer, onNext }) {
                 );
               }
               // A wrong letter stands struck through above the right one, so
-              // the cell keeps its width.
+              // the cell keeps its width. A letter right but for its accent
+              // stands above it too, muted, the right one in amber.
+              const near = kind === "accent";
               return (
-                <span key={i} style={cellStyle} className={cx(LETTER, "gap-0.5")}>
+                <span key={i} data-letter={near ? "accent" : "wrong"} style={cellStyle} className={cx(LETTER, "gap-0.5")}>
                   {got && (
-                    <del className="font-medium text-err line-through decoration-2" style={{ fontSize: Math.round(size * 0.4) }}>
+                    <del
+                      className={cx("font-medium line-through decoration-2", near ? "text-fg-2" : "text-err")}
+                      style={{ fontSize: Math.round(size * 0.4) }}
+                    >
                       {got}
                     </del>
                   )}
-                  <ins className="text-ok no-underline">{ch}</ins>
+                  <ins className={cx("no-underline", near ? "text-warn" : "text-ok")}>{ch}</ins>
                 </span>
               );
             }
@@ -336,6 +345,7 @@ function Board({ word, last, lives, answer, onNext }) {
         <>
           <ExerciseFeedback
             correct={outcome.correct}
+            mostly={outcome.accent}
             given={outcome.given}
             noAnswer={!outcome.given}
             expected={word.french}

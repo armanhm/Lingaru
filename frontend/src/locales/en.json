@@ -1994,7 +1994,11 @@
       "expected": "The answer",
       "said": "Your answer: {{given}}. The answer: {{expected}}",
       "noAnswer": "No answer",
-      "saidNone": "No answer. The answer: {{expected}}"
+      "saidNone": "No answer. The answer: {{expected}}",
+      "mostly": "Mostly right",
+      "accent_one": "Mind the accent: <w>{{letters}}</w>. You wrote <w>{{given}}</w>.",
+      "accent_other": "Mind the accents: <w>{{letters}}</w>. You wrote <w>{{given}}</w>.",
+      "accentAny": "Mind the accents. You wrote <w>{{given}}</w>."
     },
     "end": {
       "title": "Session done",

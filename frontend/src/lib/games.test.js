@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   scrambleLetters, findLetter, sameWord, pickBlanks, buildSpeedQuestions,
   buildPairCards, pairScore, heardRight, listeningHint, formatClock, tileLayout,
+  compareWord, compareBlanks, heardWord, closer,
 } from "./games.js";
 
 const seq = (...values) => { let i = 0; return () => values[i++ % values.length]; };
@@ -30,6 +31,42 @@ describe("games", () => {
   test("sameWord ignores case, accents and spaces around", () => {
     assert.ok(sameWord("Demenager ", "déménager"));
     assert.ok(!sameWord("demenage", "déménager"));
+  });
+
+  test("compareWord: exact, case only, accent only, wrong", () => {
+    assert.equal(compareWord("hôpital", "hôpital"), "exact");
+    assert.equal(compareWord(" Jardin ", "jardin"), "exact");
+    assert.equal(compareWord("ÉCOLE", "école"), "exact");
+    assert.equal(compareWord("hopital", "hôpital"), "accent");
+    assert.equal(compareWord("Ecole", "école"), "accent");
+    assert.equal(compareWord("élève", "élevé"), "accent");
+    assert.equal(compareWord("hopitale", "hôpital"), "wrong");
+    assert.equal(compareWord("", "hôpital"), "wrong");
+  });
+
+  test("compareWord takes an accent typed as a combining mark as the same letter", () => {
+    assert.equal(compareWord("e\u0301cole", "\u00e9cole"), "exact");
+  });
+
+  test("closer keeps the better of two comparisons", () => {
+    assert.equal(closer("wrong", "accent"), "accent");
+    assert.equal(closer("accent", "exact"), "exact");
+    assert.equal(closer("wrong", "wrong"), "wrong");
+  });
+
+  test("heardWord compares with or without the article and keeps the closer", () => {
+    assert.equal(heardWord("hôpital", { french: "l'hôpital" }), "exact");
+    assert.equal(heardWord("l'hôpital", { french: "l'hôpital" }), "exact");
+    assert.equal(heardWord("hopital", { french: "l'hôpital" }), "accent");
+    assert.equal(heardWord("hopitaux", { french: "l'hôpital" }), "wrong");
+  });
+
+  test("compareBlanks: the worst blank decides", () => {
+    const target = "hôpital";
+    assert.equal(compareBlanks({ 1: "ô", 4: "t" }, target, [1, 4]), "exact");
+    assert.equal(compareBlanks({ 1: "O", 4: "t" }, target, [1, 4]), "accent");
+    assert.equal(compareBlanks({ 1: "o", 4: "x" }, target, [1, 4]), "wrong");
+    assert.equal(compareBlanks({ 1: "ô" }, target, [1, 4]), "wrong");
   });
 
   test("pickBlanks keeps the first letter and blanks about 40 percent", () => {

@@ -11,7 +11,9 @@ import { ExerciseEnd } from "../patterns/exercise";
  * round earned (only when it earned some) and each answer of the round, in
  * a list. Each answer is drawn by `renderResult(result)`, or by default as
  * the French word and its English one, with the verdict as an icon and a
- * word for screen readers, never only a colour. `summary` replaces the
+ * word for screen readers, never only a colour. An answer right but for its
+ * accents (`accent` in the result) counts as right and is drawn with the
+ * amber mark and the words "Mostly right". `summary` replaces the
  * counts, for a game whose result is not a count of right answers.
  *
  * `game` is what useMiniGame returns.
@@ -55,16 +57,38 @@ export function GameResults({ game, total, summary, extra, renderResult }) {
   );
 }
 
+// The verdict of one answer in an end list: an icon and a word for screen
+// readers. Right is the success colour, wrong the ink. Mostly right (right
+// but for its accents, `mostly`) is right's icon in amber (the warning
+// colour); its word is shown by the row (MostlyRight), so it is not said
+// twice.
+export function ResultMark({ correct, mostly = false }) {
+  const { t } = useTranslation();
+  const almost = correct && mostly;
+  let tone = correct ? "text-ok" : "text-fg";
+  if (almost) tone = "text-warn";
+  return (
+    <span data-result={almost ? "mostly" : correct ? "right" : "wrong"} className={cx("mt-0.5 inline-flex shrink-0", tone)}>
+      {correct ? <SuccessIcon mono size={18} /> : <CloseIcon mono size={18} />}
+      {!almost && (
+        <span className="sr-only">{correct ? t("exercise.feedback.right") : t("exercise.feedback.wrong")}</span>
+      )}
+    </span>
+  );
+}
+
+// "Mostly right", in words under a row whose mark is amber.
+export function MostlyRight() {
+  const { t } = useTranslation();
+  return <span className="mt-0.5 block text-small font-semibold text-warn">{t("exercise.feedback.mostly")}</span>;
+}
+
 // One answer: the verdict, then the French word and the English one.
 function WordResult({ result }) {
-  const { t } = useTranslation();
-  const { item, correct } = result;
+  const { item, correct, accent } = result;
   return (
     <div className="flex items-start gap-3">
-      <span className={cx("mt-0.5 inline-flex shrink-0", correct ? "text-ok" : "text-fg")}>
-        {correct ? <SuccessIcon mono size={18} /> : <CloseIcon mono size={18} />}
-        <span className="sr-only">{correct ? t("exercise.feedback.right") : t("exercise.feedback.wrong")}</span>
-      </span>
+      <ResultMark correct={correct} mostly={accent} />
       <span className="min-w-0 break-words">
         <span lang="fr" className="font-semibold text-fg">
           {item?.french}
@@ -75,6 +99,7 @@ function WordResult({ result }) {
             <span className="text-fg-2">{item.english}</span>
           </>
         )}
+        {correct && accent && <MostlyRight />}
       </span>
     </div>
   );

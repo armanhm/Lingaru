@@ -4,8 +4,8 @@ import { getRandomWords } from "../api/content";
 import { generateTTS } from "../api/media";
 import { useAuth } from "../contexts/AuthContext";
 import { Field, GLASS_FOCUS, Input, cx } from "../components/ui";
-import { CloseIcon, PlayIcon, SuccessIcon } from "../components/icons";
-import { GameResults, GameShell, useMiniGame } from "../components/games";
+import { PlayIcon } from "../components/icons";
+import { GameResults, GameShell, MostlyRight, ResultMark, useMiniGame } from "../components/games";
 import {
   ExerciseCard,
   ExerciseFeedback,
@@ -13,17 +13,18 @@ import {
   focusExerciseCard,
   useExerciseKeys,
 } from "../components/patterns/exercise";
-import { heardRight, listeningHint } from "../lib/games";
+import { heardWord, listeningHint } from "../lib/games";
 import { resolveMediaUrl } from "../lib/media";
 import { stripArticle } from "../lib/text";
 
 /*
  * Listening challenge (/mini-games/listening-challenge), on the Exercise
  * pattern: a French word is spoken and the learner types it, with or
- * without its article, accents aside. Listen plays it again; up to two
- * hints show its first letter, then its last too. Check shows the result in
- * the card; Next (or Enter) goes on. The round, the score and Again are
- * useMiniGame's; the page draws one word at a time.
+ * without its article. A word right but for its accents counts as right and
+ * shows as mostly right, with the accents to mind. Listen plays it again;
+ * up to two hints show its first letter, then its last too. Check shows the
+ * result in the card; Next (or Enter) goes on. The round, the score and
+ * Again are useMiniGame's; the page draws one word at a time.
  */
 
 const DEFAULT_ROUNDS = 8;
@@ -183,10 +184,12 @@ function Board({ word, last, answer, onNext }) {
     event.preventDefault();
     const given = guess.trim();
     if (checkingRef.current || !given) return;
-    const correct = heardRight(given, word);
-    if (!answer(correct, { guess: given, hints: hintsRef.current })) return;
+    const kind = heardWord(given, word);
+    const correct = kind !== "wrong";
+    const accent = kind === "accent";
+    if (!answer(correct, { guess: given, hints: hintsRef.current, accent })) return;
     checkingRef.current = true;
-    setOutcome({ correct, given });
+    setOutcome({ correct, given, accent });
     focusExerciseCard();
   };
 
@@ -240,6 +243,7 @@ function Board({ word, last, answer, onNext }) {
         <>
           <ExerciseFeedback
             correct={outcome.correct}
+            mostly={outcome.accent}
             given={outcome.given}
             expected={word.french}
             why={t("miniGames.listening.meaning", { english: word.english })}
@@ -295,24 +299,24 @@ function Board({ word, last, answer, onNext }) {
 }
 
 // One word at the end: the verdict, the word and its meaning, then what was
-// typed when it was wrong and the hints when some were used.
+// typed when it was wrong or right but for its accents (mostly right), and
+// the hints when some were used.
 function HeardResult({ result }) {
   const { t } = useTranslation();
-  const { item, correct, guess, hints } = result;
+  const { item, correct, guess, hints, accent } = result;
+  const almost = correct && accent;
   return (
     <div className="flex items-start gap-3">
-      <span className={cx("mt-0.5 inline-flex shrink-0", correct ? "text-ok" : "text-fg")}>
-        {correct ? <SuccessIcon mono size={18} /> : <CloseIcon mono size={18} />}
-        <span className="sr-only">{correct ? t("exercise.feedback.right") : t("exercise.feedback.wrong")}</span>
-      </span>
+      <ResultMark correct={correct} mostly={accent} />
       <span className="min-w-0 break-words">
         <span lang="fr" className="font-semibold text-fg">
           {item.french}
         </span>{" "}
         <span className="text-fg-2">{item.english}</span>
-        {(!correct || hints > 0) && (
+        {almost && <MostlyRight />}
+        {(!correct || almost || hints > 0) && (
           <span className="mt-0.5 flex flex-wrap gap-x-3 text-small text-fg-2">
-            {!correct && (
+            {(!correct || almost) && (
               <span>
                 <Trans
                   i18nKey="miniGames.listening.guess"

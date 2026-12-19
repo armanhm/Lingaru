@@ -419,6 +419,57 @@ describe("ExerciseFeedback", () => {
     }
   });
 
+  it("mostly right (mostly): accepted, the word in amber, the accent to mind and what was written", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = inCard(
+        <ExerciseFeedback correct mostly given="hopital" expected="l'hôpital" why="It means hospital." lang="fr" />,
+      );
+      expect(container.querySelector('[data-exercise-feedback="mostly"]')).not.toBeNull();
+      const verdict = screen.getByText(en.exercise.feedback.mostly);
+      expect(verdict).toHaveClass("text-warn");
+      expect(verdict).not.toHaveClass("text-ok", "text-err");
+      expect(verdict.querySelector("svg")).not.toBeNull();
+      const word = screen.getByText("l'hôpital");
+      expect(word).toHaveClass("text-warn");
+      expect(word).toHaveAttribute("lang", "fr");
+      // The note names the letter and what was written, both in French.
+      const note = screen.getByText(/Mind the accent:/, { selector: "p.text-fg-2" });
+      expect(note).toHaveTextContent("Mind the accent: ô. You wrote hopital.");
+      expect(within(note).getByText("ô")).toHaveAttribute("lang", "fr");
+      expect(within(note).getByText("hopital")).toHaveAttribute("lang", "fr");
+      // Nothing struck, nothing in the error colour: it is not a wrong answer.
+      expect(document.querySelector("del")).toBeNull();
+      expect(document.querySelector(".text-err")).toBeNull();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Mostly right. l'hôpital. Mind the accent: ô. You wrote hopital. It means hospital.",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("mostly right names every letter to mind, each once, and in French says tu", async () => {
+    const first = inCard(<ExerciseFeedback correct mostly given="Ecole" expected="école" lang="fr" />);
+    expect(screen.getByText(/Mind the accent:/, { selector: "p.text-fg-2" })).toHaveTextContent("Mind the accent: é. You wrote Ecole.");
+    first.unmount();
+    await i18n.changeLanguage("fr");
+    render(<ExerciseFeedback correct mostly given="elevee" expected="élevée" lang="fr" />);
+    expect(screen.getByText(fr.exercise.feedback.mostly)).toHaveClass("text-warn");
+    expect(screen.getByText(/Attention aux accents/, { selector: "p.text-fg-2" })).toHaveTextContent("Attention aux accents : é. Tu as écrit elevee.");
+  });
+
+  it("mostly right with words that cannot be lined up still says to mind the accents", () => {
+    inCard(<ExerciseFeedback correct mostly given="hopital" expected="un hôpital neuf" lang="fr" />);
+    expect(screen.getByText(/Mind the accents\./, { selector: "p.text-fg-2" })).toHaveTextContent("Mind the accents. You wrote hopital.");
+  });
+
+  it("mostly without correct is a wrong answer as before", () => {
+    const { container } = inCard(<ExerciseFeedback mostly given="hopitaux" expected="l'hôpital" lang="fr" />);
+    expect(container.querySelector('[data-exercise-feedback="wrong"]')).not.toBeNull();
+    expect(screen.queryByText(en.exercise.feedback.mostly)).toBeNull();
+  });
+
   it("announces the result once in a polite status, then clears it", () => {
     vi.useFakeTimers();
     try {

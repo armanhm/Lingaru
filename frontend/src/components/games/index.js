@@ -5,7 +5,7 @@
 export { useMiniGame } from "./useMiniGame";
 export { useCountdown } from "./useCountdown";
 export { GameShell } from "./GameShell";
-export { GameResults } from "./GameResults";
+export { GameResults, MostlyRight, ResultMark } from "./GameResults";
 export { GameTimer } from "./GameTimer";
 export { useWidth } from "./useWidth";
 export { useSwipe, SWIPE_THRESHOLD } from "./useSwipe";

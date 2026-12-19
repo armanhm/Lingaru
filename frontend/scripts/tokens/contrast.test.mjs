@@ -101,6 +101,15 @@ for (const [name, layer] of [['glass', tokens.sky.glass], ['sheet', tokens.sky.s
   });
 }
 
+// "Mostly right" (ExerciseFeedback's `mostly`, the games' end lists) is the
+// warning colour (text-warn) on the exercise card's glass: it stays in the
+// pairs the glass gate above checks over every sky, at 4.5:1 or more.
+test('the mostly-right amber (warn) is gated on glass over every sky', () => {
+  const warn = onSurface.filter((p) => p.fg === 'warn' && p.bg === 'card');
+  assert.equal(warn.length, 1);
+  assert.ok(warn[0].min >= 4.5);
+});
+
 // Ruling 16: text placed straight on the sky (no glass, no sheet: Today's
 // date, greeting line, weather line, review line and report link) uses only
 // the roles in skyTextPairs, and each passes over every phase and weather,

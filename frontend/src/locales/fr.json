@@ -1994,7 +1994,11 @@
       "expected": "La bonne réponse",
       "said": "Ta réponse : {{given}}. La bonne réponse : {{expected}}",
       "noAnswer": "Pas de réponse",
-      "saidNone": "Pas de réponse. La bonne réponse : {{expected}}"
+      "saidNone": "Pas de réponse. La bonne réponse : {{expected}}",
+      "mostly": "Presque juste",
+      "accent_one": "Attention à l'accent : <w>{{letters}}</w>. Tu as écrit <w>{{given}}</w>.",
+      "accent_other": "Attention aux accents : <w>{{letters}}</w>. Tu as écrit <w>{{given}}</w>.",
+      "accentAny": "Attention aux accents. Tu as écrit <w>{{given}}</w>."
     },
     "end": {
       "title": "Séance terminée",

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { SuccessIcon } from "../../icons";
+import { accentFixes } from "../../../lib/text";
+import { cx } from "../../ui";
 import { StruckAnswer } from "../StruckAnswer";
 
 // How long the announcement stays in the live region: long enough to be
@@ -17,6 +19,11 @@ const CLEAR_AFTER_MS = 1500;
  * skip), so there is nothing to strike: "No answer" is said in words, in
  * the interface's language, and the right one follows. Without it the
  * result is as above.
+ * `mostly` (optional, with `correct`): accepted, but for its accents (given
+ * "hopital", expected "hôpital"). "Mostly right" and the right word in the
+ * warning colour (amber, never the error red), then a line naming the
+ * letters to mind and what was written. It counts as right: the page
+ * records it as right. Without it a right answer is as above.
  *
  * The verdict is a word, never only a colour. The whole result is announced
  * once, politely: a live region is filled after it mounts (one that mounts
@@ -24,16 +31,29 @@ const CLEAR_AFTER_MS = 1500;
  * question (key={question.id}), so each answer is a new result, announced
  * anew even when two in a row are right.
  */
-export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer = false }) {
+export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer = false, mostly = false }) {
   const { t } = useTranslation();
   const live = useRef(null);
-  const verdict = correct ? t("exercise.feedback.right") : t("exercise.feedback.wrong");
+  const almost = correct && mostly;
+  let verdict = correct ? t("exercise.feedback.right") : t("exercise.feedback.wrong");
+  if (almost) verdict = t("exercise.feedback.mostly");
   const none = !correct && noAnswer;
   let answer;
   if (correct) answer = expected ?? given;
   else if (none) answer = t("exercise.feedback.saidNone", { expected });
   else answer = t("exercise.feedback.said", { given, expected });
-  const said = [verdict, answer, why].filter(Boolean).join(". ");
+  // Mostly right: the letters whose accent to mind (each named once, the
+  // plural by places), and what was written.
+  let note = null;
+  if (almost) {
+    const fixes = accentFixes(given ?? "", expected ?? "");
+    note = fixes.length
+      ? { key: "exercise.feedback.accent", values: { count: fixes.length, letters: [...new Set(fixes)].join(", "), given } }
+      : { key: "exercise.feedback.accentAny", values: { given } };
+  }
+  // The note as plain words for the live region: no markup, no last full stop.
+  const noteText = note ? t(note.key, note.values).replace(/<\/?w>/g, "").replace(/\.$/, "") : null;
+  const said = [verdict, answer, noteText, why].filter(Boolean).join(". ");
 
   useEffect(() => {
     const node = live.current;
@@ -46,21 +66,34 @@ export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer
   }, [said]);
 
   return (
-    <div data-exercise-feedback={correct ? "right" : "wrong"} className="mt-6 border-t border-(--glass-edge) pt-6">
+    <div
+      data-exercise-feedback={almost ? "mostly" : correct ? "right" : "wrong"}
+      className="mt-6 border-t border-(--glass-edge) pt-6"
+    >
       <p ref={live} role="status" aria-live="polite" className="sr-only" />
       <p
-        className={
-          correct
-            ? "m-0 inline-flex items-center gap-1.5 text-small font-semibold text-ok"
-            : "m-0 text-small font-semibold text-fg"
-        }
+        className={cx(
+          "m-0 text-small font-semibold",
+          correct ? "inline-flex items-center gap-1.5" : "text-fg",
+          correct && (almost ? "text-warn" : "text-ok"),
+        )}
       >
         {correct && <SuccessIcon mono size={18} />}
         {verdict}
       </p>
       {correct && (
-        <p lang={lang} className="m-0 mt-2 text-h3 font-semibold break-words text-ok">
+        <p lang={lang} className={cx("m-0 mt-2 text-h3 font-semibold break-words", almost ? "text-warn" : "text-ok")}>
           {expected ?? given}
+        </p>
+      )}
+      {note && (
+        <p className="m-0 mx-auto mt-2 max-w-md text-body text-fg-2">
+          <Trans
+            i18nKey={note.key}
+            count={note.values.count}
+            values={note.values}
+            components={{ w: <span lang={lang} className="font-semibold text-fg" /> }}
+          />
         </p>
       )}
       {none && (

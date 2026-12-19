@@ -316,6 +316,46 @@ describe("MissingLetter", () => {
     expect(screen.getByText("la gare").closest("ins")).not.toBeNull();
   });
 
+  it("a letter right but for its accent is mostly right: amber, no life lost, counted as right", async () => {
+    const user = userEvent.setup();
+    // "hôpital" with its blanks at 2 and 3: o (for ô) and p.
+    getRandomWords.mockResolvedValue([{ french: "l'hôpital", english: "hospital" }, WORDS[0], WORDS[1]]);
+    const { container } = open();
+    const card = await screen.findByRole("region", { name: "hospital" });
+    await user.keyboard("op");
+    const result = container.querySelector('[data-exercise-feedback="mostly"]');
+    expect(result).not.toBeNull();
+    expect(card).toHaveFocus();
+    expect(within(result).getByText(en.exercise.feedback.mostly)).toHaveClass("text-warn");
+    expect(within(result).getByText("l'hôpital")).toHaveClass("text-warn");
+    expect(result).toHaveTextContent("Mind the accent: ô. You wrote hopital.");
+    expect(screen.getByRole("status")).toHaveTextContent("Mostly right. l'hôpital. Mind the accent: ô. You wrote hopital");
+    expect(within(card).getByText(lives(3))).toBeInTheDocument();
+    // In the word: the letter typed above the right one in amber, never the error red.
+    const cell = container.querySelector('[data-word] [data-letter="accent"]');
+    expect(within(cell).getByText("o").closest("del")).toHaveClass("text-fg-2");
+    expect(within(cell).getByText("ô").closest("ins")).toHaveClass("text-warn");
+    expect(container.querySelector("[data-word] .text-err")).toBeNull();
+    // The p typed is right.
+    expect(within(container.querySelector("[data-word]")).getByText("p")).toHaveClass("text-ok");
+
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "station" });
+    await user.keyboard("a");
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "bridge" });
+    await user.keyboard("o");
+    await user.click(await screen.findByRole("button", { name: en.miniGames.seeResults }));
+    const end = await screen.findByRole("region", { name: en.exercise.end.title });
+    expect(within(end).getByText("3 of 3 right")).toBeInTheDocument();
+    expect(submitMiniGameScore).toHaveBeenCalledWith("missing_letter", 3, 3);
+    const items = within(within(end).getByRole("list", { name: en.miniGames.results })).getAllByRole("listitem");
+    expect(items[0].querySelector('[data-result="mostly"]')).toHaveClass("text-warn");
+    expect(within(items[0]).getByText(en.exercise.feedback.mostly)).toBeInTheDocument();
+    expect(items[1].querySelector('[data-result="right"]')).toHaveClass("text-ok");
+    expect(items[1]).toHaveTextContent(en.exercise.feedback.right);
+  });
+
   it("Enter continues once; out of lives the game ends", async () => {
     const user = userEvent.setup();
     auth.user.preferences.missing_letter_rounds = 5;

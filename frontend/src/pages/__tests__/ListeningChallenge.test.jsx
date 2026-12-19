@@ -164,10 +164,10 @@ describe("ListeningChallenge", () => {
     expect(screen.getByText("é___e", { exact: true })).toBeInTheDocument();
   });
 
-  it("checks the word with or without its article, accents aside", async () => {
+  it("checks the word with or without its article", async () => {
     const user = userEvent.setup();
     const { container } = await start();
-    await guess(user, "ecole");
+    await guess(user, "École");
     expect(container.querySelector('[data-exercise-feedback="right"]')).not.toBeNull();
     expect(within(card()).getByText("l'école")).toHaveAttribute("lang", "fr");
     expect(within(card()).getByText("It means school.")).toBeInTheDocument();
@@ -250,10 +250,45 @@ describe("ListeningChallenge", () => {
     expect(audios).toHaveLength(1);
   });
 
+  it("a word right but for its accents is mostly right: amber, the accent to mind, counted as right", async () => {
+    const user = userEvent.setup();
+    const { container } = await start();
+    await guess(user, "ecole");
+    const result = container.querySelector('[data-exercise-feedback="mostly"]');
+    expect(result).not.toBeNull();
+    expect(within(result).getByText(en.exercise.feedback.mostly)).toHaveClass("text-warn");
+    expect(within(result).getByText("l'école")).toHaveClass("text-warn");
+    expect(within(result).getByText("l'école")).toHaveAttribute("lang", "fr");
+    expect(result).toHaveTextContent("Mind the accent: é. You wrote ecole.");
+    expect(within(result).getByText("ecole")).toHaveAttribute("lang", "fr");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Mostly right. l'école. Mind the accent: é. You wrote ecole. It means school.",
+    );
+    expect(result.querySelector(".text-err, del")).toBeNull();
+
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(field()).toHaveFocus());
+    await guess(user, "la gare");
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(field()).toHaveFocus());
+    await guess(user, "x");
+    await user.click(screen.getByRole("button", { name: en.miniGames.seeResults }));
+
+    const end = await screen.findByRole("region", { name: en.exercise.end.title });
+    expect(within(end).getByText("2 of 3 right")).toBeInTheDocument();
+    expect(submitMiniGameScore).toHaveBeenCalledWith("listening_challenge", 2, 3);
+    const items = within(within(end).getByRole("list", { name: en.miniGames.results })).getAllByRole("listitem");
+    expect(items[0].querySelector('[data-result="mostly"]')).toHaveClass("text-warn");
+    expect(within(items[0]).getByText(en.exercise.feedback.mostly)).toHaveClass("text-warn");
+    expect(items[0]).toHaveTextContent("You wrote ecole");
+    expect(items[1].querySelector('[data-result="right"]')).toHaveClass("text-ok");
+    expect(items[1]).not.toHaveTextContent(en.exercise.feedback.mostly);
+  });
+
   it("ends with each word, the guess and the hints used", async () => {
     const user = userEvent.setup();
     await start();
-    await guess(user, "ecole");
+    await guess(user, "école");
     await user.keyboard("{Enter}");
     await waitFor(() => expect(field()).toHaveFocus());
     await user.click(screen.getByRole("button", { name: "Hint, 2 left" }));

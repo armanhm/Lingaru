@@ -96,7 +96,7 @@ npm install
 npm run dev
 ```
 
-`backend/config/settings/local.py` (SQLite, eager Celery, local-memory cache) is included in the repo.
+`backend/config/settings/local.py` (SQLite, eager Celery, a file cache in `backend/.cache/django`) is included in the repo. Run the web app and the bot from the same checkout so they share that cache; `rm -r backend/.cache/django` clears it (for example after fixing an API key).
 
 ## Project Structure
 

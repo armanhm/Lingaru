@@ -190,3 +190,24 @@ def test_tools_job_defaults():
     assert ids == ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"]
     assert all(models[i].tools is True for i in ids)
     assert models["gemma-4-31b"].tools is False
+
+
+@override_settings(**KEYS)
+def test_writing_skips_a_model_without_a_system_prompt(caplog):
+    jobs = {"writing": ["gemma-4-31b", "gemini-3.1-flash-lite"], "light": ["gemma-4-31b"]}
+    with override_settings(AI_POOL_JOBS=jobs):
+        assert [s.id for s in catalog.job_models("writing")] == ["gemini-3.1-flash-lite"]
+        assert [s.id for s in catalog.job_models("light")] == ["gemma-4-31b"]
+        catalog.job_models("writing")
+    warnings = [r.getMessage() for r in caplog.records if "gemma-4-31b" in r.getMessage()]
+    assert len(warnings) == 1
+    assert "system prompt" in warnings[0]
+
+
+@override_settings(**KEYS)
+def test_a_gemma_name_override_turns_off_system_prompt_and_vision():
+    with override_settings(GEMINI_MODEL="gemma-4-31b-it"):
+        spec = catalog.enabled_models()["gemini-3.1-flash-lite"]
+        writing = [s.id for s in catalog.job_models("writing")]
+    assert (spec.system_prompt, spec.vision) == (False, False)
+    assert "gemini-3.1-flash-lite" not in writing

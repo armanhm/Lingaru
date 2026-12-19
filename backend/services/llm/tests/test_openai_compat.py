@@ -173,3 +173,26 @@ def test_no_vision():
     provider = _provider(lambda request: httpx.Response(200, json=_reply()))
     with pytest.raises(NotImplementedError):
         provider.generate_with_image(MESSAGES, b"img", "image/jpeg", "Tutor.")
+
+
+def test_one_http_client_serves_every_request(monkeypatch):
+    """Connections are pooled: one httpx.Client per provider, timeout per request (#85)."""
+    timeouts = []
+
+    def handler(request):
+        timeouts.append(request.extensions["timeout"]["read"])
+        return httpx.Response(200, json=_reply())
+
+    built = []
+    real_client = httpx.Client
+
+    def counting_client(*args, **kwargs):
+        built.append(kwargs)
+        return real_client(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "Client", counting_client)
+    provider = _provider(handler)
+    provider.generate(MESSAGES, "Tutor.", timeout=7)
+    provider.generate(MESSAGES, "Tutor.", timeout=11)
+    assert len(built) == 1
+    assert timeouts == [7, 11]

@@ -25,7 +25,7 @@ def process_document(document_id: int) -> None:
     document = Document.objects.get(pk=document_id)
 
     try:
-        logger.info("Processing document %d: %s", document.id, document.title)
+        logger.info("Processing document %d", document.id)  # the title is the learner's
 
         # 1. Extract text
         document.file.open("rb")
@@ -53,14 +53,8 @@ def process_document(document_id: int) -> None:
             return
 
         # 3. Generate embeddings
-        embedder = GeminiEmbedder(
-            api_key=settings.GEMINI_API_KEY,
-            model=getattr(
-                settings,
-                "GEMINI_EMBEDDING_MODEL",
-                "models/text-embedding-004",
-            ),
-        )
+        embedding_model = settings.GEMINI_EMBEDDING_MODEL
+        embedder = GeminiEmbedder(api_key=settings.GEMINI_API_KEY, model=embedding_model)
 
         # Batch embed all chunks (Gemini supports batch embedding)
         chunk_texts = [c.content for c in chunks]
@@ -82,6 +76,7 @@ def process_document(document_id: int) -> None:
                     content=chunk.content,
                     chunk_index=chunk.index,
                     embedding=embedding,
+                    embedding_model=embedding_model,
                 )
             )
 

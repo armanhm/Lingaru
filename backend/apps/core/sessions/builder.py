@@ -91,6 +91,8 @@ def take_ai_budget(now) -> bool:
     except ValueError:  # expired between add and incr
         cache.add(key, 0, _BUDGET_TTL_SECONDS)
         used = cache.incr(key)
+    # A file cache's incr rewrites the key with the default expiry (300 s).
+    cache.touch(key, _BUDGET_TTL_SECONDS)
     return used <= AI_BUDGET_PER_NIGHT
 
 

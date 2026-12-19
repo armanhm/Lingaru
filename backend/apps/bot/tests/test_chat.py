@@ -114,6 +114,7 @@ class TestChatEnd:
         assert "conversation_id" not in context.user_data
 
 
+@pytest.mark.django_db  # db_worker functions check the thread's connections
 class TestChatPool:
     @patch("apps.bot.handlers.chat.create_llm_router")
     def test_bot_chat_asks_for_chat_live(self, mock_factory):

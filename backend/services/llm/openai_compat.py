@@ -43,7 +43,9 @@ class OpenAICompatibleProvider(BaseProvider):
         super().__init__(api_key, model)
         self.base_url = base_url.rstrip("/")
         self.name = name
-        self._transport = transport
+        # One client for every request: its connection pool keeps TLS
+        # connections open between calls. The timeout is set per request.
+        self._client = httpx.Client(transport=transport, timeout=DEFAULT_TIMEOUT)
 
     def generate(
         self,
@@ -145,12 +147,12 @@ class OpenAICompatibleProvider(BaseProvider):
         """Send the request; every failure comes back as a typed ProviderError."""
         label = f"{self.name} {self.model}"
         try:
-            with httpx.Client(transport=self._transport, timeout=timeout) as client:
-                response = client.post(
-                    f"{self.base_url}/chat/completions",
-                    json=body,
-                    headers={"Authorization": f"Bearer {self.api_key}"},
-                )
+            response = self._client.post(
+                f"{self.base_url}/chat/completions",
+                json=body,
+                headers={"Authorization": f"Bearer {self.api_key}"},
+                timeout=timeout,
+            )
         except httpx.TimeoutException as exc:
             raise ProviderTimeout(f"{label} timed out") from exc
         except httpx.ConnectError as exc:

@@ -12,7 +12,7 @@ from .base import BaseTTSProvider, TTSResult
 
 logger = logging.getLogger(__name__)
 
-GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"
+# The model is settings.GEMINI_TTS_MODEL (a preview name by default).
 
 # A natural French voice
 VOICE_NAME = "Aoede"
@@ -65,7 +65,7 @@ class GeminiTTSProvider(BaseTTSProvider):
 
         # Call Gemini TTS, must use a contents list with explicit user turn
         response = self._client.models.generate_content(
-            model=GEMINI_TTS_MODEL,
+            model=settings.GEMINI_TTS_MODEL,
             contents=[
                 types.Content(
                     role="user",

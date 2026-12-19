@@ -151,3 +151,53 @@ def test_unclear_quota_starts_at_zero_on_a_new_provider_day():
     assert quota.note_unclear_quota(spec, NOW + timedelta(days=1)) == 1
     quota.note_success(spec)
     assert quota.note_unclear_quota(spec, NOW + timedelta(days=1)) == 1
+
+
+def test_a_short_park_racing_a_day_park_never_replaces_it():
+    """Two parks at the same moment both read "no park" before either writes."""
+    spec = make(day_zone="America/Los_Angeles")
+    day_end = datetime(2026, 12, 3, 8, 0, tzinfo=timezone.utc)  # Pacific midnight
+    with patch.object(cache, "get", return_value=None):  # every read is stale
+        quota.park(spec, until=day_end, reason="day limit")
+        quota.park(spec, until=NOW + timedelta(minutes=3), reason="timeout")
+    assert quota.parked(spec, NOW) == (day_end, "day limit")
+
+
+def test_a_short_park_still_shows_while_no_day_park_is_set():
+    spec = make(day_zone="America/Los_Angeles")
+    until = NOW + timedelta(seconds=60)
+    quota.park(spec, until=until, reason="rate limit")
+    assert quota.parked(spec, NOW) == (until, "rate limit")
+    assert quota.parked(spec, until) is None
+
+
+class _BrokenCache:
+    """Every call fails as a Redis outage would."""
+
+    def __getattr__(self, name):
+        def fail(*args, **kwargs):
+            raise ConnectionError("cache down")
+
+        return fail
+
+
+def test_a_cache_outage_fails_open(caplog, monkeypatch):
+    monkeypatch.setattr(quota, "_cache_down", False)
+    spec = make(rpm=1, rpd=1)
+    with patch.object(quota, "cache", _BrokenCache()):
+        assert reserve(spec) is True
+        assert reserve(spec) is True  # nothing is counted, nothing blocks
+        assert quota.parked(spec, NOW) is None
+        assert quota.demoted(spec, "chat", NOW) is False
+        assert quota.note_bad_output(spec, "chat", NOW) is False
+        assert quota.note_unclear_quota(spec, NOW) == 0
+        quota.park(spec, until=NOW + timedelta(minutes=3), reason="timeout")
+        quota.settle(spec, estimated=10, actual=20, now=NOW)
+        quota.release(spec, tokens=10, now=NOW)
+        quota.note_success(spec)
+    down = [r for r in caplog.records if "cache" in r.getMessage().lower()]
+    assert len(down) == 1  # logged once per outage, with the error type only
+    assert "ConnectionError" in down[0].getMessage()
+    assert reserve(spec) is True  # the cache is back: counting again
+    assert reserve(spec) is False
+    assert any("back" in r.getMessage() for r in caplog.records)

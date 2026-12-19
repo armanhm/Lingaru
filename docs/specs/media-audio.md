@@ -16,7 +16,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 **TTS**
 - **FR-1** `get_or_create_audio(text, language)` (no default language since #80) strips markdown from `text` and returns the existing `AudioClip` for `(clean_text, language)` if there is one.
 - **FR-2** On a miss it synthesises audio:
-  - With `GEMINI_API_KEY`: Gemini TTS (`gemini-2.5-flash-preview-tts`, voice `Aoede`), PCM wrapped as WAV at the sample rate given in the response MIME type (default 24 kHz, mono, 16-bit).
+  - With `GEMINI_API_KEY`: Gemini TTS (`GEMINI_TTS_MODEL`, default `gemini-2.5-flash-preview-tts`, a preview name; voice `Aoede`), PCM wrapped as WAV at the sample rate given in the response MIME type (default 24 kHz, mono, 16-bit).
   - Any Gemini exception falls back to gTTS (MP3, `lang=language`).
   - Without a Gemini key: gTTS directly.
 - **FR-3** Providers write to `MEDIA_ROOT/audio/<md5>.<wav|mp3>`. The hash covers `gemini-tts:<lang>:<voice>:<text>` for Gemini and `<lang>:<text>` for gTTS. An existing file is reused without calling the provider.

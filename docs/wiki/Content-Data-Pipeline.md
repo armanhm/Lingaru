@@ -13,6 +13,7 @@ flowchart LR
       GB[grammar_booster_fr.json]
       TR[discover_trivia_fr.json]
       DC[dictionary_seed_fr.csv]
+      CJ[conjugations_fr.json]
       SN[structured_notes.json]
     end
     subgraph py [Python-literal seeds]
@@ -23,6 +24,7 @@ flowchart LR
     GB -- seed_grammar_booster_fr --> G[(grammar: Category, Topic)]
     TR -- seed_discover_trivia_fr --> D[(discover: TriviaTemplate)]
     DC -- seed_dictionary_fr + LLM --> X[(dictionary: DictionaryCache)]
+    CJ -- seed_conjugations_fr --> X
     SN -- import_notes --> N[(notes: Note, NoteWord)]
     L1 --> C
     L2 --> O[(grammar drills, exam exercises, questions, agents, badges)]
@@ -55,6 +57,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `topics_fr_a1.json` … `topics_fr_c1c2.json` | 58 topics (12/11/13/12/10) | `{_meta{language, cefr_level, ...}, topics[{name_fr, name_en, icon, order, difficulty_level, description, vocabulary[], phrases[], reading{}, cultural_note}]}` | `seed_topics_fr` | `(name_fr, "fr")` | `content` Topic + Lessons (vocab, text, phrases) + Vocabulary + ReadingText |
 | `grammar_booster_fr.json` | 8 categories, 49 topics | `{_meta, categories[{slug, name, icon, order, topics[{title, slug, cefr_level, summary, formula, explanation, examples}]}]}` | `seed_grammar_booster_fr` | category slug, topic slug | `grammar` Category + Topic (no drills) |
 | `discover_trivia_fr.json` | 100 entries | `{_meta, entries[{slug, category, level, title, summary, fact_fr, fact_en, is_active?}]}` | `seed_discover_trivia_fr` | `(slug, "fr")` | `discover.TriviaTemplate` |
+| `conjugations_fr.json` | 36 verbs | `{_meta, verbs[{verb, auxiliary, past_participle, present_participle, tenses{<tense>{<person>: form}}}]}` | `seed_conjugations_fr` (no LLM call) | `("conjugation", "fr", infinitive)` | `dictionary.DictionaryCache` |
 | `dictionary_seed_fr.csv` | 3000 rows | `rank,lemma,part_of_speech` | `seed_dictionary_fr` (one LLM call per new lemma) | `("lookup", lemma)` | `dictionary.DictionaryCache` |
 | `structured_notes.json` | 80 notes, 1275 words | `{notes[{note_number, date, title, words[{word, definition, example}]}]}` | `import_notes` | `("en", note_number)` | `notes.Note` + `NoteWord` |
 
@@ -102,7 +105,7 @@ Run each command with `python manage.py <cmd>`, or `docker compose exec django p
 | 13 | `seed_discover_trivia_fr` | Trivia bank |
 | 14 | `generate_feed` | First Discover cards; needs Vocabulary, GrammarRule and the trivia bank |
 | 15 | `fetch_news --max 10` (or `seed_news`) | First news cards (network + LLM) |
-| 16 | `seed_dictionary_fr` (optionally with `--limit`) | About 3000 LLM calls and about 30 min; can run later or in stages |
+| 16 | `seed_conjugations_fr` then `seed_dictionary_fr` (optionally with `--limit`) | The conjugation tables need no LLM call; the dictionary makes about 3000 calls and takes about 30 min, so it can run later or in stages |
 | 17 | *(optional, per user)* `seed_flashcards --username <u>` | Puts every vocabulary item in a user's SRS deck |
 
 After that, Celery beat keeps the Discover feed and news fresh. See [Discover and News](Discover-and-News.md).

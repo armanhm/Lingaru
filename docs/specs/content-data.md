@@ -156,4 +156,4 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | D-6 | `seed_content` and `seed_content_en` use global "any topic exists" guards instead of per-topic keys. |
 | D-7 | `DictionaryCache` keys have no language. A future EN dictionary bank would collide with FR rows. |
 | D-8 | There are two `data/` path conventions and no `settings.DATA_DIR`. No CI job dry-runs the banks. |
-| D-9 | Content plan (`docs/superpowers/plans/2026-06-27-content-and-cache-plan.md`) status: Phase 1 is done; Phase 2 (conjugation pre-warm) is not started; Phase 3 is partial (trivia only, 100 of a planned ~200; no WOTD or culture bank); Phase 4 (`data/exam_prep_fr.json`) is not started; Phase 5 is not started. The plan header still says "Phase 1 starting next". |
+| D-9 | Content plan (`docs/superpowers/plans/2026-06-27-content-and-cache-plan.md`) status: Phase 1 is done; Phase 2 (conjugation pre-warm) is done (#129, `seed_conjugations_fr`); Phase 3 is partial (trivia only, 100 of a planned ~200; no WOTD or culture bank); Phase 4 (`data/exam_prep_fr.json`) is not started; Phase 5 is not started. The plan header still says "Phase 1 starting next". |

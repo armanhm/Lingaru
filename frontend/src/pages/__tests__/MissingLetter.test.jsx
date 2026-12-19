@@ -13,6 +13,19 @@ const showToast = vi.fn();
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));
 const auth = vi.hoisted(() => ({ user: null }));
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
+// answer() can be made to refuse, as useMiniGame does for a second answer to
+// one word, to show the page draws a result only when answer() takes it.
+const refuse = vi.hoisted(() => ({ on: false }));
+vi.mock("../../components/games", async (importOriginal) => {
+  const real = await importOriginal();
+  return {
+    ...real,
+    useMiniGame: (options) => {
+      const game = real.useMiniGame(options);
+      return refuse.on ? { ...game, answer: () => false } : game;
+    },
+  };
+});
 
 import { getRandomWords } from "../../api/content";
 import { submitMiniGameScore } from "../../api/gamification";
@@ -59,6 +72,7 @@ async function playRound(user) {
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   vi.clearAllMocks();
+  refuse.on = false;
   vi.spyOn(Math, "random").mockReturnValue(0.99);
   auth.user = {
     username: "camille",
@@ -131,6 +145,38 @@ describe("MissingLetter", () => {
     expect(fields[2]).toHaveFocus();
     expect(screen.queryByText(en.exercise.feedback.right)).toBeNull();
     await user.keyboard("C");
+    expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
+  });
+
+  it("focusing a filled blank selects its letter; typing into it replaces the letter and moves on", async () => {
+    const user = userEvent.setup();
+    getRandomWords.mockResolvedValue([WORDS[2], WORDS[0], WORDS[1]]);
+    open();
+    await screen.findByRole("region", { name: "gently" });
+    const fields = blanks();
+    await user.keyboard("x");
+    expect(fields[1]).toHaveFocus();
+    act(() => fields[0].focus());
+    // Selected, so a phone's keyboard types over it.
+    expect([fields[0].selectionStart, fields[0].selectionEnd]).toEqual([0, 1]);
+    await user.keyboard("o");
+    expect(fields[0]).toHaveValue("o");
+    expect(fields[1]).toHaveFocus();
+    // A click that focuses it keeps the selection too (mouseup does not undo it).
+    await user.click(fields[0]);
+    await user.keyboard("O");
+    expect(fields[0]).toHaveValue("O");
+    expect(fields[1]).toHaveFocus();
+    // With the caret after the letter (nothing selected) a keyboard's letter
+    // still replaces it.
+    act(() => {
+      fields[0].focus();
+      fields[0].setSelectionRange(1, 1);
+    });
+    await user.keyboard("o");
+    expect(fields[0]).toHaveValue("o");
+    expect(fields[1]).toHaveFocus();
+    await user.keyboard("uc");
     expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
   });
 
@@ -265,6 +311,19 @@ describe("MissingLetter", () => {
     await user.keyboard("{Enter}");
     await screen.findByRole("region", { name: en.exercise.end.title });
     expect(submitMiniGameScore).toHaveBeenCalledWith("missing_letter", 3, 3);
+  });
+
+  it("an answer useMiniGame refuses shows nothing and costs no life", async () => {
+    const user = userEvent.setup();
+    refuse.on = true;
+    const { container } = open();
+    const card = await screen.findByRole("region", { name: "station" });
+    await user.keyboard("x");
+    await user.click(screen.getByRole("button", { name: en.miniGames.missingLetter.skip }));
+    expect(container.querySelector("[data-exercise-feedback]")).toBeNull();
+    expect(within(card).getByText(lives(3))).toBeInTheDocument();
+    expect(screen.getByText("0 of 3")).toBeInTheDocument();
+    expect(blanks()).toHaveLength(1);
   });
 
   it("after Next the next word's first blank has focus", async () => {

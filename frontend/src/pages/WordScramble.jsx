@@ -109,6 +109,8 @@ function Board({ word, last, seconds, answer, onNext }) {
   // Set once this word has its answer: the tiles take nothing more.
   const settledRef = useRef(false);
   const [outcome, setOutcome] = useState(null);
+  const slotsRef = useRef(null);
+  const tilesRef = useRef([]);
 
   const setPlaced = (list) => {
     placedRef.current = list;
@@ -139,9 +141,14 @@ function Board({ word, last, seconds, answer, onNext }) {
     }
   };
 
+  // A placed letter goes back to its tile. If a slot had focus, the tile
+  // that came back takes it: the last filled slot turns into an empty box,
+  // which would leave focus on nothing.
   const takeBack = (slot) => {
     if (settledRef.current) return;
+    const tile = placedRef.current[slot];
     setPlaced(placedRef.current.filter((_, j) => j !== slot));
+    if (slotsRef.current?.contains(document.activeElement)) tilesRef.current[tile]?.focus();
   };
 
   const type = (key) => {
@@ -204,7 +211,7 @@ function Board({ word, last, seconds, answer, onNext }) {
         </p>
       )}
 
-      <div role="group" aria-label={t("miniGames.wordScramble.answer")} lang="fr" className={cx(ROW, "mt-6 min-h-11")}>
+      <div ref={slotsRef} role="group" aria-label={t("miniGames.wordScramble.answer")} lang="fr" className={cx(ROW, "mt-6 min-h-11")}>
         {letters.map((_, slot) => {
           const tile = placed[slot];
           if (tile === undefined) {
@@ -239,6 +246,9 @@ function Board({ word, last, seconds, answer, onNext }) {
           return (
             <button
               key={i}
+              ref={(node) => {
+                tilesRef.current[i] = node;
+              }}
               type="button"
               onClick={() => place(i)}
               aria-disabled={used ? "true" : undefined}

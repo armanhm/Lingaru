@@ -14,6 +14,19 @@ const showToast = vi.fn();
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));
 const auth = vi.hoisted(() => ({ user: null }));
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
+// answer() can be made to refuse, as useMiniGame does for a second answer to
+// one word, to show the page draws a result only when answer() takes it.
+const refuse = vi.hoisted(() => ({ on: false }));
+vi.mock("../../components/games", async (importOriginal) => {
+  const real = await importOriginal();
+  return {
+    ...real,
+    useMiniGame: (options) => {
+      const game = real.useMiniGame(options);
+      return refuse.on ? { ...game, answer: () => false } : game;
+    },
+  };
+});
 
 import { getRandomWords } from "../../api/content";
 import { submitMiniGameScore } from "../../api/gamification";
@@ -71,6 +84,7 @@ async function playRound(user) {
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   vi.clearAllMocks();
+  refuse.on = false;
   vi.spyOn(Math, "random").mockReturnValue(0);
   auth.user = {
     username: "camille",
@@ -139,6 +153,32 @@ describe("WordScramble", () => {
     await user.click(placed[0]);
     expect(within(answer()).queryAllByRole("button")).toHaveLength(0);
     expect(tiles[0]).not.toHaveAttribute("aria-disabled");
+    // The slot that had focus is gone: the tile that came back has it.
+    expect(tiles[0]).toHaveFocus();
+  });
+
+  it("taking back a letter from the keyboard keeps focus on the tile that came back", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole("region", { name: "station" });
+    const tiles = within(letters()).getAllByRole("button");
+    await user.keyboard("are");
+    // Enter on the last filled slot: it becomes an empty box.
+    act(() => within(answer()).getAllByRole("button")[2].focus());
+    await user.keyboard("{Enter}");
+    expect(within(answer()).getAllByRole("button")).toHaveLength(2);
+    expect(tiles[2]).toHaveFocus();
+    // Backspace while a slot has focus: the same.
+    act(() => within(answer()).getAllByRole("button")[0].focus());
+    await user.keyboard("{Backspace}");
+    expect(within(answer()).getAllByRole("button").map((b) => b.textContent)).toEqual(["a"]);
+    expect(tiles[1]).toHaveFocus();
+    // A middle slot: its letter goes back and that tile has focus.
+    await user.keyboard("r");
+    act(() => within(answer()).getAllByRole("button")[0].focus());
+    await user.keyboard(" ");
+    expect(within(answer()).getAllByRole("button").map((b) => b.textContent)).toEqual(["r"]);
+    expect(tiles[0]).toHaveFocus();
   });
 
   it("typing a letter places a matching tile, accents aside; Backspace takes the last back", async () => {
@@ -276,6 +316,21 @@ describe("WordScramble", () => {
     await flush();
     expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
     expect(submitMiniGameScore).toHaveBeenCalledWith("word_scramble", 3, 3);
+  });
+
+  it("an answer useMiniGame refuses shows nothing: not the letters, Skip or the time", async () => {
+    vi.useFakeTimers();
+    refuse.on = true;
+    const { container } = open();
+    await flush();
+    const card = screen.getByRole("region", { name: "station" });
+    press(..."gare");
+    fireEvent.click(screen.getByRole("button", { name: en.miniGames.wordScramble.skip }));
+    act(() => vi.advanceTimersByTime(30000));
+    expect(container.querySelector("[data-exercise-feedback]")).toBeNull();
+    expect(screen.queryByRole("button", { name: en.miniGames.wordScramble.next })).toBeNull();
+    expect(screen.getByText("0 of 3")).toBeInTheDocument();
+    expect(card).not.toHaveFocus();
   });
 
   it("Skip counts as wrong and shows the word", async () => {

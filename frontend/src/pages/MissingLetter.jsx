@@ -169,9 +169,19 @@ function Board({ word, last, lives, answer, onNext }) {
     fields.current[to]?.focus();
   };
 
-  // Backspace in an empty blank clears the one before and goes there.
-  const back = (place, event) => {
-    if (event.key !== "Backspace" || settledRef.current || typedRef.current[place]) return;
+  // A letter typed into a filled blank replaces it and moves on, as the
+  // field's one-letter limit would otherwise refuse it (a phone gets the
+  // letter selected on focus instead). Backspace in an empty blank clears the
+  // one before and goes there.
+  const keyDown = (place, event) => {
+    if (settledRef.current) return;
+    const { key } = event;
+    if (key.length === 1 && typedRef.current[place] && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      write(place, key);
+      return;
+    }
+    if (key !== "Backspace" || typedRef.current[place]) return;
     const before = blanks[blanks.indexOf(place) - 1];
     if (before === undefined) return;
     event.preventDefault();
@@ -254,7 +264,9 @@ function Board({ word, last, lives, answer, onNext }) {
               type="text"
               value={typed[i] ?? ""}
               onChange={(e) => write(i, e.target.value)}
-              onKeyDown={(e) => back(i, e)}
+              onKeyDown={(e) => keyDown(i, e)}
+              onFocus={(e) => e.target.select()}
+              onMouseUp={(e) => e.preventDefault()}
               maxLength={1}
               autoComplete="off"
               autoCapitalize="off"

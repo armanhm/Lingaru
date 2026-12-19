@@ -3,7 +3,7 @@ import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/conten
 import { generateTTS } from "../../../api/media";
 import InlineRoundWidget from "../InlineRoundWidget";
 import { resolveMediaUrl } from "../../../lib/media";
-import { stripAccents, stripArticle } from "../../../lib/text";
+import { heardRight } from "../../../lib/games";
 
 /**
  * Inline Listening Challenge: hear a French word, type what you heard.
@@ -12,7 +12,6 @@ import { stripAccents, stripArticle } from "../../../lib/text";
  */
 export default function ListeningChallengeInline() {
   const [word, setWord] = useState(null);
-  const [target, setTarget] = useState("");      // article-stripped
   const [input, setInput] = useState("");
   const [result, setResult] = useState(null);    // null | 'correct' | 'wrong'
   const [loading, setLoading] = useState(true);
@@ -32,9 +31,7 @@ export default function ListeningChallengeInline() {
         setWord(null);
         return;
       }
-      const cleaned = stripArticle(vocab.french);
       setWord(vocab);
-      setTarget(cleaned);
       // Generate audio (fire-and-forget; user can replay if it fails)
       try {
         const tts = await generateTTS(vocab.french);
@@ -71,10 +68,7 @@ export default function ListeningChallengeInline() {
 
   const submit = () => {
     if (!input.trim() || result || !word) return;
-    const guess = stripAccents(input.trim().toLowerCase());
-    const okStripped = guess === stripAccents(target.toLowerCase());
-    const okFull = guess === stripAccents(word.french.toLowerCase());
-    setResult(okStripped || okFull ? "correct" : "wrong");
+    setResult(heardRight(input, word) ? "correct" : "wrong");
   };
 
   return (

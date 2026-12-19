@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
-import { stripAccents, shuffle } from "../../../lib/text";
+import { shuffle } from "../../../lib/text";
+import { sameWord } from "../../../lib/games";
 
 /**
  * One round of Word Scramble inline. Mirrors the simplest form of the
@@ -68,7 +69,7 @@ export default function WordScrambleInline() {
     const target = word.french.replace(/\s+/g, "");
     if (slots.length !== target.length) return;
     const guess = slots.map((i) => tiles[i].letter).join("");
-    const correct = stripAccents(guess.toLowerCase()) === stripAccents(target.toLowerCase());
+    const correct = sameWord(guess, target);
     setPhase(correct ? "correct" : "wrong");
   // We intentionally don't depend on `tiles` so a single click → place → check
   // doesn't double-fire. slots.length transitions trigger this.

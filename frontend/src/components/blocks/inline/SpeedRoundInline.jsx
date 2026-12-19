@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { getRandomVocabulary } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
-import { shuffle } from "../../../lib/text";
+import { buildSpeedQuestions } from "../../../lib/games";
 
 /**
  * Inline Speed Round (single question variant): show a French word and a
@@ -28,16 +28,12 @@ export default function SpeedRoundInline() {
         setQuestion(null);
         return;
       }
-      const pool = shuffle(list);
-      const word = pool[0];
-      const showWrong = Math.random() < WRONG_RATIO;
-      const others = pool.slice(1).filter((w) => w.english !== word.english);
-      const shown = showWrong && others.length ? others[0].english : word.english;
+      const [q] = buildSpeedQuestions(list, 1, { wrongRatio: WRONG_RATIO });
       setQuestion({
-        french: word.french,
-        shownTranslation: shown,
-        isCorrect: shown === word.english,
-        real: word.english,
+        french: q.french,
+        shownTranslation: q.shown,
+        isCorrect: q.isCorrect,
+        real: q.english,
       });
     } catch {
       setQuestion(null);

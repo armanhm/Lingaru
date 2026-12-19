@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
-import { stripAccents, stripArticle } from "../../../lib/text";
+import { stripArticle } from "../../../lib/text";
+import { sameWord } from "../../../lib/games";
 
 /**
  * Inline Missing Letter: a French word with ONE letter blanked out; the
@@ -58,7 +59,7 @@ export default function MissingLetterInline() {
   const submit = () => {
     if (!guess || result || !target) return;
     const expected = target[blankIdx] || "";
-    const ok = stripAccents(guess.toLowerCase()) === stripAccents(expected.toLowerCase());
+    const ok = sameWord(guess, expected);
     setResult(ok ? "correct" : "wrong");
   };
 

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { getRandomVocabulary } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
-import { shuffle } from "../../../lib/text";
+import { buildPairCards } from "../../../lib/games";
 
 /**
  * Inline Match Pairs: 4 French/English pairs (8 cards total), shuffled
@@ -31,12 +31,7 @@ export default function MatchPairsInline() {
         setCards([]);
         return;
       }
-      const pairs = [];
-      list.slice(0, PAIR_COUNT).forEach((v, i) => {
-        pairs.push({ id: `fr-${i}`, pairId: i, lang: "fr", text: v.french, matched: false });
-        pairs.push({ id: `en-${i}`, pairId: i, lang: "en", text: v.english, matched: false });
-      });
-      setCards(shuffle(pairs));
+      setCards(buildPairCards(list, PAIR_COUNT).map((c) => ({ ...c, matched: false })));
     } catch {
       setCards([]);
     } finally {

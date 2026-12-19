@@ -154,8 +154,9 @@ CACHES = {
 # Celery
 CELERY_BROKER_URL = config("CELERY_BROKER_URL", default=REDIS_URL)
 CELERY_RESULT_BACKEND = config("CELERY_RESULT_BACKEND", default=REDIS_URL)
-# Run the chat message check in a thread of its own rather than on the queue. Turned on where
-# Celery runs eagerly (local settings), so the check never holds up the tutor's reply.
+# Run the chat message check and the conversation summary in a thread of their own rather than
+# on the queue. Turned on where Celery runs eagerly (local settings), so neither holds up the
+# tutor's reply.
 ASSISTANT_CHECK_IN_THREAD = False
 
 # Telegram Bot
@@ -372,3 +373,19 @@ RAG_CHUNK_SIZE = 2000
 RAG_CHUNK_OVERLAP = 200
 RAG_TOP_K = 5
 RAG_MIN_SIMILARITY = 0.3
+
+# What one chat turn may carry (#79), in approximate tokens (characters / 4).
+# The history sent to the model (the rolling summary included); the newest
+# learner message is always sent, even when it alone is longer.
+CHAT_HISTORY_MAX_TOKENS = 6000
+# The summary is refreshed once the older part the model is not sent, and the
+# summary does not cover yet, reaches this size.
+CHAT_SUMMARY_TRIGGER_TOKENS = 1500
+# The most of that older part one refresh reads (the newest of it), and the
+# longest summary kept.
+CHAT_SUMMARY_INPUT_MAX_TOKENS = 4000
+CHAT_SUMMARY_MAX_TOKENS = 400
+# The learner's document excerpts and the LEARNER CONTEXT block in the system
+# prompt.
+CHAT_DOCUMENTS_MAX_TOKENS = 1600
+CHAT_LEARNER_CONTEXT_MAX_TOKENS = 600

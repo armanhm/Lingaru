@@ -21,12 +21,14 @@ from services.stt.groq_whisper import GroqWhisperProvider
 from services.tts.service import get_or_create_audio, speakable
 
 from .corrections import public_corrections, should_check
+from .history import build_history
 from .models import Conversation, Message
 from .serializers import (
     ChatRequestSerializer,
     ConversationDetailSerializer,
     ConversationListSerializer,
 )
+from .summary import queue_summary_if_due
 from .system_prompt import compose_system_prompt
 from .tasks import queue_check
 
@@ -85,11 +87,8 @@ class ChatView(APIView):
         if corrections_pending:
             queue_check(user_msg)
 
-        # Build message history for the LLM
-        prior_messages = Message.objects.filter(
-            conversation=conversation,
-        ).order_by("created_at")
-        messages = [{"role": msg.role, "content": msg.content} for msg in prior_messages]
+        # The newest messages within the history budget, and the rolling summary (#79).
+        history = build_history(conversation)
 
         # The active agent, if any. Its persona replaces the mode prompt.
         agent = None
@@ -136,13 +135,14 @@ class ChatView(APIView):
             agent=agent,
             documents=documents,
             learner_context=learner_context,
+            summary=history.summary,
         )
 
         # Call LLM
         try:
             router = create_llm_router("chat", "live")
             llm_response = router.generate(
-                messages=messages,
+                messages=history.messages,
                 system_prompt=system_prompt,
             )
         except Exception as exc:
@@ -168,6 +168,8 @@ class ChatView(APIView):
             provider=llm_response.provider,
             tokens_used=llm_response.tokens_used,
         )
+        # The part no longer sent, once long enough, is summarised in the background.
+        queue_summary_if_due(conversation, history)
 
         # Memory layer (Phase B): post-turn extraction. Synchronous: one
         # more AI call inside this request. Never raises -- maybe_extract_note
@@ -380,22 +382,19 @@ class VoiceChatView(APIView):
             content=user_text,
         )
 
-        # Build message history
-        prior_messages = Message.objects.filter(
-            conversation=conversation,
-        ).order_by("created_at")
-        messages = [{"role": msg.role, "content": msg.content} for msg in prior_messages]
+        # The bounded history and the rolling summary, as in the text chat (#79).
+        history = build_history(conversation)
 
         # Same composer as the text chat, so spoken requests like "show me
         # the news" can invoke widgets too. Voice has no agent, documents or
         # learner context.
-        system_prompt = compose_system_prompt(request.user, mode=mode)
+        system_prompt = compose_system_prompt(request.user, mode=mode, summary=history.summary)
 
         # 2. LLM: generate response
         try:
             router = create_llm_router("chat", "live")
             llm_response = router.generate(
-                messages=messages,
+                messages=history.messages,
                 system_prompt=system_prompt,
             )
         except Exception as exc:
@@ -421,6 +420,7 @@ class VoiceChatView(APIView):
             provider=llm_response.provider,
             tokens_used=llm_response.tokens_used,
         )
+        queue_summary_if_due(conversation, history)
 
         # 3. TTS: generate audio of the response
         try:

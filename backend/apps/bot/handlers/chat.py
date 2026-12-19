@@ -11,7 +11,10 @@ from telegram.ext import (
     filters,
 )
 
+from apps.assistant.history import build_history
 from apps.assistant.models import Conversation, ImageQuery, Message
+from apps.assistant.prompt_parts import summary_section
+from apps.assistant.summary import queue_summary_if_due
 from apps.bot.handlers.common import reply_long
 from apps.bot.handlers.start import get_or_create_telegram_user
 from apps.bot.threads import db_sync_to_async, db_worker
@@ -61,11 +64,17 @@ def _save_assistant_message(conversation, content, provider, tokens_used):
 
 
 def _get_message_history(conversation):
-    """Build the message history list for the LLM (sync ORM call)."""
-    prior_messages = Message.objects.filter(
-        conversation=conversation,
-    ).order_by("created_at")
-    return [{"role": msg.role, "content": msg.content} for msg in prior_messages]
+    """The bounded history and rolling summary for the LLM, as on the web (#79) (sync ORM
+    call)."""
+    return build_history(conversation)
+
+
+def _system_prompt(language, history):
+    """The bot's conversation prompt, with the rolling summary as earlier context."""
+    prompt = get_system_prompt(language, "conversation")
+    if history.summary:
+        prompt = f"{prompt}\n\n{summary_section(history.summary)}"
+    return prompt
 
 
 def _save_image_query(user, conversation, image_data, caption, ai_response):
@@ -157,7 +166,7 @@ async def chat_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
     await db_sync_to_async(_save_user_message)(conversation, user_text)
 
     # Build message history
-    messages = await db_sync_to_async(_get_message_history)(conversation)
+    history = await db_sync_to_async(_get_message_history)(conversation)
 
     # Resolve the Django user to get their target language
     from apps.users.models import User
@@ -167,7 +176,7 @@ async def chat_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
     # Call LLM (blocking SDK call, keep it off the event loop)
     try:
         llm_response = await _generate(
-            messages, get_system_prompt(user.target_language, "conversation")
+            history.messages, _system_prompt(user.target_language, history)
         )
     except Exception as exc:
         logger.error("LLM call failed in Telegram chat: %s", exc)
@@ -190,6 +199,7 @@ async def chat_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
         llm_response.provider,
         llm_response.tokens_used,
     )
+    await db_sync_to_async(queue_summary_if_due)(conversation, history)
 
     await reply_long(update.message, prose)
     return CHATTING
@@ -301,12 +311,12 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
 
     # Save user message and build history
     await db_sync_to_async(_save_user_message)(conversation, user_text)
-    messages = await db_sync_to_async(_get_message_history)(conversation)
+    history = await db_sync_to_async(_get_message_history)(conversation)
 
     # LLM: generate response
     try:
         llm_response = await _generate(
-            messages, get_system_prompt(user.target_language, "conversation")
+            history.messages, _system_prompt(user.target_language, history)
         )
     except Exception as exc:
         logger.error("LLM failed in Telegram voice chat: %s", exc)
@@ -319,6 +329,7 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         llm_response.provider,
         llm_response.tokens_used,
     )
+    await db_sync_to_async(queue_summary_if_due)(conversation, history)
 
     # TTS: generate audio response
     try:

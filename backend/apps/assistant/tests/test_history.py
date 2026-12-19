@@ -1,0 +1,127 @@
+"""The history one chat turn sends to the model (#79): bounded, newest first kept."""
+
+import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
+from apps.assistant.history import approx_tokens, build_history
+from apps.assistant.models import Conversation, Message
+
+
+@pytest.fixture
+def conversation(user):
+    return Conversation.objects.create(user=user, title="Long chat")
+
+
+def add_turns(conversation, count, size=400):
+    """`count` learner and tutor pairs, each message `size` characters."""
+    rows = []
+    for i in range(count):
+        rows.append(Message(conversation=conversation, role="user", content=f"u{i} " + "a" * size))
+        rows.append(
+            Message(conversation=conversation, role="assistant", content=f"t{i} " + "b" * size)
+        )
+    Message.objects.bulk_create(rows)
+
+
+def history_tokens(history):
+    return sum(approx_tokens(m["content"]) for m in history.messages)
+
+
+@pytest.mark.django_db
+class TestBuildHistory:
+    def test_short_conversation_is_sent_whole_in_order(self, conversation):
+        add_turns(conversation, 2, size=10)
+        Message.objects.create(conversation=conversation, role="user", content="last")
+
+        history = build_history(conversation)
+
+        assert [m["role"] for m in history.messages] == [
+            "user",
+            "assistant",
+            "user",
+            "assistant",
+            "user",
+        ]
+        assert history.messages[-1] == {"role": "user", "content": "last"}
+        assert history.truncated is False
+        assert history.summary == ""
+
+    def test_long_conversation_sends_a_bounded_history(self, conversation, settings):
+        settings.CHAT_HISTORY_MAX_TOKENS = 1000
+        add_turns(conversation, 200, size=400)  # ~40k tokens in all
+        Message.objects.create(conversation=conversation, role="user", content="newest")
+
+        history = build_history(conversation)
+
+        assert history_tokens(history) <= 1000
+        assert history.truncated is True
+        assert history.messages[-1]["content"] == "newest"
+        # The window is the newest part, oldest first, starting on a learner message.
+        assert history.messages[0]["role"] == "user"
+        assert history.messages[-2]["content"].startswith("t199 ")
+        assert len(history.messages) < 400
+
+    def test_default_budget_is_about_six_thousand_tokens(self, conversation, settings):
+        assert settings.CHAT_HISTORY_MAX_TOKENS == 6000
+        add_turns(conversation, 300, size=400)
+        Message.objects.create(conversation=conversation, role="user", content="newest")
+
+        history = build_history(conversation)
+
+        assert 5000 < history_tokens(history) <= 6000
+
+    def test_newest_learner_message_is_kept_even_over_budget(self, conversation, settings):
+        settings.CHAT_HISTORY_MAX_TOKENS = 100
+        add_turns(conversation, 3, size=50)
+        long_message = "c" * 2000  # 500 tokens alone
+        Message.objects.create(conversation=conversation, role="user", content=long_message)
+
+        history = build_history(conversation)
+
+        assert history.messages == [{"role": "user", "content": long_message}]
+        assert history.truncated is True
+
+    def test_summary_is_returned_and_its_messages_are_not_sent_again(self, conversation):
+        add_turns(conversation, 3, size=10)
+        covered = Message.objects.filter(conversation=conversation).order_by("id")[3]
+        conversation.summary = "The learner practised greetings."
+        conversation.summary_through = covered.pk
+        conversation.save()
+        Message.objects.create(conversation=conversation, role="user", content="newest")
+
+        history = build_history(conversation)
+
+        assert history.summary == "The learner practised greetings."
+        ids_sent = len(history.messages)
+        # Six messages before, four of them covered: two left plus the newest.
+        assert ids_sent == 3
+        assert history.truncated is False
+
+    def test_summary_counts_toward_the_budget(self, conversation, settings):
+        settings.CHAT_HISTORY_MAX_TOKENS = 1000
+        add_turns(conversation, 50, size=400)
+        first = Message.objects.filter(conversation=conversation).order_by("id").first()
+        conversation.summary = "s" * 2000  # 500 tokens
+        conversation.summary_through = first.pk
+        conversation.save()
+        Message.objects.create(conversation=conversation, role="user", content="newest")
+
+        history = build_history(conversation)
+
+        assert history_tokens(history) + approx_tokens(history.summary) <= 1000
+
+    def test_long_conversation_reads_only_the_newest_rows(self, conversation, settings):
+        settings.CHAT_HISTORY_MAX_TOKENS = 1000
+        add_turns(conversation, 500, size=400)
+        Message.objects.create(conversation=conversation, role="user", content="newest")
+
+        with CaptureQueriesContext(connection) as queries:
+            build_history(conversation)
+
+        assert len(queries) == 1
+
+    def test_empty_conversation(self, conversation):
+        history = build_history(conversation)
+        assert history.messages == []
+        assert history.truncated is False

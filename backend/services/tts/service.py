@@ -35,7 +35,7 @@ def strip_markdown(text: str) -> str:
     return text.strip()
 
 
-def get_or_create_audio(text: str, language: str = "fr") -> AudioClip:
+def get_or_create_audio(text: str, language: str) -> AudioClip:
     """Return an AudioClip for the given text, generating audio if needed.
 
     Checks the database first (cache). If not found, generates via gTTS,

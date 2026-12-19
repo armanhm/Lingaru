@@ -48,7 +48,7 @@ flowchart LR
 1. `strip_markdown(text)` removes fenced code, inline code markers, headers, bold and italic, links, list markers, blockquotes and rules, and collapses blank lines.
 2. DB cache: `AudioClip.objects.filter(text_content=clean, language=language).first()`. A hit is returned as-is.
 3. On a miss, if `GEMINI_API_KEY` is set, try `GeminiTTSProvider`:
-   - Model `gemini-2.5-flash-preview-tts`, voice `Aoede`, `response_modalities=["AUDIO"]`.
+   - Model `GEMINI_TTS_MODEL` (default `gemini-2.5-flash-preview-tts`), voice `Aoede`, `response_modalities=["AUDIO"]`.
    - The returned 16-bit PCM is wrapped in a WAV container, with the sample rate parsed from the MIME type (default 24000).
    - Any exception falls back to `GTTSProvider`.
 4. With no Gemini key, use `GTTSProvider` (Google Translate TTS, `lang=language`, MP3) directly.

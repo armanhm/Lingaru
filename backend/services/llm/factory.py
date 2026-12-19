@@ -1,3 +1,4 @@
+import threading
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
@@ -14,7 +15,7 @@ PROVIDER_NAME_MAX = 10
 
 
 def build_provider(spec: ModelSpec) -> BaseProvider:
-    """The provider client for one pool model, keyed from settings."""
+    """A new provider client for one pool model, keyed from settings."""
     if spec.provider == "gemini":
         return GeminiProvider(api_key=api_key(spec), model=spec.model)
     return OpenAICompatibleProvider(
@@ -23,6 +24,29 @@ def build_provider(spec: ModelSpec) -> BaseProvider:
         base_url=spec.base_url,
         name=spec.id.split("-", 1)[0][:PROVIDER_NAME_MAX],
     )
+
+
+# One provider per model and key for the whole process, so HTTP connections
+# (and their TLS handshakes) are reused across requests. Both SDK clients
+# behind them are safe to share between threads.
+_shared: dict[tuple[ModelSpec, str], BaseProvider] = {}
+_shared_lock = threading.Lock()
+
+
+def shared_provider(spec: ModelSpec) -> BaseProvider:
+    """The process-wide provider for a model; a changed key or entry builds a new one."""
+    key = (spec, api_key(spec))
+    with _shared_lock:
+        provider = _shared.get(key)
+        if provider is None:
+            provider = _shared[key] = build_provider(spec)
+    return provider
+
+
+def clear_shared_providers() -> None:
+    """Forget the shared providers (tests, or after a settings change)."""
+    with _shared_lock:
+        _shared.clear()
 
 
 def create_llm_router(

@@ -634,3 +634,20 @@ def test_trap_and_its_word_never_appear_together():
     assert _target_keys(session) == ["trap:ff-actuellement", "word:chat"]
     assert "word:actuellement" not in {t.key for t in ai.call_args.args[0]}
     assert "Added 1 new word at your level: chat" in session.steps
+
+
+def test_budget_counter_outlives_the_default_expiry_on_a_file_cache(tmp_path):
+    """FileBasedCache.incr rewrites the key with the default 300 s expiry (#218)."""
+    import time
+
+    from django.core.cache.backends.filebased import FileBasedCache
+
+    from apps.core.sessions import builder
+
+    file_cache = FileBasedCache(str(tmp_path), {})
+    night = _at(2026, 6, 1, 23)
+    with patch.object(builder, "cache", file_cache):
+        assert take_ai_budget(night)
+    later = time.time() + 3600  # an hour on, still the same night
+    with patch("django.core.cache.backends.filebased.time.time", return_value=later):
+        assert file_cache.get("core:ai-budget:2026-06-01") == 1

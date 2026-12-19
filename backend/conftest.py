@@ -64,6 +64,16 @@ def real_provider_guard(monkeypatch):
         )
 
 
+@pytest.fixture(autouse=True)
+def _fresh_shared_providers():
+    """Providers are shared across requests; a test must not get another test's mock."""
+    from services.llm.factory import clear_shared_providers
+
+    clear_shared_providers()
+    yield
+    clear_shared_providers()
+
+
 @pytest.fixture
 def user_data():
     return {

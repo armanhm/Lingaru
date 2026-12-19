@@ -235,3 +235,17 @@ def test_generate_quiz_asks_for_light_live_with_a_quiz_check(authed_client, en_n
     assert check('```json\n[{"prompt": "p"}]\n```') is True
     assert check("[]") is False
     assert check("not json at all") is False
+
+
+@pytest.mark.django_db
+def test_generate_quiz_parse_failure_logs_no_reply_text(authed_client, en_note, caplog):
+    """The reply can echo the learner's note: log its length and the error type only."""
+    client, _ = authed_client("en")
+    fake = mock.Mock()
+    fake.generate.return_value = _llm("SECRET-REPLY not json")
+    with mock.patch("apps.notes.views.create_llm_router", return_value=fake):
+        client.post(f"/api/notes/{en_note.id}/generate-quiz/")
+    logged = " ".join(r.getMessage() for r in caplog.records)
+    assert "SECRET-REPLY" not in logged
+    assert "ValueError" in logged
+    assert str(len("SECRET-REPLY not json")) in logged

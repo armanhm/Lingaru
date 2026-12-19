@@ -64,8 +64,10 @@ When you change `requirements.in` yourself, regenerate the lock and commit it. C
 
 ```bash
 cd backend
-pip install "pip-tools==7.5.3"   # the version CI and Dependabot use
-pip-compile --generate-hashes --output-file=requirements.txt requirements.in
+# pip-tools 7.5.3 (the version CI and Dependabot use) breaks on the newest pip,
+# so use a throwaway venv with pip 25.3
+python3.12 -m venv /tmp/piptools && /tmp/piptools/bin/pip install "pip==25.3" "pip-tools==7.5.3"
+/tmp/piptools/bin/pip-compile --generate-hashes --output-file=requirements.txt requirements.in
 # add --upgrade to move every pin to the newest version the ranges allow
 ```
 

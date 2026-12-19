@@ -18,6 +18,7 @@ import { DEFAULT_STATE, PATTERN_SCREENS, PLACE_SCREENS, SCREENS, STATE_MESSAGE, 
 import { READ_SCREENS } from "../places/read";
 import { TODAY_FR } from "../fixtures/core";
 import { PRACTICE_SCREENS } from "../places/practice";
+import { PRACTICE2_SCREENS } from "../places/practice2";
 
 const frontend = join(import.meta.dirname, "../../..");
 
@@ -106,6 +107,63 @@ describe("the UI kit", () => {
     for (const lng of ["en", "fr"]) {
       expect(i18n.exists(`kit.screens.${id}`, { lng }), `${lng} ${id}`).toBe(true);
     }
+  });
+
+  it.each(PRACTICE2_SCREENS.map((s) => [s.id]))("the Practice 2 frame %s has a name in both locales", (id) => {
+    for (const lng of ["en", "fr"]) {
+      expect(i18n.exists(`kit.screens.${id}`, { lng }), `${lng} ${id}`).toBe(true);
+    }
+  });
+
+  it("PLACE_SCREENS holds the Practice 2 frames", () => {
+    expect(PLACE_SCREENS).toEqual(expect.arrayContaining(PRACTICE2_SCREENS));
+  });
+
+  it("the mini-games frame shows the six games on the fixtures", async () => {
+    render(<FrameApp route="/mini-games" initial={DEFAULT_STATE} />);
+    const list = await screen.findByRole("list", { name: i18n.t("miniGames.listLabel") }, { timeout: 4000 });
+    expect(within(list).getAllByRole("link")).toHaveLength(6);
+  });
+
+  it("the exam section frame lists its exercises on the fixtures", async () => {
+    render(<FrameApp route="/exam-prep/CE?level=B1" initial={DEFAULT_STATE} />);
+    const list = await screen.findByRole("list", { name: "Exercises" }, { timeout: 4000 });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.getByRole("group", { name: "Level" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "B1" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Start practice (3 exercises)" })).toBeInTheDocument();
+  });
+
+  it("the exam fixtures answer a reading answer, a grade and the end of a session", async () => {
+    const right = await client.post("/exam-prep/sessions/41/respond/", {
+      exercise_id: 302,
+      question_index: 0,
+      answer: "Jeudi",
+    });
+    expect(right.data).toMatchObject({ is_correct: true, correct_answer: "Jeudi" });
+    const wrong = await client.post("/exam-prep/sessions/41/respond/", { exercise_id: 302, question_index: 0, answer: "Mardi" });
+    expect(wrong.data).toMatchObject({ is_correct: false, correct_answer: "Jeudi" });
+    const queued = await client.post("/exam-prep/sessions/43/respond/", { exercise_id: 501, question_index: 0, answer: "Salut" });
+    expect(queued.data).toMatchObject({ grading_status: "pending" });
+    const graded = await client.get(`/exam-prep/responses/${queued.data.response_id}/grading/`);
+    expect(graded.data).toMatchObject({ status: "done", grading: { score: 14, max_score: 20 } });
+    const end = await client.post("/exam-prep/sessions/41/complete/");
+    expect(end.data).toMatchObject({ cefr_estimate: "B1", xp_earned: 20 });
+  });
+
+  it("the word scramble frame starts a round on the fixtures", async () => {
+    render(<FrameApp route="/mini-games/word-scramble" initial={DEFAULT_STATE} />);
+    const tiles = await screen.findByRole("group", { name: "Letters" }, { timeout: 4000 });
+    // The fixtures' first word, "le réfrigérateur": 13 tiles.
+    expect(within(tiles).getAllByRole("button")).toHaveLength(13);
+    expect(screen.getByRole("region", { name: "fridge" })).toBeInTheDocument();
+  });
+
+  it("the gender snap frame asks le or la on the fixtures", async () => {
+    render(<FrameApp route="/mini-games/gender-snap" initial={DEFAULT_STATE} />);
+    // The fixtures' first gendered word, "le réfrigérateur", without its article.
+    expect(await screen.findByRole("region", { name: "réfrigérateur" }, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "The article" })).toBeInTheDocument();
   });
 
   it.each(PLACE_SCREENS.map((s) => [s.id, s.route]))("the place frame %s renders its page",async (_id, route) => {

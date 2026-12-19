@@ -130,7 +130,7 @@ beforeEach(() => {
 });
 
 describe("Assistant on the sky", () => {
-  it("is declared on the sky, filling the height, in App.jsx, outside the column group", () => {
+  it("is declared on the sky, filling the height, in App.jsx", () => {
     expect(shellRoute("assistant")).toEqual({ element: "<Surface sky fill><Assistant /></Surface>", inGroup: false });
   });
 

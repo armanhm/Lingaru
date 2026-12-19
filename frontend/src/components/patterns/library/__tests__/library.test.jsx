@@ -31,6 +31,20 @@ describe("Tile", () => {
     expect(within(plain).queryByRole("progressbar")).toBeNull();
   });
 
+  it("can mark its title's language", () => {
+    wrap(
+      <>
+        <Tile title="Compréhension écrite" status="Not started" to="/exam-prep/CE" lang="fr" />
+        <Tile title="Reading" status="New" to="/r" />
+      </>,
+    );
+    // A long word breaks with a hyphen in the title's language.
+    expect(screen.getByText("Compréhension écrite")).toHaveAttribute("lang", "fr");
+    expect(screen.getByText("Compréhension écrite")).toHaveClass("hyphens-auto");
+    expect(screen.getByText("Reading")).not.toHaveAttribute("lang");
+    expect(screen.getByText("Reading")).not.toHaveClass("hyphens-auto");
+  });
+
   it("keeps progress between 0 and 1, and draws an empty bar for 0", () => {
     wrap(
       <>

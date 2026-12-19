@@ -2,13 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { startDictation, checkDictation } from "../../../api/media";
 import { PlayIcon } from "../../icons";
 import InlineRoundWidget from "../InlineRoundWidget";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
-
-function resolveAudioUrl(rawUrl) {
-  if (!rawUrl) return null;
-  return rawUrl.startsWith("http") ? rawUrl : `${API_BASE_URL.replace(/\/api$/, "")}${rawUrl}`;
-}
+import { resolveMediaUrl } from "../../../lib/media";
 
 /**
  * Inline dictation: one phrase, play audio, type response, grade.
@@ -36,7 +30,7 @@ export default function DictationInline() {
       };
       setClip(next);
       // Auto-play first listen
-      const url = resolveAudioUrl(next.audio_url);
+      const url = resolveMediaUrl(next.audio_url);
       if (url) {
         const a = new Audio(url);
         audioRef.current = a;
@@ -54,7 +48,7 @@ export default function DictationInline() {
 
   const replay = () => {
     if (!clip) return;
-    const url = resolveAudioUrl(clip.audio_url);
+    const url = resolveMediaUrl(clip.audio_url);
     if (url) {
       const a = new Audio(url);
       audioRef.current = a;

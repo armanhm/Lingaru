@@ -11,9 +11,9 @@ import appSource from "../App.jsx?raw";
  *
  * `element` is the route's element with its whitespace folded (line breaks
  * and indentation do not matter); `inGroup` says whether the route is a
- * child of the column group (the pathless layout route whose own element
- * declares the surface for all of its children). Only the routes under the
- * shell (<Layout />) are read.
+ * child of a pathless layout route (a group whose own element would declare
+ * the surface for all of its children). No route is in a group now, so it is
+ * always false. Only the routes under the shell (<Layout />) are read.
  *
  * The routes outside the shell (sign in, register, the missing page) are read
  * by publicRoute:

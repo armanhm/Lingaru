@@ -164,6 +164,31 @@ describe("AnswerButtons", () => {
     for (const b of screen.getAllByRole("button")) expect(b).toBeDisabled();
     expect(chosen).toEqual([]);
   });
+
+  it("while busy, the buttons keep focus and take no answer", async () => {
+    const user = userEvent.setup();
+    const onChoose = vi.fn();
+    const two = [
+      { key: "le", label: "le", onChoose },
+      { key: "la", label: "la", onChoose },
+    ];
+    const { rerender } = render(<AnswerButtons options={two} />);
+    const first = screen.getByRole("button", { name: "le" });
+    first.focus();
+    rerender(<AnswerButtons options={two} busy />);
+    expect(first).toHaveFocus();
+    expect(first).toHaveAttribute("aria-disabled", "true");
+    expect(first).not.toBeDisabled();
+    await user.click(first);
+    await user.keyboard("1");
+    expect(onChoose).not.toHaveBeenCalled();
+    expect(first).toHaveFocus();
+  });
+
+  it("without busy, nothing changes", () => {
+    render(<AnswerButtons options={options(2, () => {})} />);
+    for (const b of screen.getAllByRole("button")) expect(b).not.toHaveAttribute("aria-disabled");
+  });
 });
 
 describe("useExerciseKeys", () => {
@@ -321,6 +346,21 @@ describe("ExerciseEnd", () => {
     expect(within(row).getByRole("link", { name: "Next lesson" })).toBeInTheDocument();
     expect(within(row).getByRole("link", { name: "Back to Practice" })).toBeInTheDocument();
   });
+
+  it("a page's own summary replaces the counts", () => {
+    at(
+      <ExerciseEnd right={6} total={6} review={0} onAgain={() => {}} backTo="/mini-games" summary={<p>6 pairs in 9 moves</p>}>
+        <p>Per pair</p>
+      </ExerciseEnd>,
+    );
+    const end = screen.getByRole("region", { name: "Session done" });
+    expect(within(end).getByText("6 pairs in 9 moves")).toBeInTheDocument();
+    expect(screen.queryByText(/right$/)).toBeNull();
+    expect(screen.queryByText("Nothing to review")).toBeNull();
+    expect(within(end).getByText("Per pair")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Again" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to Practice" })).toHaveAttribute("href", "/mini-games");
+  });
 });
 
 afterEach(() => {
@@ -360,6 +400,74 @@ describe("ExerciseFeedback", () => {
     // The answers are read in their language, the labels in the interface's.
     expect(screen.getByText("je achète")).toHaveAttribute("lang", "fr");
     expect(screen.getByText(en.exercise.feedback.given)).not.toHaveAttribute("lang");
+  });
+
+  it("no answer given (noAnswer): said in words in the interface's language, never struck through, then the right one", () => {
+    vi.useFakeTimers();
+    try {
+      inCard(<ExerciseFeedback noAnswer expected="j'achète" why="Time's up." lang="fr" />);
+      const none = screen.getByText(en.exercise.feedback.noAnswer);
+      expect(none.closest("del")).toBeNull();
+      expect(none.closest("[lang]")).toBeNull();
+      const right = screen.getByText("j'achète");
+      expect(right).toHaveAttribute("lang", "fr");
+      expect(right.closest("p")).toHaveClass("text-ok");
+      expect(document.querySelector("del")).toBeNull();
+      expect(screen.getByRole("status")).toHaveTextContent("Not quite. No answer. The answer: j'achète. Time's up.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("mostly right (mostly): accepted, the word in amber, the accent to mind and what was written", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = inCard(
+        <ExerciseFeedback correct mostly given="hopital" expected="l'hôpital" why="It means hospital." lang="fr" />,
+      );
+      expect(container.querySelector('[data-exercise-feedback="mostly"]')).not.toBeNull();
+      const verdict = screen.getByText(en.exercise.feedback.mostly);
+      expect(verdict).toHaveClass("text-warn");
+      expect(verdict).not.toHaveClass("text-ok", "text-err");
+      expect(verdict.querySelector("svg")).not.toBeNull();
+      const word = screen.getByText("l'hôpital");
+      expect(word).toHaveClass("text-warn");
+      expect(word).toHaveAttribute("lang", "fr");
+      // The note names the letter and what was written, both in French.
+      const note = screen.getByText(/Mind the accent:/, { selector: "p.text-fg-2" });
+      expect(note).toHaveTextContent("Mind the accent: ô. You wrote hopital.");
+      expect(within(note).getByText("ô")).toHaveAttribute("lang", "fr");
+      expect(within(note).getByText("hopital")).toHaveAttribute("lang", "fr");
+      // Nothing struck, nothing in the error colour: it is not a wrong answer.
+      expect(document.querySelector("del")).toBeNull();
+      expect(document.querySelector(".text-err")).toBeNull();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Mostly right. l'hôpital. Mind the accent: ô. You wrote hopital. It means hospital.",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("mostly right names every letter to mind, each once, and in French says tu", async () => {
+    const first = inCard(<ExerciseFeedback correct mostly given="Ecole" expected="école" lang="fr" />);
+    expect(screen.getByText(/Mind the accent:/, { selector: "p.text-fg-2" })).toHaveTextContent("Mind the accent: é. You wrote Ecole.");
+    first.unmount();
+    await i18n.changeLanguage("fr");
+    render(<ExerciseFeedback correct mostly given="elevee" expected="élevée" lang="fr" />);
+    expect(screen.getByText(fr.exercise.feedback.mostly)).toHaveClass("text-warn");
+    expect(screen.getByText(/Attention aux accents/, { selector: "p.text-fg-2" })).toHaveTextContent("Attention aux accents : é. Tu as écrit elevee.");
+  });
+
+  it("mostly right with words that cannot be lined up still says to mind the accents", () => {
+    inCard(<ExerciseFeedback correct mostly given="hopital" expected="un hôpital neuf" lang="fr" />);
+    expect(screen.getByText(/Mind the accents\./, { selector: "p.text-fg-2" })).toHaveTextContent("Mind the accents. You wrote hopital.");
+  });
+
+  it("mostly without correct is a wrong answer as before", () => {
+    const { container } = inCard(<ExerciseFeedback mostly given="hopitaux" expected="l'hôpital" lang="fr" />);
+    expect(container.querySelector('[data-exercise-feedback="wrong"]')).not.toBeNull();
+    expect(screen.queryByText(en.exercise.feedback.mostly)).toBeNull();
   });
 
   it("announces the result once in a polite status, then clears it", () => {

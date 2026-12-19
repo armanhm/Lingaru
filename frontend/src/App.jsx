@@ -7,7 +7,6 @@ import SkyBackdrop from "./components/sky/SkyBackdrop";
 import { ModeProvider } from "./contexts/ModeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import Layout from "./components/Layout";
-import ColumnPage from "./components/ColumnPage";
 import Surface from "./components/shell/Surface";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ModeLanding from "./components/ModeLanding";
@@ -85,7 +84,8 @@ export default function App({ sky = null }) {
           }
         >
           {/* Each page declares where it sits (components/shell/Surface.jsx):
-             <Surface sky> on the sky, a plain <Surface> on the page sheet. */}
+             every page here is on the sky (<Surface sky>); a plain <Surface>
+             would put a page on the sheet, and none does. */}
           {/* The index leads to the learner's landing page (by mode); a new
              learner waits here, on the sky, while picking a mode. */}
           <Route index element={<Surface sky><ModeLanding /></Surface>} />
@@ -97,9 +97,8 @@ export default function App({ sky = null }) {
           <Route path="read" element={<Surface sky><ReadHub /></Surface>} />
           <Route path="ask" element={<Surface sky><AskHub /></Surface>} />
           <Route path="you" element={<Surface sky><YouHub /></Surface>} />
-          {/* Declared outside the column, these fill their surface edge to
-             edge. Today's review is an exercise on the sky in focus; the
-             You pages, the grammar library and topics sit on the sky. */}
+          {/* Today's review is an exercise on the sky in focus; the You
+             pages, the grammar library and topics sit on the sky. */}
           <Route path="today/review" element={<Surface sky focus><Review /></Surface>} />
           <Route path="report" element={<Surface sky><Report /></Surface>} />
           <Route path="progress" element={<Surface sky><Progress /></Surface>} />
@@ -113,7 +112,7 @@ export default function App({ sky = null }) {
           <Route path="my-notes/:id" element={<Surface sky><MyNotesEdit key="my-note-editor" /></Surface>} />
           <Route path="grammar/library" element={<Surface sky><GrammarLibrary /></Surface>} />
           <Route path="grammar/topics/:slug" element={<Surface sky><GrammarTopic /></Surface>} />
-          {/* The pattern pilots sit on the sky, outside the column: the news
+          {/* The pattern pilots sit on the sky: the news
              article (Reading), Grammar (Library), the Assistant (Chat),
              which fills the height, with its own scrolling thread, and
              Settings. */}
@@ -132,6 +131,11 @@ export default function App({ sky = null }) {
           <Route path="topics/:id" element={<Surface sky><TopicDetail /></Surface>} />
           <Route path="our-notes" element={<Surface sky><OurNotes /></Surface>} />
           <Route path="grammar" element={<Surface sky><GrammarHub /></Surface>} />
+          {/* Practice 2's pages: the mini-games hub, Exam prep and an exam
+             section on the Library pattern, on the sky. */}
+          <Route path="mini-games" element={<Surface sky><MiniGames /></Surface>} />
+          <Route path="exam-prep" element={<Surface sky><ExamPrepHub /></Surface>} />
+          <Route path="exam-prep/:section" element={<Surface sky><ExamSection /></Surface>} />
           <Route path="assistant" element={<Surface sky fill><Assistant /></Surface>} />
           {/* An agent's run, on the Chat pattern as the Assistant is. */}
           <Route path="agents/:slug" element={<Surface sky fill><AgentRun /></Surface>} />
@@ -154,20 +158,15 @@ export default function App({ sky = null }) {
           <Route path="practice/dictation" element={<Surface sky focus><Dictation /></Surface>} />
           <Route path="practice/pronunciation" element={<Surface sky focus><Pronunciation /></Surface>} />
           <Route path="grammar/drill/:sessionId" element={<Surface sky focus><GrammarDrill /></Surface>} />
-          {/* The rest keep the padded column inside the sheet: one plain
-             Surface for the group. */}
-          <Route element={<Surface><ColumnPage /></Surface>}>
-            <Route path="mini-games" element={<MiniGames />} />
-            <Route path="mini-games/word-scramble" element={<WordScramble />} />
-            <Route path="mini-games/match-pairs" element={<MatchPairs />} />
-            <Route path="mini-games/gender-snap" element={<GenderSnap />} />
-            <Route path="mini-games/speed-round" element={<SpeedRound />} />
-            <Route path="mini-games/missing-letter" element={<MissingLetter />} />
-            <Route path="mini-games/listening-challenge" element={<ListeningChallenge />} />
-            <Route path="exam-prep" element={<ExamPrepHub />} />
-            <Route path="exam-prep/:section" element={<ExamSection />} />
-            <Route path="exam-prep/:section/:sessionId" element={<ExamExercise />} />
-          </Route>
+          {/* Practice 2's mini-games on the Exercise pattern. */}
+          <Route path="mini-games/word-scramble" element={<Surface sky focus><WordScramble /></Surface>} />
+          <Route path="mini-games/missing-letter" element={<Surface sky focus><MissingLetter /></Surface>} />
+          <Route path="mini-games/gender-snap" element={<Surface sky focus><GenderSnap /></Surface>} />
+          <Route path="mini-games/speed-round" element={<Surface sky focus><SpeedRound /></Surface>} />
+          <Route path="mini-games/match-pairs" element={<Surface sky focus><MatchPairs /></Surface>} />
+          <Route path="mini-games/listening-challenge" element={<Surface sky focus><ListeningChallenge /></Surface>} />
+          {/* Practice 2's exam exercise, one step at a time. */}
+          <Route path="exam-prep/:section/:sessionId" element={<Surface sky focus><ExamExercise /></Surface>} />
         </Route>
         <Route path="*" element={<Surface sky><NotFound /></Surface>} />
       </Routes>

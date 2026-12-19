@@ -1,5 +1,5 @@
 // The Practice 2 project's fixtures, for its frames in places/practice2.js.
-// Made up, the fields the API sends. Later tasks add their answers here.
+// Made up, the fields the API sends.
 import { WORDS } from "./learning";
 import examSession from "./examSession.json";
 
@@ -87,10 +87,81 @@ function examExercises({ params }) {
   ];
 }
 
+// The reading session's answers (examSession.json), by exercise and
+// question: the right option and why. An exercise not here is writing or
+// speaking, queued for grading as the backend does (202, pending).
+const EXAM_ANSWERS = {
+  "301-0": {
+    correct_answer: "Elle va au marché de la place et achète du pain et des prunes",
+    explanation: "Le texte dit qu'elle traverse le pont pour aller au marché de la place.",
+  },
+  "301-1": {
+    correct_answer: "Parce que le ciel est gris depuis l'aube",
+    explanation: "Il porte un grand parapluie, car le ciel est gris depuis l'aube.",
+  },
+  "302-0": {
+    correct_answer: "Jeudi",
+    explanation: "Les livres peuvent être rendus jeudi sans retard.",
+  },
+};
+
+function examRespond({ body }) {
+  const known = EXAM_ANSWERS[`${body?.exercise_id}-${body?.question_index ?? 0}`];
+  if (!known) return { response_id: 9001, grading_status: "pending", poll_url: "/api/exam-prep/responses/9001/grading/" };
+  const is_correct = body?.answer === known.correct_answer;
+  return { is_correct, score: is_correct ? 1 : 0, max_score: 1, ai_feedback: "", question_index: body.question_index, ...known };
+}
+
+// A made-up grade for a writing or speaking answer: one criterion not
+// scored, two corrections, the corrected text, and the speaking notes.
+const EXAM_GRADING = {
+  response_id: 9001,
+  status: "done",
+  score: 14,
+  max_score: 20,
+  grading: {
+    score: 14,
+    max_score: 20,
+    grammar_score: 3,
+    vocabulary_score: 3,
+    coherence_score: 3,
+    task_score: 4,
+    spelling_score: 1,
+    fluency_score: null,
+    feedback_en: "A clear, friendly invitation that gives the day and the place. Watch the agreement of past participles.",
+    errors: [
+      { original: "je suis allé", corrected: "je suis allée", explanation: "The past participle agrees with Lucie." },
+      { original: "à le jardin", corrected: "au jardin", explanation: "À and le join into au." },
+    ],
+    corrected_text:
+      "Salut Malik,\n\nDimanche prochain, la fête du quartier aura lieu au jardin de la bibliothèque. Je suis allée voir le parc hier : il est prêt. Viens avec des chaises si tu peux !\n\nÀ dimanche,\nLucie",
+    pronunciation_notes: "The nasal vowels in jardin and pont are clear; the r is soft.",
+    grammar_notes: "Good use of the near future.",
+  },
+};
+
+// The end of a session: two of three right, an estimated B1, some XP.
+const EXAM_COMPLETE = {
+  id: 41,
+  section: "CE",
+  cefr_level: "B1",
+  mode: "practice",
+  score: 2,
+  max_score: 3,
+  percentage: 66.7,
+  cefr_estimate: "B1",
+  started_at: "2026-12-18T09:00:00Z",
+  completed_at: "2026-12-18T09:12:00Z",
+  xp_earned: 20,
+};
+
 export const practice2Routes = [
   { method: "get", path: "/content/vocabulary/random/", reply: randomWords },
   { method: "post", path: "/gamification/mini-game/score/", reply: () => ({ xp_earned: 12 }) },
   { method: "get", path: "/exam-prep/hub/", reply: () => EXAM_HUB },
   { method: "get", path: "/exam-prep/exercises/", reply: examExercises },
   { method: "post", path: "/exam-prep/sessions/start/", reply: () => examSession },
+  { method: "post", path: /^\/exam-prep\/sessions\/\d+\/respond\/$/, reply: examRespond },
+  { method: "get", path: /^\/exam-prep\/responses\/\d+\/grading\/$/, reply: () => EXAM_GRADING },
+  { method: "post", path: /^\/exam-prep\/sessions\/\d+\/complete\/$/, reply: () => EXAM_COMPLETE },
 ];

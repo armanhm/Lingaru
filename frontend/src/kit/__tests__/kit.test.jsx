@@ -134,6 +134,23 @@ describe("the UI kit", () => {
     expect(screen.getByRole("button", { name: "Start practice (3 exercises)" })).toBeInTheDocument();
   });
 
+  it("the exam fixtures answer a reading answer, a grade and the end of a session", async () => {
+    const right = await client.post("/exam-prep/sessions/41/respond/", {
+      exercise_id: 302,
+      question_index: 0,
+      answer: "Jeudi",
+    });
+    expect(right.data).toMatchObject({ is_correct: true, correct_answer: "Jeudi" });
+    const wrong = await client.post("/exam-prep/sessions/41/respond/", { exercise_id: 302, question_index: 0, answer: "Mardi" });
+    expect(wrong.data).toMatchObject({ is_correct: false, correct_answer: "Jeudi" });
+    const queued = await client.post("/exam-prep/sessions/43/respond/", { exercise_id: 501, question_index: 0, answer: "Salut" });
+    expect(queued.data).toMatchObject({ grading_status: "pending" });
+    const graded = await client.get(`/exam-prep/responses/${queued.data.response_id}/grading/`);
+    expect(graded.data).toMatchObject({ status: "done", grading: { score: 14, max_score: 20 } });
+    const end = await client.post("/exam-prep/sessions/41/complete/");
+    expect(end.data).toMatchObject({ cefr_estimate: "B1", xp_earned: 20 });
+  });
+
   it("the word scramble frame starts a round on the fixtures", async () => {
     render(<FrameApp route="/mini-games/word-scramble" initial={DEFAULT_STATE} />);
     const tiles = await screen.findByRole("group", { name: "Letters" }, { timeout: 4000 });

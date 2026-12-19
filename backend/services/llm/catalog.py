@@ -10,6 +10,9 @@ from django.conf import settings
 logger = logging.getLogger(__name__)
 
 JOBS = ("light", "writing", "chat", "vision", "tools")
+# Jobs that use only models with a real system prompt. The default lists
+# already keep Gemma out of writing; this keeps an override from adding it.
+SYSTEM_PROMPT_JOBS = ("writing",)
 
 
 @dataclass(frozen=True)
@@ -85,6 +88,9 @@ def enabled_models() -> dict[str, ModelSpec]:
             continue
         if overrides.get(spec.id):
             spec = replace(spec, model=overrides[spec.id])
+            if spec.provider == "gemini" and spec.model.startswith("gemma-"):
+                # Gemma on the Gemini API takes no system prompt and no image.
+                spec = replace(spec, system_prompt=False, vision=False)
         if not api_key(spec):
             _warn_once(f"nokey:{spec.id}", "AI pool: model %s dropped, no API key set", spec.id)
             continue
@@ -109,6 +115,14 @@ def job_models(job: str) -> list[ModelSpec]:
             _warn_once(
                 f"skip:{job}:{model_id!r}",
                 "AI pool: job %s skips unknown or disabled model %s",
+                job,
+                model_id,
+            )
+            continue
+        if job in SYSTEM_PROMPT_JOBS and not spec.system_prompt:
+            _warn_once(
+                f"nosystem:{job}:{model_id}",
+                "AI pool: job %s skips model %s, it takes no system prompt",
                 job,
                 model_id,
             )

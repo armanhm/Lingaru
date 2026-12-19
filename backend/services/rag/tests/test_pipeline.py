@@ -42,6 +42,22 @@ class TestProcessDocumentPipeline(TestCase):
         self.assertGreater(DocumentChunk.objects.filter(document=self.document).count(), 0)
 
     @patch("services.rag.pipeline.GeminiEmbedder")
+    def test_chunks_record_the_embedding_model(self, mock_embedder_cls):
+        """Vectors from two models cannot be compared: each chunk names its model (#85)."""
+        mock_embedder_cls.return_value.embed_batch.return_value = [[0.1] * 768]
+
+        with self.settings(GEMINI_EMBEDDING_MODEL="models/embedder-a"):
+            process_document(self.document.id)
+
+        self.assertEqual(mock_embedder_cls.call_args.kwargs["model"], "models/embedder-a")
+        models = set(
+            DocumentChunk.objects.filter(document=self.document).values_list(
+                "embedding_model", flat=True
+            )
+        )
+        self.assertEqual(models, {"models/embedder-a"})
+
+    @patch("services.rag.pipeline.GeminiEmbedder")
     def test_process_document_sets_page_count(self, mock_embedder_cls):
         """Processing sets the page count on the document."""
         mock_embedder = MagicMock()

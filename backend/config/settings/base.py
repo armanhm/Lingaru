@@ -165,10 +165,15 @@ TELEGRAM_BOT_TOKEN = config("TELEGRAM_BOT_TOKEN", default="")
 GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
 GEMINI_MODEL = config("GEMINI_MODEL", default="gemini-3.1-flash-lite")
 
-GEMINI_EMBEDDING_MODEL = config(
-    "GEMINI_EMBEDDING_MODEL",
-    default="models/text-embedding-004",
-)
+# RAG embeddings (services/rag/embedder.py). Google retired
+# models/text-embedding-004 on 2026-01-14. Chunks record their model:
+# changing it means re-embedding (docs/specs/documents-rag.md).
+GEMINI_EMBEDDING_MODEL = config("GEMINI_EMBEDDING_MODEL", default="models/gemini-embedding-2")
+# Vector size asked on every embed call (the model's own default is 3072).
+GEMINI_EMBEDDING_DIMENSIONS = config("GEMINI_EMBEDDING_DIMENSIONS", default=768, cast=int)
+# Text-to-speech (services/tts/gemini_provider.py). Still a preview name;
+# set GEMINI_TTS_MODEL to move to a stable model without a code change.
+GEMINI_TTS_MODEL = config("GEMINI_TTS_MODEL", default="gemini-2.5-flash-preview-tts")
 
 GROQ_API_KEY = config("GROQ_API_KEY", default="")
 GROQ_MODEL = config("GROQ_MODEL", default="openai/gpt-oss-120b")

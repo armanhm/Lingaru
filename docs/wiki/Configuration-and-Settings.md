@@ -35,7 +35,7 @@ flowchart LR
 |--------|---------|----|-------|--------|-------------------|
 | `base.py` | (imported by all) | PostgreSQL from `DB_*` | Redis (`REDIS_URL`) | Redis broker/backend | Everything shared |
 | `dev.py` | `docker-compose.dev.yml` | PostgreSQL | Redis | Real worker | `DEBUG=True`, `CORS_ALLOW_ALL_ORIGINS=True` |
-| `local.py` | Running without Docker (`export DJANGO_SETTINGS_MODULE=config.settings.local`) | SQLite `backend/db.sqlite3` | LocMem | `CELERY_TASK_ALWAYS_EAGER=True`, `CELERY_TASK_EAGER_PROPAGATES=True` (tasks run inline) | `DEBUG=True`, all CORS origins, JWT access 7 d / refresh 30 d |
+| `local.py` | Running without Docker (`export DJANGO_SETTINGS_MODULE=config.settings.local`) | SQLite `backend/db.sqlite3` | File cache in `backend/.cache/django`, shared by the web app and the bot (`LOCAL_CACHE`) | `CELERY_TASK_ALWAYS_EAGER=True`, `CELERY_TASK_EAGER_PROPAGATES=True` (tasks run inline) | `DEBUG=True`, all CORS origins, JWT access 7 d / refresh 30 d |
 | `prod.py` | `docker-compose.yml` (django, celery, celery-beat, bot) | PostgreSQL | Redis | Real worker | `DEBUG=False`, CSRF trusted origins, cookie flags, proxy headers, optional Sentry |
 | `test.py` | `pytest.ini`, CI | SQLite in-memory | LocMem | (base: Redis; tests mock `.delay`) | `DEBUG=True`, MD5 password hasher |
 
@@ -109,7 +109,11 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `TELEGRAM_BOT_TOKEN` | `base.py` -> `apps/bot/bot.py` | empty | Required for the `bot` service; `run_bot` exits with an error if empty. |
 | `GEMINI_API_KEY` | `base.py` | empty | Enables the Gemini models in the AI pool, embeddings. |
 | `GEMINI_MODEL` | `base.py` | `gemini-3.1-flash-lite` | Renames the API model name of the `gemini-3.1-flash-lite` pool model. |
-| `GEMINI_EMBEDDING_MODEL` | `base.py` | `models/text-embedding-004` | RAG embeddings. |
+| `GEMINI_EMBEDDING_MODEL` | `base.py` | `models/gemini-embedding-2` | RAG embeddings. Changing it leaves older chunks unsearchable until re-embedded. |
+| `GEMINI_EMBEDDING_DIMENSIONS` | `base.py` | `768` | Vector size asked on every embed call. |
+| `GEMINI_TTS_MODEL` | `base.py` | `gemini-2.5-flash-preview-tts` | Gemini text-to-speech model (a preview name). |
+| `LOCAL_CACHE` | `local.py` | `file` | Local cache: `file` (shared by the web app and the bot), `redis` (`REDIS_URL`, atomic) or `memory` (per process). |
+| `LOCAL_CACHE_DIR` | `local.py` | `backend/.cache/django` | Directory of the local file cache. The web app and the bot must share it (same checkout or same value). Clear it with `rm -r backend/.cache/django`, for example after fixing a refused API key: AI pool parks survive a restart. |
 | `GROQ_API_KEY` | `base.py` | empty | Enables `groq-gpt-oss-120b` in the AI pool, and Whisper STT. |
 | `GROQ_MODEL` | `base.py` | `openai/gpt-oss-120b` | Model name of `groq-gpt-oss-120b`. |
 | `OPENROUTER_API_KEY` | `base.py` | empty | Key for an OpenRouter entry in the AI pool. |

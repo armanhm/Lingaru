@@ -263,11 +263,12 @@ def adapt_news_for_learners(item: dict) -> Optional[dict]:
     try:
         return _parse_llm_json(response.content)
     except (json.JSONDecodeError, AttributeError) as exc:
+        # Model output stays out of the logs: its length and the error type only.
         logger.warning(
-            "LLM returned unparseable JSON for %s: %s\nRaw: %s",
+            "LLM returned unparseable JSON for %s: %s, reply of %d characters",
             item["source_id"],
-            exc,
-            (response.content or "")[:300],
+            type(exc).__name__,
+            len(response.content or ""),
         )
         return None
 

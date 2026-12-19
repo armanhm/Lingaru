@@ -29,7 +29,7 @@ from .errors import (
     QuotaExceeded,
     RequestRejected,
 )
-from .factory import build_provider
+from .factory import shared_provider
 from .tools import ToolSpec
 
 logger = logging.getLogger(__name__)
@@ -64,7 +64,7 @@ class AIPool:
         in_request: bool | None = None,
         clock: Callable[[], datetime] = timezone.now,
         monotonic: Callable[[], float] = time.monotonic,
-        provider_for: Callable[[ModelSpec], BaseProvider] = build_provider,
+        provider_for: Callable[[ModelSpec], BaseProvider] = shared_provider,
     ):
         if priority not in PRIORITIES:
             raise ValueError(f"Unknown AI priority: {priority!r}")
@@ -199,6 +199,9 @@ class AIPool:
             self._park(spec, FAILURE_PARK, "unreachable")
             return self._failed(spec, "error", started)
         except RequestRejected:  # this request was bad; the model is fine
+            # A 400 is about this request, not the model's room: give the
+            # reservation back. A 5xx below stays counted (it may have run).
+            quota.release(spec, tokens=tokens, now=reserved_at)
             return self._failed(spec, "error", started)
         except AccessDenied:  # key or model refused: no use before tomorrow
             quota.park(spec, until=next_day_start(spec, self._clock()), reason="refused")

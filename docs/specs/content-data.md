@@ -93,7 +93,8 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_topics_fr` | `Topic(name_fr, language)` | `fr` |
 | `seed_grammar_booster_fr` | `GrammarCategory.slug`, `GrammarTopic.slug` (unique per language) | `fr` |
 | `seed_discover_trivia_fr` | `TriviaTemplate(slug, language)` | `fr` |
-| `seed_dictionary_fr` | `DictionaryCache(kind="lookup", key=lemma)` | none (no column) |
+| `seed_dictionary_fr` | `DictionaryCache(kind="lookup", language, key=lemma)` | `fr` |
+| `seed_conjugations_fr` | `DictionaryCache(kind="conjugation", language, key=infinitive)` | `fr` |
 | `import_notes` | `Note(language, note_number)` | `en` |
 
 ## 4. API contract (command-line)
@@ -104,6 +105,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_grammar_booster_fr` | `--path`, `--force`, `--reset`, `--dry-run` | Upserts categories and topics. Existing topic slugs are skipped unless `--force`. |
 | `seed_discover_trivia_fr` | `--path`, `--force`, `--dry-run` | Upserts templates. Existing slugs are skipped unless `--force`. Not wrapped in a transaction. |
 | `seed_dictionary_fr` | `--path`, `--limit N`, `--dry-run`, `--retry-failed`, `--sleep S` | One LLM call per uncached lemma |
+| `seed_conjugations_fr` | `--path`, `--force`, `--dry-run` | Caches the conjugation tables of `data/conjugations_fr.json`. Cached keys are skipped unless `--force`. No LLM call. |
 | `import_notes` | `--path`, `--force` (no-op) | One transaction. Upserts notes and replaces their words. |
 | `seed_content` | none | FR starter content. No-op if any `Topic` exists. |
 | `seed_demo_data` | none | FR topics 3-8 and 12 Discover cards. Per-topic skip by `name_fr`. |
@@ -152,6 +154,6 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | D-4 | JSON loaders hard-code `language="fr"` and ignore `_meta.language`. There are no EN banks yet. |
 | D-5 | `seed_discover_trivia_fr` is not transactional. A mid-run failure leaves a partial load. |
 | D-6 | `seed_content` and `seed_content_en` use global "any topic exists" guards instead of per-topic keys. |
-| D-7 | `DictionaryCache` keys have no language. A future EN dictionary bank would collide with FR rows. |
+| D-7 | Resolved: `DictionaryCache` has a `language` column and `(kind, language, key)` is unique, so an EN bank would not collide with FR rows. |
 | D-8 | There are two `data/` path conventions and no `settings.DATA_DIR`. No CI job dry-runs the banks. |
-| D-9 | Content plan (`docs/superpowers/plans/2026-06-27-content-and-cache-plan.md`) status: Phase 1 is done; Phase 2 (conjugation pre-warm) is not started; Phase 3 is partial (trivia only, 100 of a planned ~200; no WOTD or culture bank); Phase 4 (`data/exam_prep_fr.json`) is not started; Phase 5 is not started. The plan header still says "Phase 1 starting next". |
+| D-9 | Content plan (`docs/superpowers/plans/2026-06-27-content-and-cache-plan.md`) status: Phase 1 is done; Phase 2 (conjugation pre-warm) is done (#129, `seed_conjugations_fr`); Phase 3 is partial (trivia only, 100 of a planned ~200; no WOTD or culture bank); Phase 4 (`data/exam_prep_fr.json`) is not started; Phase 5 is not started. The plan header still says "Phase 1 starting next". |

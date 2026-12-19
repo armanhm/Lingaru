@@ -286,7 +286,7 @@ Management commands (run with `docker compose exec django python manage.py <cmd>
 | grammar | `seed_grammar`, `seed_grammar_booster_fr` |
 | discover | `seed_discover_trivia_fr`, `seed_news`, `fetch_news`, `generate_feed` |
 | exam_prep | `seed_exam_exercises`, `seed_exam_all_levels` |
-| dictionary | `seed_dictionary_fr` |
+| dictionary | `seed_dictionary_fr`, `seed_conjugations_fr` |
 | agents | `seed_agents`, `seed_agents_en` |
 | gamification | `seed_badges` |
 | notes | `import_notes` |

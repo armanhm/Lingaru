@@ -8,7 +8,7 @@ import pytest
 from django.contrib.auth import get_user_model
 
 from apps.core.models import Attempt, DailySession, MapPoint, PracticeAnswer
-from apps.core.practice.marking import allowed_points, parse_mark
+from apps.core.practice.marking import allowed_points, parse_mark, usable
 from apps.core.practice.recording import record_mark
 from apps.core.practice.tasks import mark_practice_answer, queue_marking
 
@@ -133,7 +133,12 @@ def test_parse_mark_rejects_nan_inf_and_huge(literal):
     reply = json.dumps(_mark()).replace('"score": 13', f'"score": {literal}')
     assert literal in reply
     mark = parse_mark(reply, set())
-    assert mark["score"] is None
+    assert not usable(mark)
+    if literal.isdigit():
+        assert mark["score"] is None
+    else:
+        # NaN and Infinity are not JSON: the shared parser rejects the reply (#86).
+        assert mark is None
 
 
 def test_parse_mark_keeps_good_score():

@@ -35,3 +35,11 @@ def fetch_real_news_pipeline(max_total: int | None = 10):
     created, skipped = run_news_pipeline(max_total=max_total)
     logger.info("fetch_real_news_pipeline: %d created, %d skipped", created, skipped)
     return {"created": created, "skipped": skipped}
+
+
+@shared_task(name="discover.prune_old_cards")
+def prune_old_cards() -> int:
+    """Nightly retention prune (apps/discover/retention.py, issue #95)."""
+    from apps.discover.retention import prune_discover_cards
+
+    return prune_discover_cards()

@@ -293,6 +293,21 @@ AI_POOL_TIMEOUT_BACKGROUND = 60
 # above. os.environ.get would have ignored .env entries silently.
 LINGARU_MEMORY_ENABLED = config("LINGARU_MEMORY_ENABLED", default=False, cast=bool)
 
+# Retention (issue #95): days a row or file is kept; 0 turns that prune off.
+# Each runs nightly from the beat schedule below, or by hand with
+# `manage.py prune_retention [--dry-run]`.
+RETENTION_BATCH_SIZE = config("RETENTION_BATCH_SIZE", default=500, cast=int)
+# Discover cards, counted from the card's expiry.
+RETENTION_DISCOVER_CARD_DAYS = config("RETENTION_DISCOVER_CARD_DAYS", default=30, cast=int)
+# Memory extraction logs that are not the record of a saved note.
+RETENTION_MEMORY_LOG_DAYS = config("RETENTION_MEMORY_LOG_DAYS", default=30, cast=int)
+# Pronunciation recordings (the attempt and its score stay).
+RETENTION_PRONUNCIATION_AUDIO_DAYS = config(
+    "RETENTION_PRONUNCIATION_AUDIO_DAYS", default=30, cast=int
+)
+# TTS clips not played for this long.
+RETENTION_TTS_UNUSED_DAYS = config("RETENTION_TTS_UNUSED_DAYS", default=90, cast=int)
+
 # Celery Beat schedule
 from celery.schedules import crontab  # noqa: E402
 
@@ -309,6 +324,23 @@ CELERY_BEAT_SCHEDULE = {
     "aipool-delete-old-calls": {
         "task": "aipool.delete_old_calls",
         "schedule": crontab(hour=4, minute=30),
+    },
+    # Retention prunes (issue #95; policy in docs/wiki/Deployment-and-Operations.md).
+    "discover-prune-old-cards": {
+        "task": "discover.prune_old_cards",
+        "schedule": crontab(hour=4, minute=50),
+    },
+    "memory-prune-extraction-logs": {
+        "task": "memory.prune_extraction_logs",
+        "schedule": crontab(hour=4, minute=55),
+    },
+    "media-prune-pronunciation-audio": {
+        "task": "media.prune_pronunciation_audio",
+        "schedule": crontab(hour=5, minute=0),
+    },
+    "media-prune-tts-cache": {
+        "task": "media.prune_tts_cache",
+        "schedule": crontab(hour=5, minute=5),
     },
     "generate-daily-discover-feed": {
         "task": "discover.generate_daily_feed",

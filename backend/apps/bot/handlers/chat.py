@@ -2,7 +2,6 @@ import asyncio
 import io
 import logging
 
-from asgiref.sync import sync_to_async
 from telegram import Update
 from telegram.ext import (
     CommandHandler,
@@ -15,7 +14,7 @@ from telegram.ext import (
 from apps.assistant.models import Conversation, ImageQuery, Message
 from apps.bot.handlers.common import reply_long
 from apps.bot.handlers.start import get_or_create_telegram_user
-from apps.bot.threads import db_worker
+from apps.bot.threads import db_sync_to_async, db_worker
 from services.llm.factory import create_llm_router
 from services.llm.prompts import get_system_prompt
 from services.stt.groq_whisper import GroqWhisperProvider
@@ -120,12 +119,12 @@ async def _download_telegram_file(file_obj):
 async def chat_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     """Handle /chat, start an AI conversation."""
     tg_user = update.effective_user
-    user, _ = await sync_to_async(get_or_create_telegram_user)(
+    user, _ = await db_sync_to_async(get_or_create_telegram_user)(
         telegram_id=tg_user.id,
         first_name=tg_user.first_name or "",
     )
 
-    conversation = await sync_to_async(_create_conversation)(user)
+    conversation = await db_sync_to_async(_create_conversation)(user)
 
     context.user_data["conversation_id"] = conversation.id
     context.user_data["user_id"] = user.id
@@ -149,21 +148,21 @@ async def chat_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
         return ConversationHandler.END
 
     try:
-        conversation = await sync_to_async(_get_conversation)(conversation_id)
+        conversation = await db_sync_to_async(_get_conversation)(conversation_id)
     except Conversation.DoesNotExist:
         await update.message.reply_text("Chat session lost. Use /chat to start a new one.")
         return ConversationHandler.END
 
     # Save user message
-    await sync_to_async(_save_user_message)(conversation, user_text)
+    await db_sync_to_async(_save_user_message)(conversation, user_text)
 
     # Build message history
-    messages = await sync_to_async(_get_message_history)(conversation)
+    messages = await db_sync_to_async(_get_message_history)(conversation)
 
     # Resolve the Django user to get their target language
     from apps.users.models import User
 
-    user = await sync_to_async(User.objects.get)(pk=context.user_data.get("user_id"))
+    user = await db_sync_to_async(User.objects.get)(pk=context.user_data.get("user_id"))
 
     # Call LLM (blocking SDK call, keep it off the event loop)
     try:
@@ -185,7 +184,7 @@ async def chat_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
     prose, _blocks = extract_blocks(llm_response.content)
 
     # Save assistant message (persist the cleaned prose)
-    await sync_to_async(_save_assistant_message)(
+    await db_sync_to_async(_save_assistant_message)(
         conversation,
         prose,
         llm_response.provider,
@@ -205,7 +204,7 @@ async def chat_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         return ConversationHandler.END
 
     try:
-        conversation = await sync_to_async(_get_conversation)(conversation_id)
+        conversation = await db_sync_to_async(_get_conversation)(conversation_id)
     except Conversation.DoesNotExist:
         await update.message.reply_text("Chat session lost. Use /chat to start a new one.")
         return ConversationHandler.END
@@ -225,7 +224,7 @@ async def chat_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     # Resolve the Django user to get their target language
     from apps.users.models import User
 
-    user = await sync_to_async(User.objects.get)(pk=context.user_data.get("user_id"))
+    user = await db_sync_to_async(User.objects.get)(pk=context.user_data.get("user_id"))
 
     try:
         llm_response = await asyncio.to_thread(
@@ -241,7 +240,7 @@ async def chat_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         return CHATTING
 
     # Save records
-    await sync_to_async(_save_image_query)(
+    await db_sync_to_async(_save_image_query)(
         user,
         conversation,
         image_data,
@@ -250,8 +249,8 @@ async def chat_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     )
 
     content_label = f"[Image] {caption}" if caption else "[Image uploaded]"
-    await sync_to_async(_save_user_message)(conversation, content_label)
-    await sync_to_async(_save_assistant_message)(
+    await db_sync_to_async(_save_user_message)(conversation, content_label)
+    await db_sync_to_async(_save_assistant_message)(
         conversation,
         llm_response.content,
         llm_response.provider,
@@ -271,7 +270,7 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         return ConversationHandler.END
 
     try:
-        conversation = await sync_to_async(_get_conversation)(conversation_id)
+        conversation = await db_sync_to_async(_get_conversation)(conversation_id)
     except Conversation.DoesNotExist:
         await update.message.reply_text("Chat session lost. Use /chat to start a new one.")
         return ConversationHandler.END
@@ -284,7 +283,7 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     # Resolve the Django user: speech in and out uses their target language
     from apps.users.models import User
 
-    user = await sync_to_async(User.objects.filter(pk=context.user_data.get("user_id")).first)()
+    user = await db_sync_to_async(User.objects.filter(pk=context.user_data.get("user_id")).first)()
     if user is None:
         await update.message.reply_text("Chat session lost. Use /chat to start a new one.")
         return ConversationHandler.END
@@ -301,8 +300,8 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     await update.message.reply_text(f'I heard: "{user_text}"')
 
     # Save user message and build history
-    await sync_to_async(_save_user_message)(conversation, user_text)
-    messages = await sync_to_async(_get_message_history)(conversation)
+    await db_sync_to_async(_save_user_message)(conversation, user_text)
+    messages = await db_sync_to_async(_get_message_history)(conversation)
 
     # LLM: generate response
     try:
@@ -314,7 +313,7 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         await update.message.reply_text("Sorry, the AI assistant is temporarily unavailable.")
         return CHATTING
 
-    await sync_to_async(_save_assistant_message)(
+    await db_sync_to_async(_save_assistant_message)(
         conversation,
         llm_response.content,
         llm_response.provider,
@@ -323,7 +322,7 @@ async def chat_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
 
     # TTS: generate audio response
     try:
-        clip = await sync_to_async(get_or_create_audio)(
+        clip = await db_sync_to_async(get_or_create_audio)(
             text=llm_response.content,
             language=user.target_language,
         )

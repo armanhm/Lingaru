@@ -1,12 +1,12 @@
 import logging
 
-from asgiref.sync import sync_to_async
 from django.contrib.auth import get_user_model
 from django.db.models import Sum
 from telegram import Update
 from telegram.ext import ContextTypes
 
 from apps.bot.handlers.start import get_or_create_telegram_user
+from apps.bot.threads import db_sync_to_async
 from apps.gamification.models import UserBadge
 from apps.gamification.services import get_level, get_or_create_stats
 from apps.practice.models import QuizSession
@@ -48,12 +48,12 @@ def get_user_stats(user) -> dict:
 async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Handle the /stats command, show user gamification statistics."""
     tg_user = update.effective_user
-    user, _ = await sync_to_async(get_or_create_telegram_user)(
+    user, _ = await db_sync_to_async(get_or_create_telegram_user)(
         telegram_id=tg_user.id,
         first_name=tg_user.first_name or "",
     )
 
-    stats = await sync_to_async(get_user_stats)(user)
+    stats = await db_sync_to_async(get_user_stats)(user)
 
     accuracy = (
         round(stats["total_correct"] / stats["total_questions"] * 100)

@@ -17,7 +17,6 @@ should keep using /chat. /agents is for one-shot specialist queries
 import asyncio
 import logging
 
-from asgiref.sync import sync_to_async
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import (
     CallbackQueryHandler,
@@ -30,7 +29,7 @@ from telegram.ext import (
 
 from apps.agents.models import Agent
 from apps.bot.handlers.common import HTML, esc, reply_long
-from apps.bot.threads import db_worker
+from apps.bot.threads import db_sync_to_async, db_worker
 from services.llm.factory import create_llm_router
 
 logger = logging.getLogger(__name__)
@@ -49,7 +48,7 @@ def _get_agent_by_slug(slug: str) -> Agent | None:
 @db_worker
 def _run_agent_sync(agent: Agent, user_text: str) -> str:
     """Synchronous wrapper around the LLM call so we can dispatch with
-    `sync_to_async`. Returns the LLM's text reply (or a friendly error).
+    `db_sync_to_async`. Returns the LLM's text reply (or a friendly error).
 
     The web app renders structured blocks (audio, vocab cards, quizzes)
     that the agent prompt may include in a fenced ```blocks segment.
@@ -75,7 +74,7 @@ def _run_agent_sync(agent: Agent, user_text: str) -> str:
 
 async def agents_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """List all active agents with inline-keyboard run buttons."""
-    agents = await sync_to_async(_list_active_agents)()
+    agents = await db_sync_to_async(_list_active_agents)()
 
     if not agents:
         await update.message.reply_text(
@@ -110,7 +109,7 @@ async def agent_picked(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
     await query.answer()
 
     slug = query.data.split(":", 1)[1]
-    agent = await sync_to_async(_get_agent_by_slug)(slug)
+    agent = await db_sync_to_async(_get_agent_by_slug)(slug)
     if agent is None:
         await query.edit_message_text("That agent is no longer available.")
         return ConversationHandler.END
@@ -131,7 +130,7 @@ async def agent_run(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         await update.message.reply_text("No agent in flight. Try /agents again.")
         return ConversationHandler.END
 
-    agent = await sync_to_async(_get_agent_by_slug)(slug)
+    agent = await db_sync_to_async(_get_agent_by_slug)(slug)
     if agent is None:
         await update.message.reply_text("Agent went away. Try /agents again.")
         return ConversationHandler.END

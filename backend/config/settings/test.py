@@ -42,6 +42,8 @@ TELEGRAM_BOT_TOKEN = ""
 AI_POOL_MODELS = _AI_POOL_MODELS_DEFAULT
 AI_POOL_JOBS = _AI_POOL_JOBS_DEFAULT
 GEMINI_MODEL = "gemini-3.1-flash-lite"
+GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"
+GEMINI_EMBEDDING_MODEL = "models/text-embedding-004"
 GROQ_MODEL = "openai/gpt-oss-120b"
 LINGARU_MEMORY_ENABLED = False
 

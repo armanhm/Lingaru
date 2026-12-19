@@ -163,6 +163,9 @@ GEMINI_EMBEDDING_MODEL = config(
     "GEMINI_EMBEDDING_MODEL",
     default="models/text-embedding-004",
 )
+# Text-to-speech (services/tts/gemini_provider.py). Still a preview name;
+# set GEMINI_TTS_MODEL to move to a stable model without a code change.
+GEMINI_TTS_MODEL = config("GEMINI_TTS_MODEL", default="gemini-2.5-flash-preview-tts")
 
 GROQ_API_KEY = config("GROQ_API_KEY", default="")
 GROQ_MODEL = config("GROQ_MODEL", default="openai/gpt-oss-120b")

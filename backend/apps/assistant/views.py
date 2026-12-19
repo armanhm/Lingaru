@@ -21,12 +21,16 @@ from services.stt.groq_whisper import GroqWhisperProvider
 from services.tts.service import get_or_create_audio, speakable
 
 from .corrections import public_corrections, should_check
+from .history import build_history
 from .models import Conversation, Message
 from .serializers import (
     ChatRequestSerializer,
     ConversationDetailSerializer,
     ConversationListSerializer,
+    MessagePageQuerySerializer,
+    MessageSerializer,
 )
+from .summary import queue_summary_if_due
 from .system_prompt import compose_system_prompt
 from .tasks import queue_check
 
@@ -85,11 +89,8 @@ class ChatView(APIView):
         if corrections_pending:
             queue_check(user_msg)
 
-        # Build message history for the LLM
-        prior_messages = Message.objects.filter(
-            conversation=conversation,
-        ).order_by("created_at")
-        messages = [{"role": msg.role, "content": msg.content} for msg in prior_messages]
+        # The newest messages within the history budget, and the rolling summary (#79).
+        history = build_history(conversation)
 
         # The active agent, if any. Its persona replaces the mode prompt.
         agent = None
@@ -136,13 +137,14 @@ class ChatView(APIView):
             agent=agent,
             documents=documents,
             learner_context=learner_context,
+            summary=history.summary,
         )
 
         # Call LLM
         try:
             router = create_llm_router("chat", "live")
             llm_response = router.generate(
-                messages=messages,
+                messages=history.messages,
                 system_prompt=system_prompt,
             )
         except Exception as exc:
@@ -168,6 +170,9 @@ class ChatView(APIView):
             provider=llm_response.provider,
             tokens_used=llm_response.tokens_used,
         )
+        # Once the window is cut, or this reply fills it, the summary is refreshed in the
+        # background.
+        queue_summary_if_due(conversation, history, prose)
 
         # Memory layer (Phase B): post-turn extraction. Synchronous: one
         # more AI call inside this request. Never raises -- maybe_extract_note
@@ -380,22 +385,19 @@ class VoiceChatView(APIView):
             content=user_text,
         )
 
-        # Build message history
-        prior_messages = Message.objects.filter(
-            conversation=conversation,
-        ).order_by("created_at")
-        messages = [{"role": msg.role, "content": msg.content} for msg in prior_messages]
+        # The bounded history and the rolling summary, as in the text chat (#79).
+        history = build_history(conversation)
 
         # Same composer as the text chat, so spoken requests like "show me
         # the news" can invoke widgets too. Voice has no agent, documents or
         # learner context.
-        system_prompt = compose_system_prompt(request.user, mode=mode)
+        system_prompt = compose_system_prompt(request.user, mode=mode, summary=history.summary)
 
         # 2. LLM: generate response
         try:
             router = create_llm_router("chat", "live")
             llm_response = router.generate(
-                messages=messages,
+                messages=history.messages,
                 system_prompt=system_prompt,
             )
         except Exception as exc:
@@ -421,6 +423,7 @@ class VoiceChatView(APIView):
             provider=llm_response.provider,
             tokens_used=llm_response.tokens_used,
         )
+        queue_summary_if_due(conversation, history, prose)
 
         # 3. TTS: generate audio of the response
         try:
@@ -470,14 +473,38 @@ class ConversationListView(generics.ListAPIView):
         ).annotate(message_count=Count("messages"))
 
 
-class ConversationDetailView(generics.RetrieveAPIView):
-    serializer_class = ConversationDetailSerializer
-    permission_classes = (permissions.IsAuthenticated,)
+class ConversationDetailView(APIView):
+    """One conversation with a page of its messages (#79): the newest page by default, oldest
+    first within it; ``?before=<message id>`` gives the page before that message and
+    ``?limit=`` its size (MESSAGE_PAGE_SIZE, at most MESSAGE_PAGE_MAX). ``has_more`` says
+    whether older messages exist and ``next_before`` is the cursor for them."""
 
-    def get_queryset(self):
-        return Conversation.objects.filter(
-            user=self.request.user,
-        ).prefetch_related("messages")
+    permission_classes = (permissions.IsAuthenticated,)
+    MESSAGE_PAGE_SIZE = 50
+    MESSAGE_PAGE_MAX = 100
+
+    def get(self, request, pk):
+        conversation = get_object_or_404(Conversation, pk=pk, user=request.user)
+        query = MessagePageQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        before = query.validated_data.get("before")
+        limit = min(
+            query.validated_data.get("limit") or self.MESSAGE_PAGE_SIZE, self.MESSAGE_PAGE_MAX
+        )
+
+        rows = Message.objects.filter(conversation=conversation)
+        if before is not None:
+            rows = rows.filter(pk__lt=before)
+        page = list(rows.order_by("-pk")[: limit + 1])
+        has_more = len(page) > limit
+        page = page[:limit]
+        page.reverse()
+
+        body = ConversationDetailSerializer(conversation).data
+        body["messages"] = MessageSerializer(page, many=True).data
+        body["has_more"] = has_more
+        body["next_before"] = page[0].pk if has_more else None
+        return Response(body)
 
 
 class MessageCorrectionsView(APIView):

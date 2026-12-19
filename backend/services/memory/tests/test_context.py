@@ -116,3 +116,23 @@ def test_inactive_notes_excluded_for_all_categories():
     out = assemble_user_context(user)
     for cat in ("goal", "preference", "background", "weakness", "other"):
         assert f"inactive {cat}" not in out
+
+
+@pytest.mark.django_db
+def test_each_note_category_keeps_its_newest_notes_oldest_first():
+    """#79: a learner with many notes sends a bounded block, the newest notes of each kind."""
+    from services.memory.context import MAX_NOTES_PER_CATEGORY
+
+    user = User.objects.create_user(username="notesy", email="ns@x.com", password="x")
+    for i in range(MAX_NOTES_PER_CATEGORY + 5):
+        MemoryNote.objects.create(user=user, content=f"goal note {i:02d}", category="goal")
+        MemoryNote.objects.create(user=user, content=f"pref note {i:02d}", category="preference")
+
+    out = assemble_user_context(user)
+
+    for kind in ("goal", "pref"):
+        assert f"{kind} note 04" not in out
+        assert f"{kind} note 05" in out
+        last = MAX_NOTES_PER_CATEGORY + 4
+        assert f"{kind} note {last:02d}" in out
+        assert out.index(f"{kind} note 05") < out.index(f"{kind} note {last:02d}")

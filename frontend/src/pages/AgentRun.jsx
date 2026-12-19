@@ -223,7 +223,9 @@ export default function AgentRun() {
     // A message on its way belongs to the session being left.
     setSending(false);
     try {
-      const res = await getConversation(run.conversation_id);
+      // The newest 100 messages (the most a page holds): AgentRun has no
+      // "Show earlier messages" yet, and agent sessions are short.
+      const res = await getConversation(run.conversation_id, { limit: 100 });
       if (shown !== runRef.current) return;
       // A new run number for the session shown: nothing sent before it lands here.
       runRef.current += 1;

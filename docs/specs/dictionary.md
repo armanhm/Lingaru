@@ -32,7 +32,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-8 | `seed_dictionary_fr` reads `rank,lemma,part_of_speech` rows, lowercases lemmas, sorts by rank, skips lemmas already cached as `lookup`, and writes new rows with `source="seed"` and `cefr_level = cefr_from_rank(rank)`. |
 | FR-9 | `cefr_from_rank` maps 1-500 → A1, 501-1000 → A2, 1001-1700 → B1, 1701-2400 → B2, 2401-2800 → C1, 2801 and above → C2, and raises `ValueError` for ranks below 1. |
 | FR-10 | The reply is read with `services.llm.json_reply.json_reply_or_none` (the shared parser, #86): a JSON object as the whole reply, inside a code fence, or among prose. A list, a number or broken JSON gives `None`. The call asks the pool for native JSON mode (`json=True`). |
-| FR-11 | `seed_conjugations_fr` writes one `(conjugation, fr, infinitive)` row per verb of `data/conjugations_fr.json` with `source="seed"`, plus a row under the unaccented spelling when the infinitive has accents (`etre`, `ecrire`, `connaitre`). The result is the cached reply shape (`verb`, `auxiliary`, `past_participle`, `present_participle`, `tenses` keyed by the conjugator's tense names). No model call. A key already cached is skipped unless `--force`. |
+| FR-11 | `seed_conjugations_fr` writes one `(conjugation, fr, infinitive)` row per verb of `data/conjugations_fr.json` with `source="seed"`, plus a row under the unaccented spelling when the infinitive has accents (`etre`, `ecrire`, `connaitre`). The result is the cached reply shape (`verb`, `auxiliary`, `past_participle`, `present_participle`, `tenses` keyed by the conjugator's tense names). No model call. A key already cached is skipped unless `--force`, which makes it a seed row with `cefr_level` null. |
 
 ## 3. Data model
 
@@ -41,14 +41,14 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | Field | Type | Constraints |
 |---|---|---|
 | `kind` | Char(12) | choices `lookup`, `conjugation` |
+| `language` | Char(8) | choices of `LANGUAGE_CHOICES`; default `fr`; indexed |
 | `key` | Char(120) | indexed; normalised input |
 | `result` | JSON | the LLM payload (shapes below) |
 | `cefr_level` | Char(2) | null; choices A1..C2; indexed |
 | `source` | Char(16) | choices `seed`, `runtime`; default `runtime`; indexed |
 | `created_at` / `updated_at` | DateTime | auto |
 
-- `unique_together = (kind, key)`.
-- **No `language` discriminator** (see D-1).
+- `unique_together = (kind, language, key)`: the same key can exist once per language.
 
 `result` shapes (as requested by the prompts; not validated):
 
@@ -93,7 +93,7 @@ Both endpoints require JWT authentication (`IsAuthenticated`).
 | Command | Flags | Notes |
 |---|---|---|
 | `seed_dictionary_fr` | `--path`, `--limit N`, `--dry-run`, `--retry-failed`, `--sleep S` | About 3000 LLM calls on a full run. Failures are written (overwritten) to `data/dictionary_seed_failures.log`. |
-| `seed_conjugations_fr` | `--path`, `--force`, `--dry-run` | No model calls. The 36 verbs of the `seed_conjugations` drills, all eight tenses, accented; a test checks every drill form against these tables. One transaction. |
+| `seed_conjugations_fr` | `--path`, `--force`, `--dry-run` | No model calls. The 36 verbs of the `seed_conjugations` drills, all eight tenses, accented. A test checks every drill form against these tables with accents removed on both sides, so it checks spelling, not accents (the drills are mostly unaccented). `--force` replaces a cached row as a seed row with no CEFR level. One transaction; a key cached meanwhile by a lookup is kept. |
 | `scripts/build_dictionary_seed_fr.py` | n/a | Offline script that regenerates the CSV from the frequency list |
 
 There are no Celery tasks.
@@ -108,8 +108,8 @@ There are no Celery tasks.
 
 | # | Deviation |
 |---|---|
-| D-1 | There is no `language` on `DictionaryCache`, so EN and FR entries collide on the same `(kind, key)`. This breaks the project rule that content is language-scoped. Proposed: add `language` and make `(kind, language, key)` unique. |
-| D-2 | Content plan Phase 2 (pre-warm about 300 verbs into `kind=conjugation`) is not implemented. |
+| D-1 | Resolved (migration 0003): `DictionaryCache` has a `language` column and `(kind, language, key)` is unique. |
+| D-2 | Content plan Phase 2 is partly done (#129): `seed_conjugations_fr` pre-warms the 36 drill verbs, not the planned ~300. |
 | D-3 | Runtime rows inherit the requester's `target_level` as `cefr_level`, which is not a property of the word. |
 | D-4 | The `result` shape is not validated before caching. |
 | D-5 | Cache misses call the LLM synchronously inside the request. |

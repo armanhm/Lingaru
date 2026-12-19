@@ -50,7 +50,8 @@ flowchart LR
 3. DB cache: the clip whose `cache_key` is `clip_cache_key(clean, language, voice)`, the voice being Gemini's when `GEMINI_API_KEY` is set, else gTTS. A hit refreshes `last_used_at` at most once a day.
 4. On a miss, if `GEMINI_API_KEY` is set, try `GeminiTTSProvider`:
    - Model `GEMINI_TTS_MODEL` (default `gemini-3.8-flash-tts`), voice `Aoede`, `response_modalities=["AUDIO"]`. The client uses the `v1beta` API (TTS is not served on `v1`). A 400 "Unknown name" / "Cannot find field" or a 404 for the model is a configuration error: it starts the cooldown and logs one WARNING (error type and status only).
-   - The returned 16-bit PCM is wrapped in a WAV container, with the sample rate parsed from the MIME type (default 24000).
+   - The reply becomes one clean WAV (`services/tts/wav.py::gemini_audio_to_wav`). `gemini-3.8-flash-tts` returns a whole WAV file (RIFF header, `fmt`, `data`, then a C2PA provenance chunk of about 7.7 kB); older models returned raw 16-bit PCM with the rate in the MIME type (default 24000). The bytes decide which, not the MIME type. Only the samples of the `data` chunk are kept, with a 5 ms linear fade in and out (`FADE_MS`), so a clip neither starts nor ends with a click.
+   - Clips stored before that fix wrapped the model's WAV again as PCM: its header played as a click and the C2PA chunk as about 160 ms of noise after the word. `manage.py repair_tts_clips` counts them (dry run by default) and `--apply` rewrites each file in place with its samples only; rows, keys and URLs stay.
    - The client times out after 20 s (`TIMEOUT_MS` in `services/tts/gemini_provider.py`).
    - Any exception falls back to `GTTSProvider`. A provider-side failure (quota or rate limit (429, `RESOURCE_EXHAUSTED`), a 5xx, a timeout, a connection error, an API contract 400 or a 404 for the model; `is_provider_outage` in `services/tts/gemini_provider.py`) also starts a Gemini cooldown of `TTS_GEMINI_COOLDOWN_SECONDS` (3600). Any other error, such as a 4xx (a safety block, an invalid request) or a reply with no audio (`GeminiTTSNoAudio`), falls back for that request only: the cooldown is shared by every learner. During it the service skips Gemini entirely: the DB lookup takes both keys and serves the Gemini clip if there is one, else the gTTS clip; only a phrase with neither is made, with gTTS. A cache error means no cooldown (Gemini first, as before).
 5. With no Gemini key, use `GTTSProvider` (Google Translate TTS, `lang=language`, MP3) directly. Both providers write through a temporary file and a rename.
@@ -122,7 +123,8 @@ Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), langu
 ## Working on it
 
 - **Tests:**
-  - `services/tts/tests/`: service, gTTS provider.
+  - `services/tts/tests/`: service, gTTS and Gemini providers, WAV building (`test_wav.py`: header sizes, length, fades, a WAV reply with a C2PA chunk).
+  - `apps/media/tests/test_repair_tts_clips.py`: the repair command.
   - `services/stt/tests/`: Whisper provider, scoring.
   - `apps/media/tests/`: models, serializers, views.
 - `services/` tests are outside `pytest.ini`'s `testpaths`, so run `python -m pytest services/tts services/stt` explicitly.

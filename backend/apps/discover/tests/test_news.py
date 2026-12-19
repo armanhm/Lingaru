@@ -149,3 +149,10 @@ def test_seed_news_asks_rss_for_one_french_card_per_topic():
     topics = sorted(c.kwargs["topic"] for c in generate.call_args_list)
     assert topics == sorted(NEWS_TOPIC_SLUGS - {"misc"})
     assert {c.kwargs["language"] for c in generate.call_args_list} == {"fr"}
+
+
+def test_every_rss_source_topic_is_a_known_slug():
+    from apps.discover.models import NEWS_TOPIC_SLUGS
+    from apps.discover.sources import RSS_SOURCES
+
+    assert {s["topic"] for s in RSS_SOURCES} <= NEWS_TOPIC_SLUGS

@@ -52,7 +52,7 @@ sequenceDiagram
 
 1. Loads the session for the current user (404 otherwise). Completed sessions return `400`.
 2. Loads the question (404 if missing). A second answer to the same question returns `400`.
-3. Grades with `answers_match(user_answer, correct_answer)` (in `apps/practice/views.py`):
+3. Grades with `answers_match(user_answer, correct_answer, strictness=Strictness.LENIENT)` (the shared grader in `apps/core/grading.py`):
 
 | Rule | Example accepted |
 |------|------------------|
@@ -97,9 +97,8 @@ None specific. XP amounts are hard-coded in `apps/practice/views.py` (see [Gamif
 ## Working on it
 
 - **Tests:** `pytest apps/practice` (models, serializers, views, `test_answer_matching.py` for the matcher).
-- **Changing grading:** `answers_match` is pure; add cases to `apps/practice/tests/test_answer_matching.py` first.
+- **Changing grading:** `answers_match` in `apps/core/grading.py` is pure and shared with conjugation, exam, Telegram and Today checks; add cases to `apps/practice/tests/test_answer_matching.py` and `apps/core/tests/test_grading_callers.py` first.
 - **Changing XP:** amounts live in `QuizCompleteView`; keep the `ACTIVITY_LABELS` in `apps/gamification/serializers.py` in sync.
-- **Gotcha:** the serializer import in `views.py` sits below the matcher functions (ruff `E402` is ignored for `views.py`).
 
 ## Known gaps
 
@@ -108,6 +107,6 @@ None specific. XP amounts are hard-coded in `apps/practice/views.py` (see [Gamif
 - Completing the same session twice concurrently can award XP twice (no lock or conditional update).
 - Two concurrent answers to the same question can raise a database error instead of the `400` response.
 - Accent-insensitive and one-typo matching also apply to conjugation and gender questions, where the accent or letter is the point.
-- `answers_match` lives in `views.py`; conjugation drills in the progress app use a different, exact comparison.
+- The practice quiz grades leniently while conjugation drills, exam questions and the Telegram quiz grade exactly (`Strictness` in `apps/core/grading.py`).
 - Quiz completion and lesson completion are separate concepts and separate calls; the lesson-completion score is reported by the client.
 - `QuizStartView` runs three queries (`exists`, `count`, list) where one would do.

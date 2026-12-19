@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.attempts import safe_record_attempt
+from apps.core.grading import Strictness, answers_match
 from apps.core.skills import exam_skill
 from apps.gamification.services import award_xp, check_streak
 
@@ -193,7 +194,7 @@ class SessionRespondView(APIView):
 
             question = questions[question_index]
             correct_answer = question.get("correct_answer", "")
-            is_correct = user_answer.strip().lower() == correct_answer.strip().lower()
+            is_correct = answers_match(user_answer, correct_answer, strictness=Strictness.EXACT)
 
             response, _ = ExamResponse.objects.update_or_create(
                 session=session,

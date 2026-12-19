@@ -146,7 +146,7 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 - Conjugation lookup uses substring matching, so colliding inputs pick the wrong question (`voir` matches `avoir`, `pouvoir`, `devoir`, `savoir`, `recevoir`; `prendre` matches `comprendre`, `apprendre`; subject `tu` matches every `futur_simple` prompt).
 - Conjugation endpoints, lesson completion, topic progress and the mistake list are not filtered by `target_language`.
 - Lesson completion trusts the client-reported `score`/`total_questions` and does not validate their type or range.
-- Conjugation checks use exact comparison while quizzes use the forgiving `answers_match`.
+- Conjugation checks use `Strictness.EXACT` while quizzes use `Strictness.LENIENT` (`apps/core/grading.py`).
 - `ConjugationListView` re-parses every conjugation prompt on each request.
 - New users get no SRS cards unless `seed_flashcards` is run, they use the notes flow or they save words from an article or a lesson.
 - `seed_flashcards` creates cards for all vocabulary in all languages, one `get_or_create` at a time.

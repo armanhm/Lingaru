@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 
 from apps.content.models import Question
 from apps.core.attempts import new_ref, safe_record_attempt
+from apps.core.grading import Strictness, answers_match
 from apps.core.tagging import points_for_question, points_for_text, points_for_vocabulary
 from apps.gamification.services import award_xp, check_streak
 
@@ -284,7 +285,7 @@ class ConjugationCheckView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        is_correct = answer.lower() == question.correct_answer.strip().lower()
+        is_correct = answers_match(answer, question.correct_answer, strictness=Strictness.EXACT)
 
         source_ref = new_ref("conjugation")
         if not is_correct:

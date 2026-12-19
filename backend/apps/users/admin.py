@@ -27,10 +27,19 @@ class UserAdmin(BaseUserAdmin):
         "is_staff",
         "target_language",
         "target_level",
+        "mode",
         "telegram_id",
         "date_joined",
     )
-    list_filter = ("is_active", "is_staff", "target_language", "target_level")
+    list_filter = (
+        "is_active",
+        "is_staff",
+        "target_language",
+        "target_level",
+        "mode",
+        "proficiency_level",
+        "ui_language",
+    )
     # Pending approvals (is_active=False) come first, easy to spot.
     ordering = ("is_active", "-date_joined")
     list_per_page = 50
@@ -39,6 +48,18 @@ class UserAdmin(BaseUserAdmin):
     fieldsets = BaseUserAdmin.fieldsets + (
         (
             "Lingaru",
-            {"fields": ("telegram_id", "native_language", "target_level", "daily_goal_minutes")},
+            {
+                "fields": (
+                    "telegram_id",
+                    "target_language",
+                    "native_language",
+                    "ui_language",
+                    "target_level",
+                    "proficiency_level",
+                    "mode",
+                    "daily_goal_minutes",
+                    "preferences",
+                )
+            },
         ),
     )

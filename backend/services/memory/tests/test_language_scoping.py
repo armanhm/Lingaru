@@ -155,9 +155,19 @@ def test_context_lessons_reviews_mistakes_and_topics_read_only_the_learners_lang
     SRSCard.objects.create(user=user, word="one", language=learner, last_quality=4)
     SRSCard.objects.create(user=user, word="two", language=other, last_quality=4)
     SRSCard.objects.create(user=user, word="three", language=other, last_quality=4)
-    for question, kind in ((own_question, "gender"), (other_question, "spelling"), (None, "other")):
+    for question, kind, lang in (
+        (own_question, "gender", learner),
+        (other_question, "spelling", other),
+        (None, "other", learner),
+        (None, "preposition", other),
+    ):
         MistakeEntry.objects.create(
-            user=user, question=question, user_answer="b", correct_answer="a", mistake_type=kind
+            user=user,
+            question=question,
+            language=lang,
+            user_answer="b",
+            correct_answer="a",
+            mistake_type=kind,
         )
     for language, title, score in ((learner, "Own topic", 40.0), (other, "Other topic", 10.0)):
         topic = _grammar_topic(language, title)
@@ -167,5 +177,10 @@ def test_context_lessons_reviews_mistakes_and_topics_read_only_the_learners_lang
 
     assert "1 lesson completed" in out
     assert "1 SRS review" in out and "SRS reviews" not in out
-    assert "gender (1x)" in out and "other (1x)" in out and "spelling" not in out
+    assert (
+        "gender (1x)" in out
+        and "other (1x)" in out
+        and "spelling" not in out
+        and "preposition" not in out
+    )
     assert "Own topic" in out and "Other topic" not in out

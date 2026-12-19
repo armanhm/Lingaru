@@ -133,6 +133,9 @@ class MistakeEntry(models.Model):
         choices=MISTAKE_TYPE_CHOICES,
         default="other",
     )
+    # The language the mistake was made in: the question's, else the learner's target
+    # language at the time (a chat correction has no question).
+    language = models.CharField(max_length=8, choices=LANGUAGE_CHOICES, default="fr")
     created_at = models.DateTimeField(auto_now_add=True)
     reviewed = models.BooleanField(default=False)
 
@@ -140,8 +143,12 @@ class MistakeEntry(models.Model):
         db_table = "progress_mistakes"
         ordering = ["-created_at"]
         indexes = [
-            # The journal list and the weekly insights: one learner's newest first.
+            # The weekly insights and the chat memory: one learner's newest first.
             models.Index(fields=["user", "-created_at"], name="mistake_user_created_idx"),
+            # The journal list: one learner's newest first in the target language.
+            models.Index(
+                fields=["user", "language", "-created_at"], name="mistake_user_lang_created_idx"
+            ),
         ]
 
     def __str__(self):

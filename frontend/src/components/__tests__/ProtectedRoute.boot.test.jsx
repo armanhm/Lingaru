@@ -119,9 +119,13 @@ describe("the notice when the server could not be reached", () => {
     renderApp();
     await notice();
     client.get.mockResolvedValueOnce(me);
+    // The retry is a bare promise chain (no timer, no debounce), so act()
+    // drains it and the page is there when it returns. Asserting right away,
+    // instead of polling with findByText's 1 s budget, keeps a CPU stall on a
+    // loaded CI runner from failing the test.
     await act(async () => fireEvent(window, new Event("online")));
-    expect(await screen.findByText("private page")).toBeInTheDocument();
     expect(client.get).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("private page")).toBeInTheDocument();
   });
 
   it("stops listening for the device coming back online once unmounted", async () => {

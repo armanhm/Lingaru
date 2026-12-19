@@ -48,4 +48,6 @@ class GrammarSessionAdmin(admin.ModelAdmin):
 @admin.register(GrammarAnswer)
 class GrammarAnswerAdmin(admin.ModelAdmin):
     list_display = ("session", "drill_item", "is_correct", "answered_at")
+    # A session's name shows its learner, a drill item's its topic.
+    list_select_related = ("session__user", "drill_item__topic")
     raw_id_fields = ("session", "drill_item")

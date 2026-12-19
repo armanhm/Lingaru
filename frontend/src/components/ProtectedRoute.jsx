@@ -4,7 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { Button } from "./ui";
 
 export default function ProtectedRoute({ children }) {
-  const { user, loading, bootFailed, retryBoot } = useAuth();
+  const { user, loading, bootFailed, retrying, retryBoot, logout } = useAuth();
   const { t } = useTranslation();
   const location = useLocation();
 
@@ -17,14 +17,29 @@ export default function ProtectedRoute({ children }) {
   }
 
   // The server could not be reached while the session was being restored:
-  // the tokens are kept, so the learner can try again instead of signing in.
+  // the tokens are kept, so the learner can try again (AuthContext also
+  // tries again when the device comes back online) or sign in with another
+  // account. The notice stays mounted during a retry, so focus stays on
+  // Retry; the button is only marked busy, never disabled, for that reason.
   if (!user && bootFailed) {
     return (
       <div role="alert" className="mx-auto max-w-md py-16 text-center">
         <p className="m-0 mb-4 text-body text-fg">{t("auth.unreachable")}</p>
-        <Button variant="secondary" onClick={() => retryBoot()}>
-          {t("common.retry")}
-        </Button>
+        <div className="flex flex-col items-center gap-2">
+          <Button
+            variant="secondary"
+            aria-disabled={retrying ? "true" : undefined}
+            aria-busy={retrying ? "true" : undefined}
+            onClick={() => {
+              if (!retrying) retryBoot();
+            }}
+          >
+            {t("common.retry")}
+          </Button>
+          <Button variant="quiet" onClick={logout}>
+            {t("auth.otherAccount")}
+          </Button>
+        </div>
       </div>
     );
   }

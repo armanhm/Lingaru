@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import client from "../api/client";
 
 const AuthContext = createContext(null);
@@ -51,18 +51,23 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(() => Boolean(localStorage.getItem("access_token")));
   const [bootFailed, setBootFailed] = useState(false);
 
+  const [retrying, setRetrying] = useState(false);
+  const retryingRef = useRef(false);
+
   const loadMe = useCallback(
     () =>
       client
         .get("/users/me/")
         .then((res) => {
           setUser(res.data);
+          setBootFailed(false);
           detectTimezone(res.data, (timezone) => setUser((u) => (u ? { ...u, timezone } : u)));
         })
         .catch((err) => {
           if (isAuthFailure(err)) {
             localStorage.removeItem("access_token");
             localStorage.removeItem("refresh_token");
+            setBootFailed(false);
           } else {
             setBootFailed(true);
           }
@@ -75,11 +80,27 @@ export function AuthProvider({ children }) {
     if (localStorage.getItem("access_token")) loadMe();
   }, [loadMe]);
 
-  const retryBoot = () => {
-    setLoading(true);
-    setBootFailed(false);
-    return loadMe();
-  };
+  // Tries the boot call again after a failure. The notice stays on screen
+  // meanwhile (`retrying`), so focus is not lost; a second call while one is
+  // running is ignored.
+  const retryBoot = useCallback(() => {
+    if (retryingRef.current) return Promise.resolve();
+    retryingRef.current = true;
+    setRetrying(true);
+    return loadMe().finally(() => {
+      retryingRef.current = false;
+      setRetrying(false);
+    });
+  }, [loadMe]);
+
+  // While the server is out of reach, try again as soon as the device is
+  // back online.
+  useEffect(() => {
+    if (!bootFailed) return undefined;
+    const onOnline = () => retryBoot();
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [bootFailed, retryBoot]);
 
   const login = async (username, password) => {
     const response = await client.post("/users/login/", { username, password });
@@ -123,7 +144,7 @@ export function AuthProvider({ children }) {
     client.get("/users/me/").then((res) => setUser(res.data));
 
   return (
-    <AuthContext.Provider value={{ user, loading, bootFailed, retryBoot, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, bootFailed, retrying, retryBoot, login, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

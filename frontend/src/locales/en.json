@@ -761,6 +761,7 @@
     "pendingEmail": "We'll send confirmation to {{email}} once your access is enabled.",
     "pendingNote": "This is a private build. Sign-ups are reviewed by hand to keep the experience focused.",
     "unreachable": "Lingaru could not reach the server. Your session is still open.",
+    "otherAccount": "Sign in with another account",
     "backToSignIn": "Back to sign in",
     "logout": "Log out"
   },

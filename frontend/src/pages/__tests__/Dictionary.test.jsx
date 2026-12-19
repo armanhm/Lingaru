@@ -279,7 +279,7 @@ describe("Dictionary", () => {
               "que nous": "ayons",
               "que vous": "ayez",
               "qu'il/elle": "ait",
-              "qu'ils/elles": "aient",
+              "qu’ils/elles": "aient",
             },
           },
         },
@@ -297,7 +297,7 @@ describe("Dictionary", () => {
       "qu'il/elle",
       "que nous",
       "que vous",
-      "qu'ils/elles",
+      "qu’ils/elles",
     ]);
   });
 
@@ -314,7 +314,10 @@ describe("Dictionary", () => {
     expect(within(table).getByRole("button", { name: 'Listen to "parle"' })).toBeInTheDocument();
     // The person stays available to screen readers as the row header.
     expect(within(table).getAllByRole("rowheader").map((th) => th.textContent)).toEqual(["tu", "nous", "vous"]);
-    for (const th of within(table).getAllByRole("rowheader")) expect(th).toHaveClass("sr-only");
+    for (const th of within(table).getAllByRole("rowheader")) {
+      expect(th).not.toHaveClass("sr-only");
+      expect(th.firstElementChild).toHaveClass("sr-only");
+    }
   });
 
   it("offers common verbs as links in the conjugator", async () => {

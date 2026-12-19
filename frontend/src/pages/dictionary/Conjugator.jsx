@@ -25,12 +25,14 @@ export const TENSE_ORDER = [
 // (PostgreSQL jsonb keeps shorter keys first). The subjunctive's "que ..."
 // persons and the imperative's tu, nous, vous share the same ranks.
 const PERSON_RANK = {
-  je: 0, "j'": 0, "que je": 0, "que j'": 0,
+  // Both apostrophes: the straight one and the typographic one (’).
+  je: 0, "j'": 0, "j’": 0, "que je": 0, "que j'": 0, "que j’": 0,
   tu: 1, "que tu": 1,
-  "il/elle": 2, "il/elle/on": 2, "qu'il/elle": 2, "qu'il/elle/on": 2,
+  "il/elle": 2, "il/elle/on": 2,
+  "qu'il/elle": 2, "qu'il/elle/on": 2, "qu’il/elle": 2, "qu’il/elle/on": 2,
   nous: 3, "que nous": 3,
   vous: 4, "que vous": 4,
-  "ils/elles": 5, "qu'ils/elles": 5,
+  "ils/elles": 5, "qu'ils/elles": 5, "qu’ils/elles": 5,
 };
 
 // The persons of a tense in grammatical order; unknown keys last, in their order.
@@ -54,12 +56,14 @@ function TenseTable({ tense, forms }) {
         <tbody>
           {forms.map(([pronoun, form]) => (
             <tr key={pronoun} className="border-b border-line-soft">
+              {/* The th stays a real cell (WebKit keeps the row-header role);
+                  for the imperative only its text is hidden. */}
               <th
                 scope="row"
                 lang="fr"
-                className={imperative ? "sr-only" : "w-2/5 py-1 pr-3 text-body font-normal text-fg-2"}
+                className={imperative ? "w-0 p-0" : "w-2/5 py-1 pr-3 text-body font-normal text-fg-2"}
               >
-                {pronoun}
+                {imperative ? <span className="sr-only">{pronoun}</span> : pronoun}
               </th>
               <td className="py-1">
                 <span className="flex items-center justify-between gap-2">

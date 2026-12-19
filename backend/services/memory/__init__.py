@@ -5,8 +5,9 @@
     system prompt on every text-chat turn.
 
 - maybe_extract_note(user, user_message, assistant_response, message=None)
-    Write. Runs a cheap second LLM call after each chat turn; if it
-    detects "remember X" intent, saves a MemoryNote with
+    Write. When the message may ask to remember something (a keyword
+    pre-filter, intent.py), runs a cheap second LLM call after the chat
+    turn; if it detects "remember X" intent, saves a MemoryNote with
     source="assistant_detected".
 
 Both functions are no-ops when LINGARU_MEMORY_ENABLED is False. The

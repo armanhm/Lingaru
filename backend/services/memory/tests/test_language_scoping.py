@@ -142,8 +142,12 @@ def test_context_lessons_reviews_mistakes_and_topics_read_only_the_learners_lang
 ):
     """Lessons, SRS reviews, mistakes and weakest topics in the other language stay
     out of the learner context; a chat correction (no question) stays in."""
+    from django.utils import timezone
+
+    from apps.gamification.models import XPTransaction
     from apps.grammar.models import GrammarMastery
     from apps.progress.models import LessonCompletion, MistakeEntry, SRSCard
+    from apps.progress.services import SRS_REVIEW_ACTIVITY, srs_review_source_id
 
     user = _learner(learner)
     own_lesson, own_question = _topic_and_lesson(learner)
@@ -152,9 +156,14 @@ def test_context_lessons_reviews_mistakes_and_topics_read_only_the_learners_lang
     LessonCompletion.objects.create(user=user, lesson=own_lesson)
     LessonCompletion.objects.create(user=user, lesson=other_lesson)
     LessonCompletion.objects.create(user=user, lesson=_topic_and_lesson(other)[0])
-    SRSCard.objects.create(user=user, word="one", language=learner, last_quality=4)
-    SRSCard.objects.create(user=user, word="two", language=other, last_quality=4)
-    SRSCard.objects.create(user=user, word="three", language=other, last_quality=4)
+    for word, language in (("one", learner), ("two", other), ("three", other)):
+        card = SRSCard.objects.create(user=user, word=word, language=language, last_quality=4)
+        XPTransaction.objects.create(
+            user=user,
+            activity_type=SRS_REVIEW_ACTIVITY,
+            xp_amount=10,
+            source_id=srs_review_source_id(card.id, timezone.localdate()),
+        )
     for question, kind, lang in (
         (own_question, "gender", learner),
         (other_question, "spelling", other),

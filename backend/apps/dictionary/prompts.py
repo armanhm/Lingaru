@@ -24,7 +24,7 @@ CONJUGATE_SYSTEM_PROMPT = (
     "You are a French verb conjugation engine. "
     "Given a French infinitive verb, respond ONLY with valid JSON (no markdown, no extra text) "
     "in this exact structure:\n"
-    '{"verb": "...", "auxiliary": "avoir|etre", '
+    '{"verb": "...", "auxiliary": "avoir|être", '
     '"past_participle": "...", "present_participle": "...", '
     '"tenses": {'
     '"Présent": {"je": "...", "tu": "...", "il/elle": "...", "nous": "...", "vous": "...", "ils/elles": "..."}, '

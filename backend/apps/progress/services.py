@@ -1,7 +1,8 @@
 """Flashcard reviews (SM-2 from apps.core.sm2), saved words and mistake recording."""
 
+import re
 import unicodedata
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from django.db import IntegrityError, transaction
@@ -40,6 +41,46 @@ def get_due_cards(user, limit: int = 20):
         .filter(cards_in_language(user.target_language))
         .select_related("vocabulary")[:limit]
     )
+
+
+# A flashcard review earns its XP once per card per day; the award is the review log (#87).
+SRS_REVIEW_ACTIVITY = "srs_review"
+# Reads back the key srs_review_source_id writes: change both together.
+_SRS_REVIEW_SOURCE = re.compile(r"srs_card_(\d+)_\d{4}-\d{2}-\d{2}")
+
+
+def srs_review_source_id(card_id: int, day: date) -> str:
+    """The XP award's idempotency key for a review of a card on a day.
+
+    _SRS_REVIEW_SOURCE parses it back in srs_reviews_since: keep them in step.
+    """
+    return f"srs_card_{card_id}_{day.isoformat()}"
+
+
+def srs_reviews_since(user, language: str, since: datetime) -> int:
+    """Flashcard reviews done since `since` on cards in the language.
+
+    Read from the review XP awards, which record when each review was done
+    (one per card per day); a card's next_review_at only says when it is due.
+    """
+    from apps.gamification.models import XPTransaction
+
+    sources = XPTransaction.objects.filter(
+        user=user, activity_type=SRS_REVIEW_ACTIVITY, created_at__gte=since
+    ).values_list("source_id", flat=True)
+    card_ids = []
+    for source in sources:
+        match = _SRS_REVIEW_SOURCE.fullmatch(source or "")
+        if match:
+            card_ids.append(int(match[1]))
+    if not card_ids:
+        return 0
+    in_language = set(
+        SRSCard.objects.filter(user=user, pk__in=set(card_ids))
+        .filter(cards_in_language(language))
+        .values_list("pk", flat=True)
+    )
+    return sum(1 for card_id in card_ids if card_id in in_language)
 
 
 def review_card(card: SRSCard, quality: int) -> SRSCard:

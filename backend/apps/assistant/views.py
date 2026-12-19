@@ -175,7 +175,8 @@ class ChatView(APIView):
         queue_summary_if_due(conversation, history, prose)
 
         # Memory layer (Phase B): post-turn extraction. Synchronous: one
-        # more AI call inside this request. Never raises -- maybe_extract_note
+        # more AI call inside this request, made only when the message may
+        # ask to remember something (#87). Never raises -- maybe_extract_note
         # swallows exceptions and writes a MemoryExtractionLog row instead.
         memory_saved = None
         if is_memory_enabled():

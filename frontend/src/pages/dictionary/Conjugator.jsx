@@ -21,22 +21,56 @@ export const TENSE_ORDER = [
   "Plus-que-parfait",
 ];
 
+// Rank of each person in a table, whatever order the cache returns them in
+// (PostgreSQL jsonb keeps shorter keys first). The subjunctive's "que ..."
+// persons and the imperative's tu, nous, vous share the same ranks.
+const PERSON_RANK = {
+  // Both apostrophes: the straight one and the typographic one (’).
+  je: 0, "j'": 0, "j’": 0, "que je": 0, "que j'": 0, "que j’": 0,
+  tu: 1, "que tu": 1,
+  "il/elle": 2, "il/elle/on": 2,
+  "qu'il/elle": 2, "qu'il/elle/on": 2, "qu’il/elle": 2, "qu’il/elle/on": 2,
+  nous: 3, "que nous": 3,
+  vous: 4, "que vous": 4,
+  "ils/elles": 5, "qu'ils/elles": 5, "qu’ils/elles": 5,
+};
+
+// The persons of a tense in grammatical order; unknown keys last, in their order.
+function orderedForms(forms) {
+  const rank = (person) => PERSON_RANK[person.trim().toLowerCase()] ?? Infinity;
+  return Object.entries(forms || {})
+    .map((entry, index) => ({ entry, index, rank: rank(entry[0]) }))
+    .sort((a, b) => (a.rank === b.rank ? a.index - b.index : a.rank < b.rank ? -1 : 1))
+    .map(({ entry }) => entry);
+}
+
+const IMPERATIVE = "Impératif";
+
 function TenseTable({ tense, forms }) {
+  // The imperative has no subject pronoun: the form is shown and read alone,
+  // and the person stays as a row header for screen readers only.
+  const imperative = tense === IMPERATIVE;
   return (
     <div className="max-w-[70ch] overflow-x-auto">
       <table aria-label={tense} className="w-full border-collapse text-left">
         <tbody>
           {forms.map(([pronoun, form]) => (
             <tr key={pronoun} className="border-b border-line-soft">
-              <th scope="row" lang="fr" className="w-2/5 py-1 pr-3 text-body font-normal text-fg-2">
-                {pronoun}
+              {/* The th stays a real cell (WebKit keeps the row-header role);
+                  for the imperative only its text is hidden. */}
+              <th
+                scope="row"
+                lang="fr"
+                className={imperative ? "w-0 p-0" : "w-2/5 py-1 pr-3 text-body font-normal text-fg-2"}
+              >
+                {imperative ? <span className="sr-only">{pronoun}</span> : pronoun}
               </th>
               <td className="py-1">
                 <span className="flex items-center justify-between gap-2">
                   <span lang="fr" className="text-body font-semibold text-fg">
                     {form}
                   </span>
-                  <AudioPlayButton text={`${pronoun} ${form}`} />
+                  <AudioPlayButton text={imperative ? form : `${pronoun} ${form}`} />
                 </span>
               </td>
             </tr>
@@ -100,7 +134,7 @@ export function Conjugator({ result, titleRef }) {
               <SheetHeading level={2}>
                 <span lang="fr">{name}</span>
               </SheetHeading>
-              <TenseTable tense={name} forms={Object.entries(tenses[name])} />
+              <TenseTable tense={name} forms={orderedForms(tenses[name])} />
             </section>
           ))}
           <SheetGap />

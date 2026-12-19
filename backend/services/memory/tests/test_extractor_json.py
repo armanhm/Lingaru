@@ -13,7 +13,7 @@ def _extract(user, reply):
     router = mock.Mock()
     router.generate.return_value = LLMResponse(content=reply, provider="groq", tokens_used=1)
     with mock.patch("services.memory.extractor.create_llm_router", return_value=router) as factory:
-        note = maybe_extract_note(user=user, user_message="hi", assistant_response="ok")
+        note = maybe_extract_note(user=user, user_message="remember this", assistant_response="ok")
     return note, router, factory
 
 

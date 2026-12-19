@@ -1925,6 +1925,41 @@
       "la": "la, féminin",
       "le": "le, masculin",
       "keys": "Touches 1 et 2, ← et →, ou fais glisser la carte"
+    },
+    "matchPairs": {
+      "prompt": "Retrouve les paires",
+      "look": "Retiens où est chaque mot : {{seconds}}",
+      "start": "Les cartes sont retournées. Retrouve les paires.",
+      "cards": "Cartes",
+      "faceDown": "Carte {{place}}, face cachée",
+      "langFr": "FR",
+      "langEn": "EN",
+      "matched": "trouvée",
+      "pair": "Une paire : {{french}} et {{english}}.",
+      "miss": "Pas une paire : {{first}} et {{second}}.",
+      "moves_one": "{{count}} coup",
+      "moves_other": "{{count}} coups",
+      "time": "Temps {{time}}",
+      "summary": "{{pairs}} paires en {{moves}} coups, en {{time}}"
+    },
+    "listening": {
+      "prompt": "Écoute et écris le mot en français",
+      "listen": "Écouter",
+      "playing": "Lecture en cours",
+      "notPlayed": "Pas encore écouté",
+      "plays_one": "Écouté {{count}} fois",
+      "plays_other": "Écouté {{count}} fois",
+      "hint": "Indice, encore {{count}}",
+      "noHints": "Plus d'indice",
+      "hintLine_one": "<fr>{{pattern}}</fr> ({{count}} lettre)",
+      "hintLine_other": "<fr>{{pattern}}</fr> ({{count}} lettres)",
+      "fieldLabel": "Ce que tu as entendu",
+      "check": "Vérifier",
+      "next": "Mot suivant",
+      "meaning": "Ça veut dire {{english}}.",
+      "guess": "Tu as écrit <fr>{{guess}}</fr>",
+      "hintsUsed_one": "{{count}} indice utilisé",
+      "hintsUsed_other": "{{count}} indices utilisés"
     }
   },
   "chat": {
@@ -2026,7 +2061,8 @@
       "ask-agent-run": "Demander, la session d'un agent",
       "practice2-mini-games": "Mini-jeux, l'accueil",
       "practice2-word-scramble": "Mini-jeux, Mots mélangés",
-      "practice2-gender-snap": "Mini-jeux, Le ou la"
+      "practice2-gender-snap": "Mini-jeux, Le ou la",
+      "practice2-match-pairs": "Mini-jeux, Paires à retrouver"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

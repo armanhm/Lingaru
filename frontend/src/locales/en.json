@@ -1925,6 +1925,41 @@
       "la": "la, feminine",
       "le": "le, masculine",
       "keys": "Keys 1 and 2, ← and →, or swipe the card"
+    },
+    "matchPairs": {
+      "prompt": "Find the pairs",
+      "look": "Remember where each word is: {{seconds}}",
+      "start": "The cards are face down. Find the pairs.",
+      "cards": "Cards",
+      "faceDown": "Card {{place}}, face down",
+      "langFr": "FR",
+      "langEn": "EN",
+      "matched": "matched",
+      "pair": "A pair: {{french}} and {{english}}.",
+      "miss": "Not a pair: {{first}} and {{second}}.",
+      "moves_one": "{{count}} move",
+      "moves_other": "{{count}} moves",
+      "time": "Time {{time}}",
+      "summary": "{{pairs}} pairs in {{moves}} moves, in {{time}}"
+    },
+    "listening": {
+      "prompt": "Listen and type the French word",
+      "listen": "Listen",
+      "playing": "Playing",
+      "notPlayed": "Not heard yet",
+      "plays_one": "Heard {{count}} time",
+      "plays_other": "Heard {{count}} times",
+      "hint": "Hint, {{count}} left",
+      "noHints": "No hints left",
+      "hintLine_one": "<fr>{{pattern}}</fr> ({{count}} letter)",
+      "hintLine_other": "<fr>{{pattern}}</fr> ({{count}} letters)",
+      "fieldLabel": "What you heard",
+      "check": "Check",
+      "next": "Next word",
+      "meaning": "It means {{english}}.",
+      "guess": "You wrote <fr>{{guess}}</fr>",
+      "hintsUsed_one": "{{count}} hint used",
+      "hintsUsed_other": "{{count}} hints used"
     }
   },
   "chat": {
@@ -2026,7 +2061,8 @@
       "ask-agent-run": "Ask, an agent's run",
       "practice2-mini-games": "Mini games, the hub",
       "practice2-word-scramble": "Mini games, Word scramble",
-      "practice2-gender-snap": "Mini games, Gender snap"
+      "practice2-gender-snap": "Mini games, Gender snap",
+      "practice2-match-pairs": "Mini games, Match pairs"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

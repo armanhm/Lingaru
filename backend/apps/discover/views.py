@@ -11,13 +11,14 @@ from apps.core.models import DailySession
 from apps.core.sessions.builder import session_date
 from apps.gamification.services import award_xp
 
+from .cards import generate_daily_cards
 from .models import DiscoverCard, UserDiscoverHistory
+from .news import generate_news_card
 from .serializers import (
     DiscoverCardSerializer,
     NewsDetailSerializer,
     NewsListSerializer,
 )
-from .services import generate_daily_cards, generate_news_card
 
 
 class FeedPagination(PageNumberPagination):

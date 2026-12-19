@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 @shared_task(name="discover.generate_daily_feed")
 def generate_daily_feed():
     """Generate the daily Discover feed (word + grammar + trivia cards)."""
-    from apps.discover.services import generate_daily_cards
+    from apps.discover.cards import generate_daily_cards
 
     cards = generate_daily_cards()
     logger.info("generate_daily_feed: %d cards.", len(cards))

@@ -5,7 +5,7 @@ from unittest import mock
 import pytest
 from django.contrib.auth import get_user_model
 
-from apps.discover.services import generate_daily_cards
+from apps.discover.cards import generate_daily_cards
 
 User = get_user_model()
 
@@ -18,9 +18,9 @@ def test_generate_daily_cards_invokes_helpers_for_each_active_language():
     User.objects.create_user(username="en_u", email="en@x.com", password="x", target_language="en")
 
     with (
-        mock.patch("apps.discover.services.generate_word_card") as fake_word,
-        mock.patch("apps.discover.services.generate_grammar_card") as fake_grammar,
-        mock.patch("apps.discover.services.generate_trivia_card") as fake_trivia,
+        mock.patch("apps.discover.cards.generate_word_card") as fake_word,
+        mock.patch("apps.discover.cards.generate_grammar_card") as fake_grammar,
+        mock.patch("apps.discover.cards.generate_trivia_card") as fake_trivia,
     ):
         fake_word.return_value = None
         fake_grammar.return_value = None
@@ -52,10 +52,10 @@ def test_generate_daily_cards_with_only_fr_users_calls_fr_only():
         username="fr_only", email="fr_only@x.com", password="x", target_language="fr"
     )
 
-    with mock.patch("apps.discover.services.generate_word_card") as fake_word:
+    with mock.patch("apps.discover.cards.generate_word_card") as fake_word:
         fake_word.return_value = None
-        with mock.patch("apps.discover.services.generate_grammar_card", return_value=None):
-            with mock.patch("apps.discover.services.generate_trivia_card", return_value=None):
+        with mock.patch("apps.discover.cards.generate_grammar_card", return_value=None):
+            with mock.patch("apps.discover.cards.generate_trivia_card", return_value=None):
                 generate_daily_cards()
 
     word_langs = sorted(

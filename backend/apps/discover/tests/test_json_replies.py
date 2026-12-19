@@ -5,8 +5,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from apps.discover.news import generate_news_card
 from apps.discover.news_fetcher import adapt_news_for_learners
-from apps.discover.services import generate_news_card
 
 ITEM = {
     "source_name": "Source",
@@ -21,7 +21,7 @@ ARTICLE = {"title": "Un titre du modele", "summary": "S", "topic": "culture", "a
 def _synthetic(reply):
     with (
         patch("apps.discover.news_fetcher.fetch_one_fresh_card", return_value=None),
-        patch("apps.discover.services.create_llm_router") as factory,
+        patch("apps.discover.news.create_llm_router") as factory,
     ):
         factory.return_value.generate.return_value = MagicMock(content=reply)
         card = generate_news_card()

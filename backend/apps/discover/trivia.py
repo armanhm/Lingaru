@@ -1,6 +1,6 @@
 """Trivia card picker, post-Phase-3.
 
-Replaces the LLM-generated trivia path in services.generate_trivia_card.
+Replaces the LLM-generated trivia path in cards.generate_trivia_card.
 Picks a random TriviaTemplate the user hasn't seen yet (or any random
 template if every one has been seen), materializes it as a DiscoverCard,
 and records the view in UserTriviaSeen.

@@ -11,7 +11,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from apps.discover.models import DiscoverCard
-from apps.discover.services import generate_news_card
+from apps.discover.news import generate_news_card
 
 # Match the FR side's topic taxonomy. Slugs are language-shared; only
 # the article CONTENT is language-specific.

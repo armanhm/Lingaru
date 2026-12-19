@@ -2,7 +2,7 @@
 
 from django.core.management.base import BaseCommand
 
-from apps.discover.services import VALID_NEWS_TOPICS, generate_news_card
+from apps.discover.news import VALID_NEWS_TOPICS, generate_news_card
 
 
 class Command(BaseCommand):

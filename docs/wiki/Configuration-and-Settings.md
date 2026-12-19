@@ -112,7 +112,7 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `GEMINI_EMBEDDING_MODEL` | `base.py` | `models/gemini-embedding-2` | RAG embeddings. Changing it leaves older chunks unsearchable until re-embedded. |
 | `GEMINI_EMBEDDING_DIMENSIONS` | `base.py` | `768` | Vector size asked on every embed call. |
 | `GEMINI_TTS_MODEL` | `base.py` | `gemini-2.5-flash-preview-tts` | Gemini text-to-speech model (a preview name). |
-| `TTS_MAX_CHARS` | `base.py` | `1000` | Longest text (without markdown) one TTS clip reads. `POST /api/media/tts/` answers 400 above it; voice chat speaks the sentences that fit. See [Audio, TTS and STT](Audio-TTS-STT.md). |
+| `TTS_MAX_CHARS` | `base.py` | `1000` | Longest text (without markdown) one TTS clip reads. `POST /api/media/tts/` answers 400 above it; voice chat speaks the sentences that fit. The frontend splits long text into 1000-character requests (`frontend/src/lib/splitForTts.js`), so keep it at 1000 or more. See [Audio, TTS and STT](Audio-TTS-STT.md). |
 | `RETENTION_BATCH_SIZE` | `base.py` | `500` | Rows per batch in the retention prunes. |
 | `RETENTION_DISCOVER_CARD_DAYS` | `base.py` | `30` | Days after its expiry a Discover card is deleted. `0` turns the prune off (same for every `RETENTION_*_DAYS`). See [Retention](Deployment-and-Operations.md#retention). |
 | `RETENTION_MEMORY_LOG_DAYS` | `base.py` | `30` | Days a memory extraction log is kept, unless it records a note that still exists. |

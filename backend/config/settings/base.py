@@ -176,6 +176,8 @@ GEMINI_EMBEDDING_DIMENSIONS = config("GEMINI_EMBEDDING_DIMENSIONS", default=768,
 GEMINI_TTS_MODEL = config("GEMINI_TTS_MODEL", default="gemini-2.5-flash-preview-tts")
 # Longest text, without markdown, one TTS clip reads. /api/media/tts/ answers
 # 400 above it; voice chat speaks the first sentences that fit (issue #89).
+# The frontend splits long text into 1000-character requests
+# (frontend/src/lib/splitForTts.js): keep this at 1000 or more.
 TTS_MAX_CHARS = config("TTS_MAX_CHARS", default=1000, cast=int)
 
 GROQ_API_KEY = config("GROQ_API_KEY", default="")

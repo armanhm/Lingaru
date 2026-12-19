@@ -7,7 +7,6 @@ import SkyBackdrop from "./components/sky/SkyBackdrop";
 import { ModeProvider } from "./contexts/ModeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import Layout from "./components/Layout";
-import ColumnPage from "./components/ColumnPage";
 import Surface from "./components/shell/Surface";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ModeLanding from "./components/ModeLanding";
@@ -166,11 +165,8 @@ export default function App({ sky = null }) {
           <Route path="mini-games/speed-round" element={<Surface sky focus><SpeedRound /></Surface>} />
           <Route path="mini-games/match-pairs" element={<Surface sky focus><MatchPairs /></Surface>} />
           <Route path="mini-games/listening-challenge" element={<Surface sky focus><ListeningChallenge /></Surface>} />
-          {/* The rest keep the padded column inside the sheet: one plain
-             Surface for the group. */}
-          <Route element={<Surface><ColumnPage /></Surface>}>
-            <Route path="exam-prep/:section/:sessionId" element={<ExamExercise />} />
-          </Route>
+          {/* Practice 2's exam exercise, one step at a time. */}
+          <Route path="exam-prep/:section/:sessionId" element={<Surface sky focus><ExamExercise /></Surface>} />
         </Route>
         <Route path="*" element={<Surface sky><NotFound /></Surface>} />
       </Routes>

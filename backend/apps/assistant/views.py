@@ -361,11 +361,12 @@ class VoiceChatView(APIView):
         audio_file = serializer.validated_data["audio"]
         conversation_id = serializer.validated_data.get("conversation_id")
         mode = serializer.validated_data.get("mode", "conversation")
+        language = request.user.target_language
 
         # 1. STT: transcribe user audio
         try:
             stt = GroqWhisperProvider()
-            stt_result = stt.transcribe(audio_file=audio_file, language="fr")
+            stt_result = stt.transcribe(audio_file=audio_file, language=language)
         except Exception as exc:
             logger.error("STT failed in voice chat: %s", exc)
             return Response(
@@ -449,7 +450,7 @@ class VoiceChatView(APIView):
 
         # 3. TTS: generate audio of the response
         try:
-            clip = get_or_create_audio(text=prose, language="fr")
+            clip = get_or_create_audio(text=prose, language=language)
             audio_url = request.build_absolute_uri(clip.audio_file.url)
         except Exception as exc:
             logger.warning("TTS failed in voice chat: %s", exc)

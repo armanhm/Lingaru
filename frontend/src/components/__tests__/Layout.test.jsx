@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -287,5 +287,159 @@ describe("Layout shell", () => {
     renderAt("/today");
     await user.click(screen.getByRole("link", { name: en.layout.skipToContent }));
     expect(screen.getByRole("main")).toHaveFocus();
+  });
+});
+
+// The learner's place for the menu (Settings): a screen at or above the lg
+// breakpoint (`wide`) shows it, a narrower one keeps the bar at the bottom.
+function onScreen(wide) {
+  window.matchMedia = vi.fn((query) => ({
+    matches: query === "(min-width: 64rem)" ? wide : false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+}
+
+function renderFocusAt(path = "/practice/srs") {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route
+            path="*"
+            element={
+              <Surface sky focus>
+                <p>page body</p>
+              </Surface>
+            }
+          />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+// The body of the first rule for `selector` in index.css.
+const ruleFor = (selector) => {
+  const at = css.indexOf(`${selector} {`);
+  return at === -1 ? null : css.slice(at, css.indexOf("}", at));
+};
+
+describe("Layout: where the menu sits", () => {
+  const root = document.documentElement;
+  const nav = () => screen.queryByRole("navigation", { name: en.layout.mainNav });
+
+  afterEach(() => {
+    delete authValue.user.preferences;
+    delete window.matchMedia;
+  });
+
+  it("is at the bottom by default, with no attribute on the root", () => {
+    onScreen(true);
+    renderAt("/today");
+    expect(nav()).toHaveAttribute("data-position", "bottom");
+    expect(root).not.toHaveAttribute("data-menu");
+    expect(document.querySelector("[data-scroll-fade]")).not.toBeNull();
+  });
+
+  it("at the top on a wide screen: the bar in the header row, no bottom fade", () => {
+    onScreen(true);
+    authValue.user.preferences = { menu_position: "top" };
+    renderAt("/today");
+    expect(root).toHaveAttribute("data-menu", "top");
+    expect(nav()).toHaveAttribute("data-position", "top");
+    expect(document.querySelector("header")).not.toBeNull();
+    expect(document.querySelector("[data-scroll-fade]")).toBeNull();
+    // The page still starts with the header's room, which the attribute grows.
+    expect(screen.getByRole("main").firstElementChild).toHaveClass("pt-(--header-clearance)", "pb-(--menu-clearance)");
+  });
+
+  it("on the left on a wide screen: the rail, the page kept clear of it", () => {
+    onScreen(true);
+    authValue.user.preferences = { menu_position: "left" };
+    renderAt("/settings");
+    expect(root).toHaveAttribute("data-menu", "left");
+    expect(nav()).toHaveAttribute("data-position", "left");
+    expect(screen.getByRole("main")).toHaveClass("pl-(--menu-clearance-left)");
+    expect(document.querySelector("[data-scroll-fade]")).toBeNull();
+  });
+
+  it("below the breakpoint the bar stays at the bottom whatever is saved", () => {
+    onScreen(false);
+    for (const place of ["top", "left"]) {
+      authValue.user.preferences = { menu_position: place };
+      const { unmount } = renderAt("/today");
+      expect(root, place).not.toHaveAttribute("data-menu");
+      expect(nav()).toHaveAttribute("data-position", "bottom");
+      expect(document.querySelector("[data-scroll-fade]")).not.toBeNull();
+      unmount();
+    }
+  });
+
+  // The order Tab follows: the skip link, then the shell and the page in the
+  // order they are seen.
+  const tabOrder = () => {
+    const named = (el) => {
+      if (el.matches?.('a[href="#main-content"]')) return "skip";
+      if (el.closest("nav[data-position]")) return "menu";
+      if (el.getAttribute("aria-label") === en.shell.searchDictionary || el.textContent === en.shell.searchDictionary) return "search";
+      if (el.textContent === "Lingaru") return "wordmark";
+      if (el.tagName === "MAIN") return "page";
+      return null;
+    };
+    const order = [];
+    for (const el of document.body.querySelectorAll("a[href], button, main")) {
+      const name = named(el);
+      if (name && order.at(-1) !== name) order.push(name);
+    }
+    return order;
+  };
+
+  it("Tab follows what is seen: the menu after the page at the bottom, in the header row at the top, before the page on the left", () => {
+    onScreen(true);
+    const cases = {
+      bottom: ["skip", "wordmark", "search", "page", "menu"],
+      top: ["skip", "wordmark", "menu", "search", "page"],
+      left: ["skip", "wordmark", "search", "menu", "page"],
+    };
+    for (const [place, expected] of Object.entries(cases)) {
+      authValue.user.preferences = { menu_position: place };
+      const { unmount } = renderAt("/today");
+      expect(tabOrder(), place).toEqual(expected);
+      unmount();
+    }
+  });
+
+  it("a page in focus puts the menu aside in every position", () => {
+    onScreen(true);
+    for (const place of ["bottom", "top", "left"]) {
+      authValue.user.preferences = { menu_position: place };
+      const { unmount } = renderFocusAt();
+      expect(nav(), place).toBeNull();
+      expect(document.querySelector("header")).toBeNull();
+      expect(document.querySelectorAll("[data-scroll-fade], [data-scroll-fade-top]")).toHaveLength(0);
+      expect(root).toHaveAttribute("data-chrome", "focus");
+      unmount();
+    }
+  });
+
+  it("the rooms follow the attribute in index.css, and focus wins over every position", () => {
+    const base = ruleFor(":root");
+    expect(css).toMatch(/:root\s*\{[^}]*--menu-clearance-left:\s*0px;/);
+    expect(base).not.toBeNull();
+    const top = ruleFor(':root[data-menu="top"]');
+    const left = ruleFor(':root[data-menu="left"]');
+    const focus = ruleFor(':root[data-chrome="focus"]');
+    expect(top).toMatch(/--menu-clearance:\s*env\(safe-area-inset-bottom\);/);
+    expect(top).toMatch(/--header-clearance:\s*4\.25rem;/);
+    expect(left).toMatch(/--menu-clearance:\s*env\(safe-area-inset-bottom\);/);
+    expect(left).toMatch(/--menu-clearance-left:\s*8\.25rem;/);
+    expect(focus).toMatch(/--menu-clearance:\s*env\(safe-area-inset-bottom\);/);
+    expect(focus).toMatch(/--menu-clearance-left:\s*0px;/);
+    // Same weight of selector, so the later rule wins: focus comes last.
+    const at = (sel) => css.indexOf(`${sel} {`);
+    expect(at(':root[data-chrome="focus"]')).toBeGreaterThan(at(':root[data-menu="top"]'));
+    expect(at(':root[data-chrome="focus"]')).toBeGreaterThan(at(':root[data-menu="left"]'));
   });
 });

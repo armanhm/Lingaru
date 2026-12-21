@@ -604,6 +604,17 @@
       "night": "Toujours la nuit",
       "addCity": "Ajoute ta ville pour que le ciel suive ta météo."
     },
+    "menu": {
+      "title": "Menu",
+      "position": {
+        "label": "Position du menu",
+        "hint": "Sur téléphone, le menu reste en bas.",
+        "bottom": "En bas",
+        "top": "En haut",
+        "left": "À gauche",
+        "errorToast": "Impossible d'enregistrer la position du menu."
+      }
+    },
     "appearance": {
       "description": "Thème et préférences visuelles",
       "theme": "Thème",

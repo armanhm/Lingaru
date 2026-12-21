@@ -77,10 +77,14 @@ export function readFrameParams(search) {
   const route = params.get("frame");
   if (!route || !route.startsWith("/")) return null;
   const api = params.get("api");
+  const menu = params.get("menu");
   return {
     route,
     learner: params.get("learner") === "en" ? "en" : "fr",
     api: api === "wait" || api === "fail" ? api : null,
+    // Where the frame's learner keeps the glass menu (top or left; else the
+    // bottom). It shows from the lg breakpoint, as in the app.
+    menu: menu === "top" || menu === "left" ? menu : null,
     state: cleanState(Object.fromEntries(params)),
   };
 }

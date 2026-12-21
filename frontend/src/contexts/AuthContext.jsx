@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import client from "../api/client";
+import { clearMenuAttribute } from "../lib/menuPosition";
 
 const AuthContext = createContext(null);
 
@@ -88,6 +89,9 @@ export function AuthProvider({ children }) {
           return "ok";
         })
         .catch((err) => {
+          // The first-paint script may have set the menu's place from the
+          // device's copy; with no session, the page has no menu.
+          clearMenuAttribute();
           if (isAuthFailure(err)) {
             localStorage.removeItem("access_token");
             localStorage.removeItem("refresh_token");
@@ -160,6 +164,7 @@ export function AuthProvider({ children }) {
   // and grammar session payloads, the resume link), so all of it goes.
   // Device preferences in localStorage (theme, sky) stay.
   const logout = () => {
+    clearMenuAttribute();
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     try {

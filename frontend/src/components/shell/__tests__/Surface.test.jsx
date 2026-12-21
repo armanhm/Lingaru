@@ -142,7 +142,9 @@ describe("Surface: a page declares where it sits", () => {
     // The rule the attribute turns on, beside the one definition on :root.
     const rule = css.match(/:root\[data-chrome="focus"\]\s*\{([^}]*)\}/);
     expect(rule).not.toBeNull();
-    expect(rule[1].trim()).toBe("--menu-clearance: env(safe-area-inset-bottom);");
+    expect(rule[1]).toMatch(/--menu-clearance:\s*env\(safe-area-inset-bottom\);/);
+    // Nor the rail's room on the left, when the learner put the menu there.
+    expect(rule[1]).toMatch(/--menu-clearance-left:\s*0px;/);
     // The page still ends with the (now smaller) clearance.
     expect(main().firstElementChild).toHaveClass("pb-(--menu-clearance)");
     unmount();

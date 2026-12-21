@@ -14,11 +14,30 @@ const BUTTON =
  * The exam's own plain layer: a fixed, full-viewport frame that covers the sky
  * and the app menu (z-45: over the menu at z-40, under the confirm at z-50). The content region is a labelled section, not a second main, because
  * Layout already has one. `section` is the TCF section code (CO, CE).
+ * The quit confirmation opens from its button; a page that must also open it
+ * itself (the browser's Back) controls it with `confirmOpen` and
+ * `onConfirmOpenChange`.
  */
-export function ExamFrame({ section, counter, secondsLeft, onQuit, footer, children, className }) {
+export function ExamFrame({
+  section,
+  counter,
+  secondsLeft,
+  onQuit,
+  footer,
+  children,
+  className,
+  confirmOpen,
+  onConfirmOpenChange,
+}) {
   const { t } = useTranslation();
   const titleId = useId();
-  const [confirming, setConfirming] = useState(false);
+  const [ownConfirming, setOwnConfirming] = useState(false);
+  const controlled = confirmOpen !== undefined;
+  const confirming = controlled ? confirmOpen : ownConfirming;
+  const setConfirming = (open) => {
+    if (!controlled) setOwnConfirming(open);
+    onConfirmOpenChange?.(open);
+  };
   const focus = useFocusRestore();
   const { current, total } = counter;
   const share = total > 0 ? Math.min(1, Math.max(0, current / total)) : 0;

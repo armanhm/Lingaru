@@ -2061,6 +2061,48 @@
     },
     "answers": {
       "option": "Answer {{letter}}"
+    },
+    "page": {
+      "loading": "Loading the exam",
+      "document": "Document",
+      "questionHeading": "Question {{number}}",
+      "validate": "Confirm and continue",
+      "finishing": "Ending the exam, one moment.",
+      "sendFailed": "Your answer could not be sent. Try again.",
+      "stuck": "This question could not be saved. Quit the exam and resume it from exam prep.",
+      "notFound": "This exam cannot be found.",
+      "loadFailed": "The exam could not load. Try again.",
+      "completeFailed": "The result could not load. Try again.",
+      "retry": "Try again",
+      "back": "Back to exam prep"
+    },
+    "audio": {
+      "play": "Listen to the recording",
+      "hint": "Read the questions and answers before you listen. The recording plays once.",
+      "ready": "1 listen",
+      "playing": "Playing",
+      "played": "Listened",
+      "failed": "The sound could not load. Try again.",
+      "unavailable": "This recording is unavailable. You can still answer.",
+      "progress": "Listening progress"
+    },
+    "review": {
+      "title": "Your result",
+      "score": "Score: {{score}} of {{max}}",
+      "percentage": "{{value}}%",
+      "level": "Estimated level: {{level}} (estimate)",
+      "timeUsed": "Time used: {{minutes}} min {{seconds}} s",
+      "questions": "The questions",
+      "question": "Question {{number}}",
+      "right": "Correct",
+      "wrong": "Wrong",
+      "unanswered": "Not answered",
+      "yourAnswer": "Your answer: {{answer}}",
+      "none": "(none)",
+      "rightAnswer": "Right answer: {{answer}}",
+      "transcript": "Transcript of the recording",
+      "text": "Text of the document",
+      "translation": "Translation"
     }
   },
   "examPrep": {

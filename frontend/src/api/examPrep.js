@@ -8,6 +8,16 @@ export const getExamExercises = (section, level) =>
 export const startExamSession = (section, cefrLevel, mode = "practice") =>
   client.post("/exam-prep/sessions/start/", { section, cefr_level: cefrLevel, mode });
 
+// Exam mode (a timed test held on the server). The level is ignored for exam
+// kinds: the server draws across levels.
+export const startExamMode = (section) =>
+  client.post("/exam-prep/sessions/start/", { section, cefr_level: "A1", kind: "exam_short" });
+
+// An exam session as the server holds it: the questions without answers, the
+// position, the deadline and the answers so far; or, once completed, its
+// result ({ completed: true, result }).
+export const resumeExamSession = (sessionId) => client.get(`/exam-prep/sessions/${sessionId}/resume/`);
+
 export const submitExamResponse = (sessionId, exerciseId, questionIndex, answer) =>
   client.post(`/exam-prep/sessions/${sessionId}/respond/`, {
     exercise_id: exerciseId,

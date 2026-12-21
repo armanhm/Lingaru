@@ -2061,6 +2061,48 @@
     },
     "answers": {
       "option": "Réponse {{letter}}"
+    },
+    "page": {
+      "loading": "Chargement de l'épreuve",
+      "document": "Document",
+      "questionHeading": "Question {{number}}",
+      "validate": "Valider et continuer",
+      "finishing": "Fin de l'épreuve, un instant.",
+      "sendFailed": "Ta réponse n'a pas pu être envoyée. Réessaie.",
+      "stuck": "Cette question n'a pas pu être enregistrée. Quitte l'épreuve et reprends-la depuis la préparation.",
+      "notFound": "Cette épreuve est introuvable.",
+      "loadFailed": "L'épreuve n'a pas pu se charger. Réessaie.",
+      "completeFailed": "Le résultat n'a pas pu se charger. Réessaie.",
+      "retry": "Réessayer",
+      "back": "Retour à la préparation"
+    },
+    "audio": {
+      "play": "Écouter le document",
+      "hint": "Lis les questions et les réponses avant d'écouter. Le document passe une seule fois.",
+      "ready": "1 écoute",
+      "playing": "En cours",
+      "played": "Écouté",
+      "failed": "Le son n'a pas pu se charger. Réessaie.",
+      "unavailable": "Le son de ce document n'est pas disponible. Tu peux quand même répondre.",
+      "progress": "Progression de l'écoute"
+    },
+    "review": {
+      "title": "Ton résultat",
+      "score": "Score : {{score}} sur {{max}}",
+      "percentage": "{{value}} %",
+      "level": "Niveau estimé : {{level}} (estimation)",
+      "timeUsed": "Temps utilisé : {{minutes}} min {{seconds}} s",
+      "questions": "Les questions",
+      "question": "Question {{number}}",
+      "right": "Juste",
+      "wrong": "Faux",
+      "unanswered": "Sans réponse",
+      "yourAnswer": "Ta réponse : {{answer}}",
+      "none": "(aucune)",
+      "rightAnswer": "Bonne réponse : {{answer}}",
+      "transcript": "Transcription du document",
+      "text": "Texte du document",
+      "translation": "Traduction"
     }
   },
   "examPrep": {

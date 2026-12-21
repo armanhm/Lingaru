@@ -53,6 +53,7 @@ const RandomQuiz = lazy(() => import("./pages/RandomQuiz"));
 const ExamPrepHub = lazy(() => import("./pages/ExamPrepHub"));
 const ExamSection = lazy(() => import("./pages/ExamSection"));
 const ExamExercise = lazy(() => import("./pages/ExamExercise"));
+const ExamMode = lazy(() => import("./pages/ExamMode"));
 const GrammarHub = lazy(() => import("./pages/GrammarHub"));
 const GrammarLibrary = lazy(() => import("./pages/GrammarLibrary"));
 const GrammarTopic = lazy(() => import("./pages/GrammarTopic"));
@@ -167,6 +168,9 @@ export default function App({ sky = null }) {
           <Route path="mini-games/listening-challenge" element={<Surface sky focus><ListeningChallenge /></Surface>} />
           {/* Practice 2's exam exercise, one step at a time. */}
           <Route path="exam-prep/:section/:sessionId" element={<Surface sky focus><ExamExercise /></Surface>} />
+          {/* Exam mode: a timed test in its own plain frame, over the sky; in
+             focus, so the header and the menu step aside. */}
+          <Route path="exam-prep/:section/exam/:sessionId" element={<Surface sky focus><ExamMode /></Surface>} />
         </Route>
         <Route path="*" element={<Surface sky><NotFound /></Surface>} />
       </Routes>

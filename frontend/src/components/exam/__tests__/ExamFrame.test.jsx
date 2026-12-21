@@ -67,6 +67,17 @@ describe("ExamFrame", () => {
     expect(onQuit).toHaveBeenCalledTimes(1);
   });
 
+  it("lets the page open and close the confirmation itself", async () => {
+    const onConfirmOpenChange = vi.fn();
+    const { onQuit } = setup({ confirmOpen: true, onConfirmOpenChange });
+    const dialog = screen.getByRole("dialog", { name: "Terminer maintenant ?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Continuer" }));
+    expect(onConfirmOpenChange).toHaveBeenCalledWith(false);
+    // Controlled: it stays until the page closes it.
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(onQuit).not.toHaveBeenCalled();
+  });
+
   it("gives focus back to the quit button after Continuer and after Escape", async () => {
     setup();
     const quit = screen.getByRole("button", { name: "Quitter l'épreuve" });

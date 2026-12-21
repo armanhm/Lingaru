@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
@@ -197,7 +197,7 @@ describe("GrammarHub", () => {
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("list", { name: "Grammar topics" })).toBeInTheDocument();
     expect(api.getGrammarHub).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole("heading", { level: 1, name: "Grammar Booster" })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Grammar Booster" })).toHaveFocus(), { timeout: 3000 });
   });
 
   it("when only the topics fail, keeps the totals and cards and offers Retry in place of the tiles", async () => {

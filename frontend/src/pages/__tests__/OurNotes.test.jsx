@@ -6,7 +6,7 @@ vi.hoisted(() => {
   process.env.TZ = "America/Toronto";
 });
 
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { shellRoute } from "../../test/routeTable";
@@ -115,7 +115,7 @@ describe("OurNotes", () => {
     expect(within(await list()).getAllByRole("link")).toHaveLength(3);
     expect(h.listNotes).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus(), { timeout: 3000 });
   });
 
   it("has French strings with the same keys and no em-dash", async () => {

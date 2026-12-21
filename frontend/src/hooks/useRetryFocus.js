@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 /**
  * Where focus goes after the learner presses Retry. The Retry button unmounts
@@ -6,11 +6,17 @@ import { useCallback, useEffect, useRef } from "react";
  * On success it moves to the page title (`titleRef`, an element with
  * tabIndex -1), on another failure back to the message (`messageRef`).
  * Call the returned function from the Retry handler.
+ *
+ * The move is a layout effect: it runs in the same commit that shows the page,
+ * so focus is in place the moment the new content is in the DOM. A passive
+ * effect runs after paint, and anything that reacts to the DOM change first
+ * (a test's findBy, a screen reader's live region) could see focus still on
+ * the body.
  */
 export function useRetryFocus({ failed, ready, titleRef, messageRef }) {
   const retrying = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!retrying.current) return;
     if (failed) messageRef?.current?.focus();
     else if (ready) titleRef?.current?.focus();

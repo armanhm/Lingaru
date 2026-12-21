@@ -41,7 +41,7 @@ COPY nginx/nginx.conf /etc/nginx/conf.d/
 COPY nginx/templates/ /etc/nginx/templates/
 
 # Security header snippets, included per location by nginx.conf.
-COPY nginx/security-headers.conf nginx/security-headers-spa.conf /etc/nginx/snippets/
+COPY nginx/security-headers.conf nginx/security-headers-spa.conf nginx/security-headers-media.conf /etc/nginx/snippets/
 
 # Writes /etc/nginx/edge/ (admin allowlist, HSTS value) from the environment at
 # container start, after the templates are rendered; the entrypoint runs it as

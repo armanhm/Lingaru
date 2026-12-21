@@ -230,6 +230,39 @@ def test_every_location_nginx_answers_itself_sends_security_headers():
         assert "security-headers-spa.conf" in locations[name], name
 
 
+def test_proxied_locations_reject_dot_segments():
+    conf = _read("nginx", "nginx.conf")
+    rule = re.search(r'map \$request_path \$dot_segment \{\s*"~\*([^"]+)"\s+1;', conf)
+    assert rule, "map $request_path $dot_segment with a case-insensitive regex"
+    pattern = re.compile(rule.group(1), re.IGNORECASE)
+    for path in (
+        "/api/../admin/",
+        "/api/./x/",
+        "/api/x/..",
+        "/api/%2e%2e/x/",
+        "/api/.%2E/x/",
+        "/admin/%2E/",
+        "/api/x%2f..%2fy/",
+    ):
+        assert pattern.search(path), path
+    for path in ("/api/words/.../", "/api/file.txt", "/api/a..b/", "/api/.hidden/", "/admin/"):
+        assert not pattern.search(path), path
+    locations = _locations(conf)
+    for name in ("/api/", "/admin/"):
+        assert "if ($dot_segment) { return 400; }" in locations[name], name
+
+
+def test_media_gets_a_restrictive_csp():
+    locations = _locations(_read("nginx", "nginx.conf"))
+    assert "include /etc/nginx/snippets/security-headers-media.conf;" in locations["/media/"]
+    snippet = _read("nginx", "security-headers-media.conf")
+    assert "include /etc/nginx/snippets/security-headers.conf;" in snippet
+    assert (
+        "add_header Content-Security-Policy \"default-src 'none'; sandbox\" always;" in snippet
+    )
+    assert "security-headers-media.conf" in _read("nginx", "Dockerfile")
+
+
 def test_admin_location_includes_the_allowlist():
     locations = _locations(_read("nginx", "nginx.conf"))
     assert "include /etc/nginx/edge/admin-access.conf;" in locations["/admin/"]

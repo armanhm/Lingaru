@@ -1,3 +1,5 @@
+import random
+
 import pytest
 from django.contrib.auth import get_user_model
 
@@ -114,3 +116,43 @@ def test_session_defaults():
     assert s.is_exam is False
     s.kind = "exam_short"
     assert s.is_exam is True
+
+
+def _assert_rules(exercises, drawn, lowest, highest):
+    """Each draw: A1 upward, lowest to highest, under the cap, whole exercises, fr CE only."""
+    levels = [e.cefr_level for e in exercises]
+    assert levels == sorted(levels, key=LEVEL_ORDER.index)
+    assert levels[0] == lowest
+    assert levels[-1] == highest
+    assert len(drawn) <= SHORT_TEST_MAX_QUESTIONS
+    assert [(d["exercise_id"], d["question_index"]) for d in drawn] == [
+        (e.id, i) for e in exercises for i in range(len(e.content["questions"]))
+    ]
+    for e in exercises:
+        assert (e.section, e.language, e.is_active) == ("CE", "fr", True)
+
+
+def test_draw_is_shuffled_within_levels_and_keeps_the_rules():
+    for level in LEVEL_ORDER:
+        for i in range(4):
+            _ex(level, 2, order=i)
+    _ex("B1", 2, order=9, active=False)
+    _ex("B1", 2, order=9, language="en")
+    _ex("B1", 2, order=9, section="CO")
+    draws = set()
+    for seed in range(20):
+        exercises, drawn = draw_short_test("CE", "fr", rng=random.Random(seed))
+        _assert_rules(exercises, drawn, "A1", "C2")
+        draws.add(tuple(e.id for e in exercises))
+    assert len(draws) > 1
+
+
+def test_draw_with_the_same_seed_is_the_same():
+    for level in ("A1", "B2"):
+        for i in range(5):
+            _ex(level, 3, order=i)
+    first = draw_short_test("CE", "fr", rng=random.Random(7))
+    again = draw_short_test("CE", "fr", rng=random.Random(7))
+    assert [e.id for e in first[0]] == [e.id for e in again[0]]
+    assert first[1] == again[1]
+    _assert_rules(*first, "A1", "B2")

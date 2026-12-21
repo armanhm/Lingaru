@@ -1,5 +1,6 @@
 """Exam mode: drawing the short test, timing it, taking answers and closing it."""
 
+import random
 from datetime import datetime, timedelta
 
 from django.db import transaction
@@ -17,26 +18,34 @@ def _question_count(exercise: ExamExercise) -> int:
     return len((exercise.content or {}).get("questions") or [])
 
 
-def draw_short_test(section: str, language: str) -> tuple[list[ExamExercise], list[dict]]:
+def draw_short_test(
+    section: str, language: str, rng: random.Random | None = None
+) -> tuple[list[ExamExercise], list[dict]]:
     """Draw whole exercises spanning the lowest to the highest available level.
 
-    The highest level's first exercise is taken first so the test always
-    reaches the top. Then the other levels are visited from the bottom, one
-    exercise per level per round; an exercise that would pass the cap is
-    skipped, not a stop. At least one exercise is always taken. The result is
-    ordered from A1 up (level, order, id) and an exercise's questions are
-    never split.
+    Each level's exercises are shuffled first (`rng`, the `random` module by
+    default), so two tests rarely hold the same texts. One exercise of the
+    highest level is taken first so the test always reaches the top. Then the
+    other levels are visited from the bottom, one exercise per level per
+    round; an exercise that would pass the cap is skipped, not a stop. At
+    least one exercise is always taken. The result is ordered from A1 up,
+    then in draw order within a level, and an exercise's questions are never
+    split.
     """
+    rng = rng if rng is not None else random
     exercises = list(
         ExamExercise.objects.filter(section=section, language=language, is_active=True)
     )
     rank = {lvl: i for i, lvl in enumerate(LEVEL_ORDER)}
     exercises = [e for e in exercises if e.cefr_level in rank and _question_count(e) > 0]
+    # A stable base order, so a seeded rng always gives the same draw.
     exercises.sort(key=lambda e: (rank[e.cefr_level], e.order, e.id))
 
     by_level: dict[str, list[ExamExercise]] = {}
     for ex in exercises:
         by_level.setdefault(ex.cefr_level, []).append(ex)
+    for pool in by_level.values():
+        rng.shuffle(pool)
     levels = sorted(by_level, key=rank.__getitem__)
     if not levels:
         return [], []
@@ -55,7 +64,8 @@ def draw_short_test(section: str, language: str) -> tuple[list[ExamExercise], li
             chosen.append(ex)
             total += count
 
-    chosen.sort(key=lambda e: (rank[e.cefr_level], e.order, e.id))
+    picked = {ex.id: i for i, ex in enumerate(chosen)}
+    chosen.sort(key=lambda e: (rank[e.cefr_level], picked[e.id]))
     drawn = [
         {"exercise_id": ex.id, "question_index": qi}
         for ex in chosen

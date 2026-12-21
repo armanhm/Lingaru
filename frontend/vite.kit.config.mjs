@@ -28,6 +28,10 @@ export function fakeApiClient() {
 export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
   base: "./",
+  // Its own dependency cache: the app's dev server keeps Vite's default
+  // node_modules/.vite, and a shared one let either server's restart leave
+  // the other serving outdated dependencies (a blank page).
+  cacheDir: "node_modules/.vite-kit",
   plugins: [fakeApiClient(), react(), tailwindcss()],
   server: { port: 5180, open: "/kit.html" },
   build: {

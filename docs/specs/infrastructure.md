@@ -83,9 +83,9 @@ Dev override (`docker-compose.dev.yml`) publishes postgres `5433:5432`, redis `6
 |---|---|---|
 | `/` | static `/usr/share/nginx/html`, fallback `/index.html` | security headers and a report-only CSP (`nginx/security-headers*.conf`) |
 | `/api/` | `http://django:8000` | `Host $host`, `X-Real-IP`, `X-Forwarded-For $remote_addr`, `X-Forwarded-Proto $fwd_proto` (the outer proxy's value from `TRUSTED_PROXY_CIDR` only, else `$scheme`) |
-| `/admin/` | `http://django:8000` | same; `ADMIN_ALLOWED_IPS` allowlist |
+| `/admin/` | `http://django:8000` | same; `ADMIN_ALLOWED_IPS` allowlist. Both proxied paths reject requests with dot segments in the path (400) |
 | `/static/` | `/app/staticfiles/` | security headers |
-| `/media/` | `/app/media/` | security headers |
+| `/media/` | `/app/media/` | security headers and a restrictive CSP (`nginx/security-headers-media.conf`) |
 
 ### 4.4 Health endpoint
 

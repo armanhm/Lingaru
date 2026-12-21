@@ -144,7 +144,7 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `SECURE_SSL_REDIRECT` | `prod.py` (`config`) | `False` | Django redirects HTTP API and admin requests to HTTPS; `/api/health/` is exempt. Turn on once the outer proxy sends `X-Forwarded-Proto`. |
 | `SECURE_HSTS_SECONDS` | `prod.py` (`config`); `docker-compose.yml` (nginx, `nginx/edge-access.sh`) | `3600` | HSTS max-age for Django and nginx alike, sent only over HTTPS. `0` turns it off. |
 | `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | same as above | `False` | Add `includeSubDomains` / `preload` to HSTS. |
-| `ADMIN_ALLOWED_IPS` | `docker-compose.yml` (nginx, `nginx/edge-access.sh`) | empty (everyone) | Comma or space separated addresses or ranges allowed to reach `/admin/`. A value with no valid entry denies everyone. |
+| `ADMIN_ALLOWED_IPS` | `docker-compose.yml` (nginx, `nginx/edge-access.sh`) | empty (everyone) | Comma or space separated addresses or ranges allowed to reach `/admin/`. Invalid entries are dropped; a value with no valid entry denies everyone. Bind `LINGARU_HTTP_PORT` to the outer proxy only, since the allowlist trusts `TRUSTED_PROXY_CIDR`. |
 | `SENTRY_DSN` | `prod.py` (`config`) | empty | Sentry is initialised only when set (Django, Celery and logging integrations). |
 | `SENTRY_ENVIRONMENT` | `prod.py` (`os.environ`) | `production` | Sentry environment tag. |
 | `SENTRY_RELEASE` | `prod.py` (`os.environ`); `docker-compose.yml` | unset | Release (the commit SHA). The deploy workflow exports it; compose hands it to the backend services and, as `VITE_SENTRY_RELEASE`, to the frontend build. |

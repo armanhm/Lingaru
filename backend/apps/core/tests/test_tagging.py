@@ -186,3 +186,25 @@ def test_missed_words_skip_function_words_unknown_words_and_cap():
     got = points_for_missed_words(expected, "", is_correct=False)
     assert got == words[:8]
     assert points_for_missed_words(expected, "", is_correct=False, limit=2) == words[:2]
+
+
+@pytest.mark.django_db
+def test_vocabularies_are_tagged_together_in_two_queries(lesson, theme, django_assert_num_queries):
+    from apps.core.tagging import points_for_vocabularies
+
+    ecole = _word("école")
+    v1 = Vocabulary.objects.create(lesson=lesson, french="l'école", english="school")
+    v2 = Vocabulary.objects.create(lesson=lesson, french="le chien", english="dog")
+    with django_assert_num_queries(2):
+        tagged = points_for_vocabularies([v1, v2])
+    assert set(tagged[v1.id]) == {ecole, theme}
+    assert tagged[v2.id] == [theme]
+    assert set(tagged[v1.id]) == set(points_for_vocabulary(v1))
+
+
+@pytest.mark.django_db
+def test_no_vocabularies_no_query(django_assert_num_queries):
+    from apps.core.tagging import points_for_vocabularies
+
+    with django_assert_num_queries(0):
+        assert points_for_vocabularies([]) == {}

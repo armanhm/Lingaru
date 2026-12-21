@@ -7,6 +7,7 @@ import fr from "../../locales/fr.json";
 
 vi.mock("../../api/content", () => ({ getRandomWords: vi.fn() }));
 vi.mock("../../api/gamification", () => ({ submitMiniGameScore: vi.fn() }));
+vi.mock("../../api/progress", () => ({ saveGameMistakes: vi.fn() }));
 vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
 const showToast = vi.fn();
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));
@@ -28,15 +29,16 @@ vi.mock("../../components/games", async (importOriginal) => {
 
 import { getRandomWords } from "../../api/content";
 import { submitMiniGameScore } from "../../api/gamification";
+import { saveGameMistakes } from "../../api/progress";
 import { shellRoute } from "../../test/routeTable";
 import { keyPaths } from "../../test/localeKeys";
 import SpeedRound from "../SpeedRound";
 
 // Made-up words.
 const WORDS = [
-  { french: "la gare", english: "station" },
-  { french: "le pont", english: "bridge" },
-  { french: "doucement", english: "gently" },
+  { id: 41, french: "la gare", english: "station" },
+  { id: 42, french: "le pont", english: "bridge" },
+  { id: 43, french: "doucement", english: "gently" },
   { french: "la rivière", english: "river" },
   { french: "le jardin", english: "garden" },
   { french: "souvent", english: "often" },
@@ -109,6 +111,7 @@ beforeEach(async () => {
   };
   getRandomWords.mockResolvedValue(structuredClone(WORDS));
   submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 5 } });
+  saveGameMistakes.mockResolvedValue({ data: { saved: 1 } });
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -370,6 +373,46 @@ describe("SpeedRound", () => {
     expect(end).toHaveFocus();
     tick(60000);
     expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
+    // Both answers right, the third never given: nothing for the journal.
+    expect(saveGameMistakes).not.toHaveBeenCalled();
+  });
+
+  it("a wrong meaning taken, and the right one turned down, go to the mistake journal once", async () => {
+    await start();
+    // la gare = station: False (the right meaning turned down).
+    press("f");
+    tick(500);
+    // le pont = station: True (a wrong meaning taken).
+    press("t");
+    tick(500);
+    expect(saveGameMistakes).not.toHaveBeenCalled();
+    press("t");
+    tick(500);
+    await flush();
+    expect(screen.getByRole("region", { name: en.exercise.end.title })).toBeInTheDocument();
+    expect(saveGameMistakes).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes).toHaveBeenCalledWith("speed_round", [
+      { vocabulary_id: 41, prompt: "la gare", user_answer: "", correct_answer: "station", mistake_type: "meaning" },
+      { vocabulary_id: 42, prompt: "le pont", user_answer: "station", correct_answer: "bridge", mistake_type: "meaning" },
+    ]);
+  });
+
+  it("a mistake save that fails keeps the end as it is", async () => {
+    saveGameMistakes.mockRejectedValue(new Error("offline"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await start();
+    press("t");
+    tick(500);
+    press("t");
+    tick(500);
+    press("t");
+    tick(500);
+    await flush();
+    const end = screen.getByRole("region", { name: en.exercise.end.title });
+    expect(within(end).getByText("2 of 3 right")).toBeInTheDocument();
+    expect(within(end).getByText("+5 XP earned")).toBeInTheDocument();
+    expect(showToast).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith("Mini-game mistakes not saved:", "Error");
   });
 
   it("ends with each question, what was shown and the answer", async () => {

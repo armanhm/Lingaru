@@ -1,8 +1,10 @@
+from django.db import transaction
 from rest_framework import permissions, status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from . import mini_games
 from .models import Badge, UserBadge, UserStats, XPTransaction
 from .serializers import (
     BadgeSerializer,
@@ -95,31 +97,37 @@ class MiniGameScoreView(APIView):
 
     permission_classes = (permissions.IsAuthenticated,)
 
-    VALID_GAMES = {
-        "word_scramble",
-        "match_pairs",
-        "gender_snap",
-        "speed_round",
-        "missing_letter",
-        "listening_challenge",
-    }
+    VALID_GAMES = mini_games.GAMES
     XP_PER_CORRECT = 2
 
     def post(self, request):
         game = request.data.get("game", "")
-        score = int(request.data.get("score", 0))
-        total = int(request.data.get("total", 0))
         if game not in self.VALID_GAMES:
             return Response({"detail": "Invalid game."}, status=status.HTTP_400_BAD_REQUEST)
-        if score <= 0:
-            return Response({"xp_earned": 0})
-        xp = score * self.XP_PER_CORRECT
-        stats, txn, new_badges = award_xp(
-            request.user,
-            activity_type=f"mini_game_{game}",
-            xp_amount=xp,
-        )
+        parsed = mini_games.parse_round(request.data)
+        if parsed is None:
+            return Response({"detail": "Invalid score."}, status=status.HTTP_400_BAD_REQUEST)
+        score, total, moves = parsed
+        with transaction.atomic():
+            mini_games.save_last_result(request.user, game, score, total, moves)
+            if score <= 0:
+                return Response({"xp_earned": 0})
+            xp = score * self.XP_PER_CORRECT
+            stats, txn, new_badges = award_xp(
+                request.user,
+                activity_type=f"mini_game_{game}",
+                xp_amount=xp,
+            )
         return Response({"xp_earned": xp, "total_xp": stats.total_xp})
+
+
+class MiniGameResultsView(APIView):
+    """GET {results: {game: {score, total, played_at}}}, the learner's last rounds."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        return Response({"results": mini_games.last_results(request.user)})
 
 
 class TrendReportView(APIView):

@@ -120,10 +120,16 @@ describe("the UI kit", () => {
     expect(PLACE_SCREENS).toEqual(expect.arrayContaining(PRACTICE2_SCREENS));
   });
 
-  it("the mini-games frame shows the six games on the fixtures", async () => {
+  it("the mini-games frame shows the six games on the fixtures, with hosts and last results", async () => {
     render(<FrameApp route="/mini-games" initial={DEFAULT_STATE} />);
     const list = await screen.findByRole("list", { name: i18n.t("miniGames.listLabel") }, { timeout: 4000 });
     expect(within(list).getAllByRole("link")).toHaveLength(6);
+    await within(list).findByText("with Grammar Coach", {}, { timeout: 4000 });
+    await within(list).findByText("Last time: 7 of 10, yesterday", {}, { timeout: 4000 });
+    expect(within(list).getAllByText("Not played yet")).toHaveLength(1);
+    expect(within(list).getByText("Last time: all 6 pairs in 14 moves, 3 days ago")).toBeInTheDocument();
+    // Listening's agent is not in the fixtures: its neutral mark shows.
+    expect(list.querySelectorAll('[data-host-mark="neutral"]')).toHaveLength(1);
   });
 
   it("the exam section frame lists its exercises on the fixtures", async () => {

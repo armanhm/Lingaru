@@ -8,10 +8,14 @@ import en from "../../../locales/en.json";
 import fr from "../../../locales/fr.json";
 
 vi.mock("../../../api/gamification", () => ({ submitMiniGameScore: vi.fn() }));
+vi.mock("../../../api/progress", () => ({ saveGameMistakes: vi.fn() }));
+const auth = vi.hoisted(() => ({ user: { target_language: "fr" } }));
+vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 const showToast = vi.fn();
 vi.mock("../../../contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));
 
 import { submitMiniGameScore } from "../../../api/gamification";
+import { saveGameMistakes } from "../../../api/progress";
 import { ExerciseCard } from "../../patterns/exercise";
 import { useMiniGame, useCountdown, GameShell, GameResults, GameTimer } from "..";
 
@@ -71,6 +75,9 @@ const text = (id) => screen.getByTestId(id).textContent;
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   submitMiniGameScore.mockReset();
+  saveGameMistakes.mockReset();
+  saveGameMistakes.mockResolvedValue({ data: { saved: 1 } });
+  auth.user = { target_language: "fr" };
   showToast.mockReset();
 });
 
@@ -184,6 +191,15 @@ describe("useMiniGame", () => {
     expect(await screen.findByText("4")).toBeInTheDocument();
   });
 
+  it("finish sends the moves with the score when the game gives them", async () => {
+    submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 4 } });
+    const api = { current: null };
+    render(<Probe expose={(g) => (api.current = g)} game="match_pairs" load={() => Promise.resolve([{ id: 9 }])} min={1} />);
+    await screen.findByText("playing");
+    act(() => api.current.finish({ score: 10, total: 12, moves: 14 }));
+    expect(submitMiniGameScore).toHaveBeenCalledWith("match_pairs", 10, 12, 14);
+  });
+
   it("a score that cannot be saved says so once", async () => {
     const user = userEvent.setup();
     submitMiniGameScore.mockRejectedValue(new Error("offline"));
@@ -249,6 +265,113 @@ describe("useMiniGame", () => {
     await act(async () => three.reject(new Error("late")));
     expect(text("phase")).toBe("playing");
     expect(text("item")).toBe("la gare");
+  });
+
+  it("sends the round's wrong answers once, at the end, each word once", async () => {
+    const user = userEvent.setup();
+    submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 2 } });
+    const words = [...WORDS, WORDS[0]];
+    render(
+      <StrictMode>
+        <Probe game="word_scramble" load={() => Promise.resolve(words)} min={3} />
+      </StrictMode>,
+    );
+    await screen.findByText("playing");
+    for (const verdict of ["wrong", "right", "wrong", "wrong"]) {
+      expect(saveGameMistakes).not.toHaveBeenCalled();
+      await user.click(screen.getByRole("button", { name: verdict }));
+      // The last next() is the end.
+      await user.click(screen.getByRole("button", { name: "next" }));
+    }
+    await user.click(screen.getByRole("button", { name: "finish" }));
+    await act(async () => {});
+    expect(text("phase")).toBe("done");
+    expect(saveGameMistakes).toHaveBeenCalledTimes(1);
+    const [source, sent] = saveGameMistakes.mock.calls[0];
+    expect(source).toBe("word_scramble");
+    // la gare twice in the round: once.
+    expect(sent.map((m) => [m.vocabulary_id, m.correct_answer, m.mistake_type])).toEqual([
+      [1, "la gare", "spelling"],
+      [3, "la plage", "spelling"],
+    ]);
+    expect(submitMiniGameScore).toHaveBeenCalledWith("word_scramble", 1, 4);
+  });
+
+  it("a learner of English keeps what the games did before: no mistakes are sent", async () => {
+    const user = userEvent.setup();
+    auth.user = { target_language: "en" };
+    submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 0 } });
+    render(<Probe game="word_scramble" load={() => Promise.resolve(WORDS)} min={3} />);
+    await screen.findByText("playing");
+    await user.click(screen.getByRole("button", { name: "wrong" }));
+    await user.click(screen.getByRole("button", { name: "finish" }));
+    await act(async () => {});
+    expect(text("phase")).toBe("done");
+    expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when every answer was right", async () => {
+    const user = userEvent.setup();
+    submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 6 } });
+    render(<Probe game="word_scramble" load={() => Promise.resolve(WORDS)} min={3} />);
+    await screen.findByText("playing");
+    for (let i = 0; i < 3; i++) {
+      await user.click(screen.getByRole("button", { name: "right" }));
+      await user.click(screen.getByRole("button", { name: "next" }));
+    }
+    await act(async () => {});
+    expect(text("phase")).toBe("done");
+    expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes).not.toHaveBeenCalled();
+  });
+
+  it("finish takes the page's own mistakes too (Match pairs' misses)", async () => {
+    submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 4 } });
+    const api = { current: null };
+    render(<Probe expose={(g) => (api.current = g)} game="match_pairs" load={() => Promise.resolve([{ id: 9 }])} min={1} />);
+    await screen.findByText("playing");
+    const miss = { vocabulary_id: 2, prompt: "le pont", user_answer: "beach", correct_answer: "bridge", mistake_type: "meaning" };
+    act(() => api.current.finish({ score: 8, total: 12 }, [miss, { ...miss, user_answer: "station" }]));
+    expect(saveGameMistakes).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes).toHaveBeenCalledWith("match_pairs", [miss]);
+  });
+
+  it("a failed save keeps the end, says nothing to the learner and logs only the kind of error", async () => {
+    const user = userEvent.setup();
+    submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 4 } });
+    const failure = new TypeError("la gare");
+    saveGameMistakes.mockRejectedValue(failure);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Probe game="word_scramble" load={() => Promise.resolve(WORDS)} min={3} />);
+    await screen.findByText("playing");
+    await user.click(screen.getByRole("button", { name: "wrong" }));
+    await user.click(screen.getByRole("button", { name: "finish" }));
+    await act(async () => {});
+    expect(text("phase")).toBe("done");
+    expect(text("xp")).toBe("4");
+    expect(showToast).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0].join(" ")).not.toContain("la gare");
+    expect(warn.mock.calls[0]).toContain("TypeError");
+    warn.mockRestore();
+  });
+
+  it("each round sends its own mistakes; Again starts clean", async () => {
+    const user = userEvent.setup();
+    submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 0 } });
+    let load = WORDS;
+    render(<Probe game="missing_letter" load={() => Promise.resolve(load)} min={3} />);
+    await screen.findByText("playing");
+    await user.click(screen.getByRole("button", { name: "wrong" }));
+    await user.click(screen.getByRole("button", { name: "finish" }));
+    load = OTHER;
+    await user.click(screen.getByRole("button", { name: "again" }));
+    await screen.findByText("playing");
+    await user.click(screen.getByRole("button", { name: "right" }));
+    await user.click(screen.getByRole("button", { name: "finish" }));
+    expect(saveGameMistakes).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes.mock.calls[0][1].map((m) => m.vocabulary_id)).toEqual([1]);
   });
 
   it("a score that fails after leaving shows nothing", async () => {

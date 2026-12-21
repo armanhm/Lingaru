@@ -1,5 +1,8 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
+
+from apps.users.constants import LANGUAGE_CHOICES
 
 
 class UserStats(models.Model):
@@ -97,3 +100,37 @@ class UserBadge(models.Model):
 
     def __str__(self):
         return f"{self.user.username}, {self.badge.name}"
+
+
+class MiniGameResult(models.Model):
+    """The learner's last round of one mini-game, in one target language.
+
+    One row per (user, game, language), replaced by each round's end (the
+    score request the game sends anyway), so the games hub reads every game's
+    last result in one query and the table never grows past a row per game.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="mini_game_results",
+    )
+    game = models.CharField(max_length=32)
+    language = models.CharField(max_length=8, choices=LANGUAGE_CHOICES, default="fr")
+    score = models.PositiveIntegerField()
+    total = models.PositiveIntegerField()
+    # Match pairs' moves for the round; None for the other games.
+    moves = models.PositiveIntegerField(null=True, blank=True)
+    played_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "gamification_mini_game_results"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "language", "game"],
+                name="unique_mini_game_result",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} {self.game}: {self.score}/{self.total}"

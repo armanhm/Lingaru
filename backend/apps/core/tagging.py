@@ -98,6 +98,27 @@ def points_for_vocabulary(vocab) -> list[MapPoint]:
     return _dedupe([words.get(f"word:{lemma}"), _theme_point(vocab.lesson)])
 
 
+def points_for_vocabularies(vocabs) -> dict[int, list[MapPoint]]:
+    """points_for_vocabulary for many rows in two queries, by vocabulary id. The rows'
+    lessons should be loaded (select_related), or each costs a query for its topic."""
+    vocabs = list(vocabs)
+    if not vocabs:
+        return {}
+    lemmas = {vocab.id: normalize_lemma(vocab.french) for vocab in vocabs}
+    words = _word_points(lemmas.values())
+    topic_ids = {vocab.lesson.topic_id for vocab in vocabs}
+    themes: dict[int, MapPoint] = {}
+    # The first per topic in the model's order, as _theme_point's first() picks.
+    for point in MapPoint.objects.filter(kind="theme", topic_id__in=topic_ids):
+        themes.setdefault(point.topic_id, point)
+    return {
+        vocab.id: _dedupe(
+            [words.get(f"word:{lemmas[vocab.id]}"), themes.get(vocab.lesson.topic_id)]
+        )
+        for vocab in vocabs
+    }
+
+
 def points_for_text(text: str, limit: int = 8) -> list[MapPoint]:
     lemmas = []
     for token in _TOKEN_RE.findall((text or "").lower()):

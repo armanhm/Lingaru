@@ -55,7 +55,9 @@ def record_chat_corrections(user, message_id: int, marks: list[dict]) -> list[di
     for mark in marks:
         correction_id = new_correction_id()
         original, corrected = mark["original"], mark["corrected"]
-        entry = record_mistake(user, None, original, corrected, mistake_type_for(mark.get("point")))
+        entry = record_mistake(
+            user, None, original, corrected, mistake_type_for(mark.get("point")), source="chat"
+        )
         point = points.get(mark.get("point"))
         if point is not None:
             # Writes nothing for a learner of English.

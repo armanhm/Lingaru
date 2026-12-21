@@ -7,9 +7,9 @@ from apps.core.sessions.builder import local_now
 
 WEEKS = 8
 MIN_ANSWERS = 10
-# A chat correction is a mistake seen, never a graded answer: chat records only wrong ones, so
-# counting them would only ever raise the rate.
-NOT_COUNTED = ("core_chat",)
+# A chat correction or a mini-game mistake is a mistake seen, never a graded answer: both record
+# only wrong ones, so counting them would only ever raise the rate.
+NOT_COUNTED = ("core_chat", "mini_game")
 
 
 def came_back_weeks(user, now: datetime | None = None) -> dict:

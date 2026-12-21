@@ -225,7 +225,7 @@ def exam_result(session: ExamSession) -> dict:
     return {
         "score": score,
         "max_score": max_score,
-        "percentage": round(score / max_score * 100, 1) if max_score else 0,
+        "percentage": round(score / max_score * 100, 1) if max_score else 0.0,
         "cefr_estimate": session.cefr_level,
         # A session closed after its deadline used the whole time, no more.
         "time_used_seconds": max(0, min(int(used), session.time_limit_seconds)),
@@ -238,7 +238,8 @@ def exam_result(session: ExamSession) -> dict:
 def complete_exam(session: ExamSession, now: datetime) -> dict | None:
     """Close an exam session: score it, update progress and XP, journal its mistakes.
 
-    Unanswered questions count as wrong. The row is locked and re-checked, so a
+    Unanswered questions count as wrong in the score and the review, but only
+    wrong answers given go to the journal. The row is locked and re-checked, so a
     session is completed once whoever calls: a second call returns None and
     records nothing.
     """
@@ -273,17 +274,19 @@ def complete_exam(session: ExamSession, now: datetime) -> dict | None:
             progress.estimated_cefr_level = score_to_cefr(progress.best_score_pct)
             progress.save()
 
+        # Only answers given and wrong: a question never reached (an abandoned
+        # or timed-out test) scores as wrong but is not the learner's mistake.
         record_exam_mistakes(
             locked.user,
             locked.section,
             [
                 {
                     "prompt": q.get("prompt", ""),
-                    "user_answer": r.user_answer if r else "",
+                    "user_answer": r.user_answer,
                     "correct_answer": q.get("correct_answer", ""),
                 }
                 for _, _, q, r in rows
-                if not (r and r.is_correct)
+                if r is not None and not r.is_correct
             ],
         )
 

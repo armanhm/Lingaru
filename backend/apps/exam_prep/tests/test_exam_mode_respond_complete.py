@@ -1,6 +1,7 @@
 """Exam mode Respond and Complete: forward-only, timed answers and a review at the end."""
 
 from datetime import timedelta
+from unittest import mock
 
 import pytest
 from django.utils import timezone
@@ -246,17 +247,39 @@ def test_complete_records_mistakes_once_for_french(client, user, session):
     assert not MistakeEntry.objects.exists()
 
     assert _complete(client, session).status_code == 200
+    # The unanswered sixth question scores as wrong but is not journaled.
     rows = MistakeEntry.objects.filter(user=user).order_by("id")
-    assert rows.count() == 3
+    assert rows.count() == 2
     assert {row.source for row in rows} == {"exam_reading"}
-    assert [row.user_answer for row in rows] == ["b", "c", ""]
+    assert [row.user_answer for row in rows] == ["b", "c"]
+    assert [row.prompt for row in rows] == ["Q0", "Q1"]
     assert {row.correct_answer for row in rows} == {"a"}
     assert {row.mistake_type for row in rows} == {"other"}
     assert not Attempt.objects.exists()
 
     again = _complete(client, session)
     assert again.status_code == 400
-    assert MistakeEntry.objects.count() == 3
+    assert MistakeEntry.objects.count() == 2
+
+
+def test_unanswered_complete_journals_nothing(settings, client, user, session):
+    settings.LINGARU_MEMORY_ENABLED = True
+    with mock.patch("services.memory.context.bump_context_version") as bump:
+        body = _complete(client, session).json()
+    assert body["score"] == 0
+    assert len(body["review"]) == 6
+    assert not MistakeEntry.objects.exists()
+    bump.assert_not_called()
+
+
+def test_partly_answered_test_journals_only_its_wrong_answers(client, user, session):
+    _respond(client, session, 0, "a")
+    _respond(client, session, 1, "c")
+    body = _complete(client, session).json()
+    assert body["score"] == 1
+    assert [row["is_correct"] for row in body["review"]] == [True] + [False] * 5
+    rows = list(MistakeEntry.objects.filter(user=user))
+    assert [(r.prompt, r.user_answer, r.correct_answer) for r in rows] == [("Q1", "c", "a")]
 
 
 def test_complete_exam_twice_completes_once(client, user, session):
@@ -265,7 +288,7 @@ def test_complete_exam_twice_completes_once(client, user, session):
     stale = ExamSession.objects.get(pk=session.pk)
     assert complete_exam(session, timezone.now()) is not None
     assert complete_exam(stale, timezone.now()) is None
-    assert MistakeEntry.objects.filter(user=user).count() == 6
+    assert MistakeEntry.objects.filter(user=user).count() == 1
     assert ExamProgress.objects.get(user=user, section="CE").sessions_completed == 1
     assert XPTransaction.objects.filter(user=user).count() == 1
 

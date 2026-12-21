@@ -389,9 +389,10 @@ EXAM_MISTAKE_SOURCES = {"CE": "exam_reading", "CO": "exam_listening"}
 
 
 def record_exam_mistakes(user, section: str, entries: list[dict]) -> list[MistakeEntry]:
-    """Save a completed exam's wrong and unanswered questions to the journal.
+    """Save a completed exam's wrong answers to the journal.
 
-    Each entry has prompt, user_answer ("" when unanswered) and correct_answer. Every
+    Each entry has prompt, user_answer and correct_answer. The caller passes answers
+    given and wrong only, never questions left unanswered. Every
     entry is kept (two questions may share a right answer) and none is a core attempt:
     a comprehension question has no word. French learners only, as for the mini-games;
     for any other learner nothing is saved and [] is returned.

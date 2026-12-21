@@ -223,3 +223,17 @@ def test_resume_practice_session_is_400(client, user):
     r = client.get(f"/api/exam-prep/sessions/{s.id}/resume/")
     assert r.status_code == 400
     assert r.json()["code"] == "not_exam"
+
+
+def test_resume_keeps_audio_of_exercises_whose_clip_remains(client):
+    _co("A1")
+    _co("B2")
+    _clip("Passage A1", "clip-a1")
+    b2 = _clip("Passage B2", "clip-b2")
+    sid = _start(client, "CO").json()["session_id"]
+    b2.delete()
+    r = client.get(f"/api/exam-prep/sessions/{sid}/resume/")
+    assert r.status_code == 200
+    urls = [e["content"]["audio_url"] for e in r.json()["exercises"]]
+    assert urls[0].endswith("clip-a1.mp3")
+    assert urls[1] == ""

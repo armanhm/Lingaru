@@ -11,6 +11,7 @@ from apps.core.attempts import safe_record_attempt
 from apps.core.grading import Strictness, answers_match
 from apps.core.skills import exam_skill
 from apps.gamification.services import award_xp, check_streak
+from services.tts.service import find_cached_audio
 
 from .exam_mode import draw_short_test, exam_payload, time_for
 from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
@@ -159,6 +160,7 @@ class SessionStartView(APIView):
         )
 
     def _start_exam(self, request, section):
+        # An exam draws across levels and is always a mock: mode and cefr_level are ignored.
         user = request.user
         if user.target_language != "fr":
             return Response({"code": "french_only"}, status=status.HTTP_403_FORBIDDEN)
@@ -194,15 +196,19 @@ class SessionStartView(APIView):
         return Response(_exam_body(session, exercises, audio_urls), status=status.HTTP_201_CREATED)
 
 
-def _cached_audio_urls(request, exercises):
-    """exercise id -> absolute audio URL from cached clips only, or None if any is missing."""
-    from services.tts.service import find_cached_audio
+def _cached_audio_urls(request, exercises, strict=True):
+    """exercise id -> absolute audio URL from cached clips only.
 
+    Strict (Start): None as soon as one clip is missing. Not strict (Resume):
+    exercises without a clip are left out and the others keep their URL.
+    """
     urls = {}
     for ex in exercises:
         clip = find_cached_audio((ex.content or {}).get("passage_fr", ""), ex.language)
         if clip is None:
-            return None
+            if strict:
+                return None
+            continue
         urls[ex.id] = request.build_absolute_uri(clip.audio_file.url)
     return urls
 
@@ -238,7 +244,7 @@ class SessionResumeView(APIView):
         exercises = [by_id[i] for i in dict.fromkeys(ids) if i in by_id]
         audio_urls = {}
         if session.section == "CO":
-            audio_urls = _cached_audio_urls(request, exercises) or {}
+            audio_urls = _cached_audio_urls(request, exercises, strict=False)
         body = _exam_body(session, exercises, audio_urls)
         body["answers"] = {
             f"{r.exercise_id}:{r.question_index}": r.user_answer for r in session.responses.all()

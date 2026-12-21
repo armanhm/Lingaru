@@ -40,3 +40,16 @@ def test_returns_none_without_a_clip_and_does_not_synthesise(synth):
     _clip("Bonjour", language="en")
     assert find_cached_audio("Bonjour", "fr") is None
     synth.assert_not_called()
+
+
+def test_marks_the_clip_used():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    clip = _clip("Bonjour")
+    old = timezone.now() - timedelta(days=60)
+    AudioClip.objects.filter(pk=clip.pk).update(last_used_at=old)
+    find_cached_audio("Bonjour", "fr")
+    clip.refresh_from_db()
+    assert clip.last_used_at > old + timedelta(days=30)

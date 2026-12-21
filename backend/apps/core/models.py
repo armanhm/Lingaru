@@ -63,6 +63,7 @@ class Attempt(models.Model):
         ("core_write", "Daily writing"),
         ("core_speak", "Daily speaking"),
         ("core_chat", "Chat correction"),
+        ("mini_game", "Mini-game"),
     ]
     SKILL_CHOICES = [
         ("listening", "Listening"),

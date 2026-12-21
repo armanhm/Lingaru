@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
+import { shuffle } from "../../../lib/text";
+import { sameWord } from "../../../lib/games";
 
 /**
  * One round of Word Scramble inline. Mirrors the simplest form of the
@@ -12,19 +14,6 @@ import InlineRoundWidget from "../InlineRoundWidget";
  * giving the user a taste in the chat so they can decide whether to
  * jump into the focused page.
  */
-
-function stripAccents(s) {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
-}
-
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 export default function WordScrambleInline() {
   const [word, setWord] = useState(null);          // { french, english, ... } from /content/vocabulary/random/
@@ -80,7 +69,7 @@ export default function WordScrambleInline() {
     const target = word.french.replace(/\s+/g, "");
     if (slots.length !== target.length) return;
     const guess = slots.map((i) => tiles[i].letter).join("");
-    const correct = stripAccents(guess.toLowerCase()) === stripAccents(target.toLowerCase());
+    const correct = sameWord(guess, target);
     setPhase(correct ? "correct" : "wrong");
   // We intentionally don't depend on `tiles` so a single click → place → check
   // doesn't double-fire. slots.length transitions trigger this.

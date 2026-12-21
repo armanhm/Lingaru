@@ -1,6 +1,6 @@
 // The mistake journal count, the flashcards due and the word of the day.
 
-const WORDS = {
+export const WORDS = {
   fr: {
     french: "la bibliothèque",
     english: "library",
@@ -169,6 +169,14 @@ const AGENTS = [
     tint: "from-warn-400 to-warn-600",
     best_for: ["A2", "Oral"],
   },
+  // Five of the six agents that host the mini-games on the games hub
+  // (lib/gameHosts.js), on their real slugs. "pronunciation-buddy" is left
+  // out, so the hub frame shows Listening's neutral mark too.
+  { slug: "idiom-hunter", name: "Idiom Hunter", tagline: "Des expressions et leur histoire.", tint: "from-warn-500 to-accent-500" },
+  { slug: "vocab-explorer", name: "Vocab Explorer", tagline: "Des mots par thème, avec des exemples.", tint: "from-success-500 to-info-500" },
+  { slug: "grammar-coach", name: "Grammar Coach", tagline: "Explique une règle, puis te fait pratiquer.", tint: "from-primary-500 to-purple-600" },
+  { slug: "translation-lab", name: "Translation Lab", tagline: "Compare plusieurs traductions d'une phrase.", tint: "from-info-500 to-purple-600" },
+  { slug: "writing-editor", name: "Writing Editor", tagline: "Relit un texte et propose une version plus juste.", tint: "from-accent-500 to-warn-500" },
 ];
 
 export const learningRoutes = [

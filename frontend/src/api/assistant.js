@@ -29,8 +29,17 @@ export const dismissCorrection = (messageId, correctionId) =>
 export const getConversations = () =>
   client.get("/assistant/conversations/");
 
-export const getConversation = (id) =>
-  client.get(`/assistant/conversations/${id}/`);
+// A page of a conversation's messages, oldest first within it: the newest page,
+// or with `before` (a message id) the page before that message. The answer
+// says `has_more` and gives `next_before`, the cursor for the page before.
+export const getConversation = (id, { before, limit } = {}) => {
+  const params = {};
+  if (before != null) params.before = before;
+  if (limit != null) params.limit = limit;
+  return Object.keys(params).length
+    ? client.get(`/assistant/conversations/${id}/`, { params })
+    : client.get(`/assistant/conversations/${id}/`);
+};
 
 export const sendImageQuery = (imageFile, question = "", conversationId = null) => {
   const formData = new FormData();

@@ -94,7 +94,9 @@ jobs:
           echo "file=$FILE" >> "$GITHUB_OUTPUT"
 
       # Builds on the server (no restart yet), so the migrate step below
-      # runs the new code's migrations from the new image.
+      # runs the new code's migrations from the new image. SENTRY_RELEASE
+      # (the commit SHA) is written into the frontend bundle; the restart
+      # below gives the same value to the backend services.
       - name: Pull and build on server
         id: pull
         env:
@@ -104,7 +106,7 @@ jobs:
         run: |
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new \
             "$SSH_USER@$SSH_HOST" \
-            "cd $DEPLOY_PATH && git reset --hard origin/main && docker compose build"
+            "cd $DEPLOY_PATH && git reset --hard origin/main && SENTRY_RELEASE=\$(git rev-parse HEAD) docker compose build"
 
       # Migrations run exactly once, here, as a one-off container, while
       # the old app containers keep serving (hence the expand/contract
@@ -139,7 +141,7 @@ jobs:
         run: |
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new \
             "$SSH_USER@$SSH_HOST" \
-            "cd $DEPLOY_PATH && docker compose up -d && docker compose ps"
+            "cd $DEPLOY_PATH && SENTRY_RELEASE=\$(git rev-parse HEAD) docker compose up -d && docker compose ps"
           sleep 15
 
       - name: Smoke test (health endpoint)
@@ -228,7 +230,7 @@ jobs:
                 echo "rollback: DB restored from $BACKUP_FILE (previous data saved in a lingaru-prerestore-* dump)"
               else
                 echo "::error::DB restore FAILED; DB unchanged (atomic). Restarting the NEW code on the current schema. Dump: $BACKUP_FILE"
-                docker compose up -d </dev/null
+                SENTRY_RELEASE="$(git rev-parse HEAD)" docker compose up -d </dev/null
                 return 1
               fi
             elif [ "$APPLIED" != no ]; then
@@ -239,7 +241,7 @@ jobs:
             fi
 
             git reset --hard "$PREV_SHA" || return 1
-            docker compose up -d --build </dev/null || return 1
+            SENTRY_RELEASE="$PREV_SHA" docker compose up -d --build </dev/null || return 1
             docker compose ps </dev/null
             echo ROLLBACK_DONE
           }

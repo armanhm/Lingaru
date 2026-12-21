@@ -125,9 +125,9 @@ Lingaru/
 │   │   ├── tts/            # Text-to-speech
 │   │   ├── stt/            # Speech-to-text
 │   │   └── rag/            # Document retrieval
-│   ├── requirements.txt      # runtime dependencies
-│   ├── requirements-dev.txt  # + test tooling (CI and local)
-│   └── requirements.lock     # hashed lock the image installs
+│   ├── requirements.in       # runtime dependency ranges (the input)
+│   ├── requirements.txt      # hashed lock compiled by pip-compile; the image installs it
+│   └── requirements-dev.txt  # requirements.in + test tooling (CI and local)
 ├── frontend/
 │   ├── src/
 │   │   ├── api/            # Axios client
@@ -205,10 +205,13 @@ The bot shares the same Django codebase and database -- it calls Django models d
 | `TELEGRAM_BOT_TOKEN` | Telegram bot API token | No (bot won't start without it) |
 | `GEMINI_API_KEY` | Google Gemini API key (primary LLM) | No (AI features disabled) |
 | `GROQ_API_KEY` | Groq API key (fallback LLM) | No (fallback disabled) |
-| `SENTRY_DSN` | Sentry DSN for backend + frontend error tracking | No (Sentry off if empty) |
+| `SENTRY_DSN` | Sentry DSN for backend error tracking | No (Sentry off if empty) |
+| `VITE_SENTRY_DSN` | Sentry DSN for the frontend, written into the bundle when the nginx image is built | No (Sentry left out of the bundle if empty) |
+| `LOG_LEVEL` | Backend log level for our code and Celery | No (default: `INFO`) |
+| `LOG_FORMAT` | `text` or `json` (one object per line) | No (default: `json` in production, `text` elsewhere) |
 | `SENTRY_ENVIRONMENT` | Sentry environment tag (e.g. `production`, `staging`) | No (default: `production`) |
 | `SENTRY_TRACES_SAMPLE_RATE` | Performance trace sample rate (0.0 – 1.0) | No (default: `0.1`) |
-| `SENTRY_RELEASE` | Release identifier (typically the git SHA, set in CI) | No |
+| `SENTRY_RELEASE` | Release identifier; the deploy workflow sets it to the commit SHA | No |
 | `LINGARU_MEMORY_ENABLED` | Enable chat-side memory layer: inject learner context + auto-detect remember intent. Defaults to off; set to `true`/`1` to enable. | No (default: off) |
 
 **`LINGARU_MEMORY_ENABLED` is a kill switch only for the chat-side memory wiring.** The `/api/memory/notes/` REST endpoints and the Settings → Memory tab work regardless.
@@ -257,7 +260,8 @@ The app supports **EN / FR** for the UI chrome (nav, settings, buttons, toasts).
 ## Observability
 
 - **Backend:** `sentry-sdk[django,celery]` initialised in `config/settings/prod.py` when `SENTRY_DSN` is set. Performance traces sampled per `SENTRY_TRACES_SAMPLE_RATE`.
-- **Frontend:** `@sentry/react` initialised in `frontend/src/sentry.js`. The deploy workflow stamps `SENTRY_RELEASE` with the git SHA so issues group across releases.
+- **Frontend:** `@sentry/react` initialised in `frontend/src/sentry.js` when `VITE_SENTRY_DSN` is passed to the nginx image build. The deploy workflow stamps `SENTRY_RELEASE` (backend and frontend) with the git SHA so issues group across releases.
+- **Logs:** every backend process logs to the console (`docker compose logs`), one JSON object per line in production, level from `LOG_LEVEL`. No learner text or model reply is ever logged. Uptime monitor and Sentry alert setup: [Deployment and Operations](docs/wiki/Deployment-and-Operations.md#monitoring-and-alerts).
 - **Health probe:** `GET /api/health/` returns 200 if Django can hit Postgres, 503 otherwise. The deploy job hits this after migrations and rolls back if it fails.
 
 ## Deployment

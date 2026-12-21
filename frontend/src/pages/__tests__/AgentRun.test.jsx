@@ -199,7 +199,7 @@ describe("AgentRun on the Chat pattern", () => {
     ]);
 
     await user.click(within(side).getByRole("button", { name: "Au marché" }));
-    expect(assistant.getConversation).toHaveBeenLastCalledWith(12);
+    expect(assistant.getConversation).toHaveBeenLastCalledWith(12, { limit: 100 });
     expect(await within(log()).findByText("J'ai allé au marché.")).toBeInTheDocument();
     expect(within(side).getByRole("button", { name: "Au marché" })).toHaveAttribute("aria-current", "true");
 
@@ -217,7 +217,7 @@ describe("AgentRun on the Chat pattern", () => {
     expect(drawer).toHaveTextContent("Type @tuteur in the Assistant to call this agent during a conversation.");
 
     await user.click(items[1]);
-    expect(assistant.getConversation).toHaveBeenLastCalledWith(11);
+    expect(assistant.getConversation).toHaveBeenLastCalledWith(11, { limit: 100 });
     expect(await within(log()).findByText("Je suis mangé une pomme.")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
   });

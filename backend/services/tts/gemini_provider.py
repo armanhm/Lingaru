@@ -1,7 +1,5 @@
 import hashlib
 import logging
-import wave
-from io import BytesIO
 from pathlib import Path
 
 import httpx
@@ -12,6 +10,7 @@ from google.genai import errors, types
 from .base import BaseTTSProvider, TTSResult
 from .files import write_atomically
 from .keys import GEMINI_VOICE
+from .wav import gemini_audio_to_wav
 
 logger = logging.getLogger(__name__)
 
@@ -69,31 +68,6 @@ def is_provider_outage(exc: BaseException) -> bool:
 VOICE_NAME = GEMINI_VOICE
 
 
-def _pcm_to_wav(
-    pcm_data: bytes, sample_rate: int = 24000, channels: int = 1, sample_width: int = 2
-) -> bytes:
-    """Wrap raw PCM bytes in a WAV container."""
-    buf = BytesIO()
-    with wave.open(buf, "wb") as wf:
-        wf.setnchannels(channels)
-        wf.setsampwidth(sample_width)
-        wf.setframerate(sample_rate)
-        wf.writeframes(pcm_data)
-    return buf.getvalue()
-
-
-def _parse_sample_rate(mime_type: str) -> int:
-    """Extract rate from mime type like 'audio/L16;codec=pcm;rate=24000'."""
-    for part in mime_type.split(";"):
-        part = part.strip()
-        if part.startswith("rate="):
-            try:
-                return int(part.split("=")[1])
-            except ValueError:
-                pass
-    return 24000  # default
-
-
 class GeminiTTSProvider(BaseTTSProvider):
     """Text-to-speech using Google Gemini TTS (v1beta API)."""
 
@@ -142,15 +116,15 @@ class GeminiTTSProvider(BaseTTSProvider):
 
         try:
             part = response.candidates[0].content.parts[0]
-            pcm_data = part.inline_data.data
+            audio_data = part.inline_data.data
             mime_type = part.inline_data.mime_type
         except (AttributeError, IndexError, TypeError):
             raise GeminiTTSNoAudio("Gemini TTS reply had no audio") from None
-        if not pcm_data:
+        if not audio_data:
             raise GeminiTTSNoAudio("Gemini TTS reply had no audio")
-        sample_rate = _parse_sample_rate(mime_type)
-
-        wav_data = _pcm_to_wav(pcm_data, sample_rate=sample_rate)
+        # gemini-3.8-flash-tts sends a whole WAV file (with a C2PA chunk after
+        # the samples), older models raw PCM: keep only the samples either way.
+        wav_data = gemini_audio_to_wav(audio_data, mime_type)
         write_atomically(full_path, lambda tmp: Path(tmp).write_bytes(wav_data))
 
         logger.info(

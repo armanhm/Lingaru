@@ -34,6 +34,25 @@ function due(cards = CARDS) {
   getSRSDueCards.mockResolvedValue({ data: { cards, count: cards.length } });
 }
 
+// Where the card sits, read from its inline transform as numbers. The string
+// itself is not stable across jsdom versions: jsdom 29 keeps
+// "translate(0px, 0px)", jsdom 31 serialises the shortest form "translate(0px)"
+// (a missing y means 0). A part that is not there at all reads as null.
+function cardPose(el) {
+  const t = el.style.transform;
+  const move = t.match(/translate\(\s*(-?[\d.]+)px\s*(?:,\s*(-?[\d.]+)px\s*)?\)/);
+  const turn = t.match(/rotate\(\s*(-?[\d.]+)deg\s*\)/);
+  const size = t.match(/scale\(\s*(-?[\d.]+)\s*(?:,\s*(-?[\d.]+)\s*)?\)/);
+  // "+ 0" turns a -0 into 0 so toEqual compares the plain numbers.
+  return {
+    x: move ? Number(move[1]) + 0 : null,
+    y: move ? Number(move[2] ?? 0) + 0 : null,
+    rotate: turn ? Number(turn[1]) + 0 : null,
+    // scale(s) and scale(s, s) are the same; an uneven pair reads as null.
+    scale: size && (size[2] === undefined || size[2] === size[1]) ? Number(size[1]) : null,
+  };
+}
+
 // The page as App.jsx routes it: on the sky, in focus, inside the shell.
 function open() {
   return render(
@@ -225,9 +244,13 @@ describe("Flashcards", () => {
     const card = screen.getByRole("region", { name: "la bibliothèque" });
     fireEvent.pointerDown(card, { clientX: 200, clientY: 200, pointerId: 1 });
     fireEvent.pointerMove(card, { clientX: 240, clientY: 210, pointerId: 1 });
+    // Mid drag the card follows the pointer, which also proves cardPose reads offsets.
+    expect(cardPose(card)).toMatchObject({ x: 40, y: 10, scale: 1.02 });
+    expect(cardPose(card).rotate).toBeGreaterThan(0);
     fireEvent.pointerUp(card, { clientX: 240, clientY: 210, pointerId: 1 });
     expect(submitSRSReview).not.toHaveBeenCalled();
-    expect(card.style.transform).toContain("translate(0px, 0px)");
+    // Back at rest: no x or y offset, no tilt, normal size.
+    expect(cardPose(card)).toEqual({ x: 0, y: 0, rotate: 0, scale: 1 });
   });
 
   it("nothing due shows the calm empty state", async () => {
@@ -298,7 +321,7 @@ describe("Flashcards", () => {
   });
 
   it("sits on the sky with focus chrome", async () => {
-    // App.jsx: the route declares <Surface sky focus>, outside the column group.
+    // App.jsx: the route declares <Surface sky focus>.
     expect(shellRoute("practice/srs")).toEqual({
       element: "<Surface sky focus><SRSReview /></Surface>",
       inGroup: false,

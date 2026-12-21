@@ -264,6 +264,62 @@ describe("Dictionary", () => {
     expect(screen.getByRole("table", { name: "Imparfait" })).toBeInTheDocument();
   });
 
+  it("lists the persons in grammatical order whatever order the cached table has", async () => {
+    // PostgreSQL jsonb stores shorter keys first, so a cached table comes back
+    // as j', tu, nous, vous, il/elle, ils/elles. Unknown keys go last, in order.
+    h.conjugateVerb.mockResolvedValue({
+      data: {
+        result: {
+          verb: "avoir",
+          tenses: {
+            "Présent": { "j'": "ai", tu: "as", on: "a", nous: "avons", vous: "avez", "il/elle": "a", "ils/elles": "ont" },
+            "Subjonctif présent": {
+              "que j'": "aie",
+              "que tu": "aies",
+              "que nous": "ayons",
+              "que vous": "ayez",
+              "qu'il/elle": "ait",
+              "qu’ils/elles": "aient",
+            },
+          },
+        },
+      },
+    });
+    renderPage("/dictionary?tab=conjugator&verb=avoir");
+    await userEvent.click(await screen.findByRole("button", { name: "Show all tenses at once" }));
+
+    const persons = (name) =>
+      within(screen.getByRole("table", { name })).getAllByRole("rowheader").map((th) => th.textContent);
+    expect(persons("Présent")).toEqual(["j'", "tu", "il/elle", "nous", "vous", "ils/elles", "on"]);
+    expect(persons("Subjonctif présent")).toEqual([
+      "que j'",
+      "que tu",
+      "qu'il/elle",
+      "que nous",
+      "que vous",
+      "qu’ils/elles",
+    ]);
+  });
+
+  it("shows the imperative as the forms alone, in order, and plays the form alone", async () => {
+    h.conjugateVerb.mockResolvedValue({
+      data: { result: { verb: "parler", tenses: { "Impératif": { tu: "parle", nous: "parlons", vous: "parlez" } } } },
+    });
+    renderPage("/dictionary?tab=conjugator&verb=parler");
+
+    const table = await screen.findByRole("table", { name: "Impératif" });
+    const cells = within(table).getAllByRole("cell").map((td) => td.textContent);
+    expect(cells).toEqual(["parle", "parlons", "parlez"]);
+    expect(within(table).queryByText("tu parle")).not.toBeInTheDocument();
+    expect(within(table).getByRole("button", { name: 'Listen to "parle"' })).toBeInTheDocument();
+    // The person stays available to screen readers as the row header.
+    expect(within(table).getAllByRole("rowheader").map((th) => th.textContent)).toEqual(["tu", "nous", "vous"]);
+    for (const th of within(table).getAllByRole("rowheader")) {
+      expect(th).not.toHaveClass("sr-only");
+      expect(th.firstElementChild).toHaveClass("sr-only");
+    }
+  });
+
   it("offers common verbs as links in the conjugator", async () => {
     renderPage("/dictionary?tab=conjugator");
     await userEvent.click(screen.getByRole("link", { name: "être" }));

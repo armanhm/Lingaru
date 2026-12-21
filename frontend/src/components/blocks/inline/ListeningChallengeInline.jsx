@@ -2,17 +2,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import { generateTTS } from "../../../api/media";
 import InlineRoundWidget from "../InlineRoundWidget";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
-
-function resolveAudioUrl(raw) {
-  if (!raw) return null;
-  return raw.startsWith("http") ? raw : `${API_BASE_URL.replace(/\/api$/, "")}${raw}`;
-}
-
-function stripAccents(s) {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
-}
+import { resolveMediaUrl } from "../../../lib/media";
+import { heardRight } from "../../../lib/games";
 
 /**
  * Inline Listening Challenge: hear a French word, type what you heard.
@@ -21,7 +12,6 @@ function stripAccents(s) {
  */
 export default function ListeningChallengeInline() {
   const [word, setWord] = useState(null);
-  const [target, setTarget] = useState("");      // article-stripped
   const [input, setInput] = useState("");
   const [result, setResult] = useState(null);    // null | 'correct' | 'wrong'
   const [loading, setLoading] = useState(true);
@@ -41,13 +31,11 @@ export default function ListeningChallengeInline() {
         setWord(null);
         return;
       }
-      const cleaned = vocab.french.replace(/^(l'|le |la |les |un |une |des )/i, "");
       setWord(vocab);
-      setTarget(cleaned);
       // Generate audio (fire-and-forget; user can replay if it fails)
       try {
         const tts = await generateTTS(vocab.french);
-        setAudioUrl(resolveAudioUrl(tts.data.audio_url));
+        setAudioUrl(resolveMediaUrl(tts.data.audio_url));
       } catch {
         /* TTS may fail in offline / no-key environments; user sees no replay */
       }
@@ -80,10 +68,7 @@ export default function ListeningChallengeInline() {
 
   const submit = () => {
     if (!input.trim() || result || !word) return;
-    const guess = stripAccents(input.trim().toLowerCase());
-    const okStripped = guess === stripAccents(target.toLowerCase());
-    const okFull = guess === stripAccents(word.french.toLowerCase());
-    setResult(okStripped || okFull ? "correct" : "wrong");
+    setResult(heardRight(input, word) ? "correct" : "wrong");
   };
 
   return (

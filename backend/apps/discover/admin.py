@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import DiscoverCard, UserDiscoverHistory
+from .models import DiscoverCard, TriviaTemplate, UserDiscoverHistory
 
 
 @admin.register(DiscoverCard)
@@ -14,3 +14,10 @@ class DiscoverCardAdmin(admin.ModelAdmin):
 class UserDiscoverHistoryAdmin(admin.ModelAdmin):
     list_display = ("id", "user", "card", "seen_at", "interacted")
     list_filter = ("interacted",)
+
+
+@admin.register(TriviaTemplate)
+class TriviaTemplateAdmin(admin.ModelAdmin):
+    list_display = ("slug", "language", "title", "category", "level", "is_active")
+    list_filter = ("language", "is_active", "category")
+    search_fields = ("slug", "title")

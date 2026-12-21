@@ -1,5 +1,6 @@
 import { ASK_SCREENS } from "./places/ask";
 import { PRACTICE_SCREENS } from "./places/practice";
+import { PRACTICE2_SCREENS } from "./places/practice2";
 import { READ_SCREENS } from "./places/read";
 import { YOU_SCREENS } from "./places/you";
 
@@ -49,7 +50,7 @@ export const PATTERN_SCREENS = [
 
 // The place projects' pages, each on its page pattern: each project lists
 // its own frames in places/<project>.js, joined here.
-export const PLACE_SCREENS = [...ASK_SCREENS, ...PRACTICE_SCREENS, ...READ_SCREENS, ...YOU_SCREENS];
+export const PLACE_SCREENS = [...ASK_SCREENS, ...PRACTICE_SCREENS, ...PRACTICE2_SCREENS, ...READ_SCREENS, ...YOU_SCREENS];
 
 const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
 
@@ -76,10 +77,14 @@ export function readFrameParams(search) {
   const route = params.get("frame");
   if (!route || !route.startsWith("/")) return null;
   const api = params.get("api");
+  const menu = params.get("menu");
   return {
     route,
     learner: params.get("learner") === "en" ? "en" : "fr",
     api: api === "wait" || api === "fail" ? api : null,
+    // Where the frame's learner keeps the glass menu (top or left; else the
+    // bottom). It shows from the lg breakpoint, as in the app.
+    menu: menu === "top" || menu === "left" ? menu : null,
     state: cleanState(Object.fromEntries(params)),
   };
 }

@@ -31,4 +31,10 @@ describe("the kit build", () => {
     expect(kitConfig.base).toBe("./");
     expect(kitConfig.build.outDir).toBe("dist-kit");
   });
+
+  it("keeps its own dependency cache, apart from the app's", () => {
+    // The app's dev server uses Vite's default node_modules/.vite; sharing it
+    // let one server's restart leave the other serving outdated deps (a blank page).
+    expect(kitConfig.cacheDir).toBe("node_modules/.vite-kit");
+  });
 });

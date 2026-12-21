@@ -1,628 +1,929 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   submitExamResponse,
   completeExamSession,
+  startExamSession,
   pollExamGrading,
   ExamGradingPollError,
 } from "../api/examPrep";
+import { generateTTS, transcribeAudio } from "../api/media";
+import useVoiceRecorder from "../hooks/useVoiceRecorder";
+import { useToast } from "../contexts/ToastContext";
+import { Field, GLASS_FOCUS, Textarea, cx } from "../components/ui";
+import { PlayIcon, PronunciationIcon } from "../components/icons";
+import { Expandable, PageState } from "../components/patterns";
+import { StruckAnswer } from "../components/patterns/StruckAnswer";
+import {
+  AnswerButtons,
+  ExerciseBar,
+  ExerciseCard,
+  ExerciseEnd,
+  ExerciseFeedback,
+  useExerciseKeys,
+  focusExerciseCard,
+  EXERCISE_ACTION,
+  EXERCISE_BODY,
+  EXERCISE_PAGE,
+} from "../components/patterns/exercise";
+import { resolveMediaUrl } from "../lib/media";
 
-const POLL_ERROR_MESSAGES = {
-  timeout: "Grading is taking longer than expected. Please try again.",
-  not_found: "Your answer wasn't found on the server. Please re-submit.",
-  server: "Our grading service is temporarily unavailable. Please try again in a moment.",
-  network: "Network error while waiting for grading. Check your connection.",
+/*
+ * An exam practice session (/exam-prep/:section/:sessionId), on the Exercise
+ * pattern: one step at a time. The section page starts the session and
+ * leaves it in sessionStorage (exam_session_<id>); this page reads it from
+ * there. In the reading (CE) and listening (CO) sections each question is a
+ * step, answered with the answer buttons under the card (keys 1 to 4); in
+ * writing (EE) and speaking (EO) each exercise is a step, graded on the
+ * server (submitted, then polled). The end shows the score, the estimated
+ * level and the XP; Again starts a new session at the same level in place.
+ *
+ * Leaving stops everything: the passage's sound, the microphone and the
+ * grading poll; whatever settles later is dropped.
+ */
+
+const SECTIONS = ["CO", "CE", "EE", "EO"];
+const CHOICE_SECTIONS = new Set(["CE", "CO"]);
+const GRADE_ERRORS = new Set(["timeout", "not_found", "server", "network"]);
+
+// The five criteria of a grade, by section, as the grader names them.
+const CRITERIA = {
+  EE: ["grammar", "vocabulary", "coherence", "task", "spelling"],
+  EO: ["fluency", "vocabulary", "grammar", "task", "coherence"],
 };
 
-function pollErrorMessage(err, fallback) {
-  if (err instanceof ExamGradingPollError) {
-    return POLL_ERROR_MESSAGES[err.code] || fallback;
+// Held aside while a button is busy (aria-disabled keeps focus on it).
+const BUSY = "aria-disabled:cursor-default aria-disabled:opacity-60";
+
+function readSession(sessionId) {
+  try {
+    const payload = JSON.parse(sessionStorage.getItem(`exam_session_${sessionId}`));
+    return payload?.exercises?.length ? payload : null;
+  } catch {
+    return null;
   }
-  return fallback;
-}
-import { generateTTS, transcribeAudio } from "../api/media";
-import AudioPlayButton from "../components/AudioPlayButton";
-import useVoiceRecorder from "../hooks/useVoiceRecorder";
-import { useCountUp, staggerDelay } from "../hooks/useAnimations";
-import { useToast } from "../contexts/ToastContext";
-import { TriumphHero } from "../components/ui";
-import { ErrorIcon, SuccessIcon } from "../components/icons";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
-function resolveAudioUrl(rawUrl) {
-  if (!rawUrl) return null;
-  return rawUrl.startsWith("http") ? rawUrl : `${API_BASE_URL.replace(/\/api$/, "")}${rawUrl}`;
 }
 
-const SECTION_NAMES = { CO: "Compréhension orale", CE: "Compréhension écrite", EE: "Expression écrite", EO: "Expression orale" };
+// One step per question (CE, CO) or per exercise (EE, EO).
+function stepsOf(section, exercises) {
+  if (!CHOICE_SECTIONS.has(section)) return exercises.map((exercise, exIdx) => ({ exercise, exIdx, qIdx: 0 }));
+  return exercises.flatMap((exercise, exIdx) =>
+    (exercise.content?.questions ?? []).map((question, qIdx, all) => ({
+      exercise,
+      exIdx,
+      qIdx,
+      question,
+      count: all.length,
+    })),
+  );
+}
 
+const countWords = (text) => text.trim().split(/\s+/).filter(Boolean).length;
+
+function gradeErrorText(t, err) {
+  return err instanceof ExamGradingPollError && GRADE_ERRORS.has(err.code)
+    ? t(`examPrep.exercise.gradeErrors.${err.code}`)
+    : t("examPrep.exercise.gradeErrors.failed");
+}
+
+/*
+ * Each session is one mount of ExamRound, keyed by its id: Again starts a
+ * new session, stores it and moves to its address in place of the finished
+ * one, so the new round starts clean. The round Again began hands focus to
+ * its card once it shows (a writing round's field takes it instead).
+ */
 export default function ExamExercise() {
   const { section, sessionId } = useParams();
   const navigate = useNavigate();
+  const [startedHere, setStartedHere] = useState(null);
+  const onStarted = useCallback(
+    (id) => {
+      setStartedHere(String(id));
+      navigate(`/exam-prep/${section}/${id}`, { replace: true });
+    },
+    [navigate, section],
+  );
+  return (
+    <ExamRound
+      key={sessionId}
+      section={section}
+      sessionId={sessionId}
+      again={startedHere === sessionId}
+      onStarted={onStarted}
+    />
+  );
+}
+
+function ExamPage({ section, done = 0, total = 0, backTo, children }) {
+  const { t } = useTranslation();
+  const title = SECTIONS.includes(section) ? <span lang="fr">{t(`examPrep.sections.${section}.name`)}</span> : section;
+  return (
+    <div className={EXERCISE_PAGE}>
+      <ExerciseBar title={title} done={done} total={total} backTo={backTo} />
+      <div className={EXERCISE_BODY}>{children}</div>
+    </div>
+  );
+}
+
+function ExamRound({ section, sessionId, again, onStarted }) {
+  const { t } = useTranslation();
   const { showToast } = useToast();
-  const { isRecording, startRecording, stopRecording } = useVoiceRecorder();
+  const cardId = useId();
+  const promptId = useId();
+  const titleId = useId();
+  const [data] = useState(() => (SECTIONS.includes(section) ? readSession(sessionId) : null));
+  const steps = useMemo(() => (data ? stepsOf(section, data.exercises) : []), [data, section]);
+  const choice = CHOICE_SECTIONS.has(section);
+  const level = data?.cefr_level;
+  const sectionHref = level ? `/exam-prep/${section}?level=${level}` : `/exam-prep/${section}`;
 
-  // EE state
-  const [writingText, setWritingText] = useState("");
-  const [writingGrading, setWritingGrading] = useState(null);
-  const [submittingWriting, setSubmittingWriting] = useState(false);
-
-  // EO state
-  const [transcription, setTranscription] = useState(null);
-  const [speakingGrading, setSpeakingGrading] = useState(null);
-  const [submittingSpeaking, setSubmittingSpeaking] = useState(false);
-  const [speakingRetry, setSpeakingRetry] = useState(null);
-  const pendingBlobRef = useRef(null);
-
-  // Session data is passed via location state from ExamSection
-  const [exercises, setExercises] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  // Current position
-  const [exIdx, setExIdx] = useState(0);       // which exercise
-  const [qIdx, setQIdx] = useState(0);          // which question within exercise
-  const [feedback, setFeedback] = useState(null);
-  const [score, setScore] = useState(0);
-  const [totalAnswered, setTotalAnswered] = useState(0);
-
-  // Done
-  const [done, setDone] = useState(false);
+  const [stepIdx, setStepIdx] = useState(0);
+  const [answered, setAnswered] = useState(0);         // steps with a result
+  const [rightCount, setRightCount] = useState(0);     // CE, CO: right answers
+  const [sending, setSending] = useState(false);       // CE, CO: an answer on its way
+  const [feedback, setFeedback] = useState(null);      // CE, CO: { correct, given, expected, why }
+  const [answerFailed, setAnswerFailed] = useState(false);
+  const [completing, setCompleting] = useState(false);
+  const [completeFailed, setCompleteFailed] = useState(false);
   const [summary, setSummary] = useState(null);
-  const [xpEarned, setXpEarned] = useState(0);
+  const [starting, setStarting] = useState(false);     // Again: a new session is on its way
+  const [startFailed, setStartFailed] = useState(false);
 
-  // Audio for CO
-  const [audioUrl, setAudioUrl] = useState(null);
-  const [audioPlaying, setAudioPlaying] = useState(false);
-
-  const animatedScore = useCountUp(summary ? Math.round(summary.percentage || 0) : 0, 800);
-
-  // Load session data, we re-fetch by starting a new session via the ExamSection page
-  // The session data comes from sessionStorage since we navigated here
+  // One answer per step, one move per step, one completion and one new
+  // session, however fast the keys and clicks come.
+  const answeringRef = useRef(false);
+  const movedRef = useRef(-1);
+  const completingRef = useRef(false);
+  const startingRef = useRef(false);
+  // False once the round is gone: a result that comes back after that is
+  // dropped.
+  const aliveRef = useRef(true);
   useEffect(() => {
-    const stored = sessionStorage.getItem(`exam_session_${sessionId}`);
-    if (stored) {
-      const data = JSON.parse(stored);
-      setExercises(data.exercises || []);
-      setLoading(false);
-    } else {
-      // Fallback: can't load without session data, redirect back
-      setError("Session data not found. Please start a new session.");
-      setLoading(false);
-    }
-  }, [sessionId]);
-
-  const currentExercise = exercises[exIdx];
-  const questions = currentExercise?.content?.questions || [];
-  const currentQuestion = questions[qIdx];
-  const totalQuestions = exercises.reduce((acc, ex) => acc + (ex.content?.questions?.length || 0), 0);
-
-  // Generate audio for CO passages
-  useEffect(() => {
-    if (section !== "CO" || !currentExercise) return;
-    const passage = currentExercise.content?.passage_fr;
-    if (!passage) return;
-
-    // Check if audio_url is already in content (from backend)
-    if (currentExercise.content.audio_url) {
-      setAudioUrl(resolveAudioUrl(currentExercise.content.audio_url));
-      return;
-    }
-
-    // Generate via TTS
-    generateTTS(passage)
-      .then((res) => setAudioUrl(resolveAudioUrl(res.data.audio_url)))
-      .catch(() => {}); // TTS failure is non-fatal
-  }, [section, exIdx, currentExercise]);
-
-  const handleAnswer = useCallback(async (answer) => {
-    if (feedback || !currentExercise) return;
-
-    try {
-      const res = await submitExamResponse(sessionId, currentExercise.id, qIdx, answer);
-      setFeedback(res.data);
-      setTotalAnswered((c) => c + 1);
-      if (res.data.is_correct) setScore((s) => s + 1);
-    } catch (err) {
-      setError(err.response?.data?.detail || "Failed to submit answer.");
-    }
-  }, [feedback, currentExercise, sessionId, qIdx]);
-
-  const handleContinue = useCallback(() => {
-    setFeedback(null);
-
-    // Next question in current exercise
-    if (qIdx + 1 < questions.length) {
-      setQIdx((q) => q + 1);
-      return;
-    }
-
-    // Next exercise
-    if (exIdx + 1 < exercises.length) {
-      setExIdx((e) => e + 1);
-      setQIdx(0);
-      setAudioUrl(null);
-      setWritingText("");
-      setWritingGrading(null);
-      setTranscription(null);
-      setSpeakingGrading(null);
-      setSpeakingRetry(null);
-      pendingBlobRef.current = null;
-      return;
-    }
-
-    // All done, complete session
-    completeExamSession(sessionId)
-      .then((res) => {
-        setSummary(res.data);
-        setXpEarned(res.data.xp_earned || 0);
-        setDone(true);
-        if (res.data.xp_earned) showToast(`+${res.data.xp_earned} XP earned!`, "success");
-      })
-      .catch(() => setError("Failed to complete session."));
-  }, [qIdx, questions.length, exIdx, exercises.length, sessionId, showToast]);
-
-  // Enter/Space to continue
-  useEffect(() => {
-    if (!feedback) return;
-    const handler = (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleContinue(); }
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
     };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [feedback, handleContinue]);
+  }, []);
 
-  // Transcribe (STT only) then grade. The blob is kept so a failure can be
-  // retried without asking the user to record again.
-  const transcribeAndGrade = async (blob) => {
-    setSubmittingSpeaking(true);
-    setSpeakingRetry(null);
-    let stage = "transcribe";
+  // Asks the card to take focus after the next render: after an answer, a
+  // Continue, the end, a Retry or a new round, each of which removes the
+  // control that had focus. A writing step's field takes focus itself.
+  const [cardFocus, setCardFocus] = useState(0);
+  const focusCard = useCallback(() => setCardFocus((n) => n + 1), []);
+  useEffect(() => {
+    if (cardFocus) focusExerciseCard();
+  }, [cardFocus]);
+
+  // A round begun by Again: its button is gone, and the card is on screen.
+  useEffect(() => {
+    if (again && data && section !== "EE") focusExerciseCard();
+  }, [again, data, section]);
+
+  const step = steps[stepIdx];
+  // The passage sounds only while its questions are on screen: once the
+  // session is being saved, at the end and while Again starts, it stops.
+  const between = completing || completeFailed || summary || starting || startFailed;
+  const listen = usePassageAudio(section === "CO" && !between ? step?.exercise : null);
+  const stepDone = answered > stepIdx;
+
+  const choose = async (option) => {
+    if (answeringRef.current || !step) return;
+    answeringRef.current = true;
+    setSending(true);
+    setAnswerFailed(false);
     try {
-      const sttRes = await transcribeAudio(blob, currentExercise.id);
-      const text = sttRes.data?.transcription || "";
-      if (!text.trim()) {
-        pendingBlobRef.current = null; // a silent blob would fail again; make the user re-record
-        setSpeakingRetry("We could not hear anything in that recording. Please try again.");
-        return;
-      }
-      setTranscription(text);
-      stage = "grade";
-      // Submit for AI grading (async: 202 + poll)
-      const submit = await submitExamResponse(sessionId, currentExercise.id, 0, text);
-      const result = await pollExamGrading(submit.data.response_id);
-      if (result.status === "done") {
-        setSpeakingGrading(result.grading || {});
-        setScore((s) => s + (result.grading?.score || 0));
-        // Only count the question as answered on success; otherwise the
-        // progress bar advances while the user is stuck on the recording screen.
-        setTotalAnswered((c) => c + 1);
-        pendingBlobRef.current = null;
-      } else {
-        setSpeakingRetry("Grading failed. Please try again.");
-      }
-    } catch (err) {
-      const fallback = stage === "transcribe"
-        ? "We could not transcribe your recording. Please try again."
-        : "Grading failed. Please try again.";
-      setSpeakingRetry(pollErrorMessage(err, fallback));
-    } finally {
-      setSubmittingSpeaking(false);
+      const res = await submitExamResponse(sessionId, step.exercise.id, step.qIdx, option);
+      if (!aliveRef.current) return;
+      const correct = Boolean(res.data?.is_correct);
+      setFeedback({
+        correct,
+        given: option,
+        expected: res.data?.correct_answer || (correct ? option : undefined),
+        why: res.data?.explanation || null,
+      });
+      setAnswered((n) => n + 1);
+      if (correct) setRightCount((n) => n + 1);
+      setSending(false);
+      focusCard();
+    } catch {
+      if (!aliveRef.current) return;
+      answeringRef.current = false;
+      setSending(false);
+      setAnswerFailed(true);
     }
   };
 
-  if (loading) {
+  const onGraded = useCallback(() => {
+    setAnswered((n) => n + 1);
+    focusCard();
+  }, [focusCard]);
+
+  const complete = useCallback(async () => {
+    if (completingRef.current) return;
+    completingRef.current = true;
+    setCompleteFailed(false);
+    setCompleting(true);
+    try {
+      const res = await completeExamSession(sessionId);
+      if (!aliveRef.current) return;
+      setSummary(res.data);
+      setCompleting(false);
+      if (res.data?.xp_earned) showToast(t("examPrep.exercise.xpToast", { count: res.data.xp_earned }), "success");
+      focusCard();
+    } catch {
+      if (!aliveRef.current) return;
+      completingRef.current = false;
+      setCompleteFailed(true);
+      setCompleting(false);
+      focusCard();
+    }
+  }, [sessionId, showToast, focusCard, t]);
+
+  const next = useCallback(() => {
+    if (!stepDone || movedRef.current === stepIdx) return;
+    movedRef.current = stepIdx;
+    answeringRef.current = false;
+    setFeedback(null);
+    setAnswerFailed(false);
+    if (stepIdx + 1 < steps.length) {
+      setStepIdx(stepIdx + 1);
+      if (section !== "EE") focusCard();
+    } else {
+      complete();
+    }
+  }, [stepDone, stepIdx, steps.length, section, focusCard, complete]);
+
+  // Again: a new practice session at the same section and level, as the
+  // section page starts one.
+  const startAgain = useCallback(async () => {
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setStartFailed(false);
+    setStarting(true);
+    focusCard();
+    try {
+      const res = await startExamSession(section, level, "practice");
+      if (!aliveRef.current) return;
+      sessionStorage.setItem(`exam_session_${res.data.session_id}`, JSON.stringify(res.data));
+      onStarted(res.data.session_id);
+    } catch {
+      if (!aliveRef.current) return;
+      startingRef.current = false;
+      setStartFailed(true);
+      setStarting(false);
+      focusCard();
+    }
+  }, [section, level, onStarted, focusCard]);
+
+  // While a result shows, Enter or Space goes on (Escape is the bar's, the
+  // digits the answer buttons'); in the reading passage they are the
+  // passage's own, so Space scrolls it.
+  const keys = useMemo(() => {
+    if (!stepDone) return {};
+    const go = (e) => {
+      if (e.target?.closest?.("[data-exam-passage]")) return;
+      e.preventDefault();
+      next();
+    };
+    return { Enter: go, " ": go };
+  }, [stepDone, next]);
+  useExerciseKeys({ bindings: keys });
+
+  if (!data || steps.length === 0) {
     return (
-      <div className="flex justify-center items-center py-20">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600" />
-      </div>
+      <ExamPage section={section} backTo={`/exam-prep/${section}`}>
+        <ExerciseCard labelledBy={cardId}>
+          <PageState
+            kind="empty"
+            on="panel"
+            id={cardId}
+            message={t("examPrep.exercise.expired")}
+            action={
+              <Link to={`/exam-prep/${section}`} className={EXERCISE_ACTION.secondary}>
+                {t("examPrep.exercise.backToSection")}
+              </Link>
+            }
+          />
+        </ExerciseCard>
+      </ExamPage>
     );
   }
 
-  if (error) {
-    return (
-      <div className="max-w-xl mx-auto py-12 text-center space-y-4">
-        <div className="card border-danger-200 dark:border-danger-800 bg-danger-50 dark:bg-danger-700/20 p-6 text-danger-600 dark:text-danger-400">{error}</div>
-        <Link to={`/exam-prep/${section}`} className="btn-primary btn-md inline-block">Back to Section</Link>
-      </div>
+  const page = (children) => (
+    <ExamPage section={section} done={answered} total={steps.length} backTo={sectionHref}>
+      {children}
+    </ExamPage>
+  );
+
+  if (starting || startFailed) {
+    return page(
+      <ExerciseCard labelledBy={cardId}>
+        {starting ? (
+          <PageState kind="loading" on="panel" id={cardId} message={t("examPrep.exercise.starting")} />
+        ) : (
+          <PageState kind="error" on="panel" id={cardId} message={t("examPrep.exercise.againError")} onRetry={startAgain} />
+        )}
+      </ExerciseCard>,
     );
   }
 
-  /* ── Done screen ────────────────────────────────────── */
-  if (done && summary) {
-    const pct = summary.percentage || 0;
-    const headline = pct >= 85 ? "Excellent!" : pct >= 65 ? "Great job!" : pct >= 50 ? "Good effort!" : "Keep practicing!";
-    const subline = pct >= 85 ? "You're performing at exam standard, nearly ready."
-      : pct >= 65 ? "Strong progress. Another session or two at this level should cement it."
-      : pct >= 50 ? "Solid base. Focus on the tricky bits and try again."
-      : "Each attempt teaches your brain something new. Try again when ready.";
-
-    const stats = [
-      { value: `${animatedScore}%`, label: "score", color: "text-primary-600 dark:text-primary-400" },
-    ];
-    if (summary.cefr_estimate) {
-      stats.push({ value: summary.cefr_estimate, label: "estimated level", color: "text-warn-600 dark:text-warn-400" });
-    }
-    if (xpEarned) {
-      stats.push({ value: `+${xpEarned}`, label: "XP earned", color: "text-success-600 dark:text-success-400" });
-    }
-
-    return (
-      <TriumphHero
-        headline={headline}
-        subline={subline}
-        tone={pct >= 65 ? "celebratory" : pct >= 50 ? "neutral" : "retry"}
-        celebrate={pct >= 85}
-        stats={stats}
-        extra={
-          <p className="mt-5 text-sm text-surface-500 dark:text-surface-400">
-            {score}/{totalAnswered} questions correct
-          </p>
-        }
-        actions={
+  // The end: the score, the estimated level and the XP, then Again, Exam
+  // prep and the way back to the section.
+  if (summary) {
+    const xp = summary.xp_earned || 0;
+    return page(
+      <ExerciseEnd
+        summary={
           <>
-            <Link to={`/exam-prep/${section}`} className="btn-secondary btn-md">
-              Back to section
-            </Link>
-            <Link to="/exam-prep" className="btn-primary btn-md">
-              Exam Prep hub
-            </Link>
+            <p className="m-0 text-display font-semibold tabular-nums text-fg">
+              {t("examPrep.exercise.percent", { percent: Math.round(summary.percentage || 0) })}
+            </p>
+            {summary.cefr_estimate && (
+              <p className="m-0 mt-1 text-body text-fg">{t("examPrep.exercise.level", { level: summary.cefr_estimate })}</p>
+            )}
+            {xp > 0 && <p className="m-0 mt-1 text-body font-semibold text-fg">{t("examPrep.exercise.xp", { count: xp })}</p>}
           </>
         }
-      />
+        onAgain={startAgain}
+        backTo={sectionHref}
+        backLabel={t("examPrep.exercise.backToSection")}
+        action={
+          <Link to="/exam-prep" className={EXERCISE_ACTION.secondary}>
+            {t("examPrep.exercise.backToHub")}
+          </Link>
+        }
+      >
+        {choice && (
+          <p className="m-0 text-body text-fg-2">
+            {t("examPrep.exercise.questionsRight", { count: rightCount, total: steps.length })}
+          </p>
+        )}
+      </ExerciseEnd>,
     );
   }
 
-  /* ── Exercise screen ────────────────────────────────── */
-  const progress = totalQuestions > 0 ? (totalAnswered / totalQuestions) * 100 : 0;
+  if (completing || completeFailed) {
+    return page(
+      <ExerciseCard labelledBy={cardId}>
+        {completing ? (
+          <PageState kind="loading" on="panel" id={cardId} message={t("examPrep.exercise.finishing")} />
+        ) : (
+          <PageState kind="error" on="panel" id={cardId} message={t("examPrep.exercise.completeError")} onRetry={complete} />
+        )}
+      </ExerciseCard>,
+    );
+  }
+
+  const { exercise } = step;
+  const last = stepIdx + 1 >= steps.length;
+  const continueLabel = last
+    ? t("examPrep.exercise.seeResults")
+    : steps[stepIdx + 1].exIdx !== step.exIdx
+      ? t("examPrep.exercise.nextExercise")
+      : t("examPrep.exercise.continue");
+  const place = choice
+    ? t("examPrep.exercise.question", { n: step.qIdx + 1, count: step.count })
+    : t("examPrep.exercise.exercise", { n: step.exIdx + 1, count: data.exercises.length });
+  const continueButton = (
+    <div className="mt-6 text-center">
+      <button type="button" onClick={next} className={EXERCISE_ACTION.primary}>
+        {continueLabel}
+      </button>
+    </div>
+  );
+
+  return page(
+    <>
+      <ExerciseCard labelledBy={choice ? promptId : titleId}>
+        {/* The exercise's title names a writing or speaking card, so it is
+           the heading under the bar's h1 there; a question names a reading
+           or listening card (its own h2), so there the title is a quiet line. */}
+        <div className="m-0 flex flex-wrap items-baseline justify-center gap-x-3 text-small text-fg-2">
+          {choice ? (
+            <span id={titleId} lang="fr" className="font-semibold text-fg">
+              {exercise.title}
+            </span>
+          ) : (
+            <h2 id={titleId} lang="fr" className="m-0 text-small font-semibold text-fg">
+              {exercise.title}
+            </h2>
+          )}
+          <span>{t("examPrep.exercise.meta", { level: exercise.cefr_level || level, place })}</span>
+        </div>
+
+        {section === "CE" && exercise.content?.text_fr && (
+          <div
+            data-exam-passage=""
+            role="region"
+            aria-label={t("examPrep.exercise.passage")}
+            tabIndex={0}
+            lang="fr"
+            className={cx(
+              "mt-6 max-h-48 overflow-y-auto rounded-lg border border-(--glass-edge) p-4",
+              "text-left text-body whitespace-pre-line break-words text-fg",
+              GLASS_FOCUS,
+            )}
+          >
+            {exercise.content.text_fr}
+          </div>
+        )}
+
+        {section === "CO" && (
+          <div className="mt-6 flex justify-center">
+            {listen.failed ? (
+              <p className="m-0 text-small text-fg-2">{t("examPrep.exercise.noAudio")}</p>
+            ) : (
+              <button
+                type="button"
+                onClick={listen.play}
+                aria-disabled={listen.ready && !listen.playing ? undefined : "true"}
+                className={cx(EXERCISE_ACTION.secondary, "gap-2", BUSY)}
+              >
+                <PlayIcon mono size={20} />
+                {listen.playing
+                  ? t("examPrep.exercise.playing")
+                  : listen.ready
+                    ? t("examPrep.exercise.listen")
+                    : t("examPrep.exercise.preparing")}
+              </button>
+            )}
+          </div>
+        )}
+
+        {choice && (
+          <>
+            <h2 id={promptId} lang="fr" className="m-0 mt-6 text-h3 break-words text-fg">
+              {step.question.prompt}
+            </h2>
+            {answerFailed && (
+              <p role="alert" className="m-0 mx-auto mt-4 max-w-sm text-small text-err">
+                {t("examPrep.exercise.answerError")}
+              </p>
+            )}
+            {feedback && (
+              <>
+                <ExerciseFeedback
+                  key={stepIdx}
+                  correct={feedback.correct}
+                  given={feedback.given}
+                  expected={feedback.expected}
+                  why={feedback.why}
+                  lang="fr"
+                />
+                {continueButton}
+              </>
+            )}
+          </>
+        )}
+
+        {section === "EE" && (
+          <WritingStep
+            key={stepIdx}
+            exercise={exercise}
+            sessionId={sessionId}
+            onGraded={onGraded}
+            nextAction={continueButton}
+          />
+        )}
+        {section === "EO" && (
+          <SpeakingStep
+            key={stepIdx}
+            exercise={exercise}
+            sessionId={sessionId}
+            onGraded={onGraded}
+            nextAction={continueButton}
+          />
+        )}
+      </ExerciseCard>
+
+      {choice && (
+        // Held to the card's width, so a long option wraps.
+        <div className="mx-auto w-full max-w-xl">
+          <AnswerButtons
+            label={t("examPrep.exercise.choices")}
+            busy={sending}
+            disabled={Boolean(feedback)}
+            options={(step.question.options ?? []).map((option, i) => ({
+              key: `${i}-${option}`,
+              label: (
+                <span lang="fr" className="block py-2.5">
+                  {option}
+                </span>
+              ),
+              tone: "neutral",
+              onChoose: () => choose(option),
+            }))}
+          />
+        </div>
+      )}
+    </>,
+  );
+}
+
+/*
+ * The listening passage's sound: the backend's audio_url, else the passage
+ * spoken (TTS; a failure only means there is nothing to play). One sound at
+ * a time, held in a ref: it stops on the next exercise and on leaving.
+ */
+function usePassageAudio(exercise) {
+  const id = exercise?.id ?? null;
+  const given = exercise?.content?.audio_url || null;
+  const passage = exercise?.content?.passage_fr || "";
+  const [spoken, setSpoken] = useState({ id: null, url: null, failed: false });
+  const [playingId, setPlayingId] = useState(null);
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    if (id === null) return undefined;
+    let live = true;
+    if (!given && passage) {
+      generateTTS(passage)
+        .then((res) => {
+          if (live) setSpoken({ id, url: resolveMediaUrl(res.data?.audio_url), failed: false });
+        })
+        .catch(() => {
+          if (live) setSpoken({ id, url: null, failed: true });
+        });
+    }
+    return () => {
+      live = false;
+      audioRef.current?.pause();
+      audioRef.current = null;
+    };
+  }, [id, given, passage]);
+
+  const url = given ? resolveMediaUrl(given) : spoken.id === id ? spoken.url : null;
+  const failed = id !== null && !given && (!passage || (spoken.id === id && !spoken.url));
+  const playing = id !== null && playingId === id;
+
+  const play = useCallback(() => {
+    // The ref, not the state: a second press in the same tick plays nothing.
+    if (!url || audioRef.current) return;
+    const audio = new Audio(url);
+    audioRef.current = audio;
+    const end = () => {
+      if (audioRef.current !== audio) return;
+      audioRef.current = null;
+      setPlayingId(null);
+    };
+    audio.onended = end;
+    audio.onerror = end;
+    setPlayingId(id);
+    audio.play()?.catch?.(end);
+  }, [url, id]);
+
+  return { ready: Boolean(url), playing, failed, play };
+}
+
+// The grading request of a step: a fresh AbortController for each poll, the
+// last one aborted on leaving, and whether the step is still on screen.
+function useGradingRequest() {
+  const aliveRef = useRef(true);
+  const controllerRef = useRef(null);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      controllerRef.current?.abort();
+    };
+  }, []);
+  const nextSignal = useCallback(() => {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    return controller.signal;
+  }, []);
+  return { aliveRef, nextSignal };
+}
+
+// EE: the prompt, the field, the word count and Submit; then the grade.
+function WritingStep({ exercise, sessionId, onGraded, nextAction }) {
+  const { t } = useTranslation();
+  const countId = useId();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [grading, setGrading] = useState(null);
+  const busyRef = useRef(false);
+  const { aliveRef, nextSignal } = useGradingRequest();
+  const limit = exercise.content?.word_limit;
+  const words = countWords(text);
+
+  const submit = async () => {
+    const answer = text.trim();
+    if (busyRef.current || !answer) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const sent = await submitExamResponse(sessionId, exercise.id, 0, answer);
+      if (!aliveRef.current) return;
+      const result = await pollExamGrading(sent.data.response_id, { signal: nextSignal() });
+      if (!aliveRef.current) return;
+      if (result.status === "done") {
+        setGrading(result.grading || {});
+        onGraded();
+      } else {
+        setError(t("examPrep.exercise.gradeErrors.failed"));
+      }
+    } catch (err) {
+      if (!aliveRef.current) return;
+      setError(gradeErrorText(t, err));
+    }
+    busyRef.current = false;
+    setBusy(false);
+  };
+
+  if (grading) {
+    return (
+      <>
+        <GradingResult grading={grading} criteria={CRITERIA.EE} />
+        {nextAction}
+      </>
+    );
+  }
 
   return (
-    <div className="max-w-2xl mx-auto py-8 space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between animate-fade-in">
-        <Link to={`/exam-prep/${section}`} className="text-sm text-surface-400 hover:text-surface-600 dark:hover:text-surface-300 transition-colors">
-          ← Exit
-        </Link>
-        <h1 className="text-lg font-bold text-surface-900 dark:text-surface-100">{SECTION_NAMES[section]}</h1>
-        <span className="text-sm font-medium text-surface-500 dark:text-surface-400 bg-surface-100 dark:bg-surface-700 px-3 py-1 rounded-full">
-          {totalAnswered + 1}/{totalQuestions}
-        </span>
+    <div className="mt-6 text-left">
+      <Prompt exercise={exercise} />
+      <Field label={t("examPrep.exercise.writeLabel")} className="mt-6">
+        <Textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={t("examPrep.exercise.writePlaceholder")}
+          rows={8}
+          lang="fr"
+          autoFocus
+          readOnly={busy}
+          aria-describedby={countId}
+        />
+      </Field>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p id={countId} className="m-0 text-small tabular-nums text-fg-2">
+          {limit
+            ? t("examPrep.exercise.wordsLimit", { count: words, limit })
+            : t("examPrep.exercise.words", { count: words })}
+        </p>
+        <button
+          type="button"
+          onClick={submit}
+          aria-disabled={busy || !text.trim() ? "true" : undefined}
+          className={cx(EXERCISE_ACTION.primary, BUSY)}
+        >
+          {t("examPrep.exercise.submit")}
+        </button>
       </div>
-
-      {/* Progress */}
-      <div className="w-full bg-surface-200 dark:bg-surface-700 rounded-full h-1.5">
-        <div className="bg-primary-500 h-1.5 rounded-full transition-all duration-500" style={{ width: `${progress}%` }} />
-      </div>
-
-      {/* Exercise card */}
-      <div className="card overflow-hidden animate-scale-in" key={`${exIdx}-${qIdx}`}>
-        {/* Exercise header */}
-        <div className="px-6 py-3 bg-surface-50 dark:bg-surface-700/30 border-b border-surface-100 dark:border-surface-700/50 flex items-center justify-between">
-          <div>
-            <p className="font-bold text-surface-900 dark:text-surface-100 text-sm">{currentExercise.title}</p>
-            <p className="text-xs text-surface-400 dark:text-surface-500">
-              {currentExercise.cefr_level}
-              {questions.length > 0 ? ` · Question ${qIdx + 1}/${questions.length}` : ` · Exercise ${exIdx + 1}/${exercises.length}`}
-            </p>
-          </div>
-          <span className="badge-primary">{currentExercise.cefr_level}</span>
-        </div>
-
-        <div className="p-6 space-y-5">
-          {/* CE: Reading passage */}
-          {section === "CE" && currentExercise.content.text_fr && (
-            <div className="bg-surface-50 dark:bg-surface-700/30 rounded-xl p-4 max-h-48 overflow-y-auto">
-              <p className="text-sm text-surface-800 dark:text-surface-200 leading-relaxed whitespace-pre-line">
-                {currentExercise.content.text_fr}
-              </p>
-            </div>
-          )}
-
-          {/* CO: Audio player */}
-          {section === "CO" && (
-            <div className="flex flex-col items-center gap-3">
-              <button
-                onClick={() => {
-                  if (audioUrl) {
-                    const audio = new Audio(audioUrl);
-                    audio.onended = () => setAudioPlaying(false);
-                    audio.play().catch(() => {});
-                    setAudioPlaying(true);
-                  }
-                }}
-                disabled={!audioUrl || audioPlaying}
-                className={`w-16 h-16 rounded-full flex items-center justify-center transition-all duration-300 border-2 border-primary-200 dark:border-primary-800 ${
-                  audioPlaying
-                    ? "bg-primary-100 dark:bg-primary-900/30 scale-105 animate-pulse"
-                    : "bg-primary-50 dark:bg-primary-900/20 hover:bg-primary-100 hover:scale-105 active:scale-95"
-                }`}
-              >
-                <svg className="w-7 h-7 text-primary-600 dark:text-primary-400 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              </button>
-              <p className="text-xs text-surface-400 dark:text-surface-500">
-                {audioUrl ? (audioPlaying ? "Playing..." : "Tap to listen") : "Generating audio..."}
-              </p>
-            </div>
-          )}
-
-          {/* CE/CO: MCQ Question */}
-          {(section === "CE" || section === "CO") && currentQuestion && (
-            <div>
-              <p className="text-base font-semibold text-surface-900 dark:text-surface-100 mb-4">
-                {currentQuestion.prompt}
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {(currentQuestion.options || []).map((option, i) => {
-                  const isSelected = feedback && feedback.is_correct !== undefined;
-                  let style = "border-surface-200 dark:border-surface-600 bg-white dark:bg-surface-800 text-surface-800 dark:text-surface-200 hover:border-primary-300 hover:scale-[1.01]";
-                  if (isSelected) {
-                    if (option === currentQuestion.correct_answer) style = "border-success-400 bg-success-50 dark:bg-success-700/20 text-success-700 dark:text-success-300";
-                    else if (feedback?.user_answer === option) style = "border-danger-400 bg-danger-50 dark:bg-danger-700/20 text-danger-600 dark:text-danger-400";
-                    else style = "border-surface-200 dark:border-surface-600 bg-white dark:bg-surface-800 text-surface-400 opacity-50";
-                  }
-                  return (
-                    <button key={i} onClick={() => handleAnswer(option)} disabled={!!feedback}
-                      className={`p-3.5 rounded-xl border-2 text-left text-sm font-medium transition-all duration-200 ${style}`}>
-                      {option}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* EE: Writing */}
-          {section === "EE" && currentExercise && !writingGrading && (
-            <div className="space-y-4">
-              <div className="bg-primary-50 dark:bg-primary-900/20 rounded-xl p-4 border border-primary-100 dark:border-primary-800/30">
-                <p className="text-sm font-medium text-primary-800 dark:text-primary-200">
-                  {currentExercise.content.prompt_fr}
-                </p>
-                <p className="text-xs text-primary-600 dark:text-primary-400 mt-1 italic">
-                  {currentExercise.content.prompt_en}
-                </p>
-              </div>
-              <div>
-                <textarea
-                  value={writingText}
-                  onChange={(e) => setWritingText(e.target.value)}
-                  placeholder="Écrivez votre texte ici..."
-                  rows={8}
-                  disabled={submittingWriting}
-                  className="input w-full resize-none text-sm leading-relaxed"
-                />
-                <div className="flex items-center justify-between mt-2">
-                  <span className="text-xs text-surface-400 dark:text-surface-500">
-                    {writingText.trim().split(/\s+/).filter(Boolean).length} / {currentExercise.content.word_limit || "∞"} words
-                  </span>
-                  <button
-                    onClick={async () => {
-                      if (!writingText.trim()) return;
-                      setSubmittingWriting(true);
-                      try {
-                        // Backend returns 202 with a response_id, the grading
-                        // runs in Celery. Poll until done (or timeout).
-                        const submit = await submitExamResponse(sessionId, currentExercise.id, 0, writingText.trim());
-                        const result = await pollExamGrading(submit.data.response_id);
-                        if (result.status === "done") {
-                          setWritingGrading(result.grading || {});
-                          setScore((s) => s + (result.grading?.score || 0));
-                          // Only count the question as answered on success;
-                          // otherwise the progress bar advances while the user
-                          // is stuck on the input screen.
-                          setTotalAnswered((c) => c + 1);
-                        } else {
-                          setError("Grading failed. Please try again.");
-                        }
-                      } catch (err) { setError(pollErrorMessage(err, "Grading failed. Please try again.")); }
-                      finally { setSubmittingWriting(false); }
-                    }}
-                    disabled={submittingWriting || !writingText.trim()}
-                    className="btn-primary btn-sm"
-                  >
-                    {submittingWriting ? "Grading..." : "Submit for Grading"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* EE: Writing grading result */}
-          {section === "EE" && writingGrading && (
-            <div className="space-y-4 animate-fade-in-up">
-              <div className="text-center">
-                <p className="text-4xl font-bold text-primary-600">{writingGrading.score || 0}/{writingGrading.max_score || 20}</p>
-                <p className="text-xs text-surface-400 mt-1">AI Score</p>
-              </div>
-              {/* Score breakdown */}
-              <div className="grid grid-cols-5 gap-2">
-                {[
-                  { label: "Grammar", key: "grammar_score" },
-                  { label: "Vocab", key: "vocabulary_score" },
-                  { label: "Coherence", key: "coherence_score" },
-                  { label: "Task", key: "task_score" },
-                  { label: "Spelling", key: "spelling_score" },
-                ].map(({ label, key }) => (
-                  <div key={key} className="text-center bg-surface-50 dark:bg-surface-700/30 rounded-lg py-2">
-                    <p className="text-sm font-bold text-surface-700 dark:text-surface-300">{writingGrading[key] ?? "–"}</p>
-                    <p className="text-[10px] text-surface-400">{label}</p>
-                  </div>
-                ))}
-              </div>
-              {writingGrading.feedback_en && (
-                <div className="bg-info-50 dark:bg-info-700/20 border border-info-200 dark:border-info-700 rounded-xl p-4">
-                  <p className="text-xs font-semibold text-info-600 dark:text-info-400 mb-1">Feedback</p>
-                  <p className="text-sm text-surface-700 dark:text-surface-300">{writingGrading.feedback_en}</p>
-                </div>
-              )}
-              {writingGrading.errors?.length > 0 && (
-                <div>
-                  <p className="section-label mb-2">Corrections</p>
-                  <div className="space-y-1.5">
-                    {writingGrading.errors.map((err, i) => (
-                      <div key={i} className="bg-danger-50 dark:bg-danger-700/20 rounded-lg px-3 py-2 text-sm">
-                        <span className="text-danger-600 line-through">{err.original}</span>
-                        <span className="mx-2">→</span>
-                        <span className="text-success-600 font-medium">{err.corrected}</span>
-                        {err.explanation && <p className="text-xs text-surface-500 mt-0.5">{err.explanation}</p>}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {writingGrading.corrected_text && (
-                <details className="group">
-                  <summary className="text-sm font-medium text-primary-600 dark:text-primary-400 cursor-pointer flex items-center gap-1">
-                    <svg className="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                    Show corrected text
-                  </summary>
-                  <p className="text-sm text-surface-700 dark:text-surface-300 mt-2 pl-5 leading-relaxed">{writingGrading.corrected_text}</p>
-                </details>
-              )}
-              <button onClick={handleContinue} className="btn-primary btn-md w-full">
-                {exIdx + 1 < exercises.length ? "Next Exercise →" : "See Results"}
-              </button>
-            </div>
-          )}
-
-          {/* EO: Speaking */}
-          {section === "EO" && currentExercise && !speakingGrading && (
-            <div className="space-y-4">
-              <div className="bg-warn-50 dark:bg-warn-700/20 rounded-xl p-4 border border-warn-100 dark:border-warn-800/30">
-                <p className="text-sm font-medium text-warn-800 dark:text-warn-200">
-                  {currentExercise.content.prompt_fr}
-                </p>
-                <p className="text-xs text-warn-600 dark:text-warn-400 mt-1 italic">
-                  {currentExercise.content.prompt_en}
-                </p>
-                {currentExercise.content.duration_seconds && (
-                  <p className="text-xs text-warn-500 mt-2">Target duration: {currentExercise.content.duration_seconds}s</p>
-                )}
-              </div>
-              <div className="flex flex-col items-center gap-4">
-                <button
-                  onClick={async () => {
-                    if (isRecording) {
-                      const blob = await stopRecording();
-                      if (!blob) return;
-                      pendingBlobRef.current = blob;
-                      await transcribeAndGrade(blob);
-                    } else {
-                      setSpeakingRetry(null);
-                      try { await startRecording(); } catch { setError("Microphone access required."); }
-                    }
-                  }}
-                  disabled={submittingSpeaking}
-                  className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 border-2 ${
-                    isRecording
-                      ? "bg-danger-100 dark:bg-danger-900/30 border-danger-300 dark:border-danger-700 animate-recording-pulse"
-                      : "bg-warn-50 dark:bg-warn-900/20 border-warn-200 dark:border-warn-800 hover:scale-105"
-                  }`}
-                >
-                  {submittingSpeaking ? (
-                    <svg className="w-6 h-6 animate-spin text-surface-400" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" /></svg>
-                  ) : isRecording ? (
-                    <svg className="w-8 h-8 text-danger-500" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
-                  ) : (
-                    <svg className="w-8 h-8 text-warn-600 dark:text-warn-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m-4 0h8m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" /></svg>
-                  )}
-                </button>
-                <p className="text-xs text-surface-400 dark:text-surface-500">
-                  {submittingSpeaking ? "Analyzing your speech..." : isRecording ? "Recording... tap to stop" : "Tap to start recording"}
-                </p>
-                {speakingRetry && !submittingSpeaking && !isRecording && (
-                  <div className="text-center space-y-2" role="alert">
-                    <p className="text-sm text-danger-600 dark:text-danger-400">{speakingRetry}</p>
-                    {pendingBlobRef.current && (
-                      <button onClick={() => transcribeAndGrade(pendingBlobRef.current)} className="btn-primary btn-md">
-                        Retry
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* EO: Speaking grading result */}
-          {section === "EO" && speakingGrading && (
-            <div className="space-y-4 animate-fade-in-up">
-              <div className="text-center">
-                <p className="text-4xl font-bold text-primary-600">{speakingGrading.score || 0}/{speakingGrading.max_score || 20}</p>
-                <p className="text-xs text-surface-400 mt-1">AI Score</p>
-              </div>
-              <div className="grid grid-cols-5 gap-2">
-                {[
-                  { label: "Fluency", key: "fluency_score" },
-                  { label: "Vocab", key: "vocabulary_score" },
-                  { label: "Grammar", key: "grammar_score" },
-                  { label: "Task", key: "task_score" },
-                  { label: "Coherence", key: "coherence_score" },
-                ].map(({ label, key }) => (
-                  <div key={key} className="text-center bg-surface-50 dark:bg-surface-700/30 rounded-lg py-2">
-                    <p className="text-sm font-bold text-surface-700 dark:text-surface-300">{speakingGrading[key] ?? "–"}</p>
-                    <p className="text-[10px] text-surface-400">{label}</p>
-                  </div>
-                ))}
-              </div>
-              {transcription && (
-                <div className="bg-surface-50 dark:bg-surface-700/30 rounded-xl p-4">
-                  <p className="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-1">What we heard</p>
-                  <p className="text-sm text-surface-700 dark:text-surface-300 italic">{transcription}</p>
-                </div>
-              )}
-              {speakingGrading.feedback_en && (
-                <div className="bg-info-50 dark:bg-info-700/20 border border-info-200 dark:border-info-700 rounded-xl p-4">
-                  <p className="text-xs font-semibold text-info-600 dark:text-info-400 mb-1">Feedback</p>
-                  <p className="text-sm text-surface-700 dark:text-surface-300">{speakingGrading.feedback_en}</p>
-                </div>
-              )}
-              {speakingGrading.pronunciation_notes && (
-                <p className="text-xs text-surface-500 dark:text-surface-400"><strong>Pronunciation:</strong> {speakingGrading.pronunciation_notes}</p>
-              )}
-              {speakingGrading.grammar_notes && (
-                <p className="text-xs text-surface-500 dark:text-surface-400"><strong>Grammar:</strong> {speakingGrading.grammar_notes}</p>
-              )}
-              <button onClick={handleContinue} className="btn-primary btn-md w-full">
-                {exIdx + 1 < exercises.length ? "Next Exercise →" : "See Results"}
-              </button>
-            </div>
-          )}
-
-          {/* CE/CO: Feedback */}
-          {(section === "CE" || section === "CO") && feedback && (
-            <div className={`p-4 rounded-xl animate-fade-in-up ${
-              feedback.is_correct
-                ? "bg-success-50 dark:bg-success-700/20 border border-success-200 dark:border-success-700"
-                : "bg-danger-50 dark:bg-danger-700/20 border border-danger-200 dark:border-danger-700"
-            }`}>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-lg">{feedback.is_correct ? <SuccessIcon size={20} className="text-success-600 dark:text-success-400" /> : <ErrorIcon size={20} className="text-danger-600 dark:text-danger-400" />}</span>
-                <span className={`font-bold ${feedback.is_correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>
-                  {feedback.is_correct ? "Correct!" : "Incorrect"}
-                </span>
-              </div>
-              {!feedback.is_correct && feedback.correct_answer && (
-                <p className="text-sm text-surface-600 dark:text-surface-400">
-                  Correct answer: <strong>{feedback.correct_answer}</strong>
-                </p>
-              )}
-              {feedback.explanation && (
-                <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">{feedback.explanation}</p>
-              )}
-              <button onClick={handleContinue} className="btn-primary btn-sm mt-3">
-                Continue
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <p className="text-xs text-center text-surface-400 dark:text-surface-500">
-        Press Enter or Space to continue after answering
+      <p role="status" className="m-0 mt-3 text-small text-fg-2">
+        {busy ? t("examPrep.exercise.grading") : ""}
       </p>
+      {error && (
+        <p role="alert" className="m-0 mt-1 text-small text-err">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// EO: the prompt, the target duration and one button that records and
+// stops; the recording is transcribed, then graded. A failure keeps the
+// recording, so Retry sends it again without recording anew.
+function SpeakingStep({ exercise, sessionId, onGraded, nextAction }) {
+  const { t } = useTranslation();
+  const { isRecording, startRecording, stopRecording } = useVoiceRecorder();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState(null);
+  const [canRetry, setCanRetry] = useState(false);
+  const [result, setResult] = useState(null);
+  const blobRef = useRef(null);
+  const togglingRef = useRef(false);
+  const gradingRef = useRef(false);
+  const { aliveRef, nextSignal } = useGradingRequest();
+  const seconds = exercise.content?.duration_seconds;
+
+  const transcribeAndGrade = async (blob) => {
+    if (gradingRef.current || !blob) return;
+    gradingRef.current = true;
+    setBusy(true);
+    setProblem(null);
+    setCanRetry(false);
+    let stage = "transcribe";
+    try {
+      const heard = await transcribeAudio(blob, exercise.id);
+      if (!aliveRef.current) return;
+      const text = heard.data?.transcription || "";
+      if (!text.trim()) {
+        // A silent recording would fail again: record anew.
+        blobRef.current = null;
+        setProblem(t("examPrep.exercise.silent"));
+      } else {
+        stage = "grade";
+        const sent = await submitExamResponse(sessionId, exercise.id, 0, text);
+        if (!aliveRef.current) return;
+        const graded = await pollExamGrading(sent.data.response_id, { signal: nextSignal() });
+        if (!aliveRef.current) return;
+        if (graded.status === "done") {
+          blobRef.current = null;
+          setResult({ grading: graded.grading || {}, transcription: text });
+          onGraded();
+        } else {
+          setProblem(t("examPrep.exercise.gradeErrors.failed"));
+          setCanRetry(true);
+        }
+      }
+    } catch (err) {
+      if (!aliveRef.current) return;
+      setProblem(stage === "transcribe" ? t("examPrep.exercise.transcribeError") : gradeErrorText(t, err));
+      setCanRetry(true);
+    }
+    gradingRef.current = false;
+    setBusy(false);
+  };
+
+  const toggle = async () => {
+    if (togglingRef.current || gradingRef.current) return;
+    togglingRef.current = true;
+    let blob = null;
+    try {
+      if (isRecording) {
+        blob = await stopRecording();
+      } else {
+        setProblem(null);
+        setCanRetry(false);
+        await startRecording();
+      }
+    } catch {
+      if (aliveRef.current) setProblem(t("examPrep.exercise.micDenied"));
+    } finally {
+      togglingRef.current = false;
+    }
+    if (blob && aliveRef.current) {
+      blobRef.current = blob;
+      await transcribeAndGrade(blob);
+    }
+  };
+
+  const retry = () => {
+    // Retry goes away while the recording is sent again: the card holds focus.
+    focusExerciseCard();
+    transcribeAndGrade(blobRef.current);
+  };
+
+  if (result) {
+    return (
+      <>
+        <GradingResult grading={result.grading} criteria={CRITERIA.EO} transcription={result.transcription} />
+        {nextAction}
+      </>
+    );
+  }
+
+  return (
+    <div className="mt-6">
+      <div className="text-left">
+        <Prompt exercise={exercise} />
+        {seconds > 0 && (
+          <p className="m-0 mt-2 text-small text-fg-2">{t("examPrep.exercise.duration", { seconds })}</p>
+        )}
+      </div>
+      <div className="mt-8">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-disabled={busy ? "true" : undefined}
+          className={cx(EXERCISE_ACTION.primary, "gap-2", BUSY)}
+        >
+          <PronunciationIcon mono size={20} />
+          {isRecording ? t("examPrep.exercise.stop") : t("examPrep.exercise.record")}
+        </button>
+        <p role="status" className="m-0 mt-3 text-small text-fg-2">
+          {busy ? t("examPrep.exercise.analysing") : isRecording ? t("examPrep.exercise.recording") : ""}
+        </p>
+        {problem && (
+          <p role="alert" className="m-0 mx-auto mt-1 max-w-sm text-small text-err">
+            {problem}
+          </p>
+        )}
+        {problem && canRetry && !busy && !isRecording && (
+          <div className="mt-4">
+            <button type="button" onClick={retry} className={EXERCISE_ACTION.secondary}>
+              {t("common.retry")}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// The task of a writing or speaking exercise: French, with its English line.
+function Prompt({ exercise }) {
+  const { prompt_fr: french, prompt_en: english } = exercise.content ?? {};
+  return (
+    <>
+      {french && (
+        <p lang="fr" className="m-0 text-body font-semibold break-words text-fg">
+          {french}
+        </p>
+      )}
+      {english && (
+        <p lang="en" className="m-0 mt-1 text-small break-words text-fg-2">
+          {english}
+        </p>
+      )}
+    </>
+  );
+}
+
+// A grade from the server: the score, the five criteria, the feedback, the
+// corrections and the corrected text (writing), what was heard (speaking).
+function GradingResult({ grading, criteria, transcription }) {
+  const { t } = useTranslation();
+  const errors = Array.isArray(grading.errors) ? grading.errors : [];
+  return (
+    <div className="mt-6 border-t border-(--glass-edge) pt-6 text-left">
+      <p className="m-0 text-center">
+        <span className="block text-small text-fg-2">{t("examPrep.exercise.scoreLabel")}</span>
+        <span className="text-h1 font-semibold tabular-nums text-fg">
+          {t("examPrep.exercise.score", { score: grading.score ?? 0, max: grading.max_score || 20 })}
+        </span>
+      </p>
+      <dl className="m-0 mt-4 grid auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3">
+        {criteria.map((key) => (
+          <div key={key} className="h-full rounded-lg border border-(--glass-edge) px-2 py-2 text-center">
+            <dt className="text-small break-words text-fg-2">{t(`examPrep.exercise.criteria.${key}`)}</dt>
+            <dd className="m-0 text-body font-semibold tabular-nums text-fg">
+              {grading[`${key}_score`] ?? t("examPrep.exercise.notScored")}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {transcription && (
+        <Block title={t("examPrep.exercise.heard")}>
+          <p lang="fr" className="m-0 text-body break-words text-fg">
+            {transcription}
+          </p>
+        </Block>
+      )}
+      {grading.feedback_en && (
+        <Block title={t("examPrep.exercise.feedback")}>
+          <p lang="en" className="m-0 text-body text-fg">
+            {grading.feedback_en}
+          </p>
+        </Block>
+      )}
+      {grading.pronunciation_notes && (
+        <Block title={t("examPrep.exercise.pronunciation")}>
+          <p lang="en" className="m-0 text-body text-fg">
+            {grading.pronunciation_notes}
+          </p>
+        </Block>
+      )}
+      {grading.grammar_notes && (
+        <Block title={t("examPrep.exercise.grammarNotes")}>
+          <p lang="en" className="m-0 text-body text-fg">
+            {grading.grammar_notes}
+          </p>
+        </Block>
+      )}
+      {errors.length > 0 && (
+        <Block title={t("examPrep.exercise.corrections")}>
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            {errors.map((err, i) => (
+              <li key={i}>
+                <StruckAnswer
+                  wrong={err.original}
+                  right={err.corrected}
+                  wrongLabel={t("exercise.feedback.given")}
+                  rightLabel={t("exercise.feedback.expected")}
+                  lang="fr"
+                  className="m-0 text-body break-words"
+                />
+                {err.explanation && <p className="m-0 mt-0.5 text-small text-fg-2">{err.explanation}</p>}
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
+      {grading.corrected_text && (
+        <Block title={t("examPrep.exercise.correctedText")}>
+          <Expandable maxHeight="8rem" moreLabel={t("examPrep.exercise.showCorrected")}>
+            <p lang="fr" className="m-0 text-body whitespace-pre-line break-words text-fg">
+              {grading.corrected_text}
+            </p>
+          </Expandable>
+        </Block>
+      )}
+    </div>
+  );
+}
+
+function Block({ title, children }) {
+  return (
+    <div className="mt-5">
+      <h3 className="m-0 mb-1 text-small font-semibold text-fg-2">{title}</h3>
+      {children}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../contexts/AuthContext";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
+import { stripArticle } from "../../../lib/text";
 
 /**
  * One round of Gender Snap inline: a French noun, pick le/la. Tap = answer.
@@ -29,7 +30,7 @@ export default function GenderSnapInline() {
       } else {
         setWord({
           ...vocab,
-          displayText: vocab.french.replace(/^(l'|le |la |les |un |une |des )/i, ""),
+          displayText: stripArticle(vocab.french),
         });
       }
     } catch {

@@ -142,7 +142,9 @@ describe("Surface: a page declares where it sits", () => {
     // The rule the attribute turns on, beside the one definition on :root.
     const rule = css.match(/:root\[data-chrome="focus"\]\s*\{([^}]*)\}/);
     expect(rule).not.toBeNull();
-    expect(rule[1].trim()).toBe("--menu-clearance: env(safe-area-inset-bottom);");
+    expect(rule[1]).toMatch(/--menu-clearance:\s*env\(safe-area-inset-bottom\);/);
+    // Nor the rail's room on the left, when the learner put the menu there.
+    expect(rule[1]).toMatch(/--menu-clearance-left:\s*0px;/);
     // The page still ends with the (now smaller) clearance.
     expect(main().firstElementChild).toHaveClass("pb-(--menu-clearance)");
     unmount();
@@ -243,17 +245,14 @@ describe("Surface: the route table", () => {
   it("every page under the shell declares its surface; only a redirect does not", () => {
     const routes = shellRoutes();
     expect(routes.length).toBeGreaterThan(0);
-    for (const { path, element, inGroup } of routes) {
+    for (const { path, element } of routes) {
       if (element.startsWith("<Navigate")) continue;
-      // In the column group the group declares it: one Surface per route, never nested.
-      if (inGroup) expect(element, path).not.toMatch(/<Surface[\s>]/);
-      else expect(element, path).toMatch(/^<Surface[\s>]/);
+      expect(element, path).toMatch(/^<Surface[\s>]/);
     }
   });
 
-  it("the column group is a plain Surface around ColumnPage", () => {
-    const group = shellRoutes().find((r) => r.path === "(group)");
-    if (group) expect(group.element).toBe("<Surface><ColumnPage /></Surface>");
+  it("no route uses a column group", () => {
+    expect(shellRoutes().some((r) => r.path === "(group)")).toBe(false);
   });
 
   it("Today and the five hubs declare sky and look as before", () => {

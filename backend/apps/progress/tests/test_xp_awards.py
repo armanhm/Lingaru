@@ -121,3 +121,17 @@ class TestLessonCompleteXP:
         txns = XPTransaction.objects.filter(user=user, activity_type="lesson_complete")
         assert list(txns.values_list("source_id", flat=True)) == [f"lesson_{lesson.id}"]
         assert _total_xp(user) == 50
+
+
+@pytest.mark.django_db
+def test_a_review_through_the_api_counts_as_a_review_this_week(client, user, card):
+    """#87: the learner context counts the reviews the review view records."""
+    from apps.progress.services import srs_reviews_since
+
+    since = timezone.now() - timedelta(days=7)
+    assert srs_reviews_since(user, card.vocabulary.language, since) == 0
+
+    _review(client, card)
+    _review(client, card)  # the same card the same day: one award, one review
+
+    assert srs_reviews_since(user, card.vocabulary.language, since) == 1

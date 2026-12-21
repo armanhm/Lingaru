@@ -111,7 +111,20 @@ class MistakeEntry(models.Model):
         ("conjugation", "Conjugation"),
         ("preposition", "Preposition"),
         ("spelling", "Spelling"),
+        ("meaning", "Meaning"),
         ("other", "Other"),
+    ]
+    # Where the mistake was made; blank for entries from before the field.
+    SOURCE_CHOICES = [
+        ("lesson_quiz", "Lesson quiz"),
+        ("conjugation", "Conjugation"),
+        ("chat", "Chat correction"),
+        ("word_scramble", "Word scramble"),
+        ("match_pairs", "Match pairs"),
+        ("gender_snap", "Gender snap"),
+        ("speed_round", "Speed round"),
+        ("missing_letter", "Missing letter"),
+        ("listening_challenge", "Listening challenge"),
     ]
 
     user = models.ForeignKey(
@@ -126,6 +139,16 @@ class MistakeEntry(models.Model):
         blank=True,
         related_name="mistakes",
     )
+    # The word a game asked about, when the game had its row.
+    vocabulary = models.ForeignKey(
+        "content.Vocabulary",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="mistakes",
+    )
+    # What was asked when there is no question row (a game's word or meaning); blank otherwise.
+    prompt = models.TextField(blank=True, default="")
     user_answer = models.TextField()
     correct_answer = models.TextField()
     mistake_type = models.CharField(
@@ -133,6 +156,7 @@ class MistakeEntry(models.Model):
         choices=MISTAKE_TYPE_CHOICES,
         default="other",
     )
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, blank=True, default="")
     # The language the mistake was made in: the question's, else the learner's target
     # language at the time (a chat correction has no question).
     language = models.CharField(max_length=8, choices=LANGUAGE_CHOICES, default="fr")

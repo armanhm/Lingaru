@@ -27,7 +27,7 @@ flowchart LR
 | Styling | Tailwind CSS 3.4 + `@tailwindcss/typography`, plus custom classes in `index.css` |
 | i18n | i18next + react-i18next + browser language detector |
 | Markdown | react-markdown 10 + remark-gfm |
-| Errors | `@sentry/react`; a no-op when `VITE_SENTRY_DSN` is empty at build time |
+| Errors | `@sentry/react`; a no-op when `VITE_SENTRY_DSN` is empty at build time. `dataCollection` sends no query strings and no user details (`src/sentry.test.jsx` checks it) |
 | Build | Vite 5 |
 | Lint / tests | ESLint 9 flat config; Playwright visual snapshots; Lighthouse CI |
 
@@ -107,6 +107,7 @@ Every authenticated route is nested under `/` → `<ProtectedRoute><Layout/></Pr
 - `components/Layout.jsx` renders the sky backdrop, the page and the floating glass menu (`components/shell/GlassMenu.jsx`), with five places: Today, Practice, Read, Ask and You. There is no sidebar. See [Frontend Design System](Frontend-Design-System.md#the-sky-look).
 - A page declares its surface at its route with `<Surface>` (`components/shell/Surface.jsx`): plain for the page sheet, `sky` for the sky, `sky focus` for an exercise (header, menu and scroll fades step aside), `sky fill` for a chat (fills the scroll area). It replaces the old `REDESIGNED` and `onGlassSheet` path lists and the Layout's `fullHeight`. `focus` and `fill` reach the Layout through `ShellChromeProvider` in a layout effect, so nothing flashes. See [Page patterns](Frontend-Design-System.md#page-patterns).
 - Settings has a section in the URL: `/settings` is the section list on a phone (the first section on a wide screen), and `/settings/:section` opens one.
+- Settings, Appearance, has "Menu position": Bottom (the default), Top or Left. It is saved as `preferences.menu_position` and moves the menu at once. It applies from the `lg` breakpoint only; on a phone the menu stays at the bottom. `hooks/useMenuPosition.js` puts `data-menu` on `<html>`, and the room the menu takes follows it in `index.css`. See [Frontend Design System](Frontend-Design-System.md#the-sky-look).
 - `components/shell/places.js` holds `PLACES`, `placeFor(pathname)` (which place a URL belongs to) and `HUB_ITEMS`; `hubItemsFor()` filters a hub by language and TCF target and orders it by mode. `lib/modeConfig.js` keeps the landing route per mode.
 - A dictionary search button (`DictionarySearch`) sits at the top right of every page.
 - One favicon (`/favicon.svg`) serves every mode.
@@ -155,6 +156,7 @@ Client-side storage keys, excluding session credentials:
 | Key | Storage | Purpose |
 |---|---|---|
 | `theme` | local | `sky` / `day` / `night` (an old `dark` reads as `night`, `light` as `sky`) |
+| `menu-position` | local | The device's copy of `preferences.menu_position` (`bottom` / `top` / `left`), read before first paint |
 | `sky-body` | local | The learner's sky from `GET /api/core/sky/`, kept for the local date and city |
 | `lingaru-ui-language` | local | i18next detector cache |
 | `myNotes:splitPct` | local | Editor/preview split (25-75) |
@@ -199,8 +201,8 @@ There are no client-side persistent models. The user object comes from `GET /use
 | Variable | Where | Effect |
 |---|---|---|
 | `VITE_API_URL` | build | API base; defaults to `/api` |
-| `VITE_SENTRY_DSN` | build | Enables Sentry; empty means the init is compiled out |
-| `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_RELEASE`, `VITE_SENTRY_TRACES_SAMPLE_RATE` | build | Sentry tagging and sampling |
+| `VITE_SENTRY_DSN` | build | Enables Sentry; empty leaves the SDK out of the bundle. In Docker, compose passes it to the nginx build from the server `.env` |
+| `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_RELEASE`, `VITE_SENTRY_TRACES_SAMPLE_RATE` | build | Sentry tagging and sampling. In Docker the release is the deployed commit SHA |
 | Vite dev proxy | `vite.config.js` | `/api` → `http://localhost:8000` on port 5173 |
 
 `VITE_*` values are baked in at build time; they are not read at runtime. See `frontend/.env.example`.
@@ -247,6 +249,5 @@ npx playwright test   # visual snapshots of /login and /register (needs a build)
 - `useVoiceRecorder` hard-codes `audio/webm;codecs=opus`, so recording fails on Safari/iOS.
 - Several preferences in Settings (for example `quiz_difficulty`, `flashcard_order`, `autoplay_audio`, `dictation_rounds`) have no consumer.
 - Assistant: the "Translate" composer button has no action, and the corrections ("Erreurs") drawer is always empty because the backend does not return `issues`.
-- The production nginx build does not pass `VITE_SENTRY_DSN`, so frontend error reporting is off in production.
 - No unit or component tests. Playwright covers only 2 public-page screenshots.
 - Six relative-time helpers and several copies of `shuffle`, `stripAccents` and `resolveAudioUrl` are duplicated across pages.

@@ -124,7 +124,7 @@ beforeEach(async () => {
 });
 
 describe("Settings: the sections", () => {
-  it("the list and each section are declared on the sky in App.jsx, outside the column group", () => {
+  it("the list and each section are declared on the sky in App.jsx", () => {
     for (const path of ["settings", "settings/:section"]) {
       expect(shellRoute(path), path).toEqual({ element: "<Surface sky><Settings /></Surface>", inGroup: false });
     }
@@ -476,7 +476,7 @@ describe("Settings: blocks, the toast and the sky", () => {
     const app = readFileSync("src/App.jsx", "utf8");
     expect(app).toMatch(/<Route path="settings" element=\{<Surface sky><Settings \/><\/Surface>\} \/>/);
     expect(app).toMatch(/<Route path="settings\/:section" element=\{<Surface sky><Settings \/><\/Surface>\} \/>/);
-    // Not inside the column group (one plain Surface there).
+    // Not a bare route without its Surface.
     expect(app).not.toMatch(/<Route path="settings" element=\{<Settings \/>\} \/>/);
 
     renderAt("/settings");

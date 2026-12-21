@@ -84,7 +84,10 @@ flowchart LR
 | `DEFAULT_AUTO_FIELD` | `BigAutoField` | All models |
 | `RAG_TOP_K`, `RAG_MIN_SIMILARITY` | `5`, `0.3` | `services/rag/context.py` |
 | `RAG_CHUNK_SIZE`, `RAG_CHUNK_OVERLAP` | `2000`, `200` | Defined but not read; `services/rag/chunker.py` has its own defaults |
-| `ASSISTANT_CHECK_IN_THREAD` | `False` (`True` in `local.py`) | `apps/assistant/tasks.py`: where Celery runs eagerly, the chat message check runs in a thread beside the reply instead of on the queue ([AI Assistant](AI-Assistant.md#corrections-in-the-chat)) |
+| `CHAT_HISTORY_MAX_TOKENS` | `6000` | `apps/assistant/history.py`: the history one chat turn sends, summary included (approximate tokens, characters / 4) |
+| `CHAT_SUMMARY_TRIGGER_TOKENS`, `CHAT_SUMMARY_INPUT_MAX_TOKENS`, `CHAT_SUMMARY_MAX_TOKENS` | `1500`, `4000`, `400` | `apps/assistant/summary.py`: the room a refresh leaves free in the history window (so the chat grows by about this much between refreshes), what one refresh reads, the summary's longest length |
+| `CHAT_DOCUMENTS_MAX_TOKENS`, `CHAT_LEARNER_CONTEXT_MAX_TOKENS` | `1600`, `600` | `apps/assistant/system_prompt.py`: caps on the document excerpts and the LEARNER CONTEXT block |
+| `ASSISTANT_CHECK_IN_THREAD` | `False` (`True` in `local.py`) | `apps/assistant/tasks.py`: where Celery runs eagerly, the chat message check and the conversation summary run in a thread beside the reply instead of on the queue ([AI Assistant](AI-Assistant.md#corrections-in-the-chat)) |
 
 ## Environment variables
 
@@ -130,13 +133,22 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `OPENROUTER_API_KEY` | `base.py` | empty | Key for an OpenRouter entry in the AI pool. |
 | `AI_POOL_MODELS_JSON` | `base.py` | unset | JSON list that replaces the pool's model list (ids, limits, providers). See [LLM Providers and Prompts](LLM-Providers-and-Prompts.md). |
 | `AI_POOL_JOBS_JSON` | `base.py` | unset | JSON object that replaces the model order per job (`light`, `writing`, `chat`, `vision`, `tools`). |
+| `LOG_LEVEL` | `base.py` -> `config/logging_setup.py` | `INFO` | Level for our code (`apps`, `services`, `config`) and Celery: `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Other libraries stay at `WARNING`. Anything else stops startup with ImproperlyConfigured. |
+| `NUM_PROXIES` | `base.py` (`REST_FRAMEWORK`) | `1` | Proxies Django sees in front of it: nginx, which sends exactly one client address in `X-Forwarded-For`. DRF throttles (login 10/minute, transcribe 60/hour) count per that address. |
+| `TRUSTED_PROXY_CIDR` | `docker-compose.yml` (nginx, `nginx/templates/realip.conf.template`) | required (compose refuses to start without it) | The outer proxy's address or CIDR as nginx sees it. Only it may name the client in `X-Forwarded-For`. `127.0.0.1/32` when nginx is reached directly, and for local Docker. |
+| `LOG_FORMAT` | `base.py`, `prod.py` | `text` (`json` in `prod.py`) | `text`: one readable line per record. `json`: one JSON object per line. See [Deployment and Operations](Deployment-and-Operations.md#logs). |
 | `LINGARU_MEMORY_ENABLED` | `base.py` -> `services/memory/__init__.py` | `False` | Kill switch for chat-memory injection/extraction. The `/api/memory/` REST endpoints work either way. |
-| `CSRF_TRUSTED_ORIGINS` | `prod.py` (`os.environ`) | empty | Comma-separated, scheme included, e.g. `https://lingaru.app`. Needed for admin login behind nginx. |
-| `SESSION_COOKIE_SECURE` | `prod.py` (`os.environ`) | `False` | Accepts `1/true/yes`. Set to true once served over HTTPS. |
-| `CSRF_COOKIE_SECURE` | `prod.py` (`os.environ`) | `False` | Same as above. |
-| `SENTRY_DSN` | `prod.py` (`os.environ`) | empty | Sentry is initialised only when set (Django, Celery and logging integrations). |
+| `CSRF_TRUSTED_ORIGINS` | `prod.py` (`config`) | empty | Comma-separated, scheme included, e.g. `https://lingaru.app`. Needed for admin login behind nginx. |
+| `SESSION_COOKIE_SECURE` | `prod.py` (`config`) | `True` | Set to false only for a plain-HTTP deployment. |
+| `CSRF_COOKIE_SECURE` | `prod.py` (`config`) | `True` | Same as above. |
+| `SECURE_SSL_REDIRECT` | `prod.py` (`config`) | `False` | Django redirects HTTP API and admin requests to HTTPS; `/api/health/` is exempt. Turn on once the outer proxy sends `X-Forwarded-Proto`. |
+| `SECURE_HSTS_SECONDS` | `prod.py` (`config`); `docker-compose.yml` (nginx, `nginx/edge-access.sh`) | `3600` | HSTS max-age for Django and nginx alike, sent only over HTTPS. `0` turns it off. |
+| `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | same as above | `False` | Add `includeSubDomains` / `preload` to HSTS. |
+| `ADMIN_ALLOWED_IPS` | `docker-compose.yml` (nginx, `nginx/edge-access.sh`) | empty (everyone) | Comma or space separated addresses or ranges allowed to reach `/admin/`. Invalid entries are dropped; a value with no valid entry denies everyone. Bind `LINGARU_HTTP_PORT` to the outer proxy only, since the allowlist trusts `TRUSTED_PROXY_CIDR`. |
+| `SENTRY_DSN` | `prod.py` (`config`) | empty | Sentry is initialised only when set (Django, Celery and logging integrations). |
 | `SENTRY_ENVIRONMENT` | `prod.py` (`os.environ`) | `production` | Sentry environment tag. |
-| `SENTRY_RELEASE` | `prod.py` (`os.environ`) | unset | Optional release (git SHA). |
+| `SENTRY_RELEASE` | `prod.py` (`os.environ`); `docker-compose.yml` | unset | Release (the commit SHA). The deploy workflow exports it; compose hands it to the backend services and, as `VITE_SENTRY_RELEASE`, to the frontend build. |
+| `VITE_SENTRY_DSN` | `docker-compose.yml` (nginx build arg) | empty | Frontend Sentry DSN, written into the bundle at build time. Empty leaves Sentry out of the bundle. |
 | `SENTRY_TRACES_SAMPLE_RATE` | `prod.py` (`os.environ`) | `0.1` | Performance trace sampling. |
 | `LINGARU_HTTP_PORT` | `docker-compose.yml` (nginx) | `80` | Host port for nginx. |
 
@@ -161,6 +173,8 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 
 ### Beat schedule (`CELERY_BEAT_SCHEDULE` in `base.py`)
 
+`CELERY_TIMEZONE` is `UTC`: every crontab below is a UTC time.
+
 | Entry | Task | Schedule | Args |
 |-------|------|----------|------|
 | `core-build-due-sessions` | `core.build_due_sessions` | `crontab(minute=5)` (hourly) | none |
@@ -170,7 +184,7 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `memory-prune-extraction-logs` | `memory.prune_extraction_logs` | `crontab(hour=4, minute=55)` UTC | none |
 | `media-prune-pronunciation-audio` | `media.prune_pronunciation_audio` | `crontab(hour=5, minute=0)` UTC | none |
 | `media-prune-tts-cache` | `media.prune_tts_cache` | `crontab(hour=5, minute=5)` UTC | none |
-| `generate-daily-discover-feed` | `discover.generate_daily_feed` | Every 86400 s (interval counted from when beat starts, not a fixed clock time) | none |
+| `generate-daily-discover-feed` | `discover.generate_daily_feed` | `crontab(hour=3, minute=15)` UTC | none |
 | `fetch-real-news-morning` | `discover.fetch_real_news_pipeline` | `crontab(hour=7, minute=0)` UTC | `max_total=10` |
 | `fetch-real-news-evening` | `discover.fetch_real_news_pipeline` | `crontab(hour=19, minute=0)` UTC | `max_total=10` |
 
@@ -180,7 +194,7 @@ These are the only periodic jobs. There is no streak-rollover or cache warm-up j
 
 Full deploy and operations detail: [Deployment and Operations](Deployment-and-Operations.md).
 
-`backend/Dockerfile` builds one multi-stage image (`python:3.12-slim-trixie`; the lock `requirements.lock` is installed in a builder stage and only the virtualenv, `backend/` as `/app` and `data/` as `/data` reach the runtime stage, which runs as the non-root user `app`). Compose runs it as:
+`backend/Dockerfile` builds one multi-stage image (`python:3.12-slim-trixie`; the hashed lock `requirements.txt` is installed in a builder stage and only the virtualenv, `backend/` as `/app` and `data/` as `/data` reach the runtime stage, which runs as the non-root user `app`). Compose runs it as:
 
 | Service | Command |
 |---------|---------|
@@ -195,11 +209,10 @@ Full deploy and operations detail: [Deployment and Operations](Deployment-and-Op
 - **Add a periodic job:** define a `@shared_task(name="app.task_name")` in `apps/<app>/tasks.py`, then add an entry to `CELERY_BEAT_SCHEDULE` in `config/settings/base.py`.
 - **Run tasks without a worker:** use `config.settings.local` (eager mode).
 - **Tests:** `cd backend && pytest` uses `config.settings.test` from `pytest.ini` (`testpaths = apps`). CI runs `manage.py check`, `makemigrations --check --dry-run`, then pytest with coverage. See [Testing and CI](Testing-and-CI.md).
-- **Dependencies:** `backend/requirements.txt` holds the runtime ranges; `backend/requirements-dev.txt` includes it and adds the test tooling (`pytest`, `pytest-django`, `pytest-cov`, `factory-boy`, `pytest-asyncio`); `backend/requirements.lock` pins everything with hashes for the image. Install `requirements-dev.txt` to work on the code. To refresh the lock see [Updating the dependency lock](Deployment-and-Operations.md#updating-the-dependency-lock).
+- **Dependencies:** `backend/requirements.in` holds the runtime ranges; `backend/requirements-dev.txt` includes it and adds the test tooling (`pytest`, `pytest-django`, `pytest-cov`, `factory-boy`, `pytest-asyncio`); `backend/requirements.txt` (compiled from `requirements.in` by pip-compile) pins everything with hashes for the image. Install `requirements-dev.txt` to work on the code. To refresh the lock see [Updating the dependency lock](Deployment-and-Operations.md#updating-the-dependency-lock).
 
 ## Known gaps
 
-- The daily Discover feed runs on a 24 h interval from beat start, not at a fixed hour.
 - No Celery task time limits are configured for long LLM-backed tasks.
 - `RAG_CHUNK_SIZE` and `RAG_CHUNK_OVERLAP` are defined but unused.
 - `prod.py` reads its variables with `os.environ` while `base.py` uses decouple, so prod-only vars are not picked up from a bare `.env` outside Compose.

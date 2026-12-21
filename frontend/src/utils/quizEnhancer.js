@@ -1,3 +1,5 @@
+import { shuffle } from "../lib/text.js";
+
 /**
  * Quiz Enhancer: generates diverse question types from standard quiz questions
  * and lesson vocabulary. Runs client-side, no new backend endpoints needed.
@@ -5,15 +7,6 @@
  * Takes the standard questions from the backend and enriches them with
  * interactive question types: match_pairs, odd_one_out, reorder, error_detect, listen_choose
  */
-
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 function pickRandom(arr, n) {
   return shuffle(arr).slice(0, n);

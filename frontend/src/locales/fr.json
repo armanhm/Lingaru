@@ -510,7 +510,7 @@
         },
         "match_pairs_count": {
           "label": "Nombre de paires",
-          "hint": "Paires français–anglais à associer (plus il y en a, plus c'est dur)"
+          "hint": "Paires français et anglais à associer (plus il y en a, plus c'est dur)"
         },
         "match_pairs_preview": {
           "label": "Temps d'aperçu (s)",
@@ -604,6 +604,17 @@
       "night": "Toujours la nuit",
       "addCity": "Ajoute ta ville pour que le ciel suive ta météo."
     },
+    "menu": {
+      "title": "Menu",
+      "position": {
+        "label": "Position du menu",
+        "hint": "Sur téléphone, le menu reste en bas.",
+        "bottom": "En bas",
+        "top": "En haut",
+        "left": "À gauche",
+        "errorToast": "Impossible d'enregistrer la position du menu."
+      }
+    },
     "appearance": {
       "description": "Thème et préférences visuelles",
       "theme": "Thème",
@@ -653,12 +664,6 @@
       "sourceUser": "Ajoutée manuellement",
       "sourceAssistant": "Détectée depuis le chat",
       "empty": "Aucune note pour l'instant. Ajoutes-en une ci-dessus, ou demande à l'assistant de retenir quelque chose.",
-      "relativeTime": {
-        "justNow": "à l'instant",
-        "minutesAgo": "il y a {{count}} min",
-        "hoursAgo": "il y a {{count}} h",
-        "daysAgo": "il y a {{count}} j"
-      },
       "placeholderExample": "ex : Je confonds toujours depuis et pendant",
       "categories": {
         "goal": "Objectifs",
@@ -871,6 +876,10 @@
       "corrections": "Corrections",
       "with": "avec"
     },
+    "earlier": {
+      "show": "Afficher les messages précédents",
+      "failed": "Impossible de charger les messages précédents. Réessaie."
+    },
     "errors": {
       "loadConversation": "Impossible de charger cette conversation.",
       "imageAnalysis": "Échec de l'analyse de l'image.",
@@ -928,7 +937,8 @@
     "error": "Impossible de charger les actualités.",
     "generated_one": "Nouvel article prêt.",
     "generated_other": "{{count}} nouveaux articles prêts.",
-    "generateFailed": "Impossible d'écrire un article. Réessaie plus tard.",
+    "generateFailed": "Pas de nouvel article dans les sources pour le moment. Réessaie plus tard.",
+    "generateError": "Un problème est survenu. Réessaie plus tard.",
     "readMinutes": "{{count}} min",
     "levelLine": "Niveau {{level}}",
     "pageTitle": "Actualités",
@@ -1062,8 +1072,11 @@
       "conjugation": "Conjugaison",
       "preposition": "Préposition",
       "spelling": "Orthographe",
+      "meaning": "Sens",
       "other": "Autre"
     },
+    "noAnswer": "Pas de réponse",
+    "fromGame": "Jeu : {{game}}",
     "reviewedFilter": "Revues ou non",
     "all": "Toutes",
     "notReviewed": "À revoir",
@@ -1609,11 +1622,6 @@
         "streakDays": "Série de {{count}} jours",
         "today": "aujourd'hui",
         "noneYet": "Aucune activité récente",
-        "now": "à l'instant",
-        "minutes": "il y a {{count}} min",
-        "hours": "il y a {{count}} h",
-        "yesterday": "hier",
-        "days": "il y a {{count}} jours",
         "recently": "récemment"
       },
       "exam": {
@@ -1865,6 +1873,139 @@
       "saveError": "Cette note n'a pas pu être enregistrée."
     }
   },
+  "miniGames": {
+    "loading": "Chargement des mots…",
+    "short": "Pas assez de mots disponibles pour l'instant.",
+    "loadError": "Les mots n'ont pas pu se charger.",
+    "scoreNotSaved": "Ton score n'a pas pu être enregistré. Aucun XP gagné.",
+    "xp": "+{{count}} XP gagnés",
+    "results": "Tes mots",
+    "timeUp": "Temps écoulé.",
+    "skipped": "Passé.",
+    "seeResults": "Voir les résultats",
+    "timer": {
+      "left": "Encore {{count}} s",
+      "tenLeft": "Plus que dix secondes"
+    },
+    "back": "Retour aux mini-jeux",
+    "comingSoonLine": "En attendant, essaie un autre mini-jeu.",
+    "title": "Mini-jeux",
+    "line": "Six façons de jouer pour affûter ton français. Des parties courtes, de vrais progrès.",
+    "listLabel": "Mini-jeux",
+    "names": {
+      "wordScramble": "Mots mélangés",
+      "matchPairs": "Paires à retrouver",
+      "genderSnap": "Le ou la",
+      "speedRound": "Manche express",
+      "missingLetter": "Lettre manquante",
+      "listening": "Défi d'écoute"
+    },
+    "card": {
+      "host": "avec {{name}}",
+      "lastTime": "La dernière fois : {{score}} sur {{total}}, {{when}}",
+      "lastPairs": "La dernière fois : les {{pairs}} paires, {{when}}",
+      "lastPairsMoves": "La dernière fois : les {{pairs}} paires en {{moves}} coups, {{when}}",
+      "notPlayed": "Pas encore joué",
+      "words_one": "{{count}} mot",
+      "words_other": "{{count}} mots",
+      "pairs_one": "{{count}} paire",
+      "pairs_other": "{{count}} paires",
+      "seconds_one": "{{count}} seconde",
+      "seconds_other": "{{count}} secondes",
+      "skills": {
+        "wordScramble": "Vocabulaire",
+        "matchPairs": "Mémoire",
+        "genderSnap": "Genre",
+        "speedRound": "Traduction",
+        "missingLetter": "Orthographe",
+        "listening": "Écoute"
+      },
+      "inputs": {
+        "wordScramble": "Au doigt ou au clavier",
+        "matchPairs": "Cartes à retourner",
+        "genderSnap": "Glisser ou clavier",
+        "speedRound": "Vrai ou faux",
+        "missingLetter": "Au clavier",
+        "listening": "Au clavier"
+      }
+    },
+    "wordScramble": {
+      "prompt": "Écris le mot français pour",
+      "article": "Article : <fr>{{article}}</fr>",
+      "answer": "Ta réponse",
+      "letters": "Lettres",
+      "empty": "Lettre {{place}} sur {{total}}, vide",
+      "takeBack": "Reprendre {{letter}}",
+      "skip": "Passer",
+      "clear": "Effacer",
+      "next": "Mot suivant"
+    },
+    "missingLetter": {
+      "prompt": "Complète les lettres qui manquent au mot français pour",
+      "article": "Article : <fr>{{article}}</fr>",
+      "blank": "Lettre {{place}} sur {{total}}",
+      "lives": "Vies : {{count}} sur {{max}}",
+      "skip": "Passer",
+      "clear": "Effacer",
+      "next": "Mot suivant"
+    },
+    "speedRound": {
+      "prompt": "Est-ce la bonne traduction ?",
+      "intro_one": "{{count}} question, {{seconds}} secondes",
+      "intro_other": "{{count}} questions, {{seconds}} secondes",
+      "answers": "Vrai ou faux",
+      "true": "Vrai",
+      "false": "Faux",
+      "keys": "Touches 1 et 2, ← et →, ou F et V (T aussi)",
+      "swipe": "Glisse la carte : à droite pour vrai, à gauche pour faux",
+      "itMeant": "Ça veut dire {{english}}.",
+      "answerWas": "La réponse : {{answer}}"
+    },
+    "genderSnap": {
+      "prompt": "Le ou la ?",
+      "answers": "L'article",
+      "la": "la, féminin",
+      "le": "le, masculin",
+      "keys": "Touches 1 et 2, ← et →, ou fais glisser la carte",
+      "masculin": "masculin",
+      "feminin": "féminin"
+    },
+    "matchPairs": {
+      "prompt": "Retrouve les paires",
+      "look": "Retiens où est chaque mot : {{seconds}}",
+      "start": "Les cartes sont retournées. Retrouve les paires.",
+      "cards": "Cartes",
+      "faceDown": "Carte {{place}}, face cachée",
+      "langFr": "FR",
+      "langEn": "EN",
+      "matched": "trouvée",
+      "pair": "Une paire : <fr>{{french}}</fr> et <en>{{english}}</en>.",
+      "miss": "Pas une paire : <a>{{first}}</a> et <b>{{second}}</b>.",
+      "moves_one": "{{count}} coup",
+      "moves_other": "{{count}} coups",
+      "time": "Temps {{time}}",
+      "summary": "{{pairs}} paires en {{moves}} coups, en {{time}}"
+    },
+    "listening": {
+      "prompt": "Écoute et écris le mot en français",
+      "listen": "Écouter",
+      "playing": "Lecture en cours",
+      "notPlayed": "Pas encore écouté",
+      "plays_one": "Écouté {{count}} fois",
+      "plays_other": "Écouté {{count}} fois",
+      "hint": "Indice, encore {{count}}",
+      "noHints": "Plus d'indice",
+      "hintLine_one": "<fr>{{pattern}}</fr> ({{count}} lettre)",
+      "hintLine_other": "<fr>{{pattern}}</fr> ({{count}} lettres)",
+      "fieldLabel": "Ce que tu as entendu",
+      "check": "Vérifier",
+      "next": "Mot suivant",
+      "meaning": "Ça veut dire {{english}}.",
+      "guess": "Tu as écrit <fr>{{guess}}</fr>",
+      "hintsUsed_one": "{{count}} indice utilisé",
+      "hintsUsed_other": "{{count}} indices utilisés"
+    }
+  },
   "chat": {
     "correction": {
       "wrong": "Tu as écrit",
@@ -1882,7 +2023,13 @@
       "wrong": "Pas tout à fait",
       "given": "Ta réponse",
       "expected": "La bonne réponse",
-      "said": "Ta réponse : {{given}}. La bonne réponse : {{expected}}"
+      "said": "Ta réponse : {{given}}. La bonne réponse : {{expected}}",
+      "noAnswer": "Pas de réponse",
+      "saidNone": "Pas de réponse. La bonne réponse : {{expected}}",
+      "mostly": "Presque juste",
+      "accent_one": "Attention à l'accent : <w>{{letters}}</w>. Tu as écrit <w>{{given}}</w>.",
+      "accent_other": "Attention aux accents : <w>{{letters}}</w>. Tu as écrit <w>{{given}}</w>.",
+      "accentAny": "Attention aux accents. Tu as écrit <w>{{given}}</w>."
     },
     "end": {
       "title": "Séance terminée",
@@ -1892,6 +2039,179 @@
       "review_other": "{{count}} à revoir",
       "reviewNone": "Rien à revoir",
       "again": "Recommencer"
+    }
+  },
+  "examPrep": {
+    "hub": {
+      "eyebrow": "Préparation au TEF et au TCF",
+      "title": "Préparation aux examens",
+      "line": "Entraîne-toi aux quatre compétences des examens de français, à ton rythme.",
+      "sectionsLabel": "Épreuves de l'examen",
+      "exercises_one": "{{count}} exercice",
+      "exercises_other": "{{count}} exercices",
+      "sessions_one": "{{count}} séance terminée",
+      "sessions_other": "{{count}} séances terminées",
+      "estimated": "Niveau {{level}}",
+      "notStarted": "Pas commencé",
+      "error": "Les épreuves n'ont pas pu se charger.",
+      "aboutTitle": "TEF ou TCF, choisis le bon",
+      "aboutLine": "Les deux sont officiels et suivent le CECRL, de A1 à C2. Ils diffèrent par qui les délivre, qui les accepte et comment ils sont notés.",
+      "facts": {
+        "format": "Format",
+        "scoring": "Notation",
+        "validity": "Validité",
+        "bestFor": "Idéal pour"
+      },
+      "tef": {
+        "name": "Test d'évaluation de français",
+        "issuer": "CCI Paris Île-de-France",
+        "about": "Délivré par la Chambre de commerce et d'industrie de Paris Île-de-France. Surtout utilisé pour l'immigration au Canada (TEF Canada, TEFAQ pour le Québec) et pour prouver ton français pour travailler ou étudier en France.",
+        "formatValue": "5 modules, environ 3 h 30 en tout",
+        "scoringValue": "Sur 900 par compétence, NCLC 1 à 12",
+        "validityValue": "2 ans",
+        "bestForValue": "Résidence permanente au Canada, Entrée express"
+      },
+      "tcf": {
+        "name": "Test de connaissance du français",
+        "issuer": "France Éducation international",
+        "about": "Délivré par France Éducation international, l'organisme d'évaluation du ministère français. Le test habituel pour la nationalité française, l'entrée à l'université et l'immigration au Québec (TCF Québec, TCF Canada).",
+        "formatValue": "5 épreuves, environ 3 h en tout",
+        "scoringValue": "Sur 699 en tout, A1 à C2",
+        "validityValue": "2 ans",
+        "bestForValue": "Naturalisation, université"
+      },
+      "levelsTitle": "Les niveaux du CECRL, ce que chacun veut dire",
+      "levels": {
+        "A1": {
+          "label": "Débutant",
+          "line": "Phrases simples, débit lent"
+        },
+        "A2": {
+          "label": "Élémentaire",
+          "line": "Sujets simples et familiers"
+        },
+        "B1": {
+          "label": "Intermédiaire",
+          "line": "Voyage, travail, opinions"
+        },
+        "B2": {
+          "label": "Avancé",
+          "line": "Textes complexes, aisance"
+        },
+        "C1": {
+          "label": "Autonome",
+          "line": "Nuances, cadre professionnel"
+        },
+        "C2": {
+          "label": "Maîtrise",
+          "line": "Précision presque native"
+        }
+      }
+    },
+    "section": {
+      "back": "Préparation aux examens",
+      "level": "Niveau",
+      "exercises": "Exercices",
+      "questions_one": "{{count}} question",
+      "questions_other": "{{count}} questions",
+      "meta": "{{questions}} · environ {{minutes}} min",
+      "empty": "Pas encore d'exercice au niveau {{level}}. Essaie un autre niveau, ou reviens plus tard.",
+      "error": "Les exercices n'ont pas pu se charger.",
+      "start_one": "Commencer ({{count}} exercice)",
+      "start_other": "Commencer ({{count}} exercices)",
+      "starting": "Ça commence",
+      "startError": "La séance n'a pas pu commencer."
+    },
+    "exercise": {
+      "passage": "Le texte",
+      "choices": "Les choix",
+      "meta": "{{level}} · {{place}}",
+      "question": "Question {{n}} sur {{count}}",
+      "exercise": "Exercice {{n}} sur {{count}}",
+      "listen": "Écouter",
+      "playing": "Lecture en cours",
+      "preparing": "Préparation de l'audio",
+      "noAudio": "L'audio n'a pas pu être préparé. Réponds à partir des questions seules.",
+      "answerError": "Ta réponse n'a pas pu être envoyée. Réessaie.",
+      "continue": "Continuer",
+      "nextExercise": "Exercice suivant",
+      "seeResults": "Voir le résultat",
+      "writeLabel": "Ton texte",
+      "writePlaceholder": "Écris ton texte ici…",
+      "words_one": "{{count}} mot",
+      "words_other": "{{count}} mots",
+      "wordsLimit_one": "{{count}} mot sur {{limit}}",
+      "wordsLimit_other": "{{count}} mots sur {{limit}}",
+      "submit": "Envoyer pour correction",
+      "grading": "Correction de ton texte…",
+      "gradeErrors": {
+        "timeout": "La correction prend plus de temps que prévu. Réessaie.",
+        "not_found": "Ta réponse est introuvable sur le serveur. Envoie-la de nouveau.",
+        "server": "Le service de correction est indisponible pour le moment. Réessaie dans un instant.",
+        "network": "La connexion a été coupée pendant la correction. Vérifie-la et réessaie.",
+        "failed": "La correction a échoué. Réessaie."
+      },
+      "transcribeError": "Ton enregistrement n'a pas pu être lu. Réessaie.",
+      "silent": "Nous n'avons rien entendu dans cet enregistrement. Enregistre de nouveau.",
+      "duration": "Vise environ {{seconds}} secondes",
+      "record": "Enregistrer ta réponse",
+      "stop": "Arrêter et envoyer",
+      "recording": "Enregistrement en cours. Arrête quand tu as fini.",
+      "analysing": "Analyse de ta réponse…",
+      "micDenied": "Le micro n'est pas disponible. Autorise-le dans ton navigateur, puis réessaie.",
+      "scoreLabel": "Ta note",
+      "score": "{{score}} sur {{max}}",
+      "criteria": {
+        "grammar": "Grammaire",
+        "vocabulary": "Vocabulaire",
+        "coherence": "Cohérence",
+        "task": "Consigne",
+        "spelling": "Orthographe",
+        "fluency": "Aisance"
+      },
+      "notScored": "Non noté",
+      "feedback": "Retour",
+      "corrections": "Corrections",
+      "correctedText": "Le texte corrigé",
+      "showCorrected": "Voir tout le texte corrigé",
+      "heard": "Ce que nous avons entendu",
+      "pronunciation": "Prononciation",
+      "grammarNotes": "Grammaire",
+      "finishing": "Enregistrement de ta séance…",
+      "completeError": "Ta séance n'a pas pu être enregistrée.",
+      "percent": "{{percent}} %",
+      "level": "Niveau estimé {{level}}",
+      "xp": "+{{count}} XP",
+      "xpToast": "Entraînement terminé, +{{count}} XP",
+      "questionsRight_one": "{{count}} question juste sur {{total}}",
+      "questionsRight_other": "{{count}} questions justes sur {{total}}",
+      "backToSection": "Retour à la section",
+      "backToHub": "Préparation aux examens",
+      "starting": "Lancement d'une nouvelle séance…",
+      "againError": "Une nouvelle séance n'a pas pu commencer.",
+      "expired": "Cette séance est terminée. Lance-en une nouvelle depuis la section."
+    },
+    "sections": {
+      "CO": {
+        "name": "Compréhension orale",
+        "skill": "Écoute",
+        "line": "Écoute un audio en français et réponds aux questions."
+      },
+      "CE": {
+        "name": "Compréhension écrite",
+        "skill": "Lecture",
+        "line": "Lis des textes en français et réponds aux questions."
+      },
+      "EE": {
+        "name": "Expression écrite",
+        "skill": "Écriture",
+        "line": "Écris en français et reçois un retour sur la grammaire, le vocabulaire et la fluidité."
+      },
+      "EO": {
+        "name": "Expression orale",
+        "skill": "Oral",
+        "line": "Parle en français et reçois un retour sur la prononciation, l'aisance et la grammaire."
+      }
     }
   },
   "kit": {
@@ -1961,7 +2281,13 @@
       "practice1-grammar-library": "Grammaire, la bibliothèque",
       "practice1-review": "Aujourd'hui, la révision",
       "ask-agents": "Demander, les agents",
-      "ask-agent-run": "Demander, la session d'un agent"
+      "ask-agent-run": "Demander, la session d'un agent",
+      "practice2-mini-games": "Mini-jeux, l'accueil",
+      "practice2-word-scramble": "Mini-jeux, Mots mélangés",
+      "practice2-gender-snap": "Mini-jeux, Le ou la",
+      "practice2-match-pairs": "Mini-jeux, Paires à retrouver",
+      "practice2-exam-prep": "Préparation aux examens, l'accueil",
+      "practice2-exam-section": "Préparation aux examens, une épreuve"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

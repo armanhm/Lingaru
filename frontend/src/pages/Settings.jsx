@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
@@ -23,8 +23,11 @@ import {
 import { PageState } from "../components/patterns";
 import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
+import { formatRelative } from "../lib/relativeTime";
 import { NCLC_TARGETS, targetBand } from "../lib/tcf";
 import { ErrorIcon, PlusIcon, WarningIcon } from "../components/icons";
+import { setSavedMenuPosition, useSavedMenuPosition } from "../hooks/useMenuPosition";
+import { MENU_POSITIONS } from "../lib/menuPosition";
 
 // Each language named in itself, marked with its language for screen readers.
 const UI_LANGUAGE_OPTIONS = [
@@ -106,7 +109,7 @@ const GAME_GROUPS = [
 const BLOCK_LABEL = "mb-1.5 block text-small font-medium text-fg";
 
 function MemoryPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { showToast } = useToast();
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -217,14 +220,6 @@ function MemoryPanel() {
     setAdding(false);
   };
 
-  const formatRelative = (iso) => {
-    const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-    if (seconds < 60) return t("settings.memory.relativeTime.justNow");
-    if (seconds < 3600) return t("settings.memory.relativeTime.minutesAgo", { count: Math.floor(seconds / 60) });
-    if (seconds < 86400) return t("settings.memory.relativeTime.hoursAgo", { count: Math.floor(seconds / 3600) });
-    return t("settings.memory.relativeTime.daysAgo", { count: Math.floor(seconds / 86400) });
-  };
-
   const CATEGORIES = ["goal", "preference", "background", "weakness", "other"];
   const categoryOptions = CATEGORIES.map((c) => (
     <option key={c} value={c}>{t(`settings.memory.categories.${c}`)}</option>
@@ -333,7 +328,7 @@ function MemoryPanel() {
                               <p className="m-0 mt-1 text-small text-fg-2">
                                 {note.source === "user"
                                   ? t("settings.memory.sourceUser")
-                                  : t("settings.memory.sourceAssistant")} · {formatRelative(note.updated_at)}
+                                  : t("settings.memory.sourceAssistant")} · {formatRelative(note.updated_at, i18n.language)}
                               </p>
                             </div>
                             <div className="flex shrink-0 gap-1">
@@ -459,6 +454,12 @@ export default function Settings() {
   // Correct my messages in chat: a user field, saved with the Learning preferences.
   const [correctChat, setCorrectChat] = useState(true);
   const [prefsSaving, setPrefsSaving] = useState(false);
+
+  // Where the glass menu sits on a wide screen (hooks/useMenuPosition.js).
+  const menuPosition = useSavedMenuPosition();
+  // A save in flight: a second choice waits for it. The radios stay enabled,
+  // so keyboard focus never drops to the page.
+  const menuSaving = useRef(false);
 
   // Password
   const [oldPassword, setOldPassword] = useState("");
@@ -594,6 +595,27 @@ export default function Settings() {
     }
   };
 
+  // The menu moves the moment the learner chooses; the place is saved with
+  // the account's preferences (the saved ones, never unsaved edits from
+  // Learning), and put back if the save fails.
+  const handleMenuPosition = async (next) => {
+    const before = menuPosition;
+    if (next === before || menuSaving.current) return;
+    menuSaving.current = true;
+    setSavedMenuPosition(next);
+    setPrefs((p) => ({ ...p, menu_position: next }));
+    try {
+      await client.patch("/users/me/", { preferences: { ...(user?.preferences || {}), menu_position: next } });
+      refreshUser?.()?.catch?.(() => {});
+    } catch {
+      setSavedMenuPosition(before);
+      setPrefs((p) => ({ ...p, menu_position: before }));
+      showToast(t("settings.menu.position.errorToast"), "error");
+    } finally {
+      menuSaving.current = false;
+    }
+  };
+
   const handlePasswordChange = async (e) => {
     e.preventDefault();
     setPasswordError(null);
@@ -669,22 +691,40 @@ export default function Settings() {
     switch (key) {
       case "appearance":
         return (
-          // The group is the sky itself, so its title does not repeat the
-          // section's name; the choice is a block under it.
-          <SettingsGroup title={t("settings.sky.title")} description={t("settings.sky.description")}>
-            <div className="space-y-2 py-4">
-              <Segmented
-                label={t("settings.sky.title")}
-                options={["sky", "day", "night"].map((value) => ({
-                  value,
-                  label: t(`settings.sky.${value === "sky" ? "follow" : value}`),
-                }))}
-                value={theme}
-                onChange={setTheme}
+          <>
+            {/* The group is the sky itself, so its title does not repeat the
+                section's name; the choice is a block under it. */}
+            <SettingsGroup title={t("settings.sky.title")} description={t("settings.sky.description")}>
+              <div className="space-y-2 py-4">
+                <Segmented
+                  label={t("settings.sky.title")}
+                  options={["sky", "day", "night"].map((value) => ({
+                    value,
+                    label: t(`settings.sky.${value === "sky" ? "follow" : value}`),
+                  }))}
+                  value={theme}
+                  onChange={setTheme}
+                />
+                {!user?.city && <p className="m-0 text-small text-fg-2">{t("settings.sky.addCity")}</p>}
+              </div>
+            </SettingsGroup>
+
+            {/* Where the menu sits; phones keep it at the bottom. */}
+            <SettingsGroup title={t("settings.menu.title")}>
+              <SettingsRow
+                label={t("settings.menu.position.label")}
+                hint={t("settings.menu.position.hint")}
+                control={
+                  <Segmented
+                    label={t("settings.menu.position.label")}
+                    options={MENU_POSITIONS.map((value) => ({ value, label: t(`settings.menu.position.${value}`) }))}
+                    value={menuPosition}
+                    onChange={handleMenuPosition}
+                  />
+                }
               />
-              {!user?.city && <p className="m-0 text-small text-fg-2">{t("settings.sky.addCity")}</p>}
-            </div>
-          </SettingsGroup>
+            </SettingsGroup>
+          </>
         );
 
       case "learning":

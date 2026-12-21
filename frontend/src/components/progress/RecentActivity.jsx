@@ -1,28 +1,13 @@
 import { useTranslation } from "react-i18next";
+import { formatRelative } from "../../lib/relativeTime";
 import { activityLabel } from "../../lib/activityLabel";
-
-function useTimeAgo() {
-  const { t, i18n } = useTranslation();
-  return (iso) => {
-    if (!iso) return t("progress.overview.recent.recently");
-    const d = new Date(iso);
-    const diff = (Date.now() - d.getTime()) / 1000;
-    if (diff < 60) return t("progress.overview.recent.now");
-    if (diff < 3600) return t("progress.overview.recent.minutes", { count: Math.floor(diff / 60) });
-    if (diff < 86400) return t("progress.overview.recent.hours", { count: Math.floor(diff / 3600) });
-    if (diff < 86400 * 2) return t("progress.overview.recent.yesterday");
-    if (diff < 86400 * 7) return t("progress.overview.recent.days", { count: Math.floor(diff / 86400) });
-    return d.toLocaleDateString(i18n.language, { day: "numeric", month: "short" });
-  };
-}
 
 /*
  * The week at a glance, from the trend report: the busiest activities, a
  * couple of recent mistakes and a streak of three days or more.
  */
 export default function RecentActivity({ trend }) {
-  const { t } = useTranslation();
-  const timeAgo = useTimeAgo();
+  const { t, i18n } = useTranslation();
   const rows = [];
   (trend?.top_activities || []).slice(0, 2).forEach((a) => {
     rows.push({
@@ -35,7 +20,7 @@ export default function RecentActivity({ trend }) {
   (trend?.sample_mistakes || []).slice(0, 2).forEach((m, i) => {
     rows.push({
       key: `m-${i}`,
-      when: timeAgo(m.created_at || m.timestamp),
+      when: formatRelative(m.created_at || m.timestamp, i18n.language) || t("progress.overview.recent.recently"),
       text: m.user_text
         ? t("progress.overview.recent.errorText", { text: m.user_text })
         : m.context || t("progress.overview.recent.recentError"),

@@ -1,86 +1,149 @@
-import { Link } from "react-router-dom";
-import { staggerDelay } from "../hooks/useAnimations";
-import { PageHeader } from "../components/ui";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
+import { getAgents } from "../api/agents";
+import { getMiniGameResults } from "../api/gamification";
 import { ComingSoonBadge } from "../components/ui/ComingSoonBadge";
+import { GameCard } from "../components/games/GameCard";
 import { isAvailable } from "../lib/featureAvailability";
+import { hostFor } from "../lib/gameHosts";
+import { formatRelative } from "../lib/relativeTime";
+import { LIBRARY_PAGE, LibraryHeader } from "../components/patterns/library";
 
+// `id` is the camelCase name of the game's copy (miniGames.names.<id>, and
+// the game's own sub-namespace); the route is kebab case; `game` is the
+// name its score is sent under. `length` is the round's size as the learner
+// set it in Settings (`pref`), else the game's own default, counted in
+// `unit` (miniGames.card.<unit>).
 const GAMES = [
-  { id: "word-scramble",       name: "Word Scramble",       description: "Unscramble the letters to spell the French word",        gradient: "from-violet-500 via-primary-500 to-primary-700",   to: "/mini-games/word-scramble",       ready: true, tag: "Vocabulary" },
-  { id: "match-pairs",         name: "Match Pairs",         description: "Flip cards and match French with English",              gradient: "from-info-400 via-info-500 to-primary-600",         to: "/mini-games/match-pairs",         ready: true, tag: "Memory" },
-  { id: "gender-snap",         name: "Gender Snap",         description: "Swipe to choose le or la, test your gender instinct",  gradient: "from-danger-400 via-danger-500 to-accent-500",      to: "/mini-games/gender-snap",         ready: true, tag: "Grammar" },
-  { id: "speed-round",         name: "Speed Round",         description: "True or false? Race against the clock",                 gradient: "from-warn-400 via-accent-500 to-accent-600",        to: "/mini-games/speed-round",         ready: true, tag: "Speed" },
-  { id: "missing-letter",      name: "Missing Letter",      description: "Fill in the blanks to complete the French word",        gradient: "from-success-400 via-success-500 to-info-600",      to: "/mini-games/missing-letter",      ready: true, tag: "Spelling" },
-  { id: "listening-challenge", name: "Listening Challenge", description: "Listen to the audio and type what you hear",            gradient: "from-info-400 via-info-500 to-primary-500",         to: "/mini-games/listening-challenge", ready: true, tag: "Listening" },
+  {
+    id: "wordScramble",
+    game: "word_scramble",
+    to: "/mini-games/word-scramble",
+    length: { pref: "word_scramble_rounds", fallback: 8, unit: "words" },
+  },
+  {
+    id: "matchPairs",
+    game: "match_pairs",
+    to: "/mini-games/match-pairs",
+    length: { pref: "match_pairs_count", fallback: 6, unit: "pairs" },
+  },
+  {
+    id: "genderSnap",
+    game: "gender_snap",
+    to: "/mini-games/gender-snap",
+    length: { pref: "gender_snap_rounds", fallback: 10, unit: "words" },
+  },
+  {
+    id: "speedRound",
+    game: "speed_round",
+    to: "/mini-games/speed-round",
+    length: { pref: "speed_round_timer", fallback: 45, unit: "seconds" },
+  },
+  {
+    id: "missingLetter",
+    game: "missing_letter",
+    to: "/mini-games/missing-letter",
+    length: { pref: "missing_letter_rounds", fallback: 8, unit: "words" },
+  },
+  {
+    id: "listening",
+    game: "listening_challenge",
+    to: "/mini-games/listening-challenge",
+    length: { pref: "listening_challenge_rounds", fallback: 8, unit: "words" },
+  },
 ];
 
+// Fetches once (pass module-level functions); `undefined` until it settles,
+// `fallback` if it fails.
+function useOnce(load, pick, fallback) {
+  const [value, setValue] = useState(undefined);
+  useEffect(() => {
+    let live = true;
+    load().then(
+      (res) => live && setValue(pick(res)),
+      () => live && setValue(fallback),
+    );
+    return () => {
+      live = false;
+    };
+  }, [load, pick, fallback]);
+  return value;
+}
+
+const pickAgents = (res) => (Array.isArray(res?.data) ? res.data : []);
+const pickResults = (res) => res?.data?.results ?? {};
+
+/*
+ * The mini-games, a library on the sky: one glass card each, hosted by one
+ * of the app's agents (lib/gameHosts.js), with its keywords and the
+ * learner's last result. The cards show at once; the hosts and the results
+ * fill in when they arrive. Without the agents the cards show a neutral
+ * mark; without the results, no result line.
+ */
 export default function MiniGames() {
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
+  const agents = useOnce(getAgents, pickAgents, null);
+  const results = useOnce(getMiniGameResults, pickResults, null);
+  const lang = i18n.resolvedLanguage || i18n.language;
+
+  const lastLine = (game) => {
+    if (!results) return "";
+    const last = results[game];
+    if (!last) return t("miniGames.card.notPlayed");
+    const when = formatRelative(last.played_at, lang);
+    // A round of Match pairs ends only when every pair is found, and its
+    // score counts moves, not pairs: say what its own end said.
+    if (game === "match_pairs") {
+      const pairs = Math.round(last.total / 2);
+      return last.moves
+        ? t("miniGames.card.lastPairsMoves", { pairs, moves: last.moves, when })
+        : t("miniGames.card.lastPairs", { pairs, when });
+    }
+    return t("miniGames.card.lastTime", {
+      score: last.score,
+      total: last.total,
+      when,
+    });
+  };
+
   return (
-    <div className="max-w-5xl mx-auto">
-      <PageHeader
-        eyebrow="Play & learn"
-        title="Mini Games"
-        subtitle="Six playful ways to sharpen your French. Quick rounds, real progress."
-        gradient
-      />
-
-      {/* Side by side, every card takes the tallest card's height, across rows
-          too, and its footer sits at the bottom. */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 sm:auto-rows-fr lg:grid-cols-3 gap-4">
-        {GAMES.map((game, i) => {
-          const cardInner = (
-            <>
-              {/* Gradient top band */}
-              <div className={`h-1.5 bg-linear-to-r ${game.gradient}`} />
-
-              <div className="flex flex-1 flex-col p-5">
-                <div className="flex items-start justify-end mb-3">
-                  <span className="badge-neutral text-[10px]!">{game.tag}</span>
-                </div>
-
-                <h3 className="text-h4 text-surface-900 dark:text-surface-100 mb-1 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
-                  {game.name}
-                </h3>
-                <p className="mb-4 text-caption text-surface-500 dark:text-surface-400 leading-relaxed">
-                  {game.description}
-                </p>
-
-                <div className="mt-auto pt-4 border-t border-surface-100 dark:border-surface-800/50 flex items-center justify-between">
-                  <span className="text-caption font-semibold text-primary-600 dark:text-primary-400">
-                    Play now
-                  </span>
-                  <span className="text-primary-500 group-hover:translate-x-1 transition-transform">
-                    <svg className="w-4 h-4" fill="none" strokeWidth={2.5} viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                    </svg>
-                  </span>
-                </div>
-              </div>
-            </>
+    <div className={LIBRARY_PAGE}>
+      <LibraryHeader eyebrow={t("shell.places.practice")} title={t("miniGames.title")} line={t("miniGames.line")} />
+      <ul
+        role="list"
+        aria-label={t("miniGames.listLabel")}
+        className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-3"
+      >
+        {GAMES.map(({ id, game, to, length }) => {
+          const host = hostFor(id, agents === undefined ? undefined : agents ?? []);
+          const count = user?.preferences?.[length.pref] ?? length.fallback;
+          const card = (
+            <GameCard
+              title={t(`miniGames.names.${id}`)}
+              to={to}
+              host={host}
+              hostLine={host ? t("miniGames.card.host", { name: host.name }) : ""}
+              keywords={[
+                t(`miniGames.card.skills.${id}`),
+                t(`miniGames.card.${length.unit}`, { count }),
+                t(`miniGames.card.inputs.${id}`),
+              ]}
+              last={lastLine(game)}
+            />
           );
-
-          const linkCard = (
-            <Link
-              key={game.id}
-              to={game.to}
-              className="group relative flex h-full flex-col overflow-hidden card card-hover focus-ring animate-fade-in-up p-0"
-              style={staggerDelay(i, 60)}
-            >
-              {cardInner}
-            </Link>
+          return (
+            <li key={id} className="min-w-0">
+              {id === "genderSnap" ? (
+                <ComingSoonBadge available={isAvailable("gender_snap", user?.target_language)}>{card}</ComingSoonBadge>
+              ) : (
+                card
+              )}
+            </li>
           );
-
-          if (game.id === "gender-snap") {
-            return (
-              <ComingSoonBadge key={game.id} available={isAvailable("gender_snap", user?.target_language)}>
-                {linkCard}
-              </ComingSoonBadge>
-            );
-          }
-          return linkCard;
         })}
-      </div>
+      </ul>
     </div>
   );
 }

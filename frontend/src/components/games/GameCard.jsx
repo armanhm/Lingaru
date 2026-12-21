@@ -4,6 +4,16 @@ import { GLASS_FOCUS, cx } from "../ui";
 import { LIBRARY_HOVER } from "../patterns/library/styles";
 import { HostMark } from "./HostMark";
 
+// The keywords' pills take a pale wash of the host's tone (a neutral one
+// with no host), solid enough to stay apart from the card when it lightens
+// on hover. The text is fg on every wash, day and night.
+const PILL = {
+  accent: "bg-accent-50 dark:bg-accent-900/60",
+  ok: "bg-ok-50 dark:bg-ok-900/70",
+  warn: "bg-warn-50 dark:bg-warn-900/70",
+  none: "bg-surface-100 dark:bg-surface-800",
+};
+
 /*
  * One game on the games hub, a glass card that is one link: the host's mark
  * and the game's title, "with <host>" under it, two or three keywords (the
@@ -14,7 +24,7 @@ import { HostMark } from "./HostMark";
  *             mark, no "with" line) | undefined (loading: an empty mark,
  *             the line's room kept)
  *   hostLine  "with Grammar Coach", given when there is a host
- *   keywords  short strings, drawn as quiet pills
+ *   keywords  short strings, drawn as pills in a wash of the host's tone
  *   last      the result line; "" while it loads (its room is kept)
  *
  * The card fills its grid cell (h-full) with the result at the bottom
@@ -60,7 +70,7 @@ export function GameCard({ title, to, host, hostLine, keywords = [], last }) {
             <span
               key={word}
               id={keywordId(i)}
-              className="rounded-full bg-(--sheet-fill) px-2.5 py-0.5 text-caption text-fg-2"
+              className={cx("rounded-full px-2.5 py-0.5 text-caption text-fg", PILL[host?.tone] ?? PILL.none)}
             >
               {word}
               {i < keywords.length - 1 && <span className="sr-only">,</span>}

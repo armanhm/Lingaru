@@ -100,6 +100,9 @@ describe("MiniGames", () => {
     expect(mark.className).toMatch(/bg-accent-600/);
     expect(card("matchPairs").querySelector("[data-host-mark]").className).toMatch(/bg-ok-600/);
     expect(card("wordScramble").querySelector("[data-host-mark]").className).toMatch(/bg-warn-600/);
+    // The keyword pills take the host's wash; with no host, a neutral one.
+    expect(within(card("genderSnap")).getByText("10 words").className).toMatch(/bg-accent-50/);
+    expect(within(card("listening")).getByText("8 words").className).toMatch(/bg-surface-100/);
   });
 
   it("a game whose agent is missing shows a neutral mark and no host line", async () => {

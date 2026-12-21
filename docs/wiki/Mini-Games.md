@@ -2,7 +2,7 @@
 
 > Six short vocabulary games (Word Scramble, Match Pairs, Gender Snap, Speed Round, Missing Letter, Listening Challenge) that turn the user's vocabulary bank into quick, scored rounds that award XP. Each game also has a one-round "inline" variant that the assistant can embed in chat in agentic mode.
 
-**Code:** `frontend/src/pages/{MiniGames,WordScramble,MatchPairs,GenderSnap,SpeedRound,MissingLetter,ListeningChallenge}.jsx`, `frontend/src/components/games/` (`useMiniGame`, `GameShell`, `GameResults`, `GameTimer`, `useCountdown`, `useSwipe`, `SwipeOverlay`), `frontend/src/lib/{games,text,media}.js`, `frontend/src/components/blocks/inline/`, `frontend/src/components/blocks/FeatureWidgetBlock.jsx`; backend `backend/apps/gamification/views.py` (`MiniGameScoreView`), `backend/apps/content/views.py` (`RandomVocabularyView`) · **Spec:** [specs/frontend.md](../specs/frontend.md) · **Related:** [Frontend Architecture](Frontend-Architecture.md)
+**Code:** `frontend/src/pages/{MiniGames,WordScramble,MatchPairs,GenderSnap,SpeedRound,MissingLetter,ListeningChallenge}.jsx`, `frontend/src/components/games/` (`useMiniGame`, `GameShell`, `GameResults`, `GameTimer`, `useCountdown`, `useSwipe`, `SwipeOverlay`), `frontend/src/components/games/{GameCard,HostMark}.jsx`, `frontend/src/lib/{games,gameHosts,text,media}.js`, `frontend/src/components/blocks/inline/`, `frontend/src/components/blocks/FeatureWidgetBlock.jsx`; backend `backend/apps/gamification/views.py` (`MiniGameScoreView`, `MiniGameResultsView`), `backend/apps/gamification/mini_games.py`, `backend/apps/content/views.py` (`RandomVocabularyView`) · **Spec:** [specs/frontend.md](../specs/frontend.md) · **Related:** [Frontend Architecture](Frontend-Architecture.md)
 
 ## Overview
 
@@ -15,11 +15,12 @@ sequenceDiagram
   C-->>P: vocab items (french, english, gender, ...)
   Note over P: phase: loading → (countdown/preview) → playing → done
   P->>G: {game, score, total}
+  Note over G: keeps the round as the game's last result
   G-->>P: {xp_earned, total_xp}
   Note over P: the end card; Again starts a new round in place
 ```
 
-The hub at `/mini-games` (`MiniGames.jsx`) lists the six games as tiles on the Library pattern, on the sky. Each game is a page on the Exercise pattern (`<Surface sky focus>`): the exercise bar ("4 of 12", Leave), one card for the board, and the end on `ExerciseEnd`. Gender Snap is wrapped in `ComingSoonBadge` when `isAvailable("gender_snap", target_language)` is false; it is French-only today.
+The hub at `/mini-games` (`MiniGames.jsx`) lists the six games as cards on the Library pattern, on the sky (see "The hub" below). Each game is a page on the Exercise pattern (`<Surface sky focus>`): the exercise bar ("4 of 12", Leave), one card for the board, and the end on `ExerciseEnd`. Gender Snap is wrapped in `ComingSoonBadge` when `isAvailable("gender_snap", target_language)` is false; it is French-only today.
 
 ## Key concepts
 
@@ -45,9 +46,30 @@ The hub at `/mini-games` (`MiniGames.jsx`) lists the six games as tiles on the L
 | **Missing Letter** (`/mini-games/missing-letter`) | About 40% of letters blanked (the first letter stays visible); fill in the blanks. Three lives; a wrong answer costs one. The word is one row of equal cells, given letters and blanks alike, sized and split into balanced lines as Word Scramble's circles (`tileLayout`); a blank's letter is never under 16 px, so a phone does not zoom in. | `count=rounds, single_word` | 8 words, 3 lives | Each blank is a one-letter field, so a phone's keyboard types into it; typing moves on, Backspace in an empty blank goes back |
 | **Listening Challenge** (`/mini-games/listening-challenge`) | Hear the word (TTS through `POST /media/tts/`) and type it. Progressive hints: first letter, then first and last letters with the length. | `count=rounds, single_word` | 8 words | Type + Enter, replay audio |
 
+### The hub
+
+Each game is one glass card (`GameCard`), one link, in a grid of one column on a phone, two from `sm` and three from `lg` (six games make two rows of three; eight or nine still fit). From `sm` the rows are equal (`sm:auto-rows-fr`, each card `h-full`, the result line at the bottom with `mt-auto`); a phone's single column keeps each card's own height. A card holds:
+
+- **The host**, one of the app's agents for now (a later characters project gives the games their own): its monogram (two letters of its name) on a disc of its colour (`HostMark`), and "with <name>" / "avec <name>" under the game's title. The pairing is in one place, `lib/gameHosts.js`: `GAME_HOSTS` (game id to agent slug) and `HOST_TONES` (agent slug to a Sky ramp: accent, ok or warn). The hub reads the agents from `GET /api/agents/`; an agent that is not there (inactive, not seeded) or a failed request gives a neutral disc with the games icon and no "with" line. The disc is decoration (`aria-hidden`): the host is named in words.
+
+  | Game | Host | Tone | Why |
+  |---|---|---|---|
+  | Word Scramble | Idiom Hunter | warn | finds the word hidden in the letters |
+  | Match Pairs | Vocab Explorer | ok | French and English words side by side |
+  | Gender Snap | Grammar Coach | accent | le or la is grammar |
+  | Speed Round | Translation Lab | accent | is this the right translation? |
+  | Missing Letter | Writing Editor | warn | spelling, letter by letter |
+  | Listening Challenge | Pronunciation Buddy | ok | hearing a word and writing it down |
+
+- **Three keywords** as pills in a pale wash of the host's tone: the skill, the round's length as the learner set it in Settings (else the game's default: "8 words", "6 pairs", "45 seconds") and the input ("Tap or type", "Flip cards", "Swipe or keys", "True or false", "Typing").
+- **The last result**, from `GET /api/gamification/mini-game/results/`: "Last time: 7 of 10, yesterday" / "La dernière fois : 7 sur 10, hier" (the time through `formatRelative`), or "Not played yet" / "Pas encore joué". While it loads, or if it fails, the line keeps its room and says nothing.
+
+The cards show at once; the hosts and the results fill in when they arrive. The disc leans a little (lifts and turns 6 degrees, 200 ms) when its card is hovered or focused, and only then; under reduced motion it stays still. By day the disc is the ramp's 600 with white letters, by night its 300 with the darkest surface's letters, all 5:1 or more (`rampContrastPairs`).
+
 ### Scoring and XP
 
-- On `done`, each page calls `submitMiniGameScore(game, score, total)` → `POST /api/gamification/mini-game/score/`.
+- On `done`, each page calls `submitMiniGameScore(game, score, total)` → `POST /api/gamification/mini-game/score/`. `score` and `total` must be whole numbers, the score at least 0 and the total at least 1, or the request is refused (400).
+- Every accepted round, a score of 0 included, becomes the game's **last result** (`MiniGameResult`, one row per learner, target language and game, replaced each time; a score over the total, which Match Pairs' bonus allows, is kept as the total). `GET /api/gamification/mini-game/results/` returns `{results: {<game>: {score, total, played_at}}}` for the learner's current target language, only the games played, in one query.
 - The backend awards **2 XP per score point** (`XP_PER_CORRECT = 2`) and records an XP transaction of type `mini_game_<game>`. A score of 0 or less returns `{xp_earned: 0}`.
 - The backend allows these `game` values (`MiniGameScoreView.VALID_GAMES`): `word_scramble`, `match_pairs`, `gender_snap`, `speed_round`, `missing_letter`, `listening_challenge`.
 - Match Pairs score = `pairs + max(0, pairs + 4 - moves)`: a base score plus up to 4 bonus points for finishing in few moves.
@@ -99,7 +121,7 @@ Inline widgets do not submit scores or award XP.
 
 ## Data model
 
-No game tables. The games read `Vocabulary` through `GET /api/content/vocabulary/random/`:
+One small table, `MiniGameResult` (`gamification_mini_game_results`, migration `gamification/0004_mini_game_result`): `user`, `game`, `language`, `score`, `total`, `played_at`, unique on (user, language, game). The games read `Vocabulary` through `GET /api/content/vocabulary/random/`:
 
 | Param | Effect |
 |---|---|
@@ -119,8 +141,8 @@ When `count=1` the response is a bare object; otherwise it is an array. Completi
 - **Run:** start the backend with seeded vocabulary, then `npm run dev` and open `/mini-games`. A game shows "Not enough vocabulary" if the random endpoint returns fewer items than it needs.
 - **Add a game:**
   1. Add the page on `useMiniGame`, `GameShell` and `GameResults` (it keeps only its board), and its route in `App.jsx` as `<Surface sky focus>`.
-  2. Add a card to `GAMES` in `MiniGames.jsx`.
-  3. Add the slug to `MiniGameScoreView.VALID_GAMES`.
+  2. Add a card to `GAMES` in `MiniGames.jsx` (its route, the name its score is sent under and its length preference), its keywords in `miniGames.card.skills` and `miniGames.card.inputs`, and its host in `GAME_HOSTS` (`lib/gameHosts.js`).
+  3. Add the slug to `GAMES` in `backend/apps/gamification/mini_games.py` (the score endpoint's and the results' list).
   4. Add a preference to Settings → Games if the length should be configurable.
   5. Optionally add an `*Inline` widget, plus its slug in both `FeatureWidgetBlock` and `ALLOWED_FEATURE_WIDGETS`.
 - **Refactor direction:** make each game's round component reusable by both the page and its inline variant.

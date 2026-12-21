@@ -13,19 +13,19 @@ own. The scheduler lives in apps/discover/tasks.py (Celery).
 
 from __future__ import annotations
 
-import json
 import logging
 import random
 import re
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Optional
 from urllib.parse import urlparse
 
 from django.utils import timezone
 
-from apps.discover.models import DiscoverCard
+from apps.discover.models import NEWS_TOPIC_SLUGS, DiscoverCard
 from apps.discover.sources import RSS_SOURCES
 from services.llm.factory import create_llm_router
+from services.llm.json_reply import JsonReplyError, is_json_reply, parse_json_reply
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +35,7 @@ NEWS_CARD_LIFETIME_DAYS = 7
 MAX_ITEMS_PER_SOURCE_DEFAULT = 1
 MAX_ITEMS_PREFERRED_SOURCE = 3  # RFI is "preferred" → fetch more
 SUMMARY_TRIM_CHARS = 1200  # cap text we send to the LLM
+CEFR_LEVELS = frozenset({"A1", "A2", "B1", "B2", "C1", "C2"})
 
 
 # ── RSS fetch ───────────────────────────────────────────────────────
@@ -55,10 +56,25 @@ def _domain_of(url: str) -> str:
         return ""
 
 
-def _existing_source_urls() -> set[str]:
-    """All source_urls already saved as DiscoverCard so we can skip duplicates."""
-    qs = DiscoverCard.objects.filter(type="news").exclude(source_url__isnull=True)
-    return set(qs.exclude(source_url="").values_list("source_url", flat=True))
+_URL_CHUNK = 500  # stays under SQLite's bound-variable limit
+
+
+def _existing_source_urls(urls) -> set[str]:
+    """The given source URLs that are already saved as news cards.
+
+    Only the candidates are looked up (an indexed ``IN`` query, in chunks),
+    so the cost does not grow with the number of stored articles.
+    """
+    wanted = sorted({u for u in urls if u})
+    found: set[str] = set()
+    for start in range(0, len(wanted), _URL_CHUNK):
+        chunk = wanted[start : start + _URL_CHUNK]
+        found.update(
+            DiscoverCard.objects.filter(type="news", source_url__in=chunk)
+            .order_by()
+            .values_list("source_url", flat=True)
+        )
+    return found
 
 
 def fetch_real_news(
@@ -71,6 +87,7 @@ def fetch_real_news(
       {
         "source_id":   str,   # the RSS_SOURCES["id"]
         "source_name": str,   # display name
+        "language":    str,   # the learners the source serves ("fr", "en")
         "topic":       str,   # default topic from the source
         "level":       str,   # rough CEFR difficulty hint
         "title":       str,   # raw headline from the feed
@@ -82,7 +99,7 @@ def fetch_real_news(
     import feedparser
 
     sources = sources or RSS_SOURCES
-    seen = _existing_source_urls()
+    seen: set[str] = set()
     out: list[dict] = []
 
     for src in sources:
@@ -114,6 +131,9 @@ def fetch_real_news(
             logger.warning("RSS feed empty/invalid for %s: %s", src["id"], feed.bozo_exception)
             continue
 
+        links = [(e.get("link") or "").strip() for e in feed.entries]
+        seen |= _existing_source_urls(link for link in links if link not in seen)
+
         picked = 0
         for entry in feed.entries:
             if picked >= per_source:
@@ -132,11 +152,10 @@ def fetch_real_news(
             for key in ("published_parsed", "updated_parsed"):
                 t = entry.get(key)
                 if t:
-                    from datetime import datetime
-
+                    # feedparser normalises these to UTC.
                     try:
-                        published = datetime(*t[:6])
-                    except Exception:
+                        published = datetime(*t[:6], tzinfo=UTC)
+                    except (TypeError, ValueError):
                         pass
                     break
 
@@ -144,6 +163,7 @@ def fetch_real_news(
                 {
                     "source_id": src["id"],
                     "source_name": src["name"],
+                    "language": src.get("language", "fr"),
                     "topic": src.get("topic", "misc"),
                     "level": src.get("level", "B1"),
                     "title": title[:280],
@@ -200,85 +220,132 @@ ADAPT_SYSTEM_PROMPT = (
     "shorter article (60-100 words is fine), quality over length."
 )
 
+# For learners of English (French speakers). The keys stay the same as the
+# French schema (the News page reads article_en as the text and article_fr
+# as its translation for them); example_fr stays a French line.
+ADAPT_SYSTEM_PROMPT_EN = (
+    "You rewrite real English news headlines into bite-sized study material "
+    "for a B1-B2 learner of English whose first language is French. Output ONLY "
+    "valid JSON (no markdown, no fences) matching this schema strictly:\n"
+    "{\n"
+    '  "title": "<English headline, faithful to the original, max 90 chars>",\n'
+    '  "summary": "<1-2 sentence French summary>",\n'
+    '  "topic": "<one of: politics, sports, culture, economy, science, tech, '
+    'society, environ, world>",\n'
+    '  "level": "<A2 | B1 | B2>",\n'
+    '  "article_en": "<140-180 word English rewrite at the chosen level, keep '
+    'the facts of the original, simplify vocabulary>",\n'
+    '  "article_fr": "<full French translation of the rewrite>",\n'
+    '  "vocabulary": [\n'
+    '    {"english": "...", "french": "...", "pos": "...", "example_fr": "<French translation of an example>"},\n'
+    "    ... 6 entries total\n"
+    "  ],\n"
+    '  "expressions": [\n'
+    '    {"en": "...", "fr": "...", "note": "..."},\n'
+    "    ... 3 entries total\n"
+    "  ],\n"
+    '  "grammar_points": [\n'
+    '    {"title": "...", "explanation": "...", "example_fr": "<French translation of the example>"},\n'
+    "    ... 2 entries total\n"
+    "  ]\n"
+    "}\n"
+    "Rules:\n"
+    "- Stay faithful to the source. Do not invent quotes or numbers not "
+    "present in the headline/summary.\n"
+    "- The vocabulary entries must come from your English rewrite, not arbitrary words.\n"
+    "- Grammar points are about English grammar, explained in simple English.\n"
+    "- Use the source's default topic if it fits; otherwise pick the closest match.\n"
+    "- If the headline is too thin to write a 140-word article, write a "
+    "shorter article (60-100 words is fine), quality over length."
+)
 
-def _parse_llm_json(raw: str) -> dict:
-    """LLMs love wrapping JSON in code fences. Strip them, then parse."""
-    txt = raw.strip()
-    if txt.startswith("```"):
-        # remove leading and trailing fences
-        txt = re.sub(r"^```(?:json)?\s*", "", txt)
-        txt = re.sub(r"\s*```$", "", txt)
-    return json.loads(txt)
+ADAPT_PROMPTS = {
+    "fr": (ADAPT_SYSTEM_PROMPT, "French"),
+    "en": (ADAPT_SYSTEM_PROMPT_EN, "English"),
+}
 
 
 def adapt_news_for_learners(item: dict) -> Optional[dict]:
     """Send one feed item through the LLM rewrite. Returns the parsed JSON dict
     or None on failure (caller decides whether to fall back / skip)."""
 
+    system_prompt, language_name = ADAPT_PROMPTS.get(item.get("language"), ADAPT_PROMPTS["fr"])
     user_msg = (
         f"Source: {item['source_name']} ({item['source_id']})\n"
         f"Default topic: {item['topic']}\n"
         f"Original headline: {item['title']}\n"
         f"Original summary: {item['summary'] or '(none, work from headline only)'}\n\n"
-        f"Rewrite this for a French learner per the schema."
+        f"Rewrite this for a learner of {language_name} per the schema."
     )
 
     try:
-        router = create_llm_router()
+        router = create_llm_router("light", "background", check=is_json_reply)
         response = router.generate(
             messages=[{"role": "user", "content": user_msg}],
-            system_prompt=ADAPT_SYSTEM_PROMPT,
+            system_prompt=system_prompt,
+            json=True,
         )
     except Exception as exc:
         logger.warning("LLM call failed for %s: %s", item["source_id"], exc)
         return None
 
     try:
-        return _parse_llm_json(response.content)
-    except (json.JSONDecodeError, AttributeError) as exc:
+        return parse_json_reply(response.content)
+    except JsonReplyError as exc:
+        # Model output stays out of the logs: its length and the error type only.
         logger.warning(
-            "LLM returned unparseable JSON for %s: %s\nRaw: %s",
+            "LLM returned unparseable JSON for %s: %s, reply of %d characters",
             item["source_id"],
-            exc,
-            (response.content or "")[:300],
+            type(exc).__name__,
+            len(response.content or ""),
         )
         return None
 
 
 # ── Persist ─────────────────────────────────────────────────────────
 
-VALID_TOPICS = {
-    "politics",
-    "sports",
-    "culture",
-    "economy",
-    "science",
-    "tech",
-    "society",
-    "environ",
-    "world",
-    "misc",
-}
+TITLE_MAX = DiscoverCard._meta.get_field("title").max_length
+
+
+def _text(value) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _level(*candidates) -> str:
+    """The first candidate that is a CEFR level (case and a trailing '+'
+    ignored), else B1."""
+    for value in candidates:
+        level = _text(value)[:2].upper()
+        if level in CEFR_LEVELS:
+            return level
+    return "B1"
 
 
 def save_adapted_card(item: dict, adapted: dict) -> Optional[DiscoverCard]:
-    """Persist the rewritten article as a DiscoverCard with type=news."""
+    """Persist the rewritten article as a DiscoverCard with type=news.
+
+    The model's fields are checked: the title is clamped to the column
+    (falling back to the headline), the level must be a CEFR level and the
+    topic a known slug (else the source's). The feed's published date is
+    kept as ISO 8601 in content_json["published_at"].
+    """
     if not adapted:
         return None
 
-    topic = adapted.get("topic") or item.get("topic") or "misc"
-    if topic not in VALID_TOPICS:
-        topic = item.get("topic", "misc")
+    topic = adapted.get("topic")
+    if not isinstance(topic, str) or topic not in NEWS_TOPIC_SLUGS:
+        topic = item.get("topic") or "misc"
 
-    level = (adapted.get("level") or item.get("level") or "B1")[:2].upper()
+    title = _text(adapted.get("title")) or item["title"][:90]
+    published = item.get("published")
 
     now = timezone.now()
     card = DiscoverCard.objects.create(
         type="news",
-        title=adapted.get("title") or item["title"][:90],
-        summary=adapted.get("summary", ""),
+        title=title[:TITLE_MAX],
+        summary=_text(adapted.get("summary")),
         topic=topic,
-        level=level,
+        level=_level(adapted.get("level"), item.get("level")),
         source_url=item["source_url"],
         content_json={
             "article_fr": adapted.get("article_fr", ""),
@@ -289,7 +356,9 @@ def save_adapted_card(item: dict, adapted: dict) -> Optional[DiscoverCard]:
             "source_name": item["source_name"],
             "source_id": item["source_id"],
             "source_domain": _domain_of(item["source_url"]),
+            "published_at": published.isoformat() if published else None,
         },
+        language=item.get("language", "fr"),
         generated_at=now,
         expires_at=now + timedelta(days=NEWS_CARD_LIFETIME_DAYS),
     )
@@ -306,11 +375,19 @@ def run_news_pipeline(
 ) -> tuple[int, int]:
     """Fetch fresh items from RSS, rewrite each via LLM, save as DiscoverCard.
 
-    Returns (created_count, skipped_count).
+    `max_total` caps the items of each language (French and English sources
+    each get up to that many per run). Returns (created_count, skipped_count).
     """
     items = fetch_real_news(sources=sources, limit_per_source=limit_per_source)
     if max_total is not None:
-        items = items[:max_total]
+        taken: dict[str, int] = {}
+        capped = []
+        for item in items:
+            language = item.get("language", "fr")
+            if taken.get(language, 0) < max_total:
+                taken[language] = taken.get(language, 0) + 1
+                capped.append(item)
+        items = capped
 
     if not items:
         logger.info("News pipeline: no fresh RSS items to process.")
@@ -331,27 +408,3 @@ def run_news_pipeline(
 
     logger.info("News pipeline finished: %d created, %d skipped", created, skipped)
     return created, skipped
-
-
-def fetch_one_fresh_card(topic: Optional[str] = None) -> Optional[DiscoverCard]:
-    """On-demand single-card generator used by the 'Generate' button.
-
-    Tries to find a fresh RSS item for the requested topic; if none, falls
-    back to any topic. If LLM fails, the caller (services.py) handles the
-    further fallback to synthetic / curated.
-    """
-    from apps.discover.sources import sources_for_topic
-
-    items = fetch_real_news(
-        sources=sources_for_topic(topic) if topic else None,
-        limit_per_source=1,
-    )
-    if not items:
-        return None
-
-    item = items[0]
-    adapted = adapt_news_for_learners(item)
-    if not adapted:
-        return None
-
-    return save_adapted_card(item, adapted)

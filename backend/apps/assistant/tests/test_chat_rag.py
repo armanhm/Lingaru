@@ -26,7 +26,7 @@ class TestChatViewRAGIntegration(TestCase):
         mock_router_fn,
         mock_retrieve,
     ):
-        """When RAG context is found, rag_conversation prompt is used."""
+        """When RAG context is found, it is composed into the system prompt."""
         mock_retrieve.return_value = "Le subjonctif suit 'il faut que'."
 
         mock_router = MagicMock()

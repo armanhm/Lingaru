@@ -27,7 +27,7 @@ See the [README](README.md#local-development-without-docker) for the SQLite-back
 # Backend
 cd backend
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 export DJANGO_SETTINGS_MODULE=config.settings.local
 python manage.py migrate
 python manage.py runserver
@@ -70,10 +70,11 @@ A PR that ships behavior change without a test will probably get nudged for one.
 
 ## Where to Look
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) -- system overview and conventions.
-- [`docs/superpowers/specs/2026-04-04-lingaru-system-design.md`](docs/superpowers/specs/2026-04-04-lingaru-system-design.md) -- the original design doc.
-- [`docs/superpowers/plans/`](docs/superpowers/plans/) -- per-phase plans. If you're adding a new phase, follow the same shape.
-- [`README.md#api-endpoints`](README.md#api-endpoints) -- REST surface, kept in sync with `backend/config/urls.py`.
+- [`docs/README.md`](docs/README.md): documentation index.
+- [`docs/wiki/Architecture.md`](docs/wiki/Architecture.md) and [`docs/wiki/Conventions.md`](docs/wiki/Conventions.md): the big picture and the rules.
+- [`docs/specs/`](docs/README.md#specs): the contract for each domain. **If your PR changes behaviour or an endpoint, update the matching spec in the same PR.**
+- [`docs/review/2026-11-phase0-review.md`](docs/review/2026-11-phase0-review.md): current roadmap; pick work from the [milestones](https://github.com/armanhm/Lingaru/milestones).
+- [`docs/superpowers/`](docs/superpowers/): historical design docs and per-phase plans.
 
 ## Reporting Bugs
 
@@ -89,3 +90,13 @@ For **security issues**, see [SECURITY.md](SECURITY.md) -- please don't file tho
 ## Code of Conduct
 
 Be kind. Assume good intent. Disagree on technical merit, not on people. Project maintainer reserves the right to close threads that turn personal.
+
+## Database migrations and deploys
+
+Deploys (`.github/workflows/deploy.yml`) take a `pg_dump` via `scripts/backup_db.sh predeploy`, run `migrate` exactly once as a one-off container (`docker compose run --rm django python manage.py migrate`), and only then restart the app containers. Migrations are not run at container start. Old app containers keep serving while the migration runs, and on failure the code is rolled back to the previous SHA, so migrations must follow expand/contract:
+
+- **Expand** (deploy 1): additive, backwards-compatible changes only: new nullable columns or columns with defaults, new tables, new indexes. Old code must keep working on the new schema.
+- **Migrate data / switch code** (deploy 2): backfill and move reads and writes to the new shape.
+- **Contract** (deploy 3+): drop or rename columns and tables only after no running code uses them. Never drop, rename or tighten (NOT NULL, unique) in the same deploy that stops using the old shape.
+
+If a deploy fails after migrations were applied, the workflow rolls the code back to the previous SHA and keeps the pre-deploy dump (it prints the exact manual restore command). This is safe only because of the rules above: old code must keep working on the new schema. The workflow does not restore the DB by default, since that would discard real writes made since the backup. To opt in to an automatic restore, set the `DEPLOY_DB_RESTORE=true` repository variable or the `restore_db_on_failure=true` dispatch input; it restores the pre-deploy dump (saving the current DB to a `prerestore` dump first) and rolls the code back; writes made between the backup and the failure are not in the restored data. Manual restore: `scripts/restore_db.sh <dump>`.

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI pool usage</title>
+<style>
+body { font-family: sans-serif; margin: 2rem; }
+table { border-collapse: collapse; margin-bottom: 2rem; }
+th, td { border: 1px solid #999; padding: 0.3rem 0.7rem; text-align: left; }
+</style>
+</head>
+<body>
+<h1>AI pool usage</h1>
+<p>Read only. Numbers reset by each model's own clock.</p>
+<table>
+<tr>
+<th>Model</th><th>Provider</th><th>Requests this minute / RPM</th>
+<th>Tokens this minute / TPM</th><th>Requests today / RPD</th><th>State</th>
+</tr>
+{% for row in rows %}
+<tr>
+<td>{{ row.id }}</td><td>{{ row.provider }}</td><td>{{ row.minute_requests }}</td>
+<td>{{ row.minute_tokens }}</td><td>{{ row.day_requests }}</td><td>{{ row.state }}</td>
+</tr>
+{% empty %}
+<tr><td colspan="6">No model has an API key.</td></tr>
+{% endfor %}
+</table>
+<h2>Calls today (UTC)</h2>
+<table>
+<tr><th>Job</th><th>Outcomes</th></tr>
+{% for call in calls %}
+<tr>
+<td>{{ call.job }}</td>
+<td>{% for outcome, count in call.outcomes %}{{ outcome }} {{ count }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+</tr>
+{% empty %}
+<tr><td colspan="2">No calls yet today.</td></tr>
+{% endfor %}
+</table>
+</body>
+</html>

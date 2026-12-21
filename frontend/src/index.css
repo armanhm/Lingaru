@@ -1,52 +1,940 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Tailwind's own entry point (tailwindcss/index.css), spelled out so that the
+   utilities layer can hold the component classes before the generated
+   utilities (see "Tailwind 3 had no native cascade layers" below). */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+/* Paper design tokens, generated from design/tokens.json: colour ramps,
+   fonts, type sizes, the --pp-* semantic variables and the serif heading
+   utilities. */
+@import './design/tokens.css';
+
+/* The sweep scripts quote class names but are not app source: scanning them
+   would generate CSS that only the sweep probes use. */
+@source not '../scripts';
+
+@plugin '@tailwindcss/typography';
+
+/* Tailwind 3's `darkMode: "class"`: SkyContext puts `.dark` on <html>, and
+   dark: styles apply to its descendants with one class of extra specificity,
+   so a dark: colour still beats a plain hover: or focus: one. */
+@custom-variant dark (&:is(.dark *));
+
+/* Tailwind 3's hover: a bare :hover, which touch devices apply on tap.
+   Tailwind 4 wraps every hover: rule in @media (hover: hover), which hides
+   hover-revealed controls (chat TTS buttons, the Assistant correction
+   tooltip) on phones. */
+@custom-variant hover (&:hover);
+
+@theme {
+  --animate-fade-in: fade-in 0.3s ease-out;
+  --animate-fade-in-up: fade-in-up 0.4s ease-out;
+  --animate-slide-in-right: slide-in-right 0.35s ease-out;
+  --animate-slide-in-left: slide-in-left 0.35s ease-out;
+  --animate-slide-in-down: slide-in-down 0.3s ease-out;
+  --animate-scale-in: scale-in 0.25s ease-out;
+  --animate-pop-in: pop-in 0.4s cubic-bezier(0.36, 1.2, 0.5, 1);
+  --animate-soft-zoom: soft-zoom 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
+  --animate-bounce-in: bounce-in 0.5s cubic-bezier(0.36, 1.2, 0.5, 1);
+  --animate-shake: shake 0.4s ease-in-out;
+  --animate-confetti-pop: confetti-pop 0.6s cubic-bezier(0.36, 1.2, 0.5, 1);
+  --animate-confetti-fall: confetti-fall 1.5s ease-out forwards;
+  --animate-pulse-glow: pulse-glow 2s ease-in-out infinite;
+  --animate-recording-pulse: recording-pulse 1.5s ease-in-out infinite;
+  --animate-count-up: count-up 0.4s ease-out;
+  --animate-progress-fill: progress-fill 0.8s ease-out;
+  --animate-shimmer: shimmer 2s ease-in-out infinite;
+  --animate-float: float 3s ease-in-out infinite;
+  --animate-flame: flame 1.6s ease-in-out infinite;
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+
+  /* Tailwind 3 line-heights for the default sizes: fixed lengths, not ratios,
+     so an element that overrides only the font size keeps its line box. */
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+  --text-5xl--line-height: 1;
+  --text-6xl--line-height: 1;
+  --text-7xl--line-height: 1;
+  --text-8xl--line-height: 1;
+  --text-9xl--line-height: 1;
+
+  --radius-4xl: 2rem;
+
+  /* Paper depth comes from borders; these shadows keep existing page classes
+     working in warm ink and Paper hues. */
+  --shadow-card:
+    0 1px 3px 0 rgba(29, 27, 24, 0.04), 0 1px 2px -1px rgba(29, 27, 24, 0.03);
+  --shadow-card-hover:
+    0 12px 28px -6px rgba(29, 27, 24, 0.08),
+    0 4px 10px -4px rgba(29, 27, 24, 0.04);
+  --shadow-card-elevated:
+    0 24px 48px -12px rgba(29, 27, 24, 0.12),
+    0 8px 16px -8px rgba(29, 27, 24, 0.08);
+  --shadow-glow-primary: 0 0 24px -4px rgba(35, 64, 184, 0.25);
+  --shadow-glow-success: 0 0 24px -4px rgba(45, 90, 58, 0.25);
+  --shadow-glow-danger: 0 0 24px -4px rgba(138, 59, 46, 0.25);
+  --shadow-glow-accent: 0 0 24px -4px rgba(35, 64, 184, 0.25);
+  --shadow-inner-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+
+  --background-image-gradient-mesh:
+    radial-gradient(at 20% 20%, rgba(35, 64, 184, 0.1) 0px, transparent 50%),
+    radial-gradient(at 80% 0%, rgba(122, 90, 18, 0.08) 0px, transparent 50%),
+    radial-gradient(at 0% 100%, rgba(45, 90, 58, 0.08) 0px, transparent 50%);
+  --background-image-shimmer: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.1),
+    transparent
+  );
+
+  @keyframes fade-in {
+    0% {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes fade-in-up {
+    0% {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes slide-in-right {
+    0% {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes slide-in-left {
+    0% {
+      opacity: 0;
+      transform: translateX(-20px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes slide-in-down {
+    0% {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes scale-in {
+    0% {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes pop-in {
+    0% {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes soft-zoom {
+    0% {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes bounce-in {
+    0% {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+    70% {
+      transform: scale(0.95);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  @keyframes shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    20% {
+      transform: translateX(-6px);
+    }
+    40% {
+      transform: translateX(6px);
+    }
+    60% {
+      transform: translateX(-4px);
+    }
+    80% {
+      transform: translateX(4px);
+    }
+  }
+  @keyframes confetti-pop {
+    0% {
+      transform: scale(0) rotate(0deg);
+      opacity: 0;
+    }
+    50% {
+      transform: scale(1.2) rotate(180deg);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1) rotate(360deg);
+      opacity: 1;
+    }
+  }
+  @keyframes confetti-fall {
+    0% {
+      transform: translateY(-20px) rotate(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(300px) rotate(720deg);
+      opacity: 0;
+    }
+  }
+  @keyframes pulse-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(35, 64, 184, 0.4);
+    }
+    50% {
+      box-shadow: 0 0 0 8px rgba(35, 64, 184, 0);
+    }
+  }
+  @keyframes recording-pulse {
+    0%,
+    100% {
+      transform: scale(1);
+      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5);
+    }
+    50% {
+      transform: scale(1.05);
+      box-shadow: 0 0 0 12px rgba(239, 68, 68, 0);
+    }
+  }
+  @keyframes count-up {
+    0% {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes progress-fill {
+    0% {
+      width: 0%;
+    }
+  }
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+  @keyframes flame {
+    0%,
+    100% {
+      transform: rotate(-2deg) scale(1);
+    }
+    50% {
+      transform: rotate(2deg) scale(1.06);
+    }
+  }
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 0.6;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+}
+
+/* The news front page: newsprint is paper, so it keeps its own tone by day
+   and by night. A warm light tone, and a dark tone that suits the blue-black
+   canvas. fg, fg-2 and fg-3 hold 5.0:1 or more on both. The rule colour is
+   decoration only. This is the second place the kit uses fixed colours. */
+:root {
+  --newsprint: #EFE8D6;
+  --newsprint-line: #CBC2AA;
+}
+.dark {
+  --newsprint: #1C1F26;
+  --newsprint-line: #353A46;
+}
+
+/* The notebook's cover (sign-in and registration). The cover is an object,
+   so it is the same by day and by night: fixed values, not theme tokens, and
+   no dark rule. The label's text uses the light theme's values so it stays
+   readable on the cream ground when the app is dark. This is the one place
+   the kit uses fixed colours. */
+:root {
+  --cover: #24378F;
+  --cover-spine: #16235E;
+  --cover-stitch: rgb(255 255 255 / 0.28);
+  --cover-label: #FFFEFA; /* sheet, light */
+  --cover-frame: #B8433D; /* pen, light */
+  --cover-ink: #1B3290; /* accent-strong, light: wordmark and values */
+  --cover-text: #4A463F; /* fg-2, light: captions and copy */
+  --cover-line: #8A8374; /* line-strong, light: the field underline */
+  --cover-accent: #2340B8; /* accent, light: button, link, focus ring */
+  --cover-accent-dim: #5A70C8; /* the button's fill while busy: white text 4.6:1 */
+  --cover-on-accent: #FFFFFF;
+  --cover-err: #8A3B2E; /* err, light */
+  --cover-err-bg: #F7ECE8; /* err-bg, light */
+  --cover-select: #B3C2FF; /* text selection on the label (accent-200) */
+  /* Geometry: the spine's width, the stitch line's distance from the left
+     edge, and the label's distance from the left edge. Narrow below md,
+     where the cover fills the screen. */
+  --cover-spine-w: 14px;
+  --cover-stitch-x: 18px;
+  --cover-label-x: 32px;
+}
+@media (width >= 48rem) {
+  :root {
+    --cover-spine-w: 38px;
+    --cover-stitch-x: 44px;
+    --cover-label-x: 76px;
+  }
+}
+/* The notebooks on the shelves (NotebookCover; src/lib/coverColor.js picks
+   one per topic). Covers are objects too, so the same fixed values by day
+   and by night, like the sign-in cover above, whose label and frame they
+   reuse. Six muted cloth colours, each with a darker spine; the cream
+   (--cover-label) meta text keeps 5.9:1 or more on all six. */
+:root {
+  --nb-navy: #2E3D6B;
+  --nb-navy-spine: #212C4D;
+  --nb-forest: #2F5A4A;
+  --nb-forest-spine: #224135;
+  --nb-brick: #7A3E3A;
+  --nb-brick-spine: #582D2A;
+  --nb-slate: #44535F;
+  --nb-slate-spine: #313C44;
+  --nb-plum: #5E3A55;
+  --nb-plum-spine: #442A3D;
+  --nb-ochre: #7A5F33;
+  --nb-ochre-spine: #584425;
+}
+/* Selection keeps the label's day colours at night too (the app's own
+   ::selection rule switches with .dark). */
+[data-cover-label] ::selection {
+  background-color: var(--cover-select);
+  color: var(--cover-ink);
+}
+
+/* Tailwind 4 defaults borders to currentcolor; Paper draws a bare `border`
+   in the quiet line colour, so existing markup keeps a soft divider. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--pp-line, currentcolor);
+  }
+}
+
+/* Tailwind 3 defaults that Tailwind 4 dropped: pointer cursor on buttons, and
+   a placeholder colour (now the Paper tertiary text colour). */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--pp-fg-3);
+  }
+  /* Tailwind 4's preflight also makes form fields transparent and sets
+     opacity: 1 on them; Tailwind 3 left both to the browser (a white field,
+     a faded disabled select). revert-layer hands them back to it. */
+  input:not([type="button"], [type="reset"], [type="submit"]),
+  select,
+  textarea {
+    background-color: revert-layer;
+  }
+  select:disabled {
+    opacity: revert-layer;
+  }
+}
+
+/* Tailwind 3 space-y semantics: every child after the first gets the spacing
+   as margin-top and loses its margin-bottom; the first child keeps its own
+   margins. Tailwind 4 still emits its own space-y rule (margin-block-end on
+   every child but the last, zero specificity), which doubles the gap in flex
+   and grid containers, where margins do not collapse. The first rule hands
+   those children back the margins they would have without that rule:
+   `:not(template)` gives it a type selector's weight (0,0,1), enough to beat
+   the zero-specificity rule in any order, yet below a margin utility on the
+   child (0,1,0). */
+@utility space-y-* {
+  :where(& > :not(:last-child)):not(template) {
+    margin-block: revert-layer;
+  }
+  & > :not([hidden]) ~ :not([hidden]) {
+    margin-top: calc(var(--spacing) * --value(number));
+    margin-bottom: 0;
+  }
+}
+
+/* Frosted glass over the sky. `glass` is a panel, `glass-sheet` the denser
+   fill for reading surfaces, `glass-control` a lighter, fully rounded fill
+   for buttons and chips. The radius is the component's (rounded-panel,
+   rounded-lg, rounded-full). Where blur is missing, or "reduce transparency"
+   is on, the rules at the end of the utilities layer make the fill solid. */
+@utility glass {
+  background-color: var(--glass-fill);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 8px 28px -8px rgba(10, 20, 50, 0.18);
+}
+@utility glass-sheet {
+  background-color: var(--sheet-fill);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 8px 28px -8px rgba(10, 20, 50, 0.18);
+}
+/* The learner's chat bubble (patterns/chat/Bubble.jsx): the accent tint
+   (sky.bubble) laid over the sky with the glass's blur and edge, so it reads
+   clearly as the learner's. fg on it is gated over every sky
+   (bubbleTextPairs). */
+@utility glass-bubble {
+  background-color: var(--bubble-fill);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 8px 28px -8px rgba(10, 20, 50, 0.18);
+}
+/* The glass menu (shell/GlassMenu.jsx), in its own glass so it stands apart
+   from the panels. The --menu-* variables (tokens.json sky.menu) change with
+   .dark, the same switch as the text on the sky: liquid glass on the light
+   skies (a clear lens, a light blur with strong saturation, a bright top
+   highlight and a rim that catches light), the smoked dock on the dark sky
+   (dark tinted glass, a fine light edge, no rim). The rim is a gradient
+   border drawn by ::before, its middle cut away by the mask. */
+@utility glass-menu {
+  background-image: var(--menu-fill);
+  backdrop-filter: blur(var(--menu-blur)) saturate(var(--menu-saturate));
+  -webkit-backdrop-filter: blur(var(--menu-blur)) saturate(var(--menu-saturate));
+  border: 1px solid var(--menu-edge);
+  box-shadow: var(--menu-shadow);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1.5px;
+    pointer-events: none;
+    background: var(--menu-rim);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+}
+/* The chosen place's light: one element that slides from place to place
+   (GlassMenu sets its box, and data-moving while the route changes). By day
+   a bubble of light, by night a soft pill with a small dot under it. */
+@utility menu-indicator {
+  position: absolute;
+  border-radius: 9999px;
+  background: var(--menu-indicator);
+  box-shadow: var(--menu-indicator-shadow);
+  pointer-events: none;
+  &[data-moving="true"] {
+    transition:
+      left 0.35s cubic-bezier(0.3, 0.7, 0.2, 1),
+      width 0.35s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    /* Below md the label sits under the icon, close to the edge: the dot
+       keeps clear of its descenders. */
+    bottom: 1px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--menu-dot);
+    transform: translateX(-50%);
+    @media (width >= 48rem) {
+      bottom: 3px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none !important;
+  }
+}
+
+/* The sheet behind pages not yet redesigned (shell/Surface.jsx): the near-solid
+   sheet fill with the glass edge, and deliberately no backdrop-filter,
+   overflow clip, z-index, isolation, transform, filter, contain or
+   will-change. Any of those would make it the containing block of the
+   pages' fixed overlays (confirms, drawers, toasts) or a stacking context,
+   trapping them under the glass menu. Dialog and Drawer panels, which are
+   portaled, keep glass-sheet. */
+@utility page-sheet {
+  background-color: var(--sheet-fill);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-panel);
+}
+
+/* The space the floating glass menu takes at the bottom of the screen (1rem
+   from the bottom, about 3.75rem tall, and a small gap). The scroll area
+   runs on behind the menu and its content ends with this much padding, so
+   the last of a page can scroll above the menu. Page-local bottom UI is
+   lifted by it: fixed bars and toasts sit at bottom: var(--menu-clearance),
+   sticky composers at calc(var(--menu-clearance) + 1rem). */
+:root {
+  --menu-clearance: calc(5.5rem + env(safe-area-inset-bottom));
+}
+/* The space the floating header takes at the top of the screen (0.75rem
+   from the top and 2.75rem tall: the wordmark pill and the search button).
+   The scroll area runs on behind the header and the page starts with this
+   much padding (Layout.jsx), so nothing starts hidden under it. */
+:root {
+  --header-clearance: 3.5rem;
+}
+/* A page in focus (<Surface sky focus>) puts the menu aside (Layout.jsx), so
+   only the safe area is left to clear. */
+:root[data-chrome="focus"] {
+  --menu-clearance: env(safe-area-inset-bottom);
+}
+
+@utility glass-control {
+  background-color: color-mix(in srgb, var(--glass-fill) 65%, transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+  border-radius: 9999px;
+}
+
+/* Tailwind 3 had no native cascade layers: its component classes, its
+   generated utilities and the custom utilities followed each other in one
+   cascade, where specificity decides first and order second. They sit in
+   that order in this one layer, so the Tailwind 3 results hold:
+   - a plain utility overrides a component class (same weight, later);
+   - a component's state or dark: rule (two classes) still beats a plain
+     utility, e.g. `.btn-danger:disabled` over `opacity-40`, or the
+     `.focus-ring:focus-visible` ring over an active item's `ring-1`;
+   - among component classes the later rule wins (`card card-elevated`);
+   - the custom utilities come after the generated ones and win over them
+     (`skeleton rounded-3xl` keeps the skeleton radius).
+   Plain classes cannot be @apply'd by name, so the focus ring, button base
+   and badge base are listed once for every class that included them
+   (Tailwind 3 inlined them with `@apply focus-ring`, `@apply btn` and
+   `@apply badge`). */
+@layer utilities {
+  /* ── Component classes (Tailwind 3 `@layer components`) ── */
+  /* ── Focus ring: 2 px accent with a 2 px offset, keyboard focus only ─── */
+  .focus-ring,
+  .btn,
+  .btn-primary,
+  .btn-accent,
+  .btn-secondary,
+  .btn-ghost,
+  .btn-danger,
+  .btn-success {
+    @apply focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+  }
+
+  /* ── Mode chrome ──────────────────────────────────────────
+     One Paper palette for every mode, so these classes paint flat colour
+     (no gradients) and are kept only so existing markup works. Fills use
+     the fixed accent-600 because that markup puts white text on them in
+     both themes; text uses the mode variables set in @layer base below. */
+  .mode-grad-bg {
+    background-color: var(--color-accent-600);
+  }
+  .mode-grad-band {
+    background-color: var(--mode-grad-from);
+  }
+  .mode-accent-text {
+    color: var(--mode-accent);
+  }
+  .mode-shell {
+    background-color: var(--mode-shell-tint);
+  }
+  /* Mode chip, small label that shows which persona is active. */
+  .mode-chip {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold text-white;
+    background-color: var(--color-accent-600);
+  }
+
+  /* ── Cards: paper surface, depth from the border ─────── */
+  .card {
+    @apply bg-card rounded-2xl border border-line;
+  }
+  .card-hover {
+    @apply hover:border-surface-300 dark:hover:border-surface-600 transition-colors duration-200 ease-out motion-reduce:transition-none;
+  }
+  /* Hero cards. Under Paper this equals .card: depth comes from the border,
+     and the one soft shadow is kept for overlays (dialogs, drawers, toasts).
+     It stays after .card so the later component class still wins. */
+  .card-elevated {
+    @apply bg-card rounded-2xl border border-line;
+  }
+
+  /* ── Buttons ────────────────────────────────────────── */
+  .btn,
+  .btn-primary,
+  .btn-accent,
+  .btn-secondary,
+  .btn-ghost,
+  .btn-danger,
+  .btn-success {
+    @apply inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-colors duration-200 ease-out motion-reduce:transition-none select-none disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary,
+  .btn-accent {
+    @apply bg-accent text-on-accent hover:bg-accent-strong;
+  }
+  .btn-secondary {
+    @apply bg-card text-fg border border-line hover:bg-surface-50 dark:hover:bg-surface-800;
+  }
+  .btn-ghost {
+    @apply text-fg-2 hover:text-fg hover:bg-surface-100 dark:hover:bg-surface-800;
+  }
+  /* Fixed deep shades so white text keeps its contrast in both themes. */
+  .btn-danger {
+    @apply bg-err-700 text-white hover:bg-err-800;
+  }
+  .btn-success {
+    @apply bg-ok-700 text-white hover:bg-ok-800;
+  }
+  .btn-sm {
+    @apply text-sm px-3.5 py-1.5;
+  }
+  .btn-md {
+    @apply text-sm px-5 py-2.5;
+  }
+  .btn-lg {
+    @apply text-base px-6 py-3;
+  }
+  .btn-xl {
+    @apply text-base px-8 py-3.5;
+  }
+
+  /* ── Badges ─────────────────────────────────────────── */
+  .badge,
+  .badge-primary,
+  .badge-success,
+  .badge-danger,
+  .badge-warn,
+  .badge-info,
+  .badge-accent,
+  .badge-neutral {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold;
+  }
+  .badge-primary,
+  .badge-info,
+  .badge-accent {
+    @apply bg-accent-50 text-accent-700 dark:bg-accent-900/40 dark:text-accent-200;
+  }
+  .badge-success {
+    @apply bg-ok-bg text-ok;
+  }
+  .badge-danger {
+    @apply bg-err-bg text-err;
+  }
+  .badge-warn {
+    @apply bg-warn-bg text-warn;
+  }
+  .badge-neutral {
+    @apply bg-surface-100 text-fg-2 dark:bg-surface-800;
+  }
+
+  /* ── Inputs: 3:1 border, accent focus ring ──────────── */
+  .input {
+    @apply w-full px-4 py-2.5 bg-card border border-line-strong rounded-xl text-sm text-fg
+      placeholder:text-fg-3
+      focus:outline-hidden focus:border-accent focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-canvas
+      transition-colors duration-200 ease-out motion-reduce:transition-none;
+  }
+  .input-error {
+    @apply border-err focus:border-err focus:ring-err;
+  }
+
+  /* ── Section labels & eyebrows ───────────────────────── */
+  .section-label {
+    @apply text-eyebrow uppercase text-fg-3;
+  }
+  .eyebrow-primary {
+    @apply text-eyebrow uppercase text-accent;
+  }
+
+  /* ── Stat pill ──────────────────────────────────────── */
+  .stat-pill {
+    @apply inline-flex items-center gap-2 bg-card border border-line rounded-full px-3.5 py-1.5;
+  }
+
+  /* ── Kbd key styling ────────────────────────────────── */
+  .kbd {
+    @apply inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-mono font-semibold
+      bg-surface-100 dark:bg-surface-800 text-fg-2 border border-line rounded-sm;
+  }
+
+  /* ── Divider with label ─────────────────────────────── */
+  .divider-label {
+    @apply flex items-center gap-3 my-6 text-eyebrow uppercase text-fg-3;
+  }
+  /* The line colour is --pp-line, which flips with .dark, so the
+     pseudo-elements need no dark rule (a dark: variant would land after the
+     pseudo-element, which is not a valid selector). */
+  .divider-label::before,
+  .divider-label::after {
+    content: '';
+    @apply flex-1 h-px bg-line;
+  }
+
+  /* A link or button in a line of text on a sheet (Cahier) keeps a 44 by
+     44 px hit area at least: an invisible area centred on it, out of the
+     layout. Put it on an element that is not clipped: `overflow-hidden` or
+     `truncate` on the same element cuts the area off. */
+  .sheet-hit {
+    position: relative;
+  }
+  .sheet-hit::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
+  /* The shell's soft top edge (Layout): the page scrolling up behind the
+     header blurs away. Blur alone, faded out downwards by a mask, so the
+     strip has no colour of its own to disagree with the sky. It sits beside
+     main, never around it. Where blur is missing, or "reduce transparency"
+     is on, it is left out (the fallbacks at the end of this layer). */
+  .scroll-blur-top {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    mask-image: linear-gradient(to bottom, #000 35%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
+  }
+
+  /* The shell's scroll area (Layout's main): a thin, translucent scrollbar
+     with no track, so no dark strip runs down the right edge of the sky. */
+  .scroll-area {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--pp-fg) 28%, transparent) transparent;
+  }
+
+  /* A row that scrolls sideways with its scrollbar hidden (touch, wheel and
+     the keyboard, by focusing what is in it, still scroll it). */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  /* Such a row while there is more of it to the right: its end fades out. */
+  .scroll-more-end {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+  /* ... and once it is scrolled away from its left edge: its start fades. */
+  .scroll-more-start {
+    mask-image: linear-gradient(to right, transparent, #000 2rem);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem);
+  }
+  .scroll-more-start.scroll-more-end {
+    mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  }
+
+  /* ── Generated utilities ── */
+  @tailwind utilities;
+
+  /* ── Custom utilities (Tailwind 3 `@layer utilities`) ── */
+  /* The glass utilities are @utility rules (before this layer); their solid
+     fallbacks follow here, so they come later in the cascade and win. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass,
+    .glass-sheet,
+    .glass-control {
+      background-color: var(--pp-card);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .glass-bubble {
+      background-color: var(--bubble-solid);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .glass-menu {
+      background-image: none;
+      background-color: var(--menu-solid);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .page-sheet {
+      background-color: var(--pp-card);
+    }
+    .scroll-blur-top {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-menu {
+      background-image: none;
+      background-color: var(--menu-solid);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .glass,
+    .glass-sheet,
+    .glass-control {
+      background-color: var(--pp-card);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .glass-bubble {
+      background-color: var(--bubble-solid);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .page-sheet {
+      background-color: var(--pp-card);
+    }
+    .scroll-blur-top {
+      display: none;
+    }
+  }
+
+  /* Paper has no gradient text: these names now paint the accent, which
+     flips with .dark so the text stays readable on both themes. */
+  .text-gradient-primary,
+  .text-gradient-accent,
+  .text-gradient-rainbow {
+    @apply text-accent;
+  }
+
+  /* Shimmer skeleton */
+  .skeleton {
+    @apply bg-linear-to-r from-surface-100 via-surface-200 to-surface-100 dark:from-surface-800 dark:via-surface-700 dark:to-surface-800 animate-shimmer rounded-lg;
+    background-size: 200% 100%;
+  }
+
+  /* No-select helper for gameplay UIs */
+  .no-select {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ── Editorial / dashboard utilities ───────────────────── */
+  /* Tabular numerics for stat readouts */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Wavy underline for inline corrections (used in Assistant) */
+  .underline-wavy {
+    text-decoration: underline;
+    text-decoration-style: wavy;
+    text-decoration-color: rgba(244, 63, 94, 0.6);
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1.5px;
+  }
+}
 
 @layer base {
-  /* ── Mode palettes ─────────────────────────────────────────────
-     Three audience-tailored personas of the same product. The user
-     can switch in Settings; the active mode lands on <html data-mode>
-     via ModeContext. The variables below are the page-chrome accents
-     (top bands, hero gradients, sidebar header, dashboard hero).
-     Deep components keep their normal Tailwind tokens, this re-tints
-     the chrome so the modes feel different without rewriting every
-     card. */
-  html[data-mode="general"], html:not([data-mode]) {
-    --mode-name: 'general';
-    --mode-grad-from: #6366f1;   /* primary-500   */
-    --mode-grad-to:   #7c3aed;   /* violet-700    */
-    --mode-accent:    #f07d1e;   /* coral accent  */
-    --mode-shell-tint: rgba(99, 102, 241, 0.05);
+  /* ── Mode variables ────────────────────────────────────────────
+     One Paper palette for every mode (general, exam, agentic): the
+     mode changes content, not colours. ModeContext still sets
+     <html data-mode>; these variables stay, flat and equal to the
+     accent (which flips with .dark), so mode-* classes and inline
+     styles keep working. */
+  html {
+    --mode-grad-from: var(--pp-accent);
+    --mode-grad-to: var(--pp-accent);
+    --mode-accent: var(--pp-accent);
+    --mode-shell-tint: transparent;
     --mode-radius: 1rem;
   }
 
-  html[data-mode="exam"] {
-    --mode-name: 'exam';
-    --mode-grad-from: #e11d48;   /* rose-600, red gradient start */
-    --mode-grad-to:   #b91c1c;   /* red-700, deep red            */
-    --mode-accent:    #dc2626;   /* red-600, signal red          */
-    --mode-shell-tint: rgba(225, 29, 72, 0.06);
-    --mode-radius: 0.5rem;       /* tighter, more "paper"        */
-  }
-
-  html[data-mode="agentic"] {
-    --mode-name: 'agentic';
-    --mode-grad-from: #d97706;   /* amber-600, deep yellow */
-    --mode-grad-to:   #b45309;   /* amber-700, dark amber  */
-    --mode-accent:    #ca8a04;   /* yellow-600, signal     */
-    --mode-shell-tint: rgba(217, 119, 6, 0.07);
-    --mode-radius: 1.25rem;      /* roomier, chat-y        */
-  }
-
   html {
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
   body {
-    @apply bg-surface-50 text-surface-900 dark:bg-surface-950 dark:text-surface-100 transition-colors duration-200 font-sans antialiased;
+    @apply bg-canvas text-fg transition-colors duration-200 font-sans antialiased;
   }
 
   /* Scrollbar styling */
@@ -57,232 +945,141 @@
   ::-webkit-scrollbar-track {
     @apply bg-transparent;
   }
+  /* The dark rules for pseudo-elements are written out with the .dark
+     ancestor first: a dark: variant would land after the pseudo-element,
+     which is not a valid selector. */
   ::-webkit-scrollbar-thumb {
-    @apply bg-surface-300/60 dark:bg-surface-600/60 rounded-full;
+    @apply bg-surface-300/60 rounded-full;
+  }
+  .dark ::-webkit-scrollbar-thumb {
+    @apply bg-surface-600/60;
   }
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-surface-400 dark:bg-surface-500;
+    @apply bg-surface-400;
+  }
+  .dark ::-webkit-scrollbar-thumb:hover {
+    @apply bg-surface-500;
   }
 
   /* Selection color */
   ::selection {
-    @apply bg-primary-200 dark:bg-primary-800 text-primary-900 dark:text-primary-100;
+    @apply bg-accent-200 text-accent-900;
+  }
+  .dark ::selection {
+    @apply bg-accent-800 text-accent-100;
   }
 
-  /* Headings inherit display font weights from size tokens */
+  /* Headings use the display face (Onest); the text-display and text-h1..h3
+     utilities generated in design/tokens.css set their own family. */
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display tracking-tight;
+    /* Plain letter-spacing (not the tracking-tight utility) so text-h1 etc.
+       can still set their own tracking, as they did in Tailwind 3. */
+    @apply font-display;
+    letter-spacing: var(--tracking-tight);
   }
 }
 
-@layer components {
-  /* ── Focus ring, applied to all interactive elements ─── */
-  .focus-ring {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-50 dark:focus-visible:ring-offset-surface-950;
+/* ── Showing the work: light motion for the core pages ──────────────
+   Each sequence plays once per event and never makes anyone wait: the
+   element is in place and usable while it animates. Only opacity,
+   transform, clip-path, stroke and (for a struck answer) the colour of its
+   own line-through change, so nothing shifts the layout.
+   A sequence is staggered with --motion-delay (set inline). */
+@keyframes motion-pen {
+  from {
+    clip-path: inset(0 100% 0 0);
   }
-
-  /* ── Mode chrome ──────────────────────────────────────────
-     Surfaces that change look per-audience-mode. Read CSS vars set
-     by html[data-mode="…"] in @layer base above. The aim is to make
-     the page feel different at navigation + dashboard level without
-     rewriting every component. */
-  .mode-grad-bg {
-    background-image: linear-gradient(135deg, var(--mode-grad-from), var(--mode-grad-to));
+  to {
+    clip-path: inset(0 0 0 0);
   }
-  .mode-grad-band {
-    background-image: linear-gradient(90deg, var(--mode-grad-from), var(--mode-grad-to));
+}
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
-  .mode-accent-text {
-    color: var(--mode-accent);
+  to {
+    opacity: 1;
+    transform: none;
   }
-  /* Gradient-clipped text in the active mode's palette. Use for the
-     wordmark and any branded display text that should re-tint with the
-     mode swap. */
-  .mode-grad-text {
-    background-image: linear-gradient(135deg, var(--mode-grad-from), var(--mode-grad-to));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
+}
+@keyframes motion-stroke {
+  from {
+    stroke-dashoffset: 1;
   }
-  .mode-shell {
-    background-color: var(--mode-shell-tint);
+  to {
+    stroke-dashoffset: 0;
   }
-  /* Mode chip, small label that shows which persona is active. */
-  .mode-chip {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold text-white shadow-sm;
-    background-image: linear-gradient(135deg, var(--mode-grad-from), var(--mode-grad-to));
+}
+/* Only a start: the end is the element's own line-through. */
+@keyframes motion-strike {
+  from {
+    text-decoration-color: transparent;
   }
-
-  /* ── Cards ──────────────────────────────────────────── */
-  .card {
-    @apply bg-white dark:bg-surface-900/80 rounded-2xl shadow-card border border-surface-100 dark:border-surface-800/70;
+}
+@keyframes motion-unfold {
+  from {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0;
   }
-  .card-hover {
-    @apply hover:shadow-card-hover hover:-translate-y-0.5 hover:border-surface-200 dark:hover:border-surface-700 transition-all duration-300 ease-out;
-  }
-  .card-elevated {
-    @apply bg-white dark:bg-surface-900/90 rounded-3xl shadow-card-elevated border border-surface-100/80 dark:border-surface-800/50 backdrop-blur-xl;
-  }
-
-  /* ── Buttons ────────────────────────────────────────── */
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-all duration-200 ease-out select-none focus-ring active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100;
-  }
-  .btn-primary {
-    @apply btn bg-gradient-to-br from-primary-500 to-primary-600 text-white hover:from-primary-400 hover:to-primary-600 shadow-sm hover:shadow-glow-primary focus-visible:ring-primary-500;
-  }
-  .btn-accent {
-    @apply btn bg-gradient-to-br from-accent-500 to-accent-600 text-white hover:shadow-glow-accent shadow-sm focus-visible:ring-accent-500;
-  }
-  .btn-secondary {
-    @apply btn bg-surface-100 dark:bg-surface-800 text-surface-700 dark:text-surface-200 hover:bg-surface-200 dark:hover:bg-surface-700 border border-surface-200/60 dark:border-surface-700/60 focus-visible:ring-surface-400;
-  }
-  .btn-ghost {
-    @apply btn text-surface-600 dark:text-surface-400 hover:bg-surface-100 dark:hover:bg-surface-800/60 focus-visible:ring-surface-400;
-  }
-  .btn-danger {
-    @apply btn bg-gradient-to-br from-danger-500 to-danger-600 text-white hover:shadow-glow-danger shadow-sm focus-visible:ring-danger-500;
-  }
-  .btn-success {
-    @apply btn bg-gradient-to-br from-success-500 to-success-600 text-white hover:shadow-glow-success shadow-sm focus-visible:ring-success-500;
-  }
-  .btn-sm { @apply text-sm px-3.5 py-1.5; }
-  .btn-md { @apply text-sm px-5 py-2.5; }
-  .btn-lg { @apply text-base px-6 py-3; }
-  .btn-xl { @apply text-base px-8 py-3.5; }
-
-  /* ── Badges ─────────────────────────────────────────── */
-  .badge {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold;
-  }
-  .badge-primary { @apply badge bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300; }
-  .badge-success { @apply badge bg-success-100 dark:bg-success-700/30 text-success-700 dark:text-success-300; }
-  .badge-danger  { @apply badge bg-danger-100 dark:bg-danger-700/30 text-danger-700 dark:text-danger-300; }
-  .badge-warn    { @apply badge bg-warn-100 dark:bg-warn-700/30 text-warn-700 dark:text-warn-300; }
-  .badge-info    { @apply badge bg-info-100 dark:bg-info-700/30 text-info-700 dark:text-info-300; }
-  .badge-accent  { @apply badge bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300; }
-  .badge-neutral { @apply badge bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400; }
-
-  /* ── Inputs ─────────────────────────────────────────── */
-  .input {
-    @apply w-full px-4 py-2.5 bg-white dark:bg-surface-800/70 border border-surface-200 dark:border-surface-700 rounded-xl text-sm
-      placeholder:text-surface-400 dark:placeholder:text-surface-500 text-surface-900 dark:text-surface-100
-      focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 dark:focus:border-primary-400
-      transition-all duration-200;
-  }
-  .input-error {
-    @apply border-danger-300 dark:border-danger-700 focus:ring-danger-500/30 focus:border-danger-500;
-  }
-
-  /* ── Section labels & eyebrows ───────────────────────── */
-  .section-label {
-    @apply text-eyebrow uppercase text-surface-500 dark:text-surface-400;
-  }
-  .eyebrow-primary {
-    @apply text-eyebrow uppercase text-primary-600 dark:text-primary-400;
-  }
-
-  /* ── Stat pill ──────────────────────────────────────── */
-  .stat-pill {
-    @apply inline-flex items-center gap-2 bg-white dark:bg-surface-900/70 border border-surface-100 dark:border-surface-800/70 rounded-full px-3.5 py-1.5 shadow-card;
-  }
-
-  /* ── Kbd key styling ────────────────────────────────── */
-  .kbd {
-    @apply inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-mono font-semibold
-      bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400
-      border border-surface-200 dark:border-surface-700 rounded;
-  }
-
-  /* ── Divider with label ─────────────────────────────── */
-  .divider-label {
-    @apply flex items-center gap-3 my-6 text-eyebrow uppercase text-surface-400 dark:text-surface-500;
-  }
-  .divider-label::before,
-  .divider-label::after {
-    content: "";
-    @apply flex-1 h-px bg-surface-200 dark:bg-surface-800;
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
   }
 }
 
 @layer utilities {
-  /* Glass effect */
-  .glass {
-    @apply bg-white/70 dark:bg-surface-900/70 backdrop-blur-xl border border-white/40 dark:border-surface-700/50;
+  /* A line written in left to right, like a pen. */
+  .motion-pen {
+    animation: motion-pen 420ms ease-out var(--motion-delay, 0ms) backwards;
   }
-  .glass-subtle {
-    @apply bg-white/50 dark:bg-surface-900/50 backdrop-blur-lg border border-white/30 dark:border-surface-700/40;
+  /* Fades and rises into place. */
+  .motion-rise {
+    animation: motion-rise 300ms ease-out var(--motion-delay, 0ms) both;
   }
-
-  /* Gradient text */
-  .text-gradient-primary {
-    @apply bg-gradient-to-r from-primary-600 via-primary-500 to-primary-400 bg-clip-text text-transparent;
+  /* An SVG line drawn as a stroke; the path needs pathLength="1". */
+  .motion-stroke {
+    stroke-dasharray: 1;
+    animation: motion-stroke 280ms ease-out var(--motion-delay, 0ms) both;
   }
-  .text-gradient-accent {
-    @apply bg-gradient-to-r from-accent-600 via-accent-500 to-accent-400 bg-clip-text text-transparent;
+  /* The text's own line-through, inked in: only its colour animates, so
+     the strike is always the real one. It stays in forced colours and print,
+     crosses every line of an answer that wraps, and with no animation at
+     all (or once it ends) the answer is simply struck. */
+  .motion-strike {
+    text-decoration-line: line-through;
+    animation: motion-strike 240ms ease-out var(--motion-delay, 0ms) backwards;
   }
-  .text-gradient-rainbow {
-    @apply bg-gradient-to-r from-primary-500 via-accent-500 to-success-500 bg-clip-text text-transparent;
-  }
-
-  /* Shimmer skeleton */
-  .skeleton {
-    @apply bg-gradient-to-r from-surface-100 via-surface-200 to-surface-100 dark:from-surface-800 dark:via-surface-700 dark:to-surface-800 animate-shimmer rounded-lg;
-    background-size: 200% 100%;
-  }
-
-  /* Mesh gradient background */
-  .bg-mesh {
-    @apply bg-gradient-mesh;
+  /* Opens downward under what came before. */
+  .motion-unfold {
+    animation: motion-unfold 320ms ease-out var(--motion-delay, 0ms) backwards;
   }
 
-  /* Subtle grid pattern */
-  .bg-grid {
-    background-image:
-      linear-gradient(to right, rgb(148 163 184 / 0.08) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(148 163 184 / 0.08) 1px, transparent 1px);
-    background-size: 32px 32px;
+  /* With reduced motion the global rule below ends every animation at
+     once; dropping the delays too means a staggered sequence shows all at
+     once instead of line by line. */
+  @media (prefers-reduced-motion: reduce) {
+    .motion-pen,
+    .motion-rise,
+    .motion-stroke,
+    .motion-strike,
+    .motion-unfold {
+      animation-delay: 0ms;
+    }
   }
+}
 
-  /* Noise texture overlay for premium feel */
-  .bg-noise {
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
-  /* No-select helper for gameplay UIs */
-  .no-select { user-select: none; -webkit-user-select: none; }
-
-  /* ── Editorial / dashboard utilities ───────────────────── */
-  /* Instrument Serif renders French diacritics & ligatures cleanly when liga is off */
-  .font-editorial {
-    font-family: "Instrument Serif", ui-serif, Georgia, serif;
-    font-feature-settings: "liga" 0;
-    letter-spacing: -0.005em;
-  }
-
-  /* Tabular numerics for stat readouts */
-  .num { font-variant-numeric: tabular-nums; }
-
-  /* Wavy underline for inline corrections (used in Assistant) */
-  .underline-wavy {
-    text-decoration: underline;
-    text-decoration-style: wavy;
-    text-decoration-color: rgba(244, 63, 94, 0.6);
-    text-underline-offset: 4px;
-    text-decoration-thickness: 1.5px;
-  }
-
-  /* Soft grid background (compass / dashboard hero canvas) */
-  .bg-grid-soft {
-    background-image:
-      linear-gradient(to right, rgb(148 163 184 / 0.10) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(148 163 184 / 0.10) 1px, transparent 1px);
-    background-size: 36px 36px;
-  }
-  .dark .bg-grid-soft {
-    background-image:
-      linear-gradient(to right, rgb(148 163 184 / 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(148 163 184 / 0.06) 1px, transparent 1px);
+/* Reduced motion: unlayered on purpose, so it beats the animation and
+   transition utilities and component classes in @layer utilities. Animations
+   end at once instead of being removed, so animation-fill states still land
+   and animationend handlers still fire. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

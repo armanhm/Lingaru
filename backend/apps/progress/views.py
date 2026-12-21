@@ -1,9 +1,13 @@
-from django.db.models import Q
+from django.core.cache import cache
+from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.content.models import Question
+from apps.core.attempts import new_ref, safe_record_attempt
+from apps.core.grading import Strictness, answers_match
+from apps.core.tagging import points_for_question, points_for_text, points_for_vocabulary
 from apps.gamification.services import award_xp, check_streak
 
 from .models import LessonCompletion, MistakeEntry, SRSCard
@@ -12,8 +16,22 @@ from .serializers import (
     MistakeMarkReviewedSerializer,
     SRSCardSerializer,
     SRSReviewSerializer,
+    SRSSaveWordSerializer,
 )
-from .services import get_due_cards, review_card
+from .services import (
+    SRS_REVIEW_ACTIVITY,
+    can_save_words,
+    get_due_cards,
+    mistakes_in_language,
+    review_card,
+    save_word,
+    saved_words,
+    srs_review_source_id,
+)
+
+# Most words one saved-words question may ask about, and the longest word it reads.
+SAVED_WORDS_MAX = 200
+SAVED_WORD_MAX_LENGTH = 300
 
 
 class SRSDueCardsView(APIView):
@@ -50,16 +68,69 @@ class SRSReviewView(APIView):
 
         updated_card = review_card(card, quality)
 
-        # Award XP for SRS review session (10 XP per session, deduplicated per card)
+        # A card is scheduled at most once per day, so one award per card per day.
         award_xp(
             request.user,
-            activity_type="srs_review",
+            activity_type=SRS_REVIEW_ACTIVITY,
             xp_amount=10,
-            source_id=f"srs_card_{card.id}_{card.repetitions}",
+            source_id=srs_review_source_id(card.id, timezone.localdate()),
         )
         check_streak(request.user)
 
+        safe_record_attempt(
+            request.user,
+            source="flashcard",
+            source_ref=new_ref("srs_review"),
+            skill="structures",
+            is_correct=quality >= 3,
+            score=quality / 5,
+            prompt=card.french_text,
+            expected_answer=card.english_text,
+            points=lambda: (
+                points_for_vocabulary(card.vocabulary)
+                if card.vocabulary_id is not None
+                # The card's French side: a learner of English saved the English word.
+                else points_for_text(card.french_text)
+            ),
+        )
+
         return Response(SRSCardSerializer(updated_card).data)
+
+
+class SRSCardCreateView(APIView):
+    """POST /api/progress/srs/cards/, save a tapped word to the learner's flashcards."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request):
+        serializer = SRSSaveWordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not can_save_words(request.user):
+            return Response(
+                {"detail": "Choose the language you learn before saving words."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        card, created = save_word(request.user, **serializer.validated_data)
+        return Response(
+            {"id": card.id, "saved": True, "created": created},
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+class SRSSavedWordsView(APIView):
+    """GET /api/progress/srs/cards/saved/?words=a&words=b, which words are saved."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        words = request.query_params.getlist("words")
+        if len(words) > SAVED_WORDS_MAX:
+            return Response(
+                {"detail": f"Ask about at most {SAVED_WORDS_MAX} words."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        words = [word for word in words if len(word) <= SAVED_WORD_MAX_LENGTH]
+        return Response({"saved": saved_words(request.user, words)})
 
 
 class MistakeListView(generics.ListAPIView):
@@ -69,9 +140,11 @@ class MistakeListView(generics.ListAPIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get_queryset(self):
-        qs = MistakeEntry.objects.filter(
-            user=self.request.user,
-        ).select_related("question")
+        qs = (
+            MistakeEntry.objects.filter(user=self.request.user)
+            .filter(mistakes_in_language(self.request.user.target_language))
+            .select_related("question")
+        )
 
         # Optional filters
         mistake_type = self.request.query_params.get("type")
@@ -112,7 +185,7 @@ class LessonCompleteView(APIView):
         from apps.content.models import Lesson
 
         try:
-            lesson = Lesson.objects.get(pk=lesson_id)
+            lesson = Lesson.objects.get(pk=lesson_id, language=request.user.target_language)
         except Lesson.DoesNotExist:
             return Response({"detail": "Lesson not found."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -140,7 +213,11 @@ class LessonCompleteView(APIView):
             check_streak(request.user)
 
         # Find the next lesson in the same topic
-        next_lesson = lesson.topic.lessons.filter(order__gt=lesson.order).order_by("order").first()
+        next_lesson = (
+            Lesson.objects.filter(topic_id=lesson.topic_id, order__gt=lesson.order)
+            .order_by("order")
+            .first()
+        )
 
         return Response(
             {
@@ -167,7 +244,7 @@ class TopicProgressView(APIView):
         from apps.content.models import Topic
 
         try:
-            topic = Topic.objects.prefetch_related("lessons").get(pk=topic_id)
+            topic = Topic.objects.get(pk=topic_id, language=request.user.target_language)
         except Topic.DoesNotExist:
             return Response({"detail": "Topic not found."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -210,11 +287,11 @@ class ConjugationCheckView(APIView):
 
         # Look up the correct conjugation from Question records (type=conjugation)
         # Prompt format: "Conjugate {verb} ({tense}, {subject})"
+        # Exact match: substring matching made "voir" resolve avoir/pouvoir/etc.
         question = Question.objects.filter(
-            Q(type="conjugation")
-            & Q(prompt__icontains=verb)
-            & Q(prompt__icontains=tense)
-            & Q(prompt__icontains=subject)
+            type="conjugation",
+            language=request.user.target_language,
+            prompt=f"Conjugate {verb} ({tense}, {subject})",
         ).first()
 
         if question is None:
@@ -223,18 +300,21 @@ class ConjugationCheckView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        is_correct = answer.lower() == question.correct_answer.strip().lower()
+        is_correct = answers_match(answer, question.correct_answer, strictness=Strictness.EXACT)
 
+        source_ref = new_ref("conjugation")
         if not is_correct:
             from apps.progress.services import record_mistake
 
-            record_mistake(
+            entry = record_mistake(
                 user=request.user,
                 question=question,
                 user_answer=answer,
                 correct_answer=question.correct_answer,
                 mistake_type="conjugation",
             )
+            # The backfill reads wrong answers from MistakeEntry; share its ref.
+            source_ref = f"mistake_entry:{entry.id}"
 
         # Award XP for conjugation drill
         if is_correct:
@@ -245,6 +325,19 @@ class ConjugationCheckView(APIView):
                 source_id=f"conjugation_{question.id}",
             )
             check_streak(request.user)
+
+        safe_record_attempt(
+            request.user,
+            source="conjugation",
+            source_ref=source_ref,
+            skill="structures",
+            is_correct=is_correct,
+            score=1.0 if is_correct else 0.0,
+            prompt=question.prompt,
+            user_answer=answer,
+            expected_answer=question.correct_answer,
+            points=lambda: points_for_question(question),
+        )
 
         return Response(
             {
@@ -261,7 +354,13 @@ class ConjugationListView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        questions = Question.objects.filter(type="conjugation")
+        language = request.user.target_language
+        cache_key = f"conjugation_verbs:{language}"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+
+        questions = Question.objects.filter(type="conjugation", language=language)
 
         # Extract unique verbs from prompts (format: "Conjugate {verb} (...)")
         verbs = set()
@@ -275,9 +374,10 @@ class ConjugationListView(APIView):
                 verbs.add(verb_part)
                 tenses.add(tense_part)
 
-        return Response(
-            {
-                "verbs": sorted(verbs),
-                "tenses": sorted(tenses),
-            }
-        )
+        data = {
+            "verbs": sorted(verbs),
+            "tenses": sorted(tenses),
+        }
+        # Seed data is static, so a long TTL is safe.
+        cache.set(cache_key, data, 60 * 60)
+        return Response(data)

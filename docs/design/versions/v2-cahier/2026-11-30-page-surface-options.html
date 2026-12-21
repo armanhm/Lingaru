@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page surface options</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ECE8DF; color: #1D1B18; font: 15px/1.5 "Inter", system-ui, sans-serif; }
+  .page { max-width: 1500px; margin: 0 auto; padding: 36px 24px 80px; }
+  h1 { font: 400 38px/1.05 "Instrument Serif", serif; margin: 0 0 8px; }
+  .lede { max-width: 72ch; color: #4A463F; margin: 0 0 30px; }
+  .opt { background: #FFFDF8; border: 1px solid #D9D2C3; border-radius: 16px; padding: 22px; margin-bottom: 26px; cursor: pointer; outline: 3px solid transparent; outline-offset: 3px; }
+  .opt.selected { outline-color: #2340B8; }
+  .opt h2 { font: 400 28px/1 "Instrument Serif", serif; margin: 0 0 4px; }
+  .opt > p { margin: 0 0 16px; color: #4A463F; max-width: 80ch; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 1100px) { .pair { grid-template-columns: 1fr; } }
+
+  .scr { --canvas:#F6F3EC; --card:#FFFDF8; --line:#E4DDCF; --fg:#1D1B18; --fg2:#4A463F; --fg3:#66615A; --ink:#2340B8; --ink2:#1B3290; --pen:#B8433D; --mline:#E9C4C0; --pencil:#A39E94;
+    background: var(--canvas); color: var(--fg); border-radius: 12px; border: 1px solid var(--line); overflow: hidden; display: grid; grid-template-columns: 120px 1fr; min-height: 470px; font-size: 13px; }
+  .scr.night { --canvas:#14161B; --card:#1B1E25; --line:#2A2E38; --fg:#E6E8EE; --fg2:#B4B9C6; --fg3:#8C92A1; --ink:#9DB1FF; --ink2:#B9C7FF; --pen:#EE938C; --mline:#5A3A3C; --pencil:#6B7180; }
+  .side { border-right: 1px solid var(--line); padding: 14px 10px; }
+  .side b { font: 400 19px "Instrument Serif", serif; display: block; margin-bottom: 12px; }
+  .side i { display: block; height: 8px; border-radius: 4px; background: var(--line); margin: 0 0 13px; width: 70%; }
+  .side i.on { background: var(--ink); width: 55%; }
+  .main { padding: 22px 22px 26px; min-width: 0; }
+  .serif { font-family: "Instrument Serif", serif; font-weight: 400; }
+  .title { font-size: 34px; line-height: 1.1; color: var(--ink2); margin: 0 0 14px; }
+  .who { color: var(--fg2); margin: 0 0 2px; }
+  .sec { font-size: 21px; margin: 18px 0 8px; display: flex; align-items: baseline; gap: 10px; }
+  .note { font: italic 400 14px "Instrument Serif", serif; color: var(--pen); white-space: nowrap; }
+  .label { background: var(--card); border: 1.5px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; border-radius: 4px; display: grid; grid-template-columns: repeat(3,1fr); margin: 4px 3px; }
+  .label div { padding: 9px 12px; border-left: 1px solid var(--line); }
+  .label div:first-child { border-left: 0; }
+  .label small { display: block; color: var(--fg3); font-size: 11px; }
+  .label b { display: block; font: 400 22px/1.2 "Instrument Serif", serif; color: var(--ink2); }
+  .label span { color: var(--fg3); font-size: 11px; }
+  .marks { display: flex; gap: 18px; flex-wrap: wrap; }
+  .mark { width: 92px; font-size: 11.5px; color: var(--fg2); }
+  .mark svg { width: 46px; height: 46px; display: block; margin-bottom: 3px; }
+  .mark b { display: block; color: var(--fg); font-weight: 600; }
+  .row { display: flex; align-items: baseline; gap: 7px; padding: 5px 0; }
+  .row .n { width: 18px; }
+  .row .dots { flex: 1; border-bottom: 2px dotted var(--pencil); opacity: .55; transform: translateY(-4px); }
+  .row.me .who2 { color: var(--ink2); font-weight: 600; }
+  .row .v { color: var(--fg2); font-variant-numeric: tabular-nums; }
+
+  /* A: margin only */
+  .a .main { padding: 0; display: flex; justify-content: center; }
+  .a .col { width: 100%; max-width: 560px; padding: 22px 22px 26px 0; display: grid; grid-template-columns: 70px 1fr; column-gap: 14px; }
+  .a .mg { text-align: right; border-right: 1px solid var(--mline); padding-right: 9px; }
+  .a .mg .note { display: block; }
+  .a .sec { margin-top: 0; }
+  .a .gap { grid-column: 1 / -1; height: 16px; display: grid; grid-template-columns: 70px 1fr; column-gap: 14px; }
+  .a .gap::before { content: ""; border-right: 1px solid var(--mline); }
+  /* B: a sheet on the desk */
+  .b .main { display: flex; justify-content: center; align-items: flex-start; }
+  .b .sheet { width: 100%; max-width: 560px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 26px 28px 30px 44px; position: relative; }
+  .b .sheet::before { content: ""; position: absolute; left: 30px; top: 0; bottom: 0; border-left: 1px solid var(--mline); }
+  .b.night .sheet { background: #1B1E25; }
+  /* C: two columns */
+  .c .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px 30px; align-items: start; }
+  .c .wide { grid-column: 1 / -1; }
+  .c .box { border-top: 1px solid var(--line); padding-top: 4px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Three calmer ways to lay out a page</h1>
+  <p class="lede">None of these has the grid of ruled lines. All three keep what you approved elsewhere: the pen-line icons, the label, the teacher's marks in red pen and the notebook cover at sign-in. All three use the middle of the screen instead of leaving the right side empty. The night version is a new neutral dark (blue-black, no yellow or brown tint). Each option is shown by day and by night. Click the one you prefer, or tell me in the terminal.</p>
+
+  <section class="opt" data-choice="a-margin-only" onclick="toggleSelect(this)"><h2>A. Margin only</h2><p>Plain paper, no lines. The one thing kept from the notebook is the margin: a thin, pale line with the small red notes beside it. The page is a single column in the middle of the screen.</p><div class="pair" id="A"></div></section>
+  <section class="opt" data-choice="b-sheet-on-desk" onclick="toggleSelect(this)"><h2>B. A sheet on the desk</h2><p>The page is one clean sheet of paper lying in the middle of the screen, like the notebook at sign-in. No ruling; a pale margin line runs down its left edge and the notes sit beside each heading.</p><div class="pair" id="B"></div></section>
+  <section class="opt" data-choice="c-two-columns" onclick="toggleSelect(this)"><h2>C. Two columns</h2><p>No sheet and no margin. The page uses the full width: your numbers across the top, marks on the left, ranking and recent activity on the right. The notebook shows only in the details: the label, the marks, the red notes next to headings.</p><div class="pair" id="C"></div></section>
+</div>
+<script>
+const loop = (c) => `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="25" fill="none" stroke="${c}" stroke-width="1.4" stroke-dasharray="3 5" stroke-linecap="round"/></svg>`;
+const earned = (w) => `<svg viewBox="0 0 64 64"><path d="M9 34C6 18 18 6 33 6c15 0 25 11 23 26-2 15-14 25-28 24C16 55 8 47 9 36" fill="none" stroke="var(--pen)" stroke-width="1.800" stroke-linecap="round"/><text x="32" y="40" text-anchor="middle" font-family="Instrument Serif, serif" font-style="italic" font-size="22" fill="var(--pen)">${w}</text></svg>`;
+const side = `<aside class="side"><b>Lingaru</b><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i></aside>`;
+const label = `<div class="label"><div><small>Level</small><b>Explorateur</b><span>380 XP to Apprenti</span></div><div><small>Experience</small><b>120 XP</b><span>35 this week</span></div><div><small>Days in a row</small><b>4</b><span>Your longest: 9</span></div></div>`;
+const marks = `<div class="marks"><div class="mark">${earned("Vu")}<b>First quiz</b>Earned Nov 12</div><div class="mark">${earned("7 j.")}<b>Week warrior</b>Earned Nov 20</div><div class="mark">${loop("var(--pencil)")}Quiz master<br>12 of 50</div><div class="mark">${loop("var(--pencil)")}Good talker<br>3 of 10</div></div>`;
+const rank = `<div class="row"><span class="n note">1</span><span>Inès</span><span class="dots"></span><span class="v">210 XP</span></div><div class="row me"><span class="n note">2</span><span class="who2">Camille (you)</span><span class="dots"></span><span class="v">120 XP</span></div><div class="row"><span class="n note">3</span><span>Tomás</span><span class="dots"></span><span class="v">95 XP</span></div>`;
+const recent = `<div class="row"><span>Quiz, perfect score</span><span class="dots"></span><span class="v">+25 XP</span></div><div class="row"><span>Dictation</span><span class="dots"></span><span class="v">+15 XP</span></div>`;
+const A = (n) => `<div class="scr a ${n}">${side}<div class="main"><div class="col">
+  <div class="mg"><span class="note">lun. 30 nov.</span></div><div><p class="who">Camille's notebook</p><h3 class="serif title">Progress</h3>${label}</div><div class="gap"></div>
+  <div class="mg"><span class="note" style="margin-top:4px">2 of 10</span></div><div><div class="serif sec">Marks</div>${marks}</div><div class="gap"></div>
+  <div class="mg"><span class="note" style="margin-top:4px">all time</span></div><div><div class="serif sec">Ranking</div>${rank}</div><div class="gap"></div>
+  <div class="mg"></div><div><div class="serif sec">Recent XP</div>${recent}</div>
+</div></div></div>`;
+const B = (n) => `<div class="scr b ${n}">${side}<div class="main"><div class="sheet"><p class="who">Camille's notebook</p><h3 class="serif title">Progress</h3>${label}
+  <div class="serif sec">Marks <span class="note">2 of 10</span></div>${marks}
+  <div class="serif sec">Ranking <span class="note">all time</span></div>${rank}
+  <div class="serif sec">Recent XP</div>${recent}</div></div></div>`;
+const C = (n) => `<div class="scr c ${n}">${side}<div class="main"><p class="who">Camille's notebook</p><h3 class="serif title">Progress</h3><div class="grid">
+  <div class="wide">${label}</div>
+  <div class="box"><div class="serif sec" style="margin-top:8px">Marks <span class="note">2 of 10</span></div>${marks}</div>
+  <div><div class="box"><div class="serif sec" style="margin-top:8px">Ranking <span class="note">all time</span></div>${rank}</div><div class="box" style="margin-top:14px"><div class="serif sec" style="margin-top:8px">Recent XP</div>${recent}</div></div>
+</div></div></div>`;
+for (const [id, f] of [["A", A], ["B", B], ["C", C]]) document.getElementById(id).innerHTML = f("") + f("night");
+</script>
+</body>
+</html>

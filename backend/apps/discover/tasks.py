@@ -1,8 +1,9 @@
 """Celery tasks for the Discover + News surfaces.
 
 Schedule
-  - generate_daily_feed      , once a day (configured in config/celery.py)
+  - generate_daily_feed      , once a day at 03:15 UTC (CELERY_BEAT_SCHEDULE)
   - fetch_real_news_pipeline , twice a day (07:00 + 19:00 UTC)
+  - prune_old_cards          , nightly at 04:50 UTC (issue #95)
 """
 
 import logging
@@ -15,7 +16,7 @@ logger = logging.getLogger(__name__)
 @shared_task(name="discover.generate_daily_feed")
 def generate_daily_feed():
     """Generate the daily Discover feed (word + grammar + trivia cards)."""
-    from apps.discover.services import generate_daily_cards
+    from apps.discover.cards import generate_daily_cards
 
     cards = generate_daily_cards()
     logger.info("generate_daily_feed: %d cards.", len(cards))
@@ -35,3 +36,11 @@ def fetch_real_news_pipeline(max_total: int | None = 10):
     created, skipped = run_news_pipeline(max_total=max_total)
     logger.info("fetch_real_news_pipeline: %d created, %d skipped", created, skipped)
     return {"created": created, "skipped": skipped}
+
+
+@shared_task(name="discover.prune_old_cards")
+def prune_old_cards() -> int:
+    """Nightly retention prune (apps/discover/retention.py, issue #95)."""
+    from apps.discover.retention import prune_discover_cards
+
+    return prune_discover_cards()

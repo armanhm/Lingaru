@@ -1,16 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
+import { stripArticle } from "../../../lib/text";
+import { sameWord } from "../../../lib/games";
 
 /**
  * Inline Missing Letter: a French word with ONE letter blanked out; the
  * user types it in. Simpler than the full game (which picks ~40% of
- * letters and chains rounds) — chat is meant to be quick.
+ * letters and chains rounds), chat is meant to be quick.
  */
-
-function stripAccents(s) {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
-}
 
 function pickBlankIndex(word) {
   // Pick a single letter to blank, somewhere past the first character.
@@ -37,7 +35,7 @@ export default function MissingLetterInline() {
       if (!vocab || !vocab.french) {
         setWord(null);
       } else {
-        const cleaned = vocab.french.replace(/^(l'|le |la |les |un |une |des )/i, "");
+        const cleaned = stripArticle(vocab.french);
         setWord(vocab);
         setTarget(cleaned);
         setBlankIdx(pickBlankIndex(cleaned));
@@ -61,14 +59,13 @@ export default function MissingLetterInline() {
   const submit = () => {
     if (!guess || result || !target) return;
     const expected = target[blankIdx] || "";
-    const ok = stripAccents(guess.toLowerCase()) === stripAccents(expected.toLowerCase());
+    const ok = sameWord(guess, expected);
     setResult(ok ? "correct" : "wrong");
   };
 
   return (
     <InlineRoundWidget
       title="Missing Letter"
-      emoji="🔡"
       loading={loading}
       empty={!word && !loading}
       emptyMessage="Pas encore de mots à compléter."
@@ -97,12 +94,12 @@ export default function MissingLetterInline() {
                     onChange={(e) => !result && setGuess(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && submit()}
                     disabled={!!result}
-                    className={`w-10 h-12 text-center rounded-lg border-2 outline-none transition-all uppercase ${
+                    className={`w-10 h-12 text-center rounded-lg border-2 outline-hidden transition-all uppercase ${
                       result === "correct"
                         ? "border-success-500 bg-success-50 dark:bg-success-900/30 text-success-700 dark:text-success-300"
                         : result === "wrong"
                         ? "border-danger-500 bg-danger-50 dark:bg-danger-900/30 text-danger-700 dark:text-danger-300"
-                        : "border-[color:var(--mode-accent)] bg-white dark:bg-surface-800 focus:ring-2 focus:ring-[color:var(--mode-accent)]/30"
+                        : "border-(--mode-accent) bg-white dark:bg-surface-800 focus:ring-2 focus:ring-(--mode-accent)/30"
                     }`}
                   />
                 );
@@ -119,7 +116,7 @@ export default function MissingLetterInline() {
                 type="button"
                 onClick={submit}
                 disabled={!guess}
-                className="px-4 py-1.5 rounded-lg text-[12px] font-bold mode-grad-bg text-white shadow-sm active:scale-95 transition-all disabled:opacity-40 focus-ring"
+                className="px-4 py-1.5 rounded-lg text-[12px] font-bold mode-grad-bg text-white shadow-xs active:scale-95 transition-all disabled:opacity-40 focus-ring"
               >
                 Valider
               </button>
@@ -128,7 +125,7 @@ export default function MissingLetterInline() {
 
           {result === "correct" && (
             <p className="text-[12px] text-center font-semibold text-success-700 dark:text-success-300">
-              ✓ Parfait, c'est bien <span className="font-bold">{target}</span> !
+              Parfait, c'est bien <span className="font-bold">{target}</span> !
             </p>
           )}
           {result === "wrong" && (

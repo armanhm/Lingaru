@@ -5,6 +5,9 @@ from django.db import connection
 from django.http import JsonResponse
 from django.urls import include, path
 
+from apps.aipool.views import usage_page
+from apps.core.report.staff import tcf_report_page, tcf_reports_page
+
 
 def health(_request):
     """Liveness + readiness probe. Returns 200 if Django can reach the DB,
@@ -23,6 +26,9 @@ def health(_request):
 
 
 urlpatterns = [
+    path("admin/ai-pool/", usage_page, name="aipool-usage"),
+    path("admin/tcf-reports/", tcf_reports_page, name="tcf-reports"),
+    path("admin/tcf-reports/<int:user_id>/", tcf_report_page, name="tcf-report"),
     path("admin/", admin.site.urls),
     path("api/health/", health, name="health"),
     path("api/users/", include("apps.users.urls")),
@@ -42,6 +48,7 @@ urlpatterns = [
     path("api/memory/", include("apps.memory.urls")),
     path("api/my-notes/", include("apps.my_notes.urls")),
     path("api/notes/", include("apps.notes.urls")),
+    path("api/core/", include("apps.core.urls")),
 ]
 
 if settings.DEBUG:

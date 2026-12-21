@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from apps.users.constants import LANGUAGE_CHOICES
@@ -28,15 +29,7 @@ class User(AbstractUser):
     # Self-reported CEFR level. We accept "unsure" so a user who'd rather
     # take a placement test (Phase 4) doesn't have to guess. Distinct from
     # `target_level` (where they want to GET to), this is where they ARE.
-    PROFICIENCY_CHOICES = [
-        ("A1", "A1 - Beginner"),
-        ("A2", "A2 - Elementary"),
-        ("B1", "B1 - Intermediate"),
-        ("B2", "B2 - Upper Intermediate"),
-        ("C1", "C1 - Advanced"),
-        ("C2", "C2 - Proficiency"),
-        ("unsure", "Pas sûr / placement test"),
-    ]
+    PROFICIENCY_CHOICES = LEVEL_CHOICES + [("unsure", "Pas sûr / placement test")]
 
     email = models.EmailField(unique=True)
     telegram_id = models.BigIntegerField(unique=True, null=True, blank=True)
@@ -53,6 +46,10 @@ class User(AbstractUser):
         ),
     )
     preferences = models.JSONField(default=dict, blank=True)
+    city = models.CharField(max_length=120, blank=True)
+    city_lat = models.FloatField(null=True, blank=True)
+    city_lon = models.FloatField(null=True, blank=True)
+    timezone = models.CharField(max_length=64, default="Europe/Paris")
     mode = models.CharField(
         max_length=12,
         choices=MODE_CHOICES,
@@ -79,9 +76,21 @@ class User(AbstractUser):
         help_text=(
             "Language for the app chrome (nav, settings, buttons). Distinct "
             "from native_language (the language the user thinks in) and from "
-            "the language being learned (always French). Null means: detect "
+            "target_language (the language being learned). Null means: detect "
             "from the browser on first load."
         ),
+    )
+
+    tcf_target_nclc = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(4), MaxValueValidator(10)],
+        help_text="Target NCLC level (4 to 10) for the TCF. Null means no TCF target.",
+    )
+    tcf_exam_date = models.DateField(null=True, blank=True)
+    correct_chat_messages = models.BooleanField(
+        default=True,
+        help_text="Check the learner's own chat messages and keep their corrections.",
     )
 
     class Meta:
@@ -89,3 +98,8 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.username
+
+
+def is_tcf_learner(user) -> bool:
+    """True when the user learns French and has set a TCF target."""
+    return user.target_language == "fr" and user.tcf_target_nclc is not None

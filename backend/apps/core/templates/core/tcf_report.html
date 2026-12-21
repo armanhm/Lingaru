@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TCF report: {{ learner.username }}</title>
+<style>
+body { font-family: sans-serif; margin: 2rem; }
+table { border-collapse: collapse; margin-bottom: 2rem; }
+th, td { border: 1px solid #999; padding: 0.3rem 0.7rem; text-align: left; }
+</style>
+</head>
+<body>
+<p><a href="{% url 'tcf-reports' %}">All TCF reports</a></p>
+<h1>TCF report: {{ learner.username }}</h1>
+<p>Read only.</p>
+<p>Target: NCLC {{ target.nclc }}{% if target.upper_of_band %} (upper {{ target.band }}){% endif %}, {{ target.band }}, {{ target_range }}.
+{% if target.next_band %}Next band: {{ target.next_band }}.{% endif %}</p>
+<p>Exam date: {{ exam_date }}. Weeks left: {{ weeks_left }}.</p>
+<p>Overall: {{ overall }}{% if overall_sections %} ({{ overall_sections|join:", " }}){% endif %}</p>
+<h2>Sections</h2>
+<table>
+<tr><th>Section</th><th>Status</th><th>Exam band</th><th>Exam tests</th><th>Daily band</th><th>Daily answers</th></tr>
+{% for s in sections %}
+<tr>
+<td>{{ s.name }}</td><td>{{ s.status }}</td>
+<td>{{ s.exam_band }}{% if s.exam_range %}, {{ s.exam_range }}{% endif %}</td>
+<td>{{ s.tests }}</td>
+<td>{% if s.practised %}{{ s.daily_band }}{% if s.daily_range %}, {{ s.daily_range }}{% endif %}{% else %}not practised daily{% endif %}</td>
+<td>{{ s.answers }}</td>
+</tr>
+{% endfor %}
+</table>
+<h2>Mistakes that came back</h2>
+<p>Last 4 weeks: {{ came_back_summary }}</p>
+<table>
+<tr><th>Week starting</th><th>Rate</th><th>Answers</th></tr>
+{% for w in weeks %}
+<tr><td>{{ w.start }}</td><td>{{ w.rate }}</td><td>{{ w.answers }}</td></tr>
+{% endfor %}
+</table>
+<h2>Points</h2>
+{% if points.enough %}
+<p>Strongest: {% for p in points.strongest %}{{ p.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+<p>Weakest: {% for p in points.weakest %}{{ p.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% else %}
+<p>Not enough data.</p>
+{% endif %}
+</body>
+</html>

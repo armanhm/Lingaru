@@ -20,6 +20,10 @@ class Topic(models.Model):
     class Meta:
         db_table = "content_topics"
         ordering = ["order"]
+        indexes = [
+            # Topic list for one language, in order.
+            models.Index(fields=["language", "order"], name="topic_lang_order_idx"),
+        ]
 
     def __str__(self):
         return self.name_fr
@@ -48,6 +52,10 @@ class Lesson(models.Model):
     class Meta:
         db_table = "content_lessons"
         ordering = ["order"]
+        indexes = [
+            # Lessons of a topic in order, and the "next lesson" lookup.
+            models.Index(fields=["topic", "order"], name="lesson_topic_order_idx"),
+        ]
 
     def __str__(self):
         return self.title
@@ -81,7 +89,7 @@ class Vocabulary(models.Model):
         verbose_name_plural = "vocabulary"
 
     def __str__(self):
-        return f"{self.french} \u2014 {self.english}"
+        return f"{self.french}, {self.english}"
 
 
 class GrammarRule(models.Model):
@@ -227,6 +235,10 @@ class Question(models.Model):
 
     class Meta:
         db_table = "content_questions"
+        indexes = [
+            # Session and review pickers: questions of a type in one language.
+            models.Index(fields=["language", "type"], name="question_lang_type_idx"),
+        ]
 
     def __str__(self):
         return self.prompt[:80]

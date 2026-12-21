@@ -1,4 +1,5 @@
 import axios from "axios";
+import { goTo } from "./navigate";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 
@@ -17,29 +18,88 @@ client.interceptors.request.use((config) => {
   return config;
 });
 
+// The refresh endpoint answers 400 or 401 when the refresh token is missing,
+// expired or revoked: only then is the session over. Any other failure (no
+// network, a 5xx) keeps the tokens and passes that failure on, so the caller
+// sees an outage, not a sign-out.
+function refreshRefused(err) {
+  const status = err?.response?.status;
+  return status === 400 || status === 401;
+}
+
+// Sends the learner to sign in with the page they were on as `next`, which
+// Login reads back through lib/returnPath.js. Never from the sign-in page
+// itself, so a failed refresh there cannot loop.
+function signInAgain() {
+  const { pathname, search, hash } = window.location;
+  if (pathname.toLowerCase().startsWith("/login")) return;
+  goTo(`/login?next=${encodeURIComponent(pathname + search + hash)}`);
+}
+
+// One refresh at a time: requests refused together wait for the same call.
+// The backend rotates refresh tokens, so the answer's `refresh` replaces the
+// stored one (without it an active learner would be signed out when the
+// token from their last password sign-in expires), and parallel refreshes
+// with the same token could refuse each other once rotation blacklists the
+// old one. A refused refresh ends the session here, once.
+//
+// The stored tokens may change while the call runs (a logout, another
+// learner signing in on this tab). The answer then belongs to a session that
+// is gone: nothing is written or cleared, and the waiters fail with their
+// 401 without a retry, since a request the previous learner started (an
+// answer, a save) must never run as someone else.
+let refreshInFlight = null;
+
+class SessionChanged extends Error {}
+
+function refreshSession(refreshToken) {
+  if (!refreshInFlight) {
+    const stillOurs = () => localStorage.getItem("refresh_token") === refreshToken;
+    refreshInFlight = axios
+      .post(`${API_BASE_URL}/users/token/refresh/`, { refresh: refreshToken })
+      .then((response) => {
+        if (!stillOurs()) throw new SessionChanged();
+        const { access, refresh } = response.data;
+        localStorage.setItem("access_token", access);
+        if (refresh) localStorage.setItem("refresh_token", refresh);
+        return access;
+      })
+      .catch((refreshError) => {
+        if (refreshRefused(refreshError) && stillOurs()) {
+          localStorage.removeItem("access_token");
+          localStorage.removeItem("refresh_token");
+          signInAgain();
+        }
+        throw refreshError;
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
+  return refreshInFlight;
+}
+
 client.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       originalRequest._retry = true;
       const refreshToken = localStorage.getItem("refresh_token");
 
       if (refreshToken) {
+        let access;
         try {
-          const response = await axios.post(`${API_BASE_URL}/users/token/refresh/`, {
-            refresh: refreshToken,
-          });
-          const { access } = response.data;
-          localStorage.setItem("access_token", access);
-          originalRequest.headers.Authorization = `Bearer ${access}`;
-          return client(originalRequest);
-        } catch {
-          localStorage.removeItem("access_token");
-          localStorage.removeItem("refresh_token");
-          window.location.href = "/login";
+          access = await refreshSession(refreshToken);
+        } catch (refreshError) {
+          // Refused, or the session changed meanwhile: report the original
+          // 401. Anything else is an outage: report that, the tokens are kept.
+          const ended = refreshRefused(refreshError) || refreshError instanceof SessionChanged;
+          return Promise.reject(ended ? error : refreshError);
         }
+        originalRequest.headers.Authorization = `Bearer ${access}`;
+        return client(originalRequest);
       }
     }
 

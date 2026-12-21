@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>News and Discover options</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ECE8DF; color: #1D1B18; font: 15px/1.5 "Inter", system-ui, sans-serif; }
+  .page { max-width: 1500px; margin: 0 auto; padding: 36px 24px 80px; }
+  h1 { font: 400 38px/1.05 "Instrument Serif", serif; margin: 0 0 8px; }
+  h2.group { font: 400 30px/1 "Instrument Serif", serif; margin: 34px 0 6px; }
+  .lede { max-width: 78ch; color: #4A463F; margin: 0 0 18px; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 1150px) { .options { grid-template-columns: 1fr; } }
+  .opt { background: #FFFDF8; border: 1px solid #D9D2C3; border-radius: 16px; padding: 18px; cursor: pointer; outline: 3px solid transparent; outline-offset: 3px; }
+  .opt.selected { outline-color: #2340B8; }
+  .opt h3 { font: 400 24px/1 "Instrument Serif", serif; margin: 0 0 4px; }
+  .opt > p { margin: 0 0 12px; color: #4A463F; font-size: 14px; }
+  .scr { --canvas:#F6F3EC; --card:#FFFDF8; --sheet:#FFFEFA; --line:#E4DDCF; --line2:#ECE6DA; --fg:#1D1B18; --fg2:#4A463F; --fg3:#66615A; --ink:#2340B8; --ink2:#1B3290; --pen:#B8433D; --pencil:#A39E94; --mline:#E3B0AC; --rule:#C9D3EE; --newsprint:#F3F0E8;
+    background: var(--canvas); color: var(--fg); border-radius: 12px; border: 1px solid var(--line); overflow: hidden; padding: 16px; font-size: 12.5px; min-height: 360px; margin-bottom: 10px; }
+  .scr.night { --canvas:#14161B; --card:#1B1E25; --sheet:#1B1E25; --line:#2A2E38; --line2:#22252D; --fg:#E6E8EE; --fg2:#B4B9C6; --fg3:#8C92A1; --ink:#8FA6FF; --ink2:#B3C2FF; --pen:#E0827B; --pencil:#6B7180; --mline:#5A3A3C; --rule:#2F3A55; --newsprint:#1E2128; }
+  .serif { font-family: "Instrument Serif", serif; font-weight: 400; }
+  .ptitle { font-size: 28px; line-height: 1.1; color: var(--ink2); margin: 0 0 2px; }
+  .psub { color: var(--fg2); margin: 0 0 12px; }
+  .note { font: italic 400 13px "Instrument Serif", serif; color: var(--pen); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; color: var(--fg2); font-size: 11.5px; background: var(--card); }
+  .chip.on { border-color: var(--ink); color: var(--ink2); font-weight: 600; }
+
+  /* Discover A: index cards (fiches bristol) */
+  .fiches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .fiche { background: var(--sheet); border: 1px solid var(--line); border-radius: 3px; padding: 10px 12px 12px; position: relative;
+    background-image: linear-gradient(to bottom, transparent 30px, var(--mline) 30px, var(--mline) 31px, transparent 31px), repeating-linear-gradient(to bottom, transparent 0, transparent 47px, var(--rule) 47px, var(--rule) 48px); background-position: 0 0, 0 -2px; }
+  .fiche:nth-child(3n+1) { transform: rotate(-.6deg); } .fiche:nth-child(3n+2) { transform: rotate(.4deg); }
+  .fiche .kind { font: italic 400 13px "Instrument Serif", serif; color: var(--pen); height: 20px; display: block; }
+  .fiche .w { font: 400 21px/1.2 "Instrument Serif", serif; color: var(--ink2); margin: 6px 0 2px; }
+  .fiche .t { color: var(--fg2); line-height: 1.6; }
+  /* Discover B: postcards */
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .pc { background: var(--sheet); border: 1px solid var(--line); border-radius: 4px; display: grid; grid-template-columns: 1fr 1px 92px; gap: 10px; padding: 10px; min-height: 120px; }
+  .pc .div { background: var(--line); }
+  .pc .w { font: 400 20px/1.15 "Instrument Serif", serif; color: var(--ink2); margin: 2px 0 4px; }
+  .pc .t { color: var(--fg2); }
+  .pc .stamp { border: 1.5px dashed var(--pen); border-radius: 2px; height: 56px; width: 72px; text-align: center; line-height: 1.1; padding: 0 3px; margin-left: auto; display: grid; place-items: center; font: italic 400 12px "Instrument Serif", serif; color: var(--pen); }
+  .pc .addr { border-bottom: 1px solid var(--line); height: 14px; margin-top: 8px; }
+
+  /* News A: front page */
+  .une { background: var(--newsprint); border: 1px solid var(--line); border-radius: 3px; padding: 14px 16px; }
+  .une .mast { text-align: center; border-bottom: 2px solid var(--fg); padding-bottom: 6px; margin-bottom: 4px; }
+  .une .mast b { font: 400 30px/1 "Instrument Serif", serif; letter-spacing: .02em; }
+  .une .date { display: flex; justify-content: space-between; font-size: 11px; color: var(--fg3); border-bottom: 1px solid var(--line); padding: 2px 0 6px; margin-bottom: 10px; }
+  .une .cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+  .une .lead h4 { font: 400 22px/1.15 "Instrument Serif", serif; margin: 0 0 6px; }
+  .une .lead p, .une .side p { color: var(--fg2); margin: 0 0 6px; line-height: 1.5; }
+  .une .side { border-left: 1px solid var(--line); padding-left: 12px; }
+  .une .side h5 { font: 400 16px/1.2 "Instrument Serif", serif; margin: 0 0 3px; }
+  .une .side .it { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 8px; }
+  .une .meta { font-size: 11px; color: var(--fg3); }
+  /* News B: clippings on a sheet */
+  .sheetw { display: flex; justify-content: center; }
+  .sheet { width: 100%; max-width: 560px; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px 18px 36px; position: relative; }
+  .sheet::before { content: ""; position: absolute; left: 22px; top: 0; bottom: 0; border-left: 1px solid var(--mline); }
+  .clip { background: var(--newsprint); border: 1px solid var(--line); padding: 10px 12px; margin: 0 0 12px; position: relative; clip-path: polygon(0 2%, 3% 0, 30% 1%, 55% 0, 80% 1.5%, 100% 0, 99% 30%, 100% 60%, 99% 100%, 70% 99%, 40% 100%, 10% 99%, 0 100%, 1% 60%); }
+  .clip h4 { font: 400 19px/1.2 "Instrument Serif", serif; margin: 0 0 3px; }
+  .clip p { margin: 0; color: var(--fg2); }
+  .tape { position: absolute; top: -6px; left: 40%; width: 46px; height: 12px; background: rgba(200, 190, 150, .45); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>News and Discover: their own objects on the desk</h1>
+  <p class="lede">Topics and grammar are now a shelf of notebooks, and reading pages are the sheet. Discover's short culture cards and News's articles are not notebooks, so each gets an object of its own. Two options for each, by day and by night. Click one in each group, or tell me in the terminal.</p>
+
+  <h2 class="group">Discover</h2>
+  <div class="options" data-group="discover">
+    <section class="opt" data-choice="discover-a-fiches" onclick="toggleSelect(this)"><h3>A. Index cards</h3><p>French "fiches bristol": the ruled revision cards every French student keeps. Each word, trivia or grammar point is one card, slightly askew, its kind written in red at the top.</p><div id="DA"></div></section>
+    <section class="opt" data-choice="discover-b-postcards" onclick="toggleSelect(this)"><h3>B. Postcards</h3><p>Each item is a postcard: the word or fact on the left, a stamp in red pen on the right saying what kind it is. Warmer and more "culture", a little less "study".</p><div id="DB"></div></section>
+  </div>
+
+  <h2 class="group">News</h2>
+  <div class="options" data-group="news">
+    <section class="opt" data-choice="news-a-front-page" onclick="toggleSelect(this)"><h3>A. A front page</h3><p>The list of articles is the front page of a newspaper: a masthead, the date, the lead story large on the left and the others in a column. Opening an article gives the reading sheet.</p><div id="NA"></div></section>
+    <section class="opt" data-choice="news-b-clippings" onclick="toggleSelect(this)"><h3>B. Clippings on the sheet</h3><p>Articles are newspaper clippings taped onto your notebook sheet, one under the other, like a student's press review. Quieter, and closer to the rest of the app.</p><div id="NB"></div></section>
+  </div>
+</div>
+<script>
+const D = [["Mot","le dépaysement","the feeling of disorientation in a foreign place"],["Le saviez-vous","L'édit de Nantes","In 1598 Henri IV signed the Edict of Nantes, granting French Protestants rights."],["Grammaire","Y replaces places","Tu vas à Paris ? Oui, j'y vais."],["Mot","flâner","to stroll aimlessly, to wander for pleasure"],["Mot","les retrouvailles","the happiness of reuniting with someone"],["Le saviez-vous","L'Académie française","Founded in 1635 by Cardinal Richelieu."]];
+const N = [["Les Jeux olympiques de Paris","Paris a accueilli les Jeux olympiques d'été en 2024.","Sport"],["Le tourisme en France bat des records","La France reste la destination touristique numéro un au monde.","Économie"],["La gastronomie française au patrimoine de l'UNESCO","Le repas gastronomique français est inscrit au patrimoine immatériel.","Culture"]];
+const head = (t, s) => `<h4 class="serif ptitle">${t}</h4><p class="psub">${s}</p>`;
+const DA = (n) => `<div class="scr ${n}">${head("Discover","Curated French moments, phrases and culture.")}<div class="fiches">${D.map(([k,w,t]) => `<div class="fiche"><span class="kind">${k}</span><div class="w">${w}</div><div class="t">${t}</div></div>`).join("")}</div></div>`;
+const DB = (n) => `<div class="scr ${n}">${head("Discover","Curated French moments, phrases and culture.")}<div class="cards">${D.slice(0,4).map(([k,w,t]) => `<div class="pc"><div><div class="w">${w}</div><div class="t">${t}</div></div><div class="div"></div><div><div class="stamp">${k === "Le saviez-vous" ? "Culture" : k}</div><div class="addr"></div><div class="addr"></div></div></div>`).join("")}</div></div>`;
+const chips = `<div class="chips"><span class="chip on">Tous</span><span class="chip">Politique</span><span class="chip">Sport</span><span class="chip">Culture</span><span class="chip">Économie</span><span class="chip">Science</span></div>`;
+const NA = (n) => `<div class="scr ${n}">${chips}<div class="une"><div class="mast"><b>Le Journal de Lingaru</b></div><div class="date"><span>lundi 30 novembre 2026</span><span class="note">B1</span></div><div class="cols"><div class="lead"><h4>${N[0][0]}</h4><p>${N[0][1]}</p><p class="meta">${N[0][2]} · 1 min</p></div><div class="side">${N.slice(1).map(([t,s,c]) => `<div class="it"><h5>${t}</h5><p class="meta">${c} · 1 min</p></div>`).join("")}</div></div></div></div>`;
+const NB = (n) => `<div class="scr ${n}">${chips}<div class="sheetw"><div class="sheet"><h4 class="serif ptitle">News <span class="note">revue de presse</span></h4>${N.map(([t,s,c]) => `<div class="clip"><span class="tape"></span><h4>${t}</h4><p>${s}</p><p class="note" style="margin-top:4px">${c}, 1 min</p></div>`).join("")}</div></div></div>`;
+for (const [id, f] of [["DA", DA], ["DB", DB], ["NA", NA], ["NB", NB]]) document.getElementById(id).innerHTML = f("") + f("night");
+</script>
+</body>
+</html>

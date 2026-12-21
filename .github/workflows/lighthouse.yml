@@ -3,30 +3,42 @@ name: Lighthouse CI
 on:
   pull_request:
     branches: [main, dev]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/lighthouse.yml"
   workflow_dispatch:
+
+# A newer push to the same PR makes the older audit pointless.
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 # Lighthouse is slow (~3 min per page); only run on PRs so push-to-main
 # isn't blocked. Deploy still gates on CI, not Lighthouse.
 jobs:
   lighthouse:
     name: Lighthouse audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version-file: frontend/.nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Build production bundle
         run: npm run build
@@ -35,11 +47,10 @@ jobs:
         run: npm install -g @lhci/cli@0.14.x
 
       - name: Run Lighthouse on built bundle
-        # Lighthouse boots `vite preview` itself (configured below), runs
-        # against the chosen URLs, and asserts the thresholds in
-        # lighthouserc.json. `|| true` is intentional, missing static
-        # routes (e.g. /login when auth is the only public route)
-        # shouldn't block PRs. We surface results via summary instead.
+        # Lighthouse serves `dist/` itself with an SPA fallback (see
+        # lighthouserc.json), runs against the chosen URLs, and asserts the
+        # thresholds there. `|| true` is intentional: scores are advisory
+        # and reach reviewers through the summary instead of failing PRs.
         run: lhci autorun --upload.target=temporary-public-storage || true
 
       # Tail the lighthouse output into the PR step summary so reviewers

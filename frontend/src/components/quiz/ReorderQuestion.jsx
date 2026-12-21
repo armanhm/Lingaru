@@ -1,10 +1,17 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useId } from "react";
+import { useTranslation } from "react-i18next";
+import { cx } from "../ui";
+import { EXERCISE_ACTION } from "../patterns/exercise";
+import { QUIZ_CHIP, QUIZ_LINE, QUIZ_TILE_STATE, QUIZ_TITLE } from "./quizStyles";
 
 /**
  * Sentence Builder: scrambled words, tap to reorder into a correct sentence.
  * Props: words=[string], correctSentence (string), onAnswer(correct: bool)
  */
 export default function ReorderQuestion({ words: initialWords, correctSentence, onAnswer, disabled }) {
+  const { t } = useTranslation();
+  const answerId = useId();
+  const wordsId = useId();
   const [available, setAvailable] = useState(() => {
     // Shuffle
     const arr = initialWords.map((w, i) => ({ text: w, id: i }));
@@ -45,24 +52,25 @@ export default function ReorderQuestion({ words: initialWords, correctSentence, 
 
   return (
     <div>
-      <p className="text-lg font-semibold text-surface-900 dark:text-surface-100 mb-2">
-        Build the sentence
-      </p>
-      <p className="text-sm text-surface-500 dark:text-surface-400 mb-5">
-        Tap words in the correct order to form a French sentence
-      </p>
+      <h2 className={QUIZ_TITLE}>{t("practice.quiz.reorder.title")}</h2>
+      <p className={QUIZ_LINE}>{t("practice.quiz.reorder.line")}</p>
 
       {/* Answer area */}
-      <div className="min-h-[56px] bg-surface-50 dark:bg-surface-700/30 rounded-xl border-2 border-dashed border-surface-200 dark:border-surface-600 p-3 mb-4 flex flex-wrap gap-2">
+      <p id={answerId} className="sr-only">{t("practice.quiz.reorder.answer")}</p>
+      <div
+        role="group"
+        aria-labelledby={answerId}
+        className="mt-6 flex min-h-16 flex-wrap items-center justify-center gap-2 rounded-lg border border-dashed border-(--glass-edge) p-3"
+      >
         {placed.length === 0 ? (
-          <span className="text-sm text-surface-400 dark:text-surface-500 italic">Tap words below to build the sentence...</span>
+          <span className="text-small text-fg-2">{t("practice.quiz.reorder.empty")}</span>
         ) : (
           placed.map((w) => (
             <button
               key={w.id}
               onClick={() => handlePlacedClick(w)}
               disabled={disabled}
-              className="px-3 py-1.5 rounded-lg bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-sm font-medium border border-primary-200 dark:border-primary-700 hover:bg-primary-200 dark:hover:bg-primary-900/50 transition-all hover:scale-105 active:scale-95"
+              className={cx(QUIZ_CHIP, QUIZ_TILE_STATE.chosen)}
             >
               {w.text}
             </button>
@@ -71,13 +79,14 @@ export default function ReorderQuestion({ words: initialWords, correctSentence, 
       </div>
 
       {/* Available words */}
-      <div className="flex flex-wrap gap-2 mb-5">
+      <p id={wordsId} className="sr-only">{t("practice.quiz.reorder.words")}</p>
+      <div role="group" aria-labelledby={wordsId} className="mt-4 flex flex-wrap justify-center gap-2">
         {available.map((w) => (
           <button
             key={w.id}
             onClick={() => handleWordClick(w)}
             disabled={disabled}
-            className="px-3 py-1.5 rounded-lg bg-white dark:bg-surface-800 border-2 border-surface-200 dark:border-surface-600 text-surface-800 dark:text-surface-200 text-sm font-medium hover:border-primary-400 hover:scale-105 active:scale-95 transition-all shadow-sm"
+            className={cx(QUIZ_CHIP, QUIZ_TILE_STATE.open)}
           >
             {w.text}
           </button>
@@ -85,20 +94,22 @@ export default function ReorderQuestion({ words: initialWords, correctSentence, 
       </div>
 
       {/* Actions */}
-      <div className="flex gap-3">
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
         <button
+          type="button"
           onClick={handleClear}
           disabled={disabled || placed.length === 0}
-          className="btn-secondary btn-sm flex-1 disabled:opacity-40"
+          className={cx(EXERCISE_ACTION.secondary, "disabled:cursor-not-allowed disabled:opacity-50")}
         >
-          Clear
+          {t("practice.quiz.reorder.clear")}
         </button>
         <button
+          type="button"
           onClick={handleCheck}
           disabled={disabled || !allPlaced}
-          className="btn-primary btn-sm flex-1 disabled:opacity-40"
+          className={cx(EXERCISE_ACTION.primary, "disabled:cursor-not-allowed disabled:opacity-50")}
         >
-          Check
+          {t("practice.quiz.reorder.check")}
         </button>
       </div>
     </div>

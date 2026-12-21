@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lingaru: five page patterns</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #EEF0F2; color: #14181F; font-family: "Onest", system-ui, sans-serif; }
+  .intro { max-width: 1180px; margin: 0 auto; padding: 36px 24px 0; }
+  .intro h1 { font-size: 26px; font-weight: 600; margin: 0 0 8px; }
+  .intro p { margin: 0; color: #4a4a4a; line-height: 1.55; max-width: 76ch; }
+  .pat { max-width: 1180px; margin: 40px auto 0; padding: 0 24px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .head h2 { margin: 0; font-size: 20px; font-weight: 600; }
+  .head p { margin: 4px 0 0; color: #555; max-width: 78ch; line-height: 1.5; }
+  .head .used { font-size: 13.5px; color: #6a6a6a; margin-top: 6px; }
+  .pick { font: inherit; font-weight: 600; font-size: 15px; padding: 10px 18px; border-radius: 999px; border: 1.5px solid #14181F; background: #fff; cursor: pointer; white-space: nowrap; }
+  .pick:hover, .pick.selected { background: #14181F; color: #fff; }
+
+  /* the sky frames */
+  .sky { position: relative; border-radius: 18px; overflow: hidden; min-height: 560px; padding: 22px 28px 96px; box-shadow: 0 14px 34px -22px rgba(0,0,0,.5); }
+  .sky.day { background: linear-gradient(#9DB8D2, #C7D6E3 60%, #E6ECF0); }
+  .sky.evening { background: linear-gradient(#3E4E73, #8E7C9A 55%, #E2B79A); }
+  .sky.night { background: linear-gradient(#0F1730, #1B2747 60%, #2A3558); color: #EEF1FA; }
+  .sky.morning { background: linear-gradient(#B9C9DD, #EAD9C2 70%, #F3E7D6); }
+  .glow { position: absolute; width: 460px; height: 460px; border-radius: 50%; filter: blur(80px); opacity: .55; top: -180px; right: -60px; background: #F7DDA5; }
+  .night .glow { background: #6E7FB8; opacity: .35; }
+  .evening .glow { background: #F2B68C; opacity: .6; top: auto; bottom: -220px; left: 10%; }
+  .hill { position: absolute; left: -10%; right: -10%; bottom: -300px; height: 420px; border-radius: 50%; background: rgba(255,255,255,.55); filter: blur(30px); }
+  .night .hill { background: rgba(80,96,150,.35); }
+  .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; opacity: .8; }
+  .rel { position: relative; }
+
+  .bar { display: flex; justify-content: space-between; align-items: center; }
+  .brand { font-size: 20px; font-weight: 500; }
+  .chip { display: inline-block; font-size: 12.5px; padding: 3px 9px; border-radius: 99px; background: rgba(255,255,255,.6); border: 1px solid rgba(255,255,255,.7); }
+  .night .chip { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); }
+  .round { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.7); font-size: 18px; }
+  .night .round { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); }
+
+  .glass { background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); border: 1px solid rgba(255,255,255,.65); border-radius: 24px; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 16px 34px -26px rgba(20,24,31,.65); }
+  .night .glass { background: rgba(28,38,66,.6); border-color: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 16px 34px -26px rgba(0,0,0,.8); }
+  .sheet { background: rgba(250,250,248,.9); border: 1px solid rgba(255,255,255,.8); border-radius: 28px; box-shadow: 0 20px 40px -28px rgba(20,24,31,.6); }
+  .night .sheet { background: rgba(22,30,54,.92); border-color: rgba(255,255,255,.12); }
+  .mute { color: #46586F; }
+  .night .mute { color: #B9C3DA; }
+  .accent { color: #1F3AA8; }
+  .night .accent { color: #DCE3FF; }
+
+  .menu { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; border-radius: 99px; z-index: 3; }
+  .menu span { padding: 9px 16px; border-radius: 99px; font-size: 14.5px; }
+  .menu span.on { background: rgba(255,255,255,.85); font-weight: 600; }
+  .night .menu span.on { background: rgba(255,255,255,.16); }
+
+  /* 1 exercise */
+  .ex-top { display: flex; align-items: center; gap: 14px; }
+  .prog { flex: 1; height: 6px; border-radius: 99px; background: rgba(20,24,31,.12); overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 33%; background: #1F3AA8; border-radius: 99px; }
+  .card { max-width: 520px; margin: 54px auto 0; padding: 44px 36px; text-align: center; }
+  .card .word { font-size: 44px; font-weight: 600; letter-spacing: -0.02em; margin: 10px 0 6px; }
+  .card .ex { font-size: 16px; margin: 18px 0 0; }
+  .card hr { border: 0; height: 1px; background: rgba(20,24,31,.1); margin: 24px 40px; }
+  .rate { display: flex; justify-content: center; gap: 12px; margin-top: 26px; }
+  .rate span { padding: 12px 22px; border-radius: 99px; font-weight: 600; font-size: 15px; }
+  .rate .a { background: rgba(255,255,255,.7); color: #9B2C2C; }
+  .rate .h { background: rgba(255,255,255,.7); color: #8A5A00; }
+  .rate .e { background: #1F3AA8; color: #fff; }
+  .keys { text-align: center; font-size: 13px; margin-top: 14px; }
+
+  /* 2 reading */
+  .read { max-width: 700px; margin: 26px auto 0; padding: 44px 56px 40px; }
+  .read h3 { font-size: 32px; line-height: 1.2; margin: 10px 0 8px; font-weight: 600; letter-spacing: -0.015em; }
+  .read p { font-size: 18px; line-height: 1.75; margin: 18px 0 0; }
+  .w { border-bottom: 1.5px dotted rgba(31,58,168,.55); cursor: pointer; }
+  .w.open { background: rgba(31,58,168,.1); border-radius: 4px; }
+  .pop { position: absolute; padding: 12px 14px; width: 220px; font-size: 14px; z-index: 2; }
+  .pop b { display: block; font-size: 16px; }
+  .tools { display: flex; gap: 8px; margin-top: 26px; flex-wrap: wrap; }
+  .tools span { padding: 8px 14px; border-radius: 99px; font-size: 14px; background: rgba(20,24,31,.06); }
+
+  /* 3 library */
+  .lib-h { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-top: 26px; }
+  .lib-h h3 { font-size: 34px; margin: 0; font-weight: 600; }
+  .levels { display: flex; gap: 6px; }
+  .levels span { padding: 7px 13px; border-radius: 99px; font-size: 14px; background: rgba(255,255,255,.45); }
+  .levels span.on { background: #14181F; color: #fff; }
+  .feat { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-top: 20px; }
+  .feat .glass { padding: 20px 22px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 14px; }
+  .tile { padding: 18px; min-height: 128px; display: flex; flex-direction: column; justify-content: space-between; }
+  .tile b { font-size: 16.5px; font-weight: 600; }
+  .meter { height: 5px; border-radius: 99px; background: rgba(20,24,31,.1); overflow: hidden; margin-top: 10px; }
+  .meter i { display: block; height: 100%; background: #2F7A4F; border-radius: 99px; }
+  .small { font-size: 13.5px; }
+
+  /* 4 chat */
+  .chat { display: grid; grid-template-columns: 250px 1fr; gap: 16px; margin-top: 20px; }
+  .side { padding: 16px; align-self: start; }
+  .side div { padding: 9px 10px; border-radius: 12px; font-size: 14px; }
+  .side div.on { background: rgba(255,255,255,.12); }
+  .thread { display: flex; flex-direction: column; gap: 12px; padding-bottom: 70px; }
+  .msg { max-width: 76%; padding: 12px 16px; border-radius: 20px; font-size: 15.5px; line-height: 1.55; }
+  .me { align-self: flex-end; background: rgba(91,112,201,.55); border: 1px solid rgba(255,255,255,.16); border-bottom-right-radius: 6px; }
+  .tutor { align-self: flex-start; border-bottom-left-radius: 6px; }
+  .fix { display: block; margin-top: 8px; font-size: 14.5px; }
+  .fix s { color: #F1A3A3; }
+  .fix ins { text-decoration: none; color: #A6E3B9; }
+  .composer { position: absolute; left: 294px; right: 28px; bottom: 84px; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 18px; border-radius: 99px; }
+  .composer .ph { flex: 1; opacity: .7; }
+  .send { padding: 9px 16px; border-radius: 99px; background: #DCE3FF; color: #14181F; font-weight: 600; font-size: 14px; }
+
+  /* 5 settings */
+  .set { display: grid; grid-template-columns: 210px 1fr; gap: 20px; margin-top: 24px; }
+  .toc { padding: 10px; align-self: start; }
+  .toc div { padding: 9px 12px; border-radius: 12px; font-size: 14.5px; }
+  .toc div.on { background: rgba(255,255,255,.75); font-weight: 600; }
+  .group h4 { margin: 0 0 8px 6px; font-size: 14px; font-weight: 600; }
+  .group { margin-bottom: 18px; }
+  .rows { padding: 4px 18px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 13px 0; font-size: 15px; }
+  .row + .row { box-shadow: 0 -1px 0 rgba(20,24,31,.07); }
+  .row small { display: block; font-size: 13px; color: #46586F; margin-top: 2px; }
+  .val { color: #46586F; }
+  .seg { display: flex; padding: 3px; border-radius: 99px; background: rgba(20,24,31,.07); font-size: 13.5px; }
+  .seg span { padding: 6px 12px; border-radius: 99px; }
+  .seg span.on { background: #fff; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .tog { width: 44px; height: 26px; border-radius: 99px; background: #1F3AA8; position: relative; }
+  .tog::after { content: ""; position: absolute; right: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+  .step { display: flex; align-items: center; gap: 10px; }
+  .step span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(20,24,31,.07); }
+
+  .note { font-size: 13.5px; margin: 0; position: absolute; left: 28px; bottom: 30px; max-width: 360px; }
+  @media (max-width: 900px) {
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .feat, .chat, .set { grid-template-columns: 1fr; }
+    .side, .toc { display: none; }
+    .composer { left: 28px; }
+    .read { padding: 30px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Five page patterns for the rest of Lingaru</h1>
+  <p>Every page outside Today will use one of these. Each frame shows a real Lingaru page in the sky look at a different time of day. Click "I like this" on the ones that feel right, and tell me what to change in any of them.</p>
+</div>
+
+<section class="pat">
+  <div class="head">
+    <div>
+      <h2>1. Exercise: one thing at a time</h2>
+      <p>The menu steps aside while you practise. A slim bar at the top shows where you are and lets you leave; one glass card holds the task. Answers come as big round buttons, with keyboard keys for speed.</p>
+      <p class="used">For: flashcards, dictation, pronunciation, conjugation, grammar drills, quizzes, the mini-games, exam exercises.</p>
+    </div>
+    <button class="pick" data-choice="exercise" onclick="toggleSelect(this)">I like this</button>
+  </div>
+  <div class="sky morning">
+    <div class="glow"></div><div class="hill"></div>
+    <div class="rel">
+      <div class="ex-top"><span class="round" aria-label="Leave">&#x2715;</span><span class="small mute">Flashcards</span><div class="prog"><i></i></div><span class="small mute">4 of 12</span></div>
+      <div class="glass card">
+        <span class="chip">noun, feminine</span>
+        <div class="word">la bibliothèque</div>
+        <div class="mute">library</div>
+        <hr>
+        <div class="ex">J'emprunte trois livres à la bibliothèque.</div>
+        <div class="mute small" style="margin-top:6px">I borrow three books from the library.</div>
+      </div>
+      <div class="rate"><span class="a">Again</span><span class="h">Hard</span><span class="e">Easy</span></div>
+      <div class="keys mute">Keys 1, 2, 3 &middot; or swipe on a phone</div>
+    </div>
+  </div>
+</section>
+
+<section class="pat">
+  <div class="head">
+    <div>
+      <h2>2. Reading: a calm page to read on</h2>
+      <p>A near-solid reading sheet, wide margins, big comfortable text. Words you might not know have a soft dotted underline; tap one for its meaning and save it to flashcards. Listen, translate and questions sit at the end, not in the way.</p>
+      <p class="used">For: news articles, lessons, notes (yours and ours), documents.</p>
+    </div>
+    <button class="pick" data-choice="reading" onclick="toggleSelect(this)">I like this</button>
+  </div>
+  <div class="sky day">
+    <div class="glow"></div><div class="hill"></div>
+    <div class="rel">
+      <div class="bar"><span class="brand">Lingaru</span><span class="round">&#x2315;</span></div>
+      <div class="sheet read" style="position:relative">
+        <span class="chip">Society</span> <span class="chip">B1</span> <span class="small mute">&nbsp;3 min</span>
+        <h3>Une bibliothèque ouverte toute la nuit</h3>
+        <p>À Lyon, une bibliothèque de quartier reste ouverte jusqu'à deux heures du matin pendant l'hiver. Les étudiants viennent y <span class="w">réviser</span> au chaud, et des familles passent après le dîner pour <span class="w open">emprunter</span> des livres.</p>
+        <div class="glass pop" style="left:330px; top:232px"><b>emprunter</b><span class="mute">to borrow</span><div class="accent small" style="margin-top:8px; font-weight:600">+ Save to flashcards</div></div>
+        <p>« Le soir, c'est plus calme, on se concentre mieux », explique une <span class="w">habituée</span>. La mairie veut maintenant essayer la même idée dans deux autres quartiers.</p>
+        <div class="tools"><span>Listen</span><span>Show the translation</span><span>3 questions</span></div>
+      </div>
+    </div>
+    <div class="glass menu"><span>Today</span><span>Practice</span><span class="on">Read</span><span>Ask</span><span>You</span></div>
+  </div>
+</section>
+
+<section class="pat">
+  <div class="head">
+    <div>
+      <h2>3. Library: find something, see your progress</h2>
+      <p>A big title, level chips, and one "continue" card that picks up where you stopped. Below it, glass tiles in a grid, each with a thin progress bar from your real results, so the library shows what you know, not just what exists.</p>
+      <p class="used">For: topics, grammar topics, news list, discover, mini-games list, exam prep, your notes, our notes.</p>
+    </div>
+    <button class="pick" data-choice="library" onclick="toggleSelect(this)">I like this</button>
+  </div>
+  <div class="sky evening">
+    <div class="glow"></div><div class="hill"></div>
+    <div class="rel">
+      <div class="bar"><span class="brand" style="color:#fff">Lingaru</span><span class="round">&#x2315;</span></div>
+      <div class="lib-h">
+        <div><div class="small" style="color:#F3EAF1">Practice</div><h3 style="color:#fff">Grammar</h3></div>
+        <div class="levels"><span>All</span><span>A2</span><span class="on">B1</span><span>B2</span></div>
+      </div>
+      <div class="feat">
+        <div class="glass"><div class="small mute">Continue with</div><div style="font-size:22px; font-weight:600; margin:4px 0">Le subjonctif présent</div><div class="small mute">6 of 10 drills right last time</div><div class="meter"><i style="width:60%"></i></div></div>
+        <div class="glass"><div class="small mute">Due to review</div><div style="font-size:30px; font-weight:600; margin-top:4px">3 topics</div><div class="small accent" style="font-weight:600; margin-top:6px">Review them</div></div>
+      </div>
+      <div class="tiles">
+        <div class="glass tile"><b>Passer avec être ou avoir</b><div><span class="small mute">Mastered</span><div class="meter"><i style="width:100%"></i></div></div></div>
+        <div class="glass tile"><b>Les pronoms y et en</b><div><span class="small mute">4 drills</span><div class="meter"><i style="width:45%"></i></div></div></div>
+        <div class="glass tile"><b>Le plus-que-parfait</b><div><span class="small mute">New</span><div class="meter"><i style="width:0%"></i></div></div></div>
+        <div class="glass tile"><b>Les adverbes en -ment</b><div><span class="small mute">2 drills</span><div class="meter"><i style="width:25%"></i></div></div></div>
+      </div>
+    </div>
+    <div class="glass menu"><span>Today</span><span class="on">Practice</span><span>Read</span><span>Ask</span><span>You</span></div>
+  </div>
+</section>
+
+<section class="pat">
+  <div class="head">
+    <div>
+      <h2>4. Chat: talk it through</h2>
+      <p>Your messages on the right in a tinted bubble, the tutor's on the left in glass. Corrections show inline: what you wrote struck through, the fix beside it. The composer floats above the menu; recent chats sit in a quiet side list on wide screens.</p>
+      <p class="used">For: the assistant, agents and their runs.</p>
+    </div>
+    <button class="pick" data-choice="chat" onclick="toggleSelect(this)">I like this</button>
+  </div>
+  <div class="sky night">
+    <div class="glow"></div><div class="hill"></div>
+    <span class="star" style="left:12%;top:40px"></span><span class="star" style="left:46%;top:26px"></span><span class="star" style="left:78%;top:70px"></span><span class="star" style="left:90%;top:20px"></span>
+    <div class="rel">
+      <div class="bar"><span class="brand">Lingaru</span><span class="round">&#x2315;</span></div>
+      <div class="chat">
+        <div class="glass side"><div class="small mute" style="padding:4px 10px 8px">Recent</div><div class="on">Weekend plans</div><div>Ordering at a café</div><div>The subjunctive, again</div><div class="accent" style="font-weight:600">+ New chat</div></div>
+        <div class="thread">
+          <div class="msg me">Ce week-end, je vais aller au marché et je achète des fruits.</div>
+          <div class="msg glass tutor">Super plan ! Une petite correction :<span class="fix"><s>je achète</s> <ins>j'achète</ins>: before a vowel, je becomes j'.</span><span style="display:block; margin-top:8px">Et qu'est-ce que tu vas acheter au marché ?</span></div>
+          <div class="msg me">Des pommes et des fraises, si elles sont belles.</div>
+          <div class="msg glass tutor">Parfait, pas de faute. « Si elles sont belles » est très naturel.</div>
+        </div>
+      </div>
+    </div>
+    <div class="glass composer"><span class="ph">Écris en français…</span><span class="round" style="width:34px;height:34px" aria-label="Speak"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="send">Send</span></div>
+    <div class="glass menu"><span>Today</span><span>Practice</span><span>Read</span><span class="on">Ask</span><span>You</span></div>
+  </div>
+</section>
+
+<section class="pat">
+  <div class="head">
+    <div>
+      <h2>5. Settings: quiet rows, grouped</h2>
+      <p>Like phone settings: grouped glass panels, a label on the left and the control on the right, plain sentences underneath when a row needs explaining. A section list stays on the left on wide screens; on a phone it becomes a list you tap into.</p>
+      <p class="used">For: settings, your profile, memory, mode.</p>
+    </div>
+    <button class="pick" data-choice="settings" onclick="toggleSelect(this)">I like this</button>
+  </div>
+  <div class="sky day">
+    <div class="glow"></div><div class="hill"></div>
+    <div class="rel">
+      <div class="bar"><span class="brand">Lingaru</span><span class="round">&#x2315;</span></div>
+      <div class="set">
+        <div class="glass toc"><div class="on">Profile</div><div>Appearance</div><div>Learning</div><div>Flashcards</div><div>Memory</div><div>Mode</div><div>Security</div></div>
+        <div>
+          <div class="group"><h4>Profile</h4><div class="glass rows">
+            <div class="row"><span>Name</span><span class="val">Camille</span></div>
+            <div class="row"><span>City<small>Your sky and weather follow it.</small></span><span class="val">Toronto</span></div>
+            <div class="row"><span>Target level</span><span class="val">B2</span></div>
+          </div></div>
+          <div class="group"><h4>Appearance</h4><div class="glass rows">
+            <div class="row"><span>Sky</span><div class="seg"><span class="on">Follow my sky</span><span>Always day</span><span>Always night</span></div></div>
+          </div></div>
+          <div class="group"><h4>Flashcards</h4><div class="glass rows">
+            <div class="row"><span>New cards a day</span><div class="step"><span>&minus;</span><b>10</b><span>+</span></div></div>
+            <div class="row"><span>Daily reminder<small>A nudge on Telegram if you have not practised.</small></span><div class="tog"></div></div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+    <div class="glass menu"><span>Today</span><span>Practice</span><span>Read</span><span>Ask</span><span class="on">You</span></div>
+  </div>
+</section>
+<div style="height:60px"></div>
+</body>
+</html>

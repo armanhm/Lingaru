@@ -51,7 +51,7 @@ def test_ee_respond_returns_202_and_queues_task(ee_setup, api_client):
     """The view persists the response then uses transaction.on_commit to
     queue the Celery task. Without transaction=True the test's wrapping
     transaction never commits, so the on_commit callback wouldn't fire and
-    apply_async wouldn't be called — which is what the test is asserting.
+    apply_async wouldn't be called, which is what the test is asserting.
     """
     user, exercise, session = ee_setup
     api_client.force_authenticate(user=user)
@@ -125,6 +125,34 @@ def test_grade_response_task_writes_back(ee_setup):
     import json as _json
 
     assert _json.loads(response.ai_feedback) == grading_payload
+
+
+@pytest.mark.django_db
+def test_grading_asks_for_writing_live_with_a_json_check(ee_setup):
+    user, exercise, session = ee_setup
+    response = ExamResponse.objects.create(
+        session=session,
+        exercise=exercise,
+        user_answer="Le climat change.",
+        grading_status=ExamResponse.GRADING_PENDING,
+        score=0,
+        max_score=20,
+    )
+
+    with patch("apps.exam_prep.tasks.create_llm_router") as mock_router:
+        mock_router.return_value.generate.return_value = _fake_llm_result(
+            '{"score": 10, "max_score": 20}'
+        )
+        grade_response(response.id)
+
+    assert mock_router.call_args.args == ("writing", "live")
+    # A polled Celery task: the live share, but no 20 s request deadline.
+    assert mock_router.call_args.kwargs["in_request"] is False
+    check = mock_router.call_args.kwargs["check"]
+    assert check('```json\n{"score": 10}\n```') is True
+    assert check("no grade here") is False
+    assert check("10") is False
+    assert mock_router.return_value.generate.call_args.kwargs["json"] is True
 
 
 # ---- task is idempotent on retry --------------------------------------------
@@ -225,7 +253,7 @@ def test_grade_response_marks_failed_after_unparseable_output(ee_setup):
     )
 
     # Patch the task's self.request.retries to look like the final retry.
-    # We call the task as a plain function with a fake "self" via .run() —
+    # We call the task as a plain function with a fake "self" via .run(),
     # but bind=True requires a real Task. Easiest: monkeypatch max_retries
     # to 0 so the first call IS the final attempt.
     with (

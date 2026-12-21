@@ -3,12 +3,12 @@ import { Link } from "react-router-dom";
 /**
  * Shared shell for all inline practice widgets in the agentic chat.
  *
- * Each round happens entirely in this card — load → answer → result →
+ * Each round happens entirely in this card: load → answer → result →
  * (optionally) next round → ... With Option A semantics: the next round
  * mutates this card in place rather than stacking new ones below.
  *
  * Children render the body of the current state. The shell handles:
- *  - the consistent header (emoji + title + score chip if scored)
+ *  - the consistent header (title + score chip if scored)
  *  - the consistent footer ("Encore" + "Ouvrir session complète →")
  *  - the loading + empty-state skeletons
  *
@@ -16,11 +16,9 @@ import { Link } from "react-router-dom";
  */
 export default function InlineRoundWidget({
   title,
-  emoji,
   loading = false,
   empty = false,
   emptyMessage = "Aucune donnée disponible pour l'instant.",
-  emptyEmoji = "🌱",
   emptyHint,                     // optional second-line nudge (e.g. "Try Topics")
   emptyCtaTo,                    // optional deep-link for the empty state CTA
   emptyCtaLabel,
@@ -38,11 +36,6 @@ export default function InlineRoundWidget({
 
       {/* Header */}
       <div className="px-4 pt-4 pb-3 flex items-center gap-3 border-b border-surface-100 dark:border-surface-700/50">
-        {emoji && (
-          <span className="w-9 h-9 rounded-xl mode-grad-bg text-white flex items-center justify-center text-lg shadow-sm shrink-0">
-            {emoji}
-          </span>
-        )}
         <div className="flex-1 min-w-0">
           <p className="text-[10px] uppercase tracking-[0.16em] font-bold text-surface-500 dark:text-surface-400">
             {title}
@@ -64,7 +57,6 @@ export default function InlineRoundWidget({
           </div>
         ) : empty ? (
           <div className="py-3 flex flex-col items-center text-center gap-2">
-            <span className="text-2xl" aria-hidden>{emptyEmoji}</span>
             <p className="text-[13px] text-surface-700 dark:text-surface-200 font-medium">
               {emptyMessage}
             </p>
@@ -76,7 +68,7 @@ export default function InlineRoundWidget({
             {emptyCtaTo && emptyCtaLabel && (
               <Link
                 to={emptyCtaTo}
-                className="mt-1 inline-flex items-center gap-1 text-[12px] font-bold mode-accent-text hover:underline focus-ring rounded px-2 py-1"
+                className="mt-1 inline-flex items-center gap-1 text-[12px] font-bold mode-accent-text hover:underline focus-ring rounded-sm px-2 py-1"
               >
                 {emptyCtaLabel}
               </Link>
@@ -94,7 +86,7 @@ export default function InlineRoundWidget({
             <button
               type="button"
               onClick={onAgain}
-              className="px-3 py-1.5 rounded-lg text-[12px] font-bold mode-grad-bg text-white shadow-sm hover:shadow-md active:scale-95 transition-all focus-ring"
+              className="px-3 py-1.5 rounded-lg text-[12px] font-bold mode-grad-bg text-white shadow-xs hover:shadow-md active:scale-95 transition-all focus-ring"
             >
               {againLabel}
             </button>
@@ -102,7 +94,7 @@ export default function InlineRoundWidget({
           {fullSessionTo && (
             <Link
               to={fullSessionTo}
-              className="text-[12px] font-bold mode-accent-text hover:underline focus-ring rounded px-1"
+              className="text-[12px] font-bold mode-accent-text hover:underline focus-ring rounded-sm px-1"
             >
               {fullSessionLabel}
             </Link>

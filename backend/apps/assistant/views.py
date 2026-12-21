@@ -1,10 +1,14 @@
 import logging
 
+from django.db import transaction
 from django.db.models import Count
+from django.http import Http404
+from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.practice.chat_recording import undo_chat_correction
 from services.llm.factory import create_llm_router
 from services.llm.prompts import get_system_prompt
 from services.memory import (
@@ -14,14 +18,21 @@ from services.memory import (
 )
 from services.rag.context import retrieve_context_for_query
 from services.stt.groq_whisper import GroqWhisperProvider
-from services.tts.service import get_or_create_audio
+from services.tts.service import get_or_create_audio, speakable
 
+from .corrections import public_corrections, should_check
+from .history import build_history
 from .models import Conversation, Message
 from .serializers import (
     ChatRequestSerializer,
     ConversationDetailSerializer,
     ConversationListSerializer,
+    MessagePageQuerySerializer,
+    MessageSerializer,
 )
+from .summary import queue_summary_if_due
+from .system_prompt import compose_system_prompt
+from .tasks import queue_check
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +48,7 @@ class ChatView(APIView):
         mode = serializer.validated_data["mode"]
         conversation_id = serializer.validated_data.get("conversation_id")
         agent_slug = serializer.validated_data.get("agent_slug") or None
+        check_mistakes = serializer.validated_data["check_mistakes"]
 
         # Resolve or create conversation
         if conversation_id:
@@ -58,21 +70,29 @@ class ChatView(APIView):
                 title=title,
             )
 
-        # Save user message
-        Message.objects.create(
+        # Save user message; a typed message that qualifies is checked in the background,
+        # beside the reply.
+        corrections_pending = should_check(
+            request.user,
+            text=user_message,
+            mode=mode,
+            agent_slug=agent_slug,
+            conversation=conversation,
+            check_mistakes=check_mistakes,
+        )
+        user_msg = Message.objects.create(
             conversation=conversation,
             role="user",
             content=user_message,
+            correction_status="pending" if corrections_pending else "",
         )
+        if corrections_pending:
+            queue_check(user_msg)
 
-        # Build message history for the LLM
-        prior_messages = Message.objects.filter(
-            conversation=conversation,
-        ).order_by("created_at")
-        messages = [{"role": msg.role, "content": msg.content} for msg in prior_messages]
+        # The newest messages within the history budget, and the rolling summary (#79).
+        history = build_history(conversation)
 
-        # Get system prompt, agent's prompt wins when one is supplied;
-        # otherwise fall back to the language+mode default.
+        # The active agent, if any. Its persona replaces the mode prompt.
         agent = None
         if agent_slug:
             try:
@@ -82,70 +102,49 @@ class ChatView(APIView):
             except Exception as exc:  # pragma: no cover, defensive
                 logger.warning("Agent lookup failed for slug=%s: %s", agent_slug, exc)
 
-        if agent:
-            # When the user is learning EN AND the agent has an EN prompt,
-            # use the EN one. Otherwise fall back to the agent's primary
-            # (FR) prompt. If even that is empty, use the mode default.
-            agent_prompt = (
-                agent.system_prompt_en
-                if request.user.target_language == "en" and agent.system_prompt_en
-                else agent.system_prompt
-            )
-            if agent_prompt:
-                system_prompt = agent_prompt
-            else:
-                system_prompt = get_system_prompt(request.user.target_language, mode)
-        else:
-            system_prompt = get_system_prompt(request.user.target_language, mode)
-
-        # Agentic mode users get an extra footer that documents the
-        # `action` and `feature_widget` block types so the LLM knows it
-        # can invoke features inline. Other modes don't see this, keeps
-        # the general/exam chat focused on pedagogy, not navigation.
-        if getattr(request.user, "mode", None) == "agentic":
-            from apps.assistant.agentic_prompt import append_agentic_footer
-
-            system_prompt = append_agentic_footer(system_prompt, request.user.target_language)
-
-        # RAG: retrieve relevant context for conversation mode
+        # RAG: retrieve the learner's document excerpts for conversation mode
         # (skipped when an agent is in charge, agents have their own focused brief).
-        rag_used = False
+        documents = None
         if mode == "conversation" and agent is None:
             try:
-                context = retrieve_context_for_query(
+                documents = retrieve_context_for_query(
                     user_id=request.user.id,
                     query=user_message,
                 )
-                if context:
-                    system_prompt = get_system_prompt(
-                        request.user.target_language, "rag_conversation"
-                    ).format(context=context)
-                    rag_used = True
             except Exception as exc:
-                logger.warning("RAG retrieval failed, using standard prompt: %s", exc)
+                # The type only: an embedding error can quote the query it was given.
+                logger.warning(
+                    "RAG retrieval failed, using standard prompt: %s", type(exc).__name__
+                )
+        rag_used = bool(documents)
 
-        # Memory layer (Phase B): prepend the user's LEARNER CONTEXT block.
-        # Placed AFTER the RAG block so that when RAG fires (which fully
-        # replaces system_prompt with the rag_conversation template) the
-        # memory context is preserved on top, not overwritten.
+        # Memory layer (Phase B): the user's LEARNER CONTEXT block.
         # The call-site try/except is a deliberate belt-and-suspenders
         # guard: assemble_user_context already swallows internally, but
         # "memory cannot break a chat turn" is a hard invariant pinned by
         # test_assembler_failure_does_not_break_chat. Gated on the flag.
+        learner_context = ""
         if is_memory_enabled():
             try:
                 learner_context = assemble_user_context(request.user)
             except Exception as exc:
                 logger.warning("assemble_user_context unexpectedly raised: %s", exc)
-                learner_context = ""
-            if learner_context:
-                system_prompt = f"{learner_context}\n\n{system_prompt}"
+
+        # One composer for every path, so no part can be dropped (#78).
+        system_prompt = compose_system_prompt(
+            request.user,
+            mode=mode,
+            agent=agent,
+            documents=documents,
+            learner_context=learner_context,
+            summary=history.summary,
+        )
 
         # Call LLM
         try:
-            router = create_llm_router()
+            router = create_llm_router("chat", "live")
             llm_response = router.generate(
-                messages=messages,
+                messages=history.messages,
                 system_prompt=system_prompt,
             )
         except Exception as exc:
@@ -171,10 +170,14 @@ class ChatView(APIView):
             provider=llm_response.provider,
             tokens_used=llm_response.tokens_used,
         )
+        # Once the window is cut, or this reply fills it, the summary is refreshed in the
+        # background.
+        queue_summary_if_due(conversation, history, prose)
 
-        # Memory layer (Phase B): post-turn extraction. Synchronous,
-        # ~300-500ms. Never raises -- maybe_extract_note swallows
-        # exceptions and writes a MemoryExtractionLog row instead.
+        # Memory layer (Phase B): post-turn extraction. Synchronous: one
+        # more AI call inside this request, made only when the message may
+        # ask to remember something (#87). Never raises -- maybe_extract_note
+        # swallows exceptions and writes a MemoryExtractionLog row instead.
         memory_saved = None
         if is_memory_enabled():
             try:
@@ -218,6 +221,8 @@ class ChatView(APIView):
             "provider": llm_response.provider,
             "tokens_used": llm_response.tokens_used,
             "rag_used": rag_used,
+            "user_message_id": user_msg.pk,
+            "corrections_pending": corrections_pending,
         }
         if memory_saved is not None:
             response_body["memory_saved"] = memory_saved
@@ -268,7 +273,7 @@ class ImageQueryView(APIView):
 
         # Call Gemini Vision
         try:
-            router = create_llm_router()
+            router = create_llm_router("vision", "live")
             llm_response = router.generate_with_image(
                 messages=messages,
                 image_data=image_data,
@@ -340,11 +345,12 @@ class VoiceChatView(APIView):
         audio_file = serializer.validated_data["audio"]
         conversation_id = serializer.validated_data.get("conversation_id")
         mode = serializer.validated_data.get("mode", "conversation")
+        language = request.user.target_language
 
         # 1. STT: transcribe user audio
         try:
             stt = GroqWhisperProvider()
-            stt_result = stt.transcribe(audio_file=audio_file, language="fr")
+            stt_result = stt.transcribe(audio_file=audio_file, language=language)
         except Exception as exc:
             logger.error("STT failed in voice chat: %s", exc)
             return Response(
@@ -380,26 +386,19 @@ class VoiceChatView(APIView):
             content=user_text,
         )
 
-        # Build message history
-        prior_messages = Message.objects.filter(
-            conversation=conversation,
-        ).order_by("created_at")
-        messages = [{"role": msg.role, "content": msg.content} for msg in prior_messages]
+        # The bounded history and the rolling summary, as in the text chat (#79).
+        history = build_history(conversation)
 
-        system_prompt = get_system_prompt(request.user.target_language, mode)
-
-        # Agentic mode: same footer the text chat gets, so spoken requests
-        # like "hey show me the news" can invoke widgets too.
-        if getattr(request.user, "mode", None) == "agentic":
-            from apps.assistant.agentic_prompt import append_agentic_footer
-
-            system_prompt = append_agentic_footer(system_prompt, request.user.target_language)
+        # Same composer as the text chat, so spoken requests like "show me
+        # the news" can invoke widgets too. Voice has no agent, documents or
+        # learner context.
+        system_prompt = compose_system_prompt(request.user, mode=mode, summary=history.summary)
 
         # 2. LLM: generate response
         try:
-            router = create_llm_router()
+            router = create_llm_router("chat", "live")
             llm_response = router.generate(
-                messages=messages,
+                messages=history.messages,
                 system_prompt=system_prompt,
             )
         except Exception as exc:
@@ -425,13 +424,15 @@ class VoiceChatView(APIView):
             provider=llm_response.provider,
             tokens_used=llm_response.tokens_used,
         )
+        queue_summary_if_due(conversation, history, prose)
 
         # 3. TTS: generate audio of the response
         try:
-            clip = get_or_create_audio(text=prose, language="fr")
+            clip = get_or_create_audio(text=speakable(prose), language=language)
             audio_url = request.build_absolute_uri(clip.audio_file.url)
         except Exception as exc:
-            logger.warning("TTS failed in voice chat: %s", exc)
+            # The type only: a provider error can quote the text it was given.
+            logger.warning("TTS failed in voice chat: %s", type(exc).__name__)
             audio_url = None
 
         # Gamification: XP for voice conversation at 5+ exchanges
@@ -473,11 +474,73 @@ class ConversationListView(generics.ListAPIView):
         ).annotate(message_count=Count("messages"))
 
 
-class ConversationDetailView(generics.RetrieveAPIView):
-    serializer_class = ConversationDetailSerializer
+class ConversationDetailView(APIView):
+    """One conversation with a page of its messages (#79): the newest page by default, oldest
+    first within it; ``?before=<message id>`` gives the page before that message and
+    ``?limit=`` its size (MESSAGE_PAGE_SIZE, at most MESSAGE_PAGE_MAX). ``has_more`` says
+    whether older messages exist and ``next_before`` is the cursor for them."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+    MESSAGE_PAGE_SIZE = 50
+    MESSAGE_PAGE_MAX = 100
+
+    def get(self, request, pk):
+        conversation = get_object_or_404(Conversation, pk=pk, user=request.user)
+        query = MessagePageQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        before = query.validated_data.get("before")
+        limit = min(
+            query.validated_data.get("limit") or self.MESSAGE_PAGE_SIZE, self.MESSAGE_PAGE_MAX
+        )
+
+        rows = Message.objects.filter(conversation=conversation)
+        if before is not None:
+            rows = rows.filter(pk__lt=before)
+        page = list(rows.order_by("-pk")[: limit + 1])
+        has_more = len(page) > limit
+        page = page[:limit]
+        page.reverse()
+
+        body = ConversationDetailSerializer(conversation).data
+        body["messages"] = MessageSerializer(page, many=True).data
+        body["has_more"] = has_more
+        body["next_before"] = page[0].pk if has_more else None
+        return Response(body)
+
+
+class MessageCorrectionsView(APIView):
+    """Where the check of one of the learner's own messages stands, and what it found."""
+
     permission_classes = (permissions.IsAuthenticated,)
 
-    def get_queryset(self):
-        return Conversation.objects.filter(
-            user=self.request.user,
-        ).prefetch_related("messages")
+    def get(self, request, pk):
+        message = get_object_or_404(Message, pk=pk, role="user", conversation__user=request.user)
+        return Response(
+            {"status": message.correction_status, "corrections": public_corrections(message)}
+        )
+
+
+class CorrectionDetailView(APIView):
+    """The learner's "Not a mistake": one correction of their own message goes, with what it
+    recorded in the journal and the learner model."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def delete(self, request, pk, cid):
+        with transaction.atomic():
+            message = get_object_or_404(
+                Message.objects.select_for_update(),
+                pk=pk,
+                role="user",
+                conversation__user=request.user,
+            )
+            items = message.corrections or []
+            correction = next(
+                (item for item in items if isinstance(item, dict) and item.get("id") == cid), None
+            )
+            if correction is None:
+                raise Http404
+            undo_chat_correction(request.user, message.pk, correction)
+            message.corrections = [item for item in items if item is not correction]
+            message.save(update_fields=["corrections"])
+        return Response({"corrections": public_corrections(message)})

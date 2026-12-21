@@ -30,6 +30,7 @@ staticfiles/
 # Node / React
 node_modules/
 frontend/dist/
+frontend/dist-kit/
 frontend/build/
 
 # Playwright artifacts (keep e2e/__screenshots__/ committed for visual regression)
@@ -46,3 +47,18 @@ Thumbs.db
 
 # Superpowers brainstorm (visual companion)
 .superpowers/
+
+# Celery beat local schedule DB
+celerybeat-schedule*
+
+# Private, never-committed notes (e.g. unresolved security audit)
+.private/
+
+# Coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Local file cache (config/settings/caches.py)
+/backend/.cache/

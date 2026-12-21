@@ -1,58 +1,32 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { listMyNotes } from "../api/myNotes";
 import { useAuth } from "../contexts/AuthContext";
-import { staggerDelay } from "../hooks/useAnimations";
-import { PageHeader, SkeletonCard, EmptyState } from "../components/ui";
+import { useRetryFocus } from "../hooks/useRetryFocus";
+import { Button, FilterChips, Input } from "../components/ui";
+import { PlusIcon } from "../components/icons";
+import { PageState } from "../components/patterns";
+import { LIBRARY_PAGE, LibraryHeader } from "../components/patterns/library";
+import NoteCard from "../components/notes/NoteCard";
 
-const CARD_PROSE = "prose prose-sm dark:prose-invert max-w-none " +
-  "prose-p:my-0 prose-p:leading-snug prose-p:text-surface-500 prose-p:dark:text-surface-400 " +
-  "prose-headings:my-0 prose-headings:text-sm prose-headings:font-semibold prose-headings:text-surface-600 prose-headings:dark:text-surface-300 " +
-  "prose-ul:my-0 prose-ol:my-0 prose-li:my-0 prose-li:text-surface-500 prose-li:dark:text-surface-400 " +
-  "prose-strong:font-semibold prose-strong:text-surface-700 prose-strong:dark:text-surface-200 " +
-  "prose-em:italic " +
-  "prose-code:bg-surface-100 prose-code:dark:bg-surface-700 prose-code:px-1 prose-code:rounded prose-code:text-xs " +
-  "prose-a:text-primary-600 prose-a:dark:text-primary-400 prose-a:no-underline " +
-  "prose-blockquote:my-0 prose-blockquote:pl-2 prose-blockquote:border-l-2 prose-blockquote:border-surface-300 prose-blockquote:dark:border-surface-600 prose-blockquote:italic " +
-  "prose-hr:my-2";
+/*
+ * My notes, at /my-notes: a library page on the sky. The header's chips
+ * filter by kind (the chosen kind chosen again clears it). Under it, the
+ * tools: the search (asked 300 ms after the last key), Favorites, the
+ * language (the learner's own first) and New note; then the tags of the
+ * notes shown, when they have any; then the notes, each a glass card that
+ * opens its editor. The cards of a row share its height; each row keeps its
+ * own, since a long list of personal notes varies a lot.
+ */
 
-const KINDS = [
-  { value: "grammar",    emoji: "📐", tint: "bg-info-100 dark:bg-info-700/30 text-info-700 dark:text-info-300" },
-  { value: "dialog",     emoji: "💬", tint: "bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300" },
-  { value: "vocabulary", emoji: "📝", tint: "bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300" },
-  { value: "listening",  emoji: "🎧", tint: "bg-success-100 dark:bg-success-700/30 text-success-700 dark:text-success-300" },
-  { value: "writing",    emoji: "✍️", tint: "bg-warn-100 dark:bg-warn-700/30 text-warn-700 dark:text-warn-300" },
-  { value: "reading",    emoji: "📖", tint: "bg-danger-100 dark:bg-danger-700/30 text-danger-700 dark:text-danger-300" },
-  { value: "freeform",   emoji: "✨", tint: "bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400" },
-];
+const KINDS = ["grammar", "dialog", "vocabulary", "listening", "writing", "reading", "freeform"];
 
-function kindMeta(value) {
-  return KINDS.find((k) => k.value === value) || KINDS[KINDS.length - 1];
-}
-
-function formatRelative(iso) {
-  if (!iso) return "";
-  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (diff < 60) return "just now";
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
-  return new Date(iso).toLocaleDateString();
-}
-
-const LANGUAGE_OPTIONS = [
-  { value: "fr", label: "🇫🇷" },
-  { value: "en", label: "🇬🇧" },
-  { value: "all", label: "All" },
-];
+const FAVORITE = "favorite";
 
 export default function MyNotes() {
   const { user } = useAuth();
   const { t } = useTranslation();
-  const navigate = useNavigate();
 
   const defaultLanguage = user?.target_language === "en" ? "en" : "fr";
 
@@ -62,9 +36,12 @@ export default function MyNotes() {
   const [language, setLanguage] = useState(defaultLanguage);
   const [kind, setKind] = useState(null);
   const [tag, setTag] = useState(null);
-  const [notes, setNotes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  // The last answer and the request it answers: while a newer request is
+  // out, the page is loading (the tags of the last answer stay meanwhile).
+  const [result, setResult] = useState({ key: null, status: "loading", notes: [] });
+  const titleRef = useRef(null);
+  const messageRef = useRef(null);
 
   const debounceRef = useRef(null);
   useEffect(() => {
@@ -73,239 +50,156 @@ export default function MyNotes() {
     return () => clearTimeout(debounceRef.current);
   }, [searchInput]);
 
+  const params = useMemo(() => {
+    const p = {};
+    if (debouncedSearch) p.q = debouncedSearch;
+    if (favoritesOnly) p.favorite = 1;
+    if (language) p.language = language;
+    if (kind) p.kind = kind;
+    if (tag) p.tag = tag;
+    return p;
+  }, [debouncedSearch, favoritesOnly, language, kind, tag]);
+  const requestKey = `${JSON.stringify(params)}#${attempt}`;
+
+  // Each filter change and Retry asks again; an answer that arrives after a
+  // newer request is dropped.
   useEffect(() => {
-    setLoading(true);
-    setError(null);
-    const params = {};
-    if (debouncedSearch) params.q = debouncedSearch;
-    if (favoritesOnly) params.favorite = 1;
-    if (language) params.language = language;
-    if (kind) params.kind = kind;
-    if (tag) params.tag = tag;
+    let live = true;
     listMyNotes(params)
       .then((res) => {
-        const list = Array.isArray(res.data) ? res.data : res.data?.results || [];
-        setNotes(list);
+        const notes = Array.isArray(res.data) ? res.data : res.data?.results || [];
+        if (live) setResult({ key: requestKey, status: "ready", notes });
       })
-      .catch((err) => setError(err.response?.data?.detail || "Failed to load notes."))
-      .finally(() => setLoading(false));
-  }, [debouncedSearch, favoritesOnly, language, kind, tag]);
+      .catch(() => {
+        if (live) setResult({ key: requestKey, status: "error", notes: [] });
+      });
+    return () => {
+      live = false;
+    };
+  }, [params, requestKey]);
+
+  const status = result.key === requestKey ? result.status : "loading";
+
+  const markRetry = useRetryFocus({
+    failed: status === "error",
+    ready: status === "ready",
+    titleRef,
+    messageRef,
+  });
+
+  const retry = useCallback(() => {
+    markRetry();
+    setAttempt((a) => a + 1);
+  }, [markRetry]);
 
   const allTags = useMemo(() => {
     const set = new Set();
-    notes.forEach((n) => (n.tags || []).forEach((tg) => set.add(tg)));
+    result.notes.forEach((n) => (n.tags || []).forEach((tg) => set.add(tg)));
     return Array.from(set).sort();
-  }, [notes]);
+  }, [result.notes]);
 
-  const newSessionBtn = (
-    <Link to="/my-notes/new" className="btn-primary btn-md">
-      {t("myNotes.newSession")}
-    </Link>
+  // The learner's own language is where the page starts, not a filter.
+  const filtered =
+    Boolean(debouncedSearch || favoritesOnly || kind || tag) || (language !== defaultLanguage && language !== "all");
+
+  const newSession = (
+    <Button asChild>
+      <Link to="/my-notes/new">
+        <PlusIcon mono size={16} />
+        {t("myNotes.newSession")}
+      </Link>
+    </Button>
   );
 
+  let body;
+  if (status === "error") {
+    body = <PageState kind="error" message={t("myNotes.listError")} onRetry={retry} messageRef={messageRef} />;
+  } else if (status === "loading") {
+    body = <PageState kind="loading" message={t("myNotes.loading")} />;
+  } else if (result.notes.length === 0) {
+    body = filtered ? (
+      <PageState kind="empty" message={t("myNotes.emptyFiltered")} />
+    ) : (
+      <PageState kind="empty" message={t("myNotes.emptyTitle")} action={newSession} />
+    );
+  } else {
+    body = (
+      <ul
+        role="list"
+        aria-label={t("myNotes.listLabel")}
+        className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        {result.notes.map((note) => (
+          <li key={note.id} className="min-w-0">
+            <NoteCard note={note} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   return (
-    <div className="max-w-6xl mx-auto">
-      <PageHeader
+    <div className={LIBRARY_PAGE}>
+      <LibraryHeader
+        eyebrow={t("shell.places.you")}
         title={t("myNotes.pageTitle")}
-        subtitle={t("myNotes.pageSubtitle")}
-        icon="📝"
-        gradient
-        actions={newSessionBtn}
+        line={t("myNotes.pageSubtitle")}
+        titleRef={titleRef}
+        filters={{
+          label: t("myNotes.kindLabel"),
+          options: [
+            { value: "", label: t("myNotes.kindAll") },
+            ...KINDS.map((k) => ({ value: k, label: t(`myNotes.kinds.${k}`) })),
+          ],
+          value: kind ?? "",
+          onChange: (value) => setKind((current) => (value === "" || value === current ? null : value)),
+        }}
       />
-
-      <div className="card p-4 mb-5 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[180px]">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </span>
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={t("myNotes.searchPlaceholder")}
-              className="input pl-9"
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="min-w-48 flex-1">
+              <Input
+                variant="glass"
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder={t("myNotes.searchPlaceholder")}
+                aria-label={t("myNotes.searchPlaceholder")}
+              />
+            </div>
+            <FilterChips
+              label={t("myNotes.favoritesLabel")}
+              options={[{ key: FAVORITE, label: t("myNotes.favoritesOnly") }]}
+              value={favoritesOnly ? [FAVORITE] : []}
+              onChange={() => setFavoritesOnly((v) => !v)}
+              surface="sky"
             />
+            <FilterChips
+              label={t("myNotes.languageLabel")}
+              options={[
+                { key: "fr", label: "FR" },
+                { key: "en", label: "EN" },
+                { key: "all", label: t("myNotes.languageAll") },
+              ]}
+              value={language}
+              onChange={setLanguage}
+              surface="sky"
+            />
+            {newSession}
           </div>
-
-          <button
-            type="button"
-            onClick={() => setFavoritesOnly((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium border transition-colors ${
-              favoritesOnly
-                ? "bg-warn-100 dark:bg-warn-700/30 text-warn-700 dark:text-warn-300 border-warn-200 dark:border-warn-700/60"
-                : "bg-white dark:bg-surface-800/70 text-surface-600 dark:text-surface-300 border-surface-200 dark:border-surface-700 hover:bg-surface-50 dark:hover:bg-surface-700"
-            }`}
-            aria-pressed={favoritesOnly}
-          >
-            <span aria-hidden>{favoritesOnly ? "⭐" : "☆"}</span>
-            {t("myNotes.favoritesOnly")}
-          </button>
-
-          <div className="inline-flex items-center rounded-xl border border-surface-200 dark:border-surface-700 overflow-hidden bg-white dark:bg-surface-800/70">
-            {LANGUAGE_OPTIONS.map((opt) => {
-              const active = language === opt.value;
-              const label = opt.value === "all" ? t("myNotes.languageAll") : opt.label;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setLanguage(opt.value)}
-                  className={`px-3 py-2 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-primary-50 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300"
-                      : "text-surface-500 dark:text-surface-400 hover:bg-surface-50 dark:hover:bg-surface-700"
-                  }`}
-                  aria-pressed={active}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          {allTags.length > 0 && (
+            <FilterChips
+              label={t("myNotes.tagsLabel")}
+              options={allTags.map((tg) => ({ key: tg, label: `#${tg}` }))}
+              value={tag}
+              onChange={(value) => setTag((current) => (current === value ? null : value))}
+              surface="sky"
+            />
+          )}
         </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setKind(null)}
-            className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
-              !kind
-                ? "bg-primary-500 text-white"
-                : "bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-300 hover:bg-surface-200 dark:hover:bg-surface-700"
-            }`}
-          >
-            {t("myNotes.kindAll")}
-          </button>
-          {KINDS.map((k) => {
-            const active = kind === k.value;
-            return (
-              <button
-                key={k.value}
-                type="button"
-                onClick={() => setKind(active ? null : k.value)}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
-                  active
-                    ? "bg-primary-500 text-white"
-                    : `${k.tint} hover:opacity-80`
-                }`}
-              >
-                <span className="mr-1" aria-hidden>{k.emoji}</span>
-                {t(`myNotes.kinds.${k.value}`)}
-              </button>
-            );
-          })}
-        </div>
-
-        {allTags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-surface-100 dark:border-surface-800/60">
-            {allTags.map((tg) => {
-              const active = tag === tg;
-              return (
-                <button
-                  key={tg}
-                  type="button"
-                  onClick={() => setTag(active ? null : tg)}
-                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
-                    active
-                      ? "bg-accent-500 text-white"
-                      : "bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400 hover:bg-surface-200 dark:hover:bg-surface-700"
-                  }`}
-                >
-                  #{tg}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {body}
       </div>
-
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[...Array(6)].map((_, i) => <SkeletonCard key={i} height="h-44" />)}
-        </div>
-      ) : error ? (
-        <EmptyState icon="⚠️" title="Couldn't load notes" subtitle={error} tone="warn" />
-      ) : notes.length === 0 ? (
-        <EmptyState
-          icon="📝"
-          title={t("myNotes.emptyTitle")}
-          subtitle={t("myNotes.emptySubtitle")}
-          action={
-            <Link to="/my-notes/new" className="btn-primary btn-lg">
-              {t("myNotes.newSession")}
-            </Link>
-          }
-        />
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {notes.map((note, i) => {
-            const meta = kindMeta(note.kind);
-            const tags = note.tags || [];
-            const visibleTags = tags.slice(0, 4);
-            const extraTags = tags.length - visibleTags.length;
-            return (
-              <button
-                key={note.id}
-                type="button"
-                onClick={() => navigate(`/my-notes/${note.id}`)}
-                className="group text-left card card-hover focus-ring p-5 animate-fade-in-up flex flex-col"
-                style={staggerDelay(i, 40)}
-              >
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${meta.tint}`}>
-                    <span aria-hidden>{meta.emoji}</span>
-                    {t(`myNotes.kinds.${note.kind}`)}
-                  </span>
-                  {note.is_favorite && (
-                    <span className="text-warn-500 text-sm" aria-hidden>⭐</span>
-                  )}
-                </div>
-
-                <h2 className="text-base font-bold text-surface-900 dark:text-surface-100 line-clamp-2 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
-                  {note.title || t("myNotes.untitled")}
-                </h2>
-
-                {note.body_preview ? (
-                  <div className={`mt-2 line-clamp-3 ${CARD_PROSE}`}>
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                      {note.body_preview}
-                    </ReactMarkdown>
-                  </div>
-                ) : (
-                  <p className="mt-2 text-sm italic text-surface-400 dark:text-surface-500 line-clamp-3">
-                    {t("myNotes.emptySubtitle")}
-                  </p>
-                )}
-
-                {visibleTags.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-1">
-                    {visibleTags.map((tg) => (
-                      <span key={tg} className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400">
-                        #{tg}
-                      </span>
-                    ))}
-                    {extraTags > 0 && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400">
-                        +{extraTags}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                <div className="mt-3 pt-3 flex items-center justify-between text-xs text-surface-400 dark:text-surface-500 border-t border-surface-100 dark:border-surface-800/60">
-                  {note.is_public ? (
-                    <span className="badge-info">🌐 {t("myNotes.sharedBadge")}</span>
-                  ) : <span />}
-                  <span>{formatRelative(note.updated_at)}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }

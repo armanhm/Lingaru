@@ -1,6 +1,6 @@
 """Query-count regression for /api/content/topics/.
 
-Before the fix, `lesson_count` was `source="lessons.count"` — a separate
+Before the fix, `lesson_count` was `source="lessons.count"`, a separate
 COUNT() per topic. With 20+ topics that's 20+ queries. After the fix the
 view annotates lesson_count_annotated in one aggregate, so the response
 size doesn't drive the query count.
@@ -51,3 +51,4 @@ def test_topic_list_does_not_n_plus_one(topics_with_lessons, api_client, django_
     assert response.status_code == 200, response.data
     assert len(response.data) == 15
     assert all(t["lesson_count"] == 3 for t in response.data)
+    assert all("completed_lessons" in t for t in response.data)

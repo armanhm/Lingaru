@@ -1,12 +1,17 @@
-"""Curated French-language RSS sources for the news pipeline.
+"""Curated RSS sources for the news pipeline, French and English.
 
-Each source is tagged with a default `topic` (one of the 9 topic slugs the
-News page already filters by). When we pull an item, we use the source's
-default topic if the item itself doesn't carry one.
+Each source has a `language` (the learners it serves: "fr" or "en") and a
+default `topic` (a slug of NEWS_TOPIC_SLUGS). When we pull an item, we use
+the source's default topic if the rewrite does not give a valid one.
+
+Every source is used the same way: only the feed's headline and short
+summary are read, the model rewrites them for learners, and the card keeps
+the `source_url` so the learner can read the original. No article body is
+copied.
 
 Notes
-- We intentionally favour publicly-available, government-friendly outlets
-  with stable RSS endpoints. None of these require authentication.
+- We intentionally favour publicly-available outlets (public broadcasters
+  first) with stable RSS endpoints. None of these require authentication.
 - "RFI Journal en français facile" is the gold standard for B1 learners ,
   short headlines and accessible vocabulary, already at the right level.
 - Topic mapping is best-effort. The LLM rewrite step also returns a
@@ -27,13 +32,14 @@ TOPIC_ENVIRON = "environ"
 TOPIC_WORLD = "world"
 
 
-# Each entry: (id, name, default_topic, rss_url, learner_level)
-# learner_level is informational; the LLM rewrite still targets B1-B2.
+# Each entry: id, name, language, default topic, rss url, learner level
+# (informational; the LLM rewrite still targets B1-B2), optional preferred.
 RSS_SOURCES = [
     # ── Tier 1: General-audience FR news (verified-working feeds) ────
     {
         "id": "francetvinfo-une",
         "name": "France Info · À la une",
+        "language": "fr",
         "topic": TOPIC_SOCIETY,
         "url": "https://www.francetvinfo.fr/titres.rss",
         "level": "B2",
@@ -42,6 +48,7 @@ RSS_SOURCES = [
     {
         "id": "lemonde-une",
         "name": "Le Monde · Une",
+        "language": "fr",
         "topic": TOPIC_SOCIETY,
         "url": "https://www.lemonde.fr/rss/une.xml",
         "level": "B2",
@@ -49,6 +56,7 @@ RSS_SOURCES = [
     {
         "id": "france24-une",
         "name": "France 24 · À la une",
+        "language": "fr",
         "topic": TOPIC_WORLD,
         "url": "https://www.france24.com/fr/rss",
         "level": "B2",
@@ -57,6 +65,7 @@ RSS_SOURCES = [
     {
         "id": "lemonde-international",
         "name": "Le Monde · International",
+        "language": "fr",
         "topic": TOPIC_WORLD,
         "url": "https://www.lemonde.fr/international/rss_full.xml",
         "level": "B2",
@@ -64,6 +73,7 @@ RSS_SOURCES = [
     {
         "id": "lemonde-politique",
         "name": "Le Monde · Politique",
+        "language": "fr",
         "topic": TOPIC_POLITICS,
         "url": "https://www.lemonde.fr/politique/rss_full.xml",
         "level": "B2",
@@ -71,6 +81,7 @@ RSS_SOURCES = [
     {
         "id": "lemonde-economie",
         "name": "Le Monde · Économie",
+        "language": "fr",
         "topic": TOPIC_ECONOMY,
         "url": "https://www.lemonde.fr/economie/rss_full.xml",
         "level": "B2",
@@ -78,6 +89,7 @@ RSS_SOURCES = [
     {
         "id": "lemonde-sciences",
         "name": "Le Monde · Sciences",
+        "language": "fr",
         "topic": TOPIC_SCIENCE,
         "url": "https://www.lemonde.fr/sciences/rss_full.xml",
         "level": "B2",
@@ -85,6 +97,7 @@ RSS_SOURCES = [
     {
         "id": "lemonde-planete",
         "name": "Le Monde · Planète",
+        "language": "fr",
         "topic": TOPIC_ENVIRON,
         "url": "https://www.lemonde.fr/planete/rss_full.xml",
         "level": "B2",
@@ -92,6 +105,7 @@ RSS_SOURCES = [
     {
         "id": "lemonde-culture",
         "name": "Le Monde · Culture",
+        "language": "fr",
         "topic": TOPIC_CULTURE,
         "url": "https://www.lemonde.fr/culture/rss_full.xml",
         "level": "B2",
@@ -99,6 +113,7 @@ RSS_SOURCES = [
     {
         "id": "lemonde-pixels",
         "name": "Le Monde · Pixels (Tech)",
+        "language": "fr",
         "topic": TOPIC_TECH,
         "url": "https://www.lemonde.fr/pixels/rss_full.xml",
         "level": "B2",
@@ -106,17 +121,66 @@ RSS_SOURCES = [
     {
         "id": "lequipe-une",
         "name": "L'Équipe · Toute l'actu",
+        "language": "fr",
         "topic": TOPIC_SPORTS,
         "url": "https://dwh.lequipe.fr/api/edito/rss?path=/",
+        "level": "B2",
+    },
+    # ── English sources, for learners of English ─────────────────────
+    # Checked by hand on 2026-12-19 (RSS answering, items of the day).
+    # VOA Learning English was left out: its feed stopped in March 2025.
+    {
+        "id": "bbc-world",
+        "name": "BBC News · World",
+        "language": "en",
+        "topic": TOPIC_WORLD,
+        "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+        "level": "B2",
+        "preferred": True,
+    },
+    {
+        "id": "bbc-science",
+        "name": "BBC News · Science & Environment",
+        "language": "en",
+        "topic": TOPIC_SCIENCE,
+        "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+        "level": "B2",
+    },
+    {
+        "id": "bbc-technology",
+        "name": "BBC News · Technology",
+        "language": "en",
+        "topic": TOPIC_TECH,
+        "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+        "level": "B2",
+    },
+    {
+        "id": "bbc-culture",
+        "name": "BBC News · Entertainment & Arts",
+        "language": "en",
+        "topic": TOPIC_CULTURE,
+        "url": "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml",
+        "level": "B2",
+    },
+    {
+        "id": "npr-news",
+        "name": "NPR · News",
+        "language": "en",
+        "topic": TOPIC_SOCIETY,
+        "url": "https://feeds.npr.org/1001/rss.xml",
         "level": "B2",
     },
 ]
 
 
-def sources_for_topic(topic: str) -> list[dict]:
-    """Return the subset of RSS_SOURCES tagged for this topic. If none match,
-    fall back to all sources (the LLM may still produce a relevant article)."""
+def sources_for(language: str, topic: str | None = None) -> list[dict]:
+    """The sources serving learners of `language`; with a topic, the ones
+    tagged for it, or all of the language's sources when none is."""
+    own = [s for s in RSS_SOURCES if s["language"] == language]
     if not topic:
-        return list(RSS_SOURCES)
-    matches = [s for s in RSS_SOURCES if s["topic"] == topic]
-    return matches or list(RSS_SOURCES)
+        return own
+    return [s for s in own if s["topic"] == topic] or own
+
+
+# Languages that have at least one source.
+RSS_LANGUAGES = frozenset(s["language"] for s in RSS_SOURCES)

@@ -63,9 +63,7 @@ export default function ConjugationInline() {
     return (
       <InlineRoundWidget
         title="Conjugation"
-        emoji="📝"
         empty
-        emptyEmoji="🇬🇧"
         emptyMessage={t("common.comingSoonForEnglish")}
         emptyHint={t("common.askAssistantInstead")}
       />
@@ -92,11 +90,9 @@ export default function ConjugationInline() {
   return (
     <InlineRoundWidget
       title="Conjugaison"
-      emoji="📝"
       loading={loading}
       empty={(!verbs.length || !tenses.length) && !loading}
       emptyMessage={error || "Pas de verbe à conjuguer pour le moment."}
-      emptyEmoji={error ? "⚠️" : "📝"}
       emptyHint={error ? undefined : "Les verbes seront ajoutés au fur et à mesure de tes leçons."}
       emptyCtaTo={error ? undefined : "/practice/conjugation"}
       emptyCtaLabel={error ? undefined : "Aller à Conjugaison →"}
@@ -125,12 +121,12 @@ export default function ConjugationInline() {
               onKeyDown={(e) => e.key === "Enter" && submit()}
               disabled={!!feedback}
               placeholder="…"
-              className={`px-3 py-1.5 rounded-lg border-2 text-[16px] font-semibold text-center w-40 outline-none transition-all ${
+              className={`px-3 py-1.5 rounded-lg border-2 text-[16px] font-semibold text-center w-40 outline-hidden transition-all ${
                 feedback?.is_correct
                   ? "border-success-500 bg-success-50 dark:bg-success-900/30 text-success-700 dark:text-success-300"
                   : feedback
                   ? "border-danger-500 bg-danger-50 dark:bg-danger-900/30 text-danger-700 dark:text-danger-300"
-                  : "border-[color:var(--mode-accent)] bg-white dark:bg-surface-800 focus:ring-2 focus:ring-[color:var(--mode-accent)]/30"
+                  : "border-(--mode-accent) bg-white dark:bg-surface-800 focus:ring-2 focus:ring-(--mode-accent)/30"
               }`}
             />
           </div>
@@ -140,7 +136,7 @@ export default function ConjugationInline() {
                 type="button"
                 onClick={submit}
                 disabled={!answer.trim() || submitting}
-                className="px-4 py-1.5 rounded-lg text-[12px] font-bold mode-grad-bg text-white shadow-sm active:scale-95 transition-all disabled:opacity-40 focus-ring"
+                className="px-4 py-1.5 rounded-lg text-[12px] font-bold mode-grad-bg text-white shadow-xs active:scale-95 transition-all disabled:opacity-40 focus-ring"
               >
                 {submitting ? "Vérification…" : "Valider"}
               </button>
@@ -148,7 +144,7 @@ export default function ConjugationInline() {
           ) : (
             <div className="space-y-1 text-center">
               <p className={`text-[12px] font-semibold ${feedback.is_correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>
-                {feedback.is_correct ? "✓ Bonne réponse !" : `Forme correcte : ${feedback.correct_answer}`}
+                {feedback.is_correct ? "Bonne réponse !" : `Forme correcte : ${feedback.correct_answer}`}
               </p>
               {feedback.explanation && (
                 <p className="text-[11px] text-surface-500 dark:text-surface-400">

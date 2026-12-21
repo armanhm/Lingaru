@@ -14,9 +14,9 @@ should keep using /chat. /agents is for one-shot specialist queries
 ("correct this sentence", "explain this grammar").
 """
 
+import asyncio
 import logging
 
-from asgiref.sync import sync_to_async
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import (
     CallbackQueryHandler,
@@ -28,6 +28,8 @@ from telegram.ext import (
 )
 
 from apps.agents.models import Agent
+from apps.bot.handlers.common import HTML, esc, reply_long
+from apps.bot.threads import db_sync_to_async, db_worker
 from services.llm.factory import create_llm_router
 
 logger = logging.getLogger(__name__)
@@ -43,9 +45,10 @@ def _get_agent_by_slug(slug: str) -> Agent | None:
     return Agent.objects.filter(slug=slug, is_active=True).first()
 
 
+@db_worker
 def _run_agent_sync(agent: Agent, user_text: str) -> str:
     """Synchronous wrapper around the LLM call so we can dispatch with
-    `sync_to_async`. Returns the LLM's text reply (or a friendly error).
+    `db_sync_to_async`. Returns the LLM's text reply (or a friendly error).
 
     The web app renders structured blocks (audio, vocab cards, quizzes)
     that the agent prompt may include in a fenced ```blocks segment.
@@ -57,7 +60,7 @@ def _run_agent_sync(agent: Agent, user_text: str) -> str:
     from apps.assistant.blocks import extract_blocks
 
     try:
-        router = create_llm_router()
+        router = create_llm_router("chat", "live")
         response = router.generate(
             messages=[{"role": "user", "content": user_text}],
             system_prompt=agent.system_prompt,
@@ -66,12 +69,12 @@ def _run_agent_sync(agent: Agent, user_text: str) -> str:
         return prose.strip() or "(empty response)"
     except Exception as exc:
         logger.warning("Agent %s LLM call failed: %s", agent.slug, exc)
-        return f"⚠️ Agent failed: {exc.__class__.__name__}. Try again later."
+        return f"Agent failed: {exc.__class__.__name__}. Try again later."
 
 
 async def agents_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """List all active agents with inline-keyboard run buttons."""
-    agents = await sync_to_async(_list_active_agents)()
+    agents = await db_sync_to_async(_list_active_agents)()
 
     if not agents:
         await update.message.reply_text(
@@ -80,17 +83,13 @@ async def agents_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         )
         return
 
-    lines = ["*Specialist agents*", ""]
+    lines = ["<b>Specialist agents</b>", ""]
     keyboard_rows = []
     row = []
     for agent in agents:
-        lines.append(f"{agent.emoji} *{agent.name}*, {agent.tagline or agent.description[:80]}")
-        row.append(
-            InlineKeyboardButton(
-                f"{agent.emoji} {agent.name}",
-                callback_data=f"agent:{agent.slug}",
-            )
-        )
+        # No agent.emoji: the app shows no default emoji.
+        lines.append(f"<b>{esc(agent.name)}</b>, {esc(agent.tagline or agent.description[:80])}")
+        row.append(InlineKeyboardButton(agent.name, callback_data=f"agent:{agent.slug}"))
         if len(row) == 2:
             keyboard_rows.append(row)
             row = []
@@ -99,7 +98,7 @@ async def agents_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
     await update.message.reply_text(
         "\n".join(lines),
-        parse_mode="Markdown",
+        parse_mode=HTML,
         reply_markup=InlineKeyboardMarkup(keyboard_rows),
     )
 
@@ -110,16 +109,16 @@ async def agent_picked(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
     await query.answer()
 
     slug = query.data.split(":", 1)[1]
-    agent = await sync_to_async(_get_agent_by_slug)(slug)
+    agent = await db_sync_to_async(_get_agent_by_slug)(slug)
     if agent is None:
         await query.edit_message_text("That agent is no longer available.")
         return ConversationHandler.END
 
     context.user_data["pending_agent_slug"] = slug
     await query.edit_message_text(
-        f"{agent.emoji} *{agent.name}*, send me the text you'd like me to run "
+        f"<b>{esc(agent.name)}</b>, send me the text you'd like me to run "
         f"this on. Use /cancel to abort.",
-        parse_mode="Markdown",
+        parse_mode=HTML,
     )
     return ASK_INPUT
 
@@ -131,7 +130,7 @@ async def agent_run(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         await update.message.reply_text("No agent in flight. Try /agents again.")
         return ConversationHandler.END
 
-    agent = await sync_to_async(_get_agent_by_slug)(slug)
+    agent = await db_sync_to_async(_get_agent_by_slug)(slug)
     if agent is None:
         await update.message.reply_text("Agent went away. Try /agents again.")
         return ConversationHandler.END
@@ -142,12 +141,11 @@ async def agent_run(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         return ASK_INPUT
 
     await update.message.chat.send_action("typing")
-    reply = await sync_to_async(_run_agent_sync)(agent, user_text)
+    # The LLM call runs on a worker thread, not the event loop; the pool's
+    # call-log write there is why _run_agent_sync is a db_worker.
+    reply = await asyncio.to_thread(_run_agent_sync, agent, user_text)
 
-    # Telegram caps messages at 4096 chars; chunk if longer.
-    chunks = [reply[i : i + 3800] for i in range(0, len(reply), 3800)] or ["(no response)"]
-    for chunk in chunks:
-        await update.message.reply_text(chunk)
+    await reply_long(update.message, reply or "(no response)")
 
     return ConversationHandler.END
 

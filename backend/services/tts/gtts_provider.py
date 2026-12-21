@@ -6,6 +6,7 @@ from django.conf import settings
 from gtts import gTTS
 
 from .base import BaseTTSProvider, TTSResult
+from .files import write_atomically
 
 logger = logging.getLogger(__name__)
 
@@ -13,7 +14,7 @@ logger = logging.getLogger(__name__)
 class GTTSProvider(BaseTTSProvider):
     """Text-to-speech using Google Translate TTS (gTTS). Free, no API key needed."""
 
-    def synthesize(self, text: str, language: str = "fr") -> TTSResult:
+    def synthesize(self, text: str, language: str) -> TTSResult:
         # Build a deterministic filename from text + language
         text_hash = hashlib.md5(f"{language}:{text}".encode()).hexdigest()
         filename = f"{text_hash}.mp3"
@@ -30,8 +31,10 @@ class GTTSProvider(BaseTTSProvider):
 
         # Generate audio
         tts = gTTS(text=text, lang=language, slow=False)
-        tts.save(str(full_path))
+        write_atomically(full_path, tts.save)
 
-        logger.info("TTS generated: text='%s', file='%s'", text[:50], relative_path)
+        logger.info(
+            "TTS generated: length=%d, language=%s, file='%s'", len(text), language, relative_path
+        )
 
         return TTSResult(audio_path=relative_path, provider="gtts")

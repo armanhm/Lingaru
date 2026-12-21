@@ -1,0 +1,285 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import i18n from "../../i18n";
+import en from "../../locales/en.json";
+
+const showToast = vi.hoisted(() => vi.fn());
+vi.mock("../../api/grammar", () => ({
+  submitGrammarAnswer: vi.fn(),
+  completeGrammarSession: vi.fn(),
+  startGrammarSession: vi.fn(),
+}));
+vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));
+vi.mock("../../hooks/useResumeSession", () => ({ markActivity: vi.fn(), clearActivity: vi.fn() }));
+
+import { submitGrammarAnswer, completeGrammarSession, startGrammarSession } from "../../api/grammar";
+import { markActivity, clearActivity } from "../../hooks/useResumeSession";
+import { shellRoute } from "../../test/routeTable";
+import GrammarDrill from "../GrammarDrill";
+
+const TOPIC = { id: 3, slug: "passe-compose", title: "Le passé composé", cefr_level: "A2" };
+const I1 = {
+  id: "i1",
+  type: "mcq",
+  prompt: "Hier, j'___ mangé une crêpe.",
+  options: ["ai", "suis", "es", "a"],
+  correct_answer: "ai",
+  explanation: "Manger se conjugue avec avoir.",
+};
+const I2 = {
+  id: "i2",
+  type: "fill_blank",
+  prompt: "Je ___ mange ___ de viande.",
+  correct_answer: "ne, pas",
+  explanation: "La négation entoure le verbe.",
+};
+const SESSION = { session_id: 9, topic: TOPIC, items: [I1, I2] };
+const NEXT = {
+  session_id: 10,
+  topic: TOPIC,
+  items: [{ ...I1, id: "j1", prompt: "Tu ___ parlé à Lucie ?", options: ["as", "es", "a"], correct_answer: "as" }],
+};
+const SUMMARY = {
+  score: 2,
+  total: 2,
+  accuracy: 100,
+  mastery_after: 72,
+  mastery_delta: 6,
+  new_status: "learning",
+  xp_earned: 15,
+};
+
+// Where the page is, and a way back through the history: Again replaces the
+// address, so back skips the finished session.
+function Where() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <p>at {location.pathname}</p>
+      <button type="button" onClick={() => navigate(-1)}>history back</button>
+    </>
+  );
+}
+
+function open(id = 9) {
+  return render(
+    <MemoryRouter initialEntries={["/grammar/topics/passe-compose", `/grammar/drill/${id}`]} initialIndex={1}>
+      <Routes>
+        <Route path="*" element={<Where />} />
+        <Route
+          path="/grammar/drill/:sessionId"
+          element={
+            <>
+              <GrammarDrill />
+              <Where />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const region = () => screen.getByRole("region");
+
+// Answers i1 right by key, i2 right in its field, and goes on to the end.
+async function playThrough(user) {
+  await screen.findByRole("group", { name: en.grammar.drill.choices });
+  await user.keyboard("1");
+  await user.click(await screen.findByRole("button", { name: en.grammar.drill.next }));
+  await user.type(await screen.findByRole("textbox"), "ne pas{Enter}");
+  await user.click(await screen.findByRole("button", { name: en.grammar.drill.seeResults }));
+  return screen.findByRole("heading", { name: en.exercise.end.title });
+}
+
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+  vi.clearAllMocks();
+  sessionStorage.clear();
+  sessionStorage.setItem("grammar_session_9", JSON.stringify(SESSION));
+  submitGrammarAnswer.mockResolvedValue({ data: {} });
+  completeGrammarSession.mockResolvedValue({ data: { ...SUMMARY } });
+  startGrammarSession.mockResolvedValue({ data: structuredClone(NEXT) });
+});
+afterEach(async () => {
+  sessionStorage.clear();
+  await i18n.changeLanguage("en");
+});
+
+describe("GrammarDrill", () => {
+  it("is an exercise on the sky in focus", () => {
+    expect(shellRoute("grammar/drill/:sessionId")).toEqual({
+      element: "<Surface sky focus><GrammarDrill /></Surface>",
+      inGroup: false,
+    });
+  });
+
+  it("asks each item with the bar's count; key 1 answers the choice", async () => {
+    const user = userEvent.setup();
+    open();
+    expect(screen.getByRole("heading", { level: 1, name: TOPIC.title })).toBeInTheDocument();
+    expect(screen.getByText("0 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: I1.prompt })).toBeInTheDocument();
+    expect(within(region()).getByText("A2")).toBeInTheDocument();
+    const group = screen.getByRole("group", { name: en.grammar.drill.choices });
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(I1.options);
+    expect(markActivity).toHaveBeenCalledWith(expect.any(String), "/grammar/topics/passe-compose");
+    await user.keyboard("1");
+    expect(submitGrammarAnswer).toHaveBeenCalledWith("9", "i1", "ai", true);
+    expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
+    expect(screen.getByText(I1.explanation)).toBeInTheDocument();
+    expect(screen.getByText("1 of 2")).toBeInTheDocument();
+    await waitFor(() => expect(region()).toHaveFocus());
+  });
+
+  it("a wrong choice is struck through beside the right one", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole("group", { name: en.grammar.drill.choices });
+    await user.keyboard("2");
+    expect(submitGrammarAnswer).toHaveBeenCalledWith("9", "i1", "suis", false);
+    expect(await screen.findByText(en.exercise.feedback.wrong)).toBeInTheDocument();
+    expect(within(region()).getByText("suis").closest("del")).not.toBeNull();
+    expect(within(region()).getByText("ai").closest("ins")).not.toBeNull();
+  });
+
+  it("takes one answer however fast the keys come", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole("group", { name: en.grammar.drill.choices });
+    await user.keyboard("12");
+    await screen.findByText(en.exercise.feedback.right);
+    expect(submitGrammarAnswer).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts other case and spacing, and a comma answer in either order", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole("group", { name: en.grammar.drill.choices });
+    await user.keyboard("1");
+    await user.click(await screen.findByRole("button", { name: en.grammar.drill.next }));
+    const field = await screen.findByRole("textbox", { name: en.grammar.drill.label.fill_blank });
+    expect(field).toHaveFocus();
+    await user.type(field, "  PAS   ne {Enter}");
+    expect(submitGrammarAnswer).toHaveBeenLastCalledWith("9", "i2", "  PAS   ne ", true);
+    expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
+  });
+
+  it("Enter continues once after the feedback; Enter in the field checks", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole("group", { name: en.grammar.drill.choices });
+    await user.keyboard("1");
+    await screen.findByText(en.exercise.feedback.right);
+    await waitFor(() => expect(region()).toHaveFocus());
+    await user.keyboard("{Enter}");
+    const field = await screen.findByRole("textbox");
+    expect(screen.getByRole("region", { name: I2.prompt })).toBeInTheDocument();
+    // A second Enter in the empty field neither checks nor skips.
+    await user.keyboard("{Enter}");
+    expect(submitGrammarAnswer).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("textbox")).toBe(field);
+    await user.type(field, "ne pas{Enter}");
+    expect(submitGrammarAnswer).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: I2.prompt })).toBeInTheDocument();
+    expect(completeGrammarSession).not.toHaveBeenCalled();
+  });
+
+  it("ends with the score, the mastery and the XP", async () => {
+    const user = userEvent.setup();
+    open();
+    await playThrough(user);
+    await waitFor(() => expect(region()).toHaveFocus());
+    expect(completeGrammarSession).toHaveBeenCalledWith("9");
+    expect(screen.getByText("2 of 2 right")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: en.grammar.drill.mastery })).toHaveAttribute("aria-valuenow", "72");
+    expect(screen.getByText(en.grammar.drill.climbed.replace("{{delta}}", "6"))).toBeInTheDocument();
+    expect(showToast).toHaveBeenCalledWith(expect.stringContaining("15"), "success");
+    expect(clearActivity).toHaveBeenCalled();
+    expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
+  it("says mastered, or to repeat, by the result", async () => {
+    const user = userEvent.setup();
+    completeGrammarSession.mockResolvedValue({ data: { ...SUMMARY, new_status: "mastered", mastery_after: 91 } });
+    const { unmount } = open();
+    await playThrough(user);
+    expect(screen.getByText(en.grammar.drill.mastered)).toBeInTheDocument();
+    unmount();
+    completeGrammarSession.mockResolvedValue({ data: { ...SUMMARY, score: 0, mastery_delta: 0 } });
+    open();
+    await playThrough(user);
+    expect(screen.getByText(en.grammar.drill.repeat)).toBeInTheDocument();
+  });
+
+  it("Again starts a new drill of the same topic", async () => {
+    const user = userEvent.setup();
+    open();
+    await playThrough(user);
+    await user.click(screen.getByRole("button", { name: en.exercise.end.again }));
+    expect(await screen.findByRole("region", { name: NEXT.items[0].prompt })).toBeInTheDocument();
+    expect(startGrammarSession).toHaveBeenCalledWith({ topicId: 3, mode: "drill" });
+    expect(JSON.parse(sessionStorage.getItem("grammar_session_10"))).toEqual(NEXT);
+    expect(screen.getByText("at /grammar/drill/10")).toBeInTheDocument();
+    expect(screen.getByText("0 of 1")).toBeInTheDocument();
+    await waitFor(() => expect(region()).toHaveFocus());
+    await user.click(screen.getByRole("button", { name: "history back" }));
+    expect(await screen.findByText("at /grammar/topics/passe-compose")).toBeInTheDocument();
+  });
+
+  it("an Again that cannot start says so, and Retry tries again", async () => {
+    const user = userEvent.setup();
+    startGrammarSession.mockRejectedValueOnce(new Error("offline"));
+    open();
+    await playThrough(user);
+    await user.click(screen.getByRole("button", { name: en.exercise.end.again }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.grammar.drill.againError);
+    await user.click(screen.getByRole("button", { name: en.common.retry }));
+    expect(await screen.findByRole("region", { name: NEXT.items[0].prompt })).toBeInTheDocument();
+    expect(startGrammarSession).toHaveBeenCalledTimes(2);
+  });
+
+  it("Leave and the way back go to the topic page", async () => {
+    const user = userEvent.setup();
+    open();
+    expect(screen.getByRole("link", { name: en.exercise.leave })).toHaveAttribute("href", "/grammar/topics/passe-compose");
+    await playThrough(user);
+    expect(screen.getByRole("link", { name: en.grammar.drill.backToTopic })).toHaveAttribute(
+      "href",
+      "/grammar/topics/passe-compose",
+    );
+  });
+
+  it("with no stored session, says so and leads back to Grammar", async () => {
+    sessionStorage.clear();
+    open();
+    expect(await screen.findByText(en.grammar.drill.expired)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: en.grammar.drill.backToGrammar })).toHaveAttribute("href", "/grammar");
+    expect(screen.getByRole("link", { name: en.exercise.leave })).toHaveAttribute("href", "/grammar");
+    expect(submitGrammarAnswer).not.toHaveBeenCalled();
+    expect(completeGrammarSession).not.toHaveBeenCalled();
+    expect(startGrammarSession).not.toHaveBeenCalled();
+  });
+
+  it("saving the end fails: an error with Retry that saves again", async () => {
+    const user = userEvent.setup();
+    completeGrammarSession.mockRejectedValueOnce(new Error("offline"));
+    open();
+    await screen.findByRole("group", { name: en.grammar.drill.choices });
+    await user.keyboard("1");
+    await user.click(await screen.findByRole("button", { name: en.grammar.drill.next }));
+    await user.type(await screen.findByRole("textbox"), "ne pas{Enter}");
+    await user.click(await screen.findByRole("button", { name: en.grammar.drill.seeResults }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.grammar.drill.completeError);
+    await waitFor(() => expect(region()).toHaveFocus());
+    expect(clearActivity).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: en.common.retry }));
+    expect(await screen.findByRole("heading", { name: en.exercise.end.title })).toBeInTheDocument();
+    expect(completeGrammarSession).toHaveBeenCalledTimes(2);
+    expect(submitGrammarAnswer).toHaveBeenCalledTimes(2);
+  });
+});

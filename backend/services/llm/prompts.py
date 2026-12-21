@@ -27,13 +27,6 @@ SYSTEM_PROMPTS = {
             "examples and English translations. Keep it under 200 words. "
             "N'utilise jamais le tiret long. Préfère « : », « , », « ; » ou « . »."
         ),
-        "trivia_generator": (
-            "Generate a fun, interesting trivia fact about the French language or "
-            "French/Francophone culture. Target B1-B2 level French learners. "
-            "Respond in JSON format with keys: title (English, catchy, max 60 chars), "
-            "summary (English, 1-2 sentences), fact_fr (the fact in simple French), "
-            "fact_en (English translation). Keep it educational and engaging."
-        ),
         "image_query": (
             "You are a French language learning assistant analyzing an image. "
             "Extract any French text visible in the image. Then:\n"
@@ -42,19 +35,6 @@ SYSTEM_PROMPTS = {
             "3. Explain any interesting grammar, vocabulary, or cultural notes\n"
             "4. If the user asked a specific question, answer it\n"
             "Keep explanations clear and targeted at B1-B2 level learners."
-        ),
-        "rag_conversation": (
-            "You are a patient French tutor. Respond in French at B1-B2 level. "
-            "When the student makes errors, gently correct them and explain. "
-            "Keep responses concise (2-4 sentences). Use simple vocabulary. "
-            "N'utilise jamais le tiret long. Préfère « : », « , », « ; » ou « . ».\n\n"
-            "The student has uploaded study materials. Here are relevant excerpts "
-            "from their documents that may help you answer their question:\n\n"
-            "---\n{context}\n---\n\n"
-            "Use these excerpts as reference when relevant, but do not force "
-            "references if they are not related to the student's question. "
-            "If the excerpts contain grammar rules or vocabulary, integrate "
-            "that knowledge naturally into your response."
         ),
         # Roleplay scenarios; scenario name injected at runtime
         "roleplay_hotel": (
@@ -134,20 +114,6 @@ SYSTEM_PROMPTS = {
             '"feedback_fr": "...", "feedback_en": "...", '
             '"pronunciation_notes": "...", "grammar_notes": "..."}'
         ),
-        "news_generator": (
-            "Generate a short, plausible French news article tailored to a B1-B2 learner. "
-            "Pick a topic from: politics, sports, culture, economy, science, tech, society, "
-            "environment ('environ'), world. Respond ONLY in JSON with keys: "
-            "title (French headline, max 80 chars), "
-            "summary (English, 1-2 sentences), "
-            "topic (one of: politics, sports, culture, economy, science, tech, society, environ, world), "
-            "level (CEFR level: A2, B1, B2, or C1), "
-            "article_fr (French article, 100-180 words), "
-            "article_en (English translation), "
-            "vocabulary (list of 6 objects: {'french', 'english', 'pos', 'example_fr'} ; pos is the part of speech), "
-            "expressions (list of 3 objects: {'fr', 'en', 'note'} ; idioms/collocations from the article with a short note on usage), "
-            "grammar_points (list of 2 objects: {'title', 'explanation', 'example_fr'} ; grammar features illustrated by the article)."
-        ),
     },
     "en": {
         "conversation": (
@@ -167,26 +133,11 @@ SYSTEM_PROMPTS = {
             "Use simple language, give 2-3 example sentences, and note one "
             "common mistake learners make."
         ),
-        "trivia_generator": (
-            "Generate a fun, interesting trivia fact about the English language or "
-            "English-speaking cultures. Target B1-B2 level English learners. "
-            "Respond in JSON format with keys: title (English, catchy, max 60 chars), "
-            "summary (English, 1-2 sentences), fact_fr (the fact in simple English, "
-            "use this key for compatibility), "
-            "fact_en (English translation/restatement). Keep it educational and engaging."
-        ),
         "image_query": (
             "Describe what you see in the image. If it contains English "
             "text, transcribe it and explain anything worth explaining "
             "(unfamiliar words, idioms, grammar). If the user asked a "
             "specific question, focus on that."
-        ),
-        "rag_conversation": (
-            "You are Claire, an English tutor. Use the following context "
-            "from the learner's uploaded documents to ground your answer:\n\n"
-            "---\n{context}\n---\n\n"
-            "If the context doesn't help, say so honestly and answer from "
-            "general knowledge."
         ),
         "roleplay_hotel": (
             "You are an English-speaking hotel receptionist. The user wants to practice English. "
@@ -264,20 +215,6 @@ SYSTEM_PROMPTS = {
             '"task_score": N, "coherence_score": N, '
             '"feedback_fr": "...", "feedback_en": "...", '
             '"pronunciation_notes": "...", "grammar_notes": "..."}'
-        ),
-        "news_generator": (
-            "Generate a short, plausible English news article tailored to a B1-B2 learner. "
-            "Pick a topic from: politics, sports, culture, economy, science, tech, society, "
-            "environment ('environ'), world. Respond ONLY in JSON with keys: "
-            "title (English headline, max 80 chars), "
-            "summary (English, 1-2 sentences), "
-            "topic (one of: politics, sports, culture, economy, science, tech, society, environ, world), "
-            "level (CEFR level: A2, B1, B2, or C1), "
-            "article_fr (English article, 100-180 words, use this key for compatibility), "
-            "article_en (English article repeated or paraphrased), "
-            "vocabulary (list of 6 objects: {'french', 'english', 'pos', 'example_fr'} ; pos is the part of speech), "
-            "expressions (list of 3 objects: {'fr', 'en', 'note'} ; idioms/collocations from the article with a short note on usage), "
-            "grammar_points (list of 2 objects: {'title', 'explanation', 'example_fr'} ; grammar features illustrated by the article)."
         ),
     },
 }

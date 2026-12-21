@@ -1,0 +1,672 @@
+{
+  "name": "Lingaru Paper",
+  "version": 1,
+  "color": {
+    "themes": [
+      {
+        "id": "light",
+        "name": "Light"
+      },
+      {
+        "id": "dark",
+        "name": "Dark"
+      }
+    ],
+    "tokens": [
+      {
+        "name": "canvas",
+        "value": {
+          "light": "#F6F3EC",
+          "dark": "#14161B"
+        },
+        "usage": "Page background."
+      },
+      {
+        "name": "card",
+        "value": {
+          "light": "#FFFDF8",
+          "dark": "#1B1E25"
+        },
+        "usage": "Cards, panels and inputs."
+      },
+      {
+        "name": "line",
+        "value": {
+          "light": "#D5DBE3",
+          "dark": "#2C3140"
+        },
+        "usage": "Default borders and dividers."
+      },
+      {
+        "name": "line-soft",
+        "value": {
+          "light": "#E3E8EE",
+          "dark": "#232734"
+        },
+        "usage": "Subtle dividers inside cards."
+      },
+      {
+        "name": "line-strong",
+        "value": {
+          "light": "#667282",
+          "dark": "#7E889D"
+        },
+        "usage": "Input borders and strong outlines."
+      },
+      {
+        "name": "fg",
+        "value": {
+          "light": "#14181F",
+          "dark": "#F1F4FA"
+        },
+        "usage": "Primary text."
+      },
+      {
+        "name": "fg-2",
+        "value": {
+          "light": "#2A3340",
+          "dark": "#C5CCDB"
+        },
+        "usage": "Secondary text."
+      },
+      {
+        "name": "fg-3",
+        "value": {
+          "light": "#4A5563",
+          "dark": "#9BA4B8"
+        },
+        "usage": "Tertiary text, hints and captions."
+      },
+      {
+        "name": "accent",
+        "value": {
+          "light": "#1F3AA8",
+          "dark": "#A3B6FF"
+        },
+        "usage": "Links, primary actions and focus rings."
+      },
+      {
+        "name": "accent-strong",
+        "value": {
+          "light": "#172B86",
+          "dark": "#C2CEFF"
+        },
+        "usage": "Hover and pressed state of accent; on a Cahier sheet, titles and values written in ink (and the label's values, the cover's wordmark)."
+      },
+      {
+        "name": "link-sky",
+        "value": {
+          "light": "#172B86",
+          "dark": "#DCE3FF"
+        },
+        "usage": "Links and text actions placed straight on the sky (not on glass or a sheet), such as Today's review line and report link: 4.5:1 or more over every phase and weather."
+      },
+      {
+        "name": "on-accent",
+        "value": {
+          "light": "#FFFFFF",
+          "dark": "#14161B"
+        },
+        "usage": "Text and icons on accent fills."
+      },
+      {
+        "name": "ok",
+        "value": {
+          "light": "#1E5A3C",
+          "dark": "#86D1A4"
+        },
+        "usage": "Success text and icons."
+      },
+      {
+        "name": "ok-bg",
+        "value": {
+          "light": "#EEF3EC",
+          "dark": "#17241E"
+        },
+        "usage": "Success panel background."
+      },
+      {
+        "name": "ok-line",
+        "value": {
+          "light": "#CFDDCB",
+          "dark": "#2A4236"
+        },
+        "usage": "Success panel border."
+      },
+      {
+        "name": "err",
+        "value": {
+          "light": "#9B2C26",
+          "dark": "#F08C78"
+        },
+        "usage": "Error text and icons."
+      },
+      {
+        "name": "err-bg",
+        "value": {
+          "light": "#F7ECE8",
+          "dark": "#2A1B1D"
+        },
+        "usage": "Error panel background."
+      },
+      {
+        "name": "warn",
+        "value": {
+          "light": "#76520D",
+          "dark": "#E8C976"
+        },
+        "usage": "Warning text and icons."
+      },
+      {
+        "name": "warn-bg",
+        "value": {
+          "light": "#F6EFDD",
+          "dark": "#242219"
+        },
+        "usage": "Warning panel background."
+      },
+      {
+        "name": "sheet",
+        "value": {
+          "light": "#FFFEFA",
+          "dark": "#1B1E25"
+        },
+        "usage": "The notebook sheet (Cahier): the page of paper that lies centred on the canvas."
+      },
+      {
+        "name": "pen",
+        "value": {
+          "light": "#B02A25",
+          "dark": "#FF8A80"
+        },
+        "usage": "Red pen: only the notes beside headings and lines, marks and to-review underlines."
+      },
+      {
+        "name": "margin",
+        "value": {
+          "light": "#E3B0AC",
+          "dark": "#5A3A3C"
+        },
+        "usage": "The sheet's pale margin line near its left edge: a soft red, decoration only; never text."
+      },
+      {
+        "name": "pencil",
+        "value": {
+          "light": "#A39E94",
+          "dark": "#6B7180"
+        },
+        "usage": "Pencil marks and quiet strokes on the sheet; never text."
+      },
+      {
+        "name": "menu-label",
+        "value": {
+          "light": "#22324A",
+          "dark": "#AEB8CF"
+        },
+        "usage": "A place's icon and label in the glass menu (liquid glass by day, smoked dock by night)."
+      },
+      {
+        "name": "menu-label-on",
+        "value": {
+          "light": "#14181F",
+          "dark": "#FFFFFF"
+        },
+        "usage": "The chosen or hovered place in the glass menu."
+      },
+      {
+        "name": "surface-50",
+        "value": "#F6F3EC",
+        "usage": "surface ramp."
+      },
+      {
+        "name": "surface-100",
+        "value": "#ECE6DA",
+        "usage": "surface ramp."
+      },
+      {
+        "name": "surface-200",
+        "value": "#E4DDCF",
+        "usage": "surface ramp."
+      },
+      {
+        "name": "surface-300",
+        "value": "#BAB4A8",
+        "usage": "surface ramp."
+      },
+      {
+        "name": "surface-400",
+        "value": "#A19B91",
+        "usage": "surface ramp."
+      },
+      {
+        "name": "surface-500",
+        "value": "#66615A",
+        "usage": "surface ramp."
+      },
+      {
+        "name": "surface-600",
+        "value": "#4A463F",
+        "usage": "surface ramp."
+      },
+      {
+        "name": "surface-700",
+        "value": "#2A2E38",
+        "usage": "surface ramp."
+      },
+      {
+        "name": "surface-800",
+        "value": "#22252D",
+        "usage": "surface ramp."
+      },
+      {
+        "name": "surface-900",
+        "value": "#1B1E25",
+        "usage": "surface ramp."
+      },
+      {
+        "name": "surface-950",
+        "value": "#14161B",
+        "usage": "surface ramp."
+      },
+      {
+        "name": "accent-50",
+        "value": "#EEF1FB",
+        "usage": "accent ramp."
+      },
+      {
+        "name": "accent-100",
+        "value": "#D1DAFD",
+        "usage": "accent ramp."
+      },
+      {
+        "name": "accent-200",
+        "value": "#B3C2FF",
+        "usage": "accent ramp."
+      },
+      {
+        "name": "accent-300",
+        "value": "#8FA6FF",
+        "usage": "accent ramp."
+      },
+      {
+        "name": "accent-400",
+        "value": "#7992F1",
+        "usage": "accent ramp."
+      },
+      {
+        "name": "accent-500",
+        "value": "#4762D0",
+        "usage": "accent ramp."
+      },
+      {
+        "name": "accent-600",
+        "value": "#2340B8",
+        "usage": "accent ramp."
+      },
+      {
+        "name": "accent-700",
+        "value": "#1B3290",
+        "usage": "accent ramp."
+      },
+      {
+        "name": "accent-800",
+        "value": "#162975",
+        "usage": "accent ramp."
+      },
+      {
+        "name": "accent-900",
+        "value": "#111F5B",
+        "usage": "accent ramp."
+      },
+      {
+        "name": "accent-950",
+        "value": "#0C1640",
+        "usage": "accent ramp."
+      },
+      {
+        "name": "ok-50",
+        "value": "#EEF3EC",
+        "usage": "ok ramp."
+      },
+      {
+        "name": "ok-100",
+        "value": "#DFE8DC",
+        "usage": "ok ramp."
+      },
+      {
+        "name": "ok-200",
+        "value": "#CFDDCB",
+        "usage": "ok ramp."
+      },
+      {
+        "name": "ok-300",
+        "value": "#7CC49A",
+        "usage": "ok ramp."
+      },
+      {
+        "name": "ok-400",
+        "value": "#68AA82",
+        "usage": "ok ramp."
+      },
+      {
+        "name": "ok-500",
+        "value": "#558F6A",
+        "usage": "ok ramp."
+      },
+      {
+        "name": "ok-600",
+        "value": "#417552",
+        "usage": "ok ramp."
+      },
+      {
+        "name": "ok-700",
+        "value": "#2D5A3A",
+        "usage": "ok ramp."
+      },
+      {
+        "name": "ok-800",
+        "value": "#24492F",
+        "usage": "ok ramp."
+      },
+      {
+        "name": "ok-900",
+        "value": "#1B3725",
+        "usage": "ok ramp."
+      },
+      {
+        "name": "ok-950",
+        "value": "#12261A",
+        "usage": "ok ramp."
+      },
+      {
+        "name": "err-50",
+        "value": "#F7ECE8",
+        "usage": "err ramp."
+      },
+      {
+        "name": "err-100",
+        "value": "#F1CCC1",
+        "usage": "err ramp."
+      },
+      {
+        "name": "err-200",
+        "value": "#EBAC9B",
+        "usage": "err ramp."
+      },
+      {
+        "name": "err-300",
+        "value": "#E58C74",
+        "usage": "err ramp."
+      },
+      {
+        "name": "err-400",
+        "value": "#DA826B",
+        "usage": "err ramp."
+      },
+      {
+        "name": "err-500",
+        "value": "#B86451",
+        "usage": "err ramp."
+      },
+      {
+        "name": "err-600",
+        "value": "#A14F40",
+        "usage": "err ramp."
+      },
+      {
+        "name": "err-700",
+        "value": "#8A3B2E",
+        "usage": "err ramp."
+      },
+      {
+        "name": "err-800",
+        "value": "#6B2E23",
+        "usage": "err ramp."
+      },
+      {
+        "name": "err-900",
+        "value": "#4D2019",
+        "usage": "err ramp."
+      },
+      {
+        "name": "err-950",
+        "value": "#2E130E",
+        "usage": "err ramp."
+      },
+      {
+        "name": "warn-50",
+        "value": "#F6EFDD",
+        "usage": "warn ramp."
+      },
+      {
+        "name": "warn-100",
+        "value": "#EFDFB7",
+        "usage": "warn ramp."
+      },
+      {
+        "name": "warn-200",
+        "value": "#E9D091",
+        "usage": "warn ramp."
+      },
+      {
+        "name": "warn-300",
+        "value": "#E2C06B",
+        "usage": "warn ramp."
+      },
+      {
+        "name": "warn-400",
+        "value": "#C8A755",
+        "usage": "warn ramp."
+      },
+      {
+        "name": "warn-500",
+        "value": "#AE8D3F",
+        "usage": "warn ramp."
+      },
+      {
+        "name": "warn-600",
+        "value": "#8A6A1F",
+        "usage": "warn ramp."
+      },
+      {
+        "name": "warn-700",
+        "value": "#7A5A12",
+        "usage": "warn ramp."
+      },
+      {
+        "name": "warn-800",
+        "value": "#60460E",
+        "usage": "warn ramp."
+      },
+      {
+        "name": "warn-900",
+        "value": "#45330A",
+        "usage": "warn ramp."
+      },
+      {
+        "name": "warn-950",
+        "value": "#2B1F06",
+        "usage": "warn ramp."
+      }
+    ]
+  },
+  "type": {
+    "fonts": [],
+    "families": {
+      "serif": "\"Onest\", ui-sans-serif, system-ui, sans-serif",
+      "sans": "\"Onest\", ui-sans-serif, system-ui, sans-serif",
+      "mono": "\"JetBrains Mono\", ui-monospace, monospace"
+    },
+    "groups": [
+      {
+        "name": "Headings",
+        "family": "serif",
+        "styles": [
+          {
+            "name": "display",
+            "fontSize": "40px",
+            "lineHeight": 1.05,
+            "fontWeight": 600,
+            "letterSpacing": "-0.02em"
+          },
+          {
+            "name": "h1",
+            "fontSize": "34px",
+            "lineHeight": 1.1,
+            "fontWeight": 600,
+            "letterSpacing": "-0.02em"
+          },
+          {
+            "name": "h2",
+            "fontSize": "26px",
+            "lineHeight": 1.15,
+            "fontWeight": 600,
+            "letterSpacing": "-0.02em"
+          },
+          {
+            "name": "h3",
+            "fontSize": "22px",
+            "lineHeight": 1.2,
+            "fontWeight": 400
+          }
+        ]
+      },
+      {
+        "name": "Text",
+        "family": "sans",
+        "styles": [
+          {
+            "name": "h4",
+            "fontSize": "17px",
+            "lineHeight": 1.35,
+            "fontWeight": 600
+          },
+          {
+            "name": "body-lg",
+            "fontSize": "17px",
+            "lineHeight": 1.5,
+            "fontWeight": 400
+          },
+          {
+            "name": "body",
+            "fontSize": "16px",
+            "lineHeight": 1.5,
+            "fontWeight": 400
+          },
+          {
+            "name": "small",
+            "fontSize": "14px",
+            "lineHeight": 1.45,
+            "fontWeight": 400
+          },
+          {
+            "name": "caption",
+            "fontSize": "13px",
+            "lineHeight": 1.4,
+            "fontWeight": 400
+          },
+          {
+            "name": "eyebrow",
+            "fontSize": "11.5px",
+            "lineHeight": 1.2,
+            "fontWeight": 600,
+            "letterSpacing": "0.13em"
+          }
+        ]
+      }
+    ]
+  },
+  "spacing": {
+    "tokens": [
+      {
+        "name": "space-1",
+        "value": "4px",
+        "usage": "Tight gaps between icon and label."
+      },
+      {
+        "name": "space-2",
+        "value": "8px",
+        "usage": "Compact gaps in controls."
+      },
+      {
+        "name": "space-3",
+        "value": "12px",
+        "usage": "Small gaps between related items."
+      },
+      {
+        "name": "space-4",
+        "value": "16px",
+        "usage": "Default gap between elements."
+      },
+      {
+        "name": "space-5",
+        "value": "20px",
+        "usage": "Gap inside cards."
+      },
+      {
+        "name": "space-6",
+        "value": "24px",
+        "usage": "Card padding and section gaps."
+      },
+      {
+        "name": "space-7",
+        "value": "32px",
+        "usage": "Gaps between groups."
+      },
+      {
+        "name": "space-8",
+        "value": "48px",
+        "usage": "Large section spacing."
+      },
+      {
+        "name": "space-9",
+        "value": "64px",
+        "usage": "Page-level spacing."
+      }
+    ]
+  },
+  "radius": {
+    "tokens": [
+      {
+        "name": "radius-sm",
+        "value": "8px",
+        "usage": "Small controls, pills."
+      },
+      {
+        "name": "radius-md",
+        "value": "12px",
+        "usage": "Buttons, inputs, feedback panels."
+      },
+      {
+        "name": "radius-lg",
+        "value": "16px",
+        "usage": "Cards."
+      },
+      {
+        "name": "radius-xl",
+        "value": "20px",
+        "usage": "Large cards."
+      },
+      {
+        "name": "radius-2xl",
+        "value": "24px",
+        "usage": "Big surfaces."
+      },
+      {
+        "name": "radius-3xl",
+        "value": "28px",
+        "usage": "Biggest surfaces."
+      },
+      {
+        "name": "radius-panel",
+        "value": "28px",
+        "usage": "Page panels."
+      },
+      {
+        "name": "radius-full",
+        "value": "9999px",
+        "usage": "Round icon buttons."
+      }
+    ]
+  }
+}

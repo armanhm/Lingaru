@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import {
   createMyNote,
   deleteMyNote,
@@ -12,20 +10,64 @@ import {
 } from "../api/myNotes";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
-import { EmptyState } from "../components/ui";
+import { useRetryFocus } from "../hooks/useRetryFocus";
+import { createSaveQueue } from "../lib/saveQueue";
+import { formatRelative } from "../lib/relativeTime";
+import {
+  Button,
+  Dialog,
+  GLASS_FOCUS,
+  Input,
+  ReadingMarkdown,
+  Select,
+  Switch,
+  Textarea,
+  cx,
+} from "../components/ui";
+import { ChevronDownIcon, CloseIcon, PlusIcon, SpinnerIcon } from "../components/icons";
+import { PageState } from "../components/patterns";
+import { LIBRARY_SKY_LINK } from "../components/patterns/library";
+import {
+  SETTINGS_FIELD,
+  SETTINGS_PAGE,
+  Segmented,
+  SettingsGroup,
+  SettingsRow,
+} from "../components/patterns/settings";
 import AIResultModal from "../components/notes/AIResultModal";
+
+/*
+ * The note editor, at /my-notes/new and /my-notes/:id, on the sky in the
+ * Settings pattern: a header (Back, the page title, the save status and
+ * Save), then the groups as glass panels: Details (title, kind, tags,
+ * favourite, sharing), Note (the markdown editor and its preview) and, for a
+ * saved note, Delete. Every edit autosaves after a pause; leaving a field,
+ * Back, an AI action and leaving the page save at once. The dialogs render
+ * after the groups, outside every glass panel.
+ */
+
+// A label above a field inside a block (the title, the tags).
+const BLOCK_LABEL = "mb-1.5 block text-small font-medium text-fg";
+
+const TOOL = cx(
+  "inline-flex size-9 shrink-0 items-center justify-center rounded-md text-small font-semibold text-fg",
+  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
+  GLASS_FOCUS,
+);
+
+const CHIP = "inline-flex max-w-full items-center gap-1 rounded-full border border-line py-0.5 text-small text-fg [overflow-wrap:anywhere]";
 
 const AI_ACTIONS = {
   transform: [
-    { key: "summarize", emoji: "📝" },
-    { key: "enhance_format", emoji: "✨" },
-    { key: "fix_grammar", emoji: "✏️" },
+    { key: "summarize" },
+    { key: "enhance_format" },
+    { key: "fix_grammar" },
   ],
   generate: [
-    { key: "more_examples", emoji: "➕" },
-    { key: "ice_breakers", emoji: "🧊" },
-    { key: "practice_questions", emoji: "🎯" },
-    { key: "suggest_tags", emoji: "🏷️" },
+    { key: "more_examples" },
+    { key: "ice_breakers" },
+    { key: "practice_questions" },
+    { key: "suggest_tags" },
   ],
 };
 
@@ -39,7 +81,7 @@ const ACTION_DESCRIPTION_KEY = {
   suggest_tags: "suggestTagsDescription",
 };
 
-function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onAIError }) {
+function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onAIError, onBeforeAI }) {
   const { t } = useTranslation();
   const [aiOpen, setAiOpen] = useState(false);
   const [aiLoadingAction, setAiLoadingAction] = useState(null);
@@ -75,6 +117,9 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
     if (aiDisabled || aiLoadingAction) return;
     setAiLoadingAction(actionKey);
     try {
+      // The server runs the action on its stored copy, so persist local edits first.
+      // A failed flush already toasted its own error, so just stop here.
+      if (onBeforeAI && !(await onBeforeAI())) return;
       const res = await runMyNoteAIAction(noteId, actionKey);
       onAIResult?.(actionKey, res.data || {});
       setAiOpen(false);
@@ -153,33 +198,26 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
       return { text, selStart: text.length - prefixed.length, selEnd: text.length };
     });
 
-  const Btn = ({ onClick, title, children }) => (
-    <button
-      type="button"
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onClick}
-      title={title}
-      aria-label={title}
-      className="w-8 h-8 flex items-center justify-center rounded-md text-surface-600 dark:text-surface-300 hover:bg-surface-200 dark:hover:bg-surface-700 active:scale-95 transition-all text-sm font-bold"
-    >
-      {children}
-    </button>
-  );
-
   return (
-    <div className="flex flex-wrap items-center gap-1 px-2 py-1.5 bg-surface-50 dark:bg-surface-800 border border-b-0 border-surface-200 dark:border-surface-700 rounded-t-2xl">
-      <Btn onClick={wrap("**", "bold")} title="Bold (⌘B)"><span className="font-extrabold">B</span></Btn>
-      <Btn onClick={wrap("*", "italic")} title="Italic (⌘I)"><em className="font-serif">I</em></Btn>
-      <Btn onClick={wrap("~~", "strike")} title="Strikethrough"><span className="line-through">S</span></Btn>
-      <span className="w-px h-5 bg-surface-300 dark:bg-surface-600 mx-1" />
-      <Btn onClick={heading(1)} title="Heading 1"><span className="text-xs">H1</span></Btn>
-      <Btn onClick={heading(2)} title="Heading 2"><span className="text-xs">H2</span></Btn>
-      <Btn onClick={heading(3)} title="Heading 3"><span className="text-xs">H3</span></Btn>
-      <span className="w-px h-5 bg-surface-300 dark:bg-surface-600 mx-1" />
-      <Btn onClick={list(false)} title="Bullet list">•</Btn>
-      <Btn onClick={list(true)} title="Numbered list"><span className="text-xs">1.</span></Btn>
-      <Btn onClick={quote} title="Quote">❝</Btn>
-      <Btn onClick={link} title="Link"><span className="text-xs">🔗</span></Btn>
+    <div className="mb-2 flex flex-wrap items-center gap-1">
+      <ToolbarButton onClick={wrap("**", "bold")} title={t("myNotes.toolbar.bold")} keys="Meta+B Control+B">
+        <span className="font-extrabold">B</span>
+      </ToolbarButton>
+      <ToolbarButton onClick={wrap("*", "italic")} title={t("myNotes.toolbar.italic")} keys="Meta+I Control+I">
+        <em className="font-serif">I</em>
+      </ToolbarButton>
+      <ToolbarButton onClick={wrap("~~", "strike")} title={t("myNotes.toolbar.strike")}>
+        <span className="line-through">S</span>
+      </ToolbarButton>
+      <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
+      <ToolbarButton onClick={heading(1)} title={t("myNotes.toolbar.h1")}>H1</ToolbarButton>
+      <ToolbarButton onClick={heading(2)} title={t("myNotes.toolbar.h2")}>H2</ToolbarButton>
+      <ToolbarButton onClick={heading(3)} title={t("myNotes.toolbar.h3")}>H3</ToolbarButton>
+      <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
+      <ToolbarButton onClick={list(false)} title={t("myNotes.toolbar.bullets")}>•</ToolbarButton>
+      <ToolbarButton onClick={list(true)} title={t("myNotes.toolbar.numbered")}>1.</ToolbarButton>
+      <ToolbarButton onClick={quote} title={t("myNotes.toolbar.quote")}>{">"}</ToolbarButton>
+      <ToolbarButton onClick={link} title={t("myNotes.toolbar.link")}>URL</ToolbarButton>
 
       <div className="relative ml-auto">
         <button
@@ -192,24 +230,28 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
           aria-label={t("myNotes.ai.aiButton")}
           aria-expanded={aiOpen}
           aria-haspopup="menu"
-          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-sm font-semibold text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/30 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+          className={cx(
+            "inline-flex min-h-9 items-center gap-1 rounded-md px-2.5 text-small font-semibold text-fg",
+            "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
+            "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent",
+            GLASS_FOCUS,
+          )}
         >
-          <span aria-hidden>✨</span>
           {t("myNotes.ai.aiButton")}
-          <svg className="w-3 h-3 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
-          </svg>
+          <ChevronDownIcon mono size={14} />
         </button>
 
         {aiOpen && !aiDisabled && (
+          // On the frosted sheet, as the other menus: the bare sheet fill let
+          // the note's text show through. At most as wide as the panel's inside.
           <div
             ref={aiMenuRef}
             role="menu"
-            className="absolute right-0 top-full mt-1 z-30 w-72 rounded-xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 shadow-xl py-2 animate-fade-in"
+            className="glass-sheet absolute right-0 top-full z-30 mt-1 w-72 max-w-[calc(100vw-4rem)] rounded-xl py-2"
           >
             {(["transform", "generate"]).map((category, ci) => (
-              <div key={category} className={ci > 0 ? "mt-1 pt-1 border-t border-surface-100 dark:border-surface-700" : ""}>
-                <p className="px-3 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wide text-surface-400 dark:text-surface-500">
+              <div key={category} className={ci > 0 ? "mt-1 border-t border-line pt-1" : ""}>
+                <p className="m-0 px-3 pb-0.5 pt-1 text-small font-semibold text-fg-2">
                   {t(`myNotes.ai.category${category[0].toUpperCase()}${category.slice(1)}`)}
                 </p>
                 {AI_ACTIONS[category].map((item) => {
@@ -222,19 +264,23 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => runAction(item.key)}
                       disabled={!!aiLoadingAction}
-                      className="w-full flex items-start gap-2.5 px-3 py-2 text-left hover:bg-surface-100 dark:hover:bg-surface-700/60 disabled:opacity-60 disabled:cursor-wait transition-colors"
+                      className={cx(
+                        "flex w-full items-start gap-2.5 px-3 py-2 text-left",
+                        "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--glass-fill)",
+                        "disabled:cursor-wait disabled:opacity-60",
+                        "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
+                      )}
                     >
-                      <span className="text-base leading-5 mt-0.5" aria-hidden>{item.emoji}</span>
-                      <span className="flex-1 min-w-0">
-                        <span className="block text-sm font-medium text-surface-900 dark:text-surface-100">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-small font-medium text-fg">
                           {t(`myNotes.ai.actions.${item.key}`)}
                         </span>
-                        <span className="block text-xs text-surface-500 dark:text-surface-400">
+                        <span className="block text-small text-fg-2">
                           {t(`myNotes.ai.${ACTION_DESCRIPTION_KEY[item.key]}`)}
                         </span>
                       </span>
                       {isLoading && (
-                        <span className="w-3.5 h-3.5 rounded-full border-2 border-primary-300 border-t-primary-600 animate-spin mt-1" />
+                        <SpinnerIcon mono size={14} className="mt-1 animate-spin text-fg-2 motion-reduce:animate-none" />
                       )}
                     </button>
                   );
@@ -248,24 +294,37 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
   );
 }
 
+// One button of the markdown toolbar: 36 px, named by its title. A mouse
+// press keeps the focus (and the selection) in the note.
+function ToolbarButton({ onClick, title, keys, children }) {
+  return (
+    <button
+      type="button"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      aria-keyshortcuts={keys}
+      className={TOOL}
+    >
+      {children}
+    </button>
+  );
+}
+
 const KINDS = [
-  { value: "grammar",    emoji: "📐" },
-  { value: "dialog",     emoji: "💬" },
-  { value: "vocabulary", emoji: "📝" },
-  { value: "listening",  emoji: "🎧" },
-  { value: "writing",    emoji: "✍️" },
-  { value: "reading",    emoji: "📖" },
-  { value: "freeform",   emoji: "✨" },
+  { value: "grammar" },
+  { value: "dialog" },
+  { value: "vocabulary" },
+  { value: "listening" },
+  { value: "writing" },
+  { value: "reading" },
+  { value: "freeform" },
 ];
 
-function formatRelative(iso) {
-  if (!iso) return "";
-  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (diff < 60) return "just now";
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
-  return new Date(iso).toLocaleDateString();
+// The fields a save sends, as one comparable value.
+function fieldsKey({ title, kind, body, tags, isFavorite, isPublic, language }) {
+  return JSON.stringify([title, kind, body, tags, isFavorite, isPublic, language]);
 }
 
 function normalizeTags(arr) {
@@ -281,11 +340,13 @@ function normalizeTags(arr) {
   return out;
 }
 
-export default function MyNotesEdit() {
+function MyNotesEditor({ onCreated }) {
   const { id: paramId } = useParams();
   const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  useEffect(() => { navigateRef.current = navigate; }, [navigate]);
   const { user } = useAuth();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { showToast } = useToast();
 
   const [noteId, setNoteId] = useState(paramId || null);
@@ -301,10 +362,15 @@ export default function MyNotesEdit() {
 
   const [loading, setLoading] = useState(!!paramId);
   const [loadError, setLoadError] = useState(false);
+  // Bumped by Retry after a failed load, to ask again.
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const titleRef = useRef(null);
+  const loadMessageRef = useRef(null);
   const [saveState, setSaveState] = useState("idle"); // idle | saving | saved | error
   const [mobilePreview, setMobilePreview] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // Resizable split between editor and preview (desktop only).
   // Persists to localStorage so it sticks across reloads.
@@ -358,13 +424,18 @@ export default function MyNotesEdit() {
   const [aiModalState, setAIModalState] = useState(null);
   const [suggestedTags, setSuggestedTags] = useState([]);
 
-  const dirtyRef = useRef(false);
   const saveTimerRef = useRef(null);
-  const inFlightRef = useRef(false);
-  const latestStateRef = useRef(null);
+  const latestDraftRef = useRef({ payload: null, hasContent: false });
+  const createdIdRef = useRef(null);
+  const queueRef = useRef(null);
   const noteIdRef = useRef(noteId);
   const bodyRef = useRef(null);
   const isMountedRef = useRef(true);
+  // The fields as the server last had them (loaded or saved): the autosave
+  // skips a render whose fields equal them, so opening a note sends nothing.
+  const savedKeyRef = useRef(null);
+  // Set once the note is deleted: leaving the page then saves nothing.
+  const deletedRef = useRef(false);
   useEffect(() => { noteIdRef.current = noteId; }, [noteId]);
 
   useEffect(() => {
@@ -372,11 +443,26 @@ export default function MyNotesEdit() {
       setLoading(false);
       return;
     }
+    // The route changed because we just created this note: local state is
+    // already current, refetching would flash the skeleton and drop edits.
+    if (paramId === createdIdRef.current) {
+      createdIdRef.current = null;
+      return;
+    }
     setLoading(true);
     setLoadError(false);
     getMyNote(paramId)
       .then((res) => {
         const n = res.data;
+        savedKeyRef.current = fieldsKey({
+          title: n.title || "",
+          kind: n.kind || "freeform",
+          body: n.body_markdown || "",
+          tags: n.tags || [],
+          isFavorite: !!n.is_favorite,
+          isPublic: !!n.is_public,
+          language: n.language || language,
+        });
         setNoteId(n.id);
         setTitle(n.title || "");
         setKind(n.kind || "freeform");
@@ -389,7 +475,23 @@ export default function MyNotesEdit() {
       })
       .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, [paramId]);
+    // `language` is only the fallback for a note without one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paramId, loadAttempt]);
+
+  const markRetry = useRetryFocus({
+    failed: loadError,
+    ready: !loading && !loadError,
+    titleRef,
+    messageRef: loadMessageRef,
+  });
+
+  const retryLoad = () => {
+    markRetry();
+    setLoadAttempt((a) => a + 1);
+  };
+
+  const currentKey = fieldsKey({ title, kind, body, tags, isFavorite, isPublic, language });
 
   const hasContent = useMemo(
     () => Boolean(title.trim() || body.trim() || tags.length > 0),
@@ -409,58 +511,81 @@ export default function MyNotesEdit() {
     is_public: isPublic,
   }), [title, kind, body, tags, language, isFavorite, isPublic, t]);
 
-  const performSave = useCallback(async () => {
-    if (inFlightRef.current) {
-      latestStateRef.current = buildPayload();
-      return;
-    }
-    const currentId = noteIdRef.current;
-    if (!currentId && !hasContent) return;
+  // Keep the freshest draft in a ref so the save queue never sends a stale
+  // closure's payload.
+  useEffect(() => {
+    latestDraftRef.current = { payload: buildPayload(), hasContent, key: currentKey };
+  }, [buildPayload, hasContent, currentKey]);
 
-    inFlightRef.current = true;
-    setSaveState("saving");
-    const payload = buildPayload();
-    try {
-      let res;
-      if (currentId) {
-        res = await updateMyNote(currentId, payload);
-      } else {
-        res = await createMyNote(payload);
-        if (res.data?.id) {
-          setNoteId(res.data.id);
-          noteIdRef.current = res.data.id;
-          window.history.replaceState(null, "", `/my-notes/${res.data.id}`);
+  if (!queueRef.current) {
+    queueRef.current = createSaveQueue({
+      getPayload: () => {
+        const { payload, hasContent: draftHasContent } = latestDraftRef.current;
+        return noteIdRef.current || draftHasContent ? payload : null;
+      },
+      save: async (payload) => {
+        // The draft this payload was built from (getPayload ran just before).
+        const { key } = latestDraftRef.current;
+        const currentId = noteIdRef.current;
+        let res;
+        if (currentId) {
+          res = await updateMyNote(currentId, payload);
+        } else {
+          res = await createMyNote(payload);
+          if (res.data?.id) {
+            noteIdRef.current = res.data.id;
+            createdIdRef.current = String(res.data.id);
+            // Only a mounted editor moves to the new address. One that has
+            // closed must not mark the id, or opening that note later would
+            // keep whichever editor is open then, with its state.
+            if (isMountedRef.current) {
+              onCreated?.(res.data.id);
+              setNoteId(res.data.id);
+              navigateRef.current(`/my-notes/${res.data.id}`, { replace: true });
+            }
+          }
         }
-      }
-      if (res.data?.updated_at && isMountedRef.current) setUpdatedAt(res.data.updated_at);
-      if (isMountedRef.current) setSaveState("saved");
-      dirtyRef.current = false;
-    } catch (err) {
-      if (isMountedRef.current) setSaveState("error");
+        savedKeyRef.current = key;
+        if (res.data?.updated_at && isMountedRef.current) setUpdatedAt(res.data.updated_at);
+      },
+      onStatus: (status) => {
+        if (isMountedRef.current) setSaveState(status);
+      },
+    });
+  }
+
+  const performSave = useCallback(async () => {
+    const result = await queueRef.current.flush();
+    if (!result.ok) {
+      const err = result.error;
       // DRF returns either a single `detail` string or per-field error
       // arrays (e.g. {title: ["This field is required."]}). Indexing a
-      // string with [0] returns its first character — guard with
-      // Array.isArray so we surface the full error message.
+      // string with [0] returns its first character, so guard with
+      // Array.isArray to surface the full error message.
       const firstOf = (e) => (Array.isArray(e) ? e[0] : e);
       const detail =
-        err.response?.data?.detail ||
-        firstOf(err.response?.data?.title) ||
-        firstOf(err.response?.data?.tags) ||
-        firstOf(err.response?.data?.body_markdown) ||
-        err.message ||
+        err?.response?.data?.detail ||
+        firstOf(err?.response?.data?.title) ||
+        firstOf(err?.response?.data?.tags) ||
+        firstOf(err?.response?.data?.body_markdown) ||
+        err?.message ||
         "Save failed.";
       if (isMountedRef.current) showToast(detail, "error");
-    } finally {
-      inFlightRef.current = false;
-      if (latestStateRef.current) {
-        latestStateRef.current = null;
-        performSave();
-      }
     }
-  }, [buildPayload, hasContent]);
+    return result;
+  }, [showToast]);
+
+  const flushPendingSave = useCallback(async () => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const result = await performSave();
+    return result.ok;
+  }, [performSave]);
 
   const scheduleAutosave = useCallback(() => {
-    dirtyRef.current = true;
+    queueRef.current.markDirty();
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
       performSave();
@@ -480,7 +605,7 @@ export default function MyNotesEdit() {
         clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
       }
-      if (dirtyRef.current && !inFlightRef.current) {
+      if (queueRef.current.isDirty() && !deletedRef.current) {
         performSaveRef.current();
       }
     };
@@ -488,6 +613,9 @@ export default function MyNotesEdit() {
 
   useEffect(() => {
     if (loading) return;
+    // Equal to the server's and nothing in flight or waiting: nothing to send.
+    // (While a save is under way the server may not hold these fields yet.)
+    if (currentKey === savedKeyRef.current && !queueRef.current.isDirty()) return;
     scheduleAutosave();
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
@@ -496,16 +624,19 @@ export default function MyNotesEdit() {
   }, [title, kind, body, tags, isFavorite, isPublic, language]);
 
   const handleBlur = () => {
-    if (dirtyRef.current) {
+    if (queueRef.current.isDirty()) {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       performSave();
     }
   };
 
+  const saving = saveState === "saving";
+
   const handleManualSave = async () => {
+    if (saving) return;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    await performSave();
-    showToast(t("myNotes.saved"), "success");
+    const result = await performSave();
+    if (result.ok) showToast(t("myNotes.saved"), "success");
   };
 
   const handleAddTag = (raw) => {
@@ -571,13 +702,18 @@ export default function MyNotesEdit() {
   };
 
   const handleDelete = async () => {
-    if (!noteId) return;
+    if (!noteId || deleting) return;
+    setDeleting(true);
+    // A pending save goes first, so none reaches the note once it is gone.
+    await flushPendingSave();
     try {
       await deleteMyNote(noteId);
-      showToast(t("myNotes.saved"), "success");
+      deletedRef.current = true;
+      showToast(t("myNotes.edit.deleted"), "success");
       navigate("/my-notes");
     } catch {
-      showToast(t("myNotes.loadError"), "error");
+      if (isMountedRef.current) setDeleting(false);
+      showToast(t("myNotes.edit.deleteError"), "error");
     }
   };
 
@@ -589,50 +725,46 @@ export default function MyNotesEdit() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      showToast(t("myNotes.loadError"), "error");
+      showToast(t("myNotes.edit.copyError"), "error");
     }
   };
 
-  if (loading) {
-    return (
-      <div className="max-w-5xl mx-auto animate-fade-in">
-        <div className="space-y-2 mb-7">
-          <div className="skeleton h-4 w-28 rounded" />
-          <div className="skeleton h-10 w-72 rounded-lg" />
-          <div className="skeleton h-4 w-40 rounded" />
-        </div>
-        <div className="skeleton h-[420px] w-full rounded-2xl" />
-      </div>
-    );
-  }
+  const heading = (
+    <h1 ref={titleRef} tabIndex={-1} className="m-0 min-w-0 text-h1 text-fg focus:outline-hidden">
+      {noteId ? t("myNotes.edit.title") : t("myNotes.edit.newTitle")}
+    </h1>
+  );
 
-  if (loadError) {
+  if (loading || loadError) {
     return (
-      <div className="max-w-xl mx-auto">
-        <EmptyState
-          icon="⚠️"
-          title={t("myNotes.loadError")}
-          tone="warn"
-          action={
-            <Link to="/my-notes" className="btn-primary btn-lg">
-              {t("ourNotes.detail.backToList")}
-            </Link>
-          }
-        />
+      <div className={SETTINGS_PAGE}>
+        <header className="mb-6">{heading}</header>
+        {loading ? (
+          <PageState kind="loading" message={t("myNotes.edit.loading")} />
+        ) : (
+          <>
+            <PageState kind="error" message={t("myNotes.loadError")} onRetry={retryLoad} messageRef={loadMessageRef} />
+            <p className="m-0 mt-4">
+              <Link to="/my-notes" className={LIBRARY_SKY_LINK}>
+                {t("ourNotes.detail.backToList")}
+              </Link>
+            </p>
+          </>
+        )}
       </div>
     );
   }
 
   const saveStatusLabel =
     saveState === "saving" ? t("myNotes.saving")
-    : saveState === "saved" && updatedAt ? t("myNotes.savedRelative", { time: formatRelative(updatedAt) })
+    : saveState === "saved" && updatedAt ? t("myNotes.savedRelative", { time: formatRelative(updatedAt, i18n.language) })
     : saveState === "saved" ? t("myNotes.saved")
-    : saveState === "error" ? t("myNotes.loadError")
+    : saveState === "error" ? t("myNotes.edit.saveError")
     : "";
 
   return (
-    <div className="max-w-5xl mx-auto animate-fade-in">
-      <div className="flex items-center justify-between gap-3 mb-3">
+    <div className={SETTINGS_PAGE}>
+      <header className="mb-6">
         <button
           type="button"
           onClick={async () => {
@@ -640,149 +772,99 @@ export default function MyNotesEdit() {
               clearTimeout(saveTimerRef.current);
               saveTimerRef.current = null;
             }
-            if (dirtyRef.current) {
+            if (queueRef.current.isDirty()) {
               await performSave();
             }
             navigate("/my-notes");
           }}
-          className="inline-flex items-center gap-1.5 text-caption font-medium text-surface-500 dark:text-surface-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors focus-ring rounded-md -mx-1 px-1 py-0.5"
+          className={cx(
+            "-ml-1 mb-1 inline-flex min-h-11 items-center gap-1 rounded-full pr-3 text-body font-medium text-fg",
+            GLASS_FOCUS,
+          )}
         >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
+          <ChevronDownIcon mono size={18} className="rotate-90" />
           {t("ourNotes.detail.backToList")}
         </button>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          {heading}
+          <div className="flex items-center gap-3">
+            {/* Saving and Saved are shown, not announced; only a failed
+                save is, through the alert kept ready inside the line. With
+                nothing to say the line takes no room. */}
+            <p className={cx("m-0 text-small text-fg", !saveStatusLabel && "sr-only")}>
+              {saveState !== "error" && saveStatusLabel}
+              <span role="alert">{saveState === "error" ? saveStatusLabel : ""}</span>
+            </p>
+            {/* aria-disabled, not disabled: the button keeps the focus while saving. */}
+            <Button onClick={handleManualSave} aria-disabled={saving ? "true" : undefined}>
+              {saving ? t("myNotes.saving") : t("myNotes.save")}
+            </Button>
+          </div>
+        </div>
+      </header>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsFavorite((v) => !v)}
-            className={`p-2 rounded-xl text-lg transition-colors ${
-              isFavorite
-                ? "bg-warn-100 dark:bg-warn-700/30 text-warn-600 dark:text-warn-300"
-                : "bg-surface-100 dark:bg-surface-800 text-surface-400 hover:text-warn-500"
-            }`}
-            aria-pressed={isFavorite}
-            aria-label="Favorite"
-          >
-            {isFavorite ? "⭐" : "☆"}
-          </button>
+      <SettingsGroup level={2} title={t("myNotes.edit.details")}>
+        <div className="py-4">
+          <label htmlFor="note-title" className={BLOCK_LABEL}>
+            {t("myNotes.edit.titleLabel")}
+          </label>
+          <Input
+            id="note-title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={handleBlur}
+            placeholder={t("myNotes.untitled")}
+          />
+        </div>
 
-          <button
-            type="button"
-            onClick={() => setIsPublic((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium border transition-colors ${
-              isPublic
-                ? "bg-info-100 dark:bg-info-700/30 text-info-700 dark:text-info-300 border-info-200 dark:border-info-700/60"
-                : "bg-white dark:bg-surface-800/70 text-surface-600 dark:text-surface-300 border-surface-200 dark:border-surface-700 hover:bg-surface-50"
-            }`}
-            aria-pressed={isPublic}
-          >
-            <span aria-hidden>🌐</span>
-            {t("myNotes.publicToggle")}
-          </button>
-
-          {noteId && (
-            <button
-              type="button"
-              onClick={() => setShowDeleteConfirm(true)}
-              className="btn-danger btn-md"
+        <SettingsRow
+          label={t("myNotes.kindLabel")}
+          htmlFor="note-kind"
+          control={
+            <Select
+              id="note-kind"
+              value={kind}
+              onChange={(e) => setKind(e.target.value)}
+              onBlur={handleBlur}
+              wrapperClassName={SETTINGS_FIELD}
             >
-              {t("myNotes.delete")}
-            </button>
+              {KINDS.map((k) => (
+                <option key={k.value} value={k.value}>
+                  {t(`myNotes.kinds.${k.value}`)}
+                </option>
+              ))}
+            </Select>
+          }
+        />
+
+        <div className="py-4">
+          <label htmlFor="note-tags" className={BLOCK_LABEL}>
+            {t("myNotes.tagsLabel")}
+          </label>
+          {tags.length > 0 && (
+            <ul role="list" className="m-0 mb-2 flex list-none flex-wrap gap-1.5 p-0">
+              {tags.map((tg) => (
+                <li key={tg} className={cx(CHIP, "pl-2.5 pr-1")}>
+                  #{tg}
+                  <button
+                    type="button"
+                    onClick={() => removeTag(tg)}
+                    aria-label={t("myNotes.edit.removeTag", { tag: tg })}
+                    className={cx(
+                      "relative inline-flex size-6 shrink-0 items-center justify-center rounded-full text-fg-2",
+                      "after:absolute after:-inset-2.5 after:content-['']",
+                      "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill) hover:text-fg",
+                      GLASS_FOCUS,
+                    )}
+                  >
+                    <CloseIcon mono size={14} />
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
-
-          <button
-            type="button"
-            onClick={handleManualSave}
-            disabled={saveState === "saving"}
-            className="btn-primary btn-md"
-          >
-            {saveState === "saving" ? t("myNotes.saving") : t("myNotes.save")}
-          </button>
-        </div>
-      </div>
-
-      {isPublic && noteId && (
-        <div className="mb-4 rounded-xl border border-info-200 dark:border-info-900/40 bg-info-50/60 dark:bg-info-900/20 px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
-          <p className="text-sm text-info-700 dark:text-info-300">{t("myNotes.publicHint")}</p>
-          <button
-            type="button"
-            onClick={handleCopyShareLink}
-            className="btn-secondary btn-sm"
-          >
-            {copied ? t("myNotes.copied") : t("myNotes.copyShareLink")}
-          </button>
-        </div>
-      )}
-
-      <input
-        type="text"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        onBlur={handleBlur}
-        placeholder={t("myNotes.untitled")}
-        className="w-full bg-transparent border-0 outline-none focus:ring-0 px-0 text-h2 font-bold text-surface-900 dark:text-surface-100 placeholder:text-surface-300 dark:placeholder:text-surface-600 mb-3"
-      />
-
-      {suggestedTags.length > 0 && (
-        <div className="mb-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wide text-surface-500 dark:text-surface-400 mr-1">
-            {t("myNotes.ai.suggestedTagsLabel")}
-          </span>
-          {suggestedTags.map((tg) => (
-            <button
-              key={tg}
-              type="button"
-              onClick={() => acceptSuggestedTag(tg)}
-              className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-xs font-medium bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-800/60 hover:bg-primary-100 dark:hover:bg-primary-900/50 transition-colors"
-            >
-              <span aria-hidden>+</span>#{tg}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={dismissAllSuggestedTags}
-            className="ml-1 text-xs text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:hover:text-surface-200 underline-offset-2 hover:underline"
-          >
-            {t("myNotes.ai.dismissAll")}
-          </button>
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2 mb-3">
-        <select
-          value={kind}
-          onChange={(e) => setKind(e.target.value)}
-          onBlur={handleBlur}
-          className="input w-auto pr-9"
-        >
-          {KINDS.map((k) => (
-            <option key={k.value} value={k.value}>
-              {k.emoji} {t(`myNotes.kinds.${k.value}`)}
-            </option>
-          ))}
-        </select>
-
-        <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-[200px]">
-          {tags.map((tg) => (
-            <span
-              key={tg}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-300"
-            >
-              #{tg}
-              <button
-                type="button"
-                onClick={() => removeTag(tg)}
-                className="text-surface-400 hover:text-danger-500"
-                aria-label={`Remove ${tg}`}
-              >
-                ×
-              </button>
-            </span>
-          ))}
-          <input
-            type="text"
+          <Input
+            id="note-tags"
             value={tagInput}
             onChange={(e) => setTagInput(e.target.value)}
             onKeyDown={handleTagKeyDown}
@@ -791,136 +873,181 @@ export default function MyNotesEdit() {
               handleBlur();
             }}
             placeholder={t("myNotes.addTag")}
-            className="bg-transparent border-0 outline-none text-sm py-1 px-1 min-w-[120px] flex-1 placeholder:text-surface-400"
           />
-        </div>
-      </div>
-
-      <div className="md:hidden flex items-center gap-1 mb-2 p-1 rounded-xl bg-surface-100 dark:bg-surface-800 w-fit">
-        <button
-          type="button"
-          onClick={() => setMobilePreview(false)}
-          className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
-            !mobilePreview
-              ? "bg-white dark:bg-surface-700 text-surface-900 dark:text-surface-100 shadow-sm"
-              : "text-surface-500 dark:text-surface-400"
-          }`}
-        >
-          {t("myNotes.editor")}
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobilePreview(true)}
-          className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
-            mobilePreview
-              ? "bg-white dark:bg-surface-700 text-surface-900 dark:text-surface-100 shadow-sm"
-              : "text-surface-500 dark:text-surface-400"
-          }`}
-        >
-          {t("myNotes.preview")}
-        </button>
-      </div>
-
-      <div
-        ref={splitContainerRef}
-        className="flex flex-col md:flex-row gap-3 md:gap-0 min-h-[440px]"
-        style={{ "--split-pct": `${splitPct}%` }}
-      >
-        <div className={`${mobilePreview ? "hidden md:flex" : "flex"} flex-col w-full md:w-[var(--split-pct)] md:min-w-0`}>
-          <MarkdownToolbar
-            textareaRef={bodyRef}
-            value={body}
-            setValue={setBody}
-            noteId={noteId}
-            onAIResult={handleAIResult}
-            onAIError={handleAIError}
-          />
-          <textarea
-            ref={bodyRef}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            onBlur={handleBlur}
-            onKeyDown={(e) => {
-              const meta = e.metaKey || e.ctrlKey;
-              if (!meta) return;
-              const ta = bodyRef.current;
-              if (!ta) return;
-              const wrap = (marker) => {
-                e.preventDefault();
-                const start = ta.selectionStart;
-                const end = ta.selectionEnd;
-                const sel = body.slice(start, end) || (marker === "**" ? "bold" : "italic");
-                const next = body.slice(0, start) + marker + sel + marker + body.slice(end);
-                setBody(next);
-                requestAnimationFrame(() => {
-                  ta.focus();
-                  ta.setSelectionRange(start + marker.length, start + marker.length + sel.length);
-                });
-              };
-              if (e.key === "b" || e.key === "B") wrap("**");
-              else if (e.key === "i" || e.key === "I") wrap("*");
-            }}
-            placeholder={t("myNotes.bodyPlaceholder")}
-            spellCheck="false"
-            className="w-full flex-1 min-h-[400px] resize-y px-4 py-3 bg-white dark:bg-surface-900/60 border border-surface-200 dark:border-surface-700 border-t-0 rounded-b-2xl text-sm leading-relaxed text-surface-900 dark:text-surface-100 placeholder:text-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500"
-          />
+          {suggestedTags.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-small font-medium text-fg-2">
+                {t("myNotes.ai.suggestedTagsLabel")}
+              </span>
+              {suggestedTags.map((tg) => (
+                <button
+                  key={tg}
+                  type="button"
+                  onClick={() => acceptSuggestedTag(tg)}
+                  className={cx(
+                    CHIP,
+                    "min-h-9 px-2.5 transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
+                    GLASS_FOCUS,
+                  )}
+                >
+                  <PlusIcon mono size={14} />#{tg}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={dismissAllSuggestedTags}
+                className={cx("ml-1 min-h-9 rounded-sm px-1 text-small text-fg underline underline-offset-2", GLASS_FOCUS)}
+              >
+                {t("myNotes.ai.dismissAll")}
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Draggable split handle — desktop only. Min/max clamped to 25%-75% in the move handler. */}
-        <div
-          onPointerDown={onSplitGrabberDown}
-          className="hidden md:flex shrink-0 w-3 mx-0.5 items-center justify-center cursor-col-resize group"
-          role="separator"
-          aria-orientation="vertical"
-        >
-          <div className="w-1 h-12 rounded-full bg-surface-200 dark:bg-surface-700 group-hover:bg-primary-400 dark:group-hover:bg-primary-500 transition-colors" />
-        </div>
+        <SettingsRow
+          label={t("myNotes.edit.favorite")}
+          htmlFor="note-favorite"
+          control={<Switch id="note-favorite" checked={isFavorite} onCheckedChange={setIsFavorite} />}
+        />
 
-        <div className={`${mobilePreview ? "block" : "hidden md:block"} flex-1 md:min-w-0 rounded-2xl border border-surface-100 dark:border-surface-800 bg-surface-50/60 dark:bg-surface-900/40 p-4 overflow-auto`}>
-          <div className="prose prose-sm dark:prose-invert max-w-none
-            prose-p:my-1.5 prose-headings:mt-3 prose-headings:mb-1
-            prose-h3:text-base prose-h3:font-semibold
-            prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5
-            prose-strong:font-semibold prose-em:italic
-            prose-code:bg-surface-100 prose-code:dark:bg-surface-700 prose-code:px-1 prose-code:rounded prose-code:text-xs">
-            {body.trim() ? (
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{body}</ReactMarkdown>
-            ) : (
-              <p className="text-surface-400 italic text-sm not-prose">{t("myNotes.bodyPlaceholder")}</p>
-            )}
+        <SettingsRow
+          label={t("myNotes.publicToggle")}
+          hint={<span id="note-public-hint">{t("myNotes.publicHint")}</span>}
+          htmlFor="note-public"
+          control={
+            <Switch
+              id="note-public"
+              checked={isPublic}
+              onCheckedChange={setIsPublic}
+              aria-describedby="note-public-hint"
+            />
+          }
+        />
+
+        {isPublic && noteId && (
+          <div className="py-4">
+            <Button variant="secondary" onClick={handleCopyShareLink}>
+              {copied ? t("myNotes.copied") : t("myNotes.copyShareLink")}
+            </Button>
           </div>
-        </div>
-      </div>
+        )}
+      </SettingsGroup>
 
-      <div className="mt-3 flex items-center justify-end text-xs text-surface-400 dark:text-surface-500 min-h-[1.25rem]">
-        {saveStatusLabel}
-      </div>
+      <SettingsGroup level={2} title={t("myNotes.edit.body")}>
+        <div className="space-y-3 py-4">
+          <div className="md:hidden">
+            <Segmented
+              label={t("myNotes.edit.viewLabel")}
+              options={[
+                { value: "editor", label: t("myNotes.editor") },
+                { value: "preview", label: t("myNotes.preview") },
+              ]}
+              value={mobilePreview ? "preview" : "editor"}
+              onChange={(v) => setMobilePreview(v === "preview")}
+            />
+          </div>
 
-      {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="card p-6 max-w-sm w-full animate-fade-in-up">
-            <h3 className="text-h4 mb-4 text-surface-900 dark:text-surface-100">
-              {t("myNotes.deleteConfirm")}
-            </h3>
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowDeleteConfirm(false)}
-                className="btn-ghost btn-md"
-              >
-                {t("myNotes.cancel")}
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                className="btn-danger btn-md"
-              >
-                {t("myNotes.delete")}
-              </button>
+          <div
+            ref={splitContainerRef}
+            className="flex min-h-[440px] flex-col gap-3 md:flex-row md:gap-0"
+            style={{ "--split-pct": `${splitPct}%` }}
+          >
+            <div className={cx(mobilePreview ? "hidden md:flex" : "flex", "w-full flex-col md:w-(--split-pct) md:min-w-0")}>
+              <MarkdownToolbar
+                textareaRef={bodyRef}
+                value={body}
+                setValue={setBody}
+                noteId={noteId}
+                onAIResult={handleAIResult}
+                onAIError={handleAIError}
+                onBeforeAI={flushPendingSave}
+              />
+              <Textarea
+                ref={bodyRef}
+                rows={16}
+                aria-label={t("myNotes.edit.bodyLabel")}
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                onBlur={handleBlur}
+                onKeyDown={(e) => {
+                  const meta = e.metaKey || e.ctrlKey;
+                  if (!meta) return;
+                  const ta = bodyRef.current;
+                  if (!ta) return;
+                  const wrap = (marker) => {
+                    e.preventDefault();
+                    const start = ta.selectionStart;
+                    const end = ta.selectionEnd;
+                    const sel = body.slice(start, end) || (marker === "**" ? "bold" : "italic");
+                    const next = body.slice(0, start) + marker + sel + marker + body.slice(end);
+                    setBody(next);
+                    requestAnimationFrame(() => {
+                      ta.focus();
+                      ta.setSelectionRange(start + marker.length, start + marker.length + sel.length);
+                    });
+                  };
+                  if (e.key === "b" || e.key === "B") wrap("**");
+                  else if (e.key === "i" || e.key === "I") wrap("*");
+                }}
+                placeholder={t("myNotes.bodyPlaceholder")}
+                spellCheck="false"
+                className="flex-1 leading-relaxed"
+              />
+            </div>
+
+            {/* Draggable split handle, desktop only. Min/max clamped to 25%-75% in the move handler. */}
+            <div
+              onPointerDown={onSplitGrabberDown}
+              className="group mx-0.5 hidden w-3 shrink-0 cursor-col-resize items-center justify-center md:flex"
+              role="separator"
+              aria-orientation="vertical"
+            >
+              <div className="h-12 w-1 rounded-full bg-line-strong transition-colors duration-150 ease-out group-hover:bg-accent motion-reduce:transition-none" />
+            </div>
+
+            <div
+              className={cx(
+                mobilePreview ? "block" : "hidden md:block",
+                "flex-1 overflow-auto break-words rounded-xl bg-(--sheet-fill) p-4 md:min-w-0",
+              )}
+            >
+              {body.trim() ? (
+                <ReadingMarkdown demoteHeadings>{body}</ReadingMarkdown>
+              ) : (
+                <p className="m-0 text-small text-fg-2">{t("myNotes.bodyPlaceholder")}</p>
+              )}
             </div>
           </div>
         </div>
+      </SettingsGroup>
+
+      {noteId && (
+        <SettingsGroup level={2} tone="danger" title={t("myNotes.edit.deleteTitle")} description={t("myNotes.edit.deleteHint")}>
+          <div className="py-4">
+            <Button variant="danger" onClick={() => setShowDeleteConfirm(true)}>
+              {t("myNotes.delete")}
+            </Button>
+          </div>
+        </SettingsGroup>
       )}
+
+      {/* Fixed overlays: after the groups, outside every glass panel. */}
+      <Dialog
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        title={t("myNotes.deleteConfirm")}
+        footer={
+          <>
+            <Button variant="quiet" onClick={() => setShowDeleteConfirm(false)}>
+              {t("myNotes.cancel")}
+            </Button>
+            {/* aria-disabled while deleting: a second click deletes nothing more. */}
+            <Button variant="danger" onClick={handleDelete} aria-disabled={deleting ? "true" : undefined}>
+              {t("myNotes.delete")}
+            </Button>
+          </>
+        }
+      />
 
       {aiModalState && (
         <AIResultModal
@@ -934,4 +1061,24 @@ export default function MyNotesEdit() {
       )}
     </div>
   );
+}
+
+// The two note routes share this element so that creating a note (/new ->
+// /:id) keeps the editor mounted. Any other id change (open another note, or
+// start a new one) bumps the key so state from the previous note cannot leak.
+export default function MyNotesEdit() {
+  const { id } = useParams();
+  const createdIdRef = useRef(null);
+  const lastIdRef = useRef(id);
+  const generationRef = useRef(0);
+  if (id !== lastIdRef.current) {
+    // Consume the marker so returning to this note later remounts normally.
+    if (id === createdIdRef.current) createdIdRef.current = null;
+    else generationRef.current += 1;
+    lastIdRef.current = id;
+  }
+  const handleCreated = useCallback((newId) => {
+    createdIdRef.current = String(newId);
+  }, []);
+  return <MyNotesEditor key={generationRef.current} onCreated={handleCreated} />;
 }

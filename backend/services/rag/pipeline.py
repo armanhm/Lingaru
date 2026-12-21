@@ -1,6 +1,7 @@
 import logging
 
 from django.conf import settings
+from django.db import transaction
 
 from apps.documents.models import Document, DocumentChunk
 from services.rag.chunker import chunk_text
@@ -12,6 +13,8 @@ logger = logging.getLogger(__name__)
 
 def process_document(document_id: int) -> None:
     """Process a document: extract text, chunk, embed, store.
+
+    Safe to re-run: the document's chunks are replaced, not appended to.
 
     This is the main RAG pipeline orchestrator. Called by Celery task
     or synchronously in dev/test.
@@ -25,7 +28,7 @@ def process_document(document_id: int) -> None:
     document = Document.objects.get(pk=document_id)
 
     try:
-        logger.info("Processing document %d: %s", document.id, document.title)
+        logger.info("Processing document %d", document.id)  # the title is the learner's
 
         # 1. Extract text
         document.file.open("rb")
@@ -53,14 +56,8 @@ def process_document(document_id: int) -> None:
             return
 
         # 3. Generate embeddings
-        embedder = GeminiEmbedder(
-            api_key=settings.GEMINI_API_KEY,
-            model=getattr(
-                settings,
-                "GEMINI_EMBEDDING_MODEL",
-                "models/text-embedding-004",
-            ),
-        )
+        embedding_model = settings.GEMINI_EMBEDDING_MODEL
+        embedder = GeminiEmbedder(api_key=settings.GEMINI_API_KEY, model=embedding_model)
 
         # Batch embed all chunks (Gemini supports batch embedding)
         chunk_texts = [c.content for c in chunks]
@@ -82,10 +79,16 @@ def process_document(document_id: int) -> None:
                     content=chunk.content,
                     chunk_index=chunk.index,
                     embedding=embedding,
+                    embedding_model=embedding_model,
                 )
             )
 
-        DocumentChunk.objects.bulk_create(chunk_objects)
+        # Replace, never append: re-processing must not leave two sets of
+        # chunks. The embeddings above already succeeded, so a failed run
+        # never reaches this point and keeps the old chunks.
+        with transaction.atomic():
+            DocumentChunk.objects.filter(document=document).delete()
+            DocumentChunk.objects.bulk_create(chunk_objects)
 
         document.processed = True
         document.processing_error = None
@@ -98,8 +101,12 @@ def process_document(document_id: int) -> None:
         )
 
     except Exception as exc:
-        logger.error("Failed to process document %d: %s", document.id, exc)
+        # The type only: an extraction or provider error can quote the
+        # document's text. The message is kept on the document below.
+        logger.error("Failed to process document %d: %s", document.id, type(exc).__name__)
         document.processing_error = str(exc)
-        document.processed = False
+        # A document that still has chunks stays searchable (and is not
+        # "processing"): only a first-run failure leaves it unprocessed.
+        document.processed = DocumentChunk.objects.filter(document=document).exists()
         document.save()
         raise

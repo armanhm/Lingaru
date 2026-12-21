@@ -26,3 +26,17 @@ export const completeLesson = (lessonId, score, totalQuestions) =>
 
 export const getTopicProgress = (topicId) =>
   client.get(`/progress/topics/${topicId}/`);
+
+// The number of mistakes in the journal not yet reviewed.
+export const getOpenMistakeCount = () =>
+  client.get("/progress/mistakes/", { params: { reviewed: "false" } }).then((res) => res.data.count);
+
+// Save a tapped word to the learner's own flashcards, with the sentence it
+// was read in. Answers { id, saved: true, created }.
+export const saveWordToFlashcards = ({ word, meaning, example, source, sourceId }) =>
+  client.post("/progress/srs/cards/", { word, meaning, example, source, source_id: sourceId });
+
+// Which of a page's words the learner has saved: { saved: [...] }, the
+// words as given. One request per page.
+export const getSavedWords = (words) =>
+  client.get("/progress/srs/cards/saved/", { params: new URLSearchParams(words.map((w) => ["words", w])) });

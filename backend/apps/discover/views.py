@@ -7,15 +7,36 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.models import DailySession
+from apps.core.sessions.builder import session_date
 from apps.gamification.services import award_xp
 
+from .cards import generate_learner_cards
 from .models import DiscoverCard, UserDiscoverHistory
+from .news import generate_news_cards
 from .serializers import (
     DiscoverCardSerializer,
     NewsDetailSerializer,
     NewsListSerializer,
 )
-from .services import generate_daily_cards, generate_news_card
+
+
+def _annotate_user_history(qs, user):
+    user_history = UserDiscoverHistory.objects.filter(
+        user=user,
+        card=OuterRef("pk"),
+    )
+    return qs.annotate(
+        seen=Exists(user_history),
+        interacted=Case(
+            When(
+                Exists(user_history.filter(interacted=True)),
+                then=Value(True),
+            ),
+            default=Value(False),
+            output_field=BooleanField(),
+        ),
+    )
 
 
 class FeedPagination(PageNumberPagination):
@@ -34,22 +55,7 @@ class FeedView(APIView):
         # News keeps its own expiry filter (see NewsListView).
         qs = DiscoverCard.objects.filter(language=request.user.target_language).exclude(type="news")
 
-        # Annotate with seen/interacted from user's history
-        user_history = UserDiscoverHistory.objects.filter(
-            user=request.user,
-            card=OuterRef("pk"),
-        )
-        qs = qs.annotate(
-            seen=Exists(user_history),
-            interacted=Case(
-                When(
-                    Exists(user_history.filter(interacted=True)),
-                    then=Value(True),
-                ),
-                default=Value(False),
-                output_field=BooleanField(),
-            ),
-        )
+        qs = _annotate_user_history(qs, request.user)
 
         # Order: unseen first, then by generated_at descending
         qs = qs.order_by("seen", "-generated_at")
@@ -61,12 +67,12 @@ class FeedView(APIView):
 
 
 class GenerateMoreView(APIView):
-    """Generate fresh Discover cards on demand.
+    """Fresh Discover cards on demand, in the requester's language only.
 
-    POST body (optional): {"rounds": <int 1-5>}, how many times to run
-    the generator set. Each round produces up to one word + grammar +
-    trivia card, so rounds=3 yields up to 9 new cards. We cap at 5 to
-    avoid LLM-budget runaways from a fast clicker.
+    POST body (optional): {"rounds": <int 1-5>}. Each round makes up to one
+    word, grammar and trivia card, so rounds=3 yields up to 9 new cards.
+    Trivia uses the per-user picker, so a template is never repeated in
+    the feed.
     """
 
     permission_classes = (permissions.IsAuthenticated,)
@@ -80,14 +86,12 @@ class GenerateMoreView(APIView):
         except (TypeError, ValueError):
             rounds = self.DEFAULT_ROUNDS
 
-        all_cards = []
-        for _ in range(rounds):
-            all_cards.extend(generate_daily_cards())
+        cards = generate_learner_cards(request.user, rounds=rounds)
 
-        serializer = DiscoverCardSerializer(all_cards, many=True)
+        serializer = DiscoverCardSerializer(cards, many=True)
         return Response(
             {
-                "generated": len(all_cards),
+                "generated": len(cards),
                 "rounds": rounds,
                 "cards": serializer.data,
             }
@@ -138,26 +142,19 @@ class InteractView(APIView):
 # ── News ────────────────────────────────────────────────────────────
 
 
-def _annotate_user_history(qs, user):
-    user_history = UserDiscoverHistory.objects.filter(
-        user=user,
-        card=OuterRef("pk"),
-    )
-    return qs.annotate(
-        seen=Exists(user_history),
-        interacted=Case(
-            When(
-                Exists(user_history.filter(interacted=True)),
-                then=Value(True),
-            ),
-            default=Value(False),
-            output_field=BooleanField(),
-        ),
-    )
-
-
 class NewsListPagination(PageNumberPagination):
     page_size = 24
+
+
+def _todays_article_id(user):
+    """The article of the learner's session for their session day: one query, or none."""
+    if user.target_language != "fr":
+        return None
+    return (
+        DailySession.objects.filter(user=user, date=session_date(user))
+        .values_list("article_id", flat=True)
+        .first()
+    )
 
 
 class NewsListView(APIView):
@@ -167,11 +164,11 @@ class NewsListView(APIView):
 
     def get(self, request):
         now = timezone.now()
-        lang = request.user.target_language
-        qs = DiscoverCard.objects.filter(
+        live = DiscoverCard.objects.filter(
             type="news",
-            language=lang,
+            language=request.user.target_language,
         ).filter(models.Q(expires_at__isnull=True) | models.Q(expires_at__gt=now))
+        qs = live
 
         topic = request.query_params.get("topic")
         if topic:
@@ -179,16 +176,14 @@ class NewsListView(APIView):
 
         qs = _annotate_user_history(qs, request.user).order_by("seen", "-generated_at")
 
+        today_id = _todays_article_id(request.user)
         paginator = NewsListPagination()
         page = paginator.paginate_queryset(qs, request)
-        serializer = NewsListSerializer(page, many=True)
+        serializer = NewsListSerializer(page, many=True, context={"today_article_id": today_id})
 
-        # Surface available topics + counts so the frontend can render filter chips.
+        # Topics + counts for the filter chips: the same live articles as the list.
         topic_counts = list(
-            DiscoverCard.objects.filter(type="news", language=lang)
-            .values("topic")
-            .annotate(count=models.Count("id"))
-            .order_by("-count")
+            live.values("topic").annotate(count=models.Count("id")).order_by("-count")
         )
 
         return paginator.get_paginated_response(
@@ -217,15 +212,15 @@ class NewsDetailView(APIView):
 
 
 class NewsGenerateView(APIView):
-    """Generate fresh news cards on demand.
+    """Fresh news cards on demand, in the learner's language.
 
     POST body (optional):
-      - "topic":  filter the RSS / synthetic generator to one topic.
-      - "count":  how many cards to produce in this call (default 3, max 5).
+      - "topic": read only that topic's RSS sources (unknown: every source).
+      - "count": how many cards to make (default 3, max 5).
 
-    Each call still runs the same RSS → LLM → curated-mock fallback chain
-    once per requested card, so on average you'll get N real headlines
-    when the RSS pipeline has fresh items.
+    News is RSS only: every card is a real headline rewritten for learners.
+    When the feeds have nothing new (or the language has no sources), the
+    answer is a 503 and nothing is invented; the list keeps what it has.
     """
 
     permission_classes = (permissions.IsAuthenticated,)
@@ -240,15 +235,10 @@ class NewsGenerateView(APIView):
         except (TypeError, ValueError):
             count = self.DEFAULT_COUNT
 
-        cards = []
-        for _ in range(count):
-            card = generate_news_card(topic=topic)
-            if card is not None:
-                cards.append(card)
-
+        cards = generate_news_cards(language=request.user.target_language, topic=topic, count=count)
         if not cards:
             return Response(
-                {"detail": "News generation failed. Try again later."},
+                {"detail": "No new articles from the news sources right now."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 

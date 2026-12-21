@@ -1,6 +1,34 @@
+# Shared settings, referenced below with YAML anchors.
+x-logging: &default-logging
+  # json-file keeps logs forever by default; cap each container at 5 x 10 MB.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+# Redis requires a password (REDIS_PASSWORD in .env). These override the
+# URLs in .env (compose `environment` wins over `env_file`).
+x-redis-env: &redis-env
+  REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}@redis:6379/0
+  CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}@redis:6379/0
+  CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}@redis:6379/0
+
+# Sentry release, the git SHA the deploy workflow exports (empty by hand,
+# unless .env sets it). Backend services read it at run time; the nginx build
+# writes it into the frontend bundle.
+x-sentry-env: &sentry-env
+  SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+
+# Memory and CPU caps sized for a small single server (about 4 GB, 2 vCPU).
+# Each service reads its own variable, so a bigger box can raise them from .env.
+# A container over its memory cap is killed and restarted, not the whole host.
 services:
   postgres:
-    image: postgres:16-alpine
+    restart: unless-stopped
+    image: postgres:16.16-alpine
+    logging: *default-logging
+    mem_limit: ${POSTGRES_MEM_LIMIT:-768m}
+    cpus: ${POSTGRES_CPUS:-1.0}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     env_file: .env
@@ -15,7 +43,21 @@ services:
       retries: 5
 
   redis:
-    image: redis:7-alpine
+    restart: unless-stopped
+    image: redis:7.4-alpine
+    logging: *default-logging
+    mem_limit: ${REDIS_MEM_LIMIT:-192m}
+    cpus: ${REDIS_CPUS:-0.5}
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+      # redis-cli reads its password from this variable, so the healthcheck
+      # authenticates without the password on its command line.
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    # The shell reads the password from the environment, so it is not a
+    # literal in the command line.
+    # Going through docker-entrypoint.sh keeps the official image's drop from
+    # root to the redis user.
+    command: ["sh", "-c", 'exec docker-entrypoint.sh redis-server --requirepass "$$REDIS_PASSWORD"']
     volumes:
       - redis_data:/data
     healthcheck:
@@ -24,87 +66,189 @@ services:
       timeout: 5s
       retries: 5
 
-  django:
+  # One-shot: gives the app user (uid 10001) the static and media volumes, which
+  # an older deploy created root-owned. Runs as root, exits, django waits for it.
+  volume-perms:
+    restart: "no"
     build: &backend-build
       context: .
       dockerfile: backend/Dockerfile
+    logging: *default-logging
+    mem_limit: 64m
+    user: root
+    command: chown -R 10001:10001 /app/staticfiles /app/media
+    healthcheck:
+      disable: true
+    volumes:
+      - static_files:/app/staticfiles
+      - media_files:/app/media
+
+  django:
+    restart: unless-stopped
+    build: *backend-build
+    logging: *default-logging
+    mem_limit: ${DJANGO_MEM_LIMIT:-640m}
+    cpus: ${DJANGO_CPUS:-1.0}
     env_file: .env
     environment:
+      <<: [*redis-env, *sentry-env]
       DJANGO_SETTINGS_MODULE: config.settings.prod
+      # Gunicorn's worker count (read by gunicorn itself).
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-3}
     volumes:
       - static_files:/app/staticfiles
       - media_files:/app/media
     depends_on:
+      volume-perms:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Migrations are NOT run at container start: the deploy runs them once
+    # as a one-off (docker compose run --rm django python manage.py migrate)
+    # before app containers are swapped. On a fresh host run that by hand.
     command: >
-      sh -c "python manage.py migrate &&
-             python manage.py collectstatic --noinput &&
-             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3"
+      sh -c "python manage.py collectstatic --noinput &&
+             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --no-control-socket"
+    # GET /api/health/ (200 when the database answers). The long start
+    # period covers collectstatic.
+    healthcheck:
+      test: ["CMD", "python", "/app/healthcheck.py"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
 
   celery:
+    restart: unless-stopped
     build: *backend-build
+    logging: *default-logging
+    mem_limit: ${CELERY_MEM_LIMIT:-640m}
+    cpus: ${CELERY_CPUS:-1.0}
     env_file: .env
     environment:
+      <<: [*redis-env, *sentry-env]
       DJANGO_SETTINGS_MODULE: config.settings.prod
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: celery -A config worker -l info
+    command: celery -A config worker -l info --concurrency=${CELERY_CONCURRENCY:-2}
+    healthcheck:
+      # Asks this worker (not the whole cluster) to answer a ping.
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 40s
 
   celery-beat:
+    restart: unless-stopped
     build: *backend-build
+    logging: *default-logging
+    mem_limit: ${BEAT_MEM_LIMIT:-160m}
+    cpus: ${BEAT_CPUS:-0.25}
     env_file: .env
     environment:
+      <<: [*redis-env, *sentry-env]
       DJANGO_SETTINGS_MODULE: config.settings.prod
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: celery -A config beat -l info
+    # The app user cannot write to /app, so the schedule file and the pid file
+    # go to /tmp (lost when the container is recreated, as before).
+    command: celery -A config beat -l info -s /tmp/celerybeat-schedule --pidfile=/tmp/celerybeat.pid
+    healthcheck:
+      # Beat has no ping: this only checks that the process exists.
+      test: ["CMD-SHELL", "kill -0 $$(cat /tmp/celerybeat.pid)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   bot:
+    restart: unless-stopped
     build: *backend-build
+    logging: *default-logging
+    mem_limit: ${BOT_MEM_LIMIT:-256m}
+    cpus: ${BOT_CPUS:-0.5}
     env_file: .env
     environment:
+      <<: [*redis-env, *sentry-env]
       DJANGO_SETTINGS_MODULE: config.settings.prod
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # No healthcheck: the bot long-polls Telegram and serves no port, so the
+    # image's HEALTHCHECK (port 8000) is disabled; `restart: unless-stopped`
+    # restarts it when the process exits.
+    healthcheck:
+      disable: true
     command: python manage.py run_bot
-    restart: unless-stopped
 
   nginx:
+    restart: unless-stopped
     build:
       # Build from the repo root so the Dockerfile can copy ./frontend
       # in for the multi-stage build.
       context: .
       dockerfile: nginx/Dockerfile
-    ports:
-      # Host port can be overridden via LINGARU_HTTP_PORT in .env
-      # (useful when 80 is already taken by another service like HAProxy)
-      - "${LINGARU_HTTP_PORT:-80}:80"
+      # Frontend Sentry, written into the bundle at build time (empty DSN:
+      # no Sentry in the bundle). VITE_SENTRY_DSN comes from .env.
+      args:
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+        VITE_SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+        VITE_SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+    logging: *default-logging
+    mem_limit: ${NGINX_MEM_LIMIT:-64m}
+    cpus: ${NGINX_CPUS:-0.5}
     environment:
-      # Space/comma separated IPs or CIDRs allowed to reach /admin/ (empty = everyone)
+      # The outer proxy's address or range as nginx sees it (nginx/templates/
+      # realip.conf.template). Required, like REDIS_PASSWORD: a forgotten value
+      # behind a proxy would count every client as the proxy. The outer proxy
+      # must set or append X-Forwarded-For with the client's address (HAProxy:
+      # `option forwardfor`; Caddy, Traefik and nginx do it by default). A proxy
+      # on this host reaches nginx from the default network's gateway (see
+      # networks below); LINGARU_HTTP_PORT must then be bound to the proxy only,
+      # e.g. 127.0.0.1:8081.
+      TRUSTED_PROXY_CIDR: "${TRUSTED_PROXY_CIDR:?set TRUSTED_PROXY_CIDR in .env: the outer proxy's address as nginx sees it, or 127.0.0.1/32 when nginx is reached directly}"
+      # Comma or space separated addresses or ranges allowed to reach /admin/
+      # (empty = everyone). Matched against the client address realip settled on.
       ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-}
-      # Proxies in front of nginx whose X-Forwarded-For is trusted
-      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
-      # Same HSTS settings Django reads, so both layers agree
+      # The same HSTS settings Django reads, so the SPA and the API agree.
       SECURE_HSTS_SECONDS: ${SECURE_HSTS_SECONDS:-3600}
       SECURE_HSTS_INCLUDE_SUBDOMAINS: ${SECURE_HSTS_INCLUDE_SUBDOMAINS:-False}
       SECURE_HSTS_PRELOAD: ${SECURE_HSTS_PRELOAD:-False}
+    ports:
+      # Host port can be overridden via LINGARU_HTTP_PORT in .env
+      # (useful when 80 is already taken by another service like HAProxy).
+      # The nginx container is unprivileged and listens on 8080.
+      - "${LINGARU_HTTP_PORT:-80}:8080"
     volumes:
       - static_files:/app/staticfiles:ro
       - media_files:/app/media:ro
     depends_on:
-      - django
+      django:
+        condition: service_healthy
+
+# A fixed subnet, so the gateway address a proxy on this host is seen from
+# (TRUSTED_PROXY_CIDR) never changes when the network is recreated. A private
+# /24 unlikely to clash; LINGARU_SUBNET and LINGARU_GATEWAY move it (for example
+# a second checkout running at the same time). Changing the subnet of an existing
+# network: docs/wiki/Deployment-and-Operations.md#upgrading-an-existing-server.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${LINGARU_SUBNET:-10.212.48.0/24}
+          gateway: ${LINGARU_GATEWAY:-10.212.48.1}
 
 volumes:
   postgres_data:

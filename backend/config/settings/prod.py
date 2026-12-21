@@ -1,8 +1,8 @@
 """Production settings.
 
-These run inside Docker behind nginx (which terminates HTTP today and
-HTTPS once you point a domain + Let's Encrypt at the box). Two things
-that bite first-deploy:
+These run inside Docker behind nginx. TLS terminates at a proxy in
+front of nginx, and nginx passes the original scheme on in
+X-Forwarded-Proto. Two things that bite first-deploy:
 
   1. Cookie security flags must match the actual request scheme. If
      you're serving HTTP, `SESSION_COOKIE_SECURE=True` and
@@ -18,9 +18,17 @@ that bite first-deploy:
 
 from decouple import Csv, config
 
+from config.logging_setup import build_logging
+
 from .base import *  # noqa: F401, F403
+from .base import LOG_LEVEL
 
 DEBUG = False
+
+# One JSON object per line for docker logs and any log collector; set
+# LOG_FORMAT=text to read the lines by eye.
+LOG_FORMAT = config("LOG_FORMAT", default="json")
+LOGGING = build_logging(LOG_LEVEL, LOG_FORMAT)
 
 # ── Origins that may submit forms / API POSTs to this server ─────
 # Each entry MUST include the scheme. Examples:
@@ -59,24 +67,10 @@ X_FRAME_OPTIONS = "DENY"
 
 # ── Sentry (errors + perf) ───────────────────────────────────────
 # DSN is empty in dev/local; only initialize when an explicit DSN is set
-# in the environment. Free-tier-friendly sample rates: 100% of errors,
-# 10% of transactions for performance traces.
+# in the environment. The options live in config/sentry.py, which works on
+# sentry-sdk 2.x and 3.x and is tested against the installed version.
 SENTRY_DSN = config("SENTRY_DSN", default="").strip()
 if SENTRY_DSN:
-    import sentry_sdk
-    from sentry_sdk.integrations.celery import CeleryIntegration
-    from sentry_sdk.integrations.django import DjangoIntegration
-    from sentry_sdk.integrations.logging import LoggingIntegration
+    from config.sentry import init_sentry
 
-    sentry_sdk.init(
-        dsn=SENTRY_DSN,
-        integrations=[
-            DjangoIntegration(),
-            CeleryIntegration(),
-            LoggingIntegration(level=None, event_level=None),
-        ],
-        environment=config("SENTRY_ENVIRONMENT", default="production"),
-        release=config("SENTRY_RELEASE", default="") or None,
-        traces_sample_rate=config("SENTRY_TRACES_SAMPLE_RATE", default=0.1, cast=float),
-        send_default_pii=False,
-    )
+    init_sentry(SENTRY_DSN)

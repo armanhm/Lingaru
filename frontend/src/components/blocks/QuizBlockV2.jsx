@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CheckIcon, CloseIcon } from "../icons";
 
 /**
  * Polymorphic quiz block, handles all five `kind`s defined by
@@ -121,7 +122,7 @@ function TrueFalseAnswer({ question, answer, onChange, locked }) {
         return (
           <OptionButton
             key={String(value)}
-            letter={value ? "✓" : "✕"}
+            letter={value ? <CheckIcon size={14} /> : <CloseIcon size={14} />}
             label={value ? "Vrai" : "Faux"}
             selected={isSelected}
             disabled={locked}
@@ -241,9 +242,9 @@ function OptionButton({ letter, label, selected, disabled, onClick, tone, checkb
       <span
         className={`shrink-0 w-7 h-7 ${checkbox ? "rounded-md" : "rounded-lg"} text-[12px] font-bold flex items-center justify-center ${
           tone === "correct" || tone === "missed"
-            ? "bg-success-500 text-white"
+            ? "bg-success-600 text-white"
             : tone === "wrong"
-            ? "bg-danger-500 text-white"
+            ? "bg-danger-600 text-white"
             : selected
             ? "bg-primary-500 text-white"
             : "bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-300"
@@ -305,11 +306,10 @@ export default function QuizBlockV2({ block }) {
       warn: "from-warn-500 to-accent-500",
       danger: "from-danger-500 to-accent-500",
     }[tone];
-    const emoji = pct === 100 ? "🌟" : pct >= 80 ? "🎯" : pct >= 50 ? "💪" : "📚";
 
     return (
       <div className="not-prose rounded-2xl border border-surface-200 dark:border-surface-700 bg-surface-50/60 dark:bg-surface-900/60 overflow-hidden">
-        <div className={`px-5 py-4 bg-gradient-to-br ${toneClasses} text-white`}>
+        <div className={`px-5 py-4 bg-linear-to-br ${toneClasses} text-white`}>
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-[10px] uppercase tracking-[0.14em] font-semibold opacity-90">
               Quiz terminé
@@ -319,7 +319,6 @@ export default function QuizBlockV2({ block }) {
             </p>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-3xl">{emoji}</span>
             <p className="text-[28px] font-extrabold leading-none">{pct}%</p>
           </div>
         </div>
@@ -356,7 +355,7 @@ export default function QuizBlockV2({ block }) {
       <div className="px-5 py-3 border-b border-surface-100 dark:border-surface-800 bg-white/60 dark:bg-surface-800/60">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-primary-600 dark:text-primary-400">
-            🎯 Quiz · {kindLabel(q.kind)}
+            Quiz · {kindLabel(q.kind)}
           </p>
           <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-surface-500 dark:text-surface-400">
             {idx + 1} / {total}
@@ -409,7 +408,7 @@ export default function QuizBlockV2({ block }) {
                 correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"
               }`}
             >
-              {correct ? "✓ Correct" : "✕ Pas tout à fait"}
+              {correct ? "Correct" : "Pas tout à fait"}
             </p>
             {q.explanation && (
               <p className="text-[12.5px] text-surface-600 dark:text-surface-300 mt-1 leading-snug">
@@ -439,7 +438,7 @@ export default function QuizBlockV2({ block }) {
             disabled={!isAnswered(q, answer)}
             className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all ${
               isAnswered(q, answer)
-                ? "bg-gradient-to-br from-primary-600 to-purple-700 text-white shadow-sm hover:shadow-glow-primary active:scale-95 focus-ring"
+                ? "bg-linear-to-br from-primary-600 to-purple-700 text-white shadow-xs hover:shadow-glow-primary active:scale-95 focus-ring"
                 : "bg-surface-100 dark:bg-surface-800 text-surface-400 dark:text-surface-500 cursor-not-allowed"
             }`}
           >
@@ -448,7 +447,7 @@ export default function QuizBlockV2({ block }) {
         ) : (
           <button
             onClick={next}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-bold bg-gradient-to-br from-primary-600 to-purple-700 text-white shadow-sm hover:shadow-glow-primary active:scale-95 focus-ring"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-bold bg-linear-to-br from-primary-600 to-purple-700 text-white shadow-xs hover:shadow-glow-primary active:scale-95 focus-ring"
           >
             {idx + 1 >= total ? "Voir le score" : "Suivant"}
             <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">

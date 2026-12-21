@@ -8,18 +8,12 @@ from django.utils import timezone
 from apps.bot.handlers.daily import _get_due_card_list, _get_user_by_telegram_id, daily_command
 from apps.content.models import Lesson, Topic, Vocabulary
 from apps.progress.models import SRSCard
-
-User = get_user_model()
+from tests.factories import UserFactory
 
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user(
-        username="botdaily",
-        email="daily@example.com",
-        password="testpass123!",
-        telegram_id=12345,
-    )
+    return UserFactory(telegram_id=12345)
 
 
 @pytest.fixture
@@ -105,7 +99,7 @@ class TestDailyCommand:
     async def test_unlinked_user(self):
         update = _make_update(telegram_user_id=99999)
         with patch(
-            "apps.bot.handlers.daily.sync_to_async",
+            "apps.bot.handlers.daily.db_sync_to_async",
             return_value=AsyncMock(return_value=None),
         ):
             await daily_command(update, MagicMock())
@@ -125,7 +119,7 @@ class TestDailyCommand:
                 return AsyncMock(return_value=user)
             return AsyncMock(return_value=[])
 
-        with patch("apps.bot.handlers.daily.sync_to_async", side_effect=fake_sync_to_async):
+        with patch("apps.bot.handlers.daily.db_sync_to_async", side_effect=fake_sync_to_async):
             await daily_command(update, MagicMock())
         assert "all caught up" in update.message.reply_text.call_args[0][0]
 
@@ -142,7 +136,7 @@ class TestDailyCommand:
                 return AsyncMock(return_value=user)
             return AsyncMock(return_value=[due_card])
 
-        with patch("apps.bot.handlers.daily.sync_to_async", side_effect=fake_sync_to_async):
+        with patch("apps.bot.handlers.daily.db_sync_to_async", side_effect=fake_sync_to_async):
             await daily_command(update, MagicMock())
         text = update.message.reply_text.call_args[0][0]
         assert "1 card(s) due" in text

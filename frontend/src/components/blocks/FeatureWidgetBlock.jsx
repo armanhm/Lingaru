@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { PlayIcon } from "../icons";
 import client from "../../api/client";
 import WordScrambleInline from "./inline/WordScrambleInline";
 import GenderSnapInline from "./inline/GenderSnapInline";
@@ -52,18 +53,18 @@ export default function FeatureWidgetBlock({ block }) {
 }
 
 // ── Shared shell ─────────────────────────────────────────────
-function WidgetCard({ title, emoji, ctaTo, ctaLabel, children }) {
+function WidgetCard({ title, ctaTo, ctaLabel, children }) {
   return (
-    <div className="rounded-2xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 overflow-hidden shadow-sm">
+    <div className="rounded-2xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 overflow-hidden shadow-xs">
       <div className="mode-grad-band h-1" />
       <div className="px-4 py-3 border-b border-surface-100 dark:border-surface-800 flex items-center justify-between gap-3">
         <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-surface-500 dark:text-surface-400">
-          {emoji} {title}
+          {title}
         </p>
         {ctaTo && (
           <Link
             to={ctaTo}
-            className="text-[12px] font-bold mode-accent-text hover:underline focus-ring rounded px-1"
+            className="text-[12px] font-bold mode-accent-text hover:underline focus-ring rounded-sm px-1"
           >
             {ctaLabel || "Ouvrir →"}
           </Link>
@@ -105,7 +106,6 @@ function NewsWidget({ config, title }) {
   return (
     <WidgetCard
       title={title || "Actualité du jour"}
-      emoji="📰"
       ctaTo="/news"
       ctaLabel="Toutes les news →"
     >
@@ -115,7 +115,6 @@ function NewsWidget({ config, title }) {
         </p>
       ) : !article ? (
         <div className="py-3 flex flex-col items-center text-center gap-2">
-          <span className="text-2xl" aria-hidden>📰</span>
           <p className="text-[13px] text-surface-700 dark:text-surface-200 font-medium">
             Pas d&apos;actualité du jour pour le moment.
           </p>
@@ -124,7 +123,7 @@ function NewsWidget({ config, title }) {
           </p>
           <Link
             to="/news"
-            className="mt-1 inline-flex items-center gap-1 text-[12px] font-bold mode-accent-text hover:underline focus-ring rounded px-2 py-1"
+            className="mt-1 inline-flex items-center gap-1 text-[12px] font-bold mode-accent-text hover:underline focus-ring rounded-sm px-2 py-1"
           >
             Voir toutes les news →
           </Link>
@@ -158,16 +157,17 @@ function DictationWidget({ title }) {
   // deep-link instead, the agent gets credit for invoking, the user gets
   // dropped into the focused page.
   return (
-    <WidgetCard title={title || "Dictée express"} emoji="🎧" ctaTo="/practice/dictation" ctaLabel="Lancer la dictée →">
+    <WidgetCard title={title || "Dictée express"} ctaTo="/practice/dictation" ctaLabel="Lancer la dictée →">
       <p className="text-[13px] text-surface-700 dark:text-surface-300 leading-snug">
         Écoute une phrase en français et tape ce que tu entends. Tu reçois un score
         et une explication des erreurs.
       </p>
       <Link
         to="/practice/dictation"
-        className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-bold mode-grad-bg text-white shadow-sm hover:shadow-glow-primary active:scale-95 transition-all focus-ring"
+        className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-bold mode-grad-bg text-white shadow-xs hover:shadow-glow-primary active:scale-95 transition-all focus-ring"
       >
-        ▶ Démarrer
+        <PlayIcon size={14} />
+        Démarrer
       </Link>
     </WidgetCard>
   );
@@ -176,16 +176,16 @@ function DictationWidget({ title }) {
 // ── Flashcard ────────────────────────────────────────────────
 function FlashcardWidget({ title }) {
   return (
-    <WidgetCard title={title || "Révision flashcards"} emoji="🃏" ctaTo="/practice/srs" ctaLabel="Ouvrir la session →">
+    <WidgetCard title={title || "Révision flashcards"} ctaTo="/practice/srs" ctaLabel="Ouvrir la session →">
       <p className="text-[13px] text-surface-700 dark:text-surface-300 leading-snug">
         Reprends ta révision SRS. On te montre les cartes dues du jour, calibrées
         sur ton historique.
       </p>
       <Link
         to="/practice/srs"
-        className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-bold mode-grad-bg text-white shadow-sm hover:shadow-glow-primary active:scale-95 transition-all focus-ring"
+        className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-bold mode-grad-bg text-white shadow-xs hover:shadow-glow-primary active:scale-95 transition-all focus-ring"
       >
-        🃏 Réviser
+        Réviser
       </Link>
     </WidgetCard>
   );
@@ -194,15 +194,15 @@ function FlashcardWidget({ title }) {
 // ── MiniGame ─────────────────────────────────────────────────
 function MiniGameWidget({ title }) {
   return (
-    <WidgetCard title={title || "Mini-jeu"} emoji="🎮" ctaTo="/mini-games" ctaLabel="Voir tous les jeux →">
+    <WidgetCard title={title || "Mini-jeu"} ctaTo="/mini-games" ctaLabel="Voir tous les jeux →">
       <p className="text-[13px] text-surface-700 dark:text-surface-300 leading-snug">
         Pause ludique : pendu, anagrammes, association de mots. Choisis ton format.
       </p>
       <Link
         to="/mini-games"
-        className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-bold mode-grad-bg text-white shadow-sm hover:shadow-glow-primary active:scale-95 transition-all focus-ring"
+        className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-bold mode-grad-bg text-white shadow-xs hover:shadow-glow-primary active:scale-95 transition-all focus-ring"
       >
-        🎮 Choisir un jeu
+        Choisir un jeu
       </Link>
     </WidgetCard>
   );

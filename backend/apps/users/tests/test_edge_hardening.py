@@ -1,4 +1,4 @@
-"""Production edge hardening: proxy scheme, HSTS, cookies, login lockout, CSP hash."""
+"""Production edge hardening: proxy scheme, HSTS, cookies, nginx headers, CSP hashes."""
 
 import base64
 import hashlib
@@ -63,6 +63,7 @@ def test_secure_defaults(monkeypatch):
     assert mod.CSRF_COOKIE_SECURE is True
     assert mod.SECURE_HSTS_SECONDS >= 3600
     assert mod.SECURE_PROXY_SSL_HEADER == ("HTTP_X_FORWARDED_PROTO", "https")
+    assert mod.USE_X_FORWARDED_HOST is False
     assert not hasattr(mod, "SECURE_BROWSER_XSS_FILTER")
 
 
@@ -97,11 +98,6 @@ def test_plain_http_request_is_not_secure(monkeypatch, client):
         resp = client.get("/api/health/")
         assert resp.wsgi_request.is_secure() is False
     assert "Strict-Transport-Security" not in resp
-
-
-def test_prod_has_no_lockout_dependency(monkeypatch):
-    mod = _load_prod(monkeypatch)
-    assert "axes" not in mod.INSTALLED_APPS
 
 
 def _run_edge_script(tmp_path, **env):
@@ -145,21 +141,82 @@ def test_admin_allowlist_default_allows_all(tmp_path):
     assert out["admin-access.conf"].strip() == "allow all;"
 
 
-def test_nginx_forwards_single_resolved_client_address():
-    conf = REPO_ROOT / "nginx" / "nginx.conf"
-    if not conf.exists():
+def _read(*parts):
+    path = REPO_ROOT.joinpath(*parts)
+    if not path.exists():
         pytest.skip("repo layout not available")
-    text = conf.read_text()
+    return path.read_text()
+
+
+def _locations(conf):
+    """Map each location's match string to its body (no nested blocks in nginx.conf)."""
+    return {
+        m.group(1).strip(): m.group(2)
+        for m in re.finditer(r"^\s*location\s+([^{]+)\{(.*?)^\s*\}", conf, re.S | re.M)
+    }
+
+
+def test_nginx_forwards_single_resolved_client_address():
+    text = _read("nginx", "nginx.conf")
     assert "proxy_add_x_forwarded_for" not in text
     assert text.count("proxy_set_header X-Forwarded-For $remote_addr;") == 2
 
 
-def test_inline_theme_script_hash_is_in_csp():
-    html_path = REPO_ROOT / "frontend" / "index.html"
-    conf_path = REPO_ROOT / "nginx" / "security-headers-spa.conf"
-    if not html_path.exists() or not conf_path.exists():
-        pytest.skip("repo layout not available")
-    scripts = re.findall(r"<script>(.*?)</script>", html_path.read_text(), re.S)
-    assert len(scripts) == 1
-    digest = base64.b64encode(hashlib.sha256(scripts[0].encode()).digest()).decode()
-    assert f"'sha256-{digest}'" in conf_path.read_text()
+def test_nginx_believes_forwarded_proto_only_from_the_trusted_proxy():
+    conf = _read("nginx", "nginx.conf")
+    template = _read("nginx", "templates", "forwarded-proto.conf.template")
+    assert "geo $realip_remote_addr $from_trusted_proxy" in template
+    assert "${TRUSTED_PROXY_CIDR} 1;" in template
+    assert 'map "$from_trusted_proxy:$http_x_forwarded_proto" $fwd_proto' in conf
+    assert "X-Forwarded-Proto $scheme;" not in conf
+    assert conf.count("proxy_set_header X-Forwarded-Proto $fwd_proto;") == 2
+
+
+def test_every_nginx_template_is_rendered_in_the_image_config_test():
+    dockerfile = _read("nginx", "Dockerfile")
+    templates = sorted((REPO_ROOT / "nginx" / "templates").glob("*.template"))
+    assert templates
+    for template in templates:
+        rendered = template.name.removesuffix(".template")
+        assert f"/etc/nginx/templates/{template.name}" in dockerfile
+        assert f"include /tmp/nginx-test/{rendered};" in dockerfile
+
+
+def test_every_location_nginx_answers_itself_sends_security_headers():
+    """A location with its own add_header inherits none from the server level,
+    so each one nginx serves (not proxied to Django) must include a snippet."""
+    locations = _locations(_read("nginx", "nginx.conf"))
+    for name in ("/", "= /index.html", "/assets/", "/static/", "/media/"):
+        assert name in locations, name
+    for name, body in locations.items():
+        if "proxy_pass" in body:
+            continue
+        assert "include /etc/nginx/snippets/security-headers" in body, name
+    for name in ("/", "= /index.html"):
+        assert "security-headers-spa.conf" in locations[name], name
+
+
+def test_admin_location_includes_the_allowlist():
+    locations = _locations(_read("nginx", "nginx.conf"))
+    assert "include /etc/nginx/edge/admin-access.conf;" in locations["/admin/"]
+
+
+def test_hsts_header_only_for_https_requests():
+    conf = _read("nginx", "nginx.conf")
+    headers = _read("nginx", "security-headers.conf")
+    hsts_map = re.search(r"map \$fwd_proto \$hsts_header \{(.*?)\}", conf, re.S).group(1)
+    assert 'default "";' in hsts_map
+    assert "add_header Strict-Transport-Security $hsts_header always;" in headers
+
+
+def test_every_inline_script_hash_is_in_csp():
+    html = _read("frontend", "index.html")
+    conf = _read("nginx", "security-headers-spa.conf")
+    scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.S)
+    assert scripts, "expected the inline pre-paint script in index.html"
+    missing = []
+    for script in scripts:
+        digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+        if f"'sha256-{digest}'" not in conf:
+            missing.append(f"'sha256-{digest}'")
+    assert not missing, f"add to script-src in nginx/security-headers-spa.conf: {' '.join(missing)}"

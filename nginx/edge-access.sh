@@ -1,24 +1,25 @@
 #!/bin/sh
-# Generates nginx snippets from environment at container start.
+# Writes the nginx snippets that depend on the environment, at container start
+# (the image's entrypoint runs /docker-entrypoint.d/*.sh as the nginx user,
+# after it renders the templates). Also run once at build, so the config test
+# in the Dockerfile and a container started without these variables have files.
 #
-#   ADMIN_ALLOWED_IPS  comma/space separated IPs or CIDRs allowed to reach
-#                      /admin/. Empty (default) allows everyone.
+#   ADMIN_ALLOWED_IPS  comma or space separated addresses or ranges allowed to
+#                      reach /admin/. Empty (default) allows everyone. Matched
+#                      against the client address realip.conf settled on.
 #   SECURE_HSTS_SECONDS, SECURE_HSTS_INCLUDE_SUBDOMAINS, SECURE_HSTS_PRELOAD
-#                      same variables Django reads, so SPA responses and
-#                      API/admin responses always carry the same HSTS policy.
-#   TRUSTED_PROXIES    comma/space separated IPs or CIDRs of proxies in front
-#                      of this nginx whose X-Forwarded-For is trusted, so the
-#                      allowlist and login lockout see the real client address.
+#                      the variables Django reads, so SPA responses and
+#                      API/admin responses carry the same HSTS policy.
 set -eu
 
-OUT="${EDGE_SNIPPET_DIR:-/etc/nginx/snippets}"
+OUT="${EDGE_SNIPPET_DIR:-/etc/nginx/edge}"
 mkdir -p "$OUT"
 
-# Only characters valid in an IPv4/IPv6 address or CIDR are accepted.
+# Only characters valid in an IPv4/IPv6 address or range are accepted.
 clean() {
   for item in $(echo "${1:-}" | tr ',' ' '); do
     case "$item" in
-      *[!0-9a-fA-F:./]*) echo "edge-access: ignoring invalid entry '$item'" >&2 ;;
+      *[!0-9a-fA-F:./]*) echo "edge-access: ignoring an invalid ADMIN_ALLOWED_IPS entry" >&2 ;;
       *) echo "$item" ;;
     esac
   done
@@ -52,12 +53,4 @@ if [ "$hsts_seconds" -gt 0 ]; then
     1|true|yes|on) value="$value; preload" ;;
   esac
   echo "https \"$value\";" >> "$OUT/hsts-value.conf"
-fi
-
-: > "$OUT/real-ip.conf"
-proxies=$(clean "${TRUSTED_PROXIES:-}")
-if [ -n "$proxies" ]; then
-  for ip in $proxies; do echo "set_real_ip_from $ip;" >> "$OUT/real-ip.conf"; done
-  echo "real_ip_header X-Forwarded-For;" >> "$OUT/real-ip.conf"
-  echo "real_ip_recursive on;" >> "$OUT/real-ip.conf"
 fi

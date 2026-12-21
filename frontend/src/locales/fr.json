@@ -4,16 +4,23 @@
     "code": "fr"
   },
 
+  "expandable": {
+    "more": "Afficher plus",
+    "less": "Afficher moins"
+  },
   "common": {
     "save": "Enregistrer",
     "saving": "Enregistrement…",
     "cancel": "Annuler",
     "loading": "Chargement…",
+    "pageError": "Cette page n'a pas pu se charger.",
+    "reload": "Recharger",
     "error": "Erreur",
     "retry": "Réessayer",
     "back": "Retour",
     "next": "Suivant",
     "close": "Fermer",
+    "dismissNotification": "Fermer la notification",
     "submit": "Envoyer",
     "delete": "Supprimer",
     "edit": "Modifier",
@@ -22,7 +29,33 @@
     "language": "Langue",
     "comingSoon": "Bientôt disponible",
     "comingSoonForEnglish": "Bientôt disponible pour l'anglais",
-    "askAssistantInstead": "Pour l'instant, demande à l'assistant."
+    "askAssistantInstead": "Pour l'instant, demande à l'assistant.",
+    "backToPractice": "Retour à l'entraînement",
+    "backToToday": "Retour à Aujourd'hui",
+    "notFound": "Oups, cette page n'existe pas.",
+    "notFoundTitle": "Page introuvable"
+  },
+
+  "reading": {
+    "showTranslation": "Afficher la traduction",
+    "hideTranslation": "Masquer la traduction",
+    "listen": "Écouter « {{text}} »",
+    "stopAudio": "Arrêter l'audio",
+    "tools": "Outils de lecture",
+    "lookUp": "Cherche-le",
+    "saveToFlashcards": "Ajouter aux cartes mémoire",
+    "saved": "Ajouté",
+    "saveFailed": "Impossible de l'ajouter. Réessaie."
+  },
+
+  "notebook": {
+    "progress": {
+      "lessons_one": "Leçons faites : {{done}} sur {{count}}",
+      "lessons_other": "Leçons faites : {{done}} sur {{count}}",
+      "topics_one": "Sujets maîtrisés : {{done}} sur {{count}}",
+      "topics_other": "Sujets maîtrisés : {{done}} sur {{count}}"
+    },
+    "finished": "Terminé"
   },
 
   "languages": {
@@ -32,22 +65,333 @@
 
   "layout": {
     "learningLanguageAria": "Apprentissage en cours : {{language}}",
-    "learningLanguageTooltip": "Tu apprends {{language}}. Change dans les Réglages."
+    "learningLanguageTooltip": "Tu apprends {{language}}. Change dans les Réglages.",
+    "mainNav": "Principale",
+    "skipToContent": "Aller au contenu"
+  },
+
+  "shell": {
+    "places": {
+      "today": "Aujourd'hui",
+      "practice": "S'entraîner",
+      "read": "Lire",
+      "ask": "Demander",
+      "you": "Toi"
+    },
+    "placesShort": {
+      "today": "Auj.",
+      "practice": "Pratique",
+      "read": "Lire",
+      "ask": "Demander",
+      "you": "Toi"
+    },
+    "searchDictionary": "Chercher dans le dictionnaire",
+    "search": "Chercher",
+    "openDictionary": "Ouvrir le dictionnaire",
+    "lines": {
+      "examPrep": "Entraînement chronométré au TCF et au TEF, épreuve par épreuve.",
+      "dictation": "Écoute, puis écris ce que tu entends.",
+      "pronunciation": "Dis des mots à voix haute et vois si tu es proche.",
+      "conjugation": "Les formes des verbes, un temps à la fois.",
+      "flashcards": "Les mots que tu dois réviser.",
+      "miniGames": "De petits jeux avec tes mots.",
+      "grammar": "De courts exercices sur les points que tu rates.",
+      "news": "L'actualité du jour, à ton niveau.",
+      "discover": "Articles, vidéos et anecdotes, nouveaux chaque jour.",
+      "topics": "Des leçons regroupées par thème.",
+      "ourNotes": "Des fiches avec du vocabulaire et des exemples.",
+      "assistant": "Pose tes questions, en français ou en anglais.",
+      "agents": "Des tuteurs pour la grammaire, l'écrit et le vocabulaire.",
+      "progress": "Ton niveau, ta série et le chemin parcouru.",
+      "report": "Où tu en es par rapport à ton objectif TCF.",
+      "mistakes": "Tes erreurs, à revoir jusqu'à ce qu'elles disparaissent.",
+      "myNotes": "Tes propres notes, privées ou partagées.",
+      "settings": "Ton compte, le ciel, ton mode et ta langue.",
+      "logout": "Te déconnecter de Lingaru sur cet appareil."
+    }
+  },
+
+  "today": {
+    "tcfReport": "Ton rapport TCF",
+    "greeting": {
+      "morning": "Bonjour",
+      "morning_name": "Bonjour {{name}}",
+      "back": "Bon retour",
+      "back_name": "Bon retour {{name}}",
+      "afternoon": "Bon après-midi",
+      "afternoon_name": "Bon après-midi {{name}}",
+      "evening": "Bonsoir",
+      "evening_name": "Bonsoir {{name}}"
+    },
+    "line": {
+      "start_one": "{{count}} minute aujourd'hui.",
+      "start_other": "{{count}} minutes aujourd'hui.",
+      "questions_one": "Encore {{count}} question.",
+      "questions_other": "Encore {{count}} questions.",
+      "questionsBoth_one": "Encore {{count}} question, puis l'écriture et l'oral.",
+      "questionsBoth_other": "Encore {{count}} questions, puis l'écriture et l'oral.",
+      "questionsWrite_one": "Encore {{count}} question, puis l'écriture.",
+      "questionsWrite_other": "Encore {{count}} questions, puis l'écriture.",
+      "questionsSpeak_one": "Encore {{count}} question, puis l'oral.",
+      "questionsSpeak_other": "Encore {{count}} questions, puis l'oral.",
+      "both": "Il reste l'écriture et l'oral.",
+      "write": "Il reste l'écriture.",
+      "speak": "Il reste l'oral.",
+      "done": "C'est fait pour aujourd'hui. Un petit extra ?",
+      "english": "Voici ta journée."
+    },
+    "plan": {
+      "title": "Le plan du jour",
+      "read": "Lis l'article",
+      "readWeather": "Lis la météo",
+      "questions": "Questions rapides",
+      "write": "Écris quelques lignes",
+      "speak": "Parle une minute",
+      "minutes": "{{count}} min",
+      "progress": "{{answered}} sur {{total}}",
+      "done": "Fait",
+      "skipped": "Pas aujourd'hui",
+      "progressLabel": "Ta progression du jour"
+    },
+    "extra": {
+      "weakest": "Travaille tes points faibles",
+      "read": "Lis un autre article"
+    },
+    "home": {
+      "streak": "Ta série",
+      "streakDays_one": "{{count}} jour",
+      "streakDays_other": "{{count}} jours",
+      "cards": "Cartes à revoir",
+      "cardsReview": "Révise-les",
+      "cardsNone": "Rien à revoir",
+      "word": "Le mot du jour"
+    },
+    "rail": {
+      "label": "Ta journée"
+    },
+    "focus": {
+      "title": "Au programme aujourd'hui",
+      "back_one": "{{count}} ancienne erreur est revenue.",
+      "back_other": "{{count}} anciennes erreurs sont revenues."
+    },
+    "stats": {
+      "label": "Tes chiffres",
+      "streak_one": "jour de suite",
+      "streak_other": "jours de suite",
+      "exam_one": "jour avant l'examen TCF",
+      "exam_other": "jours avant l'examen TCF"
+    },
+    "title": "Aujourd'hui",
+    "read": "Lire",
+    "weather": "La météo",
+    "practice": "Exercices",
+    "examples": "Exemples",
+    "practiceFold": {
+      "showAll_one": "Afficher la question",
+      "showAll_other": "Afficher les {{count}} questions",
+      "answered_one": "{{count}} réponse donnée",
+      "answered_other": "{{count}} réponses données",
+      "show": "Afficher",
+      "hide": "Masquer",
+      "showAnswered_one": "Afficher ta réponse",
+      "showAnswered_other": "Afficher tes {{count}} réponses",
+      "hideAnswered_one": "Masquer ta réponse",
+      "hideAnswered_other": "Masquer tes {{count}} réponses"
+    },
+    "howMade": "Comment cette séance a été préparée",
+    "start": "Commencer",
+    "keyWords": "Mots clés",
+    "weatherWords": "Mots de la météo",
+    "loading": "Chargement de la séance du jour…",
+    "error": "Impossible de charger la séance du jour.",
+    "true": "Vrai",
+    "false": "Faux",
+    "check": "Vérifier",
+    "correct": "Correct",
+    "yourAnswer": "Votre réponse : ",
+    "rightAnswer": "Bonne réponse : ",
+    "answerError": "Impossible d'enregistrer cette réponse. Réessayez.",
+    "weatherLine": "{{city}} : {{condition}}, de {{low}} à {{high}} °C",
+    "weatherLineOne": "{{city}} : {{condition}}, {{temp}} °C",
+    "conditions": {
+      "clear": "Dégagé",
+      "cloudy": "Nuageux",
+      "fog": "Brouillard",
+      "drizzle": "Bruine",
+      "rain": "Pluie",
+      "snow": "Neige",
+      "storm": "Orage"
+    },
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "comeBack_one": "{{count}} de vos erreurs revient",
+    "comeBack_other": "{{count}} de vos erreurs reviennent",
+    "answeredOf_one": "{{answered}} sur {{total}} répondue",
+    "answeredOf_other": "{{answered}} sur {{total}} répondues",
+    "scoreLine_one": "{{answered}} sur {{total}} répondues, {{count}} juste",
+    "scoreLine_other": "{{answered}} sur {{total}} répondues, {{count}} justes",
+    "scoreLineHelped_one": "{{answered}} sur {{total}} répondues, {{count}} juste, {{helped}} avec aide",
+    "scoreLineHelped_other": "{{answered}} sur {{total}} répondues, {{count}} justes, {{helped}} avec aide",
+    "feedbackError": "Nous n'avons pas pu enregistrer. Réessaie.",
+    "sessionClosed": "Cette séance est terminée.",
+    "notUseful": "Pas utile",
+    "notUsefulDone": "Marqué comme pas utile",
+    "undo": "Annuler",
+    "lessTopic": "Moins de ce thème",
+    "lessTopicDone": "Nous montrerons moins d'articles sur {{topic}}",
+    "topicPhrase": {
+      "politics": "la politique",
+      "sports": "le sport",
+      "culture": "la culture",
+      "economy": "l'économie",
+      "science": "la science",
+      "tech": "la technologie",
+      "society": "la société",
+      "environ": "l'environnement",
+      "world": "l'actualité internationale"
+    },
+    "ratingLabel": "Cette séance était :",
+    "rating": {
+      "too_easy": "trop facile",
+      "about_right": "à mon niveau",
+      "too_hard": "trop difficile"
+    },
+    "interests": {
+      "title": "Qu'aimes-tu lire ?",
+      "topics": "Thèmes",
+      "save": "Enregistrer",
+      "skip": "Passer"
+    },
+    "topics": {
+      "politics": "Politique",
+      "sports": "Sport",
+      "culture": "Culture",
+      "economy": "Économie",
+      "science": "Science",
+      "tech": "Technologie",
+      "society": "Société",
+      "environ": "Environnement",
+      "world": "Monde"
+    },
+    "write": {
+      "title": "Écrire",
+      "time": "environ 5 minutes",
+      "hint_one": "{{count}} caractère, de 20 à 1 200",
+      "hint_other": "{{count}} caractères, de 20 à 1 200"
+    },
+    "speak": {
+      "title": "Parler",
+      "time": "30 à 60 secondes",
+      "record": "Enregistrer",
+      "stop": "Arrêter",
+      "recording": "Enregistrement {{time}}",
+      "transcribing": "Transcription de ce que tu as dit...",
+      "heard": "Ce que nous avons entendu :",
+      "recordAgain": "Enregistrer à nouveau",
+      "empty": "Nous n'avons rien entendu. Enregistre à nouveau.",
+      "throttled": "Trop d'enregistrements pour le moment, réessaie plus tard.",
+      "noMic": "Nous n'avons pas pu utiliser ton micro. Vérifie que le navigateur y a accès."
+    },
+    "mark": {
+      "send": "Envoyer pour correction",
+      "skip": "Pas aujourd'hui",
+      "skipped": "Pas aujourd'hui. Rien n'a été envoyé.",
+      "marking": "Correction de ta réponse...",
+      "pending": "Nous n'avons pas encore pu corriger cette réponse. Elle sera corrigée plus tard ; reviens sur cette feuille.",
+      "level": "environ {{level}}",
+      "score": "{{score}}/20",
+      "corrections": "Corrections",
+      "yourWords": "Tes mots : ",
+      "fix": "Correction : ",
+      "targetUsed": "Point visé bien utilisé.",
+      "sendError": "Nous n'avons pas pu envoyer cela. Réessaie.",
+      "lengthError": "Cette réponse est trop courte ou trop longue pour cet exercice."
+    }
+  },
+
+  "review": {
+    "title": "Révision",
+    "due_one": "{{count}} élément à revoir",
+    "due_other": "{{count}} éléments à revoir",
+    "dueNote": "{{count}} à revoir",
+    "start": "Commencer",
+    "continue": "Reprendre la révision",
+    "nothingDue": "Rien à revoir. Prochaine révision {{when}}",
+    "nothingDueNoNext": "Rien à revoir.",
+    "when": {
+      "later": "plus tard aujourd'hui",
+      "tomorrow": "demain",
+      "weekday": "{{weekday}}",
+      "date": "le {{date}}"
+    },
+    "weakest": "Travailler quand même vos points faibles",
+    "nothingNow": "Rien à revoir pour le moment.",
+    "startError": "Impossible de commencer la révision. Réessayez.",
+    "again": "Réviser encore",
+    "stillDue_one": "encore {{count}} à revoir",
+    "stillDue_other": "encore {{count}} à revoir",
+    "howMade": "Comment cette révision a été préparée",
+    "questions": "Questions",
+    "loading": "Chargement de la révision…",
+    "error": "Impossible de charger cette révision."
+  },
+
+  "followUp": {
+    "ask": "Demander",
+    "close": "Fermer",
+    "send": "Demander",
+    "label": "Ta question sur cette question",
+    "labelText": "Ta question sur le texte",
+    "placeholder": "Demande quelque chose sur cette question",
+    "placeholderText": "Demande quelque chose sur le texte",
+    "hint": "Indice : tu n'as pas encore répondu, donc la réponse n'est pas donnée. Cette question comptera comme répondue avec aide.",
+    "more": "Trois autres comme celle-ci",
+    "asked_one": "{{count}} question posée",
+    "asked_other": "{{count}} questions posées",
+    "quoted": "« {{question}} »",
+    "steps": "Étapes",
+    "practice": "Questions d'entraînement",
+    "running": "En cours : ",
+    "notOk": "Sans résultat : ",
+    "unfinished": "Pas terminé : ",
+    "remaining_one": "Encore {{count}} question sur 10 aujourd'hui",
+    "remaining_other": "Encore {{count}} questions sur 10 aujourd'hui",
+    "noneLeft": "Plus de questions pour aujourd'hui.",
+    "assistant": "L'Assistant est là pour tout le reste.",
+    "failed": "Impossible de répondre pour l'instant. Réessaie dans une minute.",
+    "busy": "Une autre réponse est encore en route. Redemande quand elle sera prête.",
+    "working": "En cours",
+    "ready": "Réponse prête",
+    "step": {
+      "dictionary": "Cherché « {{arg}} » dans le dictionnaire",
+      "dictionaryAny": "Cherché un mot dans le dictionnaire",
+      "conjugate": "Cherché la conjugaison de « {{arg}} »",
+      "conjugateAny": "Cherché la conjugaison d'un verbe",
+      "map_point": "Lu les notes sur « {{arg}} »",
+      "map_pointAny": "Lu les notes sur un point",
+      "my_mistakes": "Revu tes erreurs sur {{arg}}",
+      "my_mistakesAll": "Revu tes erreurs",
+      "thisWeek": " : {{count}} cette semaine",
+      "session_text": "Lu le texte du jour",
+      "session_textReview": "Relu la question",
+      "lookup": "Cherché quelque chose",
+      "error": "Une recherche n'a pas abouti"
+    }
   },
 
   "nav": {
-    "dashboard": "Tableau de bord",
+    "today": "Aujourd'hui",
+    "report": "Rapport TCF",
     "topics": "Sujets",
     "discover": "Découvrir",
     "news": "Actualités",
     "assistant": "Assistant",
     "agents": "Agents",
-    "home": "Accueil",
     "dictionary": "Dictionnaire",
     "ourNotes": "Nos notes",
     "myNotes": "Mes notes",
+    "mistakes": "Mes erreurs",
     "progress": "Progression",
-    "practice": "Entraînement",
     "dictation": "Dictée",
     "pronunciation": "Prononciation",
     "conjugation": "Conjugaison",
@@ -61,9 +405,6 @@
 
   "settings": {
     "pageTitle": "Paramètres",
-    "pageEyebrow": "Compte",
-    "pageSubtitle": "Configure Lingaru selon ta façon d'apprendre : profil, préférences et compte au même endroit.",
-    "openTabPicker": "Ouvrir le menu des réglages",
     "tabs": {
       "profile": "Profil",
       "appearance": "Apparence",
@@ -73,12 +414,161 @@
       "mode": "Mode",
       "memory": "Mémoire"
     },
+    "learning": {
+      "flashcards": {
+        "title": "Cartes mémoire",
+        "description": "Règle tes séances quotidiennes de révision"
+      },
+      "practice": {
+        "title": "Entraînement",
+        "description": "Nombre de questions et difficulté des exercices"
+      },
+      "coaching": {
+        "title": "Coaching",
+        "description": "Tes préférences de conseils et de notifications"
+      },
+      "rows": {
+        "flashcard_count": {
+          "label": "Cartes par séance",
+          "hint": "Combien de cartes réviser à chaque fois"
+        },
+        "flashcard_order": {
+          "label": "Ordre des cartes",
+          "hint": "Comment les cartes sont triées dans chaque séance"
+        },
+        "show_pronunciation": {
+          "label": "Afficher la prononciation",
+          "hint": "Afficher la prononciation API sous le mot"
+        },
+        "show_example_sentences": {
+          "label": "Afficher des phrases d'exemple",
+          "hint": "Afficher des phrases d'exemple quand la réponse apparaît"
+        },
+        "autoplay_audio": {
+          "label": "Lecture audio automatique",
+          "hint": "Lire le mot à voix haute quand une carte apparaît"
+        },
+        "quiz_questions": {
+          "label": "Questions par quiz",
+          "hint": "Nombre de questions par séance de quiz"
+        },
+        "quiz_difficulty": {
+          "label": "Difficulté des quiz",
+          "hint": "Difficulté par défaut quand tu lances un quiz"
+        },
+        "conjugation_questions": {
+          "label": "Exercices de conjugaison",
+          "hint": "Questions par séance de conjugaison"
+        },
+        "dictation_rounds": {
+          "label": "Phrases de dictée",
+          "hint": "Nombre de phrases par dictée"
+        },
+        "coaching_tips": {
+          "label": "Conseils du coach",
+          "hint": "Afficher des conseils personnalisés sur ta semaine"
+        },
+        "daily_reminder": {
+          "label": "Rappel quotidien",
+          "hint": "Recevoir chaque jour un rappel pour t'entraîner (avec Telegram)"
+        },
+        "correct_chat": {
+          "label": "Corriger mes messages dans le chat",
+          "hint": "L'assistant relève les fautes dans ce que tu écris, et elles rejoignent ta pratique."
+        }
+      },
+      "order": {
+        "due_first": "À réviser d'abord",
+        "random": "Au hasard",
+        "hardest_first": "Les plus difficiles d'abord",
+        "newest_first": "Les plus récentes d'abord"
+      },
+      "difficulty": {
+        "easy": "Facile",
+        "mixed": "Mélangée",
+        "hard": "Difficile"
+      }
+    },
+    "games": {
+      "intro": "Règle la difficulté et la durée de chaque mini-jeu",
+      "groups": {
+        "wordScramble": "Mots mélangés",
+        "matchPairs": "Paires",
+        "genderSnap": "Le ou la",
+        "missingLetter": "Lettre manquante",
+        "speedRound": "Course contre la montre",
+        "listeningChallenge": "Défi d'écoute"
+      },
+      "rows": {
+        "word_scramble_rounds": {
+          "label": "Mots par partie",
+          "hint": "Nombre de mots à remettre en ordre à chaque partie"
+        },
+        "word_scramble_timer": {
+          "label": "Temps par mot (s)",
+          "hint": "Secondes pour trouver chaque mot"
+        },
+        "match_pairs_count": {
+          "label": "Nombre de paires",
+          "hint": "Paires français et anglais à associer (plus il y en a, plus c'est dur)"
+        },
+        "match_pairs_preview": {
+          "label": "Temps d'aperçu (s)",
+          "hint": "Secondes pour mémoriser les cartes avant qu'elles se retournent"
+        },
+        "gender_snap_rounds": {
+          "label": "Mots par partie",
+          "hint": "Nombre de questions le/la à chaque partie"
+        },
+        "missing_letter_rounds": {
+          "label": "Mots par partie",
+          "hint": "Nombre de mots à compléter"
+        },
+        "speed_round_questions": {
+          "label": "Questions par partie",
+          "hint": "Nombre de questions vrai/faux"
+        },
+        "speed_round_timer": {
+          "label": "Temps limite (s)",
+          "hint": "Secondes en tout pour répondre à toutes les questions"
+        },
+        "listening_challenge_rounds": {
+          "label": "Mots par partie",
+          "hint": "Nombre de mots à écouter puis taper"
+        }
+      }
+    },
+    "prefs": {
+      "save": "Enregistrer les préférences",
+      "savedToast": "Préférences enregistrées !",
+      "errorToast": "Impossible d'enregistrer les préférences."
+    },
+    "interests": {
+      "title": "Centres d'intérêt",
+      "hint": "Ce que tu aimes lire. Lingaru apprend aussi de tes séances.",
+      "loadError": "Impossible de charger tes centres d'intérêt.",
+      "retry": "Réessayer",
+      "saveError": "Impossible d'enregistrer ce changement. Réessaie."
+    },
+    "tcf": {
+      "none": "Pas d'objectif TCF",
+      "target": "Objectif TCF Canada",
+      "date": "Date de l'examen TCF (facultatif)",
+      "hint": "Choisir un objectif active ton rapport TCF.",
+      "option": "NCLC {{nclc}} ({{band}})"
+    },
     "profile": {
       "title": "Profil",
       "description": "Comment tu apparais dans l'application et tes objectifs d'apprentissage par défaut",
+      "accountTitle": "Compte",
       "username": "Nom d'utilisateur",
       "email": "E-mail",
       "nativeLanguage": "Langue maternelle",
+      "city": "Ville",
+      "cityHint": "Sert à la météo de ta séance du jour.",
+      "cityNotFound": "Ville introuvable",
+      "timezone": "Fuseau horaire",
+      "timezoneHint": "Ta séance est préparée la nuit, dans ce fuseau horaire.",
       "targetLanguage": "Langue cible",
       "targetLanguageDescription": "La langue que tu apprends. Différente de la langue de l'interface.",
       "switchLanguageConfirmTitle": "Passer à {{language}} ?",
@@ -89,7 +579,8 @@
       "targetLevel": "Niveau visé",
       "dailyGoal": "Objectif quotidien (min)",
       "saveButton": "Enregistrer le profil",
-      "savedToast": "Profil enregistré !"
+      "savedToast": "Profil enregistré !",
+      "errorFallback": "Impossible d'enregistrer le profil."
     },
     "language": {
       "title": "Langue de l'interface",
@@ -99,15 +590,21 @@
     },
     "mode": {
       "title": "Choisis ton mode",
-      "description": "Le mode adapte la page d'accueil, la navigation et la palette de couleurs de toute l'application.",
+      "description": "Le mode adapte la page d'accueil et la navigation de toute l'application.",
       "currentLevelTitle": "Niveau actuel (CECRL)",
       "currentLevelDescription": "On utilise ton niveau pour calibrer le vocabulaire et la difficulté des exercices.",
       "saveButton": "Enregistrer mode et niveau",
-      "celebrationLabel": "Mode activé",
       "errorToast": "Échec de l'enregistrement"
     },
+    "sky": {
+      "title": "Ciel",
+      "description": "L'aspect du ciel derrière l'appli",
+      "follow": "Suivre mon ciel",
+      "day": "Toujours le jour",
+      "night": "Toujours la nuit",
+      "addCity": "Ajoute ta ville pour que le ciel suive ta météo."
+    },
     "appearance": {
-      "title": "Apparence",
       "description": "Thème et préférences visuelles",
       "theme": "Thème",
       "themeDescription": "Bascule entre mode clair et mode sombre",
@@ -124,9 +621,13 @@
       "confirmPassword": "Confirmer le mot de passe",
       "changePasswordButton": "Changer le mot de passe",
       "changingPassword": "Modification…",
+      "passwordMismatch": "Les mots de passe ne correspondent pas.",
+      "passwordChangedToast": "Mot de passe changé !",
+      "passwordErrorFallback": "Impossible de changer le mot de passe.",
       "telegramTitle": "Bot Telegram",
       "telegramDescription": "Reçois des rappels et un entraînement rapide sur Telegram",
       "telegramLinked": "Lié",
+      "telegramId": "ID :",
       "telegramNotLinked": "Non lié. Lance le bot Lingaru sur Telegram et envoie /start pour connecter ton compte.",
       "documentsTitle": "Documents",
       "documentsDescription": "Téléverse des manuels et des notes en français : l'assistant IA s'en sert pour donner des réponses ancrées.",
@@ -137,8 +638,8 @@
       "deleteAccountButton": "Supprimer le compte (bientôt)"
     },
     "memory": {
-      "title": "Ce que l'assistant retient sur vous",
-      "subtitle": "Ces notes sont incluses dans chaque conversation avec l'assistant. L'assistant ne peut ni les modifier ni les supprimer, vous seul le pouvez.",
+      "title": "Ce que l'assistant retient sur toi",
+      "subtitle": "Ces notes sont incluses dans chaque conversation avec l'assistant. L'assistant ne peut ni les modifier ni les supprimer : toi seul le peux.",
       "addNote": "Ajouter une note",
       "categoryLabel": "Catégorie",
       "contentLabel": "Contenu",
@@ -151,13 +652,7 @@
       "showInactive": "Afficher les notes inactives",
       "sourceUser": "Ajoutée manuellement",
       "sourceAssistant": "Détectée depuis le chat",
-      "empty": "Aucune note pour l'instant. Ajoutez-en une ci-dessus, ou demandez à l'assistant de retenir quelque chose.",
-      "relativeTime": {
-        "justNow": "à l'instant",
-        "minutesAgo": "il y a {{count}} min",
-        "hoursAgo": "il y a {{count}} h",
-        "daysAgo": "il y a {{count}} j"
-      },
+      "empty": "Aucune note pour l'instant. Ajoutes-en une ci-dessus, ou demande à l'assistant de retenir quelque chose.",
       "placeholderExample": "ex : Je confonds toujours depuis et pendant",
       "categories": {
         "goal": "Objectifs",
@@ -166,9 +661,15 @@
         "weakness": "Difficultés",
         "other": "Autres"
       },
-      "errorToast": "Impossible d'enregistrer la note. Veuillez réessayer.",
+      "errorToast": "Impossible d'enregistrer la note. Réessaie.",
       "saving": "Enregistrement..."
     }
+  },
+
+  "settingsLayout": {
+    "back": "Retour à {{title}}",
+    "less": "Moins : {{label}}",
+    "more": "Plus : {{label}}"
   },
 
   "onboarding": {
@@ -227,22 +728,36 @@
   },
 
   "auth": {
-    "loginTitle": "Bon retour",
-    "loginSubtitle": "Connecte-toi pour continuer à progresser en français",
-    "registerTitle": "Crée ton compte",
-    "registerSubtitle": "Quelques infos et c'est parti",
+    "tagline": "Ton cahier de langues.",
+    "signInTitle": "Connexion",
+    "registerTitle": "Commencer un cahier",
+    "signInPageTitle": "Connexion · Lingaru",
+    "registerPageTitle": "Commencer un cahier · Lingaru",
     "username": "Nom d'utilisateur",
     "email": "E-mail",
     "password": "Mot de passe",
+    "newPassword": "Mot de passe (8 caractères minimum)",
     "confirmPassword": "Confirmer le mot de passe",
-    "loginButton": "Se connecter",
-    "registerButton": "Créer un compte",
+    "openNotebook": "Ouvrir mon cahier",
+    "startNotebook": "Commencer mon cahier",
     "loggingIn": "Connexion…",
     "creatingAccount": "Création du compte…",
-    "noAccount": "Pas de compte ?",
-    "haveAccount": "Tu as déjà un compte ?",
-    "signUp": "S'inscrire",
-    "signIn": "Se connecter",
+    "newHere": "Nouveau ici ?",
+    "startANotebook": "Commencer un cahier",
+    "haveOne": "Tu en as déjà un ?",
+    "openIt": "L'ouvrir",
+    "invalidCredentials": "Nom d'utilisateur ou mot de passe incorrect.",
+    "passwordsDontMatch": "Les mots de passe ne correspondent pas.",
+    "registerFailed": "L'inscription a échoué. Réessaie.",
+    "pendingPageTitle": "En attente d'approbation · Lingaru",
+    "pendingTitle": "En attente d'approbation",
+    "pendingBody": "Ton compte {{username}} a été créé. Un administrateur doit l'approuver avant que tu puisses te connecter.",
+    "pendingEmail": "Nous enverrons une confirmation à {{email}} dès que ton accès sera activé.",
+    "pendingNote": "Ceci est une version privée. Les inscriptions sont vérifiées à la main pour garder l'expérience ciblée.",
+    "unreachable": "Lingaru n'a pas pu joindre le serveur. Ta session est toujours ouverte.",
+    "otherAccount": "Te connecter avec un autre compte",
+    "stillUnreachable": "Le serveur est toujours injoignable. Réessaie dans un instant.",
+    "backToSignIn": "Retour à la connexion",
     "logout": "Se déconnecter"
   },
 
@@ -259,8 +774,8 @@
       "saved": "Enregistré en mémoire",
       "undo": "Annuler",
       "removed": "Supprimé de la mémoire",
-      "notesActive": "{{count}} note active",
-      "notesActive_plural": "{{count}} notes actives",
+      "notesActive_one": "{{count}} note active",
+      "notesActive_other": "{{count}} notes actives",
       "manage": "Gérer dans les Réglages",
       "popoverLabel": "Notes de mémoire actives",
       "noNotes": "Aucune note"
@@ -269,22 +784,22 @@
       "conversation": {
         "label": "Conversation",
         "description": "Pratique libre avec un tuteur",
-        "tagline": "Discutez librement en français, Claire vous corrigera au fil de la conversation."
+        "tagline": "Discute librement en français, Claire te corrigera au fil de la conversation."
       },
       "grammar_correction": {
         "label": "Correction",
-        "description": "Faites corriger un texte français",
-        "tagline": "Collez un texte français, Claire le corrigera et vous expliquera chaque erreur."
+        "description": "Fais corriger un texte français",
+        "tagline": "Colle un texte français, Claire le corrigera et t'expliquera chaque erreur."
       },
       "grammar_explanation": {
         "label": "Explication grammaire",
         "description": "Comprendre un point de grammaire",
-        "tagline": "Posez une question de grammaire, Claire vous l'explique avec des exemples concrets."
+        "tagline": "Pose une question de grammaire, Claire te l'explique avec des exemples concrets."
       },
       "roleplay": {
         "label": "Roleplay",
         "description": "Mise en situation guidée",
-        "tagline": "Choisissez une scène et jouez-la avec Claire dans la peau d'un personnage."
+        "tagline": "Choisis une scène et joue-la avec Claire dans la peau d'un personnage."
       }
     },
     "drawer": {
@@ -303,15 +818,16 @@
       "activeScenario": "Scénario actif",
       "erreursTitle": "Corrections · cette session",
       "erreursCount": "Erreurs",
-      "noMistakes": "Pas d'erreur détectée pour l'instant. Continuez à écrire, vos corrections apparaîtront ici."
+      "noMistakes": "Pas d'erreur détectée pour l'instant. Continue à écrire, tes corrections apparaîtront ici."
     },
     "bubble": {
-      "you": "Vous",
-      "withDocs": "Avec vos documents",
-      "correctionOne": "{{count}} correction · survolez les mots soulignés",
-      "correctionOther": "{{count}} corrections · survolez les mots soulignés"
+      "you": "Toi",
+      "withDocs": "Avec tes documents",
+      "correctionOne": "{{count}} correction",
+      "correctionOther": "{{count}} corrections"
     },
     "composer": {
+      "fieldLabel": "Ton message",
       "removeImage": "Retirer l'image",
       "agentsAvailable": "Agents disponibles",
       "agentsHeader": "Agents · @{{query}}",
@@ -324,22 +840,22 @@
       "stopRecording": "Arrêter l'enregistrement",
       "translate": "Traduire",
       "send": "Envoyer",
-      "recordingHint": "Enregistrement… cliquez le micro pour arrêter.",
-      "footerHelpPrefix": "Entrée pour envoyer · Shift+Entrée pour une nouvelle ligne · tapez ",
+      "recordingHint": "Enregistrement… clique sur le micro pour arrêter.",
+      "footerHelpPrefix": "Entrée pour envoyer · Shift+Entrée pour une nouvelle ligne · tape ",
       "footerHelpSuffix": " pour invoquer un agent ·",
       "agentsGallery": "galerie d'agents →"
     },
     "placeholders": {
-      "imageQuestion": "Posez une question sur l'image (optionnel)…",
-      "grammarCorrection": "Collez un texte français à corriger…",
-      "grammarExplanation": "Posez une question de grammaire…",
-      "roleplayDefault": "Dites quelque chose en français pour démarrer la scène…",
-      "conversation": "Écrivez en français… Claire vous corrigera gentiment."
+      "imageQuestion": "Pose une question sur l'image (optionnel)…",
+      "grammarCorrection": "Colle un texte français à corriger…",
+      "grammarExplanation": "Pose une question de grammaire…",
+      "roleplayDefault": "Dis quelque chose en français pour démarrer la scène…",
+      "conversation": "Écris en français… Claire te corrigera gentiment."
     },
     "empty": {
       "scenarioEyebrow": "Mise en situation",
-      "startScene": "Pour commencer la scène, essayez :",
-      "tryThese": "Essayez l'une de ces phrases"
+      "startScene": "Pour commencer la scène, essaie :",
+      "tryThese": "Essaie l'une de ces phrases"
     },
     "header": {
       "conversations": "Conversations",
@@ -349,12 +865,17 @@
       "corrections": "Corrections",
       "with": "avec"
     },
+    "earlier": {
+      "show": "Afficher les messages précédents",
+      "failed": "Impossible de charger les messages précédents. Réessaie."
+    },
     "errors": {
       "loadConversation": "Impossible de charger cette conversation.",
       "imageAnalysis": "Échec de l'analyse de l'image.",
       "sendFailed": "Échec de l'envoi du message.",
       "voiceFailed": "Échec de l'envoi vocal.",
-      "micDenied": "Microphone refusé. Autorisez l'accès pour parler."
+      "micDenied": "Microphone refusé. Autorise l'accès pour parler.",
+      "dismissFailed": "Impossible de retirer cette correction. Réessaie."
     },
     "placeholderBubble": {
       "image": "[Image envoyée pour analyse]",
@@ -363,157 +884,52 @@
   },
 
   "agents": {
+    "eyebrow": "Des outils qui te concentrent",
     "pageTitle": "Agents",
-    "pageSubtitle": "Tuteurs IA spécialisés en grammaire, écriture, vocabulaire et plus.",
+    "count_one": "{{count}} agent",
+    "count_other": "{{count}} agents",
+    "listLabel": "Agents",
     "empty": "Aucun agent disponible pour l'instant. L'administrateur peut en ajouter via le panneau Django.",
-    "tryIt": "Essayer"
+    "error": "Impossible de charger les agents.",
+    "tip": "Tu peux aussi appeler un agent depuis l'<assistant>Assistant</assistant> : tape <code>@</code> puis son nom, par exemple <code>@grammar</code> ou <code>@correct</code>."
   },
 
-  "dashboard": {
-    "welcomeBack": "Bon retour, {{name}}",
-    "todayLabel": "Aujourd'hui",
-    "noActivity": "Aucune activité récente",
-    "youFallback": "vous",
-    "streakLabel": "jours d'affilée",
-    "xpLabel": "XP",
-    "modeChip": {
-      "general": "🎒 Apprentissage",
-      "exam": "🎯 Prépa examen",
-      "agentic": "🤖 Mode agent"
-    },
-    "hero": {
-      "recommendedEyebrow": "Recommandé · axe sélectionné · {{axis}}",
-      "title": "Le subjonctif présent",
-      "subtitle": ": il faut que je comprenne",
-      "description": "12 minutes · 9 questions ciblées sur les verbes irréguliers (<1>aller, faire, savoir</1>). Vous avez fait <2>3 erreurs</2> sur ce point cette semaine.",
-      "startCta": "Commencer · 12 min",
-      "pickAnother": "Choisir autre chose",
-      "objectiveLabel": "{{value}}/100 · objectif {{target}}"
-    },
-    "compass": {
-      "eyebrow": "La boussole",
-      "title": "Compétences · B1 vers B2",
-      "clickHint": "cliquez un axe",
-      "towards": "vers B2"
-    },
-    "skills": {
-      "vocab": "Vocabulaire",
-      "grammar": "Grammaire",
-      "listen": "Compréhension",
-      "speak": "Expression",
-      "read": "Lecture",
-      "write": "Rédaction",
-      "hints": {
-        "vocab": "+82 mots cette semaine",
-        "grammar": "Subjonctif à revoir",
-        "listen": "Dictée · 4 sessions",
-        "speak": "3 roleplays cette semaine",
-        "read": "Discover · article B1",
-        "write": "1 dictée corrigée"
-      }
-    },
-    "plan": {
-      "warm": "Échauffement",
-      "focus": "Séance ciblée",
-      "talk": "Parler",
-      "minutes": "min"
-    },
-    "quote": {
-      "eyebrow": "Citation du jour",
-      "next": "Citation suivante",
-      "showTranslation": "Voir la traduction →",
-      "hideTranslation": "Masquer la traduction",
-      "types": {
-        "proverb": "Proverbe",
-        "inspiration": "Inspiration",
-        "poem": "Poésie",
-        "literature": "Littérature",
-        "philosophy": "Philosophie"
-      },
-      "authors": {
-        "frenchProverb": "Proverbe français",
-        "popularWisdom": "Sagesse populaire"
-      }
-    },
-    "exam": {
-      "eyebrow": "Compte à rebours TCF",
-      "scoreTarget": "Score cible · 500",
-      "daysRemainingLine1": "jours",
-      "daysRemainingLine2": "restants",
-      "registration": "inscription",
-      "today": "aujourd'hui · J−{{days}}",
-      "exam": "examen",
-      "listening": "Compr. orale",
-      "reading": "Compr. écrite",
-      "lexGrammar": "Lex. & gram.",
-      "defaultDate": "12 juin 2026"
-    },
-    "word": {
-      "eyebrow": "Mot du jour",
-      "newWord": "Nouveau mot",
-      "fullDefinition": "Définition complète",
-      "fallbackEn": {
-        "french": "flâner",
-        "english": "se promener sans but",
-        "pronunciation": "flɑ.ne",
-        "example": "J'aime flâner le long de la Seine au coucher du soleil."
-      }
-    },
-    "rail": {
-      "flashcards": "Flashcards",
-      "roleplay": "Roleplay",
-      "dictation": "Dictée",
-      "miniGames": "Mini-jeux",
-      "due": "{{count}} dues",
-      "upToDate": "à jour",
-      "ai": "AI",
-      "source": "RFI",
-      "games": "6 jeux"
-    },
-    "activity": {
-      "eyebrow": "Journal récent",
-      "viewAll": "tout voir →",
-      "types": {
-        "quiz": "Quiz",
-        "flashcard_review": "Flashcards",
-        "conjugation_drill": "Conjugaison",
-        "pronunciation": "Prononciation",
-        "dictation": "Dictée",
-        "mini_game": "Mini-jeu",
-        "roleplay": "Roleplay",
-        "grammar": "Grammaire",
-        "lesson_complete": "Leçon"
-      },
-      "perWeek": "{{count}} cette semaine",
-      "errorText": "Erreur, « {{text}} »",
-      "recentError": "Erreur récente",
-      "toReview": "à revoir",
-      "streakDays": "Série de {{count}} jours",
-      "today": "aujourd'hui",
-      "noneYet": "Aucune activité récente"
-    },
-    "resume": {
-      "eyebrow": "Reprendre où vous étiez",
-      "continue": "Continuer",
-      "dismiss": "Ignorer"
-    },
-    "timeAgo": {
-      "now": "à l'instant",
-      "minutes": "il y a {{count}} min",
-      "hours": "il y a {{count}} h",
-      "yesterday": "hier",
-      "days": "il y a {{count}} jours",
-      "recently": "récemment"
-    },
-    "greeting": {
-      "morning": "Bonjour",
-      "afternoon": "Bon après-midi",
-      "evening": "Bonsoir",
-      "night": "Bonne nuit"
-    }
+  "agentRun": {
+    "back": "Tous les agents",
+    "sessions": "Sessions",
+    "sessionsTitle": "Sessions précédentes",
+    "newSession": "Nouvelle session",
+    "you": "Toi",
+    "capabilities": "Ce qu'il fait",
+    "bestFor": "À utiliser pour",
+    "start": "Pour commencer",
+    "fieldLabel": "Ton message",
+    "send": "Envoyer",
+    "placeholder": "Pose ta question",
+    "hint": "Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne",
+    "loadError": "Impossible de charger l'agent.",
+    "sendError": "Échec de l'envoi.",
+    "newSessionError": "Impossible de démarrer une nouvelle session.",
+    "resumeError": "Impossible de charger cette session.",
+    "noSessions": "Aucune session pour l'instant.",
+    "sessionMeta_one": "{{date}}, {{count}} message",
+    "sessionMeta_other": "{{date}}, {{count}} messages",
+    "untitled": "Session sans titre",
+    "tip": "Tape <code>@{{slug}}</code> dans l'<assistant>Assistant</assistant> pour appeler cet agent en pleine conversation."
   },
 
   "news": {
+    "newArticle": "Nouvel article",
+    "filtersLabel": "Thèmes",
+    "emptyArticles": "Aucun article pour ce thème. Écris-en un nouveau ou choisis un autre thème.",
+    "loading": "Chargement des actualités…",
+    "error": "Impossible de charger les actualités.",
+    "generated_one": "Nouvel article prêt.",
+    "generated_other": "{{count}} nouveaux articles prêts.",
+    "generateFailed": "Pas de nouvel article dans les sources pour le moment. Réessaie plus tard.",
+    "generateError": "Un problème est survenu. Réessaie plus tard.",
+    "readMinutes": "{{count}} min",
+    "levelLine": "Niveau {{level}}",
     "pageTitle": "Actualités",
     "pageSubtitle": "Articles quotidiens calibrés à ton niveau.",
     "loadMore": "Charger plus",
@@ -521,14 +937,14 @@
     "notFound": "Article introuvable",
     "articleDoesNotExist": "Cet article n'existe pas.",
     "backToNews": "Retour aux actualités",
+    "articleError": "Impossible de charger cet article.",
+    "loadingArticle": "Chargement de l'article…",
+    "opensInNewTab": "(ouvre la source dans un nouvel onglet)",
+    "articleLabel": "Article",
     "sourceLabel": "Source",
     "readOriginal": "Lire l'article original",
     "listenArticle": "Écouter l'article",
-    "showTranslation": "Voir la traduction →",
-    "hideTranslation": "Masquer la traduction",
-    "guidedPractice": "Pratique guidée",
-    "learnFromArticle": "Apprenez à partir de cet article",
-    "itemCount": "{{count}} éléments",
+    "wordsInArticle": "Les mots de l'article",
     "tabs": {
       "vocabulary": "Vocabulaire",
       "expressions": "Expressions",
@@ -554,66 +970,436 @@
     }
   },
 
+  "report": {
+    "title": "Ton rapport TCF",
+    "loading": "Chargement de ton rapport…",
+    "error": "Ton rapport n'a pas pu se charger.",
+    "noTarget": "Ton rapport a besoin d'un objectif TCF.",
+    "noTargetLink": "Choisis un objectif TCF dans les Paramètres",
+    "target": "objectif NCLC {{nclc}} ({{band}})",
+    "examIn_one": "examen dans {{count}} semaine",
+    "examIn_other": "examen dans {{count}} semaines",
+    "examThisWeek": "examen cette semaine",
+    "examPassed": "date de l'examen passée.",
+    "examPassedLink": "Modifie-la dans les Paramètres.",
+    "overall": {
+      "behind": "En retard en {{sections}}.",
+      "notEnough": "Pas encore assez d'entraînement à l'examen en {{sections}}.",
+      "onTrack": "Sur la bonne voie."
+    },
+    "upperOfBand": "Le NCLC {{nclc}} demande le haut du {{band}} ; l'entraînement à l'examen au niveau {{next}} t'en dira plus.",
+    "bySection": "Par épreuve",
+    "section": {
+      "listening": "Compréhension orale",
+      "reading": "Compréhension écrite",
+      "writing": "Expression écrite",
+      "speaking": "Expression orale"
+    },
+    "sectionInLine": {
+      "listening": "compréhension orale",
+      "reading": "compréhension écrite",
+      "writing": "expression écrite",
+      "speaking": "expression orale"
+    },
+    "below": "sous {{band}}",
+    "tests_one": "{{count}} test",
+    "tests_other": "{{count}} tests",
+    "examLine": "{{range}} ({{tests}})",
+    "testsNeeded_one": "{{count}} test, il en faut 3",
+    "testsNeeded_other": "{{count}} tests, il en faut 3",
+    "daily": {
+      "band": "Travail quotidien : environ {{band}}",
+      "notEnough": "Travail quotidien : pas encore assez de réponses",
+      "notPractised": "Travail quotidien : pas encore pratiqué"
+    },
+    "status": {
+      "at_target": "Au niveau visé",
+      "below_target": "Sous le niveau visé",
+      "not_enough": "Pas encore assez d'entraînement à l'examen"
+    },
+    "range": {
+      "A1": "sous NCLC 4",
+      "A2": "environ NCLC 4",
+      "B1": "environ NCLC 5 à 6",
+      "B2": "environ NCLC 7 à 8",
+      "C1": "environ NCLC 9 à 10",
+      "C2": "environ NCLC 10 ou plus"
+    },
+    "cameBack": {
+      "title": "Les erreurs qui reviennent",
+      "window": "Les 8 dernières semaines, sur les points que tu avais corrigés",
+      "byWeek": "Les erreurs qui reviennent, par semaine",
+      "week": "Semaine du {{date}} : {{rate}} %",
+      "weekEmpty": "Semaine du {{date}} : pas assez de réponses",
+      "thisWeek": "Cette semaine",
+      "latestWeek": "Dernière semaine",
+      "down": "{{when}} {{rate}} %, en baisse par rapport à {{first}} %.",
+      "up": "{{when}} {{rate}} %, en hausse par rapport à {{first}} %.",
+      "same": "{{when}} {{rate}} %, comme {{first}} %.",
+      "notEnough": "Pas encore assez de réponses pour voir une tendance."
+    },
+    "points": {
+      "title": "Points forts et points faibles",
+      "strong": "fort",
+      "weak": "faible",
+      "notEnough": "Pas encore assez de réponses."
+    }
+  },
+
+  "mistakeJournal": {
+    "title": "Journal des erreurs",
+    "line": "Toutes tes erreurs : revois-les et elles ne reviendront plus.",
+    "loading": "Chargement de tes erreurs…",
+    "error": "Impossible de charger tes erreurs.",
+    "markError": "On n'a pas pu les marquer comme revues.",
+    "empty": "Aucune erreur trouvée.",
+    "emptyFiltered": "Aucune erreur ne correspond à ces filtres.",
+    "typeFilter": "Type d'erreur",
+    "allTypes": "Tous les types",
+    "type": {
+      "gender": "Genre",
+      "conjugation": "Conjugaison",
+      "preposition": "Préposition",
+      "spelling": "Orthographe",
+      "other": "Autre"
+    },
+    "reviewedFilter": "Revues ou non",
+    "all": "Toutes",
+    "notReviewed": "À revoir",
+    "reviewed": "Déjà revues",
+    "reviewedChip": "Déjà revue",
+    "markReviewed_one": "Marquer {{count}} erreur comme revue",
+    "markReviewed_other": "Marquer {{count}} erreurs comme revues",
+    "list": "Erreurs",
+    "select": "Sélectionner : {{wrong}}, corrigé en {{right}}"
+  },
+  "mistakesByPoint": {
+    "title": "Par sujet",
+    "window": "30 derniers jours",
+    "loading": "Chargement des erreurs par sujet…",
+    "error": "Impossible de charger les erreurs par sujet.",
+    "empty": "Aucune erreur ces 30 derniers jours.",
+    "kind": { "word": "mot", "grammar": "grammaire", "theme": "thème", "trap": "piège" },
+    "count_one": "{{count}} erreur",
+    "count_other": "{{count}} erreurs",
+    "rightSince_one": "juste {{count}} fois depuis",
+    "rightSince_other": "juste {{count}} fois depuis",
+    "untagged_one": "{{count}} erreur pas encore liée à un sujet",
+    "untagged_other": "{{count}} erreurs pas encore liées à un sujet"
+  },
+  "topics": {
+    "title": "Sujets",
+    "description": "Choisis un cahier pour l'ouvrir : des leçons de vocabulaire, de grammaire et de culture.",
+    "levelsLabel": "Niveau",
+    "shelfLabel": "Sujets du niveau {{level}}",
+    "lessons_one": "{{count}} leçon",
+    "lessons_other": "{{count}} leçons",
+    "lessonsDone_one": "{{done}} sur {{count}} leçon terminée",
+    "lessonsDone_other": "{{done}} sur {{count}} leçons terminées",
+    "empty": "Pas encore de sujets de niveau {{level}}. Choisis un autre niveau, ou reviens bientôt.",
+    "loading": "Chargement des sujets…",
+    "error": "Impossible de charger les sujets."
+  },
+
+  "grammar": {
+    "title": "Booster de grammaire",
+    "loading": "Chargement des sujets de grammaire…",
+    "error": "Impossible de charger les sujets de grammaire.",
+    "dueCaption": "À réviser",
+    "recommended": {
+      "new": "Recommandé pour vous",
+      "continue": "Continuer avec",
+      "refresh": "À revoir aujourd'hui"
+    },
+    "topics_one": "{{count}} sujet",
+    "topics_other": "{{count}} sujets",
+    "masteredLine_one": "{{count}} sujet maîtrisé sur {{total}}",
+    "masteredLine_other": "{{count}} sujets maîtrisés sur {{total}}",
+    "categoriesLabel": "Catégories de grammaire",
+    "categoryMastered_one": "{{name}}, {{count}} sur {{total}} maîtrisé",
+    "categoryMastered_other": "{{name}}, {{count}} sur {{total}} maîtrisés",
+    "topicsLabel": "Sujets de grammaire",
+    "browseCategory": "Parcours {{name}} dans la bibliothèque",
+    "noCategories": "Pas encore de contenu de grammaire. Revenez bientôt.",
+    "browseAll": "Voir tous les sujets",
+    "back": "Booster de grammaire",
+    "library": {
+      "title": "Tous les sujets de grammaire",
+      "description": "Filtre par catégorie, niveau ou degré de maîtrise.",
+      "category": "Catégorie",
+      "allCategories": "Toutes les catégories",
+      "levelsLabel": "Niveau",
+      "statusLabel": "Maîtrise",
+      "all": "Tous",
+      "listLabel": "Sujets de grammaire",
+      "empty": "Aucun sujet ne correspond à ces filtres. Essaie une autre combinaison.",
+      "loading": "Chargement des sujets…",
+      "error": "Impossible de charger les sujets.",
+      "mastered": "Maîtrisé",
+      "percent": "{{percent}} % maîtrisé"
+    },
+    "status": {
+      "not_started": "Nouveau",
+      "learning": "En cours",
+      "practiced": "Pratiqué",
+      "mastered": "Maîtrisé"
+    },
+    "topic": {
+      "loading": "Ouverture du sujet…",
+      "error": "Nous n’avons pas pu charger ce sujet.",
+      "explanation": "Explication",
+      "mistakes": "Erreurs fréquentes",
+      "mistakeReading": "Faux : {{wrong}}. Juste : {{right}}.",
+      "mastered": "Maîtrisé",
+      "inProgress": "En cours {{percent}} %",
+      "notStarted": "Pas commencé",
+      "drillHint": "8 questions, environ 3 minutes. Rapporte de l’XP et de la maîtrise.",
+      "startDrill": "Commencer un exercice",
+      "starting": "Démarrage…",
+      "drillError": "Nous n’avons pas pu lancer l’exercice. Réessaie."
+    },
+    "drill": {
+      "title": "Exercice de grammaire",
+      "choices": "Les choix",
+      "label": {
+        "fill_blank": "Tape le ou les mots manquants",
+        "transform": "Réécris la phrase",
+        "error_detect": "Tape le mot faux de la phrase",
+        "reorder": "Tape la phrase dans l’ordre",
+        "default": "Tape ta réponse"
+      },
+      "placeholder": "Ta réponse…",
+      "check": "Vérifier",
+      "next": "Suivant",
+      "seeResults": "Voir le résultat",
+      "finishing": "Enregistrement de ton exercice…",
+      "completeError": "Nous n’avons pas pu enregistrer ton exercice.",
+      "starting": "Lancement d’un nouvel exercice…",
+      "againError": "Nous n’avons pas pu lancer un nouvel exercice.",
+      "mastery": "Maîtrise",
+      "masteryValue": "{{percent}} %",
+      "mastered": "Sujet maîtrisé. Il reviendra en révision dans quelques semaines.",
+      "climbed": "Ta maîtrise a gagné {{delta}}. Un autre exercice la fera monter encore.",
+      "repeat": "C’est en répétant qu’on progresse. Le prochain tour sera plus facile.",
+      "xp": "Exercice terminé, +{{xp}} XP",
+      "expired": "Cet exercice a expiré. Lance-en un nouveau depuis un sujet de grammaire.",
+      "backToGrammar": "Retour à la grammaire",
+      "backToTopic": "Retour au sujet"
+    }
+  },
+
+  "lesson": {
+    "loading": "Ouverture de la leçon…",
+    "error": "Nous n'avons pas pu charger cette leçon.",
+    "allTopics": "Tous les sujets",
+    "vocabulary": "Vocabulaire",
+    "grammar": "Règles de grammaire",
+    "reading": "Lecture",
+    "practice": "Exercices",
+    "examples": "Exemples",
+    "exceptions": "Exceptions",
+    "questions_one": "{{count}} question",
+    "questions_other": "{{count}} questions",
+    "startQuiz": "Commencer le quiz",
+    "listenReading": "Écouter le texte",
+    "video": {
+      "heading": "Leçon vidéo",
+      "replace": "Remplacer la vidéo",
+      "transcript": "Transcription",
+      "french": "Français",
+      "english": "English",
+      "fromVideo": "Vocabulaire de cette vidéo",
+      "words_one": "{{count}} mot",
+      "words_other": "{{count}} mots",
+      "expressions": "Expressions et collocations",
+      "expressionCount_one": "{{count}} expression",
+      "expressionCount_other": "{{count}} expressions",
+      "title": "Vidéo de la leçon",
+      "pending": "La vidéo est en attente de traitement...",
+      "processing": "Récupération de la transcription et extraction du contenu, cela peut prendre une minute.",
+      "failed": "Le traitement a échoué.",
+      "refresh": "Actualise la page pour voir le résultat.",
+      "why": "Pourquoi cela arrive souvent",
+      "whyText": "YouTube bloque les demandes de transcription venant d'adresses IP de centres de données (Hetzner, AWS, etc.). Cela fonctionne depuis une connexion domestique.",
+      "workarounds": "Solutions",
+      "workaround1": "Traiter la vidéo en local (ordinateur portable), puis exporter et charger les VideoLesson obtenues en production.",
+      "workaround2": "Ou faire passer les appels YouTube sortants par un proxy résidentiel.",
+      "addTitle": "Ajouter une vidéo YouTube",
+      "addHint": "Colle une adresse YouTube, nous extrairons la transcription et préparerons des exercices de vocabulaire.",
+      "urlLabel": "Adresse YouTube",
+      "submit": "Ajouter la vidéo",
+      "submitting": "Envoi...",
+      "submitted": "Vidéo envoyée ! Le traitement va commencer.",
+      "submitFailed": "Impossible d'envoyer la vidéo.",
+      "expired": "Session expirée, déconnecte-toi puis reconnecte-toi.",
+      "staffOnly": "Seuls les membres du personnel peuvent ajouter des vidéos.",
+      "practiceTitle": "Exerce-toi sur ce que tu as vu",
+      "practiceCount_one": "{{count}} question sur cette vidéo",
+      "practiceCount_other": "{{count}} questions sur cette vidéo",
+      "practiceNow": "S'exercer",
+      "minute": "À {{time}}",
+      "errors": {
+        "no_captions": "Cette vidéo n'a pas de sous-titres dans la langue de la leçon.",
+        "captions_disabled": "Les sous-titres sont désactivés pour cette vidéo.",
+        "video_unavailable": "Cette vidéo n'est pas disponible (privée, supprimée, réservée aux adultes ou bloquée dans ta région).",
+        "bad_url": "Ce n'est pas une adresse YouTube valide.",
+        "bad_reply": "L'IA n'a pas renvoyé de contenu utilisable pour cette vidéo. Réessaie plus tard.",
+        "internal_error": "Une erreur s'est produite pendant le traitement de cette vidéo.",
+        "fetch_failed": "YouTube a refusé la demande des sous-titres de cette vidéo.",
+        "ai_unavailable": "L'IA n'était pas disponible. Réessaie plus tard."
+      }
+    }
+  },
+
+  "topic": {
+    "loading": "Ouverture du cahier…",
+    "error": "Nous n'avons pas pu charger ce sujet.",
+    "back": "Tous les sujets",
+    "lessonsLabel": "Leçons de ce sujet",
+    "continueWith": "Continuer avec",
+    "noLessons": "Pas encore de leçons. Reviens bientôt.",
+    "done_one": "{{done}} sur {{count}} leçon terminée",
+    "done_other": "{{done}} sur {{count}} leçons terminées",
+    "completed": "Terminée",
+    "count_one": "{{count}} leçon",
+    "count_other": "{{count}} leçons",
+    "types": {
+      "vocabulary": "Vocabulaire",
+      "grammar": "Grammaire",
+      "text": "Texte"
+    }
+  },
+
+
   "discover": {
     "pageTitle": "Découvrir",
     "pageSubtitle": "Du français en petites doses, rafraîchi chaque jour.",
     "generateMore": "Générer plus",
-    "generating": "Génération…"
+    "generating": "Génération…",
+    "seen": "Déjà vu",
+    "moreDetails": "Plus de détails",
+    "backToFront": "Retour au recto",
+    "loading": "Chargement des cartes postales…",
+    "error": "Impossible de charger les cartes postales.",
+    "empty": "Pas encore de cartes postales. Génère-en pour remplir le bureau.",
+    "generateFailed": "Impossible d'écrire de nouvelles cartes postales. Réessaie plus tard.",
+    "feedLabel": "Cartes postales",
+    "pronunciation": "Prononciation",
+    "example": "Exemple",
+    "synonyms": "Synonymes",
+    "related": "Mots liés",
+    "usageNote": "Note d'usage",
+    "formula": "Formule",
+    "examples": "Exemples",
+    "exceptions": "Exceptions",
+    "stamp": {
+      "word": "Mot",
+      "grammar": "Grammaire",
+      "trivia": "Culture"
+    }
+  },
+  "documents": {
+    "title": "Documents",
+    "subtitle": "Ajoute tes manuels et tes notes de français : l'assistant s'en sert pour te répondre.",
+    "uploadTitle": "Ajouter un document",
+    "titleLabel": "Titre",
+    "titlePlaceholder": "Titre du document",
+    "fileLabel": "Fichier",
+    "formats": "PDF ou TXT, de préférence moins de 10 Mo.",
+    "upload": "Envoyer",
+    "needTitle": "Donne un titre au document.",
+    "uploadFailed": "L'envoi a échoué. Réessaie.",
+    "uploaded": "Document ajouté.",
+    "listLabel": "Tes documents",
+    "loading": "Chargement de tes documents…",
+    "error": "Impossible de charger tes documents.",
+    "empty": "Pas encore de document. Ajoute un manuel ou tes notes, et l'assistant s'en servira.",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "pagesUnknown": "Pages inconnues",
+    "chunks_one": "{{count}} extrait",
+    "chunks_other": "{{count}} extraits",
+    "status": {
+      "indexed": "Indexé",
+      "processing": "En cours…",
+      "error": "Erreur"
+    },
+    "delete": "Supprimer",
+    "confirmDelete": "Supprimer « {{title}} » ? C'est définitif.",
+    "deleted": "Document supprimé.",
+    "deleteFailed": "Impossible de supprimer le document."
   },
 
   "ourNotes": {
     "pageTitle": "Nos notes",
     "pageSubtitle": "Une bibliothèque de 80 notes d'étude (~1 275 mots). Chaque note contient une liste de vocabulaire avec définitions et exemples.",
     "untitled": "Sans titre",
-    "wordCount": "{{count}} mots",
+    "wordCount_one": "{{count}} mot",
+    "wordCount_other": "{{count}} mots",
     "empty": "Pas encore de notes",
     "comingSoonForFrench": "Bientôt disponible pour le français",
+    "notesLabel": "Toutes les notes",
+    "listLabel": "Les notes",
+    "error": "Nous n'avons pas pu charger les notes.",
     "detail": {
       "backToList": "Retour aux notes",
       "noteHeader": "Note {{number}}",
       "vocabulary": "Vocabulaire",
+      "error": "Nous n'avons pas pu charger cette note.",
       "notFound": "Note introuvable",
       "example": "Exemple"
     },
     "review": {
+      "title": "Révision des notes",
       "cta": "Réviser les notes",
       "ctaSingleNote": "Réviser cette note",
       "previous": "Précédent",
       "next": "Suivant",
-      "hint": "Glissez ou utilisez les flèches ← / →",
-      "counter": "{{current}} / {{total}}",
-      "loadError": "Impossible de charger la note. Réessayez.",
+      "hint": "Glisse ou utilise les flèches ← / →",
+      "loadError": "Nous n'avons pas pu charger cette note.",
       "jumpTo": "Aller à",
       "shuffle": "Aléatoire",
-      "askAi": "Demander à l'IA",
       "fullNote": "Note complète"
     },
     "assistant": {
-      "title": "Posez une question sur cette note",
-      "subtitle": "L'assistant connaît les mots ci-dessus. Demandez des exemples, des comparaisons ou des phrases d'entraînement.",
+      "title": "Pose une question sur cette note",
+      "subtitle": "L'assistant connaît les mots ci-dessus. Demande des exemples, des comparaisons ou des phrases d'entraînement.",
       "placeholder": "Utilise 3 de ces mots dans une phrase sur ma matinée",
       "askButton": "Demander",
       "thinking": "Réflexion…",
-      "errorToast": "Impossible de joindre l'assistant. Réessayez.",
-      "kbdHint": "Appuyez sur ⌘ Entrée pour envoyer"
+      "errorToast": "Impossible de joindre l'assistant. Réessaie.",
+      "kbdHint": "Appuie sur ⌘ Entrée pour envoyer"
     },
     "actions": {
-      "addToSrs": "Ajouter aux flashcards",
+      "addToSrs": "Ajouter aux cartes mémoire",
       "addingToSrs": "Ajout en cours…",
-      "addedToSrs": "{{count}} flashcards ajoutées",
-      "allAlreadyInSrs": "Tous les mots sont déjà dans vos flashcards",
+      "addedToSrs": "Cartes mémoire ajoutées : {{count}}",
+      "allAlreadyInSrs": "Tous les mots sont déjà dans tes cartes mémoire",
       "generateQuiz": "Générer un quiz",
       "generatingQuiz": "Génération du quiz…",
-      "quizError": "Impossible de générer le quiz. Réessayez.",
-      "srsError": "Impossible d'ajouter aux flashcards. Réessayez."
+      "quizError": "Impossible de générer le quiz. Réessaie.",
+      "srsError": "Impossible d'ajouter aux cartes mémoire. Réessaie."
     }
   },
 
   "myNotes": {
     "pageTitle": "Mes notes",
-    "pageSubtitle": "Votre espace de pratique privé — grammaire, dialogues, vocabulaire, tout ce que vous étudiez.",
-    "newSession": "+ Nouvelle session",
-    "searchPlaceholder": "Chercher dans vos notes…",
+    "pageSubtitle": "Ton espace de pratique privé : grammaire, dialogues, vocabulaire, tout ce que tu étudies.",
+    "newSession": "Nouvelle note",
+    "searchPlaceholder": "Chercher dans tes notes…",
+    "toolbar": {
+      "quote": "Citation",
+      "link": "Lien",
+      "bold": "Gras",
+      "italic": "Italique",
+      "strike": "Barré",
+      "h1": "Titre 1",
+      "h2": "Titre 2",
+      "h3": "Titre 3",
+      "bullets": "Liste à puces",
+      "numbered": "Liste numérotée"
+    },
+    "favoriteBadge": "Favori",
     "favoritesOnly": "Favoris",
     "languageAll": "Toutes",
     "kindAll": "Tous",
@@ -626,29 +1412,63 @@
       "reading": "Lecture",
       "freeform": "Libre"
     },
-    "emptyTitle": "Lancez votre première session",
-    "emptySubtitle": "Notez ce que vous étudiez — grammaire, dialogues, vocabulaire, tout.",
-    "untitled": "Session sans titre",
+    "emptyTitle": "Écris ta première note",
+    "emptySubtitle": "Note ce que tu étudies : grammaire, dialogues, vocabulaire, tout.",
+    "untitled": "Note sans titre",
     "addTag": "Ajouter un tag…",
     "delete": "Supprimer",
-    "deleteConfirm": "Supprimer cette session ?",
+    "deleteConfirm": "Supprimer cette note ?",
     "cancel": "Annuler",
     "save": "Enregistrer",
     "saved": "Enregistré",
     "saving": "Enregistrement…",
     "savedRelative": "Enregistré · {{time}}",
     "publicToggle": "Partager avec tous",
-    "publicHint": "Tout utilisateur ayant le lien peut consulter votre session (lecture seule).",
+    "publicHint": "Toute personne qui a le lien peut lire ta note, sans la modifier.",
     "copyShareLink": "Copier le lien",
     "copied": "Copié !",
-    "loadError": "Impossible de charger cette session.",
+    "loadError": "Impossible de charger cette note.",
     "sharedBadge": "Partagé",
-    "bodyPlaceholder": "Écrivez votre session ici. Markdown pris en charge — essayez # titres, **gras**, tableaux, blocs de code…",
+    "loading": "Chargement de tes notes…",
+    "listError": "Impossible de charger tes notes.",
+    "emptyFiltered": "Aucune note ne correspond à ces filtres.",
+    "languageLabel": "Langue",
+    "kindLabel": "Type de note",
+    "tagsLabel": "Tags",
+    "listLabel": "Notes",
+    "favoritesLabel": "Notes favorites",
+    "edit": {
+      "newTitle": "Nouvelle note",
+      "title": "Modifier la note",
+      "loading": "Chargement de la note…",
+      "saveError": "Pas enregistré. Réessaie avec Enregistrer.",
+      "details": "Détails",
+      "titleLabel": "Titre",
+      "favorite": "Favori",
+      "body": "Note",
+      "bodyLabel": "La note, en Markdown",
+      "viewLabel": "Éditeur ou aperçu",
+      "removeTag": "Retirer {{tag}}",
+      "deleteTitle": "Supprimer cette note",
+      "deleteHint": "C'est définitif.",
+      "deleted": "Note supprimée.",
+      "deleteError": "Impossible de supprimer cette note. Réessaie.",
+      "copyError": "Impossible de copier le lien. Réessaie."
+    },
+    "public": {
+      "loading": "Chargement de la note…",
+      "missing": "Cette note n'est pas partagée, ou elle n'existe plus.",
+      "backToList": "Retour à Mes notes",
+      "sharedBy": "Partagée par {{name}}",
+      "tagsLabel": "Tags",
+      "signUp": "Garde tes propres notes comme celle-ci : inscris-toi sur Lingaru"
+    },
+    "bodyPlaceholder": "Écris ta note ici. Markdown pris en charge : essaie # titres, **gras**, tableaux, blocs de code…",
     "preview": "Aperçu",
     "editor": "Éditeur",
     "ai": {
       "aiButton": "IA",
-      "aiActionRequiresSave": "Enregistrez la session avant d'utiliser l'IA",
+      "aiActionRequiresSave": "Enregistre la note d'abord pour utiliser l'IA",
       "categoryTransform": "Transformer",
       "categoryGenerate": "Générer",
       "suggestedTagsLabel": "Tags suggérés",
@@ -676,28 +1496,28 @@
       "practiceQuestionsDescription": "3 questions avec réponses",
       "suggestTagsDescription": "Suggère 3 à 5 tags du contenu",
       "errors": {
-        "aiFailed": "Échec de la requête IA. Réessayez."
+        "aiFailed": "Échec de la requête IA. Réessaie."
       }
     }
   },
 
   "dictionary": {
     "pageTitle": "Dictionnaire",
-    "pageSubtitle": "Cherche des mots français : définitions, exemples, prononciations.",
-    "pageSubtitleFr": "Cherche des mots français et conjugue n'importe quel verbe en quelques secondes.",
-    "searchPlaceholder": "Cherche un mot français…",
-    "searchPlaceholderFr": "Entre un mot français… ex. maison, beau, courir",
-    "searchPlaceholderEn": "Entre un mot anglais… ex. freedom, hope, beauty",
-    "eyebrow": "Recherche",
-    "tabDictionary": "📖 Dictionnaire",
-    "tabConjugator": "✏️ Conjugueur",
+    "searchPlaceholderFr": "Un mot, comme maison",
+    "searchPlaceholderEn": "Un mot, comme house",
+    "searchLabel": "Mot français à chercher",
+    "searchLabelEn": "Mot anglais à chercher",
+    "conjugatorLabel": "Verbe français à conjuguer",
+    "tabDictionary": "Dictionnaire",
+    "tabConjugator": "Conjugueur",
     "searchButton": "Chercher",
     "tryAWord": "Essaie un mot",
     "commonVerbs": "Verbes courants",
     "lookingUp": "Recherche du mot…",
     "conjugating": "Conjugaison du verbe…",
-    "lookupFailed": "Recherche échouée. Réessaie.",
-    "conjugationFailed": "Conjugaison échouée. Réessaie.",
+    "notFound": "Nous n'avons pas trouvé « {{word}} ».",
+    "lookupFailed": "La recherche a échoué.",
+    "conjugationFailed": "La conjugaison a échoué.",
     "conjugatorPlaceholder": "Entre un verbe français… ex. avoir, manger, partir",
     "conjugateLink": "Conjuguer « {{word}} »",
     "definitions": "Définitions",
@@ -709,30 +1529,742 @@
     "pastParticiple": "participe passé",
     "presentParticiple": "participe présent",
     "showAllTenses": "Afficher tous les temps",
-    "openAssistant": "Ouvrir l'assistant"
+    "tenses": "Temps",
+    "openAssistant": "Ouvrir l'assistant",
+    "pos": {
+      "noun": "nom",
+      "verb": "verbe",
+      "adjective": "adjectif",
+      "adverb": "adverbe",
+      "pronoun": "pronom",
+      "preposition": "préposition",
+      "conjunction": "conjonction",
+      "interjection": "interjection"
+    },
+    "gender": {
+      "masculine": "masc.",
+      "feminine": "fém.",
+      "invariable": "invariable"
+    },
+    "register": {
+      "formal": "soutenu",
+      "informal": "familier",
+      "slang": "argot"
+    }
   },
 
   "progress": {
     "pageTitle": "Progression",
-    "pageSubtitle": "Ta série, les mots maîtrisés et le temps investi."
+    "notebook": "Cahier de {{name}}",
+    "loading": "Chargement de ta progression",
+    "error": "Ta progression n'a pas pu être chargée.",
+    "label": {
+      "level": "Niveau",
+      "experience": "Expérience",
+      "streak": "Jours de suite",
+      "xpToNext": "{{xp}} XP avant {{level}}",
+      "xp": "{{xp}} XP",
+      "thisWeek": "{{xp}} cette semaine",
+      "longest": "Ton record : {{days}}"
+    },
+    "marks": {
+      "title": "Appréciations",
+      "listLabel": "Appréciations",
+      "note": "{{earned}} sur {{total}}",
+      "noteShort": "{{earned}}/{{total}}",
+      "noteSr": "{{earned}} sur {{total}} obtenues",
+      "earned": "Obtenue le {{date}}",
+      "more_one": "Encore {{n}} à obtenir.",
+      "more_other": "Encore {{n}} à obtenir.",
+      "seeAll": "Voir les {{n}}",
+      "showFewer": "En voir moins"
+    },
+    "ranking": {
+      "title": "Classement",
+      "note": "au total",
+      "listLabel": "Classement, au total",
+      "rankSr": "Rang {{rank}}",
+      "you": "toi",
+      "xp": "{{xp}} XP"
+    },
+    "mistakes": {
+      "waiting_one": "{{n}} erreur t'attend dans ton carnet d'erreurs",
+      "waiting_other": "{{n}} erreurs t'attendent dans ton carnet d'erreurs"
+    },
+    "overview": {
+      "streak": "jours de suite",
+      "xp": "XP",
+      "mode": {
+        "general": "Apprentissage",
+        "exam": "Prépa examen",
+        "agentic": "Mode agent"
+      },
+      "recent": {
+        "title": "Activité récente",
+        "perWeek": "{{count}} cette semaine",
+        "errorText": "Erreur, « {{text}} »",
+        "recentError": "Erreur récente",
+        "toReview": "à revoir",
+        "streakDays": "Série de {{count}} jours",
+        "today": "aujourd'hui",
+        "noneYet": "Aucune activité récente",
+        "recently": "récemment"
+      },
+      "exam": {
+        "title": "Compte à rebours de l'examen",
+        "days": "jours restants",
+        "bar": "Temps avant l'examen"
+      }
+    },
+    "history": {
+      "title": "XP récents",
+      "listLabel": "XP récents",
+      "xp": "+{{xp}} XP",
+      "empty": "Rien pour l'instant : ton premier exercice s'écrira ici."
+    },
+    "numbers": [
+      "zéro",
+      "une",
+      "deux",
+      "trois",
+      "quatre",
+      "cinq",
+      "six",
+      "sept",
+      "huit",
+      "neuf",
+      "dix",
+      "onze",
+      "douze",
+      "treize",
+      "quatorze",
+      "quinze",
+      "seize",
+      "dix-sept",
+      "dix-huit",
+      "dix-neuf",
+      "vingt"
+    ]
+  },
+  "gamification": {
+    "levels": {
+      "0": "Débutant",
+      "1": "Explorateur",
+      "2": "Apprenti",
+      "3": "Intermédiaire",
+      "4": "Avancé",
+      "5": "Expert"
+    },
+    "badges": {
+      "quizzes_completed_1": "Premier quiz",
+      "quizzes_completed_50": "As du quiz",
+      "perfect_quizzes_1": "Sans faute",
+      "streak_days_7": "Une semaine",
+      "streak_days_30": "Un mois",
+      "total_xp_1000": "Mille XP",
+      "total_xp_10000": "Légende",
+      "ai_conversations_10": "Bavard",
+      "level_500": "Apprenti",
+      "level_10000": "Expert"
+    },
+    "badgeProgress": {
+      "quizzes_completed_one": "{{current}} sur {{total}} quiz",
+      "quizzes_completed_other": "{{current}} sur {{total}} quiz",
+      "perfect_quizzes_one": "{{current}} sur {{total}} sans faute",
+      "perfect_quizzes_other": "{{current}} sur {{total}} sans faute",
+      "streak_days_one": "{{current}} sur {{total}} jour",
+      "streak_days_other": "{{current}} sur {{total}} jours",
+      "total_xp_one": "{{current}} sur {{total}} XP",
+      "total_xp_other": "{{current}} sur {{total}} XP",
+      "ai_conversations_one": "{{current}} sur {{total}} conversation",
+      "ai_conversations_other": "{{current}} sur {{total}} conversations",
+      "level_one": "{{current}} sur {{total}} XP",
+      "level_other": "{{current}} sur {{total}} XP",
+      "other_one": "{{current}} sur {{total}}",
+      "other_other": "{{current}} sur {{total}}"
+    },
+    "activities": {
+      "quiz_correct": "Quiz, bonne réponse",
+      "quiz_perfect": "Quiz sans faute",
+      "lesson_complete": "Leçon terminée",
+      "streak_bonus": "Bonus de série",
+      "conjugation_drill": "Exercice de conjugaison",
+      "grammar_drill": "Exercice de grammaire",
+      "srs_review": "Carte révisée",
+      "dictation": "Dictée",
+      "pronunciation": "Prononciation",
+      "ai_conversation": "Conversation avec l'assistant",
+      "voice_chat": "Conversation orale",
+      "document_upload": "Document ajouté",
+      "video_lesson": "Leçon vidéo",
+      "daily_bonus": "Bonus du jour",
+      "discover_interact": "Découvrir",
+      "mini_game": "Mini-jeu",
+      "mini_game_word_scramble": "Mini-jeu : mots mélangés",
+      "mini_game_match_pairs": "Mini-jeu : paires",
+      "mini_game_gender_snap": "Mini-jeu : le bon genre",
+      "mini_game_speed_round": "Mini-jeu : course contre la montre",
+      "mini_game_missing_letter": "Mini-jeu : lettre manquante",
+      "mini_game_listening_challenge": "Mini-jeu : défi d'écoute",
+      "exam": "Entraînement à l'examen",
+      "exam_co": "Examen : compréhension orale",
+      "exam_ce": "Examen : compréhension écrite",
+      "exam_ee": "Examen : expression écrite",
+      "exam_eo": "Examen : expression orale",
+      "grammar": "Grammaire",
+      "grammar_diagnostic": "Diagnostic de grammaire"
+    }
   },
 
   "practice": {
     "dictation": {
       "title": "Dictée",
-      "subtitle": "Écoute et tape ce que tu entends."
+      "subtitle": "Écoute et tape ce que tu entends.",
+      "readyTitle": "Affûte ton oreille",
+      "readyLine": "Tu entends une phrase en français, puis tu la retapes exactement, accents compris.",
+      "start": "Commencer la dictée",
+      "startError": "Impossible de lancer la dictée.",
+      "listenTitle": "Écoute, puis tape ce que tu entends",
+      "replay": "Réécouter",
+      "typeLabel": "La phrase que tu as entendue",
+      "placeholder": "Tape la phrase en français…",
+      "check": "Vérifier",
+      "checking": "Je vérifie…",
+      "checkError": "Impossible de vérifier ta phrase.",
+      "accuracy": "Précision",
+      "next": "Phrase suivante",
+      "xpSession": "XP de la séance : {{xp}}",
+      "openAssistant": "Ouvrir l'assistant"
     },
     "pronunciation": {
       "title": "Prononciation",
-      "subtitle": "Lis à voix haute et reçois un score sur ta prononciation."
+      "subtitle": "Lis à voix haute et reçois un score sur ta prononciation.",
+      "listen": "Écouter",
+      "record": "Enregistre-toi",
+      "stop": "Arrêter l'enregistrement",
+      "recordHint": "Appuie une fois pour commencer, puis encore pour arrêter.",
+      "analysing": "On écoute ton enregistrement…",
+      "accuracy": "de précision",
+      "heard": "On a entendu",
+      "expected": "Attendu",
+      "tryAgain": "Réessayer",
+      "next": "Mot suivant",
+      "denied": "Le micro est bloqué. Autorise-le dans les réglages de ton navigateur pour t'entraîner ici.",
+      "micError": "Impossible d'utiliser le micro.",
+      "checkError": "Impossible de vérifier ton enregistrement.",
+      "loadError": "Impossible de charger un mot.",
+      "openAssistant": "Ouvrir l'assistant"
     },
     "conjugation": {
       "title": "Conjugaison",
-      "subtitle": "Entraîne-toi à conjuguer les verbes à différents temps."
+      "subtitle": "Entraîne-toi à conjuguer les verbes à différents temps.",
+      "setupTitle": "Exercice de conjugaison",
+      "setupLine": "Choisis un verbe et un temps, on t'interroge sur les six pronoms.",
+      "verb": "Verbe",
+      "tense": "Temps",
+      "start": "Commencer",
+      "conjugate": "Conjugue",
+      "answerLabel": "Ta conjugaison",
+      "placeholder": "Écris la conjugaison…",
+      "check": "Vérifier",
+      "next": "Suivant",
+      "seeResults": "Voir les résultats",
+      "results": "Tes réponses",
+      "checkError": "Impossible de vérifier ta réponse.",
+      "loadError": "Impossible de charger les verbes.",
+      "openAssistant": "Ouvrir l'assistant"
+    },
+    "quiz": {
+      "title": "Quiz",
+      "finding": "Je cherche un quiz…",
+      "noneYet": "Pas encore de quiz. Ajoute d'abord du contenu.",
+      "choices": "Les choix",
+      "translateLabel": "Ta traduction",
+      "fillLabel": "Le mot qui manque",
+      "placeholder": "Tape ta réponse…",
+      "check": "Vérifier",
+      "checking": "Je vérifie…",
+      "continue": "Continuer",
+      "answerError": "Impossible d'envoyer ta réponse. Réessaie.",
+      "startError": "Impossible de lancer le quiz.",
+      "noQuestions": "Cette leçon n'a pas encore de questions de quiz.",
+      "finishing": "Je compte tes points…",
+      "completeError": "Impossible de terminer le quiz.",
+      "backToLesson": "Retour à la leçon",
+      "nextLesson": "Leçon suivante",
+      "showAnswers": "Voir tes réponses",
+      "answers": "Tes réponses",
+      "wrongOrder": "Pas dans cet ordre",
+      "wrongPick": "Un autre mot",
+      "allMatched": "Toutes les paires sont trouvées",
+      "lessonXp": "Leçon terminée, +{{xp}} XP",
+      "quizXp": "Quiz terminé, +{{xp}} XP",
+      "matchPairs": {
+        "title": "Relie les paires",
+        "lineFr": "Touche un mot français, puis sa traduction anglaise.",
+        "lineEn": "Touche un mot anglais, puis sa traduction.",
+        "french": "Français",
+        "english": "Anglais",
+        "translation": "Traduction"
+      },
+      "oddOneOut": {
+        "title": "Quel mot n'a rien à faire là ?",
+        "lineCategory": "Trois mots ont quelque chose en commun. Trouve l'intrus.",
+        "line": "Trouve le mot qui ne va pas avec les autres.",
+        "right": "Juste",
+        "wasOdd": "L'intrus",
+        "others": "Les trois autres :"
+      },
+      "reorder": {
+        "title": "Construis la phrase",
+        "line": "Touche les mots dans l'ordre pour faire une phrase en français.",
+        "answer": "Ta phrase",
+        "empty": "Touche les mots ci-dessous pour construire la phrase.",
+        "words": "Les mots",
+        "clear": "Effacer",
+        "check": "Vérifier"
+      },
+      "errorDetect": {
+        "title": "Trouve l'erreur",
+        "line": "Touche le mot qui contient une erreur.",
+        "right": "Juste. Le bon mot est",
+        "mistake": "L'erreur était",
+        "shouldBe": "il fallait"
+      },
+      "listenChoose": {
+        "title": "Qu'as-tu entendu ?",
+        "line": "Écoute, puis choisis le mot que tu as entendu.",
+        "play": "Écouter le mot",
+        "autoplay": "Le mot se joue tout seul.",
+        "played_one": "Écouté une fois. Touche pour le réécouter.",
+        "played_other": "Écouté {{count}} fois. Touche pour le réécouter."
+      }
     },
     "srs": {
       "title": "Cartes mémoire",
-      "subtitle": "Répétition espacée pour le vocabulaire déjà rencontré."
+      "subtitle": "Répétition espacée pour le vocabulaire déjà rencontré.",
+      "reveal": "Voir la réponse",
+      "revealHint": "ou appuie sur Espace",
+      "rate": "Note cette carte",
+      "rateHint": "Tu connaissais bien ce mot ? Note-le ci-dessous.",
+      "again": "Encore",
+      "hard": "Difficile",
+      "easy": "Facile",
+      "keys": "Touches 1, 2, 3 ou ← ↓ →, ou fais glisser la carte",
+      "example": "Exemple",
+      "emptyTitle": "Rien à revoir pour l'instant",
+      "emptyLine": "Reviens plus tard pour garder tes cartes en tête, ou fais un quiz pour rester en forme.",
+      "takeQuiz": "Faire un quiz",
+      "loadError": "Tes cartes n'ont pas pu se charger.",
+      "saveError": "Cette note n'a pas pu être enregistrée."
+    }
+  },
+  "miniGames": {
+    "loading": "Chargement des mots…",
+    "short": "Pas assez de mots disponibles pour l'instant.",
+    "loadError": "Les mots n'ont pas pu se charger.",
+    "scoreNotSaved": "Ton score n'a pas pu être enregistré. Aucun XP gagné.",
+    "xp": "+{{count}} XP gagnés",
+    "results": "Tes mots",
+    "timeUp": "Temps écoulé.",
+    "skipped": "Passé.",
+    "seeResults": "Voir les résultats",
+    "timer": {
+      "left": "Encore {{count}} s",
+      "tenLeft": "Plus que dix secondes"
+    },
+    "back": "Retour aux mini-jeux",
+    "comingSoonLine": "En attendant, essaie un autre mini-jeu.",
+    "title": "Mini-jeux",
+    "line": "Six façons de jouer pour affûter ton français. Des parties courtes, de vrais progrès.",
+    "listLabel": "Mini-jeux",
+    "names": {
+      "wordScramble": "Mots mélangés",
+      "matchPairs": "Paires à retrouver",
+      "genderSnap": "Le ou la",
+      "speedRound": "Manche express",
+      "missingLetter": "Lettre manquante",
+      "listening": "Défi d'écoute"
+    },
+    "descriptions": {
+      "wordScramble": "Remets les lettres dans l'ordre pour écrire le mot français",
+      "matchPairs": "Retourne les cartes et associe le français à l'anglais",
+      "genderSnap": "Choisis le ou la, et teste ton instinct du genre",
+      "speedRound": "Vrai ou faux ? Bats la montre",
+      "missingLetter": "Remplis les blancs pour compléter le mot français",
+      "listening": "Écoute l'audio et écris ce que tu entends"
+    },
+    "tags": {
+      "wordScramble": "Vocabulaire",
+      "matchPairs": "Mémoire",
+      "genderSnap": "Grammaire",
+      "speedRound": "Vitesse",
+      "missingLetter": "Orthographe",
+      "listening": "Écoute"
+    },
+    "wordScramble": {
+      "prompt": "Écris le mot français pour",
+      "article": "Article : <fr>{{article}}</fr>",
+      "answer": "Ta réponse",
+      "letters": "Lettres",
+      "empty": "Lettre {{place}} sur {{total}}, vide",
+      "takeBack": "Reprendre {{letter}}",
+      "skip": "Passer",
+      "clear": "Effacer",
+      "next": "Mot suivant"
+    },
+    "missingLetter": {
+      "prompt": "Complète les lettres qui manquent au mot français pour",
+      "article": "Article : <fr>{{article}}</fr>",
+      "blank": "Lettre {{place}} sur {{total}}",
+      "lives": "Vies : {{count}} sur {{max}}",
+      "skip": "Passer",
+      "clear": "Effacer",
+      "next": "Mot suivant"
+    },
+    "speedRound": {
+      "prompt": "Est-ce la bonne traduction ?",
+      "intro_one": "{{count}} question, {{seconds}} secondes",
+      "intro_other": "{{count}} questions, {{seconds}} secondes",
+      "answers": "Vrai ou faux",
+      "true": "Vrai",
+      "false": "Faux",
+      "keys": "Touches 1 et 2, ← et →, ou F et V (T aussi)",
+      "swipe": "Glisse la carte : à droite pour vrai, à gauche pour faux",
+      "itMeant": "Ça veut dire {{english}}.",
+      "answerWas": "La réponse : {{answer}}"
+    },
+    "genderSnap": {
+      "prompt": "Le ou la ?",
+      "answers": "L'article",
+      "la": "la, féminin",
+      "le": "le, masculin",
+      "keys": "Touches 1 et 2, ← et →, ou fais glisser la carte",
+      "masculin": "masculin",
+      "feminin": "féminin"
+    },
+    "matchPairs": {
+      "prompt": "Retrouve les paires",
+      "look": "Retiens où est chaque mot : {{seconds}}",
+      "start": "Les cartes sont retournées. Retrouve les paires.",
+      "cards": "Cartes",
+      "faceDown": "Carte {{place}}, face cachée",
+      "langFr": "FR",
+      "langEn": "EN",
+      "matched": "trouvée",
+      "pair": "Une paire : <fr>{{french}}</fr> et <en>{{english}}</en>.",
+      "miss": "Pas une paire : <a>{{first}}</a> et <b>{{second}}</b>.",
+      "moves_one": "{{count}} coup",
+      "moves_other": "{{count}} coups",
+      "time": "Temps {{time}}",
+      "summary": "{{pairs}} paires en {{moves}} coups, en {{time}}"
+    },
+    "listening": {
+      "prompt": "Écoute et écris le mot en français",
+      "listen": "Écouter",
+      "playing": "Lecture en cours",
+      "notPlayed": "Pas encore écouté",
+      "plays_one": "Écouté {{count}} fois",
+      "plays_other": "Écouté {{count}} fois",
+      "hint": "Indice, encore {{count}}",
+      "noHints": "Plus d'indice",
+      "hintLine_one": "<fr>{{pattern}}</fr> ({{count}} lettre)",
+      "hintLine_other": "<fr>{{pattern}}</fr> ({{count}} lettres)",
+      "fieldLabel": "Ce que tu as entendu",
+      "check": "Vérifier",
+      "next": "Mot suivant",
+      "meaning": "Ça veut dire {{english}}.",
+      "guess": "Tu as écrit <fr>{{guess}}</fr>",
+      "hintsUsed_one": "{{count}} indice utilisé",
+      "hintsUsed_other": "{{count}} indices utilisés"
+    }
+  },
+  "chat": {
+    "correction": {
+      "wrong": "Tu as écrit",
+      "right": "Correction",
+      "notAMistake": "Pas une faute"
+    }
+  },
+  "exercise": {
+    "leave": "Quitter",
+    "progress": "{{done}} sur {{total}}",
+    "keys_one": "Touche 1",
+    "keys_other": "Touches 1 à {{count}}",
+    "feedback": {
+      "right": "Juste",
+      "wrong": "Pas tout à fait",
+      "given": "Ta réponse",
+      "expected": "La bonne réponse",
+      "said": "Ta réponse : {{given}}. La bonne réponse : {{expected}}",
+      "noAnswer": "Pas de réponse",
+      "saidNone": "Pas de réponse. La bonne réponse : {{expected}}",
+      "mostly": "Presque juste",
+      "accent_one": "Attention à l'accent : <w>{{letters}}</w>. Tu as écrit <w>{{given}}</w>.",
+      "accent_other": "Attention aux accents : <w>{{letters}}</w>. Tu as écrit <w>{{given}}</w>.",
+      "accentAny": "Attention aux accents. Tu as écrit <w>{{given}}</w>."
+    },
+    "end": {
+      "title": "Séance terminée",
+      "right_one": "{{count}} réponse juste sur {{total}}",
+      "right_other": "{{count}} réponses justes sur {{total}}",
+      "review_one": "{{count}} à revoir",
+      "review_other": "{{count}} à revoir",
+      "reviewNone": "Rien à revoir",
+      "again": "Recommencer"
+    }
+  },
+  "examPrep": {
+    "hub": {
+      "eyebrow": "Préparation au TEF et au TCF",
+      "title": "Préparation aux examens",
+      "line": "Entraîne-toi aux quatre compétences des examens de français, à ton rythme.",
+      "sectionsLabel": "Épreuves de l'examen",
+      "exercises_one": "{{count}} exercice",
+      "exercises_other": "{{count}} exercices",
+      "sessions_one": "{{count}} séance terminée",
+      "sessions_other": "{{count}} séances terminées",
+      "estimated": "Niveau {{level}}",
+      "notStarted": "Pas commencé",
+      "error": "Les épreuves n'ont pas pu se charger.",
+      "aboutTitle": "TEF ou TCF, choisis le bon",
+      "aboutLine": "Les deux sont officiels et suivent le CECRL, de A1 à C2. Ils diffèrent par qui les délivre, qui les accepte et comment ils sont notés.",
+      "facts": {
+        "format": "Format",
+        "scoring": "Notation",
+        "validity": "Validité",
+        "bestFor": "Idéal pour"
+      },
+      "tef": {
+        "name": "Test d'évaluation de français",
+        "issuer": "CCI Paris Île-de-France",
+        "about": "Délivré par la Chambre de commerce et d'industrie de Paris Île-de-France. Surtout utilisé pour l'immigration au Canada (TEF Canada, TEFAQ pour le Québec) et pour prouver ton français pour travailler ou étudier en France.",
+        "formatValue": "5 modules, environ 3 h 30 en tout",
+        "scoringValue": "Sur 900 par compétence, NCLC 1 à 12",
+        "validityValue": "2 ans",
+        "bestForValue": "Résidence permanente au Canada, Entrée express"
+      },
+      "tcf": {
+        "name": "Test de connaissance du français",
+        "issuer": "France Éducation international",
+        "about": "Délivré par France Éducation international, l'organisme d'évaluation du ministère français. Le test habituel pour la nationalité française, l'entrée à l'université et l'immigration au Québec (TCF Québec, TCF Canada).",
+        "formatValue": "5 épreuves, environ 3 h en tout",
+        "scoringValue": "Sur 699 en tout, A1 à C2",
+        "validityValue": "2 ans",
+        "bestForValue": "Naturalisation, université"
+      },
+      "levelsTitle": "Les niveaux du CECRL, ce que chacun veut dire",
+      "levels": {
+        "A1": {
+          "label": "Débutant",
+          "line": "Phrases simples, débit lent"
+        },
+        "A2": {
+          "label": "Élémentaire",
+          "line": "Sujets simples et familiers"
+        },
+        "B1": {
+          "label": "Intermédiaire",
+          "line": "Voyage, travail, opinions"
+        },
+        "B2": {
+          "label": "Avancé",
+          "line": "Textes complexes, aisance"
+        },
+        "C1": {
+          "label": "Autonome",
+          "line": "Nuances, cadre professionnel"
+        },
+        "C2": {
+          "label": "Maîtrise",
+          "line": "Précision presque native"
+        }
+      }
+    },
+    "section": {
+      "back": "Préparation aux examens",
+      "level": "Niveau",
+      "exercises": "Exercices",
+      "questions_one": "{{count}} question",
+      "questions_other": "{{count}} questions",
+      "meta": "{{questions}} · environ {{minutes}} min",
+      "empty": "Pas encore d'exercice au niveau {{level}}. Essaie un autre niveau, ou reviens plus tard.",
+      "error": "Les exercices n'ont pas pu se charger.",
+      "start_one": "Commencer ({{count}} exercice)",
+      "start_other": "Commencer ({{count}} exercices)",
+      "starting": "Ça commence",
+      "startError": "La séance n'a pas pu commencer."
+    },
+    "exercise": {
+      "passage": "Le texte",
+      "choices": "Les choix",
+      "meta": "{{level}} · {{place}}",
+      "question": "Question {{n}} sur {{count}}",
+      "exercise": "Exercice {{n}} sur {{count}}",
+      "listen": "Écouter",
+      "playing": "Lecture en cours",
+      "preparing": "Préparation de l'audio",
+      "noAudio": "L'audio n'a pas pu être préparé. Réponds à partir des questions seules.",
+      "answerError": "Ta réponse n'a pas pu être envoyée. Réessaie.",
+      "continue": "Continuer",
+      "nextExercise": "Exercice suivant",
+      "seeResults": "Voir le résultat",
+      "writeLabel": "Ton texte",
+      "writePlaceholder": "Écris ton texte ici…",
+      "words_one": "{{count}} mot",
+      "words_other": "{{count}} mots",
+      "wordsLimit_one": "{{count}} mot sur {{limit}}",
+      "wordsLimit_other": "{{count}} mots sur {{limit}}",
+      "submit": "Envoyer pour correction",
+      "grading": "Correction de ton texte…",
+      "gradeErrors": {
+        "timeout": "La correction prend plus de temps que prévu. Réessaie.",
+        "not_found": "Ta réponse est introuvable sur le serveur. Envoie-la de nouveau.",
+        "server": "Le service de correction est indisponible pour le moment. Réessaie dans un instant.",
+        "network": "La connexion a été coupée pendant la correction. Vérifie-la et réessaie.",
+        "failed": "La correction a échoué. Réessaie."
+      },
+      "transcribeError": "Ton enregistrement n'a pas pu être lu. Réessaie.",
+      "silent": "Nous n'avons rien entendu dans cet enregistrement. Enregistre de nouveau.",
+      "duration": "Vise environ {{seconds}} secondes",
+      "record": "Enregistrer ta réponse",
+      "stop": "Arrêter et envoyer",
+      "recording": "Enregistrement en cours. Arrête quand tu as fini.",
+      "analysing": "Analyse de ta réponse…",
+      "micDenied": "Le micro n'est pas disponible. Autorise-le dans ton navigateur, puis réessaie.",
+      "scoreLabel": "Ta note",
+      "score": "{{score}} sur {{max}}",
+      "criteria": {
+        "grammar": "Grammaire",
+        "vocabulary": "Vocabulaire",
+        "coherence": "Cohérence",
+        "task": "Consigne",
+        "spelling": "Orthographe",
+        "fluency": "Aisance"
+      },
+      "notScored": "Non noté",
+      "feedback": "Retour",
+      "corrections": "Corrections",
+      "correctedText": "Le texte corrigé",
+      "showCorrected": "Voir tout le texte corrigé",
+      "heard": "Ce que nous avons entendu",
+      "pronunciation": "Prononciation",
+      "grammarNotes": "Grammaire",
+      "finishing": "Enregistrement de ta séance…",
+      "completeError": "Ta séance n'a pas pu être enregistrée.",
+      "percent": "{{percent}} %",
+      "level": "Niveau estimé {{level}}",
+      "xp": "+{{count}} XP",
+      "xpToast": "Entraînement terminé, +{{count}} XP",
+      "questionsRight_one": "{{count}} question juste sur {{total}}",
+      "questionsRight_other": "{{count}} questions justes sur {{total}}",
+      "backToSection": "Retour à la section",
+      "backToHub": "Préparation aux examens",
+      "starting": "Lancement d'une nouvelle séance…",
+      "againError": "Une nouvelle séance n'a pas pu commencer.",
+      "expired": "Cette séance est terminée. Lance-en une nouvelle depuis la section."
+    },
+    "sections": {
+      "CO": {
+        "name": "Compréhension orale",
+        "skill": "Écoute",
+        "line": "Écoute un audio en français et réponds aux questions."
+      },
+      "CE": {
+        "name": "Compréhension écrite",
+        "skill": "Lecture",
+        "line": "Lis des textes en français et réponds aux questions."
+      },
+      "EE": {
+        "name": "Expression écrite",
+        "skill": "Écriture",
+        "line": "Écris en français et reçois un retour sur la grammaire, le vocabulaire et la fluidité."
+      },
+      "EO": {
+        "name": "Expression orale",
+        "skill": "Oral",
+        "line": "Parle en français et reçois un retour sur la prononciation, l'aisance et la grammaire."
+      }
+    }
+  },
+  "kit": {
+    "title": "Kit d'interface Lingaru",
+    "intro": "Les vrais jetons, composants et écrans, avec des données inventées et sans serveur. La barre du haut règle le ciel et la langue partout sur le tableau.",
+    "controls": {
+      "phase": "Moment de la journée",
+      "weather": "Météo",
+      "theme": "Thème",
+      "language": "Langue"
+    },
+    "phases": {
+      "night": "Nuit",
+      "dawn": "Aube",
+      "morning": "Matin",
+      "day": "Journée",
+      "evening": "Soir"
+    },
+    "sections": {
+      "tokens": "Jetons",
+      "tokensIntro": "Chaque ciel selon l'heure et la météo, les rôles de couleur, l'échelle typographique en Onest et les arrondis.",
+      "components": "Composants",
+      "componentsIntro": "Chaque composant du kit dans ses états, sur le ciel du moment.",
+      "screens": "Écrans",
+      "screensIntro": "Les vraies pages dans la vraie coque, en largeur téléphone et ordinateur. Un cadre se charge quand tu le fais défiler jusqu'à lui.",
+      "patterns": "Modèles de page",
+      "patternsIntro": "Les cinq pilotes des modèles de page : exercice, lecture, bibliothèque, discussion et réglages. Tourne la barre pour voir chacun sous un ciel de jour et de nuit.",
+      "pieces": "Pièces des modèles",
+      "piecesIntro": "Ce que tous les modèles partagent : les états de chargement, vide et erreur sur le ciel, dans un panneau de verre et sur la feuille de lecture, et le retour d'un exercice dans sa carte.",
+      "places": "Lieux",
+      "placesIntro": "Les pages de chaque lieu sur leurs modèles de page, avec des mots et des notes inventés. Tourne la barre pour voir chacune sous un ciel de jour et de nuit."
+    },
+    "tokens": {
+      "skies": "Ciels",
+      "colours": "Rôles de couleur",
+      "type": "Échelle typographique",
+      "radii": "Arrondis"
+    },
+    "screens": {
+      "today-fr": "Aujourd'hui, en apprenant le français",
+      "today-en": "Aujourd'hui, en apprenant l'anglais",
+      "practice": "S'entraîner",
+      "read": "Lire",
+      "ask": "Demander",
+      "you": "Toi",
+      "settings": "Paramètres",
+      "progress": "Progrès",
+      "pattern-exercise": "Exercice, cartes",
+      "pattern-reading": "Lecture, un article",
+      "pattern-library": "Bibliothèque, grammaire",
+      "pattern-chat": "Discussion, l'assistant",
+      "pattern-settings": "Paramètres, profil",
+      "you-report": "Toi, le rapport TCF",
+      "you-mistakes": "Toi, le journal des erreurs",
+      "you-my-notes": "Toi, mes notes",
+      "you-public-note": "Toi, une note partagée",
+      "you-note-editor": "Toi, l'éditeur de note",
+      "you-login": "Toi, connexion",
+      "you-not-found": "Toi, une page introuvable",
+      "read-lesson": "Lire, une leçon",
+      "read-news": "Lire, les actualités",
+      "read-topic": "Lire, un sujet",
+      "read-notes-review": "Lire, la révision des notes",
+      "practice1-conjugation": "Conjugaison, un exercice",
+      "practice1-quiz": "Quiz, une question",
+      "practice1-grammar-topic": "Grammaire, un sujet",
+      "practice1-grammar-library": "Grammaire, la bibliothèque",
+      "practice1-review": "Aujourd'hui, la révision",
+      "ask-agents": "Demander, les agents",
+      "ask-agent-run": "Demander, la session d'un agent",
+      "practice2-mini-games": "Mini-jeux, l'accueil",
+      "practice2-word-scramble": "Mini-jeux, Mots mélangés",
+      "practice2-gender-snap": "Mini-jeux, Le ou la",
+      "practice2-match-pairs": "Mini-jeux, Paires à retrouver",
+      "practice2-exam-prep": "Préparation aux examens, l'accueil",
+      "practice2-exam-section": "Préparation aux examens, une épreuve"
+    },
+    "sizes": {
+      "phone": "{{name}}, téléphone ({{width}} px)",
+      "desktop": "{{name}}, ordinateur ({{width}} px)"
     }
   }
 }

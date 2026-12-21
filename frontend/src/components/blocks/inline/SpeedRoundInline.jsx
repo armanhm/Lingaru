@@ -1,25 +1,17 @@
 import { useState, useEffect, useCallback } from "react";
 import { getRandomVocabulary } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
+import { buildSpeedQuestions } from "../../../lib/games";
 
 /**
  * Inline Speed Round (single question variant): show a French word and a
- * proposed English translation. User taps ✓ Correct or ✗ Wrong.
+ * proposed English translation. User taps Correct or Wrong.
  *
  * The full-page version chains 12 questions with a global timer; inline
  * we do exactly one so it fits in chat.
  */
 
 const WRONG_RATIO = 0.5;   // 50% of inline rounds present a mismatched translation
-
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 export default function SpeedRoundInline() {
   const [question, setQuestion] = useState(null);   // { french, shownTranslation, isCorrect, real }
@@ -36,16 +28,12 @@ export default function SpeedRoundInline() {
         setQuestion(null);
         return;
       }
-      const pool = shuffle(list);
-      const word = pool[0];
-      const showWrong = Math.random() < WRONG_RATIO;
-      const others = pool.slice(1).filter((w) => w.english !== word.english);
-      const shown = showWrong && others.length ? others[0].english : word.english;
+      const [q] = buildSpeedQuestions(list, 1, { wrongRatio: WRONG_RATIO });
       setQuestion({
-        french: word.french,
-        shownTranslation: shown,
-        isCorrect: shown === word.english,
-        real: word.english,
+        french: q.french,
+        shownTranslation: q.shown,
+        isCorrect: q.isCorrect,
+        real: q.english,
       });
     } catch {
       setQuestion(null);
@@ -69,7 +57,6 @@ export default function SpeedRoundInline() {
   return (
     <InlineRoundWidget
       title="Speed Round"
-      emoji="⚡"
       loading={loading}
       empty={!question && !loading}
       emptyMessage="Pas assez de vocabulaire pour générer une question."
@@ -111,7 +98,7 @@ export default function SpeedRoundInline() {
                   : "border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 opacity-50"
               }`}
             >
-              ✓ Correct
+              Correct
             </button>
             <button
               type="button"
@@ -125,7 +112,7 @@ export default function SpeedRoundInline() {
                   : "border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 opacity-50"
               }`}
             >
-              ✗ Faux
+              Faux
             </button>
           </div>
 
@@ -136,7 +123,7 @@ export default function SpeedRoundInline() {
           )}
           {picked && correct && (
             <p className="text-[12px] text-center font-semibold text-success-700 dark:text-success-300">
-              ✓ Bonne réponse !
+              Bonne réponse !
             </p>
           )}
         </div>

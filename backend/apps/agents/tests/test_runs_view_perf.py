@@ -33,7 +33,7 @@ def test_runs_list_does_not_n_plus_one(user_with_runs, api_client, django_assert
     api_client.force_authenticate(user=user)
 
     # 5 runs, each with 3 messages. The view should NOT issue one query per
-    # run for message counts — that would be 6+ extra queries.
+    # run for message counts, that would be 6+ extra queries.
     # Today the optimized path takes exactly 2 queries:
     #   1) lookup agent by slug
     #   2) AgentRun list with select_related(conversation) + Count() annotation

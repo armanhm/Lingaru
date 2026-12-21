@@ -10,7 +10,8 @@ class NoteWordSerializer(serializers.ModelSerializer):
 
 
 class NoteListSerializer(serializers.ModelSerializer):
-    word_count = serializers.IntegerField(source="words.count", read_only=True)
+    # NoteListView annotates word_count, so the list is one query.
+    word_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Note

@@ -39,12 +39,16 @@ class TestImageQueryModel(TestCase):
                 b"fake-image-data",
                 content_type="image/jpeg",
             ),
-            extracted_text="Plat du jour",
             ai_response="This means 'dish of the day'.",
         )
         self.assertIsNotNone(query.id)
         self.assertIsNone(query.conversation)
         self.assertEqual(query.user, self.user)
+
+    def test_image_query_keeps_no_extracted_text_column(self):
+        """The reply already holds any text read from the image; no separate column."""
+        names = {f.name for f in ImageQuery._meta.get_fields()}
+        self.assertNotIn("extracted_text", names)
 
     def test_create_image_query_with_conversation(self):
         """ImageQuery can be linked to an existing conversation."""
@@ -162,6 +166,16 @@ class TestImageQueryAPI(TestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    @patch("apps.assistant.views.create_llm_router")
+    def test_image_query_asks_for_vision_live(self, mock_create_router):
+        mock_create_router.return_value.generate_with_image.return_value = LLMResponse(
+            content="Sortie", provider="gemini", tokens_used=5
+        )
+
+        self.client.post(self.url, {"image": _make_image_file("a.jpg")}, format="multipart")
+
+        mock_create_router.assert_called_once_with("vision", "live")
 
     @patch("apps.assistant.views.create_llm_router")
     def test_image_query_llm_failure_returns_503(self, mock_create_router):

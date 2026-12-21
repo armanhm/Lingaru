@@ -11,6 +11,12 @@ class Conversation(models.Model):
     title = models.CharField(max_length=300)
     context = models.CharField(max_length=200, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # The rolling summary of the part of a long conversation the model is no
+    # longer sent (#79): a short recap, refreshed in the background, and the
+    # id of the last message it covers. Empty and None until one is made.
+    summary = models.TextField(blank=True, default="")
+    summary_through = models.PositiveBigIntegerField(null=True, blank=True)
+    summary_updated_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "assistant_conversations"
@@ -50,6 +56,18 @@ class Message(models.Model):
     # plain text only". See services.assistant.blocks for the schema and the
     # frontend's <MessageBlocks> for the renderer registry.
     blocks = models.JSONField(default=list, blank=True)
+    # The check of a learner's own typed message: the corrections the marker found (each
+    # {"id", "original", "corrected", "reason", "point"}) and where the check stands.
+    CORRECTION_STATUS_CHOICES = [
+        ("", "Not checked"),
+        ("pending", "Pending"),
+        ("done", "Done"),
+        ("failed", "Failed"),
+    ]
+    corrections = models.JSONField(default=list, blank=True)
+    correction_status = models.CharField(
+        max_length=8, blank=True, default="", choices=CORRECTION_STATUS_CHOICES
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -75,7 +93,6 @@ class ImageQuery(models.Model):
     )
     image_file = models.ImageField(upload_to="image_queries/")
     question = models.TextField(blank=True, default="")
-    extracted_text = models.TextField(blank=True, default="")
     ai_response = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 

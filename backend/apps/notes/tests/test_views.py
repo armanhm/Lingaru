@@ -194,13 +194,70 @@ def test_generate_quiz_handles_fenced_json(authed_client, en_note):
 
 
 @pytest.mark.django_db
-def test_generate_quiz_returns_500_when_llm_output_is_invalid(authed_client, en_note):
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "not json at all",
+        '{"prompt": "p"}',
+        "[]",
+        # Items that are not objects used to crash the view with a 500 (#86).
+        '["call off", "speak up"]',
+        "[1, 2]",
+        '[{"correct_answer": "c"}]',
+        # A null correct answer would write NULL into a NOT NULL column (a 500).
+        '[{"prompt": "p", "correct_answer": null}]',
+        '[{"prompt": "p", "correct_answer": ""}]',
+        '[{"prompt": "p", "correct_answer": 3}]',
+    ],
+)
+def test_generate_quiz_returns_502_when_llm_output_is_invalid(authed_client, en_note, reply):
     client, _ = authed_client("en")
     fake = mock.Mock()
-    fake.generate.return_value = _llm("not json at all")
+    fake.generate.return_value = _llm(reply)
     with mock.patch("apps.notes.views.create_llm_router", return_value=fake):
         response = client.post(f"/api/notes/{en_note.id}/generate-quiz/")
-    assert response.status_code == 500
+    assert response.status_code == 502
+    assert response.json()["detail"] == "Quiz generation produced invalid output. Please retry."
+    assert not Lesson.objects.filter(title__startswith="Quiz:").exists()
+
+
+@pytest.mark.django_db
+def test_generate_quiz_keeps_only_the_question_objects(authed_client, en_note):
+    client, _ = authed_client("en")
+    reply = '[{"prompt": "p", "correct_answer": "c"}, "stray", {"prompt": ""}]'
+    fake = mock.Mock()
+    fake.generate.return_value = _llm(reply)
+    with mock.patch("apps.notes.views.create_llm_router", return_value=fake):
+        response = client.post(f"/api/notes/{en_note.id}/generate-quiz/")
+    assert response.status_code == 201
+    assert response.json()["question_count"] == 1
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "extra, explanation, wrong_answers",
+    [
+        ('"explanation": null', "", []),
+        ('"explanation": "why", "wrong_answers": "a, b"', "why", []),
+        ('"wrong_answers": null', "", []),
+        ('"wrong_answers": ["a", 2, null, "b"]', "", ["a", "b"]),
+        ('"wrong_answers": {"a": 1}', "", []),
+    ],
+)
+def test_generate_quiz_stores_safe_fields(
+    authed_client, en_note, extra, explanation, wrong_answers
+):
+    client, _ = authed_client("en")
+    reply = '[{"prompt": "p", "correct_answer": "c", ' + extra + "}]"
+    fake = mock.Mock()
+    fake.generate.return_value = _llm(reply)
+    with mock.patch("apps.notes.views.create_llm_router", return_value=fake):
+        response = client.post(f"/api/notes/{en_note.id}/generate-quiz/")
+    assert response.status_code == 201
+    question = Question.objects.get(lesson_id=response.json()["lesson_id"])
+    assert (question.prompt, question.correct_answer) == ("p", "c")
+    assert question.explanation == explanation
+    assert question.wrong_answers == wrong_answers
 
 
 @pytest.mark.django_db
@@ -211,3 +268,45 @@ def test_generate_quiz_returns_503_when_llm_fails(authed_client, en_note):
     with mock.patch("apps.notes.views.create_llm_router", return_value=fake):
         response = client.post(f"/api/notes/{en_note.id}/generate-quiz/")
     assert response.status_code == 503
+
+
+@pytest.mark.django_db
+def test_ask_asks_for_light_live(authed_client, en_note):
+    client, _ = authed_client("en")
+    fake = mock.Mock()
+    fake.generate.return_value = _llm("An answer.")
+    with mock.patch("apps.notes.views.create_llm_router", return_value=fake) as factory:
+        client.post(f"/api/notes/{en_note.id}/ask/", {"question": "why?"}, format="json")
+    factory.assert_called_once_with("light", "live")
+
+
+@pytest.mark.django_db
+def test_generate_quiz_asks_for_light_live_with_a_quiz_check(authed_client, en_note):
+    client, _ = authed_client("en")
+    fake = mock.Mock()
+    fake.generate.return_value = _llm('[{"prompt": "p", "correct_answer": "c"}]')
+    with mock.patch("apps.notes.views.create_llm_router", return_value=fake) as factory:
+        client.post(f"/api/notes/{en_note.id}/generate-quiz/")
+    assert factory.call_args.args == ("light", "live")
+    check = factory.call_args.kwargs["check"]
+    assert check('```json\n[{"prompt": "p", "correct_answer": "c"}]\n```') is True
+    assert check('[{"prompt": "p"}]') is False
+    assert check("[]") is False
+    assert check("not json at all") is False
+    assert check('["p"]') is False
+    # A JSON array is asked for, and JSON mode gives objects: it is not used here.
+    assert fake.generate.call_args.kwargs.get("json", False) is False
+
+
+@pytest.mark.django_db
+def test_generate_quiz_parse_failure_logs_no_reply_text(authed_client, en_note, caplog):
+    """The reply can echo the learner's note: log its length and the error type only."""
+    client, _ = authed_client("en")
+    fake = mock.Mock()
+    fake.generate.return_value = _llm("SECRET-REPLY not json")
+    with mock.patch("apps.notes.views.create_llm_router", return_value=fake):
+        client.post(f"/api/notes/{en_note.id}/generate-quiz/")
+    logged = " ".join(r.getMessage() for r in caplog.records)
+    assert "SECRET-REPLY" not in logged
+    assert "JsonReplyError" in logged
+    assert str(len("SECRET-REPLY not json")) in logged

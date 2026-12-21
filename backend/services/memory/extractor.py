@@ -1,30 +1,28 @@
 """Post-turn memory extractor. Detects 'remember X' intent in a chat
 turn and persists a MemoryNote with source='assistant_detected'.
 
-Runs SYNCHRONOUSLY in the chat request. Adds ~300-500ms per turn.
-Never raises, always writes a MemoryExtractionLog audit row.
+Runs SYNCHRONOUSLY in the chat request. A message with no memory intent
+(see intent.py; English and French speakers only) returns at once: no AI
+call, no query, no log row. Otherwise it adds one more AI call to the turn
+and writes a MemoryExtractionLog audit row. Never raises.
 
-Routing: uses a dedicated ProviderRouter instance with Groq as primary
-(faster + cheaper for this thin classification task) and Gemini as
-fallback. Not the same router instance the chat view uses.
+Routing: the AI pool's light job at background priority, so this thin
+classification call never takes a learner's room on a model. It still runs
+inside the chat request (in_request=True), so it keeps the live deadline.
 """
 
 from __future__ import annotations
 
-import json
 import logging
-import re
 from datetime import timedelta
 
-from django.conf import settings
 from django.utils import timezone
 
 from apps.memory.models import MAX_NOTE_CONTENT_LENGTH, MemoryExtractionLog, MemoryNote
-from services.llm.base import BaseProvider
-from services.llm.gemini import GeminiProvider
-from services.llm.groq_provider import GroqProvider
-from services.llm.router import ProviderRouter
+from services.llm.factory import create_llm_router
+from services.llm.json_reply import is_json_reply, parse_json_reply
 
+from .intent import filters_native_language, has_memory_intent
 from .prompts import EXTRACTOR_SYSTEM_PROMPT, build_extractor_user_message
 
 logger = logging.getLogger(__name__)
@@ -42,14 +40,23 @@ def maybe_extract_note(
 ) -> MemoryNote | None:
     """Try to extract a memory-worthy fact from the just-finished turn.
 
-    Returns the saved MemoryNote on success, None otherwise. Always
-    writes a MemoryExtractionLog row (extracted=True if a note was
+    Returns the saved MemoryNote on success, None otherwise. A message
+    without memory intent returns None and writes nothing. Any other call
+    writes one MemoryExtractionLog row (extracted=True if a note was
     created, extracted=False otherwise with the failure reason in
     raw_output).
 
     Never raises.
     """
-    # Cap check first: do not even make the LLM call if we are over.
+    # The prompt saves only explicit asks to remember: without one, the
+    # model can only say no, so it is not asked (#87). The filter knows
+    # English and French; a learner who thinks in another language may ask
+    # in it, so every turn of theirs still goes to the model.
+    filtered = filters_native_language(getattr(user, "native_language", ""))
+    if filtered and not has_memory_intent(user_message):
+        return None
+
+    # Cap check next: do not even make the LLM call if we are over.
     cutoff = timezone.now() - timedelta(hours=24)
     recent_success_count = MemoryExtractionLog.objects.filter(
         user=user,
@@ -67,7 +74,7 @@ def maybe_extract_note(
 
     raw_output = ""
     try:
-        router = _build_router()
+        router = create_llm_router("light", "background", check=is_json_reply, in_request=True)
         response = router.generate(
             messages=[
                 {
@@ -76,9 +83,10 @@ def maybe_extract_note(
                 }
             ],
             system_prompt=EXTRACTOR_SYSTEM_PROMPT,
+            json=True,
         )
         raw_output = response.content
-        payload = _parse_json(raw_output)
+        payload = parse_json_reply(raw_output)
     except Exception as exc:
         MemoryExtractionLog.objects.create(
             user=user,
@@ -97,7 +105,9 @@ def maybe_extract_note(
         )
         return None
 
-    content = (payload.get("content") or "").strip()
+    content = payload.get("content")
+    # Only text is a note: a number, list or object counts as no content.
+    content = content.strip() if isinstance(content, str) else ""
     if not content:
         MemoryExtractionLog.objects.create(
             user=user,
@@ -129,55 +139,3 @@ def maybe_extract_note(
         raw_output=raw_output[:2000],
     )
     return note
-
-
-# -------- helpers --------
-
-
-def _build_router() -> ProviderRouter:
-    """Dedicated router for the extractor. Groq primary, Gemini fallback.
-
-    Not the same as services.llm.factory.create_llm_router() which is
-    Gemini-primary, the chat path. The extractor is a thin
-    classification call; we want it fast and cheap.
-    """
-    primary: BaseProvider | None = None
-    fallback: BaseProvider | None = None
-    if settings.GROQ_API_KEY:
-        primary = GroqProvider(api_key=settings.GROQ_API_KEY, model=settings.GROQ_MODEL)
-    if settings.GEMINI_API_KEY:
-        if primary is None:
-            primary = GeminiProvider(api_key=settings.GEMINI_API_KEY, model=settings.GEMINI_MODEL)
-        else:
-            fallback = GeminiProvider(api_key=settings.GEMINI_API_KEY, model=settings.GEMINI_MODEL)
-    if primary is None:
-        raise RuntimeError("No LLM keys configured; memory extractor cannot run")
-    return ProviderRouter(primary=primary, fallback=fallback)
-
-
-_FENCE_RE = re.compile(r"```(?:json)?\s*(.+?)\s*```", re.DOTALL)
-
-
-def _parse_json(text: str) -> dict:
-    """Parse the extractor LLM output. Tolerate markdown fences.
-
-    Falls back to a permissive substring scan for the first {...}
-    block if the model emitted commentary before/after the JSON.
-    """
-    text = text.strip()
-
-    fence_match = _FENCE_RE.search(text)
-    if fence_match:
-        candidate = fence_match.group(1).strip()
-        return json.loads(candidate)
-
-    if text.startswith("{") and text.endswith("}"):
-        return json.loads(text)
-
-    # Permissive scan
-    start = text.find("{")
-    end = text.rfind("}")
-    if start != -1 and end > start:
-        return json.loads(text[start : end + 1])
-
-    raise ValueError("no JSON object found in extractor output")

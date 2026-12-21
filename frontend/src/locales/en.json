@@ -4,16 +4,23 @@
     "code": "en"
   },
 
+  "expandable": {
+    "more": "Show more",
+    "less": "Show less"
+  },
   "common": {
     "save": "Save",
     "saving": "Saving…",
     "cancel": "Cancel",
     "loading": "Loading…",
+    "pageError": "This page could not load.",
+    "reload": "Reload",
     "error": "Error",
     "retry": "Retry",
     "back": "Back",
     "next": "Next",
     "close": "Close",
+    "dismissNotification": "Dismiss notification",
     "submit": "Submit",
     "delete": "Delete",
     "edit": "Edit",
@@ -22,7 +29,33 @@
     "language": "Language",
     "comingSoon": "Coming soon",
     "comingSoonForEnglish": "Coming soon for English",
-    "askAssistantInstead": "For now, ask the assistant about this."
+    "askAssistantInstead": "For now, ask the assistant about this.",
+    "backToPractice": "Back to Practice",
+    "backToToday": "Back to Today",
+    "notFound": "Oops, this page doesn't exist.",
+    "notFoundTitle": "Page not found"
+  },
+
+  "reading": {
+    "showTranslation": "Show the translation",
+    "hideTranslation": "Hide the translation",
+    "listen": "Listen to \"{{text}}\"",
+    "stopAudio": "Stop audio",
+    "tools": "Reading tools",
+    "lookUp": "Look it up",
+    "saveToFlashcards": "Save to flashcards",
+    "saved": "Saved",
+    "saveFailed": "Could not save it. Try again."
+  },
+
+  "notebook": {
+    "progress": {
+      "lessons_one": "{{done}} of {{count}} lesson done",
+      "lessons_other": "{{done}} of {{count}} lessons done",
+      "topics_one": "{{done}} of {{count}} topic mastered",
+      "topics_other": "{{done}} of {{count}} topics mastered"
+    },
+    "finished": "Finished"
   },
 
   "languages": {
@@ -32,22 +65,333 @@
 
   "layout": {
     "learningLanguageAria": "Currently learning {{language}}",
-    "learningLanguageTooltip": "Learning {{language}}. Change in Settings."
+    "learningLanguageTooltip": "Learning {{language}}. Change in Settings.",
+    "mainNav": "Main",
+    "skipToContent": "Skip to content"
+  },
+
+  "shell": {
+    "places": {
+      "today": "Today",
+      "practice": "Practice",
+      "read": "Read",
+      "ask": "Ask",
+      "you": "You"
+    },
+    "placesShort": {
+      "today": "Today",
+      "practice": "Practice",
+      "read": "Read",
+      "ask": "Ask",
+      "you": "You"
+    },
+    "searchDictionary": "Search the dictionary",
+    "search": "Search",
+    "openDictionary": "Open the dictionary",
+    "lines": {
+      "examPrep": "Timed TCF and TEF practice, section by section.",
+      "dictation": "Listen, then write what you hear.",
+      "pronunciation": "Say words aloud and hear how close you are.",
+      "conjugation": "Verb forms, one tense at a time.",
+      "flashcards": "The words that are due for review.",
+      "miniGames": "Short games with your words.",
+      "grammar": "Short drills on the points you miss.",
+      "news": "Today's news, at your level.",
+      "discover": "Short articles, videos and facts, new every day.",
+      "topics": "Lessons grouped by theme.",
+      "ourNotes": "Study notes with vocabulary and examples.",
+      "assistant": "Ask anything, in English or French.",
+      "agents": "Tutors for grammar, writing and vocabulary.",
+      "progress": "Your level, your streak and how far you have come.",
+      "report": "Where you stand against your TCF target.",
+      "mistakes": "The mistakes you made, to review until they stop.",
+      "myNotes": "Your own notes, private or shared.",
+      "settings": "Your account, the sky, your mode and language.",
+      "logout": "Sign out of Lingaru on this device."
+    }
+  },
+
+  "today": {
+    "tcfReport": "Your TCF report",
+    "greeting": {
+      "morning": "Good morning",
+      "morning_name": "Good morning, {{name}}",
+      "back": "Welcome back",
+      "back_name": "Welcome back, {{name}}",
+      "afternoon": "Good afternoon",
+      "afternoon_name": "Good afternoon, {{name}}",
+      "evening": "Good evening",
+      "evening_name": "Good evening, {{name}}"
+    },
+    "line": {
+      "start_one": "{{count}} minute today.",
+      "start_other": "{{count}} minutes today.",
+      "questions_one": "{{count}} question left.",
+      "questions_other": "{{count}} questions left.",
+      "questionsBoth_one": "{{count}} question left, then writing and speaking.",
+      "questionsBoth_other": "{{count}} questions left, then writing and speaking.",
+      "questionsWrite_one": "{{count}} question left, then writing.",
+      "questionsWrite_other": "{{count}} questions left, then writing.",
+      "questionsSpeak_one": "{{count}} question left, then speaking.",
+      "questionsSpeak_other": "{{count}} questions left, then speaking.",
+      "both": "Writing and speaking left.",
+      "write": "Writing left.",
+      "speak": "Speaking left.",
+      "done": "You're done for today. Something extra?",
+      "english": "Here is your day."
+    },
+    "plan": {
+      "title": "Today's plan",
+      "read": "Read the article",
+      "readWeather": "Read the weather",
+      "questions": "Quick questions",
+      "write": "Write a few lines",
+      "speak": "Speak for a minute",
+      "minutes": "{{count}} min",
+      "progress": "{{answered}} of {{total}}",
+      "done": "Done",
+      "skipped": "Not today",
+      "progressLabel": "Your progress today"
+    },
+    "extra": {
+      "weakest": "Practise your weakest points",
+      "read": "Read another article"
+    },
+    "home": {
+      "streak": "Streak",
+      "streakDays_one": "{{count}} day",
+      "streakDays_other": "{{count}} days",
+      "cards": "Flashcards due",
+      "cardsReview": "Review them",
+      "cardsNone": "Nothing due",
+      "word": "Word of the day"
+    },
+    "rail": {
+      "label": "Your day"
+    },
+    "focus": {
+      "title": "Practising today",
+      "back_one": "{{count}} old mistake came back.",
+      "back_other": "{{count}} old mistakes came back."
+    },
+    "stats": {
+      "label": "Your numbers",
+      "streak_one": "day in a row",
+      "streak_other": "days in a row",
+      "exam_one": "day to the TCF exam",
+      "exam_other": "days to the TCF exam"
+    },
+    "title": "Aujourd'hui",
+    "read": "Read",
+    "weather": "The weather",
+    "practice": "Practice",
+    "examples": "Examples",
+    "practiceFold": {
+      "showAll_one": "Show the question",
+      "showAll_other": "Show all {{count}} questions",
+      "answered_one": "{{count}} answered",
+      "answered_other": "{{count}} answered",
+      "show": "Show",
+      "hide": "Hide",
+      "showAnswered_one": "Show the answered question",
+      "showAnswered_other": "Show the {{count}} answered questions",
+      "hideAnswered_one": "Hide the answered question",
+      "hideAnswered_other": "Hide the {{count}} answered questions"
+    },
+    "howMade": "How this was made",
+    "start": "Start",
+    "keyWords": "Key words",
+    "weatherWords": "Words for the weather",
+    "loading": "Loading today's session…",
+    "error": "We could not load today's session.",
+    "true": "True",
+    "false": "False",
+    "check": "Check",
+    "correct": "Correct",
+    "yourAnswer": "Your answer: ",
+    "rightAnswer": "Right answer: ",
+    "answerError": "We could not save that answer. Try again.",
+    "weatherLine": "{{city}}: {{condition}}, {{low}} to {{high}} °C",
+    "weatherLineOne": "{{city}}: {{condition}}, {{temp}} °C",
+    "conditions": {
+      "clear": "Clear",
+      "cloudy": "Cloudy",
+      "fog": "Fog",
+      "drizzle": "Drizzle",
+      "rain": "Rain",
+      "snow": "Snow",
+      "storm": "Storm"
+    },
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "comeBack_one": "{{count}} of your mistakes comes back",
+    "comeBack_other": "{{count}} of your mistakes come back",
+    "answeredOf_one": "{{answered}} of {{total}} answered",
+    "answeredOf_other": "{{answered}} of {{total}} answered",
+    "scoreLine_one": "{{answered}} of {{total}} answered, {{count}} right",
+    "scoreLine_other": "{{answered}} of {{total}} answered, {{count}} right",
+    "scoreLineHelped_one": "{{answered}} of {{total}} answered, {{count}} right, {{helped}} with help",
+    "scoreLineHelped_other": "{{answered}} of {{total}} answered, {{count}} right, {{helped}} with help",
+    "feedbackError": "We could not save that. Try again.",
+    "sessionClosed": "This session is closed.",
+    "notUseful": "Not useful",
+    "notUsefulDone": "Marked not useful",
+    "undo": "Undo",
+    "lessTopic": "Less of this topic",
+    "lessTopicDone": "We will show fewer articles about {{topic}}",
+    "topicPhrase": {
+      "politics": "politics",
+      "sports": "sport",
+      "culture": "culture",
+      "economy": "the economy",
+      "science": "science",
+      "tech": "technology",
+      "society": "society",
+      "environ": "the environment",
+      "world": "world affairs"
+    },
+    "ratingLabel": "This session was:",
+    "rating": {
+      "too_easy": "too easy",
+      "about_right": "about right",
+      "too_hard": "too hard"
+    },
+    "interests": {
+      "title": "What do you like to read?",
+      "topics": "Topics",
+      "save": "Save",
+      "skip": "Skip"
+    },
+    "topics": {
+      "politics": "Politics",
+      "sports": "Sport",
+      "culture": "Culture",
+      "economy": "Economy",
+      "science": "Science",
+      "tech": "Technology",
+      "society": "Society",
+      "environ": "Environment",
+      "world": "World"
+    },
+    "write": {
+      "title": "Write",
+      "time": "about 5 minutes",
+      "hint_one": "{{count}} character, from 20 to 1,200",
+      "hint_other": "{{count}} characters, from 20 to 1,200"
+    },
+    "speak": {
+      "title": "Speak",
+      "time": "30 to 60 seconds",
+      "record": "Record",
+      "stop": "Stop",
+      "recording": "Recording {{time}}",
+      "transcribing": "Writing down what you said...",
+      "heard": "What we heard:",
+      "recordAgain": "Record again",
+      "empty": "We could not hear anything. Please record again.",
+      "throttled": "Too many recordings for now, try again later.",
+      "noMic": "We could not use your microphone. Check that the browser may use it."
+    },
+    "mark": {
+      "send": "Send for marking",
+      "skip": "Not today",
+      "skipped": "Not today. Nothing was sent.",
+      "marking": "Marking your answer...",
+      "pending": "We could not mark this yet. It will be marked later; come back to this sheet.",
+      "level": "about {{level}}",
+      "score": "{{score}}/20",
+      "corrections": "Corrections",
+      "yourWords": "Your words: ",
+      "fix": "Correction: ",
+      "targetUsed": "Target point used correctly.",
+      "sendError": "We could not send that. Try again.",
+      "lengthError": "That answer is too short or too long for this exercise."
+    }
+  },
+
+  "review": {
+    "title": "Review",
+    "due_one": "{{count}} item due for review",
+    "due_other": "{{count}} items due for review",
+    "dueNote": "{{count}} due",
+    "start": "Start",
+    "continue": "Continue review",
+    "nothingDue": "Nothing due. Next review {{when}}",
+    "nothingDueNoNext": "Nothing due.",
+    "when": {
+      "later": "later today",
+      "tomorrow": "tomorrow",
+      "weekday": "on {{weekday}}",
+      "date": "on {{date}}"
+    },
+    "weakest": "Practise your weakest points anyway",
+    "nothingNow": "Nothing to review right now.",
+    "startError": "We could not start the review. Try again.",
+    "again": "Review again",
+    "stillDue_one": "{{count}} still due",
+    "stillDue_other": "{{count}} still due",
+    "howMade": "How this review was made",
+    "questions": "Questions",
+    "loading": "Loading the review…",
+    "error": "We could not load this review."
+  },
+
+  "followUp": {
+    "ask": "Ask",
+    "close": "Close",
+    "send": "Ask",
+    "label": "Your question about this question",
+    "labelText": "Your question about the text",
+    "placeholder": "Ask something about this question",
+    "placeholderText": "Ask something about the text",
+    "hint": "Hint: you have not answered yet, so no answer is given. This question will count as answered with help.",
+    "more": "Three more like this",
+    "asked_one": "{{count}} question asked",
+    "asked_other": "{{count}} questions asked",
+    "quoted": "“{{question}}”",
+    "steps": "Steps",
+    "practice": "Practice questions",
+    "running": "In progress: ",
+    "notOk": "No result: ",
+    "unfinished": "Not finished: ",
+    "remaining_one": "{{count}} of 10 questions left today",
+    "remaining_other": "{{count}} of 10 questions left today",
+    "noneLeft": "No questions left today.",
+    "assistant": "The Assistant is open for anything else.",
+    "failed": "Could not answer right now. Try again in a minute.",
+    "busy": "Another answer is still on its way. Ask again when it is ready.",
+    "working": "Working on it",
+    "ready": "Answer ready",
+    "step": {
+      "dictionary": "Looked up \"{{arg}}\" in the dictionary",
+      "dictionaryAny": "Looked a word up in the dictionary",
+      "conjugate": "Looked up how to conjugate \"{{arg}}\"",
+      "conjugateAny": "Looked up how a verb conjugates",
+      "map_point": "Read the notes on \"{{arg}}\"",
+      "map_pointAny": "Read the notes on a point",
+      "my_mistakes": "Checked your mistakes on {{arg}}",
+      "my_mistakesAll": "Checked your mistakes",
+      "thisWeek": ": {{count}} this week",
+      "session_text": "Read today's text",
+      "session_textReview": "Read the question again",
+      "lookup": "Looked something up",
+      "error": "A look-up did not work"
+    }
   },
 
   "nav": {
-    "dashboard": "Dashboard",
+    "today": "Today",
+    "report": "TCF report",
     "topics": "Topics",
     "discover": "Discover",
     "news": "News",
     "assistant": "Assistant",
     "agents": "Agents",
-    "home": "Home",
     "dictionary": "Dictionary",
     "ourNotes": "Our Notes",
     "myNotes": "My Notes",
+    "mistakes": "Mistakes",
     "progress": "Progress",
-    "practice": "Practice",
     "dictation": "Dictation",
     "pronunciation": "Pronunciation",
     "conjugation": "Conjugation",
@@ -61,9 +405,6 @@
 
   "settings": {
     "pageTitle": "Settings",
-    "pageEyebrow": "Account",
-    "pageSubtitle": "Tune Lingaru to fit how you learn, profile, preferences, and account in one place.",
-    "openTabPicker": "Open settings menu",
     "tabs": {
       "profile": "Profile",
       "appearance": "Appearance",
@@ -73,12 +414,161 @@
       "mode": "Mode",
       "memory": "Memory"
     },
+    "learning": {
+      "flashcards": {
+        "title": "Flashcards",
+        "description": "Customize your daily flashcard review sessions"
+      },
+      "practice": {
+        "title": "Practice",
+        "description": "Question counts and difficulty for practice modes"
+      },
+      "coaching": {
+        "title": "Coaching",
+        "description": "Feedback and notification preferences"
+      },
+      "rows": {
+        "flashcard_count": {
+          "label": "Cards per session",
+          "hint": "How many flashcards to review each time"
+        },
+        "flashcard_order": {
+          "label": "Card order",
+          "hint": "How cards are sorted in each session"
+        },
+        "show_pronunciation": {
+          "label": "Show pronunciation",
+          "hint": "Display IPA pronunciation under the French word"
+        },
+        "show_example_sentences": {
+          "label": "Show example sentences",
+          "hint": "Display example sentences when the answer is revealed"
+        },
+        "autoplay_audio": {
+          "label": "Autoplay audio",
+          "hint": "Automatically read the word aloud when a card appears"
+        },
+        "quiz_questions": {
+          "label": "Quiz questions",
+          "hint": "Number of questions per quiz session"
+        },
+        "quiz_difficulty": {
+          "label": "Quiz difficulty",
+          "hint": "Default difficulty when starting a quiz"
+        },
+        "conjugation_questions": {
+          "label": "Conjugation drills",
+          "hint": "Questions per conjugation drill session"
+        },
+        "dictation_rounds": {
+          "label": "Dictation rounds",
+          "hint": "Number of sentences per dictation exercise"
+        },
+        "coaching_tips": {
+          "label": "Coach tips",
+          "hint": "Show personalized coaching insights about your week"
+        },
+        "daily_reminder": {
+          "label": "Daily reminder",
+          "hint": "Receive a reminder to practice each day (requires Telegram)"
+        },
+        "correct_chat": {
+          "label": "Correct my messages in chat",
+          "hint": "The assistant marks the mistakes in what you write, and they join your practice."
+        }
+      },
+      "order": {
+        "due_first": "Due first",
+        "random": "Random",
+        "hardest_first": "Hardest first",
+        "newest_first": "Newest first"
+      },
+      "difficulty": {
+        "easy": "Easy",
+        "mixed": "Mixed",
+        "hard": "Hard"
+      }
+    },
+    "games": {
+      "intro": "Customize difficulty and length of each mini game",
+      "groups": {
+        "wordScramble": "Word Scramble",
+        "matchPairs": "Match Pairs",
+        "genderSnap": "Gender Snap",
+        "missingLetter": "Missing Letter",
+        "speedRound": "Speed Round",
+        "listeningChallenge": "Listening Challenge"
+      },
+      "rows": {
+        "word_scramble_rounds": {
+          "label": "Words per game",
+          "hint": "Number of words to unscramble each round"
+        },
+        "word_scramble_timer": {
+          "label": "Time per word (sec)",
+          "hint": "Seconds allowed to solve each word"
+        },
+        "match_pairs_count": {
+          "label": "Number of pairs",
+          "hint": "French and English pairs to match (more is harder)"
+        },
+        "match_pairs_preview": {
+          "label": "Preview time (sec)",
+          "hint": "Seconds to memorize cards before they flip"
+        },
+        "gender_snap_rounds": {
+          "label": "Words per game",
+          "hint": "Number of le/la questions each round"
+        },
+        "missing_letter_rounds": {
+          "label": "Words per game",
+          "hint": "Number of fill-in-the-blank words"
+        },
+        "speed_round_questions": {
+          "label": "Questions per game",
+          "hint": "Number of true/false questions"
+        },
+        "speed_round_timer": {
+          "label": "Time limit (sec)",
+          "hint": "Total seconds to answer all questions"
+        },
+        "listening_challenge_rounds": {
+          "label": "Words per game",
+          "hint": "Number of listen-and-type rounds"
+        }
+      }
+    },
+    "prefs": {
+      "save": "Save preferences",
+      "savedToast": "Preferences saved!",
+      "errorToast": "Failed to save preferences."
+    },
+    "interests": {
+      "title": "Interests",
+      "hint": "What you like to read about. Lingaru also learns from your sessions.",
+      "loadError": "Could not load your interests.",
+      "retry": "Retry",
+      "saveError": "Could not save that change. Try again."
+    },
+    "tcf": {
+      "none": "No TCF target",
+      "target": "TCF Canada target",
+      "date": "TCF exam date (optional)",
+      "hint": "Choosing a target turns on your TCF report.",
+      "option": "NCLC {{nclc}} ({{band}})"
+    },
     "profile": {
       "title": "Profile",
       "description": "How you appear in the app and your default learning targets",
+      "accountTitle": "Account",
       "username": "Username",
       "email": "Email",
       "nativeLanguage": "Native language",
+      "city": "City",
+      "cityHint": "Used for the weather in today's session.",
+      "cityNotFound": "City not found",
+      "timezone": "Timezone",
+      "timezoneHint": "Your session is prepared at night, in this timezone.",
       "targetLanguage": "Target language",
       "targetLanguageDescription": "The language you're learning. Different from the app's interface language.",
       "switchLanguageConfirmTitle": "Switch to {{language}}?",
@@ -89,7 +579,8 @@
       "targetLevel": "Target level",
       "dailyGoal": "Daily goal (min)",
       "saveButton": "Save profile",
-      "savedToast": "Profile saved!"
+      "savedToast": "Profile saved!",
+      "errorFallback": "Failed to save profile."
     },
     "language": {
       "title": "Interface language",
@@ -99,15 +590,21 @@
     },
     "mode": {
       "title": "Choose your mode",
-      "description": "Mode tailors the home page, navigation, and color palette of the entire app.",
+      "description": "Mode tailors the home page and navigation of the entire app.",
       "currentLevelTitle": "Current level (CEFR)",
       "currentLevelDescription": "We use your level to calibrate vocabulary and exercise difficulty.",
       "saveButton": "Save mode and level",
-      "celebrationLabel": "Mode activated",
       "errorToast": "Failed to save"
     },
+    "sky": {
+      "title": "Sky",
+      "description": "How the sky behind the app looks",
+      "follow": "Follow my sky",
+      "day": "Always day",
+      "night": "Always night",
+      "addCity": "Add your city so the sky follows your weather."
+    },
     "appearance": {
-      "title": "Appearance",
       "description": "Theme and visual preferences",
       "theme": "Theme",
       "themeDescription": "Switch between light and dark mode",
@@ -124,12 +621,16 @@
       "confirmPassword": "Confirm password",
       "changePasswordButton": "Change password",
       "changingPassword": "Changing…",
+      "passwordMismatch": "Passwords do not match.",
+      "passwordChangedToast": "Password changed!",
+      "passwordErrorFallback": "Failed to change password.",
       "telegramTitle": "Telegram bot",
       "telegramDescription": "Get reminders and quick practice on Telegram",
       "telegramLinked": "Linked",
+      "telegramId": "ID:",
       "telegramNotLinked": "Not linked. Start the Lingaru bot on Telegram and send /start to connect your account.",
       "documentsTitle": "Documents",
-      "documentsDescription": "Upload textbooks and notes, the AI assistant uses them to give grounded answers.",
+      "documentsDescription": "Upload French textbooks and notes, the AI assistant uses them to give grounded answers.",
       "manageDocuments": "Manage documents",
       "dangerZone": "Danger zone",
       "dangerZoneDescription": "Irreversible account actions",
@@ -152,12 +653,6 @@
       "sourceUser": "Added manually",
       "sourceAssistant": "Detected from chat",
       "empty": "No notes yet. Add one above, or ask the assistant to remember something.",
-      "relativeTime": {
-        "justNow": "just now",
-        "minutesAgo": "{{count}}m ago",
-        "hoursAgo": "{{count}}h ago",
-        "daysAgo": "{{count}}d ago"
-      },
       "placeholderExample": "e.g. Always confuse depuis and pendant",
       "categories": {
         "goal": "Goals",
@@ -169,6 +664,12 @@
       "errorToast": "Could not save memory note. Please try again.",
       "saving": "Saving..."
     }
+  },
+
+  "settingsLayout": {
+    "back": "Back to {{title}}",
+    "less": "Less: {{label}}",
+    "more": "More: {{label}}"
   },
 
   "onboarding": {
@@ -227,28 +728,42 @@
   },
 
   "auth": {
-    "loginTitle": "Welcome back",
-    "loginSubtitle": "Sign in to keep building your skills",
-    "registerTitle": "Create your account",
-    "registerSubtitle": "A few details and you're in",
+    "tagline": "Your language notebook.",
+    "signInTitle": "Sign in",
+    "registerTitle": "Start a notebook",
+    "signInPageTitle": "Sign in · Lingaru",
+    "registerPageTitle": "Start a notebook · Lingaru",
     "username": "Username",
     "email": "Email",
     "password": "Password",
+    "newPassword": "Password (at least 8 characters)",
     "confirmPassword": "Confirm password",
-    "loginButton": "Log in",
-    "registerButton": "Create account",
+    "openNotebook": "Open my notebook",
+    "startNotebook": "Start my notebook",
     "loggingIn": "Logging in…",
     "creatingAccount": "Creating account…",
-    "noAccount": "No account?",
-    "haveAccount": "Already have an account?",
-    "signUp": "Sign up",
-    "signIn": "Sign in",
+    "newHere": "New here?",
+    "startANotebook": "Start a notebook",
+    "haveOne": "Already have one?",
+    "openIt": "Open it",
+    "invalidCredentials": "Invalid username or password.",
+    "passwordsDontMatch": "Passwords do not match.",
+    "registerFailed": "Registration failed. Please try again.",
+    "pendingPageTitle": "Waiting for approval · Lingaru",
+    "pendingTitle": "Waiting for approval",
+    "pendingBody": "Your account {{username}} has been created. An administrator needs to approve it before you can log in.",
+    "pendingEmail": "We'll send confirmation to {{email}} once your access is enabled.",
+    "pendingNote": "This is a private build. Sign-ups are reviewed by hand to keep the experience focused.",
+    "unreachable": "Lingaru could not reach the server. Your session is still open.",
+    "otherAccount": "Sign in with another account",
+    "stillUnreachable": "Still out of reach. Try again in a moment.",
+    "backToSignIn": "Back to sign in",
     "logout": "Log out"
   },
 
   "assistant": {
     "title": "Conversation",
-    "subtitle": "Chat freely with your AI tutor — corrections as you go.",
+    "subtitle": "Chat freely with your AI tutor, with corrections as you go.",
     "newChat": "New chat",
     "placeholder": "Ask anything…",
     "send": "Send",
@@ -259,8 +774,8 @@
       "saved": "Saved to memory",
       "undo": "Undo",
       "removed": "Removed from memory",
-      "notesActive": "{{count}} note active",
-      "notesActive_plural": "{{count}} notes active",
+      "notesActive_one": "{{count}} note active",
+      "notesActive_other": "{{count}} notes active",
       "manage": "Manage in Settings",
       "popoverLabel": "Active memory notes",
       "noNotes": "No notes"
@@ -269,7 +784,7 @@
       "conversation": {
         "label": "Conversation",
         "description": "Free practice with a tutor",
-        "tagline": "Chat freely — your AI tutor will correct you as you go."
+        "tagline": "Chat freely: your AI tutor will correct you as you go."
       },
       "grammar_correction": {
         "label": "Correction",
@@ -303,15 +818,16 @@
       "activeScenario": "Active scenario",
       "erreursTitle": "Corrections · this session",
       "erreursCount": "Mistakes",
-      "noMistakes": "No mistakes detected yet. Keep writing — your corrections will appear here."
+      "noMistakes": "No mistakes detected yet. Keep writing, your corrections will appear here."
     },
     "bubble": {
       "you": "You",
       "withDocs": "Using your documents",
-      "correctionOne": "{{count}} correction · hover the underlined words",
-      "correctionOther": "{{count}} corrections · hover the underlined words"
+      "correctionOne": "{{count}} correction",
+      "correctionOther": "{{count}} corrections"
     },
     "composer": {
+      "fieldLabel": "Your message",
       "removeImage": "Remove image",
       "agentsAvailable": "Available agents",
       "agentsHeader": "Agents · @{{query}}",
@@ -349,12 +865,17 @@
       "corrections": "Corrections",
       "with": "with"
     },
+    "earlier": {
+      "show": "Show earlier messages",
+      "failed": "Could not load the earlier messages. Try again."
+    },
     "errors": {
       "loadConversation": "Could not load this conversation.",
       "imageAnalysis": "Image analysis failed.",
       "sendFailed": "Failed to send the message.",
       "voiceFailed": "Voice send failed.",
-      "micDenied": "Microphone denied. Allow access to talk."
+      "micDenied": "Microphone denied. Allow access to talk.",
+      "dismissFailed": "That correction could not be removed. Try again."
     },
     "placeholderBubble": {
       "image": "[Image sent for analysis]",
@@ -363,157 +884,52 @@
   },
 
   "agents": {
+    "eyebrow": "Tools that keep you focused",
     "pageTitle": "Agents",
-    "pageSubtitle": "Specialized AI tutors for grammar, writing, vocabulary and more.",
+    "count_one": "{{count}} agent",
+    "count_other": "{{count}} agents",
+    "listLabel": "Agents",
     "empty": "No agents available yet. The administrator can add some via the Django panel.",
-    "tryIt": "Try it"
+    "error": "The agents could not be loaded.",
+    "tip": "You can also call any agent from the <assistant>Assistant</assistant>: type <code>@</code> and its name, such as <code>@grammar</code> or <code>@correct</code>."
   },
 
-  "dashboard": {
-    "welcomeBack": "Welcome back, {{name}}",
-    "todayLabel": "Today",
-    "noActivity": "No recent activity",
-    "youFallback": "you",
-    "streakLabel": "day streak",
-    "xpLabel": "XP",
-    "modeChip": {
-      "general": "🎒 Learning",
-      "exam": "🎯 Exam prep",
-      "agentic": "🤖 Agent mode"
-    },
-    "hero": {
-      "recommendedEyebrow": "Recommended · selected axis · {{axis}}",
-      "title": "Present perfect tense",
-      "subtitle": ": forms you actually use",
-      "description": "12 minutes · 9 targeted questions on irregular verbs (<1>be, have, do</1>). You made <2>3 mistakes</2> on this point this week.",
-      "startCta": "Start · 12 min",
-      "pickAnother": "Pick something else",
-      "objectiveLabel": "{{value}}/100 · target {{target}}"
-    },
-    "compass": {
-      "eyebrow": "The compass",
-      "title": "Skills · B1 to B2",
-      "clickHint": "click an axis",
-      "towards": "to B2"
-    },
-    "skills": {
-      "vocab": "Vocabulary",
-      "grammar": "Grammar",
-      "listen": "Comprehension",
-      "speak": "Speaking",
-      "read": "Reading",
-      "write": "Writing",
-      "hints": {
-        "vocab": "+82 words this week",
-        "grammar": "Review subjunctive",
-        "listen": "Dictation · 4 sessions",
-        "speak": "3 roleplays this week",
-        "read": "Discover · B1 article",
-        "write": "1 dictation reviewed"
-      }
-    },
-    "plan": {
-      "warm": "Warm-up",
-      "focus": "Focused session",
-      "talk": "Speak",
-      "minutes": "min"
-    },
-    "quote": {
-      "eyebrow": "Quote of the day",
-      "next": "Next quote",
-      "showTranslation": "Show translation →",
-      "hideTranslation": "Hide translation",
-      "types": {
-        "proverb": "Proverb",
-        "inspiration": "Inspiration",
-        "poem": "Poetry",
-        "literature": "Literature",
-        "philosophy": "Philosophy"
-      },
-      "authors": {
-        "frenchProverb": "Proverb",
-        "popularWisdom": "Folk wisdom"
-      }
-    },
-    "exam": {
-      "eyebrow": "Exam countdown",
-      "scoreTarget": "Target score · 500",
-      "daysRemainingLine1": "days",
-      "daysRemainingLine2": "remaining",
-      "registration": "registration",
-      "today": "today · D−{{days}}",
-      "exam": "exam",
-      "listening": "Listening",
-      "reading": "Reading",
-      "lexGrammar": "Lex. & gram.",
-      "defaultDate": "June 12, 2026"
-    },
-    "word": {
-      "eyebrow": "Word of the day",
-      "newWord": "New word",
-      "fullDefinition": "Full definition",
-      "fallbackEn": {
-        "french": "to stroll",
-        "english": "to walk leisurely without purpose",
-        "pronunciation": "stroʊl",
-        "example": "We strolled along the river at sunset."
-      }
-    },
-    "rail": {
-      "flashcards": "Flashcards",
-      "roleplay": "Roleplay",
-      "dictation": "Dictation",
-      "miniGames": "Mini-games",
-      "due": "{{count}} due",
-      "upToDate": "up to date",
-      "ai": "AI",
-      "source": "Audio",
-      "games": "6 games"
-    },
-    "activity": {
-      "eyebrow": "Recent journal",
-      "viewAll": "view all →",
-      "types": {
-        "quiz": "Quiz",
-        "flashcard_review": "Flashcards",
-        "conjugation_drill": "Conjugation",
-        "pronunciation": "Pronunciation",
-        "dictation": "Dictation",
-        "mini_game": "Mini-game",
-        "roleplay": "Roleplay",
-        "grammar": "Grammar",
-        "lesson_complete": "Lesson"
-      },
-      "perWeek": "{{count}} this week",
-      "errorText": "Mistake: \"{{text}}\"",
-      "recentError": "Recent mistake",
-      "toReview": "to review",
-      "streakDays": "{{count}}-day streak",
-      "today": "today",
-      "noneYet": "No recent activity"
-    },
-    "resume": {
-      "eyebrow": "Pick up where you left off",
-      "continue": "Continue",
-      "dismiss": "Dismiss"
-    },
-    "timeAgo": {
-      "now": "just now",
-      "minutes": "{{count}} min ago",
-      "hours": "{{count}}h ago",
-      "yesterday": "yesterday",
-      "days": "{{count}} days ago",
-      "recently": "recently"
-    },
-    "greeting": {
-      "morning": "Good morning",
-      "afternoon": "Good afternoon",
-      "evening": "Good evening",
-      "night": "Good night"
-    }
+  "agentRun": {
+    "back": "All agents",
+    "sessions": "Sessions",
+    "sessionsTitle": "Previous sessions",
+    "newSession": "New session",
+    "you": "You",
+    "capabilities": "What it does",
+    "bestFor": "Use it for",
+    "start": "To begin",
+    "fieldLabel": "Your message",
+    "send": "Send",
+    "placeholder": "Ask your question",
+    "hint": "Enter to send, Shift+Enter for a new line",
+    "loadError": "The agent could not be loaded.",
+    "sendError": "The message could not be sent.",
+    "newSessionError": "A new session could not start.",
+    "resumeError": "That session could not be loaded.",
+    "noSessions": "No sessions yet.",
+    "sessionMeta_one": "{{date}}, {{count}} message",
+    "sessionMeta_other": "{{date}}, {{count}} messages",
+    "untitled": "Untitled session",
+    "tip": "Type <code>@{{slug}}</code> in the <assistant>Assistant</assistant> to call this agent during a conversation."
   },
 
   "news": {
+    "newArticle": "New article",
+    "filtersLabel": "Topics",
+    "emptyArticles": "No articles for this topic yet. Write a new one, or pick another topic.",
+    "loading": "Loading the news…",
+    "error": "We could not load the news.",
+    "generated_one": "New article ready.",
+    "generated_other": "{{count}} new articles ready.",
+    "generateFailed": "No new articles from the sources right now. Try again later.",
+    "generateError": "Something went wrong. Try again later.",
+    "readMinutes": "{{count}} min",
+    "levelLine": "Level {{level}}",
     "pageTitle": "News",
     "pageSubtitle": "Daily articles tuned to your level.",
     "loadMore": "Load more",
@@ -521,14 +937,14 @@
     "notFound": "Article not found",
     "articleDoesNotExist": "This article doesn't exist.",
     "backToNews": "Back to news",
+    "articleError": "We could not load this article.",
+    "loadingArticle": "Loading the article…",
+    "opensInNewTab": "(opens the source in a new tab)",
+    "articleLabel": "Article",
     "sourceLabel": "Source",
     "readOriginal": "Read the original article",
     "listenArticle": "Listen to the article",
-    "showTranslation": "Show translation →",
-    "hideTranslation": "Hide translation",
-    "guidedPractice": "Guided practice",
-    "learnFromArticle": "Learn from this article",
-    "itemCount": "{{count}} items",
+    "wordsInArticle": "Words in this article",
     "tabs": {
       "vocabulary": "Vocabulary",
       "expressions": "Expressions",
@@ -554,38 +970,395 @@
     }
   },
 
+  "report": {
+    "title": "Ton rapport TCF",
+    "loading": "Loading your report…",
+    "error": "Your report could not load.",
+    "noTarget": "Your report needs a TCF target.",
+    "noTargetLink": "Choose a TCF target in Settings",
+    "target": "target NCLC {{nclc}} ({{band}})",
+    "examIn_one": "exam in {{count}} week",
+    "examIn_other": "exam in {{count}} weeks",
+    "examThisWeek": "exam this week",
+    "examPassed": "exam date passed.",
+    "examPassedLink": "Change it in Settings.",
+    "overall": {
+      "behind": "Behind on {{sections}}.",
+      "notEnough": "Not enough exam practice yet in {{sections}}.",
+      "onTrack": "On track."
+    },
+    "upperOfBand": "NCLC {{nclc}} needs the top of {{band}}; exam practice at {{next}} level will tell you more.",
+    "bySection": "By section",
+    "section": {
+      "listening": "Listening",
+      "reading": "Reading",
+      "writing": "Writing",
+      "speaking": "Speaking"
+    },
+    "sectionInLine": {
+      "listening": "listening",
+      "reading": "reading",
+      "writing": "writing",
+      "speaking": "speaking"
+    },
+    "below": "below {{band}}",
+    "tests_one": "{{count}} test",
+    "tests_other": "{{count}} tests",
+    "examLine": "{{range}} ({{tests}})",
+    "testsNeeded_one": "{{count}} test, 3 needed",
+    "testsNeeded_other": "{{count}} tests, 3 needed",
+    "daily": {
+      "band": "Daily work: about {{band}}",
+      "notEnough": "Daily work: not enough answers yet",
+      "notPractised": "Daily work: not practised yet"
+    },
+    "status": {
+      "at_target": "At target",
+      "below_target": "Below target",
+      "not_enough": "Not enough exam practice yet"
+    },
+    "range": {
+      "A1": "below NCLC 4",
+      "A2": "about NCLC 4",
+      "B1": "about NCLC 5 to 6",
+      "B2": "about NCLC 7 to 8",
+      "C1": "about NCLC 9 to 10",
+      "C2": "about NCLC 10 or more"
+    },
+    "cameBack": {
+      "title": "Mistakes that came back",
+      "window": "Last 8 weeks, on points you had fixed",
+      "byWeek": "Mistakes that came back, by week",
+      "week": "Week of {{date}}: {{rate}}%",
+      "weekEmpty": "Week of {{date}}: not enough answers",
+      "thisWeek": "This week",
+      "latestWeek": "Latest week",
+      "down": "{{when}} {{rate}}%, down from {{first}}%.",
+      "up": "{{when}} {{rate}}%, up from {{first}}%.",
+      "same": "{{when}} {{rate}}%, the same as {{first}}%.",
+      "notEnough": "Not enough answers yet to see a trend."
+    },
+    "points": {
+      "title": "Strongest and weakest",
+      "strong": "strong",
+      "weak": "weak",
+      "notEnough": "Not enough answers yet."
+    }
+  },
+
+  "mistakeJournal": {
+    "title": "Mistake journal",
+    "line": "Every mistake you made: review them and they stop coming back.",
+    "loading": "Loading your mistakes…",
+    "error": "Your mistakes could not load.",
+    "markError": "We could not mark them as reviewed.",
+    "empty": "No mistakes found.",
+    "emptyFiltered": "No mistakes match these filters.",
+    "typeFilter": "Mistake type",
+    "allTypes": "All types",
+    "type": {
+      "gender": "Gender",
+      "conjugation": "Conjugation",
+      "preposition": "Preposition",
+      "spelling": "Spelling",
+      "other": "Other"
+    },
+    "reviewedFilter": "Reviewed or not",
+    "all": "All",
+    "notReviewed": "Not reviewed",
+    "reviewed": "Reviewed",
+    "reviewedChip": "Reviewed",
+    "markReviewed_one": "Mark {{count}} as reviewed",
+    "markReviewed_other": "Mark {{count}} as reviewed",
+    "list": "Mistakes",
+    "select": "Select: {{wrong}} to {{right}}"
+  },
+  "mistakesByPoint": {
+    "title": "By what it's about",
+    "window": "Last 30 days",
+    "loading": "Loading the mistakes by topic…",
+    "error": "We could not load the mistakes by topic.",
+    "empty": "No mistakes in the last 30 days.",
+    "kind": { "word": "word", "grammar": "grammar", "theme": "theme", "trap": "trap" },
+    "count_one": "{{count}} mistake",
+    "count_other": "{{count}} mistakes",
+    "rightSince_one": "right {{count}} time since",
+    "rightSince_other": "right {{count}} times since",
+    "untagged_one": "{{count}} mistake not linked to a topic yet",
+    "untagged_other": "{{count}} mistakes not linked to a topic yet"
+  },
+  "topics": {
+    "title": "Topics",
+    "description": "Pick a notebook to open it: lessons on words, grammar and culture.",
+    "levelsLabel": "Level",
+    "shelfLabel": "Topics at level {{level}}",
+    "lessons_one": "{{count}} lesson",
+    "lessons_other": "{{count}} lessons",
+    "lessonsDone_one": "{{done}} of {{count}} lesson done",
+    "lessonsDone_other": "{{done}} of {{count}} lessons done",
+    "empty": "No {{level}} topics yet. Pick another level, or check back soon.",
+    "loading": "Loading topics…",
+    "error": "We could not load the topics."
+  },
+
+  "grammar": {
+    "title": "Grammar Booster",
+    "loading": "Loading grammar topics…",
+    "error": "We could not load the grammar topics.",
+    "dueCaption": "Due to review",
+    "recommended": {
+      "new": "Recommended for you",
+      "continue": "Continue with",
+      "refresh": "Refresh today"
+    },
+    "topics_one": "{{count}} topic",
+    "topics_other": "{{count}} topics",
+    "masteredLine_one": "{{count}} of {{total}} topics mastered",
+    "masteredLine_other": "{{count}} of {{total}} topics mastered",
+    "categoriesLabel": "Grammar categories",
+    "categoryMastered_one": "{{name}}, {{count}} of {{total}} mastered",
+    "categoryMastered_other": "{{name}}, {{count}} of {{total}} mastered",
+    "topicsLabel": "Grammar topics",
+    "browseCategory": "Browse {{name}} in the library",
+    "noCategories": "No grammar content yet. Check back soon.",
+    "browseAll": "Browse all topics",
+    "back": "Grammar Booster",
+    "library": {
+      "title": "All grammar topics",
+      "description": "Filter by category, level or how well you know a topic.",
+      "category": "Category",
+      "allCategories": "All categories",
+      "levelsLabel": "Level",
+      "statusLabel": "Mastery",
+      "all": "All",
+      "listLabel": "Grammar topics",
+      "empty": "No topics match these filters. Try a different combination.",
+      "loading": "Loading topics…",
+      "error": "We could not load the topics.",
+      "mastered": "Mastered",
+      "percent": "{{percent}}% mastered"
+    },
+    "status": {
+      "not_started": "New",
+      "learning": "Learning",
+      "practiced": "Practised",
+      "mastered": "Mastered"
+    },
+    "topic": {
+      "loading": "Opening the topic…",
+      "error": "We could not load this topic.",
+      "explanation": "Explanation",
+      "mistakes": "Common mistakes",
+      "mistakeReading": "Wrong: {{wrong}}. Right: {{right}}.",
+      "mastered": "Mastered",
+      "inProgress": "In progress {{percent}}%",
+      "notStarted": "Not started",
+      "drillHint": "8 questions, about 3 minutes. Earns XP and mastery.",
+      "startDrill": "Start a drill",
+      "starting": "Starting…",
+      "drillError": "We could not start the drill. Try again."
+    },
+    "drill": {
+      "title": "Grammar drill",
+      "choices": "The choices",
+      "label": {
+        "fill_blank": "Type the missing word or words",
+        "transform": "Rewrite the sentence",
+        "error_detect": "Type the wrong word from the sentence",
+        "reorder": "Type the sentence in order",
+        "default": "Type your answer"
+      },
+      "placeholder": "Your answer…",
+      "check": "Check",
+      "next": "Next",
+      "seeResults": "See results",
+      "finishing": "Saving your drill…",
+      "completeError": "We could not save your drill.",
+      "starting": "Starting a new drill…",
+      "againError": "We could not start a new drill.",
+      "mastery": "Mastery",
+      "masteryValue": "{{percent}}%",
+      "mastered": "Topic mastered. It comes back for review in a few weeks.",
+      "climbed": "Your mastery rose by {{delta}}. Another drill takes it higher.",
+      "repeat": "Repetition is the path. The next round will feel easier.",
+      "xp": "Drill done, +{{xp}} XP",
+      "expired": "This drill has expired. Start a new one from a grammar topic.",
+      "backToGrammar": "Back to Grammar",
+      "backToTopic": "Back to the topic"
+    }
+  },
+
+  "lesson": {
+    "loading": "Opening the lesson…",
+    "error": "We could not load this lesson.",
+    "allTopics": "All topics",
+    "vocabulary": "Vocabulary",
+    "grammar": "Grammar rules",
+    "reading": "Reading",
+    "practice": "Practice",
+    "examples": "Examples",
+    "exceptions": "Exceptions",
+    "questions_one": "{{count}} question",
+    "questions_other": "{{count}} questions",
+    "startQuiz": "Start the quiz",
+    "listenReading": "Listen to the text",
+    "video": {
+      "heading": "Video lesson",
+      "replace": "Replace video",
+      "transcript": "Transcript",
+      "french": "Français",
+      "english": "English",
+      "fromVideo": "Vocabulary from this video",
+      "words_one": "{{count}} word",
+      "words_other": "{{count}} words",
+      "expressions": "Expressions and collocations",
+      "expressionCount_one": "{{count}} expression",
+      "expressionCount_other": "{{count}} expressions",
+      "title": "Lesson video",
+      "pending": "Video is queued for processing...",
+      "processing": "Fetching transcript and extracting content, this may take a minute.",
+      "failed": "Processing failed.",
+      "refresh": "Refresh the page to see the result.",
+      "why": "Why this usually happens",
+      "whyText": "YouTube blocks transcript requests from datacenter IPs (Hetzner, AWS, etc.). It works fine on a residential or home connection.",
+      "workarounds": "Workarounds",
+      "workaround1": "Run video processing locally (laptop) and dump/load the resulting VideoLesson records to production.",
+      "workaround2": "Or proxy outbound YouTube calls through a residential proxy service.",
+      "addTitle": "Add a YouTube video",
+      "addHint": "Paste a YouTube URL, we will extract the transcript and generate vocabulary practice automatically.",
+      "urlLabel": "YouTube address",
+      "submit": "Add video",
+      "submitting": "Submitting...",
+      "submitted": "Video submitted! Processing will start shortly.",
+      "submitFailed": "Failed to submit video.",
+      "expired": "Session expired, please log out and log back in.",
+      "staffOnly": "Only staff users can add videos to lessons.",
+      "practiceTitle": "Practice what you watched",
+      "practiceCount_one": "{{count}} question based on this video",
+      "practiceCount_other": "{{count}} questions based on this video",
+      "practiceNow": "Practice now",
+      "minute": "At {{time}}",
+      "errors": {
+        "no_captions": "This video has no captions in the lesson's language.",
+        "captions_disabled": "Captions are turned off for this video.",
+        "video_unavailable": "This video is unavailable (private, removed, age restricted or region locked).",
+        "bad_url": "This is not a valid YouTube address.",
+        "bad_reply": "The AI did not return usable content for this video. Try again later.",
+        "internal_error": "Something went wrong while processing this video.",
+        "fetch_failed": "YouTube refused the request for this video's captions.",
+        "ai_unavailable": "The AI was not available. Try again later."
+      }
+    }
+  },
+
+  "topic": {
+    "loading": "Loading the notebook…",
+    "error": "We could not load this topic.",
+    "back": "All topics",
+    "lessonsLabel": "Lessons in this topic",
+    "continueWith": "Continue with",
+    "noLessons": "No lessons yet. Check back soon.",
+    "done_one": "{{done}} of {{count}} lesson done",
+    "done_other": "{{done}} of {{count}} lessons done",
+    "completed": "Completed",
+    "count_one": "{{count}} lesson",
+    "count_other": "{{count}} lessons",
+    "types": {
+      "vocabulary": "Vocabulary",
+      "grammar": "Grammar",
+      "text": "Text"
+    }
+  },
+
+
   "discover": {
     "pageTitle": "Discover",
     "pageSubtitle": "Bite-sized content, refreshed daily.",
     "generateMore": "Generate more",
-    "generating": "Generating…"
+    "generating": "Generating…",
+    "seen": "Already seen",
+    "moreDetails": "More details",
+    "backToFront": "Back to the front",
+    "loading": "Loading the postcards…",
+    "error": "We could not load the postcards.",
+    "empty": "No postcards yet. Generate more to fill the desk.",
+    "generateFailed": "We could not write new postcards. Try again later.",
+    "feedLabel": "Postcards",
+    "pronunciation": "Pronunciation",
+    "example": "Example",
+    "synonyms": "Synonyms",
+    "related": "Related words",
+    "usageNote": "Usage note",
+    "formula": "Formula",
+    "examples": "Examples",
+    "exceptions": "Exceptions",
+    "stamp": {
+      "word": "Word",
+      "grammar": "Grammar",
+      "trivia": "Culture"
+    }
+  },
+  "documents": {
+    "title": "Documents",
+    "subtitle": "Upload your French textbooks and notes: the assistant uses them for grounded answers.",
+    "uploadTitle": "Upload a document",
+    "titleLabel": "Title",
+    "titlePlaceholder": "Document title",
+    "fileLabel": "File",
+    "formats": "PDF or TXT, best under 10 MB.",
+    "upload": "Upload",
+    "needTitle": "Enter a title for the document.",
+    "uploadFailed": "The upload failed. Try again.",
+    "uploaded": "Document uploaded.",
+    "listLabel": "Your documents",
+    "loading": "Loading your documents…",
+    "error": "We could not load your documents.",
+    "empty": "No documents yet. Upload a textbook or your notes and the assistant will use them.",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "pagesUnknown": "Pages unknown",
+    "chunks_one": "{{count}} chunk",
+    "chunks_other": "{{count}} chunks",
+    "status": {
+      "indexed": "Indexed",
+      "processing": "Processing…",
+      "error": "Error"
+    },
+    "delete": "Delete",
+    "confirmDelete": "Delete \"{{title}}\"? This cannot be undone.",
+    "deleted": "Document deleted.",
+    "deleteFailed": "Could not delete the document."
   },
 
   "ourNotes": {
     "pageTitle": "Our Notes",
     "pageSubtitle": "A curated library of 80 study notes (~1,275 words). Each note has a vocabulary list with definitions and examples.",
     "untitled": "Untitled",
-    "wordCount": "{{count}} words",
+    "wordCount_one": "{{count}} word",
+    "wordCount_other": "{{count}} words",
     "empty": "No notes yet",
     "comingSoonForFrench": "Coming soon for French",
+    "notesLabel": "All the notes",
+    "listLabel": "The notes",
+    "error": "We could not load the notes.",
     "detail": {
       "backToList": "Back to notes",
       "noteHeader": "Note {{number}}",
       "vocabulary": "Vocabulary",
+      "error": "We could not load this note.",
       "notFound": "Note not found",
       "example": "Example"
     },
     "review": {
+      "title": "Notes review",
       "cta": "Review notes",
       "ctaSingleNote": "Review this note",
       "previous": "Previous",
       "next": "Next",
       "hint": "Swipe or use ← / → keys",
-      "counter": "{{current}} / {{total}}",
-      "loadError": "Couldn't load the note. Try again.",
+      "loadError": "We could not load this note.",
       "jumpTo": "Jump to",
       "shuffle": "Shuffle",
-      "askAi": "Ask AI",
       "fullNote": "Full note"
     },
     "assistant": {
@@ -611,9 +1384,22 @@
 
   "myNotes": {
     "pageTitle": "My Notes",
-    "pageSubtitle": "Your private practice space — capture grammar, dialogs, vocab, anything you're studying.",
-    "newSession": "+ New session",
+    "pageSubtitle": "Your private practice space: capture grammar, dialogs, vocab, anything you're studying.",
+    "newSession": "New note",
     "searchPlaceholder": "Search your notes...",
+    "toolbar": {
+      "quote": "Quote",
+      "link": "Link",
+      "bold": "Bold",
+      "italic": "Italic",
+      "strike": "Strikethrough",
+      "h1": "Heading 1",
+      "h2": "Heading 2",
+      "h3": "Heading 3",
+      "bullets": "Bulleted list",
+      "numbered": "Numbered list"
+    },
+    "favoriteBadge": "Favorite",
     "favoritesOnly": "Favorites",
     "languageAll": "All",
     "kindAll": "All kinds",
@@ -626,29 +1412,63 @@
       "reading": "Reading",
       "freeform": "Freeform"
     },
-    "emptyTitle": "Start your first practice session",
-    "emptySubtitle": "Capture what you're studying — grammar, dialogs, vocabulary, anything.",
-    "untitled": "Untitled session",
+    "emptyTitle": "Write your first note",
+    "emptySubtitle": "Capture what you're studying: grammar, dialogs, vocabulary, anything.",
+    "untitled": "Untitled note",
     "addTag": "Add tag...",
     "delete": "Delete",
-    "deleteConfirm": "Delete this session?",
+    "deleteConfirm": "Delete this note?",
     "cancel": "Cancel",
     "save": "Save",
     "saved": "Saved",
     "saving": "Saving…",
     "savedRelative": "Saved · {{time}}",
     "publicToggle": "Share with all learners",
-    "publicHint": "Anyone with the link can view your session (read-only).",
+    "publicHint": "Anyone with the link can read your note, but not change it.",
     "copyShareLink": "Copy share link",
     "copied": "Copied!",
-    "loadError": "Couldn't load this session.",
+    "loadError": "Couldn't load this note.",
     "sharedBadge": "Shared",
-    "bodyPlaceholder": "Write your session here. Markdown supported — try # headings, **bold**, tables, code blocks...",
+    "loading": "Loading your notes…",
+    "listError": "Your notes could not be loaded.",
+    "emptyFiltered": "No notes match these filters.",
+    "languageLabel": "Language",
+    "kindLabel": "Kind of note",
+    "tagsLabel": "Tags",
+    "listLabel": "Notes",
+    "favoritesLabel": "Favorite notes",
+    "edit": {
+      "newTitle": "New note",
+      "title": "Edit note",
+      "loading": "Loading the note…",
+      "saveError": "Not saved. Try Save again.",
+      "details": "Details",
+      "titleLabel": "Title",
+      "favorite": "Favorite",
+      "body": "Note",
+      "bodyLabel": "The note, in Markdown",
+      "viewLabel": "Editor or preview",
+      "removeTag": "Remove {{tag}}",
+      "deleteTitle": "Delete this note",
+      "deleteHint": "This cannot be undone.",
+      "deleted": "Note deleted.",
+      "deleteError": "Couldn't delete this note. Try again.",
+      "copyError": "Couldn't copy the link. Try again."
+    },
+    "public": {
+      "loading": "Loading the note…",
+      "missing": "This note is not shared, or it no longer exists.",
+      "backToList": "Back to My notes",
+      "sharedBy": "Shared by {{name}}",
+      "tagsLabel": "Tags",
+      "signUp": "Keep your own notes like this one: sign up for Lingaru"
+    },
+    "bodyPlaceholder": "Write your note here. Markdown supported, try # headings, **bold**, tables, code blocks...",
     "preview": "Preview",
     "editor": "Editor",
     "ai": {
       "aiButton": "AI",
-      "aiActionRequiresSave": "Save the session first to use AI",
+      "aiActionRequiresSave": "Save the note first to use AI",
       "categoryTransform": "Transform",
       "categoryGenerate": "Generate",
       "suggestedTagsLabel": "Suggested tags",
@@ -683,21 +1503,21 @@
 
   "dictionary": {
     "pageTitle": "Dictionary",
-    "pageSubtitle": "Look up English words, get definitions, examples, and pronunciations.",
-    "pageSubtitleFr": "Look up French words and conjugate any verb in seconds.",
-    "searchPlaceholder": "Look up an English word…",
-    "searchPlaceholderFr": "Enter a French word… e.g. maison, beau, courir",
-    "searchPlaceholderEn": "Enter an English word… e.g. freedom, hope, beauty",
-    "eyebrow": "Lookup",
-    "tabDictionary": "📖 Dictionary",
-    "tabConjugator": "✏️ Verb conjugator",
+    "searchPlaceholderFr": "A French word, like maison",
+    "searchPlaceholderEn": "An English word, like house",
+    "searchLabel": "French word to look up",
+    "searchLabelEn": "English word to look up",
+    "conjugatorLabel": "French verb to conjugate",
+    "tabDictionary": "Dictionary",
+    "tabConjugator": "Conjugator",
     "searchButton": "Search",
     "tryAWord": "Try a word",
     "commonVerbs": "Common verbs",
     "lookingUp": "Looking up word…",
     "conjugating": "Conjugating verb…",
-    "lookupFailed": "Lookup failed. Please try again.",
-    "conjugationFailed": "Conjugation failed. Please try again.",
+    "notFound": "We could not find \"{{word}}\".",
+    "lookupFailed": "The lookup failed.",
+    "conjugationFailed": "The conjugation failed.",
     "conjugatorPlaceholder": "Enter a French verb… e.g. avoir, manger, partir",
     "conjugateLink": "Conjugate \"{{word}}\"",
     "definitions": "Definitions",
@@ -709,30 +1529,742 @@
     "pastParticiple": "past participle",
     "presentParticiple": "present participle",
     "showAllTenses": "Show all tenses at once",
-    "openAssistant": "Open assistant"
+    "tenses": "Tense",
+    "openAssistant": "Open assistant",
+    "pos": {
+      "noun": "noun",
+      "verb": "verb",
+      "adjective": "adjective",
+      "adverb": "adverb",
+      "pronoun": "pronoun",
+      "preposition": "preposition",
+      "conjunction": "conjunction",
+      "interjection": "interjection"
+    },
+    "gender": {
+      "masculine": "masc.",
+      "feminine": "fem.",
+      "invariable": "invariable"
+    },
+    "register": {
+      "formal": "formal",
+      "informal": "informal",
+      "slang": "slang"
+    }
   },
 
   "progress": {
     "pageTitle": "Progress",
-    "pageSubtitle": "Your learning streak, mastered words, and time invested."
+    "notebook": "{{name}}'s notebook",
+    "loading": "Loading your progress",
+    "error": "Your progress could not be loaded.",
+    "label": {
+      "level": "Level",
+      "experience": "Experience",
+      "streak": "Days in a row",
+      "xpToNext": "{{xp}} XP to {{level}}",
+      "xp": "{{xp}} XP",
+      "thisWeek": "{{xp}} this week",
+      "longest": "Your longest: {{days}}"
+    },
+    "marks": {
+      "title": "Marks",
+      "listLabel": "Marks",
+      "note": "{{earned}} of {{total}}",
+      "noteShort": "{{earned}}/{{total}}",
+      "noteSr": "{{earned}} of {{total}} earned",
+      "earned": "Earned {{date}}",
+      "more_one": "{{n}} more to earn.",
+      "more_other": "{{n}} more to earn.",
+      "seeAll": "See all {{n}}",
+      "showFewer": "Show fewer"
+    },
+    "ranking": {
+      "title": "Ranking",
+      "note": "all time",
+      "listLabel": "Ranking, all time",
+      "rankSr": "Rank {{rank}}",
+      "you": "you",
+      "xp": "{{xp}} XP"
+    },
+    "mistakes": {
+      "waiting_one": "{{n}} mistake is waiting in your mistake journal",
+      "waiting_other": "{{n}} mistakes are waiting in your mistake journal"
+    },
+    "overview": {
+      "streak": "day streak",
+      "xp": "XP",
+      "mode": {
+        "general": "Learning",
+        "exam": "Exam prep",
+        "agentic": "Agent mode"
+      },
+      "recent": {
+        "title": "Recent activity",
+        "perWeek": "{{count}} this week",
+        "errorText": "Mistake: \"{{text}}\"",
+        "recentError": "Recent mistake",
+        "toReview": "to review",
+        "streakDays": "{{count}}-day streak",
+        "today": "today",
+        "noneYet": "No recent activity",
+        "recently": "recently"
+      },
+      "exam": {
+        "title": "Exam countdown",
+        "days": "days to go",
+        "bar": "Time to the exam"
+      }
+    },
+    "history": {
+      "title": "Recent XP",
+      "listLabel": "Recent XP",
+      "xp": "+{{xp}} XP",
+      "empty": "Nothing yet: your first exercise will be written here."
+    },
+    "numbers": [
+      "zero",
+      "one",
+      "two",
+      "three",
+      "four",
+      "five",
+      "six",
+      "seven",
+      "eight",
+      "nine",
+      "ten",
+      "eleven",
+      "twelve",
+      "thirteen",
+      "fourteen",
+      "fifteen",
+      "sixteen",
+      "seventeen",
+      "eighteen",
+      "nineteen",
+      "twenty"
+    ]
+  },
+  "gamification": {
+    "levels": {
+      "0": "Débutant",
+      "1": "Explorateur",
+      "2": "Apprenti",
+      "3": "Intermédiaire",
+      "4": "Avancé",
+      "5": "Expert"
+    },
+    "badges": {
+      "quizzes_completed_1": "First quiz",
+      "quizzes_completed_50": "Quiz master",
+      "perfect_quizzes_1": "Perfect score",
+      "streak_days_7": "Week warrior",
+      "streak_days_30": "Month master",
+      "total_xp_1000": "XP collector",
+      "total_xp_10000": "XP legend",
+      "ai_conversations_10": "Good talker",
+      "level_500": "Apprenti",
+      "level_10000": "Expert"
+    },
+    "badgeProgress": {
+      "quizzes_completed_one": "{{current}} of {{total}} quiz",
+      "quizzes_completed_other": "{{current}} of {{total}} quizzes",
+      "perfect_quizzes_one": "{{current}} of {{total}} perfect quiz",
+      "perfect_quizzes_other": "{{current}} of {{total}} perfect quizzes",
+      "streak_days_one": "{{current}} of {{total}} day",
+      "streak_days_other": "{{current}} of {{total}} days",
+      "total_xp_one": "{{current}} of {{total}} XP",
+      "total_xp_other": "{{current}} of {{total}} XP",
+      "ai_conversations_one": "{{current}} of {{total}} conversation",
+      "ai_conversations_other": "{{current}} of {{total}} conversations",
+      "level_one": "{{current}} of {{total}} XP",
+      "level_other": "{{current}} of {{total}} XP",
+      "other_one": "{{current}} of {{total}}",
+      "other_other": "{{current}} of {{total}}"
+    },
+    "activities": {
+      "quiz_correct": "Quiz, correct answer",
+      "quiz_perfect": "Quiz, perfect score",
+      "lesson_complete": "Lesson completed",
+      "streak_bonus": "Streak bonus",
+      "conjugation_drill": "Conjugation drill",
+      "grammar_drill": "Grammar drill",
+      "srs_review": "Flashcard reviewed",
+      "dictation": "Dictation",
+      "pronunciation": "Pronunciation",
+      "ai_conversation": "Conversation with the assistant",
+      "voice_chat": "Voice chat",
+      "document_upload": "Document uploaded",
+      "video_lesson": "Video lesson",
+      "daily_bonus": "Daily bonus",
+      "discover_interact": "Discover",
+      "mini_game": "Mini game",
+      "mini_game_word_scramble": "Mini game: word scramble",
+      "mini_game_match_pairs": "Mini game: matching pairs",
+      "mini_game_gender_snap": "Mini game: gender snap",
+      "mini_game_speed_round": "Mini game: speed round",
+      "mini_game_missing_letter": "Mini game: missing letter",
+      "mini_game_listening_challenge": "Mini game: listening challenge",
+      "exam": "Exam practice",
+      "exam_co": "Exam: listening",
+      "exam_ce": "Exam: reading",
+      "exam_ee": "Exam: writing",
+      "exam_eo": "Exam: speaking",
+      "grammar": "Grammar",
+      "grammar_diagnostic": "Grammar diagnostic"
+    }
   },
 
   "practice": {
     "dictation": {
       "title": "Dictation",
-      "subtitle": "Listen and type what you hear."
+      "subtitle": "Listen and type what you hear.",
+      "readyTitle": "Tune your ear",
+      "readyLine": "You hear a French sentence, then type it back exactly, accents and all.",
+      "start": "Start dictation",
+      "startError": "Could not start the dictation.",
+      "listenTitle": "Listen, then type what you hear",
+      "replay": "Replay",
+      "typeLabel": "The sentence you heard",
+      "placeholder": "Type the French sentence…",
+      "check": "Check",
+      "checking": "Checking…",
+      "checkError": "Could not check your sentence.",
+      "accuracy": "Accuracy",
+      "next": "Next sentence",
+      "xpSession": "XP this session: {{xp}}",
+      "openAssistant": "Open assistant"
     },
     "pronunciation": {
       "title": "Pronunciation",
-      "subtitle": "Read aloud and get scored on your pronunciation."
+      "subtitle": "Read aloud and get scored on your pronunciation.",
+      "listen": "Listen",
+      "record": "Record yourself",
+      "stop": "Stop recording",
+      "recordHint": "Press once to start, then again to stop.",
+      "analysing": "Listening to your recording…",
+      "accuracy": "accuracy",
+      "heard": "We heard",
+      "expected": "Expected",
+      "tryAgain": "Try again",
+      "next": "Next word",
+      "denied": "The microphone is blocked. Allow it in your browser's settings to practise here.",
+      "micError": "Could not use the microphone.",
+      "checkError": "Could not check your recording.",
+      "loadError": "Could not load a word.",
+      "openAssistant": "Open assistant"
     },
     "conjugation": {
       "title": "Conjugation",
-      "subtitle": "Drill verb conjugations across tenses."
+      "subtitle": "Drill verb conjugations across tenses.",
+      "setupTitle": "Conjugation drill",
+      "setupLine": "Pick a verb and tense, we'll quiz all six pronouns.",
+      "verb": "Verb",
+      "tense": "Tense",
+      "start": "Start drill",
+      "conjugate": "Conjugate",
+      "answerLabel": "Your conjugation",
+      "placeholder": "Type the conjugation…",
+      "check": "Check",
+      "next": "Next",
+      "seeResults": "See results",
+      "results": "Your answers",
+      "checkError": "Error checking answer.",
+      "loadError": "Could not load the verbs.",
+      "openAssistant": "Open assistant"
+    },
+    "quiz": {
+      "title": "Quiz",
+      "finding": "Finding a quiz…",
+      "noneYet": "No quizzes available yet. Add content first.",
+      "choices": "The choices",
+      "translateLabel": "Your translation",
+      "fillLabel": "The missing word",
+      "placeholder": "Type your answer…",
+      "check": "Check",
+      "checking": "Checking…",
+      "continue": "Continue",
+      "answerError": "Could not send your answer. Try again.",
+      "startError": "Could not start the quiz.",
+      "noQuestions": "This lesson has no quiz questions yet.",
+      "finishing": "Adding up your score…",
+      "completeError": "Could not finish the quiz.",
+      "backToLesson": "Back to the lesson",
+      "nextLesson": "Next lesson",
+      "showAnswers": "Show your answers",
+      "answers": "Your answers",
+      "wrongOrder": "Not in that order",
+      "wrongPick": "Another word",
+      "allMatched": "Every pair matched",
+      "lessonXp": "Lesson complete, +{{xp}} XP",
+      "quizXp": "Quiz complete, +{{xp}} XP",
+      "matchPairs": {
+        "title": "Match the pairs",
+        "lineFr": "Tap a French word, then its English translation.",
+        "lineEn": "Tap an English word, then its translation.",
+        "french": "French",
+        "english": "English",
+        "translation": "Translation"
+      },
+      "oddOneOut": {
+        "title": "Which word does not belong?",
+        "lineCategory": "Three words share something. Find the odd one out.",
+        "line": "Find the word that does not fit with the others.",
+        "right": "Right",
+        "wasOdd": "The odd one",
+        "others": "The other three:"
+      },
+      "reorder": {
+        "title": "Build the sentence",
+        "line": "Tap the words in order to make a French sentence.",
+        "answer": "Your sentence",
+        "empty": "Tap the words below to build the sentence.",
+        "words": "The words",
+        "clear": "Clear",
+        "check": "Check"
+      },
+      "errorDetect": {
+        "title": "Spot the mistake",
+        "line": "Tap the word with a mistake.",
+        "right": "Right. The word should be",
+        "mistake": "The mistake was",
+        "shouldBe": "it should be"
+      },
+      "listenChoose": {
+        "title": "What did you hear?",
+        "line": "Listen, then pick the word you heard.",
+        "play": "Play the word",
+        "autoplay": "The word plays by itself.",
+        "played_one": "Played once. Tap to hear it again.",
+        "played_other": "Played {{count}} times. Tap to hear it again."
+      }
     },
     "srs": {
       "title": "Flashcards",
-      "subtitle": "Spaced repetition for vocabulary you've seen."
+      "subtitle": "Spaced repetition for vocabulary you've seen.",
+      "reveal": "Show answer",
+      "revealHint": "or press Space",
+      "rate": "Rate this card",
+      "rateHint": "Did you know this word? Rate it below.",
+      "again": "Again",
+      "hard": "Hard",
+      "easy": "Easy",
+      "keys": "Keys 1, 2, 3 or ← ↓ →, or swipe the card",
+      "example": "Example",
+      "emptyTitle": "Nothing due right now",
+      "emptyLine": "Come back later to keep your cards fresh, or take a quiz to stay sharp.",
+      "takeQuiz": "Take a quiz",
+      "loadError": "Your cards could not load.",
+      "saveError": "That rating could not be saved."
+    }
+  },
+  "miniGames": {
+    "loading": "Loading words…",
+    "short": "Not enough vocabulary words available.",
+    "loadError": "Failed to load words.",
+    "scoreNotSaved": "Couldn't save your score. No XP was awarded.",
+    "xp": "+{{count}} XP earned",
+    "results": "Your words",
+    "timeUp": "Time's up.",
+    "skipped": "Skipped.",
+    "seeResults": "See results",
+    "timer": {
+      "left": "{{count}} s left",
+      "tenLeft": "Ten seconds left"
+    },
+    "back": "Back to Mini Games",
+    "comingSoonLine": "For now, try another mini game.",
+    "title": "Mini Games",
+    "line": "Six playful ways to sharpen your French. Quick rounds, real progress.",
+    "listLabel": "Mini games",
+    "names": {
+      "wordScramble": "Word Scramble",
+      "matchPairs": "Match Pairs",
+      "genderSnap": "Gender Snap",
+      "speedRound": "Speed Round",
+      "missingLetter": "Missing Letter",
+      "listening": "Listening Challenge"
+    },
+    "descriptions": {
+      "wordScramble": "Unscramble the letters to spell the French word",
+      "matchPairs": "Flip cards and match French with English",
+      "genderSnap": "Swipe to choose le or la, test your gender instinct",
+      "speedRound": "True or false? Race against the clock",
+      "missingLetter": "Fill in the blanks to complete the French word",
+      "listening": "Listen to the audio and type what you hear"
+    },
+    "tags": {
+      "wordScramble": "Vocabulary",
+      "matchPairs": "Memory",
+      "genderSnap": "Grammar",
+      "speedRound": "Speed",
+      "missingLetter": "Spelling",
+      "listening": "Listening"
+    },
+    "wordScramble": {
+      "prompt": "Spell the French word for",
+      "article": "Article: <fr>{{article}}</fr>",
+      "answer": "Your answer",
+      "letters": "Letters",
+      "empty": "Letter {{place}} of {{total}}, empty",
+      "takeBack": "Take back {{letter}}",
+      "skip": "Skip",
+      "clear": "Clear",
+      "next": "Next word"
+    },
+    "missingLetter": {
+      "prompt": "Fill in the missing letters of the French word for",
+      "article": "Article: <fr>{{article}}</fr>",
+      "blank": "Letter {{place}} of {{total}}",
+      "lives": "{{count}} of {{max}} lives",
+      "skip": "Skip",
+      "clear": "Clear",
+      "next": "Next word"
+    },
+    "speedRound": {
+      "prompt": "Is this the right translation?",
+      "intro_one": "{{count}} question, {{seconds}} seconds",
+      "intro_other": "{{count}} questions, {{seconds}} seconds",
+      "answers": "True or false",
+      "true": "True",
+      "false": "False",
+      "keys": "Keys 1 and 2, ← and →, or F and T (V for vrai)",
+      "swipe": "Swipe the card: right for true, left for false",
+      "itMeant": "It means {{english}}.",
+      "answerWas": "The answer: {{answer}}"
+    },
+    "genderSnap": {
+      "prompt": "Le or la?",
+      "answers": "The article",
+      "la": "la, feminine",
+      "le": "le, masculine",
+      "keys": "Keys 1 and 2, ← and →, or swipe the card",
+      "masculin": "masculin",
+      "feminin": "féminin"
+    },
+    "matchPairs": {
+      "prompt": "Find the pairs",
+      "look": "Remember where each word is: {{seconds}}",
+      "start": "The cards are face down. Find the pairs.",
+      "cards": "Cards",
+      "faceDown": "Card {{place}}, face down",
+      "langFr": "FR",
+      "langEn": "EN",
+      "matched": "matched",
+      "pair": "A pair: <fr>{{french}}</fr> and <en>{{english}}</en>.",
+      "miss": "Not a pair: <a>{{first}}</a> and <b>{{second}}</b>.",
+      "moves_one": "{{count}} move",
+      "moves_other": "{{count}} moves",
+      "time": "Time {{time}}",
+      "summary": "{{pairs}} pairs in {{moves}} moves, in {{time}}"
+    },
+    "listening": {
+      "prompt": "Listen and type the French word",
+      "listen": "Listen",
+      "playing": "Playing",
+      "notPlayed": "Not heard yet",
+      "plays_one": "Heard {{count}} time",
+      "plays_other": "Heard {{count}} times",
+      "hint": "Hint, {{count}} left",
+      "noHints": "No hints left",
+      "hintLine_one": "<fr>{{pattern}}</fr> ({{count}} letter)",
+      "hintLine_other": "<fr>{{pattern}}</fr> ({{count}} letters)",
+      "fieldLabel": "What you heard",
+      "check": "Check",
+      "next": "Next word",
+      "meaning": "It means {{english}}.",
+      "guess": "You wrote <fr>{{guess}}</fr>",
+      "hintsUsed_one": "{{count}} hint used",
+      "hintsUsed_other": "{{count}} hints used"
+    }
+  },
+  "chat": {
+    "correction": {
+      "wrong": "You wrote",
+      "right": "Correction",
+      "notAMistake": "Not a mistake"
+    }
+  },
+  "exercise": {
+    "leave": "Leave",
+    "progress": "{{done}} of {{total}}",
+    "keys_one": "Key 1",
+    "keys_other": "Keys 1 to {{count}}",
+    "feedback": {
+      "right": "Right",
+      "wrong": "Not quite",
+      "given": "Your answer",
+      "expected": "The answer",
+      "said": "Your answer: {{given}}. The answer: {{expected}}",
+      "noAnswer": "No answer",
+      "saidNone": "No answer. The answer: {{expected}}",
+      "mostly": "Mostly right",
+      "accent_one": "Mind the accent: <w>{{letters}}</w>. You wrote <w>{{given}}</w>.",
+      "accent_other": "Mind the accents: <w>{{letters}}</w>. You wrote <w>{{given}}</w>.",
+      "accentAny": "Mind the accents. You wrote <w>{{given}}</w>."
+    },
+    "end": {
+      "title": "Session done",
+      "right_one": "{{count}} of {{total}} right",
+      "right_other": "{{count}} of {{total}} right",
+      "review_one": "{{count}} to review",
+      "review_other": "{{count}} to review",
+      "reviewNone": "Nothing to review",
+      "again": "Again"
+    }
+  },
+  "examPrep": {
+    "hub": {
+      "eyebrow": "TEF and TCF exam prep",
+      "title": "Exam prep",
+      "line": "Practise the four skills of the French exams, at your own pace.",
+      "sectionsLabel": "Exam sections",
+      "exercises_one": "{{count}} exercise",
+      "exercises_other": "{{count}} exercises",
+      "sessions_one": "{{count}} session completed",
+      "sessions_other": "{{count}} sessions completed",
+      "estimated": "Level {{level}}",
+      "notStarted": "Not started",
+      "error": "The exam sections could not load.",
+      "aboutTitle": "TEF or TCF, pick the right one",
+      "aboutLine": "Both are official and both map to the CEFR, A1 to C2. They differ in who issues them, who accepts them and how they are scored.",
+      "facts": {
+        "format": "Format",
+        "scoring": "Scoring",
+        "validity": "Validity",
+        "bestFor": "Best for"
+      },
+      "tef": {
+        "name": "Test d'évaluation de français",
+        "issuer": "CCI Paris Île-de-France",
+        "about": "Issued by the Paris Île-de-France Chamber of Commerce. Most often used for Canadian immigration (TEF Canada, TEFAQ for Quebec) and as proof of French for work or university in France.",
+        "formatValue": "5 modules, about 3.5 h in all",
+        "scoringValue": "Out of 900 per skill, NCLC 1 to 12",
+        "validityValue": "2 years",
+        "bestForValue": "Canada PR, Express Entry"
+      },
+      "tcf": {
+        "name": "Test de connaissance du français",
+        "issuer": "France Éducation international",
+        "about": "Issued by France Éducation international, the French ministry's testing arm. The usual test for French nationality and university admission, and for Quebec immigration (TCF Québec, TCF Canada).",
+        "formatValue": "5 tests, about 3 h in all",
+        "scoringValue": "Out of 699 in all, A1 to C2",
+        "validityValue": "2 years",
+        "bestForValue": "Nationality, university"
+      },
+      "levelsTitle": "CEFR levels, what each means",
+      "levels": {
+        "A1": {
+          "label": "Beginner",
+          "line": "Basic phrases, slow speech"
+        },
+        "A2": {
+          "label": "Elementary",
+          "line": "Simple, familiar topics"
+        },
+        "B1": {
+          "label": "Intermediate",
+          "line": "Travel, work, opinions"
+        },
+        "B2": {
+          "label": "Upper intermediate",
+          "line": "Complex texts, fluent"
+        },
+        "C1": {
+          "label": "Advanced",
+          "line": "Nuance, professional"
+        },
+        "C2": {
+          "label": "Mastery",
+          "line": "Native-like precision"
+        }
+      }
+    },
+    "section": {
+      "back": "Exam prep",
+      "level": "Level",
+      "exercises": "Exercises",
+      "questions_one": "{{count}} question",
+      "questions_other": "{{count}} questions",
+      "meta": "{{questions}} · about {{minutes}} min",
+      "empty": "No exercises at {{level}} yet. Try another level, or come back later.",
+      "error": "The exercises could not load.",
+      "start_one": "Start practice ({{count}} exercise)",
+      "start_other": "Start practice ({{count}} exercises)",
+      "starting": "Starting",
+      "startError": "The session could not start."
+    },
+    "exercise": {
+      "passage": "The text",
+      "choices": "The choices",
+      "meta": "{{level}} · {{place}}",
+      "question": "Question {{n}} of {{count}}",
+      "exercise": "Exercise {{n}} of {{count}}",
+      "listen": "Listen",
+      "playing": "Playing",
+      "preparing": "Preparing the audio",
+      "noAudio": "The audio could not be prepared. Answer from the questions alone.",
+      "answerError": "Your answer could not be sent. Try again.",
+      "continue": "Continue",
+      "nextExercise": "Next exercise",
+      "seeResults": "See results",
+      "writeLabel": "Your text",
+      "writePlaceholder": "Write your text here…",
+      "words_one": "{{count}} word",
+      "words_other": "{{count}} words",
+      "wordsLimit_one": "{{count}} of {{limit}} words",
+      "wordsLimit_other": "{{count}} of {{limit}} words",
+      "submit": "Send for grading",
+      "grading": "Grading your text…",
+      "gradeErrors": {
+        "timeout": "Grading is taking longer than expected. Try again.",
+        "not_found": "Your answer was not found on the server. Send it again.",
+        "server": "The grading service is unavailable for now. Try again in a moment.",
+        "network": "The connection dropped while grading. Check it and try again.",
+        "failed": "Grading failed. Try again."
+      },
+      "transcribeError": "Your recording could not be read. Try again.",
+      "silent": "We heard nothing in that recording. Record again.",
+      "duration": "Aim for about {{seconds}} seconds",
+      "record": "Record your answer",
+      "stop": "Stop and send",
+      "recording": "Recording. Stop when you are done.",
+      "analysing": "Listening to your answer…",
+      "micDenied": "The microphone is not available. Allow it in your browser, then try again.",
+      "scoreLabel": "Your score",
+      "score": "{{score}} of {{max}}",
+      "criteria": {
+        "grammar": "Grammar",
+        "vocabulary": "Vocabulary",
+        "coherence": "Coherence",
+        "task": "Task",
+        "spelling": "Spelling",
+        "fluency": "Fluency"
+      },
+      "notScored": "Not scored",
+      "feedback": "Feedback",
+      "corrections": "Corrections",
+      "correctedText": "The corrected text",
+      "showCorrected": "Show the whole corrected text",
+      "heard": "What we heard",
+      "pronunciation": "Pronunciation",
+      "grammarNotes": "Grammar",
+      "finishing": "Saving your session…",
+      "completeError": "Your session could not be saved.",
+      "percent": "{{percent}}%",
+      "level": "Estimated level {{level}}",
+      "xp": "+{{count}} XP",
+      "xpToast": "Exam practice done, +{{count}} XP",
+      "questionsRight_one": "{{count}} of {{total}} questions right",
+      "questionsRight_other": "{{count}} of {{total}} questions right",
+      "backToSection": "Back to the section",
+      "backToHub": "Exam prep",
+      "starting": "Starting a new session…",
+      "againError": "A new session could not start.",
+      "expired": "This session has ended. Start a new one from the section."
+    },
+    "sections": {
+      "CO": {
+        "name": "Compréhension orale",
+        "skill": "Listening",
+        "line": "Listen to French audio and answer questions about it."
+      },
+      "CE": {
+        "name": "Compréhension écrite",
+        "skill": "Reading",
+        "line": "Read French texts and answer questions about them."
+      },
+      "EE": {
+        "name": "Expression écrite",
+        "skill": "Writing",
+        "line": "Write in French and get feedback on grammar, vocabulary and flow."
+      },
+      "EO": {
+        "name": "Expression orale",
+        "skill": "Speaking",
+        "line": "Speak in French and get feedback on pronunciation, fluency and grammar."
+      }
+    }
+  },
+  "kit": {
+    "title": "Lingaru UI kit",
+    "intro": "The real tokens, components and screens, with made-up data and no server. The bar at the top sets the sky and the language everywhere on the board.",
+    "controls": {
+      "phase": "Time of day",
+      "weather": "Weather",
+      "theme": "Theme",
+      "language": "Language"
+    },
+    "phases": {
+      "night": "Night",
+      "dawn": "Dawn",
+      "morning": "Morning",
+      "day": "Day",
+      "evening": "Evening"
+    },
+    "sections": {
+      "tokens": "Tokens",
+      "tokensIntro": "Every sky by time of day and weather, the colour roles, the type scale in Onest and the radii.",
+      "components": "Components",
+      "componentsIntro": "Every kit component in its states, on the current sky.",
+      "screens": "Screens",
+      "screensIntro": "The real pages in the real shell, at phone and desktop width. A frame loads when it scrolls into view.",
+      "patterns": "Page patterns",
+      "patternsIntro": "The five pilots of the page patterns: exercise, reading, library, chat and settings. Turn the bar to see each on a day and a night sky.",
+      "pieces": "Pattern pieces",
+      "piecesIntro": "What every pattern shares: the loading, empty and error states on the sky, in a glass panel and on the reading sheet, and an exercise's feedback in its card.",
+      "places": "Places",
+      "placesIntro": "The pages of each place on their page patterns, with made-up words and notes. Turn the bar to see each on a day and a night sky."
+    },
+    "tokens": {
+      "skies": "Skies",
+      "colours": "Colour roles",
+      "type": "Type scale",
+      "radii": "Radii"
+    },
+    "screens": {
+      "today-fr": "Today, learning French",
+      "today-en": "Today, learning English",
+      "practice": "Practice",
+      "read": "Read",
+      "ask": "Ask",
+      "you": "You",
+      "settings": "Settings",
+      "progress": "Progress",
+      "pattern-exercise": "Exercise, flashcards",
+      "pattern-reading": "Reading, a news article",
+      "pattern-library": "Library, grammar",
+      "pattern-chat": "Chat, the assistant",
+      "pattern-settings": "Settings, profile",
+      "you-report": "You, the TCF report",
+      "you-mistakes": "You, the mistake journal",
+      "you-my-notes": "You, my notes",
+      "you-public-note": "You, a shared note",
+      "you-note-editor": "You, the note editor",
+      "you-login": "You, sign in",
+      "you-not-found": "You, a missing page",
+      "read-lesson": "Read, a lesson",
+      "read-news": "Read, the news",
+      "read-topic": "Read, a topic",
+      "read-notes-review": "Read, the notes review",
+      "practice1-conjugation": "Conjugation, a drill",
+      "practice1-quiz": "Quiz, a question",
+      "practice1-grammar-topic": "Grammar, a topic",
+      "practice1-grammar-library": "Grammar, the library",
+      "practice1-review": "Today, the review",
+      "ask-agents": "Ask, the agents",
+      "ask-agent-run": "Ask, an agent's run",
+      "practice2-mini-games": "Mini games, the hub",
+      "practice2-word-scramble": "Mini games, Word scramble",
+      "practice2-gender-snap": "Mini games, Gender snap",
+      "practice2-match-pairs": "Mini games, Match pairs",
+      "practice2-exam-prep": "Exam prep, the hub",
+      "practice2-exam-section": "Exam prep, a section"
+    },
+    "sizes": {
+      "phone": "{{name}}, phone ({{width}} px)",
+      "desktop": "{{name}}, desktop ({{width}} px)"
     }
   }
 }

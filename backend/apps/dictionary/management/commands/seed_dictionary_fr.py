@@ -9,6 +9,8 @@ Idempotent: rows already present are skipped (no LLM call).
 
 import csv
 import logging
+import os
+import tempfile
 import time
 from pathlib import Path
 
@@ -17,21 +19,36 @@ from django.core.management.base import BaseCommand, CommandError
 
 from apps.dictionary.cefr import cefr_from_rank
 from apps.dictionary.models import DictionaryCache
-from apps.dictionary.parsing import parse_json_response
-from apps.dictionary.views import LOOKUP_SYSTEM_PROMPT_FR
+from apps.dictionary.prompts import LOOKUP_SYSTEM_PROMPT_FR
 from services.llm.factory import create_llm_router
+from services.llm.json_reply import is_json_reply, json_reply_or_none
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_CSV_PATH = Path(settings.BASE_DIR).parent / "data" / "dictionary_seed_fr.csv"
 FAILURE_LOG_PATH = Path(settings.BASE_DIR).parent / "data" / "dictionary_seed_failures.log"
+# In the Docker image /data belongs to root and the app user cannot write
+# there, so the log falls back to the temp directory.
+FALLBACK_FAILURE_LOG_PATH = Path(tempfile.gettempdir()) / FAILURE_LOG_PATH.name
+
+
+def failure_log_path_for_write() -> Path:
+    if os.access(FAILURE_LOG_PATH.parent, os.W_OK):
+        return FAILURE_LOG_PATH
+    return FALLBACK_FAILURE_LOG_PATH
+
+
+def failure_log_path_for_read() -> Path:
+    if FAILURE_LOG_PATH.exists() or not FALLBACK_FAILURE_LOG_PATH.exists():
+        return FAILURE_LOG_PATH
+    return FALLBACK_FAILURE_LOG_PATH
 
 
 class Command(BaseCommand):
     help = (
         "Pre-warm DictionaryCache with LLM-generated entries for the top-N "
         "most-frequent French lemmas. Reads data/dictionary_seed_fr.csv. "
-        "Idempotent — re-runs skip rows already in the cache."
+        "Idempotent, re-runs skip rows already in the cache."
     )
 
     def add_arguments(self, parser):
@@ -82,7 +99,7 @@ class Command(BaseCommand):
 
         skipped = created = failed = 0
         if opts["dry_run"]:
-            self.stdout.write(self.style.WARNING("Dry run — no LLM calls, no DB writes."))
+            self.stdout.write(self.style.WARNING("Dry run: no LLM calls, no DB writes."))
             for r in rows[:10]:
                 self.stdout.write(
                     f"  rank={r['rank']:4d}  cefr={cefr_from_rank(r['rank'])}  lemma={r['lemma']}"
@@ -91,7 +108,7 @@ class Command(BaseCommand):
                 self.stdout.write(f"  ... ({len(rows) - 10} more)")
             return
 
-        router = create_llm_router()
+        router = create_llm_router("light", "background", check=is_json_reply)
         failures: list[str] = []
 
         # Pre-fetch all existing LOOKUP keys in one query so the per-lemma
@@ -100,7 +117,7 @@ class Command(BaseCommand):
         # into one. We update the set as we create rows so re-seeds
         # within the same run stay consistent.
         existing_keys: set[str] = set(
-            DictionaryCache.objects.filter(kind=DictionaryCache.LOOKUP).values_list(
+            DictionaryCache.objects.filter(kind=DictionaryCache.LOOKUP, language="fr").values_list(
                 "key", flat=True
             )
         )
@@ -112,7 +129,7 @@ class Command(BaseCommand):
             prefix = f"[{i}/{len(rows)}]"
 
             if lemma in existing_keys:
-                self.stdout.write(f"{prefix} {lemma} (skipped — cached)")
+                self.stdout.write(f"{prefix} {lemma} (skipped, cached)")
                 skipped += 1
                 continue
 
@@ -120,13 +137,15 @@ class Command(BaseCommand):
                 llm_result = router.generate(
                     messages=[{"role": "user", "content": lemma}],
                     system_prompt=LOOKUP_SYSTEM_PROMPT_FR,
+                    json=True,
                 )
-                parsed = parse_json_response(llm_result.content)
+                parsed = json_reply_or_none(llm_result.content)
                 if parsed is None:
                     raise ValueError("malformed JSON from LLM")
 
                 DictionaryCache.objects.create(
                     kind=DictionaryCache.LOOKUP,
+                    language="fr",
                     key=lemma,
                     result=parsed,
                     cefr_level=cefr,
@@ -139,7 +158,7 @@ class Command(BaseCommand):
                 created += 1
             except Exception as exc:
                 logger.warning("Seed failed for %r: %s", lemma, exc)
-                self.stdout.write(self.style.ERROR(f"{prefix} {lemma} — FAILED: {exc}"))
+                self.stdout.write(self.style.ERROR(f"{prefix} {lemma} FAILED: {exc}"))
                 failures.append(lemma)
                 failed += 1
 
@@ -147,13 +166,12 @@ class Command(BaseCommand):
                 time.sleep(opts["sleep"])
 
         if failures:
-            FAILURE_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-            with FAILURE_LOG_PATH.open("w", encoding="utf-8") as f:
+            log_path = failure_log_path_for_write()
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            with log_path.open("w", encoding="utf-8") as f:
                 for lemma in failures:
                     f.write(f"{lemma}\n")
-            self.stdout.write(
-                self.style.WARNING(f"Wrote {len(failures)} failures to {FAILURE_LOG_PATH}")
-            )
+            self.stdout.write(self.style.WARNING(f"Wrote {len(failures)} failures to {log_path}"))
 
         self.stdout.write(
             self.style.SUCCESS(f"Done: {created} created, {skipped} skipped, {failed} failed.")
@@ -181,9 +199,10 @@ class Command(BaseCommand):
         return rows
 
     def _filter_to_failures(self, rows: list[dict]) -> list[dict]:
-        if not FAILURE_LOG_PATH.exists():
+        log_path = failure_log_path_for_read()
+        if not log_path.exists():
             self.stdout.write(self.style.WARNING("No failure log found; nothing to retry."))
             return []
-        with FAILURE_LOG_PATH.open("r", encoding="utf-8") as f:
+        with log_path.open("r", encoding="utf-8") as f:
             failed_lemmas = {line.strip() for line in f if line.strip()}
         return [r for r in rows if r["lemma"] in failed_lemmas]

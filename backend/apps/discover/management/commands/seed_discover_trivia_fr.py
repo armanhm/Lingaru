@@ -3,7 +3,7 @@
 Source of truth: `data/discover_trivia_fr.json` (loadable via --path).
 Each entry maps 1:1 to a TriviaTemplate row keyed on (slug, language='fr').
 
-No LLM calls at seed time. Idempotent — re-running with new JSON entries
+No LLM calls at seed time. Idempotent, re-running with new JSON entries
 adds them; --force rewrites existing rows.
 """
 
@@ -22,7 +22,7 @@ REQUIRED_FIELDS = {"slug", "title", "fact_fr"}
 class Command(BaseCommand):
     help = (
         "Seed TriviaTemplate from data/discover_trivia_fr.json. "
-        "Idempotent — keyed on (slug, language='fr')."
+        "Idempotent, keyed on (slug, language='fr')."
     )
 
     def add_arguments(self, parser):
@@ -59,14 +59,14 @@ class Command(BaseCommand):
 
         self._validate(entries, path)
         total = len(entries)
-        self.stdout.write(f"\n=== Trivia FR — {total} entries from {path.name} ===")
+        self.stdout.write(f"\n=== Trivia FR: {total} entries from {path.name} ===")
 
         if opts["dry_run"]:
             for i, e in enumerate(entries[:10], 1):
                 self.stdout.write(f"  [{i}/{total}] {e['slug']:30s} {e['title']}")
             if total > 10:
                 self.stdout.write(f"  ... ({total - 10} more)")
-            self.stdout.write(self.style.WARNING("Dry run — no DB writes."))
+            self.stdout.write(self.style.WARNING("Dry run: no DB writes."))
             return
 
         # Pre-fetch existing slugs in one query so we don't N+1 the bank.

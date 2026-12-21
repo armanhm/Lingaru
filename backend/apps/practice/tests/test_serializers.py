@@ -70,16 +70,18 @@ def sample_questions(sample_lesson):
 @pytest.mark.django_db
 class TestQuizStartSerializer:
     def test_valid_lesson_id(self, sample_lesson):
-        serializer = QuizStartSerializer(data={"lesson_id": sample_lesson.id})
+        serializer = QuizStartSerializer(
+            data={"lesson_id": sample_lesson.id}, context={"language": "fr"}
+        )
         assert serializer.is_valid()
 
     def test_missing_lesson_id(self):
-        serializer = QuizStartSerializer(data={})
+        serializer = QuizStartSerializer(data={}, context={"language": "fr"})
         assert not serializer.is_valid()
         assert "lesson_id" in serializer.errors
 
     def test_invalid_lesson_id(self):
-        serializer = QuizStartSerializer(data={"lesson_id": 99999})
+        serializer = QuizStartSerializer(data={"lesson_id": 99999}, context={"language": "fr"})
         assert not serializer.is_valid()
 
 

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browsing pages, three options</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ECE8DF; color: #1D1B18; font: 15px/1.5 "Inter", system-ui, sans-serif; }
+  .page { max-width: 1500px; margin: 0 auto; padding: 36px 24px 80px; }
+  h1 { font: 400 38px/1.05 "Instrument Serif", serif; margin: 0 0 8px; }
+  .lede { max-width: 76ch; color: #4A463F; margin: 0 0 30px; }
+  .opt { background: #FFFDF8; border: 1px solid #D9D2C3; border-radius: 16px; padding: 22px; margin-bottom: 26px; cursor: pointer; outline: 3px solid transparent; outline-offset: 3px; }
+  .opt.selected { outline-color: #2340B8; }
+  .opt h2 { font: 400 28px/1 "Instrument Serif", serif; margin: 0 0 4px; }
+  .opt > p { margin: 0 0 16px; color: #4A463F; max-width: 84ch; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 1150px) { .pair { grid-template-columns: 1fr; } }
+
+  .scr { --canvas:#F6F3EC; --card:#FFFDF8; --sheet:#FFFEFA; --line:#E4DDCF; --line2:#ECE6DA; --fg:#1D1B18; --fg2:#4A463F; --fg3:#66615A; --ink:#2340B8; --ink2:#1B3290; --pen:#B8433D; --pencil:#A39E94; --mline:#E3B0AC; --ok:#2D5A3A; --cover:#24378F; --cover2:#3A4B9C; --cover3:#2F5A4A; --cover4:#7A3E3A; --spine:#16235E;
+    background: var(--canvas); color: var(--fg); border-radius: 12px; border: 1px solid var(--line); overflow: hidden; display: grid; grid-template-columns: 112px 1fr; min-height: 560px; font-size: 13px; }
+  .scr.night { --canvas:#14161B; --card:#1B1E25; --sheet:#1B1E25; --line:#2A2E38; --line2:#22252D; --fg:#E6E8EE; --fg2:#B4B9C6; --fg3:#8C92A1; --ink:#8FA6FF; --ink2:#B3C2FF; --pen:#E0827B; --pencil:#6B7180; --mline:#5A3A3C; --ok:#7CC49A; }
+  .side { border-right: 1px solid var(--line); padding: 14px 10px; }
+  .side b { font: 400 19px "Instrument Serif", serif; display: block; margin-bottom: 12px; }
+  .side i { display: block; height: 7px; border-radius: 4px; background: var(--line); margin: 0 0 12px; width: 70%; }
+  .side i.on { background: var(--ink); width: 50%; }
+  .main { padding: 20px; min-width: 0; }
+  .serif { font-family: "Instrument Serif", serif; font-weight: 400; }
+  .note { font: italic 400 13.5px "Instrument Serif", serif; color: var(--pen); white-space: nowrap; }
+  .levels { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
+  .lv { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: var(--fg2); font-size: 12px; background: var(--card); }
+  .lv.on { border-color: var(--ink); color: var(--ink2); font-weight: 600; }
+  .ic { width: 22px; height: 22px; color: var(--ink); flex: none; }
+
+  /* A: table of contents on a sheet */
+  .a .main { display: flex; justify-content: center; align-items: flex-start; }
+  .a .sheet { width: 100%; max-width: 560px; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 24px 26px 26px 42px; position: relative; }
+  .a .sheet::before { content: ""; position: absolute; left: 28px; top: 0; bottom: 0; border-left: 1px solid var(--mline); }
+  .a .title { font-size: 32px; line-height: 1.1; color: var(--ink2); margin: 0 0 4px; }
+  .a .sub { color: var(--fg2); margin: 0 0 14px; }
+  .a .chap { font-size: 20px; margin: 16px 0 6px; display: flex; align-items: baseline; gap: 10px; }
+  .a .chap .num { font-family: "Instrument Serif", serif; color: var(--fg3); font-size: 15px; }
+  .a .item { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; }
+  .a .item .fr { color: var(--fg); font-weight: 500; }
+  .a .item .en { color: var(--fg3); font-size: 12px; }
+  .a .dots { flex: 1; border-bottom: 2px dotted var(--pencil); opacity: .55; transform: translateY(-4px); min-width: 20px; }
+  .a .cnt { color: var(--fg2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .a .tick { width: 15px; height: 15px; flex: none; transform: translateY(2px); }
+
+  /* B: quieter cards */
+  .b .title { font-size: 32px; line-height: 1.1; color: var(--ink2); margin: 0 0 4px; }
+  .b .sub { color: var(--fg2); margin: 0 0 14px; }
+  .b .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .b .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px; min-height: 140px; }
+  .b .card .top { display: flex; justify-content: space-between; align-items: center; }
+  .b .card .fr { font-weight: 600; color: var(--fg); line-height: 1.3; }
+  .b .card .en { color: var(--fg3); font-size: 12px; }
+  .b .card .foot { margin-top: auto; border-top: 1px solid var(--line2); padding-top: 8px; color: var(--fg2); font-size: 12px; display: flex; justify-content: space-between; }
+  .b .bar { height: 3px; border-radius: 2px; background: var(--line2); overflow: hidden; margin-top: 4px; }
+  .b .bar span { display: block; height: 100%; background: var(--ink); }
+
+  /* C: shelf of notebooks */
+  .c .title { font-size: 32px; line-height: 1.1; color: var(--ink2); margin: 0 0 4px; }
+  .c .sub { color: var(--fg2); margin: 0 0 14px; }
+  .c .shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 14px; }
+  .c .nb { aspect-ratio: 3 / 4; border-radius: 3px 8px 8px 3px; position: relative; padding: 12px 10px 10px 18px; color: #fff; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+  .c .nb::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 9px; background: rgba(0,0,0,.28); }
+  .c .nb::after { content: ""; position: absolute; left: 12px; top: 0; bottom: 0; border-left: 1px dashed rgba(255,255,255,.3); }
+  .c .lab { background: #FFFEFA; color: #1D1B18; border-radius: 3px; padding: 6px 7px; box-shadow: inset 0 0 0 1px #B8433D, inset 0 0 0 3px #FFFEFA, inset 0 0 0 4px #B8433D; position: relative; z-index: 1; }
+  .c .lab b { display: block; font: 400 14px/1.15 "Instrument Serif", serif; color: #1B3290; }
+  .c .lab span { font-size: 10px; color: #66615A; }
+  .c .meta { position: relative; z-index: 1; font-size: 10.5px; color: rgba(255,255,255,.85); display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>What the browsing pages could become</h1>
+  <p class="lede">The Topics page in three ways, by day and by night, with the colours and the sheet you approved. The same idea would apply to the grammar hub, Discover and the news list. The emoji pictures are gone in all three; topics keep their French and English names and their lesson count. Click the one you prefer, or tell me in the terminal what you would take from each.</p>
+
+  <section class="opt" data-choice="a-contents" onclick="toggleSelect(this)"><h2>A. A table of contents</h2><p>The page is a sheet, like the contents page of a textbook. Each level is a chapter; each topic is one line with a dotted leader to its lesson count. A small tick shows topics you have finished. Calm and bookish; no pictures.</p><div class="pair" id="A"></div></section>
+  <section class="opt" data-choice="b-quiet-cards" onclick="toggleSelect(this)"><h2>B. Quieter cards</h2><p>A grid of flat cards on the page background: a drawn icon instead of the emoji, no coloured bars, a thin progress line. The easiest to scan, but the closest to the old look.</p><div class="pair" id="B"></div></section>
+  <section class="opt" data-choice="c-shelf" onclick="toggleSelect(this)"><h2>C. A shelf of notebooks</h2><p>Each topic is a small notebook cover with its label, in a few cover colours, like a row of notebooks on a shelf. The most distinctive, and the busiest.</p><div class="pair" id="C"></div></section>
+</div>
+<script>
+const T = [
+  ["Les médias et l'actualité", "Media and current affairs", 3, 3],
+  ["Les émotions et les sentiments", "Emotions and feelings", 3, 1],
+  ["Le caractère et la personnalité", "Character and personality", 3, 0],
+  ["L'argent, la banque et le budget", "Money, banking and budget", 3, 0],
+  ["Le logement : louer, acheter", "Housing: renting, buying", 3, 0],
+  ["Le monde du travail", "The job market", 3, 0],
+  ["Internet et les réseaux sociaux", "Internet and social media", 4, 0],
+  ["La nature et l'environnement", "Nature and the environment", 3, 0],
+];
+const side = `<aside class="side"><b>Lingaru</b><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i></aside>`;
+const levels = `<div class="levels"><span class="lv">A1</span><span class="lv">A2</span><span class="lv on">B1</span><span class="lv">B2</span><span class="lv">C1</span><span class="lv">C2</span></div>`;
+const book = `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5v13"/><path d="M12 6.5C10 5 7 4.6 3.5 5v13c3.5-.4 6.5 0 8.5 1.5 2-1.5 5-1.9 8.5-1.5V5C17 4.6 14 5 12 6.5z"/><path d="M15 9.5h3" stroke="var(--pen)"/></svg>`;
+const tick = `<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+const half = `<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="var(--pencil)" stroke-width="1.6"><circle cx="12" cy="12" r="7"/><path d="M12 5a7 7 0 0 1 0 14z" fill="var(--pencil)" stroke="none"/></svg>`;
+const blank = `<span class="tick"></span>`;
+const A = (n) => `<div class="scr a ${n}">${side}<div class="main"><div class="sheet">
+  <h3 class="serif title">Topics</h3><p class="sub">Structured lessons on vocabulary, grammar and culture.</p>${levels}
+  <div class="serif chap"><span class="num">B1</span> Intermédiaire <span class="note">14 topics</span></div>
+  ${T.map(([fr,en,c,d]) => `<div class="item">${d===c?tick:d>0?half:blank}<span><span class="fr">${fr}</span><br><span class="en">${en}</span></span><span class="dots"></span><span class="cnt">${d>0&&d<c?`${d} of ${c}`:`${c} lessons`}</span></div>`).join("")}
+</div></div></div>`;
+const B = (n) => `<div class="scr b ${n}">${side}<div class="main">
+  <h3 class="serif title">Topics</h3><p class="sub">Structured lessons on vocabulary, grammar and culture.</p>${levels}
+  <div class="grid">${T.slice(0,6).map(([fr,en,c,d]) => `<div class="card"><div class="top">${book}<span class="note">B1</span></div><span class="fr">${fr}</span><span class="en">${en}</span><div class="foot"><span>${c} lessons</span><span>${d} of ${c}</span></div><div class="bar"><span style="width:${Math.round(d/c*100)}%"></span></div></div>`).join("")}</div>
+</div></div>`;
+const covers = ["var(--cover)","var(--cover3)","var(--cover4)","var(--cover2)"];
+const C = (n) => `<div class="scr c ${n}">${side}<div class="main">
+  <h3 class="serif title">Topics</h3><p class="sub">Structured lessons on vocabulary, grammar and culture.</p>${levels}
+  <div class="shelf">${T.map(([fr,en,c,d],i) => `<div class="nb" style="background:${covers[i%4]}"><div class="lab"><b>${fr}</b><span>${en}</span></div><div class="meta"><span>${c} lessons</span><span>${d>0?`${d}/${c}`:""}</span></div></div>`).join("")}</div>
+</div></div>`;
+for (const [id, f] of [["A", A], ["B", B], ["C", C]]) document.getElementById(id).innerHTML = f("") + f("night");
+</script>
+</body>
+</html>

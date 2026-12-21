@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TCF reports</title>
+<style>
+body { font-family: sans-serif; margin: 2rem; }
+table { border-collapse: collapse; margin-bottom: 2rem; }
+th, td { border: 1px solid #999; padding: 0.3rem 0.7rem; text-align: left; }
+</style>
+</head>
+<body>
+<h1>TCF reports</h1>
+<p>Read only. One line per learner with a TCF target.</p>
+<table>
+<tr>
+<th>Learner</th><th>Target</th><th>Weeks left</th><th>Listening</th><th>Reading</th>
+<th>Writing</th><th>Speaking</th><th>Came back, last 4 weeks</th><th>Overall</th>
+</tr>
+{% for row in rows %}
+<tr>
+<td><a href="{% url 'tcf-report' row.id %}">{{ row.username }}</a></td>
+<td>{{ row.target }}</td><td>{{ row.weeks_left }}</td>
+{% for band in row.bands %}<td>{{ band }}</td>{% endfor %}
+<td>{{ row.came_back }}</td><td>{{ row.overall }}</td>
+</tr>
+{% empty %}
+<tr><td colspan="9">No learner has a TCF target.</td></tr>
+{% endfor %}
+</table>
+</body>
+</html>

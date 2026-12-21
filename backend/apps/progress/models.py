@@ -1,14 +1,23 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
+
+from apps.users.constants import LANGUAGE_CHOICES
+
+from .words import fold_word
 
 
 class SRSCard(models.Model):
-    """A spaced-repetition card linking a user to a vocabulary item.
+    """A spaced-repetition card for one learner.
 
-    Uses the SM-2 algorithm fields: ease_factor, interval_days,
-    repetitions, next_review_at, last_quality.
+    A card either points at a shared vocabulary row or carries the learner's
+    own word (saved from a tapped word), never both. Uses the SM-2 algorithm
+    fields: ease_factor, interval_days, repetitions, next_review_at,
+    last_quality.
     """
+
+    SOURCE_CHOICES = [("news", "News"), ("lesson", "Lesson")]
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -19,7 +28,18 @@ class SRSCard(models.Model):
         "content.Vocabulary",
         on_delete=models.CASCADE,
         related_name="srs_cards",
+        null=True,
+        blank=True,
     )
+    # A personal card's own word, in the language learned, and its meaning.
+    word = models.CharField(max_length=300, blank=True, default="")
+    meaning = models.CharField(max_length=300, blank=True, default="")
+    example = models.CharField(max_length=300, blank=True, default="")
+    language = models.CharField(max_length=8, choices=LANGUAGE_CHOICES, blank=True, default="")
+    source = models.CharField(max_length=10, choices=SOURCE_CHOICES, blank=True, default="")
+    source_id = models.PositiveIntegerField(null=True, blank=True)
+    # fold_word(word), so the same word in another form is one card.
+    word_key = models.CharField(max_length=300, blank=True, default="", editable=False)
     ease_factor = models.FloatField(default=2.5)
     interval_days = models.PositiveIntegerField(default=0)
     next_review_at = models.DateTimeField(default=timezone.now)
@@ -33,11 +53,54 @@ class SRSCard(models.Model):
                 fields=["user", "vocabulary"],
                 name="unique_srs_card_per_user_vocab",
             ),
+            models.CheckConstraint(
+                condition=(Q(vocabulary__isnull=False) & Q(word=""))
+                | (Q(vocabulary__isnull=True) & ~Q(word="") & ~Q(language="") & ~Q(word_key="")),
+                name="srs_card_vocabulary_or_own_word",
+            ),
+            models.UniqueConstraint(
+                fields=["user", "language", "word_key"],
+                condition=Q(vocabulary__isnull=True),
+                name="unique_personal_srs_word",
+            ),
         ]
         ordering = ["next_review_at"]
+        indexes = [
+            # get_due_cards and the insights counts: one learner's cards by due time.
+            models.Index(fields=["user", "next_review_at"], name="srs_user_due_idx"),
+        ]
 
     def __str__(self):
-        return f"SRS: {self.user.username}, {self.vocabulary.french}"
+        return f"SRS: {self.user.username}, {self.french_text}"
+
+    def save(self, *args, **kwargs):
+        if self.vocabulary_id is None:
+            self.word_key = fold_word(self.word)
+        super().save(*args, **kwargs)
+
+    @property
+    def french_text(self) -> str:
+        if self.vocabulary_id is not None:
+            return self.vocabulary.french
+        return self.word if self.language == "fr" else self.meaning
+
+    @property
+    def english_text(self) -> str:
+        if self.vocabulary_id is not None:
+            return self.vocabulary.english
+        return self.word if self.language == "en" else self.meaning
+
+    @property
+    def pronunciation_text(self) -> str:
+        if self.vocabulary_id is not None:
+            return self.vocabulary.pronunciation
+        return ""
+
+    @property
+    def example_text(self) -> str:
+        if self.vocabulary_id is not None:
+            return self.vocabulary.example_sentence
+        return self.example
 
 
 class MistakeEntry(models.Model):
@@ -70,12 +133,22 @@ class MistakeEntry(models.Model):
         choices=MISTAKE_TYPE_CHOICES,
         default="other",
     )
+    # The language the mistake was made in: the question's, else the learner's target
+    # language at the time (a chat correction has no question).
+    language = models.CharField(max_length=8, choices=LANGUAGE_CHOICES, default="fr")
     created_at = models.DateTimeField(auto_now_add=True)
     reviewed = models.BooleanField(default=False)
 
     class Meta:
         db_table = "progress_mistakes"
         ordering = ["-created_at"]
+        indexes = [
+            # The journal list, the weekly insights and the chat memory: one learner's
+            # newest first in the target language.
+            models.Index(
+                fields=["user", "language", "-created_at"], name="mistake_user_lang_created_idx"
+            ),
+        ]
 
     def __str__(self):
         return f"Mistake: {self.user_answer} (correct: {self.correct_answer})"

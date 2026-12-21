@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, useRef } from "react";
-import Toast from "../components/Toast";
+import { useTranslation } from "react-i18next";
+import { SuccessIcon, ErrorIcon, WarningIcon, InfoIcon, CloseIcon } from "../components/icons";
 
 const ToastContext = createContext(null);
 
@@ -7,10 +8,45 @@ const DEFAULT_DURATIONS = {
   success: 2800,
   info:    3000,
   warn:    4000,
+  warning: 4000,
   error:   5000, // errors need reading time
 };
 
+const TYPE_STYLES = {
+  success: { icon: SuccessIcon, color: "text-ok" },
+  error: { icon: ErrorIcon, color: "text-err" },
+  warn: { icon: WarningIcon, color: "text-warn" },
+  warning: { icon: WarningIcon, color: "text-warn" },
+  info: { icon: InfoIcon, color: "text-accent" },
+};
+
 let toastId = 0;
+
+// Paper toast: bordered card with the one overlay shadow. Errors are
+// assertive (role="alert"); everything else is announced politely by the
+// status region that contains it.
+function ToastItem({ message, type, onDismiss }) {
+  const { t } = useTranslation();
+  const { icon: Icon, color } = TYPE_STYLES[type] || TYPE_STYLES.info;
+  return (
+    <div
+      className="pointer-events-auto flex min-w-[280px] max-w-md items-start gap-3 rounded-2xl border border-line bg-card py-2 pl-4 pr-1 shadow-card-elevated"
+    >
+      <Icon mono size={20} className={`mt-3 shrink-0 ${color}`} />
+      <p aria-hidden="true" className="min-w-0 flex-1 py-3 text-small font-medium text-fg">
+        {message}
+      </p>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label={t("common.dismissNotification")}
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-3 transition-colors duration-150 ease-out hover:bg-canvas hover:text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+      >
+        <CloseIcon mono size={16} />
+      </button>
+    </div>
+  );
+}
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
@@ -36,16 +72,35 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {/* Bottom-right stack with proper gap and mobile bottom-safe padding */}
-      <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-2rem)]">
+      {/* Bottom-right stack. Visible stack: not a live region, so nothing is announced twice. The
+          message text is aria-hidden here; the always-mounted sr-only regions
+          below carry what screen readers announce, once per toast. */}
+      <div
+        data-paper-toasts=""
+        className="fixed bottom-(--menu-clearance) right-4 z-100 flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-2rem)]"
+      >
         {toasts.map((toast) => (
-          <Toast
+          <ToastItem
             key={toast.id}
             message={toast.message}
             type={toast.type}
             onDismiss={() => removeToast(toast.id)}
           />
         ))}
+      </div>
+      <div role="status" aria-live="polite" aria-atomic="false" className="sr-only">
+        {toasts
+          .filter((t) => t.type !== "error")
+          .map((t) => (
+            <p key={t.id}>{t.message}</p>
+          ))}
+      </div>
+      <div role="alert" aria-live="assertive" aria-atomic="false" className="sr-only">
+        {toasts
+          .filter((t) => t.type === "error")
+          .map((t) => (
+            <p key={t.id}>{t.message}</p>
+          ))}
       </div>
     </ToastContext.Provider>
   );

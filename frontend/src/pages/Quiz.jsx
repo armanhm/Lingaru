@@ -1,471 +1,581 @@
-import { useEffect, useState, useCallback } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { startQuiz, submitAnswer, completeQuiz } from "../api/practice";
 import { completeLesson } from "../api/progress";
 import { generateTTS } from "../api/media";
 import { useToast } from "../contexts/ToastContext";
 import { useAuth } from "../contexts/AuthContext";
-import { useCountUp, staggerDelay } from "../hooks/useAnimations";
 import { markActivity, clearActivity } from "../hooks/useResumeSession";
-import { TriumphHero } from "../components/ui";
 import { enhanceQuestions } from "../utils/quizEnhancer";
+import { Field, Input, cx } from "../components/ui";
+import { PageState, Expandable } from "../components/patterns";
+import { StruckAnswer } from "../components/patterns/StruckAnswer";
+import {
+  AnswerButtons,
+  ExerciseBar,
+  ExerciseCard,
+  ExerciseEnd,
+  ExerciseFeedback,
+  useExerciseKeys,
+  focusExerciseCard,
+  EXERCISE_ACTION,
+  EXERCISE_BODY,
+  EXERCISE_PAGE,
+} from "../components/patterns/exercise";
 import MatchPairsQuestion from "../components/quiz/MatchPairsQuestion";
 import OddOneOutQuestion from "../components/quiz/OddOneOutQuestion";
 import ReorderQuestion from "../components/quiz/ReorderQuestion";
 import ErrorDetectQuestion from "../components/quiz/ErrorDetectQuestion";
 import ListenChooseQuestion from "../components/quiz/ListenChooseQuestion";
 
-function ProgressBar({ current, total }) {
-  const pct = total > 0 ? Math.round((current / total) * 100) : 0;
-  return (
-    <div className="w-full bg-surface-200 dark:bg-surface-700 rounded-full h-3 mb-6">
-      <div
-        className="bg-primary-500 h-3 rounded-full transition-all duration-500 ease-out"
-        style={{ width: `${pct}%` }}
-      />
-    </div>
-  );
-}
+/*
+ * A lesson's quiz (/practice/quiz/:lessonId), on the Exercise pattern: one
+ * question at a time. A choice question is answered with the answer buttons
+ * under the card (keys 1 to 4), a translate or fill-in question in a field in
+ * the card; each answer is checked by the server. For a learner of French
+ * the browser adds a few questions of its own (quizEnhancer: pairs, the odd
+ * word, a sentence to build, a mistake to spot, a word to hear), scored here
+ * with no request. The end shows the score, every answer on demand, the next
+ * lesson and Again, which starts a new quiz in place.
+ */
 
-function MCQQuestion({ question, onAnswer, disabled }) {
-  const [selected, setSelected] = useState(null);
+// The questions the browser made and scores itself.
+const ENHANCED = new Set(["match_pairs", "odd_one_out", "reorder", "error_detect", "listen_choose"]);
+// The name of each of them, which also names its card.
+const ENHANCED_TITLE = {
+  match_pairs: "practice.quiz.matchPairs.title",
+  odd_one_out: "practice.quiz.oddOneOut.title",
+  reorder: "practice.quiz.reorder.title",
+  error_detect: "practice.quiz.errorDetect.title",
+  listen_choose: "practice.quiz.listenChoose.title",
+};
+// The pause between an answer and its verdict, so the learner sees what they
+// chose before the result lands.
+const FEEDBACK_DELAY = 350;
 
-  const handleSelect = (option) => {
-    if (disabled) return;
-    setSelected(option);
-    onAnswer(option);
-  };
+const isTextQuestion = (question) => question.type !== "mcq" && !ENHANCED.has(question.type);
 
-  return (
-    <div>
-      <p className="text-h3 text-surface-900 dark:text-surface-100 mb-6 leading-snug">
-        {question.prompt}
-      </p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {(question.options || []).map((option, i) => {
-          const isSelected = selected === option;
-          return (
-            <button
-              key={i}
-              onClick={() => handleSelect(option)}
-              disabled={disabled}
-              className={`group relative overflow-hidden p-4 rounded-2xl border-2 text-left font-medium transition-all duration-150 focus-ring active:scale-[0.98] active:brightness-105 ${
-                isSelected
-                  ? "border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-primary-800 dark:text-primary-300 shadow-glow-primary"
-                  : "border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 text-surface-700 dark:text-surface-200 hover:border-primary-300 dark:hover:border-primary-700 hover:bg-primary-50/50 dark:hover:bg-primary-900/10 hover:-translate-y-0.5 hover:shadow-card-hover"
-              } ${disabled ? "cursor-not-allowed opacity-75" : "cursor-pointer"}`}
-            >
-              <span className="flex items-center gap-3">
-                <span className={`shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-caption font-bold transition-colors ${
-                  isSelected
-                    ? "bg-primary-500 text-white"
-                    : "bg-surface-100 dark:bg-surface-700 text-surface-500 dark:text-surface-400 group-hover:bg-primary-100 dark:group-hover:bg-primary-900/40 group-hover:text-primary-600 dark:group-hover:text-primary-300"
-                }`}>
-                  {String.fromCharCode(65 + i)}
-                </span>
-                <span className="flex-1">{option}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function TextInputQuestion({ question, onAnswer, disabled }) {
-  const [value, setValue] = useState("");
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (disabled || !value.trim()) return;
-    onAnswer(value.trim());
-  };
-
-  return (
-    <form onSubmit={handleSubmit}>
-      <p className="text-lg font-semibold text-surface-900 dark:text-surface-100 mb-2">
-        {question.prompt}
-      </p>
-      <p className="text-sm text-surface-500 dark:text-surface-400 mb-6">
-        {question.type === "translate"
-          ? "Type your translation below"
-          : "Fill in the blank"}
-      </p>
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        disabled={disabled}
-        placeholder="Type your answer..."
-        autoFocus
-        className="w-full px-4 py-3 border-2 border-surface-200 rounded-xl text-lg focus:border-primary-500 focus:ring-0 focus:outline-none transition-colors disabled:opacity-75 disabled:cursor-not-allowed dark:bg-surface-700 dark:border-surface-600 dark:text-surface-100"
-      />
-      <button
-        type="submit"
-        disabled={disabled || !value.trim()}
-        className="mt-4 w-full sm:w-auto px-8 py-3 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        Check
-      </button>
-    </form>
-  );
-}
-
-function FeedbackBanner({ result, onContinue }) {
-  if (!result) return null;
-
-  return (
-    <div
-      className={`mt-6 p-5 rounded-xl border-2 relative overflow-hidden ${
-        result.is_correct
-          ? "bg-success-50 dark:bg-success-900/20 border-success-300 dark:border-success-800 animate-fade-in"
-          : "bg-danger-50 dark:bg-danger-900/20 border-danger-300 dark:border-danger-800 animate-shake"
-      }`}
-    >
-      <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${result.is_correct ? "from-success-500 to-info-500" : "from-danger-500 to-accent-500"}`} />
-      <div className="flex items-center gap-2.5 mb-2">
-        <span className="text-2xl">{result.is_correct ? "✅" : "❌"}</span>
-        <span
-          className={`font-extrabold text-h4 ${
-            result.is_correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"
-          }`}
-        >
-          {result.is_correct ? "Correct!" : "Not quite"}
-        </span>
-      </div>
-      {!result.is_correct && (
-        <p className="text-sm text-danger-700 dark:text-danger-300 mb-1">
-          Correct answer: <strong className="font-bold">{result.correct_answer}</strong>
-        </p>
-      )}
-      {result.explanation && (
-        <p className="text-sm text-surface-600 dark:text-surface-400 mb-3 leading-relaxed">{result.explanation}</p>
-      )}
-      <button
-        onClick={onContinue}
-        className="btn-secondary btn-sm"
-      >
-        Continue
-        <svg className="w-3.5 h-3.5 ml-1" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
-      </button>
-    </div>
-  );
-}
-
-function ReviewList({ answers }) {
-  const [open, setOpen] = useState(false);
-  if (!answers || answers.length === 0) return null;
-
-  return (
-    <div className="w-full max-w-lg">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="text-sm text-primary-600 hover:text-primary-800 font-medium mb-3 flex items-center gap-1"
-      >
-        {open ? "▲" : "▼"} {open ? "Hide" : "Show"} answer review
-      </button>
-      {open && (
-        <div className="space-y-2 text-left">
-          {answers.map((a, i) => (
-            <div
-              key={i}
-              style={staggerDelay(i, 50)}
-              className={`rounded-xl border p-3 animate-fade-in-up ${
-                a.is_correct
-                  ? "bg-success-50 dark:bg-success-900/20 border-success-200 dark:border-success-800"
-                  : "bg-danger-50 dark:bg-danger-900/20 border-danger-200 dark:border-danger-800"
-              }`}
-            >
-              <div className="flex items-start gap-2">
-                <span className="text-base mt-0.5">{a.is_correct ? "✅" : "❌"}</span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-surface-800 dark:text-surface-200 truncate">
-                    {a.prompt}
-                  </p>
-                  <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">
-                    Your answer: <span className={`font-semibold ${a.is_correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>{a.user_answer}</span>
-                  </p>
-                  {!a.is_correct && (
-                    <p className="text-xs text-surface-500 dark:text-surface-400">
-                      Correct: <span className="text-success-700 dark:text-success-300 font-semibold">{a.correct_answer}</span>
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ScoreSummary({ result, lessonId, answers }) {
-  const pct =
-    result.total_questions > 0
-      ? Math.round((result.score / result.total_questions) * 100)
-      : 0;
-
-  const { emoji, headline, subline, tone, celebrate } =
-    pct === 100 ? { emoji: "🌟", headline: "Perfect!",       subline: "Flawless run. That's exam-level work.",   tone: "celebratory", celebrate: true  } :
-    pct >= 80   ? { emoji: "🎉", headline: "Great job!",     subline: "Strong performance, nearly there.",      tone: "celebratory", celebrate: true  } :
-    pct >= 60   ? { emoji: "👍", headline: "Good effort!",   subline: "You're building real momentum.",           tone: "neutral",     celebrate: false } :
-                  { emoji: "💪", headline: "Keep practicing",subline: "Every mistake is a step forward.",         tone: "retry",       celebrate: false };
-
-  return (
-    <>
-      <TriumphHero
-        emoji={emoji}
-        headline={headline}
-        subline={`${subline} · ${result.lesson_title}`}
-        tone={tone}
-        celebrate={celebrate}
-        stats={[
-          { value: `${result.score}/${result.total_questions}`, label: "correct", color: "text-primary-600 dark:text-primary-400" },
-          { value: `${pct}%`, label: "score", color: pct >= 80 ? "text-success-600 dark:text-success-400" : pct >= 60 ? "text-primary-600 dark:text-primary-400" : "text-warn-600 dark:text-warn-400" },
-          ...(result.xp_earned ? [{ value: `+${result.xp_earned}`, label: "XP earned", color: "text-accent-600 dark:text-accent-400" }] : []),
-        ]}
-        extra={
-          <div className="mt-5">
-            <div className="w-full bg-surface-100 dark:bg-surface-800 rounded-full h-2 overflow-hidden">
-              <div
-                className="h-2 rounded-full bg-gradient-to-r from-primary-500 via-accent-500 to-success-500 transition-all duration-1000"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-          </div>
-        }
-        actions={
-          <>
-            <Link to={`/lesson/${lessonId}`} className="btn-secondary btn-md">
-              Back to lesson
-            </Link>
-            {result.next_lesson && (
-              <Link to={`/lesson/${result.next_lesson.id}`} className="btn-success btn-md">
-                Next lesson →
-              </Link>
-            )}
-            <Link to={`/practice/quiz/${lessonId}`} reloadDocument className="btn-primary btn-md">
-              Try again
-            </Link>
-          </>
-        }
-      />
-      <div className="max-w-xl mx-auto px-4">
-        <ReviewList answers={answers} />
-      </div>
-    </>
-  );
-}
-
+/*
+ * Each round is one mount of QuizRound. "Again" at the end, and Retry when
+ * the quiz could not start, begin the next with a new key: a fresh round asks
+ * for a new quiz, and its card takes focus once it shows.
+ */
 export default function Quiz() {
+  const [round, setRound] = useState(0);
+  const again = useCallback(() => setRound((r) => r + 1), []);
+  return <QuizRound key={round} onAgain={again} again={round > 0} />;
+}
+
+function QuizPage({ done = 0, total = 0, backTo, children }) {
+  const { t } = useTranslation();
+  return (
+    <div className={EXERCISE_PAGE}>
+      <ExerciseBar title={t("practice.quiz.title")} done={done} total={total} backTo={backTo} />
+      <div className={EXERCISE_BODY}>{children}</div>
+    </div>
+  );
+}
+
+function QuizRound({ onAgain, again }) {
+  const { t } = useTranslation();
   const { lessonId } = useParams();
-  const navigate = useNavigate();
   const { showToast } = useToast();
   const { user } = useAuth();
+  const isEn = user?.target_language === "en";
+  const backTo = `/lesson/${lessonId}`;
+  const cardId = useId();
 
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [startError, setStartError] = useState(null);   // the server's detail, or "" for our own line
   const [sessionId, setSessionId] = useState(null);
   const [questions, setQuestions] = useState([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [text, setText] = useState("");                  // a text question's field
+  const [locked, setLocked] = useState(false);           // answered: the answer is on its way or shown
+  const [sending, setSending] = useState(false);         // the server is checking the answer
+  const [answerError, setAnswerError] = useState(null);  // as startError, for an answer that could not be sent
   const [feedback, setFeedback] = useState(null);
-  const [answeredCount, setAnsweredCount] = useState(0);
-  const [summary, setSummary] = useState(null);
   const [answers, setAnswers] = useState([]);
+  const [completing, setCompleting] = useState(false);
+  const [completeError, setCompleteError] = useState(null);
+  const [summary, setSummary] = useState(null);
+
+  // One answer per question: a second press before the first is shown is
+  // ignored, so a double press sends and records one answer.
+  const answeringRef = useRef(false);
+  // False once the round is gone: an answer or a result that comes back
+  // after that is dropped. The verdict's timer is cleared with it.
+  const aliveRef = useRef(true);
+  const timerRef = useRef(null);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  // Asks the card to take focus after the next render: after an answer, a
+  // Continue, the end, a Retry or a new round, each of which removes the
+  // control that had focus. A new text question's field takes focus itself
+  // (autoFocus) instead.
+  const [cardFocus, setCardFocus] = useState(0);
+  const focusCard = useCallback(() => setCardFocus((n) => n + 1), []);
+  useEffect(() => {
+    if (cardFocus) focusExerciseCard();
+  }, [cardFocus]);
 
   useEffect(() => {
-    markActivity(`Quiz in progress`, `/practice/quiz/${lessonId}`);
+    let cancelled = false;
+    markActivity("Quiz in progress", `/practice/quiz/${lessonId}`);
     startQuiz(lessonId)
       .then((res) => {
+        if (cancelled) return;
+        // The enhancer assumes French prompts with English answers, so a
+        // learner of English gets the questions as the server sent them.
+        const loaded = isEn ? res.data.questions : enhanceQuestions(res.data.questions);
         setSessionId(res.data.session_id);
-        // The enhancer's heuristics scan prompts for FR words in quotes
-        // and assume `correct_answer` is the English translation. For EN
-        // target learners those assumptions are wrong, so the enhanced
-        // match-pairs / odd-one-out questions render gibberish. Skip
-        // enhancement entirely for EN; ship clean MCQs only.
-        const isEn = user?.target_language === "en";
-        setQuestions(isEn ? res.data.questions : enhanceQuestions(res.data.questions));
+        setQuestions(loaded ?? []);
+        setLoading(false);
+        // A round begun by Again or Retry: the button that had focus is gone.
+        if (again && !(loaded?.[0] && isTextQuestion(loaded[0]))) focusCard();
       })
       .catch((err) => {
-        setError(
-          err.response?.data?.detail ||
-            err.response?.data?.lesson_id?.[0] ||
-            "Failed to start quiz."
-        );
-      })
-      .finally(() => setLoading(false));
-  }, [lessonId, user?.target_language]);
+        if (cancelled) return;
+        setStartError(err.response?.data?.detail || err.response?.data?.lesson_id?.[0] || "");
+        setLoading(false);
+        if (again) focusCard();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lessonId, isEn, again, focusCard]);
 
+  // Shows the verdict a moment after the answer, with the card in focus.
+  const reveal = useCallback(
+    (record) => {
+      timerRef.current = setTimeout(() => {
+        if (!aliveRef.current) return;
+        setFeedback(record);
+        focusCard();
+      }, FEEDBACK_DELAY);
+    },
+    [focusCard],
+  );
+
+  // `picked` is the word an enhanced question's learner chose (the odd word,
+  // the wrong word, the word heard), shown struck through when it is wrong.
   const handleAnswer = useCallback(
-    async (answer) => {
-      if (!sessionId || feedback) return;
-      const question = questions[currentIndex];
+    async (answer, picked) => {
+      if (!sessionId || answeringRef.current) return;
+      answeringRef.current = true;
+      const question = questions[index];
+      setLocked(true);
+      setAnswerError(null);
 
-      // Enhanced question types are handled client-side (no backend question ID)
-      const isEnhanced = ["match_pairs", "odd_one_out", "reorder", "error_detect", "listen_choose"].includes(question.type);
-
-      // Feedback pause, let user see selected state before verdict lands
-      const FEEDBACK_DELAY = 350;
-
-      if (isEnhanced) {
-        const is_correct = typeof answer === "boolean" ? answer : answer === question.correct_answer;
-        setAnsweredCount((prev) => prev + 1);
-        setAnswers((prev) => [
-          ...prev,
-          {
-            prompt: question.prompt || question.type.replace(/_/g, " "),
-            user_answer: typeof answer === "string" ? answer : (is_correct ? "Correct" : "Wrong"),
-            correct_answer: question.correct_answer,
-            is_correct,
-          },
-        ]);
-        setTimeout(() => {
-          setFeedback({ is_correct, correct_answer: question.correct_answer, explanation: "" });
-        }, FEEDBACK_DELAY);
+      if (ENHANCED.has(question.type)) {
+        // Scored here: these questions have no id on the server.
+        const correct = typeof answer === "boolean" ? answer : answer === question.correct_answer;
+        const given =
+          typeof answer === "string"
+            ? answer
+            : correct
+              ? null
+              : (picked ??
+                t(question.type === "reorder" ? "practice.quiz.wrongOrder" : "practice.quiz.wrongPick"));
+        const expected =
+          question.type === "match_pairs" ? t("practice.quiz.allMatched") : question.correct_answer;
+        const record = {
+          id: question.id,
+          prompt: question.prompt || t(ENHANCED_TITLE[question.type]),
+          given,
+          expected,
+          why: "",
+          correct,
+        };
+        setAnswers((prev) => [...prev, record]);
+        reveal(record);
         return;
       }
 
+      setSending(true);
       try {
         const res = await submitAnswer(sessionId, question.id, answer);
-        setAnsweredCount((prev) => prev + 1);
-        setAnswers((prev) => [
-          ...prev,
-          {
-            prompt: question.prompt,
-            user_answer: answer,
-            correct_answer: res.data.correct_answer,
-            is_correct: res.data.is_correct,
-          },
-        ]);
-        setTimeout(() => setFeedback(res.data), FEEDBACK_DELAY);
+        if (!aliveRef.current) return;
+        const record = {
+          id: question.id,
+          prompt: question.prompt,
+          given: answer,
+          expected: res.data.correct_answer,
+          why: res.data.explanation,
+          correct: res.data.is_correct,
+        };
+        setAnswers((prev) => [...prev, record]);
+        reveal(record);
       } catch (err) {
-        setError(err.response?.data?.detail || "Failed to submit answer.");
+        if (!aliveRef.current) return;
+        // Nothing is recorded: the learner answers again.
+        answeringRef.current = false;
+        setLocked(false);
+        setAnswerError(err.response?.data?.detail || "");
+        // The choice buttons were held; a text answer keeps its field.
+        if (!isTextQuestion(question)) focusCard();
+      } finally {
+        if (aliveRef.current) setSending(false);
       }
     },
-    [sessionId, questions, currentIndex, feedback]
+    [sessionId, questions, index, reveal, focusCard, t],
   );
 
-  const handleContinue = useCallback(async () => {
-    setFeedback(null);
-    if (currentIndex + 1 < questions.length) {
-      setCurrentIndex((prev) => prev + 1);
-    } else {
+  const submitText = (e) => {
+    e.preventDefault();
+    const given = text.trim();
+    if (given) handleAnswer(given);
+  };
+
+  // The end of the quiz: the server adds up the score, then the lesson is
+  // marked done (a failure there still shows the result).
+  const complete = useCallback(async () => {
+    setCompleteError(null);
+    setCompleting(true);
+    try {
+      const res = await completeQuiz(sessionId);
+      const quiz = res.data;
+      let nextLesson = null;
       try {
-        const res = await completeQuiz(sessionId);
-        const quizData = res.data;
-        const score = quizData.score;
-        const total = quizData.total_questions;
-
-        // Mark lesson as complete and get next lesson info
-        let nextLesson = null;
-        try {
-          const completionRes = await completeLesson(lessonId, score, total);
-          nextLesson = completionRes.data.next_lesson;
-          const xp = completionRes.data.xp_earned;
-          if (xp > 0) {
-            showToast(`Lesson completed! +${xp} XP`, "success");
-          }
-        } catch {
-          // Non-fatal: quiz result still shows
+        const lesson = await completeLesson(lessonId, quiz.score, quiz.total_questions);
+        nextLesson = lesson.data.next_lesson ?? null;
+        if (lesson.data.xp_earned > 0) {
+          showToast(t("practice.quiz.lessonXp", { xp: lesson.data.xp_earned }), "success");
         }
-
-        setSummary({ ...quizData, next_lesson: nextLesson });
-        clearActivity();
-        const xp = quizData.xp_earned;
-        if (xp) showToast(`Quiz completed! +${xp} XP`, "success");
-      } catch (err) {
-        setError(err.response?.data?.detail || "Failed to complete quiz.");
+      } catch {
+        // Not fatal: the quiz's result still shows.
       }
+      if (!aliveRef.current) return;
+      setSummary({ ...quiz, next_lesson: nextLesson });
+      setCompleting(false);
+      clearActivity();
+      if (quiz.xp_earned) showToast(t("practice.quiz.quizXp", { xp: quiz.xp_earned }), "success");
+      focusCard();
+    } catch (err) {
+      if (!aliveRef.current) return;
+      setCompleteError(err.response?.data?.detail || "");
+      setCompleting(false);
+      focusCard();
     }
-  }, [currentIndex, questions.length, sessionId, lessonId]);
+  }, [sessionId, lessonId, showToast, focusCard, t]);
 
-  // Enter/Space to continue after feedback
-  useEffect(() => {
+  const handleContinue = useCallback(() => {
     if (!feedback) return;
-    const handler = (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        handleContinue();
-      }
+    setFeedback(null);
+    setText("");
+    setLocked(false);
+    answeringRef.current = false;
+    const next = questions[index + 1];
+    if (next) {
+      setIndex(index + 1);
+      if (!isTextQuestion(next)) focusCard();
+    } else {
+      complete();
+    }
+  }, [feedback, questions, index, complete, focusCard]);
+
+  // While the verdict shows, Enter or Space goes on (Escape is the bar's,
+  // the digits the answer buttons').
+  const keys = useMemo(() => {
+    if (!feedback) return {};
+    const next = (e) => {
+      e.preventDefault();
+      handleContinue();
     };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    return { Enter: next, " ": next };
   }, [feedback, handleContinue]);
+  useExerciseKeys({ bindings: keys });
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center py-20">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600" />
-      </div>
+      <QuizPage backTo={backTo}>
+        <PageState kind="loading" className="py-16 text-center" />
+      </QuizPage>
     );
   }
 
-  if (error) {
+  if (startError !== null) {
     return (
-      <div className="max-w-2xl mx-auto py-12 px-4">
-        <div className="card border-danger-200 dark:border-danger-800 bg-danger-50 dark:bg-danger-700/20 p-6 text-danger-600 dark:text-danger-400">
-          {error}
-        </div>
-        <Link
-          to={`/lesson/${lessonId}`}
-          className="mt-4 inline-block text-sm text-primary-600 hover:text-primary-800"
-        >
-          &larr; Back to Lesson
-        </Link>
-      </div>
+      <QuizPage backTo={backTo}>
+        <ExerciseCard labelledBy={cardId}>
+          <PageState
+            kind="error"
+            on="panel"
+            id={cardId}
+            message={startError || t("practice.quiz.startError")}
+            onRetry={onAgain}
+          />
+        </ExerciseCard>
+      </QuizPage>
     );
   }
 
+  if (questions.length === 0) {
+    return (
+      <QuizPage backTo={backTo}>
+        <ExerciseCard labelledBy={cardId}>
+          <PageState
+            kind="empty"
+            on="panel"
+            id={cardId}
+            message={t("practice.quiz.noQuestions")}
+            action={
+              <Link to={backTo} className={EXERCISE_ACTION.secondary}>
+                {t("practice.quiz.backToLesson")}
+              </Link>
+            }
+          />
+        </ExerciseCard>
+      </QuizPage>
+    );
+  }
+
+  const total = questions.length;
+
+  // The end: the score, the lesson, every answer on demand.
   if (summary) {
+    const right = summary.score;
+    const count = summary.total_questions;
     return (
-      <div className="max-w-2xl mx-auto py-8 px-4">
-        <ScoreSummary result={summary} lessonId={lessonId} answers={answers} />
-      </div>
+      <QuizPage done={answers.length} total={total} backTo={backTo}>
+        <ExerciseEnd
+          right={right}
+          total={count}
+          review={count - right}
+          onAgain={onAgain}
+          backTo={backTo}
+          backLabel={t("practice.quiz.backToLesson")}
+          action={
+            summary.next_lesson && (
+              <Link to={`/lesson/${summary.next_lesson.id}`} className={EXERCISE_ACTION.secondary}>
+                {t("practice.quiz.nextLesson")}
+              </Link>
+            )
+          }
+        >
+          {summary.lesson_title && (
+            <p className="m-0 text-small font-medium break-words text-fg-2">{summary.lesson_title}</p>
+          )}
+          {answers.length > 0 && (
+            <Expandable
+              items={answers}
+              limit={0}
+              moreLabel={t("practice.quiz.showAnswers")}
+              className="mt-2"
+              listProps={{ "aria-label": t("practice.quiz.answers"), className: "m-0 list-none p-0" }}
+              renderItem={(a, { hidden }) => <AnswerLine key={a.id} answer={a} hidden={hidden} />}
+            />
+          )}
+        </ExerciseEnd>
+      </QuizPage>
     );
   }
 
-  const question = questions[currentIndex];
+  if (completing || completeError !== null) {
+    return (
+      <QuizPage done={answers.length} total={total} backTo={backTo}>
+        <ExerciseCard labelledBy={cardId}>
+          {completing ? (
+            <PageState kind="loading" on="panel" id={cardId} message={t("practice.quiz.finishing")} />
+          ) : (
+            <PageState
+              kind="error"
+              on="panel"
+              id={cardId}
+              message={completeError || t("practice.quiz.completeError")}
+              onRetry={complete}
+            />
+          )}
+        </ExerciseCard>
+      </QuizPage>
+    );
+  }
+
+  const question = questions[index];
+  const enhanced = ENHANCED.has(question.type);
+  const answerLine = answerError !== null && (
+    <p role="alert" className="m-0 mt-6 text-small text-err">
+      {answerError || t("practice.quiz.answerError")}
+    </p>
+  );
+  const sendingLine = sending && (
+    <p role="status" className="m-0 mt-6 text-small text-fg-2">
+      {t("practice.quiz.checking")}
+    </p>
+  );
 
   return (
-    <div className="max-w-2xl mx-auto py-8 px-4">
-      <div className="flex items-center justify-between mb-2">
-        <button
-          onClick={() => navigate(`/lesson/${lessonId}`)}
-          className="text-surface-400 dark:text-surface-500 hover:text-surface-600 dark:hover:text-surface-400 transition-colors"
-          aria-label="Close quiz"
-        >
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-        <span className="text-sm text-surface-500 dark:text-surface-400">
-          {currentIndex + 1} / {questions.length}
-        </span>
-      </div>
-
-      <ProgressBar current={answeredCount} total={questions.length} />
-
-      <div className="min-h-[300px] animate-fade-in" key={currentIndex}>
-        {question.type === "mcq" ? (
-          <MCQQuestion key={question.id} question={question} onAnswer={handleAnswer} disabled={!!feedback} />
-        ) : question.type === "match_pairs" ? (
-          <MatchPairsQuestion key={question.id} pairs={question.pairs} onAnswer={handleAnswer} disabled={!!feedback} />
-        ) : question.type === "odd_one_out" ? (
-          <OddOneOutQuestion key={question.id} words={question.words} category={question.category} onAnswer={handleAnswer} disabled={!!feedback} />
-        ) : question.type === "reorder" ? (
-          <ReorderQuestion key={question.id} words={question.words} correctSentence={question.correctSentence} onAnswer={(result) => handleAnswer(result != null)} disabled={!!feedback} />
-        ) : question.type === "error_detect" ? (
-          <ErrorDetectQuestion key={question.id} words={question.words} correctWord={question.correctWord} onAnswer={handleAnswer} disabled={!!feedback} />
-        ) : question.type === "listen_choose" ? (
-          <ListenChooseQuestion key={question.id} word={question.word} options={question.options} correctAnswer={question.correct_answer} onAnswer={handleAnswer} disabled={!!feedback} generateTTS={generateTTS} />
-        ) : (
-          <TextInputQuestion key={question.id} question={question} onAnswer={handleAnswer} disabled={!!feedback} />
+    <QuizPage done={answers.length} total={total} backTo={backTo}>
+      <ExerciseCard
+        labelledBy={enhanced ? undefined : cardId}
+        aria-label={enhanced ? t(ENHANCED_TITLE[question.type]) : undefined}
+      >
+        {!enhanced && (
+          <h2 id={cardId} className="m-0 text-h3 break-words text-fg">
+            {question.prompt}
+          </h2>
         )}
 
-        <FeedbackBanner result={feedback} onContinue={handleContinue} />
+        {question.type === "match_pairs" ? (
+          <MatchPairsQuestion key={question.id} pairs={question.pairs} onAnswer={handleAnswer} disabled={locked} />
+        ) : question.type === "odd_one_out" ? (
+          <OddOneOutQuestion
+            key={question.id}
+            words={question.words}
+            category={question.category}
+            onAnswer={handleAnswer}
+            disabled={locked}
+          />
+        ) : question.type === "reorder" ? (
+          <ReorderQuestion
+            key={question.id}
+            words={question.words}
+            correctSentence={question.correctSentence}
+            onAnswer={(result) => handleAnswer(result != null)}
+            disabled={locked}
+          />
+        ) : question.type === "error_detect" ? (
+          <ErrorDetectQuestion
+            key={question.id}
+            words={question.words}
+            correctWord={question.correctWord}
+            onAnswer={handleAnswer}
+            disabled={locked}
+          />
+        ) : question.type === "listen_choose" ? (
+          <ListenChooseQuestion
+            key={question.id}
+            word={question.word}
+            options={question.options}
+            correctAnswer={question.correct_answer}
+            onAnswer={handleAnswer}
+            disabled={locked}
+            generateTTS={generateTTS}
+          />
+        ) : question.type === "mcq" ? (
+          !feedback && (
+            <>
+              {answerLine}
+              {sendingLine}
+            </>
+          )
+        ) : (
+          !feedback && (
+            <form key={question.id} onSubmit={submitText} className="mx-auto mt-8 max-w-sm">
+              {answerError !== null && (
+                <p role="alert" className="m-0 mb-3 text-small text-err">
+                  {answerError || t("practice.quiz.answerError")}
+                </p>
+              )}
+              <div className="text-left">
+                <Field
+                  label={t(question.type === "translate" ? "practice.quiz.translateLabel" : "practice.quiz.fillLabel")}
+                >
+                  <Input
+                    value={text}
+                    onChange={(e) => {
+                      setText(e.target.value);
+                      setAnswerError(null);
+                    }}
+                    placeholder={t("practice.quiz.placeholder")}
+                    autoFocus
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                  />
+                </Field>
+              </div>
+              {/* While it checks, Check stays focusable (aria-disabled, and
+                  handleAnswer takes one answer at a time), so a failed check
+                  leaves focus on it; an empty field cannot be checked. */}
+              <button
+                type="submit"
+                disabled={!text.trim()}
+                aria-disabled={locked || undefined}
+                className={cx(
+                  EXERCISE_ACTION.primary,
+                  "mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+                )}
+              >
+                {t("practice.quiz.check")}
+              </button>
+              {sending && (
+                <p role="status" className="m-0 mt-3 text-small text-fg-2">
+                  {t("practice.quiz.checking")}
+                </p>
+              )}
+            </form>
+          )
+        )}
+
+        {feedback && (
+          <>
+            <ExerciseFeedback
+              key={question.id}
+              correct={feedback.correct}
+              given={feedback.given}
+              expected={feedback.expected}
+              why={feedback.why}
+            />
+            <div className="mt-6">
+              <button type="button" onClick={handleContinue} className={EXERCISE_ACTION.primary}>
+                {t("practice.quiz.continue")}
+              </button>
+            </div>
+          </>
+        )}
+      </ExerciseCard>
+
+      {question.type === "mcq" && (
+        // Held to the card's width, so a long option wraps instead of
+        // stretching the row past it.
+        <div className="mx-auto w-full max-w-xl">
+          <AnswerButtons
+            label={t("practice.quiz.choices")}
+            disabled={locked}
+            options={(question.options ?? []).map((option, i) => ({
+              key: `${i}-${option}`,
+              label: option,
+              tone: "neutral",
+              onChoose: () => handleAnswer(option),
+            }))}
+          />
+        </div>
+      )}
+    </QuizPage>
+  );
+}
+
+// One answer at the end: right in the success colour, or struck through with
+// the right one beside it.
+function AnswerLine({ answer, hidden }) {
+  const { t } = useTranslation();
+  return (
+    <li hidden={hidden} className="border-t border-(--glass-edge) py-3 first:border-t-0">
+      <div className="text-left">
+        <p className="m-0 text-small break-words text-fg-2">{answer.prompt}</p>
+        {answer.correct ? (
+          <p className="m-0 mt-1 text-body font-semibold break-words">
+            <span className="sr-only">{t("exercise.feedback.right")} </span>
+            <span className="text-ok">{answer.given ?? answer.expected}</span>
+          </p>
+        ) : (
+          <StruckAnswer
+            wrong={answer.given}
+            right={answer.expected}
+            wrongLabel={t("exercise.feedback.given")}
+            rightLabel={t("exercise.feedback.expected")}
+            className="m-0 mt-1 text-body break-words"
+          />
+        )}
       </div>
-    </div>
+    </li>
   );
 }

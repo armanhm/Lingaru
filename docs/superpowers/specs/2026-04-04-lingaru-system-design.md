@@ -2,7 +2,7 @@
 
 **Date:** 2026-04-04
 **Status:** Approved
-**Author:** Arman + Claude
+**Author:** Camille + Claude
 
 ## Overview
 

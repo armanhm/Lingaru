@@ -22,7 +22,7 @@ export const getExamResponseGrading = (responseId) =>
   client.get(`/exam-prep/responses/${responseId}/grading/`);
 
 // Error subclass so callers can branch on .code without parsing strings.
-// `code` is one of "timeout" | "not_found" | "server" | "network".
+// `code` is one of "timeout" | "not_found" | "server" | "network" | "aborted".
 export class ExamGradingPollError extends Error {
   constructor(code, message) {
     super(message);
@@ -31,24 +31,52 @@ export class ExamGradingPollError extends Error {
   }
 }
 
+const aborted = () => new ExamGradingPollError("aborted", "Grading poll stopped.");
+
+// Waits `ms`, or less when `signal` aborts (then rejects with "aborted").
+function pause(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(aborted());
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(aborted());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 /**
  * Poll the grading endpoint until grading is "done" or "failed", or until
  * `timeoutMs` elapses. Returns the final payload (which includes the
  * `grading` dict on success).
  *
- * The interval grows mildly (500ms → 1500ms) so quick-finishing grades
+ * The interval grows mildly (500ms to 1500ms) so quick-finishing grades
  * resolve fast and slow ones don't hammer the server.
  *
+ * `signal` (optional, an AbortSignal): when it aborts, for example because
+ * the learner left the page, the loop stops before its next request (a wait
+ * between requests ends at once) and rejects with code "aborted", even
+ * when a request that was already on its way answers.
+ *
  * Distinguishes failure modes via `ExamGradingPollError.code`:
- *   - "timeout"   — we polled until `timeoutMs` without leaving pending
- *   - "not_found" — server returned 404 (response was deleted)
- *   - "server"    — 5xx (grading service is unavailable)
- *   - "network"   — request failed before we got an HTTP status
+ *   - "timeout":   we polled until `timeoutMs` without leaving pending
+ *   - "not_found": server returned 404 (response was deleted)
+ *   - "server":    5xx (grading service is unavailable)
+ *   - "network":   request failed before we got an HTTP status
+ *   - "aborted":   `signal` aborted
  */
-export async function pollExamGrading(responseId, { timeoutMs = 60000 } = {}) {
+export async function pollExamGrading(responseId, { timeoutMs = 60000, signal } = {}) {
   const start = Date.now();
   let delay = 500;
   while (Date.now() - start < timeoutMs) {
+    if (signal?.aborted) throw aborted();
     let data;
     try {
       ({ data } = await getExamResponseGrading(responseId));
@@ -62,8 +90,9 @@ export async function pollExamGrading(responseId, { timeoutMs = 60000 } = {}) {
       }
       throw new ExamGradingPollError("network", "Network error while polling for grading.");
     }
+    if (signal?.aborted) throw aborted();
     if (data.status !== "pending") return data;
-    await new Promise((r) => setTimeout(r, delay));
+    await pause(delay, signal);
     delay = Math.min(1500, delay + 250);
   }
   throw new ExamGradingPollError("timeout", "Grading timed out.");

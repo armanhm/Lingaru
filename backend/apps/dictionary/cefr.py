@@ -22,7 +22,7 @@ def cefr_from_rank(rank: int) -> str:
     >>> cefr_from_rank(3000)
     'C2'
 
-    Raises ValueError on non-positive ranks — silently returning "A1" for
+    Raises ValueError on non-positive ranks, silently returning "A1" for
     rank=0 would mask off-by-one bugs in upstream CSV parsing.
     """
     if rank < 1:

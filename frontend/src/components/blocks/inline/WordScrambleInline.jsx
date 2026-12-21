@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
+import { shuffle } from "../../../lib/text";
+import { sameWord } from "../../../lib/games";
 
 /**
  * One round of Word Scramble inline. Mirrors the simplest form of the
@@ -8,23 +10,10 @@ import InlineRoundWidget from "../InlineRoundWidget";
  * letter tiles, click to fill the answer slots, success when the answer
  * matches the target (accent-insensitive).
  *
- * No timer, no streak — those belong to the full session. We're just
+ * No timer, no streak, those belong to the full session. We're just
  * giving the user a taste in the chat so they can decide whether to
  * jump into the focused page.
  */
-
-function stripAccents(s) {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
-}
-
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 export default function WordScrambleInline() {
   const [word, setWord] = useState(null);          // { french, english, ... } from /content/vocabulary/random/
@@ -80,7 +69,7 @@ export default function WordScrambleInline() {
     const target = word.french.replace(/\s+/g, "");
     if (slots.length !== target.length) return;
     const guess = slots.map((i) => tiles[i].letter).join("");
-    const correct = stripAccents(guess.toLowerCase()) === stripAccents(target.toLowerCase());
+    const correct = sameWord(guess, target);
     setPhase(correct ? "correct" : "wrong");
   // We intentionally don't depend on `tiles` so a single click → place → check
   // doesn't double-fire. slots.length transitions trigger this.
@@ -92,7 +81,6 @@ export default function WordScrambleInline() {
   return (
     <InlineRoundWidget
       title="Word Scramble"
-      emoji="🔤"
       loading={loading}
       empty={!word && !loading}
       emptyMessage="Pas de mot à mélanger pour le moment."
@@ -151,7 +139,7 @@ export default function WordScrambleInline() {
                 className={`w-8 h-9 rounded-lg text-base font-bold flex items-center justify-center transition-all ${
                   t.used
                     ? "bg-surface-100 dark:bg-surface-800 text-surface-300 dark:text-surface-600"
-                    : "bg-white dark:bg-surface-800 text-surface-900 dark:text-surface-50 border-2 border-surface-200 dark:border-surface-600 hover:border-[color:var(--mode-accent)] active:scale-95"
+                    : "bg-white dark:bg-surface-800 text-surface-900 dark:text-surface-50 border-2 border-surface-200 dark:border-surface-600 hover:border-(--mode-accent) active:scale-95"
                 }`}
               >
                 {t.letter.toUpperCase()}
@@ -162,7 +150,7 @@ export default function WordScrambleInline() {
           {/* Result message */}
           {phase === "correct" && (
             <p className="text-[12px] text-center font-semibold text-success-700 dark:text-success-300">
-              ✓ Bravo ! C'est bien <span className="font-bold">{word.french}</span>.
+              Bravo ! C'est bien <span className="font-bold">{word.french}</span>.
             </p>
           )}
           {phase === "wrong" && (

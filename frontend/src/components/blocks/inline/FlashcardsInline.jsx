@@ -62,11 +62,9 @@ export default function FlashcardsInline() {
   return (
     <InlineRoundWidget
       title="Flashcards SRS"
-      emoji="🃏"
       loading={loading}
       empty={!card && !loading}
       emptyMessage={error || "Aucune carte à réviser pour le moment."}
-      emptyEmoji={error ? "⚠️" : "✨"}
       emptyHint={error ? undefined : "Tes prochaines révisions arriveront bientôt."}
       // No score on flashcards (it's a review loop, not a quiz)
       onAgain={null}
@@ -90,7 +88,7 @@ export default function FlashcardsInline() {
               <button
                 type="button"
                 onClick={() => setRevealed(true)}
-                className="px-4 py-2 rounded-lg text-[13px] font-bold mode-grad-bg text-white shadow-sm active:scale-95 transition-all focus-ring"
+                className="px-4 py-2 rounded-lg text-[13px] font-bold mode-grad-bg text-white shadow-xs active:scale-95 transition-all focus-ring"
               >
                 Révéler
               </button>

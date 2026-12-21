@@ -23,13 +23,6 @@ User = get_user_model()
 
 
 @pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="alice", email="a@x.com", password="x", target_level="B2"
-    )
-
-
-@pytest.fixture
 def authed_client(user):
     c = APIClient()
     c.force_authenticate(user=user)
@@ -49,7 +42,7 @@ def test_flag_off_does_not_inject_or_extract(authed_client, user):
 
     with (
         mock.patch("apps.assistant.views.create_llm_router", return_value=fake_router),
-        mock.patch("services.memory.extractor._build_router") as fake_extractor_router,
+        mock.patch("services.memory.extractor.create_llm_router") as fake_extractor_router,
     ):
         response = authed_client.post(
             "/api/assistant/chat/",
@@ -82,7 +75,7 @@ def test_flag_on_injects_context_into_system_prompt(authed_client, user):
 
     with (
         mock.patch("apps.assistant.views.create_llm_router", return_value=fake_chat_router),
-        mock.patch("services.memory.extractor._build_router", return_value=fake_extract_router),
+        mock.patch("services.memory.extractor.create_llm_router", return_value=fake_extract_router),
     ):
         response = authed_client.post(
             "/api/assistant/chat/",
@@ -110,7 +103,7 @@ def test_extractor_creates_note_returns_memory_saved(authed_client, user):
 
     with (
         mock.patch("apps.assistant.views.create_llm_router", return_value=fake_chat_router),
-        mock.patch("services.memory.extractor._build_router", return_value=fake_extract_router),
+        mock.patch("services.memory.extractor.create_llm_router", return_value=fake_extract_router),
     ):
         response = authed_client.post(
             "/api/assistant/chat/",
@@ -139,7 +132,7 @@ def test_extractor_failure_does_not_break_chat(authed_client, user):
     with (
         mock.patch("apps.assistant.views.create_llm_router", return_value=fake_chat_router),
         mock.patch(
-            "services.memory.extractor._build_router",
+            "services.memory.extractor.create_llm_router",
             side_effect=RuntimeError("disaster"),
         ),
     ):
@@ -171,7 +164,7 @@ def test_assembler_failure_does_not_break_chat(authed_client, user):
             side_effect=RuntimeError("assembler died"),
         ),
         mock.patch("apps.assistant.views.create_llm_router", return_value=fake_chat_router),
-        mock.patch("services.memory.extractor._build_router", return_value=fake_extract_router),
+        mock.patch("services.memory.extractor.create_llm_router", return_value=fake_extract_router),
     ):
         response = authed_client.post(
             "/api/assistant/chat/",
@@ -186,10 +179,10 @@ def test_assembler_failure_does_not_break_chat(authed_client, user):
 @pytest.mark.django_db
 @override_settings(LINGARU_MEMORY_ENABLED=True)
 def test_memory_context_survives_rag_template_replacement(authed_client, user):
-    """Regression: when RAG fires it fully replaces system_prompt with the
-    rag_conversation template; an earlier-prepended LEARNER CONTEXT block
-    must NOT be wiped. We assert the chat router sees both the RAG context
-    and the LEARNER CONTEXT in the same system_prompt."""
+    """Regression: when RAG fired it used to replace system_prompt with a
+    template, and the LEARNER CONTEXT block must NOT be wiped. We assert the
+    chat router sees both the RAG context and the LEARNER CONTEXT in the
+    same system_prompt (both are parts of the composed prompt since #78)."""
     MemoryNote.objects.create(user=user, content="Prepping for TCF June 15", category="goal")
 
     fake_chat_router = mock.Mock()
@@ -203,7 +196,7 @@ def test_memory_context_survives_rag_template_replacement(authed_client, user):
             "apps.assistant.views.retrieve_context_for_query",
             return_value="Document excerpt about French verbs",
         ),
-        mock.patch("services.memory.extractor._build_router", return_value=fake_extract_router),
+        mock.patch("services.memory.extractor.create_llm_router", return_value=fake_extract_router),
     ):
         response = authed_client.post(
             "/api/assistant/chat/",
@@ -221,3 +214,26 @@ def test_memory_context_survives_rag_template_replacement(authed_client, user):
     assert "Document excerpt about French verbs" in sp
     assert "LEARNER CONTEXT" in sp
     assert "Prepping for TCF June 15" in sp
+
+
+@pytest.mark.django_db
+@override_settings(LINGARU_MEMORY_ENABLED=True)
+def test_turn_without_memory_intent_makes_one_model_call(authed_client, user):
+    """#87: the extractor's model is only asked when the learner may ask to remember."""
+    fake_chat_router = mock.Mock()
+    fake_chat_router.generate.return_value = _llm("Bonjour !")
+
+    with (
+        mock.patch("apps.assistant.views.create_llm_router", return_value=fake_chat_router),
+        mock.patch("services.memory.extractor.create_llm_router") as extractor_factory,
+    ):
+        response = authed_client.post(
+            "/api/assistant/chat/",
+            {"message": "How do I conjugate aller?", "mode": "conversation"},
+            format="json",
+        )
+
+    assert response.status_code == 200
+    assert "memory_saved" not in response.json()
+    extractor_factory.assert_not_called()
+    assert not user.memory_extraction_logs.exists()

@@ -1,13 +1,43 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 
+const stopTracks = (stream) => stream?.getTracks?.().forEach((t) => t.stop());
+
+/*
+ * The microphone as a recorder: startRecording asks for it (rejecting when it
+ * is refused) and starts; stopRecording resolves the recording as a Blob.
+ * Leaving the page turns the microphone off: a recorder that is recording
+ * is stopped without resolving anything, and a permission that is granted
+ * after the page left starts nothing (its stream's tracks are stopped).
+ */
 export default function useVoiceRecorder() {
   const [isRecording, setIsRecording] = useState(false);
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      const recorder = mediaRecorderRef.current;
+      mediaRecorderRef.current = null;
+      if (!recorder) return;
+      // Leaving: nothing is waiting for this recording any more.
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+      if (recorder.state !== "inactive") recorder.stop();
+      stopTracks(recorder.stream);
+    };
+  }, []);
 
   const startRecording = useCallback(async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mountedRef.current) {
+        // The page left while the browser asked: start nothing.
+        stopTracks(stream);
+        return;
+      }
       const mediaRecorder = new MediaRecorder(stream, {
         mimeType: "audio/webm;codecs=opus",
       });
@@ -37,7 +67,8 @@ export default function useVoiceRecorder() {
       mediaRecorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: "audio/webm" });
         // Stop all tracks to release the microphone
-        mediaRecorder.stream.getTracks().forEach((t) => t.stop());
+        stopTracks(mediaRecorder.stream);
+        if (mediaRecorderRef.current === mediaRecorder) mediaRecorderRef.current = null;
         setIsRecording(false);
         resolve(blob);
       };

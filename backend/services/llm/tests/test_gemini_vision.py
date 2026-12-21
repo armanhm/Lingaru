@@ -4,7 +4,6 @@ from django.test import TestCase
 
 from services.llm.base import LLMResponse
 from services.llm.gemini import GeminiProvider
-from services.llm.router import ProviderRouter
 
 
 class TestGeminiVisionGeneration(TestCase):
@@ -82,63 +81,3 @@ class TestGeminiVisionGeneration(TestCase):
         )
 
         self.assertEqual(result.tokens_used, 0)
-
-
-class TestProviderRouterVision(TestCase):
-    """Test that ProviderRouter delegates generate_with_image correctly."""
-
-    def test_router_calls_primary_for_vision(self):
-        """Router delegates to primary provider's generate_with_image."""
-        mock_primary = MagicMock()
-        mock_primary.generate_with_image.return_value = LLMResponse(
-            content="analyzed",
-            provider="gemini",
-            tokens_used=100,
-        )
-
-        router = ProviderRouter(primary=mock_primary, fallback=None)
-        result = router.generate_with_image(
-            messages=[{"role": "user", "content": "Explain"}],
-            image_data=b"bytes",
-            image_mime_type="image/jpeg",
-            system_prompt="Analyze.",
-        )
-
-        self.assertEqual(result.content, "analyzed")
-        mock_primary.generate_with_image.assert_called_once()
-
-    def test_router_raises_if_primary_lacks_vision(self):
-        """Router raises NotImplementedError if primary has no vision support."""
-        mock_primary = MagicMock()
-        mock_primary.generate_with_image.side_effect = NotImplementedError(
-            "This provider does not support vision.",
-        )
-
-        router = ProviderRouter(primary=mock_primary, fallback=None)
-
-        with self.assertRaises(NotImplementedError):
-            router.generate_with_image(
-                messages=[],
-                image_data=b"bytes",
-                image_mime_type="image/jpeg",
-                system_prompt="Analyze.",
-            )
-
-    def test_router_does_not_fallback_for_vision(self):
-        """Vision does not fall back -- only Gemini supports it."""
-        mock_primary = MagicMock()
-        mock_primary.generate_with_image.side_effect = Exception("Gemini down")
-        mock_fallback = MagicMock()
-
-        router = ProviderRouter(primary=mock_primary, fallback=mock_fallback)
-
-        with self.assertRaises(Exception):
-            router.generate_with_image(
-                messages=[],
-                image_data=b"bytes",
-                image_mime_type="image/jpeg",
-                system_prompt="Analyze.",
-            )
-
-        # Fallback should NOT be called for vision
-        mock_fallback.generate_with_image.assert_not_called()

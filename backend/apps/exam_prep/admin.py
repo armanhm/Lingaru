@@ -18,12 +18,13 @@ class ExamSessionAdmin(admin.ModelAdmin):
         "section",
         "cefr_level",
         "mode",
+        "language",
         "score",
         "max_score",
         "started_at",
         "completed_at",
     )
-    list_filter = ("section", "cefr_level", "mode")
+    list_filter = ("section", "cefr_level", "mode", "language")
     raw_id_fields = ("user",)
 
 
@@ -38,9 +39,10 @@ class ExamProgressAdmin(admin.ModelAdmin):
     list_display = (
         "user",
         "section",
+        "language",
         "best_score_pct",
         "sessions_completed",
         "estimated_cefr_level",
     )
-    list_filter = ("section",)
+    list_filter = ("section", "language")
     raw_id_fields = ("user",)

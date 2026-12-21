@@ -46,7 +46,7 @@ def discover_cards(db):
 @pytest.mark.django_db
 class TestGetRandomDiscoverCard:
     def test_prefers_news_over_trivia(self, discover_cards):
-        card = get_random_discover_card()
+        card = get_random_discover_card(language="fr")
         assert card is not None
         # When both news and trivia exist, news always wins.
         assert card.type == "news"
@@ -57,7 +57,7 @@ class TestGetRandomDiscoverCard:
             title="Trivia only",
             content_json={"fact_fr": "x", "fact_en": "y"},
         )
-        card = get_random_discover_card()
+        card = get_random_discover_card(language="fr")
         assert card is not None
         assert card.type == "trivia"
 
@@ -68,17 +68,19 @@ class TestGetRandomDiscoverCard:
             title="Bonjour",
             content_json={},
         )
-        card = get_random_discover_card()
+        card = get_random_discover_card(language="fr")
         assert card is None
 
     def test_returns_none_when_empty(self, db):
-        card = get_random_discover_card()
+        card = get_random_discover_card(language="fr")
         assert card is None
 
 
 @pytest.fixture
 def tg_update():
     mock = AsyncMock()
+    # The handler looks the learner up by Telegram id for their language.
+    mock.effective_user = MagicMock(id=4242, first_name="Tester")
     mock.message = AsyncMock()
     mock.message.reply_text = AsyncMock()
     return mock
@@ -89,8 +91,14 @@ def tg_context():
     return MagicMock()
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(transaction=True)
 class TestNewsCommand:
+    @pytest.fixture(autouse=True)
+    def _no_history(self):
+        # The picker is mocked with a MagicMock card, which cannot be stored.
+        with patch("apps.bot.handlers.news._mark_seen"):
+            yield
+
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.news.get_random_discover_card")
     async def test_sends_news_card(self, mock_get_card, tg_update, tg_context):
@@ -140,7 +148,8 @@ class TestNewsCommand:
 
         tg_update.message.reply_text.assert_called_once()
         text = tg_update.message.reply_text.call_args[0][0]
-        assert "No news" in text or "no discover" in text.lower() or "not available" in text.lower()
+        # The learner (made from the Telegram user) learns French by default.
+        assert text.startswith("Pas encore d'article")
 
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.news.get_random_discover_card")

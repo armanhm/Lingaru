@@ -17,7 +17,7 @@ If you are running a deployment older than 30 days, the first remediation step i
 
 **Please do not open a public GitHub issue for security reports.**
 
-Instead, email **arman@nurau.com** with:
+Instead, email **armanhm79@gmail.com** with:
 
 - A description of the issue and the impact you believe it has.
 - The steps required to reproduce it (proof-of-concept code, requests, or screenshots are very welcome).

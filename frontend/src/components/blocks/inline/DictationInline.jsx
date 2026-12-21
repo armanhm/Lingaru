@@ -1,13 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { startDictation, checkDictation } from "../../../api/media";
+import { PlayIcon } from "../../icons";
 import InlineRoundWidget from "../InlineRoundWidget";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
-
-function resolveAudioUrl(rawUrl) {
-  if (!rawUrl) return null;
-  return rawUrl.startsWith("http") ? rawUrl : `${API_BASE_URL.replace(/\/api$/, "")}${rawUrl}`;
-}
+import { resolveMediaUrl } from "../../../lib/media";
 
 /**
  * Inline dictation: one phrase, play audio, type response, grade.
@@ -35,7 +30,7 @@ export default function DictationInline() {
       };
       setClip(next);
       // Auto-play first listen
-      const url = resolveAudioUrl(next.audio_url);
+      const url = resolveMediaUrl(next.audio_url);
       if (url) {
         const a = new Audio(url);
         audioRef.current = a;
@@ -53,7 +48,7 @@ export default function DictationInline() {
 
   const replay = () => {
     if (!clip) return;
-    const url = resolveAudioUrl(clip.audio_url);
+    const url = resolveMediaUrl(clip.audio_url);
     if (url) {
       const a = new Audio(url);
       audioRef.current = a;
@@ -77,11 +72,9 @@ export default function DictationInline() {
   return (
     <InlineRoundWidget
       title="Dictée express"
-      emoji="🎧"
       loading={loading}
       empty={!clip && !loading}
       emptyMessage={error || "Pas de dictée pour le moment."}
-      emptyEmoji={error ? "⚠️" : "🎧"}
       emptyHint={error ? undefined : "Les dictées sont générées au fur et à mesure de tes leçons."}
       emptyCtaTo={error ? undefined : "/practice/dictation"}
       emptyCtaLabel={error ? undefined : "Aller à Dictée →"}
@@ -95,9 +88,10 @@ export default function DictationInline() {
             <button
               type="button"
               onClick={replay}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl mode-grad-bg text-white text-[13px] font-bold shadow-sm active:scale-95 transition-all focus-ring"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl mode-grad-bg text-white text-[13px] font-bold shadow-xs active:scale-95 transition-all focus-ring"
             >
-              ▶ Rejouer l'audio
+              <PlayIcon size={14} />
+              Rejouer l'audio
             </button>
           </div>
           <textarea
@@ -111,14 +105,14 @@ export default function DictationInline() {
             }}
             rows={2}
             placeholder="Tape ce que tu entends…"
-            className="w-full rounded-xl border-2 border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 px-3 py-2 text-[14px] focus:border-[color:var(--mode-accent)] focus:ring-2 focus:ring-[color:var(--mode-accent)]/30 outline-none resize-none"
+            className="w-full rounded-xl border-2 border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 px-3 py-2 text-[14px] focus:border-(--mode-accent) focus:ring-2 focus:ring-(--mode-accent)/30 outline-hidden resize-none"
           />
           <div className="flex justify-center">
             <button
               type="button"
               onClick={submit}
               disabled={!userText.trim() || submitting}
-              className="px-4 py-1.5 rounded-lg text-[12px] font-bold mode-grad-bg text-white shadow-sm active:scale-95 transition-all disabled:opacity-40 focus-ring"
+              className="px-4 py-1.5 rounded-lg text-[12px] font-bold mode-grad-bg text-white shadow-xs active:scale-95 transition-all disabled:opacity-40 focus-ring"
             >
               {submitting ? "Vérification…" : "Valider"}
             </button>

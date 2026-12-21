@@ -9,17 +9,6 @@ from apps.assistant.serializers import (
     MessageSerializer,
 )
 
-User = get_user_model()
-
-
-@pytest.fixture
-def user(db):
-    return User.objects.create_user(
-        username="seruser",
-        email="ser@example.com",
-        password="testpass123!",
-    )
-
 
 @pytest.fixture
 def conversation(user):
@@ -126,22 +115,11 @@ class TestConversationListSerializer:
 
 @pytest.mark.django_db
 class TestConversationDetailSerializer:
-    def test_includes_messages(self, conversation):
-        Message.objects.create(
-            conversation=conversation,
-            role="user",
-            content="Bonjour",
-        )
-        Message.objects.create(
-            conversation=conversation,
-            role="assistant",
-            content="Salut!",
-            provider="gemini",
-            tokens_used=15,
-        )
+    def test_conversation_fields_without_its_messages(self, conversation):
+        """#79: the detail view adds a page of messages; the serializer never loads them all."""
+        Message.objects.create(conversation=conversation, role="user", content="Bonjour")
         data = ConversationDetailSerializer(conversation).data
         assert data["id"] == conversation.id
         assert data["title"] == "Test"
-        assert len(data["messages"]) == 2
-        assert data["messages"][0]["role"] == "user"
-        assert data["messages"][1]["role"] == "assistant"
+        assert "messages" not in data
+        assert "summary" not in data

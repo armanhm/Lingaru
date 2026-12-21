@@ -1,5 +1,9 @@
+from zoneinfo import available_timezones
+
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
+
+from services.weather.geocoding import geocode_city
 
 User = get_user_model()
 
@@ -35,6 +39,7 @@ class UserSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "username",
+            "first_name",
             "email",
             "telegram_id",
             "native_language",
@@ -45,7 +50,36 @@ class UserSerializer(serializers.ModelSerializer):
             "mode",
             "proficiency_level",
             "ui_language",
+            "city",
+            "city_lat",
+            "city_lon",
+            "timezone",
+            "tcf_target_nclc",
+            "tcf_exam_date",
+            "correct_chat_messages",
             "date_joined",
             "is_staff",
         )
-        read_only_fields = ("id", "date_joined", "is_staff")
+        # first_name is not set through this API: an admin sets it, or the Telegram
+        # bot from the Telegram profile when it creates the account (Today greets with it).
+        read_only_fields = ("id", "first_name", "date_joined", "is_staff", "city_lat", "city_lon")
+
+    def validate_timezone(self, value):
+        if value not in available_timezones():
+            raise serializers.ValidationError("Unknown timezone.")
+        return value
+
+    def validate(self, attrs):
+        if "city" in attrs:
+            name = attrs["city"].strip()
+            if self.instance is not None and name == self.instance.city:
+                attrs.pop("city")
+            elif not name:
+                attrs.update(city="", city_lat=None, city_lon=None)
+            else:
+                found = geocode_city(name)
+                if found is None:
+                    raise serializers.ValidationError({"city": ["City not found."]})
+                lat, lon, display = found
+                attrs.update(city=display, city_lat=lat, city_lon=lon)
+        return attrs

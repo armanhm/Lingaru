@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cahier kit, first look</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --paper: #F6F3EC; --sheet: #FFFEFA; --card: #FFFDF8; --line: #E4DDCF; --ink: #1D1B18; --ink2: #4A463F; --ink3: #66615A;
+    --blue: #2340B8; --blue-deep: #1B3290; --rule: #C9C4E6; --rule-soft: #E9E6F4; --red: #C9534D; --pencil: #A39E94;
+    --serif: "Instrument Serif", Georgia, serif; --sans: "Inter", system-ui, sans-serif;
+    --m: 88px; /* margin width */
+  }
+  .night {
+    --paper: #1A1916; --sheet: #1F1E1B; --card: #23211D; --line: #34312B; --ink: #EDE8DE; --ink2: #C9C2B5; --ink3: #A8A193;
+    --blue: #9DB1FF; --blue-deep: #B9C7FF; --rule: #3B3862; --rule-soft: #2A2840; --red: #E0827B; --pencil: #7D766A;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ECE8DF; color: #1D1B18; font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+  .page { max-width: 1180px; margin: 0 auto; padding: 40px 28px 90px; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: 40px; line-height: 1.05; margin: 0 0 10px; }
+  .lede { max-width: 66ch; color: #4A463F; margin: 0 0 40px; }
+  .part { margin: 0 0 56px; }
+  .part > h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; margin: 0 0 4px; }
+  .part > p { color: #4A463F; max-width: 70ch; margin: 0 0 18px; }
+  .row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .cap { font-size: 13px; color: #66615A; margin: 8px 0 0; }
+
+  /* window frames */
+  .win { background: var(--paper); color: var(--ink); border: 1px solid #CFC8B8; border-radius: 14px; overflow: hidden; }
+  .desktop { display: grid; grid-template-columns: 196px 1fr; width: 100%; }
+  .phone { width: 340px; border-radius: 30px; border: 8px solid #2B2925; flex: none; }
+  .side { border-right: 1px solid var(--line); padding: 20px 14px; }
+  .word { font-family: var(--serif); font-size: 24px; padding: 0 10px 16px; }
+  .nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .nav li { display: flex; align-items: center; gap: 11px; height: 38px; padding: 0 10px; border-radius: 10px; color: var(--ink2); font-size: 14.5px; position: relative; }
+  .nav svg { width: 21px; height: 21px; flex: none; color: var(--blue); }
+  .nav li.on { color: var(--ink); font-weight: 600; background: var(--sheet); }
+  .nav li.on::before { content: ""; position: absolute; left: -14px; top: 7px; bottom: 7px; width: 2px; background: var(--red); }
+
+  /* the ruled sheet */
+  .sheet {
+    background-color: var(--sheet); color: var(--ink);
+    background-image:
+      linear-gradient(to right, transparent calc(var(--m) - 1px), var(--red) calc(var(--m) - 1px), var(--red) calc(var(--m) + .5px), transparent calc(var(--m) + .5px)),
+      repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--rule) 31px, var(--rule) 32px),
+      repeating-linear-gradient(to bottom, transparent 0, transparent 7px, var(--rule-soft) 7px, var(--rule-soft) 8px),
+      repeating-linear-gradient(to right, transparent 0, transparent 31px, var(--rule-soft) 31px, var(--rule-soft) 32px);
+    padding-bottom: 32px;
+  }
+  .l { display: grid; grid-template-columns: var(--m) 1fr; min-height: 32px; line-height: 32px; }
+  .l > .mg { text-align: right; padding-right: 10px; color: var(--red); font-family: var(--serif); font-style: italic; font-size: 16px; white-space: nowrap; overflow: hidden; }
+  .l > .tx { padding: 0 24px 0 18px; min-width: 0; }
+  .l.h2 { min-height: 64px; }
+  .title { font-family: var(--serif); font-size: 40px; line-height: 64px; color: var(--blue-deep); }
+  .sec { font-family: var(--serif); font-size: 25px; color: var(--ink); }
+  .quiet { color: var(--ink2); }
+  .red-u { color: var(--ink); text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+
+  /* the label (étiquette) */
+  .label { margin: 0 24px 0 calc(var(--m) + 18px); height: 96px; background: var(--card); border: 1.5px solid var(--blue); outline: 1px solid var(--blue); outline-offset: 3px; border-radius: 4px; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .label div { padding: 14px 16px 0; border-left: 1px solid var(--rule); }
+  .label div:first-child { border-left: 0; }
+  .label small { display: block; font-size: 12.5px; color: var(--ink3); line-height: 1.2; }
+  .label b { display: block; font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.25; color: var(--blue-deep); }
+  .label span { font-size: 12.5px; color: var(--ink3); }
+
+  /* teacher's marks */
+  .marks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 8px; padding: 0 24px 0 calc(var(--m) + 18px); }
+  .mark { height: 128px; padding-top: 6px; font-size: 13px; line-height: 16px; color: var(--ink2); }
+  .mark svg { width: 62px; height: 62px; display: block; margin-bottom: 4px; }
+  .mark b { display: block; color: var(--ink); font-weight: 600; font-size: 13.5px; line-height: 18px; }
+  .mark.todo b { color: var(--ink2); font-weight: 500; }
+
+  /* ranking with dotted leaders */
+  .rank { display: flex; align-items: baseline; gap: 8px; }
+  .rank .who { font-weight: 500; }
+  .rank .dots { flex: 1; border-bottom: 2px dotted var(--pencil); transform: translateY(-7px); opacity: .7; }
+  .rank .xp { font-variant-numeric: tabular-nums; color: var(--ink2); }
+  .rank.me .who { color: var(--blue-deep); font-weight: 600; }
+
+  /* phone variations */
+  .phone .sheet { --m: 54px; }
+  .phone .l > .mg { font-size: 14px; padding-right: 7px; }
+  .phone .l > .tx { padding: 0 14px 0 12px; }
+  .phone .title { font-size: 34px; }
+  .phone .label { margin: 0 12px 0 calc(var(--m) + 10px); }
+  .phone .label div { padding: 14px 8px 0; }
+  .phone .label b { font-size: 21px; line-height: 1.7; }
+  .phone .marks { grid-template-columns: repeat(3, 1fr); padding: 0 10px 0 calc(var(--m) + 10px); }
+  .phone .mark svg { width: 54px; height: 54px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 14px; background: var(--paper); border-bottom: 1px solid var(--line); }
+  .bar .word { padding: 0; font-size: 22px; }
+  .bar svg { width: 22px; height: 22px; color: var(--ink2); }
+
+  /* cover (login) */
+  .cover { position: relative; background: #24378F; border-radius: 6px 14px 14px 6px; padding: 54px 40px 54px 76px; overflow: hidden; }
+  .cover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 38px; background: #16235E; }
+  .cover::after { content: ""; position: absolute; left: 44px; top: 0; bottom: 0; border-left: 1.5px dashed rgba(255,255,255,.28); }
+  .etq { position: relative; background: #FFFEFA; border-radius: 5px; padding: 26px 26px 24px; max-width: 360px; margin: 0 auto; box-shadow: inset 0 0 0 1.5px #C9534D, inset 0 0 0 5px #FFFEFA, inset 0 0 0 6px #C9534D; color: #1D1B18; }
+  .etq .w { font-family: var(--serif); font-size: 40px; line-height: 1; margin: 0 0 4px; color: #1B3290; }
+  .etq .t { font-size: 14px; color: #4A463F; margin: 0 0 20px; }
+  .fld { display: block; margin-bottom: 14px; }
+  .fld span { display: block; font-size: 13px; color: #4A463F; }
+  .fld i { display: block; height: 34px; border-bottom: 1.5px solid #8F88C9; font: normal 20px var(--serif); color: #1B3290; line-height: 36px; }
+  .btn { font: 600 15px var(--sans); border: 0; border-radius: 12px; height: 46px; padding: 0 20px; background: #2340B8; color: #fff; width: 100%; margin-top: 6px; }
+  .etq .alt { font-size: 13.5px; color: #4A463F; margin: 14px 0 0; text-align: center; }
+  .etq .alt u { color: #2340B8; text-underline-offset: 3px; }
+  .cover.small { padding: 40px 18px 40px 50px; }
+  .cover.small::before { width: 22px; } .cover.small::after { left: 27px; }
+
+  /* icon sheet */
+  .iconsheet { --m: 0px; border: 1px solid #CFC8B8; border-radius: 14px; padding: 32px 28px 32px; background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--rule) 31px, var(--rule) 32px), repeating-linear-gradient(to bottom, transparent 0, transparent 7px, var(--rule-soft) 7px, var(--rule-soft) 8px), repeating-linear-gradient(to right, transparent 0, transparent 31px, var(--rule-soft) 31px, var(--rule-soft) 32px); }
+  .ig { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0 8px; }
+  .ig span { height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; font-size: 12.5px; color: var(--ink2); padding-top: 9px; }
+  .ig svg { width: 44px; height: 44px; color: var(--blue); }
+  @media (max-width: 860px) { .ig { grid-template-columns: repeat(4, 1fr); } .desktop { grid-template-columns: 1fr; } .side { display: none; } }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .choice { border: 1px solid #CFC8B8; background: #FFFDF8; border-radius: 12px; padding: 14px 16px; cursor: pointer; outline: 3px solid transparent; outline-offset: 2px; }
+  .choice.selected { outline-color: #2340B8; }
+  .choice b { display: block; font-family: var(--serif); font-weight: 400; font-size: 22px; }
+  .choice span { color: #4A463F; font-size: 14px; }
+  @media (max-width: 760px) { .choices { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="s" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></g>
+    <symbol id="i-today" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M15 3.5V7h3.5"/><path d="M9 3.5v17" stroke="var(--red)"/></g></symbol>
+    <symbol id="i-topics" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5v13"/><path d="M12 6.5C10 5 7 4.6 3.5 5v13c3.5-.4 6.5 0 8.5 1.5 2-1.5 5-1.900 8.500-1.500V5C17 4.600 14 5 12 6.500z"/><path d="M15 9.500h3" stroke="var(--red)"/></g></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6.5" width="13" height="10" rx="1.5" transform="rotate(-9 10 11.5)"/><rect x="7.5" y="8.5" width="13" height="10" rx="1.5" fill="var(--sheet)"/><path d="M11 13.5h6"/></g></symbol>
+    <symbol id="i-listen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.5" fill="currentColor"/><path d="M10 8.5a5 5 0 0 1 0 7"/><path d="M13.5 6a8.5 8.5 0 0 1 0 12"/><path d="M17 3.800a12 12 0 0 1 0 16.400"/></g></symbol>
+    <symbol id="i-speak" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16V16h-9l-4 3.500V16H4z"/><path d="M10.500 12.500l3.200-3.600" stroke="var(--red)" stroke-width="1.800"/></g></symbol>
+    <symbol id="i-grammar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.500l5 9-5 9.500-5-9.500z"/><path d="M12 12.500V21"/><circle cx="12" cy="10.500" r="1.100"/></g></symbol>
+    <symbol id="i-dict" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.500 3.500h11.500v17H6.500a1.500 1.500 0 0 1-1.500-1.500V5a1.500 1.500 0 0 1 1.500-1.500z"/><path d="M8.500 3.500v17"/><text x="13.400" y="14.500" text-anchor="middle" font-family="Instrument Serif, serif" font-size="9.500" fill="currentColor" stroke="none">é</text></g></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h12.500v13.500a1.500 1.500 0 0 0 3 0V9h-3"/><path d="M4 5v13.500A1.500 1.500 0 0 0 5.500 20H18"/><path d="M7 9h6.500M7 12.500h6.500"/><path d="M7 16h4" stroke="var(--red)"/></g></symbol>
+    <symbol id="i-assist" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 4.500h11.500v8H8.500l-3 2.700V12.500h-2z"/><path d="M17.500 9.500h3v7.500h-2v2.500L15.700 17h-4.200v-2"/></g></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l1-4.500L16.500 4l3.500 3.500L9.500 18z"/><path d="M14.500 6l3.500 3.500"/><path d="M4 21.500h9" stroke="var(--red)"/></g></symbol>
+    <symbol id="i-games" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4.500" y="4.500" width="15" height="15" rx="3"/><circle cx="9" cy="9" r=".9" fill="currentColor"/><circle cx="15" cy="15" r=".9" fill="currentColor"/><circle cx="12" cy="12" r=".9" fill="var(--red)" stroke="var(--red)"/></g></symbol>
+    <symbol id="i-exam" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.500" r="7"/><path d="M12 13.500V9.500"/><path d="M12 13.500l2.800 1.800" stroke="var(--red)"/><path d="M10 3.500h4M12 3.500v3"/></g></symbol>
+    <symbol id="i-progress" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 18.500l5-5 3.500 3 7.500-9"/><circle cx="19.500" cy="7.500" r="1.400" fill="var(--red)" stroke="var(--red)"/></g></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.500h8.500M17.500 7.500H20M4 16.500h2.500M11.500 16.500H20"/><circle cx="15" cy="7.500" r="2.300"/><circle cx="9" cy="16.500" r="2.300"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/></g></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3.500" width="6" height="10" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0"/><path d="M12 18v2.500"/></g></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 7.500h16M4 12h16M4 16.500h10"/></g></symbol>
+
+    <!-- teacher's marks: drawn loops with a word -->
+    <symbol id="m-tb" viewBox="0 0 64 64"><path d="M9 34C6 18 18 6 33 6c15 0 25 11 23 26-2 15-14 25-28 24C16 55 8 47 9 36" fill="none" stroke="var(--red)" stroke-width="1.800" stroke-linecap="round"/><text x="32" y="41" text-anchor="middle" font-family="Instrument Serif, serif" font-style="italic" font-size="25" fill="var(--red)">TB</text></symbol>
+    <symbol id="m-vu" viewBox="0 0 64 64"><path d="M9 34C6 18 18 6 33 6c15 0 25 11 23 26-2 15-14 25-28 24C16 55 8 47 9 36" fill="none" stroke="var(--red)" stroke-width="1.800" stroke-linecap="round"/><text x="32" y="38" text-anchor="middle" font-family="Instrument Serif, serif" font-style="italic" font-size="17" fill="var(--red)">20/20</text></symbol>
+    <symbol id="m-todo" viewBox="0 0 64 64"><circle cx="32" cy="32" r="25" fill="none" stroke="var(--pencil)" stroke-width="1.400" stroke-dasharray="3 5" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="page">
+  <h1>Cahier, applied to two real pages</h1>
+  <p class="lede">This is the kit at work: the ruled sheet, the margin, the label, the teacher's marks and the pen-line icons. Everything shown uses information the app really has today. Look at each part and tell me what to keep, change or drop.</p>
+
+  <section class="part">
+    <h2>Progress, on a desktop</h2>
+    <p>Today this page is four statistic cards, a grid of ten emoji badges and a table. Here it is one notebook page that reads from top to bottom: a label with your numbers, the marks you have earned in red pen, and the ranking as a ruled list.</p>
+    <div class="win desktop">
+      <aside class="side">
+        <div class="word">Lingaru</div>
+        <ul class="nav">
+          <li><svg><use href="#i-today"/></svg>Today</li>
+          <li><svg><use href="#i-topics"/></svg>Topics</li>
+          <li><svg><use href="#i-cards"/></svg>Flashcards</li>
+          <li><svg><use href="#i-grammar"/></svg>Grammar</li>
+          <li><svg><use href="#i-dict"/></svg>Dictionary</li>
+          <li><svg><use href="#i-assist"/></svg>Assistant</li>
+          <li><svg><use href="#i-notes"/></svg>My notes</li>
+          <li class="on"><svg><use href="#i-progress"/></svg>Progress</li>
+          <li><svg><use href="#i-settings"/></svg>Settings</li>
+        </ul>
+      </aside>
+      <main class="sheet">
+        <div class="l"><div class="mg"></div><div class="tx"></div></div>
+        <div class="l"><div class="mg">dim. 29 nov.</div><div class="tx quiet">Camille's notebook</div></div>
+        <div class="l h2"><div class="mg"></div><div class="tx title">Progress</div></div>
+        <div class="l"><div class="mg"></div><div class="tx"></div></div>
+        <div class="label">
+          <div><small>Level</small><b>Débutant</b><span>80 XP to Apprenti</span></div>
+          <div><small>Experience</small><b>120 XP</b><span>35 this week</span></div>
+          <div><small>Days in a row</small><b>4</b><span>Your longest: 9</span></div>
+        </div>
+        <div class="l"><div class="mg"></div><div class="tx"></div></div>
+        <div class="l"><div class="mg">2 of 10</div><div class="tx sec">Marks</div></div>
+        <div class="marks">
+          <div class="mark"><svg><use href="#m-tb"/></svg><b>First quiz</b>Earned 12 Nov.</div>
+          <div class="mark"><svg><use href="#m-vu"/></svg><b>Perfect score</b>Earned 21 Nov.</div>
+          <div class="mark todo"><svg><use href="#m-todo"/></svg><b>Week warrior</b>4 of 7 days</div>
+          <div class="mark todo"><svg><use href="#m-todo"/></svg><b>Quiz master</b>12 of 50 quizzes</div>
+          <div class="mark todo"><svg><use href="#m-todo"/></svg><b>Conversationalist</b>3 of 10 talks</div>
+        </div>
+        <div class="l"><div class="mg"></div><div class="tx quiet">Five more to earn. <span class="red-u">See all ten</span></div></div>
+        <div class="l"><div class="mg"></div><div class="tx"></div></div>
+        <div class="l"><div class="mg">this week</div><div class="tx sec">Ranking</div></div>
+        <div class="l"><div class="mg">1</div><div class="tx rank"><span class="who">Inès</span><span class="dots"></span><span class="xp">210 XP</span></div></div>
+        <div class="l"><div class="mg">2</div><div class="tx rank me"><span class="who">Camille (you)</span><span class="dots"></span><span class="xp">120 XP</span></div></div>
+        <div class="l"><div class="mg">3</div><div class="tx rank"><span class="who">Tomás</span><span class="dots"></span><span class="xp">95 XP</span></div></div>
+        <div class="l"><div class="mg"></div><div class="tx"></div></div>
+        <div class="l"><div class="mg">à revoir</div><div class="tx"><span class="red-u">Twelve mistakes are waiting in your mistake journal</span></div></div>
+      </main>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>The same page on a phone, by day and by night</h2>
+    <p>The margin narrows but stays: it still carries the date, the counts and the ranks. At night the paper goes dark and the ruling becomes a dim violet.</p>
+    <div class="row">
+      <div>
+        <div class="win phone">
+          <div class="bar"><span class="word">Lingaru</span><svg><use href="#i-menu"/></svg></div>
+          <main class="sheet">
+            <div class="l"><div class="mg">29 nov.</div><div class="tx quiet">Camille's notebook</div></div>
+            <div class="l h2"><div class="mg"></div><div class="tx title">Progress</div></div>
+            <div class="label">
+              <div><small>Level</small><b>Débutant</b></div>
+              <div><small>XP</small><b>120</b></div>
+              <div><small>Streak</small><b>4 days</b></div>
+            </div>
+            <div class="l"><div class="mg"></div><div class="tx"></div></div>
+            <div class="l"><div class="mg">2/10</div><div class="tx sec">Marks</div></div>
+            <div class="marks">
+              <div class="mark"><svg><use href="#m-tb"/></svg><b>First quiz</b>12 Nov.</div>
+              <div class="mark"><svg><use href="#m-vu"/></svg><b>Perfect score</b>21 Nov.</div>
+              <div class="mark todo"><svg><use href="#m-todo"/></svg><b>Week warrior</b>4 of 7 days</div>
+            </div>
+            <div class="l"><div class="mg"></div><div class="tx"></div></div>
+            <div class="l"><div class="mg"></div><div class="tx sec">Ranking</div></div>
+            <div class="l"><div class="mg">1</div><div class="tx rank"><span class="who">Inès</span><span class="dots"></span><span class="xp">210</span></div></div>
+            <div class="l"><div class="mg">2</div><div class="tx rank me"><span class="who">You</span><span class="dots"></span><span class="xp">120</span></div></div>
+            <div class="l"><div class="mg">3</div><div class="tx rank"><span class="who">Tomás</span><span class="dots"></span><span class="xp">95</span></div></div>
+          </main>
+        </div>
+        <p class="cap">Day</p>
+      </div>
+      <div>
+        <div class="win phone night">
+          <div class="bar"><span class="word">Lingaru</span><svg><use href="#i-menu"/></svg></div>
+          <main class="sheet">
+            <div class="l"><div class="mg">29 nov.</div><div class="tx quiet">Camille's notebook</div></div>
+            <div class="l h2"><div class="mg"></div><div class="tx title">Progress</div></div>
+            <div class="label">
+              <div><small>Level</small><b>Débutant</b></div>
+              <div><small>XP</small><b>120</b></div>
+              <div><small>Streak</small><b>4 days</b></div>
+            </div>
+            <div class="l"><div class="mg"></div><div class="tx"></div></div>
+            <div class="l"><div class="mg">2/10</div><div class="tx sec">Marks</div></div>
+            <div class="marks">
+              <div class="mark"><svg><use href="#m-tb"/></svg><b>First quiz</b>12 Nov.</div>
+              <div class="mark"><svg><use href="#m-vu"/></svg><b>Perfect score</b>21 Nov.</div>
+              <div class="mark todo"><svg><use href="#m-todo"/></svg><b>Week warrior</b>4 of 7 days</div>
+            </div>
+            <div class="l"><div class="mg"></div><div class="tx"></div></div>
+            <div class="l"><div class="mg"></div><div class="tx sec">Ranking</div></div>
+            <div class="l"><div class="mg">1</div><div class="tx rank"><span class="who">Inès</span><span class="dots"></span><span class="xp">210</span></div></div>
+            <div class="l"><div class="mg">2</div><div class="tx rank me"><span class="who">You</span><span class="dots"></span><span class="xp">120</span></div></div>
+            <div class="l"><div class="mg">3</div><div class="tx rank"><span class="who">Tomás</span><span class="dots"></span><span class="xp">95</span></div></div>
+          </main>
+        </div>
+        <p class="cap">Night</p>
+      </div>
+      <div style="flex:1; min-width: 300px">
+        <div class="cover small">
+          <div class="etq">
+            <p class="w">Lingaru</p>
+            <p class="t">Your French notebook.</p>
+            <label class="fld"><span>Name</span><i>camille</i></label>
+            <label class="fld"><span>Password</span><i>••••••••</i></label>
+            <button class="btn" type="button">Open my notebook</button>
+            <p class="alt">New here? <u>Start a notebook</u></p>
+          </div>
+        </div>
+        <p class="cap">Signing in: the cover of the notebook, with its label. This is the first thing anyone sees.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>The icons</h2>
+    <p>Sixteen of about forty. One pen line in ink blue, the same weight everywhere, and at most one small stroke in red.</p>
+    <div class="sheet iconsheet">
+      <div class="ig">
+        <span><svg><use href="#i-today"/></svg>Today</span>
+        <span><svg><use href="#i-topics"/></svg>Topics</span>
+        <span><svg><use href="#i-cards"/></svg>Flashcards</span>
+        <span><svg><use href="#i-listen"/></svg>Listening</span>
+        <span><svg><use href="#i-speak"/></svg>Speaking</span>
+        <span><svg><use href="#i-mic"/></svg>Pronunciation</span>
+        <span><svg><use href="#i-grammar"/></svg>Grammar</span>
+        <span><svg><use href="#i-dict"/></svg>Dictionary</span>
+        <span><svg><use href="#i-news"/></svg>News</span>
+        <span><svg><use href="#i-assist"/></svg>Assistant</span>
+        <span><svg><use href="#i-notes"/></svg>My notes</span>
+        <span><svg><use href="#i-games"/></svg>Games</span>
+        <span><svg><use href="#i-exam"/></svg>Exam practice</span>
+        <span><svg><use href="#i-progress"/></svg>Progress</span>
+        <span><svg><use href="#i-settings"/></svg>Settings</span>
+        <span><svg><use href="#i-search"/></svg>Search</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>How far should the notebook go?</h2>
+    <p>The one thing I'd like you to choose here. Click one, or answer in the terminal.</p>
+    <div class="cards choices">
+      <div class="card choice" data-choice="literal" onclick="toggleSelect(this)"><b>As shown</b><span>Ruled sheets for every working page, the label, red-pen marks, the notebook cover at sign-in.</span></div>
+      <div class="card choice" data-choice="quieter" onclick="toggleSelect(this)"><b>Quieter</b><span>Keep the margin, the icons and the marks, but show the ruling only on exercises and notes. Other pages stay plain paper.</span></div>
+      <div class="card choice" data-choice="bolder" onclick="toggleSelect(this)"><b>Go further</b><span>More notebook: handwritten-style corrections on your answers, tabs for sections, a page-turn between steps.</span></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

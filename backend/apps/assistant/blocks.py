@@ -212,6 +212,8 @@ def _validate_quiz_question(q: dict) -> dict | None:
     return out
 
 
+validate_quiz_question = _validate_quiz_question  # public name for other apps
+
 # Whitelist of routes the agent is allowed to deep-link to. The model
 # loves to hallucinate French translations of route names ("/grammaire"
 # instead of "/grammar") so we lock it down to real ones; anything else

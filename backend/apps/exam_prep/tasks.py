@@ -4,43 +4,51 @@ The EE (production écrite) and EO (production orale) sections grade
 student writing/speaking with an LLM. That call blocks for 2-3s, so we
 run it as a Celery task and let the frontend poll for the result.
 
-Auto-graded sections (CO / CE — multiple choice) stay synchronous in
+Auto-graded sections (CO / CE, multiple choice) stay synchronous in
 the view; they don't need this path.
 """
 
 import json
 import logging
-import re
+import math
 
 from celery import shared_task
 from django.utils import timezone
 
+from apps.core.attempts import safe_record_attempt
+from apps.core.skills import exam_skill
 from apps.exam_prep.models import ExamResponse
 from services.llm.factory import create_llm_router
-from services.llm.prompts import SYSTEM_PROMPTS
+from services.llm.json_reply import is_json_reply, json_reply_or_none
+from services.llm.prompts import get_system_prompt
 
 logger = logging.getLogger(__name__)
 
 
-def _parse_grading_json(text: str) -> dict | None:
-    """Strip markdown fences and parse the LLM's grading JSON.
+def _validated_score(grading, max_score: float) -> tuple[float, float]:
+    """Return (score, max_score) with score coerced to float and clamped.
 
-    Mirrors the shape used by the dictionary parser. Returns None on
-    any failure — caller decides whether to mark the response as failed.
+    The row's own max_score is authoritative (the session total was built
+    from it), so an LLM-supplied max_score is ignored. Raises ValueError on
+    a non-dict payload or a missing/non-numeric/non-finite score so the
+    caller's retry / GRADING_FAILED path handles it. The messages name the
+    value's type only: Celery logs each retry with the message, and the value
+    is the model's.
     """
-    text = text.strip()
-    text = re.sub(r"^```(?:json)?\s*", "", text)
-    text = re.sub(r"\s*```$", "", text)
+    if not isinstance(grading, dict):
+        raise ValueError("LLM grading payload is not an object")
+    raw = grading.get("score")
+    if raw is None or isinstance(raw, bool):
+        raise ValueError(f"LLM grading has invalid score of type {type(raw).__name__}")
     try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        match = re.search(r"\{.*\}", text, re.DOTALL)
-        if match:
-            try:
-                return json.loads(match.group())
-            except json.JSONDecodeError:
-                pass
-    return None
+        score = float(raw)
+    except (TypeError, ValueError):
+        raise ValueError(
+            f"LLM grading has non-numeric score of type {type(raw).__name__}"
+        ) from None
+    if not math.isfinite(score):
+        raise ValueError(f"LLM grading has non-finite score of type {type(raw).__name__}")
+    return min(max(score, 0.0), float(max_score)), float(max_score)
 
 
 @shared_task(
@@ -54,7 +62,7 @@ def _parse_grading_json(text: str) -> dict | None:
 def grade_response(self, response_id: int) -> dict:
     """Grade an EE/EO ExamResponse via the LLM and persist the result.
 
-    Idempotent on retry — re-running on a completed row is a no-op so
+    Idempotent on retry, re-running on a completed row is a no-op so
     Celery autoretry can't corrupt state.
 
     Returns the grading dict for the polling endpoint to surface.
@@ -66,7 +74,7 @@ def grade_response(self, response_id: int) -> dict:
         return {"error": "response_not_found"}
 
     if response.grading_status == ExamResponse.GRADING_DONE:
-        # A previous attempt already finished — return the existing grading.
+        # A previous attempt already finished, return the existing grading.
         try:
             return json.loads(response.ai_feedback) if response.ai_feedback else {}
         except json.JSONDecodeError:
@@ -80,8 +88,8 @@ def grade_response(self, response_id: int) -> dict:
         return {"error": "section_not_graded", "section": section}
 
     prompt_key = "exam_ee_grading" if section == "EE" else "exam_eo_grading"
-    system_prompt = SYSTEM_PROMPTS.get(prompt_key, "")
     exercise = response.exercise
+    system_prompt = get_system_prompt(exercise.language, prompt_key)
     task_prompt = exercise.content.get("prompt_fr", exercise.content.get("prompt_en", ""))
     rubric = exercise.content.get("rubric", "")
     user_msg = (
@@ -97,14 +105,24 @@ def grade_response(self, response_id: int) -> dict:
     # and leave the row stuck in GRADING_PENDING forever.
     llm_result = None
     try:
-        router = create_llm_router()
+        # Live share of the quota, but a polled Celery task: no one waits on
+        # an HTTP request, so no 20 s deadline and full-length sends.
+        router = create_llm_router(
+            "writing",
+            "live",
+            check=is_json_reply,
+            in_request=False,
+        )
         llm_result = router.generate(
             messages=[{"role": "user", "content": user_msg}],
             system_prompt=system_prompt,
+            json=True,
         )
-        grading = _parse_grading_json(llm_result.content)
+        grading = json_reply_or_none(llm_result.content)
         if grading is None:
             raise ValueError("LLM returned unparseable JSON")
+        ai_score, ai_max = _validated_score(grading, response.max_score)
+        grading["score"], grading["max_score"] = ai_score, ai_max
     except Exception as exc:
         if self.request.retries >= self.max_retries:
             response.grading_status = ExamResponse.GRADING_FAILED
@@ -118,8 +136,6 @@ def grade_response(self, response_id: int) -> dict:
         # Not the final retry: let Celery's autoretry kick in.
         raise
 
-    ai_score = grading.get("score", 0)
-    ai_max = grading.get("max_score", 20)
     response.score = ai_score
     response.max_score = ai_max
     response.ai_feedback = json.dumps(grading, ensure_ascii=False)
@@ -133,5 +149,17 @@ def grade_response(self, response_id: int) -> dict:
             "grading_status",
             "grading_completed_at",
         ]
+    )
+
+    ratio = ai_score / ai_max if ai_max else 0.0
+    safe_record_attempt(
+        response.session.user,
+        source="exam",
+        source_ref=f"exam_response:{response.id}",
+        skill=exam_skill(section),
+        is_correct=ratio >= 0.5,
+        score=ratio,
+        prompt=task_prompt,
+        user_answer=response.user_answer,
     )
     return grading

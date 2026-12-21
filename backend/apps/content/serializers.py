@@ -170,12 +170,22 @@ class TopicListSerializer(serializers.ModelSerializer):
     # we transparently fall back to .count() for single-object callers (detail
     # endpoints, tests) that don't pre-annotate.
     lesson_count = serializers.SerializerMethodField()
+    completed_lessons = serializers.SerializerMethodField()
 
     def get_lesson_count(self, obj):
         annotated = getattr(obj, "lesson_count_annotated", None)
         if annotated is not None:
             return annotated
         return obj.lessons.count()
+
+    def get_completed_lessons(self, obj):
+        annotated = getattr(obj, "completed_lessons_annotated", None)
+        if annotated is not None:
+            return annotated
+        request = self.context.get("request")
+        if request is None:
+            return 0
+        return obj.lessons.filter(completions__user=request.user).count()
 
     class Meta:
         model = Topic
@@ -188,6 +198,7 @@ class TopicListSerializer(serializers.ModelSerializer):
             "order",
             "difficulty_level",
             "lesson_count",
+            "completed_lessons",
         )
 
 

@@ -35,6 +35,7 @@ class NewsListSerializer(serializers.ModelSerializer):
     read_minutes = serializers.SerializerMethodField()
     source_name = serializers.SerializerMethodField()
     source_domain = serializers.SerializerMethodField()
+    in_today_session = serializers.SerializerMethodField()
 
     class Meta:
         model = DiscoverCard
@@ -52,13 +53,18 @@ class NewsListSerializer(serializers.ModelSerializer):
             "read_minutes",
             "seen",
             "interacted",
+            "in_today_session",
         )
+
+    def get_in_today_session(self, obj):
+        today_id = self.context.get("today_article_id")
+        return today_id is not None and obj.id == today_id
 
     def _content(self, obj):
         # Memoize the content_json dict on the obj for the lifetime of the
         # serializer pass. Without this, each of the three derived fields
         # below re-reads obj.content_json from the row (it's a JSONField, so
-        # the dict is in-process — but the .get() chain was still firing for
+        # the dict is in-process, but the .get() chain was still firing for
         # every field × every row). One read per row instead of three.
         cached = getattr(obj, "_content_cache", None)
         if cached is None:
@@ -144,9 +150,3 @@ class NewsDetailSerializer(serializers.ModelSerializer):
 
     def get_source_domain(self, obj):
         return self._content(obj).get("source_domain") or ""
-
-
-class InteractSerializer(serializers.Serializer):
-    """Empty serializer, interaction is just a POST to the card's URL."""
-
-    pass

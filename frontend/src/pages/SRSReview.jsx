@@ -1,10 +1,32 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useId, useMemo } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { getSRSDueCards, submitSRSReview } from "../api/progress";
 import AudioPlayButton from "../components/AudioPlayButton";
 import { useAuth } from "../contexts/AuthContext";
-import { TriumphHero, EmptyState } from "../components/ui";
+import { cx } from "../components/ui";
 import { markActivity, clearActivity } from "../hooks/useResumeSession";
+import { SuccessIcon } from "../components/icons";
+import { PageState } from "../components/patterns";
+import {
+  ExerciseBar,
+  ExerciseCard,
+  AnswerButtons,
+  ExerciseEnd,
+  useExerciseKeys,
+  focusExerciseCard,
+  EXERCISE_ACTION,
+  EXERCISE_BODY,
+  EXERCISE_PAGE,
+} from "../components/patterns/exercise";
+
+/*
+ * Flashcards (/practice/srs), on the Exercise pattern: the due cards one at a
+ * time, the answer shown on request (the button, Space or Enter), then rated
+ * Again, Hard or Easy with the buttons, keys 1 to 3, the arrows (left, down,
+ * right) or a swipe of the card in the same directions. Each rating is saved
+ * at once, so leaving at any point loses nothing.
+ */
 
 /* ── swipe config ─────────────────────────────────── */
 const SWIPE_THRESHOLD = 80;         // px to commit
@@ -12,67 +34,79 @@ const FLY_DISTANCE    = 600;        // px off-screen
 const FLY_DURATION    = 300;        // ms exit animation
 
 const QUALITY_MAP = {
-  right: { value: 5, label: "Easy",  emoji: "😎", color: "success" },
-  left:  { value: 1, label: "Again", emoji: "🔄", color: "danger" },
-  down:  { value: 3, label: "Hard",  emoji: "😤", color: "warn" },
+  right: { value: 5, label: "easy", tone: "easy" },
+  left:  { value: 1, label: "again", tone: "again" },
+  down:  { value: 3, label: "hard", tone: "hard" },
 };
+
+// The three ratings in button order (keys 1, 2, 3): Again, Hard, Easy.
+const RATINGS = ["left", "down", "right"];
+
+// Tinted while the card is dragged toward a rating: the tone's panel colour
+// behind its text colour (a pair the contrast gate checks).
+const OVERLAY = {
+  right: "bg-ok-bg text-ok",
+  left: "bg-err-bg text-err",
+  down: "bg-warn-bg text-warn",
+};
+const EDGE = { right: "ring-2 ring-ok", left: "ring-2 ring-err", down: "ring-2 ring-warn" };
+
+const BACK_TO = "/practice";
+const HERE = "/practice/srs";
 
 function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 
 /* ── swipe indicator overlays ─────────────────────── */
 function SwipeOverlay({ dx, dy, threshold }) {
+  const { t } = useTranslation();
   const rx = clamp(dx / threshold, -1, 1);
   const ry = clamp(dy / threshold, 0, 1);
 
-  const rightOp = Math.max(0, rx);
-  const leftOp  = Math.max(0, -rx);
-  const downOp  = ry > 0.3 ? ry : 0;
+  const opacity = {
+    right: Math.max(0, rx),
+    left: Math.max(0, -rx),
+    down: ry > 0.3 ? ry : 0,
+  };
 
   return (
     <>
-      {/* Right → Easy */}
-      <div
-        className="absolute inset-0 rounded-2xl flex items-center justify-center pointer-events-none z-10"
-        style={{ background: `rgba(16,185,129,${rightOp * 0.25})`, opacity: rightOp }}
-      >
-        <div className="flex flex-col items-center gap-1">
-          <span className="text-5xl">😎</span>
-          <span className="text-h4 font-extrabold text-success-600 dark:text-success-400">Easy</span>
+      {RATINGS.map((dir) => (
+        <div
+          key={dir}
+          aria-hidden="true"
+          className={cx("pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-panel", OVERLAY[dir])}
+          style={{ opacity: opacity[dir] * 0.92 }}
+        >
+          <span className="text-h3">{t(`practice.srs.${QUALITY_MAP[dir].label}`)}</span>
         </div>
-      </div>
-      {/* Left → Again */}
-      <div
-        className="absolute inset-0 rounded-2xl flex items-center justify-center pointer-events-none z-10"
-        style={{ background: `rgba(244,63,94,${leftOp * 0.25})`, opacity: leftOp }}
-      >
-        <div className="flex flex-col items-center gap-1">
-          <span className="text-5xl">🔄</span>
-          <span className="text-h4 font-extrabold text-danger-600 dark:text-danger-400">Again</span>
-        </div>
-      </div>
-      {/* Down → Hard */}
-      <div
-        className="absolute inset-0 rounded-2xl flex items-center justify-center pointer-events-none z-10"
-        style={{ background: `rgba(245,158,11,${downOp * 0.25})`, opacity: downOp }}
-      >
-        <div className="flex flex-col items-center gap-1">
-          <span className="text-5xl">😤</span>
-          <span className="text-h4 font-extrabold text-warn-600 dark:text-warn-400">Hard</span>
-        </div>
-      </div>
+      ))}
     </>
   );
 }
 
-/* ── main component ───────────────────────────────── */
+/*
+ * Each round is one mount of FlashcardRound. "Again" at the end (onAgain)
+ * starts the next with a new key: a fresh round asks for the due cards
+ * again, and its card takes focus once it shows, as the button is gone.
+ */
 export default function SRSReview() {
+  const [round, setRound] = useState(0);
+  const again = useCallback(() => setRound((r) => r + 1), []);
+  return <FlashcardRound key={round} onAgain={again} again={round > 0} />;
+}
+
+function FlashcardRound({ onAgain, again }) {
+  const { t } = useTranslation();
   const { user } = useAuth();
+  const frontId = useId();
   const [cards, setCards] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(null);   // { detail from the server, or the key of our line, and whether Retry can load again }
+  const [attempt, setAttempt] = useState(0);
   const [reviewedCount, setReviewedCount] = useState(0);
+  const [easyCount, setEasyCount] = useState(0);
   const [done, setDone] = useState(false);
 
   /* drag state */
@@ -82,24 +116,43 @@ export default function SRSReview() {
   const [exiting, setExiting] = useState(null);   // {x,y} target when flying off
   const startRef = useRef(null);
   const submittingRef = useRef(false);
-  const cardRef = useRef(null);
+  // Set by the first reveal or rating (from the start in a round begun with
+  // Again); from then on each step hands focus to the card, as the control
+  // that had it is gone.
+  const steppedRef = useRef(again);
 
   const flashcardLimit = user?.preferences?.flashcard_count ?? 20;
 
   useEffect(() => {
-    markActivity("Flashcard review in progress", "/practice/srs");
+    markActivity("Flashcard review in progress", HERE);
     getSRSDueCards(flashcardLimit)
       .then((res) => {
         setCards(res.data.cards || []);
         if ((res.data.count ?? res.data.cards?.length ?? 0) === 0) setDone(true);
       })
-      .catch((err) => setError(err.response?.data?.detail || "Failed to load cards."))
+      .catch((err) => setError({ detail: err.response?.data?.detail, key: "practice.srs.loadError", load: true }))
       .finally(() => setLoading(false));
-  }, [flashcardLimit]);
+  }, [flashcardLimit, attempt]);
 
   useEffect(() => {
     if (done) clearActivity();
   }, [done]);
+
+  // Each of these is a step that can take away the focused control, so the
+  // card takes focus once a step was made: the reveal, the next card, the
+  // end, and an error (a save that failed, so the card now holds the error
+  // line). `loading` ends a Retry: the cards, or the error again, take focus.
+  useEffect(() => {
+    if (steppedRef.current) focusExerciseCard();
+  }, [showAnswer, currentIndex, done, error, loading]);
+
+  // The cards could not load: ask for them again (the error line's Retry).
+  const retryLoad = useCallback(() => {
+    steppedRef.current = true;
+    setError(null);
+    setLoading(true);
+    setAttempt((a) => a + 1);
+  }, []);
 
   /* ── advance to next card ───────────────────── */
   const advance = useCallback(() => {
@@ -119,6 +172,7 @@ export default function SRSReview() {
   const handleRate = useCallback(async (quality, exitDir) => {
     if (submittingRef.current) return;
     submittingRef.current = true;
+    steppedRef.current = true;
     const card = cards[currentIndex];
 
     // Fly the card off-screen
@@ -132,8 +186,10 @@ export default function SRSReview() {
     try {
       await submitSRSReview(card.id, quality);
       setReviewedCount((prev) => prev + 1);
+      // Easy counts as right at the end; Hard and Again are to review.
+      if (quality === QUALITY_MAP.right.value) setEasyCount((prev) => prev + 1);
     } catch (err) {
-      setError(err.response?.data?.detail || "Failed to submit review.");
+      setError({ detail: err.response?.data?.detail, key: "practice.srs.saveError" });
     }
 
     setTimeout(() => {
@@ -179,254 +235,196 @@ export default function SRSReview() {
 
   const handleReveal = () => {
     if (dragging) return;
+    steppedRef.current = true;
     setShowAnswer(true);
   };
 
   /* ── keyboard shortcuts ─────────────────────── */
-  useEffect(() => {
-    const handler = (e) => {
-      if (!showAnswer || exiting) return;
-      if (e.key === "ArrowRight") handleRate(5, "right");
-      else if (e.key === "ArrowLeft") handleRate(1, "left");
-      else if (e.key === "ArrowDown") handleRate(3, "down");
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [showAnswer, exiting, handleRate]);
-
-  // Space / Enter to reveal
-  useEffect(() => {
-    const handler = (e) => {
-      if (showAnswer || exiting || done) return;
-      if (e.key === " " || e.key === "Enter") {
+  // Space or Enter reveals; then the arrows rate (keys 1 to 3 are the
+  // answer buttons'). Escape leaves (the bar's).
+  const keys = useMemo(() => {
+    if (loading || error || done || exiting) return {};
+    if (!showAnswer) {
+      const reveal = (e) => {
         e.preventDefault();
+        steppedRef.current = true;
         setShowAnswer(true);
-      }
+      };
+      return { " ": reveal, Enter: reveal };
+    }
+    const rate = (dir) => (e) => {
+      e.preventDefault();
+      handleRate(QUALITY_MAP[dir].value, dir);
     };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [showAnswer, exiting, done]);
+    return { ArrowLeft: rate("left"), ArrowDown: rate("down"), ArrowRight: rate("right") };
+  }, [loading, error, done, exiting, showAnswer, handleRate]);
+  useExerciseKeys({ bindings: keys });
+
+  const ratings = useMemo(
+    () =>
+      RATINGS.map((dir) => ({
+        key: dir,
+        label: t(`practice.srs.${QUALITY_MAP[dir].label}`),
+        tone: QUALITY_MAP[dir].tone,
+        onChoose: () => handleRate(QUALITY_MAP[dir].value, dir),
+      })),
+    [t, handleRate],
+  );
 
   /* ── renders ────────────────────────────────── */
+  // The bar stays in every state, so Leave is always there; the body changes.
+  let body;
   if (loading) {
-    return (
-      <div className="flex justify-center items-center py-20">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600" />
-      </div>
+    body = <PageState kind="loading" className="py-16 text-center" />;
+  } else if (error) {
+    body = (
+      <ExerciseCard labelledBy={frontId}>
+        <PageState
+          kind="error"
+          on="panel"
+          id={frontId}
+          message={error.detail || t(error.key)}
+          onRetry={error.load ? retryLoad : undefined}
+        />
+      </ExerciseCard>
     );
-  }
-
-  if (error) {
-    return (
-      <div className="max-w-xl mx-auto py-12">
-        <div className="card border-danger-200 dark:border-danger-800 bg-danger-50 dark:bg-danger-700/20 p-6 text-danger-600 dark:text-danger-400">
-          {error}
-        </div>
-      </div>
-    );
-  }
-
-  if (done) {
-    if (reviewedCount === 0) {
-      return (
-        <EmptyState
-          icon="✅"
-          title="All caught up!"
-          subtitle="No cards are due right now. Come back later to keep your streak going, or take a quiz to stay sharp."
-          tone="success"
-          action={
-            <div className="flex gap-2">
-              <Link to="/" className="btn-secondary btn-md">Back to Dashboard</Link>
-              <Link to="/practice/quiz/random" className="btn-primary btn-md">Take a quiz</Link>
-            </div>
-          }
+  } else if (done) {
+    body =
+      reviewedCount === 0 ? (
+        <ExerciseCard labelledBy={frontId}>
+          <SuccessIcon size={40} mono className="mx-auto text-ok" />
+          <h2 id={frontId} className="m-0 mt-4 text-h2 text-fg">
+            {t("practice.srs.emptyTitle")}
+          </h2>
+          <p className="m-0 mx-auto mt-2 max-w-sm text-body text-fg-2">{t("practice.srs.emptyLine")}</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link to={BACK_TO} className={EXERCISE_ACTION.secondary}>{t("common.backToPractice")}</Link>
+            <Link to="/practice/quiz/random" className={EXERCISE_ACTION.primary}>{t("practice.srs.takeQuiz")}</Link>
+          </div>
+        </ExerciseCard>
+      ) : (
+        <ExerciseEnd
+          right={easyCount}
+          total={reviewedCount}
+          review={reviewedCount - easyCount}
+          onAgain={onAgain}
+          backTo={BACK_TO}
         />
       );
+  } else {
+    const card = cards[currentIndex];
+    const isEn = user?.target_language === "en";
+    const frontLabel = t(`languages.${isEn ? "en" : "fr"}`);
+    const backLabel = t(`languages.${isEn ? "fr" : "en"}`);
+    const frontWord = isEn ? card.english : card.french;
+    const backWord = isEn ? card.french : card.english;
+
+    // Card transform
+    const tx = exiting ? exiting.x : dx;
+    const ty = exiting ? exiting.y : dy;
+    const rotate = tx * 0.06;  // slight tilt
+    const scale = exiting ? 0.95 : (dragging ? 1.02 : 1);
+    const transition = dragging ? "none" : `transform ${FLY_DURATION}ms cubic-bezier(.4,.9,.3,1), opacity ${FLY_DURATION}ms ease`;
+
+    // The edge takes the colour of the rating the card leans toward.
+    let edge = "";
+    if (showAnswer && !exiting) {
+      if (dx > 30)       edge = EDGE.right;
+      else if (dx < -30) edge = EDGE.left;
+      else if (dy > 30)  edge = EDGE.down;
     }
 
-    const subline =
-      reviewedCount >= 20 ? "Deep work. Your memory is going to thank you tomorrow."
-      : reviewedCount >= 10 ? "Solid session, consistency builds fluency."
-      : reviewedCount >= 5 ? "Great pace. Every review strengthens the memory trace."
-      : "Small wins compound. See you tomorrow.";
-
-    return (
-      <TriumphHero
-        emoji="🎉"
-        headline="Session complete!"
-        subline={subline}
-        tone="celebratory"
-        celebrate={reviewedCount >= 5}
-        stats={[
-          { value: reviewedCount, label: "cards reviewed", color: "text-primary-600 dark:text-primary-400" },
-        ]}
-        actions={
-          <>
-            <Link to="/" className="btn-secondary btn-md">Dashboard</Link>
-            <Link to="/practice/srs" reloadDocument className="btn-primary btn-md">Review more</Link>
-          </>
-        }
-      />
-    );
-  }
-
-  const card = cards[currentIndex];
-  const progress = (reviewedCount / cards.length) * 100;
-  const isEn = user?.target_language === "en";
-  const frontLabel = isEn ? "English" : "French";
-  const backLabel = isEn ? "French" : "English";
-  const frontWord = isEn ? card.english : card.french;
-  const backWord = isEn ? card.french : card.english;
-
-  // Card transform
-  const tx = exiting ? exiting.x : dx;
-  const ty = exiting ? exiting.y : dy;
-  const rotate = tx * 0.06;  // slight tilt
-  const scale = exiting ? 0.95 : (dragging ? 1.02 : 1);
-  const transition = dragging ? "none" : `transform ${FLY_DURATION}ms cubic-bezier(.4,.9,.3,1), opacity ${FLY_DURATION}ms ease`;
-
-  // Border glow
-  let borderColor = "";
-  if (showAnswer && !exiting) {
-    if (dx > 30)       borderColor = "border-success-400 dark:border-success-500";
-    else if (dx < -30) borderColor = "border-danger-400 dark:border-danger-500";
-    else if (dy > 30)  borderColor = "border-warn-400 dark:border-warn-500";
-  }
-
-  return (
-    <div className="max-w-xl mx-auto select-none">
-      {/* Header */}
-      <div className="mb-5 flex items-start justify-between gap-4 animate-fade-in">
-        <div className="min-w-0">
-          <p className="eyebrow-primary mb-1">Spaced repetition</p>
-          <h1 className="text-h1 text-gradient-primary">Flashcards</h1>
-          <p className="text-caption text-surface-500 dark:text-surface-400 mt-1">{cards.length} cards due today</p>
-        </div>
-        <span className="stat-pill shrink-0">
-          {currentIndex + 1} / {cards.length}
-        </span>
-      </div>
-
-      {/* Progress bar */}
-      <div className="w-full bg-surface-200 dark:bg-surface-700 rounded-full h-2 mb-5 overflow-hidden">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-primary-500 to-purple-600 transition-all duration-500 ease-out"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-
-      {/* Swipe hints */}
-      {showAnswer && !exiting && (
-        <div className="flex justify-between items-center text-xs font-semibold text-surface-500 dark:text-surface-400 px-2 mb-4 uppercase tracking-wider">
-          <span className="flex items-center gap-1 text-danger-600 dark:text-danger-400">← Again</span>
-          <span className="flex items-center gap-1 text-warn-600 dark:text-warn-400">↓ Hard</span>
-          <span className="flex items-center gap-1 text-success-600 dark:text-success-400">Easy →</span>
-        </div>
-      )}
-
-      {/* Card wrapper, allows overflow for flying off */}
-      <div className="relative overflow-visible" style={{ minHeight: 320 }}>
-        <div
-          ref={cardRef}
+    body = (
+      <>
+        <ExerciseCard
+          labelledBy={frontId}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          className={`relative bg-white dark:bg-surface-800 rounded-2xl shadow-card border-2 overflow-hidden touch-none
-            ${borderColor || "border-surface-100 dark:border-surface-700"}`}
+          className={cx("touch-none", edge)}
           style={{
             transform: `translate(${tx}px, ${ty}px) rotate(${rotate}deg) scale(${scale})`,
             transition,
             opacity: exiting ? 0 : 1,
-            cursor: showAnswer ? "grab" : "pointer",
+            cursor: showAnswer ? "grab" : "default",
           }}
         >
-          {/* Top accent band */}
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary-500 via-purple-500 to-accent-500" />
-
-          {/* Swipe overlays */}
           {dragging && showAnswer && (
             <SwipeOverlay dx={dx} dy={dy} threshold={SWIPE_THRESHOLD} />
           )}
 
           {/* Front, always visible */}
-          <div className="px-8 pt-10 pb-8 text-center border-b border-surface-100 dark:border-surface-700">
-            <p className="section-label mb-3">{frontLabel}</p>
-            <div className="flex items-center justify-center gap-3 flex-wrap">
-              <span className="text-display font-extrabold text-surface-900 dark:text-surface-100 tracking-tight">{frontWord}</span>
-              <AudioPlayButton text={frontWord} />
-            </div>
-            {card.pronunciation && !isEn && (
-              <p className="text-sm text-surface-400 dark:text-surface-500 font-mono mt-2">/{card.pronunciation}/</p>
-            )}
+          <p className="m-0 text-small font-medium text-fg-2">{frontLabel}</p>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+            <span
+              id={frontId}
+              data-card-front=""
+              lang={isEn ? "en" : "fr"}
+              className="text-h1 break-words text-fg sm:text-display"
+            >
+              {frontWord}
+            </span>
+            <AudioPlayButton text={frontWord} />
           </div>
+          {card.pronunciation && !isEn && (
+            <p className="m-0 mt-2 font-mono text-small text-fg-2">/{card.pronunciation}/</p>
+          )}
 
-          {/* Back, tap to reveal */}
+          {/* Back, shown on request */}
           {!showAnswer ? (
-            <div className="px-8 py-8 text-center">
-              <button
-                onClick={handleReveal}
-                className="btn-primary btn-lg"
-              >
-                Tap to reveal
+            <div className="mt-8">
+              <button type="button" onClick={handleReveal} className={EXERCISE_ACTION.primary}>
+                {t("practice.srs.reveal")}
               </button>
-              <p className="text-caption text-surface-400 dark:text-surface-500 mt-3">or press <kbd className="kbd">Space</kbd></p>
+              <p className="m-0 mt-3 text-small text-fg-2">{t("practice.srs.revealHint")}</p>
             </div>
           ) : (
-            <div className="transition-all duration-300 opacity-100">
-              <div className="px-8 py-6 text-center border-b border-surface-100 dark:border-surface-700">
-                {!isEn && (
-                  <>
-                    <p className="section-label mb-2">{backLabel}</p>
-                    <p className="text-h2 font-extrabold text-surface-800 dark:text-surface-100">{backWord}</p>
-                  </>
-                )}
-                {card.example_sentence ? (
-                  <div className={`${isEn ? "" : "mt-4"} rounded-xl bg-primary-50/60 dark:bg-primary-900/20 border-l-4 border-primary-400 dark:border-primary-600 pl-4 pr-3 py-2.5 text-left`}>
-                    <p className="section-label mb-0.5">Example</p>
-                    <p className="text-sm text-surface-700 dark:text-surface-300 italic">"{card.example_sentence}"</p>
-                  </div>
-                ) : isEn && (
-                  <p className="text-sm text-surface-500 dark:text-surface-400">Tap again to rate</p>
-                )}
-              </div>
-
-              {/* Rating buttons */}
-              <div className="px-6 py-5">
-                <p className="text-xs text-center font-semibold text-surface-500 dark:text-surface-400 uppercase tracking-wider mb-3">Swipe or tap to rate</p>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    onClick={() => handleRate(1, "left")}
-                    className="bg-gradient-to-br from-danger-500 to-danger-600 hover:shadow-glow-danger text-white rounded-xl py-3 flex flex-col items-center gap-0.5 transition-all active:scale-95 font-bold"
-                  >
-                    <span className="text-sm">Again</span>
-                    <span className="text-xs opacity-90">←</span>
-                  </button>
-                  <button
-                    onClick={() => handleRate(3, "down")}
-                    className="bg-gradient-to-br from-warn-500 to-accent-500 hover:shadow-glow-accent text-white rounded-xl py-3 flex flex-col items-center gap-0.5 transition-all active:scale-95 font-bold"
-                  >
-                    <span className="text-sm">Hard</span>
-                    <span className="text-xs opacity-90">↓</span>
-                  </button>
-                  <button
-                    onClick={() => handleRate(5, "right")}
-                    className="bg-gradient-to-br from-success-500 to-info-500 hover:shadow-glow-success text-white rounded-xl py-3 flex flex-col items-center gap-0.5 transition-all active:scale-95 font-bold"
-                  >
-                    <span className="text-sm">Easy</span>
-                    <span className="text-xs opacity-90">→</span>
-                  </button>
+            <div className="mt-6 border-t border-(--glass-edge) pt-6">
+              {!isEn && (
+                <>
+                  <p className="m-0 text-small font-medium text-fg-2">{backLabel}</p>
+                  <p lang="en" className="m-0 mt-1 text-h3 text-fg">{backWord}</p>
+                </>
+              )}
+              {card.example_sentence && (
+                <div className={cx(!isEn && "mt-5")}>
+                  <p className="m-0 text-small font-medium text-fg-2">{t("practice.srs.example")}</p>
+                  <p lang={isEn ? "en" : "fr"} className="m-0 mt-1 text-body text-fg">
+                    {card.example_sentence}
+                  </p>
                 </div>
-              </div>
+              )}
+              {/* Nothing else to show: say what comes next (the old "Tap
+                 again to rate"). */}
+              {isEn && !card.example_sentence && (
+                <p className="m-0 text-body text-fg-2">{t("practice.srs.rateHint")}</p>
+              )}
             </div>
           )}
-        </div>
-      </div>
+        </ExerciseCard>
 
-      {/* Keyboard hint */}
-      <p className="text-xs text-center text-surface-400 dark:text-surface-500 mt-4">
-        <kbd className="kbd">←</kbd> Again &nbsp;·&nbsp; <kbd className="kbd">↓</kbd> Hard &nbsp;·&nbsp; <kbd className="kbd">→</kbd> Easy &nbsp;·&nbsp; <kbd className="kbd">Space</kbd> reveal
-      </p>
+        {showAnswer && (
+          <AnswerButtons
+            options={ratings}
+            label={t("practice.srs.rate")}
+            keysHint={t("practice.srs.keys")}
+            disabled={Boolean(exiting)}
+          />
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div className={cx(EXERCISE_PAGE, "select-none")}>
+      <ExerciseBar
+        title={t("practice.srs.title")}
+        done={reviewedCount}
+        total={cards.length}
+        backTo={BACK_TO}
+      />
+      <div className={EXERCISE_BODY}>{body}</div>
     </div>
   );
 }

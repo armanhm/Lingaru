@@ -1,7 +1,9 @@
-from django.db.models import Count
+from django.db.models import Count, Q
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from apps.core.sampling import random_rows
 
 from .models import Lesson, Topic, VideoLesson, Vocabulary
 from .serializers import (
@@ -23,7 +25,16 @@ class TopicListView(generics.ListAPIView):
         # `source="lessons.count"` which fires one query per topic.
         return (
             Topic.objects.filter(language=self.request.user.target_language)
-            .annotate(lesson_count_annotated=Count("lessons"))
+            .annotate(
+                # Both counts join through lessons, so each needs distinct=True
+                # or the completions join multiplies lesson_count.
+                lesson_count_annotated=Count("lessons", distinct=True),
+                completed_lessons_annotated=Count(
+                    "lessons__completions",
+                    filter=Q(lessons__completions__user=self.request.user),
+                    distinct=True,
+                ),
+            )
             .order_by("order")
         )
 
@@ -50,9 +61,9 @@ class RandomVocabularyView(APIView):
             qs = qs.exclude(french__contains=" ").filter(french__regex=r"^.{3,}$")
         if gendered:
             qs = qs.filter(gender__in=["m", "f"])
-        vocab = qs.order_by("?")[:count]
+        vocab = random_rows(qs, count)
         if count == 1:
-            v = vocab.first()
+            v = vocab[0] if vocab else None
             if not v:
                 return Response({"detail": "No vocabulary available."}, status=404)
             return Response(VocabularySerializer(v).data)
@@ -90,7 +101,7 @@ class LessonVideoView(APIView):
 
     def get(self, request, pk):
         try:
-            lesson = Lesson.objects.get(pk=pk)
+            lesson = Lesson.objects.get(pk=pk, language=request.user.target_language)
         except Lesson.DoesNotExist:
             return Response({"detail": "Lesson not found."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -116,6 +127,8 @@ class LessonVideoView(APIView):
                 {"detail": "youtube_url is required."}, status=status.HTTP_400_BAD_REQUEST
             )
 
+        # Not scoped to the staff member's own target_language: staff manage the
+        # lessons of both languages. The video takes the language of its lesson.
         try:
             lesson = Lesson.objects.get(pk=pk)
         except Lesson.DoesNotExist:
@@ -126,6 +139,7 @@ class LessonVideoView(APIView):
             lesson=lesson,
             defaults={
                 "youtube_url": youtube_url,
+                "language": lesson.language,
                 "status": "pending",
                 "error_message": "",
                 "youtube_id": "",

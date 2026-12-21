@@ -1,0 +1,9 @@
+# Whether the connecting peer is the outer proxy (TRUSTED_PROXY_CIDR, as in
+# realip.conf.template). Rendered into conf.d/forwarded-proto.conf at container
+# start. $realip_remote_addr is the peer before realip replaced it with the client,
+# so a client cannot make itself trusted. nginx.conf believes X-Forwarded-Proto
+# only when this is 1.
+geo $realip_remote_addr $from_trusted_proxy {
+    default 0;
+    ${TRUSTED_PROXY_CIDR} 1;
+}

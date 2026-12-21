@@ -1,7 +1,6 @@
 import logging
 import random
 
-from asgiref.sync import sync_to_async
 from django.db.models import Count, Q
 from django.utils import timezone
 from telegram import Update
@@ -14,7 +13,10 @@ from telegram.ext import (
 )
 
 from apps.bot.handlers.start import get_or_create_telegram_user
+from apps.bot.threads import db_sync_to_async
 from apps.content.models import Lesson, Question
+from apps.core.grading import Strictness, answers_match
+from apps.core.sampling import random_row
 from apps.practice.models import QuizAnswer, QuizSession
 
 logger = logging.getLogger(__name__)
@@ -23,32 +25,41 @@ logger = logging.getLogger(__name__)
 ANSWERING = 0
 
 
-def pick_quiz_lesson(topic_name: str | None) -> Lesson | None:
-    """Pick a random lesson that has questions.
+def pick_quiz_lesson(topic_name: str | None, language: str) -> Lesson | None:
+    """Pick a random lesson in the language that has questions.
 
     If topic_name is provided, filter by topic name (case-insensitive
     partial match against name_en or name_fr). Returns None if no
     suitable lesson is found.
     """
-    lessons = Lesson.objects.annotate(
-        question_count=Count("questions"),
-    ).filter(question_count__gt=0)
+    # select_related: the async handler reads lesson.topic.name_en, and a lazy
+    # FK load on the event loop raises SynchronousOnlyOperation.
+    lessons = (
+        Lesson.objects.filter(language=language)
+        .select_related("topic")
+        .annotate(question_count=Count("questions"))
+        .filter(question_count__gt=0)
+    )
 
     if topic_name:
         lessons = lessons.filter(
             Q(topic__name_en__icontains=topic_name) | Q(topic__name_fr__icontains=topic_name)
         )
 
-    lesson = lessons.order_by("?").first()
+    lesson = random_row(lessons)
     return lesson
 
 
-def check_answer(user_answer: str, correct_answer: str) -> bool:
-    """Check if the user's answer matches the correct answer.
+def get_shuffled_questions(lesson) -> list[Question]:
+    """The lesson's questions in random order, shuffled here, not by the database."""
+    questions = list(Question.objects.filter(lesson=lesson))
+    random.shuffle(questions)
+    return questions
 
-    Case-insensitive, strips whitespace.
-    """
-    return user_answer.strip().lower() == correct_answer.strip().lower()
+
+def check_answer(user_answer: str, correct_answer: str) -> bool:
+    """Check if the user's answer matches the correct answer: trimmed, any case."""
+    return answers_match(user_answer, correct_answer, strictness=Strictness.EXACT)
 
 
 def build_question_text(question: Question) -> str:
@@ -106,32 +117,28 @@ def complete_quiz_session(session: QuizSession) -> QuizSession:
 async def quiz_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     """Handle /quiz [topic], start a new quiz conversation."""
     tg_user = update.effective_user
-    user, _ = await sync_to_async(get_or_create_telegram_user)(
+    user, _ = await db_sync_to_async(get_or_create_telegram_user)(
         telegram_id=tg_user.id,
         first_name=tg_user.first_name or "",
-        username=tg_user.username,
     )
 
     # Parse optional topic argument
     args = context.args
     topic_name = " ".join(args) if args else None
 
-    lesson = await sync_to_async(pick_quiz_lesson)(topic_name)
+    lesson = await db_sync_to_async(pick_quiz_lesson)(topic_name, user.target_language)
     if lesson is None:
         topic_msg = f' for topic "{topic_name}"' if topic_name else ""
         await update.message.reply_text(f"No quiz available{topic_msg}. Try /quiz without a topic!")
         return ConversationHandler.END
 
-    session = await sync_to_async(create_quiz_session)(user, lesson)
-    questions = await sync_to_async(
-        lambda: list(Question.objects.filter(lesson=lesson).order_by("?"))
-    )()
+    session = await db_sync_to_async(create_quiz_session)(user, lesson)
+    questions = await db_sync_to_async(get_shuffled_questions)(lesson)
 
     # Store quiz state in context.user_data
     context.user_data["quiz_session_id"] = session.id
     context.user_data["quiz_questions"] = [q.id for q in questions]
     context.user_data["quiz_current_index"] = 0
-    context.user_data["quiz_score"] = 0
 
     await update.message.reply_text(
         f"Starting quiz: {lesson.title}\n"
@@ -156,13 +163,12 @@ async def quiz_answer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
     current_index = context.user_data["quiz_current_index"]
     session_id = context.user_data["quiz_session_id"]
 
-    session = await sync_to_async(QuizSession.objects.get)(pk=session_id)
-    question = await sync_to_async(Question.objects.get)(pk=question_ids[current_index])
+    session = await db_sync_to_async(QuizSession.objects.get)(pk=session_id)
+    question = await db_sync_to_async(Question.objects.get)(pk=question_ids[current_index])
 
-    answer = await sync_to_async(record_answer)(session, question, user_answer)
+    answer = await db_sync_to_async(record_answer)(session, question, user_answer)
 
     if answer.is_correct:
-        context.user_data["quiz_score"] += 1
         feedback = "Correct!"
     else:
         feedback = f"Incorrect. The answer was: {question.correct_answer}"
@@ -176,7 +182,7 @@ async def quiz_answer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
 
     if next_index >= len(question_ids):
         # Quiz complete
-        completed_session = await sync_to_async(complete_quiz_session)(session)
+        completed_session = await db_sync_to_async(complete_quiz_session)(session)
         score = completed_session.score
         total = completed_session.total_questions
 
@@ -188,13 +194,13 @@ async def quiz_answer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
         )
 
         # Clean up user_data
-        for key in ["quiz_session_id", "quiz_questions", "quiz_current_index", "quiz_score"]:
+        for key in ["quiz_session_id", "quiz_questions", "quiz_current_index"]:
             context.user_data.pop(key, None)
 
         return ConversationHandler.END
 
     # Send next question
-    next_question = await sync_to_async(Question.objects.get)(pk=question_ids[next_index])
+    next_question = await db_sync_to_async(Question.objects.get)(pk=question_ids[next_index])
     await update.message.reply_text(
         f"{feedback}\n\n"
         f"Question {next_index + 1}/{len(question_ids)}:\n"
@@ -216,9 +222,9 @@ async def quiz_cancel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
             except QuizSession.DoesNotExist:
                 pass
 
-        await sync_to_async(_close)()
+        await db_sync_to_async(_close)()
 
-    for key in ["quiz_session_id", "quiz_questions", "quiz_current_index", "quiz_score"]:
+    for key in ["quiz_session_id", "quiz_questions", "quiz_current_index"]:
         context.user_data.pop(key, None)
 
     await update.message.reply_text("Quiz cancelled. Use /quiz to start a new one!")

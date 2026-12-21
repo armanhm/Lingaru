@@ -39,6 +39,9 @@ class DocumentChunk(models.Model):
     chunk_index = models.PositiveIntegerField()
     page_number = models.PositiveIntegerField(null=True, blank=True)
     embedding = models.JSONField(default=list)
+    # The model that produced embedding; blank for chunks made before this
+    # field existed (they came from the default of that time).
+    embedding_model = models.CharField(max_length=100, blank=True, default="")
 
     class Meta:
         db_table = "documents_chunk"

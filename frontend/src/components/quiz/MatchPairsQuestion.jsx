@@ -1,18 +1,21 @@
 import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../contexts/AuthContext";
+import { CheckIcon, CloseIcon } from "../icons";
+import { cx } from "../ui";
+import { QUIZ_LINE, QUIZ_TILE, QUIZ_TILE_STATE, QUIZ_TITLE } from "./quizStyles";
 
 /**
  * Match Pairs question: connect target-language words to native translations.
  * Props: pairs=[{french, english}], onAnswer(allCorrect: bool)
  */
 export default function MatchPairsQuestion({ pairs, onAnswer, disabled }) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const isEn = user?.target_language === "en";
-  const leftLabel = isEn ? "English" : "French";
-  const rightLabel = isEn ? "Translation" : "English";
-  const subtitle = isEn
-    ? "Tap an English word, then tap its translation"
-    : "Tap a French word, then tap its English translation";
+  const leftLabel = t(isEn ? "practice.quiz.matchPairs.english" : "practice.quiz.matchPairs.french");
+  const rightLabel = t(isEn ? "practice.quiz.matchPairs.translation" : "practice.quiz.matchPairs.english");
+  const subtitle = t(isEn ? "practice.quiz.matchPairs.lineEn" : "practice.quiz.matchPairs.lineFr");
   const [selectedLeft, setSelectedLeft] = useState(null);
   const [matched, setMatched] = useState({}); // { leftIdx: rightIdx }
   const [wrongFlash, setWrongFlash] = useState(null); // { left, right }
@@ -61,17 +64,18 @@ export default function MatchPairsQuestion({ pairs, onAnswer, disabled }) {
 
   return (
     <div>
-      <p className="text-lg font-semibold text-surface-900 dark:text-surface-100 mb-2">
-        Match the pairs
-      </p>
-      <p className="text-sm text-surface-500 dark:text-surface-400 mb-5">
-        {subtitle}
-      </p>
+      <h2 className={QUIZ_TITLE}>{t("practice.quiz.matchPairs.title")}</h2>
+      <p className={QUIZ_LINE}>{subtitle}</p>
 
-      <div className="grid grid-cols-2 gap-3">
+      {/* Two columns that share their rows, so a pair of tiles side by side
+          is one height; each column stays together for a screen reader. */}
+      <div
+        className="mt-6 grid grid-flow-col grid-cols-2 gap-x-2 gap-y-2 text-left sm:gap-x-3"
+        style={{ gridTemplateRows: `repeat(${pairs.length + 1}, auto)` }}
+      >
         {/* Left column, French */}
-        <div className="space-y-2">
-          <p className="section-label mb-1">{leftLabel}</p>
+        <div className="contents">
+          <p className="m-0 text-small font-medium text-fg-2">{leftLabel}</p>
           {pairs.map((pair, i) => {
             const isMatched = matched[i] != null;
             const isSelected = selectedLeft === i;
@@ -82,26 +86,30 @@ export default function MatchPairsQuestion({ pairs, onAnswer, disabled }) {
                 key={i}
                 onClick={() => handleLeftClick(i)}
                 disabled={disabled || isMatched}
-                className={`w-full px-3 py-2.5 rounded-xl border-2 text-sm font-medium text-left transition-all duration-200 ${
+                aria-pressed={isSelected}
+                className={cx(
+                  QUIZ_TILE,
+                  "gap-2 text-left",
                   isMatched
-                    ? "border-success-300 dark:border-success-700 bg-success-50 dark:bg-success-700/20 text-success-700 dark:text-success-300"
+                    ? QUIZ_TILE_STATE.right
                     : isWrong
-                      ? "border-danger-400 bg-danger-50 dark:bg-danger-700/20 text-danger-600 animate-shake"
+                      ? QUIZ_TILE_STATE.wrong
                       : isSelected
-                        ? "border-primary-500 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 scale-[1.02] shadow-sm"
-                        : "border-surface-200 dark:border-surface-600 bg-white dark:bg-surface-800 text-surface-800 dark:text-surface-200 hover:border-primary-300"
-                }`}
+                        ? QUIZ_TILE_STATE.chosen
+                        : QUIZ_TILE_STATE.open,
+                )}
               >
-                {isEn ? pair.english : pair.french}
-                {isMatched && <span className="float-right">✓</span>}
+                <span className="min-w-0 flex-1 break-words">{isEn ? pair.english : pair.french}</span>
+                {isMatched && <CheckIcon mono size={16} className="shrink-0" />}
+                {isWrong && <CloseIcon mono size={16} className="shrink-0" />}
               </button>
             );
           })}
         </div>
 
         {/* Right column: native/translation (shuffled) */}
-        <div className="space-y-2">
-          <p className="section-label mb-1">{rightLabel}</p>
+        <div className="contents">
+          <p className="m-0 text-small font-medium text-fg-2">{rightLabel}</p>
           {rightOrder.map((pairIdx, rightIdx) => {
             const isMatched = isRightMatched(rightIdx);
             const isWrong = wrongFlash?.right === rightIdx;
@@ -111,18 +119,15 @@ export default function MatchPairsQuestion({ pairs, onAnswer, disabled }) {
                 key={rightIdx}
                 onClick={() => handleRightClick(rightIdx)}
                 disabled={disabled || isMatched || selectedLeft == null}
-                className={`w-full px-3 py-2.5 rounded-xl border-2 text-sm font-medium text-left transition-all duration-200 ${
-                  isMatched
-                    ? "border-success-300 dark:border-success-700 bg-success-50 dark:bg-success-700/20 text-success-700 dark:text-success-300"
-                    : isWrong
-                      ? "border-danger-400 bg-danger-50 dark:bg-danger-700/20 text-danger-600 animate-shake"
-                      : selectedLeft != null
-                        ? "border-surface-200 dark:border-surface-600 bg-white dark:bg-surface-800 text-surface-800 dark:text-surface-200 hover:border-primary-300 hover:scale-[1.01]"
-                        : "border-surface-200 dark:border-surface-600 bg-white dark:bg-surface-800 text-surface-500 dark:text-surface-400"
-                }`}
+                className={cx(
+                  QUIZ_TILE,
+                  "gap-2 text-left",
+                  isMatched ? QUIZ_TILE_STATE.right : isWrong ? QUIZ_TILE_STATE.wrong : QUIZ_TILE_STATE.open,
+                )}
               >
-                {isEn ? pairs[pairIdx].french : pairs[pairIdx].english}
-                {isMatched && <span className="float-right">✓</span>}
+                <span className="min-w-0 flex-1 break-words">{isEn ? pairs[pairIdx].french : pairs[pairIdx].english}</span>
+                {isMatched && <CheckIcon mono size={16} className="shrink-0" />}
+                {isWrong && <CloseIcon mono size={16} className="shrink-0" />}
               </button>
             );
           })}

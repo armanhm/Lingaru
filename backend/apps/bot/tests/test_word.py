@@ -51,16 +51,16 @@ def vocab_data(db):
 @pytest.mark.django_db
 class TestGetRandomVocabulary:
     def test_returns_vocabulary_item(self, vocab_data):
-        result = get_random_vocabulary()
+        result = get_random_vocabulary(language="fr")
         assert result is not None
         assert result.pk in [v.pk for v in vocab_data]
 
     def test_returns_none_when_no_vocabulary(self, db):
-        result = get_random_vocabulary()
+        result = get_random_vocabulary(language="fr")
         assert result is None
 
     def test_returns_vocabulary_with_expected_fields(self, vocab_data):
-        result = get_random_vocabulary()
+        result = get_random_vocabulary(language="fr")
         assert hasattr(result, "french")
         assert hasattr(result, "english")
         assert hasattr(result, "pronunciation")
@@ -70,6 +70,8 @@ class TestGetRandomVocabulary:
 @pytest.fixture
 def tg_update():
     mock = AsyncMock()
+    # The handler looks the learner up by Telegram id for their language.
+    mock.effective_user = MagicMock(id=4242, first_name="Tester")
     mock.message = AsyncMock()
     mock.message.reply_text = AsyncMock()
     mock.message.reply_audio = AsyncMock()
@@ -81,7 +83,7 @@ def tg_context():
     return MagicMock()
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(transaction=True)
 class TestWordCommandAudio:
     @pytest.mark.asyncio
     @patch("apps.bot.handlers.word.get_or_create_audio")
@@ -94,6 +96,7 @@ class TestWordCommandAudio:
         mock_vocab.part_of_speech = ""
         mock_vocab.gender = "a"
         mock_vocab.example_sentence = ""
+        mock_vocab.language = "fr"
         mock_get_vocab.return_value = mock_vocab
 
         mock_clip = MagicMock()

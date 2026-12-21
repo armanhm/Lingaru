@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../contexts/AuthContext";
 import { getRandomVocabulary, normalizeVocabResponse } from "../../../api/content";
 import InlineRoundWidget from "../InlineRoundWidget";
+import { stripArticle } from "../../../lib/text";
 
 /**
  * One round of Gender Snap inline: a French noun, pick le/la. Tap = answer.
@@ -29,7 +30,7 @@ export default function GenderSnapInline() {
       } else {
         setWord({
           ...vocab,
-          displayText: vocab.french.replace(/^(l'|le |la |les |un |une |des )/i, ""),
+          displayText: stripArticle(vocab.french),
         });
       }
     } catch {
@@ -46,9 +47,7 @@ export default function GenderSnapInline() {
     return (
       <InlineRoundWidget
         title="Gender Snap"
-        emoji="⚧"
         empty
-        emptyEmoji="🇬🇧"
         emptyMessage={t("common.comingSoonForEnglish")}
         emptyHint={t("common.askAssistantInstead")}
       />
@@ -58,7 +57,6 @@ export default function GenderSnapInline() {
   return (
     <InlineRoundWidget
       title="Gender Snap"
-      emoji="⚧"
       loading={loading}
       empty={!word && !loading}
       emptyMessage="Pas encore de noms genrés à pratiquer."
@@ -92,7 +90,7 @@ export default function GenderSnapInline() {
             ].map((opt) => {
               const isPicked = picked === opt.val;
               const isCorrect = picked && opt.val === word.gender;
-              let cls = "border-surface-200 dark:border-surface-700 hover:border-[color:var(--mode-accent)] bg-white dark:bg-surface-800 text-surface-900 dark:text-surface-50";
+              let cls = "border-surface-200 dark:border-surface-700 hover:border-(--mode-accent) bg-white dark:bg-surface-800 text-surface-900 dark:text-surface-50";
               if (picked) {
                 if (isCorrect) {
                   cls = "border-success-500 bg-success-50 dark:bg-success-900/30 text-success-700 dark:text-success-300";
@@ -119,7 +117,7 @@ export default function GenderSnapInline() {
           {picked && (
             <p className={`text-[12px] text-center font-semibold ${correct ? "text-success-700 dark:text-success-300" : "text-danger-700 dark:text-danger-300"}`}>
               {correct
-                ? `✓ Bien joué ! C'est ${word.gender === "m" ? "le" : "la"} ${word.displayText}.`
+                ? `Bien joué ! C'est ${word.gender === "m" ? "le" : "la"} ${word.displayText}.`
                 : `La réponse était ${word.gender === "m" ? "le" : "la"} ${word.displayText}.`}
             </p>
           )}

@@ -1,186 +1,197 @@
-import { useState, useEffect } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getGrammarTopic, startGrammarSession } from "../api/grammar";
-import { staggerDelay } from "../hooks/useAnimations";
-import { PageHeader, EmptyState, SkeletonCard } from "../components/ui";
+import { useAuth } from "../contexts/AuthContext";
+import { Button, Example, ReadingMarkdown, Formula, SheetGap, SheetHeading } from "../components/ui";
+import { PageState } from "../components/patterns";
+import { ReadingMeta, ReadingSheet } from "../components/patterns/reading";
 
+/*
+ * A grammar topic, opened (/grammar/topics/:slug), on the Reading pattern:
+ * one reading sheet on the sky, the way back to the library first, then the
+ * level, the category and the mastery as chips, the title, and the topic:
+ * explanation, formula, examples, exceptions, common mistakes, then the
+ * drill. The language being learned comes first; for a learner of English
+ * the example and its translation swap.
+ */
+
+function Section({ id, title, children }) {
+  return (
+    <section aria-labelledby={id}>
+      <SheetHeading>
+        <span id={id}>{title}</span>
+      </SheetHeading>
+      {children}
+      <SheetGap />
+    </section>
+  );
+}
+
+function masteryNote(topic, t) {
+  const percent = Math.round(topic.mastery || 0);
+  if (topic.status === "mastered") return t("grammar.topic.mastered");
+  if (!topic.status || topic.status === "not_started") return t("grammar.topic.notStarted");
+  return t("grammar.topic.inProgress", { percent });
+}
+
+// Keyed by slug, so moving to another topic starts from a clean state.
 export default function GrammarTopic() {
   const { slug } = useParams();
+  return <TopicSheet key={slug} slug={slug} />;
+}
+
+function TopicSheet({ slug }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [topic, setTopic] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [starting, setStarting] = useState(false);
-  const [error, setError] = useState(null);
+  const [drillFailed, setDrillFailed] = useState(false);
+  const messageRef = useRef(null);
+  const titleRef = useRef(null);
+  // A drill that starts after the learner left opens nothing.
+  const mounted = useRef(true);
 
   useEffect(() => {
-    setLoading(true);
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let live = true;
     getGrammarTopic(slug)
-      .then((res) => setTopic(res.data))
-      .catch(() => setError("Topic not found."))
-      .finally(() => setLoading(false));
-  }, [slug]);
+      .then((res) => {
+        if (live) setTopic(res.data);
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [slug, attempt]);
+
+  // After Retry, focus goes to the title (success) or the message (failure).
+  const markRetry = useRetryFocus({ failed, ready: topic !== null, titleRef, messageRef });
+
+  const retry = useCallback(() => {
+    markRetry();
+    setFailed(false);
+    setTopic(null);
+    setAttempt((a) => a + 1);
+  }, [markRetry]);
 
   const handleStartDrill = async () => {
     setStarting(true);
+    setDrillFailed(false);
     try {
       const res = await startGrammarSession({ topicId: topic.id, mode: "drill" });
+      if (!mounted.current) return;
       sessionStorage.setItem(`grammar_session_${res.data.session_id}`, JSON.stringify(res.data));
       navigate(`/grammar/drill/${res.data.session_id}`);
     } catch {
-      setError("Couldn't start drill, try again.");
+      if (!mounted.current) return;
+      setDrillFailed(true);
       setStarting(false);
     }
   };
 
-  if (loading) {
+  const back = { to: "/grammar/library", label: t("grammar.library.title") };
+
+  if (failed) {
     return (
-      <div className="max-w-3xl mx-auto space-y-4">
-        <div className="skeleton h-5 w-32 rounded" />
-        <div className="skeleton h-12 w-2/3 rounded-lg" />
-        <SkeletonCard height="h-48" />
-      </div>
+      <ReadingSheet back={back}>
+        <PageState kind="error" on="panel" message={t("grammar.topic.error")} onRetry={retry} messageRef={messageRef} />
+      </ReadingSheet>
     );
   }
 
-  if (error || !topic) {
-    return <EmptyState icon="⚠️" title="Topic not found" subtitle={error} tone="warn" action={
-      <Link to="/grammar/library" className="btn-primary btn-md">Browse library</Link>
-    } />;
+  if (!topic) {
+    return (
+      <ReadingSheet back={back}>
+        <PageState kind="loading" on="panel" message={t("grammar.topic.loading")} />
+      </ReadingSheet>
+    );
   }
 
-  const status = topic.status || "not_started";
-  const masteryPct = topic.mastery || 0;
+  const learnsEnglish = (user?.target_language || "fr") === "en";
+  const lang = learnsEnglish ? "en" : "fr";
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <PageHeader
-        backTo="/grammar/library"
-        backLabel="Library"
-        eyebrow={`${topic.category_name} · ${topic.cefr_level}`}
-        title={topic.title}
-        subtitle={topic.summary}
-        icon={topic.category_icon || "🧠"}
-      />
+    <ReadingSheet
+      back={back}
+      meta={<ReadingMeta chips={[topic.cefr_level, topic.category_name, masteryNote(topic, t)]} />}
+      title={topic.title}
+      titleRef={titleRef}
+    >
+      {topic.summary && <p className="m-0 mb-8 text-body leading-[1.6] text-fg-2">{topic.summary}</p>}
 
-      {/* Mastery bar */}
-      {status !== "not_started" && (
-        <div className="card p-4 mb-6 animate-fade-in">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-semibold text-surface-700 dark:text-surface-300 capitalize">
-              {status.replace("_", " ")}
-            </span>
-            <span className="text-h4 font-extrabold text-gradient-primary">{Math.round(masteryPct)}%</span>
-          </div>
-          <div className="w-full bg-surface-100 dark:bg-surface-800 rounded-full h-2 overflow-hidden">
-            <div
-              className={`h-2 rounded-full transition-all duration-700 ${
-                status === "mastered" ? "bg-gradient-to-r from-success-400 to-success-600"
-                  : "bg-gradient-to-r from-primary-500 via-primary-400 to-accent-500"
-              }`}
-              style={{ width: `${masteryPct}%` }}
-            />
-          </div>
-        </div>
-      )}
+      <Section id="topic-explanation" title={t("grammar.topic.explanation")}>
+        <ReadingMarkdown>{topic.explanation}</ReadingMarkdown>
+        {topic.formula && (
+          <Formula>{topic.formula}</Formula>
+        )}
+      </Section>
 
-      {/* CTA */}
-      <div className="card-elevated p-5 mb-6 flex items-center gap-4 animate-fade-in-up">
-        <div className="shrink-0 w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-500 to-purple-600 text-white flex items-center justify-center text-2xl shadow-glow-primary">
-          🎯
-        </div>
-        <div className="flex-1 min-w-0">
-          <h3 className="text-h4 text-surface-900 dark:text-surface-100">Ready to drill?</h3>
-          <p className="text-caption text-surface-500 dark:text-surface-400">
-            8 questions · ~3 minutes · earns XP and mastery
-          </p>
-        </div>
-        <button onClick={handleStartDrill} disabled={starting} className="btn-primary btn-md shrink-0">
-          {starting ? "Starting…" : "Start drill →"}
-        </button>
-      </div>
-
-      {/* Explanation */}
-      <section className="card p-5 mb-5">
-        <div className="flex items-center gap-2 mb-3">
-          <span className="text-lg">📖</span>
-          <h2 className="text-h4 text-surface-900 dark:text-surface-100">Explanation</h2>
-        </div>
-        <div className="prose prose-sm dark:prose-invert max-w-none
-          prose-p:my-2 prose-p:text-surface-700 prose-p:dark:text-surface-300 prose-p:leading-relaxed
-          prose-strong:text-surface-900 prose-strong:dark:text-surface-100
-          prose-li:my-1 prose-ul:my-2">
-          <ReactMarkdown>{topic.explanation}</ReactMarkdown>
-        </div>
-      </section>
-
-      {/* Formula */}
-      {topic.formula && (
-        <section className="mb-5">
-          <p className="section-label mb-2">Formula</p>
-          <div className="rounded-2xl px-5 py-4 bg-gradient-to-r from-primary-50 to-purple-50 dark:from-primary-900/30 dark:to-purple-900/20 border border-primary-100 dark:border-primary-800/40 font-mono text-sm text-primary-800 dark:text-primary-200">
-            {topic.formula}
-          </div>
-        </section>
-      )}
-
-      {/* Examples */}
       {topic.examples?.length > 0 && (
-        <section className="mb-5">
-          <p className="section-label mb-2">Examples</p>
-          <div className="space-y-2">
+        <Section id="topic-examples" title={t("lesson.examples")}>
+          <ul role="list" className="m-0 flex list-none flex-col gap-3 p-0">
             {topic.examples.map((ex, i) => (
-              <div key={i} className="card p-3 flex items-start gap-3 animate-fade-in-up" style={staggerDelay(i, 50)}>
-                <span className="shrink-0 w-6 h-6 rounded-lg bg-primary-100 dark:bg-primary-900/40 text-primary-600 dark:text-primary-300 text-xs font-bold flex items-center justify-center mt-0.5">{i + 1}</span>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-surface-900 dark:text-surface-100">{ex.fr}</p>
-                  <p className="text-caption text-surface-500 dark:text-surface-400 mt-0.5 italic">{ex.en}</p>
-                </div>
-              </div>
+              <li key={i}>
+                <Example
+                  text={learnsEnglish ? ex.en : ex.fr}
+                  translation={learnsEnglish ? ex.fr : ex.en}
+                  lang={lang}
+                />
+              </li>
             ))}
-          </div>
-        </section>
+          </ul>
+        </Section>
       )}
 
-      {/* Exceptions */}
       {topic.exceptions?.length > 0 && (
-        <section className="mb-5">
-          <p className="section-label mb-2">Exceptions</p>
-          <div className="rounded-2xl bg-warn-50 dark:bg-warn-700/15 border border-warn-200 dark:border-warn-700/40 px-4 py-3">
-            <ul className="space-y-1.5 list-disc list-inside marker:text-warn-500">
-              {topic.exceptions.map((e, i) => (
-                <li key={i} className="text-sm text-warn-800 dark:text-warn-200 leading-relaxed">{e}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
-
-      {/* Common mistakes */}
-      {topic.common_mistakes?.length > 0 && (
-        <section className="mb-5">
-          <p className="section-label mb-2">Common mistakes</p>
-          <div className="space-y-2">
-            {topic.common_mistakes.map((m, i) => (
-              <div key={i} className="card p-3">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-danger-600 dark:text-danger-400 line-through font-medium">{m.wrong}</span>
-                  <span className="text-surface-400">→</span>
-                  <span className="text-success-600 dark:text-success-400 font-semibold">{m.right}</span>
-                </div>
-                {m.note && <p className="text-caption text-surface-500 dark:text-surface-400 mt-1.5">{m.note}</p>}
-              </div>
+        <Section id="topic-exceptions" title={t("lesson.exceptions")}>
+          <ul className="m-0 list-disc pl-6 text-body text-fg marker:text-fg-3">
+            {topic.exceptions.map((ex, i) => (
+              <li key={i} className="my-1 leading-[1.6]">{ex}</li>
             ))}
-          </div>
-        </section>
+          </ul>
+        </Section>
       )}
 
-      {/* Final CTA */}
-      <div className="text-center mt-8">
-        <button onClick={handleStartDrill} disabled={starting} className="btn-primary btn-lg">
-          {starting ? "Starting…" : "Drill this topic →"}
-        </button>
-      </div>
-    </div>
+      {topic.common_mistakes?.length > 0 && (
+        <Section id="topic-mistakes" title={t("grammar.topic.mistakes")}>
+          <ul role="list" className="m-0 flex list-none flex-col gap-4 p-0">
+            {topic.common_mistakes.map((m, i) => (
+              <li key={i} className="min-w-0">
+                <p className="m-0 [overflow-wrap:anywhere]">
+                  <span lang={lang} aria-hidden="true" className="text-err line-through">{m.wrong}</span>
+                  <span aria-hidden="true" className="px-2 text-fg-3">{"→"}</span>
+                  <span lang={lang} aria-hidden="true" className="text-ok">{m.right}</span>
+                  <span className="sr-only">{t("grammar.topic.mistakeReading", { wrong: m.wrong, right: m.right })}</span>
+                </p>
+                {m.note && <p className="m-0 mt-0.5 text-small text-fg-2">{m.note}</p>}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      <Section id="topic-drill" title={t("lesson.practice")}>
+        <p className="m-0 mb-4 text-body text-fg-2">{t("grammar.topic.drillHint")}</p>
+        {drillFailed && (
+          <p role="alert" className="m-0 mb-3 text-fg">{t("grammar.topic.drillError")}</p>
+        )}
+        <Button onClick={handleStartDrill} disabled={starting}>
+          {starting ? t("grammar.topic.starting") : t("grammar.topic.startDrill")}
+        </Button>
+      </Section>
+    </ReadingSheet>
   );
 }

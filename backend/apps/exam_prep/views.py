@@ -478,7 +478,10 @@ class SessionRespondView(APIView):
                 return Response(
                     {"detail": "Invalid question index."}, status=status.HTTP_400_BAD_REQUEST
                 )
-            correct_answer = questions[question_index].get("correct_answer", "")
+            question = questions[question_index]
+            if answer not in (question.get("options") or []):
+                return Response({"code": "invalid_answer"}, status=status.HTTP_400_BAD_REQUEST)
+            correct_answer = question.get("correct_answer", "")
             is_correct = answers_match(answer, correct_answer, strictness=Strictness.EXACT)
             ExamResponse.objects.update_or_create(
                 session=session,

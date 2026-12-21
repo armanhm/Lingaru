@@ -68,8 +68,10 @@ def time_for(section: str, drawn: list[dict]) -> int:
     return len(drawn) * SECONDS_PER_QUESTION[section]
 
 
-HIDDEN_QUESTION_KEYS = ("correct_answer", "explanation")
-HIDDEN_CONTENT_KEYS = ("passage_fr", "text_en")
+# What of an exercise's content the learner may see during the test, by
+# section: an allowlist, so a key added later stays on the server until it is
+# named here. CO's audio_url is the cached clip's, never the stored one.
+SHOWN_CONTENT_KEYS = {"CE": ("text_fr",), "CO": ()}
 
 
 def exam_payload(
@@ -77,10 +79,11 @@ def exam_payload(
 ) -> list[dict]:
     """The exercises of an exam session as the learner may see them.
 
-    One dict per exercise, in draw order. Answers, explanations, the CO
-    transcript and the CE translation never leave the server; questions keep
-    only their prompt and options. `drawn` lists which questions the session
-    holds: an exercise with none drawn is left out.
+    One dict per exercise, in draw order. Only the allowed content goes out:
+    the CE text, the CO clip's URL, and each drawn question's prompt and
+    options. Answers, explanations, the CO transcript and the CE translation
+    never leave the server. `drawn` lists which questions the session holds:
+    an exercise with none drawn is left out.
     """
     wanted: dict[int, set[int]] = {}
     for d in drawn:
@@ -89,16 +92,13 @@ def exam_payload(
     for ex in exercises:
         if ex.id not in wanted:
             continue
-        content = {
-            k: v
-            for k, v in (ex.content or {}).items()
-            if k not in HIDDEN_CONTENT_KEYS and k not in ("questions", "audio_url")
-        }
+        source = ex.content or {}
+        content = {k: source[k] for k in SHOWN_CONTENT_KEYS.get(ex.section, ()) if k in source}
         if ex.section == "CO":
             content["audio_url"] = audio_urls.get(ex.id, "")
         content["questions"] = [
             {"prompt": q.get("prompt", ""), "options": q.get("options", [])}
-            for i, q in enumerate((ex.content or {}).get("questions") or [])
+            for i, q in enumerate(source.get("questions") or [])
             if i in wanted[ex.id]
         ]
         out.append(

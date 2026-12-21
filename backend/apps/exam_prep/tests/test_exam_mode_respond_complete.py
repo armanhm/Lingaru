@@ -375,3 +375,27 @@ def test_grading_poll_unchanged_for_practice(client, user):
     r = _poll(client, row.id)
     assert r.status_code == 200
     assert r.json()["score"] == 1
+
+
+# -- An exam answer must be one of the question's options --------------------------------------
+
+
+def test_exam_answer_outside_the_options_is_refused(client, session):
+    r = _respond(client, session, 0, "z")
+    assert r.status_code == 400
+    assert r.json() == {"code": "invalid_answer"}
+    assert not ExamResponse.objects.exists()
+    session.refresh_from_db()
+    assert session.position == 0
+
+
+def test_practice_answer_outside_the_options_is_still_taken(client, user):
+    ex = _ce("A1")
+    s = ExamSession.objects.create(user=user, section="CE", cefr_level="A1")
+    r = client.post(
+        f"/api/exam-prep/sessions/{s.id}/respond/",
+        {"exercise_id": ex.id, "question_index": 0, "answer": "z"},
+        format="json",
+    )
+    assert r.status_code == 200
+    assert r.json()["is_correct"] is False

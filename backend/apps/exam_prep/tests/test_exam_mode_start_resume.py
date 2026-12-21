@@ -121,6 +121,30 @@ def test_exam_payloads_never_carry_answers_or_transcripts(client, user):
             assert start.json()["exercises"][0]["content"]["text_fr"] == "Texte A1"
 
 
+def test_exam_payload_keeps_only_what_the_learner_may_see(client):
+    """An allowlist: a content key added later stays on the server until it is allowed."""
+    for make in (_ce, _co):
+        ex = make("A1", 2)
+        ex.content["answer_key"] = "a, a"
+        ex.content["audio_url"] = "http://elsewhere/raw.mp3"
+        ex.content["questions"][0]["hint"] = "the first one"
+        ex.save(update_fields=["content"])
+    _clip("Passage A1", "clip-a1")
+    for section, allowed in (("CE", {"text_fr", "questions"}), ("CO", {"audio_url", "questions"})):
+        start = _start(client, section)
+        assert start.status_code == 201
+        resume = client.get(f"/api/exam-prep/sessions/{start.json()['session_id']}/resume/")
+        for body in (start.json(), resume.json()):
+            (ex,) = body["exercises"]
+            assert set(ex["content"]) == allowed
+            assert "answer_key" not in json.dumps(body)
+            assert "hint" not in json.dumps(body)
+            for q in ex["content"]["questions"]:
+                assert set(q) == {"prompt", "options"}
+            if section == "CO":
+                assert ex["content"]["audio_url"].endswith("clip-a1.mp3")
+
+
 @patch("services.tts.service._synthesize")
 def test_co_start_refuses_without_cached_audio(synth, client):
     _co("A1")

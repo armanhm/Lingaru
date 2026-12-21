@@ -60,12 +60,26 @@ class ExamExercise(models.Model):
 class ExamSession(models.Model):
     """A user's attempt at a set of exam exercises."""
 
+    KIND_CHOICES = [
+        ("practice", "Practice"),
+        ("exam_short", "Short exam"),
+        ("exam_full", "Full exam"),
+        ("training", "Training"),
+    ]
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="exam_sessions"
     )
     section = models.CharField(max_length=2, choices=SECTION_CHOICES)
-    cefr_level = models.CharField(max_length=2, choices=CEFR_CHOICES)
+    cefr_level = models.CharField(max_length=2, choices=CEFR_CHOICES, blank=True)
     mode = models.CharField(max_length=10, choices=MODE_CHOICES, default="practice")
+    kind = models.CharField(max_length=12, choices=KIND_CHOICES, default="practice", db_index=True)
+    # Exam mode: the questions drawn for this session, in order, as
+    # [{"exercise_id": int, "question_index": int}].
+    drawn = models.JSONField(default=list)
+    # Index in `drawn` of the next unanswered question.
+    position = models.PositiveIntegerField(default=0)
+    deadline_at = models.DateTimeField(null=True, blank=True)
     started_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     score = models.FloatField(null=True, blank=True)
@@ -82,6 +96,10 @@ class ExamSession(models.Model):
     class Meta:
         db_table = "exam_prep_sessions"
         ordering = ["-started_at"]
+
+    @property
+    def is_exam(self) -> bool:
+        return self.kind in ("exam_short", "exam_full")
 
     def __str__(self):
         return f"{self.user.username}, {self.section}/{self.cefr_level} ({self.mode})"

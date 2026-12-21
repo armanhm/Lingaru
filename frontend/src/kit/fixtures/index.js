@@ -4,6 +4,7 @@ import { gamificationRoutes } from "./gamification";
 import { learningRoutes } from "./learning";
 import { assistantRoutes } from "./assistant";
 import { askRoutes } from "./ask";
+import { examModeRoutes } from "./examMode";
 import { practice1Routes } from "./practice1";
 import { practice2Routes } from "./practice2";
 import { readRoutes } from "./read";
@@ -13,12 +14,13 @@ import { youRoutes } from "./you";
 // (the API base, /api, is not part of the path). `path` is a string for an
 // exact match or a RegExp; `reply({ learner, params, body })` returns the data.
 // The place projects' own answers come first, so they win over the general ones
-// (Practice 2's random words answer by `count`, over learningRoutes' one word).
+// (exam mode's sessions are answered before Practice 2's exam replies; Practice 2's random words answer by `count`, over learningRoutes' one word).
 // Practice 1's answers stay last: its path patterns are broad, and no general
 // answer shares their paths.
 const ROUTES = [
   ...youRoutes,
   ...askRoutes,
+  ...examModeRoutes,
   ...practice2Routes,
   ...readRoutes,
   ...userRoutes,

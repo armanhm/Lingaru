@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db import transaction
 from django.db.models import Count
 from django.utils import timezone
@@ -9,7 +11,18 @@ from apps.core.attempts import safe_record_attempt
 from apps.core.grading import Strictness, answers_match
 from apps.core.skills import exam_skill
 from apps.gamification.services import award_xp, check_streak
+from services.tts.service import find_cached_audio
 
+from .exam_mode import (
+    check_answer_allowed,
+    close_if_expired,
+    complete_exam,
+    draw_short_test,
+    drawn_index,
+    exam_payload,
+    exam_result,
+    time_for,
+)
 from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 from .scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, XP_EXAM_PRACTICE, score_to_cefr
 from .serializers import (
@@ -22,6 +35,8 @@ from .serializers import (
     SessionStartSerializer,
 )
 
+EXAM_SECTIONS = ("CE", "CO")
+
 
 class HubView(APIView):
     """Returns per-section progress for the exam prep hub page."""
@@ -30,8 +45,8 @@ class HubView(APIView):
 
     def get(self, request):
         lang = request.user.target_language
-        # Two queries for the four sections: one grouped count, one
-        # progress lookup.
+        # Three queries for the four sections: one grouped count, one
+        # progress lookup, one for the running exam sessions (French only).
         exercise_counts = dict(
             ExamExercise.objects.filter(is_active=True, language=lang)
             .order_by()
@@ -42,6 +57,19 @@ class HubView(APIView):
         progress_by_section = {
             p.section: p for p in ExamProgress.objects.filter(user=request.user, language=lang)
         }
+        french = lang == "fr"
+        now = timezone.now()
+        unfinished = {}
+        if french:
+            # Newest first: the first session seen for a section is the one offered.
+            for s in ExamSession.objects.filter(
+                user=request.user,
+                kind__in=ExamSession.EXAM_KINDS,
+                section__in=EXAM_SECTIONS,
+                completed_at__isnull=True,
+                deadline_at__gt=now,
+            ).order_by("-started_at", "-id"):
+                unfinished.setdefault(s.section, s)
         sections = []
         for code, label in [
             ("CO", "Compréhension orale"),
@@ -59,6 +87,16 @@ class HubView(APIView):
                     "sessions_completed": progress.sessions_completed if progress else 0,
                     "best_score_pct": progress.best_score_pct if progress else 0,
                     "estimated_cefr": progress.estimated_cefr_level if progress else "",
+                    "exam_short_available": french and code in EXAM_SECTIONS and exercise_count > 0,
+                    "unfinished_exam": (
+                        {
+                            "session_id": unfinished[code].id,
+                            "kind": unfinished[code].kind,
+                            "deadline_at": unfinished[code].deadline_at,
+                        }
+                        if code in unfinished
+                        else None
+                    ),
                 }
             )
         return Response({"sections": sections})
@@ -88,6 +126,9 @@ class SessionStartView(APIView):
     def post(self, request):
         serializer = SessionStartSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
+        if serializer.validated_data["kind"] == "exam_short":
+            return self._start_exam(request, serializer.validated_data["section"])
 
         section = serializer.validated_data["section"]
         level = serializer.validated_data["cefr_level"]
@@ -152,6 +193,111 @@ class SessionStartView(APIView):
             status=status.HTTP_201_CREATED,
         )
 
+    def _start_exam(self, request, section):
+        # An exam draws across levels and is always a mock: mode and cefr_level are ignored.
+        user = request.user
+        if user.target_language != "fr":
+            return Response({"code": "french_only"}, status=status.HTTP_403_FORBIDDEN)
+        if section not in ("CE", "CO"):
+            return Response({"code": "section_not_supported"}, status=status.HTTP_400_BAD_REQUEST)
+        now = timezone.now()
+        for stale in ExamSession.objects.filter(
+            user=user, kind__in=ExamSession.EXAM_KINDS, completed_at__isnull=True
+        ):
+            close_if_expired(stale, now)
+        exercises, drawn = draw_short_test(section, user.target_language)
+        if not drawn:
+            return Response(
+                {"detail": "No exercises available for this section."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        audio_urls = {}
+        if section == "CO":
+            audio_urls = _cached_audio_urls(request, exercises)
+            if audio_urls is None:
+                return Response({"code": "audio_not_ready"}, status=status.HTTP_409_CONFLICT)
+
+        seconds = time_for(section, drawn)
+        session = ExamSession.objects.create(
+            user=user,
+            section=section,
+            cefr_level="",
+            mode="mock",
+            kind="exam_short",
+            drawn=drawn,
+            position=0,
+            time_limit_seconds=seconds,
+            deadline_at=now + timedelta(seconds=seconds),
+            max_score=len(drawn),
+            language=user.target_language,
+        )
+        return Response(_exam_body(session, exercises, audio_urls), status=status.HTTP_201_CREATED)
+
+
+def _cached_audio_urls(request, exercises, strict=True):
+    """exercise id -> absolute audio URL from cached clips only.
+
+    Strict (Start): None as soon as one clip is missing. Not strict (Resume):
+    exercises without a clip are left out and the others keep their URL.
+    """
+    urls = {}
+    for ex in exercises:
+        clip = find_cached_audio((ex.content or {}).get("passage_fr", ""), ex.language)
+        if clip is None:
+            if strict:
+                return None
+            continue
+        urls[ex.id] = request.build_absolute_uri(clip.audio_file.url)
+    return urls
+
+
+def _exam_body(session, exercises, audio_urls):
+    return {
+        "session_id": session.id,
+        "section": session.section,
+        "kind": session.kind,
+        "deadline_at": session.deadline_at,
+        "server_now": timezone.now(),
+        "position": session.position,
+        "drawn": session.drawn,
+        "exercises": exam_payload(exercises, session.drawn, audio_urls),
+    }
+
+
+class SessionResumeView(APIView):
+    """Rebuild an unfinished exam session: same body as Start plus the answers so far.
+
+    A completed exam session answers with its result instead.
+    """
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request, session_id):
+        try:
+            session = ExamSession.objects.get(pk=session_id, user=request.user)
+        except ExamSession.DoesNotExist:
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        if not session.is_exam:
+            return Response({"code": "not_exam"}, status=status.HTTP_400_BAD_REQUEST)
+        if close_if_expired(session, timezone.now()):
+            session.refresh_from_db()
+        if session.completed_at:
+            return Response(
+                {"completed": True, "session_id": session.id, "result": exam_result(session)}
+            )
+
+        ids = [d["exercise_id"] for d in session.drawn]
+        by_id = ExamExercise.objects.in_bulk(ids)
+        exercises = [by_id[i] for i in dict.fromkeys(ids) if i in by_id]
+        audio_urls = {}
+        if session.section == "CO":
+            audio_urls = _cached_audio_urls(request, exercises, strict=False)
+        body = _exam_body(session, exercises, audio_urls)
+        body["answers"] = {
+            f"{r.exercise_id}:{r.question_index}": r.user_answer for r in session.responses.all()
+        }
+        return Response(body)
+
 
 class SessionRespondView(APIView):
     """Submit an answer for one question in an exam session."""
@@ -175,6 +321,9 @@ class SessionRespondView(APIView):
         exercise_id = serializer.validated_data["exercise_id"]
         question_index = serializer.validated_data["question_index"]
         user_answer = serializer.validated_data["answer"]
+
+        if session.is_exam:
+            return self._respond_exam(session.pk, exercise_id, question_index, user_answer)
 
         try:
             exercise = ExamExercise.objects.get(
@@ -300,6 +449,55 @@ class SessionRespondView(APIView):
 
         return Response({"detail": "Unsupported section."}, status=status.HTTP_400_BAD_REQUEST)
 
+    def _respond_exam(self, session_id, exercise_id, question_index, answer):
+        # Forward-only and timed. The reply carries the position only: whether
+        # the answer was right stays on the server until Complete, so no core
+        # attempt (which keeps the expected answer) is written either.
+        with transaction.atomic():
+            session = ExamSession.objects.select_for_update().get(pk=session_id)
+            if session.completed_at:
+                return Response(
+                    {"detail": "Session already completed."}, status=status.HTTP_400_BAD_REQUEST
+                )
+            code = check_answer_allowed(
+                session, exercise_id, question_index, answer, timezone.now()
+            )
+            if code:
+                return Response({"code": code}, status=status.HTTP_409_CONFLICT)
+            index = drawn_index(session, exercise_id, question_index)
+            if index < session.position:
+                # The same answer sent again: already saved.
+                return Response({"position": session.position})
+
+            try:
+                exercise = ExamExercise.objects.get(pk=exercise_id)
+            except ExamExercise.DoesNotExist:
+                return Response({"detail": "Exercise not found."}, status=status.HTTP_404_NOT_FOUND)
+            questions = (exercise.content or {}).get("questions") or []
+            if question_index >= len(questions):
+                return Response(
+                    {"detail": "Invalid question index."}, status=status.HTTP_400_BAD_REQUEST
+                )
+            question = questions[question_index]
+            if answer not in (question.get("options") or []):
+                return Response({"code": "invalid_answer"}, status=status.HTTP_400_BAD_REQUEST)
+            correct_answer = question.get("correct_answer", "")
+            is_correct = answers_match(answer, correct_answer, strictness=Strictness.EXACT)
+            ExamResponse.objects.update_or_create(
+                session=session,
+                exercise=exercise,
+                question_index=question_index,
+                defaults={
+                    "user_answer": answer,
+                    "is_correct": is_correct,
+                    "score": 1 if is_correct else 0,
+                    "max_score": 1,
+                },
+            )
+            session.position = max(session.position, index + 1)
+            session.save(update_fields=["position"])
+        return Response({"position": session.position})
+
 
 class ResponseGradingView(APIView):
     """Polling endpoint for async EE/EO grading.
@@ -321,6 +519,13 @@ class ResponseGradingView(APIView):
                 id=response_id, session__user=request.user
             )
         except ExamResponse.DoesNotExist:
+            return Response(
+                {"detail": "Response not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        # An exam keeps its answers' correctness until Complete: until then the
+        # poll answers as for a response that does not exist.
+        if response.session.is_exam and response.session.completed_at is None:
             return Response(
                 {"detail": "Response not found."},
                 status=status.HTTP_404_NOT_FOUND,
@@ -352,6 +557,18 @@ class SessionCompleteView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def post(self, request, session_id):
+        exam = ExamSession.objects.filter(
+            pk=session_id, user=request.user, kind__in=ExamSession.EXAM_KINDS
+        ).first()
+        if exam is not None:
+            # Allowed after the deadline; complete_exam locks and re-checks the row.
+            result = complete_exam(exam, timezone.now())
+            if result is None:
+                return Response(
+                    {"detail": "Session already completed."}, status=status.HTTP_400_BAD_REQUEST
+                )
+            return Response(result)
+
         with transaction.atomic():
             try:
                 session = ExamSession.objects.select_for_update().get(

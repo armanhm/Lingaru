@@ -1,0 +1,331 @@
+"""Exam mode: drawing the short test, timing it, taking answers and closing it."""
+
+import random
+from datetime import datetime, timedelta
+
+from django.db import transaction
+
+from apps.exam_prep.models import ExamExercise, ExamProgress, ExamSession
+from apps.exam_prep.scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, score_to_cefr
+
+SHORT_TEST_MAX_QUESTIONS = 15
+SECONDS_PER_QUESTION = {"CE": 90, "CO": 60}
+DEADLINE_GRACE_SECONDS = 5
+LEVEL_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"]
+
+
+def _question_count(exercise: ExamExercise) -> int:
+    return len((exercise.content or {}).get("questions") or [])
+
+
+def draw_short_test(
+    section: str, language: str, rng: random.Random | None = None
+) -> tuple[list[ExamExercise], list[dict]]:
+    """Draw whole exercises spanning the lowest to the highest available level.
+
+    Each level's exercises are shuffled first (`rng`, the `random` module by
+    default), so two tests rarely hold the same texts. One exercise of the
+    highest level is taken first so the test always reaches the top. Then the
+    other levels are visited from the bottom, one exercise per level per
+    round; an exercise that would pass the cap is skipped, not a stop. At
+    least one exercise is always taken. The result is ordered from A1 up,
+    then in draw order within a level, and an exercise's questions are never
+    split.
+    """
+    rng = rng if rng is not None else random
+    exercises = list(
+        ExamExercise.objects.filter(section=section, language=language, is_active=True)
+    )
+    rank = {lvl: i for i, lvl in enumerate(LEVEL_ORDER)}
+    exercises = [e for e in exercises if e.cefr_level in rank and _question_count(e) > 0]
+    # A stable base order, so a seeded rng always gives the same draw.
+    exercises.sort(key=lambda e: (rank[e.cefr_level], e.order, e.id))
+
+    by_level: dict[str, list[ExamExercise]] = {}
+    for ex in exercises:
+        by_level.setdefault(ex.cefr_level, []).append(ex)
+    for pool in by_level.values():
+        rng.shuffle(pool)
+    levels = sorted(by_level, key=rank.__getitem__)
+    if not levels:
+        return [], []
+
+    top = by_level[levels[-1]].pop(0)
+    chosen = [top]
+    total = _question_count(top)
+    while any(by_level.values()):
+        for level in levels:
+            if not by_level[level]:
+                continue
+            ex = by_level[level].pop(0)
+            count = _question_count(ex)
+            if total + count > SHORT_TEST_MAX_QUESTIONS:
+                continue
+            chosen.append(ex)
+            total += count
+
+    picked = {ex.id: i for i, ex in enumerate(chosen)}
+    chosen.sort(key=lambda e: (rank[e.cefr_level], picked[e.id]))
+    drawn = [
+        {"exercise_id": ex.id, "question_index": qi}
+        for ex in chosen
+        for qi in range(_question_count(ex))
+    ]
+    return chosen, drawn
+
+
+def time_for(section: str, drawn: list[dict]) -> int:
+    return len(drawn) * SECONDS_PER_QUESTION[section]
+
+
+# What of an exercise's content the learner may see during the test, by
+# section: an allowlist, so a key added later stays on the server until it is
+# named here. CO's audio_url is the cached clip's, never the stored one.
+SHOWN_CONTENT_KEYS = {"CE": ("text_fr",), "CO": ()}
+
+
+def exam_payload(
+    exercises: list[ExamExercise], drawn: list[dict], audio_urls: dict[int, str]
+) -> list[dict]:
+    """The exercises of an exam session as the learner may see them.
+
+    One dict per exercise, in draw order. Only the allowed content goes out:
+    the CE text, the CO clip's URL, and each drawn question's prompt and
+    options. Answers, explanations, the CO transcript and the CE translation
+    never leave the server. `drawn` lists which questions the session holds:
+    an exercise with none drawn is left out.
+    """
+    wanted: dict[int, set[int]] = {}
+    for d in drawn:
+        wanted.setdefault(d["exercise_id"], set()).add(d["question_index"])
+    out = []
+    for ex in exercises:
+        if ex.id not in wanted:
+            continue
+        source = ex.content or {}
+        content = {k: source[k] for k in SHOWN_CONTENT_KEYS.get(ex.section, ()) if k in source}
+        if ex.section == "CO":
+            content["audio_url"] = audio_urls.get(ex.id, "")
+        content["questions"] = [
+            {"prompt": q.get("prompt", ""), "options": q.get("options", [])}
+            for i, q in enumerate(source.get("questions") or [])
+            if i in wanted[ex.id]
+        ]
+        out.append(
+            {
+                "id": ex.id,
+                "title": ex.title,
+                "section": ex.section,
+                "cefr_level": ex.cefr_level,
+                "instructions_fr": ex.instructions_fr,
+                "content": content,
+            }
+        )
+    return out
+
+
+def drawn_index(session: ExamSession, exercise_id: int, question_index: int) -> int | None:
+    """The question's place in the session's drawn set, or None when it was not drawn."""
+    for i, d in enumerate(session.drawn):
+        if d["exercise_id"] == exercise_id and d["question_index"] == question_index:
+            return i
+    return None
+
+
+def check_answer_allowed(
+    session: ExamSession, exercise_id: int, question_index: int, answer: str, now: datetime
+) -> str | None:
+    """Why an answer may not be taken, as an error code, or None when it may.
+
+    Answers are forward-only: a question before the session's position is
+    refused, except a repeat of the last answered question with the same
+    answer (a resent request), which the caller acknowledges without writing.
+    """
+    if session.deadline_at and now > session.deadline_at + timedelta(
+        seconds=DEADLINE_GRACE_SECONDS
+    ):
+        return "deadline_passed"
+    index = drawn_index(session, exercise_id, question_index)
+    if index is None:
+        return "not_in_test"
+    if index < session.position:
+        if index == session.position - 1:
+            stored = (
+                session.responses.filter(exercise_id=exercise_id, question_index=question_index)
+                .values_list("user_answer", flat=True)
+                .first()
+            )
+            if stored is not None and stored == answer:
+                return None
+        return "behind_position"
+    return None
+
+
+def _drawn_exercises(session: ExamSession) -> list[ExamExercise]:
+    ids = [d["exercise_id"] for d in session.drawn]
+    by_id = ExamExercise.objects.in_bulk(ids)
+    return [by_id[i] for i in dict.fromkeys(ids) if i in by_id]
+
+
+def _drawn_rows(session: ExamSession, exercises: list[ExamExercise]):
+    """(pair, exercise, question, response or None) per drawn question, in order."""
+    by_id = {ex.id: ex for ex in exercises}
+    responses = {(r.exercise_id, r.question_index): r for r in session.responses.all()}
+    for d in session.drawn:
+        ex = by_id.get(d["exercise_id"])
+        if ex is None:
+            continue
+        questions = (ex.content or {}).get("questions") or []
+        if d["question_index"] >= len(questions):
+            continue
+        yield (
+            d,
+            ex,
+            questions[d["question_index"]],
+            responses.get((d["exercise_id"], d["question_index"])),
+        )
+
+
+def review_payload(session: ExamSession, exercises: list[ExamExercise] | None = None) -> list[dict]:
+    """One row per drawn question, in order, with the learner's answer and the right one."""
+    if exercises is None:
+        exercises = _drawn_exercises(session)
+    return [
+        {
+            "exercise_id": d["exercise_id"],
+            "question_index": d["question_index"],
+            "prompt": q.get("prompt", ""),
+            "options": q.get("options", []),
+            "user_answer": r.user_answer if r else "",
+            "correct_answer": q.get("correct_answer", ""),
+            "explanation": q.get("explanation", ""),
+            "is_correct": bool(r and r.is_correct),
+        }
+        for d, ex, q, r in _drawn_rows(session, exercises)
+    ]
+
+
+def _documents(exercises: list[ExamExercise]) -> list[dict]:
+    """Each exercise's text for the review: the CE text and translation, the CO transcript."""
+    out = []
+    for ex in exercises:
+        content = ex.content or {}
+        if ex.section == "CO":
+            text_fr, text_en = content.get("passage_fr", ""), ""
+        else:
+            text_fr, text_en = content.get("text_fr", ""), content.get("text_en", "")
+        out.append(
+            {
+                "exercise_id": ex.id,
+                "title": ex.title,
+                "section": ex.section,
+                "text_fr": text_fr,
+                "text_en": text_en,
+            }
+        )
+    return out
+
+
+def exam_result(session: ExamSession) -> dict:
+    """The result of a completed exam session, with its review. XP is reported by Complete."""
+    exercises = _drawn_exercises(session)
+    score = session.score or 0
+    max_score = session.max_score or 0
+    used = (session.completed_at - session.started_at).total_seconds()
+    return {
+        "score": score,
+        "max_score": max_score,
+        "percentage": round(score / max_score * 100, 1) if max_score else 0.0,
+        "cefr_estimate": session.cefr_level,
+        # A session closed after its deadline used the whole time, no more.
+        "time_used_seconds": max(0, min(int(used), session.time_limit_seconds)),
+        "review": review_payload(session, exercises),
+        "documents": _documents(exercises),
+        "xp_earned": 0,
+    }
+
+
+def complete_exam(session: ExamSession, now: datetime, *, by_learner: bool = True) -> dict | None:
+    """Close an exam session: score it, update progress and XP, journal its mistakes.
+
+    Unanswered questions count as wrong in the score and the review, but only
+    wrong answers given go to the journal. The row is locked and re-checked, so a
+    session is completed once whoever calls: a second call returns None and
+    records nothing. A session closed by the cleanup task (`by_learner=False`)
+    still earns its XP and progress, but does not mark a day active for the streak.
+    """
+    from apps.gamification.services import award_xp, check_streak
+    from apps.progress.services import record_exam_mistakes
+
+    with transaction.atomic():
+        locked = ExamSession.objects.select_for_update().get(pk=session.pk)
+        if locked.completed_at is not None:
+            return None
+        rows = list(_drawn_rows(locked, _drawn_exercises(locked)))
+        answered = any(r is not None for _, _, _, r in rows)
+        score = sum(1 for _, _, _, r in rows if r is not None and r.is_correct)
+        max_score = len(locked.drawn)
+        pct = score / max_score * 100 if max_score else 0
+        locked.score = score
+        locked.max_score = max_score
+        locked.completed_at = now
+        locked.cefr_level = score_to_cefr(pct)
+        locked.save(update_fields=["score", "max_score", "completed_at", "cefr_level"])
+
+        # As a mock completion today: no answer at all, no XP and no progress.
+        xp = 0
+        if answered:
+            xp = XP_EXAM_MOCK_COMPLETE + (XP_EXAM_PERFECT if pct == 100 else 0)
+            progress, _ = ExamProgress.objects.get_or_create(
+                user=locked.user, section=locked.section, language=locked.language
+            )
+            progress.sessions_completed += 1
+            if pct > progress.best_score_pct:
+                progress.best_score_pct = pct
+            progress.estimated_cefr_level = score_to_cefr(progress.best_score_pct)
+            progress.save()
+
+        # Only answers given and wrong: a question never reached (an abandoned
+        # or timed-out test) scores as wrong but is not the learner's mistake.
+        record_exam_mistakes(
+            locked.user,
+            locked.section,
+            [
+                {
+                    "prompt": q.get("prompt", ""),
+                    "user_answer": r.user_answer,
+                    "correct_answer": q.get("correct_answer", ""),
+                }
+                for _, _, q, r in rows
+                if r is not None and not r.is_correct
+            ],
+        )
+
+    if xp:
+        _, txn, _ = award_xp(
+            locked.user,
+            activity_type=f"exam_{locked.section}_{locked.mode}",
+            xp_amount=xp,
+            source_id=f"exam_session_{locked.id}",
+        )
+        if txn is None:
+            xp = 0
+        if by_learner:
+            check_streak(locked.user)
+
+    result = exam_result(locked)
+    result["xp_earned"] = xp
+    return result
+
+
+def close_if_expired(session: ExamSession, now: datetime, *, by_learner: bool = True) -> bool:
+    """Complete an unfinished exam session whose deadline and grace have passed.
+
+    Goes through `complete_exam`, so a session is closed once whoever calls.
+    Returns whether this call closed it.
+    """
+    if not session.is_exam or session.completed_at is not None or session.deadline_at is None:
+        return False
+    if now <= session.deadline_at + timedelta(seconds=DEADLINE_GRACE_SECONDS):
+        return False
+    return complete_exam(session, now, by_learner=by_learner) is not None

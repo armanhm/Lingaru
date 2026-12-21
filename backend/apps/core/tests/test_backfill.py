@@ -283,3 +283,18 @@ def test_live_wrong_conjugation_then_backfill_stays_one_attempt(fr_user, lesson)
     assert Attempt.objects.count() == 1
     assert backfill_attempts()["conjugation"] == 0
     assert Attempt.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_backfill_skips_a_running_exam_and_takes_a_completed_one(fr_user):
+    content = {"questions": [{"question": "Q?", "correct_answer": "a"}]}
+    running = _exam_response(fr_user, "CE", content, is_correct=True, score=1, max_score=1)
+    ExamSession.objects.filter(pk=running.session_id).update(kind="exam_short")
+    done = _exam_response(fr_user, "CE", content, is_correct=False, score=0, max_score=1)
+    ExamSession.objects.filter(pk=done.session_id).update(
+        kind="exam_short", completed_at=timezone.now()
+    )
+    assert backfill_attempts()["exam"] == 1
+    attempt = Attempt.objects.get()
+    assert attempt.source_ref == f"exam_response:{done.id}"
+    assert not Attempt.objects.filter(source_ref=f"exam_response:{running.id}").exists()

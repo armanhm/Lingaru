@@ -118,6 +118,29 @@ def _synthesize(clean_text: str, language: str, use_gemini: bool):
     return GTTSProvider().synthesize(text=clean_text, language=language)
 
 
+def _cached_clips(clean_text: str, language: str) -> list[AudioClip]:
+    """Cached clips of either voice for already-cleaned text, the Gemini one first."""
+    keys = {
+        clip_cache_key(clean_text, language, provider): provider
+        for provider in ("gemini_tts", "gtts")
+    }
+    found = list(AudioClip.objects.filter(cache_key__in=keys))
+    found.sort(key=lambda c: keys[c.cache_key] != "gemini_tts")
+    return found
+
+
+def find_cached_audio(text: str, language: str) -> AudioClip | None:
+    """The cached clip for `text`, or None. Never synthesises and never calls a provider.
+
+    Marks the clip used, so the TTS prune keeps clips that exams still play.
+    """
+    found = _cached_clips(strip_markdown(text), language)
+    if not found:
+        return None
+    _mark_used(found[0])
+    return found[0]
+
+
 def get_or_create_audio(text: str, language: str) -> AudioClip:
     """Return an AudioClip for the given text, generating audio if needed.
 
@@ -153,12 +176,7 @@ def get_or_create_audio(text: str, language: str) -> AudioClip:
     elif has_gemini:
         # Cooling down: serve a cached clip of either voice, the Gemini one
         # first; only a phrase with neither is made, with gTTS.
-        keys = {
-            clip_cache_key(clean_text, language, provider): provider
-            for provider in ("gemini_tts", "gtts")
-        }
-        found = list(AudioClip.objects.filter(cache_key__in=keys))
-        found.sort(key=lambda c: keys[c.cache_key] != "gemini_tts")
+        found = _cached_clips(clean_text, language)
         clip = found[0] if found else None
     else:
         clip = AudioClip.objects.filter(

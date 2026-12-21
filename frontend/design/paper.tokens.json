@@ -214,6 +214,51 @@
         "usage": "The chosen or hovered place in the glass menu."
       },
       {
+        "name": "exam-frame",
+        "value": "#E9ECEF",
+        "usage": "Exam mode: the plain layer around the paper pane. The same in light and dark."
+      },
+      {
+        "name": "exam-pane",
+        "value": "#FFFFFF",
+        "usage": "Exam mode: the question and answer pane."
+      },
+      {
+        "name": "exam-ink",
+        "value": "#1B1F24",
+        "usage": "Exam mode: main text."
+      },
+      {
+        "name": "exam-ink-2",
+        "value": "#4A525C",
+        "usage": "Exam mode: secondary text."
+      },
+      {
+        "name": "exam-line",
+        "value": "#C9CFD6",
+        "usage": "Exam mode: borders and dividers."
+      },
+      {
+        "name": "exam-accent",
+        "value": "#1E3A8A",
+        "usage": "Exam mode: the chosen answer's edge, the primary button and the progress bar."
+      },
+      {
+        "name": "exam-pick",
+        "value": "#E8EEFB",
+        "usage": "Exam mode: the chosen answer's fill."
+      },
+      {
+        "name": "exam-warn",
+        "value": "#8A5A00",
+        "usage": "Exam mode: under five minutes left."
+      },
+      {
+        "name": "exam-bad",
+        "value": "#A12622",
+        "usage": "Exam mode: under one minute left."
+      },
+      {
         "name": "surface-50",
         "value": "#F6F3EC",
         "usage": "surface ramp."

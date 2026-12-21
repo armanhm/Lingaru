@@ -193,3 +193,33 @@ def test_context_lessons_reviews_mistakes_and_topics_read_only_the_learners_lang
         and "preposition" not in out
     )
     assert "Own topic" in out and "Other topic" not in out
+
+
+@pytest.mark.django_db
+def test_context_mock_count_takes_finished_exams_and_not_empty_closed_ones():
+    from django.utils import timezone
+
+    from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
+
+    user = _learner("fr")
+    ex = ExamExercise.objects.create(section="CE", cefr_level="B1", title="t", language="fr")
+
+    def closed(kind, mode="mock"):
+        return ExamSession.objects.create(
+            user=user,
+            section="CE",
+            cefr_level="",
+            mode=mode,
+            kind=kind,
+            completed_at=timezone.now(),
+            language="fr",
+        )
+
+    finished = closed("exam_short")
+    ExamResponse.objects.create(session=finished, exercise=ex, user_answer="a", is_correct=False)
+    closed("exam_short")  # closed with no answer: not counted
+    closed("practice")  # a mock as today, counted with or without answers
+
+    out = assemble_user_context(user)
+
+    assert "2 mock exams" in out

@@ -366,6 +366,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "media.prune_tts_cache",
         "schedule": crontab(hour=5, minute=5),
     },
+    # Exam mode: complete exam sessions left running past their deadline.
+    "exam-close-expired-sessions": {
+        "task": "exam_prep.close_expired_exam_sessions",
+        "schedule": crontab(minute="*/15"),
+    },
     # Daily Discover feed (word, grammar, trivia per active language), 03:15 UTC.
     "generate-daily-discover-feed": {
         "task": "discover.generate_daily_feed",

@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import i18n from "../../i18n";
 import en from "../../locales/en.json";
 import fr from "../../locales/fr.json";
 import { shellRoute } from "../../test/routeTable";
 import { keyPaths } from "../../test/localeKeys";
 
-const api = vi.hoisted(() => ({ getExamHub: vi.fn() }));
-vi.mock("../../api/examPrep", () => ({ getExamHub: api.getExamHub }));
+const api = vi.hoisted(() => ({ getExamHub: vi.fn(), startExamMode: vi.fn() }));
+vi.mock("../../api/examPrep", () => ({ getExamHub: api.getExamHub, startExamMode: api.startExamMode }));
 
 let authValue;
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
@@ -35,10 +35,15 @@ const SECTIONS = [
 const CODES = ["CO", "CE", "EE", "EO"];
 const SKILLS = { CO: "Listening", CE: "Reading", EE: "Writing", EO: "Speaking" };
 
+function Where() {
+  return <p data-testid="where">{useLocation().pathname}</p>;
+}
+
 const renderPage = () =>
   render(
     <MemoryRouter>
       <ExamPrepHub />
+      <Where />
     </MemoryRouter>,
   );
 
@@ -162,5 +167,104 @@ describe("ExamPrepHub", () => {
     expect(within(list).getAllByRole("link")[1]).toHaveAccessibleName(
       `${fr.examPrep.sections.CE.name} ${fr.examPrep.sections.CE.skill} · 4 exercices · 2 séances terminées · Niveau B1`,
     );
+  });
+
+  describe("exam mode", () => {
+    const withExam = (extra = {}) => {
+      const sections = structuredClone(SECTIONS).map((x) => ({
+        ...x,
+        exam_short_available: x.code === "CE" || x.code === "CO",
+        unfinished_exam: null,
+      }));
+      sections.forEach((x) => Object.assign(x, extra[x.code]));
+      api.getExamHub.mockResolvedValue({ data: { sections } });
+    };
+    const ceTile = async () => {
+      const list = await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+      return within(list).getAllByRole("listitem")[1];
+    };
+
+    it("offers Mode examen on reading and listening only; it starts a test and goes to it", async () => {
+      withExam();
+      api.startExamMode.mockResolvedValue({ data: { session_id: 91 } });
+      renderPage();
+      const list = await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+      const buttons = within(list).getAllByRole("button", { name: new RegExp(en.examMode.hub.start) });
+      // CO and CE, not EE or EO.
+      expect(buttons).toHaveLength(2);
+      expect(within(list).getAllByText(en.examMode.hub.startLine)).toHaveLength(2);
+      const tile = within(list).getAllByRole("listitem")[1];
+      await userEvent.click(within(tile).getByRole("button", { name: new RegExp(en.examMode.hub.start) }));
+      expect(api.startExamMode).toHaveBeenCalledWith("CE");
+      await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/exam-prep/CE/exam/91"));
+    });
+
+    it("keeps the tiles as the section links", async () => {
+      withExam();
+      renderPage();
+      const list = await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+      expect(within(list).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(
+        CODES.map((c) => `/exam-prep/${c}`),
+      );
+    });
+
+    it("an unfinished test reads Reprendre with the time left and goes back to it without starting", async () => {
+      vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-20T10:00:00Z"));
+      withExam({
+        CE: { unfinished_exam: { session_id: 77, kind: "exam_short", deadline_at: "2026-12-20T10:12:10Z" } },
+      });
+      renderPage();
+      const tile = await ceTile();
+      const link = within(tile).getByRole("link", { name: new RegExp(en.examMode.hub.resume) });
+      // Rounded up to the minute.
+      expect(link).toHaveTextContent("13 min left");
+      expect(within(tile).queryByRole("button", { name: new RegExp(en.examMode.hub.start) })).not.toBeInTheDocument();
+      await userEvent.click(link);
+      expect(api.startExamMode).not.toHaveBeenCalled();
+      expect(screen.getByTestId("where")).toHaveTextContent("/exam-prep/CE/exam/77");
+      vi.restoreAllMocks();
+    });
+
+    it("says the listening test is not ready on a 409 audio_not_ready and stays", async () => {
+      withExam();
+      api.startExamMode.mockRejectedValue({ response: { status: 409, data: { code: "audio_not_ready" } } });
+      renderPage();
+      const tile = await ceTile();
+      await userEvent.click(within(tile).getByRole("button", { name: new RegExp(en.examMode.hub.start) }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(en.examMode.hub.audioNotReady);
+      expect(screen.getByTestId("where").textContent).toBe("/");
+    });
+
+    it("says so on any other failure to start", async () => {
+      withExam();
+      api.startExamMode.mockRejectedValue({ response: { status: 500, data: {} } });
+      renderPage();
+      const tile = await ceTile();
+      await userEvent.click(within(tile).getByRole("button", { name: new RegExp(en.examMode.hub.start) }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(en.examMode.hub.startFailed);
+    });
+
+    it("a learner of English sees no exam action, whatever the server says", async () => {
+      authValue = { user: { target_language: "en" } };
+      withExam({ CE: { unfinished_exam: { session_id: 77, kind: "exam_short", deadline_at: "2026-12-20T10:12:10Z" } } });
+      renderPage();
+      await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+      expect(screen.queryByRole("button", { name: new RegExp(en.examMode.hub.start) })).not.toBeInTheDocument();
+      expect(screen.queryByText(en.examMode.hub.resume)).not.toBeInTheDocument();
+    });
+
+    it("a section with nothing to draw shows no action", async () => {
+      withExam({ CE: { exam_short_available: false }, CO: { exam_short_available: false } });
+      renderPage();
+      await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+      expect(screen.queryByRole("button", { name: new RegExp(en.examMode.hub.start) })).not.toBeInTheDocument();
+    });
+
+    it("has the same hub keys in both languages, with tu and no dash", () => {
+      expect(keyPaths(fr.examMode)).toEqual(keyPaths(en.examMode));
+      expect(JSON.stringify(fr.examMode.hub)).not.toMatch(/\bvous\b|[\u2013\u2014]/i);
+      expect(fr.examMode.hub.start).toBe("Mode examen");
+      expect(fr.examMode.hub.resume).toBe("Reprendre");
+    });
   });
 });

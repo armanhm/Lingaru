@@ -125,6 +125,8 @@ class MistakeEntry(models.Model):
         ("speed_round", "Speed round"),
         ("missing_letter", "Missing letter"),
         ("listening_challenge", "Listening challenge"),
+        ("exam_reading", "Exam reading"),
+        ("exam_listening", "Exam listening"),
     ]
 
     user = models.ForeignKey(

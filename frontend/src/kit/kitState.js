@@ -1,5 +1,6 @@
 import { ASK_SCREENS } from "./places/ask";
 import { PRACTICE_SCREENS } from "./places/practice";
+import { EXAM_MODE_SCREENS } from "./places/examMode";
 import { PRACTICE2_SCREENS } from "./places/practice2";
 import { READ_SCREENS } from "./places/read";
 import { YOU_SCREENS } from "./places/you";
@@ -50,7 +51,7 @@ export const PATTERN_SCREENS = [
 
 // The place projects' pages, each on its page pattern: each project lists
 // its own frames in places/<project>.js, joined here.
-export const PLACE_SCREENS = [...ASK_SCREENS, ...PRACTICE_SCREENS, ...PRACTICE2_SCREENS, ...READ_SCREENS, ...YOU_SCREENS];
+export const PLACE_SCREENS = [...ASK_SCREENS, ...PRACTICE_SCREENS, ...PRACTICE2_SCREENS, ...EXAM_MODE_SCREENS, ...READ_SCREENS, ...YOU_SCREENS];
 
 const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
 

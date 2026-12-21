@@ -2041,6 +2041,78 @@
       "again": "Recommencer"
     }
   },
+  "examMode": {
+    "hub": {
+      "start": "Mode examen",
+      "startLine": "Épreuve courte, chronométrée",
+      "resume": "Reprendre",
+      "timeLeft": "il reste {{minutes}} min",
+      "audioNotReady": "L'épreuve d'écoute n'est pas encore prête.",
+      "startFailed": "L'épreuve n'a pas pu démarrer. Réessaie."
+    },
+    "frame": {
+      "topBar": "TCF, {{section}}",
+      "practice": "Entraînement en conditions d'examen",
+      "counter": "Question {{current}} sur {{total}}",
+      "progress": "Progression dans l'épreuve",
+      "noBack": "Pas de retour en arrière, comme à l'examen",
+      "quit": "Quitter l'épreuve",
+      "confirmTitle": "Terminer maintenant ?",
+      "confirmBody": "Tes réponses données comptent.",
+      "keepGoing": "Continuer",
+      "end": "Terminer"
+    },
+    "timer": {
+      "label": "Temps restant",
+      "warn": "Moins de 5 minutes",
+      "bad": "Moins d'une minute"
+    },
+    "answers": {
+      "option": "Réponse {{letter}}"
+    },
+    "page": {
+      "loading": "Chargement de l'épreuve",
+      "document": "Document",
+      "questionHeading": "Question {{number}}",
+      "validate": "Valider et continuer",
+      "finishing": "Fin de l'épreuve, un instant.",
+      "sendFailed": "Ta réponse n'a pas pu être envoyée. Réessaie.",
+      "stuck": "Cette question n'a pas pu être enregistrée. Réessaie pour reprendre l'épreuve là où elle en est.",
+      "notFound": "Cette épreuve est introuvable.",
+      "loadFailed": "L'épreuve n'a pas pu se charger. Réessaie.",
+      "completeFailed": "Le résultat n'a pas pu se charger. Réessaie.",
+      "retry": "Réessayer",
+      "back": "Retour à la préparation"
+    },
+    "audio": {
+      "play": "Écouter le document",
+      "hint": "Lis les questions et les réponses avant d'écouter. Le document passe une seule fois.",
+      "ready": "1 écoute",
+      "playing": "En cours",
+      "played": "Écouté",
+      "failed": "Le son n'a pas pu se charger. Réessaie.",
+      "unavailable": "Le son de ce document n'est pas disponible. Tu peux quand même répondre.",
+      "progress": "Progression de l'écoute"
+    },
+    "review": {
+      "title": "Ton résultat",
+      "score": "Score : {{score}} sur {{max}}",
+      "percentage": "{{value}} %",
+      "level": "Niveau estimé : {{level}} (estimation)",
+      "timeUsed": "Temps utilisé : {{minutes}} min {{seconds}} s",
+      "questions": "Les questions",
+      "question": "Question {{number}}",
+      "right": "Juste",
+      "wrong": "Faux",
+      "unanswered": "Sans réponse",
+      "yourAnswer": "Ta réponse : {{answer}}",
+      "none": "(aucune)",
+      "rightAnswer": "Bonne réponse : {{answer}}",
+      "transcript": "Transcription du document",
+      "text": "Texte du document",
+      "translation": "Traduction"
+    }
+  },
   "examPrep": {
     "hub": {
       "eyebrow": "Préparation au TEF et au TCF",
@@ -2287,7 +2359,10 @@
       "practice2-gender-snap": "Mini-jeux, Le ou la",
       "practice2-match-pairs": "Mini-jeux, Paires à retrouver",
       "practice2-exam-prep": "Préparation aux examens, l'accueil",
-      "practice2-exam-section": "Préparation aux examens, une épreuve"
+      "practice2-exam-section": "Préparation aux examens, une épreuve",
+      "exam-mode-ce": "Mode examen, une épreuve de lecture",
+      "exam-mode-co": "Mode examen, une épreuve d'écoute",
+      "exam-mode-review": "Mode examen, la correction"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

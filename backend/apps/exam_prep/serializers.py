@@ -32,8 +32,17 @@ class ExerciseDetailSerializer(serializers.ModelSerializer):
 
 class SessionStartSerializer(serializers.Serializer):
     section = serializers.ChoiceField(choices=["CO", "CE", "EE", "EO"])
-    cefr_level = serializers.ChoiceField(choices=["A1", "A2", "B1", "B2", "C1", "C2"])
+    cefr_level = serializers.ChoiceField(
+        choices=["A1", "A2", "B1", "B2", "C1", "C2"], required=False
+    )
     mode = serializers.ChoiceField(choices=["practice", "mock"], default="practice")
+    kind = serializers.ChoiceField(choices=["practice", "exam_short"], default="practice")
+
+    def validate(self, attrs):
+        # An exam draws across levels; a practice session still needs one.
+        if attrs["kind"] == "practice" and not attrs.get("cefr_level"):
+            raise serializers.ValidationError({"cefr_level": ["This field is required."]})
+        return attrs
 
 
 class RespondSerializer(serializers.Serializer):

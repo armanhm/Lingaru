@@ -2041,6 +2041,78 @@
       "again": "Again"
     }
   },
+  "examMode": {
+    "hub": {
+      "start": "Mode examen",
+      "startLine": "Short timed test",
+      "resume": "Reprendre",
+      "timeLeft": "{{minutes}} min left",
+      "audioNotReady": "The listening test is not ready yet.",
+      "startFailed": "The test could not start. Try again."
+    },
+    "frame": {
+      "topBar": "TCF, {{section}}",
+      "practice": "Practice in exam conditions",
+      "counter": "Question {{current}} of {{total}}",
+      "progress": "Progress through the exam",
+      "noBack": "No going back, as in the exam",
+      "quit": "Quit the exam",
+      "confirmTitle": "End now?",
+      "confirmBody": "The answers you gave count.",
+      "keepGoing": "Continue",
+      "end": "End"
+    },
+    "timer": {
+      "label": "Time left",
+      "warn": "Under 5 minutes",
+      "bad": "Under 1 minute"
+    },
+    "answers": {
+      "option": "Answer {{letter}}"
+    },
+    "page": {
+      "loading": "Loading the exam",
+      "document": "Document",
+      "questionHeading": "Question {{number}}",
+      "validate": "Confirm and continue",
+      "finishing": "Ending the exam, one moment.",
+      "sendFailed": "Your answer could not be sent. Try again.",
+      "stuck": "This question could not be saved. Try again to pick the exam up where it stands.",
+      "notFound": "This exam cannot be found.",
+      "loadFailed": "The exam could not load. Try again.",
+      "completeFailed": "The result could not load. Try again.",
+      "retry": "Try again",
+      "back": "Back to exam prep"
+    },
+    "audio": {
+      "play": "Listen to the recording",
+      "hint": "Read the questions and answers before you listen. The recording plays once.",
+      "ready": "1 listen",
+      "playing": "Playing",
+      "played": "Listened",
+      "failed": "The sound could not load. Try again.",
+      "unavailable": "This recording is unavailable. You can still answer.",
+      "progress": "Listening progress"
+    },
+    "review": {
+      "title": "Your result",
+      "score": "Score: {{score}} of {{max}}",
+      "percentage": "{{value}}%",
+      "level": "Estimated level: {{level}} (estimate)",
+      "timeUsed": "Time used: {{minutes}} min {{seconds}} s",
+      "questions": "The questions",
+      "question": "Question {{number}}",
+      "right": "Correct",
+      "wrong": "Wrong",
+      "unanswered": "Not answered",
+      "yourAnswer": "Your answer: {{answer}}",
+      "none": "(none)",
+      "rightAnswer": "Right answer: {{answer}}",
+      "transcript": "Transcript of the recording",
+      "text": "Text of the document",
+      "translation": "Translation"
+    }
+  },
   "examPrep": {
     "hub": {
       "eyebrow": "TEF and TCF exam prep",
@@ -2287,7 +2359,10 @@
       "practice2-gender-snap": "Mini games, Gender snap",
       "practice2-match-pairs": "Mini games, Match pairs",
       "practice2-exam-prep": "Exam prep, the hub",
-      "practice2-exam-section": "Exam prep, a section"
+      "practice2-exam-section": "Exam prep, a section",
+      "exam-mode-ce": "Exam mode, a reading test",
+      "exam-mode-co": "Exam mode, a listening test",
+      "exam-mode-review": "Exam mode, the review"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

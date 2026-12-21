@@ -35,6 +35,7 @@ NOT_IN_BANDS = ("exam", "core_chat", "mini_game")
 
 def _exam_sessions(user, since) -> dict[str, list[tuple[str, float]]]:
     rows = ExamSession.objects.filter(
+        ExamSession.taken(),
         user=user,
         language=user.target_language,
         completed_at__gte=since,

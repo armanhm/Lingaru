@@ -24,7 +24,9 @@ const DISC = "inline-flex size-12 shrink-0 items-center justify-center rounded-f
  * colour (lib/gameHosts.js), later the game's own character; only this
  * component draws it. `host` undefined (the agents are loading) is an empty
  * disc; null (no agent for the game) is a neutral disc with the games icon.
- * Decoration only: the card says the host's name in words.
+ * Decoration only: the card says the host's name in words. The letters are
+ * drawn from `data-monogram` by CSS, not written in the DOM, so the card's
+ * text matches its name (WCAG 2.5.3: the visible label is in the name).
  */
 export function HostMark({ host }) {
   if (!host) {
@@ -42,10 +44,14 @@ export function HostMark({ host }) {
     <span
       aria-hidden="true"
       data-host-mark={host.slug}
-      className={cx(DISC, "text-body font-semibold tracking-wide", TONE[host.tone] ?? TONE.accent, MOTION)}
-    >
-      {host.monogram}
-    </span>
+      data-monogram={host.monogram}
+      className={cx(
+        DISC,
+        "text-body font-semibold tracking-wide before:content-[attr(data-monogram)]",
+        TONE[host.tone] ?? TONE.accent,
+        MOTION,
+      )}
+    />
   );
 }
 

@@ -96,7 +96,8 @@ describe("MiniGames", () => {
     const mark = card("genderSnap").querySelector("[data-host-mark]");
     expect(mark).toHaveAttribute("data-host-mark", "grammar-coach");
     expect(mark).toHaveAttribute("aria-hidden", "true");
-    expect(mark).toHaveTextContent("MA");
+    expect(mark).toHaveAttribute("data-monogram", "MA");
+    expect(mark).toHaveTextContent("");
     expect(mark.className).toMatch(/bg-accent-600/);
     expect(card("matchPairs").querySelector("[data-host-mark]").className).toMatch(/bg-ok-600/);
     expect(card("wordScramble").querySelector("[data-host-mark]").className).toMatch(/bg-warn-600/);

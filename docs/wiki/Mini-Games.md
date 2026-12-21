@@ -62,14 +62,14 @@ Each game is one glass card (`GameCard`), one link, in a grid of one column on a
   | Listening Challenge | Pronunciation Buddy | ok | hearing a word and writing it down |
 
 - **Three keywords** as pills in a pale wash of the host's tone: the skill, the round's length as the learner set it in Settings (else the game's default: "8 words", "6 pairs", "45 seconds") and the input ("Tap or type", "Flip cards", "Swipe or keys", "True or false", "Typing").
-- **The last result**, from `GET /api/gamification/mini-game/results/`: "Last time: 7 of 10, yesterday" / "La dernière fois : 7 sur 10, hier" (the time through `formatRelative`), or "Not played yet" / "Pas encore joué". While it loads, or if it fails, the line keeps its room and says nothing.
+- **The last result**, from `GET /api/gamification/mini-game/results/`: "Last time: 7 of 10, yesterday" / "La dernière fois : 7 sur 10, hier" (the time through `formatRelative`), or "Not played yet" / "Pas encore joué". Match Pairs' score counts moves, not pairs, so its line says what its own end said: "Last time: all 6 pairs in 14 moves, yesterday" / "La dernière fois : les 6 paires en 14 coups, hier" (pairs = total / 2; "all 6 pairs" alone for a round saved without moves). While it loads, or if it fails, the line keeps its room and says nothing.
 
 The cards show at once; the hosts and the results fill in when they arrive. The disc leans a little (lifts and turns 6 degrees, 200 ms) when its card is hovered or focused, and only then; under reduced motion it stays still. By day the disc is the ramp's 600 with white letters, by night its 300 with the darkest surface's letters, all 5:1 or more (`rampContrastPairs`).
 
 ### Scoring and XP
 
-- On `done`, each page calls `submitMiniGameScore(game, score, total)` → `POST /api/gamification/mini-game/score/`. `score` and `total` must be whole numbers, the score at least 0 and the total at least 1, or the request is refused (400).
-- Every accepted round, a score of 0 included, becomes the game's **last result** (`MiniGameResult`, one row per learner, target language and game, replaced each time; a score over the total, which Match Pairs' bonus allows, is kept as the total). `GET /api/gamification/mini-game/results/` returns `{results: {<game>: {score, total, played_at}}}` for the learner's current target language, only the games played, in one query.
+- On `done`, each page calls `submitMiniGameScore(game, score, total)` → `POST /api/gamification/mini-game/score/`. `score` and `total` must be whole numbers (7.0 is, 7.5 is not), the score from 0 and the total from 1, both at most 1000, or the request is refused (400). Match Pairs also sends `moves` (its `finish` gets them from the board and `useMiniGame` forwards them only when given), a whole number from 1 to 1000. The last result and the XP are saved in one transaction.
+- Every accepted round, a score of 0 included, becomes the game's **last result** (`MiniGameResult`, one row per learner, target language and game, replaced each time; a score over the total, which Match Pairs' bonus allows, is kept as the total). `GET /api/gamification/mini-game/results/` returns `{results: {<game>: {score, total, moves, played_at}}}` (`moves` null but for Match Pairs) for the learner's current target language, only the games played, in one query.
 - The backend awards **2 XP per score point** (`XP_PER_CORRECT = 2`) and records an XP transaction of type `mini_game_<game>`. A score of 0 or less returns `{xp_earned: 0}`.
 - The backend allows these `game` values (`MiniGameScoreView.VALID_GAMES`): `word_scramble`, `match_pairs`, `gender_snap`, `speed_round`, `missing_letter`, `listening_challenge`.
 - Match Pairs score = `pairs + max(0, pairs + 4 - moves)`: a base score plus up to 4 bonus points for finishing in few moves.
@@ -121,7 +121,7 @@ Inline widgets do not submit scores or award XP.
 
 ## Data model
 
-One small table, `MiniGameResult` (`gamification_mini_game_results`, migration `gamification/0004_mini_game_result`): `user`, `game`, `language`, `score`, `total`, `played_at`, unique on (user, language, game). The games read `Vocabulary` through `GET /api/content/vocabulary/random/`:
+One small table, `MiniGameResult` (`gamification_mini_game_results`, migration `gamification/0004_mini_game_result`): `user`, `game`, `language`, `score`, `total`, `moves` (nullable, Match Pairs only), `played_at`, unique on (user, language, game). The games read `Vocabulary` through `GET /api/content/vocabulary/random/`:
 
 | Param | Effect |
 |---|---|

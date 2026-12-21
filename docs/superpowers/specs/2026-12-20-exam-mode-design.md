@@ -94,9 +94,10 @@ A dedicated layout, separate from the sky patterns. It replaces the app's header
 - **Frame:** a neutral grey background, white panes with a thin border, a neutral sans-serif, dark text. No sky, no glass, no character art.
 - **Top bar:** the exam and section name ("TCF, Compréhension écrite"), "Entraînement en conditions d'examen", "Question 12 sur 39" with a thin progress bar, and the countdown ("Temps restant", mm:ss). The countdown turns amber under 5 minutes and red under 1 minute, in text and border, not colour alone.
 - **Bottom bar:** "Valider et continuer" (enabled once an answer is chosen), a note "Pas de retour en arrière, comme à l'examen", and "Quitter l'épreuve".
-- **No going back.** There is no previous button and the browser back button asks before leaving.
+- **No going back.** There is no previous button and the browser back button asks before leaving. The server enforces it too: in exam mode, Respond refuses an answer to a question before the session's current position.
 - **Leaving:** "Quitter l'épreuve" asks for confirmation and says the test will end with the answers given so far.
-- **Time up:** the test ends by itself and shows the result. Unanswered questions count as wrong.
+- **Resume:** the server keeps the exam session's state: the deadline, the current position, the drawn question set and any writing drafts. A reload or a closed tab loses nothing. The exam prep hub offers "Reprendre" for an unfinished exam, and the timer keeps running on the server meanwhile.
+- **Time up:** the test ends by itself and shows the result. Unanswered questions count as wrong. A session past its deadline that was never completed is closed by the server, on the learner's next resume or start and by a periodic cleanup task, and whatever was saved is graded.
 - **Keyboard:** A, B, C, D pick an answer; Enter validates. Focus is always visible. Answers are a radio group.
 - **Accessibility:** the timer is a `timer` role, announced at 5 minutes and 1 minute only. Respect reduced motion. Contrast at least 4.5:1.
 - **Mobile:** two panes stack (document above the question). The top bar keeps the count and the timer.
@@ -107,13 +108,16 @@ A dedicated layout, separate from the sky patterns. It replaces the app's header
 
 **Listening (CO):** one centred pane. An audio player above the question with a play button, a progress bar and a state label ("1 écoute", "En cours", "Écouté"). The recording plays once. A hint says to read the question and answers before listening. Pause and seek are not offered.
 
+- In the bank, each question has its own recording, as in the real TCF.
+- Today's content has recordings that serve several questions. For those, the recording's questions show together on one screen, readable before pressing play, and the recording still plays once. The learner validates them together.
+
 **Server-held answers.**
-- In exam mode, start returns questions without `correct_answer` or `explanation`.
+- In exam mode, start and resume return questions without `correct_answer`, `explanation`, the CO transcript (`passage_fr`) or the English translation (`text_en`). These appear only on the review screen.
 - Respond records the answer and returns only an acknowledgement, not whether it was right.
 - Complete returns the score and, for each question, the learner's answer, the correct answer and the explanation, for a review screen.
 - Practice mode keeps today's behaviour.
 
-**Audio.** CO audio comes from TTS of the passage, cached as today by `get_or_create_audio`. The short test and full test use only cached clips: the bank side quest pre-generates audio offline, so starting a test never waits on TTS. If a clip is missing at start, the session does not start and says the test is not ready, rather than serving a test with silent questions.
+**Audio.** CO audio comes from TTS of the passage, cached as today by `get_or_create_audio`. The short test and full test use only cached clips. A management command that pre-generates and caches the clips for every active CO passage ships in phase 1, and is run again after the bank loads new content, so starting a test never waits on TTS. If a clip is missing at start, the session does not start and says the test is not ready, rather than serving a test with silent questions.
 
 **Play once.** Enforced in the client for the learner's sake. A replay is not a security concern, so the server does not track plays.
 
@@ -123,8 +127,9 @@ A dedicated layout, separate from the sky patterns. It replaces the app's header
 - **Épreuve courte:** questions drawn from today's exercises for the section, ordered from A1 up to the highest level available, up to about 15 questions, with time scaled to the count (about 1.5 minutes per CE question, 1 minute per CO question, to tune).
 - **Épreuve complète:** 39 questions drawn from the bank with the TCF's progression from A1 to C2 and the full time. The hub shows it only when the bank has enough checked questions for every level band of that section.
 - Neither asks the learner to pick a level. That is different from today's level picker, which stays for practice mode.
+- The drawn question set (exercise ids and question indexes, in order) is stored on the session. For exam sessions, `cefr_level` holds the estimate once completed and a placeholder before. Respond checks that the question belongs to the drawn set, instead of checking the session's level.
 
-**Result screen.** In the same plain frame: score, percentage, estimated level ("niveau estimé"), time used, then a review list of each question with the learner's answer and the right one. Wrong answers feed the mistakes memory like the mini-games do (French learners only).
+**Result screen.** In the same plain frame: score, percentage, estimated level ("niveau estimé"), time used, then a review list of each question with the learner's answer and the right one. Wrong reading and listening answers go into the mistakes memory (`progress.MistakeEntry`, through the batch path the mini-games use since #289, now on main), for learners of French only. They are added once, when the test is completed, never during it. Writing and speaking results stay out of the mistakes memory.
 
 ### 3. Writing exam mode
 
@@ -133,9 +138,9 @@ Two panes, as the owner chose: the task and its documents on the left, the writi
 - **Three tasks** in one 60-minute test, with step buttons 1, 2, 3 in the top bar. A dot marks a task that reaches its minimum word count. The learner may move between the three tasks freely, as in the real test.
 - **Writing pane:** an accent bar (é è ê ë à â î ï ô ù û ü ç œ æ « ») that inserts at the cursor, a plain textarea without spellcheck, and a word count against the task's range: "Encore 90 mots au minimum", "Dans la limite", or "12 mots de trop".
 - **Autosave:** each task's text saves to the server every few seconds and on task change, and is restored on reload.
-- **Finish:** "Terminer l'épreuve" asks for confirmation and shows the time left. Each task is then graded by the existing Celery task with its own rubric, and the result screen shows the three grades and feedback when grading completes.
+- **Finish:** "Terminer l'épreuve" asks for confirmation and shows the time left. Complete (on "Terminer" or at the deadline) grades the last saved drafts, after a short grace period of about 10 seconds for the final autosave. An empty task scores 0 without an AI call. Complete queues the grading with the existing Celery task and each task's rubric; the client polls, then shows the result screen with the three grades and feedback.
 
-**Data change.** EE content gains `task_number` (1 to 3), `word_min` and `word_max` instead of a single `word_limit`, and optional `documents` (a list of `{title, text}`) for task 3. A data migration converts existing EE rows: `word_limit` becomes `word_max`, and `word_min` is set from the TCF range for the task. A writing test is three exercises, one per task number.
+**Content.** The three TCF tasks are new content: task sets written as checked JSON data files, a small number of sets to start. Each task has `task_number` (1 to 3), `word_min`, `word_max`, the prompt, a rubric and, for task 3, two `documents` (`{title, text}`). They are drafted with the same pipeline and owner spot review as the question bank (part 5). Today's EE rows stay as they are for practice mode. There is no data migration of old rows into tasks. The seed commands change only to load the new data, so a fresh database gets both. A writing test is one task set: three exercises, one per task number.
 
 **Autosave storage.** A draft is an `ExamResponse` with an empty grading state that is updated in place until finish. Finish switches it to pending and starts grading.
 
@@ -147,7 +152,7 @@ No timer. Closer to the app's own look, but the same layout as exam mode so movi
 - **Starters:** a few openings for the task type, inserted on tap. For a message to a friend: "Salut ! Je voulais te dire que…". For a formal letter: "Je vous écris au sujet de…".
 - **Phrase bank:** connectors and ways to give an opinion or argue ("D'un côté… de l'autre…", "À mon avis…"), grouped by use, inserted on tap. Stored as a JSON data file per task type, not generated.
 - **Tips:** one or two lines per task ("Tâche 3 : présente les deux documents avant de donner ton avis").
-- **"Je bloque":** sends the task and the text so far to the AI pool and returns two short ideas for what to say next, or a next sentence to adapt. Never a full text. Rate limited per learner (for example 10 per hour) with a scoped throttle; a refusal or AI failure shows a calm message and the phrase bank stays available. No learner text in logs.
+- **"Je bloque":** sends the task and the text so far to the AI pool and returns two short ideas for what to say next, or a next sentence to adapt. Never a full text. Rate limited to about 10 uses an hour per learner with a scoped throttle; a refusal or AI failure shows a calm message and the phrase bank stays available. No learner text in logs.
 
 **Reading and listening:** answers can be checked one by one with the explanation (today's practice behaviour), key words in the document can be highlighted on request, and a short tip per question type. Listening can be replayed.
 
@@ -165,7 +170,9 @@ Grows CE and CO content to support the full test.
   - no duplicate passages or near-duplicate questions across the bank (normalised text hash);
   - level metadata present; French text has no English left in it.
 - **Owner spot review:** the command prints a sample per level for the owner to read. Flagged items are removed from the files.
-- **Audio:** after loading, a command pre-generates and caches TTS for every CO passage, so tests never wait on TTS.
+- **Stable ids and a checked flag:** every bank item carries a stable `bank_id` and a `checked` flag in the JSON data. `checked` is set once the item passed the automatic checks and the owner's spot review. Only checked items are drawn for exam mode.
+- **Full test switch:** the "épreuve complète" turns on for a section when every level band has enough checked items to draw a 39-question test in the TCF's progression.
+- **Audio:** after loading, the pre-generation command (shipped in phase 1) caches TTS for the new CO recordings, so tests never wait on TTS.
 - **Target:** enough checked questions per level band for several full tests without repeats. Distribution to follow the TCF's progression (more A2 to B2 than A1 or C2), to verify.
 
 ### 6. Speaking
@@ -174,13 +181,16 @@ Out of scope now. Training and exam mode for speaking (record, then analyse) com
 
 ## Data and API changes
 
-- **Migration:** `ExamSession` gains `deadline_at` (nullable) and `kind` (`practice`, `exam_short`, `exam_full`, `training`). No change to existing rows beyond defaults.
-- **Data migration:** EE content from `word_limit` to `task_number`, `word_min`, `word_max`, optional `documents`.
-- **Start:** accepts `kind`. For exam kinds, picks the questions (part 2), sets the deadline, and strips answers and explanations from the payload.
-- **Respond:** for exam kinds, returns no correctness, refuses after the deadline, and supports draft saves for EE.
-- **Complete:** for exam kinds, returns the per-question review.
+- **Migration on `ExamSession`:** `kind` (`practice`, `exam_short`, `exam_full`, `training`), `deadline_at` (nullable), `drawn` (JSON: the ordered question set) and `position` (the current question). Existing rows get defaults.
+- **Migration on `ExamExercise`:** `bank_id` (nullable, unique when set) and `checked` (boolean, default false), filled from the JSON data by the loader.
+- **Start:** accepts `kind`. For exam kinds, draws the questions from checked items (part 2), stores the drawn set and the deadline, and strips answers, explanations, `passage_fr` and `text_en` from the payload.
+- **Resume (new):** `GET /api/exam-prep/sessions/<id>/resume/` returns the questions without answers, the deadline, the position and any drafts. It closes and grades a session already past its deadline.
+- **Respond:** for exam kinds, checks the question is in the drawn set and not before the current position, refuses after the deadline, returns no correctness, advances the position, and supports draft saves for EE.
+- **Complete:** for exam kinds, applies the writing grace period, queues grading, records reading and listening mistakes for French learners, and returns the per-question review once grading is done.
+- **Cleanup task:** a periodic Celery task closes and grades exam sessions past their deadline.
+- **Seeds and loaders:** load the TCF task sets and the bank from `data/exam/tcf/`; today's seeds unchanged.
 - **New:** `POST /api/exam-prep/training/unblock/` for "Je bloque", throttled.
-- **Hub:** says whether the full test is available per section.
+- **Hub:** a "Mode examen" entry beside practice (both kept), whether the full test is available per section, and "Reprendre" for an unfinished exam.
 
 ## What stays as is
 
@@ -190,7 +200,7 @@ Out of scope now. Training and exam mode for speaking (record, then analyse) com
 
 ## Rollout, in shippable phases
 
-1. **Shell plus reading and listening, short test.** Server-held answers, deadline, play once, result and review screen.
+1. **Shell plus reading and listening, short test.** Server-held answers, deadline, resume, play once, the CO audio pre-generation command, result and review screen, mistakes memory for French learners.
 2. **Writing exam mode.** EE data change, three tasks, autosave, grading reuse.
 3. **Training mode for writing.** Starters, phrase bank, tips, "Je bloque".
 4. **Question bank** (runs as a side quest from phase 1 on), then the full test switches on per section when the bank is ready.
@@ -205,12 +215,6 @@ Out of scope now. Training and exam mode for speaking (record, then analyse) com
 - **TTS gaps:** a missing clip would break a listening test. Pre-generation and the start check prevent it.
 - **Writing drafts lost** on a closed tab. Autosave and restore reduce it.
 
-## Open questions for the owner
-
-1. Should exam mode be reachable from the current exam prep hub as a separate "Mode examen" entry beside practice, or replace the practice entry point once training mode exists?
-2. On the result screen, should wrong answers go into the mistakes memory (as with the mini-games), or should exam results stay separate from daily practice?
-3. "Je bloque" limit: is about 10 uses per hour per learner acceptable for the free AI pool?
-
 ## Left to the builder
 
 - Exact component split, file names and the shell's internal API.
@@ -218,3 +222,20 @@ Out of scope now. Training and exam mode for speaking (record, then analyse) com
 - The leakage heuristic's details and length bounds per level.
 - How the hub labels the two modes, within the house copy rules.
 - Phrase bank content (French, "tu", checked by the owner).
+
+## Calls made
+
+Controller's calls (from the builder check):
+
+1. Listening: one recording per question in the bank; today's shared recordings show their questions together before play; exam mode hides the transcript and translation until review.
+2. Writing tasks are new checked JSON content; today's EE rows stay for practice, with no data migration.
+3. The server keeps exam state and offers resume; forward-only is enforced on the server.
+4. Complete grades the last drafts after a short grace period; empty tasks score 0 without AI; expired sessions are closed by the server.
+5. Bank items carry a stable `bank_id` and a `checked` flag; the full test turns on when every level band has enough checked items.
+7. Exam sessions store their drawn question set; Respond checks membership in it.
+8. The CO audio pre-generation command ships in phase 1.
+9. Exam mode gets its own "Mode examen" entry beside practice; "Je bloque" is limited to about 10 uses an hour per learner.
+
+Owner's decision (20 December 2026):
+
+6. Wrong reading and listening answers from exam mode go into the mistakes memory, for learners of French only, once when the test is completed. Writing and speaking stay out.

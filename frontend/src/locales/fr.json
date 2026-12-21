@@ -1072,7 +1072,18 @@
       "conjugation": "Conjugaison",
       "preposition": "Préposition",
       "spelling": "Orthographe",
+      "meaning": "Sens",
       "other": "Autre"
+    },
+    "noAnswer": "Pas de réponse",
+    "fromGame": "Jeu : {{game}}",
+    "game": {
+      "word_scramble": "Mots mélangés",
+      "match_pairs": "Paires à retrouver",
+      "gender_snap": "Le ou la",
+      "speed_round": "Manche express",
+      "missing_letter": "Lettre manquante",
+      "listening_challenge": "Défi d'écoute"
     },
     "reviewedFilter": "Revues ou non",
     "all": "Toutes",

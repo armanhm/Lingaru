@@ -9,6 +9,7 @@ import fr from "../../locales/fr.json";
 
 vi.mock("../../api/content", () => ({ getRandomWords: vi.fn() }));
 vi.mock("../../api/gamification", () => ({ submitMiniGameScore: vi.fn() }));
+vi.mock("../../api/progress", () => ({ saveGameMistakes: vi.fn() }));
 vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
 const showToast = vi.fn();
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));
@@ -30,6 +31,7 @@ vi.mock("../../components/games", async (importOriginal) => {
 
 import { getRandomWords } from "../../api/content";
 import { submitMiniGameScore } from "../../api/gamification";
+import { saveGameMistakes } from "../../api/progress";
 import { shellRoute } from "../../test/routeTable";
 import { keyPaths } from "../../test/localeKeys";
 import WordScramble from "../WordScramble";
@@ -37,9 +39,9 @@ import WordScramble from "../WordScramble";
 // Made-up words. With Math.random fixed at 0 the tiles of "gare" read
 // a, r, e, g (never the word itself).
 const WORDS = [
-  { french: "la gare", english: "station" },
-  { french: "le pont", english: "bridge" },
-  { french: "doucement", english: "gently" },
+  { id: 11, french: "la gare", english: "station" },
+  { id: 12, french: "le pont", english: "bridge" },
+  { id: 13, french: "doucement", english: "gently" },
 ];
 
 function open({ strict = false } = {}) {
@@ -93,6 +95,7 @@ beforeEach(async () => {
   };
   getRandomWords.mockResolvedValue(structuredClone(WORDS));
   submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 6 } });
+  saveGameMistakes.mockResolvedValue({ data: { saved: 1 } });
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -411,6 +414,56 @@ describe("WordScramble", () => {
     expect(screen.getByText("3 of 3")).toBeInTheDocument();
     expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
     expect(submitMiniGameScore).toHaveBeenCalledWith("word_scramble", 2, 3);
+  });
+
+  it("sends the round's wrong answers to the mistake journal once, at the end", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole("region", { name: "station" });
+    await user.keyboard("egar");
+    await screen.findByText(en.exercise.feedback.wrong);
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "bridge" });
+    await user.click(screen.getByRole("button", { name: en.miniGames.wordScramble.skip }));
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "gently" });
+    await user.keyboard("doucement");
+    expect(saveGameMistakes).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: en.miniGames.seeResults }));
+    await screen.findByRole("region", { name: en.exercise.end.title });
+    expect(saveGameMistakes).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes).toHaveBeenCalledWith("word_scramble", [
+      { vocabulary_id: 11, prompt: "station", user_answer: "egar", correct_answer: "gare", mistake_type: "spelling" },
+      { vocabulary_id: 12, prompt: "bridge", user_answer: "", correct_answer: "pont", mistake_type: "spelling" },
+    ]);
+  });
+
+  it("sends no mistakes when every word was right", async () => {
+    const user = userEvent.setup();
+    open();
+    for (const [name, word] of [["station", "gare"], ["bridge", "pont"], ["gently", "doucement"]]) {
+      await screen.findByRole("region", { name });
+      await user.keyboard(word);
+      await screen.findByText(en.exercise.feedback.right);
+      if (name !== "gently") await user.keyboard("{Enter}");
+    }
+    await user.click(await screen.findByRole("button", { name: en.miniGames.seeResults }));
+    await screen.findByText("3 of 3 right");
+    expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes).not.toHaveBeenCalled();
+  });
+
+  it("a mistake save that fails keeps the end as it is", async () => {
+    const user = userEvent.setup();
+    saveGameMistakes.mockRejectedValue(new Error("offline"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    open();
+    await playRound(user);
+    const end = await screen.findByRole("region", { name: en.exercise.end.title });
+    expect(await within(end).findByText("+6 XP earned")).toBeInTheDocument();
+    expect(within(end).getByText("2 of 3 right")).toBeInTheDocument();
+    expect(showToast).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith("Mini-game mistakes not saved:", "Error");
   });
 
   it("Again starts a new round in place", async () => {

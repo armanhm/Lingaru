@@ -1072,7 +1072,18 @@
       "conjugation": "Conjugation",
       "preposition": "Preposition",
       "spelling": "Spelling",
+      "meaning": "Meaning",
       "other": "Other"
+    },
+    "noAnswer": "No answer",
+    "fromGame": "From {{game}}",
+    "game": {
+      "word_scramble": "Word Scramble",
+      "match_pairs": "Match Pairs",
+      "gender_snap": "Gender Snap",
+      "speed_round": "Speed Round",
+      "missing_letter": "Missing Letter",
+      "listening_challenge": "Listening Challenge"
     },
     "reviewedFilter": "Reviewed or not",
     "all": "All",

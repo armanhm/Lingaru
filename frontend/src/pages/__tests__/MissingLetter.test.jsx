@@ -8,6 +8,7 @@ import fr from "../../locales/fr.json";
 
 vi.mock("../../api/content", () => ({ getRandomWords: vi.fn() }));
 vi.mock("../../api/gamification", () => ({ submitMiniGameScore: vi.fn() }));
+vi.mock("../../api/progress", () => ({ saveGameMistakes: vi.fn() }));
 vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
 const showToast = vi.fn();
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));
@@ -29,6 +30,7 @@ vi.mock("../../components/games", async (importOriginal) => {
 
 import { getRandomWords } from "../../api/content";
 import { submitMiniGameScore } from "../../api/gamification";
+import { saveGameMistakes } from "../../api/progress";
 import { shellRoute } from "../../test/routeTable";
 import { keyPaths } from "../../test/localeKeys";
 import MissingLetter from "../MissingLetter";
@@ -36,9 +38,9 @@ import MissingLetter from "../MissingLetter";
 // Made-up words. With Math.random fixed at 0.99 the first letters after the
 // first are the blanks: "gare" g_re, "pont" p_nt, "doucement" d___ement.
 const WORDS = [
-  { french: "la gare", english: "station" },
-  { french: "le pont", english: "bridge" },
-  { french: "doucement", english: "gently" },
+  { id: 21, french: "la gare", english: "station" },
+  { id: 22, french: "le pont", english: "bridge" },
+  { id: 23, french: "doucement", english: "gently" },
 ];
 
 function open() {
@@ -81,6 +83,7 @@ beforeEach(async () => {
   };
   getRandomWords.mockResolvedValue(structuredClone(WORDS));
   submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 6 } });
+  saveGameMistakes.mockResolvedValue({ data: { saved: 1 } });
 });
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -388,6 +391,51 @@ describe("MissingLetter", () => {
     expect(submitMiniGameScore).toHaveBeenCalledWith("missing_letter", 0, 5);
   });
 
+  it("out of lives, the round's wrong words go to the mistake journal once", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole("region", { name: "station" });
+    await user.keyboard("x");
+    await screen.findByText(en.exercise.feedback.wrong);
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "bridge" });
+    await user.click(screen.getByRole("button", { name: en.miniGames.missingLetter.skip }));
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "gently" });
+    await user.keyboard("oxc");
+    await screen.findByText(lives(0));
+    expect(saveGameMistakes).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: en.exercise.end.title });
+    expect(saveGameMistakes).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes).toHaveBeenCalledWith("missing_letter", [
+      { vocabulary_id: 21, prompt: "station", user_answer: "gxre", correct_answer: "gare", mistake_type: "spelling" },
+      { vocabulary_id: 22, prompt: "bridge", user_answer: "", correct_answer: "pont", mistake_type: "spelling" },
+      { vocabulary_id: 23, prompt: "gently", user_answer: "doxcement", correct_answer: "doucement", mistake_type: "spelling" },
+    ]);
+  });
+
+  it("a mistake save that fails keeps the end as it is", async () => {
+    const user = userEvent.setup();
+    saveGameMistakes.mockRejectedValue(new Error("offline"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    open();
+    await screen.findByRole("region", { name: "station" });
+    await user.keyboard("x");
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "bridge" });
+    await user.keyboard("o");
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "gently" });
+    await user.keyboard("ouc");
+    await user.click(await screen.findByRole("button", { name: en.miniGames.seeResults }));
+    const end = await screen.findByRole("region", { name: en.exercise.end.title });
+    expect(await within(end).findByText("+6 XP earned")).toBeInTheDocument();
+    expect(within(end).getByText("2 of 3 right")).toBeInTheDocument();
+    expect(showToast).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith("Mini-game mistakes not saved:", "Error");
+  });
+
   it("Skip costs a life; Clear empties the blanks", async () => {
     const user = userEvent.setup();
     getRandomWords.mockResolvedValue([WORDS[2], WORDS[0], WORDS[1]]);
@@ -493,6 +541,7 @@ describe("MissingLetter", () => {
     expect(within(end).getByText(lives(3))).toBeInTheDocument();
     expect(await within(end).findByText("+6 XP earned")).toBeInTheDocument();
     expect(within(within(end).getByRole("list", { name: en.miniGames.results })).getAllByRole("listitem")).toHaveLength(3);
+    expect(saveGameMistakes).not.toHaveBeenCalled();
     expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
     expect(submitMiniGameScore).toHaveBeenCalledWith("missing_letter", 3, 3);
   });

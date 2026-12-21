@@ -81,6 +81,45 @@ describe("MistakeJournal", () => {
     expect(within(list).queryByText("punctuation")).not.toBeInTheDocument();
   });
 
+  it("shows a game's mistake with its game and what was asked", async () => {
+    getMistakes.mockResolvedValue(
+      page([
+        { id: 9, question_prompt: "le pont", user_answer: "street", correct_answer: "bridge", mistake_type: "meaning", source: "speed_round", reviewed: false },
+        { id: 10, question_prompt: "station", user_answer: "gera", correct_answer: "gare", mistake_type: "spelling", source: "word_scramble", reviewed: false },
+        { id: 11, question_prompt: "", user_answer: "je suis allé", correct_answer: "je suis allée", mistake_type: "other", source: "chat", reviewed: false },
+      ]),
+    );
+    render(<MistakeJournal />);
+    const list = await screen.findByRole("list", { name: "Mistakes" });
+    const [speed, scramble, chat] = within(list).getAllByRole("listitem");
+    expect(within(speed).getByText("le pont")).toBeInTheDocument();
+    expect(within(speed).getByText("Meaning")).toBeInTheDocument();
+    expect(within(speed).getByText("From Speed Round")).toBeInTheDocument();
+    expect(within(scramble).getByText("From Word Scramble")).toBeInTheDocument();
+    expect(within(scramble).getByText("Spelling")).toBeInTheDocument();
+    // Only a game is named: a chat correction keeps its plain chips.
+    expect(within(chat).queryByText(/^From /)).not.toBeInTheDocument();
+  });
+
+  it("a game answer with nothing given says so, not struck through", async () => {
+    getMistakes.mockResolvedValue(
+      page([{ id: 12, question_prompt: "le pont", user_answer: "", correct_answer: "bridge", mistake_type: "meaning", source: "speed_round", reviewed: false }]),
+    );
+    const { container } = render(<MistakeJournal />);
+    const none = await screen.findByText("No answer");
+    expect(none.closest("del")).toBeNull();
+    expect(container.querySelector("del")).toBeNull();
+    expect(container.querySelector("ins")).toHaveTextContent("bridge");
+    expect(screen.getByRole("checkbox", { name: "Select: No answer to bridge" })).toBeInTheDocument();
+  });
+
+  it("Meaning is a type to filter by", async () => {
+    render(<MistakeJournal />);
+    await screen.findByText("No mistakes found.");
+    fireEvent.click(screen.getByRole("button", { name: "Meaning" }));
+    await waitFor(() => expect(getMistakes).toHaveBeenLastCalledWith({ type: "meaning" }));
+  });
+
   it("a type chip asks again for that type", async () => {
     getMistakes.mockResolvedValue(page([GENDER]));
     render(<MistakeJournal />);

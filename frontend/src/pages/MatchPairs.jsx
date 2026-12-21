@@ -6,7 +6,7 @@ import { GLASS_FOCUS, cx } from "../components/ui";
 import { CheckIcon, GamesIcon } from "../components/icons";
 import { GameResults, GameShell, useCountdown, useMiniGame } from "../components/games";
 import { ExerciseCard, focusExerciseCard } from "../components/patterns/exercise";
-import { buildPairCards, formatClock, pairScore } from "../lib/games";
+import { buildPairCards, formatClock, pairMistake, pairScore } from "../lib/games";
 
 /*
  * Match pairs (/mini-games/match-pairs), on the Exercise pattern: a French
@@ -15,7 +15,9 @@ import { buildPairCards, formatClock, pairScore } from "../lib/games";
  * time (a click, or Enter or Space on a focused card). A pair stays face up;
  * a miss turns back after a moment. Finding every pair ends the round with
  * the moves and the time. The round is one item for useMiniGame (the card
- * set); the score is pairScore's, sent by finish().
+ * set); the score is pairScore's, sent by finish(). A miss that turned a
+ * French card with the wrong English one is a meaning mistake: the round's
+ * go to the mistake journal with the score, each word once.
  */
 
 const DEFAULT_PAIRS = 6;
@@ -109,6 +111,8 @@ function Board({ cards, look, finish, onStats }) {
   const lockRef = useRef(false);
   // Every pair is found: nothing more.
   const overRef = useRef(false);
+  // The round's meaning mistakes (pairMistake of each miss), sent at the end.
+  const missesRef = useRef([]);
   const missTimer = useRef(null);
   // The live line: the look's countdown, then each pair or miss. Kept as
   // its parts (the key and the two cards), so each word keeps its language.
@@ -166,9 +170,10 @@ function Board({ cards, look, finish, onStats }) {
       onStats({ found: found.size, moves: moveCount, seconds: sinceStart() });
       if (found.size === pairs) {
         overRef.current = true;
-        finish(pairScore(pairs, moveCount));
+        finish(pairScore(pairs, moveCount), missesRef.current);
       }
     } else {
+      missesRef.current = [...missesRef.current, pairMistake(a, b)];
       lockRef.current = true;
       setSaid({ key: "miss", cards: [a, b] });
       onStats({ found: matchedRef.current.size, moves: moveCount, seconds: sinceStart() });

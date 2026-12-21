@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { submitMiniGameScore } from "../../api/gamification";
+import { saveGameMistakes } from "../../api/progress";
+import { gameMistake, uniqueMistakes } from "../../lib/games";
 import { useToast } from "../../contexts/ToastContext";
 
 /*
@@ -29,9 +31,14 @@ import { useToast } from "../../contexts/ToastContext";
  *            click, a timer and a key in the same tick) returns false
  *   next()   the next item, or finish() after the last; a second call before
  *            the new item shows is ignored, and so is an answer then
- *   finish(score?)  once per round: the phase becomes "done" and the score
- *            is sent ({ score, total } if given, else right of the items);
- *            xp is what it earned, a failure says so in a toast
+ *   finish(score?, mistakes?)  once per round: the phase becomes "done"
+ *            and the score is sent ({ score, total } if given, else right
+ *            of the items); xp is what it earned, a failure says so in a
+ *            toast. The round's wrong answers (gameMistake of each result,
+ *            plus `mistakes`, a page's own, as Match pairs' misses) go to
+ *            the mistake journal in one request, each word once; nothing
+ *            when all were right. A failed save leaves the end as it is and
+ *            logs only the kind of error, never the learner's words.
  *   again()  a new round in place: results cleared, round changed, items
  *            asked for anew
  *   retry()  after "error", loads again
@@ -124,12 +131,19 @@ export function useMiniGame({ game, load, min, enabled = true }) {
   }, []);
 
   const finish = useCallback(
-    (score) => {
+    (score, mistakes) => {
       const now = live.current;
       if (now.phase !== "playing") return;
       setPhase("done");
       const right = now.results.filter((r) => r.correct).length;
       const gen = now.gen;
+      const name = latest.current.game;
+      const wrong = uniqueMistakes([...now.results.map((r) => gameMistake(name, r)), ...(mistakes ?? [])]);
+      if (wrong.length > 0) {
+        attempt(() => saveGameMistakes(name, wrong)).catch((error) => {
+          console.warn("Mini-game mistakes not saved:", error?.name ?? "Error");
+        });
+      }
       attempt(() =>
         submitMiniGameScore(latest.current.game, score?.score ?? right, score?.total ?? now.items.length),
       ).then(

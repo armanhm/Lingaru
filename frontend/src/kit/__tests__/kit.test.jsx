@@ -17,6 +17,7 @@ import FrameApp from "../FrameApp";
 import { DEFAULT_STATE, PATTERN_SCREENS, PLACE_SCREENS, SCREENS, STATE_MESSAGE, readFrameParams } from "../kitState";
 import { READ_SCREENS } from "../places/read";
 import { TODAY_FR } from "../fixtures/core";
+import { setKitPreferences } from "../fixtures/users";
 import { PRACTICE_SCREENS } from "../places/practice";
 import { PRACTICE2_SCREENS } from "../places/practice2";
 
@@ -291,6 +292,25 @@ describe("the UI kit", () => {
     expect(within(pieces).getAllByRole("button", { name: "Retry" }).length).toBeGreaterThanOrEqual(3);
     expect(within(pieces).getByText("je achète").closest("del")).not.toBeNull();
     expect(pieces.querySelectorAll("[data-exercise-feedback]")).toHaveLength(2);
+  });
+
+  it("a frame can start with the menu at the top or on the left, and keeps what Settings saves", async () => {
+    expect(readFrameParams("?frame=/today&menu=left").menu).toBe("left");
+    expect(readFrameParams("?frame=/today&menu=top").menu).toBe("top");
+    expect(readFrameParams("?frame=/today&menu=right").menu).toBeNull();
+    expect(readFrameParams("?frame=/today").menu).toBeNull();
+    try {
+      setKitPreferences({ menu_position: "left" });
+      await expect(client.get("/users/me/")).resolves.toMatchObject({
+        data: { preferences: { daily_reminder: true, menu_position: "left" } },
+      });
+      await client.patch("/users/me/", { preferences: { daily_reminder: true, menu_position: "top" } });
+      await expect(client.get("/users/me/")).resolves.toMatchObject({ data: { preferences: { menu_position: "top" } } });
+    } finally {
+      setKitPreferences(null);
+    }
+    const { data } = await client.get("/users/me/");
+    expect(data.preferences).toEqual({ daily_reminder: true });
   });
 
   it("a frame can hold or fail the fake API to show a page's states, the user still answering", async () => {

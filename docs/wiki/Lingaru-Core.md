@@ -16,7 +16,7 @@ A fourth kind, `trap`, is an English-to-French trap (see "Traps" below). Points 
 
 Every answer in a quiz, conjugation drill, grammar drill, flashcard review, dictation, pronunciation exercise or exam is written as an attempt: who, which exercise, which skill, right or wrong, the texts, and the map points it touched. The skills are listening, reading, writing, speaking and structures.
 
-A mini-game's wrong answer on a known word is an attempt too (source `mini_game`). Only wrong ones are sent, as with chat corrections, so they stay out of the report's bands and came-back rate. They still count in the point states, so the word comes back in the daily session and in reviews.
+A mini-game's wrong answer on a known word is an attempt too (source `mini_game`), except in Match Pairs, whose misses stay in the journal. Only wrong ones are sent, as with chat corrections, so they stay out of the report's bands and came-back rate. They still count in the point states, so the word comes back in the daily session and in reviews.
 
 - Recording is for learners of French only.
 - The same answer is never recorded twice. Each attempt has a reference, such as `quiz_answer:42`, and the pair of source and reference is unique.

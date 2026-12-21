@@ -58,6 +58,7 @@ The hub at `/mini-games` (`MiniGames.jsx`) lists the six games as tiles on the L
 ### Mistakes go to the journal
 
 - At the end of a round, `useMiniGame` sends the round's wrong answers to the mistake journal: one request (`saveGameMistakes`, `POST /api/progress/mistakes/`), next to the score. Nothing is sent when every answer was right.
+- This is for learners of French only. New features are French-only; learners of English keep the games as they were, and nothing is sent for them.
 - `gameMistake(game, result)` in `lib/games.js` turns one answer into an entry: the word's id, what the game asked, what the learner gave and the right answer. `uniqueMistakes` keeps each word once and clips long text.
 - Each game has one type:
 
@@ -71,10 +72,11 @@ The hub at `/mini-games` (`MiniGames.jsx`) lists the six games as tiles on the L
 | Match Pairs | meaning | the French card, the wrong English card turned with it, the right meaning |
 
 - Match Pairs has no per-answer results: the page collects its misses and passes them to `finish(score, mistakes)`. Two cards of one language are a slip of memory and are not saved.
+- Match Pairs mistakes stay in the journal only. Most misses in a memory game are about where a card lay, so they never weigh on the core.
 - A skip or the time running out saves an empty answer; the journal shows "No answer".
 - Mostly right (accents only) counts as right and is not saved.
 - A failed save keeps the end screen as it is. The console gets one warning with the error's kind only, never the learner's words.
-- For a learner of French, each mistake on a known word also becomes a wrong attempt on that word, so the daily session and reviews bring it back. See [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md) for the endpoint.
+- Each mistake on a known word (except Match Pairs) also becomes a wrong attempt on that word, so the daily session and reviews bring it back. See [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md) for the endpoint.
 
 ### Settings that apply
 
@@ -143,7 +145,7 @@ When `count=1` the response is a bare object; otherwise it is an array. Completi
 - **Add a game:**
   1. Add the page on `useMiniGame`, `GameShell` and `GameResults` (it keeps only its board), and its route in `App.jsx` as `<Surface sky focus>`.
   2. Add a card to `GAMES` in `MiniGames.jsx`.
-  3. Add the slug to `MiniGameScoreView.VALID_GAMES`, and to `GAME_MISTAKE_TYPES` (backend), `GAME_MISTAKE_TYPE` and `gameMistake` (`lib/games.js`), `MistakeEntry.SOURCE_CHOICES` (a migration) and the journal's `GAMES` and `mistakeJournal.game` keys.
+  3. Add the slug to `MiniGameScoreView.VALID_GAMES`, and to `GAME_MISTAKE_TYPES` (backend), `GAME_MISTAKE_TYPE` and `gameMistake` (`lib/games.js`), `MistakeEntry.SOURCE_CHOICES` (a migration) and the journal's `GAME_NAMES` (its `miniGames.names` key).
   4. Add a preference to Settings → Games if the length should be configurable.
   5. Optionally add an `*Inline` widget, plus its slug in both `FeatureWidgetBlock` and `ALLOWED_FEATURE_WIDGETS`.
 - **Refactor direction:** make each game's round component reusable by both the page and its inline variant.

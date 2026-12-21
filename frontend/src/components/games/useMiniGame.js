@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { submitMiniGameScore } from "../../api/gamification";
 import { saveGameMistakes } from "../../api/progress";
 import { gameMistake, uniqueMistakes } from "../../lib/games";
+import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 
 /*
@@ -37,8 +38,10 @@ import { useToast } from "../../contexts/ToastContext";
  *            toast. The round's wrong answers (gameMistake of each result,
  *            plus `mistakes`, a page's own, as Match pairs' misses) go to
  *            the mistake journal in one request, each word once; nothing
- *            when all were right. A failed save leaves the end as it is and
- *            logs only the kind of error, never the learner's words.
+ *            when all were right, and nothing for a learner not learning
+ *            French (new features are French-only). A failed save leaves
+ *            the end as it is and logs only the kind of error, never the
+ *            learner's words.
  *   again()  a new round in place: results cleared, round changed, items
  *            asked for anew
  *   retry()  after "error", loads again
@@ -61,6 +64,8 @@ function attempt(fn) {
 export function useMiniGame({ game, load, min, enabled = true }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
+  const { user } = useAuth();
+  const french = user?.target_language === "fr";
 
   const [phase, setPhaseState] = useState("loading");
   const [round, setRound] = useState(0);
@@ -71,9 +76,9 @@ export function useMiniGame({ game, load, min, enabled = true }) {
   const [xp, setXp] = useState(null);
 
   // The latest options, read when a step runs, so the steps stay put.
-  const latest = useRef({ game, load, min, enabled, t, showToast });
+  const latest = useRef({ game, load, min, enabled, t, showToast, french });
   useLayoutEffect(() => {
-    latest.current = { game, load, min, enabled, t, showToast };
+    latest.current = { game, load, min, enabled, t, showToast, french };
   });
 
   // The round as the handlers see it, ahead of React's renders.
@@ -138,7 +143,9 @@ export function useMiniGame({ game, load, min, enabled = true }) {
       const right = now.results.filter((r) => r.correct).length;
       const gen = now.gen;
       const name = latest.current.game;
-      const wrong = uniqueMistakes([...now.results.map((r) => gameMistake(name, r)), ...(mistakes ?? [])]);
+      const wrong = latest.current.french
+        ? uniqueMistakes([...now.results.map((r) => gameMistake(name, r)), ...(mistakes ?? [])])
+        : [];
       if (wrong.length > 0) {
         attempt(() => saveGameMistakes(name, wrong)).catch((error) => {
           console.warn("Mini-game mistakes not saved:", error?.name ?? "Error");

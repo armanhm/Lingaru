@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 from apps.content.models import Lesson, Topic, Vocabulary
 from apps.core.models import Attempt, LearnerPointState, MapPoint
 from apps.core.report.build import _daily_answers
-from apps.core.report.came_back import NOT_COUNTED
+from apps.core.report.came_back import came_back_weeks
 from apps.progress.models import MistakeEntry
 from apps.progress.services import GAME_MISTAKE_TYPES, MAX_GAME_MISTAKES, record_mistake
 
@@ -362,19 +362,57 @@ def test_an_entry_without_a_word_makes_no_attempt(camille):
     assert not Attempt.objects.exists()
 
 
-def test_a_learner_of_english_gets_journal_entries_only(noor, english_word):
+def test_a_learner_of_english_gets_nothing_saved_and_no_error(noor, english_word):
+    """New features are French-only: the round is accepted and dropped."""
     res = client_for(noor).post(
         URL,
         {"source": "word_scramble", "mistakes": [spelling(english_word, "hosue")]},
         format="json",
     )
 
-    assert res.status_code == 201
-    assert MistakeEntry.objects.get(user=noor).language == "en"
+    assert res.status_code == 200
+    assert res.data == {"saved": 0}
+    assert not MistakeEntry.objects.exists()
     assert not Attempt.objects.exists()
 
 
-def test_game_mistakes_stay_out_of_the_report_rates(camille, chien, chien_point):
+def test_the_single_entry_paths_still_record_for_a_learner_of_english(noor):
+    record_mistake(noor, None, "I goed", "I went", "other", source="chat")
+
+    assert MistakeEntry.objects.get(user=noor).language == "en"
+
+
+def test_match_pairs_misses_stay_in_the_journal_only(camille, chien, chien_point):
+    """Most Match pairs misses are slips of memory: no core attempt."""
+    entry = {**spelling(chien, "bird"), "mistake_type": "meaning"}
+
+    res = client_for(camille).post(
+        URL, {"source": "match_pairs", "mistakes": [entry]}, format="json"
+    )
+
+    assert res.status_code == 201
+    assert MistakeEntry.objects.get(user=camille).source == "match_pairs"
+    assert not Attempt.objects.exists()
+    assert not LearnerPointState.objects.exists()
+
+
+def test_a_tagging_failure_never_costs_the_journal_rows(camille, chien, caplog):
+    with mock.patch("apps.core.tagging.points_for_vocabularies", side_effect=RuntimeError("chien")):
+        res = client_for(camille).post(
+            URL, {"source": "word_scramble", "mistakes": [spelling(chien)]}, format="json"
+        )
+
+    assert res.status_code == 201
+    assert MistakeEntry.objects.filter(user=camille).count() == 1
+    attempt = Attempt.objects.get(user=camille)
+    assert list(attempt.points.all()) == []
+    assert "RuntimeError" in caplog.text
+    # The learner's words never reach the log.
+    assert "chein" not in caplog.text
+    assert "chien" not in caplog.text
+
+
+def test_game_mistakes_stay_out_of_the_bands(camille, chien, chien_point):
     from datetime import timedelta
 
     from django.utils import timezone
@@ -387,7 +425,47 @@ def test_game_mistakes_stay_out_of_the_report_rates(camille, chien, chien_point)
 
     assert Attempt.objects.filter(source="mini_game").count() == 1
     assert _daily_answers(camille, timezone.now() - timedelta(days=1))["listening"] == []
-    assert "mini_game" in NOT_COUNTED
+
+
+def test_game_mistakes_on_a_fixed_word_do_not_count_as_it_coming_back(camille, chien, chien_point):
+    """came_back_weeks counts answers on points once fixed: a game's wrong answers this
+    week are not answers there, while a review's are."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.core.attempts import new_ref, record_attempt
+
+    # Wrong, then right, three weeks ago: the word was fixed.
+    long_ago = timezone.now() - timedelta(weeks=3)
+    for minutes, right in ((0, False), (5, True)):
+        record_attempt(
+            camille,
+            source="core_review",
+            source_ref=new_ref("review"),
+            skill="structures",
+            is_correct=right,
+            points=[chien_point],
+            created_at=long_ago + timedelta(minutes=minutes),
+        )
+    client = client_for(camille)
+    for _ in range(3):
+        client.post(URL, {"source": "word_scramble", "mistakes": [spelling(chien)]}, format="json")
+    assert Attempt.objects.filter(source="mini_game").count() == 3
+
+    this_week = came_back_weeks(camille)["weeks"][-1]
+    assert this_week["answers"] == 0
+
+    # The same wrong answer from a review does count.
+    record_attempt(
+        camille,
+        source="core_review",
+        source_ref=new_ref("review"),
+        skill="structures",
+        is_correct=False,
+        points=[chien_point],
+    )
+    assert came_back_weeks(camille)["weeks"][-1]["answers"] == 1
 
 
 def test_the_attempt_source_fits_its_field():
@@ -424,8 +502,8 @@ def _words(lesson, n):
     ]
 
 
-def _queries(user, words):
-    body = {"source": "word_scramble", "mistakes": [spelling(w, "x") for w in words]}
+def _queries(user, words, game="word_scramble", kind="spelling"):
+    body = {"source": game, "mistakes": [{**spelling(w, "x"), "mistake_type": kind} for w in words]}
     client = client_for(user)
     with CaptureQueriesContext(connection) as ctx:
         res = client.post(URL, body, format="json")
@@ -433,20 +511,12 @@ def _queries(user, words):
     return len(ctx.captured_queries)
 
 
-def test_the_journal_write_costs_the_same_for_one_word_or_twenty(noor):
-    topic = Topic.objects.create(
-        name_fr="T", name_en="T", order=1, difficulty_level=1, language="en"
-    )
-    lesson = Lesson.objects.create(
-        topic=topic, type="vocab", title="T", order=1, difficulty=1, language="en"
-    )
-    for word in _words(lesson, 21):
-        word.language = "en"
-        word.save()
-    words = list(Vocabulary.objects.filter(lesson=lesson).order_by("id"))
+def test_the_journal_write_costs_the_same_for_one_word_or_twenty(camille, lesson):
+    # Match pairs writes no attempts: what is left is the journal's own write.
+    words = _words(lesson, 21)
 
-    one = _queries(noor, words[:1])
-    twenty = _queries(noor, words[1:])
+    one = _queries(camille, words[:1], "match_pairs", "meaning")
+    twenty = _queries(camille, words[1:], "match_pairs", "meaning")
 
     assert one == twenty
     assert one <= 6

@@ -107,12 +107,13 @@ Lessons and quizzes do not create cards automatically.
 - `record_mistake(user, question, user_answer, correct_answer, mistake_type=None, *, source="")` is called by the practice answer endpoint (`lesson_quiz`), the conjugation check (`conjugation`) and chat corrections (`chat`). If `mistake_type` is not given, `classify_mistake` maps question type `conjugation` -> `conjugation`, everything else -> `other`.
 - `GET /api/progress/mistakes/?type=&reviewed=true|false` lists the user's mistakes in their `target_language` (chat corrections and mini-games too, each in the language it was recorded in), newest first, DRF-paginated. Switching language switches the journal. Each row has `source`; `question_prompt` is the question's prompt, else what a game asked, else `null`.
 - `POST /api/progress/mistakes/` `{source, mistakes: [{vocabulary_id?, prompt?, user_answer, correct_answer, mistake_type}]}` saves one mini-game round's wrong answers (`record_game_mistakes`). The mini-games call it once at the end of a round.
+  - Learners of French only. For anyone else the request is a no-op: 200 `{saved: 0}`, nothing saved. The single-entry paths (quiz, conjugation, chat) record for everyone.
   - `source` is a game: `word_scramble`, `missing_letter`, `listening_challenge` (type `spelling`), `gender_snap` (`gender`), `speed_round`, `match_pairs` (`meaning`). Another type for the game is a 400.
   - 1 to 30 entries; texts up to 300 characters; `user_answer` may be empty (a skip, the time up).
   - A `vocabulary_id` must be a word in the learner's language, or the whole round is refused and nothing is saved.
   - A word repeated in the round is saved once (by its id, else by its right answer). Returns `{saved}` with 201.
   - The rows go in one insert, and the chat's learner context is refreshed once.
-  - For a learner of French, each entry with a word is also a wrong attempt (`source` `mini_game`) on that word's map points. The daily session and reviews then bring the word back. These attempts stay out of the TCF report's bands and its came-back rate, as chat corrections do.
+  - Each entry with a word is also a wrong attempt (`source` `mini_game`) on that word's map points, except Match pairs: its misses are mostly slips of memory and stay in the journal only. If tagging fails, the rows and attempts are still saved, without points, and only the error's kind is logged. The daily session and reviews then bring the word back. These attempts stay out of the TCF report's bands and its came-back rate, as chat corrections do.
 - Mostly right game answers (accents only) count as right and are not saved: the journal has no accent notes.
 - `POST /api/progress/mistakes/reviewed/` `{mistake_ids: [1..100 ids]}` marks the user's own mistakes as reviewed; returns `{updated}`.
 

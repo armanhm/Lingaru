@@ -438,6 +438,25 @@ describe("WordScramble", () => {
     ]);
   });
 
+  it("a learner of English sends no mistakes (new features are French-only)", async () => {
+    const user = userEvent.setup();
+    auth.user = { ...auth.user, target_language: "en" };
+    open();
+    await screen.findByRole("region", { name: "station" });
+    await user.keyboard("egar");
+    await screen.findByText(en.exercise.feedback.wrong);
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "bridge" });
+    await user.click(screen.getByRole("button", { name: en.miniGames.wordScramble.skip }));
+    await user.keyboard("{Enter}");
+    await screen.findByRole("region", { name: "gently" });
+    await user.keyboard("doucement");
+    await user.click(await screen.findByRole("button", { name: en.miniGames.seeResults }));
+    await screen.findByText("1 of 3 right");
+    expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes).not.toHaveBeenCalled();
+  });
+
   it("sends no mistakes when every word was right", async () => {
     const user = userEvent.setup();
     open();

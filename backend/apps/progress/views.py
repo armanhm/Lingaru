@@ -22,6 +22,7 @@ from .serializers import (
 from .services import (
     SRS_REVIEW_ACTIVITY,
     can_save_words,
+    game_mistakes_apply,
     get_due_cards,
     mistakes_in_language,
     record_game_mistakes,
@@ -142,6 +143,7 @@ class MistakeListView(generics.ListAPIView):
     {source: <game>, mistakes: [{vocabulary_id?, prompt?, user_answer, correct_answer,
     mistake_type}]}. A word id must be a row in the learner's language; otherwise nothing is
     saved. Answers {saved: n}, the entries kept once a word repeated in the round is dropped.
+    Learners of French only: for anyone else it is a no-op answering 200 {saved: 0}.
     """
 
     serializer_class = MistakeEntrySerializer
@@ -166,6 +168,9 @@ class MistakeListView(generics.ListAPIView):
         return qs
 
     def post(self, request):
+        # New features are French-only: another learner's round is accepted and dropped.
+        if not game_mistakes_apply(request.user):
+            return Response({"saved": 0})
         serializer = GameMistakesSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         game = serializer.validated_data["source"]

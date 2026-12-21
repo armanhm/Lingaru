@@ -96,9 +96,21 @@ describe("MistakeJournal", () => {
     expect(within(speed).getByText("Meaning")).toBeInTheDocument();
     expect(within(speed).getByText("From Speed Round")).toBeInTheDocument();
     expect(within(scramble).getByText("From Word Scramble")).toBeInTheDocument();
+    expect(within(chat).getByText("Other")).toBeInTheDocument();
     expect(within(scramble).getByText("Spelling")).toBeInTheDocument();
     // Only a game is named: a chat correction keeps its plain chips.
     expect(within(chat).queryByText(/^From /)).not.toBeInTheDocument();
+  });
+
+  it("names the listening game by the hub's own name, in both languages", async () => {
+    const row = { id: 13, question_prompt: "station", user_answer: "garre", correct_answer: "gare", mistake_type: "spelling", source: "listening_challenge", reviewed: false };
+    getMistakes.mockResolvedValue(page([row]));
+    const { unmount } = render(<MistakeJournal />);
+    expect(await screen.findByText("From Listening Challenge")).toBeInTheDocument();
+    unmount();
+    await i18n.changeLanguage("fr");
+    render(<MistakeJournal />);
+    expect(await screen.findByText("Jeu : Défi d'écoute")).toBeInTheDocument();
   });
 
   it("a game answer with nothing given says so, not struck through", async () => {

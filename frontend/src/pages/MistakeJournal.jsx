@@ -27,8 +27,16 @@ import MistakesByPoint from "../components/core/MistakesByPoint";
 
 const TYPES = ["gender", "conjugation", "preposition", "spelling", "meaning", "other"];
 
-// The games whose mistakes name their game, by source.
-const GAMES = ["word_scramble", "match_pairs", "gender_snap", "speed_round", "missing_letter", "listening_challenge"];
+// The games whose mistakes name their game: each source's key in
+// miniGames.names (the hub's own names).
+const GAME_NAMES = {
+  word_scramble: "wordScramble",
+  match_pairs: "matchPairs",
+  gender_snap: "genderSnap",
+  speed_round: "speedRound",
+  missing_letter: "missingLetter",
+  listening_challenge: "listening",
+};
 
 const CHIP = "rounded-full border border-line px-2.5 py-0.5 text-small text-fg-2";
 
@@ -147,8 +155,8 @@ export default function MistakeJournal() {
               )}
               <div className="mt-2 flex flex-wrap gap-2">
                 <span className={CHIP}>{typeLabel(m.mistake_type)}</span>
-                {GAMES.includes(m.source) && (
-                  <span className={CHIP}>{t("mistakeJournal.fromGame", { game: t(`mistakeJournal.game.${m.source}`) })}</span>
+                {GAME_NAMES[m.source] && (
+                  <span className={CHIP}>{t("mistakeJournal.fromGame", { game: t(`miniGames.names.${GAME_NAMES[m.source]}`) })}</span>
                 )}
                 {m.reviewed && <span className={CHIP}>{t("mistakeJournal.reviewedChip")}</span>}
               </div>

@@ -9,6 +9,8 @@ import fr from "../../../locales/fr.json";
 
 vi.mock("../../../api/gamification", () => ({ submitMiniGameScore: vi.fn() }));
 vi.mock("../../../api/progress", () => ({ saveGameMistakes: vi.fn() }));
+const auth = vi.hoisted(() => ({ user: { target_language: "fr" } }));
+vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 const showToast = vi.fn();
 vi.mock("../../../contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));
 
@@ -75,6 +77,7 @@ beforeEach(async () => {
   submitMiniGameScore.mockReset();
   saveGameMistakes.mockReset();
   saveGameMistakes.mockResolvedValue({ data: { saved: 1 } });
+  auth.user = { target_language: "fr" };
   showToast.mockReset();
 });
 
@@ -283,6 +286,20 @@ describe("useMiniGame", () => {
       [3, "la plage", "spelling"],
     ]);
     expect(submitMiniGameScore).toHaveBeenCalledWith("word_scramble", 1, 4);
+  });
+
+  it("a learner of English keeps what the games did before: no mistakes are sent", async () => {
+    const user = userEvent.setup();
+    auth.user = { target_language: "en" };
+    submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 0 } });
+    render(<Probe game="word_scramble" load={() => Promise.resolve(WORDS)} min={3} />);
+    await screen.findByText("playing");
+    await user.click(screen.getByRole("button", { name: "wrong" }));
+    await user.click(screen.getByRole("button", { name: "finish" }));
+    await act(async () => {});
+    expect(text("phase")).toBe("done");
+    expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes).not.toHaveBeenCalled();
   });
 
   it("sends nothing when every answer was right", async () => {

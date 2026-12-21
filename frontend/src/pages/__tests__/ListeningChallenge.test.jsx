@@ -8,6 +8,7 @@ import fr from "../../locales/fr.json";
 
 vi.mock("../../api/content", () => ({ getRandomWords: vi.fn() }));
 vi.mock("../../api/gamification", () => ({ submitMiniGameScore: vi.fn() }));
+vi.mock("../../api/progress", () => ({ saveGameMistakes: vi.fn() }));
 vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
 const showToast = vi.fn();
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));
@@ -16,6 +17,7 @@ vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 
 import { getRandomWords } from "../../api/content";
 import { submitMiniGameScore } from "../../api/gamification";
+import { saveGameMistakes } from "../../api/progress";
 import { generateTTS } from "../../api/media";
 import { shellRoute } from "../../test/routeTable";
 import { keyPaths } from "../../test/localeKeys";
@@ -23,9 +25,9 @@ import ListeningChallenge from "../ListeningChallenge";
 
 // Made-up words.
 const WORDS = [
-  { french: "l'école", english: "school" },
-  { french: "la gare", english: "station" },
-  { french: "le pont", english: "bridge" },
+  { id: 61, french: "l'école", english: "school" },
+  { id: 62, french: "la gare", english: "station" },
+  { id: 63, french: "le pont", english: "bridge" },
 ];
 const NEW_WORDS = [
   { french: "la rivière", english: "river" },
@@ -87,6 +89,7 @@ beforeEach(async () => {
   getRandomWords.mockResolvedValue(structuredClone(WORDS));
   generateTTS.mockResolvedValue({ data: { audio_url: "/media/w.mp3" } });
   submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 4 } });
+  saveGameMistakes.mockResolvedValue({ data: { saved: 1 } });
 });
 afterEach(async () => {
   vi.unstubAllGlobals();
@@ -283,6 +286,11 @@ describe("ListeningChallenge", () => {
     expect(items[0]).toHaveTextContent("You wrote ecole");
     expect(items[1].querySelector('[data-result="right"]')).toHaveClass("text-ok");
     expect(items[1]).not.toHaveTextContent(en.exercise.feedback.mostly);
+    // Mostly right counts as right: only the wrong word goes to the journal.
+    expect(saveGameMistakes).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes).toHaveBeenCalledWith("listening_challenge", [
+      { vocabulary_id: 63, prompt: "bridge", user_answer: "x", correct_answer: "pont", mistake_type: "spelling" },
+    ]);
   });
 
   it("ends with each word, the guess and the hints used", async () => {
@@ -316,6 +324,42 @@ describe("ListeningChallenge", () => {
     expect(within(items[1]).getByText("garage")).toHaveAttribute("lang", "fr");
     expect(items[1]).toHaveTextContent("1 hint used");
     expect(items[2]).not.toHaveTextContent("hint");
+    expect(saveGameMistakes).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes).toHaveBeenCalledWith("listening_challenge", [
+      { vocabulary_id: 62, prompt: "station", user_answer: "garage", correct_answer: "gare", mistake_type: "spelling" },
+    ]);
+  });
+
+  it("every word right sends no mistakes; a save that fails keeps the end", async () => {
+    const user = userEvent.setup();
+    await start();
+    for (const word of ["école", "gare"]) {
+      await guess(user, word);
+      await user.keyboard("{Enter}");
+      await waitFor(() => expect(field()).toHaveFocus());
+    }
+    await guess(user, "pont");
+    await user.click(screen.getByRole("button", { name: en.miniGames.seeResults }));
+    await screen.findByText("3 of 3 right");
+    expect(saveGameMistakes).not.toHaveBeenCalled();
+
+    saveGameMistakes.mockRejectedValue(new Error("offline"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await user.click(screen.getByRole("button", { name: en.exercise.end.again }));
+    await screen.findByRole("textbox", { name: L.fieldLabel });
+    for (const word of ["x", "y"]) {
+      await guess(user, word);
+      await user.keyboard("{Enter}");
+      await waitFor(() => expect(field()).toHaveFocus());
+    }
+    await guess(user, "z");
+    await user.click(screen.getByRole("button", { name: en.miniGames.seeResults }));
+    const end = await screen.findByRole("region", { name: en.exercise.end.title });
+    expect(within(end).getByText("0 of 3 right")).toBeInTheDocument();
+    expect(saveGameMistakes).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(warn).toHaveBeenCalledWith("Mini-game mistakes not saved:", "Error"));
+    expect(showToast).not.toHaveBeenCalled();
+    expect(screen.getByRole("region", { name: en.exercise.end.title })).toBeInTheDocument();
   });
 
   it("Again starts a new round in place", async () => {

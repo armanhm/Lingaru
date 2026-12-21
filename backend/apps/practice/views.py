@@ -119,6 +119,7 @@ class QuizAnswerView(APIView):
                 question=question,
                 user_answer=user_answer,
                 correct_answer=question.correct_answer,
+                source="lesson_quiz",
             )
 
         safe_record_attempt(

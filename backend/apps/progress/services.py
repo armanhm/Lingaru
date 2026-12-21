@@ -1,5 +1,6 @@
 """Flashcard reviews (SM-2 from apps.core.sm2), saved words and mistake recording."""
 
+import logging
 import re
 import unicodedata
 from datetime import date, datetime, timedelta
@@ -15,6 +16,8 @@ from apps.notes.constants import OUR_NOTES_LESSON_TITLE, OUR_NOTES_TOPIC_NAME
 
 from .models import MistakeEntry, SRSCard
 from .words import fold_word
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Django-level helpers
@@ -269,6 +272,8 @@ def record_mistake(
     user_answer: str,
     correct_answer: str,
     mistake_type: Optional[str] = None,
+    *,
+    source: str = "",
 ) -> MistakeEntry:
     """Create a MistakeEntry. Auto-classifies if mistake_type is not given.
 
@@ -285,4 +290,121 @@ def record_mistake(
         user_answer=user_answer,
         correct_answer=correct_answer,
         mistake_type=mistake_type,
+        source=source,
     )
+
+
+# The journal type each mini-game's wrong answer takes. Listening is typed spelling of a word
+# heard; its skill is listening in the core.
+GAME_MISTAKE_TYPES = {
+    "word_scramble": {"spelling"},
+    "missing_letter": {"spelling"},
+    "listening_challenge": {"spelling"},
+    "gender_snap": {"gender"},
+    "speed_round": {"meaning"},
+    "match_pairs": {"meaning"},
+}
+# The longest round (Speed round's 30 questions) can be all wrong.
+MAX_GAME_MISTAKES = 30
+GAME_ATTEMPT_SOURCE = "mini_game"
+_GAME_SKILL = {"listening_challenge": "listening"}
+# Games whose mistakes stay in the journal only: most Match pairs misses are slips of memory
+# (where a card lay), not of meaning, so they never weigh on the core's word states.
+_GAME_NO_CORE = {"match_pairs"}
+
+
+def _game_mistake_key(entry: dict):
+    """One entry per word in a round: its row, else its right answer folded."""
+    vocabulary = entry.get("vocabulary")
+    if vocabulary is not None:
+        return ("word", vocabulary.id)
+    return ("answer", fold_word(entry["correct_answer"]))
+
+
+def record_game_mistakes(user, game: str, entries: list[dict]) -> list[MistakeEntry]:
+    """Save one mini-game round's wrong answers to the journal, a word once per round.
+
+    Each entry has prompt, user_answer, correct_answer, mistake_type and vocabulary (a row
+    in the learner's language, its lesson loaded, or None). New features are French-only:
+    for any other learner nothing is saved and [] is returned. The rows go in one insert;
+    each one with a word is also a wrong attempt on that word's points (except the games in
+    _GAME_NO_CORE), so the core brings it back in the daily session and in reviews.
+    """
+    from apps.core.attempts import safe_record_attempt
+
+    if not game_mistakes_apply(user):
+        return []
+
+    unique: dict = {}
+    for entry in entries:
+        unique.setdefault(_game_mistake_key(entry), entry)
+    kept = list(unique.values())
+
+    rows = [
+        MistakeEntry(
+            user=user,
+            language=user.target_language,
+            source=game,
+            vocabulary=entry.get("vocabulary"),
+            prompt=entry.get("prompt", ""),
+            user_answer=entry["user_answer"],
+            correct_answer=entry["correct_answer"],
+            mistake_type=entry["mistake_type"],
+        )
+        for entry in kept
+    ]
+    with transaction.atomic():
+        saved = MistakeEntry.objects.bulk_create(rows)
+        _bump_chat_context(user)
+        if game not in _GAME_NO_CORE:
+            words = [row.vocabulary for row in saved if row.vocabulary is not None]
+            tagged = _tag_words(words, game)
+            for row in saved:
+                if row.vocabulary is None:
+                    continue
+                safe_record_attempt(
+                    user,
+                    source=GAME_ATTEMPT_SOURCE,
+                    source_ref=f"mistake_entry:{row.pk}",
+                    skill=_GAME_SKILL.get(game, "structures"),
+                    is_correct=False,
+                    score=0.0,
+                    prompt=row.prompt,
+                    user_answer=row.user_answer,
+                    expected_answer=row.correct_answer,
+                    points=tagged.get(row.vocabulary.id, []),
+                    spot=False,
+                )
+    return saved
+
+
+def game_mistakes_apply(user) -> bool:
+    """Whether a game round's mistakes are kept: for learners of French only."""
+    return getattr(user, "target_language", None) == "fr"
+
+
+def _tag_words(words, game: str) -> dict:
+    """The words' map points; a tagging failure logs its kind and costs only the points."""
+    from apps.core import tagging
+
+    try:
+        return tagging.points_for_vocabularies(words)
+    except Exception as exc:
+        logger.warning(
+            "game mistake tagging failed: %s", type(exc).__name__, extra={"source": game}
+        )
+        return {}
+
+
+def _bump_chat_context(user) -> None:
+    """What the MistakeEntry signal does for one row, once for a bulk insert (which sends
+    no signals): the chat's cached learner context is rebuilt on its next turn."""
+    from functools import partial
+
+    from services.memory import is_memory_enabled
+    from services.memory.context import bump_context_version
+
+    if not is_memory_enabled():
+        return
+    bump_context_version(user.id)
+    transaction.on_commit(partial(bump_context_version, user.id))

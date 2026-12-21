@@ -81,11 +81,11 @@ Dev override (`docker-compose.dev.yml`) publishes postgres `5433:5432`, redis `6
 
 | Path prefix | Upstream | Headers set |
 |---|---|---|
-| `/` | static `/usr/share/nginx/html`, fallback `/index.html` | |
-| `/api/` | `http://django:8000` | `Host $host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto $scheme` |
-| `/admin/` | `http://django:8000` | same |
-| `/static/` | `/app/staticfiles/` | |
-| `/media/` | `/app/media/` | |
+| `/` | static `/usr/share/nginx/html`, fallback `/index.html` | security headers and a report-only CSP (`nginx/security-headers*.conf`) |
+| `/api/` | `http://django:8000` | `Host $host`, `X-Real-IP`, `X-Forwarded-For $remote_addr`, `X-Forwarded-Proto $fwd_proto` (the outer proxy's value from `TRUSTED_PROXY_CIDR` only, else `$scheme`) |
+| `/admin/` | `http://django:8000` | same; `ADMIN_ALLOWED_IPS` allowlist |
+| `/static/` | `/app/staticfiles/` | security headers |
+| `/media/` | `/app/media/` | security headers |
 
 ### 4.4 Health endpoint
 
@@ -95,7 +95,7 @@ Dev override (`docker-compose.dev.yml`) publishes postgres `5433:5432`, redis `6
 
 ### 4.5 Environment contract
 
-Read from `.env` (python-decouple `config()` in `base.py`; `os.environ` in `prod.py`).
+Read from `.env` (python-decouple `config()` in `base.py` and `prod.py`).
 
 | Variable | Required in prod | Consumer | Notes |
 |---|---|---|---|
@@ -103,7 +103,9 @@ Read from `.env` (python-decouple `config()` in `base.py`; `os.environ` in `prod
 | `DEBUG` | no | base | Overridden to `False` by `prod.py` |
 | `ALLOWED_HOSTS` | yes | base | CSV |
 | `CSRF_TRUSTED_ORIGINS` | yes, for admin | prod | CSV of `scheme://host[:port]` |
-| `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | yes (`True` under HTTPS) | prod | Default `False` |
+| `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | no | prod | Default `True`; `False` only for plain HTTP |
+| `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | no | prod, nginx (HSTS) | Defaults `False`, `3600`, `False`, `False` |
+| `ADMIN_ALLOWED_IPS` | no | nginx | Empty allows everyone |
 | `CORS_ALLOWED_ORIGINS` | no | base | CSV |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | yes | base, postgres container | `DB_HOST=postgres` |
 | `DB_CONN_MAX_AGE` | no | base | `60` (seconds; `0` closes after each request; health checks on) |

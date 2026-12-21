@@ -138,10 +138,14 @@ Every variable the backend reads, verified against `config/settings/*.py` and `d
 | `TRUSTED_PROXY_CIDR` | `docker-compose.yml` (nginx, `nginx/templates/realip.conf.template`) | required (compose refuses to start without it) | The outer proxy's address or CIDR as nginx sees it. Only it may name the client in `X-Forwarded-For`. `127.0.0.1/32` when nginx is reached directly, and for local Docker. |
 | `LOG_FORMAT` | `base.py`, `prod.py` | `text` (`json` in `prod.py`) | `text`: one readable line per record. `json`: one JSON object per line. See [Deployment and Operations](Deployment-and-Operations.md#logs). |
 | `LINGARU_MEMORY_ENABLED` | `base.py` -> `services/memory/__init__.py` | `False` | Kill switch for chat-memory injection/extraction. The `/api/memory/` REST endpoints work either way. |
-| `CSRF_TRUSTED_ORIGINS` | `prod.py` (`os.environ`) | empty | Comma-separated, scheme included, e.g. `https://lingaru.app`. Needed for admin login behind nginx. |
-| `SESSION_COOKIE_SECURE` | `prod.py` (`os.environ`) | `False` | Accepts `1/true/yes`. Set to true once served over HTTPS. |
-| `CSRF_COOKIE_SECURE` | `prod.py` (`os.environ`) | `False` | Same as above. |
-| `SENTRY_DSN` | `prod.py` (`os.environ`) | empty | Sentry is initialised only when set (Django, Celery and logging integrations). |
+| `CSRF_TRUSTED_ORIGINS` | `prod.py` (`config`) | empty | Comma-separated, scheme included, e.g. `https://lingaru.app`. Needed for admin login behind nginx. |
+| `SESSION_COOKIE_SECURE` | `prod.py` (`config`) | `True` | Set to false only for a plain-HTTP deployment. |
+| `CSRF_COOKIE_SECURE` | `prod.py` (`config`) | `True` | Same as above. |
+| `SECURE_SSL_REDIRECT` | `prod.py` (`config`) | `False` | Django redirects HTTP API and admin requests to HTTPS; `/api/health/` is exempt. Turn on once the outer proxy sends `X-Forwarded-Proto`. |
+| `SECURE_HSTS_SECONDS` | `prod.py` (`config`); `docker-compose.yml` (nginx, `nginx/edge-access.sh`) | `3600` | HSTS max-age for Django and nginx alike, sent only over HTTPS. `0` turns it off. |
+| `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | same as above | `False` | Add `includeSubDomains` / `preload` to HSTS. |
+| `ADMIN_ALLOWED_IPS` | `docker-compose.yml` (nginx, `nginx/edge-access.sh`) | empty (everyone) | Comma or space separated addresses or ranges allowed to reach `/admin/`. A value with no valid entry denies everyone. |
+| `SENTRY_DSN` | `prod.py` (`config`) | empty | Sentry is initialised only when set (Django, Celery and logging integrations). |
 | `SENTRY_ENVIRONMENT` | `prod.py` (`os.environ`) | `production` | Sentry environment tag. |
 | `SENTRY_RELEASE` | `prod.py` (`os.environ`); `docker-compose.yml` | unset | Release (the commit SHA). The deploy workflow exports it; compose hands it to the backend services and, as `VITE_SENTRY_RELEASE`, to the frontend build. |
 | `VITE_SENTRY_DSN` | `docker-compose.yml` (nginx build arg) | empty | Frontend Sentry DSN, written into the bundle at build time. Empty leaves Sentry out of the bundle. |

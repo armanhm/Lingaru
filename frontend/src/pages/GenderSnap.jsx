@@ -111,10 +111,11 @@ function Board({ game, form }) {
 
   // Records the answer once (useMiniGame's answer() says whether this call
   // was the one) and only then shows it: keys, clicks and a swipe faster
-  // than React's renders give one result. Says whether it was taken.
+  // than React's renders give one result. Says whether it was taken. The
+  // form chosen goes with it, for the mistake journal.
   const choose = (article) => {
     const masculine = article === "le";
-    if (!answer(masculine === word.isM, { chose: article })) return false;
+    if (!answer(masculine === word.isM, { chose: article, given: form(word, article) })) return false;
     swipe.reset();
     setChosen(article);
     pause.current = setTimeout(() => {

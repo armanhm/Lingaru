@@ -1072,8 +1072,11 @@
       "conjugation": "Conjugaison",
       "preposition": "Préposition",
       "spelling": "Orthographe",
+      "meaning": "Sens",
       "other": "Autre"
     },
+    "noAnswer": "Pas de réponse",
+    "fromGame": "Jeu : {{game}}",
     "reviewedFilter": "Revues ou non",
     "all": "Toutes",
     "notReviewed": "À revoir",

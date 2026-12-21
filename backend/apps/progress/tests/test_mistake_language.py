@@ -67,7 +67,9 @@ def test_record_mistake_without_a_question_takes_the_learners_language(language,
 def test_chat_correction_is_recorded_in_the_learners_language(language, other):
     user = UserFactory(target_language=language)
     stored = record_chat_corrections(user, 7, [MARK])
-    assert MistakeEntry.objects.get(pk=stored[0]["mistake_id"]).language == language
+    entry = MistakeEntry.objects.get(pk=stored[0]["mistake_id"])
+    assert entry.language == language
+    assert entry.source == "chat"
 
 
 @pytest.mark.django_db

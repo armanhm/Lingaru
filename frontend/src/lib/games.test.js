@@ -4,6 +4,7 @@ import {
   scrambleLetters, findLetter, sameWord, pickBlanks, buildSpeedQuestions,
   buildPairCards, pairScore, heardRight, listeningHint, formatClock, tileLayout,
   compareWord, compareBlanks, heardWord, closer,
+  gameMistake, pairMistake, uniqueMistakes, GAME_MISTAKE_TYPE,
 } from "./games.js";
 
 const seq = (...values) => { let i = 0; return () => values[i++ % values.length]; };
@@ -170,5 +171,81 @@ describe("games", () => {
   test("formatClock is m:ss", () => {
     assert.equal(formatClock(65), "1:05");
     assert.equal(formatClock(0), "0:00");
+  });
+});
+
+describe("game mistakes", () => {
+  const gare = { id: 7, french: "la gare", english: "station", target: "gare" };
+
+  test("a right answer, mostly right included, is no mistake", () => {
+    assert.equal(gameMistake("word_scramble", { item: gare, correct: true }), null);
+    assert.equal(gameMistake("word_scramble", { item: gare, correct: true, accent: true }), null);
+    assert.equal(gameMistake("nope", { item: gare, correct: false }), null);
+  });
+
+  test("a spelling game gives the word asked, what was written and the word", () => {
+    for (const game of ["word_scramble", "missing_letter"]) {
+      assert.deepEqual(gameMistake(game, { item: gare, correct: false, given: "gera" }), {
+        vocabulary_id: 7, prompt: "station", user_answer: "gera", correct_answer: "gare", mistake_type: "spelling",
+      });
+    }
+    // Time up with nothing built: an empty answer.
+    assert.equal(gameMistake("word_scramble", { item: gare, correct: false, timedOut: true }).user_answer, "");
+  });
+
+  test("listening takes the guess; gender snap the form chosen", () => {
+    assert.deepEqual(gameMistake("listening_challenge", { item: gare, correct: false, guess: "garre" }), {
+      vocabulary_id: 7, prompt: "station", user_answer: "garre", correct_answer: "gare", mistake_type: "spelling",
+    });
+    const chat = { id: 3, french: "le chat", english: "cat" };
+    assert.deepEqual(gameMistake("gender_snap", { item: chat, correct: false, chose: "la", given: "la chat" }), {
+      vocabulary_id: 3, prompt: "cat", user_answer: "la chat", correct_answer: "le chat", mistake_type: "gender",
+    });
+  });
+
+  test("speed round: a wrong meaning taken, or the right one turned down", () => {
+    const vocab = { id: 9, french: "le pont", english: "bridge" };
+    const taken = { french: "le pont", english: "bridge", shown: "street", isCorrect: false, vocab };
+    const refused = { ...taken, shown: "bridge", isCorrect: true };
+    assert.deepEqual(gameMistake("speed_round", { item: taken, correct: false, saidTrue: true }), {
+      vocabulary_id: 9, prompt: "le pont", user_answer: "street", correct_answer: "bridge", mistake_type: "meaning",
+    });
+    assert.equal(gameMistake("speed_round", { item: refused, correct: false, saidTrue: false }).user_answer, "");
+  });
+
+  test("match pairs: a French card turned with the wrong English one", () => {
+    const pont = { id: "fr-0", lang: "fr", text: "le pont", vocab: { id: 9, english: "bridge" } };
+    const street = { id: "en-1", lang: "en", text: "street", vocab: { id: 4, english: "street" } };
+    const rue = { id: "fr-1", lang: "fr", text: "la rue", vocab: { id: 4, english: "street" } };
+    const expected = {
+      vocabulary_id: 9, prompt: "le pont", user_answer: "street", correct_answer: "bridge", mistake_type: "meaning",
+    };
+    assert.deepEqual(pairMistake(pont, street), expected);
+    assert.deepEqual(pairMistake(street, pont), expected);
+    // Two French cards: a slip of memory, not of meaning.
+    assert.equal(pairMistake(pont, rue), null);
+  });
+
+  test("uniqueMistakes keeps a word once, drops nothing-to-learn entries and clips long text", () => {
+    const a = { vocabulary_id: 1, prompt: "", user_answer: "x", correct_answer: "gare", mistake_type: "spelling" };
+    const b = { ...a, user_answer: "y" };
+    const c = { vocabulary_id: null, prompt: "", user_answer: "la chat", correct_answer: "le chat", mistake_type: "gender" };
+    const d = { ...c, correct_answer: " Le Chat " };
+    const blank = { ...c, correct_answer: " " };
+    const long = { ...c, correct_answer: "le chien", user_answer: "z".repeat(400) };
+    const out = uniqueMistakes([a, null, b, c, d, blank, long]);
+    assert.deepEqual(out.map((m) => m.user_answer.slice(0, 7)), ["x", "la chat", "zzzzzzz"]);
+    assert.equal(out[2].user_answer.length, 300);
+  });
+
+  test("every game has its type, as the server checks", () => {
+    assert.deepEqual(GAME_MISTAKE_TYPE, {
+      word_scramble: "spelling",
+      missing_letter: "spelling",
+      listening_challenge: "spelling",
+      gender_snap: "gender",
+      speed_round: "meaning",
+      match_pairs: "meaning",
+    });
   });
 });

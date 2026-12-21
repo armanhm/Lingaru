@@ -26,8 +26,9 @@ class MistakeEntryAdmin(admin.ModelAdmin):
         "user_answer",
         "correct_answer",
         "mistake_type",
+        "source",
         "created_at",
         "reviewed",
     )
-    list_filter = ("mistake_type", "reviewed")
-    raw_id_fields = ("user", "question")
+    list_filter = ("mistake_type", "source", "reviewed")
+    raw_id_fields = ("user", "question", "vocabulary")

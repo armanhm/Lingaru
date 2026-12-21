@@ -604,6 +604,17 @@
       "night": "Always night",
       "addCity": "Add your city so the sky follows your weather."
     },
+    "menu": {
+      "title": "Menu",
+      "position": {
+        "label": "Menu position",
+        "hint": "On a phone, the menu stays at the bottom.",
+        "bottom": "Bottom",
+        "top": "Top",
+        "left": "Left",
+        "errorToast": "The menu position could not be saved."
+      }
+    },
     "appearance": {
       "description": "Theme and visual preferences",
       "theme": "Theme",

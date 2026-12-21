@@ -535,13 +535,15 @@
     }
   }
   /* On the rail (GlassMenu data-axis="y") the light is a rounded tile, as
-     its links are, and the dot stands at its left, clear of the label. */
+     its links are, and the dot stands at its left, level with the middle of
+     the icon (the link's 0.5rem top padding and half the 20 px icon), so a
+     long label under the icon never runs into it. */
   [data-axis="y"] > & {
     border-radius: 1rem;
   }
   [data-axis="y"] > &::after {
-    left: 4px;
-    top: 50%;
+    left: 8px;
+    top: calc(0.5rem + 10px);
     bottom: auto;
     transform: translateY(-50%);
   }

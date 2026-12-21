@@ -38,3 +38,8 @@ export function applyMenuAttribute(root, position) {
   if (position === "top" || position === "left") root.setAttribute("data-menu", position);
   else root.removeAttribute("data-menu");
 }
+
+/** Takes data-menu off the page's root: no session, no menu to keep room for. */
+export function clearMenuAttribute() {
+  if (typeof document !== "undefined") applyMenuAttribute(document.documentElement, DEFAULT_MENU_POSITION);
+}

@@ -349,6 +349,37 @@ describe("GlassMenu positions", () => {
     expect(indicator()).toHaveAttribute("data-moving", "false");
   });
 
+  it("measures again when the position changes on the same axis (bottom to top), without sliding", () => {
+    layOut();
+    setReducedMotion(false);
+    const { rerender } = renderAt("/read", "bottom");
+    expect(indicator().style.left).toBe("230px");
+    expect(indicator().style.top).toBe("6px");
+    // Top has less padding: every link moves up and left by 2 px.
+    const before = { ...BOXES };
+    for (const key of Object.keys(BOXES)) BOXES[key] = { ...BOXES[key], left: BOXES[key].left - 2 };
+    const top = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetTop");
+    Object.defineProperty(HTMLElement.prototype, "offsetTop", {
+      configurable: true,
+      get() {
+        return BOXES[this.getAttribute?.("aria-label")] ? 4 : 0;
+      },
+    });
+    try {
+      rerender(
+        <MemoryRouter initialEntries={["/read"]}>
+          <GlassMenu position="top" />
+        </MemoryRouter>,
+      );
+      expect(indicator().style.left).toBe("228px");
+      expect(indicator().style.top).toBe("4px");
+      expect(indicator()).toHaveAttribute("data-moving", "false");
+    } finally {
+      Object.assign(BOXES, before);
+      Object.defineProperty(HTMLElement.prototype, "offsetTop", top);
+    }
+  });
+
   it("the light's slide runs on both axes, and not under reduced motion", () => {
     const css = readFileSync("src/index.css", "utf8");
     const at = css.indexOf("@utility menu-indicator");

@@ -377,6 +377,40 @@ describe("Layout: where the menu sits", () => {
     }
   });
 
+  // The order Tab follows: the skip link, then the shell and the page in the
+  // order they are seen.
+  const tabOrder = () => {
+    const named = (el) => {
+      if (el.matches?.('a[href="#main-content"]')) return "skip";
+      if (el.closest("nav[data-position]")) return "menu";
+      if (el.getAttribute("aria-label") === en.shell.searchDictionary || el.textContent === en.shell.searchDictionary) return "search";
+      if (el.textContent === "Lingaru") return "wordmark";
+      if (el.tagName === "MAIN") return "page";
+      return null;
+    };
+    const order = [];
+    for (const el of document.body.querySelectorAll("a[href], button, main")) {
+      const name = named(el);
+      if (name && order.at(-1) !== name) order.push(name);
+    }
+    return order;
+  };
+
+  it("Tab follows what is seen: the menu after the page at the bottom, in the header row at the top, before the page on the left", () => {
+    onScreen(true);
+    const cases = {
+      bottom: ["skip", "wordmark", "search", "page", "menu"],
+      top: ["skip", "wordmark", "menu", "search", "page"],
+      left: ["skip", "wordmark", "search", "menu", "page"],
+    };
+    for (const [place, expected] of Object.entries(cases)) {
+      authValue.user.preferences = { menu_position: place };
+      const { unmount } = renderAt("/today");
+      expect(tabOrder(), place).toEqual(expected);
+      unmount();
+    }
+  });
+
   it("a page in focus puts the menu aside in every position", () => {
     onScreen(true);
     for (const place of ["bottom", "top", "left"]) {

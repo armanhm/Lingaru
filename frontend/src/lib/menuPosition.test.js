@@ -6,6 +6,7 @@ import {
   MENU_WIDE_QUERY,
   applyMenuAttribute,
   cleanMenuPosition,
+  clearMenuAttribute,
   effectiveMenuPosition,
 } from "./menuPosition.js";
 
@@ -45,4 +46,8 @@ test("the root carries data-menu only away from the bottom", () => {
   assert.equal(attrs.get("data-menu"), "top");
   applyMenuAttribute(root, "bottom");
   assert.equal(attrs.has("data-menu"), false);
+});
+
+test("clearing outside a browser does nothing", () => {
+  assert.doesNotThrow(() => clearMenuAttribute());
 });

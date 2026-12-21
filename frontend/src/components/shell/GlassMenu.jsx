@@ -51,7 +51,7 @@ const sameBox = (a, b) =>
 // The box of the chosen place's link, inside the bar (the links' offset
 // parent), and whether the light should slide there: only when the place
 // changed, never on its first showing or a re-measure.
-function useIndicator(current, axis) {
+function useIndicator(current, position) {
   const links = useRef({});
   const [box, setBox] = useState(null);
 
@@ -75,9 +75,10 @@ function useIndicator(current, axis) {
     });
   }, [current]);
 
-  // Before paint, so the light is never a frame behind the route; a move to
-  // the other axis measures again too.
-  useLayoutEffect(() => measure(), [measure, axis]);
+  // Before paint, so the light is never a frame behind the route. A new
+  // position measures again too: even on the same axis (bottom and top) the
+  // bar's padding differs, so every place moves.
+  useLayoutEffect(() => measure(), [measure, position]);
 
   useEffect(() => {
     let live = true;
@@ -128,14 +129,16 @@ export default function GlassMenu({ position = "bottom" }) {
   const current = placeFor(pathname);
   const where = NAV[position] ? position : "bottom";
   const axis = where === "left" ? "y" : "x";
-  const { links, box } = useIndicator(current, axis);
+  const { links, box } = useIndicator(current, where);
 
   return (
     <nav
       aria-label={t("layout.mainNav")}
       data-position={where}
       data-axis={axis}
-      className={cx("glass-menu fixed z-40", NAV[where])}
+      // pointer-events-auto: at the top it sits inside the header, which lets
+      // clicks through to the page everywhere but its own pieces.
+      className={cx("glass-menu pointer-events-auto fixed z-40", NAV[where])}
     >
       {box && (
         <span

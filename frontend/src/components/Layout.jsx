@@ -123,11 +123,17 @@ export default function Layout() {
               </Link>
               {user && <LearningLanguageFlag language={user.target_language} />}
             </div>
+            {/* At the top the menu is in the header row, so Tab reaches it
+               between the wordmark and the search, as it is seen. */}
+            {menuPosition === "top" && <GlassMenu position="top" />}
             <div className="pointer-events-auto">
               <DictionarySearch />
             </div>
           </header>
         )}
+
+        {/* On the left the rail comes before the page, as it is seen. */}
+        {!focus && menuPosition === "left" && <GlassMenu position="left" />}
 
         {/* The soft top edge: content scrolling up behind the header blurs
            away. Blur alone, faded by a mask, so it has no colour of its own;
@@ -176,16 +182,14 @@ export default function Layout() {
       {/* The fade at the bottom edge, under the menu and over the page; it is
          lower than --menu-clearance, so content scrolled fully into view
          above the menu is never under it. */}
-      {!focus && (
+      {!focus && menuPosition === "bottom" && (
         <>
-          {menuPosition === "bottom" && (
-            <div
-              aria-hidden="true"
-              data-scroll-fade=""
-              className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-14 bg-linear-to-b from-transparent to-(--sky-ground)/85"
-            />
-          )}
-          <GlassMenu position={menuPosition} />
+          <div
+            aria-hidden="true"
+            data-scroll-fade=""
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-14 bg-linear-to-b from-transparent to-(--sky-ground)/85"
+          />
+          <GlassMenu position="bottom" />
         </>
       )}
 

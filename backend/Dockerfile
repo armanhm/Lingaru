@@ -16,6 +16,9 @@ ENV PATH="/opt/venv/bin:$PATH"
 # regenerates it itself when it bumps requirements.in).
 COPY backend/requirements.txt /tmp/requirements.txt
 RUN pip install --require-hashes -r /tmp/requirements.txt
+# Fail the build if the Celery Redis transport cannot import (it needs
+# kombu's redis extra; CI tests run on memory:// and would not notice).
+RUN python -c "import kombu.transport.redis"
 
 # ─── Stage 2: slim runtime ─────────────────────────────────
 FROM python:3.12-slim-trixie AS runtime

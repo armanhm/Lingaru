@@ -236,7 +236,7 @@ describe("MatchPairs", () => {
     const end = screen.getByRole("region", { name: en.exercise.end.title });
     expect(within(end).getByText("3 pairs in 3 moves, in 0:05")).toBeInTheDocument();
     expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
-    expect(submitMiniGameScore).toHaveBeenCalledWith("match_pairs", 7, 6);
+    expect(submitMiniGameScore).toHaveBeenCalledWith("match_pairs", 7, 6, 3);
     expect(within(end).getByText("+5 XP earned")).toBeInTheDocument();
     const items = within(within(end).getByRole("list", { name: en.miniGames.results })).getAllByRole("listitem");
     expect(items).toHaveLength(3);

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Badge, UserBadge, UserStats, XPTransaction
+from .models import Badge, MiniGameResult, UserBadge, UserStats, XPTransaction
 
 
 @admin.register(UserStats)
@@ -36,4 +36,11 @@ class BadgeAdmin(admin.ModelAdmin):
 class UserBadgeAdmin(admin.ModelAdmin):
     list_display = ("user", "badge", "earned_at")
     list_filter = ("badge",)
+    search_fields = ("user__username",)
+
+
+@admin.register(MiniGameResult)
+class MiniGameResultAdmin(admin.ModelAdmin):
+    list_display = ("user", "game", "language", "score", "total", "played_at")
+    list_filter = ("game", "language")
     search_fields = ("user__username",)

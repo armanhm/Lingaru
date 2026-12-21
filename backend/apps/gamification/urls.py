@@ -11,4 +11,5 @@ urlpatterns = [
     path("history/", views.HistoryView.as_view(), name="history"),
     path("trend/", views.TrendReportView.as_view(), name="trend"),
     path("mini-game/score/", views.MiniGameScoreView.as_view(), name="mini-game-score"),
+    path("mini-game/results/", views.MiniGameResultsView.as_view(), name="mini-game-results"),
 ]

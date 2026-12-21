@@ -1900,21 +1900,34 @@
       "missingLetter": "Lettre manquante",
       "listening": "Défi d'écoute"
     },
-    "descriptions": {
-      "wordScramble": "Remets les lettres dans l'ordre pour écrire le mot français",
-      "matchPairs": "Retourne les cartes et associe le français à l'anglais",
-      "genderSnap": "Choisis le ou la, et teste ton instinct du genre",
-      "speedRound": "Vrai ou faux ? Bats la montre",
-      "missingLetter": "Remplis les blancs pour compléter le mot français",
-      "listening": "Écoute l'audio et écris ce que tu entends"
-    },
-    "tags": {
-      "wordScramble": "Vocabulaire",
-      "matchPairs": "Mémoire",
-      "genderSnap": "Grammaire",
-      "speedRound": "Vitesse",
-      "missingLetter": "Orthographe",
-      "listening": "Écoute"
+    "card": {
+      "host": "avec {{name}}",
+      "lastTime": "La dernière fois : {{score}} sur {{total}}, {{when}}",
+      "lastPairs": "La dernière fois : les {{pairs}} paires, {{when}}",
+      "lastPairsMoves": "La dernière fois : les {{pairs}} paires en {{moves}} coups, {{when}}",
+      "notPlayed": "Pas encore joué",
+      "words_one": "{{count}} mot",
+      "words_other": "{{count}} mots",
+      "pairs_one": "{{count}} paire",
+      "pairs_other": "{{count}} paires",
+      "seconds_one": "{{count}} seconde",
+      "seconds_other": "{{count}} secondes",
+      "skills": {
+        "wordScramble": "Vocabulaire",
+        "matchPairs": "Mémoire",
+        "genderSnap": "Genre",
+        "speedRound": "Traduction",
+        "missingLetter": "Orthographe",
+        "listening": "Écoute"
+      },
+      "inputs": {
+        "wordScramble": "Au doigt ou au clavier",
+        "matchPairs": "Cartes à retourner",
+        "genderSnap": "Glisser ou clavier",
+        "speedRound": "Vrai ou faux",
+        "missingLetter": "Au clavier",
+        "listening": "Au clavier"
+      }
     },
     "wordScramble": {
       "prompt": "Écris le mot français pour",

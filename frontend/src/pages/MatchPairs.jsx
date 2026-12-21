@@ -15,7 +15,7 @@ import { buildPairCards, formatClock, pairMistake, pairScore } from "../lib/game
  * time (a click, or Enter or Space on a focused card). A pair stays face up;
  * a miss turns back after a moment. Finding every pair ends the round with
  * the moves and the time. The round is one item for useMiniGame (the card
- * set); the score is pairScore's, sent by finish(). A miss that turned a
+ * set); the score is pairScore's, sent by finish() with the moves. A miss that turned a
  * French card with the wrong English one is a meaning mistake: the round's
  * go to the mistake journal with the score, each word once.
  */
@@ -170,7 +170,7 @@ function Board({ cards, look, finish, onStats }) {
       onStats({ found: found.size, moves: moveCount, seconds: sinceStart() });
       if (found.size === pairs) {
         overRef.current = true;
-        finish(pairScore(pairs, moveCount), missesRef.current);
+        finish({ ...pairScore(pairs, moveCount), moves: moveCount }, missesRef.current);
       }
     } else {
       missesRef.current = [...missesRef.current, pairMistake(a, b)];

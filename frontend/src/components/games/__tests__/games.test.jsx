@@ -191,6 +191,15 @@ describe("useMiniGame", () => {
     expect(await screen.findByText("4")).toBeInTheDocument();
   });
 
+  it("finish sends the moves with the score when the game gives them", async () => {
+    submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 4 } });
+    const api = { current: null };
+    render(<Probe expose={(g) => (api.current = g)} game="match_pairs" load={() => Promise.resolve([{ id: 9 }])} min={1} />);
+    await screen.findByText("playing");
+    act(() => api.current.finish({ score: 10, total: 12, moves: 14 }));
+    expect(submitMiniGameScore).toHaveBeenCalledWith("match_pairs", 10, 12, 14);
+  });
+
   it("a score that cannot be saved says so once", async () => {
     const user = userEvent.setup();
     submitMiniGameScore.mockRejectedValue(new Error("offline"));

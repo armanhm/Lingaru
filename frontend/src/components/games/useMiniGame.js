@@ -33,9 +33,9 @@ import { useToast } from "../../contexts/ToastContext";
  *   next()   the next item, or finish() after the last; a second call before
  *            the new item shows is ignored, and so is an answer then
  *   finish(score?, mistakes?)  once per round: the phase becomes "done"
- *            and the score is sent ({ score, total } if given, else right
- *            of the items); xp is what it earned, a failure says so in a
- *            toast. The round's wrong answers (gameMistake of each result,
+ *            and the score is sent ({ score, total, moves? } if given, else
+ *            right of the items; `moves` goes with it when given); xp
+ *            is what it earned, a failure says so in a toast. The round's wrong answers (gameMistake of each result,
  *            plus `mistakes`, a page's own, as Match pairs' misses) go to
  *            the mistake journal in one request, each word once; nothing
  *            when all were right, and nothing for a learner not learning
@@ -151,9 +151,10 @@ export function useMiniGame({ game, load, min, enabled = true }) {
           console.warn("Mini-game mistakes not saved:", error?.name ?? "Error");
         });
       }
-      attempt(() =>
-        submitMiniGameScore(latest.current.game, score?.score ?? right, score?.total ?? now.items.length),
-      ).then(
+      // Match pairs also sends its moves (score.moves); the others send three values.
+      const sent = [name, score?.score ?? right, score?.total ?? now.items.length];
+      if (score?.moves != null) sent.push(score.moves);
+      attempt(() => submitMiniGameScore(...sent)).then(
         (res) => {
           if (gen === live.current.gen) setXp(res?.data?.xp_earned ?? 0);
         },

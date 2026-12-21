@@ -68,14 +68,29 @@ def test_draw_spans_a1_to_c2_on_seed_like_data():
 
 
 def test_draw_skips_an_exercise_that_would_pass_the_cap_and_goes_on():
-    _ex("A1", 14)
+    a1 = _ex("A1", 14)
     c2 = _ex("C2", 1)
     small = _ex("A2", 1)
     exercises, drawn = draw_short_test("CE", "fr")
     # C2 first (1), A1 (14) fits exactly to 15, A2 (1) would pass the cap: skipped.
-    assert {e.id for e in exercises} == {c2.id} | {e.id for e in exercises if e.cefr_level == "A1"}
+    assert {e.id for e in exercises} == {c2.id, a1.id}
     assert small.id not in {e.id for e in exercises}
     assert len(drawn) == 15
+
+
+def test_draw_ignores_exercises_without_questions():
+    a1 = _ex("A1", 2)
+    _ex("C2", 0)
+    b1 = _ex("B1", 2)
+    exercises, drawn = draw_short_test("CE", "fr")
+    assert [e.id for e in exercises] == [a1.id, b1.id]
+    assert len(drawn) == 4
+
+
+def test_draw_all_exercises_empty():
+    _ex("A1", 0)
+    _ex("C2", 0)
+    assert draw_short_test("CE", "fr") == ([], [])
 
 
 def test_draw_empty():

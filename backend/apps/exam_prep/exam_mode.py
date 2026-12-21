@@ -26,7 +26,7 @@ def draw_short_test(section: str, language: str) -> tuple[list[ExamExercise], li
         ExamExercise.objects.filter(section=section, language=language, is_active=True)
     )
     rank = {lvl: i for i, lvl in enumerate(LEVEL_ORDER)}
-    exercises = [e for e in exercises if e.cefr_level in rank]
+    exercises = [e for e in exercises if e.cefr_level in rank and _question_count(e) > 0]
     exercises.sort(key=lambda e: (rank[e.cefr_level], e.order, e.id))
 
     by_level: dict[str, list[ExamExercise]] = {}

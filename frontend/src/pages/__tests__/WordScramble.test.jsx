@@ -237,7 +237,9 @@ describe("WordScramble", () => {
     for (const group of [answer(), letters()]) {
       expect(group).toHaveAttribute("data-lines", "2");
       // Room for exactly 7 circles a line: the 13 wrap as 7 and 6.
-      expect(group.style.width).toBe(lineWidth(7, parseFloat(size), 4));
+      // Compared as numbers: jsdom 31 serializes a length the way browsers do,
+      // so 253.59999999999997px reads back as 253.6px.
+      expect(parseFloat(group.style.width)).toBeCloseTo(parseFloat(lineWidth(7, parseFloat(size), 4)), 3);
     }
   });
 

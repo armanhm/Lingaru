@@ -1897,21 +1897,32 @@
       "missingLetter": "Missing Letter",
       "listening": "Listening Challenge"
     },
-    "descriptions": {
-      "wordScramble": "Unscramble the letters to spell the French word",
-      "matchPairs": "Flip cards and match French with English",
-      "genderSnap": "Swipe to choose le or la, test your gender instinct",
-      "speedRound": "True or false? Race against the clock",
-      "missingLetter": "Fill in the blanks to complete the French word",
-      "listening": "Listen to the audio and type what you hear"
-    },
-    "tags": {
-      "wordScramble": "Vocabulary",
-      "matchPairs": "Memory",
-      "genderSnap": "Grammar",
-      "speedRound": "Speed",
-      "missingLetter": "Spelling",
-      "listening": "Listening"
+    "card": {
+      "host": "with {{name}}",
+      "lastTime": "Last time: {{score}} of {{total}}, {{when}}",
+      "notPlayed": "Not played yet",
+      "words_one": "{{count}} word",
+      "words_other": "{{count}} words",
+      "pairs_one": "{{count}} pair",
+      "pairs_other": "{{count}} pairs",
+      "seconds_one": "{{count}} second",
+      "seconds_other": "{{count}} seconds",
+      "skills": {
+        "wordScramble": "Vocabulary",
+        "matchPairs": "Memory",
+        "genderSnap": "Gender",
+        "speedRound": "Translation",
+        "missingLetter": "Spelling",
+        "listening": "Listening"
+      },
+      "inputs": {
+        "wordScramble": "Tap or type",
+        "matchPairs": "Flip cards",
+        "genderSnap": "Swipe or keys",
+        "speedRound": "True or false",
+        "missingLetter": "Typing",
+        "listening": "Typing"
+      }
     },
     "wordScramble": {
       "prompt": "Spell the French word for",

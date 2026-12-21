@@ -14,3 +14,7 @@ export const getTrendReport = () => client.get("/gamification/trend/");
 
 export const submitMiniGameScore = (game, score, total) =>
   client.post("/gamification/mini-game/score/", { game, score, total });
+
+// The learner's last round of each mini-game: { results: { word_scramble:
+// { score, total, played_at }, ... } }, only the games played.
+export const getMiniGameResults = () => client.get("/gamification/mini-game/results/");

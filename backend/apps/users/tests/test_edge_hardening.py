@@ -257,9 +257,7 @@ def test_media_gets_a_restrictive_csp():
     assert "include /etc/nginx/snippets/security-headers-media.conf;" in locations["/media/"]
     snippet = _read("nginx", "security-headers-media.conf")
     assert "include /etc/nginx/snippets/security-headers.conf;" in snippet
-    assert (
-        "add_header Content-Security-Policy \"default-src 'none'; sandbox\" always;" in snippet
-    )
+    assert "add_header Content-Security-Policy \"default-src 'none'; sandbox\" always;" in snippet
     assert "security-headers-media.conf" in _read("nginx", "Dockerfile")
 
 

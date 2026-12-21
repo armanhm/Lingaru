@@ -583,7 +583,7 @@ NCLC maps to a CEFR band: 4 is A2, 5 and 6 are B1, 7 and 8 are B2, 9 and 10 are 
 
 One per section: listening is CO, reading is CE, writing is EE, speaking is EO. It is the only thing that decides the status.
 
-- Counted: the learner's `ExamSession` rows in that section and in the learner's `target_language`, practice and mock, completed in the last 60 days, with `score` set and `max_score` above 0. Writing and speaking count once graded.
+- Counted: the learner's `ExamSession` rows in that section and in the learner's `target_language`, practice and mock, completed in the last 60 days, with `score` set and `max_score` above 0. An exam-mode session counts only with at least one answer (`ExamSession.taken()`). Writing and speaking count once graded.
 - A session passes at 70% or more of its score. Its level is its `cefr_level`. Every try counts, retakes of the same test included.
 - Fewer than 3 counted sessions: no band (`band` null), with the count in `tests`.
 - Otherwise the band is the highest level L where at least 2 counted sessions at level L or above passed.

@@ -116,7 +116,7 @@ On the exam prep hub (`ExamPrepHub.jsx`), a learner of French sees, under the Re
 Exam mode is a timed, server-held test for reading (CE) and listening (CO), for learners of French only.
 
 - **Kinds.** An exam session has `kind` `exam_short` (or `exam_full`, reserved); practice sessions keep `kind="practice"` and behave as before. Start with `kind: "exam_short"` always makes a mock.
-- **The stored question set.** Start draws whole exercises from the lowest to the highest level (at most 15 questions) and stores the question pairs in `ExamSession.drawn`. Time is 90 seconds a question for CE and 60 for CO. Answers, explanations, the CO transcript and the CE translation never reach the client during the test: the payload is an allowlist (CE `text_fr`, CO the cached clip's `audio_url`, and each question's `prompt` and `options`), so a content key added later stays on the server.
+- **The stored question set.** Start draws whole exercises from the lowest to the highest level (at most 15 questions), picked at random within each level, and shows them from A1 up and stores the question pairs in `ExamSession.drawn`. Time is 90 seconds a question for CE and 60 for CO. Answers, explanations, the CO transcript and the CE translation never reach the client during the test: the payload is an allowlist (CE `text_fr`, CO the cached clip's `audio_url`, and each question's `prompt` and `options`), so a content key added later stays on the server.
 - **Forward-only.** `position` only moves forward; an answer behind it is refused (`behind_position`), except a resend of the last answer. An answer must be one of the question's options (`invalid_answer`, nothing stored). Respond returns no correctness.
 - **Deadline and grace.** `deadline_at` is set at Start. Respond refuses answers after `deadline_at` plus a 5 second grace (`deadline_passed`). Complete is always allowed.
 - **Resume.** `GET sessions/<id>/resume/` rebuilds the test with the answers so far. If the deadline and grace have passed it closes the session first and answers the completed body with the `result`.
@@ -125,6 +125,7 @@ Exam mode is a timed, server-held test for reading (CE) and listening (CO), for 
 - **Mistakes.** For learners of French, wrong answers given (not unanswered questions) go to the mistakes journal once; a second close records nothing.
 - **Hub.** CE and CO sections carry `exam_short_available` and `unfinished_exam` (the newest unexpired running session); the other sections and learners of English get `false` and `null`.
 - **Audio.** CO exams play cached clips only, so run `warm_exam_audio` after loading new CO content; a missing clip makes Start answer 409 `audio_not_ready`. Start and Resume mark the clips they use, so the TTS prune keeps clips that exams play (see [Deployment and Operations](Deployment-and-Operations.md#retention)).
+- **Counting.** The TCF report and the memory context's weekly mock count take a completed exam only when it has at least one answer (`ExamSession.taken()`); an exam closed with no answer (abandoned, or closed by the cleanup) counts in neither. Practice and mock sessions count as before.
 - **Backfill.** `backfill_attempts` leaves a running exam's responses for a later run; a completed exam's responses are backfilled as before.
 
 ### Exam mode errors

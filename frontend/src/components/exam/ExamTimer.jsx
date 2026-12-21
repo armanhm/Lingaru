@@ -38,10 +38,10 @@ export function ExamTimer({ secondsLeft, className }) {
       <span
         role="timer"
         className={cx(
-          "rounded-md border px-2 text-h3 font-semibold tabular-nums",
+          "rounded-md border-2 px-2 text-h3 font-semibold tabular-nums",
           state === "ok" && "border-exam-line text-exam-ink",
-          state === "warn" && "border-2 border-exam-warn text-exam-warn",
-          state === "bad" && "border-2 border-exam-bad text-exam-bad",
+          state === "warn" && "border-exam-warn text-exam-warn",
+          state === "bad" && "border-exam-bad text-exam-bad",
         )}
       >
         {mmss(secondsLeft)}

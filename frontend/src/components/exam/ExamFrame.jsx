@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { cx } from "../ui/cx";
+import { useFocusRestore, ignoreToastInteraction } from "../ui/overlay";
 import { ExamTimer } from "./ExamTimer";
 
 const BUTTON =
@@ -18,6 +19,7 @@ export function ExamFrame({ section, counter, secondsLeft, onQuit, footer, child
   const { t } = useTranslation();
   const titleId = useId();
   const [confirming, setConfirming] = useState(false);
+  const focus = useFocusRestore();
   const { current, total } = counter;
   const share = total > 0 ? Math.min(1, Math.max(0, current / total)) : 0;
 
@@ -79,8 +81,10 @@ export function ExamFrame({ section, counter, secondsLeft, onQuit, footer, child
         <RadixDialog.Portal>
           <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
           <RadixDialog.Content
+            {...focus}
+            onInteractOutside={ignoreToastInteraction}
             className={cx(
-              "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2",
+              "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto -translate-x-1/2 -translate-y-1/2",
               "rounded-lg border border-exam-line bg-exam-pane p-6 text-exam-ink focus-visible:outline-hidden",
             )}
           >

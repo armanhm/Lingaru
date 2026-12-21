@@ -66,4 +66,16 @@ describe("ExamFrame", () => {
     await userEvent.click(screen.getByRole("button", { name: "Terminer" }));
     expect(onQuit).toHaveBeenCalledTimes(1);
   });
+
+  it("gives focus back to the quit button after Continuer and after Escape", async () => {
+    setup();
+    const quit = screen.getByRole("button", { name: "Quitter l'épreuve" });
+    await userEvent.click(quit);
+    await userEvent.click(screen.getByRole("button", { name: "Continuer" }));
+    expect(quit).toHaveFocus();
+    await userEvent.click(quit);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(quit).toHaveFocus();
+  });
 });

@@ -15,7 +15,9 @@ describe("ExamTimer", () => {
 
   it("has a plain border while time is fine", () => {
     render(<ExamTimer secondsLeft={900} />);
-    expect(screen.getByRole("timer").className).toContain("border-exam-line");
+    const cls = screen.getByRole("timer").className;
+    expect(cls).toContain("border-exam-line");
+    expect(cls).toContain("border-2");
   });
 
   it("shows nothing before the clock has started", () => {
@@ -28,7 +30,7 @@ describe("ExamTimer", () => {
     const timer = screen.getByRole("timer");
     expect(timer).toHaveTextContent("Moins de 5 minutes");
     expect(timer.className).toContain("text-exam-warn");
-    expect(timer.className).toContain("border-2 border-exam-warn");
+    expect(timer.className).toContain("border-exam-warn");
   });
 
   it("names the bad state in words and class at 59 s", () => {
@@ -36,7 +38,7 @@ describe("ExamTimer", () => {
     const timer = screen.getByRole("timer");
     expect(timer).toHaveTextContent("Moins d'une minute");
     expect(timer.className).toContain("text-exam-bad");
-    expect(timer.className).toContain("border-2 border-exam-bad");
+    expect(timer.className).toContain("border-exam-bad");
   });
 
   it("announces nothing on first mount, even under 300 s", () => {

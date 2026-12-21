@@ -153,9 +153,8 @@ function Board({ word, last, lives, answer, onNext }) {
 
   // Records the answer once (useMiniGame's answer() says whether this call
   // was the one) and only then shows it, so a double Skip costs one life.
+  // What was written goes with it, for the mistake journal.
   const settle = (correct, extra = {}) => {
-    if (!answer(correct, extra)) return;
-    settledRef.current = true;
     const letters = typedRef.current;
     const any = blanks.some((b) => letters[b]);
     const given = any
@@ -164,6 +163,8 @@ function Board({ word, last, lives, answer, onNext }) {
           .map((ch, i) => (blanks.includes(i) ? letters[i] || "_" : ch))
           .join("")
       : "";
+    if (!answer(correct, { ...extra, given })) return;
+    settledRef.current = true;
     setOutcome({ correct, accent: !!extra.accent, given, letters, why: extra.skipped ? t("miniGames.skipped") : null });
     focusExerciseCard();
   };

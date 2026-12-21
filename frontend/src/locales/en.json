@@ -1072,8 +1072,11 @@
       "conjugation": "Conjugation",
       "preposition": "Preposition",
       "spelling": "Spelling",
+      "meaning": "Meaning",
       "other": "Other"
     },
+    "noAnswer": "No answer",
+    "fromGame": "From {{game}}",
     "reviewedFilter": "Reviewed or not",
     "all": "All",
     "notReviewed": "Not reviewed",

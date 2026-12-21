@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from .models import MistakeEntry, SRSCard
+from .services import GAME_MISTAKE_TYPES, MAX_GAME_MISTAKES
 
 
 class SRSCardSerializer(serializers.ModelSerializer):
@@ -41,11 +42,8 @@ class SRSSaveWordSerializer(serializers.Serializer):
 
 
 class MistakeEntrySerializer(serializers.ModelSerializer):
-    question_prompt = serializers.CharField(
-        source="question.prompt",
-        read_only=True,
-        default=None,
-    )
+    # The question's prompt, else what a game asked (its word or meaning), else None.
+    question_prompt = serializers.SerializerMethodField()
 
     class Meta:
         model = MistakeEntry
@@ -55,10 +53,50 @@ class MistakeEntrySerializer(serializers.ModelSerializer):
             "user_answer",
             "correct_answer",
             "mistake_type",
+            "source",
             "created_at",
             "reviewed",
         )
         read_only_fields = fields
+
+    def get_question_prompt(self, obj):
+        if obj.question is not None:
+            return obj.question.prompt
+        return obj.prompt or None
+
+
+# The longest text one game answer carries: a vocabulary row's own limit.
+GAME_TEXT_MAX = 300
+
+
+class GameMistakeSerializer(serializers.Serializer):
+    """One wrong answer of a mini-game round."""
+
+    # The upper bound keeps an oversized id a 400, not a database error.
+    vocabulary_id = serializers.IntegerField(
+        min_value=1, max_value=2_147_483_647, required=False, allow_null=True, default=None
+    )
+    prompt = serializers.CharField(
+        max_length=GAME_TEXT_MAX, required=False, allow_blank=True, default=""
+    )
+    user_answer = serializers.CharField(max_length=GAME_TEXT_MAX, allow_blank=True)
+    correct_answer = serializers.CharField(max_length=GAME_TEXT_MAX)
+    mistake_type = serializers.ChoiceField(choices=MistakeEntry.MISTAKE_TYPE_CHOICES)
+
+
+class GameMistakesSerializer(serializers.Serializer):
+    """A mini-game round's wrong answers, sent once at its end."""
+
+    source = serializers.ChoiceField(choices=sorted(GAME_MISTAKE_TYPES))
+    mistakes = serializers.ListField(
+        child=GameMistakeSerializer(), min_length=1, max_length=MAX_GAME_MISTAKES
+    )
+
+    def validate(self, attrs):
+        allowed = GAME_MISTAKE_TYPES[attrs["source"]]
+        if any(entry["mistake_type"] not in allowed for entry in attrs["mistakes"]):
+            raise serializers.ValidationError({"mistakes": "A type this game does not make."})
+        return attrs
 
 
 class MistakeMarkReviewedSerializer(serializers.Serializer):

@@ -136,6 +136,40 @@ def test_admin_allowlist_fails_closed_when_all_entries_invalid(tmp_path):
     assert out["admin-access.conf"].strip() == "deny all;"
 
 
+def test_admin_allowlist_keeps_valid_entries_and_drops_the_rest(tmp_path):
+    out = _run_edge_script(
+        tmp_path,
+        ADMIN_ALLOWED_IPS=(
+            "10.0.0.0/8, 300.1.1.1 192.168.1.5,1.2.3,fe80::/10 abc "
+            "2001:db8::1 1.2.3.4. 2001:db8:::1 1:2:3:4:5:6:7:8:9 * 10.0.0.1;"
+        ),
+    )
+    assert out["admin-access.conf"].splitlines() == [
+        "allow 10.0.0.0/8;",
+        "allow 192.168.1.5;",
+        "allow fe80::/10;",
+        "allow 2001:db8::1;",
+        "deny all;",
+    ]
+
+
+def test_admin_allowlist_drops_out_of_range_prefixes(tmp_path):
+    out = _run_edge_script(
+        tmp_path,
+        ADMIN_ALLOWED_IPS="10.0.0.0/33 2001:db8::/129 10.0.0.0/ 10.0.0.0/8/8 ::1/128 0.0.0.0/0",
+    )
+    assert out["admin-access.conf"].splitlines() == [
+        "allow ::1/128;",
+        "allow 0.0.0.0/0;",
+        "deny all;",
+    ]
+
+
+def test_admin_allowlist_fails_closed_when_only_prefixes_are_invalid(tmp_path):
+    out = _run_edge_script(tmp_path, ADMIN_ALLOWED_IPS="10.0.0.0/33,2001:db8::/129")
+    assert out["admin-access.conf"].strip() == "deny all;"
+
+
 def test_admin_allowlist_default_allows_all(tmp_path):
     out = _run_edge_script(tmp_path)
     assert out["admin-access.conf"].strip() == "allow all;"

@@ -2042,6 +2042,14 @@
     }
   },
   "examMode": {
+    "hub": {
+      "start": "Mode examen",
+      "startLine": "Short timed test",
+      "resume": "Reprendre",
+      "timeLeft": "{{minutes}} min left",
+      "audioNotReady": "The listening test is not ready yet.",
+      "startFailed": "The test could not start. Try again."
+    },
     "frame": {
       "topBar": "TCF, {{section}}",
       "practice": "Practice in exam conditions",
@@ -2351,7 +2359,10 @@
       "practice2-gender-snap": "Mini games, Gender snap",
       "practice2-match-pairs": "Mini games, Match pairs",
       "practice2-exam-prep": "Exam prep, the hub",
-      "practice2-exam-section": "Exam prep, a section"
+      "practice2-exam-section": "Exam prep, a section",
+      "exam-mode-ce": "Exam mode, a reading test",
+      "exam-mode-co": "Exam mode, a listening test",
+      "exam-mode-review": "Exam mode, the review"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

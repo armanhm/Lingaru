@@ -2,6 +2,7 @@
 // Made up, the fields the API sends.
 import { WORDS } from "./learning";
 import examSession from "./examSession.json";
+import { EXAM_MODE_UNFINISHED } from "./examMode";
 
 // 24 made-up words for the mini-games. 14 have a gender (the others are verbs,
 // adjectives and adverbs). The first has 13 letters without its article, so the
@@ -50,23 +51,30 @@ function randomWords({ learner, params }) {
 }
 
 // Exam prep: the four sections, Reading at an estimated B1 after two
-// sessions, Listening at A2, Writing and Speaking not started.
-const examSection = (code, label, exercise_count, sessions_completed, estimated_cefr, best_score_pct) => ({
+// sessions, Listening at A2, Writing and Speaking not started. Reading and
+// Listening have an exam mode; a listening test is running (Reprendre).
+const examSection = (code, label, exercise_count, sessions_completed, estimated_cefr, best_score_pct, extra = {}) => ({
   code,
   label,
   exercise_count,
   sessions_completed,
   best_score_pct,
   estimated_cefr,
+  exam_short_available: false,
+  unfinished_exam: null,
+  ...extra,
 });
-const EXAM_HUB = {
+const examHub = () => ({
   sections: [
-    examSection("CO", "Compréhension orale", 4, 1, "A2", 55),
-    examSection("CE", "Compréhension écrite", 6, 2, "B1", 72),
+    examSection("CO", "Compréhension orale", 4, 1, "A2", 55, {
+      exam_short_available: true,
+      unfinished_exam: EXAM_MODE_UNFINISHED(),
+    }),
+    examSection("CE", "Compréhension écrite", 6, 2, "B1", 72, { exam_short_available: true }),
     examSection("EE", "Expression écrite", 3, 0, "", 0),
     examSection("EO", "Expression orale", 3, 0, "", 0),
   ],
-};
+});
 
 // Three made-up reading exercises at the level asked for; the third has a
 // long title, so a row shows how it wraps.
@@ -171,7 +179,7 @@ export const practice2Routes = [
   { method: "get", path: "/gamification/mini-game/results/", reply: MINI_GAME_RESULTS },
   { method: "get", path: "/content/vocabulary/random/", reply: randomWords },
   { method: "post", path: "/gamification/mini-game/score/", reply: () => ({ xp_earned: 12 }) },
-  { method: "get", path: "/exam-prep/hub/", reply: () => EXAM_HUB },
+  { method: "get", path: "/exam-prep/hub/", reply: examHub },
   { method: "get", path: "/exam-prep/exercises/", reply: examExercises },
   { method: "post", path: "/exam-prep/sessions/start/", reply: () => examSession },
   { method: "post", path: /^\/exam-prep\/sessions\/\d+\/respond\/$/, reply: examRespond },

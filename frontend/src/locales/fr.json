@@ -2042,6 +2042,14 @@
     }
   },
   "examMode": {
+    "hub": {
+      "start": "Mode examen",
+      "startLine": "Épreuve courte, chronométrée",
+      "resume": "Reprendre",
+      "timeLeft": "il reste {{minutes}} min",
+      "audioNotReady": "L'épreuve d'écoute n'est pas encore prête.",
+      "startFailed": "L'épreuve n'a pas pu démarrer. Réessaie."
+    },
     "frame": {
       "topBar": "TCF, {{section}}",
       "practice": "Entraînement en conditions d'examen",
@@ -2351,7 +2359,10 @@
       "practice2-gender-snap": "Mini-jeux, Le ou la",
       "practice2-match-pairs": "Mini-jeux, Paires à retrouver",
       "practice2-exam-prep": "Préparation aux examens, l'accueil",
-      "practice2-exam-section": "Préparation aux examens, une épreuve"
+      "practice2-exam-section": "Préparation aux examens, une épreuve",
+      "exam-mode-ce": "Mode examen, une épreuve de lecture",
+      "exam-mode-co": "Mode examen, une épreuve d'écoute",
+      "exam-mode-review": "Mode examen, la correction"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

@@ -1,27 +1,35 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getExamHub } from "../api/examPrep";
+import { Link, useNavigate } from "react-router-dom";
+import { getExamHub, startExamMode } from "../api/examPrep";
 import { useAuth } from "../contexts/AuthContext";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { ComingSoonBadge } from "../components/ui/ComingSoonBadge";
 import { isAvailable } from "../lib/featureAvailability";
 import { PageState } from "../components/patterns";
+import { GLASS_FOCUS, cx } from "../components/ui";
 import { LIBRARY_PAGE, LibraryHeader, Tile, TileGrid } from "../components/patterns/library";
+import { LIBRARY_HOVER } from "../components/patterns/library/styles";
 
 const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const EXAMS = ["tef", "tcf"];
 const FACTS = ["format", "scoring", "validity", "bestFor"];
+// The sections that have an exam mode (a timed test held by the server).
+const EXAM_MODE_SECTIONS = ["CE", "CO"];
 
 /*
  * Exam prep, a library on the sky: the four sections of the TEF and the TCF
  * as tiles (each titled in French, with its skill, its counts and the
  * estimated level, the bar the level's place out of six), then what the two
  * exams are and what the CEFR levels mean, on glass. For a learner of
- * English, everything under the header is dimmed under Coming soon.
+ * English, everything under the header is dimmed under Coming soon. For a
+ * learner of French, Reading and Listening each have, under their tile, "Mode
+ * examen" (a short timed test) or, with one running, "Reprendre".
  */
 export default function ExamPrepHub() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const french = user?.target_language === "fr";
   const [hub, setHub] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -72,15 +80,26 @@ export default function ExamPrepHub() {
           ]
             .filter(Boolean)
             .join(" · ");
-          return (
+          const tile = (
             <Tile
-              key={s.code}
               title={t(`examPrep.sections.${s.code}.name`, { defaultValue: s.label || s.code })}
               lang="fr"
               status={status}
               progress={place >= 0 ? (place + 1) / CEFR_LEVELS.length : 0}
               to={`/exam-prep/${s.code}`}
             />
+          );
+          const examAction = french && EXAM_MODE_SECTIONS.includes(s.code) && (s.unfinished_exam || s.exam_short_available);
+          if (!examAction) return (
+              <div key={s.code} className="h-full [&>a]:h-full">
+                {tile}
+              </div>
+            );
+          return (
+            <div key={s.code} className="flex h-full flex-col gap-2">
+              <div className="min-h-0 flex-1 [&>a]:h-full">{tile}</div>
+              <ExamModeAction section={s.code} unfinished={s.unfinished_exam} />
+            </div>
           );
         })}
       </TileGrid>
@@ -105,6 +124,64 @@ export default function ExamPrepHub() {
       />
       <ComingSoonBadge available={isAvailable("exam_prep", user?.target_language)}>{body}</ComingSoonBadge>
     </div>
+  );
+}
+
+const ACTION =
+  "glass block w-full min-h-11 rounded-lg px-3 py-2 text-left no-underline " + LIBRARY_HOVER + " " + GLASS_FOCUS;
+
+// Minutes left of a running test by the device's clock (the page itself
+// corrects with the server's), rounded up, at least one.
+const minutesLeft = (deadlineAt) => Math.max(1, Math.ceil((Date.parse(deadlineAt) - Date.now()) / 60000));
+
+// "Mode examen" under a tile: starts a short timed test and goes to it. With
+// a test already running it is "Reprendre", a link back to that test.
+function ExamModeAction({ section, unfinished }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [starting, setStarting] = useState(false);
+  const [problem, setProblem] = useState(null);
+
+  if (unfinished) {
+    return (
+      <Link to={`/exam-prep/${section}/exam/${unfinished.session_id}`} className={ACTION}>
+        <span lang="fr" className="block text-body font-semibold text-fg">
+          {t("examMode.hub.resume")}
+        </span>
+        <span className="block text-small text-fg-2">
+          {t("examMode.hub.timeLeft", { minutes: minutesLeft(unfinished.deadline_at) })}
+        </span>
+      </Link>
+    );
+  }
+
+  const start = async () => {
+    if (starting) return;
+    setStarting(true);
+    setProblem(null);
+    try {
+      const { data } = await startExamMode(section);
+      navigate(`/exam-prep/${section}/exam/${data.session_id}`);
+    } catch (err) {
+      setProblem(err?.response?.data?.code === "audio_not_ready" ? "audioNotReady" : "startFailed");
+      setStarting(false);
+    }
+  };
+
+  return (
+    <>
+      <button type="button" onClick={start} disabled={starting} className={cx(ACTION, "disabled:opacity-60")}>
+        <span lang="fr" className="block text-body font-semibold text-fg">
+          {t("examMode.hub.start")}
+        </span>
+        <span className="block text-small text-fg-2">{t("examMode.hub.startLine")}</span>
+      </button>
+      {problem && (
+        <p role="alert" className="m-0 text-small text-fg">
+          {t(`examMode.hub.${problem}`)}
+        </p>
+      )}
+    </>
   );
 }
 

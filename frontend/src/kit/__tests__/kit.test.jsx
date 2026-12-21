@@ -20,6 +20,7 @@ import { TODAY_FR } from "../fixtures/core";
 import { setKitPreferences } from "../fixtures/users";
 import { PRACTICE_SCREENS } from "../places/practice";
 import { PRACTICE2_SCREENS } from "../places/practice2";
+import { EXAM_MODE_SCREENS } from "../places/examMode";
 
 const frontend = join(import.meta.dirname, "../../..");
 
@@ -114,6 +115,70 @@ describe("the UI kit", () => {
     for (const lng of ["en", "fr"]) {
       expect(i18n.exists(`kit.screens.${id}`, { lng }), `${lng} ${id}`).toBe(true);
     }
+  });
+
+  it.each(EXAM_MODE_SCREENS.map((s) => [s.id]))("the exam mode frame %s has a name in both locales", (id) => {
+    for (const lng of ["en", "fr"]) {
+      expect(i18n.exists(`kit.screens.${id}`, { lng }), `${lng} ${id}`).toBe(true);
+    }
+  });
+
+  it("PLACE_SCREENS holds the exam mode frames, ids unique", () => {
+    expect(PLACE_SCREENS).toEqual(expect.arrayContaining(EXAM_MODE_SCREENS));
+    expect(EXAM_MODE_SCREENS.map((s) => s.id)).toEqual(["exam-mode-ce", "exam-mode-co", "exam-mode-review"]);
+    const ids = PLACE_SCREENS.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("the exam mode fixtures answer start by kind, and resume, respond and complete by session", async () => {
+    // A practice start still gets Practice 2's session.
+    const practice = await client.post("/exam-prep/sessions/start/", { section: "CE", cefr_level: "B1", mode: "practice" });
+    expect(practice.data.session_id).toBe(41);
+    const ce = await client.post("/exam-prep/sessions/start/", { section: "CE", cefr_level: "A1", kind: "exam_short" });
+    expect(ce.data).toMatchObject({ session_id: 91, section: "CE" });
+    const co = await client.post("/exam-prep/sessions/start/", { section: "CO", cefr_level: "A1", kind: "exam_short" });
+    expect(co.data).toMatchObject({ session_id: 92, section: "CO" });
+
+    const resumed = await client.get("/exam-prep/sessions/91/resume/");
+    expect(resumed.data).toMatchObject({ position: 1, kind: "exam_short" });
+    expect(Date.parse(resumed.data.deadline_at)).toBeGreaterThan(Date.now());
+    expect(JSON.stringify(resumed.data)).not.toMatch(/correct_answer|explanation/);
+    const listening = await client.get("/exam-prep/sessions/92/resume/");
+    expect(listening.data.exercises.map((e) => e.id)).toEqual([401, 402]);
+    expect(listening.data.drawn).toHaveLength(5);
+
+    const first = await client.post("/exam-prep/sessions/91/respond/", { exercise_id: 301, question_index: 1, answer: "x" });
+    expect(first.data).toEqual({ position: 2 });
+    const second = await client.post("/exam-prep/sessions/92/respond/", { exercise_id: 402, question_index: 0, answer: "x" });
+    expect(second.data).toEqual({ position: 4 });
+
+    const done = await client.get("/exam-prep/sessions/93/resume/");
+    expect(done.data).toMatchObject({ completed: true, result: { score: 2, max_score: 4 } });
+    expect(done.data.result.review).toHaveLength(4);
+    const complete = await client.post("/exam-prep/sessions/91/complete/");
+    expect(complete.data).toMatchObject({ max_score: 4, xp_earned: 0 });
+    // A session the exam fixtures do not know still reaches Practice 2's end.
+    const practiceEnd = await client.post("/exam-prep/sessions/41/complete/");
+    expect(practiceEnd.data).toMatchObject({ xp_earned: 20 });
+  });
+
+  it.each(EXAM_MODE_SCREENS.map((s) => [s.id, s.route]))("the %s frame runs the exam page on the fixtures", async (id, route) => {
+    // jsdom has no media: the recording's cleanup pauses it.
+    vi.spyOn(window.HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const { unmount } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
+    const topBar = id === "exam-mode-co" ? "TCF, Compréhension orale" : "TCF, Compréhension écrite";
+    await screen.findByRole("heading", { name: topBar }, { timeout: 4000 });
+    if (id === "exam-mode-review") expect(await screen.findByText("Score: 2 of 4", {}, { timeout: 4000 })).toBeInTheDocument();
+    if (id === "exam-mode-co") expect(await screen.findByRole("button", { name: "Listen to the recording" }, { timeout: 4000 })).toBeInTheDocument();
+    if (id === "exam-mode-ce") expect(await screen.findByText("Question 2", {}, { timeout: 4000 })).toBeInTheDocument();
+    unmount();
+  });
+
+  it("the exam prep frame offers Mode examen on reading and Reprendre on the running listening test", async () => {
+    render(<FrameApp route="/exam-prep" initial={DEFAULT_STATE} />);
+    await screen.findByRole("list", { name: "Exam sections" }, { timeout: 4000 });
+    expect(screen.getAllByRole("button", { name: /Mode examen/ })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: /Reprendre/ })).toHaveLength(1);
   });
 
   it("PLACE_SCREENS holds the Practice 2 frames", () => {

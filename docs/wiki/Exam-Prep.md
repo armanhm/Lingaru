@@ -107,6 +107,10 @@ CEFR thresholds (`scoring.py`):
 
 `GET hub/` returns, for each of the 4 sections: `code`, `label`, `exercise_count` (active, in the user's language), `sessions_completed`, `best_score_pct` and `estimated_cefr`.
 
+### Hub entry on the page
+
+On the exam prep hub (`ExamPrepHub.jsx`), a learner of French sees, under the Reading and Listening tiles, "Mode examen" ("Short timed test") when the section has `exam_short_available`. It calls `startExamMode(section)` and goes to `/exam-prep/<section>/exam/<id>`; a 409 `audio_not_ready` shows "The listening test is not ready yet." and stays. When `unfinished_exam` is set the entry reads "Reprendre" with the minutes left (from the device clock, rounded up) and links to that session without starting a new one. Learners of English and the writing and speaking tiles show no entry.
+
 ## Exam mode
 
 Exam mode is a timed, server-held test for reading (CE) and listening (CO), for learners of French only.

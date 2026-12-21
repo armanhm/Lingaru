@@ -308,6 +308,18 @@
   --menu-solid: #0E1222;
 }
 
+:root {
+  --exam-frame: #E9ECEF;
+  --exam-pane: #FFFFFF;
+  --exam-ink: #1B1F24;
+  --exam-ink-2: #4A525C;
+  --exam-line: #C9CFD6;
+  --exam-accent: #1E3A8A;
+  --exam-pick: #E8EEFB;
+  --exam-warn: #8A5A00;
+  --exam-bad: #A12622;
+}
+
 :root[data-sky-phase="dawn"][data-sky-weather="clear"] {
   --sky-field: #E9C9B4;
   --sky-glow: #F7E2A6;
@@ -582,4 +594,13 @@
   --color-pen: var(--pp-pen);
   --color-margin: var(--pp-margin);
   --color-pencil: var(--pp-pencil);
+  --color-exam-frame: var(--exam-frame);
+  --color-exam-pane: var(--exam-pane);
+  --color-exam-ink: var(--exam-ink);
+  --color-exam-ink-2: var(--exam-ink-2);
+  --color-exam-line: var(--exam-line);
+  --color-exam-accent: var(--exam-accent);
+  --color-exam-pick: var(--exam-pick);
+  --color-exam-warn: var(--exam-warn);
+  --color-exam-bad: var(--exam-bad);
 }

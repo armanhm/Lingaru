@@ -2041,6 +2041,28 @@
       "again": "Recommencer"
     }
   },
+  "examMode": {
+    "frame": {
+      "topBar": "TCF, {{section}}",
+      "practice": "Entraînement en conditions d'examen",
+      "counter": "Question {{current}} sur {{total}}",
+      "progress": "Progression dans l'épreuve",
+      "noBack": "Pas de retour en arrière, comme à l'examen",
+      "quit": "Quitter l'épreuve",
+      "confirmTitle": "Terminer maintenant ?",
+      "confirmBody": "Tes réponses données comptent.",
+      "keepGoing": "Continuer",
+      "end": "Terminer"
+    },
+    "timer": {
+      "label": "Temps restant",
+      "warn": "Moins de 5 minutes",
+      "bad": "Moins d'une minute"
+    },
+    "answers": {
+      "option": "Réponse {{letter}}"
+    }
+  },
   "examPrep": {
     "hub": {
       "eyebrow": "Préparation au TEF et au TCF",

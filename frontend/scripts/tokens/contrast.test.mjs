@@ -53,6 +53,23 @@ for (const { fg, bg, min } of tokens.rampContrastPairs) {
   });
 }
 
+// Exam mode colours are single-valued (the same in dark mode). A fg or bg is
+// an exam token name or a #RRGGBB literal.
+const examHex = (ref) => (ref.startsWith('#') ? ref : tokens.exam[ref]?.value);
+
+test('has exam contrast pairs', () => {
+  assert.ok(tokens.examContrastPairs.length >= 10);
+});
+
+for (const { fg, bg, min } of tokens.examContrastPairs) {
+  test(`exam: ${fg} on ${bg} >= ${min}`, () => {
+    const [a, b] = [examHex(fg), examHex(bg)];
+    assert.ok(a && b, `unknown exam ref in ${fg}/${bg}`);
+    const ratio = contrastRatio(a, b);
+    assert.ok(ratio >= min, `${fg}/${bg} is ${ratio.toFixed(2)}, needs ${min}`);
+  });
+}
+
 test('composite blends per channel', () => {
   assert.equal(composite('#FFFFFF', 0.5, '#000000'), '#808080');
   assert.equal(composite('#123456', 1, '#FFFFFF'), '#123456');

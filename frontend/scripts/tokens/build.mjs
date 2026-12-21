@@ -88,6 +88,10 @@ export function buildCss(tokens) {
     );
     out.push('}', '');
   }
+  // Exam mode is test software, not the app theme: one value, light or dark.
+  out.push(':root {');
+  for (const [name, v] of Object.entries(tokens.exam)) out.push(`  --exam-${name}: ${v.value};`);
+  out.push('}', '');
   for (const c of skyColours(tokens)) {
     out.push(
       `:root[data-sky-phase="${c.phase}"][data-sky-weather="${c.weather}"] {`,
@@ -115,6 +119,9 @@ export function buildCss(tokens) {
   out.push('@theme inline {');
   for (const name of Object.keys(tokens.semantic)) {
     out.push(`  --color-${name}: var(--pp-${name});`);
+  }
+  for (const name of Object.keys(tokens.exam)) {
+    out.push(`  --color-exam-${name}: var(--exam-${name});`);
   }
   out.push('}', '');
   return out.join('\n');
@@ -147,6 +154,9 @@ export function buildArtifactTokens(tokens) {
       usage: 'The chosen or hovered place in the glass menu.',
     },
   );
+  for (const [name, v] of Object.entries(tokens.exam)) {
+    colour.push({ name: `exam-${name}`, value: v.value, usage: v.usage });
+  }
   for (const [ramp, steps] of Object.entries(tokens.ramps)) {
     for (const [step, hex] of Object.entries(steps)) {
       colour.push({ name: `${ramp}-${step}`, value: hex, usage: `${ramp} ramp.` });

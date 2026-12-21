@@ -1,0 +1,67 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import i18n from "../../../i18n";
+import { ExamFrame } from "../ExamFrame";
+
+function setup(props = {}) {
+  const onQuit = vi.fn();
+  const view = render(
+    <ExamFrame
+      section="CE"
+      counter={{ current: 3, total: 15 }}
+      secondsLeft={600}
+      onQuit={onQuit}
+      footer={<button>Valider</button>}
+      {...props}
+    >
+      <p>Le contenu</p>
+    </ExamFrame>,
+  );
+  return { onQuit, ...view };
+}
+
+describe("ExamFrame", () => {
+  beforeEach(() => i18n.changeLanguage("fr"));
+  afterEach(() => i18n.changeLanguage("en"));
+
+  it("shows the top bar in French with the section's full name", () => {
+    setup();
+    expect(screen.getByText("TCF, Compréhension écrite")).toBeInTheDocument();
+    expect(screen.getByText("Entraînement en conditions d'examen")).toBeInTheDocument();
+    expect(screen.getByText("Question 3 sur 15")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
+    expect(screen.getByRole("timer")).toHaveTextContent("10:00");
+  });
+
+  it("shows the footer, the no-going-back note and the content in a named region, not a second main", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "Valider" })).toBeInTheDocument();
+    expect(screen.getByText("Pas de retour en arrière, comme à l'examen")).toBeInTheDocument();
+    const region = screen.getByRole("region", { name: "TCF, Compréhension écrite" });
+    expect(within(region).getByText("Le contenu")).toBeInTheDocument();
+    expect(screen.queryByRole("main")).toBeNull();
+  });
+
+  it("is a plain full-viewport layer, not the sky", () => {
+    const { container } = setup();
+    const root = container.firstChild;
+    expect(root.className).toContain("bg-exam-frame");
+    expect(root.className).toContain("fixed");
+    expect(root.className).toContain("inset-0");
+    expect(root.className).not.toMatch(/sky|glass/);
+  });
+
+  it("confirms before ending: Continuer closes, Terminer quits once", async () => {
+    const { onQuit } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Quitter l'épreuve" }));
+    const dialog = screen.getByRole("dialog", { name: "Terminer maintenant ?" });
+    expect(dialog).toHaveTextContent("Tes réponses données comptent.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Continuer" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onQuit).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Quitter l'épreuve" }));
+    await userEvent.click(screen.getByRole("button", { name: "Terminer" }));
+    expect(onQuit).toHaveBeenCalledTimes(1);
+  });
+});

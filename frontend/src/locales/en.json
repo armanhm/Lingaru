@@ -2041,6 +2041,28 @@
       "again": "Again"
     }
   },
+  "examMode": {
+    "frame": {
+      "topBar": "TCF, {{section}}",
+      "practice": "Practice in exam conditions",
+      "counter": "Question {{current}} of {{total}}",
+      "progress": "Progress through the exam",
+      "noBack": "No going back, as in the exam",
+      "quit": "Quit the exam",
+      "confirmTitle": "End now?",
+      "confirmBody": "The answers you gave count.",
+      "keepGoing": "Continue",
+      "end": "End"
+    },
+    "timer": {
+      "label": "Time left",
+      "warn": "Under 5 minutes",
+      "bad": "Under 1 minute"
+    },
+    "answers": {
+      "option": "Answer {{letter}}"
+    }
+  },
   "examPrep": {
     "hub": {
       "eyebrow": "TEF and TCF exam prep",

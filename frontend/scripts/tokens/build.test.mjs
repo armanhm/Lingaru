@@ -170,3 +170,16 @@ test('the menu look follows the text: dark labels where the text is dark', () =>
     assert.equal(labelDark, fgLight, mode);
   }
 });
+
+test('emits the exam colours once, as variables and Tailwind colours', () => {
+  assert.ok(css.includes('--exam-frame: #E9ECEF;'));
+  assert.ok(css.includes('--exam-ink-2: #4A525C;'));
+  assert.ok(css.includes('--color-exam-pick: var(--exam-pick);'));
+  const dark = css.slice(css.indexOf('.dark {'), css.indexOf('}', css.indexOf('.dark {')));
+  assert.ok(!dark.includes('--exam-'));
+});
+
+test('lists the exam colours in the artifact tokens', () => {
+  const names = buildArtifactTokens(tokens).color.tokens.map((t) => t.name);
+  assert.ok(names.includes('exam-accent'));
+});

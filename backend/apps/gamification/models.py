@@ -119,6 +119,8 @@ class MiniGameResult(models.Model):
     language = models.CharField(max_length=8, choices=LANGUAGE_CHOICES, default="fr")
     score = models.PositiveIntegerField()
     total = models.PositiveIntegerField()
+    # Match pairs' moves for the round; None for the other games.
+    moves = models.PositiveIntegerField(null=True, blank=True)
     played_at = models.DateTimeField(default=timezone.now)
 
     class Meta:

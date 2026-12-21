@@ -92,10 +92,19 @@ export default function MiniGames() {
     if (!results) return "";
     const last = results[game];
     if (!last) return t("miniGames.card.notPlayed");
+    const when = formatRelative(last.played_at, lang);
+    // A round of Match pairs ends only when every pair is found, and its
+    // score counts moves, not pairs: say what its own end said.
+    if (game === "match_pairs") {
+      const pairs = Math.round(last.total / 2);
+      return last.moves
+        ? t("miniGames.card.lastPairsMoves", { pairs, moves: last.moves, when })
+        : t("miniGames.card.lastPairs", { pairs, when });
+    }
     return t("miniGames.card.lastTime", {
       score: last.score,
       total: last.total,
-      when: formatRelative(last.played_at, lang),
+      when,
     });
   };
 

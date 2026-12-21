@@ -54,7 +54,18 @@ class TestSavingTheLastResult:
 
     @pytest.mark.parametrize(
         "score,total",
-        [(-1, 10), (3, 0), ("x", 10), (3, None), (True, 10)],
+        [
+            (-1, 10),
+            (3, 0),
+            ("x", 10),
+            (3, None),
+            (True, 10),
+            (7.5, 10),
+            (7, 10.5),
+            ("7.5", 10),
+            (3, 1001),
+            (1001, 1000),
+        ],
     )
     def test_a_score_that_cannot_be_right_is_rejected(self, score, total):
         user = UserFactory()
@@ -71,6 +82,59 @@ class TestSavingTheLastResult:
         resp = _post(_client(user), "match_pairs", 7, 6)
         assert resp.data["xp_earned"] == 14
         assert MiniGameResult.objects.get(user=user, game="match_pairs").score == 6
+
+    def test_whole_number_floats_and_the_bounds_are_accepted(self):
+        user = UserFactory()
+        assert _post(_client(user), "word_scramble", 7.0, 1000).status_code == 200
+        assert MiniGameResult.objects.get(user=user, game="word_scramble").total == 1000
+
+    def test_match_pairs_keeps_its_moves(self):
+        user = UserFactory()
+        resp = _client(user).post(
+            SCORE_URL,
+            {"game": "match_pairs", "score": 8, "total": 12, "moves": 14},
+            format="json",
+        )
+        assert resp.status_code == 200
+        assert resp.data["xp_earned"] == 16
+        assert MiniGameResult.objects.get(user=user, game="match_pairs").moves == 14
+
+    def test_a_round_without_moves_keeps_none(self):
+        user = UserFactory()
+        client = _client(user)
+        client.post(
+            SCORE_URL,
+            {"game": "match_pairs", "score": 8, "total": 12, "moves": 14},
+            format="json",
+        )
+        _post(client, "match_pairs", 9, 12)
+        assert MiniGameResult.objects.get(user=user, game="match_pairs").moves is None
+
+    @pytest.mark.parametrize("moves", [0, -2, 7.5, "x", True, 1001])
+    def test_moves_that_cannot_be_right_are_rejected(self, moves):
+        user = UserFactory()
+        resp = _client(user).post(
+            SCORE_URL,
+            {"game": "match_pairs", "score": 8, "total": 12, "moves": moves},
+            format="json",
+        )
+        assert resp.status_code == 400
+        assert not MiniGameResult.objects.exists()
+
+    def test_the_result_and_the_xp_are_saved_together(self, monkeypatch):
+        # A failure while awarding the XP leaves no last result behind.
+        from apps.gamification import views
+
+        def broken(*args, **kwargs):
+            raise RuntimeError("down")
+
+        monkeypatch.setattr(views, "award_xp", broken)
+        user = UserFactory()
+        client = _client(user)
+        client.raise_request_exception = False
+        resp = _post(client, "word_scramble", 7, 10)
+        assert resp.status_code == 500
+        assert not MiniGameResult.objects.exists()
 
     def test_the_result_is_kept_per_target_language(self):
         user = UserFactory(target_language="en")
@@ -98,6 +162,17 @@ class TestReadingTheLastResults:
         assert data["word_scramble"]["score"] == 7
         assert data["word_scramble"]["total"] == 10
         assert data["word_scramble"]["played_at"]
+        assert data["word_scramble"]["moves"] is None
+
+    def test_match_pairs_gives_its_moves(self):
+        user = UserFactory()
+        client = _client(user)
+        client.post(
+            SCORE_URL,
+            {"game": "match_pairs", "score": 8, "total": 12, "moves": 14},
+            format="json",
+        )
+        assert client.get(RESULTS_URL).json()["results"]["match_pairs"]["moves"] == 14
 
     def test_only_the_learners_own_results(self):
         mine, theirs = UserFactory(), UserFactory()

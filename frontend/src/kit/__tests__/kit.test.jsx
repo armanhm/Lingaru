@@ -127,6 +127,7 @@ describe("the UI kit", () => {
     await within(list).findByText("with Grammar Coach", {}, { timeout: 4000 });
     await within(list).findByText("Last time: 7 of 10, yesterday", {}, { timeout: 4000 });
     expect(within(list).getAllByText("Not played yet")).toHaveLength(1);
+    expect(within(list).getByText("Last time: all 6 pairs in 14 moves, 3 days ago")).toBeInTheDocument();
     // Listening's agent is not in the fixtures: its neutral mark shows.
     expect(list.querySelectorAll('[data-host-mark="neutral"]')).toHaveLength(1);
   });

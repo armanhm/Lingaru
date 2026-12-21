@@ -12,8 +12,9 @@ export const getXPHistory = (page = 1) =>
 
 export const getTrendReport = () => client.get("/gamification/trend/");
 
-export const submitMiniGameScore = (game, score, total) =>
-  client.post("/gamification/mini-game/score/", { game, score, total });
+// `moves` (optional) is Match pairs' move count, kept with its last result.
+export const submitMiniGameScore = (game, score, total, moves) =>
+  client.post("/gamification/mini-game/score/", moves == null ? { game, score, total } : { game, score, total, moves });
 
 // The learner's last round of each mini-game: { results: { word_scramble:
 // { score, total, played_at }, ... } }, only the games played.

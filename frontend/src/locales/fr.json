@@ -1900,6 +1900,8 @@
     "card": {
       "host": "avec {{name}}",
       "lastTime": "La dernière fois : {{score}} sur {{total}}, {{when}}",
+      "lastPairs": "La dernière fois : les {{pairs}} paires, {{when}}",
+      "lastPairsMoves": "La dernière fois : les {{pairs}} paires en {{moves}} coups, {{when}}",
       "notPlayed": "Pas encore joué",
       "words_one": "{{count}} mot",
       "words_other": "{{count}} mots",

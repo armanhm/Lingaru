@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
 import en from "../../locales/en.json";
@@ -131,12 +131,49 @@ describe("MiniGames", () => {
   });
 
   it("when the results cannot load, no card claims a result", async () => {
-    api.getMiniGameResults.mockRejectedValue(new Error("down"));
+    let fail;
+    api.getMiniGameResults.mockReturnValue(new Promise((_, reject) => (fail = reject)));
     renderPage();
     await screen.findByText("with Maître Accord");
-    await vi.waitFor(() => expect(api.getMiniGameResults).toHaveBeenCalled());
+    // Settle the failure, then look: every result line is empty and hidden.
+    await act(async () => {
+      fail(new Error("down"));
+    });
     expect(screen.queryByText("Not played yet")).not.toBeInTheDocument();
     expect(screen.queryByText(/^Last time/)).not.toBeInTheDocument();
+    IDS.forEach((id) => {
+      const last = card(id).querySelector("[id$='-last']");
+      expect(last).toHaveAttribute("aria-hidden", "true");
+      expect(last.textContent.trim()).toBe("");
+      expect(card(id)).toHaveAccessibleName(expect.not.stringMatching(/Not played|Last time/));
+    });
+  });
+
+  it("Match pairs says its pairs and moves, as its own end did, not a score", async () => {
+    api.getMiniGameResults.mockResolvedValue({
+      data: { results: { match_pairs: { score: 6, total: 12, moves: 14, played_at: yesterday() } } },
+    });
+    renderPage();
+    expect(await within(list()).findByText("Last time: all 6 pairs in 14 moves, yesterday")).toBeInTheDocument();
+    expect(screen.queryByText(/6 of 12/)).not.toBeInTheDocument();
+  });
+
+  it("a Match pairs round saved without moves says only the pairs", async () => {
+    api.getMiniGameResults.mockResolvedValue({
+      data: { results: { match_pairs: { score: 12, total: 12, moves: null, played_at: yesterday() } } },
+    });
+    await i18n.changeLanguage("fr");
+    renderPage();
+    expect(await within(list()).findByText("La dernière fois : les 6 paires, hier")).toBeInTheDocument();
+  });
+
+  it("in French, Match pairs counts coups", async () => {
+    api.getMiniGameResults.mockResolvedValue({
+      data: { results: { match_pairs: { score: 6, total: 12, moves: 14, played_at: yesterday() } } },
+    });
+    await i18n.changeLanguage("fr");
+    renderPage();
+    expect(await within(list()).findByText("La dernière fois : les 6 paires en 14 coups, hier")).toBeInTheDocument();
   });
 
   it("the length is the learner's own setting", async () => {

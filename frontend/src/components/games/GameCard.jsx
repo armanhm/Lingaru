@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { Fragment, useId } from "react";
 import { Link } from "react-router-dom";
 import { GLASS_FOCUS, cx } from "../ui";
 import { LIBRARY_HOVER } from "../patterns/library/styles";
@@ -27,6 +27,9 @@ const PILL = {
  *   keywords  short strings, drawn as pills in a wash of the host's tone
  *   last      the result line; "" while it loads (its room is kept)
  *
+ * The parts are spaced by plain " " text nodes (unrendered between blocks
+ * and flex items), so the card's own text reads with word gaps too.
+ *
  * The card fills its grid cell (h-full) with the result at the bottom
  * (mt-auto), so cards in a row of the hub's grid line up. The link is named
  * by the title, the host, the keywords and the result, in that order.
@@ -54,7 +57,7 @@ export function GameCard({ title, to, host, hostLine, keywords = [], last }) {
         <span className="min-w-0">
           <span id={ids.title} className="block text-h4 text-fg [overflow-wrap:anywhere]">
             {title}
-          </span>
+          </span>{" "}
           <span
             id={ids.host}
             aria-hidden={hostLine ? undefined : "true"}
@@ -63,21 +66,24 @@ export function GameCard({ title, to, host, hostLine, keywords = [], last }) {
             {hostLine || "\u00a0"}
           </span>
         </span>
-      </span>
+      </span>{" "}
       {keywords.length > 0 && (
         <span className="flex flex-wrap gap-1.5">
           {keywords.map((word, i) => (
-            <span
-              key={word}
-              id={keywordId(i)}
-              className={cx("rounded-full px-2.5 py-0.5 text-caption text-fg", PILL[host?.tone] ?? PILL.none)}
-            >
-              {word}
-              {i < keywords.length - 1 && <span className="sr-only">,</span>}
-            </span>
+            // The list never reorders: a keyword's place is its key.
+            <Fragment key={i}>
+              {i > 0 && " "}
+              <span
+                id={keywordId(i)}
+                className={cx("rounded-full px-2.5 py-0.5 text-caption text-fg", PILL[host?.tone] ?? PILL.none)}
+              >
+                {word}
+                {i < keywords.length - 1 && <span className="sr-only">,</span>}
+              </span>
+            </Fragment>
           ))}
         </span>
-      )}
+      )}{" "}
       <span
         id={ids.last}
         aria-hidden={last ? undefined : "true"}

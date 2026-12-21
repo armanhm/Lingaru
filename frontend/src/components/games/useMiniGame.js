@@ -30,7 +30,8 @@ import { useToast } from "../../contexts/ToastContext";
  *   next()   the next item, or finish() after the last; a second call before
  *            the new item shows is ignored, and so is an answer then
  *   finish(score?)  once per round: the phase becomes "done" and the score
- *            is sent ({ score, total } if given, else right of the items);
+ *            is sent ({ score, total, moves? } if given, else right of the
+ *            items; `moves` goes with it when given);
  *            xp is what it earned, a failure says so in a toast
  *   again()  a new round in place: results cleared, round changed, items
  *            asked for anew
@@ -130,9 +131,10 @@ export function useMiniGame({ game, load, min, enabled = true }) {
       setPhase("done");
       const right = now.results.filter((r) => r.correct).length;
       const gen = now.gen;
-      attempt(() =>
-        submitMiniGameScore(latest.current.game, score?.score ?? right, score?.total ?? now.items.length),
-      ).then(
+      // Match pairs also sends its moves (score.moves); the others send three values.
+      const sent = [latest.current.game, score?.score ?? right, score?.total ?? now.items.length];
+      if (score?.moves != null) sent.push(score.moves);
+      attempt(() => submitMiniGameScore(...sent)).then(
         (res) => {
           if (gen === live.current.gen) setXp(res?.data?.xp_earned ?? 0);
         },

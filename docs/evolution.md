@@ -451,6 +451,8 @@ The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for
 
 **19 December 2026, at v3.1.0.** About 880 commits since v2.0.0 and 132 merged pull requests since then, counting this release's notes (31 of them dependency updates). The front end, which had no unit tests in November, runs 1,466; the backend suite runs 2,723. The release notes are in [`releases/v3.1.0.md`](releases/v3.1.0.md); the earlier ones are in [`releases/v3.0.0.md`](releases/v3.0.0.md).
 
+**20 December 2026, at v3.2.0.** A small release on top: the menu position setting (#285), the UI kit's own dependency cache (#286), and the November edge hardening brought up to date and merged (#287). Notes in [`releases/v3.2.0.md`](releases/v3.2.0.md).
+
 **Next**
 
 - **Practice 2:** the six mini-games, the mini-games hub, exam prep, an exam section and an exam exercise, the last pages still on the old sheet (place projects spec, section 3). It is released in v3.1.0 after three rounds of the owner's looks. With it, the chat composer's send button moves to `aria-disabled` across the pattern (#237, later work).

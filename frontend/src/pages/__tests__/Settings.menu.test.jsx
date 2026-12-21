@@ -93,6 +93,26 @@ describe("Settings menu position", () => {
     expect(showToast).not.toHaveBeenCalledWith(expect.anything(), "error");
   });
 
+  it("keeps the radios usable while a save runs, and takes no second choice until it returns", async () => {
+    let finish;
+    client.patch.mockImplementation(() => new Promise((ok) => (finish = ok)));
+    const user = userEvent.setup();
+    renderPage();
+    const left = screen.getByRole("radio", { name: en.settings.menu.position.left });
+    await user.click(left);
+    // Never disabled: a disabled radio would drop keyboard focus to the page.
+    for (const radio of group().querySelectorAll('input[type="radio"]')) expect(radio).not.toBeDisabled();
+    expect(left).toHaveFocus();
+    await user.click(screen.getByRole("radio", { name: en.settings.menu.position.top }));
+    expect(client.patch).toHaveBeenCalledTimes(1);
+    expect(root).toHaveAttribute("data-menu", "left");
+    finish({ data: {} });
+    await waitFor(() => expect(authValue.refreshUser).toHaveBeenCalled());
+    await user.click(screen.getByRole("radio", { name: en.settings.menu.position.top }));
+    expect(client.patch).toHaveBeenCalledTimes(2);
+    expect(root).toHaveAttribute("data-menu", "top");
+  });
+
   it("puts the menu back and says so when the save fails", async () => {
     client.patch.mockRejectedValue(new Error("offline"));
     const user = userEvent.setup();

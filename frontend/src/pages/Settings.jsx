@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
@@ -457,7 +457,9 @@ export default function Settings() {
 
   // Where the glass menu sits on a wide screen (hooks/useMenuPosition.js).
   const menuPosition = useSavedMenuPosition();
-  const [menuSaving, setMenuSaving] = useState(false);
+  // A save in flight: a second choice waits for it. The radios stay enabled,
+  // so keyboard focus never drops to the page.
+  const menuSaving = useRef(false);
 
   // Password
   const [oldPassword, setOldPassword] = useState("");
@@ -598,10 +600,10 @@ export default function Settings() {
   // Learning), and put back if the save fails.
   const handleMenuPosition = async (next) => {
     const before = menuPosition;
-    if (next === before) return;
+    if (next === before || menuSaving.current) return;
+    menuSaving.current = true;
     setSavedMenuPosition(next);
     setPrefs((p) => ({ ...p, menu_position: next }));
-    setMenuSaving(true);
     try {
       await client.patch("/users/me/", { preferences: { ...(user?.preferences || {}), menu_position: next } });
       refreshUser?.()?.catch?.(() => {});
@@ -610,7 +612,7 @@ export default function Settings() {
       setPrefs((p) => ({ ...p, menu_position: before }));
       showToast(t("settings.menu.position.errorToast"), "error");
     } finally {
-      setMenuSaving(false);
+      menuSaving.current = false;
     }
   };
 
@@ -718,7 +720,6 @@ export default function Settings() {
                     options={MENU_POSITIONS.map((value) => ({ value, label: t(`settings.menu.position.${value}`) }))}
                     value={menuPosition}
                     onChange={handleMenuPosition}
-                    disabled={menuSaving}
                   />
                 }
               />

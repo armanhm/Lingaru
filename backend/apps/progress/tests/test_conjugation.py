@@ -98,6 +98,7 @@ class TestConjugationCheck:
         assert response.data["correct_answer"] == "mange"
         # Should auto-record mistake
         assert MistakeEntry.objects.filter(user=user, mistake_type="conjugation").count() == 1
+        assert MistakeEntry.objects.get(user=user).source == "conjugation"
 
     def test_answer_needs_its_accents(self, authenticated_client, conjugation_questions):
         lesson = conjugation_questions[0].lesson

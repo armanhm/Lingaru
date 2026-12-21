@@ -160,3 +160,4 @@ class TestMistakeAutoRecording:
         assert mistake.user_answer == "bye"
         assert mistake.correct_answer == "hello"
         assert mistake.question == question
+        assert mistake.source == "lesson_quiz"

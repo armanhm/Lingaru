@@ -4,7 +4,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.content.models import Question
+from apps.content.models import Question, Vocabulary
 from apps.core.attempts import new_ref, safe_record_attempt
 from apps.core.grading import Strictness, answers_match
 from apps.core.tagging import points_for_question, points_for_text, points_for_vocabulary
@@ -12,6 +12,7 @@ from apps.gamification.services import award_xp, check_streak
 
 from .models import LessonCompletion, MistakeEntry, SRSCard
 from .serializers import (
+    GameMistakesSerializer,
     MistakeEntrySerializer,
     MistakeMarkReviewedSerializer,
     SRSCardSerializer,
@@ -23,6 +24,7 @@ from .services import (
     can_save_words,
     get_due_cards,
     mistakes_in_language,
+    record_game_mistakes,
     review_card,
     save_word,
     saved_words,
@@ -134,7 +136,13 @@ class SRSSavedWordsView(APIView):
 
 
 class MistakeListView(generics.ListAPIView):
-    """GET /api/progress/mistakes/, paginated mistake journal with filtering."""
+    """GET /api/progress/mistakes/, paginated mistake journal with filtering.
+
+    POST /api/progress/mistakes/, a mini-game round's wrong answers, once at its end:
+    {source: <game>, mistakes: [{vocabulary_id?, prompt?, user_answer, correct_answer,
+    mistake_type}]}. A word id must be a row in the learner's language; otherwise nothing is
+    saved. Answers {saved: n}, the entries kept once a word repeated in the round is dropped.
+    """
 
     serializer_class = MistakeEntrySerializer
     permission_classes = (permissions.IsAuthenticated,)
@@ -156,6 +164,30 @@ class MistakeListView(generics.ListAPIView):
             qs = qs.filter(reviewed=reviewed.lower() == "true")
 
         return qs
+
+    def post(self, request):
+        serializer = GameMistakesSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        game = serializer.validated_data["source"]
+        entries = serializer.validated_data["mistakes"]
+
+        ids = {e["vocabulary_id"] for e in entries if e["vocabulary_id"] is not None}
+        words = {
+            word.id: word
+            for word in Vocabulary.objects.filter(
+                pk__in=ids, language=request.user.target_language
+            ).select_related("lesson")
+        }
+        if len(words) != len(ids):
+            return Response(
+                {"detail": "A word is not one of yours to practise."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        for entry in entries:
+            entry["vocabulary"] = words.get(entry.pop("vocabulary_id"))
+
+        saved = record_game_mistakes(request.user, game, entries)
+        return Response({"saved": len(saved)}, status=status.HTTP_201_CREATED)
 
 
 class MistakeMarkReviewedView(APIView):
@@ -312,6 +344,7 @@ class ConjugationCheckView(APIView):
                 user_answer=answer,
                 correct_answer=question.correct_answer,
                 mistake_type="conjugation",
+                source="conjugation",
             )
             # The backfill reads wrong answers from MistakeEntry; share its ref.
             source_ref = f"mistake_entry:{entry.id}"

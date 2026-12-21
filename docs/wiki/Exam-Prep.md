@@ -82,7 +82,7 @@ Expected grading JSON (from the prompt):
 | EE | `score`, `max_score` (20), `grammar_score`, `vocabulary_score`, `coherence_score`, `task_score`, `spelling_score`, `feedback_fr`, `feedback_en`, `errors[]`, `corrected_text` |
 | EO (input is a transcription) | `score`, `max_score` (20), `fluency_score`, `vocabulary_score`, `grammar_score`, `task_score`, `coherence_score`, `feedback_fr`, `feedback_en`, `pronunciation_notes`, `grammar_notes` |
 
-**Polling (`ResponseGradingView`):** returns `status`, `score` and `max_score`. When the status is `done` it also returns the parsed `grading`; when it is `failed`, a retry hint.
+**Polling (`ResponseGradingView`):** returns `status`, `score` and `max_score`. When the status is `done` it also returns the parsed `grading`; when it is `failed`, a retry hint. The poll respects exam mode: for a response of an exam session it answers 404 until that test is completed.
 
 ### Completing (`SessionCompleteView`)
 
@@ -105,7 +105,7 @@ CEFR thresholds (`scoring.py`):
 
 ### Hub
 
-`GET hub/` returns, for each of the 4 sections: `code`, `label`, `exercise_count` (active, in the user's language), `sessions_completed`, `best_score_pct` and `estimated_cefr`.
+`GET hub/` returns, for each of the 4 sections: `code`, `label`, `exercise_count` (active, in the user's language), `sessions_completed`, `best_score_pct`, `estimated_cefr`, `exam_short_available` (a short exam can start: CE and CO, learners of French, at least one exercise) and `unfinished_exam` (`session_id`, `kind` and `deadline_at` of the newest unexpired running exam session, or `null`).
 
 ### Hub entry on the page
 
@@ -116,15 +116,38 @@ On the exam prep hub (`ExamPrepHub.jsx`), a learner of French sees, under the Re
 Exam mode is a timed, server-held test for reading (CE) and listening (CO), for learners of French only.
 
 - **Kinds.** An exam session has `kind` `exam_short` (or `exam_full`, reserved); practice sessions keep `kind="practice"` and behave as before. Start with `kind: "exam_short"` always makes a mock.
-- **The stored question set.** Start draws whole exercises from the lowest to the highest level (at most 15 questions) and stores the question pairs in `ExamSession.drawn`. Time is 90 seconds a question for CE and 60 for CO. Answers, explanations, the CO transcript and the CE translation never reach the client during the test.
-- **Forward-only.** `position` only moves forward; an answer behind it is refused (`behind_position`), except a resend of the last answer. Respond returns no correctness.
+- **The stored question set.** Start draws whole exercises from the lowest to the highest level (at most 15 questions) and stores the question pairs in `ExamSession.drawn`. Time is 90 seconds a question for CE and 60 for CO. Answers, explanations, the CO transcript and the CE translation never reach the client during the test: the payload is an allowlist (CE `text_fr`, CO the cached clip's `audio_url`, and each question's `prompt` and `options`), so a content key added later stays on the server.
+- **Forward-only.** `position` only moves forward; an answer behind it is refused (`behind_position`), except a resend of the last answer. An answer must be one of the question's options (`invalid_answer`, nothing stored). Respond returns no correctness.
 - **Deadline and grace.** `deadline_at` is set at Start. Respond refuses answers after `deadline_at` plus a 5 second grace (`deadline_passed`). Complete is always allowed.
 - **Resume.** `GET sessions/<id>/resume/` rebuilds the test with the answers so far. If the deadline and grace have passed it closes the session first and answers the completed body with the `result`.
 - **Cleanup.** The Celery beat task `exam_prep.close_expired_exam_sessions` runs every 15 minutes and completes exam sessions left past their deadline. It awards XP and progress but does not mark a day active for the streak. Start also closes the learner's own expired exam sessions first.
 - **Answers held until Complete.** Complete scores the session, then returns the review and the documents. Unanswered questions score as wrong.
 - **Mistakes.** For learners of French, wrong answers given (not unanswered questions) go to the mistakes journal once; a second close records nothing.
 - **Hub.** CE and CO sections carry `exam_short_available` and `unfinished_exam` (the newest unexpired running session); the other sections and learners of English get `false` and `null`.
-- **Audio.** CO exams play cached clips only, so run `warm_exam_audio` after loading new CO content; a missing clip makes Start answer 409 `audio_not_ready`.
+- **Audio.** CO exams play cached clips only, so run `warm_exam_audio` after loading new CO content; a missing clip makes Start answer 409 `audio_not_ready`. Start and Resume mark the clips they use, so the TTS prune keeps clips that exams play (see [Deployment and Operations](Deployment-and-Operations.md#retention)).
+- **Backfill.** `backfill_attempts` leaves a running exam's responses for a later run; a completed exam's responses are backfilled as before.
+
+### Exam mode errors
+
+Errors with a `code` are the ones the page acts on; the others carry a `detail` text.
+
+| Endpoint | Status | Body | When |
+|---|---|---|---|
+| Start, Respond | 400 | field errors | A malformed body (a missing or wrong-typed field) |
+| Start (`kind: "exam_short"`) | 403 | `code: french_only` | The learner's target language is not French |
+| Start | 400 | `code: section_not_supported` | A section other than CE or CO |
+| Start | 404 | `detail` | No active exercise with questions to draw |
+| Start (CO) | 409 | `code: audio_not_ready` | A drawn recording has no cached clip |
+| Resume | 404 | `detail` | No such session for this learner |
+| Resume | 400 | `code: not_exam` | The session is a practice session |
+| Respond | 404 | `detail` | No such session for this learner, or the exercise is gone |
+| Respond | 400 | `detail` | The session is already completed, or the question index is out of range |
+| Respond | 409 | `code: deadline_passed` | After the deadline and its 5 second grace |
+| Respond | 409 | `code: not_in_test` | The question is not in the session's drawn set |
+| Respond | 409 | `code: behind_position` | The question is behind the position (and not a resend of the last answer) |
+| Respond | 400 | `code: invalid_answer` | The answer is not one of the question's options |
+| Complete | 400 | `detail` | The session is already completed (Resume then answers with the result) |
+| Grading poll | 404 | `detail` | The response is not the learner's, or its exam is still running |
 
 ## Data model
 

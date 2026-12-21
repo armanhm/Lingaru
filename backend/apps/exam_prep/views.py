@@ -13,7 +13,15 @@ from apps.core.skills import exam_skill
 from apps.gamification.services import award_xp, check_streak
 from services.tts.service import find_cached_audio
 
-from .exam_mode import draw_short_test, exam_payload, time_for
+from .exam_mode import (
+    check_answer_allowed,
+    complete_exam,
+    draw_short_test,
+    drawn_index,
+    exam_payload,
+    exam_result,
+    time_for,
+)
 from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 from .scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, XP_EXAM_PRACTICE, score_to_cefr
 from .serializers import (
@@ -227,7 +235,10 @@ def _exam_body(session, exercises, audio_urls):
 
 
 class SessionResumeView(APIView):
-    """Rebuild an unfinished exam session: same body as Start plus the answers so far."""
+    """Rebuild an unfinished exam session: same body as Start plus the answers so far.
+
+    A completed exam session answers with its result instead.
+    """
 
     permission_classes = (permissions.IsAuthenticated,)
 
@@ -238,6 +249,10 @@ class SessionResumeView(APIView):
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
         if not session.is_exam:
             return Response({"code": "not_exam"}, status=status.HTTP_400_BAD_REQUEST)
+        if session.completed_at:
+            return Response(
+                {"completed": True, "session_id": session.id, "result": exam_result(session)}
+            )
 
         ids = [d["exercise_id"] for d in session.drawn]
         by_id = ExamExercise.objects.in_bulk(ids)
@@ -274,6 +289,9 @@ class SessionRespondView(APIView):
         exercise_id = serializer.validated_data["exercise_id"]
         question_index = serializer.validated_data["question_index"]
         user_answer = serializer.validated_data["answer"]
+
+        if session.is_exam:
+            return self._respond_exam(session.pk, exercise_id, question_index, user_answer)
 
         try:
             exercise = ExamExercise.objects.get(
@@ -399,6 +417,52 @@ class SessionRespondView(APIView):
 
         return Response({"detail": "Unsupported section."}, status=status.HTTP_400_BAD_REQUEST)
 
+    def _respond_exam(self, session_id, exercise_id, question_index, answer):
+        # Forward-only and timed. The reply carries the position only: whether
+        # the answer was right stays on the server until Complete, so no core
+        # attempt (which keeps the expected answer) is written either.
+        with transaction.atomic():
+            session = ExamSession.objects.select_for_update().get(pk=session_id)
+            if session.completed_at:
+                return Response(
+                    {"detail": "Session already completed."}, status=status.HTTP_400_BAD_REQUEST
+                )
+            code = check_answer_allowed(
+                session, exercise_id, question_index, answer, timezone.now()
+            )
+            if code:
+                return Response({"code": code}, status=status.HTTP_409_CONFLICT)
+            index = drawn_index(session, exercise_id, question_index)
+            if index < session.position:
+                # The same answer sent again: already saved.
+                return Response({"position": session.position})
+
+            try:
+                exercise = ExamExercise.objects.get(pk=exercise_id)
+            except ExamExercise.DoesNotExist:
+                return Response({"detail": "Exercise not found."}, status=status.HTTP_404_NOT_FOUND)
+            questions = (exercise.content or {}).get("questions") or []
+            if question_index >= len(questions):
+                return Response(
+                    {"detail": "Invalid question index."}, status=status.HTTP_400_BAD_REQUEST
+                )
+            correct_answer = questions[question_index].get("correct_answer", "")
+            is_correct = answers_match(answer, correct_answer, strictness=Strictness.EXACT)
+            ExamResponse.objects.update_or_create(
+                session=session,
+                exercise=exercise,
+                question_index=question_index,
+                defaults={
+                    "user_answer": answer,
+                    "is_correct": is_correct,
+                    "score": 1 if is_correct else 0,
+                    "max_score": 1,
+                },
+            )
+            session.position = max(session.position, index + 1)
+            session.save(update_fields=["position"])
+        return Response({"position": session.position})
+
 
 class ResponseGradingView(APIView):
     """Polling endpoint for async EE/EO grading.
@@ -451,6 +515,18 @@ class SessionCompleteView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def post(self, request, session_id):
+        exam = ExamSession.objects.filter(
+            pk=session_id, user=request.user, kind__in=ExamSession.EXAM_KINDS
+        ).first()
+        if exam is not None:
+            # Allowed after the deadline; complete_exam locks and re-checks the row.
+            result = complete_exam(exam, timezone.now())
+            if result is None:
+                return Response(
+                    {"detail": "Session already completed."}, status=status.HTTP_400_BAD_REQUEST
+                )
+            return Response(result)
+
         with transaction.atomic():
             try:
                 session = ExamSession.objects.select_for_update().get(

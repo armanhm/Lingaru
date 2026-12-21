@@ -66,6 +66,7 @@ class ExamSession(models.Model):
         ("exam_full", "Full exam"),
         ("training", "Training"),
     ]
+    EXAM_KINDS = ("exam_short", "exam_full")
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="exam_sessions"
@@ -99,7 +100,7 @@ class ExamSession(models.Model):
 
     @property
     def is_exam(self) -> bool:
-        return self.kind in ("exam_short", "exam_full")
+        return self.kind in self.EXAM_KINDS
 
     def __str__(self):
         return f"{self.user.username}, {self.section}/{self.cefr_level} ({self.mode})"

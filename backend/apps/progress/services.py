@@ -353,34 +353,76 @@ def record_game_mistakes(user, game: str, entries: list[dict]) -> list[MistakeEn
         )
         for entry in kept
     ]
-    with transaction.atomic():
-        saved = MistakeEntry.objects.bulk_create(rows)
-        _bump_chat_context(user)
-        if game not in _GAME_NO_CORE:
-            words = [row.vocabulary for row in saved if row.vocabulary is not None]
-            tagged = _tag_words(words, game)
-            for row in saved:
-                if row.vocabulary is None:
-                    continue
-                safe_record_attempt(
-                    user,
-                    source=GAME_ATTEMPT_SOURCE,
-                    source_ref=f"mistake_entry:{row.pk}",
-                    skill=_GAME_SKILL.get(game, "structures"),
-                    is_correct=False,
-                    score=0.0,
-                    prompt=row.prompt,
-                    user_answer=row.user_answer,
-                    expected_answer=row.correct_answer,
-                    points=tagged.get(row.vocabulary.id, []),
-                    spot=False,
-                )
-    return saved
+
+    def record_core_attempts(saved):
+        if game in _GAME_NO_CORE:
+            return
+        words = [row.vocabulary for row in saved if row.vocabulary is not None]
+        tagged = _tag_words(words, game)
+        for row in saved:
+            if row.vocabulary is None:
+                continue
+            safe_record_attempt(
+                user,
+                source=GAME_ATTEMPT_SOURCE,
+                source_ref=f"mistake_entry:{row.pk}",
+                skill=_GAME_SKILL.get(game, "structures"),
+                is_correct=False,
+                score=0.0,
+                prompt=row.prompt,
+                user_answer=row.user_answer,
+                expected_answer=row.correct_answer,
+                points=tagged.get(row.vocabulary.id, []),
+                spot=False,
+            )
+
+    return _save_mistake_batch(user, rows, then=record_core_attempts)
 
 
 def game_mistakes_apply(user) -> bool:
     """Whether a game round's mistakes are kept: for learners of French only."""
     return getattr(user, "target_language", None) == "fr"
+
+
+# The journal source of an exam's wrong answers, by section.
+EXAM_MISTAKE_SOURCES = {"CE": "exam_reading", "CO": "exam_listening"}
+
+
+def record_exam_mistakes(user, section: str, entries: list[dict]) -> list[MistakeEntry]:
+    """Save a completed exam's wrong and unanswered questions to the journal.
+
+    Each entry has prompt, user_answer ("" when unanswered) and correct_answer. Every
+    entry is kept (two questions may share a right answer) and none is a core attempt:
+    a comprehension question has no word. French learners only, as for the mini-games;
+    for any other learner nothing is saved and [] is returned.
+    """
+    source = EXAM_MISTAKE_SOURCES[section]
+    rows = [
+        MistakeEntry(
+            user=user,
+            language=user.target_language,
+            source=source,
+            prompt=entry.get("prompt", ""),
+            user_answer=entry.get("user_answer") or "",
+            correct_answer=entry["correct_answer"],
+            mistake_type="other",
+        )
+        for entry in entries
+    ]
+    return _save_mistake_batch(user, rows)
+
+
+def _save_mistake_batch(user, rows: list[MistakeEntry], then=None) -> list[MistakeEntry]:
+    """The batch path for a round's or a test's mistakes: French learners only, one insert,
+    one chat-context bump, then `then(saved)` in the same transaction."""
+    if not game_mistakes_apply(user) or not rows:
+        return []
+    with transaction.atomic():
+        saved = MistakeEntry.objects.bulk_create(rows)
+        _bump_chat_context(user)
+        if then is not None:
+            then(saved)
+    return saved
 
 
 def _tag_words(words, game: str) -> dict:

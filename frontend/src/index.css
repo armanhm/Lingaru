@@ -510,10 +510,13 @@
   background: var(--menu-indicator);
   box-shadow: var(--menu-indicator-shadow);
   pointer-events: none;
+  /* Along the bar (left, width) or down the rail (top, height). */
   &[data-moving="true"] {
     transition:
       left 0.35s cubic-bezier(0.3, 0.7, 0.2, 1),
-      width 0.35s cubic-bezier(0.3, 0.7, 0.2, 1);
+      width 0.35s cubic-bezier(0.3, 0.7, 0.2, 1),
+      top 0.35s cubic-bezier(0.3, 0.7, 0.2, 1),
+      height 0.35s cubic-bezier(0.3, 0.7, 0.2, 1);
   }
   &::after {
     content: "";
@@ -530,6 +533,17 @@
     @media (width >= 48rem) {
       bottom: 3px;
     }
+  }
+  /* On the rail (GlassMenu data-axis="y") the light is a rounded tile, as
+     its links are, and the dot stands at its left, clear of the label. */
+  [data-axis="y"] > & {
+    border-radius: 1rem;
+  }
+  [data-axis="y"] > &::after {
+    left: 4px;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
   }
   @media (prefers-reduced-motion: reduce) {
     transition: none !important;
@@ -554,9 +568,12 @@
    runs on behind the menu and its content ends with this much padding, so
    the last of a page can scroll above the menu. Page-local bottom UI is
    lifted by it: fixed bars and toasts sit at bottom: var(--menu-clearance),
-   sticky composers at calc(var(--menu-clearance) + 1rem). */
+   sticky composers at calc(var(--menu-clearance) + 1rem).
+   --menu-clearance-left is the room on the left, none while the menu is at
+   the bottom; the scroll area keeps it as padding (Layout.jsx). */
 :root {
   --menu-clearance: calc(5.5rem + env(safe-area-inset-bottom));
+  --menu-clearance-left: 0px;
 }
 /* The space the floating header takes at the top of the screen (0.75rem
    from the top and 2.75rem tall: the wordmark pill and the search button).
@@ -565,10 +582,28 @@
 :root {
   --header-clearance: 3.5rem;
 }
-/* A page in focus (<Surface sky focus>) puts the menu aside (Layout.jsx), so
-   only the safe area is left to clear. */
+/* Where the learner put the menu, from the lg breakpoint (data-menu on the
+   root, lib/menuPosition.js; no attribute is the bottom). The variables
+   follow it, so every page and bar that reads them moves with it.
+   Top: the bar sits in the header row, its middle on the header's middle
+   (2.125rem down) and about 3.4rem tall, so the header's room grows to its
+   lower edge and a small gap; the bottom keeps only the safe area.
+   Left: the rail is 1.25rem from the edge and 6rem wide; the page keeps
+   that and a 1rem gap free; the bottom keeps only the safe area. */
+:root[data-menu="top"] {
+  --menu-clearance: env(safe-area-inset-bottom);
+  --header-clearance: 4.25rem;
+}
+:root[data-menu="left"] {
+  --menu-clearance: env(safe-area-inset-bottom);
+  --menu-clearance-left: 8.25rem;
+}
+/* A page in focus (<Surface sky focus>) puts the menu aside (Layout.jsx), in
+   every position, so only the safe area is left to clear. It comes after
+   the positions, so it wins over them. */
 :root[data-chrome="focus"] {
   --menu-clearance: env(safe-area-inset-bottom);
+  --menu-clearance-left: 0px;
 }
 
 @utility glass-control {

@@ -70,6 +70,21 @@
         } catch (e) {}
       })();
     </script>
+    <script>
+      // First paint: the menu's place (lib/menuPosition.js) from the device's copy, for a
+      // signed-in learner on a wide screen, so the menu does not move once the bundle runs.
+      // Keep the key and the breakpoint in step with lib/menuPosition.js; a test runs it.
+      (function () {
+        try {
+          var ls = localStorage;
+          var p = ls.getItem("menu-position");
+          if (!ls.getItem("access_token") || (p !== "top" && p !== "left")) return;
+          if (window.matchMedia && window.matchMedia("(min-width: 64rem)").matches) {
+            document.documentElement.setAttribute("data-menu", p);
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

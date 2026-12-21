@@ -107,6 +107,21 @@ CEFR thresholds (`scoring.py`):
 
 `GET hub/` returns, for each of the 4 sections: `code`, `label`, `exercise_count` (active, in the user's language), `sessions_completed`, `best_score_pct` and `estimated_cefr`.
 
+## Exam mode
+
+Exam mode is a timed, server-held test for reading (CE) and listening (CO), for learners of French only.
+
+- **Kinds.** An exam session has `kind` `exam_short` (or `exam_full`, reserved); practice sessions keep `kind="practice"` and behave as before. Start with `kind: "exam_short"` always makes a mock.
+- **The stored question set.** Start draws whole exercises from the lowest to the highest level (at most 15 questions) and stores the question pairs in `ExamSession.drawn`. Time is 90 seconds a question for CE and 60 for CO. Answers, explanations, the CO transcript and the CE translation never reach the client during the test.
+- **Forward-only.** `position` only moves forward; an answer behind it is refused (`behind_position`), except a resend of the last answer. Respond returns no correctness.
+- **Deadline and grace.** `deadline_at` is set at Start. Respond refuses answers after `deadline_at` plus a 5 second grace (`deadline_passed`). Complete is always allowed.
+- **Resume.** `GET sessions/<id>/resume/` rebuilds the test with the answers so far. If the deadline and grace have passed it closes the session first and answers the completed body with the `result`.
+- **Cleanup.** The Celery beat task `exam_prep.close_expired_exam_sessions` runs every 15 minutes and completes exam sessions left past their deadline. It awards XP and progress but does not mark a day active for the streak. Start also closes the learner's own expired exam sessions first.
+- **Answers held until Complete.** Complete scores the session, then returns the review and the documents. Unanswered questions score as wrong.
+- **Mistakes.** For learners of French, wrong answers given (not unanswered questions) go to the mistakes journal once; a second close records nothing.
+- **Hub.** CE and CO sections carry `exam_short_available` and `unfinished_exam` (the newest unexpired running session); the other sections and learners of English get `false` and `null`.
+- **Audio.** CO exams play cached clips only, so run `warm_exam_audio` after loading new CO content; a missing clip makes Start answer 409 `audio_not_ready`.
+
 ## Data model
 
 | Model | Purpose | Key fields |

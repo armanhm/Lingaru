@@ -15,6 +15,7 @@ from services.tts.service import find_cached_audio
 
 from .exam_mode import (
     check_answer_allowed,
+    close_if_expired,
     complete_exam,
     draw_short_test,
     drawn_index,
@@ -34,6 +35,8 @@ from .serializers import (
     SessionStartSerializer,
 )
 
+EXAM_SECTIONS = ("CE", "CO")
+
 
 class HubView(APIView):
     """Returns per-section progress for the exam prep hub page."""
@@ -42,8 +45,8 @@ class HubView(APIView):
 
     def get(self, request):
         lang = request.user.target_language
-        # Two queries for the four sections: one grouped count, one
-        # progress lookup.
+        # Three queries for the four sections: one grouped count, one
+        # progress lookup, one for the running exam sessions (French only).
         exercise_counts = dict(
             ExamExercise.objects.filter(is_active=True, language=lang)
             .order_by()
@@ -54,6 +57,19 @@ class HubView(APIView):
         progress_by_section = {
             p.section: p for p in ExamProgress.objects.filter(user=request.user, language=lang)
         }
+        french = lang == "fr"
+        now = timezone.now()
+        unfinished = {}
+        if french:
+            # Newest first: the first session seen for a section is the one offered.
+            for s in ExamSession.objects.filter(
+                user=request.user,
+                kind__in=ExamSession.EXAM_KINDS,
+                section__in=EXAM_SECTIONS,
+                completed_at__isnull=True,
+                deadline_at__gt=now,
+            ).order_by("-started_at", "-id"):
+                unfinished.setdefault(s.section, s)
         sections = []
         for code, label in [
             ("CO", "Compréhension orale"),
@@ -71,6 +87,16 @@ class HubView(APIView):
                     "sessions_completed": progress.sessions_completed if progress else 0,
                     "best_score_pct": progress.best_score_pct if progress else 0,
                     "estimated_cefr": progress.estimated_cefr_level if progress else "",
+                    "exam_short_available": french and code in EXAM_SECTIONS and exercise_count > 0,
+                    "unfinished_exam": (
+                        {
+                            "session_id": unfinished[code].id,
+                            "kind": unfinished[code].kind,
+                            "deadline_at": unfinished[code].deadline_at,
+                        }
+                        if code in unfinished
+                        else None
+                    ),
                 }
             )
         return Response({"sections": sections})
@@ -174,6 +200,11 @@ class SessionStartView(APIView):
             return Response({"code": "french_only"}, status=status.HTTP_403_FORBIDDEN)
         if section not in ("CE", "CO"):
             return Response({"code": "section_not_supported"}, status=status.HTTP_400_BAD_REQUEST)
+        now = timezone.now()
+        for stale in ExamSession.objects.filter(
+            user=user, kind__in=ExamSession.EXAM_KINDS, completed_at__isnull=True
+        ):
+            close_if_expired(stale, now)
         exercises, drawn = draw_short_test(section, user.target_language)
         if not drawn:
             return Response(
@@ -186,7 +217,6 @@ class SessionStartView(APIView):
             if audio_urls is None:
                 return Response({"code": "audio_not_ready"}, status=status.HTTP_409_CONFLICT)
 
-        now = timezone.now()
         seconds = time_for(section, drawn)
         session = ExamSession.objects.create(
             user=user,
@@ -249,6 +279,8 @@ class SessionResumeView(APIView):
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
         if not session.is_exam:
             return Response({"code": "not_exam"}, status=status.HTTP_400_BAD_REQUEST)
+        if close_if_expired(session, timezone.now()):
+            session.refresh_from_db()
         if session.completed_at:
             return Response(
                 {"completed": True, "session_id": session.id, "result": exam_result(session)}

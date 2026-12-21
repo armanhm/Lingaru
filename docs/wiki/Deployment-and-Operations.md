@@ -305,9 +305,12 @@ Celery Beat schedule (`CELERY_BEAT_SCHEDULE` in `base.py`):
 | `fetch-real-news-morning` | `discover.fetch_real_news_pipeline` (`max_total=10`) | 07:00 UTC |
 | `fetch-real-news-evening` | `discover.fetch_real_news_pipeline` (`max_total=10`) | 19:00 UTC |
 | `aipool-delete-old-calls`, `core-delete-old-followups` | `aipool.delete_old_calls`, `core.delete_old_followups` | 04:30, 04:40 UTC |
+| `exam-close-expired-sessions` | `exam_prep.close_expired_exam_sessions` | every 15 minutes |
 | `discover-prune-old-cards`, `memory-prune-extraction-logs`, `media-prune-pronunciation-audio`, `media-prune-tts-cache` | the retention prunes (see [Retention](#retention)) | 04:50, 04:55, 05:00, 05:05 UTC |
 
 `core.build_due_sessions` builds the nightly Today session for each active learner of French whose local time is 03:00 to 05:59 (a learner's session day starts at 03:00 local). Only one run goes at a time (a 55 minute cache lock), and a failure for one learner never stops the others. It needs `celery-beat` and `celery` running. If they are down, learners still get a saved-question session on their first visit of the session day, but no AI-written one. The AI budget is 30 calls per UTC night. The weather part needs outbound HTTPS from the host to `api.open-meteo.com` and `geocoding-api.open-meteo.com`; without it sessions are built with no weather. No extra key is needed for Open-Meteo, and the AI keys are only needed for AI-written questions. To check a learner by hand: `docker compose exec django python manage.py build_sessions --user USERNAME` (add `--no-ai` for saved questions only). It prints the status and the step log.
+
+After loading new listening (CO) exam content, run `docker compose exec django python manage.py warm_exam_audio` (add `--dry-run` to count only) so exams find every clip cached; it prints `checked=N cached=N created=N failed=N`.
 
 On-demand tasks: `documents.process_document` (RAG ingestion after upload), `exam_prep.grade_response` (EE/EO grading; the frontend polls `/api/exam-prep/responses/<id>/grading/`), `content.process_video_lesson`. Beat keeps its schedule state in `celerybeat-schedule` inside the container's working directory.
 

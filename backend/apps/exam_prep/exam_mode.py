@@ -235,13 +235,14 @@ def exam_result(session: ExamSession) -> dict:
     }
 
 
-def complete_exam(session: ExamSession, now: datetime) -> dict | None:
+def complete_exam(session: ExamSession, now: datetime, *, by_learner: bool = True) -> dict | None:
     """Close an exam session: score it, update progress and XP, journal its mistakes.
 
     Unanswered questions count as wrong in the score and the review, but only
     wrong answers given go to the journal. The row is locked and re-checked, so a
     session is completed once whoever calls: a second call returns None and
-    records nothing.
+    records nothing. A session closed by the cleanup task (`by_learner=False`)
+    still earns its XP and progress, but does not mark a day active for the streak.
     """
     from apps.gamification.services import award_xp, check_streak
     from apps.progress.services import record_exam_mistakes
@@ -299,8 +300,22 @@ def complete_exam(session: ExamSession, now: datetime) -> dict | None:
         )
         if txn is None:
             xp = 0
-        check_streak(locked.user)
+        if by_learner:
+            check_streak(locked.user)
 
     result = exam_result(locked)
     result["xp_earned"] = xp
     return result
+
+
+def close_if_expired(session: ExamSession, now: datetime, *, by_learner: bool = True) -> bool:
+    """Complete an unfinished exam session whose deadline and grace have passed.
+
+    Goes through `complete_exam`, so a session is closed once whoever calls.
+    Returns whether this call closed it.
+    """
+    if not session.is_exam or session.completed_at is not None or session.deadline_at is None:
+        return False
+    if now <= session.deadline_at + timedelta(seconds=DEADLINE_GRACE_SECONDS):
+        return False
+    return complete_exam(session, now, by_learner=by_learner) is not None

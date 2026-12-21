@@ -1,17 +1,20 @@
 """Query-count regression for the exam prep hub (issue #94): it used to
 run a COUNT and a progress lookup for each of the four sections."""
 
+from datetime import timedelta
+
 import pytest
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.exam_prep.models import ExamExercise, ExamProgress
+from apps.exam_prep.models import ExamExercise, ExamProgress, ExamSession
 
 User = get_user_model()
 
 
 @pytest.mark.django_db
-def test_hub_is_two_queries(django_assert_num_queries):
+def test_hub_is_three_queries(django_assert_num_queries):
     user = User.objects.create_user(
         username="exam_reader", email="er@example.com", password="x", target_language="fr"
     )
@@ -28,10 +31,21 @@ def test_hub_is_two_queries(django_assert_num_queries):
         user=user, section="CE", sessions_completed=3, best_score_pct=80, estimated_cefr_level="B1"
     )
     ExamProgress.objects.create(user=other, section="CO", sessions_completed=9)
+    running = None
+    for owner in (user, other):
+        made = ExamSession.objects.create(
+            user=owner,
+            section="CE" if owner == user else "CO",
+            mode="mock",
+            kind="exam_short",
+            language="fr",
+            deadline_at=timezone.now() + timedelta(minutes=10),
+        )
+        running = made if owner == user else running
     client = APIClient()
     client.force_authenticate(user)
 
-    with django_assert_num_queries(2):
+    with django_assert_num_queries(3):
         response = client.get("/api/exam-prep/hub/")
 
     assert response.status_code == 200
@@ -44,6 +58,8 @@ def test_hub_is_two_queries(django_assert_num_queries):
                 "sessions_completed": 0,
                 "best_score_pct": 0,
                 "estimated_cefr": "",
+                "exam_short_available": True,
+                "unfinished_exam": None,
             },
             {
                 "code": "CE",
@@ -52,6 +68,12 @@ def test_hub_is_two_queries(django_assert_num_queries):
                 "sessions_completed": 3,
                 "best_score_pct": 80,
                 "estimated_cefr": "B1",
+                "exam_short_available": True,
+                "unfinished_exam": {
+                    "session_id": running.id,
+                    "kind": "exam_short",
+                    "deadline_at": running.deadline_at,
+                },
             },
             {
                 "code": "EE",
@@ -60,6 +82,8 @@ def test_hub_is_two_queries(django_assert_num_queries):
                 "sessions_completed": 0,
                 "best_score_pct": 0,
                 "estimated_cefr": "",
+                "exam_short_available": False,
+                "unfinished_exam": None,
             },
             {
                 "code": "EO",
@@ -68,6 +92,8 @@ def test_hub_is_two_queries(django_assert_num_queries):
                 "sessions_completed": 0,
                 "best_score_pct": 0,
                 "estimated_cefr": "",
+                "exam_short_available": False,
+                "unfinished_exam": None,
             },
         ]
     }

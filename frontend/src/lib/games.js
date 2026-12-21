@@ -145,3 +145,88 @@ export function tileLayout(count, width) {
   const room = Math.floor(((width - (perLine - 1) * GAP_TIGHT) / perLine) * 10) / 10;
   return { perLine, lines, size: Math.min(TILE_MAX, room), gap: GAP_TIGHT };
 }
+
+// The mistake journal's type for each game's wrong answer; the server allows
+// the same pairs (GAME_MISTAKE_TYPES in progress/services.py).
+export const GAME_MISTAKE_TYPE = {
+  word_scramble: "spelling",
+  missing_letter: "spelling",
+  listening_challenge: "spelling",
+  gender_snap: "gender",
+  speed_round: "meaning",
+  match_pairs: "meaning",
+};
+
+// The longest text the journal takes for one answer.
+const MISTAKE_TEXT_MAX = 300;
+
+// One answer of a round (useMiniGame's result) as the journal takes it, or
+// null when it was right. Mostly right (accents only) is right: the journal
+// has no notion of an accent slip. The word's row id goes with it, so the
+// journal and the practice that follows know the word.
+//   spelling games  the meaning shown, what was written, the word
+//   gender snap     the meaning, the form chosen ("la chat"), the right one
+//   speed round     the French word, the meaning taken ("" when the right
+//                   one was turned down), the right meaning
+export function gameMistake(game, result) {
+  const type = GAME_MISTAKE_TYPE[game];
+  const item = result?.item;
+  if (!type || !item || result.correct) return null;
+  const word = item.vocab ?? item;
+  const entry = { vocabulary_id: word.id ?? null };
+  if (game === "speed_round") {
+    return {
+      ...entry,
+      prompt: item.french,
+      user_answer: item.isCorrect ? "" : item.shown,
+      correct_answer: item.english,
+      mistake_type: type,
+    };
+  }
+  if (game === "gender_snap") {
+    return { ...entry, prompt: item.english ?? "", user_answer: result.given ?? "", correct_answer: item.french, mistake_type: type };
+  }
+  const given = game === "listening_challenge" ? result.guess : result.given;
+  return {
+    ...entry,
+    prompt: item.english ?? "",
+    user_answer: given ?? "",
+    correct_answer: item.target ?? item.french,
+    mistake_type: type,
+  };
+}
+
+// Match pairs' miss as a meaning mistake: a French card turned with the
+// wrong English one. Two cards of one language are a slip of memory: null.
+export function pairMistake(a, b) {
+  const [french, english] = a.lang === "fr" ? [a, b] : [b, a];
+  if (french.lang !== "fr" || english.lang !== "en") return null;
+  return {
+    vocabulary_id: french.vocab?.id ?? null,
+    prompt: french.text,
+    user_answer: english.text,
+    correct_answer: french.vocab?.english ?? "",
+    mistake_type: GAME_MISTAKE_TYPE.match_pairs,
+  };
+}
+
+// A round's mistakes to send: each word once (its row, else its right
+// answer), none without a right answer, every text clipped to what the
+// journal takes, so one long guess never costs the round.
+export function uniqueMistakes(list) {
+  const seen = new Set();
+  const out = [];
+  for (const mistake of list) {
+    if (!mistake || !mistake.correct_answer?.trim()) continue;
+    const key = mistake.vocabulary_id != null ? `id:${mistake.vocabulary_id}` : `answer:${lowerText(mistake.correct_answer)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      ...mistake,
+      prompt: (mistake.prompt ?? "").slice(0, MISTAKE_TEXT_MAX),
+      user_answer: (mistake.user_answer ?? "").slice(0, MISTAKE_TEXT_MAX),
+      correct_answer: mistake.correct_answer.slice(0, MISTAKE_TEXT_MAX),
+    });
+  }
+  return out;
+}

@@ -28,8 +28,9 @@ MIN_POINT_ATTEMPTS = 5
 PICK = 3
 _LEVEL_KINDS = ("word", "grammar", "trap")
 # Sources whose answers never count in the skill bands: exams have their own, and a chat
-# correction is a mistake seen, never a graded answer.
-NOT_IN_BANDS = ("exam", "core_chat")
+# correction or a mini-game mistake is a mistake seen, never a graded answer (both record only
+# wrong ones).
+NOT_IN_BANDS = ("exam", "core_chat", "mini_game")
 
 
 def _exam_sessions(user, since) -> dict[str, list[tuple[str, float]]]:

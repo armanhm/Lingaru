@@ -7,6 +7,7 @@ import fr from "../../locales/fr.json";
 
 vi.mock("../../api/content", () => ({ getRandomWords: vi.fn() }));
 vi.mock("../../api/gamification", () => ({ submitMiniGameScore: vi.fn() }));
+vi.mock("../../api/progress", () => ({ saveGameMistakes: vi.fn() }));
 vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
 const showToast = vi.fn();
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));
@@ -28,17 +29,18 @@ vi.mock("../../components/games", async (importOriginal) => {
 
 import { getRandomWords } from "../../api/content";
 import { submitMiniGameScore } from "../../api/gamification";
+import { saveGameMistakes } from "../../api/progress";
 import { shellRoute } from "../../test/routeTable";
 import { keyPaths } from "../../test/localeKeys";
 import GenderSnap from "../GenderSnap";
 
 // Five made-up gendered words.
 const WORDS = [
-  { french: "la gare", english: "station", part_of_speech: "noun", gender: "f" },
-  { french: "le pont", english: "bridge", part_of_speech: "noun", gender: "m" },
-  { french: "la rivière", english: "river", part_of_speech: "noun", gender: "f" },
-  { french: "le jardin", english: "garden", part_of_speech: "noun", gender: "m" },
-  { french: "la tarte", english: "tart", part_of_speech: "noun", gender: "f" },
+  { id: 31, french: "la gare", english: "station", part_of_speech: "noun", gender: "f" },
+  { id: 32, french: "le pont", english: "bridge", part_of_speech: "noun", gender: "m" },
+  { id: 33, french: "la rivière", english: "river", part_of_speech: "noun", gender: "f" },
+  { id: 34, french: "le jardin", english: "garden", part_of_speech: "noun", gender: "m" },
+  { id: 35, french: "la tarte", english: "tart", part_of_speech: "noun", gender: "f" },
 ];
 
 // The pause on the result, then the card's flight.
@@ -100,6 +102,7 @@ beforeEach(async () => {
   };
   getRandomWords.mockResolvedValue(structuredClone(WORDS));
   submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 7 } });
+  saveGameMistakes.mockResolvedValue({ data: { saved: 1 } });
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -281,6 +284,8 @@ describe("GenderSnap", () => {
     expect(within(end).getByText("5 of 5 right")).toBeInTheDocument();
     expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
     expect(submitMiniGameScore).toHaveBeenCalledWith("gender_snap", 5, 5);
+    // All right: nothing for the mistake journal.
+    expect(saveGameMistakes).not.toHaveBeenCalled();
     expect(within(end).getByText("+7 XP earned")).toBeInTheDocument();
     const items = within(within(end).getByRole("list", { name: en.miniGames.results })).getAllByRole("listitem");
     expect(items.map((li) => li.querySelector('[lang="fr"]').textContent)).toEqual(WORDS.map((w) => w.french));
@@ -319,6 +324,48 @@ describe("GenderSnap", () => {
       "l'eau, féminin",
       ...WORDS.slice(2).map((w) => w.french),
     ]);
+  });
+
+  it("a wrong gender goes to the mistake journal as the form chosen, once at the end", async () => {
+    getRandomWords.mockResolvedValue([
+      { id: 36, french: "l'eau", english: "water", part_of_speech: "noun", gender: "f" },
+      ...structuredClone(WORDS.slice(1)),
+    ]);
+    open();
+    await flush();
+    // l'eau as masculine, le pont as feminine, the rest right.
+    press("ArrowRight");
+    tick(PAUSE + FLY);
+    press("ArrowLeft");
+    tick(PAUSE + FLY);
+    for (const word of WORDS.slice(2)) {
+      expect(saveGameMistakes).not.toHaveBeenCalled();
+      press(word.gender === "m" ? "ArrowRight" : "ArrowLeft");
+      tick(PAUSE + FLY);
+    }
+    await flush();
+    expect(screen.getByRole("region", { name: en.exercise.end.title })).toBeInTheDocument();
+    expect(saveGameMistakes).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes).toHaveBeenCalledWith("gender_snap", [
+      { vocabulary_id: 36, prompt: "water", user_answer: "l'eau, masculin", correct_answer: "l'eau, féminin", mistake_type: "gender" },
+      { vocabulary_id: 32, prompt: "bridge", user_answer: "la pont", correct_answer: "le pont", mistake_type: "gender" },
+    ]);
+  });
+
+  it("a mistake save that fails keeps the end as it is", async () => {
+    saveGameMistakes.mockRejectedValue(new Error("offline"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    open();
+    await flush();
+    for (const word of WORDS) {
+      press(word.gender === "m" ? "ArrowLeft" : "ArrowRight");
+      tick(PAUSE + FLY);
+    }
+    await flush();
+    const end = screen.getByRole("region", { name: en.exercise.end.title });
+    expect(within(end).getByText("0 of 5 right")).toBeInTheDocument();
+    expect(showToast).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith("Mini-game mistakes not saved:", "Error");
   });
 
   it("the card lets a phone scroll the page up and down", async () => {

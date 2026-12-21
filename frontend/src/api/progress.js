@@ -9,6 +9,12 @@ export const submitSRSReview = (cardId, quality) =>
 export const getMistakes = (params = {}) =>
   client.get("/progress/mistakes/", { params });
 
+// One mini-game round's wrong answers, once at its end: { source: the
+// game, mistakes: [{ vocabulary_id, prompt, user_answer, correct_answer,
+// mistake_type }] }. Answers { saved }.
+export const saveGameMistakes = (source, mistakes) =>
+  client.post("/progress/mistakes/", { source, mistakes });
+
 export const markMistakesReviewed = (mistakeIds) =>
   client.post("/progress/mistakes/reviewed/", { mistake_ids: mistakeIds });
 

@@ -61,3 +61,49 @@ def draw_short_test(section: str, language: str) -> tuple[list[ExamExercise], li
 
 def time_for(section: str, drawn: list[dict]) -> int:
     return len(drawn) * SECONDS_PER_QUESTION[section]
+
+
+HIDDEN_QUESTION_KEYS = ("correct_answer", "explanation")
+HIDDEN_CONTENT_KEYS = ("passage_fr", "text_en")
+
+
+def exam_payload(
+    exercises: list[ExamExercise], drawn: list[dict], audio_urls: dict[int, str]
+) -> list[dict]:
+    """The exercises of an exam session as the learner may see them.
+
+    One dict per exercise, in draw order. Answers, explanations, the CO
+    transcript and the CE translation never leave the server; questions keep
+    only their prompt and options. `drawn` lists which questions the session
+    holds: an exercise with none drawn is left out.
+    """
+    wanted: dict[int, set[int]] = {}
+    for d in drawn:
+        wanted.setdefault(d["exercise_id"], set()).add(d["question_index"])
+    out = []
+    for ex in exercises:
+        if ex.id not in wanted:
+            continue
+        content = {
+            k: v
+            for k, v in (ex.content or {}).items()
+            if k not in HIDDEN_CONTENT_KEYS and k not in ("questions", "audio_url")
+        }
+        if ex.section == "CO":
+            content["audio_url"] = audio_urls.get(ex.id, "")
+        content["questions"] = [
+            {"prompt": q.get("prompt", ""), "options": q.get("options", [])}
+            for i, q in enumerate((ex.content or {}).get("questions") or [])
+            if i in wanted[ex.id]
+        ]
+        out.append(
+            {
+                "id": ex.id,
+                "title": ex.title,
+                "section": ex.section,
+                "cefr_level": ex.cefr_level,
+                "instructions_fr": ex.instructions_fr,
+                "content": content,
+            }
+        )
+    return out

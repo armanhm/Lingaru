@@ -118,6 +118,24 @@ def _synthesize(clean_text: str, language: str, use_gemini: bool):
     return GTTSProvider().synthesize(text=clean_text, language=language)
 
 
+def find_cached_audio(text: str, language: str) -> AudioClip | None:
+    """The cached clip for `text`, or None. Never synthesises and never calls a provider.
+
+    Looks up the cache key of each voice (the Gemini one first), the same keys
+    get_or_create_audio writes.
+    """
+    clean_text = strip_markdown(text)
+    keys = {
+        clip_cache_key(clean_text, language, provider): provider
+        for provider in ("gemini_tts", "gtts")
+    }
+    found = list(AudioClip.objects.filter(cache_key__in=keys))
+    if not found:
+        return None
+    found.sort(key=lambda c: keys[c.cache_key] != "gemini_tts")
+    return found[0]
+
+
 def get_or_create_audio(text: str, language: str) -> AudioClip:
     """Return an AudioClip for the given text, generating audio if needed.
 

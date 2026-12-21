@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db import transaction
 from django.db.models import Count
 from django.utils import timezone
@@ -10,6 +12,7 @@ from apps.core.grading import Strictness, answers_match
 from apps.core.skills import exam_skill
 from apps.gamification.services import award_xp, check_streak
 
+from .exam_mode import draw_short_test, exam_payload, time_for
 from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 from .scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, XP_EXAM_PRACTICE, score_to_cefr
 from .serializers import (
@@ -89,6 +92,9 @@ class SessionStartView(APIView):
         serializer = SessionStartSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        if serializer.validated_data["kind"] == "exam_short":
+            return self._start_exam(request, serializer.validated_data["section"])
+
         section = serializer.validated_data["section"]
         level = serializer.validated_data["cefr_level"]
         mode = serializer.validated_data.get("mode", "practice")
@@ -151,6 +157,93 @@ class SessionStartView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+    def _start_exam(self, request, section):
+        user = request.user
+        if user.target_language != "fr":
+            return Response({"code": "french_only"}, status=status.HTTP_403_FORBIDDEN)
+        if section not in ("CE", "CO"):
+            return Response({"code": "section_not_supported"}, status=status.HTTP_400_BAD_REQUEST)
+        exercises, drawn = draw_short_test(section, user.target_language)
+        if not drawn:
+            return Response(
+                {"detail": "No exercises available for this section."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        audio_urls = {}
+        if section == "CO":
+            audio_urls = _cached_audio_urls(request, exercises)
+            if audio_urls is None:
+                return Response({"code": "audio_not_ready"}, status=status.HTTP_409_CONFLICT)
+
+        now = timezone.now()
+        seconds = time_for(section, drawn)
+        session = ExamSession.objects.create(
+            user=user,
+            section=section,
+            cefr_level="",
+            mode="mock",
+            kind="exam_short",
+            drawn=drawn,
+            position=0,
+            time_limit_seconds=seconds,
+            deadline_at=now + timedelta(seconds=seconds),
+            max_score=len(drawn),
+            language=user.target_language,
+        )
+        return Response(_exam_body(session, exercises, audio_urls), status=status.HTTP_201_CREATED)
+
+
+def _cached_audio_urls(request, exercises):
+    """exercise id -> absolute audio URL from cached clips only, or None if any is missing."""
+    from services.tts.service import find_cached_audio
+
+    urls = {}
+    for ex in exercises:
+        clip = find_cached_audio((ex.content or {}).get("passage_fr", ""), ex.language)
+        if clip is None:
+            return None
+        urls[ex.id] = request.build_absolute_uri(clip.audio_file.url)
+    return urls
+
+
+def _exam_body(session, exercises, audio_urls):
+    return {
+        "session_id": session.id,
+        "section": session.section,
+        "kind": session.kind,
+        "deadline_at": session.deadline_at,
+        "server_now": timezone.now(),
+        "position": session.position,
+        "drawn": session.drawn,
+        "exercises": exam_payload(exercises, session.drawn, audio_urls),
+    }
+
+
+class SessionResumeView(APIView):
+    """Rebuild an unfinished exam session: same body as Start plus the answers so far."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request, session_id):
+        try:
+            session = ExamSession.objects.get(pk=session_id, user=request.user)
+        except ExamSession.DoesNotExist:
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        if not session.is_exam:
+            return Response({"code": "not_exam"}, status=status.HTTP_400_BAD_REQUEST)
+
+        ids = [d["exercise_id"] for d in session.drawn]
+        by_id = ExamExercise.objects.in_bulk(ids)
+        exercises = [by_id[i] for i in dict.fromkeys(ids) if i in by_id]
+        audio_urls = {}
+        if session.section == "CO":
+            audio_urls = _cached_audio_urls(request, exercises) or {}
+        body = _exam_body(session, exercises, audio_urls)
+        body["answers"] = {
+            f"{r.exercise_id}:{r.question_index}": r.user_answer for r in session.responses.all()
+        }
+        return Response(body)
 
 
 class SessionRespondView(APIView):

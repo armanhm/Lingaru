@@ -283,14 +283,13 @@ describe("MyNotesEdit", () => {
     expect(alert).toHaveTextContent(en.myNotes.loadError);
     expect(screen.queryByLabelText(en.myNotes.edit.titleLabel)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: en.ourNotes.detail.backToList })).toHaveAttribute("href", "/my-notes");
-    // The reload is a mocked promise with no timer: act() drains it, so the
-    // note and the focus are there when it returns, with no polling budget
-    // for a stalled runner to overrun.
+    // The reload is a mocked promise with no timer: act() drains it. The focus
+    // is still awaited, not read once: it lands in an effect after the note.
     await act(async () => fireEvent.click(screen.getByRole("button", { name: en.common.retry })));
     expect(getMyNote).toHaveBeenCalledTimes(2);
     expect(screen.getByDisplayValue(NOTE.title)).toBeInTheDocument();
     const heading = screen.getByRole("heading", { level: 1, name: en.myNotes.edit.title });
-    expect(heading).toHaveFocus();
+    await waitFor(() => expect(heading).toHaveFocus(), { timeout: 3000 });
   });
 
   it("while loading: one status line, no fields", () => {

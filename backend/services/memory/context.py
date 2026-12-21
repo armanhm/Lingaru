@@ -285,7 +285,7 @@ def _fetch_recent_activity(user, notes) -> str:
         user=user, lesson__language=language, completed_at__gte=since
     ).count()
     mocks = ExamSession.objects.filter(
-        user=user, language=language, completed_at__gte=since, mode="mock"
+        ExamSession.taken(), user=user, language=language, completed_at__gte=since, mode="mock"
     ).count()
     # Reviews done this week, not cards whose next review falls after a week ago (#87).
     srs_reviews = srs_reviews_since(user, language, since)

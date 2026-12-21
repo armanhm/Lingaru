@@ -226,3 +226,19 @@ def test_other_learner_data_does_not_leak(user):
     assert after["points"] == {"strongest": [], "weakest": [], "enough": False}
     assert all(w["answers"] == 0 for w in after["came_back"]["weeks"])
     assert c.get(URL).json() == before_api
+
+
+def test_a_finished_exam_counts_and_an_empty_closed_exam_does_not(user):
+    from apps.exam_prep.models import ExamExercise, ExamResponse
+
+    ex = ExamExercise.objects.create(section="CO", cefr_level="B2", title="t", language="fr")
+    finished = _session(user, level="B2", ratio=0.8)
+    ExamSession.objects.filter(pk=finished.pk).update(kind="exam_short")
+    ExamResponse.objects.create(session=finished, exercise=ex, user_answer="a", is_correct=True)
+    # Closed with no answer (abandoned, or closed by the cleanup).
+    empty = _session(user, level="B2", ratio=0.0)
+    ExamSession.objects.filter(pk=empty.pk).update(kind="exam_short")
+    # A practice or mock session with no stored answer counts as before.
+    _session(user, level="B2", ratio=0.9)
+    sec = _section(build_report(user, NOW), "listening")
+    assert sec["exam"]["tests"] == 2

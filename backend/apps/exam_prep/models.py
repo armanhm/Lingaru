@@ -102,6 +102,14 @@ class ExamSession(models.Model):
     def is_exam(self) -> bool:
         return self.kind in self.EXAM_KINDS
 
+    @classmethod
+    def taken(cls) -> models.Q:
+        """Sessions that count as a test taken: practice and mock as always, an
+        exam only with at least one answer (one closed empty, abandoned or
+        closed by the cleanup, does not)."""
+        answered = models.Exists(ExamResponse.objects.filter(session=models.OuterRef("pk")))
+        return ~models.Q(kind__in=cls.EXAM_KINDS) | models.Q(answered)
+
     def __str__(self):
         return f"{self.user.username}, {self.section}/{self.cefr_level} ({self.mode})"
 

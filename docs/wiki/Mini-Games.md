@@ -2,7 +2,7 @@
 
 > Six short vocabulary games (Word Scramble, Match Pairs, Gender Snap, Speed Round, Missing Letter, Listening Challenge) that turn the user's vocabulary bank into quick, scored rounds that award XP. Each game also has a one-round "inline" variant that the assistant can embed in chat in agentic mode.
 
-**Code:** `frontend/src/pages/{MiniGames,WordScramble,MatchPairs,GenderSnap,SpeedRound,MissingLetter,ListeningChallenge}.jsx`, `frontend/src/components/games/` (`useMiniGame`, `GameShell`, `GameResults`, `GameTimer`, `useCountdown`, `useSwipe`, `SwipeOverlay`), `frontend/src/lib/{games,text,media}.js`, `frontend/src/components/blocks/inline/`, `frontend/src/components/blocks/FeatureWidgetBlock.jsx`; backend `backend/apps/gamification/views.py` (`MiniGameScoreView`), `backend/apps/content/views.py` (`RandomVocabularyView`) · **Spec:** [specs/frontend.md](../specs/frontend.md) · **Related:** [Frontend Architecture](Frontend-Architecture.md)
+**Code:** `frontend/src/pages/{MiniGames,WordScramble,MatchPairs,GenderSnap,SpeedRound,MissingLetter,ListeningChallenge}.jsx`, `frontend/src/components/games/` (`useMiniGame`, `GameShell`, `GameResults`, `GameTimer`, `useCountdown`, `useSwipe`, `SwipeOverlay`), `frontend/src/lib/{games,text,media}.js`, `frontend/src/components/blocks/inline/`, `frontend/src/components/blocks/FeatureWidgetBlock.jsx`; backend `backend/apps/gamification/views.py` (`MiniGameScoreView`), `backend/apps/content/views.py` (`RandomVocabularyView`), `backend/apps/progress/views.py` (`MistakeListView.post`, the round's mistakes) · **Spec:** [specs/frontend.md](../specs/frontend.md) · **Related:** [Frontend Architecture](Frontend-Architecture.md)
 
 ## Overview
 
@@ -11,11 +11,13 @@ sequenceDiagram
   participant P as Game page
   participant C as GET /api/content/vocabulary/random/
   participant G as POST /api/gamification/mini-game/score/
+  participant M as POST /api/progress/mistakes/
   P->>C: count=N, single_word=true [, gendered=true]
-  C-->>P: vocab items (french, english, gender, ...)
+  C-->>P: vocab items (id, french, english, gender, ...)
   Note over P: phase: loading → (countdown/preview) → playing → done
   P->>G: {game, score, total}
   G-->>P: {xp_earned, total_xp}
+  P->>M: {source: game, mistakes} (only when some answer was wrong)
   Note over P: the end card; Again starts a new round in place
 ```
 
@@ -52,6 +54,27 @@ The hub at `/mini-games` (`MiniGames.jsx`) lists the six games as tiles on the L
 - The backend allows these `game` values (`MiniGameScoreView.VALID_GAMES`): `word_scramble`, `match_pairs`, `gender_snap`, `speed_round`, `missing_letter`, `listening_challenge`.
 - Match Pairs score = `pairs + max(0, pairs + 4 - moves)`: a base score plus up to 4 bonus points for finishing in few moves.
 - `useMiniGame` sends the score once, at the end (a timer running out sends the answers given so far, the real score); a failure says so in a toast. The end card (`GameResults` on `ExerciseEnd`) shows the counts, the XP earned and each answer of the round; Again asks for new words and starts a new round in place, with no reload.
+
+### Mistakes go to the journal
+
+- At the end of a round, `useMiniGame` sends the round's wrong answers to the mistake journal: one request (`saveGameMistakes`, `POST /api/progress/mistakes/`), next to the score. Nothing is sent when every answer was right.
+- `gameMistake(game, result)` in `lib/games.js` turns one answer into an entry: the word's id, what the game asked, what the learner gave and the right answer. `uniqueMistakes` keeps each word once and clips long text.
+- Each game has one type:
+
+| Game | Type | What is saved |
+|---|---|---|
+| Word Scramble | spelling | the meaning shown, the letters placed, the word |
+| Missing Letter | spelling | the meaning shown, the word as filled in (`_` for an empty blank), the word |
+| Listening Challenge | spelling | the meaning, the guess, the word |
+| Gender Snap | gender | the meaning, the form chosen ("la pont"), the right one |
+| Speed Round | meaning | the French word, the meaning taken (empty when the right one was turned down), the right meaning |
+| Match Pairs | meaning | the French card, the wrong English card turned with it, the right meaning |
+
+- Match Pairs has no per-answer results: the page collects its misses and passes them to `finish(score, mistakes)`. Two cards of one language are a slip of memory and are not saved.
+- A skip or the time running out saves an empty answer; the journal shows "No answer".
+- Mostly right (accents only) counts as right and is not saved.
+- A failed save keeps the end screen as it is. The console gets one warning with the error's kind only, never the learner's words.
+- For a learner of French, each mistake on a known word also becomes a wrong attempt on that word, so the daily session and reviews bring it back. See [Progress, SRS and Conjugation](Progress-SRS-and-Conjugation.md) for the endpoint.
 
 ### Settings that apply
 
@@ -99,7 +122,7 @@ Inline widgets do not submit scores or award XP.
 
 ## Data model
 
-No game tables. The games read `Vocabulary` through `GET /api/content/vocabulary/random/`:
+No game tables. A round's wrong answers are `MistakeEntry` rows (`source` is the game). The games read `Vocabulary` through `GET /api/content/vocabulary/random/`:
 
 | Param | Effect |
 |---|---|
@@ -120,7 +143,7 @@ When `count=1` the response is a bare object; otherwise it is an array. Completi
 - **Add a game:**
   1. Add the page on `useMiniGame`, `GameShell` and `GameResults` (it keeps only its board), and its route in `App.jsx` as `<Surface sky focus>`.
   2. Add a card to `GAMES` in `MiniGames.jsx`.
-  3. Add the slug to `MiniGameScoreView.VALID_GAMES`.
+  3. Add the slug to `MiniGameScoreView.VALID_GAMES`, and to `GAME_MISTAKE_TYPES` (backend), `GAME_MISTAKE_TYPE` and `gameMistake` (`lib/games.js`), `MistakeEntry.SOURCE_CHOICES` (a migration) and the journal's `GAMES` and `mistakeJournal.game` keys.
   4. Add a preference to Settings → Games if the length should be configurable.
   5. Optionally add an `*Inline` widget, plus its slug in both `FeatureWidgetBlock` and `ALLOWED_FEATURE_WIDGETS`.
 - **Refactor direction:** make each game's round component reusable by both the page and its inline variant.
@@ -128,6 +151,8 @@ When `count=1` the response is a bare object; otherwise it is an array. Completi
 
 ## Known gaps
 
+- Only wrong answers reach the core. A word missed in a game and then got right in a game still counts as missed until other practice (Today, a review, flashcards) gets it right.
+- Gender Snap, Match Pairs and Speed Round mistakes become wrong attempts on the word as a whole. The map has no gender or meaning point of its own for a word yet.
 - Speed Round requests `questions × 2` words, but the server caps at 20, so `speed_round_questions` above 20 always fails with "Not enough vocabulary".
 - Each game's round still exists twice, once in the page and once in its inline widget (the rules themselves are shared in `lib/games.js`).
 - The rest of the app's fields keep the shared glass edge (`--glass-edge`), below 3:1 against glass; the word games' letter circles and blanks have their own edge (`GAME_EDGE` in `components/games/styles.js`, the ink at 50 % by day and 40 % at night, gated at 3:1 in the token tests). Whether the shared edge should follow is the owner's choice.

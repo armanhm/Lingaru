@@ -14,6 +14,7 @@ flowchart LR
     UI -->|POST srs/review quality 0-5| S[sm2_update]
     S --> C
     Q[practice / conjugation wrong answer] --> M[MistakeEntry]
+    G[mini-game round: POST mistakes] --> M
     M -->|GET mistakes| J[Mistake journal]
     L[Lesson finished] -->|POST lessons/id/complete| LC[LessonCompletion]
     LC -->|GET topics/id| TP[Topic progress]
@@ -31,7 +32,7 @@ flowchart LR
 | Ease factor (EF) | Multiplier for interval growth, starts at 2.5, never below 1.3. |
 | Due | `next_review_at <= now`. |
 | Mastered | Used by the trend report: `interval_days >= 21`. |
-| Mistake | A wrong answer recorded with its type (`conjugation`, `other`, ...) and a `reviewed` flag. |
+| Mistake | A wrong answer recorded with its type (`gender`, `conjugation`, `preposition`, `spelling`, `meaning`, `other`), where it was made (`source`) and a `reviewed` flag. |
 | Lesson completion | One row per (user, lesson), keeps the best score. |
 
 ## How it works
@@ -103,8 +104,16 @@ Lessons and quizzes do not create cards automatically.
 
 ### Mistake journal
 
-- `record_mistake(user, question, user_answer, correct_answer, mistake_type=None)` is called by the practice answer endpoint and the conjugation check. If `mistake_type` is not given, `classify_mistake` maps question type `conjugation` -> `conjugation`, everything else -> `other`.
-- `GET /api/progress/mistakes/?type=&reviewed=true|false` lists the user's mistakes in their `target_language` (chat corrections too, each in the language it was recorded in), newest first, DRF-paginated. Switching language switches the journal.
+- `record_mistake(user, question, user_answer, correct_answer, mistake_type=None, *, source="")` is called by the practice answer endpoint (`lesson_quiz`), the conjugation check (`conjugation`) and chat corrections (`chat`). If `mistake_type` is not given, `classify_mistake` maps question type `conjugation` -> `conjugation`, everything else -> `other`.
+- `GET /api/progress/mistakes/?type=&reviewed=true|false` lists the user's mistakes in their `target_language` (chat corrections and mini-games too, each in the language it was recorded in), newest first, DRF-paginated. Switching language switches the journal. Each row has `source`; `question_prompt` is the question's prompt, else what a game asked, else `null`.
+- `POST /api/progress/mistakes/` `{source, mistakes: [{vocabulary_id?, prompt?, user_answer, correct_answer, mistake_type}]}` saves one mini-game round's wrong answers (`record_game_mistakes`). The mini-games call it once at the end of a round.
+  - `source` is a game: `word_scramble`, `missing_letter`, `listening_challenge` (type `spelling`), `gender_snap` (`gender`), `speed_round`, `match_pairs` (`meaning`). Another type for the game is a 400.
+  - 1 to 30 entries; texts up to 300 characters; `user_answer` may be empty (a skip, the time up).
+  - A `vocabulary_id` must be a word in the learner's language, or the whole round is refused and nothing is saved.
+  - A word repeated in the round is saved once (by its id, else by its right answer). Returns `{saved}` with 201.
+  - The rows go in one insert, and the chat's learner context is refreshed once.
+  - For a learner of French, each entry with a word is also a wrong attempt (`source` `mini_game`) on that word's map points. The daily session and reviews then bring the word back. These attempts stay out of the TCF report's bands and its came-back rate, as chat corrections do.
+- Mostly right game answers (accents only) count as right and are not saved: the journal has no accent notes.
 - `POST /api/progress/mistakes/reviewed/` `{mistake_ids: [1..100 ids]}` marks the user's own mistakes as reviewed; returns `{updated}`.
 
 ### Conjugation drills
@@ -126,7 +135,7 @@ Conjugation data is stored as `content.Question` rows with `type="conjugation"` 
 | Model | Purpose | Key fields |
 |-------|---------|------------|
 | `SRSCard` | SM-2 state per user and word | `user` FK, `vocabulary` FK (nullable), the personal card's `word`, `meaning`, `example`, `language`, `source`, `source_id` and `word_key`, `ease_factor` (2.5), `interval_days` (0), `repetitions` (0), `next_review_at` (now), `last_quality` (0); unique `(user, vocabulary)`; check `srs_card_vocabulary_or_own_word` (a vocabulary row or an own word, never both); unique `(user, language, word_key)` for personal cards (`unique_personal_srs_word`); ordered by `next_review_at`. Migration `0003_srscard_personal_word` reverses only while no personal card exists. |
-| `MistakeEntry` | Mistake journal row | `user` FK, `question` FK (nullable, `SET_NULL`), `language` (the question's, else the learner's `target_language` when recorded), `user_answer`, `correct_answer`, `mistake_type`, `created_at`, `reviewed`; ordered newest first |
+| `MistakeEntry` | Mistake journal row | `user` FK, `question` FK (nullable, `SET_NULL`), `vocabulary` FK (nullable, `SET_NULL`: a game's word), `prompt` (what a game asked; blank otherwise), `language` (the question's, else the learner's `target_language` when recorded), `user_answer`, `correct_answer`, `mistake_type`, `source` (blank for rows from before migration `0007`), `created_at`, `reviewed`; ordered newest first |
 | `LessonCompletion` | Best result per lesson | `user` FK, `lesson` FK, `completed_at`, `score`, `total_questions`; unique `(user, lesson)` |
 
 ## Configuration
@@ -135,7 +144,7 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 
 ## Working on it
 
-- **Tests:** `pytest apps/progress` (`test_srs_service.py` for the pure algorithm, `test_srs_api.py`, `test_mistakes.py`, `test_conjugation.py`, `test_saved_words.py` for saving words, the reuse rule and personal cards in the due list, the review and `/daily`).
+- **Tests:** `pytest apps/progress` (`test_srs_service.py` for the pure algorithm, `test_srs_api.py`, `test_mistakes.py`, `test_game_mistakes.py` for a game round's mistakes, `test_conjugation.py`, `test_saved_words.py` for saving words, the reuse rule and personal cards in the due list, the review and `/daily`).
 - **Seed:** `python manage.py seed_conjugations`, then `python manage.py seed_flashcards --username <you>`.
 - **Changing SM-2:** change `apps/core/sm2.py` only, and add a case to `test_srs_service.py` and `apps/core/tests/test_sm2.py`. It also schedules map points and [Grammar Booster](Grammar-Booster.md) topics; `apps/core/tests/test_sm2_callers.py` pins all three.
 - **Gotcha:** the SRS code is `apps/progress/services.py` (a module, not a package).

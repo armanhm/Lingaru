@@ -153,10 +153,10 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 | Location | Behaviour |
 |---|---|
 | `/` | Serves `/usr/share/nginx/html` (Vite build) with SPA fallback `try_files $uri $uri/ /index.html` |
-| `/api/` | `proxy_pass http://django` with `Host`, `X-Real-IP`, `X-Forwarded-For` (overwritten with the client address, never appended), `X-Forwarded-Proto` |
-| `/admin/` | Same proxy headers as `/api/` |
+| `/api/` | `proxy_pass http://django` with `Host`, `X-Real-IP`, `X-Forwarded-For` (overwritten with the client address, never appended), `X-Forwarded-Proto` (the outer proxy's value, see below). Requests with dot segments in the path are rejected (400) |
+| `/admin/` | Same proxy headers and path rule as `/api/`; limited to `ADMIN_ALLOWED_IPS` when that is set |
 | `/static/` | `alias /app/staticfiles/` (Django `collectstatic` output, admin CSS/JS) |
-| `/media/` | `alias /app/media/` (Django `MEDIA_ROOT`, e.g. generated TTS audio) |
+| `/media/` | `alias /app/media/` (Django `MEDIA_ROOT`, e.g. generated TTS audio), with a restrictive Content-Security-Policy |
 
 **Client address.** `nginx/templates/realip.conf.template` is rendered into `conf.d/realip.conf` when the container starts (the image's envsubst step). It uses the realip module: `set_real_ip_from $TRUSTED_PROXY_CIDR`, `real_ip_header X-Forwarded-For`, `real_ip_recursive on`. A request from that address or range names its client in `X-Forwarded-For`; any other request's client is the connecting peer. Compose passes `TRUSTED_PROXY_CIDR` from `.env` and refuses to start while it is unset or empty, as with `REDIS_PASSWORD`; `127.0.0.1/32` trusts no outside proxy (nginx reached directly, local Docker, the dev override). Requirements for an outer proxy:
 
@@ -167,7 +167,9 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 
 The access log uses the `lingaru` format: client address, time, method, path, status, bytes, request time, user agent and `X-Forwarded-For`. With an outer proxy and `TRUSTED_PROXY_CIDR` set, the client address is now the real client; before, it was the proxy. The `X-Forwarded-For` field is the header as received. It leaves out the query string and the referer, because some GET requests carry what a learner typed (the notes search, saved words). nginx's error log is not changed: on an upstream error (django down, a timeout) its line keeps the full request line, query string included.
 
-TLS is not configured in this repo. Production is reached over HTTPS, so TLS is terminated in front of this nginx (outside the repo). `LINGARU_HTTP_PORT` exists so nginx can bind a non-80 host port when another proxy owns 80. Django trusts `X-Forwarded-Proto: https` (`SECURE_PROXY_SSL_HEADER`) and uses `X-Forwarded-Host` (`USE_X_FORWARDED_HOST`).
+TLS is not configured in this repo. Production is reached over HTTPS, so TLS is terminated in front of this nginx (outside the repo). `LINGARU_HTTP_PORT` exists so nginx can bind a non-80 host port when another proxy owns 80. nginx passes the outer proxy's `X-Forwarded-Proto` on to Django only for requests from `TRUSTED_PROXY_CIDR` (`nginx/templates/forwarded-proto.conf.template`); for any other request it sends its own scheme. The outer proxy must set (overwrite, not append) `X-Forwarded-Proto` on every frontend it serves, plain HTTP included (HAProxy: `http-request set-header X-Forwarded-Proto https` on the TLS frontend and `... http` on the HTTP one; Caddy and Traefik set it by default). Django trusts `X-Forwarded-Proto: https` (`SECURE_PROXY_SSL_HEADER`). It takes the host from `Host` and ignores `X-Forwarded-Host` (`USE_X_FORWARDED_HOST` is off), so the outer proxy must pass the public host name in `Host` (HAProxy, Caddy, Traefik and nginx do by default).
+
+**Security headers.** Django adds its own to `/api/` and `/admin/` responses (`SecurityMiddleware`). For everything nginx serves itself (the app shell, `/assets/`, `/static/`, `/media/`), each location includes `nginx/security-headers.conf` (nosniff, frame, referrer and permissions headers, HSTS); `/media/` gets them through `nginx/security-headers-media.conf`, which adds a Content-Security-Policy that keeps uploaded or generated files from running anything when opened directly (the app's audio playback is not affected); the app shell also gets `nginx/security-headers-spa.conf`, a `Content-Security-Policy-Report-Only` header that lists the sha256 of every inline script in `frontend/index.html` (`apps/users/tests/test_edge_hardening.py` fails when one is missing). HSTS is sent only on requests that arrived over HTTPS, with the same `SECURE_HSTS_*` values Django uses; `nginx/edge-access.sh` writes that value and the `/admin/` allowlist into `/etc/nginx/edge/` when the container starts.
 
 ## Configuration
 
@@ -191,7 +193,10 @@ Defined in `.env` at the repo root. Settings live in `backend/config/settings/ba
 | `DEBUG` | Debug mode | `prod.py` forces `False` regardless |
 | `ALLOWED_HOSTS` | Host header allowlist | Comma-separated exact hostnames |
 | `CSRF_TRUSTED_ORIGINS` | Admin and form POST origin check | Must include the scheme, e.g. `https://app.example.com` |
-| `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | Secure cookie flags | Default `False`. Set `True` when served over HTTPS |
+| `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | Secure cookie flags | Default `True`. Set `False` only for a plain-HTTP deployment |
+| `SECURE_SSL_REDIRECT` | Django redirects HTTP API and admin requests to HTTPS | Default `False`. Turn on once the outer proxy sets `X-Forwarded-Proto` on every frontend; `/api/health/` is exempt |
+| `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | HSTS from Django and nginx (same values) | Defaults `3600`, `False`, `False`. `0` turns HSTS off. Raise the seconds (for example `31536000`) once HTTPS is stable |
+| `ADMIN_ALLOWED_IPS` | Addresses or ranges allowed to reach `/admin/` in nginx | Comma or space separated. Empty (default) allows everyone; invalid entries are dropped with a warning in the nginx container's log (`docker compose logs nginx`), and a value with no valid entry denies everyone. The allowlist and the forwarded scheme both trust `TRUSTED_PROXY_CIDR`, so bind the published port (`LINGARU_HTTP_PORT`) to the outer proxy only |
 | `CORS_ALLOWED_ORIGINS` | CORS allowlist | Only needed if the SPA is served from another origin |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Postgres | `DB_HOST=postgres` in compose. Also feed `POSTGRES_*` for the postgres container |
 | `REDIS_PASSWORD` | Redis `requirepass` and the Redis URLs | Required in compose. URL-safe characters only. Compose builds the three Redis URLs from it |

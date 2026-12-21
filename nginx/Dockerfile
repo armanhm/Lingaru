@@ -40,17 +40,30 @@ COPY nginx/nginx.conf /etc/nginx/conf.d/
 # that it cannot write, and nginx starts without realip.conf.
 COPY nginx/templates/ /etc/nginx/templates/
 
+# Security header snippets, included per location by nginx.conf.
+COPY nginx/security-headers.conf nginx/security-headers-spa.conf nginx/security-headers-media.conf /etc/nginx/snippets/
+
+# Writes /etc/nginx/edge/ (admin allowlist, HSTS value) from the environment at
+# container start, after the templates are rendered; the entrypoint runs it as
+# the nginx user, which owns that folder. Run once here too, so the config test
+# below and a container started without the variables have the default files.
+COPY nginx/edge-access.sh /docker-entrypoint.d/45-edge-access.sh
+RUN chmod 755 /docker-entrypoint.d/45-edge-access.sh \
+ && sh /docker-entrypoint.d/45-edge-access.sh \
+ && chown -R nginx /etc/nginx/edge
+
 # Trust no proxy unless compose names one: the connecting peer is the client.
 ENV TRUSTED_PROXY_CIDR=127.0.0.1/32
 
 # Fail the image build on an invalid nginx config. The "django" upstream host
 # only resolves inside the compose network, so test a copy with it replaced by
 # 127.0.0.1; this validates syntax and directives, not the live upstream. The
-# realip template is rendered with the default address, as the entrypoint would.
+# templates are rendered with the default address, as the entrypoint would.
 RUN mkdir /tmp/nginx-test \
  && sed 's/server django:8000;/server 127.0.0.1:8000;/' /etc/nginx/conf.d/nginx.conf > /tmp/nginx-test/site.conf \
  && envsubst '${TRUSTED_PROXY_CIDR}' < /etc/nginx/templates/realip.conf.template > /tmp/nginx-test/realip.conf \
- && printf 'events {}\nhttp {\n  include /tmp/nginx-test/realip.conf;\n  include /tmp/nginx-test/site.conf;\n}\n' > /tmp/nginx-test/main.conf \
+ && envsubst '${TRUSTED_PROXY_CIDR}' < /etc/nginx/templates/forwarded-proto.conf.template > /tmp/nginx-test/forwarded-proto.conf \
+ && printf 'events {}\nhttp {\n  include /tmp/nginx-test/realip.conf;\n  include /tmp/nginx-test/forwarded-proto.conf;\n  include /tmp/nginx-test/site.conf;\n}\n' > /tmp/nginx-test/main.conf \
  && nginx -t -c /tmp/nginx-test/main.conf \
  && rm -rf /tmp/nginx-test
 

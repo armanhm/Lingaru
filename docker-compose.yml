@@ -219,6 +219,13 @@ services:
       # networks below); LINGARU_HTTP_PORT must then be bound to the proxy only,
       # e.g. 127.0.0.1:8081.
       TRUSTED_PROXY_CIDR: "${TRUSTED_PROXY_CIDR:?set TRUSTED_PROXY_CIDR in .env: the outer proxy's address as nginx sees it, or 127.0.0.1/32 when nginx is reached directly}"
+      # Comma or space separated addresses or ranges allowed to reach /admin/
+      # (empty = everyone). Matched against the client address realip settled on.
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-}
+      # The same HSTS settings Django reads, so the SPA and the API agree.
+      SECURE_HSTS_SECONDS: ${SECURE_HSTS_SECONDS:-3600}
+      SECURE_HSTS_INCLUDE_SUBDOMAINS: ${SECURE_HSTS_INCLUDE_SUBDOMAINS:-False}
+      SECURE_HSTS_PRELOAD: ${SECURE_HSTS_PRELOAD:-False}
     ports:
       # Host port can be overridden via LINGARU_HTTP_PORT in .env
       # (useful when 80 is already taken by another service like HAProxy).

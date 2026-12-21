@@ -7,6 +7,10 @@ from services.weather.geocoding import geocode_city
 
 User = get_user_model()
 
+# Where the glass menu sits on a wide screen (preferences["menu_position"]);
+# phones keep it at the bottom whatever is saved.
+MENU_POSITIONS = ("bottom", "top", "left")
+
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
@@ -67,6 +71,13 @@ class UserSerializer(serializers.ModelSerializer):
     def validate_timezone(self, value):
         if value not in available_timezones():
             raise serializers.ValidationError("Unknown timezone.")
+        return value
+
+    def validate_preferences(self, value):
+        # Only the menu's place is checked; the other keys are the client's own.
+        if isinstance(value, dict) and "menu_position" in value:
+            if value["menu_position"] not in MENU_POSITIONS:
+                raise serializers.ValidationError("Unknown menu position.")
         return value
 
     def validate(self, attrs):

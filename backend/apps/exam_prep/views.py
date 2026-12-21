@@ -520,6 +520,13 @@ class ResponseGradingView(APIView):
                 {"detail": "Response not found."},
                 status=status.HTTP_404_NOT_FOUND,
             )
+        # An exam keeps its answers' correctness until Complete: until then the
+        # poll answers as for a response that does not exist.
+        if response.session.is_exam and response.session.completed_at is None:
+            return Response(
+                {"detail": "Response not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
         payload = {
             "response_id": response.id,

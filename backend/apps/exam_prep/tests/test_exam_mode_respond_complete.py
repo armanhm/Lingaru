@@ -335,3 +335,43 @@ def test_practice_respond_unchanged(client, user):
     assert body["explanation"] == "because 0"
     assert body["is_correct"] is False
     assert Attempt.objects.count() == 1
+
+
+# -- The grading poll respects exam mode ------------------------------------------------------
+
+
+def _poll(client, response_id):
+    return client.get(f"/api/exam-prep/responses/{response_id}/grading/")
+
+
+def test_grading_poll_is_404_while_the_exam_runs(client, session):
+    _respond(client, session, 0, "b")
+    row = ExamResponse.objects.get()
+    r = _poll(client, row.id)
+    assert r.status_code == 404
+    assert "score" not in r.json()
+
+
+def test_grading_poll_answers_once_the_exam_is_completed(client, session):
+    _respond(client, session, 0, "b")
+    row = ExamResponse.objects.get()
+    assert _complete(client, session).status_code == 200
+    r = _poll(client, row.id)
+    assert r.status_code == 200
+    assert r.json()["response_id"] == row.id
+    assert r.json()["score"] == 0
+    assert r.json()["max_score"] == 1
+
+
+def test_grading_poll_unchanged_for_practice(client, user):
+    ex = _ce("A1")
+    s = ExamSession.objects.create(user=user, section="CE", cefr_level="A1")
+    client.post(
+        f"/api/exam-prep/sessions/{s.id}/respond/",
+        {"exercise_id": ex.id, "question_index": 0, "answer": "a"},
+        format="json",
+    )
+    row = ExamResponse.objects.get()
+    r = _poll(client, row.id)
+    assert r.status_code == 200
+    assert r.json()["score"] == 1

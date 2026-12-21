@@ -13,7 +13,7 @@ from apps.core.models import Attempt
 from apps.core.skills import exam_skill, quiz_skill
 from apps.core.spotting import spots_drill
 from apps.core.tagging import points_for_drill_item, points_for_missed_words, points_for_question
-from apps.exam_prep.models import ExamResponse
+from apps.exam_prep.models import ExamResponse, ExamSession
 from apps.grammar.models import GrammarAnswer
 from apps.media.models import PronunciationAttempt
 from apps.practice.models import QuizAnswer
@@ -96,7 +96,15 @@ def _exam_fields(row) -> dict:
 
 
 def _exam_responses(counts) -> None:
-    rows = ExamResponse.objects.select_related("session__user", "exercise").iterator()
+    # A running exam keeps its answers' correctness until Complete, so its
+    # responses wait for a later backfill.
+    rows = (
+        ExamResponse.objects.exclude(
+            session__kind__in=ExamSession.EXAM_KINDS, session__completed_at__isnull=True
+        )
+        .select_related("session__user", "exercise")
+        .iterator()
+    )
     for row in rows:
         _record(
             counts,

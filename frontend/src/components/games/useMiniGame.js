@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { submitMiniGameScore } from "../../api/gamification";
+import { saveGameMistakes } from "../../api/progress";
+import { gameMistake, uniqueMistakes } from "../../lib/games";
+import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 
 /*
@@ -29,9 +32,16 @@ import { useToast } from "../../contexts/ToastContext";
  *            click, a timer and a key in the same tick) returns false
  *   next()   the next item, or finish() after the last; a second call before
  *            the new item shows is ignored, and so is an answer then
- *   finish(score?)  once per round: the phase becomes "done" and the score
- *            is sent ({ score, total } if given, else right of the items);
- *            xp is what it earned, a failure says so in a toast
+ *   finish(score?, mistakes?)  once per round: the phase becomes "done"
+ *            and the score is sent ({ score, total, moves? } if given, else
+ *            right of the items; `moves` goes with it when given); xp
+ *            is what it earned, a failure says so in a toast. The round's wrong answers (gameMistake of each result,
+ *            plus `mistakes`, a page's own, as Match pairs' misses) go to
+ *            the mistake journal in one request, each word once; nothing
+ *            when all were right, and nothing for a learner not learning
+ *            French (new features are French-only). A failed save leaves
+ *            the end as it is and logs only the kind of error, never the
+ *            learner's words.
  *   again()  a new round in place: results cleared, round changed, items
  *            asked for anew
  *   retry()  after "error", loads again
@@ -54,6 +64,8 @@ function attempt(fn) {
 export function useMiniGame({ game, load, min, enabled = true }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
+  const { user } = useAuth();
+  const french = user?.target_language === "fr";
 
   const [phase, setPhaseState] = useState("loading");
   const [round, setRound] = useState(0);
@@ -64,9 +76,9 @@ export function useMiniGame({ game, load, min, enabled = true }) {
   const [xp, setXp] = useState(null);
 
   // The latest options, read when a step runs, so the steps stay put.
-  const latest = useRef({ game, load, min, enabled, t, showToast });
+  const latest = useRef({ game, load, min, enabled, t, showToast, french });
   useLayoutEffect(() => {
-    latest.current = { game, load, min, enabled, t, showToast };
+    latest.current = { game, load, min, enabled, t, showToast, french };
   });
 
   // The round as the handlers see it, ahead of React's renders.
@@ -124,15 +136,25 @@ export function useMiniGame({ game, load, min, enabled = true }) {
   }, []);
 
   const finish = useCallback(
-    (score) => {
+    (score, mistakes) => {
       const now = live.current;
       if (now.phase !== "playing") return;
       setPhase("done");
       const right = now.results.filter((r) => r.correct).length;
       const gen = now.gen;
-      attempt(() =>
-        submitMiniGameScore(latest.current.game, score?.score ?? right, score?.total ?? now.items.length),
-      ).then(
+      const name = latest.current.game;
+      const wrong = latest.current.french
+        ? uniqueMistakes([...now.results.map((r) => gameMistake(name, r)), ...(mistakes ?? [])])
+        : [];
+      if (wrong.length > 0) {
+        attempt(() => saveGameMistakes(name, wrong)).catch((error) => {
+          console.warn("Mini-game mistakes not saved:", error?.name ?? "Error");
+        });
+      }
+      // Match pairs also sends its moves (score.moves); the others send three values.
+      const sent = [name, score?.score ?? right, score?.total ?? now.items.length];
+      if (score?.moves != null) sent.push(score.moves);
+      attempt(() => submitMiniGameScore(...sent)).then(
         (res) => {
           if (gen === live.current.gen) setXp(res?.data?.xp_earned ?? 0);
         },

@@ -152,7 +152,23 @@ const EXAM_COMPLETE = {
   xp_earned: 20,
 };
 
+// The games hub's last results: five games played at different times (an
+// hour, a day, three days and over a week ago, so each way of saying when
+// shows), Match pairs with its moves, Listening not played yet.
+const ago = (hours) => new Date(Date.now() - hours * 3600 * 1000).toISOString();
+const MINI_GAME_RESULTS = () => ({
+  results: {
+    word_scramble: { score: 7, total: 10, played_at: ago(26) },
+    // Not a perfect round: 6 pairs in 14 moves (score 6 of 12, no bonus left).
+    match_pairs: { score: 6, total: 12, moves: 14, played_at: ago(74) },
+    gender_snap: { score: 8, total: 10, played_at: ago(1.5) },
+    speed_round: { score: 9, total: 12, played_at: ago(24 * 9) },
+    missing_letter: { score: 5, total: 8, played_at: ago(26) },
+  },
+});
+
 export const practice2Routes = [
+  { method: "get", path: "/gamification/mini-game/results/", reply: MINI_GAME_RESULTS },
   { method: "get", path: "/content/vocabulary/random/", reply: randomWords },
   { method: "post", path: "/gamification/mini-game/score/", reply: () => ({ xp_earned: 12 }) },
   { method: "get", path: "/exam-prep/hub/", reply: () => EXAM_HUB },

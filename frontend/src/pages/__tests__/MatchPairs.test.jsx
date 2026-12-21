@@ -8,6 +8,7 @@ import fr from "../../locales/fr.json";
 
 vi.mock("../../api/content", () => ({ getRandomWords: vi.fn() }));
 vi.mock("../../api/gamification", () => ({ submitMiniGameScore: vi.fn() }));
+vi.mock("../../api/progress", () => ({ saveGameMistakes: vi.fn() }));
 vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
 const showToast = vi.fn();
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));
@@ -16,6 +17,7 @@ vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 
 import { getRandomWords } from "../../api/content";
 import { submitMiniGameScore } from "../../api/gamification";
+import { saveGameMistakes } from "../../api/progress";
 import { shellRoute } from "../../test/routeTable";
 import { keyPaths } from "../../test/localeKeys";
 import MatchPairs from "../MatchPairs";
@@ -23,9 +25,9 @@ import MatchPairs from "../MatchPairs";
 // Made-up words. With Math.random fixed at 0.99 the shuffle keeps the order,
 // so the cards read: la gare, station, le pont, bridge, doucement, gently.
 const WORDS = [
-  { french: "la gare", english: "station" },
-  { french: "le pont", english: "bridge" },
-  { french: "doucement", english: "gently" },
+  { id: 51, french: "la gare", english: "station" },
+  { id: 52, french: "le pont", english: "bridge" },
+  { id: 53, french: "doucement", english: "gently" },
 ];
 const NEW_WORDS = [
   { french: "la rivière", english: "river" },
@@ -77,6 +79,7 @@ beforeEach(async () => {
   };
   getRandomWords.mockResolvedValue(structuredClone(WORDS));
   submitMiniGameScore.mockResolvedValue({ data: { xp_earned: 5 } });
+  saveGameMistakes.mockResolvedValue({ data: { saved: 1 } });
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -233,7 +236,7 @@ describe("MatchPairs", () => {
     const end = screen.getByRole("region", { name: en.exercise.end.title });
     expect(within(end).getByText("3 pairs in 3 moves, in 0:05")).toBeInTheDocument();
     expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
-    expect(submitMiniGameScore).toHaveBeenCalledWith("match_pairs", 7, 6);
+    expect(submitMiniGameScore).toHaveBeenCalledWith("match_pairs", 7, 6, 3);
     expect(within(end).getByText("+5 XP earned")).toBeInTheDocument();
     const items = within(within(end).getByRole("list", { name: en.miniGames.results })).getAllByRole("listitem");
     expect(items).toHaveLength(3);
@@ -246,6 +249,44 @@ describe("MatchPairs", () => {
     expect(end).toHaveFocus();
     tick(60000);
     expect(submitMiniGameScore).toHaveBeenCalledTimes(1);
+    // No miss: nothing for the mistake journal.
+    expect(saveGameMistakes).not.toHaveBeenCalled();
+  });
+
+  it("a French card turned with the wrong English one is a meaning mistake, sent once at the end", async () => {
+    await start();
+    // la gare + bridge, la gare + le pont (two French: memory, not meaning),
+    // bridge + doucement, la gare + bridge again.
+    for (const [a, b] of [[1, 4], [1, 3], [4, 5], [1, 4]]) {
+      turn(a);
+      turn(b);
+      tick(800);
+    }
+    expect(saveGameMistakes).not.toHaveBeenCalled();
+    for (const place of [1, 2, 3, 4, 5, 6]) turn(place);
+    await flush();
+    expect(screen.getByRole("region", { name: en.exercise.end.title })).toBeInTheDocument();
+    expect(saveGameMistakes).toHaveBeenCalledTimes(1);
+    expect(saveGameMistakes).toHaveBeenCalledWith("match_pairs", [
+      { vocabulary_id: 51, prompt: "la gare", user_answer: "bridge", correct_answer: "station", mistake_type: "meaning" },
+      { vocabulary_id: 53, prompt: "doucement", user_answer: "bridge", correct_answer: "gently", mistake_type: "meaning" },
+    ]);
+  });
+
+  it("a mistake save that fails keeps the end as it is", async () => {
+    saveGameMistakes.mockRejectedValue(new Error("offline"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await start();
+    turn(1);
+    turn(4);
+    tick(800);
+    for (const place of [1, 2, 3, 4, 5, 6]) turn(place);
+    await flush();
+    const end = screen.getByRole("region", { name: en.exercise.end.title });
+    expect(within(end).getByText("3 pairs in 4 moves, in 0:00")).toBeInTheDocument();
+    expect(within(end).getByText("+5 XP earned")).toBeInTheDocument();
+    expect(showToast).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith("Mini-game mistakes not saved:", "Error");
   });
 
   it("Again shuffles a new round in place", async () => {

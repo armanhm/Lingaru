@@ -132,10 +132,11 @@ function Board({ word, last, seconds, answer, onNext }) {
   // Records the answer once (useMiniGame's answer() says whether this call
   // was the one) and only then shows it: the time running out and a last
   // letter in the same tick give one result, the one that was recorded.
+  // What was built goes with it, for the mistake journal.
   const settle = (correct, extra = {}) => {
-    if (!answer(correct, extra)) return;
-    settledRef.current = true;
     const given = placedRef.current.map((i) => letters[i]).join("");
+    if (!answer(correct, { ...extra, given })) return;
+    settledRef.current = true;
     let why = null;
     if (extra.timedOut) why = t("miniGames.timeUp");
     else if (extra.skipped) why = t("miniGames.skipped");

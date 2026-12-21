@@ -17,12 +17,26 @@ import MistakesByPoint from "../components/core/MistakesByPoint";
  * mistake is a glass row: its checkbox, the question when there is one, the
  * wrong answer struck through with the right one beside it, and quiet chips
  * for its type and for "Reviewed". An entry from anywhere (an exercise, a
- * chat correction) is drawn the same way: no question is simply no line,
- * and a type this page does not know reads "Other". The filters live in
- * the page's state; an empty filter is not sent.
+ * chat correction, a mini-game) is drawn the same way: no question is simply
+ * no line, and a type this page does not know reads "Other". A mini-game's
+ * mistake also names its game ("From Speed Round") and shows what the game
+ * asked as its question; an answer with nothing given (a skip, the time up)
+ * reads "No answer", not struck through. The filters live in the page's
+ * state; an empty filter is not sent.
  */
 
-const TYPES = ["gender", "conjugation", "preposition", "spelling", "other"];
+const TYPES = ["gender", "conjugation", "preposition", "spelling", "meaning", "other"];
+
+// The games whose mistakes name their game: each source's key in
+// miniGames.names (the hub's own names).
+const GAME_NAMES = {
+  word_scramble: "wordScramble",
+  match_pairs: "matchPairs",
+  gender_snap: "genderSnap",
+  speed_round: "speedRound",
+  missing_letter: "missingLetter",
+  listening_challenge: "listening",
+};
 
 const CHIP = "rounded-full border border-line px-2.5 py-0.5 text-small text-fg-2";
 
@@ -126,14 +140,24 @@ export default function MistakeJournal() {
               <Checkbox
                 checked={selected.has(m.id)}
                 onChange={() => toggleSelect(m.id)}
-                aria-label={t("mistakeJournal.select", { wrong: m.user_answer, right: m.correct_answer })}
+                aria-label={t("mistakeJournal.select", {
+                  wrong: m.user_answer || t("mistakeJournal.noAnswer"),
+                  right: m.correct_answer,
+                })}
               />
             </div>
             <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               {m.question_prompt && <p className="m-0 mb-2 text-small text-fg-2">{m.question_prompt}</p>}
-              <Correction wrong={m.user_answer} right={m.correct_answer} />
+              {m.user_answer ? (
+                <Correction wrong={m.user_answer} right={m.correct_answer} />
+              ) : (
+                <NoAnswer right={m.correct_answer} />
+              )}
               <div className="mt-2 flex flex-wrap gap-2">
                 <span className={CHIP}>{typeLabel(m.mistake_type)}</span>
+                {GAME_NAMES[m.source] && (
+                  <span className={CHIP}>{t("mistakeJournal.fromGame", { game: t(`miniGames.names.${GAME_NAMES[m.source]}`) })}</span>
+                )}
                 {m.reviewed && <span className={CHIP}>{t("mistakeJournal.reviewedChip")}</span>}
               </div>
             </div>
@@ -188,6 +212,23 @@ export default function MistakeJournal() {
         </div>
         {body}
       </div>
+    </div>
+  );
+}
+
+// Nothing was given (a skip, the time up): said in words, never struck
+// through, with the right answer beside it as Correction draws it.
+function NoAnswer({ right }) {
+  const { t } = useTranslation();
+  return (
+    <div className="rounded-xl bg-(--sheet-fill) px-3 py-2 text-small leading-snug text-fg">
+      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <span className="text-fg-2">{t("mistakeJournal.noAnswer")}</span>
+        <ins className="font-semibold text-ok no-underline">
+          <span className="sr-only">{t("chat.correction.right")} </span>
+          {right}
+        </ins>
+      </p>
     </div>
   );
 }

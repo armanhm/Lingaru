@@ -20,7 +20,7 @@ const mmss = (seconds) => {
  */
 export function ExamTimer({ secondsLeft, className }) {
   const { t } = useTranslation();
-  const state = stateOf(secondsLeft);
+  const state = stateOf(secondsLeft ?? Infinity);
   const previous = useRef(state);
   const [announced, setAnnounced] = useState("");
 
@@ -30,16 +30,18 @@ export function ExamTimer({ secondsLeft, className }) {
     setAnnounced(state === "ok" ? "" : t(`examMode.timer.${state}`));
   }, [state, t]);
 
+  if (secondsLeft == null) return null;
+
   return (
     <div className={cx("flex flex-col items-end leading-tight", className)}>
       <span className="text-caption text-exam-ink-2">{t("examMode.timer.label")}</span>
       <span
         role="timer"
         className={cx(
-          "text-h3 font-semibold tabular-nums",
-          state === "ok" && "text-exam-ink",
-          state === "warn" && "text-exam-warn",
-          state === "bad" && "text-exam-bad",
+          "rounded-md border px-2 text-h3 font-semibold tabular-nums",
+          state === "ok" && "border-exam-line text-exam-ink",
+          state === "warn" && "border-2 border-exam-warn text-exam-warn",
+          state === "bad" && "border-2 border-exam-bad text-exam-bad",
         )}
       >
         {mmss(secondsLeft)}

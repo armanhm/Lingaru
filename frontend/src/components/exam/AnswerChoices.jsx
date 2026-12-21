@@ -10,7 +10,7 @@ const typesText = (el) =>
   (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 
 /**
- * One question's answers as a radio group of A to D buttons. Keys A to D (any
+ * One question's answers (`label` is the question's text, the group's name; `name` the radios' own) as a radio group of A to D buttons. Keys A to D (any
  * case) pick while focus is in the group; with `pageKeys` they also pick from
  * anywhere on the page. `pageKeys` is for screens with one question only: with
  * several groups on a screen, a page-level key would pick in all of them. A
@@ -18,7 +18,7 @@ const typesText = (el) =>
  * radios do. Enter is left to the page (which validates): on an option it does
  * nothing here, so one press never both picks and validates.
  */
-export function AnswerChoices({ name, options, value, onChange, disabled = false, pageKeys = false }) {
+export function AnswerChoices({ name, label, options, value, onChange, disabled = false, pageKeys = false }) {
   const { t } = useTranslation();
   const groupRef = useRef(null);
   const shown = options.slice(0, MAX_OPTIONS);
@@ -40,6 +40,8 @@ export function AnswerChoices({ name, options, value, onChange, disabled = false
     const onKey = (event) => {
       // Focus inside the group is the group's own handler's business.
       if (groupRef.current?.contains(event.target)) return;
+      // A dialog over the page (the quit confirmation) owns the keys.
+      if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return;
       pickLetter(event);
     };
     document.addEventListener("keydown", onKey);
@@ -70,7 +72,7 @@ export function AnswerChoices({ name, options, value, onChange, disabled = false
   const stop = chosen >= 0 ? chosen : 0;
 
   return (
-    <div ref={groupRef} role="radiogroup" aria-label={name} className="flex flex-col gap-2">
+    <div ref={groupRef} role="radiogroup" aria-label={label ?? name} className="flex flex-col gap-2">
       {shown.map((option, i) => {
         const on = i === chosen;
         return (

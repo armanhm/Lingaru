@@ -57,6 +57,8 @@ describe("ExamFrame", () => {
     await userEvent.click(screen.getByRole("button", { name: "Quitter l'épreuve" }));
     const dialog = screen.getByRole("dialog", { name: "Terminer maintenant ?" });
     expect(dialog).toHaveTextContent("Tes réponses données comptent.");
+    expect(dialog.className).toContain("bg-exam-pane");
+    expect(dialog.className).not.toMatch(/glass|sky/);
     await userEvent.click(within(dialog).getByRole("button", { name: "Continuer" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onQuit).not.toHaveBeenCalled();

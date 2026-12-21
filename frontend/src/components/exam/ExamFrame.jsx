@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Dialog } from "../ui/Dialog";
+import * as RadixDialog from "@radix-ui/react-dialog";
 import { cx } from "../ui/cx";
 import { ExamTimer } from "./ExamTimer";
 
@@ -11,8 +11,7 @@ const BUTTON =
 
 /**
  * The exam's own plain layer: a fixed, full-viewport frame that covers the sky
- * and the app menu (z-45: over the menu at z-40, under the confirm dialog at
- * z-50). The content region is a labelled section, not a second main, because
+ * and the app menu (z-45: over the menu at z-40, under the confirm at z-50). The content region is a labelled section, not a second main, because
  * Layout already has one. `section` is the TCF section code (CO, CE).
  */
 export function ExamFrame({ section, counter, secondsLeft, onQuit, footer, children, className }) {
@@ -76,29 +75,43 @@ export function ExamFrame({ section, counter, secondsLeft, onQuit, footer, child
         </div>
       </footer>
 
-      <Dialog
-        open={confirming}
-        onOpenChange={setConfirming}
-        title={t("examMode.frame.confirmTitle")}
-        description={t("examMode.frame.confirmBody")}
-        footer={
-          <>
-            <button type="button" onClick={() => setConfirming(false)} className={cx(BUTTON, "border-exam-line")}>
-              {t("examMode.frame.keepGoing")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setConfirming(false);
-                onQuit();
-              }}
-              className={cx(BUTTON, "border-exam-accent bg-exam-accent text-white")}
-            >
-              {t("examMode.frame.end")}
-            </button>
-          </>
-        }
-      />
+      <RadixDialog.Root open={confirming} onOpenChange={setConfirming}>
+        <RadixDialog.Portal>
+          <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+          <RadixDialog.Content
+            className={cx(
+              "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2",
+              "rounded-lg border border-exam-line bg-exam-pane p-6 text-exam-ink focus-visible:outline-hidden",
+            )}
+          >
+            <RadixDialog.Title className="text-h3 text-exam-ink">
+              {t("examMode.frame.confirmTitle")}
+            </RadixDialog.Title>
+            <RadixDialog.Description className="mt-2 text-body text-exam-ink-2">
+              {t("examMode.frame.confirmBody")}
+            </RadixDialog.Description>
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirming(false)}
+                className={cx(BUTTON, "border-exam-line bg-exam-pane text-exam-ink hover:bg-exam-frame")}
+              >
+                {t("examMode.frame.keepGoing")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirming(false);
+                  onQuit();
+                }}
+                className={cx(BUTTON, "border-exam-accent bg-exam-accent text-white")}
+              >
+                {t("examMode.frame.end")}
+              </button>
+            </div>
+          </RadixDialog.Content>
+        </RadixDialog.Portal>
+      </RadixDialog.Root>
     </div>
   );
 }

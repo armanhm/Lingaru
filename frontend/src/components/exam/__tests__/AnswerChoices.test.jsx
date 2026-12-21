@@ -119,4 +119,24 @@ describe("AnswerChoices", () => {
     await userEvent.click(screen.getAllByRole("radio")[0]);
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it("names the group by its label, keeping name for the radios", () => {
+    render(<AnswerChoices name="q1" label="Où est Léa ?" options={OPTIONS} value="" onChange={() => {}} />);
+    expect(screen.getByRole("radiogroup", { name: "Où est Léa ?" })).toBeInTheDocument();
+  });
+
+  it("with pageKeys, ignores keys typed inside a dialog", async () => {
+    const onChange = vi.fn();
+    render(
+      <>
+        <AnswerChoices name="q" options={OPTIONS} value="" onChange={onChange} pageKeys />
+        <div role="dialog" aria-label="Confirmer">
+          <button>Continuer</button>
+        </div>
+      </>,
+    );
+    screen.getByRole("button", { name: "Continuer" }).focus();
+    await userEvent.keyboard("c");
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

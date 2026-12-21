@@ -35,4 +35,18 @@ describe("useDeadline", () => {
     rerender({ d: "2026-12-20T10:00:40.000Z" });
     expect(result.current.secondsLeft).toBe(40);
   });
+
+  it("is not started, and does not tick, without valid dates", () => {
+    const spy = vi.spyOn(globalThis, "setInterval");
+    const { result } = renderHook(() => useDeadline(undefined, "nope"));
+    expect(result.current).toEqual({ secondsLeft: null, expired: false });
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("stops its interval once it reaches 0", () => {
+    renderHook(() => useDeadline(deadlineAt, serverNow));
+    act(() => vi.advanceTimersByTime(90_000));
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

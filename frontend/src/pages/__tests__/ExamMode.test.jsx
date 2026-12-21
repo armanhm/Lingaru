@@ -321,10 +321,91 @@ describe("ExamMode", () => {
     await waitFor(() => expect(screen.getByRole("radio", { name: /deux/ })).toHaveAttribute("aria-checked", "false"));
     await userEvent.keyboard("b{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Cette question n'a pas pu être enregistrée. Quitte l'épreuve et reprends-la depuis la préparation.",
+      "Cette question n'a pas pu être enregistrée. Réessaie pour reprendre l'épreuve là où elle en est.",
     );
     expect(resumeExamSession).toHaveBeenCalledTimes(2);
     expect(submitExamResponse).toHaveBeenCalledTimes(2);
+  });
+
+  it("when stuck, Réessayer resumes the test from the server", async () => {
+    resumeExamSession
+      .mockResolvedValueOnce({ data: ceBody() })
+      .mockResolvedValueOnce({ data: ceBody() })
+      .mockResolvedValueOnce({ data: ceBody({ position: 5, answers: { "12:1": "deux" } }) });
+    submitExamResponse.mockRejectedValue(httpError(409, { code: "behind_position" }));
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    await userEvent.keyboard("b{Enter}");
+    await waitFor(() => expect(resumeExamSession).toHaveBeenCalledTimes(2));
+    await userEvent.keyboard("b{Enter}");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+    expect(await screen.findByText("Question 6 sur 10")).toBeInTheDocument();
+    expect(resumeExamSession).toHaveBeenCalledTimes(3);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(completeExamSession).not.toHaveBeenCalled();
+  });
+
+  it("a deadline_passed answer after the time-up review leaves the review in place", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    resumeExamSession.mockResolvedValue({ data: ceBody() });
+    const sent = deferred();
+    submitExamResponse.mockReturnValue(sent.promise);
+    completeExamSession.mockResolvedValue({ data: RESULT });
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    await userEvent.keyboard("b{Enter}");
+    expect(submitExamResponse).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(121_000);
+    });
+    expect(await screen.findByText("Score : 7 sur 10")).toBeInTheDocument();
+    await act(async () => {
+      sent.resolve(Promise.reject(httpError(409, { code: "deadline_passed" })));
+    });
+    expect(screen.getByText("Score : 7 sur 10")).toBeInTheDocument();
+    expect(screen.queryByText("Fin de l'épreuve, un instant.")).toBeNull();
+    expect(completeExamSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("Back, then Terminer, completes once and shows the review", async () => {
+    resumeExamSession.mockResolvedValue({ data: ceBody() });
+    completeExamSession.mockResolvedValue({ data: RESULT });
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
+    });
+    const dialog = await screen.findByRole("dialog", { name: "Terminer maintenant ?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Terminer" }));
+    expect(await screen.findByText("Score : 7 sur 10")).toBeInTheDocument();
+    expect(completeExamSession).toHaveBeenCalledTimes(1);
+    expect(completeExamSession).toHaveBeenCalledWith("91");
+  });
+
+  it("a new screen focuses its heading without scrolling, and a new text starts at the top", async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    resumeExamSession.mockResolvedValue({ data: ceBody() });
+    submitExamResponse
+      .mockResolvedValueOnce({ data: { position: 5 } })
+      .mockResolvedValueOnce({ data: { position: 6 } });
+    renderAt();
+    const heading = await screen.findByRole("heading", { name: "Question 5" });
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    expect(focus.mock.contexts.at(-1)).toBe(heading);
+
+    const pane = screen.getByRole("region", { name: "TCF, Compréhension écrite" });
+    pane.scrollTop = 300;
+    // The next question of the same text keeps the place in it.
+    await userEvent.keyboard("b{Enter}");
+    expect(await screen.findByRole("heading", { name: "Question 6" })).toHaveFocus();
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    expect(pane.scrollTop).toBe(300);
+    // A new text starts from its top.
+    await userEvent.keyboard("b{Enter}");
+    expect(await screen.findByRole("heading", { name: "Question 7" })).toHaveFocus();
+    expect(screen.getByRole("region", { name: "Document" })).toHaveTextContent("Camille écrit le texte 13.");
+    expect(pane.scrollTop).toBe(0);
   });
 
   it("keeps the choice and offers to try again when an answer cannot be sent", async () => {

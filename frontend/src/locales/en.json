@@ -2077,7 +2077,7 @@
       "validate": "Confirm and continue",
       "finishing": "Ending the exam, one moment.",
       "sendFailed": "Your answer could not be sent. Try again.",
-      "stuck": "This question could not be saved. Quit the exam and resume it from exam prep.",
+      "stuck": "This question could not be saved. Try again to pick the exam up where it stands.",
       "notFound": "This exam cannot be found.",
       "loadFailed": "The exam could not load. Try again.",
       "completeFailed": "The result could not load. Try again.",

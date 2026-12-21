@@ -2077,7 +2077,7 @@
       "validate": "Valider et continuer",
       "finishing": "Fin de l'épreuve, un instant.",
       "sendFailed": "Ta réponse n'a pas pu être envoyée. Réessaie.",
-      "stuck": "Cette question n'a pas pu être enregistrée. Quitte l'épreuve et reprends-la depuis la préparation.",
+      "stuck": "Cette question n'a pas pu être enregistrée. Réessaie pour reprendre l'épreuve là où elle en est.",
       "notFound": "Cette épreuve est introuvable.",
       "loadFailed": "L'épreuve n'a pas pu se charger. Réessaie.",
       "completeFailed": "Le résultat n'a pas pu se charger. Réessaie.",

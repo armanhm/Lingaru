@@ -104,6 +104,8 @@ export default function ExamMode() {
   // has used it, true while it is in place.
   const guardRef = useRef(null);
   const headingRef = useRef(null);
+  // The frame's scrolling content region.
+  const contentRef = useRef(null);
 
   const section = body?.section ?? sectionParam;
   const { secondsLeft, expired } = useDeadline(body?.deadline_at, body?.server_now);
@@ -183,15 +185,23 @@ export default function ExamMode() {
   const timeUp = phase === "running" && (expired || !current);
   const canValidate = phase === "running" && !timeUp && ready && !sending;
   const firstIndex = current?.items[0].index ?? null;
+  const exerciseId = current?.exercise.id ?? null;
 
   useEffect(() => {
     if (timeUp) complete();
   }, [timeUp, complete]);
 
-  // A new screen: its heading takes focus, so the new question is read out
-  // and the keys start from it.
+  // A new text or recording starts from its top; the next question of the
+  // same text keeps the learner's place in it.
   useEffect(() => {
-    if (firstIndex !== null) headingRef.current?.focus();
+    if (exerciseId !== null && contentRef.current) contentRef.current.scrollTop = 0;
+  }, [exerciseId]);
+
+  // A new screen: its heading takes focus, so the new question is read out
+  // and the keys start from it. Without scrolling: on a narrow reading
+  // screen the heading sits under the text, which is read first.
+  useEffect(() => {
+    if (firstIndex !== null) headingRef.current?.focus({ preventScroll: true });
   }, [firstIndex]);
 
   const resumeOnce = async () => {
@@ -218,7 +228,10 @@ export default function ExamMode() {
       const status = err?.response?.status;
       const code = err?.response?.data?.code;
       if (status === 409 && code === "deadline_passed") {
-        finish();
+        // The time-up may have completed the test meanwhile: its review (or
+        // its request) is then under way and the phase stays as it is.
+        setPhase((p) => (p === "running" ? "finishing" : p));
+        complete();
       } else if ((status === 409 && code === "behind_position") || status === 400) {
         // The server is elsewhere (another tab, or the test was closed):
         // rebuild from it once.
@@ -299,6 +312,19 @@ export default function ExamMode() {
     guardRef.current = false;
     if (window.history.state?.examGuard) window.history.back();
   }, [phase]);
+
+  // After "stuck": rebuild the test from the server, where it really is.
+  const retryStuck = async () => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    try {
+      await resumeOnce();
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  };
 
   const pick = (it, answer) => {
     setChoices((c) => ({ ...c, [keyOf(it.exerciseId, it.questionIndex)]: answer }));
@@ -445,6 +471,7 @@ export default function ExamMode() {
       onQuit={finish}
       confirmOpen={confirmOpen}
       onConfirmOpenChange={setConfirmOpen}
+      contentRef={contentRef}
       footer={
         <button type="button" onClick={validate} disabled={!canValidate} className={PRIMARY}>
           {t("examMode.page.validate")}
@@ -456,6 +483,11 @@ export default function ExamMode() {
         <p role="alert" className="mt-6 rounded-md border-2 border-exam-bad px-3 py-2 text-body text-exam-bad">
           {t(`examMode.page.${screenError}`)}
         </p>
+      )}
+      {screenError === "stuck" && (
+        <button type="button" onClick={retryStuck} disabled={sending} className={cx(SECONDARY, "mt-3")}>
+          {t("examMode.page.retry")}
+        </button>
       )}
     </ExamFrame>
   );

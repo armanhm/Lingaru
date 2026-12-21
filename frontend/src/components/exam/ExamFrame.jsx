@@ -16,7 +16,7 @@ const BUTTON =
  * Layout already has one. `section` is the TCF section code (CO, CE).
  * The quit confirmation opens from its button; a page that must also open it
  * itself (the browser's Back) controls it with `confirmOpen` and
- * `onConfirmOpenChange`.
+ * `onConfirmOpenChange`. `contentRef` reaches the scrolling content region.
  */
 export function ExamFrame({
   section,
@@ -28,6 +28,7 @@ export function ExamFrame({
   className,
   confirmOpen,
   onConfirmOpenChange,
+  contentRef,
 }) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -74,7 +75,7 @@ export function ExamFrame({
         </div>
       </header>
 
-      <section aria-labelledby={titleId} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <section ref={contentRef} aria-labelledby={titleId} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         <div className="mx-auto max-w-3xl rounded-lg border border-exam-line bg-exam-pane p-4 sm:p-6">
           {children}
         </div>

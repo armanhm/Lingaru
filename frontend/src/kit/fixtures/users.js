@@ -51,7 +51,25 @@ export const LEARNERS = {
   },
 };
 
+// The preferences a frame saved (Settings), kept for the frame's life so the
+// next read of the user has them: a menu moved in Settings stays moved. A
+// frame may start with the menu elsewhere (?menu=top|left, kitState.js).
+let savedPreferences = null;
+
+export function setKitPreferences(preferences) {
+  savedPreferences = preferences ? { ...preferences } : null;
+}
+
+const withSaved = (user) => (savedPreferences ? { ...user, preferences: { ...user.preferences, ...savedPreferences } } : user);
+
 export const userRoutes = [
-  { method: "get", path: "/users/me/", reply: ({ learner }) => ({ ...LEARNERS[learner], ui_language: i18n.language }) },
-  { method: "patch", path: "/users/me/", reply: ({ learner, body }) => ({ ...LEARNERS[learner], ...body }) },
+  { method: "get", path: "/users/me/", reply: ({ learner }) => withSaved({ ...LEARNERS[learner], ui_language: i18n.language }) },
+  {
+    method: "patch",
+    path: "/users/me/",
+    reply: ({ learner, body }) => {
+      if (body?.preferences) setKitPreferences(body.preferences);
+      return withSaved({ ...LEARNERS[learner], ...body });
+    },
+  },
 ];

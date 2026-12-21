@@ -9,6 +9,7 @@ import PageErrorBoundary from "./PageErrorBoundary";
 import GlassMenu from "./shell/GlassMenu";
 import DictionarySearch from "./shell/DictionarySearch";
 import { FOCUS_SKIP_TARGET, ShellChromeProvider } from "./shell/surfaceContext";
+import { useMenuPosition } from "../hooks/useMenuPosition";
 import { PageState } from "./patterns";
 
 // The routed page. Pages load on demand, so one quiet line stands in until
@@ -51,6 +52,14 @@ function PageOutlet() {
  * mask or filter on main would also catch the pages' fixed overlays): at
  * the bottom a fade in the sky's ground colour, at the top a blur alone
  * (scroll-blur-top), which has no colour to disagree with the sky.
+ *
+ * From the lg breakpoint the learner may put the menu at the top, in the
+ * header row, or on the left as a rail (Settings; hooks/useMenuPosition.js,
+ * which sets data-menu on the root). The rooms follow it in index.css: at
+ * the top the header's room grows to the bar, on the left main keeps
+ * --menu-clearance-left free, and either way the bottom keeps only the safe
+ * area. The bottom fade belongs to the bar at the bottom, so it goes too:
+ * the end of a page has no menu to scroll above.
  */
 const PLAIN_CHROME = { focus: false, fill: false };
 
@@ -58,6 +67,7 @@ export default function Layout() {
   const { user } = useAuth();
   const { t } = useTranslation();
   const mainRef = useRef(null);
+  const menuPosition = useMenuPosition();
 
   // What the page's Surface declared; a page that declares nothing gets the
   // whole chrome.
@@ -113,11 +123,17 @@ export default function Layout() {
               </Link>
               {user && <LearningLanguageFlag language={user.target_language} />}
             </div>
+            {/* At the top the menu is in the header row, so Tab reaches it
+               between the wordmark and the search, as it is seen. */}
+            {menuPosition === "top" && <GlassMenu position="top" />}
             <div className="pointer-events-auto">
               <DictionarySearch />
             </div>
           </header>
         )}
+
+        {/* On the left the rail comes before the page, as it is seen. */}
+        {!focus && menuPosition === "left" && <GlassMenu position="left" />}
 
         {/* The soft top edge: content scrolling up behind the header blurs
            away. Blur alone, faded by a mask, so it has no colour of its own;
@@ -138,6 +154,8 @@ export default function Layout() {
           tabIndex={-1}
           className={cx(
             "scroll-area min-h-0 flex-1 focus:outline-hidden",
+            // The rail's room on the left (none unless the menu is there).
+            "pl-(--menu-clearance-left)",
             // The header's and the menu's room are also scroll padding, so
             // content scrolled into view (focus, a rail that measures) stays
             // clear of both.
@@ -164,14 +182,14 @@ export default function Layout() {
       {/* The fade at the bottom edge, under the menu and over the page; it is
          lower than --menu-clearance, so content scrolled fully into view
          above the menu is never under it. */}
-      {!focus && (
+      {!focus && menuPosition === "bottom" && (
         <>
           <div
             aria-hidden="true"
             data-scroll-fade=""
             className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-14 bg-linear-to-b from-transparent to-(--sky-ground)/85"
           />
-          <GlassMenu />
+          <GlassMenu position="bottom" />
         </>
       )}
 

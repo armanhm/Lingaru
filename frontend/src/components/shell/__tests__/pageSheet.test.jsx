@@ -42,9 +42,12 @@ describe("page-sheet utility", () => {
 
   // Once on :root, and once more for a page in focus, where the menu is away
   // and only the safe area is left to clear.
-  it("defines the menu clearance on :root, and the safe area only under focus", () => {
-    expect(css.match(/--menu-clearance:/g)).toHaveLength(2);
-    expect(css).toMatch(/:root \{\s*--menu-clearance: calc\(5\.5rem \+ env\(safe-area-inset-bottom\)\);\s*\}/);
-    expect(css).toMatch(/:root\[data-chrome="focus"\] \{\s*--menu-clearance: env\(safe-area-inset-bottom\);\s*\}/);
+  it("defines the menu clearance on :root, the safe area only under focus or with the menu away from the bottom", () => {
+    // :root, the top and left positions, and focus.
+    expect(css.match(/--menu-clearance:/g)).toHaveLength(4);
+    expect(css).toMatch(/:root \{\s*--menu-clearance: calc\(5\.5rem \+ env\(safe-area-inset-bottom\)\);\s*--menu-clearance-left: 0px;\s*\}/);
+    for (const selector of [':root\\[data-menu="top"\\]', ':root\\[data-menu="left"\\]', ':root\\[data-chrome="focus"\\]']) {
+      expect(css).toMatch(new RegExp(`${selector} \\{\\s*--menu-clearance: env\\(safe-area-inset-bottom\\);`));
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../ui/cx";
 import { countWords, wordStatus } from "./wordCount";
@@ -10,7 +10,11 @@ const MAX_CHARS = 5000;
 /**
  * One writing task's answer: the accent bar, the textarea (no help from the
  * browser), the word count against `wordMin` and `wordMax`, and the save
- * state (`saved`, `saving`, `retrying` or `idle`, which says nothing).
+ * state (`saved`, `saving`, `retrying` or `idle`, which says nothing), in a
+ * status kept in place so each change is read out.
+ *
+ * The accent bar is a toolbar: one tab stop, the arrows (and Home, End) move
+ * along it, and an accent goes in at the textarea's caret, which then has focus.
  * `label` names the textarea; `onChange` gets the new text. `readOnly` holds
  * the text as it is (no typing, no accents).
  */
@@ -34,20 +38,52 @@ export function WritingPane({ value, onChange, wordMin, wordMax, label, saveStat
     const next = value.slice(0, selectionStart) + char + value.slice(selectionEnd);
     area.current.focus();
     if (next.length > MAX_CHARS) return;
-    caret.current = selectionStart + char.length;
+    const at = selectionStart + char.length;
+    // The same text (a letter over itself): no new value, no effect to place
+    // the caret, so it is placed here.
+    if (next === value) {
+      area.current.setSelectionRange(at, at);
+      return;
+    }
+    caret.current = at;
     onChange(next);
+  };
+
+  // The accent that holds the bar's one tab stop.
+  const [stop, setStop] = useState(0);
+  const accentRefs = useRef([]);
+  const moveTo = (i) => {
+    const to = (i + ACCENTS.length) % ACCENTS.length;
+    setStop(to);
+    accentRefs.current[to]?.focus();
+  };
+  const onBarKey = (event) => {
+    const moves = { ArrowRight: stop + 1, ArrowLeft: stop - 1, Home: 0, End: ACCENTS.length - 1 };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    moveTo(moves[event.key]);
   };
 
   return (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label={t("examMode.writing.accents")} className="flex flex-wrap gap-1">
-        {ACCENTS.map((char) => (
+      <div
+        role="toolbar"
+        aria-label={t("examMode.writing.accents")}
+        onKeyDown={onBarKey}
+        className="flex flex-wrap gap-1"
+      >
+        {ACCENTS.map((char, i) => (
           <button
             key={char}
+            ref={(el) => {
+              accentRefs.current[i] = el;
+            }}
             type="button"
             lang="fr"
+            tabIndex={i === stop ? 0 : -1}
             // Keeps focus and the selection in the textarea.
             onMouseDown={(event) => event.preventDefault()}
+            onFocus={() => setStop(i)}
             onClick={() => insert(char)}
             disabled={readOnly}
             className={cx(
@@ -86,11 +122,9 @@ export function WritingPane({ value, onChange, wordMin, wordMax, label, saveStat
             {t(`examMode.writing.${kind}`, { count: n, n })}
           </span>
         </p>
-        {saveState !== "idle" && (
-          <p className={saveState === "retrying" ? "font-medium text-exam-warn" : undefined}>
-            {t(`examMode.writing.${saveState}`)}
-          </p>
-        )}
+        <p role="status" className={saveState === "retrying" ? "font-medium text-exam-warn" : undefined}>
+          {saveState === "idle" ? "" : t(`examMode.writing.${saveState}`)}
+        </p>
       </div>
     </div>
   );

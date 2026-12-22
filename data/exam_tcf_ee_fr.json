@@ -24,7 +24,7 @@
         "word_min": 120,
         "word_max": 180,
         "title": "Le télétravail en débat",
-        "prompt_fr": "Vous lisez dans un magazine ces deux documents sur le télétravail. Vous écrivez un texte argumenté pour le forum du magazine. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur le travail à la maison, avec des exemples (80 à 120 mots). Longueur totale du texte : (120 à 180 mots)",
+        "prompt_fr": "Vous lisez dans un magazine ces deux documents sur le télétravail. Vous écrivez un texte argumenté pour le forum du magazine. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur le travail à la maison, avec des exemples (80 à 120 mots). Longueur totale attendue pour le texte (120 à 180 mots)",
         "rubric": "First part (about 40 to 60 words): a fair summary of both views (time saved and flexibility versus isolation and blurred limits between work and private life) without copying the documents. Second part (about 80 to 120 words): a clear personal opinion on working from home, supported by examples, with connectors of contrast and consequence (cependant, en revanche, donc).",
         "documents": [
           {
@@ -64,7 +64,7 @@
         "word_min": 120,
         "word_max": 180,
         "title": "Ville ou campagne ?",
-        "prompt_fr": "Vous lisez dans un magazine ces deux témoignages sur le lieu de vie. Vous écrivez un texte argumenté pour le site du magazine. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur l'endroit où vous préférez vivre, avec des exemples (80 à 120 mots). Longueur totale du texte : (120 à 180 mots)",
+        "prompt_fr": "Vous lisez dans un magazine ces deux témoignages sur le lieu de vie. Vous écrivez un texte argumenté pour le site du magazine. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur l'endroit où vous préférez vivre, avec des exemples (80 à 120 mots). Longueur totale attendue pour le texte (120 à 180 mots)",
         "rubric": "First part (about 40 to 60 words): both views in the writer's own words (convenience and social life in the city versus space, calm and cheaper housing in the country). Second part (about 80 to 120 words): a clear preference argued with reasons and examples, with connectors of comparison and opposition.",
         "documents": [
           {
@@ -104,7 +104,7 @@
         "word_min": 120,
         "word_max": 180,
         "title": "Lire sur papier ou sur écran",
-        "prompt_fr": "Vous lisez sur le blog d'une bibliothèque ces deux opinions sur la lecture. Vous écrivez un texte argumenté pour ce blog. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur la lecture sur écran, avec des exemples (80 à 120 mots). Longueur totale du texte : (120 à 180 mots)",
+        "prompt_fr": "Vous lisez sur le blog d'une bibliothèque ces deux opinions sur la lecture. Vous écrivez un texte argumenté pour ce blog. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur la lecture sur écran, avec des exemples (80 à 120 mots). Longueur totale attendue pour le texte (120 à 180 mots)",
         "rubric": "First part (about 40 to 60 words): both positions summarised without copying (the convenience and features of e-readers versus the pleasure, comfort and easy sharing of paper books). Second part (about 80 to 120 words): a reasoned personal opinion on reading on screen, with examples and clear connectors.",
         "documents": [
           {
@@ -144,7 +144,7 @@
         "word_min": 120,
         "word_max": 180,
         "title": "Réparer ou racheter ?",
-        "prompt_fr": "Vous lisez dans un magazine sur la consommation ces deux documents sur les objets en panne. Vous écrivez un texte argumenté pour le forum du magazine. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion, avec des exemples (80 à 120 mots). Longueur totale du texte : (120 à 180 mots)",
+        "prompt_fr": "Vous lisez dans un magazine sur la consommation ces deux documents sur les objets en panne. Vous écrivez un texte argumenté pour le forum du magazine. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion, avec des exemples (80 à 120 mots). Longueur totale attendue pour le texte (120 à 180 mots)",
         "rubric": "First part (about 40 to 60 words): both views in the writer's own words (less waste, savings and new skills when repairing versus cost, delays and the efficiency of new appliances). Second part (about 80 to 120 words): a clear position backed by examples, with connectors of opposition and concession.",
         "documents": [
           {
@@ -184,7 +184,7 @@
         "word_min": 120,
         "word_max": 180,
         "title": "Les repas livrés à domicile",
-        "prompt_fr": "Vous lisez dans un journal local ces deux opinions sur la livraison de repas. Vous écrivez un texte argumenté pour le courrier des lecteurs. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur cette habitude, avec des exemples (80 à 120 mots). Longueur totale du texte : (120 à 180 mots)",
+        "prompt_fr": "Vous lisez dans un journal local ces deux opinions sur la livraison de repas. Vous écrivez un texte argumenté pour le courrier des lecteurs. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur cette habitude, avec des exemples (80 à 120 mots). Longueur totale attendue pour le texte (120 à 180 mots)",
         "rubric": "First part (about 40 to 60 words): both views summarised without copying (speed, choice and convenience versus cost, health and packaging waste). Second part (about 80 to 120 words): a clear, argued opinion on having meals delivered, with examples and well-linked ideas.",
         "documents": [
           {
@@ -224,7 +224,7 @@
         "word_min": 120,
         "word_max": 180,
         "title": "Partir loin en vacances ?",
-        "prompt_fr": "Vous lisez dans un magazine de voyage ces deux témoignages sur les vacances. Vous écrivez un texte argumenté pour le site du magazine. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur le type de vacances que vous préférez, avec des exemples (80 à 120 mots). Longueur totale du texte : (120 à 180 mots)",
+        "prompt_fr": "Vous lisez dans un magazine de voyage ces deux témoignages sur les vacances. Vous écrivez un texte argumenté pour le site du magazine. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur le type de vacances que vous préférez, avec des exemples (80 à 120 mots). Longueur totale attendue pour le texte (120 à 180 mots)",
         "rubric": "First part (about 40 to 60 words): both views in the writer's own words (discovering other cultures far away versus less travel, lower cost and places to discover close to home). Second part (about 80 to 120 words): a clear preference argued with personal examples, with connectors of contrast.",
         "documents": [
           {

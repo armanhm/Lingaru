@@ -23,6 +23,7 @@ const task = (n, extra = {}) => ({
     max_score: 20,
     grammar_score: 3,
     feedback_en: `Feedback ${n}`,
+    feedback_fr: `Retour ${n}`,
   },
   ...extra,
 });
@@ -70,11 +71,44 @@ describe("WritingReview", () => {
       const section = within(taskSection(n));
       expect(section.getByText(`Sujet ${n}`)).toBeInTheDocument();
       expect(section.getByText("6 mots (attendu : 60 à 120)")).toBeInTheDocument();
-      expect(section.getByText(`Feedback ${n}`)).toBeInTheDocument();
+      expect(section.getByText(`Retour ${n}`)).toHaveAttribute("lang", "fr");
+      expect(section.queryByText(`Feedback ${n}`)).toBeNull();
       expect(section.getByText(`${10 + n} sur 20`)).toBeInTheDocument();
     }
     expect(screen.queryByText("Correction en cours…")).toBeNull();
     expect(screen.getByRole("link", { name: "Retour à la préparation" })).toHaveAttribute("href", "/exam-prep/EE");
+  });
+
+  it("falls back on the English feedback when the grader gave no French one", () => {
+    show(result({ tasks: [task(1, { grading: { score: 11, max_score: 20, feedback_en: "Feedback 1" } })] }));
+    expect(within(taskSection(1)).getByText("Feedback 1")).toHaveAttribute("lang", "en");
+  });
+
+  it("announces the total from the status that said it was grading", () => {
+    const grading = result({ status: "grading", score: null, percentage: null, cefr_estimate: null, tasks: [pending(1)] });
+    const view = show(grading);
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Correction en cours…");
+    view.rerender(
+      <MemoryRouter>
+        <WritingReview result={result()} onRetry={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("Résultat : 12,3 sur 20");
+  });
+
+  it("says under its score that a task outside its word range is capped", () => {
+    show(result({ tasks: [task(1, { word_count: 30, grading: { score: 9, max_score: 20, capped: true } }), task(2)] }));
+    expect(within(taskSection(1)).getByText("Hors de la plage de mots : 10 sur 20 au maximum.")).toBeInTheDocument();
+    expect(within(taskSection(2)).queryByText(/Hors de la plage/)).toBeNull();
+  });
+
+  it("has English copy for the announcement and the cap", async () => {
+    await i18n.changeLanguage("en");
+    show(result({ tasks: [task(1, { grading: { score: 9, max_score: 20, capped: true } })] }));
+    expect(screen.getByRole("status")).toHaveTextContent("Result: 12.3 of 20");
+    expect(screen.getByText("Outside the word range: 10 out of 20 at most.")).toBeInTheDocument();
   });
 
   it("shows the learner's text as French, whitespace kept", () => {
@@ -99,7 +133,7 @@ describe("WritingReview", () => {
     expect(screen.queryByText(/12,3/)).toBeNull();
     expect(screen.queryByText(/Niveau estimé/)).toBeNull();
     expect(screen.queryByText(/chrono/)).toBeNull();
-    expect(within(taskSection(1)).getByText("Feedback 1")).toBeInTheDocument();
+    expect(within(taskSection(1)).getByText("Retour 1")).toBeInTheDocument();
     expect(within(taskSection(2)).getByText("Correction en cours…")).toBeInTheDocument();
   });
 

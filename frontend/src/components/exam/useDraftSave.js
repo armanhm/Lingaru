@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { saveExamDraft } from "../../api/examPrep";
 
 const DEBOUNCE_MS = 3000;
+// The longest a change waits while the typing never pauses.
+const MAX_WAIT_MS = 15_000;
 // The waits between retries; the last one repeats.
 const BACKOFF_MS = [2000, 5000, 10_000];
 // The server says no draft will be taken any more.
@@ -13,6 +15,7 @@ const newBox = (sessionId) => ({
   entries: new Map(),
   closed: false,
   disposed: false,
+  maxWait: null,
   retry: null,
   attempt: 0,
 });
@@ -28,8 +31,8 @@ function stateOf(box) {
 }
 
 /**
- * Autosaves a writing exam's texts: 3 s after the last change, on `flush()`
- * and when the page is hidden. Each send carries a higher `seq` than the one
+ * Autosaves a writing exam's texts: 3 s after the last change (at the latest
+ * 15 s after the first unsaved one), on `flush()` and when the page is hidden. Each send carries a higher `seq` than the one
  * before, starting above `initialSeq` (the highest resumed seq).
  *
  * A failed save is retried after 2, 5, 10 and then every 10 seconds, and the
@@ -122,6 +125,9 @@ export function useDraftSave({ sessionId, exerciseId, text, enabled, initialSeq 
         return sent.promise;
       };
 
+      // Whatever is unsaved goes out now: the next change starts a new wait.
+      clearTimeout(box.maxWait);
+      box.maxWait = null;
       if (box.closed) return Promise.resolve([]);
       const sends = [...box.entries]
         .filter(([, entry]) => entry.dirty)
@@ -160,14 +166,23 @@ export function useDraftSave({ sessionId, exerciseId, text, enabled, initialSeq 
     const box = boxRef.current;
     if (box.closed || exerciseId == null) return undefined;
     const entry = box.entries.get(exerciseId);
+    let changed = false;
     if (!entry) {
       // The first text seen once enabled is what the server already has.
       if (enabled) box.entries.set(exerciseId, { text, dirty: false, failed: false, sent: null });
     } else if (entry.text !== text) {
       entry.text = text;
       entry.dirty = true;
+      changed = true;
     }
     publish(box);
+    // Not cleared by the next change, unlike the timer below.
+    if (changed && enabled && box.maxWait === null) {
+      box.maxWait = setTimeout(() => {
+        box.maxWait = null;
+        if (live.current.enabled) sendAll(box);
+      }, MAX_WAIT_MS);
+    }
     if (!enabled || !someEntry(box, (e) => e.dirty)) return undefined;
     const timer = setTimeout(() => sendAll(box), DEBOUNCE_MS);
     return () => clearTimeout(timer);

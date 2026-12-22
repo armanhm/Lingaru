@@ -74,6 +74,42 @@ describe("useDraftSave", () => {
     expect(h.result.current.unsaved).toBe(false);
   });
 
+  it("saves at least every 15 s while the typing never pauses", async () => {
+    const h = setup();
+    let typed = "";
+    const typeFor = async (seconds) => {
+      for (let i = 0; i < seconds; i += 1) {
+        typed += "a";
+        h.type(typed);
+        await wait(1000);
+      }
+    };
+    await typeFor(14);
+    expect(saveExamDraft).not.toHaveBeenCalled();
+    await typeFor(1);
+    expect(sent()).toEqual([{ exerciseId: 11, text: "a".repeat(15), seq: 1 }]);
+    await typeFor(15);
+    expect(sent()[1]).toEqual({ exerciseId: 11, text: "a".repeat(30), seq: 2 });
+    await typeFor(10);
+    expect(saveExamDraft).toHaveBeenCalledTimes(2);
+    // Then the usual 3 s after the last change, and nothing more.
+    await wait(30_000);
+    expect(sent()[2]).toEqual({ exerciseId: 11, text: "a".repeat(40), seq: 3 });
+    expect(saveExamDraft).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not send twice when the 3 s and the 15 s run out together", async () => {
+    saveExamDraft.mockReturnValue(held().promise);
+    const h = setup();
+    for (let i = 1; i <= 13; i += 1) {
+      h.type("a".repeat(i));
+      await wait(1000);
+    }
+    // The last change, at 12 s, is due at 15 s, as is the first one.
+    await wait(10_000);
+    expect(sent()).toEqual([{ exerciseId: 11, text: "a".repeat(13), seq: 1 }]);
+  });
+
   it("does not save the text it started with", async () => {
     const h = setup({ text: "Déjà là" });
     await wait(10_000);

@@ -8,7 +8,10 @@ import { GLASS_FOCUS, cx } from "../ui";
  * chips with their French labels, and how many old mistakes came back in it.
  * Clicking a chip opens a compact inline detail card inside the panel showing
  * why the point is in today's session, its mastery percentage when practised,
- * and quick links to study or ask about it. A panel with neither hides itself.
+ * and quick links to study or ask about it. `onOpenChange(open)` tells the
+ * rail when a card opens or closes. The card carries `data-rail-extra`, so
+ * the rail leaves it out when it measures whether it fits. A panel with
+ * neither hides itself.
  */
 
 const ACTION_LINK =
@@ -17,11 +20,16 @@ const ACTION_LINK =
 
 const REASON_KEYS = new Set(["came_back", "due", "weak", "new_word", "new_trap", "new"]);
 
-export function FocusPanel({ targets, returningMistakes = 0 }) {
+export function FocusPanel({ targets, returningMistakes = 0, onOpenChange }) {
   const { t } = useTranslation();
   const titleId = useId();
   const detailId = useId();
   const [activeKey, setActiveKey] = useState(null);
+
+  const select = (key) => {
+    setActiveKey(key);
+    onOpenChange?.(key !== null);
+  };
 
   const points = (targets || []).filter((point) => point?.label_fr);
   const back = returningMistakes > 0;
@@ -36,7 +44,7 @@ export function FocusPanel({ targets, returningMistakes = 0 }) {
   const onKeyDown = (e) => {
     if (e.key === "Escape" && active) {
       e.stopPropagation();
-      setActiveKey(null);
+      select(null);
     }
   };
 
@@ -55,7 +63,7 @@ export function FocusPanel({ targets, returningMistakes = 0 }) {
                   type="button"
                   aria-expanded={selected}
                   aria-controls={selected ? detailId : undefined}
-                  onClick={() => setActiveKey(selected ? null : point.key)}
+                  onClick={() => select(selected ? null : point.key)}
                   className={cx(
                     "max-w-full cursor-pointer break-words rounded-full border px-2.5 py-0.5 text-left text-small",
                     "transition-colors duration-150 ease-out motion-reduce:transition-none",
@@ -73,7 +81,11 @@ export function FocusPanel({ targets, returningMistakes = 0 }) {
         </ul>
       )}
       {active && (
-        <div id={detailId} className="mt-2.5 rounded-xl border border-line-soft bg-(--sheet-fill) p-3 text-small">
+        <div
+          id={detailId}
+          data-rail-extra=""
+          className="mt-2.5 rounded-xl border border-line-soft bg-(--sheet-fill) p-3 text-small"
+        >
           {showGloss && <p className="m-0 font-medium text-fg">{active.label_en}</p>}
           {(reasonKey || percent !== null) && (
             <p className={cx("m-0 flex flex-wrap items-baseline gap-x-2 text-fg-2", showGloss && "mt-0.5")}>

@@ -177,6 +177,64 @@ describe("TodayRail", () => {
     for (const spy of [height, client]) spy.mockRestore();
   });
 
+  it("opening a chip's detail never drops the stickiness; the open rail is bounded and scrolls itself", async () => {
+    const user = userEvent.setup();
+    let railHeight = 700;
+    let extraHeight = 0;
+    const observed = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback) {
+          this.callback = callback;
+          observed.push(this);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function offset() {
+      if (this.tagName === "ASIDE") return railHeight;
+      return this.dataset?.railExtra !== undefined ? extraHeight : 0;
+    });
+    vi.stubGlobal("innerHeight", 800);
+    const notify = () => act(() => observed.forEach((o) => o.callback([])));
+
+    wrap(<TodayRail plan={null} targets={TARGETS} returningMistakes={0} />);
+    const rail = screen.getByRole("complementary", { name: "Your day" });
+    notify();
+    expect(rail).toHaveAttribute("data-sticky", "true");
+    expect(rail).not.toHaveClass("lg:overflow-y-auto");
+
+    // The card makes the rail taller than the room (800 less 16 + 16): it
+    // stays sticky, bounded to the room, and scrolls on its own.
+    await user.click(screen.getByRole("button", { name: "le subjonctif présent" }));
+    railHeight = 860;
+    extraHeight = 160;
+    notify();
+    expect(rail).toHaveAttribute("data-sticky", "true");
+    expect(rail).toHaveClass("lg:sticky", "lg:overflow-y-auto", "lg:max-h-(--rail-room)");
+    expect(rail.style.getPropertyValue("--rail-room")).toBe("768px");
+
+    // Closed again: back to the plain sticky rail.
+    await user.click(screen.getByRole("button", { name: "le subjonctif présent" }));
+    railHeight = 700;
+    extraHeight = 0;
+    notify();
+    expect(rail).toHaveAttribute("data-sticky", "true");
+    expect(rail).not.toHaveClass("lg:overflow-y-auto");
+
+    // A rail that does not fit even with the card closed still scrolls with the page.
+    await user.click(screen.getByRole("button", { name: "le subjonctif présent" }));
+    railHeight = 940;
+    extraHeight = 160;
+    notify();
+    expect(rail).toHaveAttribute("data-sticky", "false");
+    expect(rail).not.toHaveClass("lg:sticky");
+    expect(rail).not.toHaveClass("lg:overflow-y-auto");
+    height.mockRestore();
+  });
+
   it("is never sticky before it can be measured", () => {
     vi.stubGlobal("ResizeObserver", undefined);
     wrap(<TodayRail plan={null} targets={[]} returningMistakes={0} />);

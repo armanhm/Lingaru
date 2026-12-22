@@ -68,4 +68,29 @@ describe("ExamTimer", () => {
     rerender(<ExamTimer secondsLeft={269} />);
     expect(live.firstChild).toBe(first);
   });
+
+  it("counts time spent with no warning colours", () => {
+    render(<ExamTimer secondsLeft={30} mode="elapsed" />);
+    expect(screen.getByText("Temps passé")).toBeInTheDocument();
+    expect(screen.queryByText("Temps restant")).toBeNull();
+    const timer = screen.getByRole("timer");
+    expect(timer).toHaveTextContent(/^00:30$/);
+    expect(timer.className).toContain("border-exam-line");
+    expect(timer.className).not.toMatch(/exam-warn|exam-bad/);
+  });
+
+  it("announces nothing while counting time spent", () => {
+    const { rerender } = render(<ExamTimer secondsLeft={400} mode="elapsed" />);
+    rerender(<ExamTimer secondsLeft={200} mode="elapsed" />);
+    rerender(<ExamTimer secondsLeft={30} mode="elapsed" />);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("says in words that it is paused, only while paused", () => {
+    const { rerender } = render(<ExamTimer secondsLeft={600} paused />);
+    expect(screen.getByRole("timer")).toHaveTextContent("10:00");
+    expect(screen.getByText("En pause")).toBeInTheDocument();
+    rerender(<ExamTimer secondsLeft={600} />);
+    expect(screen.queryByText("En pause")).toBeNull();
+  });
 });

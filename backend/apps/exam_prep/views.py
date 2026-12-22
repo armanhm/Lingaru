@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -14,14 +14,19 @@ from apps.gamification.services import award_xp, check_streak
 from services.tts.service import find_cached_audio
 
 from .exam_mode import (
+    SECONDS_PER_QUESTION,
+    SHORT_TEST_MAX_QUESTIONS,
     check_answer_allowed,
+    clock_state,
     close_if_expired,
     complete_exam,
     draw_short_test,
     drawn_index,
     exam_payload,
     exam_result,
+    pause_session,
     time_for,
+    unpause_session,
 )
 from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 from .scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, XP_EXAM_PRACTICE, score_to_cefr
@@ -62,12 +67,13 @@ class HubView(APIView):
         unfinished = {}
         if french:
             # Newest first: the first session seen for a section is the one offered.
+            # A paused or untimed session stays open whatever the time.
             for s in ExamSession.objects.filter(
+                Q(paused_at__isnull=False) | Q(deadline_at__isnull=True) | Q(deadline_at__gt=now),
                 user=request.user,
                 kind__in=ExamSession.EXAM_KINDS,
                 section__in=EXAM_SECTIONS,
                 completed_at__isnull=True,
-                deadline_at__gt=now,
             ).order_by("-started_at", "-id"):
                 unfinished.setdefault(s.section, s)
         sections = []
@@ -79,6 +85,7 @@ class HubView(APIView):
         ]:
             exercise_count = exercise_counts.get(code, 0)
             progress = progress_by_section.get(code)
+            running = unfinished.get(code)
             sections.append(
                 {
                     "code": code,
@@ -88,18 +95,24 @@ class HubView(APIView):
                     "best_score_pct": progress.best_score_pct if progress else 0,
                     "estimated_cefr": progress.estimated_cefr_level if progress else "",
                     "exam_short_available": french and code in EXAM_SECTIONS and exercise_count > 0,
-                    "unfinished_exam": (
-                        {
-                            "session_id": unfinished[code].id,
-                            "kind": unfinished[code].kind,
-                            "deadline_at": unfinished[code].deadline_at,
-                        }
-                        if code in unfinished
-                        else None
-                    ),
+                    "unfinished_exam": _unfinished_body(running, now) if running else None,
                 }
             )
+            if code in EXAM_SECTIONS:
+                sections[-1]["exam_mode"] = {
+                    "max_questions": SHORT_TEST_MAX_QUESTIONS,
+                    "seconds_per_question": SECONDS_PER_QUESTION[code],
+                }
         return Response({"sections": sections})
+
+
+def _unfinished_body(session, now):
+    clock = clock_state(session, now)
+    return {
+        "session_id": session.id,
+        "kind": session.kind,
+        **{k: clock[k] for k in ("deadline_at", "timed", "paused", "remaining_seconds")},
+    }
 
 
 class ExerciseListView(APIView):
@@ -128,7 +141,8 @@ class SessionStartView(APIView):
         serializer.is_valid(raise_exception=True)
 
         if serializer.validated_data["kind"] == "exam_short":
-            return self._start_exam(request, serializer.validated_data["section"])
+            data = serializer.validated_data
+            return self._start_exam(request, data["section"], data["timed"])
 
         section = serializer.validated_data["section"]
         level = serializer.validated_data["cefr_level"]
@@ -193,7 +207,7 @@ class SessionStartView(APIView):
             status=status.HTTP_201_CREATED,
         )
 
-    def _start_exam(self, request, section):
+    def _start_exam(self, request, section, timed):
         # An exam draws across levels and is always a mock: mode and cefr_level are ignored.
         user = request.user
         if user.target_language != "fr":
@@ -201,9 +215,10 @@ class SessionStartView(APIView):
         if section not in ("CE", "CO"):
             return Response({"code": "section_not_supported"}, status=status.HTTP_400_BAD_REQUEST)
         now = timezone.now()
-        for stale in ExamSession.objects.filter(
+        unfinished = ExamSession.objects.filter(
             user=user, kind__in=ExamSession.EXAM_KINDS, completed_at__isnull=True
-        ):
+        )
+        for stale in unfinished.exclude(section=section):
             close_if_expired(stale, now)
         exercises, drawn = draw_short_test(section, user.target_language)
         if not drawn:
@@ -217,6 +232,10 @@ class SessionStartView(APIView):
             if audio_urls is None:
                 return Response({"code": "audio_not_ready"}, status=status.HTTP_409_CONFLICT)
 
+        # A new exam of a section replaces the unfinished one, even a paused or
+        # untimed one. Only now: a Start that fails leaves the old one open.
+        for stale in unfinished.filter(section=section):
+            complete_exam(stale, now, by_learner=False)
         seconds = time_for(section, drawn)
         session = ExamSession.objects.create(
             user=user,
@@ -227,7 +246,9 @@ class SessionStartView(APIView):
             drawn=drawn,
             position=0,
             time_limit_seconds=seconds,
-            deadline_at=now + timedelta(seconds=seconds),
+            timed=timed,
+            deadline_at=now + timedelta(seconds=seconds) if timed else None,
+            last_activity_at=now,
             max_score=len(drawn),
             language=user.target_language,
         )
@@ -256,12 +277,22 @@ def _exam_body(session, exercises, audio_urls):
         "session_id": session.id,
         "section": session.section,
         "kind": session.kind,
-        "deadline_at": session.deadline_at,
-        "server_now": timezone.now(),
+        **clock_state(session, timezone.now()),
         "position": session.position,
         "drawn": session.drawn,
         "exercises": exam_payload(exercises, session.drawn, audio_urls),
     }
+
+
+def _exam_session_or_error(request, session_id):
+    """(session, None) for the learner's own exam session, else (None, error reply)."""
+    try:
+        session = ExamSession.objects.get(pk=session_id, user=request.user)
+    except ExamSession.DoesNotExist:
+        return None, Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+    if not session.is_exam:
+        return None, Response({"code": "not_exam"}, status=status.HTTP_400_BAD_REQUEST)
+    return session, None
 
 
 class SessionResumeView(APIView):
@@ -273,12 +304,9 @@ class SessionResumeView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request, session_id):
-        try:
-            session = ExamSession.objects.get(pk=session_id, user=request.user)
-        except ExamSession.DoesNotExist:
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
-        if not session.is_exam:
-            return Response({"code": "not_exam"}, status=status.HTTP_400_BAD_REQUEST)
+        session, error = _exam_session_or_error(request, session_id)
+        if error:
+            return error
         if close_if_expired(session, timezone.now()):
             session.refresh_from_db()
         if session.completed_at:
@@ -297,6 +325,30 @@ class SessionResumeView(APIView):
             f"{r.exercise_id}:{r.question_index}": r.user_answer for r in session.responses.all()
         }
         return Response(body)
+
+
+class SessionPauseView(APIView):
+    """Stop an exam session's clock; the reply is the clock."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+    change_clock = staticmethod(pause_session)
+
+    def post(self, request, session_id):
+        session, error = _exam_session_or_error(request, session_id)
+        if error:
+            return error
+        code = self.change_clock(session, timezone.now())
+        if code == "completed":
+            return Response({"code": code}, status=status.HTTP_400_BAD_REQUEST)
+        if code:
+            return Response({"code": code}, status=status.HTTP_409_CONFLICT)
+        return Response(clock_state(session, timezone.now()))
+
+
+class SessionUnpauseView(SessionPauseView):
+    """Restart a paused exam session's clock; the reply is the clock."""
+
+    change_clock = staticmethod(unpause_session)
 
 
 class SessionRespondView(APIView):
@@ -459,9 +511,8 @@ class SessionRespondView(APIView):
                 return Response(
                     {"detail": "Session already completed."}, status=status.HTTP_400_BAD_REQUEST
                 )
-            code = check_answer_allowed(
-                session, exercise_id, question_index, answer, timezone.now()
-            )
+            now = timezone.now()
+            code = check_answer_allowed(session, exercise_id, question_index, answer, now)
             if code:
                 return Response({"code": code}, status=status.HTTP_409_CONFLICT)
             index = drawn_index(session, exercise_id, question_index)
@@ -495,7 +546,8 @@ class SessionRespondView(APIView):
                 },
             )
             session.position = max(session.position, index + 1)
-            session.save(update_fields=["position"])
+            session.last_activity_at = now
+            session.save(update_fields=["position", "last_activity_at"])
         return Response({"position": session.position})
 
 

@@ -15,7 +15,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - XP and streak internals (gamification).
 - TTS internals.
 - LLM provider internals.
-- The frontend exam UI (countdown and timers are client-side).
+- The frontend exam UI (see the design system, 3.11). For exam sessions the server keeps the clock (FR-13 to FR-18) and the client only shows it; practice timers are client-side. In short: the hub's "Mode examen" opens a start screen (`/exam-prep/:section/exam/start`, CE and CO) where the learner picks "Avec chrono" (default, described with the test's length from the hub's `exam_mode`: "Jusqu'à 23 min" in CE, 15 in CO) or "Sans chrono", which sets `timed` on Start, and is told that a new test ends the section's unfinished one. The start screen has nothing to start unless the hub's `exam_short_available` is true. With a test unfinished, the hub shows "Reprendre" and, under it, a small "Nouvelle épreuve" link to the start screen. A paused test shows a pause screen with none of its content; the reading text comes back scrolled where it was, and a reload does not ask first while paused. Pause is off while an answer is being sent.
 
 ## 2. Requirements
 
@@ -33,6 +33,12 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-10 | The grading poll endpoint returns the response's status. It includes the parsed grading when the status is `done`, and only works for the owner. |
 | FR-11 | Completing a session sums response scores and max scores, sets `completed_at`, awards XP, calls `check_streak` and updates `ExamProgress`. A second completion returns 400. |
 | FR-12 | History returns the user's 20 most recent completed sessions, optionally filtered by `section`. |
+| FR-13 | `kind: exam_short` starts an exam (French learners; CE and CO): questions drawn across levels, always `mode=mock`, forward-only answers, no correctness until completion. `timed` defaults to true; an untimed exam has no `deadline_at`, and `time_limit_seconds` still holds the short test's time. Start sets `last_activity_at`. |
+| FR-14 | Once the draw and (CO) the audio check have succeeded, Start completes every unfinished exam session of the same user and section (paused and untimed ones too) before creating the new one, without marking a day active for the streak; a failed Start leaves them open. Unfinished exams of other sections are completed, whether or not Start succeeds, only if their deadline has passed. |
+| FR-15 | An exam session can be paused and unpaused. Resuming from a pause moves `deadline_at` on by the length of the pause. Pausing a paused session, or unpausing a running one, changes nothing. |
+| FR-16 | A paused exam takes no answers (409 `{"code": "paused"}`). A saved answer sets `last_activity_at`. |
+| FR-17 | The hub offers, per CE and CO section, the newest unfinished exam session that is paused, untimed or before its deadline, and states the short test's size (`exam_mode`). |
+| FR-18 | Unfinished exam sessions are completed by the cleanup task when past their deadline (not while paused), or when idle for 7 days, paused and untimed ones included. An idle close counts the time since the last activity as away time, not time used; a session closed while paused counts its open pause as a pause (`pause_count`). |
 
 ## 3. Data model
 
@@ -56,6 +62,8 @@ Ordering: `order`, `cefr_level`.
 ### `ExamSession` (`exam_prep_sessions`)
 
 - Fields: `user` FK (cascade), `section`, `cefr_level`, `mode` (`practice` or `mock`), `started_at`, `completed_at` (null), `score` Float (null), `max_score` Float (null), `time_limit_seconds`, `language` Char(8) (fr or en, default fr, indexed; set from the learner's `target_language` at start).
+- Exam fields: `kind` (`practice` default, `exam_short`), `drawn` JSON (the drawn `{exercise_id, question_index}` pairs in order), `position`, `deadline_at` (null for practice and untimed sessions).
+- Clock fields: `timed` Bool (default true), `paused_at` (null unless paused), `paused_seconds` (total of closed pauses), `pause_count`, `last_activity_at` (null; set at start, on a saved answer, pause and unpause).
 - Ordering: `-started_at`.
 
 ### `ExamResponse` (`exam_prep_responses`)
@@ -75,18 +83,25 @@ Base path `/api/exam-prep/`. Every endpoint requires `IsAuthenticated`. None are
 
 | Method | Path | Request | Responses |
 |---|---|---|---|
-| GET | `hub/` | n/a | 200 `{sections: [{code, label, exercise_count, sessions_completed, best_score_pct, estimated_cefr}]}` |
+| GET | `hub/` | n/a | 200 `{sections: [{code, label, exercise_count, sessions_completed, best_score_pct, estimated_cefr, exam_short_available, unfinished_exam, exam_mode?}]}`. `unfinished_exam` is null or `{session_id, kind, deadline_at, timed, paused, remaining_seconds}`; `exam_mode` (CE and CO only) is `{max_questions: 15, seconds_per_question: 90 for CE, 60 for CO}` |
 | GET | `exercises/?section=&level=` | n/a | 200 `[{id, title, section, cefr_level, time_limit_seconds, question_count}]` |
 | POST | `sessions/start/` | `{section: CO\|CE\|EE\|EO, cefr_level: A1..C2, mode?: practice\|mock}` | 201 `{session_id, section, cefr_level, mode, time_limit_seconds, exercises: [{id, title, section, cefr_level, instructions_fr, instructions_en, content, time_limit_seconds}]}`; 400 validation; 404 `{"detail": "No exercises available for this section and level."}` |
 | POST | `sessions/<session_id>/respond/` | `{exercise_id: int, question_index: int, answer: str}` | CO/CE: 200 `{is_correct, score, max_score, ai_feedback, question_index, correct_answer, explanation}`. EE/EO: 202 `{response_id, grading_status: "pending", poll_url}`. 400 for a completed session, invalid question index or unsupported section. 404 when the session or exercise is not found. |
+| POST | `sessions/start/` (exam) | `{section: CE\|CO, kind: "exam_short", timed?: bool}` | 201 exam body; 400 `section_not_supported`; 403 `french_only`; 404 nothing to draw; 409 `audio_not_ready` |
+| GET | `sessions/<session_id>/resume/` | n/a | 200 exam body plus `answers`, or `{completed: true, session_id, result}`; 400 `not_exam`; 404 |
+| POST | `sessions/<session_id>/pause/`, `sessions/<session_id>/unpause/` | n/a | 200 clock; 400 `completed` or `not_exam`; 404 not found or not the owner; 409 `deadline_passed` |
 | GET | `responses/<response_id>/grading/` | n/a | 200 `{response_id, status, score, max_score, grading?}` (`grading` when `done`; `detail` when `failed`); 404 when not the owner or not found |
 | POST | `sessions/<session_id>/complete/` | n/a | 200 `{id, section, cefr_level, mode, score, max_score, percentage, cefr_estimate, started_at, completed_at, xp_earned}`; 400 already completed; 404 |
 | GET | `sessions/history/?section=` | n/a | 200 `[{id, section, cefr_level, mode, score, max_score, percentage, started_at, completed_at}]` (most recent 20) |
+
+The clock is `{timed, paused, paused_at, deadline_at, started_at, server_now, pause_count, remaining_seconds, elapsed_seconds}`. `remaining_seconds` is null for an untimed session and stands still while paused; `elapsed_seconds` leaves pauses out. The exam body is `{session_id, section, kind, position, drawn, exercises}` plus every clock key; its exercises carry no answers, explanations, transcript or translation. An exam `respond` answers 200 `{position}`, or 409 `{code}` (`paused`, `deadline_passed`, `not_in_test`, `behind_position`).
 
 ## 5. Business rules & invariants
 
 | Rule | Value |
 |---|---|
+| Exam clock | 90 s per CE question, 60 s per CO question, at most 15 questions; 5 s grace after the deadline |
+| Idle exam | completed after 7 days without activity; the idle time is not time used |
 | XP on completion | `practice` 15, `mock` 30; +50 when percentage == 100; `activity_type = "exam_<section>_<mode>"` |
 | Percentage | `round(score / max_score × 100, 1)` in serializers; the completion view uses unrounded `score / Σmax × 100` for XP and progress |
 | CEFR estimate | ≥95 C2, ≥85 C1, ≥75 B2, ≥65 B1, ≥50 A2, ≥30 A1, else "" |
@@ -100,6 +115,7 @@ Base path `/api/exam-prep/`. Every endpoint requires `IsAuthenticated`. None are
 | Name | Type | Notes |
 |---|---|---|
 | `exam_prep.grade_response(response_id)` | Celery task, bound | Queued from `respond` with `transaction.on_commit`. Not scheduled. |
+| `exam_prep.close_expired_exam_sessions` | Celery task, scheduled | Completes exam sessions past their deadline (paused ones excepted) or idle for 7 days (FR-18), with XP and progress but no streak day. |
 | `seed_exam_exercises` | mgmt cmd | Initial CE/CO/EE/EO set; `get_or_create(section, cefr_level, title)` |
 | `seed_exam_all_levels` | mgmt cmd | A1-C2 set across all sections, same keying |
 

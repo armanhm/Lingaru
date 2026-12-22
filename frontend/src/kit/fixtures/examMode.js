@@ -1,6 +1,7 @@
 // The exam mode frames' fixtures (places/examMode.js): a reading test in
-// progress (session 91), a listening test not yet played (92) and a finished
-// one for the review (93). Made up, the fields the API sends. They sit before
+// progress (session 91), a listening test not yet played (92), a finished
+// one for the review (93) and a paused reading test (94). The start screen
+// reads Practice 2's hub reply. Made up, the fields the API sends. They sit before
 // Practice 2's replies, so their ids answer here and every other session id
 // still reaches the practice replies.
 import examSession from "./examSession.json";
@@ -124,6 +125,26 @@ const RESULT = {
   ],
 };
 
+// Session 94 is the reading test, paused with 11 minutes left: its clock
+// stands still on what the server says (the keys of the API's clock).
+function pausedBody() {
+  const now = Date.now();
+  const at = (seconds) => new Date(now + seconds * 1000).toISOString();
+  return {
+    ...body(91, 11),
+    session_id: 94,
+    timed: true,
+    paused: true,
+    paused_at: at(-60),
+    started_at: at(-270),
+    deadline_at: at(600),
+    server_now: at(0),
+    pause_count: 1,
+    remaining_seconds: 660,
+    elapsed_seconds: 210,
+  };
+}
+
 // Each kit session has its own routes: a reply gets the body, not the path.
 const forSession = (id, method, suffix, reply) => ({
   method,
@@ -151,13 +172,19 @@ export const examModeRoutes = [
   forSession(91, "get", "resume", () => body(91, 11)),
   forSession(92, "get", "resume", () => body(92, 17)),
   forSession(93, "get", "resume", () => ({ completed: true, session_id: 93, result: RESULT })),
+  forSession(94, "get", "resume", pausedBody),
   forSession(91, "post", "respond", respond(91)),
   forSession(92, "post", "respond", respond(92)),
   ...[91, 92, 93].map((id) => forSession(id, "post", "complete", () => RESULT)),
 ];
 
+// What the hub says of the listening test still running, and of an exam mode.
 export const EXAM_MODE_UNFINISHED = () => ({
   session_id: 92,
   kind: "exam_short",
   deadline_at: new Date(Date.now() + 17 * 60000).toISOString(),
+  timed: true,
+  paused: false,
+  remaining_seconds: 17 * 60,
 });
+export const EXAM_MODE_SIZE = { CE: { max_questions: 15, seconds_per_question: 90 }, CO: { max_questions: 15, seconds_per_question: 60 } };

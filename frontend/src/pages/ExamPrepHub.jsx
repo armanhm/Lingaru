@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
-import { getExamHub, startExamMode } from "../api/examPrep";
+import { Link } from "react-router-dom";
+import { getExamHub } from "../api/examPrep";
 import { useAuth } from "../contexts/AuthContext";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { ComingSoonBadge } from "../components/ui/ComingSoonBadge";
 import { isAvailable } from "../lib/featureAvailability";
 import { PageState } from "../components/patterns";
-import { GLASS_FOCUS, cx } from "../components/ui";
+import { GLASS_FOCUS } from "../components/ui";
 import { LIBRARY_PAGE, LibraryHeader, Tile, TileGrid } from "../components/patterns/library";
 import { LIBRARY_HOVER } from "../components/patterns/library/styles";
 
@@ -24,7 +24,8 @@ const EXAM_MODE_SECTIONS = ["CE", "CO"];
  * exams are and what the CEFR levels mean, on glass. For a learner of
  * English, everything under the header is dimmed under Coming soon. For a
  * learner of French, Reading and Listening each have, under their tile, "Mode
- * examen" (a short timed test) or, with one running, "Reprendre".
+ * examen" (a short test, to its start screen) or, with one unfinished,
+ * "Reprendre".
  */
 export default function ExamPrepHub() {
   const { t } = useTranslation();
@@ -129,57 +130,43 @@ export default function ExamPrepHub() {
 
 const ACTION =
   "glass block w-full min-h-11 rounded-lg px-3 py-2 text-left no-underline " + LIBRARY_HOVER + " " + GLASS_FOCUS;
+const SMALL_LINK =
+  "inline-flex min-h-9 items-center self-start rounded-sm px-1 text-small text-fg-2 underline underline-offset-2 " +
+  GLASS_FOCUS;
 
 // Minutes left of a running test by the device's clock (the page itself
 // corrects with the server's), rounded up, at least one.
 const minutesLeft = (deadlineAt) => Math.max(1, Math.ceil((Date.parse(deadlineAt) - Date.now()) / 60000));
 
-// "Mode examen" under a tile: starts a short timed test and goes to it. With
-// a test already running it is "Reprendre", a link back to that test.
+// What "Reprendre" says under its name: untimed, paused with the time it
+// stopped at, or the time left of a running test.
+function resumeLine(t, { timed, paused, remaining_seconds, deadline_at }) {
+  if (timed === false) return t("examMode.hub.untimed");
+  if (paused) return t("examMode.hub.pausedLeft", { minutes: Math.max(1, Math.ceil(remaining_seconds / 60)) });
+  return t("examMode.hub.timeLeft", { minutes: minutesLeft(deadline_at) });
+}
+
+// "Mode examen" under a tile: a link to the start screen. With a test already
+// unfinished it is "Reprendre", a link back to that test, with a small "Nouvelle
+// épreuve" under it to the start screen, which says the old one will end.
 function ExamModeAction({ section, unfinished }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [starting, setStarting] = useState(false);
-  const [problem, setProblem] = useState(null);
-
-  if (unfinished) {
-    return (
-      <Link to={`/exam-prep/${section}/exam/${unfinished.session_id}`} className={ACTION}>
-        <span lang="fr" className="block text-body font-semibold text-fg">
-          {t("examMode.hub.resume")}
-        </span>
-        <span className="block text-small text-fg-2">
-          {t("examMode.hub.timeLeft", { minutes: minutesLeft(unfinished.deadline_at) })}
-        </span>
-      </Link>
-    );
-  }
-
-  const start = async () => {
-    if (starting) return;
-    setStarting(true);
-    setProblem(null);
-    try {
-      const { data } = await startExamMode(section);
-      navigate(`/exam-prep/${section}/exam/${data.session_id}`);
-    } catch (err) {
-      setProblem(err?.response?.data?.code === "audio_not_ready" ? "audioNotReady" : "startFailed");
-      setStarting(false);
-    }
-  };
-
+  const start = `/exam-prep/${section}/exam/start`;
+  const to = unfinished ? `/exam-prep/${section}/exam/${unfinished.session_id}` : start;
   return (
     <>
-      <button type="button" onClick={start} disabled={starting} className={cx(ACTION, "disabled:opacity-60")}>
+      <Link to={to} className={ACTION}>
         <span lang="fr" className="block text-body font-semibold text-fg">
-          {t("examMode.hub.start")}
+          {t(unfinished ? "examMode.hub.resume" : "examMode.hub.start")}
         </span>
-        <span className="block text-small text-fg-2">{t("examMode.hub.startLine")}</span>
-      </button>
-      {problem && (
-        <p role="alert" className="m-0 text-small text-fg">
-          {t(`examMode.hub.${problem}`)}
-        </p>
+        <span className="block text-small text-fg-2">
+          {unfinished ? resumeLine(t, unfinished) : t("examMode.hub.startLine")}
+        </span>
+      </Link>
+      {unfinished && (
+        <Link to={start} className={SMALL_LINK}>
+          {t("examMode.hub.newTest")}
+        </Link>
       )}
     </>
   );

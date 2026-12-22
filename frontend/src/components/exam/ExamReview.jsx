@@ -19,8 +19,10 @@ const SUMMARY =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-exam-accent";
 
 /**
- * The result of an exam session: the score, the percentage, the estimated
- * level (an estimate, said so) and the time used, then every question with
+ * The result of an exam session: the score, how the clock ran (with the
+ * timer and how many pauses, or without; a result from before the clock has
+ * no such line), the percentage, the estimated level (an estimate, said so)
+ * and the time used, then every question with
  * the learner's answer, the right one and the explanation, grouped by
  * document. Right, wrong and unanswered are words, never colour alone. Each
  * document's text (the recording's transcript in listening; the text and its
@@ -44,6 +46,13 @@ export function ExamReview({ result }) {
         <p className="text-h4 font-semibold">
           {t("examMode.review.score", { score: result.score ?? 0, max: result.max_score ?? 0 })}
         </p>
+        {typeof result.timed === "boolean" && (
+          <p>
+            {result.timed
+              ? t("examMode.review.timed", { count: result.pause_count ?? 0 })
+              : t("examMode.review.untimed")}
+          </p>
+        )}
         <p>{t("examMode.review.percentage", { value: percent })}</p>
         {result.cefr_estimate && <p>{t("examMode.review.level", { level: result.cefr_estimate })}</p>}
         <p className="text-exam-ink-2">

@@ -49,6 +49,9 @@ def test_hub_is_three_queries(django_assert_num_queries):
         response = client.get("/api/exam-prep/hub/")
 
     assert response.status_code == 200
+    remaining = response.data["sections"][1]["unfinished_exam"].pop("remaining_seconds")
+    # Ten minutes, less the time the test itself has taken.
+    assert 590 <= remaining <= 600
     assert response.data == {
         "sections": [
             {
@@ -60,6 +63,7 @@ def test_hub_is_three_queries(django_assert_num_queries):
                 "estimated_cefr": "",
                 "exam_short_available": True,
                 "unfinished_exam": None,
+                "exam_mode": {"max_questions": 15, "seconds_per_question": 60},
             },
             {
                 "code": "CE",
@@ -73,7 +77,10 @@ def test_hub_is_three_queries(django_assert_num_queries):
                     "session_id": running.id,
                     "kind": "exam_short",
                     "deadline_at": running.deadline_at,
+                    "timed": True,
+                    "paused": False,
                 },
+                "exam_mode": {"max_questions": 15, "seconds_per_question": 90},
             },
             {
                 "code": "EE",

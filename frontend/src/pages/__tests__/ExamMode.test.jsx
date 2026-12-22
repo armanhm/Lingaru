@@ -12,9 +12,17 @@ vi.mock("../../api/examPrep", () => ({
   resumeExamSession: vi.fn(),
   submitExamResponse: vi.fn(),
   completeExamSession: vi.fn(),
+  pauseExamSession: vi.fn(),
+  unpauseExamSession: vi.fn(),
 }));
 
-import { completeExamSession, resumeExamSession, submitExamResponse } from "../../api/examPrep";
+import {
+  completeExamSession,
+  pauseExamSession,
+  resumeExamSession,
+  submitExamResponse,
+  unpauseExamSession,
+} from "../../api/examPrep";
 import ExamMode from "../ExamMode";
 
 const SERVER_NOW = "2026-12-20T10:00:00.000Z";
@@ -89,6 +97,32 @@ const RESULT = {
   documents: [],
 };
 
+// The clock keys of a pause or unpause reply (and of every body).
+const pausedClock = (extra = {}) => ({
+  timed: true,
+  paused: true,
+  paused_at: after(25),
+  deadline_at: after(120),
+  started_at: after(-600),
+  server_now: after(25),
+  pause_count: 0,
+  remaining_seconds: 95,
+  elapsed_seconds: 625,
+  ...extra,
+});
+const runningClock = (extra = {}) => ({
+  timed: true,
+  paused: false,
+  paused_at: null,
+  deadline_at: after(200),
+  started_at: after(-600),
+  server_now: after(105),
+  pause_count: 1,
+  remaining_seconds: 95,
+  elapsed_seconds: 625,
+  ...extra,
+});
+
 const httpError = (status, data = {}) =>
   Object.assign(new Error(`Request failed with status code ${status}`), {
     name: "AxiosError",
@@ -103,6 +137,12 @@ function deferred() {
   return { promise, resolve };
 }
 
+// Playback really begins (jsdom keeps every element paused).
+function started(audio) {
+  Object.defineProperty(audio, "paused", { configurable: true, value: false });
+  fireEvent.playing(audio);
+}
+
 function renderAt(path = "/exam-prep/CE/exam/91") {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -114,6 +154,9 @@ function renderAt(path = "/exam-prep/CE/exam/91") {
 }
 
 const validate = () => screen.getByRole("button", { name: "Valider et continuer" });
+// The frame's Pause (a recording has its own, named for the recording).
+const pauseButton = () => screen.getByRole("button", { name: "Mettre l'épreuve en pause" });
+const pausePane = () => screen.getByRole("region", { name: "Épreuve en pause" });
 
 describe("ExamMode", () => {
   beforeEach(() => {
@@ -210,7 +253,7 @@ describe("ExamMode", () => {
     const play = screen.getByRole("button", { name: "Écouter le document" });
     await userEvent.click(play);
     const audio = container.ownerDocument.querySelector("audio");
-    fireEvent.playing(audio);
+    started(audio);
     fireEvent.ended(audio);
     expect(screen.getByText("Écouté")).toBeInTheDocument();
     expect(play).toHaveAttribute("aria-disabled", "true");
@@ -467,6 +510,245 @@ describe("ExamMode", () => {
     const event = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("pause hides the content and shows the pause pane", async () => {
+    resumeExamSession.mockResolvedValue({ data: ceBody() });
+    pauseExamSession.mockResolvedValue({ data: pausedClock() });
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    await userEvent.click(pauseButton());
+    const heading = await screen.findByRole("heading", { name: "Épreuve en pause" });
+    expect(pauseExamSession).toHaveBeenCalledWith("91");
+    expect(heading).toHaveFocus();
+    // Removed, not covered: no question, no answers, no document.
+    expect(screen.queryByText("Que dit le texte 12, point 1 ?")).toBeNull();
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(screen.queryByRole("region", { name: "Document" })).toBeNull();
+    expect(screen.queryByText("Camille écrit le texte 12.")).toBeNull();
+    expect(within(pausePane()).getByText("Il reste 01:35.")).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toHaveTextContent("01:35");
+    expect(within(pausePane()).getByText("Épreuve en pause", { selector: "[aria-live]" })).toBeInTheDocument();
+    expect(validate()).toBeDisabled();
+  });
+
+  it("answer keys do nothing while paused", async () => {
+    resumeExamSession.mockResolvedValue({ data: ceBody() });
+    pauseExamSession.mockResolvedValue({ data: pausedClock() });
+    unpauseExamSession.mockResolvedValue({ data: runningClock() });
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    await userEvent.click(pauseButton());
+    await screen.findByRole("heading", { name: "Épreuve en pause" });
+    await userEvent.keyboard("b{Enter}");
+    expect(submitExamResponse).not.toHaveBeenCalled();
+    await userEvent.click(within(pausePane()).getByRole("button", { name: "Reprendre" }));
+    await screen.findByText("Que dit le texte 12, point 1 ?");
+    screen.getAllByRole("radio").forEach((r) => expect(r).toHaveAttribute("aria-checked", "false"));
+    expect(submitExamResponse).not.toHaveBeenCalled();
+  });
+
+  it("unpause shows the same question again, with the time left before the pause", async () => {
+    resumeExamSession.mockResolvedValue({ data: ceBody() });
+    pauseExamSession.mockResolvedValue({ data: pausedClock() });
+    unpauseExamSession.mockResolvedValue({ data: runningClock() });
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    await userEvent.click(screen.getByRole("radio", { name: /deux/ }));
+    await userEvent.click(pauseButton());
+    await screen.findByRole("heading", { name: "Épreuve en pause" });
+    await userEvent.click(within(pausePane()).getByRole("button", { name: "Reprendre" }));
+    expect(await screen.findByText("Que dit le texte 12, point 1 ?")).toBeInTheDocument();
+    expect(unpauseExamSession).toHaveBeenCalledWith("91");
+    expect(screen.getByText("Question 5 sur 10")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /deux/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("timer")).toHaveTextContent("01:35");
+    expect(screen.queryByRole("heading", { name: "Épreuve en pause" })).toBeNull();
+    // Focus goes back to the frame's Pause button.
+    expect(pauseButton()).toHaveFocus();
+  });
+
+  it("keeps the test running and says so when a pause cannot be sent", async () => {
+    resumeExamSession.mockResolvedValue({ data: ceBody() });
+    pauseExamSession.mockRejectedValue(Object.assign(new Error("Network Error"), { name: "AxiosError" }));
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    await userEvent.click(pauseButton());
+    expect(await screen.findByRole("alert")).toHaveTextContent("La pause n'a pas pu être enregistrée. Réessaie.");
+    expect(screen.getByText("Que dit le texte 12, point 1 ?")).toBeInTheDocument();
+    expect(pauseButton()).toBeEnabled();
+    expect(pauseButton()).toHaveFocus();
+  });
+
+  it("keeps the pause and says so when resuming cannot be sent, then Reprendre works again", async () => {
+    resumeExamSession.mockResolvedValue({ data: ceBody() });
+    pauseExamSession.mockResolvedValue({ data: pausedClock() });
+    unpauseExamSession
+      .mockRejectedValueOnce(Object.assign(new Error("Network Error"), { name: "AxiosError" }))
+      .mockResolvedValueOnce({ data: runningClock() });
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    await userEvent.click(pauseButton());
+    await screen.findByRole("heading", { name: "Épreuve en pause" });
+    await userEvent.click(within(pausePane()).getByRole("button", { name: "Reprendre" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("La reprise n'a pas pu être enregistrée. Réessaie.");
+    expect(pausePane()).toBeInTheDocument();
+    expect(screen.queryByText("Que dit le texte 12, point 1 ?")).toBeNull();
+    const resume = within(pausePane()).getByRole("button", { name: "Reprendre" });
+    expect(resume).not.toHaveAttribute("aria-disabled");
+    await userEvent.click(resume);
+    expect(await screen.findByText("Que dit le texte 12, point 1 ?")).toBeInTheDocument();
+    expect(unpauseExamSession).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("turns Pause off while an answer is being sent", async () => {
+    resumeExamSession.mockResolvedValue({ data: ceBody() });
+    const sent = deferred();
+    submitExamResponse.mockReturnValue(sent.promise);
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    await userEvent.keyboard("b{Enter}");
+    expect(pauseButton()).toBeDisabled();
+    await userEvent.click(pauseButton());
+    expect(pauseExamSession).not.toHaveBeenCalled();
+    await act(async () => sent.resolve({ data: { position: 5 } }));
+    expect(await screen.findByText("Question 6 sur 10")).toBeInTheDocument();
+    expect(pauseButton()).toBeEnabled();
+  });
+
+  it("keeps the place in the text across a pause", async () => {
+    resumeExamSession.mockResolvedValue({ data: ceBody() });
+    pauseExamSession.mockResolvedValue({ data: pausedClock() });
+    unpauseExamSession.mockResolvedValue({ data: runningClock() });
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    const pane = screen.getByRole("region", { name: "TCF, Compréhension écrite" });
+    pane.scrollTop = 420;
+    await userEvent.click(pauseButton());
+    await screen.findByRole("heading", { name: "Épreuve en pause" });
+    // The short pause pane leaves nothing to scroll.
+    pane.scrollTop = 0;
+    await userEvent.click(within(pausePane()).getByRole("button", { name: "Reprendre" }));
+    await screen.findByText("Que dit le texte 12, point 1 ?");
+    expect(pane.scrollTop).toBe(420);
+  });
+
+  it("lets a reload or a closed tab go without asking while paused", async () => {
+    resumeExamSession.mockResolvedValue({ data: ceBody(pausedClock()) });
+    renderAt();
+    await screen.findByRole("heading", { name: "Épreuve en pause" });
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it("a pause after the deadline shows the result", async () => {
+    resumeExamSession
+      .mockResolvedValueOnce({ data: ceBody() })
+      .mockResolvedValueOnce({ data: { completed: true, session_id: 91, result: RESULT } });
+    pauseExamSession.mockRejectedValue(httpError(409, { code: "deadline_passed" }));
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    await userEvent.click(pauseButton());
+    expect(await screen.findByText("Score : 7 sur 10")).toBeInTheDocument();
+    expect(resumeExamSession).toHaveBeenCalledTimes(2);
+  });
+
+  it("quit works from the pause screen", async () => {
+    resumeExamSession.mockResolvedValue({ data: ceBody() });
+    pauseExamSession.mockResolvedValue({ data: pausedClock() });
+    completeExamSession.mockResolvedValue({ data: RESULT });
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    await userEvent.click(pauseButton());
+    await screen.findByRole("heading", { name: "Épreuve en pause" });
+    await userEvent.click(screen.getByRole("button", { name: "Quitter l'épreuve" }));
+    const dialog = await screen.findByRole("dialog", { name: "Terminer maintenant ?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Terminer" }));
+    expect(await screen.findByText("Score : 7 sur 10")).toBeInTheDocument();
+    expect(completeExamSession).toHaveBeenCalledWith("91");
+  });
+
+  it("paused body on load opens on the pause pane and never times out", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    resumeExamSession.mockResolvedValue({ data: ceBody(pausedClock()) });
+    renderAt();
+    expect(await screen.findByRole("heading", { name: "Épreuve en pause" })).toHaveFocus();
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(within(pausePane()).getByText("Il reste 01:35.")).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300_000);
+    });
+    expect(completeExamSession).not.toHaveBeenCalled();
+    expect(screen.getByRole("timer")).toHaveTextContent("01:35");
+  });
+
+  it("untimed test shows time spent and never completes by itself", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    resumeExamSession.mockResolvedValue({
+      data: ceBody({ timed: false, paused: false, deadline_at: null, elapsed_seconds: 30, remaining_seconds: null }),
+    });
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    expect(screen.getByText("Temps passé")).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toHaveTextContent("00:30");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600_000);
+    });
+    expect(screen.getByRole("timer")).toHaveTextContent("10:30");
+    expect(completeExamSession).not.toHaveBeenCalled();
+    expect(screen.getByText("Que dit le texte 12, point 1 ?")).toBeInTheDocument();
+  });
+
+  it("an untimed test's pause screen shows the time spent", async () => {
+    resumeExamSession.mockResolvedValue({
+      data: ceBody(pausedClock({ timed: false, deadline_at: null, remaining_seconds: null, elapsed_seconds: 754 })),
+    });
+    renderAt();
+    await screen.findByRole("heading", { name: "Épreuve en pause" });
+    expect(within(pausePane()).getByText("Temps passé : 12:34.")).toBeInTheDocument();
+  });
+
+  it("respond 409 paused shows the pause screen", async () => {
+    resumeExamSession
+      .mockResolvedValueOnce({ data: ceBody() })
+      .mockResolvedValueOnce({ data: ceBody(pausedClock()) });
+    submitExamResponse.mockRejectedValue(httpError(409, { code: "paused" }));
+    renderAt();
+    await screen.findByText("Question 5 sur 10");
+    await userEvent.keyboard("b{Enter}");
+    expect(await screen.findByRole("heading", { name: "Épreuve en pause" })).toBeInTheDocument();
+    expect(resumeExamSession).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("listening: a recording paused by the timer resumes from its point", async () => {
+    resumeExamSession.mockResolvedValue({ data: coBody() });
+    const paused = deferred();
+    pauseExamSession.mockReturnValue(paused.promise);
+    unpauseExamSession.mockResolvedValue({ data: runningClock() });
+    const { container } = renderAt("/exam-prep/CO/exam/92");
+    await screen.findByText("Question 1 sur 3");
+    await userEvent.click(screen.getByRole("button", { name: "Écouter le document" }));
+    let audio = container.ownerDocument.querySelector("audio");
+    started(audio);
+    Object.defineProperty(audio, "duration", { configurable: true, value: 48 });
+    Object.defineProperty(audio, "currentTime", { configurable: true, writable: true, value: 12 });
+    fireEvent.timeUpdate(audio);
+    await userEvent.click(pauseButton());
+    // While the pause is on its way, the recording is held.
+    expect(screen.getByText("En pause", { selector: "[aria-live]" })).toBeInTheDocument();
+    await act(async () => paused.resolve({ data: pausedClock({ server_now: after(25) }) }));
+    expect(screen.queryByRole("button", { name: "Reprendre l'écoute" })).toBeNull();
+    expect(container.ownerDocument.querySelector("audio")).toBeNull();
+    await userEvent.click(within(pausePane()).getByRole("button", { name: "Reprendre" }));
+    // Back, paused at its point: the learner restarts it by hand.
+    const resume = await screen.findByRole("button", { name: "Reprendre l'écoute" });
+    audio = container.ownerDocument.querySelector("audio");
+    Object.defineProperty(audio, "currentTime", { configurable: true, writable: true, value: 0 });
+    await userEvent.click(resume);
+    expect(audio.currentTime).toBe(12);
   });
 
   it("says when the test cannot be found", async () => {

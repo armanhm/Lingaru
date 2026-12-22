@@ -23,6 +23,16 @@ urlpatterns = [
         views.SessionResumeView.as_view(),
         name="session-resume",
     ),
+    path(
+        "sessions/<int:session_id>/pause/",
+        views.SessionPauseView.as_view(),
+        name="session-pause",
+    ),
+    path(
+        "sessions/<int:session_id>/unpause/",
+        views.SessionUnpauseView.as_view(),
+        name="session-unpause",
+    ),
     path("sessions/history/", views.SessionHistoryView.as_view(), name="session-history"),
     path(
         "responses/<int:response_id>/grading/",

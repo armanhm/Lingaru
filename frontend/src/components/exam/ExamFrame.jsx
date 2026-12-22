@@ -17,11 +17,20 @@ const BUTTON =
  * The quit confirmation opens from its button; a page that must also open it
  * itself (the browser's Back) controls it with `confirmOpen` and
  * `onConfirmOpenChange`. `contentRef` reaches the scrolling content region.
+ * With `onPause` the header has a Pause button (named "Mettre l'épreuve en
+ * pause"), which becomes Reprendre (and calls `onUnpause`) while `paused`; `pauseButtonRef` reaches that button, so
+ * the page can put focus back on it. `clockMode` is the timer's mode.
  */
 export function ExamFrame({
   section,
   counter,
   secondsLeft,
+  clockMode,
+  paused = false,
+  onPause,
+  onUnpause,
+  pauseBusy = false,
+  pauseButtonRef,
   onQuit,
   footer,
   children,
@@ -40,6 +49,7 @@ export function ExamFrame({
     onConfirmOpenChange?.(open);
   };
   const focus = useFocusRestore();
+  const toggle = paused ? onUnpause : onPause;
   const { current, total } = counter;
   const share = total > 0 ? Math.min(1, Math.max(0, current / total)) : 0;
 
@@ -53,7 +63,25 @@ export function ExamFrame({
             </h1>
             <p className="text-caption text-exam-ink-2">{t("examMode.frame.practice")}</p>
           </div>
-          <ExamTimer secondsLeft={secondsLeft} className="shrink-0" />
+          <div className="flex shrink-0 items-center gap-3">
+            {toggle && (
+              <button
+                ref={pauseButtonRef}
+                type="button"
+                onClick={toggle}
+                disabled={pauseBusy}
+                // Named for the test: a recording has a Pause of its own.
+                aria-label={paused ? undefined : t("examMode.frame.pauseName")}
+                className={cx(
+                  BUTTON,
+                  "border-exam-line bg-exam-pane text-exam-ink hover:bg-exam-frame disabled:opacity-60",
+                )}
+              >
+                {t(paused ? "examMode.frame.unpause" : "examMode.frame.pause")}
+              </button>
+            )}
+            <ExamTimer secondsLeft={secondsLeft} mode={clockMode} paused={paused} />
+          </div>
           <div className="flex w-full items-center gap-3">
             <span className="shrink-0 text-small text-exam-ink-2">
               {t("examMode.frame.counter", { current, total })}

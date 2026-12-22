@@ -9,9 +9,16 @@ export const startExamSession = (section, cefrLevel, mode = "practice") =>
   client.post("/exam-prep/sessions/start/", { section, cefr_level: cefrLevel, mode });
 
 // Exam mode (a timed test held on the server). The level is ignored for exam
-// kinds: the server draws across levels.
-export const startExamMode = (section) =>
-  client.post("/exam-prep/sessions/start/", { section, cefr_level: "A1", kind: "exam_short" });
+// kinds: the server draws across levels. An untimed test counts the time
+// spent and has no deadline.
+export const startExamMode = (section, { timed = true } = {}) =>
+  client.post("/exam-prep/sessions/start/", { section, cefr_level: "A1", kind: "exam_short", timed });
+
+// Both answer the session's clock.
+export const pauseExamSession = (sessionId) => client.post(`/exam-prep/sessions/${sessionId}/pause/`);
+
+export const unpauseExamSession = (sessionId) =>
+  client.post(`/exam-prep/sessions/${sessionId}/unpause/`);
 
 // An exam session as the server holds it: the questions without answers, the
 // position, the deadline and the answers so far; or, once completed, its

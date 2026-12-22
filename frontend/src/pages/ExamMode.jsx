@@ -1,8 +1,24 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { completeExamSession, resumeExamSession, submitExamResponse } from "../api/examPrep";
-import { AnswerChoices, ExamFrame, ExamReview, PlayOnceAudio, useDeadline } from "../components/exam";
+import {
+  completeExamSession,
+  pauseExamSession,
+  resumeExamSession,
+  submitExamResponse,
+  unpauseExamSession,
+} from "../api/examPrep";
+import {
+  AnswerChoices,
+  ExamFrame,
+  ExamPausePane,
+  ExamReview,
+  PlainLayer,
+  PlayOnceAudio,
+  PRIMARY,
+  SECONDARY,
+  useExamClock,
+} from "../components/exam";
 import { cx } from "../components/ui/cx";
 
 /*
@@ -13,9 +29,19 @@ import { cx } from "../components/ui/cx";
  * left; listening shows one screen per recording, all its questions readable
  * before the one play. "Valider et continuer" sends the screen's open answers
  * in order, one awaited request each. There is no way back: the browser's
- * Back opens the quit confirmation, and a reload or a closed tab asks first.
+ * Back opens the quit confirmation, and a reload or a closed tab asks first
+ * (not while paused: nothing can be lost then).
  * The test ends on the last answer, on "Terminer", or when the time is up;
  * then the review shows. Learner text is never logged.
+ *
+ * The clock is the server's too: timed (a countdown) or untimed (the time
+ * spent), and either can be paused. A paused test shows only the pause pane:
+ * the document, the recording and the questions are not rendered at all, so
+ * nothing can be read or answered and the answer keys do nothing. A recording
+ * playing when the pause is asked for is held (paused) and its position kept
+ * for this page, so it comes back paused at that point; the reading text
+ * comes back scrolled where it was. Pause is off while an answer is on its
+ * way.
  */
 
 const keyOf = (exerciseId, questionIndex) => `${exerciseId}:${questionIndex}`;
@@ -37,17 +63,6 @@ const markPlayed = (key) => {
     // Forgotten on reload, nothing worse.
   }
 };
-
-const BUTTON =
-  "inline-flex min-h-11 items-center justify-center rounded-md border px-4 text-body font-medium " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-exam-accent " +
-  "motion-safe:transition-colors motion-safe:duration-150";
-const PRIMARY = cx(
-  BUTTON,
-  "border-exam-accent bg-exam-accent text-white",
-  "disabled:cursor-not-allowed disabled:border-exam-line disabled:bg-exam-pane disabled:text-exam-ink-2",
-);
-const SECONDARY = cx(BUTTON, "border-exam-line bg-exam-pane text-exam-ink hover:bg-exam-frame");
 
 /*
  * The screens of a running session, in draw order. Each drawn question
@@ -93,9 +108,20 @@ export default function ExamMode() {
   const [choices, setChoices] = useState({});
   const [result, setResult] = useState(null);
   const [sending, setSending] = useState(false);
-  const [screenError, setScreenError] = useState(null); // sendFailed | stuck
+  const [screenError, setScreenError] = useState(null); // sendFailed | stuck | pauseFailed | unpauseFailed
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // A pause or unpause request on its way.
+  const [pauseBusy, setPauseBusy] = useState(false);
+  // Where each recording was when last heard of (seconds, by exercise), and
+  // the copy the players read when they mount again after a pause.
+  const audioAtRef = useRef({});
+  const [audioAt, setAudioAt] = useState({});
   const sendingRef = useRef(false);
+  const pauseBusyRef = useRef(false);
+  const pauseButtonRef = useRef(null);
+  // Focus goes back to the Pause button after a reply, unless the pause pane
+  // took it.
+  const refocusRef = useRef(false);
   const finishingRef = useRef(false);
   // The first question of the screen that has already been rebuilt once
   // after a behind_position: a second one there is an error, not a loop.
@@ -104,11 +130,14 @@ export default function ExamMode() {
   // has used it, true while it is in place.
   const guardRef = useRef(null);
   const headingRef = useRef(null);
-  // The frame's scrolling content region.
+  // The frame's scrolling content region, and where it was when the test
+  // was paused (null when there is nothing to restore).
   const contentRef = useRef(null);
+  const scrollAtPauseRef = useRef(null);
+  const pausedRef = useRef(false);
 
   const section = body?.section ?? sectionParam;
-  const { secondsLeft, expired } = useDeadline(body?.deadline_at, body?.server_now);
+  const clock = useExamClock(body);
 
   const showResult = useCallback((data) => {
     setResult(data);
@@ -181,9 +210,11 @@ export default function ExamMode() {
   const current = screens.find((s) => s.items.some((it) => it.index >= position)) ?? null;
   const open = current ? current.items.filter((it) => it.index >= position) : [];
   const ready = open.length > 0 && open.every((it) => choices[keyOf(it.exerciseId, it.questionIndex)]);
-  // Time up, or nothing left to answer (a resume after the last answer).
-  const timeUp = phase === "running" && (expired || !current);
-  const canValidate = phase === "running" && !timeUp && ready && !sending;
+  // Time up (only a running countdown runs out), or nothing left to answer
+  // (a resume after the last answer).
+  const runningOut = clock.mode === "countdown" && !clock.paused && clock.expired;
+  const timeUp = phase === "running" && (runningOut || !current);
+  const canValidate = phase === "running" && !timeUp && !clock.paused && ready && !sending && !pauseBusy;
   const firstIndex = current?.items[0].index ?? null;
   const exerciseId = current?.exercise.id ?? null;
 
@@ -213,6 +244,50 @@ export default function ExamMode() {
     }
   };
 
+  // Pause or unpause: the reply is the clock's new state, merged into the
+  // body. A test that is over meanwhile (the deadline passed, or closed)
+  // shows its result through Resume.
+  const changeClock = async (pause) => {
+    if (pauseBusyRef.current) return;
+    pauseBusyRef.current = true;
+    setPauseBusy(true);
+    setScreenError(null);
+    try {
+      const { data } = await (pause ? pauseExamSession : unpauseExamSession)(sessionId);
+      if (pause) scrollAtPauseRef.current = contentRef.current?.scrollTop ?? null;
+      setAudioAt({ ...audioAtRef.current });
+      setBody((b) => (b ? { ...b, ...data } : b));
+    } catch (err) {
+      const status = err?.response?.status;
+      const code = err?.response?.data?.code;
+      if ((status === 409 && code === "deadline_passed") || (status === 400 && code === "completed")) {
+        await resumeOnce();
+      } else {
+        setScreenError(pause ? "pauseFailed" : "unpauseFailed");
+      }
+    } finally {
+      refocusRef.current = true;
+      pauseBusyRef.current = false;
+      setPauseBusy(false);
+    }
+  };
+
+  // Back from a pause: the content is in place again, scrolled where it was.
+  useLayoutEffect(() => {
+    if (clock.paused || scrollAtPauseRef.current === null || !contentRef.current) return;
+    contentRef.current.scrollTop = scrollAtPauseRef.current;
+    scrollAtPauseRef.current = null;
+  }, [clock.paused]);
+
+  useEffect(() => {
+    if (pauseBusy || !refocusRef.current) return;
+    refocusRef.current = false;
+    const active = document.activeElement;
+    if (!active || active === document.body || active === pauseButtonRef.current) {
+      pauseButtonRef.current?.focus();
+    }
+  }, [pauseBusy]);
+
   const validate = async () => {
     if (sendingRef.current || !canValidate) return;
     sendingRef.current = true;
@@ -232,6 +307,9 @@ export default function ExamMode() {
         // its request) is then under way and the phase stays as it is.
         setPhase((p) => (p === "running" ? "finishing" : p));
         complete();
+      } else if (status === 409 && code === "paused") {
+        // Paused elsewhere (another tab): Resume opens on the pause pane.
+        await resumeOnce();
       } else if ((status === 409 && code === "behind_position") || status === 400) {
         // The server is elsewhere (another tab, or the test was closed):
         // rebuild from it once.
@@ -257,6 +335,7 @@ export default function ExamMode() {
   const validateRef = useRef(validate);
   useLayoutEffect(() => {
     validateRef.current = validate;
+    pausedRef.current = clock.paused;
   });
   useEffect(() => {
     if (phase !== "running") return undefined;
@@ -274,10 +353,12 @@ export default function ExamMode() {
     return () => document.removeEventListener("keydown", onKey);
   }, [phase]);
 
-  // A reload or a closed tab asks first while the test runs.
+  // A reload or a closed tab asks first while the test runs, not while it is
+  // paused: nothing can be lost then.
   useEffect(() => {
     if (phase !== "running") return undefined;
     const onBeforeUnload = (e) => {
+      if (pausedRef.current) return;
       e.preventDefault();
       e.returnValue = "";
     };
@@ -420,6 +501,14 @@ export default function ExamMode() {
             src={exercise.content?.audio_url ?? ""}
             played={wasPlayed(playedKey(sessionId, exercise.id))}
             onStarted={() => markPlayed(playedKey(sessionId, exercise.id))}
+            resumeFrom={audioAt[exercise.id] ?? null}
+            onProgress={(seconds) => {
+              audioAtRef.current[exercise.id] = seconds;
+            }}
+            onEnded={() => {
+              delete audioAtRef.current[exercise.id];
+            }}
+            hold={pauseBusy}
           />
         </div>
         <ol className="mt-6 grid gap-6">
@@ -467,7 +556,14 @@ export default function ExamMode() {
     <ExamFrame
       section={section}
       counter={{ current: items[0].index + 1, total }}
-      secondsLeft={secondsLeft}
+      secondsLeft={clock.seconds}
+      clockMode={clock.mode}
+      paused={clock.paused}
+      onPause={() => changeClock(true)}
+      onUnpause={() => changeClock(false)}
+      // Not while an answer is on its way: the pause would refuse what it sends.
+      pauseBusy={pauseBusy || sending}
+      pauseButtonRef={pauseButtonRef}
       onQuit={finish}
       confirmOpen={confirmOpen}
       onConfirmOpenChange={setConfirmOpen}
@@ -478,7 +574,16 @@ export default function ExamMode() {
         </button>
       }
     >
-      {content}
+      {clock.paused ? (
+        <ExamPausePane
+          secondsLeft={clock.seconds}
+          mode={clock.mode}
+          onUnpause={() => changeClock(false)}
+          busy={pauseBusy}
+        />
+      ) : (
+        content
+      )}
       {screenError && (
         <p role="alert" className="mt-6 rounded-md border-2 border-exam-bad px-3 py-2 text-body text-exam-bad">
           {t(`examMode.page.${screenError}`)}
@@ -490,26 +595,6 @@ export default function ExamMode() {
         </button>
       )}
     </ExamFrame>
-  );
-}
-
-// The exam's plain layer for what is not a question: loading, the end, an
-// error and the review. Over the menu as the frame is.
-function PlainLayer({ section, children }) {
-  const { t } = useTranslation();
-  return (
-    <div className="fixed inset-0 z-45 overflow-y-auto bg-exam-frame text-exam-ink">
-      <header className="border-b border-exam-line bg-exam-pane px-4 py-3">
-        <h1 className="mx-auto max-w-3xl text-h4 text-exam-ink">
-          {t("examMode.frame.topBar", { section: t(`examPrep.sections.${section}.name`) })}
-        </h1>
-      </header>
-      <div className="px-4 py-4">
-        <div className="mx-auto max-w-3xl rounded-lg border border-exam-line bg-exam-pane p-4 sm:p-6">
-          {children}
-        </div>
-      </div>
-    </div>
   );
 }
 

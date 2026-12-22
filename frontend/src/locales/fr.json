@@ -2171,11 +2171,26 @@
     }
   },
   "examMode": {
+    "start": {
+      "size": "Épreuve courte, jusqu'à {{count}} questions",
+      "timer": "Le chrono",
+      "timed": "Avec chrono",
+      "timedLine": "Jusqu'à {{minutes}} min, avec pause possible.",
+      "untimed": "Sans chrono",
+      "untimedLine": "Pas de limite. Le temps passé s'affiche.",
+      "start": "Commencer",
+      "back": "Retour",
+      "unfinished": "Tu as une épreuve en cours. Si tu en commences une nouvelle, celle-ci sera terminée avec tes réponses.",
+      "resume": "Reprendre l'épreuve en cours"
+    },
     "hub": {
       "start": "Mode examen",
-      "startLine": "Épreuve courte, chronométrée",
+      "startLine": "Épreuve courte, avec ou sans chrono",
       "resume": "Reprendre",
+      "newTest": "Nouvelle épreuve",
       "timeLeft": "il reste {{minutes}} min",
+      "pausedLeft": "En pause, il reste {{minutes}} min",
+      "untimed": "Sans chrono",
       "audioNotReady": "L'épreuve d'écoute n'est pas encore prête.",
       "startFailed": "L'épreuve n'a pas pu démarrer. Réessaie."
     },
@@ -2189,12 +2204,23 @@
       "confirmTitle": "Terminer maintenant ?",
       "confirmBody": "Tes réponses données comptent.",
       "keepGoing": "Continuer",
-      "end": "Terminer"
+      "end": "Terminer",
+      "pause": "Pause",
+      "pauseName": "Mettre l'épreuve en pause",
+      "unpause": "Reprendre"
     },
     "timer": {
       "label": "Temps restant",
       "warn": "Moins de 5 minutes",
-      "bad": "Moins d'une minute"
+      "bad": "Moins d'une minute",
+      "elapsed": "Temps passé",
+      "paused": "En pause"
+    },
+    "pause": {
+      "title": "Épreuve en pause",
+      "left": "Il reste {{time}}.",
+      "spent": "Temps passé : {{time}}.",
+      "resume": "Reprendre"
     },
     "answers": {
       "option": "Réponse {{letter}}"
@@ -2206,6 +2232,8 @@
       "validate": "Valider et continuer",
       "finishing": "Fin de l'épreuve, un instant.",
       "sendFailed": "Ta réponse n'a pas pu être envoyée. Réessaie.",
+      "pauseFailed": "La pause n'a pas pu être enregistrée. Réessaie.",
+      "unpauseFailed": "La reprise n'a pas pu être enregistrée. Réessaie.",
       "stuck": "Cette question n'a pas pu être enregistrée. Réessaie pour reprendre l'épreuve là où elle en est.",
       "notFound": "Cette épreuve est introuvable.",
       "loadFailed": "L'épreuve n'a pas pu se charger. Réessaie.",
@@ -2215,9 +2243,13 @@
     },
     "audio": {
       "play": "Écouter le document",
+      "pause": "Pause",
+      "pauseName": "Mettre l'écoute en pause",
+      "resume": "Reprendre l'écoute",
       "hint": "Lis les questions et les réponses avant d'écouter. Le document passe une seule fois.",
       "ready": "1 écoute",
       "playing": "En cours",
+      "paused": "En pause",
       "played": "Écouté",
       "failed": "Le son n'a pas pu se charger. Réessaie.",
       "unavailable": "Le son de ce document n'est pas disponible. Tu peux quand même répondre.",
@@ -2229,6 +2261,10 @@
       "percentage": "{{value}} %",
       "level": "Niveau estimé : {{level}}",
       "timeUsed": "Temps utilisé : {{minutes}} min {{seconds}} s",
+      "timed_zero": "Avec chrono, sans pause",
+      "timed_one": "Avec chrono, 1 pause",
+      "timed_other": "Avec chrono, {{count}} pauses",
+      "untimed": "Sans chrono",
       "questions": "Les questions",
       "question": "Question {{number}}",
       "right": "Juste",
@@ -2489,8 +2525,10 @@
       "practice2-match-pairs": "Mini-jeux, Paires à retrouver",
       "practice2-exam-prep": "Préparation aux examens, l'accueil",
       "practice2-exam-section": "Préparation aux examens, une épreuve",
+      "exam-mode-start": "Mode examen, l'écran de départ",
       "exam-mode-ce": "Mode examen, une épreuve de lecture",
       "exam-mode-co": "Mode examen, une épreuve d'écoute",
+      "exam-mode-paused": "Mode examen, une épreuve en pause",
       "exam-mode-review": "Mode examen, la correction",
       "today-exam": "Aujourd'hui, mode examen",
       "today-agentic": "Aujourd'hui, mode assistant"

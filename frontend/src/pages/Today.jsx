@@ -7,6 +7,7 @@ import { useAuth } from "../contexts/AuthContext";
 import FeedbackToggle from "../components/core/FeedbackToggle";
 import FollowUpPanel from "../components/core/FollowUpPanel";
 import InterestsCard from "../components/core/InterestsCard";
+import ReviewLine from "../components/core/ReviewLine";
 import { SKY_LINK } from "../hooks/useStartReview";
 import SessionQuestion from "../components/core/SessionQuestion";
 import SessionRating from "../components/core/SessionRating";
@@ -303,6 +304,23 @@ function sessionLine(t, { started, questionsLeft, writeOpen, speakOpen }) {
   return open === "none" ? t("today.line.done") : t(`today.line.${open}`);
 }
 
+// Whether the session counts as started for the daily goal, as the server
+// counts it: an answered question or a writing or speaking answer not skipped.
+function hasActivity(s) {
+  return (
+    (s?.items || []).some((it) => it.answer) ||
+    (s?.practice || []).some((p) => p.answer && p.answer.status !== "skipped")
+  );
+}
+
+// The reading credit for this answer: the first one takes it, once per
+// session (`credited` is the ref that remembers it).
+function takeReadingCredit(credited, s) {
+  if (credited.current) return 0;
+  credited.current = true;
+  return s?.article ? 2 : s?.weather ? 1 : 0;
+}
+
 function addDailyGoalMinutes(home, deltaMinutes) {
   if (!home?.daily_goal || deltaMinutes <= 0) return home;
   const nextMinutes = (Number(home.daily_goal.estimated_minutes) || 0) + deltaMinutes;
@@ -335,29 +353,34 @@ function TodaySession() {
   const titleRef = useRef(null);
   const queue = useRef(Promise.resolve());
   const creditedPractice = useRef(new Set());
+  // Whether today's reading (2 min for the article, 1 for the weather) is in
+  // the daily goal estimate already: true when the session loads started
+  // (the server counted it), then set by the first answer or practice sent
+  // here. One ref, so two answers that resolve before a re-render never
+  // credit it twice.
+  const readingCredited = useRef(false);
 
+  // The widget board's data is asked for once the session has loaded, never
+  // beside it: GET /core/home/ never builds a session, so on a first visit
+  // the session is built once, by GET /core/today/. Until home loads (or if
+  // it fails) the header keeps the review line.
   useEffect(() => {
     let live = true;
     getToday({ open: true })
       .then((res) => {
         if (!live) return;
+        readingCredited.current = hasActivity(res.data);
         setSession(res.data);
+        return getHome().then(
+          (homeRes) => {
+            if (live) setHome(homeRes.data);
+          },
+          () => {},
+        );
       })
       .catch(() => {
         if (live) setFailed(true);
       });
-    return () => {
-      live = false;
-    };
-  }, [attempt]);
-
-  useEffect(() => {
-    let live = true;
-    getHome()
-      .then((res) => {
-        if (live) setHome(res.data);
-      })
-      .catch(() => {});
     return () => {
       live = false;
     };
@@ -395,9 +418,6 @@ function TodaySession() {
     setSession((s) => {
       if (!s?.practice?.some((p) => p.id === itemId && p.answer !== practiceAnswer)) return s;
       const item = s.practice.find((p) => p.id === itemId);
-      const hadActivity =
-        (s.items || []).some((it) => it.answer) ||
-        (s.practice || []).some((p) => p.answer && p.answer.status !== "skipped");
       if (
         item &&
         !item.answer &&
@@ -406,8 +426,7 @@ function TodaySession() {
         !creditedPractice.current.has(itemId)
       ) {
         creditedPractice.current.add(itemId);
-        const reading = hadActivity ? 0 : s.article ? 2 : s.weather ? 1 : 0;
-        const delta = reading + (PRACTICE_MINUTES[item.kind] || 0);
+        const delta = takeReadingCredit(readingCredited, s) + (PRACTICE_MINUTES[item.kind] || 0);
         setHome((h) => addDailyGoalMinutes(h, delta));
       }
       return { ...s, practice: s.practice.map((p) => (p.id === itemId ? { ...p, answer: practiceAnswer } : p)) };
@@ -416,9 +435,6 @@ function TodaySession() {
 
   const answer = async (item, value) => {
     const { data } = await answerToday(session.id, item.id, value);
-    const hadActivity =
-      (session.items || []).some((it) => it.answer) ||
-      (session.practice || []).some((p) => p.answer && p.answer.status !== "skipped");
     const firstAnswer = !item.answer;
     setSession((s) => ({
       ...s,
@@ -444,8 +460,8 @@ function TodaySession() {
     }));
     setAnsweredHere((ids) => new Set(ids).add(item.id));
     if (firstAnswer) {
-      const reading = hadActivity ? 0 : session.article ? 2 : session.weather ? 1 : 0;
-      setHome((h) => addDailyGoalMinutes(h, reading + 1));
+      const delta = takeReadingCredit(readingCredited, session) + 1;
+      setHome((h) => addDailyGoalMinutes(h, delta));
     }
   };
 
@@ -561,13 +577,19 @@ function TodaySession() {
         {summaryLine ? (
           <p className="m-0 mt-1 max-w-[52ch] text-small text-fg">{summaryLine}</p>
         ) : null}
-        {isTcfLearner(user) && (
-          <div className="mt-1 flex flex-col">
+        {/* The review line hugs the line while the widget board is not
+            there to carry it (home loading, failed or without a daily
+            goal); once the Daily Goal widget shows, it leaves the header,
+            so the two never show together. The block collapses when
+            neither it nor the TCF report link has anything to say. */}
+        <div className="mt-1 flex flex-col empty:hidden">
+          {!home?.daily_goal && <ReviewLine />}
+          {isTcfLearner(user) && (
             <Link to="/report" className={SKY_LINK}>
               {t("today.tcfReport")}
             </Link>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       {weatherLine && (
         <p className="m-0 max-w-[24ch] text-body text-fg sm:pt-7 sm:text-right">{weatherLine}</p>

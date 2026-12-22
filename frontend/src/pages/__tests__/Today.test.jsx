@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
 
@@ -1557,6 +1557,110 @@ describe("Today on the sky", () => {
     expect(await within(goalCard).findByText("about 3 min")).toBeInTheDocument();
     // Frozen daily_pick reason stays unchanged.
     expect(within(pickCard).getByText("Picked for your level")).toBeInTheDocument();
+  });
+
+  it("asks for home only once the session has loaded, so a first visit builds the session once", async () => {
+    let resolveToday;
+    getToday.mockReturnValue(
+      new Promise((resolve) => {
+        resolveToday = resolve;
+      }),
+    );
+    renderToday();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(getToday).toHaveBeenCalledTimes(1);
+    expect(getHome).not.toHaveBeenCalled();
+    await act(async () => resolveToday(reply()));
+    await title();
+    await waitFor(() => expect(getHome).toHaveBeenCalledTimes(1));
+  });
+
+  it("asks for home again after Retry, once the session loads", async () => {
+    getToday.mockRejectedValueOnce(new Error("down"));
+    renderToday();
+    await screen.findByRole("button", { name: "Retry" });
+    expect(getHome).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await title();
+    await waitFor(() => expect(getHome).toHaveBeenCalledTimes(1));
+  });
+
+  const reviewDue = { data: { due: 8, next_due_at: null, has_practised: true, open_review_id: null } };
+  const homeWithReview = () =>
+    homeReply({
+      rhythm: {
+        ...homeData().rhythm,
+        core_review: { due: 8, next_due_at: null, has_practised: true, open_review_id: null },
+      },
+    });
+
+  it("keeps the review line in the header while home loads, then hands it to the Daily Goal widget (never both)", async () => {
+    getReviewSummary.mockResolvedValue(reviewDue);
+    let resolveHome;
+    getHome.mockReturnValue(
+      new Promise((resolve) => {
+        resolveHome = resolve;
+      }),
+    );
+    renderToday();
+    const header = (await title()).closest("header");
+    expect(await within(header).findByText("8 practice points due for review")).toBeInTheDocument();
+    expect(within(header).getByRole("button", { name: "Start" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Daily goal" })).not.toBeInTheDocument();
+
+    await act(async () => resolveHome(homeWithReview()));
+    const goalCard = await screen.findByRole("region", { name: "Daily goal" });
+    expect(within(goalCard).getByRole("button", { name: /8\s*practice due/ })).toBeInTheDocument();
+    expect(within(header).queryByText(/practice points due/)).not.toBeInTheDocument();
+    expect(within(header).queryByRole("button", { name: "Start" })).not.toBeInTheDocument();
+  });
+
+  it("falls back to the header review line when home fails, so a review can still start", async () => {
+    getReviewSummary.mockResolvedValue(reviewDue);
+    startReview.mockResolvedValue({ data: { id: 31 } });
+    getHome.mockRejectedValue(new Error("down"));
+    renderToday();
+    const header = (await title()).closest("header");
+    expect(await within(header).findByText("8 practice points due for review")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Your day at a glance" })).not.toBeInTheDocument();
+    await userEvent.click(within(header).getByRole("button", { name: "Start" }));
+    expect(startReview).toHaveBeenCalledWith("due");
+    expect(await screen.findByText("review page")).toBeInTheDocument();
+  });
+
+  it("falls back to the header review line when home has no daily goal", async () => {
+    getReviewSummary.mockResolvedValue(reviewDue);
+    getHome.mockResolvedValue(homeReply({ daily_goal: null }));
+    renderToday();
+    const header = (await title()).closest("header");
+    await screen.findByRole("region", { name: "7-day rhythm" });
+    expect(within(header).getByText("8 practice points due for review")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Daily goal" })).not.toBeInTheDocument();
+  });
+
+  it("credits the reading once when two answers resolve before a re-render, matching a reload", async () => {
+    const user = userEvent.setup();
+    const resolvers = [];
+    answerToday.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    renderToday();
+    const goalCard = await screen.findByRole("region", { name: "Daily goal" });
+    expect(within(goalCard).getByText("about 0 min")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "le" }));
+    await user.click(screen.getByRole("button", { name: "False" }));
+    expect(resolvers).toHaveLength(2);
+    await act(async () => {
+      resolvers[0]({ data: { correct: true, expected: "le", explanation: "Masculine.", helped: false } });
+      resolvers[1]({ data: { correct: true, expected: false, explanation: "It opens early.", helped: false } });
+    });
+    // A reload counts 2 min reading (once) + 2 answered questions = about 4 min.
+    expect(await within(goalCard).findByText("about 4 min")).toBeInTheDocument();
+    expect(within(goalCard).queryByText("about 6 min")).not.toBeInTheDocument();
   });
 
   it("renders the mobile current-step bar above the session", async () => {

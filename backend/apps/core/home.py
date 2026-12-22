@@ -8,16 +8,20 @@ from zoneinfo import ZoneInfo
 from django.db.models import Count, Q
 from django.utils import timezone
 
+from apps.agents.models import Agent
 from apps.content.models import Vocabulary
+from apps.discover.models import DiscoverCard
 from apps.gamification.services import get_or_create_stats
 from apps.gamification.trend import _xp_summary, learner_zone, week_start
 from apps.progress.models import SRSCard
 from apps.progress.services import cards_in_language
 from apps.progress.words import fold_word
+from apps.users.models import is_tcf_learner
 
 from .learner.difficulty import effective_level
 from .map_builder import LEVELS as DIFFICULTY_TO_CEFR
-from .models import Attempt, DailySession, PracticeAnswer, Trap
+from .models import Attempt, DailySession, LearnerPointState, PracticeAnswer, Trap
+from .report.build import build_report
 from .sessions import review
 
 # Fixed per-activity weights (minutes) named in the Phase 2 spec.
@@ -251,6 +255,77 @@ def _ensure_daily_pick(user, session: DailySession, local_date: date) -> dict | 
     return None
 
 
+def build_readiness(user, now: datetime) -> dict:
+    """Build the Readiness widget payload.
+
+    TCF learners reuse apps.core.report.build.build_report directly so exam
+    status and section bands never diverge from /report. Non-TCF French
+    learners get their top 2 weakest practised points.
+    """
+    if is_tcf_learner(user):
+        report = build_report(user, now)
+        return {
+            "kind": "tcf",
+            "target": report["target"],
+            "exam_date": report["exam_date"],
+            "weeks_left": report["weeks_left"],
+            "overall": report["overall"],
+            "sections": report["sections"],
+        }
+
+    states = list(
+        LearnerPointState.objects.filter(
+            user=user,
+            attempts__gte=1,
+            point__kind__in=("grammar", "word", "trap"),
+        )
+        .select_related("point", "point__grammar_topic")
+        .order_by("strength", "point__key")[:2]
+    )
+    return {
+        "kind": "points",
+        "weakest": [
+            {
+                "key": s.point.key,
+                "label_fr": s.point.label_fr,
+                "label_en": s.point.label_en,
+                "kind": s.point.kind,
+                "strength": round(s.strength, 2),
+                "grammar_slug": s.point.grammar_topic.slug if s.point.grammar_topic_id else None,
+            }
+            for s in states
+        ],
+    }
+
+
+def build_quick_ask(session: DailySession) -> dict:
+    """Build fixed session-grounded prompt descriptors and active agent shortcuts (no emojis)."""
+    suggestions = []
+    targets = list(session.targets.order_by("id").only("id", "kind", "label_fr")[:4])
+    preferred = next(
+        (t for t in targets if t.kind in ("grammar", "trap") and t.label_fr),
+        next((t for t in targets if t.label_fr), None),
+    )
+    if preferred is not None:
+        suggestions.append({"kind": "explain_point", "label": preferred.label_fr})
+
+    if session.article_id is not None:
+        title = (
+            DiscoverCard.objects.filter(pk=session.article_id)
+            .values_list("title", flat=True)
+            .first()
+        )
+        if title:
+            suggestions.append({"kind": "article_discussion", "label": title})
+
+    agents = list(
+        Agent.objects.filter(is_active=True)
+        .order_by("order", "name")
+        .values("slug", "name", "tagline")[:3]
+    )
+    return {"suggestions": suggestions[:2], "agents": agents}
+
+
 def build_home(user, now: datetime | None = None) -> dict:
     """Build the GET /api/core/home/ payload for a French learner without opening Today."""
     from .sessions.builder import build_session, mark_seen, session_date
@@ -288,4 +363,6 @@ def build_home(user, now: datetime | None = None) -> dict:
             "week_days": week_days,
         },
         "daily_pick": pick,
+        "readiness": build_readiness(user, now),
+        "quick_ask": build_quick_ask(session),
     }

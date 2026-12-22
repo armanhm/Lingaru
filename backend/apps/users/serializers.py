@@ -11,6 +11,29 @@ User = get_user_model()
 # phones keep it at the bottom whatever is saved.
 MENU_POSITIONS = ("bottom", "top", "left")
 
+# Allowed widget IDs for the Today Bento board (preferences["today_widgets"]).
+TODAY_WIDGET_IDS = ("daily_goal", "word_of_day", "quick_ask", "readiness", "rhythm")
+_TODAY_WIDGET_KEYS = frozenset({"order", "hidden"})
+
+
+def _validate_today_widgets(cfg):
+    if cfg is None:
+        return
+    if not isinstance(cfg, dict):
+        raise serializers.ValidationError("Invalid today_widgets configuration.")
+    if set(cfg) - _TODAY_WIDGET_KEYS:
+        raise serializers.ValidationError("Unknown today_widgets key.")
+    for field in ("order", "hidden"):
+        if field not in cfg:
+            continue
+        items = cfg[field]
+        if not isinstance(items, list):
+            raise serializers.ValidationError(f"today_widgets.{field} must be a list.")
+        if any(not isinstance(item, str) or item not in TODAY_WIDGET_IDS for item in items):
+            raise serializers.ValidationError(f"Unknown widget id in today_widgets.{field}.")
+        if len(set(items)) != len(items):
+            raise serializers.ValidationError(f"Duplicate widget id in today_widgets.{field}.")
+
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
@@ -74,10 +97,12 @@ class UserSerializer(serializers.ModelSerializer):
         return value
 
     def validate_preferences(self, value):
-        # Only the menu's place is checked; the other keys are the client's own.
-        if isinstance(value, dict) and "menu_position" in value:
-            if value["menu_position"] not in MENU_POSITIONS:
+        # Only known preference keys are checked; other keys pass through untouched.
+        if isinstance(value, dict):
+            if "menu_position" in value and value["menu_position"] not in MENU_POSITIONS:
                 raise serializers.ValidationError("Unknown menu position.")
+            if "today_widgets" in value:
+                _validate_today_widgets(value["today_widgets"])
         return value
 
     def validate(self, attrs):

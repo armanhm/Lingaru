@@ -2129,7 +2129,7 @@
       "title": "Your result",
       "score": "Score: {{score}} of {{max}}",
       "percentage": "{{value}}%",
-      "level": "Estimated level: {{level}} (estimate)",
+      "level": "Estimated level: {{level}}",
       "timeUsed": "Time used: {{minutes}} min {{seconds}} s",
       "questions": "The questions",
       "question": "Question {{number}}",

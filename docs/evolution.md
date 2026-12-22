@@ -449,7 +449,7 @@ The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for
 
 ## 17. Exam mode, an interactive Today, and the majors
 
-**Dates:** 20 to 21 December 2026, after v3.2.0. Fourteen pull requests: two main projects, the two games side quests, two fixes found along the way, seven dependency and Dependabot changes, and the Sentry clean-up.
+**Dates:** 20 to 21 December 2026, after v3.2.0. Fifteen pull requests: two main projects, the two games side quests, two fixes found along the way, seven dependency and Dependabot changes, the Sentry clean-up and a copy fix.
 
 **For a learner.**
 
@@ -471,7 +471,7 @@ The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for
 - **Dependencies:** Celery 5.6, the Redis client 8.2, python-telegram-bot 22.8, sentry-sdk 3.1, jsdom 31, pytest-django 4.14, and Dependabot now groups backend minor and patch updates (#281, #280, #268, #267, #271, #292, #291).
 - **Tests.** Backend 3,341, frontend 1,873, unit tests 306.
 
-**Pull requests:** #281, #289, #290, #291, #271, #268, #267, #280, #293, #292, #294, #295, #296, #297.
+**Pull requests:** #281, #289, #290, #291, #271, #268, #267, #280, #293, #292, #294, #295, #296, #297, #299.
 
 **Stories worth keeping**
 

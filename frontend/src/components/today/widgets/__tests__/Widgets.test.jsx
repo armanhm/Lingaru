@@ -73,6 +73,31 @@ const SAMPLE_HOME = {
   },
 };
 
+// The real ff-actuellement entry of data/traps_fr.json, as GET /api/core/home/ passes it through.
+const TRAP_PICK = {
+  kind: "trap",
+  point_key: "trap:ff-actuellement",
+  headword: "actuellement",
+  meaning: "actuellement means currently",
+  title: "actuellement means currently",
+  explanation:
+    "Actuellement means currently or at the moment: Actuellement, je travaille à Lyon. To say actually, in the sense of in fact, use en fait.",
+  pairs: [
+    { wrong: "actuellement", right: "en fait", lang: "fr" },
+    { wrong: "actually", right: "currently", lang: "en" },
+  ],
+  reason: "new_trap",
+};
+
+// A live region must stay in the accessibility tree while empty, so a
+// message is announced when it arrives: never display:none (Tailwind's
+// hidden or empty:hidden).
+function expectMountedLiveRegion(region) {
+  expect(region).toBeInTheDocument();
+  expect(region.className).not.toMatch(/(^|\s)(empty:)?hidden(\s|$)/);
+  expect(region).not.toHaveAttribute("hidden");
+}
+
 beforeEach(async () => {
   startReview.mockReset();
   saveWordToFlashcards.mockReset();
@@ -124,6 +149,20 @@ describe("DailyGoalWidget", () => {
     expect(startReview).not.toHaveBeenCalled();
     expect(await screen.findByText("at /today/review?id=9")).toBeInTheDocument();
   });
+
+  it("keeps the review status region mounted and empty before a 409 message fills it", async () => {
+    const user = userEvent.setup();
+    startReview.mockRejectedValue({ response: { status: 409 } });
+    wrap(<DailyGoalWidget dailyGoal={SAMPLE_HOME.daily_goal} rhythm={SAMPLE_HOME.rhythm} />);
+    const card = screen.getByRole("region", { name: "Daily goal" });
+    const region = within(card).getByRole("status");
+    expect(region).toBeEmptyDOMElement();
+    expectMountedLiveRegion(region);
+
+    await user.click(within(card).getByRole("button", { name: /practice due/ }));
+    expect(await within(card).findByText("Nothing to review right now.")).toBe(region);
+    expectMountedLiveRegion(region);
+  });
 });
 
 describe("DailyPickWidget", () => {
@@ -152,22 +191,53 @@ describe("DailyPickWidget", () => {
     expect(await within(card).findByRole("button", { name: "Saved to flashcards" })).toBeDisabled();
   });
 
+  it("sets the pronunciation in the normal text face, quiet, never monospace", () => {
+    wrap(<DailyPickWidget pick={SAMPLE_HOME.daily_pick} />);
+    const ipa = screen.getByText("/ɑ̃.pʁœ̃.te/");
+    expect(ipa.className).not.toMatch(/font-mono/);
+    expect(ipa).toHaveClass("text-caption", "text-fg-2");
+  });
+
+  it("keeps the save status region mounted and empty before a save error fills it", async () => {
+    const user = userEvent.setup();
+    saveWordToFlashcards.mockRejectedValue(new Error("down"));
+    wrap(<DailyPickWidget pick={SAMPLE_HOME.daily_pick} />);
+    const card = screen.getByRole("region", { name: "Word of the day" });
+    const region = within(card).getByRole("status");
+    expect(region).toBeEmptyDOMElement();
+    expectMountedLiveRegion(region);
+
+    await user.click(within(card).getByRole("button", { name: "Save to flashcards" }));
+    expect(await within(card).findByText("Could not save right now.")).toBe(region);
+    expectMountedLiveRegion(region);
+  });
+
+  it("renders nothing for a null pick (today's session not built yet)", () => {
+    const { container } = wrap(<DailyPickWidget pick={null} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("renders the trap's real pairs, wrong and right, each in the pair's language", async () => {
+    const user = userEvent.setup();
+    wrap(<DailyPickWidget pick={TRAP_PICK} />);
+    const card = screen.getByRole("region", { name: "Trap of the day" });
+    await user.click(within(card).getByRole("button", { name: "Compare pair" }));
+
+    const rows = within(card).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent(/Wrong:\s*actuellement\s*Right:\s*en fait/);
+    expect(rows[1]).toHaveTextContent(/Wrong:\s*actually\s*Right:\s*currently/);
+    for (const [row, pair] of rows.map((r, i) => [r, TRAP_PICK.pairs[i]])) {
+      expect(within(row).getByText(pair.wrong)).toHaveAttribute("lang", pair.lang);
+      expect(within(row).getByText(pair.right)).toHaveAttribute("lang", pair.lang);
+    }
+    // The English pair is never marked as French.
+    expect(within(card).getByText("actually")).not.toHaveAttribute("lang", "fr");
+  });
+
   it("renders trap pick, expands comparison tip, and restores focus to toggle on Escape", async () => {
     const user = userEvent.setup();
-    const trap = {
-      kind: "trap",
-      point_key: "trap:actuellement",
-      headword: "actuellement",
-      meaning: "currently (not actually)",
-      title: "actuellement vs. en fait",
-      explanation: "Actuellement means currently.",
-      pairs: [
-        ["actuellement", "currently"],
-        ["en fait", "actually"],
-      ],
-      reason: "new_trap",
-    };
-    wrap(<DailyPickWidget pick={trap} />);
+    wrap(<DailyPickWidget pick={TRAP_PICK} />);
 
     const card = screen.getByRole("region", { name: "Trap of the day" });
     expect(within(card).getByText("New trap to watch for")).toBeInTheDocument();
@@ -176,13 +246,13 @@ describe("DailyPickWidget", () => {
     const toggle = within(card).getByRole("button", { name: "Compare pair" });
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(within(card).getByText("Actuellement means currently.")).toBeInTheDocument();
+    expect(within(card).getByText(TRAP_PICK.explanation)).toBeInTheDocument();
     expect(within(card).getByText("en fait")).toHaveAttribute("lang", "fr");
 
     // Move focus inside the card then press Escape: tip closes and focus returns to toggle.
     within(card).getByRole("link", { name: "Ask the assistant" }).focus();
     await user.keyboard("{Escape}");
-    expect(within(card).queryByText("Actuellement means currently.")).not.toBeInTheDocument();
+    expect(within(card).queryByText(TRAP_PICK.explanation)).not.toBeInTheDocument();
     expect(toggle).toHaveFocus();
   });
 });
@@ -214,5 +284,13 @@ describe("WidgetBoard", () => {
     expect(within(board).getByRole("region", { name: "7-day rhythm" })).toBeInTheDocument();
     expect(board.textContent).not.toMatch(/General mode|Exam prep mode|Agentic mode/i);
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}|\u2014|\u2013/u);
+  });
+
+  it("renders the goal and rhythm widgets calmly when daily_pick is null", () => {
+    wrap(<WidgetBoard home={{ ...SAMPLE_HOME, daily_pick: null }} />);
+    const board = screen.getByRole("region", { name: "Your day at a glance" });
+    expect(within(board).getByRole("region", { name: "Daily goal" })).toBeInTheDocument();
+    expect(within(board).getByRole("region", { name: "7-day rhythm" })).toBeInTheDocument();
+    expect(within(board).queryByRole("region", { name: /of the day/ })).not.toBeInTheDocument();
   });
 });

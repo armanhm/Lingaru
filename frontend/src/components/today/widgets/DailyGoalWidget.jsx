@@ -148,7 +148,9 @@ export function DailyGoalWidget({ dailyGoal, rhythm }) {
               </li>
             )}
           </ul>
-          <p role="status" className="m-0 mt-1 text-caption text-fg empty:hidden">
+          {/* Always mounted and in the accessibility tree, so a message is
+              announced when it arrives; empty, it takes no space. */}
+          <p role="status" className={cx("m-0 text-caption text-fg", message && "mt-1")}>
             {message ? t(message) : ""}
           </p>
         </div>

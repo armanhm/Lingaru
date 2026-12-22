@@ -200,6 +200,8 @@
       "saveError": "Impossible d'enregistrer pour l'instant.",
       "compare": "Voir la nuance",
       "hideTip": "Masquer l'astuce",
+      "pairWrong": "Faux :",
+      "pairRight": "Juste :",
       "ask": "Demander à l'assistant",
       "askPrompt": "Explique-moi « {{point}} » en français avec deux courts exemples."
     },

@@ -188,8 +188,14 @@ def practice_items(session):
     return [practice_payload(i, by_item.get(i["id"]), labels) for i in items]
 
 
+TARGET_REASONS = frozenset({"came_back", "due", "weak", "new_word", "new_trap", "new"})
+
+
 def _target_reason(point: MapPoint, state: LearnerPointState | None, now) -> str:
-    """Why a target appears in Today's session, from the learner's current state."""
+    """Why a target appears in Today's session, from the learner's current state.
+
+    Only for sessions built before the reasons were saved: answering today's questions
+    changes the state, so a saved reason is always preferred."""
     if state is not None and state.attempts > 0:
         if current_mistake_weight(state, now) >= CAME_BACK_MIN_WEIGHT:
             return "came_back"
@@ -214,10 +220,14 @@ def _target_payloads(session) -> list[dict]:
             user_id=session.user_id, point_id__in=[p.pk for p in targets]
         )
     }
+    saved = session.target_reasons if isinstance(session.target_reasons, dict) else {}
     now = timezone.now()
     out = []
     for p in targets:
         state = states.get(p.pk)
+        reason = saved.get(p.key)
+        if reason not in TARGET_REASONS:
+            reason = _target_reason(p, state, now)
         attempts = state.attempts if state is not None else 0
         out.append(
             {
@@ -230,7 +240,7 @@ def _target_payloads(session) -> list[dict]:
                 "strength": round(state.strength, 2)
                 if (state is not None and attempts > 0)
                 else None,
-                "reason": _target_reason(p, state, now),
+                "reason": reason,
             }
         )
     return out

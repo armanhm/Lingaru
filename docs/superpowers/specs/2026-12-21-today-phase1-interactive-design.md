@@ -11,7 +11,7 @@ Lingaru's backend learner model (`core`) already tracks per-point SM-2 strength,
 - On narrow screens (`< lg`), the full rail stacks above the session, pushing the article and practice questions below the fold.
 - Two separate review counters sit on Today ("items due for review" in `ReviewLine` and "Flashcards due" in `RailStats`) without clearly distinguishing practice-point review from vocabulary flashcards.
 
-This spec defines **Phase 1** of a three-phase evolution of Today toward a smarter, more customizable home: making the existing Today experience interactive, transparent and mobile-friendly with zero database migrations and full fidelity to the Sky + Liquid Glass design system.
+This spec defines **Phase 1** of a three-phase evolution of Today toward a smarter, more customizable home: making the existing Today experience interactive, transparent and mobile-friendly with one small additive migration (the saved target reasons, see section 3) and full fidelity to the Sky + Liquid Glass design system.
 
 - **Phase 1 (this spec):** Interactive rail (`PlanPanel`, `FocusPanel`, `RailStats`), enriched read-only target metadata on `GET /api/core/today/`, 1-line personalization summary in the Today header, clearer review labels, and a compact mobile quick-jump bar that puts the session first on phones.
 - **Phase 2 (later):** Modular Bento widget dashboard on Today, `/api/core/home/` aggregated endpoint, user-customizable widget layout in `User.preferences`, mode-aware defaults (`general`, `exam`, `agentic`, and rich `en` home), daily goal ring, personalized word/trap of the day, and quick-ask dock.
@@ -26,12 +26,12 @@ This spec defines **Phase 1** of a three-phase evolution of Today toward a smart
 - Today's header surfaces a concise 1-line personalization cue derived strictly from real session data (returning mistakes, target points, and article topic), using on-sky text roles only (`text-fg`, Ruling 16).
 - `ReviewLine` clearly names practice points (`practice point(s) due for review`) so learners immediately distinguish core review from SRS flashcards.
 - On narrow screens (`< lg`), a compact single-row mobile plan bar (`MobilePlanBar`) sits directly above the session with progress and a jump button to the current step, while the full rail appears below the session so reading and exercises start above the fold.
-- No database migrations, no new external API calls, and no bloat to the desktop sticky rail height (still fits on 1280 x 800 and 1366 x 768 when collapsed).
+- One additive database migration only (`DailySession.target_reasons`, see section 3), no new external API calls, and no bloat to the desktop sticky rail height (still fits on 1280 x 800 and 1366 x 768 when collapsed).
 
 **Non-goals (deferred to Phases 2 and 3)**
 - Replacing the Today session layout with a Bento widget board or adding a widget customization drawer.
 - Adding a new `/api/core/home/` aggregation endpoint or changing English Today's data sources.
-- Changing how `DailySession` is built or integrating `MemoryNote` into nightly generation.
+- Changing how `DailySession` is built (beyond saving each target's reason) or integrating `MemoryNote` into nightly generation.
 
 **Anti-goals**
 - Fabricated personalization copy when a session has no returning mistakes, targets or named topic.
@@ -59,7 +59,7 @@ This spec defines **Phase 1** of a three-phase evolution of Today toward a smart
 - `grammar_slug`: `point.grammar_topic.slug` when the `MapPoint` is linked to a `GrammarTopic`, otherwise `null`.
 - `attempts`: integer count from `LearnerPointState` for `(session.user, point)`, or `0` if unseen.
 - `strength`: `round(state.strength, 2)` when `attempts > 0`, otherwise `null`.
-- `reason`: one of:
+- `reason`: the reason the ranking gave the target when the session was built, saved in the new `DailySession.target_reasons` JSON field (point key to reason; migration `core/0016_daily_session_target_reasons`). A reason worked out from the live `LearnerPointState` would change as the learner answers today's questions (a new word answered wrong would start saying `came_back`, and the chips would no longer match `returning_mistakes`), so the owner chose to save it. This replaces the earlier "no migrations" constraint. For a session built before the migration (empty dict) or a target missing from it, the reason falls back to the live computation, one of:
   - `"came_back"` when `attempts > 0` and `current_mistake_weight(state, now) >= CAME_BACK_MIN_WEIGHT`
   - `"due"` when `attempts > 0`, not `came_back`, and `state.due_at <= now`
   - `"weak"` when `attempts > 0` and neither of the above

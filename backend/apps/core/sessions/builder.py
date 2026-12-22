@@ -263,7 +263,8 @@ def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> Daily
     recurring, new_words = (
         [t for t in group if t.point.pk in kept] for group in (recurring, new_words)
     )
-    targets = [t.point for t in chosen if t.point.pk in kept]
+    kept_targets = [t for t in chosen if t.point.pk in kept]
+    targets = [t.point for t in kept_targets]
     steps.extend(_target_steps(recurring, new_words))
     if trap is not None:
         steps.append(f"Added a trap: {trap.point.trap.title}")
@@ -288,6 +289,7 @@ def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> Daily
                 practice=practice,
                 steps=steps,
                 returning_mistakes=sum(1 for t in recurring if t.reason == "came_back"),
+                target_reasons={t.point.key: t.reason for t in kept_targets},
             )
             session.targets.set(targets)
     except IntegrityError:

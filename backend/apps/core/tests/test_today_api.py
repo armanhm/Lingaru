@@ -662,3 +662,65 @@ def test_today_targets_query_count_is_bounded(user, django_assert_num_queries):
         res = client.get(URL)
     assert res.status_code == 200
     assert len(res.data["targets"]) == 6
+
+
+def test_target_reason_is_the_one_saved_when_the_session_was_built(user):
+    point = MapPoint.objects.create(
+        kind="grammar", key="grammar:accord", label_fr="l'accord", label_en="agreement"
+    )
+    LearnerPointState.objects.create(
+        user=user, point=point, attempts=3, correct=1, strength=0.3, due_at=timezone.now()
+    )
+    session = _session(user, target_reasons={"grammar:accord": "came_back"})
+    session.targets.set([point])
+    data = _client(user).get(URL).data
+    assert data["targets"][0]["reason"] == "came_back"
+    assert data["targets"][0]["attempts"] == 3
+
+
+def test_new_word_answered_wrong_today_stays_a_new_word(user):
+    from apps.core.attempts import new_ref, record_attempt
+
+    word = MapPoint.objects.create(
+        kind="word", key="word:emprunter", label_fr="emprunter", label_en="to borrow"
+    )
+    session = _session(user, target_reasons={"word:emprunter": "new_word"})
+    session.targets.set([word])
+    record_attempt(
+        user,
+        source="core_session",
+        source_ref=new_ref("t"),
+        skill="vocabulary",
+        is_correct=False,
+        points=[word],
+    )
+    data = _client(user).get(URL).data
+    target = data["targets"][0]
+    assert target["reason"] == "new_word"
+    assert target["attempts"] == 1
+    assert data["returning_mistakes"] == 0
+
+
+def test_session_built_before_saved_reasons_falls_back_to_live_state(user):
+    now = timezone.now()
+    saved = MapPoint.objects.create(kind="grammar", key="grammar:saved", label_fr="a")
+    missing = MapPoint.objects.create(kind="grammar", key="grammar:missing", label_fr="b")
+    LearnerPointState.objects.create(
+        user=user,
+        point=missing,
+        attempts=4,
+        correct=1,
+        strength=0.4,
+        mistake_weight=2.0,
+        last_mistake_at=now - timedelta(days=1),
+    )
+    old = _session(user)
+    old.targets.set([missing])
+    assert old.target_reasons == {}
+    assert _client(user).get(URL).data["targets"][0]["reason"] == "came_back"
+
+    old.target_reasons = {"grammar:saved": "due"}
+    old.save()
+    old.targets.set([saved, missing])
+    by_key = {t["key"]: t["reason"] for t in _client(user).get(URL).data["targets"]}
+    assert by_key == {"grammar:saved": "due", "grammar:missing": "came_back"}

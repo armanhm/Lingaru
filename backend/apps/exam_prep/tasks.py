@@ -171,6 +171,7 @@ def grade_response(self, response_id: int) -> dict:
         # Outside its word range a task is capped, whatever the AI says.
         if word_range is not None and not word_range[0] <= words <= word_range[1]:
             ai_score = min(ai_score, float(OUT_OF_RANGE_MAX_SCORE))
+            grading["capped"] = True
         grading["score"], grading["max_score"] = ai_score, ai_max
     except Exception as exc:
         if self.request.retries >= self.max_retries:

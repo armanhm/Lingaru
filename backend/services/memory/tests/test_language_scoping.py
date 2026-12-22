@@ -216,8 +216,12 @@ def test_context_mock_count_takes_finished_exams_and_not_empty_closed_ones():
         )
 
     finished = closed("exam_short")
+    finished.score = 0
+    finished.save(update_fields=["score"])
     ExamResponse.objects.create(session=finished, exercise=ex, user_answer="a", is_correct=False)
     closed("exam_short")  # closed with no answer: not counted
+    grading = closed("exam_short")  # a writing test still being graded: not counted yet
+    ExamResponse.objects.create(session=grading, exercise=ex, user_answer="a")
     closed("practice")  # a mock as today, counted with or without answers
 
     out = assemble_user_context(user)

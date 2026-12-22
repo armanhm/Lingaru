@@ -16,6 +16,8 @@ TASK_LEVELS = {1: "A2", 2: "B1", 3: "B2"}
 SET_ID = re.compile(r"tcf-ee-\d{3}")
 PROMPT_WORDS = (15, 120)
 DOCUMENT_WORDS = (40, 120)
+# The exercise title column's max_length.
+TITLE_MAX_CHARS = 300
 # En dash and em dash, banned in every string of the bank.
 DASHES = (chr(0x2013), chr(0x2014))
 
@@ -66,6 +68,8 @@ def _task_problems(number: int, task: dict) -> list[str]:
     if (task.get("word_min"), task.get("word_max")) != (low, high):
         problems.append(f"word_min and word_max must be {low} and {high}")
     problems += [f"{key} is empty" for key in ("title", "rubric") if not _text(task.get(key))]
+    if len(_text(task.get("title"))) > TITLE_MAX_CHARS:
+        problems.append(f"title is over {TITLE_MAX_CHARS} characters")
     if not _has_words(task.get("prompt_fr"), PROMPT_WORDS):
         problems.append("prompt_fr must be {} to {} words".format(*PROMPT_WORDS))
     if number != 3:

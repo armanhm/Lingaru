@@ -5,6 +5,7 @@ import logging
 import random
 import re
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from django.db import transaction
@@ -76,10 +77,11 @@ def draw_writing_test(
     ]
     if not candidates:
         return []
+    # A test that kept no text (nothing written) was not taken.
     taken = {
         d["exercise_id"]
         for drawn in ExamSession.objects.filter(
-            user=user, section="EE", kind__in=ExamSession.EXAM_KINDS
+            ExamSession.taken(), user=user, section="EE", kind__in=ExamSession.EXAM_KINDS
         ).values_list("drawn", flat=True)
         for d in drawn
     }
@@ -95,30 +97,41 @@ def writing_payload(exercises: list[ExamExercise]) -> list[dict]:
     ]
 
 
+@dataclass(frozen=True)
+class DraftSave:
+    """What became of one save: an error code, or the stored seq and whether
+    this send is the one stored."""
+
+    code: str | None = None
+    saved_seq: int | None = None
+    stored: bool = False
+
+
 def save_draft(
     session: ExamSession, exercise_id: int, text: str, seq: int, now: datetime
-) -> str | None:
-    """Keep a task's text. An error code, or None.
+) -> DraftSave:
+    """Keep a task's text.
 
     Saves may arrive out of order: one whose `seq` is not above the stored one
-    changes nothing and is not an error.
+    changes nothing and is not an error, but is reported not stored, so its
+    sender does not take its text as saved.
     """
     with transaction.atomic():
         locked = ExamSession.objects.select_for_update().get(pk=session.pk)
         if locked.completed_at is not None:
-            return "completed"
+            return DraftSave("completed")
         if locked.is_paused:
-            return "paused"
+            return DraftSave("paused")
         if past_deadline(locked, now):
-            return "deadline_passed"
+            return DraftSave("deadline_passed")
         if exercise_id not in {d["exercise_id"] for d in locked.drawn}:
-            return "not_in_test"
+            return DraftSave("not_in_test")
         if len(text) > DRAFT_MAX_CHARS:
-            return "too_long"
+            return DraftSave("too_long")
         key = {"session": locked, "exercise_id": exercise_id, "question_index": 0}
         stored = ExamResponse.objects.filter(**key).values_list("draft_seq", flat=True).first()
         if stored is not None and seq <= stored:
-            return None
+            return DraftSave(saved_seq=stored, stored=False)
         ExamResponse.objects.update_or_create(
             **key,
             defaults={
@@ -130,7 +143,7 @@ def save_draft(
         )
         locked.last_activity_at = now
         locked.save(update_fields=["last_activity_at"])
-    return None
+    return DraftSave(saved_seq=seq, stored=True)
 
 
 def _drawn_ids(session: ExamSession) -> list[int]:
@@ -298,6 +311,27 @@ def finalize_writing(session_id: int) -> bool:
     return True
 
 
+def _unscored_but_graded(session: ExamSession, responses: dict[int, ExamResponse]) -> bool:
+    """A closed test with every task graded and still no score: finalizing failed."""
+    if session.completed_at is None or session.score is not None:
+        return False
+    rows = [responses.get(exercise_id) for exercise_id in _drawn_ids(session)]
+    return bool(rows) and all(
+        r is not None and r.grading_status == ExamResponse.GRADING_DONE for r in rows
+    )
+
+
+def _heal_score(session: ExamSession) -> None:
+    """Score a test whose finalizing failed after its last grade, so its result
+    does not stay `grading`. A new failure is logged and the result read as is."""
+    try:
+        finalize_writing(session.id)
+    except Exception:
+        logger.exception("Writing exam %s could not be scored", session.id)
+        return
+    session.refresh_from_db(fields=["score", "max_score", "cefr_level"])
+
+
 def _grading(response: ExamResponse | None) -> dict | None:
     """A done task's parsed grading, else None."""
     if response is None or response.grading_status != ExamResponse.GRADING_DONE:
@@ -318,6 +352,8 @@ def writing_result(session: ExamSession) -> dict:
     """
     exercises = ExamExercise.objects.in_bulk(_drawn_ids(session))
     responses = _task_responses(session)
+    if _unscored_but_graded(session, responses):
+        _heal_score(session)
     final = session.score is not None
     now = timezone.now()
     tasks = []

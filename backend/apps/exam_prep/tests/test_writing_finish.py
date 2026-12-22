@@ -229,9 +229,12 @@ def test_out_of_range_task_capped_at_10(client, django_capture_on_commit_callbac
         _complete(client, session)
     row = _row(session, _ids(session)[0])
     assert row.score == 10
-    assert json.loads(row.ai_feedback)["score"] == 10
+    grading = json.loads(row.ai_feedback)
+    assert (grading["score"], grading["capped"]) == (10, True)
     session.refresh_from_db()
     assert session.score == 10
+    (task,) = _resume(client, session)["result"]["tasks"]
+    assert task["grading"]["capped"] is True
 
 
 def test_in_range_task_keeps_its_score(client, django_capture_on_commit_callbacks):
@@ -241,7 +244,9 @@ def test_in_range_task_keeps_its_score(client, django_capture_on_commit_callback
     with patch(ROUTER) as router, django_capture_on_commit_callbacks(execute=True):
         router.return_value.generate.return_value = _reply(16)
         _complete(client, session)
-    assert _row(session, _ids(session)[0]).score == 16
+    row = _row(session, _ids(session)[0])
+    assert row.score == 16
+    assert "capped" not in json.loads(row.ai_feedback)
 
 
 def test_session_finalized_after_last_grade(client, user, django_capture_on_commit_callbacks):
@@ -421,6 +426,36 @@ def test_resume_completed_returns_writing_result(client, django_capture_on_commi
         "grading": None,
         "stalled": False,
     }
+
+
+def test_history_lists_a_writing_test_still_being_graded(client):
+    _set()
+    session = _session(client, "exam_short", task_number=1)
+    _draft(client, session, _ids(session)[0], _words(80))
+    with patch("apps.exam_prep.tasks.grade_response.apply_async"):
+        _complete(client, session)
+    r = client.get("/api/exam-prep/sessions/history/", {"section": "EE"})
+    assert r.status_code == 200, r.content
+    (row,) = r.json()
+    assert (row["id"], row["score"], row["percentage"]) == (session.id, None, None)
+
+
+def test_result_finalizes_a_test_whose_scoring_failed(
+    client, user, django_capture_on_commit_callbacks
+):
+    """Every task graded but the session left unscored (finalizing raised once):
+    reading the result scores it, instead of reporting it grading forever."""
+    with patch("apps.exam_prep.tasks.finalize_writing"):
+        session, _ = _graded_full_test(client, django_capture_on_commit_callbacks)
+    session.refresh_from_db()
+    assert session.score is None
+    with patch(STREAK):
+        result = _resume(client, session)["result"]
+    assert result["status"] == "done"
+    assert result["score"] == 14.7
+    session.refresh_from_db()
+    assert session.score == 14.7
+    assert XPTransaction.objects.filter(user=user).count() == 1
 
 
 def test_finalize_is_idempotent(client, user, django_capture_on_commit_callbacks):

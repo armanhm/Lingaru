@@ -422,13 +422,13 @@ class SessionDraftView(APIView):
         serializer = DraftSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        code = save_draft(session, data["exercise_id"], data["text"], data["seq"], timezone.now())
-        if code in ("not_in_test", "too_long"):
-            return Response({"code": code}, status=status.HTTP_400_BAD_REQUEST)
-        if code:
-            return Response({"code": code}, status=status.HTTP_409_CONFLICT)
-        saved = session.responses.get(exercise_id=data["exercise_id"], question_index=0)
-        return Response({"saved_seq": saved.draft_seq})
+        saved = save_draft(session, data["exercise_id"], data["text"], data["seq"], timezone.now())
+        if saved.code in ("not_in_test", "too_long"):
+            return Response({"code": saved.code}, status=status.HTTP_400_BAD_REQUEST)
+        if saved.code:
+            return Response({"code": saved.code}, status=status.HTTP_409_CONFLICT)
+        # `stored` false: an equal or newer text is kept, this one was not.
+        return Response({"saved_seq": saved.saved_seq, "stored": saved.stored})
 
 
 class SessionRespondView(APIView):

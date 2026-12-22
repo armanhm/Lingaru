@@ -122,6 +122,9 @@ class SessionHistorySerializer(serializers.ModelSerializer):
         )
 
     def get_percentage(self, obj):
+        # A writing test is listed while its tasks are still being graded: no score yet.
+        if obj.score is None:
+            return None
         if obj.max_score and obj.max_score > 0:
             return round((obj.score / obj.max_score) * 100, 1)
         return 0

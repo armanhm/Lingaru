@@ -164,14 +164,15 @@ def test_full_exam_is_for_writing_only(client, section):
 def test_draw_prefers_untaken_set(user, kind, number):
     a = _set("tcf-ee-001")
     b = _set("tcf-ee-002")
-    # Taken: task 2 of set A, in an older finished session.
-    ExamSession.objects.create(
+    # Taken: task 2 of set A, in an older finished session that kept its text.
+    old = ExamSession.objects.create(
         user=user,
         section="EE",
         kind="exam_short",
         drawn=[{"exercise_id": a[1].id, "question_index": 0}],
         completed_at=timezone.now(),
     )
+    ExamResponse.objects.create(session=old, exercise=a[1], user_answer="Bonjour")
     expected = [e.id for e in b] if number is None else [b[1].id]
     for seed in range(20):
         drawn = draw_writing_test(user, kind, number, rng=random.Random(seed))
@@ -180,13 +181,33 @@ def test_draw_prefers_untaken_set(user, kind, number):
 
 def test_draw_takes_any_set_when_all_are_taken(user):
     a = _set("tcf-ee-001")
-    ExamSession.objects.create(
+    taken = ExamSession.objects.create(
         user=user,
         section="EE",
         kind="exam_full",
         drawn=[{"exercise_id": e.id, "question_index": 0} for e in a],
     )
+    ExamResponse.objects.create(session=taken, exercise=a[0], user_answer="Bonjour")
     assert [e.id for e in draw_writing_test(user, "exam_full", None)] == [e.id for e in a]
+
+
+def test_draw_does_not_count_a_test_that_kept_no_text(user):
+    """A test closed with nothing written keeps no response: it was not taken."""
+    a = _set("tcf-ee-001")
+    b = _set("tcf-ee-002")
+    ExamSession.objects.create(
+        user=user,
+        section="EE",
+        kind="exam_full",
+        drawn=[{"exercise_id": e.id, "question_index": 0} for e in a],
+        completed_at=timezone.now(),
+        score=0,
+    )
+    drawn = {
+        tuple(e.id for e in draw_writing_test(user, "exam_full", None, rng=random.Random(seed)))
+        for seed in range(30)
+    }
+    assert drawn == {tuple(e.id for e in a), tuple(e.id for e in b)}
 
 
 def test_draw_ignores_unchecked_sets(user):
@@ -225,7 +246,7 @@ def test_draft_saves_and_resume_restores(client):
     text = "  Salut Léa,\nje viens.  "
     r = _draft(client, session, first, text, 3)
     assert r.status_code == 200
-    assert r.json() == {"saved_seq": 3}
+    assert r.json() == {"saved_seq": 3, "stored": True}
     assert _draft(client, session, second, "", 4).status_code == 200
 
     response = ExamResponse.objects.get(session=session, exercise_id=first)
@@ -250,10 +271,28 @@ def test_stale_draft_ignored(client):
     for seq in (4, 5):
         r = _draft(client, session, _first(session), "vieux", seq)
         assert r.status_code == 200
-        assert r.json() == {"saved_seq": 5}
+        assert r.json() == {"saved_seq": 5, "stored": False}
     assert ExamResponse.objects.get().user_answer == "cinq"
-    assert _draft(client, session, _first(session), "six", 6).json() == {"saved_seq": 6}
+    assert _draft(client, session, _first(session), "six", 6).json() == {
+        "saved_seq": 6,
+        "stored": True,
+    }
     assert ExamResponse.objects.get().user_answer == "six"
+
+
+def test_equal_seq_save_is_not_stored(client):
+    """An old page's in-flight save with the same seq as a stored one changes nothing,
+    and the reply says so: its sender must not take its text as saved."""
+    _set()
+    session = _session(client)
+    assert _draft(client, session, _first(session), "nouveau", 3).json() == {
+        "saved_seq": 3,
+        "stored": True,
+    }
+    r = _draft(client, session, _first(session), "ancien", 3)
+    assert r.status_code == 200
+    assert r.json() == {"saved_seq": 3, "stored": False}
+    assert ExamResponse.objects.get().user_answer == "nouveau"
 
 
 def test_draft_refused_when_paused(client):

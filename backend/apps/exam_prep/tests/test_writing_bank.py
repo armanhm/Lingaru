@@ -120,6 +120,14 @@ def test_validate_rejects_bad_task_text(field, value):
     assert any(field in p for p in _problems(change))
 
 
+def test_validate_rejects_a_title_too_long_for_its_column():
+    def change(s):
+        s["tasks"][1]["title"] = "a" * 301
+
+    assert any("title" in p for p in _problems(change))
+    assert not _problems(lambda s: s["tasks"][1].update(title="a" * 300))
+
+
 @pytest.mark.parametrize("data", [{}, ["x"], [{"set_id": "tcf-ee-001", "tasks": ["x", 1, None]}]])
 def test_validate_reports_malformed_data_without_crashing(data):
     assert validate_bank(data)

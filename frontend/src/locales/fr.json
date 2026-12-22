@@ -2171,11 +2171,25 @@
     }
   },
   "examMode": {
+    "start": {
+      "size": "Épreuve courte, jusqu'à {{count}} questions",
+      "timer": "Le chrono",
+      "timed": "Avec chrono",
+      "timedLine": "Le temps de l'examen, avec pause possible.",
+      "untimed": "Sans chrono",
+      "untimedLine": "Pas de limite. Le temps passé s'affiche.",
+      "start": "Commencer",
+      "back": "Retour",
+      "unfinished": "Tu as une épreuve en cours. Si tu en commences une nouvelle, celle-ci sera terminée avec tes réponses.",
+      "resume": "Reprendre l'épreuve en cours"
+    },
     "hub": {
       "start": "Mode examen",
-      "startLine": "Épreuve courte, chronométrée",
+      "startLine": "Épreuve courte, avec ou sans chrono",
       "resume": "Reprendre",
       "timeLeft": "il reste {{minutes}} min",
+      "pausedLeft": "En pause, il reste {{minutes}} min",
+      "untimed": "Sans chrono",
       "audioNotReady": "L'épreuve d'écoute n'est pas encore prête.",
       "startFailed": "L'épreuve n'a pas pu démarrer. Réessaie."
     },
@@ -2506,8 +2520,10 @@
       "practice2-match-pairs": "Mini-jeux, Paires à retrouver",
       "practice2-exam-prep": "Préparation aux examens, l'accueil",
       "practice2-exam-section": "Préparation aux examens, une épreuve",
+      "exam-mode-start": "Mode examen, l'écran de départ",
       "exam-mode-ce": "Mode examen, une épreuve de lecture",
       "exam-mode-co": "Mode examen, une épreuve d'écoute",
+      "exam-mode-paused": "Mode examen, une épreuve en pause",
       "exam-mode-review": "Mode examen, la correction",
       "today-exam": "Aujourd'hui, mode examen",
       "today-agentic": "Aujourd'hui, mode assistant"

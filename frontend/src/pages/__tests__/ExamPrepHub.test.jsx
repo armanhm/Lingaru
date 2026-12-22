@@ -184,28 +184,32 @@ describe("ExamPrepHub", () => {
       return within(list).getAllByRole("listitem")[1];
     };
 
-    it("offers Mode examen on reading and listening only; it starts a test and goes to it", async () => {
+    const startLink = { name: new RegExp(en.examMode.hub.start) };
+
+    it("offers Mode examen on reading and listening only, a link to the start screen", async () => {
       withExam();
-      api.startExamMode.mockResolvedValue({ data: { session_id: 91 } });
       renderPage();
       const list = await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
-      const buttons = within(list).getAllByRole("button", { name: new RegExp(en.examMode.hub.start) });
+      const links = within(list).getAllByRole("link", startLink);
       // CO and CE, not EE or EO.
-      expect(buttons).toHaveLength(2);
+      expect(links.map((a) => a.getAttribute("href"))).toEqual(["/exam-prep/CO/exam/start", "/exam-prep/CE/exam/start"]);
       expect(within(list).getAllByText(en.examMode.hub.startLine)).toHaveLength(2);
-      const tile = within(list).getAllByRole("listitem")[1];
-      await userEvent.click(within(tile).getByRole("button", { name: new RegExp(en.examMode.hub.start) }));
-      expect(api.startExamMode).toHaveBeenCalledWith("CE");
-      await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/exam-prep/CE/exam/91"));
+      expect(en.examMode.hub.startLine).toBe("Short test, with or without timer");
+      await userEvent.click(links[1]);
+      expect(screen.getByTestId("where")).toHaveTextContent("/exam-prep/CE/exam/start");
+      expect(api.startExamMode).not.toHaveBeenCalled();
     });
 
     it("keeps the tiles as the section links", async () => {
       withExam();
       renderPage();
       const list = await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
-      expect(within(list).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(
-        CODES.map((c) => `/exam-prep/${c}`),
-      );
+      expect(
+        within(list)
+          .getAllByRole("link")
+          .map((a) => a.getAttribute("href"))
+          .filter((href) => !href.endsWith("/exam/start")),
+      ).toEqual(CODES.map((c) => `/exam-prep/${c}`));
     });
 
     it("an unfinished test reads Reprendre with the time left and goes back to it without starting", async () => {
@@ -218,30 +222,25 @@ describe("ExamPrepHub", () => {
       const link = within(tile).getByRole("link", { name: new RegExp(en.examMode.hub.resume) });
       // Rounded up to the minute.
       expect(link).toHaveTextContent("13 min left");
-      expect(within(tile).queryByRole("button", { name: new RegExp(en.examMode.hub.start) })).not.toBeInTheDocument();
+      expect(within(tile).queryByRole("link", startLink)).not.toBeInTheDocument();
       await userEvent.click(link);
       expect(api.startExamMode).not.toHaveBeenCalled();
       expect(screen.getByTestId("where")).toHaveTextContent("/exam-prep/CE/exam/77");
       vi.restoreAllMocks();
     });
 
-    it("says the listening test is not ready on a 409 audio_not_ready and stays", async () => {
-      withExam();
-      api.startExamMode.mockRejectedValue({ response: { status: 409, data: { code: "audio_not_ready" } } });
+    it.each([
+      ["a paused test, the time left when it stopped", { timed: true, paused: true, remaining_seconds: 610 }, "Paused, 11 min left"],
+      ["a test paused at the last second", { timed: true, paused: true, remaining_seconds: 0 }, "Paused, 1 min left"],
+      ["an untimed test", { timed: false, paused: false, remaining_seconds: null, deadline_at: null }, "Without timer"],
+      ["a paused untimed test", { timed: false, paused: true, remaining_seconds: null, deadline_at: null }, "Without timer"],
+    ])("Reprendre says, for %s", async (_name, clock, line) => {
+      withExam({ CE: { unfinished_exam: { session_id: 77, kind: "exam_short", ...clock } } });
       renderPage();
       const tile = await ceTile();
-      await userEvent.click(within(tile).getByRole("button", { name: new RegExp(en.examMode.hub.start) }));
-      expect(await screen.findByRole("alert")).toHaveTextContent(en.examMode.hub.audioNotReady);
-      expect(screen.getByTestId("where").textContent).toBe("/");
-    });
-
-    it("says so on any other failure to start", async () => {
-      withExam();
-      api.startExamMode.mockRejectedValue({ response: { status: 500, data: {} } });
-      renderPage();
-      const tile = await ceTile();
-      await userEvent.click(within(tile).getByRole("button", { name: new RegExp(en.examMode.hub.start) }));
-      expect(await screen.findByRole("alert")).toHaveTextContent(en.examMode.hub.startFailed);
+      const link = within(tile).getByRole("link", { name: new RegExp(en.examMode.hub.resume) });
+      expect(link).toHaveTextContent(line);
+      expect(link).toHaveAttribute("href", "/exam-prep/CE/exam/77");
     });
 
     it("a learner of English sees no exam action, whatever the server says", async () => {
@@ -249,7 +248,7 @@ describe("ExamPrepHub", () => {
       withExam({ CE: { unfinished_exam: { session_id: 77, kind: "exam_short", deadline_at: "2026-12-20T10:12:10Z" } } });
       renderPage();
       await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
-      expect(screen.queryByRole("button", { name: new RegExp(en.examMode.hub.start) })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: new RegExp(en.examMode.hub.start) })).not.toBeInTheDocument();
       expect(screen.queryByText(en.examMode.hub.resume)).not.toBeInTheDocument();
     });
 
@@ -257,7 +256,7 @@ describe("ExamPrepHub", () => {
       withExam({ CE: { exam_short_available: false }, CO: { exam_short_available: false } });
       renderPage();
       await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
-      expect(screen.queryByRole("button", { name: new RegExp(en.examMode.hub.start) })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: new RegExp(en.examMode.hub.start) })).not.toBeInTheDocument();
     });
 
     it("has the same hub keys in both languages, with tu and no dash", () => {
@@ -265,6 +264,9 @@ describe("ExamPrepHub", () => {
       expect(JSON.stringify(fr.examMode.hub)).not.toMatch(/\bvous\b|[\u2013\u2014]/i);
       expect(fr.examMode.hub.start).toBe("Mode examen");
       expect(fr.examMode.hub.resume).toBe("Reprendre");
+      expect(fr.examMode.hub.startLine).toBe("Épreuve courte, avec ou sans chrono");
+      expect(fr.examMode.hub.pausedLeft).toBe("En pause, il reste {{minutes}} min");
+      expect(fr.examMode.hub.untimed).toBe("Sans chrono");
     });
   });
 });

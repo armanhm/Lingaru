@@ -2171,11 +2171,25 @@
     }
   },
   "examMode": {
+    "start": {
+      "size": "Short test, up to {{count}} questions",
+      "timer": "Timer",
+      "timed": "With timer",
+      "timedLine": "The exam's time, with pauses allowed.",
+      "untimed": "Without timer",
+      "untimedLine": "No limit. The time spent is shown.",
+      "start": "Start",
+      "back": "Back",
+      "unfinished": "You have a test in progress. If you start a new one, it will end with your answers so far.",
+      "resume": "Resume the test in progress"
+    },
     "hub": {
       "start": "Mode examen",
-      "startLine": "Short timed test",
+      "startLine": "Short test, with or without timer",
       "resume": "Reprendre",
       "timeLeft": "{{minutes}} min left",
+      "pausedLeft": "Paused, {{minutes}} min left",
+      "untimed": "Without timer",
       "audioNotReady": "The listening test is not ready yet.",
       "startFailed": "The test could not start. Try again."
     },
@@ -2506,8 +2520,10 @@
       "practice2-match-pairs": "Mini games, Match pairs",
       "practice2-exam-prep": "Exam prep, the hub",
       "practice2-exam-section": "Exam prep, a section",
+      "exam-mode-start": "Exam mode, the start screen",
       "exam-mode-ce": "Exam mode, a reading test",
       "exam-mode-co": "Exam mode, a listening test",
+      "exam-mode-paused": "Exam mode, a paused test",
       "exam-mode-review": "Exam mode, the review",
       "today-exam": "Today, exam mode",
       "today-agentic": "Today, agentic mode"

@@ -15,7 +15,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - XP and streak internals (gamification).
 - TTS internals.
 - LLM provider internals.
-- The frontend exam UI. For exam sessions the server keeps the clock (FR-13 to FR-18) and the client only shows it; practice timers are client-side.
+- The frontend exam UI (see the design system, 3.11). For exam sessions the server keeps the clock (FR-13 to FR-18) and the client only shows it; practice timers are client-side. In short: the hub's "Mode examen" opens a start screen (`/exam-prep/:section/exam/start`, CE and CO) where the learner picks "Avec chrono" (default) or "Sans chrono", which sets `timed` on Start, and is told that a new test ends the section's unfinished one. A paused test shows a pause screen with none of its content.
 
 ## 2. Requirements
 

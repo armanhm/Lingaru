@@ -125,7 +125,13 @@ describe("the UI kit", () => {
 
   it("PLACE_SCREENS holds the exam mode frames, ids unique", () => {
     expect(PLACE_SCREENS).toEqual(expect.arrayContaining(EXAM_MODE_SCREENS));
-    expect(EXAM_MODE_SCREENS.map((s) => s.id)).toEqual(["exam-mode-ce", "exam-mode-co", "exam-mode-review"]);
+    expect(EXAM_MODE_SCREENS.map((s) => s.id)).toEqual([
+      "exam-mode-start",
+      "exam-mode-ce",
+      "exam-mode-co",
+      "exam-mode-paused",
+      "exam-mode-review",
+    ]);
     const ids = PLACE_SCREENS.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -162,12 +168,22 @@ describe("the UI kit", () => {
     expect(practiceEnd.data).toMatchObject({ xp_earned: 20 });
   });
 
-  it.each(EXAM_MODE_SCREENS.map((s) => [s.id, s.route]))("the %s frame runs the exam page on the fixtures", async (id, route) => {
+  it.each(EXAM_MODE_SCREENS.map((s) => [s.id, s.route]))("the %s frame runs on the fixtures", async (id, route) => {
     // jsdom has no media: the recording's cleanup pauses it.
     vi.spyOn(window.HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
     const { unmount } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
-    const topBar = id === "exam-mode-co" ? "TCF, Compréhension orale" : "TCF, Compréhension écrite";
+    const topBar = ["exam-mode-co", "exam-mode-start"].includes(id) ? "TCF, Compréhension orale" : "TCF, Compréhension écrite";
     await screen.findByRole("heading", { name: topBar }, { timeout: 4000 });
+    if (id === "exam-mode-start") {
+      expect(await screen.findByRole("radio", { name: "With timer" }, { timeout: 4000 })).toBeChecked();
+      expect(screen.getByText("Short test, up to 15 questions")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Resume the test in progress" })).toBeInTheDocument();
+    }
+    if (id === "exam-mode-paused") {
+      expect(await screen.findByRole("heading", { name: "Test paused" }, { timeout: 4000 })).toBeInTheDocument();
+      expect(screen.getByText("11:00 left.")).toBeInTheDocument();
+      expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    }
     if (id === "exam-mode-review") expect(await screen.findByText("Score: 2 of 4", {}, { timeout: 4000 })).toBeInTheDocument();
     if (id === "exam-mode-co") expect(await screen.findByRole("button", { name: "Listen to the recording" }, { timeout: 4000 })).toBeInTheDocument();
     if (id === "exam-mode-ce") expect(await screen.findByText("Question 2", {}, { timeout: 4000 })).toBeInTheDocument();
@@ -177,7 +193,8 @@ describe("the UI kit", () => {
   it("the exam prep frame offers Mode examen on reading and Reprendre on the running listening test", async () => {
     render(<FrameApp route="/exam-prep" initial={DEFAULT_STATE} />);
     await screen.findByRole("list", { name: "Exam sections" }, { timeout: 4000 });
-    expect(screen.getAllByRole("button", { name: /Mode examen/ })).toHaveLength(1);
+    // Listening has a test running, so only reading offers a new one.
+    expect(screen.getAllByRole("link", { name: /Mode examen/ })).toHaveLength(1);
     expect(screen.getAllByRole("link", { name: /Reprendre/ })).toHaveLength(1);
   });
 

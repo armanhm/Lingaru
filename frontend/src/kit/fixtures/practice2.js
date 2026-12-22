@@ -2,7 +2,7 @@
 // Made up, the fields the API sends.
 import { WORDS } from "./learning";
 import examSession from "./examSession.json";
-import { EXAM_MODE_UNFINISHED } from "./examMode";
+import { EXAM_MODE_SIZE, EXAM_MODE_UNFINISHED } from "./examMode";
 
 // 24 made-up words for the mini-games. 14 have a gender (the others are verbs,
 // adjectives and adverbs). The first has 13 letters without its article, so the
@@ -69,8 +69,9 @@ const examHub = () => ({
     examSection("CO", "Compréhension orale", 4, 1, "A2", 55, {
       exam_short_available: true,
       unfinished_exam: EXAM_MODE_UNFINISHED(),
+      exam_mode: EXAM_MODE_SIZE.CO,
     }),
-    examSection("CE", "Compréhension écrite", 6, 2, "B1", 72, { exam_short_available: true }),
+    examSection("CE", "Compréhension écrite", 6, 2, "B1", 72, { exam_short_available: true, exam_mode: EXAM_MODE_SIZE.CE }),
     examSection("EE", "Expression écrite", 3, 0, "", 0),
     examSection("EO", "Expression orale", 3, 0, "", 0),
   ],

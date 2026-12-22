@@ -13,7 +13,10 @@ import {
   ExamFrame,
   ExamPausePane,
   ExamReview,
+  PlainLayer,
   PlayOnceAudio,
+  PRIMARY,
+  SECONDARY,
   useExamClock,
 } from "../components/exam";
 import { cx } from "../components/ui/cx";
@@ -57,17 +60,6 @@ const markPlayed = (key) => {
     // Forgotten on reload, nothing worse.
   }
 };
-
-const BUTTON =
-  "inline-flex min-h-11 items-center justify-center rounded-md border px-4 text-body font-medium " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-exam-accent " +
-  "motion-safe:transition-colors motion-safe:duration-150";
-const PRIMARY = cx(
-  BUTTON,
-  "border-exam-accent bg-exam-accent text-white",
-  "disabled:cursor-not-allowed disabled:border-exam-line disabled:bg-exam-pane disabled:text-exam-ink-2",
-);
-const SECONDARY = cx(BUTTON, "border-exam-line bg-exam-pane text-exam-ink hover:bg-exam-frame");
 
 /*
  * The screens of a running session, in draw order. Each drawn question
@@ -585,26 +577,6 @@ export default function ExamMode() {
         </button>
       )}
     </ExamFrame>
-  );
-}
-
-// The exam's plain layer for what is not a question: loading, the end, an
-// error and the review. Over the menu as the frame is.
-function PlainLayer({ section, children }) {
-  const { t } = useTranslation();
-  return (
-    <div className="fixed inset-0 z-45 overflow-y-auto bg-exam-frame text-exam-ink">
-      <header className="border-b border-exam-line bg-exam-pane px-4 py-3">
-        <h1 className="mx-auto max-w-3xl text-h4 text-exam-ink">
-          {t("examMode.frame.topBar", { section: t(`examPrep.sections.${section}.name`) })}
-        </h1>
-      </header>
-      <div className="px-4 py-4">
-        <div className="mx-auto max-w-3xl rounded-lg border border-exam-line bg-exam-pane p-4 sm:p-6">
-          {children}
-        </div>
-      </div>
-    </div>
   );
 }
 

@@ -200,6 +200,8 @@
       "saveError": "Could not save right now.",
       "compare": "Compare pair",
       "hideTip": "Hide tip",
+      "pairWrong": "Wrong:",
+      "pairRight": "Right:",
       "ask": "Ask the assistant",
       "askPrompt": "Explain \"{{point}}\" in French with two short examples."
     },

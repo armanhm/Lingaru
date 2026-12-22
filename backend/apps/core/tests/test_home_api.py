@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -24,6 +25,17 @@ from apps.progress.services import save_word
 
 User = get_user_model()
 URL = "/api/core/home/"
+FORECAST = "apps.core.sessions.builder.fetch_forecast"
+
+# The real ff-actuellement entry of data/traps_fr.json.
+ACTUELLEMENT_EXPLANATION = (
+    "Actuellement means currently or at the moment: Actuellement, je travaille à Lyon. "
+    "To say actually, in the sense of in fact, use en fait."
+)
+ACTUELLEMENT_PAIRS = [
+    {"wrong": "actuellement", "right": "en fait", "lang": "fr"},
+    {"wrong": "actually", "right": "currently", "lang": "en"},
+]
 
 
 def _user(name="camille", **kw):
@@ -177,26 +189,27 @@ def test_daily_goal_unstarted_session_is_zero(db):
 
 def test_daily_pick_prefers_active_trap_and_stays_frozen(db):
     camille = _user("camille")
+    # The real ff-actuellement entry of data/traps_fr.json, as map_builder stores it.
     trap_point = MapPoint.objects.create(
         kind="trap",
-        key="trap:actuellement",
+        key="trap:ff-actuellement",
         label_fr="actuellement",
-        label_en="currently (not actually)",
-        cefr_level="B1",
+        label_en="actuellement means currently",
+        cefr_level="A2",
     )
     Trap.objects.create(
         point=trap_point,
         trap_kind="false_friend",
-        title="actuellement vs. en fait",
-        explanation="Actuellement means currently.",
-        pairs=[["actuellement", "currently"], ["en fait", "actually"]],
+        title="actuellement means currently",
+        explanation=ACTUELLEMENT_EXPLANATION,
+        pairs=ACTUELLEMENT_PAIRS,
         questions=[
             {
-                "kind": "mcq",
-                "prompt": "Que veut dire « actuellement » ?",
-                "options": ["currently", "actually"],
+                "kind": "short",
+                "prompt": 'What does "actuellement" mean in English?',
                 "correct": "currently",
-                "explanation": "Faux ami.",
+                "accept": ["currently", "at the moment", "now"],
+                "explanation": "Actuellement is about the present moment, not about what is true.",
             }
         ],
         active=True,
@@ -212,7 +225,7 @@ def test_daily_pick_prefers_active_trap_and_stays_frozen(db):
         user=camille,
         date=session_date(camille),
         status="full",
-        target_reasons={"trap:actuellement": "new_trap", "word:emprunter": "new_word"},
+        target_reasons={"trap:ff-actuellement": "new_trap", "word:emprunter": "new_word"},
     )
     session.targets.set([word_point, trap_point])
 
@@ -220,8 +233,10 @@ def test_daily_pick_prefers_active_trap_and_stays_frozen(db):
     assert first["kind"] == "trap"
     assert first["headword"] == "actuellement"
     assert first["reason"] == "new_trap"
-    assert first["title"] == "actuellement vs. en fait"
-    assert first["pairs"] == [["actuellement", "currently"], ["en fait", "actually"]]
+    assert first["title"] == "actuellement means currently"
+    assert first["explanation"] == ACTUELLEMENT_EXPLANATION
+    # Pairs pass through in the trap file's shape: {wrong, right, lang}.
+    assert first["pairs"] == ACTUELLEMENT_PAIRS
 
     # Answering wrong later updates live LearnerPointState, but daily_pick stays frozen.
     LearnerPointState.objects.create(
@@ -328,6 +343,47 @@ def test_home_rhythm_scopes_srs_to_french_and_returns_7_days(db):
     assert rhythm["week_days"][-1]["active"] is True
     assert rhythm["week_days"][-1]["xp"] == 35
     assert "due" in rhythm["core_review"]
+
+
+def test_home_without_session_builds_nothing_and_fetches_no_forecast(db):
+    malik = _user("malik", city="Lyon", city_lat=45.76, city_lon=4.84)
+    _vocab("flâner", "to stroll", difficulty=3)
+    Attempt.objects.create(
+        user=malik,
+        source="exam",
+        source_ref="ex:1",
+        skill="reading",
+        is_correct=True,
+        created_at=timezone.now(),
+    )
+    with patch(FORECAST) as forecast:
+        res = _client(malik).get(URL)
+    assert res.status_code == 200
+    forecast.assert_not_called()
+    assert not DailySession.objects.filter(user=malik).exists()
+    data = res.data
+    assert data["daily_pick"] is None
+    # Widgets that need no session still come from recorded rows.
+    assert data["daily_goal"] == {
+        "goal_minutes": 15,
+        "estimated_minutes": 1,
+        "activities_today": 1,
+        "goal_reached": False,
+    }
+    assert len(data["rhythm"]["week_days"]) == 7
+    # Quick Ask has no session suggestions yet, only the agent shortcuts.
+    assert data["quick_ask"]["suggestions"] == []
+    assert isinstance(data["quick_ask"]["agents"], list)
+
+
+def test_home_query_count_without_session_is_bounded(db, django_assert_num_queries):
+    camille = _user("camille")
+    client = _client(camille)
+    client.get(URL)
+    with django_assert_num_queries(12):
+        res = client.get(URL)
+    assert res.status_code == 200
+    assert res.data["daily_pick"] is None
 
 
 def test_home_query_count_is_bounded(db, django_assert_num_queries):

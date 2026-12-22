@@ -185,14 +185,21 @@ def session_day_start(user, local_date: date) -> datetime:
     return datetime.combine(local_date, time(hour=DAY_START_HOUR), tzinfo=zone)
 
 
-def estimate_daily_goal(user, session: DailySession, local_date: date) -> dict:
-    """Approximate minutes practised today from fixed per-activity weights."""
+def estimate_daily_goal(user, session: DailySession | None, local_date: date) -> dict:
+    """Approximate minutes practised today from fixed per-activity weights.
+
+    Without today's session (not built yet) only the non-session attempts count.
+    """
     goal_minutes = user.daily_goal_minutes or 15
-    answered_count = len(session.answers or {})
-    practice_kinds = list(
-        PracticeAnswer.objects.filter(session=session)
-        .exclude(status="skipped")
-        .values_list("kind", flat=True)
+    answered_count = len(session.answers or {}) if session is not None else 0
+    practice_kinds = (
+        list(
+            PracticeAnswer.objects.filter(session=session)
+            .exclude(status="skipped")
+            .values_list("kind", flat=True)
+        )
+        if session is not None
+        else []
     )
 
     started = answered_count > 0 or bool(practice_kinds)
@@ -298,10 +305,17 @@ def build_readiness(user, now: datetime) -> dict:
     }
 
 
-def build_quick_ask(session: DailySession) -> dict:
-    """Build fixed session-grounded prompt descriptors and active agent shortcuts (no emojis)."""
+def build_quick_ask(session: DailySession | None) -> dict:
+    """Build fixed session-grounded prompt descriptors and active agent shortcuts (no emojis).
+
+    Before today's session is built there are no session suggestions, only the agents.
+    """
     suggestions = []
-    targets = list(session.targets.order_by("id").only("id", "kind", "label_fr")[:4])
+    targets = (
+        list(session.targets.order_by("id").only("id", "kind", "label_fr")[:4])
+        if session is not None
+        else []
+    )
     preferred = next(
         (t for t in targets if t.kind in ("grammar", "trap") and t.label_fr),
         next((t for t in targets if t.label_fr), None),
@@ -309,7 +323,7 @@ def build_quick_ask(session: DailySession) -> dict:
     if preferred is not None:
         suggestions.append({"kind": "explain_point", "label": preferred.label_fr})
 
-    if session.article_id is not None:
+    if session is not None and session.article_id is not None:
         title = (
             DiscoverCard.objects.filter(pk=session.article_id)
             .values_list("title", flat=True)
@@ -327,17 +341,22 @@ def build_quick_ask(session: DailySession) -> dict:
 
 
 def build_home(user, now: datetime | None = None) -> dict:
-    """Build the GET /api/core/home/ payload for a French learner without opening Today."""
-    from .sessions.builder import build_session, mark_seen, session_date
+    """Build the GET /api/core/home/ payload for a French learner without opening Today.
+
+    Read-only on sessions: it never builds today's DailySession (a build may fetch the
+    forecast; GET /api/core/today/ builds it). Until the session exists, daily_pick is
+    None and the daily goal counts only recorded non-session attempts.
+    """
+    from .sessions.builder import mark_seen, session_date
 
     now = now or timezone.now()
     local_date = session_date(user, now.astimezone(learner_zone(user)))
-    session = build_session(user, local_date, allow_ai=False)
+    session = DailySession.objects.filter(user=user, date=local_date).first()
     mark_seen(user)
 
     daily_goal = estimate_daily_goal(user, session, local_date)
 
-    pick = _ensure_daily_pick(user, session, local_date)
+    pick = _ensure_daily_pick(user, session, local_date) if session is not None else None
     if pick is not None and pick.get("kind") == "word":
         pick["saved_to_srs"] = _is_saved_to_srs(user, pick)
 

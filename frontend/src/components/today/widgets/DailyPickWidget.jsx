@@ -36,7 +36,10 @@ export function DailyPickWidget({ pick }) {
   const reasonKey = pick.reason && REASON_KEYS.has(pick.reason) ? pick.reason : null;
   const saved = savedState ?? Boolean(pick.saved_to_srs);
   const canSave = !isTrap && Boolean(pick.source && pick.source_id);
-  const pairs = Array.isArray(pick.pairs) ? pick.pairs : [];
+  // Trap.pairs as the trap file has them: { wrong, right, lang }, lang "fr" or "en".
+  const pairs = Array.isArray(pick.pairs)
+    ? pick.pairs.filter((pair) => pair && typeof pair === "object" && pair.wrong && pair.right)
+    : [];
   const hasTip = isTrap && Boolean(pick.explanation || pairs.length > 0);
   const askUrl = `/assistant?prompt=${encodeURIComponent(
     t("today.dailyPick.askPrompt", { point: pick.headword }),
@@ -96,8 +99,10 @@ export function DailyPickWidget({ pick }) {
           <AudioPlayButton text={pick.headword} />
         </div>
 
+        {/* The normal text face: a monospace face lacks the IPA glyphs and
+            misplaces combining marks ("ɑ̃"). */}
         {pick.pronunciation && (
-          <p className="m-0 mt-0.5 font-mono text-caption text-fg-3">
+          <p className="m-0 mt-0.5 text-caption text-fg-2">
             {pick.pronunciation.startsWith("/") ? pick.pronunciation : `/${pick.pronunciation}/`}
           </p>
         )}
@@ -117,12 +122,17 @@ export function DailyPickWidget({ pick }) {
             {pick.explanation && <p className="m-0 leading-relaxed">{pick.explanation}</p>}
             {pairs.length > 0 && (
               <ul role="list" className={cx("m-0 list-none space-y-1 p-0", pick.explanation && "mt-1.5")}>
-                {pairs.map((pair, idx) => (
-                  <li key={idx} className="flex flex-wrap gap-x-2">
-                    <span lang="fr" className="font-medium text-fg">{pair[0]}</span>
-                    <span className="text-fg-2">{pair[1]}</span>
-                  </li>
-                ))}
+                {pairs.map((pair, idx) => {
+                  const lang = pair.lang === "en" ? "en" : "fr";
+                  return (
+                    <li key={idx} className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="sr-only">{t("today.dailyPick.pairWrong")}</span>
+                      <s lang={lang} className="text-fg-3">{pair.wrong}</s>
+                      <span className="sr-only">{t("today.dailyPick.pairRight")}</span>
+                      <span lang={lang} className="font-medium text-fg">{pair.right}</span>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
@@ -161,7 +171,9 @@ export function DailyPickWidget({ pick }) {
             {t("today.dailyPick.ask")}
           </Link>
         </div>
-        <p role="status" className="m-0 text-caption text-err empty:hidden">
+        {/* Always mounted and in the accessibility tree, so an error is
+            announced when it arrives; empty, it takes no space. */}
+        <p role="status" className="m-0 text-caption text-err">
           {saveError ? t("today.dailyPick.saveError") : ""}
         </p>
       </div>

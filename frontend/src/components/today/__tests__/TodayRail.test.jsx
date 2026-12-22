@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { act, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../../i18n";
@@ -15,6 +16,7 @@ vi.mock("../../../api/core", () => ({ startReview: vi.fn() }));
 vi.mock("../../AudioPlayButton", () => ({ default: () => null }));
 
 import { TodayRail } from "../TodayRail";
+import { MobilePlanBar } from "../MobilePlanBar";
 import { PlanPanel } from "../PlanPanel";
 import { FocusPanel } from "../FocusPanel";
 import { RailStats } from "../RailStats";
@@ -308,4 +310,136 @@ describe("RailStats", () => {
       "47jours avant l'examen TCF",
     ]);
   });
+
+  it("links streak to Progress, cards to SRS and exam to Report or Exam prep", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 13, 10));
+    const view = wrap(<RailStats streak={5} due={4} examDate="2027-01-29" examTo="/report" />);
+    expect(screen.getByRole("link", { name: /days in a row/ })).toHaveAttribute("href", "/progress");
+    expect(screen.getByRole("link", { name: /Flashcards due/ })).toHaveAttribute("href", "/practice/srs");
+    expect(screen.getByRole("link", { name: /days to the TCF exam/ })).toHaveAttribute("href", "/report");
+    view.unmount();
+
+    wrap(<RailStats streak={5} due={4} examDate="2027-01-29" examTo="/exam-prep" />);
+    expect(screen.getByRole("link", { name: /days to the TCF exam/ })).toHaveAttribute("href", "/exam-prep");
+  });
 });
+
+describe("Interactive PlanPanel and MobilePlanBar", () => {
+  it("each plan row links to its section anchor and scrolls + focuses it on click", async () => {
+    const user = userEvent.setup();
+    const scrollIntoView = vi.fn();
+    wrap(
+      <div>
+        <PlanPanel article={ARTICLE} answered={0} total={3} practice={[open("w1", "write"), open("s1", "speak")]} />
+        <section tabIndex={-1} data-testid="practice-sec">
+          <h2><span id="today-practice">Practice</span></h2>
+        </section>
+      </div>,
+    );
+    const section = screen.getByTestId("practice-sec");
+    section.scrollIntoView = scrollIntoView;
+
+    const links = within(screen.getByRole("region", { name: "Today's plan" })).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "#today-read",
+      "#today-practice",
+      "#today-write-w1",
+      "#today-speak-s1",
+    ]);
+
+    await user.click(links[1]);
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    expect(section).toHaveFocus();
+  });
+
+  it("MobilePlanBar shows the active step, jump link, and done state", async () => {
+    const user = userEvent.setup();
+    const scrollIntoView = vi.fn();
+    const view = wrap(
+      <div>
+        <MobilePlanBar article={ARTICLE} answered={1} total={3} />
+        <section tabIndex={-1} data-testid="practice-sec">
+          <h2><span id="today-practice">Practice</span></h2>
+        </section>
+      </div>,
+    );
+    const section = screen.getByTestId("practice-sec");
+    section.scrollIntoView = scrollIntoView;
+    const bar = screen.getByRole("region", { name: "Current step" });
+    expect(bar).toHaveClass("lg:hidden");
+    expect(within(bar).getByText("Quick questions")).toBeInTheDocument();
+    expect(within(bar).getByText("1 of 3")).toBeInTheDocument();
+    const jump = within(bar).getByRole("link", { name: "Jump" });
+    expect(jump).toHaveAttribute("href", "#today-practice");
+    await user.click(jump);
+    expect(scrollIntoView).toHaveBeenCalled();
+    view.unmount();
+
+    wrap(<MobilePlanBar article={ARTICLE} answered={3} total={3} done />);
+    const doneBar = screen.getByRole("region", { name: "Current step" });
+    expect(within(doneBar).getByText("Session done")).toBeInTheDocument();
+    expect(within(doneBar).queryByRole("link", { name: "Jump" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Interactive FocusPanel", () => {
+  it("opens inline details with reason, mastery and contextual links, and closes on toggle or Escape", async () => {
+    const user = userEvent.setup();
+    const targets = [
+      {
+        key: "g.subj",
+        label_fr: "le subjonctif présent",
+        label_en: "present subjunctive",
+        kind: "grammar",
+        grammar_slug: "subjonctif-present",
+        attempts: 6,
+        strength: 0.42,
+        reason: "came_back",
+      },
+      {
+        key: "w.emprunter",
+        label_fr: "emprunter",
+        label_en: "to borrow",
+        kind: "word",
+        grammar_slug: null,
+        attempts: 0,
+        strength: null,
+        reason: "new_word",
+      },
+    ];
+    wrap(<FocusPanel targets={targets} returningMistakes={1} />);
+    const subjBtn = screen.getByRole("button", { name: "le subjonctif présent" });
+    expect(subjBtn).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(subjBtn);
+    expect(subjBtn).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("present subjunctive")).toBeInTheDocument();
+    expect(screen.getByText("Returned from recent mistakes")).toBeInTheDocument();
+    expect(screen.getByText("Mastery: 42%")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open grammar guide" })).toHaveAttribute(
+      "href",
+      "/grammar/topics/subjonctif-present",
+    );
+    expect(screen.queryByRole("link", { name: "Look up word" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ask the assistant" }).getAttribute("href")).toMatch(
+      /^\/assistant\?prompt=/,
+    );
+
+    // Switch to word target: dictionary link appears, grammar guide disappears.
+    await user.click(screen.getByRole("button", { name: "emprunter" }));
+    expect(screen.getByText("to borrow")).toBeInTheDocument();
+    expect(screen.getByText("New word at your level")).toBeInTheDocument();
+    expect(screen.queryByText(/Mastery:/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Look up word" })).toHaveAttribute(
+      "href",
+      "/dictionary?word=emprunter",
+    );
+
+    // Escape closes the expanded card.
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "emprunter" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "Look up word" })).not.toBeInTheDocument();
+  });
+});
+

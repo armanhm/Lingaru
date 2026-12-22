@@ -207,7 +207,7 @@ describe("Today", () => {
       data: { due: 8, next_due_at: null, has_practised: true, open_review_id: null },
     });
     renderToday();
-    const line = await screen.findByText("8 items due for review");
+    const line = await screen.findByText("8 practice points due for review");
     expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
     const title = screen.getByRole("heading", { level: 1 });
     expect(title.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1469,4 +1469,37 @@ describe("Today on the sky", () => {
     expect(screen.queryByRole("region", { name: "Word of the day" })).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain(String.fromCodePoint(0x2014));
   });
+
+  it("surfaces a 1-line personalization summary in the header on the sky in English and French", async () => {
+    getToday.mockResolvedValue(
+      reply({
+        article: { ...session().article, topic: "culture" },
+        returning_mistakes: 2,
+      }),
+    );
+    const first = renderToday();
+    const heading = await screen.findByRole("heading", { level: 1 });
+    const header = heading.closest("header");
+    const summary = within(header).getByText("Tailored for you: 2 returning mistakes and a read on culture.");
+    expect(summary).toHaveClass("text-fg");
+    first.unmount();
+
+    await i18n.changeLanguage("fr");
+    renderToday();
+    const frHeader = (await screen.findByRole("heading", { level: 1 })).closest("header");
+    expect(
+      within(frHeader).getByText("Préparé pour toi : 2 erreurs revenues et un article sur la culture."),
+    ).toHaveClass("text-fg");
+  });
+
+  it("orders the session before the rail on mobile and renders the mobile current-step bar", async () => {
+    renderToday();
+    const rail = await screen.findByRole("complementary", { name: "Your day" });
+    expect(rail).toHaveClass("order-2", "lg:order-1");
+    const mobileBar = screen.getByRole("region", { name: "Current step" });
+    expect(mobileBar).toHaveClass("lg:hidden");
+    expect(within(mobileBar).getByText("Read the article")).toBeInTheDocument();
+    expect(within(mobileBar).getByRole("link", { name: "Jump" })).toHaveAttribute("href", "#today-read");
+  });
 });
+

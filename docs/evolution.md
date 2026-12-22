@@ -447,16 +447,67 @@ The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for
 
 ---
 
+## 17. Exam mode, an interactive Today, and the majors
+
+**Dates:** 20 to 21 December 2026, after v3.2.0. Fifteen pull requests: two main projects, the two games side quests, two fixes found along the way, seven dependency and Dependabot changes, the Sentry clean-up and a copy fix.
+
+**For a learner.**
+
+- **Exam mode for TCF reading and listening** (#295). A short timed test in a plain frame that copies the exam software: the timer at the top, the text beside the question, A to D with the keyboard, no going back, and a recording that plays once. A reload returns to the same question with the same time left. At the end, the review shows every answer, the right one and the transcripts. Wrong answers go to the mistake journal. The owner looked at prototypes first (two panes for writing; reading and listening like the real software), chose a short test now and the full 39 questions later, and kept it to the TCF and to learners of French.
+- **Today, interactive** (#296). The plan's rows jump to their part of the session, each topic of the day opens a card that says why it is there and how well you know it, and the figures link to where they come from. On a phone the session comes first.
+- **Game mistakes in the journal** (#289), and **a richer games hub** with a host, keywords and your last result on each card (#290).
+
+| | |
+|---|---|
+| Exam mode, reading: the text beside the question, the timer at the top ![Exam reading](evolution/2026-12/exam-reading.png) | Exam mode, listening, after the one play ![Exam listening](evolution/2026-12/exam-listening.png) |
+| The review at the end of an exam ![Exam review](evolution/2026-12/exam-review.png) | Exam reading on a phone, opening at the top of the text ![Exam on a phone](evolution/2026-12/exam-reading-phone.png) |
+| Today with a topic card open on a laptop ![Today topic card](evolution/2026-12/today-topic-card.png) | Today on a phone: the plan bar, then the session ![Today on a phone](evolution/2026-12/today-phone.png) |
+
+**For a developer.**
+
+- **Exam mode was built plan first.** A design spec, approved by the owner, then a plan of seven tasks: the session model and the draw, Start and Resume without answers, the answer check and completion, expiry and the hub, the exam components, the exam page, then the hub, the kit and the docs. Each task had its own builder and its own review; then a review of the whole branch, one fix wave, and a re-review of that wave. The owner looked at a preview on a copy of the live database before the merge.
+- **Answers stay on the server.** Start and Resume send the questions without answers; an answer is checked against the deadline and the position under a row lock; completion happens once, whoever triggers it (the last answer, the timer, the quit button, the clean-up task).
+- **Today's reasons are saved when the session is built** (`DailySession.target_reasons`, migration `core` 0016).
+- **Dependencies:** Celery 5.6, the Redis client 8.2, python-telegram-bot 22.8, sentry-sdk 3.1, jsdom 31, pytest-django 4.14, and Dependabot now groups backend minor and patch updates (#281, #280, #268, #267, #271, #292, #291).
+- **Tests.** Backend 3,341, frontend 1,873, unit tests 306.
+
+**Pull requests:** #281, #289, #290, #291, #271, #268, #267, #280, #293, #292, #294, #295, #296, #297, #299.
+
+**Stories worth keeping**
+
+- **A package nobody installed.** Before merging the Redis client update, an agent ran it against a real Redis server, since CI runs Celery on an in-memory broker. The cache and the AI quota counters worked, but a Celery task could not even be sent: kombu's Redis transport imports `packaging`, which kombu declares only under its `redis` extra, and the lock did not install it. It had been missing since the lock arrived; CI never noticed because pytest brings `packaging` in, and local runs never noticed because they run tasks inline. A real server would have failed to start its workers on deploy day. The fix installs `celery[redis]`, and the image build now imports the Redis transport so it fails at build time instead (#293). Lesson: test a dependency against the real service it talks to, in an environment built from the lock alone.
+- **An older endpoint that knew too much.** The exam's new endpoints kept answers on the server, yet the final review of the whole branch found that an older endpoint, the grading poll used by practice mode, still answered for exam responses, so the correctness of each answer could be read before the end. No task review could see it, because no task touched that endpoint. It now treats a running exam as not found. Lesson: when a feature withholds something, check every endpoint that can reach the same rows, not only the new ones.
+- **The same test every time.** The short test first took the first exercises of each level, so a second try was the first one again, already reviewed. The owner chose to shuffle within each level. With today's small bank it only helps a little; the question bank side quest will give it room.
+- **A reason that changed as you answered.** Another agent built Today phase 1. Review found that "why this topic is in today's session" was worked out from live progress, so a new word answered wrong began to say it had come back from recent mistakes. The spec had ruled out database changes; the owner chose to save the reason when the session is built anyway. Lesson: anything that explains a session must come from what the session was built with.
+- **The keyboard order on a phone.** The same review found that moving the side column below the session with CSS order left it first for the keyboard and for screen readers. The session now comes first in the page, and the column is placed on the left only on wide screens. Escape inside an open card now returns to the topic that opened it, and the side column stays pinned when a card opens.
+- **A hanging dot.** The owner spotted "Revenu d'erreurs récentes ·" with the dot left at the end of a wrapped line. The reason and the mastery now sit on two lines. Lesson: do not join two facts with a separator that can wrap.
+- **A flake that would not show itself.** A focus test failed twice on CI and never locally, even under load. The focus move after Retry now happens in the same render that shows the page, and the tests wait for it. The PR says plainly that the flake was not reproduced (#294).
+- **A deploy that kept failing.** The deploy workflow ran after every green CI on main and failed, since the server is off. It is switched off in GitHub's settings, with no change to the code, until the server is back.
+
+**Lessons learned**
+
+- **Test a dependency against the real service, from the lock alone** (#293).
+- **Withholding data means checking every endpoint that reaches it,** not only the new ones (#295).
+- **Explanations come from what was saved at build time,** never from live state (#296).
+- **Keep the page order the same as the screen order;** move things with grid placement on wide screens only (#296).
+- **A plan, a review per task, then a review of the whole branch:** each catches what the other cannot (#295).
+
+---
+
 ## Where things stand
 
 **19 December 2026, at v3.1.0.** About 880 commits since v2.0.0 and 132 merged pull requests since then, counting this release's notes (31 of them dependency updates). The front end, which had no unit tests in November, runs 1,466; the backend suite runs 2,723. The release notes are in [`releases/v3.1.0.md`](releases/v3.1.0.md); the earlier ones are in [`releases/v3.0.0.md`](releases/v3.0.0.md).
 
 **20 December 2026, at v3.2.0.** A small release on top: the menu position setting (#285), the UI kit's own dependency cache (#286), and the November edge hardening brought up to date and merged (#287). Notes in [`releases/v3.2.0.md`](releases/v3.2.0.md).
 
+**21 December 2026, at v3.3.0.** Exam mode phase 1 (#295), an interactive Today (#296), game mistakes in the journal (#289), the richer games hub (#290), the Celery Redis fix (#293) and every waiting dependency update. Notes in [`releases/v3.3.0.md`](releases/v3.3.0.md).
+
 **Next**
 
-- **Practice 2:** the six mini-games, the mini-games hub, exam prep, an exam section and an exam exercise, the last pages still on the old sheet (place projects spec, section 3). It is released in v3.1.0 after three rounds of the owner's looks. With it, the chat composer's send button moves to `aria-disabled` across the pattern (#237, later work).
-- **Side quests on open issues,** alongside the main work, so technical debt does not grow (chapter 14). In flight: memory overhead (#87), logging (#102) and this week's Dependabot updates. Follow-ups found on the way: audio compression (#89) and a disk alert (#95) need a decision; audio files with no row are never pruned; a Groq JSON-mode rejection gives back tokens it spent; the Listening challenge shows nothing when a clip fails. On the live app at release, the better voice answered a first request with a client error and the backup voice played; whether that kind of error should also start the pause needs a look. Still open: the rest of the Phase 1 cooldown issues, the Cahier follow-ups (#202), and the Phase 2 ideas still open (tool calling in the assistant #122, streamed replies #124, account deletion and data export #125, memory of past conversations #126, adapting the tutor's level #127, reopenable sessions #128, an English trivia bank #129, parked by the owner).
+- **Today phase 2:** a board of small personal cards above the session (a daily goal, the word or trap of the day, your week, and later readiness and a quick question), which the learner can choose and reorder. Its spec is approved with changes; it ships as two pull requests.
+- **Exam mode, next phases:** writing and speaking in exam mode, the training mode without a timer (phrases, starters, help when stuck), the full 39-question test, and a larger question bank as a side quest.
+- **Side quests on open issues,** alongside the main work: the open issues that are already done and only need closing, account deletion and data export (#125), and the Phase 2 ideas still open (tool calling #122, streamed replies #124, memory of past conversations #126, adapting the tutor's level #127, reopenable sessions #128). The English trivia bank (#129) stays parked by the owner.
+- **Deploy:** paused while the server is off; the deploy-day steps from v3.1.0 to v3.3.0 add up.
 
 **Parked ideas**
 

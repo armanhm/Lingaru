@@ -2,12 +2,11 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
-import { answerToday, getToday, listFollowUps, sendFeedback } from "../api/core";
+import { answerToday, getHome, getToday, listFollowUps, sendFeedback } from "../api/core";
 import { useAuth } from "../contexts/AuthContext";
 import FeedbackToggle from "../components/core/FeedbackToggle";
 import FollowUpPanel from "../components/core/FollowUpPanel";
 import InterestsCard from "../components/core/InterestsCard";
-import ReviewLine from "../components/core/ReviewLine";
 import { SKY_LINK } from "../hooks/useStartReview";
 import SessionQuestion from "../components/core/SessionQuestion";
 import SessionRating from "../components/core/SessionRating";
@@ -18,6 +17,7 @@ import { MobilePlanBar } from "../components/today/MobilePlanBar";
 import { PlanPanel } from "../components/today/PlanPanel";
 import { TodayGreeting } from "../components/today/TodayGreeting";
 import { TodayRail } from "../components/today/TodayRail";
+import { WidgetBoard } from "../components/today/widgets/WidgetBoard";
 import { ChevronDownIcon } from "../components/icons";
 import { EXPANDABLE_TOGGLE, Expandable } from "../components/patterns";
 import { isTcfLearner } from "../lib/tcf";
@@ -289,22 +289,40 @@ function EnglishToday() {
   );
 }
 
-// The line under the greeting, from where the session stands: the questions
+// The line under the greeting, once the session is started: the questions
 // left, then the writing and speaking still open (neither answered nor
-// skipped). Each case is a whole sentence of its own in the locales.
+// skipped). Before starting it stays empty so the header never duplicates or
+// disagrees with the Daily Goal widget's approximate minutes.
 const QUESTIONS_LINE = { both: "questionsBoth", write: "questionsWrite", speak: "questionsSpeak", none: "questions" };
+const PRACTICE_MINUTES = { write: 5, speak: 2 };
 
-function sessionLine(t, { started, minutes, questionsLeft, writeOpen, speakOpen }) {
-  if (!started) return t("today.line.start", { count: minutes });
+function sessionLine(t, { started, questionsLeft, writeOpen, speakOpen }) {
+  if (!started) return "";
   const open = writeOpen && speakOpen ? "both" : writeOpen ? "write" : speakOpen ? "speak" : "none";
   if (questionsLeft > 0) return t(`today.line.${QUESTIONS_LINE[open]}`, { count: questionsLeft });
   return open === "none" ? t("today.line.done") : t(`today.line.${open}`);
+}
+
+function addDailyGoalMinutes(home, deltaMinutes) {
+  if (!home?.daily_goal || deltaMinutes <= 0) return home;
+  const nextMinutes = (Number(home.daily_goal.estimated_minutes) || 0) + deltaMinutes;
+  const goal = Number(home.daily_goal.goal_minutes) || 15;
+  return {
+    ...home,
+    daily_goal: {
+      ...home.daily_goal,
+      estimated_minutes: nextMinutes,
+      activities_today: (Number(home.daily_goal.activities_today) || 0) + 1,
+      goal_reached: goal > 0 && nextMinutes >= goal,
+    },
+  };
 }
 
 function TodaySession() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const [session, setSession] = useState(null);
+  const [home, setHome] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // Whether the steps are written in (once per session, across visits), and
@@ -316,6 +334,7 @@ function TodaySession() {
   const messageRef = useRef(null);
   const titleRef = useRef(null);
   const queue = useRef(Promise.resolve());
+  const creditedPractice = useRef(new Set());
 
   useEffect(() => {
     let live = true;
@@ -327,6 +346,18 @@ function TodaySession() {
       .catch(() => {
         if (live) setFailed(true);
       });
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+
+  useEffect(() => {
+    let live = true;
+    getHome()
+      .then((res) => {
+        if (live) setHome(res.data);
+      })
+      .catch(() => {});
     return () => {
       live = false;
     };
@@ -359,16 +390,36 @@ function TodaySession() {
   }, [markRetry]);
 
   // A writing or speaking answer sent (or skipped) on this visit, so the
-  // greeting, the line and the plan follow it.
+  // greeting, the line, the plan and the daily goal ring follow it.
   const practiceAnswered = useCallback((itemId, practiceAnswer) => {
     setSession((s) => {
       if (!s?.practice?.some((p) => p.id === itemId && p.answer !== practiceAnswer)) return s;
+      const item = s.practice.find((p) => p.id === itemId);
+      const hadActivity =
+        (s.items || []).some((it) => it.answer) ||
+        (s.practice || []).some((p) => p.answer && p.answer.status !== "skipped");
+      if (
+        item &&
+        !item.answer &&
+        practiceAnswer?.status &&
+        practiceAnswer.status !== "skipped" &&
+        !creditedPractice.current.has(itemId)
+      ) {
+        creditedPractice.current.add(itemId);
+        const reading = hadActivity ? 0 : s.article ? 2 : s.weather ? 1 : 0;
+        const delta = reading + (PRACTICE_MINUTES[item.kind] || 0);
+        setHome((h) => addDailyGoalMinutes(h, delta));
+      }
       return { ...s, practice: s.practice.map((p) => (p.id === itemId ? { ...p, answer: practiceAnswer } : p)) };
     });
   }, []);
 
   const answer = async (item, value) => {
     const { data } = await answerToday(session.id, item.id, value);
+    const hadActivity =
+      (session.items || []).some((it) => it.answer) ||
+      (session.practice || []).some((p) => p.answer && p.answer.status !== "skipped");
+    const firstAnswer = !item.answer;
     setSession((s) => ({
       ...s,
       article:
@@ -392,6 +443,10 @@ function TodaySession() {
       ),
     }));
     setAnsweredHere((ids) => new Set(ids).add(item.id));
+    if (firstAnswer) {
+      const reading = hadActivity ? 0 : session.article ? 2 : session.weather ? 1 : 0;
+      setHome((h) => addDailyGoalMinutes(h, reading + 1));
+    }
   };
 
   // The new state always comes from the response, never from a guess.
@@ -405,22 +460,22 @@ function TodaySession() {
     return run;
   };
 
-  // The rail, and with it the home panels, loads beside the session from the
-  // first render and keeps its place in the tree, so the panels never wait
-  // for the session or load twice. The session comes first in the DOM, as on
-  // a phone (the bar, the session, then the rail); from lg the grid places
-  // the rail in the left column, so reading order always follows the screen.
+  // DOM order matches narrow-screen visual order: MobilePlanBar + session
+  // first, then the slim rail (Plan + Focus), then the Bento widget board.
+  // From lg, CSS Grid places the widget board across row 1, the rail in row 2
+  // col 1, and the session in row 2 col 2.
   const page = (top, plan, parts) => (
     <div className={PAGE}>
       {top}
       <div className="grid gap-5 lg:grid-cols-[minmax(300px,340px)_minmax(0,1fr)] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-1">{parts}</div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-2">{parts}</div>
         <TodayRail
           plan={plan}
           targets={session?.targets}
           returningMistakes={session?.returning_mistakes}
-          className="lg:col-start-1 lg:row-start-1"
+          className="lg:col-start-1 lg:row-start-2"
         />
+        <WidgetBoard home={home} className="lg:col-span-2 lg:row-start-1" />
       </div>
     </div>
   );
@@ -469,7 +524,6 @@ function TodaySession() {
   const finished = started && answered >= total && practiceLeft === 0;
   const line = sessionLine(t, {
     started,
-    minutes: session.minutes,
     questionsLeft: total - answered,
     writeOpen: practice.some((item) => item.kind === "write" && !item.answer),
     speakOpen: practice.some((item) => item.kind === "speak" && !item.answer),
@@ -500,23 +554,20 @@ function TodaySession() {
   // The header sits straight on the sky: its text uses only the on-sky roles
   // (fg, link-sky), which the contrast gate checks over every sky (Ruling 16).
   const top = (
-    <header className="mb-6 flex flex-wrap items-start justify-between gap-x-8 gap-y-3 sm:mb-8">
+    <header className="mb-5 flex flex-wrap items-start justify-between gap-x-8 gap-y-3 sm:mb-6">
       <div className="min-w-0 flex-[1_1_18rem]">
         <p lang="fr" className="m-0 mb-1.5 text-small font-medium text-fg">{fullDate(session.date)}</p>
         <TodayGreeting ref={titleRef} started={started} line={line} />
         {summaryLine ? (
           <p className="m-0 mt-1 max-w-[52ch] text-small text-fg">{summaryLine}</p>
         ) : null}
-        {/* The review line and the TCF report hug the line; the block
-            collapses when neither has anything to say. */}
-        <div className="mt-1 flex flex-col empty:hidden">
-          <ReviewLine />
-          {isTcfLearner(user) && (
+        {isTcfLearner(user) && (
+          <div className="mt-1 flex flex-col">
             <Link to="/report" className={SKY_LINK}>
               {t("today.tcfReport")}
             </Link>
-          )}
-        </div>
+          </div>
+        )}
       </div>
       {weatherLine && (
         <p className="m-0 max-w-[24ch] text-body text-fg sm:pt-7 sm:text-right">{weatherLine}</p>

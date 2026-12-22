@@ -169,6 +169,47 @@
     "rail": {
       "label": "Ta journée"
     },
+    "widgets": {
+      "label": "Ta journée en un coup d'œil"
+    },
+    "dailyGoal": {
+      "title": "Objectif du jour",
+      "approxMinutes": "environ {{count}} min",
+      "goalTarget": "Objectif : {{count}} min",
+      "goalReached": "Objectif atteint aujourd'hui",
+      "ringLabel": "Progression vers ton objectif, environ {{done}} sur {{goal}} minutes",
+      "practiceDue": "à réviser",
+      "practiceContinue": "reprendre",
+      "practiceWeakest": "points faibles",
+      "flashcardsDue": "cartes dues"
+    },
+    "dailyPick": {
+      "wordTitle": "Le mot du jour",
+      "trapTitle": "Le piège du jour",
+      "falseFriend": "Piège",
+      "reason": {
+        "came_back": "Revenu d'erreurs récentes",
+        "due": "À réviser maintenant",
+        "weak": "Point encore fragile",
+        "new_word": "Nouveau mot à ton niveau",
+        "new_trap": "Nouveau piège à repérer",
+        "at_your_level": "Choisi pour ton niveau"
+      },
+      "save": "Ajouter aux cartes",
+      "saved": "Ajouté aux cartes",
+      "saveError": "Impossible d'enregistrer pour l'instant.",
+      "compare": "Voir la nuance",
+      "hideTip": "Masquer l'astuce",
+      "ask": "Demander à l'assistant",
+      "askPrompt": "Explique-moi « {{point}} » en français avec deux courts exemples."
+    },
+    "rhythm": {
+      "title": "Rythme sur 7 jours",
+      "daysActive": "{{active}} jours sur 7",
+      "weekXp": "{{xp}} XP",
+      "dayLabel": "{{day}} : {{xp}} XP",
+      "viewProgress": "Voir ta progression"
+    },
     "mobilePlan": {
       "label": "Étape en cours",
       "jump": "Aller",

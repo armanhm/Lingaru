@@ -7,6 +7,7 @@ const authValue = { user: { username: "ada", target_language: "fr" } };
 vi.mock("../../../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
 vi.mock("../../../../api/core", () => ({
   getToday: vi.fn(),
+  getHome: () => new Promise(() => {}),
   answerToday: vi.fn(),
   sendFeedback: vi.fn(),
   saveInterests: vi.fn(),

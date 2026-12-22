@@ -142,3 +142,28 @@ def test_preferences_that_are_not_an_object_are_refused(client, user, bad):
     assert "preferences" in resp.data
     user.refresh_from_db()
     assert user.preferences == {"menu_position": "left"}
+
+
+def test_a_saved_non_object_preferences_value_does_not_block_new_saves(client, user):
+    # An older row (or the admin form) may hold a non-object; merging starts afresh.
+    user.preferences = ["left"]
+    user.save(update_fields=["preferences"])
+
+    resp = _patch(client, {"preferences": {"menu_position": "top"}})
+    assert resp.status_code == 200
+
+    user.refresh_from_db()
+    assert user.preferences == {"menu_position": "top"}
+
+
+def test_merged_preferences_have_a_size_limit(client, user):
+    user.preferences = {"menu_position": "left", "notes": "x" * 15000}
+    user.save(update_fields=["preferences"])
+
+    resp = _patch(client, {"preferences": {"more": "y" * 2000}})
+    assert resp.status_code == 400
+    assert "preferences" in resp.data
+
+    user.refresh_from_db()
+    assert "more" not in user.preferences
+    assert user.preferences["menu_position"] == "left"

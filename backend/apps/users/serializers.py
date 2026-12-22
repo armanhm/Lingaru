@@ -1,3 +1,4 @@
+import json
 from zoneinfo import available_timezones
 
 from django.contrib.auth import get_user_model
@@ -60,6 +61,21 @@ class RegisterSerializer(serializers.ModelSerializer):
         return user
 
 
+# Merged preferences stay small: they are one learner's settings, not storage.
+PREFERENCES_MAX_BYTES = 16 * 1024
+
+
+def merge_preferences(stored, incoming: dict) -> dict:
+    """Stored preferences updated key by key; a key sent as None is removed.
+
+    A stored value that is not an object (an older row, or one edited in the admin)
+    is treated as empty, so it can never block a save.
+    """
+    base = stored if isinstance(stored, dict) else {}
+    merged = {**base, **incoming}
+    return {k: v for k, v in merged.items() if v is not None}
+
+
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
@@ -111,11 +127,16 @@ class UserSerializer(serializers.ModelSerializer):
         # (Today's widgets, the Settings menu) never wipes a key it did not send.
         # A key sent as null is removed (today_widgets null: back to the mode defaults).
         if "preferences" in validated_data:
-            merged = {**(instance.preferences or {}), **validated_data["preferences"]}
-            validated_data["preferences"] = {k: v for k, v in merged.items() if v is not None}
+            validated_data["preferences"] = merge_preferences(
+                instance.preferences, validated_data["preferences"]
+            )
         return super().update(instance, validated_data)
 
     def validate(self, attrs):
+        if "preferences" in attrs and self.instance is not None:
+            merged = merge_preferences(self.instance.preferences, attrs["preferences"])
+            if len(json.dumps(merged)) > PREFERENCES_MAX_BYTES:
+                raise serializers.ValidationError({"preferences": ["Preferences are too large."]})
         if "city" in attrs:
             name = attrs["city"].strip()
             if self.instance is not None and name == self.instance.city:

@@ -89,7 +89,7 @@ Base path `/api/users/`. Default auth is JWT Bearer (`Authorization: Bearer <acc
 |---|---|
 | Auth | Authenticated |
 | Response 200 | `{id, username, email, telegram_id, native_language, target_language, target_level, daily_goal_minutes, preferences, mode, proficiency_level, ui_language, date_joined, is_staff}` |
-| PATCH body | Any subset of the learner profile fields: `username`, `email`, `native_language`, `target_language`, `target_level`, `daily_goal_minutes`, `preferences`, `mode`, `proficiency_level`, `ui_language`. Choice fields reject unknown values with `400`. |
+| PATCH body | Any subset of the learner profile fields: `username`, `email`, `native_language`, `target_language`, `target_level`, `daily_goal_minutes`, `preferences`, `mode`, `proficiency_level`, `ui_language`. Choice fields reject unknown values with `400`. Inside `preferences`, `menu_position` (one of `bottom`, `top`, `left`) and `today_widgets` (`null` to reset, or `{order?, hidden?}` of unique IDs in `daily_goal`, `word_of_day`, `quick_ask`, `readiness`, `rhythm`) are validated while all other keys pass through untouched; callers saving a single preference key must send the merged `preferences` object. |
 | 401 | Missing/invalid token |
 
 ### PUT / PATCH `/api/users/change-password/`

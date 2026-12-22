@@ -2255,6 +2255,19 @@
       "unavailable": "Le son de ce document n'est pas disponible. Tu peux quand même répondre.",
       "progress": "Progression de l'écoute"
     },
+    "writing": {
+      "accents": "Accents",
+      "words_one": "{{count}} mot",
+      "words_other": "{{count}} mots",
+      "under_one": "Encore {{n}} mot au minimum",
+      "under_other": "Encore {{n}} mots au minimum",
+      "within": "Dans la limite",
+      "over_one": "{{n}} mot de trop",
+      "over_other": "{{n}} mots de trop",
+      "saved": "Enregistré",
+      "saving": "Enregistrement…",
+      "retrying": "Pas enregistré, nouvel essai…"
+    },
     "review": {
       "title": "Ton résultat",
       "score": "Score : {{score}} sur {{max}}",

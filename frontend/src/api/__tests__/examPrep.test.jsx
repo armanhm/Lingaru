@@ -9,6 +9,8 @@ import {
   startExamMode,
   pauseExamSession,
   unpauseExamSession,
+  saveExamDraft,
+  regradeExamResponse,
 } from "../examPrep";
 
 beforeEach(() => {
@@ -79,6 +81,40 @@ describe("exam mode requests", () => {
   it("starts an untimed test", () => {
     startExamMode("CE", { timed: false });
     expect(client.post).toHaveBeenCalledWith("/exam-prep/sessions/start/", { ...body, timed: false });
+  });
+
+  it("starts a full writing test", () => {
+    startExamMode("EE", { kind: "exam_full", timed: false });
+    expect(client.post).toHaveBeenCalledWith("/exam-prep/sessions/start/", {
+      section: "EE",
+      cefr_level: "A1",
+      kind: "exam_full",
+      timed: false,
+    });
+  });
+
+  it("starts one writing task", () => {
+    startExamMode("EE", { taskNumber: 2 });
+    expect(client.post).toHaveBeenCalledWith("/exam-prep/sessions/start/", {
+      ...body,
+      section: "EE",
+      timed: true,
+      task_number: 2,
+    });
+  });
+
+  it("saves a draft", () => {
+    saveExamDraft(91, { exerciseId: 4, text: "Bonjour", seq: 3 });
+    expect(client.post).toHaveBeenCalledWith(
+      "/exam-prep/sessions/91/draft/",
+      { exercise_id: 4, text: "Bonjour", seq: 3 },
+      { timeout: 15000 },
+    );
+  });
+
+  it("asks for a regrade", () => {
+    regradeExamResponse(12);
+    expect(client.post).toHaveBeenCalledWith("/exam-prep/responses/12/regrade/");
   });
 
   it("pauses and unpauses a session", () => {

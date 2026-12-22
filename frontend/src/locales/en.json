@@ -2255,6 +2255,19 @@
       "unavailable": "This recording is unavailable. You can still answer.",
       "progress": "Listening progress"
     },
+    "writing": {
+      "accents": "Accents",
+      "words_one": "{{count}} word",
+      "words_other": "{{count}} words",
+      "under_one": "{{n}} more word needed",
+      "under_other": "{{n}} more words needed",
+      "within": "Within the limit",
+      "over_one": "{{n}} word too many",
+      "over_other": "{{n}} words too many",
+      "saved": "Saved",
+      "saving": "Saving…",
+      "retrying": "Not saved, trying again…"
+    },
     "review": {
       "title": "Your result",
       "score": "Score: {{score}} of {{max}}",

@@ -110,6 +110,37 @@ describe("ReadinessWidget", () => {
     expect(screen.getByRole("link", { name: "Practice test" })).toHaveAttribute("href", "/exam-prep");
   });
 
+  it("shows the Exam prep hub's short section names, with the full name as accessible text", async () => {
+    await i18n.changeLanguage("fr");
+    render(
+      <MemoryRouter>
+        <ReadinessWidget readiness={HOME_SAMPLE.readiness} />
+      </MemoryRouter>,
+    );
+    const pills = screen.getAllByRole("listitem");
+    const read = (li) => ({
+      shown: li.querySelector('[aria-hidden="true"]')?.textContent,
+      spoken: li.querySelector(".sr-only")?.textContent,
+      clipped: li.querySelector(".truncate") !== null,
+    });
+    expect(pills.map(read)).toEqual([
+      { shown: "Écoute", spoken: "Compréhension orale", clipped: false },
+      { shown: "Lecture", spoken: "Compréhension écrite", clipped: false },
+      { shown: "Écriture", spoken: "Expression écrite", clipped: false },
+      { shown: "Oral", spoken: "Expression orale", clipped: false },
+    ]);
+    expect(pills[0]).toHaveTextContent("Compréhension orale");
+    expect(pills[0]).toHaveTextContent("B2");
+
+    await i18n.changeLanguage("en");
+    expect(screen.getAllByRole("listitem").map((li) => read(li).shown)).toEqual([
+      "Listening",
+      "Reading",
+      "Writing",
+      "Speaking",
+    ]);
+  });
+
   it("says the same overall line as /report: behind, on track and not enough", async () => {
     const tcf = (overall) => ({ ...HOME_SAMPLE.readiness, overall });
     const { rerender } = render(

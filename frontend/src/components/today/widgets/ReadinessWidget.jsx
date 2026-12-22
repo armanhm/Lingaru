@@ -21,6 +21,10 @@ const SECTION_TONE = {
   not_enough: "text-fg-3",
 };
 
+// The TCF section codes the Exam prep hub names its short skills by
+// (examPrep.sections.<code>.skill: Écoute, Lecture, Écriture, Oral).
+const SECTION_CODE = { listening: "CO", reading: "CE", writing: "EE", speaking: "EO" };
+
 const ACTION =
   "inline-flex min-h-9 cursor-pointer items-center rounded-sm border-0 bg-transparent p-0 text-left " +
   `text-caption font-medium text-accent-strong underline-offset-4 hover:underline ${GLASS_FOCUS}`;
@@ -76,9 +80,14 @@ function TcfReadiness({ readiness, titleId }) {
                   key={section.skill}
                   className="flex min-w-0 items-baseline justify-between gap-1.5 rounded-lg border border-line-soft bg-(--sheet-fill) px-2 py-1"
                 >
-                  <span className="truncate text-caption text-fg-2">
-                    {t(`report.section.${section.skill}`)}
+                  {/* The hub's short name is shown, so listening and reading
+                      never clip into one another; the full name is read out. */}
+                  <span aria-hidden="true" className="min-w-0 text-caption text-fg-2">
+                    {t(`examPrep.sections.${SECTION_CODE[section.skill]}.skill`, {
+                      defaultValue: t(`report.section.${section.skill}`),
+                    })}
                   </span>
+                  <span className="sr-only">{t(`report.section.${section.skill}`)}</span>
                   <span
                     className={cx(
                       "shrink-0 text-caption font-semibold tabular-nums",

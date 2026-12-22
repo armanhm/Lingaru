@@ -177,8 +177,11 @@ def complete_writing(
     The clock closes as for any exam (`lock_for_close`, the same arguments as
     `complete_exam`), and no draft is taken after. A task with no words scores
     0 at once, without the AI; each other task goes to the grader after the
-    commit. With nothing to grade the test is final at once. None when the
-    session is to stay open or was already completed.
+    commit. None when the session is to stay open or was already completed.
+
+    With no word in any task, the test is scored 0 at once with no level and
+    keeps no response, so like an exam with no answer it is not counted as
+    taken: no XP, no progress, not in the report.
     """
     with transaction.atomic():
         locked = lock_for_close(
@@ -190,14 +193,19 @@ def complete_writing(
         )
         if locked is None:
             return None
-        locked.save(update_fields=list(CLOSE_FIELDS))
         responses = _task_responses(locked)
-        pending = False
+        if not any(count_words(r.user_answer) > 0 for r in responses.values()):
+            locked.responses.all().delete()
+            locked.score = 0
+            locked.max_score = MAX_SCORE
+            locked.cefr_level = ""
+            locked.save(update_fields=[*CLOSE_FIELDS, "score", "max_score", "cefr_level"])
+            return writing_result(locked)
+        locked.save(update_fields=list(CLOSE_FIELDS))
         for exercise_id in _drawn_ids(locked):
             response = responses.get(exercise_id)
             if response is not None and count_words(response.user_answer) > 0:
                 queue_grading(response)
-                pending = True
                 continue
             if response is None:
                 response = ExamResponse(
@@ -209,8 +217,6 @@ def complete_writing(
             response.ai_feedback = json.dumps(EMPTY_GRADING)
             response.grading_completed_at = now
             response.save()
-    if not pending:
-        finalize_writing(locked.id)
     return writing_result(ExamSession.objects.get(pk=locked.pk))
 
 
@@ -218,8 +224,9 @@ def finalize_writing(session_id: int) -> bool:
     """Score a closed writing exam once every task has its grade; whether this call did.
 
     The score is the mean of the tasks' (out of 20, one decimal). Progress and
-    XP follow once, as for any exam: not when nothing at all was written. The
-    streak is marked only when the learner closed the test.
+    XP follow once, as for any exam. The streak is marked only when the
+    learner closed the test. A test with nothing written never comes here:
+    `complete_writing` scores it.
     """
     from apps.gamification.services import check_streak
 
@@ -239,14 +246,10 @@ def finalize_writing(session_id: int) -> bool:
         locked.max_score = MAX_SCORE
         locked.cefr_level = score_to_cefr(pct)
         locked.save(update_fields=["score", "max_score", "cefr_level"])
-        xp = 0
-        if any(count_words(r.user_answer) > 0 for r in rows):
-            xp = XP_EXAM_MOCK_COMPLETE + (XP_EXAM_PERFECT if score == MAX_SCORE else 0)
-            record_exam_progress(locked, pct)
-    if xp:
-        award_exam_xp(locked, xp)
-        if locked.closed_by_learner:
-            check_streak(locked.user)
+        record_exam_progress(locked, pct)
+    award_exam_xp(locked, XP_EXAM_MOCK_COMPLETE + (XP_EXAM_PERFECT if score == MAX_SCORE else 0))
+    if locked.closed_by_learner:
+        check_streak(locked.user)
     return True
 
 
@@ -270,6 +273,7 @@ def writing_result(session: ExamSession) -> dict:
     """
     exercises = ExamExercise.objects.in_bulk(_drawn_ids(session))
     responses = _task_responses(session)
+    final = session.score is not None
     tasks = []
     for exercise_id in _drawn_ids(session):
         exercise = exercises.get(exercise_id)
@@ -278,6 +282,13 @@ def writing_result(session: ExamSession) -> dict:
         content = exercise.content or {}
         response = responses.get(exercise_id)
         text = response.user_answer if response else ""
+        if response is not None:
+            grading_status, grading = response.grading_status, _grading(response)
+        elif final:
+            # A test with nothing written keeps no response: each task is shown empty.
+            grading_status, grading = ExamResponse.GRADING_DONE, dict(EMPTY_GRADING)
+        else:
+            grading_status, grading = ExamResponse.GRADING_DRAFT, None
         tasks.append(
             {
                 "exercise_id": exercise_id,
@@ -290,13 +301,10 @@ def writing_result(session: ExamSession) -> dict:
                 "word_max": content.get("word_max"),
                 "text": text,
                 "word_count": count_words(text),
-                "grading_status": (
-                    response.grading_status if response else ExamResponse.GRADING_DRAFT
-                ),
-                "grading": _grading(response),
+                "grading_status": grading_status,
+                "grading": grading,
             }
         )
-    final = session.score is not None
     statuses = {t["grading_status"] for t in tasks}
     if final:
         status = "done"

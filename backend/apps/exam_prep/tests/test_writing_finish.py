@@ -8,6 +8,7 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.core.report.build import _exam_sessions
 from apps.exam_prep.exam_mode import complete_exam, pause_session
 from apps.exam_prep.models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 from apps.exam_prep.tasks import close_expired_exam_sessions, grade_response
@@ -123,29 +124,87 @@ def test_empty_or_punctuation_only_task_scores_zero_without_ai(
     client, django_capture_on_commit_callbacks
 ):
     _set()
-    session = _session(client, "exam_short", task_number=1)
-    _draft(client, session, _ids(session)[0], "?? « » !")
+    session = _session(client)
+    first, second, third = _ids(session)
+    _draft(client, session, first, "?? « » !")
+    _draft(client, session, second, _words(130))
+    with patch(ROUTER) as router, django_capture_on_commit_callbacks(execute=True):
+        router.return_value.generate.return_value = _reply(15)
+        _complete(client, session)
+    # Only the written task goes to the AI.
+    router.return_value.generate.assert_called_once()
+    for exercise_id in (first, third):
+        row = _row(session, exercise_id)
+        assert row.grading_status == ExamResponse.GRADING_DONE
+        assert row.score == 0
+        assert json.loads(row.ai_feedback) == {"score": 0, "max_score": 20, "empty": True}
+    assert _row(session, first).user_answer == "?? « » !"
+    result = _resume(client, session)["result"]
+    assert result["status"] == "done"
+    assert result["score"] == 5.0
+    assert result["tasks"][0]["grading"] == {"score": 0, "max_score": 20, "empty": True}
+    # Something was written: the test counts.
+    assert ExamSession.objects.filter(ExamSession.taken(), pk=session.pk).exists()
+
+
+def _assert_not_taken(session, user, body):
+    """A writing test with no word anywhere: scored 0 but kept out of every count."""
+    assert not ExamResponse.objects.filter(session=session).exists()
+    assert not ExamSession.objects.filter(ExamSession.taken(), pk=session.pk).exists()
+    session.refresh_from_db()
+    assert (session.score, session.max_score, session.cefr_level) == (0, 20, "")
+    since = timezone.now() - timedelta(days=1)
+    assert _exam_sessions(user, since)["writing"] == []
+    assert not XPTransaction.objects.exists()
+    assert not ExamProgress.objects.exists()
+    assert body["status"] == "done"
+    assert (body["score"], body["percentage"], body["cefr_estimate"]) == (0, 0, "")
+    empty = {"score": 0, "max_score": 20, "empty": True}
+    assert [
+        (t["response_id"], t["text"], t["word_count"], t["grading_status"], t["grading"])
+        for t in body["tasks"]
+    ] == [(None, "", 0, "done", empty)] * 3
+
+
+def test_nothing_written_closed_by_learner_is_not_taken(
+    client, user, django_capture_on_commit_callbacks
+):
+    _set()
+    session = _session(client)
+    _draft(client, session, _ids(session)[1], "  ?  ")
     with patch(ROUTER) as router, django_capture_on_commit_callbacks(execute=True):
         body = _complete(client, session).json()
     router.return_value.generate.assert_not_called()
-    row = _row(session, _ids(session)[0])
-    assert row.grading_status == ExamResponse.GRADING_DONE
-    assert row.score == 0
-    assert json.loads(row.ai_feedback) == {"score": 0, "max_score": 20, "empty": True}
-    # Nothing left to grade: final at once.
-    assert body["status"] == "done"
-    assert body["score"] == 0
-    assert body["tasks"][0]["grading"] == {"score": 0, "max_score": 20, "empty": True}
+    _assert_not_taken(session, user, body)
+    assert _resume(client, session)["result"] == body
 
 
-def test_nothing_written_earns_no_xp_or_progress(client, django_capture_on_commit_callbacks):
+def test_nothing_written_closed_by_cleanup_is_not_taken(
+    client, user, django_capture_on_commit_callbacks
+):
     _set()
     session = _session(client)
-    with patch(ROUTER), django_capture_on_commit_callbacks(execute=True):
-        body = _complete(client, session).json()
-    assert body["status"] == "done"
-    assert not XPTransaction.objects.exists()
-    assert not ExamProgress.objects.exists()
+    _draft(client, session, _ids(session)[0], "« »")
+    ExamSession.objects.filter(pk=session.pk).update(
+        deadline_at=timezone.now() - timedelta(seconds=11)
+    )
+    with patch(ROUTER) as router, django_capture_on_commit_callbacks(execute=True):
+        assert close_expired_exam_sessions() == 1
+    router.return_value.generate.assert_not_called()
+    _assert_not_taken(session, user, _resume(client, session)["result"])
+
+
+def test_one_written_task_counts_in_the_report(client, user, django_capture_on_commit_callbacks):
+    _set()
+    session = _session(client, "exam_short", task_number=1)
+    _draft(client, session, _ids(session)[0], _words(80))
+    with patch(ROUTER) as router, django_capture_on_commit_callbacks(execute=True):
+        router.return_value.generate.return_value = _reply(16)
+        _complete(client, session)
+    assert ExamSession.objects.filter(ExamSession.taken(), pk=session.pk).exists()
+    since = timezone.now() - timedelta(days=1)
+    assert _exam_sessions(user, since)["writing"] == [("B2", 0.8)]
+    assert ExamProgress.objects.get(user=user, section="EE").sessions_completed == 1
 
 
 def test_grading_message_carries_task_range_and_count(client, django_capture_on_commit_callbacks):

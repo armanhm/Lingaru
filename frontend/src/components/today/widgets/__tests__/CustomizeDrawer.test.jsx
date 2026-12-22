@@ -37,7 +37,7 @@ beforeEach(async () => {
 });
 
 describe("CustomizeDrawer", () => {
-  it("preserves menu_position and other preferences when saving reordered and toggled widgets", async () => {
+  it("sends only today_widgets when saving reordered and toggled widgets", async () => {
     const user = {
       mode: "general",
       preferences: { menu_position: "left", flashcard_count: 25 },
@@ -54,10 +54,10 @@ describe("CustomizeDrawer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save layout" }));
 
     await waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1));
+    // Only today_widgets is sent: the server merges it, so a newer menu_position
+    // saved from another tab or device is never overwritten by this one.
     expect(patchMock).toHaveBeenCalledWith("/users/me/", {
       preferences: {
-        menu_position: "left",
-        flashcard_count: 25,
         today_widgets: {
           order: ["word_of_day", "daily_goal", "rhythm", "readiness", "quick_ask"],
           hidden: ["readiness"],
@@ -67,7 +67,7 @@ describe("CustomizeDrawer", () => {
     expect(refreshUser).toHaveBeenCalledTimes(1);
   });
 
-  it("preserves menu_position when resetting to mode defaults", async () => {
+  it("sends today_widgets null when resetting to mode defaults", async () => {
     const user = {
       mode: "exam",
       preferences: {
@@ -83,10 +83,7 @@ describe("CustomizeDrawer", () => {
 
     await waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1));
     expect(patchMock).toHaveBeenCalledWith("/users/me/", {
-      preferences: {
-        menu_position: "top",
-        today_widgets: null,
-      },
+      preferences: { today_widgets: null },
     });
   });
 
@@ -117,5 +114,20 @@ describe("CustomizeDrawer", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not save your layout. Try again.");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("does not report a failed save when the save worked but refreshing the user failed", async () => {
+    refreshUser.mockRejectedValueOnce(new Error("offline"));
+    const user = { mode: "general", preferences: {} };
+    authValue.user = user;
+
+    render(<Harness user={user} />);
+    fireEvent.click(screen.getByRole("button", { name: "Customize" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save layout" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(patchMock).toHaveBeenCalledTimes(1);
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

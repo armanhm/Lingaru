@@ -11,8 +11,8 @@ import { resolveWidgets } from "./widgetConfig";
  * - Uses ui/Drawer (Radix Dialog + useFocusRestore) so closing via Escape,
  *   Close button or backdrop returns focus to the Customize control.
  * - Side="right" from md (768px) and side="bottom" on phones.
- * - Saves `{ ...(user.preferences || {}), today_widgets }` so menu_position
- *   and every other saved preference survives every widget save or reset.
+ * - Saves only `{ today_widgets }`; the server merges preferences key by key,
+ *   so menu_position and every other saved preference survive a save or reset.
  */
 
 function useIsWide() {
@@ -69,18 +69,22 @@ function CustomizeForm({ user, onClose }) {
     setSaving(true);
     setError(false);
     try {
-      const nextPreferences = {
-        ...(user?.preferences || {}),
-        today_widgets: todayWidgetsValue,
-      };
-      await client.patch("/users/me/", { preferences: nextPreferences });
-      if (typeof refreshUser === "function") await refreshUser();
-      onClose();
+      // The server merges preferences key by key: send only today_widgets so a
+      // newer menu_position saved elsewhere is never overwritten from here.
+      await client.patch("/users/me/", { preferences: { today_widgets: todayWidgetsValue } });
     } catch {
       setError(true);
-    } finally {
       setSaving(false);
+      return;
     }
+    // The layout is saved; a failed refresh is not a failed save.
+    try {
+      if (typeof refreshUser === "function") await refreshUser();
+    } catch {
+      // The next page load picks the saved layout up.
+    }
+    setSaving(false);
+    onClose();
   };
 
   const handleSave = () => {

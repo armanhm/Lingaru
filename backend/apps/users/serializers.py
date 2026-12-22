@@ -98,12 +98,22 @@ class UserSerializer(serializers.ModelSerializer):
 
     def validate_preferences(self, value):
         # Only known preference keys are checked; other keys pass through untouched.
-        if isinstance(value, dict):
-            if "menu_position" in value and value["menu_position"] not in MENU_POSITIONS:
-                raise serializers.ValidationError("Unknown menu position.")
-            if "today_widgets" in value:
-                _validate_today_widgets(value["today_widgets"])
+        if not isinstance(value, dict):
+            raise serializers.ValidationError("Preferences must be an object.")
+        if "menu_position" in value and value["menu_position"] not in MENU_POSITIONS:
+            raise serializers.ValidationError("Unknown menu position.")
+        if "today_widgets" in value:
+            _validate_today_widgets(value["today_widgets"])
         return value
+
+    def update(self, instance, validated_data):
+        # Preferences merge key by key, so a save from a stale tab or another device
+        # (Today's widgets, the Settings menu) never wipes a key it did not send.
+        # A key sent as null is removed (today_widgets null: back to the mode defaults).
+        if "preferences" in validated_data:
+            merged = {**(instance.preferences or {}), **validated_data["preferences"]}
+            validated_data["preferences"] = {k: v for k, v in merged.items() if v is not None}
+        return super().update(instance, validated_data)
 
     def validate(self, attrs):
         if "city" in attrs:

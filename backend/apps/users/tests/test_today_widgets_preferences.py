@@ -45,8 +45,8 @@ def test_today_widgets_none_resets_to_mode_defaults_while_keeping_menu_position(
     resp = _patch(client, {"preferences": {**user.preferences, "today_widgets": None}})
     assert resp.status_code == 200
     user.refresh_from_db()
-    assert user.preferences["menu_position"] == "top"
-    assert user.preferences["today_widgets"] is None
+    # Null deletes the saved layout, so the board falls back to the mode defaults.
+    assert user.preferences == {"menu_position": "top"}
 
 
 @pytest.mark.parametrize(
@@ -76,3 +76,69 @@ def test_invalid_today_widgets_rejected_without_losing_existing_preferences(clie
 
     user.refresh_from_db()
     assert user.preferences == original
+
+
+WIDGETS = {
+    "order": ["readiness", "daily_goal", "word_of_day", "rhythm", "quick_ask"],
+    "hidden": ["quick_ask"],
+}
+
+
+def test_a_widgets_only_save_merges_and_keeps_a_newer_menu_position(client, user):
+    # Another tab or device moved the menu after this one loaded.
+    user.preferences = {"menu_position": "left", "flashcard_count": 20}
+    user.save(update_fields=["preferences"])
+
+    resp = _patch(client, {"preferences": {"today_widgets": WIDGETS}})
+    assert resp.status_code == 200
+    expected = {"menu_position": "left", "flashcard_count": 20, "today_widgets": WIDGETS}
+    assert resp.data["preferences"] == expected
+    user.refresh_from_db()
+    assert user.preferences == expected
+
+
+def test_a_null_today_widgets_removes_the_key_and_keeps_menu_position(client, user):
+    user.preferences = {"menu_position": "left", "today_widgets": WIDGETS}
+    user.save(update_fields=["preferences"])
+
+    resp = _patch(client, {"preferences": {"today_widgets": None}})
+    assert resp.status_code == 200
+    user.refresh_from_db()
+    assert user.preferences == {"menu_position": "left"}
+
+
+def test_a_menu_only_save_keeps_the_saved_widgets(client, user):
+    user.preferences = {"menu_position": "bottom", "today_widgets": WIDGETS}
+    user.save(update_fields=["preferences"])
+
+    resp = _patch(client, {"preferences": {"menu_position": "top"}})
+    assert resp.status_code == 200
+    user.refresh_from_db()
+    assert user.preferences == {"menu_position": "top", "today_widgets": WIDGETS}
+
+
+def test_the_settings_full_object_menu_save_still_works(client, user):
+    # Settings sends every saved preference with the new menu position.
+    user.preferences = {"menu_position": "bottom", "flashcard_count": 25, "today_widgets": WIDGETS}
+    user.save(update_fields=["preferences"])
+
+    resp = _patch(client, {"preferences": {**user.preferences, "menu_position": "left"}})
+    assert resp.status_code == 200
+    user.refresh_from_db()
+    assert user.preferences == {
+        "menu_position": "left",
+        "flashcard_count": 25,
+        "today_widgets": WIDGETS,
+    }
+
+
+@pytest.mark.parametrize("bad", ["left", ["menu_position"], 3])
+def test_preferences_that_are_not_an_object_are_refused(client, user, bad):
+    user.preferences = {"menu_position": "left"}
+    user.save(update_fields=["preferences"])
+
+    resp = _patch(client, {"preferences": bad})
+    assert resp.status_code == 400
+    assert "preferences" in resp.data
+    user.refresh_from_db()
+    assert user.preferences == {"menu_position": "left"}

@@ -449,12 +449,12 @@ The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for
 
 ## 17. Exam mode, an interactive Today, and the majors
 
-**Dates:** 20 to 21 December 2026, after v3.2.0. Fifteen pull requests: two main projects, the two games side quests, two fixes found along the way, seven dependency and Dependabot changes, the Sentry clean-up and a copy fix.
+**Dates:** 20 to 21 December 2026, after v3.2.0. Sixteen pull requests: two main projects and a third begun, the two games side quests, two fixes found along the way, seven dependency and Dependabot changes, the Sentry clean-up and a copy fix.
 
 **For a learner.**
 
 - **Exam mode for TCF reading and listening** (#295). A short timed test in a plain frame that copies the exam software: the timer at the top, the text beside the question, A to D with the keyboard, no going back, and a recording that plays once. A reload returns to the same question with the same time left. At the end, the review shows every answer, the right one and the transcripts. Wrong answers go to the mistake journal. The owner looked at prototypes first (two panes for writing; reading and listening like the real software), chose a short test now and the full 39 questions later, and kept it to the TCF and to learners of French.
-- **Today, interactive** (#296). The plan's rows jump to their part of the session, each topic of the day opens a card that says why it is there and how well you know it, and the figures link to where they come from. On a phone the session comes first.
+- **Today, interactive** (#296), and **three cards above the session** (#300): the daily goal, the word or trap of the day and the week. The plan's rows jump to their part of the session, each topic of the day opens a card that says why it is there and how well you know it, and the figures link to where they come from. On a phone the session comes first.
 - **Game mistakes in the journal** (#289), and **a richer games hub** with a host, keywords and your last result on each card (#290).
 
 | | |
@@ -471,7 +471,7 @@ The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for
 - **Dependencies:** Celery 5.6, the Redis client 8.2, python-telegram-bot 22.8, sentry-sdk 3.1, jsdom 31, pytest-django 4.14, and Dependabot now groups backend minor and patch updates (#281, #280, #268, #267, #271, #292, #291).
 - **Tests.** Backend 3,341, frontend 1,873, unit tests 306.
 
-**Pull requests:** #281, #289, #290, #291, #271, #268, #267, #280, #293, #292, #294, #295, #296, #297, #299.
+**Pull requests:** #281, #289, #290, #291, #271, #268, #267, #280, #293, #292, #294, #295, #296, #297, #299, #300.
 
 **Stories worth keeping**
 
@@ -500,11 +500,11 @@ The release notes are in [`releases/v3.0.0.md`](releases/v3.0.0.md), written for
 
 **20 December 2026, at v3.2.0.** A small release on top: the menu position setting (#285), the UI kit's own dependency cache (#286), and the November edge hardening brought up to date and merged (#287). Notes in [`releases/v3.2.0.md`](releases/v3.2.0.md).
 
-**21 December 2026, at v3.3.0.** Exam mode phase 1 (#295), an interactive Today (#296), game mistakes in the journal (#289), the richer games hub (#290), the Celery Redis fix (#293) and every waiting dependency update. Notes in [`releases/v3.3.0.md`](releases/v3.3.0.md).
+**21 December 2026, at v3.3.0.** Exam mode phase 1 (#295), an interactive Today (#296) and its first cards (#300), game mistakes in the journal (#289), the richer games hub (#290), the Celery Redis fix (#293) and every waiting dependency update. Notes in [`releases/v3.3.0.md`](releases/v3.3.0.md).
 
 **Next**
 
-- **Today phase 2:** a board of small personal cards above the session (a daily goal, the word or trap of the day, your week, and later readiness and a quick question), which the learner can choose and reorder. Its spec is approved with changes; it ships as two pull requests.
+- **Today phase 2b:** choosing and ordering the cards, a readiness card and a quick question box. Built by another agent and handed over; its review found one critical and four important problems to fix first.
 - **Exam mode, next phases:** writing and speaking in exam mode, the training mode without a timer (phrases, starters, help when stuck), the full 39-question test, and a larger question bank as a side quest.
 - **Side quests on open issues,** alongside the main work: the open issues that are already done and only need closing, account deletion and data export (#125), and the Phase 2 ideas still open (tool calling #122, streamed replies #124, memory of past conversations #126, adapting the tutor's level #127, reopenable sessions #128). The English trivia bank (#129) stays parked by the owner.
 - **Deploy:** paused while the server is off; the deploy-day steps from v3.1.0 to v3.3.0 add up.

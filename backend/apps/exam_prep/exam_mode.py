@@ -11,6 +11,17 @@ from apps.exam_prep.scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, score
 SHORT_TEST_MAX_QUESTIONS = 15
 SECONDS_PER_QUESTION = {"CE": 90, "CO": 60}
 DEADLINE_GRACE_SECONDS = 5
+INACTIVE_CLOSE_DAYS = 7
+# What a pause or a resume reads from the locked row back onto the caller's session.
+CLOCK_FIELDS = (
+    "timed",
+    "deadline_at",
+    "paused_at",
+    "paused_seconds",
+    "pause_count",
+    "last_activity_at",
+    "completed_at",
+)
 LEVEL_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"]
 
 
@@ -132,6 +143,95 @@ def drawn_index(session: ExamSession, exercise_id: int, question_index: int) -> 
     return None
 
 
+def _past_deadline(session: ExamSession, now: datetime) -> bool:
+    """Whether the deadline and its grace are over. False when there is no deadline."""
+    return session.deadline_at is not None and now > session.deadline_at + timedelta(
+        seconds=DEADLINE_GRACE_SECONDS
+    )
+
+
+def _copy_clock(source: ExamSession, target: ExamSession) -> None:
+    for name in CLOCK_FIELDS:
+        setattr(target, name, getattr(source, name))
+
+
+def pause_session(session: ExamSession, now: datetime) -> str | None:
+    """Stop the clock. An error code, or None; pausing a paused session changes nothing."""
+    with transaction.atomic():
+        locked = ExamSession.objects.select_for_update().get(pk=session.pk)
+        code = None
+        if locked.completed_at is not None:
+            code = "completed"
+        elif not locked.is_paused:
+            if _past_deadline(locked, now):
+                code = "deadline_passed"
+            else:
+                locked.paused_at = now
+                locked.last_activity_at = now
+                locked.save(update_fields=["paused_at", "last_activity_at"])
+    _copy_clock(locked, session)
+    return code
+
+
+def unpause_session(session: ExamSession, now: datetime) -> str | None:
+    """Restart the clock, moving the deadline on by the length of the pause.
+
+    An error code, or None; resuming a running session changes nothing.
+    """
+    with transaction.atomic():
+        locked = ExamSession.objects.select_for_update().get(pk=session.pk)
+        code = None
+        if locked.completed_at is not None:
+            code = "completed"
+        elif locked.is_paused:
+            gap = int((now - locked.paused_at).total_seconds())
+            if locked.timed and locked.deadline_at:
+                locked.deadline_at += timedelta(seconds=gap)
+            locked.paused_seconds += gap
+            locked.pause_count += 1
+            locked.paused_at = None
+            locked.last_activity_at = now
+            locked.save(
+                update_fields=[
+                    "deadline_at",
+                    "paused_seconds",
+                    "pause_count",
+                    "paused_at",
+                    "last_activity_at",
+                ]
+            )
+    _copy_clock(locked, session)
+    return code
+
+
+def clock_state(session: ExamSession, now: datetime) -> dict:
+    """The session's clock as the client shows it. A paused clock stands still."""
+    at = session.paused_at or now
+    remaining = None
+    if session.timed and session.deadline_at:
+        remaining = max(0, int((session.deadline_at - at).total_seconds()))
+    elapsed = int((at - session.started_at).total_seconds()) - session.paused_seconds
+    return {
+        "timed": session.timed,
+        "paused": session.is_paused,
+        "paused_at": session.paused_at,
+        "deadline_at": session.deadline_at,
+        "started_at": session.started_at,
+        "server_now": now,
+        "pause_count": session.pause_count,
+        "remaining_seconds": remaining,
+        "elapsed_seconds": max(0, elapsed),
+    }
+
+
+def time_used_seconds(session: ExamSession) -> int:
+    """Seconds spent on a completed session, pauses left out."""
+    total = int((session.completed_at - session.started_at).total_seconds())
+    used = max(0, total - session.paused_seconds)
+    # A session closed after its deadline used the whole time, no more.
+    return min(used, session.time_limit_seconds) if session.timed else used
+
+
 def check_answer_allowed(
     session: ExamSession, exercise_id: int, question_index: int, answer: str, now: datetime
 ) -> str | None:
@@ -141,9 +241,9 @@ def check_answer_allowed(
     refused, except a repeat of the last answered question with the same
     answer (a resent request), which the caller acknowledges without writing.
     """
-    if session.deadline_at and now > session.deadline_at + timedelta(
-        seconds=DEADLINE_GRACE_SECONDS
-    ):
+    if session.is_paused:
+        return "paused"
+    if _past_deadline(session, now):
         return "deadline_passed"
     index = drawn_index(session, exercise_id, question_index)
     if index is None:
@@ -231,21 +331,23 @@ def exam_result(session: ExamSession) -> dict:
     exercises = _drawn_exercises(session)
     score = session.score or 0
     max_score = session.max_score or 0
-    used = (session.completed_at - session.started_at).total_seconds()
     return {
         "score": score,
         "max_score": max_score,
         "percentage": round(score / max_score * 100, 1) if max_score else 0.0,
         "cefr_estimate": session.cefr_level,
-        # A session closed after its deadline used the whole time, no more.
-        "time_used_seconds": max(0, min(int(used), session.time_limit_seconds)),
+        "time_used_seconds": time_used_seconds(session),
+        "timed": session.timed,
+        "pause_count": session.pause_count,
         "review": review_payload(session, exercises),
         "documents": _documents(exercises),
         "xp_earned": 0,
     }
 
 
-def complete_exam(session: ExamSession, now: datetime, *, by_learner: bool = True) -> dict | None:
+def complete_exam(
+    session: ExamSession, now: datetime, *, by_learner: bool = True, only_if_expired: bool = False
+) -> dict | None:
     """Close an exam session: score it, update progress and XP, journal its mistakes.
 
     Unanswered questions count as wrong in the score and the review, but only
@@ -253,6 +355,8 @@ def complete_exam(session: ExamSession, now: datetime, *, by_learner: bool = Tru
     session is completed once whoever calls: a second call returns None and
     records nothing. A session closed by the cleanup task (`by_learner=False`)
     still earns its XP and progress, but does not mark a day active for the streak.
+    With `only_if_expired`, a locked row that is paused or still has time is left
+    open and None is returned.
     """
     from apps.gamification.services import award_xp, check_streak
     from apps.progress.services import record_exam_mistakes
@@ -261,6 +365,12 @@ def complete_exam(session: ExamSession, now: datetime, *, by_learner: bool = Tru
         locked = ExamSession.objects.select_for_update().get(pk=session.pk)
         if locked.completed_at is not None:
             return None
+        if only_if_expired and (locked.is_paused or not _past_deadline(locked, now)):
+            return None
+        # Closed while paused: the open pause is not time used.
+        if locked.is_paused:
+            locked.paused_seconds += max(0, int((now - locked.paused_at).total_seconds()))
+            locked.paused_at = None
         rows = list(_drawn_rows(locked, _drawn_exercises(locked)))
         answered = any(r is not None for _, _, _, r in rows)
         score = sum(1 for _, _, _, r in rows if r is not None and r.is_correct)
@@ -270,7 +380,16 @@ def complete_exam(session: ExamSession, now: datetime, *, by_learner: bool = Tru
         locked.max_score = max_score
         locked.completed_at = now
         locked.cefr_level = score_to_cefr(pct)
-        locked.save(update_fields=["score", "max_score", "completed_at", "cefr_level"])
+        locked.save(
+            update_fields=[
+                "score",
+                "max_score",
+                "completed_at",
+                "cefr_level",
+                "paused_at",
+                "paused_seconds",
+            ]
+        )
 
         # As a mock completion today: no answer at all, no XP and no progress.
         xp = 0
@@ -321,11 +440,14 @@ def complete_exam(session: ExamSession, now: datetime, *, by_learner: bool = Tru
 def close_if_expired(session: ExamSession, now: datetime, *, by_learner: bool = True) -> bool:
     """Complete an unfinished exam session whose deadline and grace have passed.
 
-    Goes through `complete_exam`, so a session is closed once whoever calls.
+    A paused or untimed session is never closed here. Goes through
+    `complete_exam`, which checks again on the locked row, so a session is closed
+    once whoever calls, and not after a pause taken in the meantime.
     Returns whether this call closed it.
     """
-    if not session.is_exam or session.completed_at is not None or session.deadline_at is None:
+    if not session.is_exam or session.completed_at is not None:
         return False
-    if now <= session.deadline_at + timedelta(seconds=DEADLINE_GRACE_SECONDS):
+    if session.is_paused or not _past_deadline(session, now):
         return False
-    return complete_exam(session, now, by_learner=by_learner) is not None
+    result = complete_exam(session, now, by_learner=by_learner, only_if_expired=True)
+    return result is not None

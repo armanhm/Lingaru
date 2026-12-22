@@ -81,6 +81,13 @@ class ExamSession(models.Model):
     # Index in `drawn` of the next unanswered question.
     position = models.PositiveIntegerField(default=0)
     deadline_at = models.DateTimeField(null=True, blank=True)
+    # The clock: an untimed session has no deadline. A pause moves the deadline on
+    # resume by its length; `paused_seconds` adds up the pauses that are over.
+    timed = models.BooleanField(default=True)
+    paused_at = models.DateTimeField(null=True, blank=True)
+    paused_seconds = models.PositiveIntegerField(default=0)
+    pause_count = models.PositiveIntegerField(default=0)
+    last_activity_at = models.DateTimeField(null=True, blank=True)
     started_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     score = models.FloatField(null=True, blank=True)
@@ -101,6 +108,10 @@ class ExamSession(models.Model):
     @property
     def is_exam(self) -> bool:
         return self.kind in self.EXAM_KINDS
+
+    @property
+    def is_paused(self) -> bool:
+        return self.paused_at is not None
 
     @classmethod
     def taken(cls) -> models.Q:

@@ -18,7 +18,12 @@ from django.utils import timezone
 
 from apps.core.attempts import safe_record_attempt
 from apps.core.skills import exam_skill
-from apps.exam_prep.exam_mode import DEADLINE_GRACE_SECONDS, close_if_expired
+from apps.exam_prep.exam_mode import (
+    DEADLINE_GRACE_SECONDS,
+    INACTIVE_CLOSE_DAYS,
+    close_if_expired,
+    complete_exam,
+)
 from apps.exam_prep.models import ExamResponse, ExamSession
 from services.llm.factory import create_llm_router
 from services.llm.json_reply import is_json_reply, json_reply_or_none
@@ -169,19 +174,27 @@ def grade_response(self, response_id: int) -> dict:
 
 @shared_task(name="exam_prep.close_expired_exam_sessions")
 def close_expired_exam_sessions() -> int:
-    """Close exam sessions left running past their deadline; return how many.
+    """Close exam sessions the learner walked away from; return how many.
 
-    Learners who walk away never press Complete. Closing scores the answers
-    given, with XP and progress as a normal completion, but does not mark a day
-    active for the streak: the learner did not play today.
+    Those are sessions running past their deadline, and sessions idle for
+    INACTIVE_CLOSE_DAYS, paused and untimed ones included. Learners who walk
+    away never press Complete. Closing scores the answers given, with XP and
+    progress as a normal completion, but does not mark a day active for the
+    streak: the learner did not play today.
     """
     now = timezone.now()
     cutoff = now - timedelta(seconds=DEADLINE_GRACE_SECONDS)
-    expired = ExamSession.objects.filter(
-        kind__in=ExamSession.EXAM_KINDS, completed_at__isnull=True, deadline_at__lt=cutoff
+    unfinished = ExamSession.objects.filter(
+        kind__in=ExamSession.EXAM_KINDS, completed_at__isnull=True
     )
+    expired = unfinished.filter(paused_at__isnull=True, deadline_at__lt=cutoff)
     closed = 0
     for session in expired:
         if close_if_expired(session, now, by_learner=False):
+            closed += 1
+    # Queried after the loop above, so a session is not taken twice.
+    idle = unfinished.filter(last_activity_at__lt=now - timedelta(days=INACTIVE_CLOSE_DAYS))
+    for session in idle:
+        if complete_exam(session, now, by_learner=False) is not None:
             closed += 1
     return closed

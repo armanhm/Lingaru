@@ -37,6 +37,8 @@ class SessionStartSerializer(serializers.Serializer):
     )
     mode = serializers.ChoiceField(choices=["practice", "mock"], default="practice")
     kind = serializers.ChoiceField(choices=["practice", "exam_short"], default="practice")
+    # Exam only: an untimed exam has no deadline.
+    timed = serializers.BooleanField(default=True)
 
     def validate(self, attrs):
         # An exam draws across levels; a practice session still needs one.

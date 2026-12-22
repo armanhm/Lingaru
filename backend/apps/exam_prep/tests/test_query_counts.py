@@ -60,6 +60,7 @@ def test_hub_is_three_queries(django_assert_num_queries):
                 "estimated_cefr": "",
                 "exam_short_available": True,
                 "unfinished_exam": None,
+                "exam_mode": {"max_questions": 15, "seconds_per_question": 60},
             },
             {
                 "code": "CE",
@@ -73,7 +74,12 @@ def test_hub_is_three_queries(django_assert_num_queries):
                     "session_id": running.id,
                     "kind": "exam_short",
                     "deadline_at": running.deadline_at,
+                    "timed": True,
+                    "paused": False,
+                    # Ten minutes, less the time the test itself has taken.
+                    "remaining_seconds": pytest.approx(599, abs=2),
                 },
+                "exam_mode": {"max_questions": 15, "seconds_per_question": 90},
             },
             {
                 "code": "EE",

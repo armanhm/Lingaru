@@ -13,14 +13,16 @@ const mmss = (seconds) => {
 };
 
 /**
- * The time left as mm:ss. Colour is never alone: under 5 minutes and under
+ * The time left as mm:ss, or with `mode="elapsed"` the time spent, which has
+ * no warning states. A paused clock says so in words. Colour is never alone: under 5 minutes and under
  * 1 minute the state is also a visually hidden phrase, and a polite live
  * region announces it when the state changes (not on an exact second, so a
  * throttled tab or a resume below 300 s still announces, and never twice).
  */
-export function ExamTimer({ secondsLeft, className }) {
+export function ExamTimer({ secondsLeft, mode = "countdown", paused = false, className }) {
   const { t } = useTranslation();
-  const state = stateOf(secondsLeft ?? Infinity);
+  const elapsed = mode === "elapsed";
+  const state = elapsed ? "ok" : stateOf(secondsLeft ?? Infinity);
   const previous = useRef(state);
   const [announced, setAnnounced] = useState("");
 
@@ -34,7 +36,9 @@ export function ExamTimer({ secondsLeft, className }) {
 
   return (
     <div className={cx("flex flex-col items-end leading-tight", className)}>
-      <span className="text-caption text-exam-ink-2">{t("examMode.timer.label")}</span>
+      <span className="text-caption text-exam-ink-2">
+        {t(elapsed ? "examMode.timer.elapsed" : "examMode.timer.label")}
+      </span>
       <span
         role="timer"
         className={cx(
@@ -47,6 +51,7 @@ export function ExamTimer({ secondsLeft, className }) {
         {mmss(secondsLeft)}
         {state !== "ok" && <span className="sr-only">{`, ${t(`examMode.timer.${state}`)}`}</span>}
       </span>
+      {paused && <span className="text-caption font-medium text-exam-ink">{t("examMode.timer.paused")}</span>}
       <span role="status" aria-live="polite" className="sr-only">
         {announced}
       </span>

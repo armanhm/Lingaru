@@ -3,7 +3,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 vi.mock("../client", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
 import client from "../client";
-import { pollExamGrading, ExamGradingPollError } from "../examPrep";
+import {
+  pollExamGrading,
+  ExamGradingPollError,
+  startExamMode,
+  pauseExamSession,
+  unpauseExamSession,
+} from "../examPrep";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -59,5 +65,28 @@ describe("pollExamGrading", () => {
     const settled = polled.catch((err) => err);
     await vi.advanceTimersByTimeAsync(3000);
     expect(await settled).toMatchObject({ code: "timeout" });
+  });
+});
+
+describe("exam mode requests", () => {
+  const body = { section: "CE", cefr_level: "A1", kind: "exam_short" };
+
+  it("starts a timed test unless told otherwise", () => {
+    startExamMode("CE");
+    expect(client.post).toHaveBeenCalledWith("/exam-prep/sessions/start/", { ...body, timed: true });
+  });
+
+  it("starts an untimed test", () => {
+    startExamMode("CE", { timed: false });
+    expect(client.post).toHaveBeenCalledWith("/exam-prep/sessions/start/", { ...body, timed: false });
+  });
+
+  it("pauses and unpauses a session", () => {
+    pauseExamSession(91);
+    unpauseExamSession(91);
+    expect(client.post.mock.calls).toEqual([
+      ["/exam-prep/sessions/91/pause/"],
+      ["/exam-prep/sessions/91/unpause/"],
+    ]);
   });
 });

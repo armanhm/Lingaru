@@ -2189,12 +2189,16 @@
       "confirmTitle": "End now?",
       "confirmBody": "The answers you gave count.",
       "keepGoing": "Continue",
-      "end": "End"
+      "end": "End",
+      "pause": "Pause",
+      "unpause": "Resume"
     },
     "timer": {
       "label": "Time left",
       "warn": "Under 5 minutes",
-      "bad": "Under 1 minute"
+      "bad": "Under 1 minute",
+      "elapsed": "Time spent",
+      "paused": "Paused"
     },
     "answers": {
       "option": "Answer {{letter}}"

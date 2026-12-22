@@ -89,4 +89,42 @@ describe("ExamFrame", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(quit).toHaveFocus();
   });
+
+  it("has no pause button unless the page can pause", () => {
+    setup();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reprendre" })).toBeNull();
+  });
+
+  it("offers Pause while running", async () => {
+    const onPause = vi.fn();
+    const onUnpause = vi.fn();
+    setup({ onPause, onUnpause });
+    const button = screen.getByRole("button", { name: "Pause" });
+    expect(button).not.toHaveAttribute("aria-pressed");
+    await userEvent.click(button);
+    expect(onPause).toHaveBeenCalledTimes(1);
+    expect(onUnpause).not.toHaveBeenCalled();
+  });
+
+  it("offers Reprendre while paused and says so on the timer", async () => {
+    const onPause = vi.fn();
+    const onUnpause = vi.fn();
+    setup({ onPause, onUnpause, paused: true });
+    expect(screen.getByText("En pause")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Reprendre" }));
+    expect(onUnpause).toHaveBeenCalledTimes(1);
+    expect(onPause).not.toHaveBeenCalled();
+  });
+
+  it("disables the button while a pause request is out", () => {
+    setup({ onPause: vi.fn(), pauseBusy: true });
+    expect(screen.getByRole("button", { name: "Pause" })).toBeDisabled();
+  });
+
+  it("passes the clock mode to the timer", () => {
+    setup({ clockMode: "elapsed" });
+    expect(screen.getByText("Temps passé")).toBeInTheDocument();
+  });
 });

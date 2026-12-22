@@ -2189,12 +2189,16 @@
       "confirmTitle": "Terminer maintenant ?",
       "confirmBody": "Tes réponses données comptent.",
       "keepGoing": "Continuer",
-      "end": "Terminer"
+      "end": "Terminer",
+      "pause": "Pause",
+      "unpause": "Reprendre"
     },
     "timer": {
       "label": "Temps restant",
       "warn": "Moins de 5 minutes",
-      "bad": "Moins d'une minute"
+      "bad": "Moins d'une minute",
+      "elapsed": "Temps passé",
+      "paused": "En pause"
     },
     "answers": {
       "option": "Réponse {{letter}}"

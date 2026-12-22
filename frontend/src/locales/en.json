@@ -215,11 +215,6 @@
     "readiness": {
       "tcfTitle": "Exam readiness",
       "targetLine": "NCLC {{nclc}} ({{band}})",
-      "overall": {
-        "onTrack": "On track across all sections",
-        "behind": "Needs work in some sections",
-        "notEnough": "Take a practice test to see your level"
-      },
       "fullReport": "Full report",
       "practiceTest": "Practice test",
       "pointsTitle": "Focus points",

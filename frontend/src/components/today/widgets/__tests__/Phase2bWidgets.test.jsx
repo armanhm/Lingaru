@@ -36,7 +36,8 @@ const HOME_SAMPLE = {
     target: { nclc: 7, band: "B2", upper_of_band: false, next_band: "C1" },
     exam_date: "2027-02-07",
     weeks_left: { weeks: 7, passed: false },
-    overall: { kind: "behind", sections: ["writing"] },
+    // The real build_report shape (apps/core/report/bands.py overall()).
+    overall: { status: "behind", sections: ["writing"] },
     sections: [
       { skill: "listening", exam: { band: "B2", below: false, tests: 2 }, daily: { band: "B2", answers: 10, practised: true }, status: "at_target" },
       { skill: "reading", exam: { band: "B2", below: false, tests: 2 }, daily: { band: "B2", answers: 10, practised: true }, status: "at_target" },
@@ -104,9 +105,41 @@ describe("ReadinessWidget", () => {
     expect(screen.getByText("Exam readiness")).toBeInTheDocument();
     expect(screen.getByText("NCLC 7 (B2)")).toBeInTheDocument();
     expect(screen.getByText("exam in 7 weeks")).toBeInTheDocument();
-    expect(screen.getByText("Needs work in some sections")).toBeInTheDocument();
+    expect(screen.getByText("Behind on writing.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Full report" })).toHaveAttribute("href", "/report");
     expect(screen.getByRole("link", { name: "Practice test" })).toHaveAttribute("href", "/exam-prep");
+  });
+
+  it("says the same overall line as /report: behind, on track and not enough", async () => {
+    const tcf = (overall) => ({ ...HOME_SAMPLE.readiness, overall });
+    const { rerender } = render(
+      <MemoryRouter>
+        <ReadinessWidget readiness={tcf({ status: "behind", sections: ["writing", "speaking"] })} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Behind on writing and speaking.")).toHaveClass("text-warn");
+
+    rerender(
+      <MemoryRouter>
+        <ReadinessWidget readiness={tcf({ status: "on_track", sections: [] })} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("On track.")).toHaveClass("text-ok");
+
+    rerender(
+      <MemoryRouter>
+        <ReadinessWidget readiness={tcf({ status: "not_enough", sections: ["speaking"] })} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Not enough exam practice yet in speaking.")).toBeInTheDocument();
+
+    await i18n.changeLanguage("fr");
+    rerender(
+      <MemoryRouter>
+        <ReadinessWidget readiness={tcf({ status: "behind", sections: ["writing"] })} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(i18n.t("report.overall.behind", { sections: i18n.t("report.sectionInLine.writing") }))).toBeInTheDocument();
   });
 
   it("renders weakest practised points for non-TCF learners with guide link", () => {

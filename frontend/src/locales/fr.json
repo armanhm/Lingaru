@@ -215,11 +215,6 @@
     "readiness": {
       "tcfTitle": "Préparation TCF",
       "targetLine": "NCLC {{nclc}} ({{band}})",
-      "overall": {
-        "onTrack": "En bonne voie sur toutes les épreuves",
-        "behind": "À renforcer sur certaines épreuves",
-        "notEnough": "Fais un test blanc pour voir ton niveau"
-      },
       "fullReport": "Rapport complet",
       "practiceTest": "Test blanc",
       "pointsTitle": "Points à renforcer",

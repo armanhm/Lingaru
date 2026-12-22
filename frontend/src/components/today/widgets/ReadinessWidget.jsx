@@ -2,6 +2,7 @@ import { useId } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useStartReview } from "../../../hooks/useStartReview";
+import { OVERALL_TONE, overallLine } from "../../../lib/reportOverall";
 import { GLASS_FOCUS, cx } from "../../ui";
 
 /*
@@ -12,18 +13,6 @@ import { GLASS_FOCUS, cx } from "../../ui";
  * - Non-TCF French learners (`kind === "points"`): surfaces up to 2 weakest
  *   practised points linking to their grammar guide or weakest-point review.
  */
-
-const OVERALL_TONE = {
-  on_track: "text-ok",
-  behind: "text-warn",
-  not_enough: "text-fg-3",
-};
-
-const OVERALL_KEY = {
-  on_track: "onTrack",
-  behind: "behind",
-  not_enough: "notEnough",
-};
 
 const SECTION_TONE = {
   at_target: "text-ok",
@@ -43,9 +32,9 @@ function countdownText(t, weeksLeft) {
 }
 
 function TcfReadiness({ readiness, titleId }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { target, weeks_left: weeksLeft, overall, sections = [] } = readiness;
-  const statusKind = overall?.kind || "not_enough";
+  const lang = i18n.resolvedLanguage || i18n.language;
   const countdown = countdownText(t, weeksLeft);
 
   return (
@@ -67,9 +56,11 @@ function TcfReadiness({ readiness, titleId }) {
         <p className="m-0 mt-1 text-h3 font-semibold leading-tight text-fg">
           {t("today.readiness.targetLine", { nclc: target.nclc, band: target.band })}
         </p>
-        <p className={cx("m-0 mt-0.5 text-caption font-medium", OVERALL_TONE[statusKind] || "text-fg-3")}>
-          {t(`today.readiness.overall.${OVERALL_KEY[statusKind] || "notEnough"}`)}
-        </p>
+        {overall?.status ? (
+          <p className={cx("m-0 mt-0.5 text-caption font-medium", OVERALL_TONE[overall.status] || "text-fg-3")}>
+            {overallLine(t, lang, overall)}
+          </p>
+        ) : null}
 
         {sections.length > 0 && (
           <ul role="list" className="m-0 mt-2.5 grid list-none grid-cols-2 gap-1.5 p-0">

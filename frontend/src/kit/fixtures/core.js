@@ -230,7 +230,8 @@ export const HOME_EXAM_READINESS = {
   target: { nclc: 7, band: "B2", upper_of_band: false, next_band: "C1" },
   exam_date: "2027-02-07",
   weeks_left: { weeks: 7, passed: false },
-  overall: { kind: "behind", sections: ["writing", "speaking"] },
+  // The real build_report shape: behind wins over not_enough, so only writing is named.
+  overall: { status: "behind", sections: ["writing"] },
   sections: [
     { skill: "listening", exam: { band: "B2", below: false, tests: 3 }, daily: { band: "B2", answers: 24, practised: true }, status: "at_target" },
     { skill: "reading", exam: { band: "B2", below: false, tests: 4 }, daily: { band: "B2", answers: 31, practised: true }, status: "at_target" },

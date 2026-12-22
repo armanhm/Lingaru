@@ -2231,6 +2231,8 @@
       "validate": "Confirm and continue",
       "finishing": "Ending the exam, one moment.",
       "sendFailed": "Your answer could not be sent. Try again.",
+      "pauseFailed": "The pause could not be saved. Try again.",
+      "unpauseFailed": "Resuming could not be saved. Try again.",
       "stuck": "This question could not be saved. Try again to pick the exam up where it stands.",
       "notFound": "This exam cannot be found.",
       "loadFailed": "The exam could not load. Try again.",

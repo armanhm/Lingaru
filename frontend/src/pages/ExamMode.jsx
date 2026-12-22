@@ -29,7 +29,8 @@ import { cx } from "../components/ui/cx";
  * left; listening shows one screen per recording, all its questions readable
  * before the one play. "Valider et continuer" sends the screen's open answers
  * in order, one awaited request each. There is no way back: the browser's
- * Back opens the quit confirmation, and a reload or a closed tab asks first.
+ * Back opens the quit confirmation, and a reload or a closed tab asks first
+ * (not while paused: nothing can be lost then).
  * The test ends on the last answer, on "Terminer", or when the time is up;
  * then the review shows. Learner text is never logged.
  *
@@ -38,7 +39,9 @@ import { cx } from "../components/ui/cx";
  * the document, the recording and the questions are not rendered at all, so
  * nothing can be read or answered and the answer keys do nothing. A recording
  * playing when the pause is asked for is held (paused) and its position kept
- * for this page, so it comes back paused at that point.
+ * for this page, so it comes back paused at that point; the reading text
+ * comes back scrolled where it was. Pause is off while an answer is on its
+ * way.
  */
 
 const keyOf = (exerciseId, questionIndex) => `${exerciseId}:${questionIndex}`;
@@ -105,7 +108,7 @@ export default function ExamMode() {
   const [choices, setChoices] = useState({});
   const [result, setResult] = useState(null);
   const [sending, setSending] = useState(false);
-  const [screenError, setScreenError] = useState(null); // sendFailed | stuck
+  const [screenError, setScreenError] = useState(null); // sendFailed | stuck | pauseFailed | unpauseFailed
   const [confirmOpen, setConfirmOpen] = useState(false);
   // A pause or unpause request on its way.
   const [pauseBusy, setPauseBusy] = useState(false);
@@ -127,8 +130,11 @@ export default function ExamMode() {
   // has used it, true while it is in place.
   const guardRef = useRef(null);
   const headingRef = useRef(null);
-  // The frame's scrolling content region.
+  // The frame's scrolling content region, and where it was when the test
+  // was paused (null when there is nothing to restore).
   const contentRef = useRef(null);
+  const scrollAtPauseRef = useRef(null);
+  const pausedRef = useRef(false);
 
   const section = body?.section ?? sectionParam;
   const clock = useExamClock(body);
@@ -248,6 +254,7 @@ export default function ExamMode() {
     setScreenError(null);
     try {
       const { data } = await (pause ? pauseExamSession : unpauseExamSession)(sessionId);
+      if (pause) scrollAtPauseRef.current = contentRef.current?.scrollTop ?? null;
       setAudioAt({ ...audioAtRef.current });
       setBody((b) => (b ? { ...b, ...data } : b));
     } catch (err) {
@@ -256,7 +263,7 @@ export default function ExamMode() {
       if ((status === 409 && code === "deadline_passed") || (status === 400 && code === "completed")) {
         await resumeOnce();
       } else {
-        setScreenError("sendFailed");
+        setScreenError(pause ? "pauseFailed" : "unpauseFailed");
       }
     } finally {
       refocusRef.current = true;
@@ -264,6 +271,13 @@ export default function ExamMode() {
       setPauseBusy(false);
     }
   };
+
+  // Back from a pause: the content is in place again, scrolled where it was.
+  useLayoutEffect(() => {
+    if (clock.paused || scrollAtPauseRef.current === null || !contentRef.current) return;
+    contentRef.current.scrollTop = scrollAtPauseRef.current;
+    scrollAtPauseRef.current = null;
+  }, [clock.paused]);
 
   useEffect(() => {
     if (pauseBusy || !refocusRef.current) return;
@@ -321,6 +335,7 @@ export default function ExamMode() {
   const validateRef = useRef(validate);
   useLayoutEffect(() => {
     validateRef.current = validate;
+    pausedRef.current = clock.paused;
   });
   useEffect(() => {
     if (phase !== "running") return undefined;
@@ -338,10 +353,12 @@ export default function ExamMode() {
     return () => document.removeEventListener("keydown", onKey);
   }, [phase]);
 
-  // A reload or a closed tab asks first while the test runs.
+  // A reload or a closed tab asks first while the test runs, not while it is
+  // paused: nothing can be lost then.
   useEffect(() => {
     if (phase !== "running") return undefined;
     const onBeforeUnload = (e) => {
+      if (pausedRef.current) return;
       e.preventDefault();
       e.returnValue = "";
     };
@@ -544,7 +561,8 @@ export default function ExamMode() {
       paused={clock.paused}
       onPause={() => changeClock(true)}
       onUnpause={() => changeClock(false)}
-      pauseBusy={pauseBusy}
+      // Not while an answer is on its way: the pause would refuse what it sends.
+      pauseBusy={pauseBusy || sending}
       pauseButtonRef={pauseButtonRef}
       onQuit={finish}
       confirmOpen={confirmOpen}

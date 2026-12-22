@@ -2231,6 +2231,8 @@
       "validate": "Valider et continuer",
       "finishing": "Fin de l'épreuve, un instant.",
       "sendFailed": "Ta réponse n'a pas pu être envoyée. Réessaie.",
+      "pauseFailed": "La pause n'a pas pu être enregistrée. Réessaie.",
+      "unpauseFailed": "La reprise n'a pas pu être enregistrée. Réessaie.",
       "stuck": "Cette question n'a pas pu être enregistrée. Réessaie pour reprendre l'épreuve là où elle en est.",
       "notFound": "Cette épreuve est introuvable.",
       "loadFailed": "L'épreuve n'a pas pu se charger. Réessaie.",

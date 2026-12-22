@@ -140,6 +140,8 @@ class DailySession(models.Model):
     # Why each target was chosen, by point key, saved when the session is built
     # ("came_back", "due", "weak", "new_word" or "new_trap").
     target_reasons = models.JSONField(default=dict, blank=True)
+    # Frozen personalized Word or Trap of the day, chosen when the session is built.
+    daily_pick = models.JSONField(null=True, blank=True)
     steps = models.JSONField(default=list)
     returning_mistakes = models.PositiveSmallIntegerField(default=0)
     answers = models.JSONField(default=dict, blank=True)

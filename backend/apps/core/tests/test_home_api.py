@@ -1,0 +1,359 @@
+from datetime import timedelta
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from apps.content.models import Lesson, Topic, Vocabulary
+from apps.core.home import session_day_start
+from apps.core.models import (
+    Attempt,
+    DailySession,
+    LearnerPointState,
+    LearnerProfile,
+    MapPoint,
+    PracticeAnswer,
+    Trap,
+)
+from apps.core.sessions.builder import build_session, session_date
+from apps.discover.models import DiscoverCard
+from apps.gamification.models import UserStats, XPTransaction
+from apps.progress.models import SRSCard
+from apps.progress.services import save_word
+
+User = get_user_model()
+URL = "/api/core/home/"
+
+
+def _user(name="camille", **kw):
+    kw.setdefault("target_language", "fr")
+    kw.setdefault("timezone", "Europe/Paris")
+    return User.objects.create_user(
+        username=name, email=f"{name}@example.com", password="pw12345!x", **kw
+    )
+
+
+def _client(user):
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return client
+
+
+def _vocab(french, english, *, difficulty=3, language="fr", pronunciation="", example=""):
+    topic, _ = Topic.objects.get_or_create(
+        name_fr=f"Theme {difficulty} {language}",
+        language=language,
+        defaults={
+            "name_en": f"Theme {difficulty}",
+            "order": difficulty,
+            "difficulty_level": difficulty,
+        },
+    )
+    lesson, _ = Lesson.objects.get_or_create(
+        topic=topic,
+        title=f"Lesson {difficulty} {language}",
+        language=language,
+        defaults={"type": "vocab", "order": 1, "difficulty": difficulty},
+    )
+    return Vocabulary.objects.create(
+        lesson=lesson,
+        french=french,
+        english=english,
+        pronunciation=pronunciation,
+        example_sentence=example,
+        language=language,
+    )
+
+
+def test_home_requires_auth(db):
+    assert APIClient().get(URL).status_code == 401
+
+
+def test_home_returns_404_for_english_learner(db):
+    lea = _user("lea", target_language="en")
+    assert _client(lea).get(URL).status_code == 404
+
+
+def test_home_does_not_open_daily_session(db):
+    camille = _user("camille")
+    session = DailySession.objects.create(
+        user=camille, date=session_date(camille), status="fallback", items=[]
+    )
+    res = _client(camille).get(URL)
+    assert res.status_code == 200
+    session.refresh_from_db()
+    assert session.last_opened_at is None
+    assert LearnerProfile.objects.get(user=camille).last_seen_at is not None
+
+
+def test_daily_goal_weights_and_custom_target(db):
+    camille = _user("camille", daily_goal_minutes=12)
+    today = session_date(camille)
+    article = DiscoverCard.objects.create(
+        type="news", language="fr", title="Une librairie", content_json={}
+    )
+    session = DailySession.objects.create(
+        user=camille,
+        date=today,
+        status="full",
+        article=article,
+        items=[{"id": "q1"}, {"id": "q2"}, {"id": "q3"}],
+        answers={
+            "q1": {"correct": True},
+            "q2": {"correct": False},
+        },
+    )
+    PracticeAnswer.objects.create(
+        user=camille, session=session, item_id="w1", kind="write", given="Bonjour.", status="marked"
+    )
+    # Skipped practice must not earn minutes or count as an activity.
+    PracticeAnswer.objects.create(
+        user=camille, session=session, item_id="s1", kind="speak", given="", status="skipped"
+    )
+
+    now = timezone.now()
+    # Non-session attempts today: 1 exam (1.0 min) + 4 flashcards (2.0 min) = 3.0 min.
+    Attempt.objects.create(
+        user=camille,
+        source="exam",
+        source_ref="ex:1",
+        skill="reading",
+        is_correct=True,
+        created_at=now,
+    )
+    for i in range(4):
+        Attempt.objects.create(
+            user=camille,
+            source="flashcard",
+            source_ref=f"fc:{i}",
+            skill="structures",
+            is_correct=True,
+            created_at=now,
+        )
+    # Session attempts must not be double-counted alongside session.answers.
+    Attempt.objects.create(
+        user=camille,
+        source="core_session",
+        source_ref=f"session:{session.id}:q1",
+        skill="reading",
+        is_correct=True,
+        created_at=now,
+    )
+    # Attempt from before today's 03:00 local cutoff must be ignored.
+    Attempt.objects.create(
+        user=camille,
+        source="exam",
+        source_ref="ex:yesterday",
+        skill="reading",
+        is_correct=True,
+        created_at=session_day_start(camille, today) - timedelta(minutes=10),
+    )
+
+    data = _client(camille).get(URL).data
+    # 2 (article) + 2 (answers) + 5 (write) + 1 (exam) + 2 (4 flashcards * 0.5) = 12 min
+    assert data["daily_goal"] == {
+        "goal_minutes": 12,
+        "estimated_minutes": 12,
+        "activities_today": 2 + 1 + 1 + 4,
+        "goal_reached": True,
+    }
+
+
+def test_daily_goal_unstarted_session_is_zero(db):
+    camille = _user("camille")
+    article = DiscoverCard.objects.create(type="news", language="fr", title="T", content_json={})
+    DailySession.objects.create(
+        user=camille, date=session_date(camille), status="fallback", article=article, items=[]
+    )
+    data = _client(camille).get(URL).data
+    assert data["daily_goal"] == {
+        "goal_minutes": 15,
+        "estimated_minutes": 0,
+        "activities_today": 0,
+        "goal_reached": False,
+    }
+
+
+def test_daily_pick_prefers_active_trap_and_stays_frozen(db):
+    camille = _user("camille")
+    trap_point = MapPoint.objects.create(
+        kind="trap",
+        key="trap:actuellement",
+        label_fr="actuellement",
+        label_en="currently (not actually)",
+        cefr_level="B1",
+    )
+    Trap.objects.create(
+        point=trap_point,
+        trap_kind="false_friend",
+        title="actuellement vs. en fait",
+        explanation="Actuellement means currently.",
+        pairs=[["actuellement", "currently"], ["en fait", "actually"]],
+        questions=[
+            {
+                "kind": "mcq",
+                "prompt": "Que veut dire « actuellement » ?",
+                "options": ["currently", "actually"],
+                "correct": "currently",
+                "explanation": "Faux ami.",
+            }
+        ],
+        active=True,
+    )
+    word_point = MapPoint.objects.create(
+        kind="word",
+        key="word:emprunter",
+        label_fr="emprunter",
+        label_en="to borrow",
+        cefr_level="B1",
+    )
+    session = DailySession.objects.create(
+        user=camille,
+        date=session_date(camille),
+        status="full",
+        target_reasons={"trap:actuellement": "new_trap", "word:emprunter": "new_word"},
+    )
+    session.targets.set([word_point, trap_point])
+
+    first = _client(camille).get(URL).data["daily_pick"]
+    assert first["kind"] == "trap"
+    assert first["headword"] == "actuellement"
+    assert first["reason"] == "new_trap"
+    assert first["title"] == "actuellement vs. en fait"
+    assert first["pairs"] == [["actuellement", "currently"], ["en fait", "actually"]]
+
+    # Answering wrong later updates live LearnerPointState, but daily_pick stays frozen.
+    LearnerPointState.objects.create(
+        user=camille,
+        point=trap_point,
+        attempts=3,
+        correct=0,
+        mistake_weight=2.0,
+        last_mistake_at=timezone.now(),
+    )
+    second = _client(camille).get(URL).data["daily_pick"]
+    assert second["reason"] == "new_trap"
+
+
+def test_daily_pick_word_enriches_vocabulary_and_tracks_live_srs_state(db):
+    camille = _user("camille")
+    vocab = _vocab(
+        "emprunter",
+        "to borrow",
+        pronunciation="ɑ̃.pʁœ̃.te",
+        example="J'emprunte un livre.",
+    )
+    word_point = MapPoint.objects.create(
+        kind="word",
+        key="word:emprunter",
+        label_fr="emprunter",
+        label_en="to borrow",
+        cefr_level="B1",
+    )
+    session = DailySession.objects.create(
+        user=camille,
+        date=session_date(camille),
+        status="full",
+        target_reasons={"word:emprunter": "came_back"},
+    )
+    session.targets.set([word_point])
+
+    first = _client(camille).get(URL).data["daily_pick"]
+    assert first == {
+        "kind": "word",
+        "point_key": "word:emprunter",
+        "vocab_id": vocab.id,
+        "headword": "emprunter",
+        "meaning": "to borrow",
+        "pronunciation": "ɑ̃.pʁœ̃.te",
+        "example": "J'emprunte un livre.",
+        "source": "lesson",
+        "source_id": vocab.lesson_id,
+        "reason": "came_back",
+        "saved_to_srs": False,
+    }
+
+    save_word(
+        camille,
+        word="emprunter",
+        meaning="to borrow",
+        example="J'emprunte un livre.",
+        source="lesson",
+        source_id=vocab.lesson_id,
+    )
+    second = _client(camille).get(URL).data["daily_pick"]
+    assert second["saved_to_srs"] is True
+    assert second["reason"] == "came_back"
+
+
+def test_daily_pick_falls_back_to_deterministic_level_vocab_on_build(db):
+    malik = _user("malik", proficiency_level="B1")
+    v1 = _vocab("flâner", "to stroll", difficulty=3)
+    v2 = _vocab("épanoui", "fulfilled", difficulty=3)
+    # English vocab must never be picked for a French learner.
+    _vocab("stroll", "flâner", difficulty=3, language="en")
+
+    session = build_session(malik, session_date(malik), allow_ai=False)
+    assert session.daily_pick is not None
+    assert session.daily_pick["kind"] == "word"
+    assert session.daily_pick["reason"] == "at_your_level"
+    assert session.daily_pick["vocab_id"] in {v1.id, v2.id}
+
+    data = _client(malik).get(URL).data
+    assert data["daily_pick"]["vocab_id"] == session.daily_pick["vocab_id"]
+
+
+def test_home_rhythm_scopes_srs_to_french_and_returns_7_days(db):
+    camille = _user("camille")
+    UserStats.objects.create(user=camille, current_streak=5, longest_streak=9, total_xp=120)
+    fr_vocab = _vocab("la pluie", "rain", language="fr")
+    en_vocab = _vocab("rain", "la pluie", language="en")
+    now = timezone.now()
+    SRSCard.objects.create(
+        user=camille, vocabulary=fr_vocab, next_review_at=now - timedelta(hours=1)
+    )
+    SRSCard.objects.create(
+        user=camille, vocabulary=en_vocab, next_review_at=now - timedelta(hours=1)
+    )
+    XPTransaction.objects.create(user=camille, activity_type="quiz", xp_amount=35)
+
+    data = _client(camille).get(URL).data
+    rhythm = data["rhythm"]
+    assert rhythm["streak"] == 5
+    assert rhythm["longest_streak"] == 9
+    assert rhythm["srs_due"] == 1
+    assert rhythm["week_xp"] == 35
+    assert len(rhythm["week_days"]) == 7
+    assert rhythm["week_days"][-1]["active"] is True
+    assert rhythm["week_days"][-1]["xp"] == 35
+    assert "due" in rhythm["core_review"]
+
+
+def test_home_query_count_is_bounded(db, django_assert_num_queries):
+    camille = _user("camille")
+    vocab = _vocab("emprunter", "to borrow")
+    DailySession.objects.create(
+        user=camille,
+        date=session_date(camille),
+        status="full",
+        daily_pick={
+            "kind": "word",
+            "point_key": "word:emprunter",
+            "vocab_id": vocab.id,
+            "headword": "emprunter",
+            "meaning": "to borrow",
+            "pronunciation": "",
+            "example": "",
+            "source": "lesson",
+            "source_id": vocab.lesson_id,
+            "reason": "new_word",
+        },
+    )
+    client = _client(camille)
+    # Prime LearnerProfile and UserStats so steady-state request takes fixed queries.
+    client.get(URL)
+
+    with django_assert_num_queries(12):
+        res = client.get(URL)
+    assert res.status_code == 200

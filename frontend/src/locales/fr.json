@@ -2181,11 +2181,19 @@
       "start": "Commencer",
       "back": "Retour",
       "unfinished": "Tu as une épreuve en cours. Si tu en commences une nouvelle, celle-ci sera terminée avec tes réponses.",
-      "resume": "Reprendre l'épreuve en cours"
+      "resume": "Reprendre l'épreuve en cours",
+      "what": "Ce que tu passes",
+      "full": "Épreuve complète",
+      "fullLine": "3 tâches, {{minutes}} min",
+      "one": "Une tâche",
+      "which": "Quelle tâche",
+      "taskLine": "{{min}} à {{max}} mots, {{minutes}} min",
+      "wordRule": "Un mot = ce qui est entre deux espaces."
     },
     "hub": {
       "start": "Mode examen",
       "startLine": "Épreuve courte, avec ou sans chrono",
+      "startLineWriting": "Complète ou une tâche, avec ou sans chrono",
       "resume": "Reprendre",
       "newTest": "Nouvelle épreuve",
       "timeLeft": "il reste {{minutes}} min",
@@ -2562,6 +2570,9 @@
       "exam-mode-co": "Mode examen, une épreuve d'écoute",
       "exam-mode-paused": "Mode examen, une épreuve en pause",
       "exam-mode-review": "Mode examen, la correction",
+      "exam-mode-ee-start": "Mode examen, le départ de l'écrit",
+      "exam-mode-ee": "Mode examen, une épreuve d'écrit",
+      "exam-mode-ee-review": "Mode examen, la correction de l'écrit",
       "today-exam": "Aujourd'hui, mode examen",
       "today-agentic": "Aujourd'hui, mode assistant"
     },

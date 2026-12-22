@@ -51,8 +51,8 @@ function randomWords({ learner, params }) {
 }
 
 // Exam prep: the four sections, Reading at an estimated B1 after two
-// sessions, Listening at A2, Writing and Speaking not started. Reading and
-// Listening have an exam mode; a listening test is running (Reprendre).
+// sessions, Listening at A2, Writing and Speaking not started. Reading,
+// Listening and Writing have an exam mode; a listening test is running (Reprendre).
 const examSection = (code, label, exercise_count, sessions_completed, estimated_cefr, best_score_pct, extra = {}) => ({
   code,
   label,
@@ -72,7 +72,7 @@ const examHub = () => ({
       exam_mode: EXAM_MODE_SIZE.CO,
     }),
     examSection("CE", "Compréhension écrite", 6, 2, "B1", 72, { exam_short_available: true, exam_mode: EXAM_MODE_SIZE.CE }),
-    examSection("EE", "Expression écrite", 3, 0, "", 0),
+    examSection("EE", "Expression écrite", 3, 0, "", 0, { exam_short_available: true, exam_mode: EXAM_MODE_SIZE.EE }),
     examSection("EO", "Expression orale", 3, 0, "", 0),
   ],
 });

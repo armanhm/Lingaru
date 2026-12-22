@@ -2181,11 +2181,19 @@
       "start": "Start",
       "back": "Back",
       "unfinished": "You have a test in progress. If you start a new one, it will end with your answers so far.",
-      "resume": "Resume the test in progress"
+      "resume": "Resume the test in progress",
+      "what": "What you take",
+      "full": "Full test",
+      "fullLine": "3 tasks, {{minutes}} min",
+      "one": "One task",
+      "which": "Which task",
+      "taskLine": "{{min}} to {{max}} words, {{minutes}} min",
+      "wordRule": "A word is what sits between two spaces."
     },
     "hub": {
       "start": "Mode examen",
       "startLine": "Short test, with or without timer",
+      "startLineWriting": "Full or one task, with or without timer",
       "resume": "Reprendre",
       "newTest": "New test",
       "timeLeft": "{{minutes}} min left",
@@ -2562,6 +2570,9 @@
       "exam-mode-co": "Exam mode, a listening test",
       "exam-mode-paused": "Exam mode, a paused test",
       "exam-mode-review": "Exam mode, the review",
+      "exam-mode-ee-start": "Exam mode, the writing start screen",
+      "exam-mode-ee": "Exam mode, a writing test",
+      "exam-mode-ee-review": "Exam mode, the writing result",
       "today-exam": "Today, exam mode",
       "today-agentic": "Today, agentic mode"
     },

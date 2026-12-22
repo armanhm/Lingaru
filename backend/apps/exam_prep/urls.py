@@ -14,6 +14,11 @@ urlpatterns = [
         name="session-respond",
     ),
     path(
+        "sessions/<int:session_id>/draft/",
+        views.SessionDraftView.as_view(),
+        name="session-draft",
+    ),
+    path(
         "sessions/<int:session_id>/complete/",
         views.SessionCompleteView.as_view(),
         name="session-complete",

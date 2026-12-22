@@ -226,7 +226,7 @@ def test_hub_exam_mode_info(client):
     sections = {s["code"]: s for s in client.get(HUB).json()["sections"]}
     assert sections["CE"]["exam_mode"] == {"max_questions": 15, "seconds_per_question": 90}
     assert sections["CO"]["exam_mode"] == {"max_questions": 15, "seconds_per_question": 60}
-    assert "exam_mode" not in sections["EE"]
+    assert sections["EE"]["exam_mode"]["full_seconds"] == 3600
     assert "exam_mode" not in sections["EO"]
 
 

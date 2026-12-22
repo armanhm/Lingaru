@@ -91,6 +91,14 @@ def test_hub_is_three_queries(django_assert_num_queries):
                 "estimated_cefr": "",
                 "exam_short_available": False,
                 "unfinished_exam": None,
+                "exam_mode": {
+                    "full_seconds": 3600,
+                    "tasks": [
+                        {"task_number": 1, "word_min": 60, "word_max": 120, "seconds": 900},
+                        {"task_number": 2, "word_min": 120, "word_max": 150, "seconds": 1200},
+                        {"task_number": 3, "word_min": 120, "word_max": 180, "seconds": 1500},
+                    ],
+                },
             },
             {
                 "code": "EO",

@@ -11,6 +11,8 @@ from apps.exam_prep.scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, score
 SHORT_TEST_MAX_QUESTIONS = 15
 SECONDS_PER_QUESTION = {"CE": 90, "CO": 60}
 DEADLINE_GRACE_SECONDS = 5
+# A writing exam's last autosave is given longer.
+WRITING_GRACE_SECONDS = 10
 INACTIVE_CLOSE_DAYS = 7
 # What a pause or a resume reads from the locked row back onto the caller's session.
 CLOCK_FIELDS = (
@@ -145,9 +147,8 @@ def drawn_index(session: ExamSession, exercise_id: int, question_index: int) -> 
 
 def _past_deadline(session: ExamSession, now: datetime) -> bool:
     """Whether the deadline and its grace are over. False when there is no deadline."""
-    return session.deadline_at is not None and now > session.deadline_at + timedelta(
-        seconds=DEADLINE_GRACE_SECONDS
-    )
+    grace = WRITING_GRACE_SECONDS if session.section == "EE" else DEADLINE_GRACE_SECONDS
+    return session.deadline_at is not None and now > session.deadline_at + timedelta(seconds=grace)
 
 
 def _copy_clock(source: ExamSession, target: ExamSession) -> None:
@@ -391,10 +392,14 @@ def complete_exam(
         score = sum(1 for _, _, _, r in rows if r is not None and r.is_correct)
         max_score = len(locked.drawn)
         pct = score / max_score * 100 if max_score else 0
-        locked.score = score
-        locked.max_score = max_score
         locked.completed_at = now
-        locked.cefr_level = score_to_cefr(pct)
+        # A writing test has no score until its tasks are graded, and keeps the
+        # mark it is out of.
+        writing = locked.section == "EE"
+        if not writing:
+            locked.score = score
+            locked.max_score = max_score
+            locked.cefr_level = score_to_cefr(pct)
         locked.save(
             update_fields=[
                 "score",
@@ -422,19 +427,21 @@ def complete_exam(
 
         # Only answers given and wrong: a question never reached (an abandoned
         # or timed-out test) scores as wrong but is not the learner's mistake.
-        record_exam_mistakes(
-            locked.user,
-            locked.section,
-            [
-                {
-                    "prompt": q.get("prompt", ""),
-                    "user_answer": r.user_answer,
-                    "correct_answer": q.get("correct_answer", ""),
-                }
-                for _, _, q, r in rows
-                if r is not None and not r.is_correct
-            ],
-        )
+        # Writing stays out of the mistakes memory.
+        if not writing:
+            record_exam_mistakes(
+                locked.user,
+                locked.section,
+                [
+                    {
+                        "prompt": q.get("prompt", ""),
+                        "user_answer": r.user_answer,
+                        "correct_answer": q.get("correct_answer", ""),
+                    }
+                    for _, _, q, r in rows
+                    if r is not None and not r.is_correct
+                ],
+            )
 
     if xp:
         _, txn, _ = award_xp(

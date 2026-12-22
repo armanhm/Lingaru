@@ -321,6 +321,14 @@ function takeReadingCredit(credited, s) {
   return s?.article ? 2 : s?.weather ? 1 : 0;
 }
 
+// Whether the header carries the review line: only while the Daily Goal
+// widget is not there to carry it (home still loading, failed, or without a
+// daily goal), so the review never shows in both places. One rule, kept in
+// one place.
+function showHeaderReview(home) {
+  return !home?.daily_goal;
+}
+
 function addDailyGoalMinutes(home, deltaMinutes) {
   if (!home?.daily_goal || deltaMinutes <= 0) return home;
   const nextMinutes = (Number(home.daily_goal.estimated_minutes) || 0) + deltaMinutes;
@@ -583,7 +591,7 @@ function TodaySession() {
             so the two never show together. The block collapses when
             neither it nor the TCF report link has anything to say. */}
         <div className="mt-1 flex flex-col empty:hidden">
-          {!home?.daily_goal && <ReviewLine />}
+          {showHeaderReview(home) && <ReviewLine />}
           {isTcfLearner(user) && (
             <Link to="/report" className={SKY_LINK}>
               {t("today.tcfReport")}

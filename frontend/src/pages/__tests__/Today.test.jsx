@@ -1634,7 +1634,8 @@ describe("Today on the sky", () => {
     renderToday();
     const header = (await title()).closest("header");
     await screen.findByRole("region", { name: "7-day rhythm" });
-    expect(within(header).getByText("8 practice points due for review")).toBeInTheDocument();
+    // The line loads its own summary, which may land after the board.
+    expect(await within(header).findByText("8 practice points due for review")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Daily goal" })).not.toBeInTheDocument();
   });
 

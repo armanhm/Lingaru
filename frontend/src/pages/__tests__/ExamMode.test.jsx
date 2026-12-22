@@ -137,6 +137,12 @@ function deferred() {
   return { promise, resolve };
 }
 
+// Playback really begins (jsdom keeps every element paused).
+function started(audio) {
+  Object.defineProperty(audio, "paused", { configurable: true, value: false });
+  fireEvent.playing(audio);
+}
+
 function renderAt(path = "/exam-prep/CE/exam/91") {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -148,8 +154,8 @@ function renderAt(path = "/exam-prep/CE/exam/91") {
 }
 
 const validate = () => screen.getByRole("button", { name: "Valider et continuer" });
-// The frame's Pause (a recording has its own).
-const pauseButton = () => within(screen.getByRole("banner")).getByRole("button", { name: "Pause" });
+// The frame's Pause (a recording has its own, named for the recording).
+const pauseButton = () => screen.getByRole("button", { name: "Mettre l'épreuve en pause" });
 const pausePane = () => screen.getByRole("region", { name: "Épreuve en pause" });
 
 describe("ExamMode", () => {
@@ -247,7 +253,7 @@ describe("ExamMode", () => {
     const play = screen.getByRole("button", { name: "Écouter le document" });
     await userEvent.click(play);
     const audio = container.ownerDocument.querySelector("audio");
-    fireEvent.playing(audio);
+    started(audio);
     fireEvent.ended(audio);
     expect(screen.getByText("Écouté")).toBeInTheDocument();
     expect(play).toHaveAttribute("aria-disabled", "true");
@@ -663,7 +669,7 @@ describe("ExamMode", () => {
     await screen.findByText("Question 1 sur 3");
     await userEvent.click(screen.getByRole("button", { name: "Écouter le document" }));
     let audio = container.ownerDocument.querySelector("audio");
-    fireEvent.playing(audio);
+    started(audio);
     Object.defineProperty(audio, "duration", { configurable: true, value: 48 });
     Object.defineProperty(audio, "currentTime", { configurable: true, writable: true, value: 12 });
     fireEvent.timeUpdate(audio);

@@ -2205,6 +2205,7 @@
       "keepGoing": "Continuer",
       "end": "Terminer",
       "pause": "Pause",
+      "pauseName": "Mettre l'épreuve en pause",
       "unpause": "Reprendre"
     },
     "timer": {
@@ -2240,6 +2241,7 @@
     "audio": {
       "play": "Écouter le document",
       "pause": "Pause",
+      "pauseName": "Mettre l'écoute en pause",
       "resume": "Reprendre l'écoute",
       "hint": "Lis les questions et les réponses avant d'écouter. Le document passe une seule fois.",
       "ready": "1 écoute",

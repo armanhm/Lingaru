@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../ui/cx";
 import { PlayIcon } from "../icons";
@@ -12,11 +12,12 @@ const ON = "border-exam-accent bg-exam-accent text-white";
 const OFF = "cursor-not-allowed border-exam-line bg-exam-pane text-exam-ink-2";
 
 /**
- * A listening document's recording, heard once: a play button, a pause button,
- * a state ("1 écoute", "En cours", "En pause", "Écouté") and a progress bar
+ * A listening document's recording, heard once: a play button, a pause button
+ * (shown only while it plays, named for the recording, and handing focus to
+ * the play button when it goes), a state ("1 écoute", "En cours", "En pause", "Écouté") and a progress bar
  * that only shows. It can be paused and resumed from the same point, never
  * sought, rewound or replayed. The listen is spent once playback really starts
- * (the `playing` event): a load error or a refused start before that offers a
+ * (the `playing` event, unless a pause beat it there): a load error or a refused start before that offers a
  * retry, and after it only the end or an error ends the listen for good (the
  * audio element is then removed); any pause, a headset's or the system's too,
  * can be resumed. `hold` (the exam
@@ -46,6 +47,9 @@ export function PlayOnceAudio({
   const doneRef = useRef(played && !comesBack);
   // A position still to seek to (a recording that came back paused).
   const seekRef = useRef(comesBack ? resumeFrom : null);
+  const playRef = useRef(null);
+  // The pause button had focus when last heard of.
+  const pauseFocusRef = useRef(false);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -68,6 +72,15 @@ export function PlayOnceAudio({
 
   const canPlay = Boolean(url) && !hold && ["ready", "failed", "paused"].includes(state);
   const canPause = state === "playing";
+
+  // The pause button goes when the recording stops, by any means: its focus
+  // goes to the play button rather than to the page.
+  useLayoutEffect(() => {
+    if (canPause || !pauseFocusRef.current) return;
+    pauseFocusRef.current = false;
+    const active = document.activeElement;
+    if (!active || active === document.body) playRef.current?.focus();
+  }, [canPause]);
 
   const finish = (heardToTheEnd) => {
     if (doneRef.current) return;
@@ -113,8 +126,10 @@ export function PlayOnceAudio({
     setState("playing");
   };
 
-  const onPlaying = () => {
+  const onPlaying = (event) => {
     if (startedRef.current) return;
+    // A pause asked for before the start got there first: nothing was heard.
+    if (event.currentTarget.paused) return;
     startedRef.current = true;
     onStarted?.();
   };
@@ -162,6 +177,7 @@ export function PlayOnceAudio({
       <p className="text-small text-exam-ink-2">{t("examMode.audio.hint")}</p>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button
+          ref={playRef}
           type="button"
           onClick={play}
           aria-disabled={canPlay ? undefined : "true"}
@@ -170,12 +186,22 @@ export function PlayOnceAudio({
           <PlayIcon mono size={20} />
           {t(state === "paused" ? "examMode.audio.resume" : "examMode.audio.play")}
         </button>
-        {url && (
+        {canPause && (
           <button
             type="button"
-            onClick={() => canPause && halt()}
-            aria-disabled={canPause ? undefined : "true"}
-            className={cx(BUTTON, canPause ? "border-exam-accent bg-exam-pane text-exam-ink" : OFF)}
+            onClick={() => {
+              halt();
+              playRef.current?.focus();
+            }}
+            onFocus={() => {
+              pauseFocusRef.current = true;
+            }}
+            onBlur={(event) => {
+              // Focus taken elsewhere; a removal leaves no target.
+              if (event.relatedTarget) pauseFocusRef.current = false;
+            }}
+            aria-label={t("examMode.audio.pauseName")}
+            className={cx(BUTTON, "border-exam-accent bg-exam-pane text-exam-ink")}
           >
             {t("examMode.audio.pause")}
           </button>

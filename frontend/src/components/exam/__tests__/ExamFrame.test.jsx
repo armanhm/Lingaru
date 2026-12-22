@@ -92,7 +92,7 @@ describe("ExamFrame", () => {
 
   it("has no pause button unless the page can pause", () => {
     setup();
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mettre l'épreuve en pause" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reprendre" })).toBeNull();
   });
 
@@ -100,7 +100,9 @@ describe("ExamFrame", () => {
     const onPause = vi.fn();
     const onUnpause = vi.fn();
     setup({ onPause, onUnpause });
-    const button = screen.getByRole("button", { name: "Pause" });
+    // Named for the test (a recording has its own Pause), showing the word Pause.
+    const button = screen.getByRole("button", { name: "Mettre l'épreuve en pause" });
+    expect(button).toHaveTextContent(/^Pause$/);
     expect(button).not.toHaveAttribute("aria-pressed");
     await userEvent.click(button);
     expect(onPause).toHaveBeenCalledTimes(1);
@@ -112,7 +114,7 @@ describe("ExamFrame", () => {
     const onUnpause = vi.fn();
     setup({ onPause, onUnpause, paused: true });
     expect(screen.getByText("En pause")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mettre l'épreuve en pause" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Reprendre" }));
     expect(onUnpause).toHaveBeenCalledTimes(1);
     expect(onPause).not.toHaveBeenCalled();
@@ -120,7 +122,7 @@ describe("ExamFrame", () => {
 
   it("disables the button while a pause request is out", () => {
     setup({ onPause: vi.fn(), pauseBusy: true });
-    expect(screen.getByRole("button", { name: "Pause" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Mettre l'épreuve en pause" })).toBeDisabled();
   });
 
   it("passes the clock mode to the timer", () => {

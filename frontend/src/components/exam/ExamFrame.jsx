@@ -17,8 +17,8 @@ const BUTTON =
  * The quit confirmation opens from its button; a page that must also open it
  * itself (the browser's Back) controls it with `confirmOpen` and
  * `onConfirmOpenChange`. `contentRef` reaches the scrolling content region.
- * With `onPause` the header has a Pause button, which becomes Reprendre (and
- * calls `onUnpause`) while `paused`; `pauseButtonRef` reaches that button, so
+ * With `onPause` the header has a Pause button (named "Mettre l'épreuve en
+ * pause"), which becomes Reprendre (and calls `onUnpause`) while `paused`; `pauseButtonRef` reaches that button, so
  * the page can put focus back on it. `clockMode` is the timer's mode.
  */
 export function ExamFrame({
@@ -70,6 +70,8 @@ export function ExamFrame({
                 type="button"
                 onClick={toggle}
                 disabled={pauseBusy}
+                // Named for the test: a recording has a Pause of its own.
+                aria-label={paused ? undefined : t("examMode.frame.pauseName")}
                 className={cx(
                   BUTTON,
                   "border-exam-line bg-exam-pane text-exam-ink hover:bg-exam-frame disabled:opacity-60",

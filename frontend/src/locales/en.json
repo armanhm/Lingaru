@@ -2205,6 +2205,7 @@
       "keepGoing": "Continue",
       "end": "End",
       "pause": "Pause",
+      "pauseName": "Pause the test",
       "unpause": "Resume"
     },
     "timer": {
@@ -2240,6 +2241,7 @@
     "audio": {
       "play": "Listen to the recording",
       "pause": "Pause",
+      "pauseName": "Pause the recording",
       "resume": "Resume listening",
       "hint": "Read the questions and answers before you listen. The recording plays once.",
       "ready": "1 listen",

@@ -215,15 +215,11 @@ class SessionStartView(APIView):
         if section not in ("CE", "CO"):
             return Response({"code": "section_not_supported"}, status=status.HTTP_400_BAD_REQUEST)
         now = timezone.now()
-        for stale in ExamSession.objects.filter(
+        unfinished = ExamSession.objects.filter(
             user=user, kind__in=ExamSession.EXAM_KINDS, completed_at__isnull=True
-        ):
-            # A new exam of a section replaces the unfinished one, even a paused
-            # or untimed one. Other sections close only when their time is over.
-            if stale.section == section:
-                complete_exam(stale, now, by_learner=False)
-            else:
-                close_if_expired(stale, now)
+        )
+        for stale in unfinished.exclude(section=section):
+            close_if_expired(stale, now)
         exercises, drawn = draw_short_test(section, user.target_language)
         if not drawn:
             return Response(
@@ -236,6 +232,10 @@ class SessionStartView(APIView):
             if audio_urls is None:
                 return Response({"code": "audio_not_ready"}, status=status.HTTP_409_CONFLICT)
 
+        # A new exam of a section replaces the unfinished one, even a paused or
+        # untimed one. Only now: a Start that fails leaves the old one open.
+        for stale in unfinished.filter(section=section):
+            complete_exam(stale, now, by_learner=False)
         seconds = time_for(section, drawn)
         session = ExamSession.objects.create(
             user=user,

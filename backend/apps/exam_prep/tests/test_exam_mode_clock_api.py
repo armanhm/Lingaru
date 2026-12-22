@@ -264,3 +264,26 @@ def test_respond_sets_last_activity(client, exercises):
     before = _session(body).last_activity_at
     assert _answer(client, body).status_code == 200
     assert _session(body).last_activity_at > before
+
+
+def test_failed_co_start_keeps_the_unfinished_exam(client, exercises):
+    old = _start(client, "CO")
+    AudioClip.objects.all().delete()
+    r = client.post(START, {"section": "CO", "kind": "exam_short"}, format="json")
+    assert r.status_code == 409
+    assert r.json()["code"] == "audio_not_ready"
+    assert _session(old).completed_at is None
+
+
+def test_start_with_nothing_to_draw_keeps_the_unfinished_exam(client, exercises):
+    old = _start(client, "CE")
+    ExamExercise.objects.filter(section="CE").update(is_active=False)
+    r = client.post(START, {"section": "CE", "kind": "exam_short"}, format="json")
+    assert r.status_code == 404
+    assert _session(old).completed_at is None
+
+
+def test_successful_co_start_closes_the_old_one(client, exercises):
+    old = _start(client, "CO")
+    _start(client, "CO")
+    assert _session(old).completed_at is not None

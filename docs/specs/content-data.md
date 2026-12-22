@@ -21,7 +21,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-2 | Loaders find `data/` relative to the repo root (`BASE_DIR.parent` or `__file__.parents[5]`), which is `/data` in the Docker image. Every bank loader except `import_notes` (which takes only `--path`) also supports `--dry-run`, and all of them accept `--path`. |
 | FR-3 | JSON loaders validate required keys before writing and raise `CommandError` on invalid JSON, a missing file or missing keys. |
 | FR-4 | Loaders are idempotent: re-running with an unchanged bank creates no duplicates. Each upserts on the stable key listed in §3. |
-| FR-5 | By default, loaders skip rows that already exist. `--force` overwrites them. Notes always replace. Dictionary rows are never overwritten. |
+| FR-5 | By default, loaders skip rows that already exist. `--force` overwrites them. Notes always replace. Dictionary rows are never overwritten. `load_exam_tcf_ee` always updates existing rows in place, matched by `bank_id`. |
 | FR-6 | `--reset` (topics, grammar booster) deletes only content belonging to the bank's own taxonomy and language, inside a transaction for grammar. |
 | FR-7 | Every row written by a FR bank loader has `language="fr"`, and `import_notes` writes `language="en"`. |
 | FR-8 | `seed_dictionary_fr` derives `cefr_level` from frequency rank (see [dictionary](dictionary.md)), writes `source="seed"`, and writes failed lemmas to `data/dictionary_seed_failures.log` for `--retry-failed`. |

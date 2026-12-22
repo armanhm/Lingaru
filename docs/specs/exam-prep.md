@@ -117,7 +117,7 @@ The clock is `{timed, paused, paused_at, deadline_at, started_at, server_now, pa
 | `exam_prep.grade_response(response_id)` | Celery task, bound | Queued from `respond` with `transaction.on_commit`. Not scheduled. |
 | `exam_prep.close_expired_exam_sessions` | Celery task, scheduled | Completes exam sessions past their deadline (paused ones excepted) or idle for 7 days (FR-18), with XP and progress but no streak day. |
 | `seed_exam_exercises` | mgmt cmd | Initial CE/CO/EE/EO set; `get_or_create(section, cefr_level, title)` |
-| `seed_exam_all_levels` | mgmt cmd | A1-C2 set across all sections, same keying |
+| `seed_exam_all_levels` | mgmt cmd | A1-C2 set across all sections, same keying; then runs `load_exam_tcf_ee`, so it also loads the TCF writing bank (`data/exam_tcf_ee_fr.json`) |
 
 ## 7. Dependencies
 

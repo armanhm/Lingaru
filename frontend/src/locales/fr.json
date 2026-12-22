@@ -2219,9 +2219,12 @@
     },
     "audio": {
       "play": "Écouter le document",
+      "pause": "Pause",
+      "resume": "Reprendre l'écoute",
       "hint": "Lis les questions et les réponses avant d'écouter. Le document passe une seule fois.",
       "ready": "1 écoute",
       "playing": "En cours",
+      "paused": "En pause",
       "played": "Écouté",
       "failed": "Le son n'a pas pu se charger. Réessaie.",
       "unavailable": "Le son de ce document n'est pas disponible. Tu peux quand même répondre.",

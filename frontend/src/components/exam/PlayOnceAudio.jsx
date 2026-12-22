@@ -8,33 +8,68 @@ const BUTTON =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-4 text-body font-medium " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-exam-accent " +
   "motion-safe:transition-colors motion-safe:duration-150";
+const ON = "border-exam-accent bg-exam-accent text-white";
+const OFF = "cursor-not-allowed border-exam-line bg-exam-pane text-exam-ink-2";
 
 /**
- * A listening document's recording, played once, as in the exam: a play
- * button, a state ("1 écoute", "En cours", "Écouté") and a progress bar that
- * only shows (no pause, no seek). The play is spent once playback really
- * starts (the `playing` event): a load error or a refused start before that
- * offers a retry, and any error or stop after it ends the listen. An empty
- * `src` (a clip the server no longer has) says so and plays nothing; the
- * questions stay answerable. `played` starts it spent (a play already used in
- * this session). The button keeps focus when it turns off (aria-disabled).
+ * A listening document's recording, heard once: a play button, a pause button,
+ * a state ("1 écoute", "En cours", "En pause", "Écouté") and a progress bar
+ * that only shows. It can be paused and resumed from the same point, never
+ * sought, rewound or replayed. The listen is spent once playback really starts
+ * (the `playing` event): a load error or a refused start before that offers a
+ * retry, and after it the end, an error or a stop nobody asked for here ends
+ * the listen for good (the audio element is then removed). `hold` (the exam
+ * timer is paused) pauses it and keeps it paused. `onProgress` gets the
+ * position in seconds. `played` starts it spent, unless `resumeFrom` gives the
+ * position to come back to, paused. An empty `src` (a clip the server no
+ * longer has) says so and plays nothing; the questions stay answerable. A
+ * button keeps focus when it turns off (aria-disabled).
  */
-export function PlayOnceAudio({ src, onStarted, onEnded, played = false }) {
+export function PlayOnceAudio({
+  src,
+  onStarted,
+  onEnded,
+  played = false,
+  resumeFrom = null,
+  onProgress,
+  hold = false,
+}) {
   const { t } = useTranslation();
   const url = resolveMediaUrl(src);
-  const [state, setState] = useState(played ? "played" : "ready");
-  const [share, setShare] = useState(played ? 1 : 0);
+  const comesBack = played && typeof resumeFrom === "number";
+  const [state, setState] = useState(comesBack ? "paused" : played ? "played" : "ready");
+  const [share, setShare] = useState(played && !comesBack ? 1 : 0);
   const audioRef = useRef(null);
   // Playback really began: from here on the one listen is spent.
   const startedRef = useRef(played);
-  const doneRef = useRef(played);
+  const doneRef = useRef(played && !comesBack);
+  // Set just before our own pause(), so onPause can tell it from a stop.
+  const pausingRef = useRef(false);
+  // A position still to seek to (a recording that came back paused).
+  const seekRef = useRef(comesBack ? resumeFrom : null);
 
   useEffect(() => {
     const audio = audioRef.current;
     return () => audio?.pause();
   }, []);
 
-  const canPlay = Boolean(url) && (state === "ready" || state === "failed");
+  // The learner's pause, or the timer's.
+  const halt = () => {
+    const audio = audioRef.current;
+    // At the very end there is nothing to pause: `ended` finishes the listen.
+    if (!audio || audio.ended) return;
+    pausingRef.current = true;
+    audio.pause();
+    // Before the sound really starts, the listen is not spent yet.
+    setState(startedRef.current ? "paused" : "ready");
+  };
+
+  useEffect(() => {
+    if (hold && state === "playing") halt();
+  }, [hold, state]);
+
+  const canPlay = Boolean(url) && !hold && ["ready", "failed", "paused"].includes(state);
+  const canPause = state === "playing";
 
   const finish = (heardToTheEnd) => {
     if (doneRef.current) return;
@@ -44,21 +79,45 @@ export function PlayOnceAudio({ src, onStarted, onEnded, played = false }) {
     onEnded?.();
   };
 
+  const seek = (audio) => {
+    if (seekRef.current === null) return;
+    audio.currentTime = seekRef.current;
+    seekRef.current = null;
+  };
+
   const play = () => {
     const audio = audioRef.current;
     if (!canPlay || !audio) return;
     if (state === "failed") audio.load();
+    seek(audio);
+    // play() on an ended recording would start it over.
+    if (audio.ended) {
+      finish(true);
+      return;
+    }
     setState("playing");
     const started = audio.play();
     started?.catch?.(() => {
-      if (!startedRef.current) setState("failed");
+      // Refused: retry before the start, wait in pause after it. A pause of
+      // ours also rejects here, and has already set the state.
+      const refused = startedRef.current ? "paused" : "failed";
+      setState((now) => (now === "playing" ? refused : now));
     });
+  };
+
+  // Also reached without our button (a media key).
+  const onPlay = (event) => {
+    if (hold) {
+      halt();
+      return;
+    }
+    seek(event.currentTarget);
+    setState("playing");
   };
 
   const onPlaying = () => {
     if (startedRef.current) return;
     startedRef.current = true;
-    setState("playing");
     onStarted?.();
   };
 
@@ -67,9 +126,31 @@ export function PlayOnceAudio({ src, onStarted, onEnded, played = false }) {
     else setState("failed");
   };
 
+  // Until a saved position is restored, the element's own one means nothing.
+  const report = (audio) => {
+    if (seekRef.current === null) onProgress?.(audio.currentTime);
+  };
+
+  const onPause = (event) => {
+    const deliberate = pausingRef.current;
+    pausingRef.current = false;
+    if (!startedRef.current) return;
+    report(event.currentTarget);
+    if (!deliberate) finish(event.currentTarget.ended);
+  };
+
   const onTimeUpdate = (event) => {
     const { currentTime, duration } = event.currentTarget;
+    report(event.currentTarget);
+    if (seekRef.current !== null) return;
     if (Number.isFinite(duration) && duration > 0) setShare(Math.min(1, currentTime / duration));
+  };
+
+  const onLoadedMetadata = (event) => {
+    const { duration } = event.currentTarget;
+    if (seekRef.current === null || !(duration > 0)) return;
+    if (seekRef.current >= duration) finish(true);
+    else setShare(seekRef.current / duration);
   };
 
   const label = !url ? t("examMode.audio.unavailable") : t(`examMode.audio.${state}`);
@@ -82,44 +163,51 @@ export function PlayOnceAudio({ src, onStarted, onEnded, played = false }) {
           type="button"
           onClick={play}
           aria-disabled={canPlay ? undefined : "true"}
-          className={cx(
-            BUTTON,
-            canPlay
-              ? "border-exam-accent bg-exam-accent text-white"
-              : "cursor-not-allowed border-exam-line bg-exam-pane text-exam-ink-2",
-          )}
+          className={cx(BUTTON, canPlay ? ON : OFF)}
         >
           <PlayIcon mono size={20} />
-          {t("examMode.audio.play")}
+          {t(state === "paused" ? "examMode.audio.resume" : "examMode.audio.play")}
         </button>
+        {url && (
+          <button
+            type="button"
+            onClick={() => canPause && halt()}
+            aria-disabled={canPause ? undefined : "true"}
+            className={cx(BUTTON, canPause ? "border-exam-accent bg-exam-pane text-exam-ink" : OFF)}
+          >
+            {t("examMode.audio.pause")}
+          </button>
+        )}
         <p aria-live="polite" className="min-w-0 flex-1 text-small font-medium text-exam-ink">
           {label}
         </p>
       </div>
       {url && (
-        <>
-          <div
-            role="progressbar"
-            aria-label={t("examMode.audio.progress")}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(share * 100)}
-            className="mt-3 h-2 overflow-hidden rounded-full bg-exam-line"
-          >
-            <div className="h-full rounded-full bg-exam-accent" style={{ width: `${share * 100}%` }} />
-          </div>
-          {/* No controls: nothing to pause, seek or replay. */}
-          <audio
-            ref={audioRef}
-            src={url}
-            preload="auto"
-            onPlaying={onPlaying}
-            onEnded={() => finish(true)}
-            onPause={(e) => startedRef.current && finish(e.currentTarget.ended)}
-            onError={onError}
-            onTimeUpdate={onTimeUpdate}
-          />
-        </>
+        <div
+          role="progressbar"
+          aria-label={t("examMode.audio.progress")}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(share * 100)}
+          className="mt-3 h-2 overflow-hidden rounded-full bg-exam-line"
+        >
+          <div className="h-full rounded-full bg-exam-accent" style={{ width: `${share * 100}%` }} />
+        </div>
+      )}
+      {/* No native controls: no seek. Gone once spent, so nothing can replay it. */}
+      {url && state !== "played" && (
+        <audio
+          ref={audioRef}
+          src={url}
+          preload="auto"
+          onPlay={onPlay}
+          onPlaying={onPlaying}
+          onEnded={() => finish(true)}
+          onPause={onPause}
+          onError={onError}
+          onLoadedMetadata={onLoadedMetadata}
+          onTimeUpdate={onTimeUpdate}
+        />
       )}
     </div>
   );

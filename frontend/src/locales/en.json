@@ -2219,9 +2219,12 @@
     },
     "audio": {
       "play": "Listen to the recording",
+      "pause": "Pause",
+      "resume": "Resume listening",
       "hint": "Read the questions and answers before you listen. The recording plays once.",
       "ready": "1 listen",
       "playing": "Playing",
+      "paused": "Paused",
       "played": "Listened",
       "failed": "The sound could not load. Try again.",
       "unavailable": "This recording is unavailable. You can still answer.",

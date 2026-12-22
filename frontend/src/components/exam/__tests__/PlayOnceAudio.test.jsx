@@ -1,10 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../../i18n";
 import { PlayOnceAudio } from "../PlayOnceAudio";
 
 const SRC = "http://testserver/media/audio/co-701.mp3";
+
+// jsdom keeps no media timeline: stand in for the values a browser would give.
+function media(audio, values) {
+  for (const [key, value] of Object.entries(values)) {
+    Object.defineProperty(audio, key, { configurable: true, writable: true, value });
+  }
+}
 
 function setup(props = {}) {
   const onStarted = vi.fn();
@@ -12,7 +19,11 @@ function setup(props = {}) {
   const view = render(<PlayOnceAudio src={SRC} onStarted={onStarted} onEnded={onEnded} {...props} />);
   const audio = view.container.querySelector("audio");
   const button = () => screen.getByRole("button", { name: "Écouter le document" });
-  return { onStarted, onEnded, audio, button, ...view };
+  const pauseButton = () => screen.getByRole("button", { name: "Pause" });
+  const resumeButton = () => screen.getByRole("button", { name: "Reprendre l'écoute" });
+  const rerender = (next) =>
+    view.rerender(<PlayOnceAudio src={SRC} onStarted={onStarted} onEnded={onEnded} {...props} {...next} />);
+  return { onStarted, onEnded, audio, button, pauseButton, resumeButton, ...view, rerender };
 }
 
 describe("PlayOnceAudio", () => {
@@ -33,7 +44,7 @@ describe("PlayOnceAudio", () => {
     vi.restoreAllMocks();
   });
 
-  it("starts ready with one listen, the hint and a progress bar without seeking", () => {
+  it("starts ready with one listen, the hint, pause off and a progress bar without seeking", () => {
     const { audio, button } = setup();
     expect(button()).not.toHaveAttribute("aria-disabled");
     expect(screen.getByText("1 écoute")).toBeInTheDocument();
@@ -42,6 +53,7 @@ describe("PlayOnceAudio", () => {
     expect(bar).toHaveAttribute("aria-valuenow", "0");
     // No native controls: nothing to pause or seek.
     expect(audio).not.toHaveAttribute("controls");
+    expect(screen.getByRole("button", { name: "Pause" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByRole("slider")).toBeNull();
   });
 
@@ -97,7 +109,7 @@ describe("PlayOnceAudio", () => {
     expect(button()).not.toHaveAttribute("aria-disabled");
   });
 
-  it("counts a pause after the start as the end of the one listen", async () => {
+  it("counts a stop nobody asked for as the end of the one listen", async () => {
     const { audio, button, onEnded } = setup();
     await userEvent.click(button());
     fireEvent.playing(audio);
@@ -105,6 +117,150 @@ describe("PlayOnceAudio", () => {
     fireEvent.ended(audio);
     expect(screen.getByText("Écouté")).toBeInTheDocument();
     expect(onEnded).toHaveBeenCalledTimes(1);
+  });
+
+  it("pauses on request without ending the listen, then resumes from the same point", async () => {
+    const onProgress = vi.fn();
+    const { audio, button, pauseButton, resumeButton, onStarted, onEnded } = setup({ onProgress });
+    await userEvent.click(button());
+    fireEvent.playing(audio);
+    media(audio, { duration: 20, currentTime: 7 });
+    fireEvent.timeUpdate(audio);
+    expect(onProgress).toHaveBeenLastCalledWith(7);
+    onProgress.mockClear();
+    await userEvent.click(pauseButton());
+    expect(pause).toHaveBeenCalledTimes(1);
+    fireEvent.pause(audio);
+    expect(onProgress).toHaveBeenCalledWith(7);
+    expect(screen.getByText("En pause")).toBeInTheDocument();
+    expect(pauseButton()).toHaveAttribute("aria-disabled", "true");
+    expect(onEnded).not.toHaveBeenCalled();
+    await userEvent.click(resumeButton());
+    fireEvent.playing(audio);
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(load).not.toHaveBeenCalled();
+    expect(audio.currentTime).toBe(7);
+    expect(onStarted).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("En cours")).toBeInTheDocument();
+    // The deliberate pause is used up: a later stop still ends the listen.
+    fireEvent.pause(audio);
+    expect(onEnded).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves both buttons off and no sound to play once the recording has ended", async () => {
+    const { container, audio, button, pauseButton } = setup();
+    await userEvent.click(button());
+    fireEvent.playing(audio);
+    fireEvent.ended(audio);
+    expect(button()).toHaveAttribute("aria-disabled", "true");
+    expect(pauseButton()).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("button", { name: "Reprendre l'écoute" })).toBeNull();
+    // Nothing left in the page that a media key or a click could replay.
+    expect(container.querySelector("audio")).toBeNull();
+    await userEvent.click(button());
+    await userEvent.click(pauseButton());
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends the listen on an error while paused", async () => {
+    const { audio, button, pauseButton, onEnded } = setup();
+    await userEvent.click(button());
+    fireEvent.playing(audio);
+    await userEvent.click(pauseButton());
+    fireEvent.error(audio);
+    expect(screen.getByText("Écouté")).toBeInTheDocument();
+    expect(onEnded).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays paused when the browser refuses to resume", async () => {
+    const { audio, button, pauseButton, resumeButton, onEnded } = setup();
+    await userEvent.click(button());
+    fireEvent.playing(audio);
+    await userEvent.click(pauseButton());
+    fireEvent.pause(audio);
+    play.mockRejectedValueOnce(Object.assign(new Error("blocked"), { name: "NotAllowedError" }));
+    await userEvent.click(resumeButton());
+    expect(await screen.findByText("En pause")).toBeInTheDocument();
+    expect(resumeButton()).not.toHaveAttribute("aria-disabled");
+    expect(onEnded).not.toHaveBeenCalled();
+  });
+
+  it("keeps the listen when paused before the sound really starts", async () => {
+    let refuse;
+    play.mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)));
+    const { audio, button, pauseButton, onStarted, onEnded } = setup();
+    await userEvent.click(button());
+    await userEvent.click(pauseButton());
+    fireEvent.pause(audio);
+    await act(async () => refuse(Object.assign(new Error("interrupted"), { name: "AbortError" })));
+    expect(screen.getByText("1 écoute")).toBeInTheDocument();
+    expect(button()).not.toHaveAttribute("aria-disabled");
+    expect(onStarted).not.toHaveBeenCalled();
+    expect(onEnded).not.toHaveBeenCalled();
+  });
+
+  it("pauses when held, stays paused when released, and starts nothing while held", async () => {
+    const { audio, button, resumeButton, rerender, onEnded } = setup();
+    await userEvent.click(button());
+    fireEvent.playing(audio);
+    rerender({ hold: true });
+    expect(pause).toHaveBeenCalledTimes(1);
+    fireEvent.pause(audio);
+    expect(screen.getByText("En pause")).toBeInTheDocument();
+    expect(resumeButton()).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(resumeButton());
+    // A media key while held is stopped again.
+    fireEvent.play(audio);
+    expect(pause).toHaveBeenCalledTimes(2);
+    fireEvent.pause(audio);
+    rerender({ hold: false });
+    expect(screen.getByText("En pause")).toBeInTheDocument();
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(onEnded).not.toHaveBeenCalled();
+  });
+
+  it("shows the recording as running when it is resumed from outside the page", async () => {
+    const { audio, button, pauseButton } = setup();
+    await userEvent.click(button());
+    fireEvent.playing(audio);
+    await userEvent.click(pauseButton());
+    fireEvent.pause(audio);
+    fireEvent.play(audio);
+    expect(screen.getByText("En cours")).toBeInTheDocument();
+    expect(pauseButton()).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("comes back paused and resumes from the given point", async () => {
+    const onProgress = vi.fn();
+    const { audio, resumeButton, onStarted, onEnded } = setup({ played: true, resumeFrom: 12, onProgress });
+    expect(screen.getByText("En pause")).toBeInTheDocument();
+    media(audio, { duration: 48, currentTime: 0 });
+    fireEvent.loadedMetadata(audio);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "25");
+    // Nothing before the resume may overwrite the saved position.
+    fireEvent.timeUpdate(audio);
+    expect(onProgress).not.toHaveBeenCalled();
+    let from;
+    play.mockImplementation(function () {
+      from = this.currentTime;
+      return Promise.resolve();
+    });
+    await userEvent.click(resumeButton());
+    expect(from).toBe(12);
+    fireEvent.playing(audio);
+    expect(onStarted).not.toHaveBeenCalled();
+    fireEvent.ended(audio);
+    expect(onEnded).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Écouté")).toBeInTheDocument();
+  });
+
+  it("does not replay a recording that comes back at its very end", () => {
+    const { audio, onEnded } = setup({ played: true, resumeFrom: 48 });
+    media(audio, { duration: 48 });
+    fireEvent.loadedMetadata(audio);
+    expect(screen.getByText("Écouté")).toBeInTheDocument();
+    expect(onEnded).toHaveBeenCalledTimes(1);
+    expect(play).not.toHaveBeenCalled();
   });
 
   it("starts as listened when the play was already used", () => {

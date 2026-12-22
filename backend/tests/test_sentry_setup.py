@@ -1,11 +1,11 @@
-"""The production Sentry init, on whichever sentry-sdk major is installed.
+"""The production Sentry init, on the installed sentry-sdk (3.x).
 
 House rule: no learner text, chat messages, model replies or documents leave the
 app. prod.py only calls init when SENTRY_DSN is set, so nothing else in the suite
-runs it, and sentry-sdk 3 rejects options that 2.x accepted (an unknown option
-is a TypeError at init). So the main test runs the real init against the
-installed SDK, sends a failing request through the real WSGI stack and checks
-every envelope the SDK would send.
+runs it, and sentry-sdk rejects an unknown option with a TypeError at init. So
+the main test runs the real init against the installed SDK, sends a failing
+request through the real WSGI stack and checks every envelope the SDK would
+send.
 """
 
 import json
@@ -43,7 +43,7 @@ from rest_framework.views import APIView
 import sentry_sdk
 from sentry_sdk.transport import Transport
 
-from config.sentry import sdk_major, sentry_options
+from config.sentry import sentry_options
 
 MARK = os.environ["SENTRY_PROBE_MARK"]  # not argv: the SDK records sys.argv
 sent = []
@@ -117,7 +117,6 @@ for envelope in sent:
             events.append({"item_type": item.type, **item.payload.json})
 
 print(json.dumps({
-    "major": sdk_major(),
     "status": status[0] if status else None,
     "payloads": payloads,
     "events": events,
@@ -150,7 +149,6 @@ def _errors(sent):
 
 
 def test_the_installed_sdk_accepts_every_option_and_reports_the_error(sent):
-    assert sent["major"] == sentry_setup.sdk_major()
     assert sent["status"].startswith("500")
     errors = _errors(sent)
     assert len(errors) == 1
@@ -186,50 +184,43 @@ def test_log_lines_become_no_breadcrumbs(sent):
         assert not (event.get("breadcrumbs") or {}).get("values")
 
 
-@pytest.mark.parametrize("major", [2, 3])
-def test_logging_integration_options_turn_every_capture_off(major):
-    options = sentry_setup.logging_options(major)
-    assert options and all(value is None for value in options.values())
-    if major >= 3:
-        # 3.x renamed the options: "level" is now Sentry logs, breadcrumbs moved.
-        assert set(options) == {"level", "event_level", "breadcrumb_level"}
-    else:
-        assert set(options) == {"level", "event_level"}
+def test_logging_integration_options_turn_every_capture_off():
+    assert sentry_setup.logging_options() == {
+        "level": None,
+        "event_level": None,
+        "breadcrumb_level": None,
+    }
 
 
-def test_sdk_2_options():
-    options = sentry_setup.privacy_options(2)
-    assert options["send_default_pii"] is False
-    assert options["include_local_variables"] is False
-    assert options["max_request_body_size"] == "never"
-    assert options["before_send"] is sentry_setup.scrub_event
-    assert options["before_send_transaction"] is sentry_setup.scrub_event
-    assert "data_collection" not in options
+def test_privacy_options():
+    assert sentry_setup.privacy_options() == {
+        "max_request_body_size": "never",
+        "before_send": sentry_setup.scrub_event,
+        "data_collection": {
+            "user_info": False,
+            "http_bodies": [],
+            "graphql": {"document": False, "variables": False},
+            "gen_ai": {"inputs": False, "outputs": False},
+            "mcp": {"inputs": False, "outputs": False},
+            "database_query_data": False,
+            "queues": False,
+            "http_headers": {
+                "request": {
+                    "mode": "allowlist",
+                    "terms": ["content-type", "content-length", "host", "user-agent"],
+                }
+            },
+            "cookies": {"mode": "off"},
+            "url_query_params": {"mode": "off"},
+            "stack_frame_variables": False,
+        },
+    }
 
 
-def test_sdk_3_options():
-    options = sentry_setup.privacy_options(3)
-    assert "send_default_pii" not in options
-    assert options["max_request_body_size"] == "never"
-    assert options["before_send"] is sentry_setup.scrub_event
-    collected = options["data_collection"]
-    assert collected["user_info"] is False
-    assert collected["http_bodies"] == []
-    assert collected["gen_ai"] == {"inputs": False, "outputs": False}
-    assert collected["mcp"] == {"inputs": False, "outputs": False}
-    assert collected["graphql"] == {"document": False, "variables": False}
-    assert collected["database_query_data"] is False
-    assert collected["queues"] is False
-    assert collected["stack_frame_variables"] is False
-    assert collected["cookies"] == {"mode": "off"}
-    assert collected["url_query_params"] == {"mode": "off"}
-    assert collected["http_headers"]["request"]["mode"] == "allowlist"
-
-
-def test_sdk_3_options_are_a_fresh_copy_each_time():
-    first = sentry_setup.privacy_options(3)
+def test_privacy_options_are_a_fresh_copy_each_time():
+    first = sentry_setup.privacy_options()
     first["data_collection"]["gen_ai"]["inputs"] = True
-    assert sentry_setup.privacy_options(3)["data_collection"]["gen_ai"]["inputs"] is False
+    assert sentry_setup.privacy_options()["data_collection"]["gen_ai"]["inputs"] is False
 
 
 def test_scrub_event_keeps_only_safe_request_fields():
@@ -276,20 +267,16 @@ def test_environment_release_and_sample_rate_come_from_the_environment():
 
 def test_defaults_without_environment():
     options = sentry_setup.sentry_options("https://public@sentry.invalid/1", environ={})
-    assert options["dsn"] == "https://public@sentry.invalid/1"
-    assert options["environment"] == "production"
-    assert options["release"] is None
-    assert options["traces_sample_rate"] == 0.1
-    names = sorted(type(integration).__name__ for integration in options["integrations"])
+    integrations = options.pop("integrations")
+    assert options == {
+        "dsn": "https://public@sentry.invalid/1",
+        "environment": "production",
+        "release": None,
+        "traces_sample_rate": 0.1,
+        **sentry_setup.privacy_options(),
+    }
+    names = sorted(type(integration).__name__ for integration in integrations)
     assert names == ["CeleryIntegration", "DjangoIntegration", "LoggingIntegration"]
-
-
-@pytest.mark.parametrize(
-    ("version", "major"),
-    [("2.78.0", 2), ("3.1.0", 3), ("3.2.0b1", 3), ("10.0.0rc1", 10), ("3", 3)],
-)
-def test_sdk_major_reads_the_leading_digits(version, major):
-    assert sentry_setup.sdk_major(version) == major
 
 
 def test_init_turns_off_agent_hints_and_passes_the_options(monkeypatch):

@@ -361,7 +361,7 @@ After every content seed, rebuild the core map: `docker compose exec django pyth
 |---|---|
 | Health probe | `GET /api/health/`: no auth. Runs `SELECT 1`; returns 200 `{"status":"ok","db":"ok"}` or 503 `{"status":"error",...}` |
 | Container logs | `docker compose logs -f --tail=200 <service>` (Docker `json-file` driver); JSON lines from the backend, see [Logs](#logs) |
-| Backend errors | Sentry, when `SENTRY_DSN` is set. Django, Celery and logging integrations; `traces_sample_rate` from env (default 0.1); `send_default_pii=False`; release = the deployed commit SHA |
+| Backend errors | Sentry, when `SENTRY_DSN` is set. Django, Celery and logging integrations; `traces_sample_rate` from env (default 0.1); no user info, request bodies, query strings, cookies or frame local variables (`backend/config/sentry.py`); release = the deployed commit SHA |
 | Frontend errors | `@sentry/react` in `frontend/src/sentry.js`, in the bundle only if `VITE_SENTRY_DSN` was set when the nginx image was built; release = the deployed commit SHA; replays off; `dataCollection` keeps query strings and user details (IP address included) out of breadcrumbs, request URLs and spans |
 | Failed logins | `docker compose logs django \| grep "Login failed"` |
 | Uptime and alerts | Outside services, set up by hand: see [Monitoring and alerts](#monitoring-and-alerts) |

@@ -67,8 +67,8 @@ X_FRAME_OPTIONS = "DENY"
 
 # ── Sentry (errors + perf) ───────────────────────────────────────
 # DSN is empty in dev/local; only initialize when an explicit DSN is set
-# in the environment. The options live in config/sentry.py, which works on
-# sentry-sdk 2.x and 3.x and is tested against the installed version.
+# in the environment. The options live in config/sentry.py and are tested
+# against the installed sentry-sdk.
 SENTRY_DSN = config("SENTRY_DSN", default="").strip()
 if SENTRY_DSN:
     from config.sentry import init_sentry

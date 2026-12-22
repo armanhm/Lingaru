@@ -9,6 +9,8 @@ export { ExamReview } from "./ExamReview";
 export { ExamPausePane } from "./ExamPausePane";
 export { PlainLayer } from "./PlainLayer";
 export { WritingPane } from "./WritingPane";
+export { WritingReview } from "./WritingReview";
+export { useWritingResult } from "./useWritingResult";
 export { useDraftSave } from "./useDraftSave";
 export { countWords, wordStatus } from "./wordCount";
 export { PRIMARY, SECONDARY } from "./buttons";

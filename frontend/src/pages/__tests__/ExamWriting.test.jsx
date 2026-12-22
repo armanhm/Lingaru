@@ -18,6 +18,7 @@ vi.mock("../../api/examPrep", () => ({
 import {
   completeExamSession,
   pauseExamSession,
+  regradeExamResponse,
   resumeExamSession,
   saveExamDraft,
   unpauseExamSession,
@@ -120,6 +121,12 @@ const writingResult = (status, grading_status) => ({
   tasks: ALL.map((ex) => taskResult(ex, grading_status)),
   xp_earned: 0,
 });
+
+// The result is up, still being graded.
+const marking = async () => {
+  await screen.findByRole("region", { name: "Tâche 1" });
+  expect(screen.getByRole("status")).toHaveTextContent("Correction en cours…");
+};
 
 const httpError = (status, data = {}) =>
   Object.assign(new Error(`Request failed with status code ${status}`), {
@@ -382,7 +389,7 @@ describe("ExamWriting", () => {
     typeIn("Bonjour Lina");
     await userEvent.click(finishButton());
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Terminer" }));
-    expect(await screen.findByText("Correction en cours…")).toBeInTheDocument();
+    await marking();
     expect(saveExamDraft).toHaveBeenCalledWith("91", { exerciseId: 301, text: "Bonjour Lina", seq: 1 });
     expect(completeExamSession).toHaveBeenCalledTimes(1);
     expect(completeExamSession).toHaveBeenCalledWith("91");
@@ -393,11 +400,11 @@ describe("ExamWriting", () => {
     resumeExamSession.mockResolvedValueOnce({ data: { completed: true, result: writingResult("done", "done") } });
     await act(() => vi.advanceTimersByTimeAsync(2000));
     expect(resumeExamSession).toHaveBeenCalledTimes(2);
-    expect(screen.getByText("Correction en cours…")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Correction en cours…");
     await act(() => vi.advanceTimersByTimeAsync(2000));
     expect(resumeExamSession).toHaveBeenCalledTimes(3);
-    expect(await screen.findByText("Correction terminée.")).toBeInTheDocument();
-    expect(screen.getByText("Tâche 2 : corrigée")).toBeInTheDocument();
+    expect(await screen.findByText("12 sur 20")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Tâche 2" })).toBeInTheDocument();
     // Graded: no more polling.
     await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(resumeExamSession).toHaveBeenCalledTimes(3);
@@ -405,11 +412,43 @@ describe("ExamWriting", () => {
     expect(window.history.back).toHaveBeenCalledTimes(1);
   });
 
+  it("a retry regrades the task and polls again", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const failed = writingResult("failed", "failed");
+    resumeExamSession.mockResolvedValueOnce({ data: { completed: true, result: failed } });
+    regradeExamResponse.mockResolvedValue({ status: 202, data: {} });
+    renderAt();
+    const first = await screen.findByRole("region", { name: "Tâche 1" });
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(resumeExamSession).toHaveBeenCalledTimes(1);
+    resumeExamSession.mockResolvedValue({ data: { completed: true, result: writingResult("done", "done") } });
+    await userEvent.click(within(first).getByRole("button", { name: "Réessayer" }));
+    expect(regradeExamResponse).toHaveBeenCalledWith(1301);
+    expect(within(first).getByText("Correction en cours…")).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(resumeExamSession).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText("12 sur 20")).toBeInTheDocument();
+  });
+
+  it("a refused retry says so and refreshes the result", async () => {
+    const failed = writingResult("failed", "failed");
+    resumeExamSession.mockResolvedValue({ data: { completed: true, result: failed } });
+    regradeExamResponse.mockRejectedValue(httpError(500));
+    renderAt();
+    const first = await screen.findByRole("region", { name: "Tâche 1" });
+    await userEvent.click(within(first).getByRole("button", { name: "Réessayer" }));
+    expect(await within(first).findByRole("alert")).toHaveTextContent(
+      "La nouvelle correction n'a pas pu être lancée. Réessaie.",
+    );
+    expect(resumeExamSession).toHaveBeenCalledTimes(2);
+    expect(within(first).getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+  });
+
   it("polling stops when the page goes", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     resumeExamSession.mockResolvedValue({ data: { completed: true, result: writingResult("grading", "pending") } });
     const view = renderAt();
-    expect(await screen.findByText("Correction en cours…")).toBeInTheDocument();
+    await marking();
     expect(completeExamSession).not.toHaveBeenCalled();
     await act(() => vi.advanceTimersByTimeAsync(2000));
     expect(resumeExamSession).toHaveBeenCalledTimes(2);
@@ -452,7 +491,7 @@ describe("ExamWriting", () => {
     await within(dialog).findByRole("alert");
     saveExamDraft.mockImplementation(savedAs);
     await userEvent.click(within(dialog).getByRole("button", { name: "Réessayer" }));
-    expect(await screen.findByText("Correction en cours…")).toBeInTheDocument();
+    await marking();
     expect(saveExamDraft).toHaveBeenLastCalledWith("91", expect.objectContaining({ exerciseId: 301, text: "Bonjour Lina" }));
     expect(completeExamSession).toHaveBeenCalledTimes(1);
   });
@@ -469,7 +508,7 @@ describe("ExamWriting", () => {
     const dialog = screen.getByRole("dialog");
     await within(dialog).findByRole("alert");
     await userEvent.click(within(dialog).getByRole("button", { name: "Terminer quand même" }));
-    expect(await screen.findByText("Correction en cours…")).toBeInTheDocument();
+    await marking();
     expect(completeExamSession).toHaveBeenCalledTimes(1);
   });
 
@@ -500,7 +539,7 @@ describe("ExamWriting", () => {
     typeIn("Bonjour Lina");
     await act(() => vi.advanceTimersByTimeAsync(121_000));
     expect(completeExamSession).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText("Correction en cours…")).toBeInTheDocument();
+    await marking();
     expect(screen.queryByText("Ton texte n'a pas pu être enregistré. Vérifie ta connexion, puis réessaie.")).toBeNull();
   });
 
@@ -519,7 +558,7 @@ describe("ExamWriting", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(completeExamSession).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText("Correction en cours…")).toBeInTheDocument();
+    await marking();
   });
 
   it("reload restores drafts", async () => {
@@ -597,7 +636,7 @@ describe("ExamWriting", () => {
     await taskHeading(1);
     typeIn("Bonjour");
     await userEvent.click(next());
-    expect(await screen.findByText("Correction terminée.")).toBeInTheDocument();
+    expect(await screen.findByText("12 sur 20")).toBeInTheDocument();
     expect(completeExamSession).toHaveBeenCalledTimes(1);
   });
 });

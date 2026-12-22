@@ -17,7 +17,9 @@ import {
   useDraftSave,
   useExamClock,
   useLeaveGuard,
+  useWritingResult,
   WritingPane,
+  WritingReview,
 } from "../components/exam";
 import { mmss } from "../components/exam/mmss";
 import { CheckIcon } from "../components/icons";
@@ -43,8 +45,9 @@ import { cx } from "../components/ui/cx";
  * The learner's finish completes only once everything is saved: otherwise the
  * confirmation stays open, says so, and offers "Réessayer" or "Terminer quand
  * même" (with what the server has). Time up completes after the wait, saved
- * or not. The tasks are then graded on the server, and the page asks Resume
- * every POLL_MS until the grading is over. Learner text is never logged.
+ * or not. The tasks are then graded on the server and the result shows
+ * (WritingReview), kept up to date by useWritingResult while grading goes on.
+ * Learner text is never logged.
  *
  * Paused, only the pause pane shows: no task, no text. A pause saves first
  * (the text is read only meanwhile) and is refused when the text could not
@@ -55,7 +58,6 @@ import { cx } from "../components/ui/cx";
  */
 
 const FLUSH_LIMIT_MS = 5000;
-const POLL_MS = 2000;
 
 // What a save resolves to (true: all saved), or false after `ms`: a save
 // that hangs never holds up the page.
@@ -79,7 +81,7 @@ const SECTION = "EE";
 export default function ExamWriting() {
   const { t } = useTranslation();
   const { sessionId } = useParams();
-  // loading | running | finishing | grading | result | error
+  // loading | running | finishing | result | error
   const [phase, setPhase] = useState("loading");
   const [failure, setFailure] = useState(null); // notFound | loadFailed | completeFailed
   const [attempt, setAttempt] = useState(0);
@@ -88,7 +90,6 @@ export default function ExamWriting() {
   const [texts, setTexts] = useState({});
   const [initialSeq, setInitialSeq] = useState(0);
   const [index, setIndex] = useState(0);
-  const [result, setResult] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   // The learner's finish: idle, saving the texts first, or failed to save.
   const [finishSave, setFinishSave] = useState("idle");
@@ -112,6 +113,8 @@ export default function ExamWriting() {
   const contentRef = useRef(null);
   const headingId = useId();
 
+  // Graded on the server: the hook asks again until it is over, and on retry.
+  const { result, setResult, retry: regrade, retryFailedId } = useWritingResult(sessionId);
   const clock = useExamClock(body);
   const exercises = body?.exercises ?? [];
   const task = exercises[index] ?? null;
@@ -135,8 +138,8 @@ export default function ExamWriting() {
 
   const showResult = useCallback((data) => {
     setResult(data);
-    setPhase(data?.status === "grading" ? "grading" : "result");
-  }, []);
+    setPhase("result");
+  }, [setResult]);
 
   const applyBody = useCallback(
     (data) => {
@@ -242,31 +245,6 @@ export default function ExamWriting() {
     if (timeUp) complete();
   }, [timeUp, complete]);
 
-  // Graded on the server: ask again until it is over (not after leaving).
-  useEffect(() => {
-    if (phase !== "grading") return undefined;
-    let live = true;
-    let timer;
-    const poll = () => {
-      timer = setTimeout(async () => {
-        try {
-          const { data } = await resumeExamSession(sessionId);
-          if (!live) return;
-          if (data?.completed) showResult(data.result);
-          if (data?.completed && data.result?.status !== "grading") return;
-        } catch {
-          if (!live) return;
-        }
-        poll();
-      }, POLL_MS);
-    };
-    poll();
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [phase, sessionId, showResult]);
-
   const textarea = () => writingRef.current?.querySelector("textarea") ?? null;
 
   // A new task: its heading takes focus, the content starts from its top,
@@ -349,14 +327,13 @@ export default function ExamWriting() {
     active: phase === "running" || phase === "finishing",
     // Paused, nothing can be lost, unless a text is not saved yet.
     paused: clock.paused && !draft.unsaved,
-    done: phase === "grading" || phase === "result",
+    done: phase === "result",
     confirmOpen,
     onBack: () => changeConfirmOpen(true),
   });
 
-  if (phase === "loading" || phase === "finishing" || phase === "grading" || timeUp) {
-    const message =
-      phase === "loading" ? "examMode.page.loading" : phase === "grading" ? "examMode.writing.grading" : "examMode.page.finishing";
+  if (phase === "loading" || phase === "finishing" || timeUp) {
+    const message = phase === "loading" ? "examMode.page.loading" : "examMode.page.finishing";
     return (
       <PlainLayer section={SECTION}>
         <p role="status" className="text-body text-exam-ink-2">
@@ -366,20 +343,10 @@ export default function ExamWriting() {
     );
   }
 
-  // In place until the result screen comes (the next step of the plan).
   if (phase === "result") {
     return (
       <PlainLayer section={SECTION}>
-        <h2 className="text-h3 text-exam-ink">{t("examMode.writing.resultTitle")}</h2>
-        <p className="mt-2 text-body text-exam-ink-2">
-          {t(result?.status === "failed" ? "examMode.writing.resultFailed" : "examMode.writing.resultDone")}
-        </p>
-        <ul className="mt-4 grid gap-1 text-body text-exam-ink">
-          {(result?.tasks ?? []).map((it) => (
-            <li key={it.exercise_id}>{t(`examMode.writing.taskState_${it.grading_status}`, { n: it.task_number })}</li>
-          ))}
-        </ul>
-        <BackLink className="mt-8" />
+        <WritingReview result={result} onRetry={regrade} retryFailedId={retryFailedId} />
       </PlainLayer>
     );
   }

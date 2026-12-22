@@ -17,8 +17,9 @@ const OFF = "cursor-not-allowed border-exam-line bg-exam-pane text-exam-ink-2";
  * that only shows. It can be paused and resumed from the same point, never
  * sought, rewound or replayed. The listen is spent once playback really starts
  * (the `playing` event): a load error or a refused start before that offers a
- * retry, and after it the end, an error or a stop nobody asked for here ends
- * the listen for good (the audio element is then removed). `hold` (the exam
+ * retry, and after it only the end or an error ends the listen for good (the
+ * audio element is then removed); any pause, a headset's or the system's too,
+ * can be resumed. `hold` (the exam
  * timer is paused) pauses it and keeps it paused. `onProgress` gets the
  * position in seconds. `played` starts it spent, unless `resumeFrom` gives the
  * position to come back to, paused. An empty `src` (a clip the server no
@@ -43,8 +44,6 @@ export function PlayOnceAudio({
   // Playback really began: from here on the one listen is spent.
   const startedRef = useRef(played);
   const doneRef = useRef(played && !comesBack);
-  // Set just before our own pause(), so onPause can tell it from a stop.
-  const pausingRef = useRef(false);
   // A position still to seek to (a recording that came back paused).
   const seekRef = useRef(comesBack ? resumeFrom : null);
 
@@ -58,7 +57,6 @@ export function PlayOnceAudio({
     const audio = audioRef.current;
     // At the very end there is nothing to pause: `ended` finishes the listen.
     if (!audio || audio.ended) return;
-    pausingRef.current = true;
     audio.pause();
     // Before the sound really starts, the listen is not spent yet.
     setState(startedRef.current ? "paused" : "ready");
@@ -131,12 +129,16 @@ export function PlayOnceAudio({
     if (seekRef.current === null) onProgress?.(audio.currentTime);
   };
 
+  // Ours or not (a headset, the system): a pause never spends the listen.
   const onPause = (event) => {
-    const deliberate = pausingRef.current;
-    pausingRef.current = false;
-    if (!startedRef.current) return;
+    if (doneRef.current) return;
+    if (!startedRef.current) {
+      setState((now) => (now === "playing" ? "ready" : now));
+      return;
+    }
     report(event.currentTarget);
-    if (!deliberate) finish(event.currentTarget.ended);
+    // The natural end pauses too: `ended` follows and finishes the listen.
+    if (!event.currentTarget.ended) setState("paused");
   };
 
   const onTimeUpdate = (event) => {

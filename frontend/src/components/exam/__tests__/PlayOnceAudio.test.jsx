@@ -109,14 +109,38 @@ describe("PlayOnceAudio", () => {
     expect(button()).not.toHaveAttribute("aria-disabled");
   });
 
-  it("counts a stop nobody asked for as the end of the one listen", async () => {
-    const { audio, button, onEnded } = setup();
+  it("treats a pause from outside the page as a pause: resumable, and the end still finishes it", async () => {
+    const onProgress = vi.fn();
+    const { audio, button, resumeButton, onEnded } = setup({ onProgress });
     await userEvent.click(button());
     fireEvent.playing(audio);
+    media(audio, { duration: 20, currentTime: 9, ended: false });
+    // Headphones gone, a media key, a phone call: no click here.
+    fireEvent.pause(audio);
+    expect(screen.getByText("En pause")).toBeInTheDocument();
+    expect(onProgress).toHaveBeenLastCalledWith(9);
+    expect(onEnded).not.toHaveBeenCalled();
+    await userEvent.click(resumeButton());
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(audio.currentTime).toBe(9);
+    // The natural end fires pause, then ended.
+    media(audio, { currentTime: 20, ended: true });
     fireEvent.pause(audio);
     fireEvent.ended(audio);
     expect(screen.getByText("Écouté")).toBeInTheDocument();
     expect(onEnded).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the listen when something else pauses before the sound starts", async () => {
+    let refuse;
+    play.mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)));
+    const { audio, button, onEnded } = setup();
+    await userEvent.click(button());
+    fireEvent.pause(audio);
+    await act(async () => refuse(Object.assign(new Error("interrupted"), { name: "AbortError" })));
+    expect(screen.getByText("1 écoute")).toBeInTheDocument();
+    expect(button()).not.toHaveAttribute("aria-disabled");
+    expect(onEnded).not.toHaveBeenCalled();
   });
 
   it("pauses on request without ending the listen, then resumes from the same point", async () => {
@@ -142,9 +166,7 @@ describe("PlayOnceAudio", () => {
     expect(audio.currentTime).toBe(7);
     expect(onStarted).toHaveBeenCalledTimes(1);
     expect(screen.getByText("En cours")).toBeInTheDocument();
-    // The deliberate pause is used up: a later stop still ends the listen.
-    fireEvent.pause(audio);
-    expect(onEnded).toHaveBeenCalledTimes(1);
+    expect(onEnded).not.toHaveBeenCalled();
   });
 
   it("leaves both buttons off and no sound to play once the recording has ended", async () => {

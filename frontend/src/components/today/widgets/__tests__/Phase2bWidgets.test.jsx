@@ -1,0 +1,210 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import i18n from "../../../../i18n";
+
+const startReview = vi.fn();
+vi.mock("../../../../api/core", () => ({
+  startReview: (...args) => startReview(...args),
+}));
+
+import { ReadinessWidget } from "../ReadinessWidget";
+import { QuickAskWidget } from "../QuickAskWidget";
+import { WidgetBoard } from "../WidgetBoard";
+import { resolveWidgets } from "../widgetConfig";
+
+const HOME_SAMPLE = {
+  date: "2026-12-22",
+  daily_goal: { goal_minutes: 15, estimated_minutes: 8, activities_today: 5, goal_reached: false },
+  rhythm: {
+    streak: 5,
+    longest_streak: 12,
+    srs_due: 4,
+    core_review: { due: 3, next_due_at: null, has_practised: true, open_review_id: null },
+    week_xp: 90,
+    week_days: [{ date: "2026-12-22", active: true, xp: 15 }],
+  },
+  daily_pick: {
+    kind: "word",
+    headword: "emprunter",
+    meaning: "to borrow",
+    reason: "new_word",
+    saved_to_srs: false,
+  },
+  readiness: {
+    kind: "tcf",
+    target: { nclc: 7, band: "B2", upper_of_band: false, next_band: "C1" },
+    exam_date: "2027-02-07",
+    weeks_left: { weeks: 7, passed: false },
+    overall: { kind: "behind", sections: ["writing"] },
+    sections: [
+      { skill: "listening", exam: { band: "B2", below: false, tests: 2 }, daily: { band: "B2", answers: 10, practised: true }, status: "at_target" },
+      { skill: "reading", exam: { band: "B2", below: false, tests: 2 }, daily: { band: "B2", answers: 10, practised: true }, status: "at_target" },
+      { skill: "writing", exam: { band: "B1", below: false, tests: 1 }, daily: { band: "B1", answers: 2, practised: true }, status: "below_target" },
+      { skill: "speaking", exam: { band: null, below: false, tests: 0 }, daily: { band: null, answers: 0, practised: false }, status: "not_enough" },
+    ],
+  },
+  quick_ask: {
+    suggestions: [
+      { kind: "explain_point", label: "passer avec être" },
+      { kind: "article_discussion", label: "Une bibliothèque ouverte" },
+    ],
+    agents: [
+      { slug: "grammar-coach", name: "Grammar Coach", tagline: "Clear rules" },
+      { slug: "writing-partner", name: "Writing Partner", tagline: "Short feedback" },
+    ],
+  },
+};
+
+function AssistantProbe() {
+  const location = useLocation();
+  return (
+    <div data-testid="assistant-probe">
+      <span data-testid="probe-search">{location.search}</span>
+      <span data-testid="probe-state">{location.state?.prompt || ""}</span>
+    </div>
+  );
+}
+
+beforeEach(async () => {
+  startReview.mockReset();
+  await i18n.changeLanguage("en");
+});
+
+describe("widgetConfig.resolveWidgets", () => {
+  it("uses mode-aware defaults for general, exam and agentic", () => {
+    expect(resolveWidgets({ mode: "general" }).visible).toEqual(["daily_goal", "word_of_day", "rhythm"]);
+    expect(resolveWidgets({ mode: "exam" }).visible).toEqual(["readiness", "daily_goal", "word_of_day"]);
+    expect(resolveWidgets({ mode: "agentic" }).visible).toEqual(["quick_ask", "daily_goal", "word_of_day"]);
+  });
+
+  it("sanitizes saved preferences and appends missing IDs", () => {
+    const res = resolveWidgets({
+      mode: "general",
+      preferences: {
+        today_widgets: {
+          order: ["quick_ask", "unknown", "daily_goal"],
+          hidden: ["rhythm", "bogus"],
+        },
+      },
+    });
+    expect(res.order).toEqual(["quick_ask", "daily_goal", "word_of_day", "rhythm", "readiness"]);
+    expect(res.hidden).toEqual(["rhythm"]);
+    expect(res.visible).toEqual(["quick_ask", "daily_goal", "word_of_day", "readiness"]);
+  });
+});
+
+describe("ReadinessWidget", () => {
+  it("renders TCF target, countdown, 4 section bands and report/exam links", () => {
+    render(
+      <MemoryRouter>
+        <ReadinessWidget readiness={HOME_SAMPLE.readiness} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Exam readiness")).toBeInTheDocument();
+    expect(screen.getByText("NCLC 7 (B2)")).toBeInTheDocument();
+    expect(screen.getByText("exam in 7 weeks")).toBeInTheDocument();
+    expect(screen.getByText("Needs work in some sections")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Full report" })).toHaveAttribute("href", "/report");
+    expect(screen.getByRole("link", { name: "Practice test" })).toHaveAttribute("href", "/exam-prep");
+  });
+
+  it("renders weakest practised points for non-TCF learners with guide link", () => {
+    render(
+      <MemoryRouter>
+        <ReadinessWidget
+          readiness={{
+            kind: "points",
+            weakest: [
+              { key: "g1", label_fr: "le subjonctif", label_en: "subjunctive", grammar_slug: "subjonctif" },
+              { key: "w1", label_fr: "malgre", label_en: "despite", grammar_slug: null },
+            ],
+          }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Focus points")).toBeInTheDocument();
+    expect(screen.getByText("le subjonctif")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Guide" })).toHaveAttribute("href", "/grammar/subjonctif");
+    expect(screen.getByRole("button", { name: "Practise" })).toBeInTheDocument();
+  });
+});
+
+describe("QuickAskWidget", () => {
+  it("passes typed learner text only in router state, never in the URL query string", () => {
+    render(
+      <MemoryRouter initialEntries={["/today"]}>
+        <Routes>
+          <Route path="/today" element={<QuickAskWidget quickAsk={HOME_SAMPLE.quick_ask} />} />
+          <Route path="/assistant" element={<AssistantProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const input = screen.getByLabelText("Ask your French tutor");
+    fireEvent.change(input, { target: { value: "My private question about venir" } });
+    fireEvent.submit(input.closest("form"));
+
+    expect(screen.getByTestId("probe-state")).toHaveTextContent("My private question about venir");
+    expect(screen.getByTestId("probe-search")).toHaveTextContent("");
+  });
+
+  it("renders fixed suggestion chips and active agent links without emojis", () => {
+    render(
+      <MemoryRouter>
+        <QuickAskWidget quickAsk={HOME_SAMPLE.quick_ask} />
+      </MemoryRouter>,
+    );
+    const chip = screen.getByRole("link", { name: "passer avec être" });
+    expect(chip.getAttribute("href")).toContain("/assistant?prompt=");
+    expect(screen.getByRole("link", { name: "Discuss today's article" }).getAttribute("href")).toContain("/assistant?prompt=");
+    expect(screen.getByRole("link", { name: "Grammar Coach" })).toHaveAttribute("href", "/agents/grammar-coach");
+    expect(screen.getByRole("link", { name: "Writing Partner" })).toHaveAttribute("href", "/agents/writing-partner");
+  });
+});
+
+describe("WidgetBoard mode-aware ordering", () => {
+  it("leads with Readiness in exam mode and Quick Ask in agentic mode", () => {
+    const { container, rerender } = render(
+      <MemoryRouter>
+        <WidgetBoard home={HOME_SAMPLE} user={{ mode: "exam" }} />
+      </MemoryRouter>,
+    );
+    expect([...container.querySelectorAll("[data-widget]")].map((n) => n.dataset.widget)).toEqual([
+      "readiness",
+      "daily_goal",
+      "word_of_day",
+    ]);
+
+    rerender(
+      <MemoryRouter>
+        <WidgetBoard home={HOME_SAMPLE} user={{ mode: "agentic" }} />
+      </MemoryRouter>,
+    );
+    expect([...container.querySelectorAll("[data-widget]")].map((n) => n.dataset.widget)).toEqual([
+      "quick_ask",
+      "daily_goal",
+      "word_of_day",
+    ]);
+  });
+
+  it("hides cleanly when every widget is hidden", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <WidgetBoard
+          home={HOME_SAMPLE}
+          user={{
+            mode: "general",
+            preferences: {
+              today_widgets: {
+                order: ["daily_goal", "word_of_day", "rhythm", "readiness", "quick_ask"],
+                hidden: ["daily_goal", "word_of_day", "rhythm", "readiness", "quick_ask"],
+              },
+            },
+          }}
+        />
+      </MemoryRouter>,
+    );
+    expect(container.querySelector("[data-widget]")).toBeNull();
+  });
+});

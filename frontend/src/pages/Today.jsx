@@ -7,6 +7,7 @@ import { useAuth } from "../contexts/AuthContext";
 import FeedbackToggle from "../components/core/FeedbackToggle";
 import FollowUpPanel from "../components/core/FollowUpPanel";
 import InterestsCard from "../components/core/InterestsCard";
+import ReviewLine from "../components/core/ReviewLine";
 import { SKY_LINK } from "../hooks/useStartReview";
 import SessionQuestion from "../components/core/SessionQuestion";
 import SessionRating from "../components/core/SessionRating";
@@ -17,7 +18,9 @@ import { MobilePlanBar } from "../components/today/MobilePlanBar";
 import { PlanPanel } from "../components/today/PlanPanel";
 import { TodayGreeting } from "../components/today/TodayGreeting";
 import { TodayRail } from "../components/today/TodayRail";
+import { CustomizeDrawer } from "../components/today/widgets/CustomizeDrawer";
 import { WidgetBoard } from "../components/today/widgets/WidgetBoard";
+import { resolveWidgets } from "../components/today/widgets/widgetConfig";
 import { ChevronDownIcon } from "../components/icons";
 import { EXPANDABLE_TOGGLE, Expandable } from "../components/patterns";
 import { isTcfLearner } from "../lib/tcf";
@@ -323,6 +326,7 @@ function TodaySession() {
   const { user } = useAuth();
   const [session, setSession] = useState(null);
   const [home, setHome] = useState(null);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // Whether the steps are written in (once per session, across visits), and
@@ -475,8 +479,9 @@ function TodaySession() {
           returningMistakes={session?.returning_mistakes}
           className="lg:col-start-1 lg:row-start-2"
         />
-        <WidgetBoard home={home} className="lg:col-span-2 lg:row-start-1" />
+        <WidgetBoard home={home} user={user} className="lg:col-span-2 lg:row-start-1" />
       </div>
+      <CustomizeDrawer open={customizeOpen} onOpenChange={setCustomizeOpen} user={user} />
     </div>
   );
 
@@ -551,6 +556,9 @@ function TodaySession() {
     />
   );
 
+  const { visible: visibleWidgets } = resolveWidgets(user);
+  const dailyGoalHidden = !visibleWidgets.includes("daily_goal");
+
   // The header sits straight on the sky: its text uses only the on-sky roles
   // (fg, link-sky), which the contrast gate checks over every sky (Ruling 16).
   const top = (
@@ -561,6 +569,7 @@ function TodaySession() {
         {summaryLine ? (
           <p className="m-0 mt-1 max-w-[52ch] text-small text-fg">{summaryLine}</p>
         ) : null}
+        {dailyGoalHidden && <ReviewLine className="mt-1" />}
         {isTcfLearner(user) && (
           <div className="mt-1 flex flex-col">
             <Link to="/report" className={SKY_LINK}>
@@ -569,9 +578,18 @@ function TodaySession() {
           </div>
         )}
       </div>
-      {weatherLine && (
-        <p className="m-0 max-w-[24ch] text-body text-fg sm:pt-7 sm:text-right">{weatherLine}</p>
-      )}
+      <div className="flex flex-col items-start gap-0.5 sm:items-end sm:pt-7">
+        {weatherLine && (
+          <p className="m-0 max-w-[24ch] text-body text-fg sm:text-right">{weatherLine}</p>
+        )}
+        <button
+          type="button"
+          onClick={() => setCustomizeOpen(true)}
+          className={cx(SKY_LINK, "cursor-pointer border-0 bg-transparent p-0 text-small")}
+        >
+          {t("today.customize.button")}
+        </button>
+      </div>
     </header>
   );
 

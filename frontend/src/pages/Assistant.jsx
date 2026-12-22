@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   sendChatMessage,
@@ -52,6 +52,7 @@ const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion:
  * MAIN, Assistant
  * ────────────────────────────────────────────────────────────── */
 export default function Assistant() {
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -74,7 +75,10 @@ export default function Assistant() {
   });
 
   const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState(() => searchParams.get("prompt") || "");
+  const [input, setInput] = useState(() => {
+    const fromState = typeof location.state?.prompt === "string" ? location.state.prompt : "";
+    return fromState || searchParams.get("prompt") || "";
+  });
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState(null);
   const [conversations, setConversations] = useState([]);

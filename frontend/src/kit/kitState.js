@@ -3,6 +3,7 @@ import { PRACTICE_SCREENS } from "./places/practice";
 import { EXAM_MODE_SCREENS } from "./places/examMode";
 import { PRACTICE2_SCREENS } from "./places/practice2";
 import { READ_SCREENS } from "./places/read";
+import { TODAY_SCREENS } from "./places/today";
 import { YOU_SCREENS } from "./places/you";
 
 // What the control bar sets, the screens on the board, and how the board and
@@ -51,7 +52,7 @@ export const PATTERN_SCREENS = [
 
 // The place projects' pages, each on its page pattern: each project lists
 // its own frames in places/<project>.js, joined here.
-export const PLACE_SCREENS = [...ASK_SCREENS, ...PRACTICE_SCREENS, ...PRACTICE2_SCREENS, ...EXAM_MODE_SCREENS, ...READ_SCREENS, ...YOU_SCREENS];
+export const PLACE_SCREENS = [...TODAY_SCREENS, ...ASK_SCREENS, ...PRACTICE_SCREENS, ...PRACTICE2_SCREENS, ...EXAM_MODE_SCREENS, ...READ_SCREENS, ...YOU_SCREENS];
 
 const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
 
@@ -66,8 +67,9 @@ export function cleanState(raw = {}) {
 
 // The frame's address: the kit page with the route, the learner and the state
 // at the time the frame was made (later changes arrive as messages).
-export function frameSrc(pathname, { route, learner }, state) {
+export function frameSrc(pathname, { route, learner, mode }, state) {
   const params = new URLSearchParams({ frame: route, learner, ...state });
+  if (mode) params.set("mode", mode);
   return `${pathname}?${params}`;
 }
 
@@ -79,6 +81,7 @@ export function readFrameParams(search) {
   if (!route || !route.startsWith("/")) return null;
   const api = params.get("api");
   const menu = params.get("menu");
+  const mode = params.get("mode");
   return {
     route,
     learner: params.get("learner") === "en" ? "en" : "fr",
@@ -86,6 +89,7 @@ export function readFrameParams(search) {
     // Where the frame's learner keeps the glass menu (top or left; else the
     // bottom). It shows from the lg breakpoint, as in the app.
     menu: menu === "top" || menu === "left" ? menu : null,
+    mode: mode === "exam" || mode === "agentic" ? mode : null,
     state: cleanState(Object.fromEntries(params)),
   };
 }

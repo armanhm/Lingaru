@@ -210,6 +210,67 @@
       "dayLabel": "{{day}}: {{xp}} XP",
       "viewProgress": "View progress"
     },
+    "readiness": {
+      "tcfTitle": "Exam readiness",
+      "targetLine": "NCLC {{nclc}} ({{band}})",
+      "overall": {
+        "onTrack": "On track across all sections",
+        "behind": "Needs work in some sections",
+        "notEnough": "Take a practice test to see your level"
+      },
+      "fullReport": "Full report",
+      "practiceTest": "Practice test",
+      "pointsTitle": "Focus points",
+      "openGuide": "Guide",
+      "practise": "Practise",
+      "drillWeakest": "Practise weakest",
+      "openPractice": "Open practice",
+      "setExamGoal": "Set exam target",
+      "empty": "Complete a few exercises to see your weakest points here."
+    },
+    "quickAsk": {
+      "title": "Quick Ask",
+      "inputLabel": "Ask your French tutor",
+      "placeholder": "Ask a French question...",
+      "send": "Ask",
+      "explainPrompt": "Explain \"{{label}}\" in French with two short examples.",
+      "discussArticle": "Discuss today's article",
+      "discussPrompt": "Let's discuss today's article \"{{label}}\" in French. Ask me one question to start.",
+      "openAssistant": "Open assistant"
+    },
+    "customize": {
+      "button": "Customize",
+      "title": "Customize Today",
+      "description": "Choose which cards sit above your daily session and put them in the order you prefer.",
+      "save": "Save layout",
+      "saving": "Saving...",
+      "reset": "Reset to defaults",
+      "saveError": "Could not save your layout. Try again.",
+      "moveUp": "Move {{widget}} up",
+      "moveDown": "Move {{widget}} down",
+      "widgets": {
+        "daily_goal": {
+          "title": "Daily goal",
+          "hint": "Estimated minutes, streak and due reviews"
+        },
+        "word_of_day": {
+          "title": "Word or trap of the day",
+          "hint": "One highlighted item from your session"
+        },
+        "rhythm": {
+          "title": "7-day rhythm",
+          "hint": "Your active days and XP this week"
+        },
+        "readiness": {
+          "title": "Readiness and focus",
+          "hint": "TCF exam bands or your weakest points"
+        },
+        "quick_ask": {
+          "title": "Quick Ask",
+          "hint": "Start a tutor question or open an agent"
+        }
+      }
+    },
     "mobilePlan": {
       "label": "Current step",
       "jump": "Jump",
@@ -2434,7 +2495,9 @@
       "practice2-exam-section": "Exam prep, a section",
       "exam-mode-ce": "Exam mode, a reading test",
       "exam-mode-co": "Exam mode, a listening test",
-      "exam-mode-review": "Exam mode, the review"
+      "exam-mode-review": "Exam mode, the review",
+      "today-exam": "Today, exam mode",
+      "today-agentic": "Today, agentic mode"
     },
     "sizes": {
       "phone": "{{name}}, phone ({{width}} px)",

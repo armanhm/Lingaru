@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-vi.mock("../client", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("../client", () => ({
+  default: { get: vi.fn(), post: vi.fn() },
+  API_BASE_URL: "/api",
+  authHeaders: () => ({ Authorization: "Bearer jeton" }),
+}));
 
 import client from "../client";
 import {
@@ -10,6 +14,7 @@ import {
   pauseExamSession,
   unpauseExamSession,
   saveExamDraft,
+  saveExamDraftOnHide,
   regradeExamResponse,
 } from "../examPrep";
 
@@ -110,6 +115,34 @@ describe("exam mode requests", () => {
       { exercise_id: 4, text: "Bonjour", seq: 3 },
       { timeout: 15000 },
     );
+  });
+
+  describe("saveExamDraftOnHide", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const answer = (status, data) =>
+      vi.fn().mockResolvedValue({ ok: status < 400, status, json: () => Promise.resolve(data) });
+
+    it("sends the draft as a keepalive request with the learner's token", async () => {
+      const fetch = answer(200, { saved_seq: 3, stored: true });
+      vi.stubGlobal("fetch", fetch);
+      const reply = await saveExamDraftOnHide(91, { exerciseId: 4, text: "Bonjour", seq: 3 });
+      expect(reply).toEqual({ data: { saved_seq: 3, stored: true } });
+      expect(fetch).toHaveBeenCalledWith("/api/exam-prep/sessions/91/draft/", {
+        method: "POST",
+        keepalive: true,
+        headers: { "Content-Type": "application/json", Authorization: "Bearer jeton" },
+        body: JSON.stringify({ exercise_id: 4, text: "Bonjour", seq: 3 }),
+      });
+      expect(client.post).not.toHaveBeenCalled();
+    });
+
+    it("rejects a refusal as the client does, with its status and code", async () => {
+      vi.stubGlobal("fetch", answer(409, { code: "paused" }));
+      await expect(saveExamDraftOnHide(91, { exerciseId: 4, text: "a", seq: 1 })).rejects.toMatchObject({
+        response: { status: 409, data: { code: "paused" } },
+      });
+    });
   });
 
   it("asks for a regrade", () => {

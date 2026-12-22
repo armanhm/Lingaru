@@ -322,7 +322,7 @@ export const examModeRoutes = [
   forSession(93, "get", "resume", () => ({ completed: true, session_id: 93, result: RESULT })),
   forSession(94, "get", "resume", pausedBody),
   forSession(95, "get", "resume", () => writingBody()),
-  forSession(95, "post", "draft", ({ body: sent }) => ({ saved_seq: sent.seq })),
+  forSession(95, "post", "draft", ({ body: sent }) => ({ saved_seq: sent.seq, stored: true })),
   forSession(95, "post", "complete", () => WRITING_RESULT),
   forSession(96, "get", "resume", () => ({ completed: true, session_id: 96, result: WRITING_RESULT })),
   forSession(91, "post", "respond", respond(91)),

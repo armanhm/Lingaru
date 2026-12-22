@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-vi.mock("../../../api/examPrep", () => ({ saveExamDraft: vi.fn() }));
+vi.mock("../../../api/examPrep", () => ({ saveExamDraft: vi.fn(), saveExamDraftOnHide: vi.fn() }));
 
-import { saveExamDraft } from "../../../api/examPrep";
+import { saveExamDraft, saveExamDraftOnHide } from "../../../api/examPrep";
 import { useDraftSave } from "../useDraftSave";
 
-const ok = (_session, { seq }) => Promise.resolve({ data: { saved_seq: seq } });
+const ok = (_session, { seq }) => Promise.resolve({ data: { saved_seq: seq, stored: true } });
 const refused = (status, code) => Promise.reject({ response: { status, data: { code } } });
 const offline = () => Promise.reject(new Error("offline"));
 
@@ -43,6 +43,7 @@ function setup(extra = {}) {
 }
 
 const sent = () => saveExamDraft.mock.calls.map(([, body]) => body);
+const sentOnHide = () => saveExamDraftOnHide.mock.calls.map(([, body]) => body);
 
 function hide() {
   Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
@@ -53,6 +54,7 @@ describe("useDraftSave", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     saveExamDraft.mockReset().mockImplementation(ok);
+    saveExamDraftOnHide.mockReset().mockImplementation(ok);
   });
   afterEach(() => {
     delete document.visibilityState;
@@ -174,11 +176,43 @@ describe("useDraftSave", () => {
     expect(sent()[1]).toEqual({ exerciseId: 12, text: "deux", seq: 2 });
   });
 
-  it("saves when the page is hidden", async () => {
+  it("saves with a request that outlives the page when the page is hidden", async () => {
     const h = setup();
     h.type("a");
     await act(async () => hide());
-    expect(sent()).toEqual([{ exerciseId: 11, text: "a", seq: 1 }]);
+    expect(sentOnHide()).toEqual([{ exerciseId: 11, text: "a", seq: 1 }]);
+    expect(saveExamDraftOnHide.mock.calls[0][0]).toBe(7);
+    expect(saveExamDraft).not.toHaveBeenCalled();
+    expect(h.result.current.state).toBe("saved");
+    // Later saves take the usual way.
+    h.type("ab");
+    await wait(3000);
+    expect(sent()).toEqual([{ exerciseId: 11, text: "ab", seq: 2 }]);
+  });
+
+  it("sends again on hide a save on its way by the usual request", async () => {
+    const usual = held();
+    saveExamDraft.mockReturnValueOnce(usual.promise);
+    const h = setup();
+    h.type("a");
+    await wait(3000);
+    await act(async () => hide());
+    expect(sentOnHide()).toEqual([{ exerciseId: 11, text: "a", seq: 2 }]);
+    expect(h.result.current.state).toBe("saved");
+    // A second hide waits for the one on its way.
+    await act(async () => hide());
+    expect(saveExamDraftOnHide).toHaveBeenCalledTimes(1);
+  });
+
+  it("a hide save that fails is retried the usual way", async () => {
+    saveExamDraftOnHide.mockImplementation(offline);
+    const h = setup();
+    h.type("a");
+    await act(async () => hide());
+    expect(h.result.current.state).toBe("retrying");
+    await wait(2000);
+    expect(sent()).toEqual([{ exerciseId: 11, text: "a", seq: 2 }]);
+    expect(h.result.current.state).toBe("saved");
   });
 
   it("retries after 2, 5, 10 and then every 10 seconds, keeping the text", async () => {
@@ -256,6 +290,7 @@ describe("useDraftSave", () => {
     await act(async () => hide());
     await wait(10_000);
     expect(saveExamDraft).not.toHaveBeenCalled();
+    expect(saveExamDraftOnHide).not.toHaveBeenCalled();
     h.set({ enabled: true });
     await wait(3000);
     expect(sent()).toEqual([{ exerciseId: 11, text: "a", seq: 1 }]);
@@ -301,6 +336,41 @@ describe("useDraftSave", () => {
     expect(h.result.current.unsaved).toBe(false);
   });
 
+  it("a save refused with an equal seq stays unsaved and is sent again above it", async () => {
+    // An old page's in-flight save took this seq first: this text was not kept.
+    saveExamDraft.mockResolvedValueOnce({ data: { saved_seq: 1, stored: false } });
+    const h = setup();
+    h.type("a");
+    await wait(3000);
+    expect(h.result.current.unsaved).toBe(true);
+    expect(h.result.current.state).toBe("retrying");
+    await wait(2000);
+    expect(sent()).toEqual([
+      { exerciseId: 11, text: "a", seq: 1 },
+      { exerciseId: 11, text: "a", seq: 2 },
+    ]);
+    expect(h.result.current.state).toBe("saved");
+    expect(h.result.current.unsaved).toBe(false);
+  });
+
+  it("judges a refusal by the send's own seq, not a later one", async () => {
+    const first = held();
+    saveExamDraft.mockReturnValueOnce(first.promise);
+    const h = setup();
+    h.type("a");
+    await wait(3000);
+    h.set({ exerciseId: 12, text: "" });
+    h.type("b");
+    await wait(3000);
+    expect(sent()[1]).toEqual({ exerciseId: 12, text: "b", seq: 2 });
+    // Task 12 went out with seq 2; task 11's reply holds a stored seq 1 not its own.
+    await act(async () => first.resolve({ data: { saved_seq: 1, stored: false } }));
+    expect(h.result.current.unsaved).toBe(true);
+    await wait(2000);
+    expect(sent()[2]).toEqual({ exerciseId: 11, text: "a", seq: 3 });
+    expect(h.result.current.unsaved).toBe(false);
+  });
+
   it("sends again above a seq the server already holds", async () => {
     saveExamDraft.mockResolvedValueOnce({ data: { saved_seq: 9 } });
     const h = setup();
@@ -326,6 +396,7 @@ describe("useDraftSave", () => {
     expect(await h.flush()).toBe(false);
     await act(async () => hide());
     expect(saveExamDraft).toHaveBeenCalledTimes(1);
+    expect(saveExamDraftOnHide).not.toHaveBeenCalled();
     expect(onClosed).toHaveBeenCalledTimes(1);
   });
 

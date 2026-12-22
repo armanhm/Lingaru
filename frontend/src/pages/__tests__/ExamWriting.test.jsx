@@ -12,6 +12,7 @@ vi.mock("../../api/examPrep", () => ({
   pauseExamSession: vi.fn(),
   unpauseExamSession: vi.fn(),
   saveExamDraft: vi.fn(),
+  saveExamDraftOnHide: vi.fn(),
   regradeExamResponse: vi.fn(),
 }));
 
@@ -134,7 +135,7 @@ const httpError = (status, data = {}) =>
     response: { status, data },
   });
 
-const savedAs = (_session, { seq }) => Promise.resolve({ data: { saved_seq: seq } });
+const savedAs = (_session, { seq }) => Promise.resolve({ data: { saved_seq: seq, stored: true } });
 const words = (n) => Array.from({ length: n }, (_, i) => `mot${i}`).join(" ");
 
 function renderAt(path = "/exam-prep/EE/exam/91", element = <ExamWriting />) {

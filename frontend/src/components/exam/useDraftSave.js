@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { saveExamDraft } from "../../api/examPrep";
+import { saveExamDraft, saveExamDraftOnHide } from "../../api/examPrep";
 
 const DEBOUNCE_MS = 3000;
 // The longest a change waits while the typing never pauses.
@@ -11,7 +11,7 @@ const CLOSED_CODES = ["completed", "deadline_passed"];
 
 const newBox = (sessionId) => ({
   sessionId,
-  // exercise id -> { text, dirty, failed, heldByPause, sent: { seq, text, pending, promise } }
+  // exercise id -> { text, dirty, failed, heldByPause, sent: { seq, text, pending, onHide, promise } }
   // (heldByPause: the last failure was a 409 "paused")
   entries: new Map(),
   closed: false,
@@ -33,8 +33,14 @@ function stateOf(box) {
 
 /**
  * Autosaves a writing exam's texts: 3 s after the last change (at the latest
- * 15 s after the first unsaved one), on `flush()` and when the page is hidden. Each send carries a higher `seq` than the one
- * before, starting above `initialSeq` (the highest resumed seq).
+ * 15 s after the first unsaved one), on `flush()` and when the page is hidden.
+ * Each send carries a higher `seq` than the one before, starting above
+ * `initialSeq` (the highest resumed seq). The save on hide is a keepalive
+ * request, so it still reaches the server when the page is being closed.
+ *
+ * A reply with `stored: false` (the server keeps an equal or newer seq from
+ * another page) means this text was not kept: it stays unsaved and is sent
+ * again above the server's seq.
  *
  * A failed save is retried after 2, 5, 10 and then every 10 seconds, and the
  * text stays unsaved until the server takes it. That includes a save refused
@@ -67,9 +73,10 @@ export function useDraftSave({ sessionId, exerciseId, text, enabled, initialSeq 
     setView((v) => (v.state === state && v.unsaved === unsaved ? v : { state, unsaved }));
   }, []);
 
-  // Sends every unsaved text that is not already on its way.
+  // Sends every unsaved text that is not already on its way; `onHide`, by
+  // the request that outlives the page.
   const sendAll = useCallback(
-    function sendAll(box) {
+    function sendAll(box, { onHide = false } = {}) {
       const scheduleRetry = () => {
         if (box.disposed || box.retry !== null) return;
         const delay = BACKOFF_MS[Math.min(box.attempt, BACKOFF_MS.length - 1)];
@@ -81,24 +88,28 @@ export function useDraftSave({ sessionId, exerciseId, text, enabled, initialSeq 
       };
 
       const send = (exerciseId, entry) => {
-        if (entry.sent?.pending && entry.sent.text === entry.text) return entry.sent.promise;
+        // A save on its way is waited for, unless the page is going and it
+        // would not outlive it.
+        const onItsWay = entry.sent?.pending && entry.sent.text === entry.text;
+        if (onItsWay && (entry.sent.onHide || !onHide)) return entry.sent.promise;
         seqRef.current = Math.max(seqRef.current, live.current.initialSeq) + 1;
-        const sent = { seq: seqRef.current, text: entry.text, pending: true };
+        const sent = { seq: seqRef.current, text: entry.text, pending: true, onHide };
         entry.sent = sent;
         const failed = () => {
           entry.failed = true;
           scheduleRetry();
         };
-        sent.promise = saveExamDraft(box.sessionId, { exerciseId, text: sent.text, seq: sent.seq })
+        const save = onHide ? saveExamDraftOnHide : saveExamDraft;
+        sent.promise = save(box.sessionId, { exerciseId, text: sent.text, seq: sent.seq })
           .then(
             ({ data }) => {
               // A later send of this text is in charge.
               if (entry.sent !== sent) return;
               sent.pending = false;
-              // Above anything sent from here: the server holds another
-              // writer's higher seq and did not take this text.
-              if (data.saved_seq > seqRef.current) {
-                seqRef.current = data.saved_seq;
+              // The server kept an equal or newer seq from another page and
+              // not this text: it is sent again above that seq.
+              if (data.stored === false || data.saved_seq > sent.seq) {
+                seqRef.current = Math.max(seqRef.current, data.saved_seq);
                 entry.heldByPause = false;
                 failed();
                 return;
@@ -163,7 +174,9 @@ export function useDraftSave({ sessionId, exerciseId, text, enabled, initialSeq 
     const box = newBox(sessionId);
     boxRef.current = box;
     const onHide = () => {
-      if (document.visibilityState === "hidden" && live.current.enabled) sendAll(box);
+      if (document.visibilityState === "hidden" && live.current.enabled) {
+        sendAll(box, { onHide: true });
+      }
     };
     document.addEventListener("visibilitychange", onHide);
     return () => {

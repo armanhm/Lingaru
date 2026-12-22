@@ -1,7 +1,7 @@
 import axios from "axios";
 import { goTo } from "./navigate";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
+export const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 
 const client = axios.create({
   baseURL: API_BASE_URL,
@@ -9,6 +9,13 @@ const client = axios.create({
     "Content-Type": "application/json",
   },
 });
+
+// The signed-in learner's Authorization header, for a request sent without
+// this client (a keepalive fetch).
+export function authHeaders() {
+  const token = localStorage.getItem("access_token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 client.interceptors.request.use((config) => {
   const token = localStorage.getItem("access_token");

@@ -169,7 +169,7 @@ describe("the UI kit", () => {
     const writing = await client.post("/exam-prep/sessions/start/", { section: "EE", cefr_level: "A1", kind: "exam_full" });
     expect(writing.data).toMatchObject({ session_id: 95, section: "EE" });
     const draft = await client.post("/exam-prep/sessions/95/draft/", { exercise_id: 503, text: "x", seq: 4 });
-    expect(draft.data).toEqual({ saved_seq: 4 });
+    expect(draft.data).toEqual({ saved_seq: 4, stored: true });
     const marked = await client.get("/exam-prep/sessions/96/resume/");
     expect(marked.data.result.tasks).toHaveLength(3);
     expect(marked.data.result.tasks[2].grading).toEqual({ score: 0, max_score: 20, empty: true });

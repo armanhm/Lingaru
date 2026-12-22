@@ -51,12 +51,12 @@ const RESULT = {
 describe("ExamReview", () => {
   afterEach(() => i18n.changeLanguage("en"));
 
-  it("shows the score, the percentage, the estimated level as an estimate and the time used", () => {
+  it("shows the score, the percentage, the estimated level and the time used", () => {
     i18n.changeLanguage("fr");
     render(<ExamReview result={RESULT} />);
     expect(screen.getByText("Score : 1 sur 4")).toBeInTheDocument();
     expect(screen.getByText("25 %")).toBeInTheDocument();
-    expect(screen.getByText("Niveau estimé : A1 (estimation)")).toBeInTheDocument();
+    expect(screen.getByText("Niveau estimé : A1")).toBeInTheDocument();
     expect(screen.getByText("Temps utilisé : 12 min 34 s")).toBeInTheDocument();
   });
 

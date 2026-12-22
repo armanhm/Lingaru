@@ -14,12 +14,16 @@ import ExamStart from "../ExamStart";
 
 const S = en.examMode.start;
 
-const hub = (unfinished = {}) => ({
+// The server's sizes: 15 questions, 90 s each in reading and 60 s in listening.
+const SECONDS = { CE: 90, CO: 60 };
+const hub = (unfinished = {}, extra = {}) => ({
   data: {
     sections: ["CO", "CE", "EE", "EO"].map((code) => ({
       code,
       unfinished_exam: unfinished[code] ?? null,
-      ...(code === "CO" || code === "CE" ? { exam_mode: { max_questions: 15, seconds_per_question: 90 } } : {}),
+      exam_short_available: code in SECONDS,
+      ...(code in SECONDS ? { exam_mode: { max_questions: 15, seconds_per_question: SECONDS[code] } } : {}),
+      ...extra[code],
     })),
   },
 });
@@ -66,11 +70,30 @@ describe("ExamStart", () => {
     expect(screen.getByRole("group", { name: S.timer })).toBeInTheDocument();
     const timed = screen.getByRole("radio", { name: S.timed });
     expect(timed).toBeChecked();
-    expect(timed).toHaveAccessibleDescription(S.timedLine);
+    // Listening: 15 questions of 60 s.
+    expect(timed).toHaveAccessibleDescription("Up to 15 min, with pauses allowed.");
     expect(screen.getByRole("radio", { name: S.untimed })).toHaveAccessibleDescription(S.untimedLine);
     expect(screen.getByRole("link", { name: S.back })).toHaveAttribute("href", "/exam-prep");
     expect(screen.queryByRole("link", { name: S.resume })).not.toBeInTheDocument();
     expect(api.startExamMode).not.toHaveBeenCalled();
+  });
+
+  it("says how long the timed reading test is, from the server's sizes", async () => {
+    await i18n.changeLanguage("fr");
+    renderAt("CE");
+    // 15 questions of 90 s: 22.5 min, rounded up.
+    expect(await screen.findByRole("radio", { name: fr.examMode.start.timed })).toHaveAccessibleDescription(
+      "Jusqu'à 23 min, avec pause possible.",
+    );
+  });
+
+  it("has nothing to start where the server has no short test to draw", async () => {
+    // A learner of English, or a section with nothing to draw.
+    api.getExamHub.mockResolvedValue(hub({}, { CE: { exam_short_available: false } }));
+    renderAt("CE");
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.examMode.page.notFound);
+    expect(screen.queryByRole("button", { name: S.start })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
   it("starts a timed test and goes to it", async () => {

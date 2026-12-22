@@ -223,6 +223,11 @@ describe("ExamPrepHub", () => {
       // Rounded up to the minute.
       expect(link).toHaveTextContent("13 min left");
       expect(within(tile).queryByRole("link", startLink)).not.toBeInTheDocument();
+      // A new test stays possible: the start screen says the old one will end.
+      expect(within(tile).getByRole("link", { name: en.examMode.hub.newTest })).toHaveAttribute(
+        "href",
+        "/exam-prep/CE/exam/start",
+      );
       await userEvent.click(link);
       expect(api.startExamMode).not.toHaveBeenCalled();
       expect(screen.getByTestId("where")).toHaveTextContent("/exam-prep/CE/exam/77");
@@ -243,6 +248,18 @@ describe("ExamPrepHub", () => {
       expect(link).toHaveAttribute("href", "/exam-prep/CE/exam/77");
     });
 
+    it("New test under Reprendre goes to the start screen without starting", async () => {
+      await i18n.changeLanguage("fr");
+      withExam({ CO: { unfinished_exam: { session_id: 78, kind: "exam_short", timed: false, paused: true } } });
+      renderPage();
+      const list = await screen.findByRole("list", { name: fr.examPrep.hub.sectionsLabel });
+      const tile = within(list).getAllByRole("listitem")[0];
+      const fresh = within(tile).getByRole("link", { name: "Nouvelle épreuve" });
+      await userEvent.click(fresh);
+      expect(screen.getByTestId("where")).toHaveTextContent("/exam-prep/CO/exam/start");
+      expect(api.startExamMode).not.toHaveBeenCalled();
+    });
+
     it("a learner of English sees no exam action, whatever the server says", async () => {
       authValue = { user: { target_language: "en" } };
       withExam({ CE: { unfinished_exam: { session_id: 77, kind: "exam_short", deadline_at: "2026-12-20T10:12:10Z" } } });
@@ -250,6 +267,7 @@ describe("ExamPrepHub", () => {
       await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
       expect(screen.queryByRole("link", { name: new RegExp(en.examMode.hub.start) })).not.toBeInTheDocument();
       expect(screen.queryByText(en.examMode.hub.resume)).not.toBeInTheDocument();
+      expect(screen.queryByText(en.examMode.hub.newTest)).not.toBeInTheDocument();
     });
 
     it("a section with nothing to draw shows no action", async () => {

@@ -15,7 +15,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - XP and streak internals (gamification).
 - TTS internals.
 - LLM provider internals.
-- The frontend exam UI (see the design system, 3.11). For exam sessions the server keeps the clock (FR-13 to FR-18) and the client only shows it; practice timers are client-side. In short: the hub's "Mode examen" opens a start screen (`/exam-prep/:section/exam/start`, CE and CO) where the learner picks "Avec chrono" (default) or "Sans chrono", which sets `timed` on Start, and is told that a new test ends the section's unfinished one. A paused test shows a pause screen with none of its content.
+- The frontend exam UI (see the design system, 3.11). For exam sessions the server keeps the clock (FR-13 to FR-18) and the client only shows it; practice timers are client-side. In short: the hub's "Mode examen" opens a start screen (`/exam-prep/:section/exam/start`, CE and CO) where the learner picks "Avec chrono" (default, described with the test's length from the hub's `exam_mode`: "Jusqu'à 23 min" in CE, 15 in CO) or "Sans chrono", which sets `timed` on Start, and is told that a new test ends the section's unfinished one. The start screen has nothing to start unless the hub's `exam_short_available` is true. With a test unfinished, the hub shows "Reprendre" and, under it, a small "Nouvelle épreuve" link to the start screen. A paused test shows a pause screen with none of its content; the reading text comes back scrolled where it was, and a reload does not ask first while paused. Pause is off while an answer is being sent.
 
 ## 2. Requirements
 
@@ -38,7 +38,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-15 | An exam session can be paused and unpaused. Resuming from a pause moves `deadline_at` on by the length of the pause. Pausing a paused session, or unpausing a running one, changes nothing. |
 | FR-16 | A paused exam takes no answers (409 `{"code": "paused"}`). A saved answer sets `last_activity_at`. |
 | FR-17 | The hub offers, per CE and CO section, the newest unfinished exam session that is paused, untimed or before its deadline, and states the short test's size (`exam_mode`). |
-| FR-18 | Unfinished exam sessions are completed by the cleanup task when past their deadline (not while paused), or when idle for 7 days, paused and untimed ones included. |
+| FR-18 | Unfinished exam sessions are completed by the cleanup task when past their deadline (not while paused), or when idle for 7 days, paused and untimed ones included. An idle close counts the time since the last activity as away time, not time used; a session closed while paused counts its open pause as a pause (`pause_count`). |
 
 ## 3. Data model
 
@@ -101,7 +101,7 @@ The clock is `{timed, paused, paused_at, deadline_at, started_at, server_now, pa
 | Rule | Value |
 |---|---|
 | Exam clock | 90 s per CE question, 60 s per CO question, at most 15 questions; 5 s grace after the deadline |
-| Idle exam | completed after 7 days without activity |
+| Idle exam | completed after 7 days without activity; the idle time is not time used |
 | XP on completion | `practice` 15, `mock` 30; +50 when percentage == 100; `activity_type = "exam_<section>_<mode>"` |
 | Percentage | `round(score / max_score × 100, 1)` in serializers; the completion view uses unrounded `score / Σmax × 100` for XP and progress |
 | CEFR estimate | ≥95 C2, ≥85 C1, ≥75 B2, ≥65 B1, ≥50 A2, ≥30 A1, else "" |

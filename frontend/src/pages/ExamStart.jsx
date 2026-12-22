@@ -12,7 +12,8 @@ const LINK = "text-exam-accent underline focus-visible:outline-2 focus-visible:o
 /*
  * The start screen of exam mode (/exam-prep/:section/exam/start, reading and
  * listening), in the exam's plain layer: what the test is, the timer choice
- * (with timer by default) and "Commencer". With a test of this section still
+ * (with timer by default, saying how long the test lasts, from the server's
+ * sizes) and "Commencer". With a test of this section still
  * unfinished, it says that a new one ends it, and links back to it.
  */
 export default function ExamStart() {
@@ -41,7 +42,9 @@ export default function ExamStart() {
 
   const info = hub?.sections?.find((s) => s.code === section);
   let content;
-  if (!known || (hub && !info?.exam_mode)) {
+  // Nothing to start unless the server can draw a short test here (not for a
+  // learner of English, nor a section with nothing to draw).
+  if (!known || (hub && !(info?.exam_short_available && info.exam_mode))) {
     content = <Problem message={t("examMode.page.notFound")} />;
   } else if (failed) {
     content = <Problem message={t("examMode.page.loadFailed")} onRetry={retry} />;
@@ -93,6 +96,8 @@ function StartForm({ section, info }) {
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState(null);
   const unfinished = info.unfinished_exam;
+  const { max_questions: questions, seconds_per_question: perQuestion } = info.exam_mode;
+  const minutes = Math.ceil((questions * perQuestion) / 60);
 
   const start = async (e) => {
     e.preventDefault();
@@ -111,7 +116,7 @@ function StartForm({ section, info }) {
   return (
     <form onSubmit={start}>
       <p className="text-body font-medium text-exam-ink">
-        {t("examMode.start.size", { count: info.exam_mode.max_questions })}
+        {t("examMode.start.size", { count: questions })}
       </p>
       {unfinished && (
         <div className="mt-4 rounded-md border border-exam-line bg-exam-pick px-3 py-2">
@@ -126,8 +131,13 @@ function StartForm({ section, info }) {
       <fieldset className="mt-6">
         <legend className="text-small font-semibold text-exam-ink-2">{t("examMode.start.timer")}</legend>
         <div className="mt-2 grid gap-2">
-          <Choice checked={timed} onChoose={() => setTimed(true)} name="timed" line="timedLine" />
-          <Choice checked={!timed} onChoose={() => setTimed(false)} name="untimed" line="untimedLine" />
+          <Choice checked={timed} onChoose={() => setTimed(true)} name="timed" line={t("examMode.start.timedLine", { minutes })} />
+          <Choice
+            checked={!timed}
+            onChoose={() => setTimed(false)}
+            name="untimed"
+            line={t("examMode.start.untimedLine")}
+          />
         </div>
       </fieldset>
       {problem && (
@@ -171,7 +181,7 @@ function Choice({ checked, onChoose, name, line }) {
           {t(`examMode.start.${name}`)}
         </span>
         <span id={lineId} className="block text-small text-exam-ink-2">
-          {t(`examMode.start.${line}`)}
+          {line}
         </span>
       </span>
     </label>

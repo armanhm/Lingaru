@@ -130,6 +130,9 @@ export default function ExamPrepHub() {
 
 const ACTION =
   "glass block w-full min-h-11 rounded-lg px-3 py-2 text-left no-underline " + LIBRARY_HOVER + " " + GLASS_FOCUS;
+const SMALL_LINK =
+  "inline-flex min-h-9 items-center self-start rounded-sm px-1 text-small text-fg-2 underline underline-offset-2 " +
+  GLASS_FOCUS;
 
 // Minutes left of a running test by the device's clock (the page itself
 // corrects with the server's), rounded up, at least one.
@@ -144,19 +147,28 @@ function resumeLine(t, { timed, paused, remaining_seconds, deadline_at }) {
 }
 
 // "Mode examen" under a tile: a link to the start screen. With a test already
-// unfinished it is "Reprendre", a link back to that test.
+// unfinished it is "Reprendre", a link back to that test, with a small "Nouvelle
+// épreuve" under it to the start screen, which says the old one will end.
 function ExamModeAction({ section, unfinished }) {
   const { t } = useTranslation();
-  const to = `/exam-prep/${section}/exam/${unfinished ? unfinished.session_id : "start"}`;
+  const start = `/exam-prep/${section}/exam/start`;
+  const to = unfinished ? `/exam-prep/${section}/exam/${unfinished.session_id}` : start;
   return (
-    <Link to={to} className={ACTION}>
-      <span lang="fr" className="block text-body font-semibold text-fg">
-        {t(unfinished ? "examMode.hub.resume" : "examMode.hub.start")}
-      </span>
-      <span className="block text-small text-fg-2">
-        {unfinished ? resumeLine(t, unfinished) : t("examMode.hub.startLine")}
-      </span>
-    </Link>
+    <>
+      <Link to={to} className={ACTION}>
+        <span lang="fr" className="block text-body font-semibold text-fg">
+          {t(unfinished ? "examMode.hub.resume" : "examMode.hub.start")}
+        </span>
+        <span className="block text-small text-fg-2">
+          {unfinished ? resumeLine(t, unfinished) : t("examMode.hub.startLine")}
+        </span>
+      </Link>
+      {unfinished && (
+        <Link to={start} className={SMALL_LINK}>
+          {t("examMode.hub.newTest")}
+        </Link>
+      )}
+    </>
   );
 }
 

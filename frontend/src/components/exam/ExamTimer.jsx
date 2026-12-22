@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../ui/cx";
+import { mmss } from "./mmss";
 
 export const WARN_AT = 300;
 export const BAD_AT = 60;
 
 const stateOf = (seconds) => (seconds <= BAD_AT ? "bad" : seconds <= WARN_AT ? "warn" : "ok");
-
-const mmss = (seconds) => {
-  const s = Math.max(0, Math.floor(seconds));
-  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-};
 
 /**
  * The time left as mm:ss, or with `mode="elapsed"` the time spent, which has

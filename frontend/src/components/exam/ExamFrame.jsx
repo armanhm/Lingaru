@@ -18,7 +18,8 @@ const BUTTON =
  * itself (the browser's Back) controls it with `confirmOpen` and
  * `onConfirmOpenChange`. `contentRef` reaches the scrolling content region.
  * With `onPause` the header has a Pause button, which becomes Reprendre (and
- * calls `onUnpause`) while `paused`. `clockMode` is the timer's mode.
+ * calls `onUnpause`) while `paused`; `pauseButtonRef` reaches that button, so
+ * the page can put focus back on it. `clockMode` is the timer's mode.
  */
 export function ExamFrame({
   section,
@@ -29,6 +30,7 @@ export function ExamFrame({
   onPause,
   onUnpause,
   pauseBusy = false,
+  pauseButtonRef,
   onQuit,
   footer,
   children,
@@ -64,6 +66,7 @@ export function ExamFrame({
           <div className="flex shrink-0 items-center gap-3">
             {toggle && (
               <button
+                ref={pauseButtonRef}
                 type="button"
                 onClick={toggle}
                 disabled={pauseBusy}

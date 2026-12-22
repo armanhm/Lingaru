@@ -5,3 +5,4 @@ export { useDeadline } from "./useDeadline";
 export { useExamClock } from "./useExamClock";
 export { PlayOnceAudio } from "./PlayOnceAudio";
 export { ExamReview } from "./ExamReview";
+export { ExamPausePane } from "./ExamPausePane";

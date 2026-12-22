@@ -1,8 +1,21 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { completeExamSession, resumeExamSession, submitExamResponse } from "../api/examPrep";
-import { AnswerChoices, ExamFrame, ExamReview, PlayOnceAudio, useDeadline } from "../components/exam";
+import {
+  completeExamSession,
+  pauseExamSession,
+  resumeExamSession,
+  submitExamResponse,
+  unpauseExamSession,
+} from "../api/examPrep";
+import {
+  AnswerChoices,
+  ExamFrame,
+  ExamPausePane,
+  ExamReview,
+  PlayOnceAudio,
+  useExamClock,
+} from "../components/exam";
 import { cx } from "../components/ui/cx";
 
 /*
@@ -16,6 +29,13 @@ import { cx } from "../components/ui/cx";
  * Back opens the quit confirmation, and a reload or a closed tab asks first.
  * The test ends on the last answer, on "Terminer", or when the time is up;
  * then the review shows. Learner text is never logged.
+ *
+ * The clock is the server's too: timed (a countdown) or untimed (the time
+ * spent), and either can be paused. A paused test shows only the pause pane:
+ * the document, the recording and the questions are not rendered at all, so
+ * nothing can be read or answered and the answer keys do nothing. A recording
+ * playing when the pause is asked for is held (paused) and its position kept
+ * for this page, so it comes back paused at that point.
  */
 
 const keyOf = (exerciseId, questionIndex) => `${exerciseId}:${questionIndex}`;
@@ -95,7 +115,18 @@ export default function ExamMode() {
   const [sending, setSending] = useState(false);
   const [screenError, setScreenError] = useState(null); // sendFailed | stuck
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // A pause or unpause request on its way.
+  const [pauseBusy, setPauseBusy] = useState(false);
+  // Where each recording was when last heard of (seconds, by exercise), and
+  // the copy the players read when they mount again after a pause.
+  const audioAtRef = useRef({});
+  const [audioAt, setAudioAt] = useState({});
   const sendingRef = useRef(false);
+  const pauseBusyRef = useRef(false);
+  const pauseButtonRef = useRef(null);
+  // Focus goes back to the Pause button after a reply, unless the pause pane
+  // took it.
+  const refocusRef = useRef(false);
   const finishingRef = useRef(false);
   // The first question of the screen that has already been rebuilt once
   // after a behind_position: a second one there is an error, not a loop.
@@ -108,7 +139,7 @@ export default function ExamMode() {
   const contentRef = useRef(null);
 
   const section = body?.section ?? sectionParam;
-  const { secondsLeft, expired } = useDeadline(body?.deadline_at, body?.server_now);
+  const clock = useExamClock(body);
 
   const showResult = useCallback((data) => {
     setResult(data);
@@ -181,9 +212,11 @@ export default function ExamMode() {
   const current = screens.find((s) => s.items.some((it) => it.index >= position)) ?? null;
   const open = current ? current.items.filter((it) => it.index >= position) : [];
   const ready = open.length > 0 && open.every((it) => choices[keyOf(it.exerciseId, it.questionIndex)]);
-  // Time up, or nothing left to answer (a resume after the last answer).
-  const timeUp = phase === "running" && (expired || !current);
-  const canValidate = phase === "running" && !timeUp && ready && !sending;
+  // Time up (only a running countdown runs out), or nothing left to answer
+  // (a resume after the last answer).
+  const runningOut = clock.mode === "countdown" && !clock.paused && clock.expired;
+  const timeUp = phase === "running" && (runningOut || !current);
+  const canValidate = phase === "running" && !timeUp && !clock.paused && ready && !sending && !pauseBusy;
   const firstIndex = current?.items[0].index ?? null;
   const exerciseId = current?.exercise.id ?? null;
 
@@ -213,6 +246,42 @@ export default function ExamMode() {
     }
   };
 
+  // Pause or unpause: the reply is the clock's new state, merged into the
+  // body. A test that is over meanwhile (the deadline passed, or closed)
+  // shows its result through Resume.
+  const changeClock = async (pause) => {
+    if (pauseBusyRef.current) return;
+    pauseBusyRef.current = true;
+    setPauseBusy(true);
+    setScreenError(null);
+    try {
+      const { data } = await (pause ? pauseExamSession : unpauseExamSession)(sessionId);
+      setAudioAt({ ...audioAtRef.current });
+      setBody((b) => (b ? { ...b, ...data } : b));
+    } catch (err) {
+      const status = err?.response?.status;
+      const code = err?.response?.data?.code;
+      if ((status === 409 && code === "deadline_passed") || (status === 400 && code === "completed")) {
+        await resumeOnce();
+      } else {
+        setScreenError("sendFailed");
+      }
+    } finally {
+      refocusRef.current = true;
+      pauseBusyRef.current = false;
+      setPauseBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (pauseBusy || !refocusRef.current) return;
+    refocusRef.current = false;
+    const active = document.activeElement;
+    if (!active || active === document.body || active === pauseButtonRef.current) {
+      pauseButtonRef.current?.focus();
+    }
+  }, [pauseBusy]);
+
   const validate = async () => {
     if (sendingRef.current || !canValidate) return;
     sendingRef.current = true;
@@ -232,6 +301,9 @@ export default function ExamMode() {
         // its request) is then under way and the phase stays as it is.
         setPhase((p) => (p === "running" ? "finishing" : p));
         complete();
+      } else if (status === 409 && code === "paused") {
+        // Paused elsewhere (another tab): Resume opens on the pause pane.
+        await resumeOnce();
       } else if ((status === 409 && code === "behind_position") || status === 400) {
         // The server is elsewhere (another tab, or the test was closed):
         // rebuild from it once.
@@ -420,6 +492,14 @@ export default function ExamMode() {
             src={exercise.content?.audio_url ?? ""}
             played={wasPlayed(playedKey(sessionId, exercise.id))}
             onStarted={() => markPlayed(playedKey(sessionId, exercise.id))}
+            resumeFrom={audioAt[exercise.id] ?? null}
+            onProgress={(seconds) => {
+              audioAtRef.current[exercise.id] = seconds;
+            }}
+            onEnded={() => {
+              delete audioAtRef.current[exercise.id];
+            }}
+            hold={pauseBusy}
           />
         </div>
         <ol className="mt-6 grid gap-6">
@@ -467,7 +547,13 @@ export default function ExamMode() {
     <ExamFrame
       section={section}
       counter={{ current: items[0].index + 1, total }}
-      secondsLeft={secondsLeft}
+      secondsLeft={clock.seconds}
+      clockMode={clock.mode}
+      paused={clock.paused}
+      onPause={() => changeClock(true)}
+      onUnpause={() => changeClock(false)}
+      pauseBusy={pauseBusy}
+      pauseButtonRef={pauseButtonRef}
       onQuit={finish}
       confirmOpen={confirmOpen}
       onConfirmOpenChange={setConfirmOpen}
@@ -478,7 +564,16 @@ export default function ExamMode() {
         </button>
       }
     >
-      {content}
+      {clock.paused ? (
+        <ExamPausePane
+          secondsLeft={clock.seconds}
+          mode={clock.mode}
+          onUnpause={() => changeClock(false)}
+          busy={pauseBusy}
+        />
+      ) : (
+        content
+      )}
       {screenError && (
         <p role="alert" className="mt-6 rounded-md border-2 border-exam-bad px-3 py-2 text-body text-exam-bad">
           {t(`examMode.page.${screenError}`)}

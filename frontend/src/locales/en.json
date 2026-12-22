@@ -2200,6 +2200,12 @@
       "elapsed": "Time spent",
       "paused": "Paused"
     },
+    "pause": {
+      "title": "Test paused",
+      "left": "{{time}} left.",
+      "spent": "Time spent: {{time}}.",
+      "resume": "Resume"
+    },
     "answers": {
       "option": "Answer {{letter}}"
     },
@@ -2236,6 +2242,10 @@
       "percentage": "{{value}}%",
       "level": "Estimated level: {{level}}",
       "timeUsed": "Time used: {{minutes}} min {{seconds}} s",
+      "timed_zero": "With timer, no pauses",
+      "timed_one": "With timer, 1 pause",
+      "timed_other": "With timer, {{count}} pauses",
+      "untimed": "Without timer",
       "questions": "The questions",
       "question": "Question {{number}}",
       "right": "Correct",

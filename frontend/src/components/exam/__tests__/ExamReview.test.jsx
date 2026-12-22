@@ -60,6 +60,37 @@ describe("ExamReview", () => {
     expect(screen.getByText("Temps utilisé : 12 min 34 s")).toBeInTheDocument();
   });
 
+  it("says under the score whether the timer ran and how many pauses there were", () => {
+    i18n.changeLanguage("fr");
+    const lines = [
+      [{ timed: true, pause_count: 0 }, "Avec chrono, sans pause"],
+      [{ timed: true, pause_count: 1 }, "Avec chrono, 1 pause"],
+      [{ timed: true, pause_count: 3 }, "Avec chrono, 3 pauses"],
+      [{ timed: false, pause_count: 2 }, "Sans chrono"],
+    ];
+    for (const [clock, line] of lines) {
+      const { unmount } = render(<ExamReview result={{ ...RESULT, ...clock }} />);
+      expect(screen.getByText(line)).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("says the clock line in English", () => {
+    i18n.changeLanguage("en");
+    const { rerender } = render(<ExamReview result={{ ...RESULT, timed: true, pause_count: 2 }} />);
+    expect(screen.getByText("With timer, 2 pauses")).toBeInTheDocument();
+    rerender(<ExamReview result={{ ...RESULT, timed: true, pause_count: 0 }} />);
+    expect(screen.getByText("With timer, no pauses")).toBeInTheDocument();
+    rerender(<ExamReview result={{ ...RESULT, timed: false, pause_count: 0 }} />);
+    expect(screen.getByText("Without timer")).toBeInTheDocument();
+  });
+
+  it("shows no clock line for a result from before the clock", () => {
+    i18n.changeLanguage("fr");
+    render(<ExamReview result={RESULT} />);
+    expect(screen.queryByText(/chrono/)).toBeNull();
+  });
+
   it("marks the right answer with the word Bonne réponse and shows (aucune) for an unanswered question", () => {
     i18n.changeLanguage("fr");
     render(<ExamReview result={RESULT} />);

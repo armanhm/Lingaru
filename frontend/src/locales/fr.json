@@ -2200,6 +2200,12 @@
       "elapsed": "Temps passé",
       "paused": "En pause"
     },
+    "pause": {
+      "title": "Épreuve en pause",
+      "left": "Il reste {{time}}.",
+      "spent": "Temps passé : {{time}}.",
+      "resume": "Reprendre"
+    },
     "answers": {
       "option": "Réponse {{letter}}"
     },
@@ -2236,6 +2242,10 @@
       "percentage": "{{value}} %",
       "level": "Niveau estimé : {{level}}",
       "timeUsed": "Temps utilisé : {{minutes}} min {{seconds}} s",
+      "timed_zero": "Avec chrono, sans pause",
+      "timed_one": "Avec chrono, 1 pause",
+      "timed_other": "Avec chrono, {{count}} pauses",
+      "untimed": "Sans chrono",
       "questions": "Les questions",
       "question": "Question {{number}}",
       "right": "Juste",

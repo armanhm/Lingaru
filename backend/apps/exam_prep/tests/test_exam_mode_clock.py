@@ -112,6 +112,16 @@ def test_unpause_moves_deadline_by_pause_length(make_session):
     assert clock_state(s, at(700))["remaining_seconds"] == 800
 
 
+def test_unpause_loses_no_time_to_fractions_of_a_second(make_session):
+    s = make_session()
+    for paused, resumed in [(100.25, 700.95), (710.9, 712.4), (800.1, 800.8)]:
+        before = stored(s).deadline_at - at(paused)
+        pause_session(s, at(paused))
+        unpause_session(s, at(resumed))
+        assert stored(s).deadline_at - at(resumed) == before
+        assert s.deadline_at - at(resumed) == before
+
+
 def test_unpause_when_running_is_noop(make_session):
     s = make_session()
     assert unpause_session(s, at(100)) is None

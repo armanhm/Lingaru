@@ -184,10 +184,11 @@ def unpause_session(session: ExamSession, now: datetime) -> str | None:
         if locked.completed_at is not None:
             code = "completed"
         elif locked.is_paused:
-            gap = int((now - locked.paused_at).total_seconds())
+            gap = now - locked.paused_at
+            # The exact length, so no pause costs the learner a fraction of a second.
             if locked.timed and locked.deadline_at:
-                locked.deadline_at += timedelta(seconds=gap)
-            locked.paused_seconds += gap
+                locked.deadline_at += gap
+            locked.paused_seconds += int(gap.total_seconds())
             locked.pause_count += 1
             locked.paused_at = None
             locked.last_activity_at = now

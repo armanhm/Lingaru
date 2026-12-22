@@ -31,7 +31,8 @@ import { Button, Example, Prose, Skeleton, TranslationToggle, cx } from "../comp
  * Today, the home page, on the sky. On top a greeting that follows the day
  * and one line from the session, with the weather beside it. For a French
  * learner, a rail (TodayRail) and the session follow side by side from
- * `lg`, the rail first below it: the rail holds the plan with its progress,
+ * `lg`; below it the session comes first, under a compact plan bar
+ * (MobilePlanBar), and the rail after it. The rail holds the plan with its progress,
  * the points practised today, the streak and flashcards, the exam countdown
  * and the word of the day, and stays in view while the session scrolls when
  * it fits. The session is glass panels: on a first visit a slim strip that
@@ -406,18 +407,20 @@ function TodaySession() {
 
   // The rail, and with it the home panels, loads beside the session from the
   // first render and keeps its place in the tree, so the panels never wait
-  // for the session or load twice.
+  // for the session or load twice. The session comes first in the DOM, as on
+  // a phone (the bar, the session, then the rail); from lg the grid places
+  // the rail in the left column, so reading order always follows the screen.
   const page = (top, plan, parts) => (
     <div className={PAGE}>
       {top}
       <div className="grid gap-5 lg:grid-cols-[minmax(300px,340px)_minmax(0,1fr)] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-1">{parts}</div>
         <TodayRail
           plan={plan}
           targets={session?.targets}
           returningMistakes={session?.returning_mistakes}
-          className="order-2 lg:order-1"
+          className="lg:col-start-1 lg:row-start-1"
         />
-        <div className="order-1 flex min-w-0 flex-col gap-5 lg:order-2">{parts}</div>
       </div>
     </div>
   );

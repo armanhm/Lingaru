@@ -1492,10 +1492,27 @@ describe("Today on the sky", () => {
     ).toHaveClass("text-fg");
   });
 
-  it("orders the session before the rail on mobile and renders the mobile current-step bar", async () => {
+  it("puts the session before the rail in the DOM, so reading order follows the screen at every width", async () => {
     renderToday();
     const rail = await screen.findByRole("complementary", { name: "Your day" });
-    expect(rail).toHaveClass("order-2", "lg:order-1");
+    const mobileBar = screen.getByRole("region", { name: "Current step" });
+    const title = screen.getByText("Le marché du matin");
+    // Below lg the screen shows the bar, then the session, then the rail; the
+    // DOM says the same, so tab and screen-reader order match it.
+    const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(mobileBar, title)).toBe(true);
+    expect(follows(title, rail)).toBe(true);
+    // No CSS reordering; from lg the grid places the rail in the left column.
+    const grid = rail.parentElement;
+    for (const child of grid.children) expect(child.className).not.toMatch(/(^|\s)(lg:)?order-/);
+    expect(rail).toHaveClass("lg:col-start-1", "lg:row-start-1");
+    expect(grid.firstElementChild).toHaveClass("lg:col-start-2", "lg:row-start-1");
+    expect(grid.firstElementChild).toContainElement(mobileBar);
+  });
+
+  it("renders the mobile current-step bar above the session", async () => {
+    renderToday();
+    await screen.findByRole("complementary", { name: "Your day" });
     const mobileBar = screen.getByRole("region", { name: "Current step" });
     expect(mobileBar).toHaveClass("lg:hidden");
     expect(within(mobileBar).getByText("Read the article")).toBeInTheDocument();

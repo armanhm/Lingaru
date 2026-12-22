@@ -53,7 +53,7 @@ class HubView(APIView):
         # Three queries for the four sections: one grouped count, one
         # progress lookup, one for the running exam sessions (French only).
         exercise_counts = dict(
-            ExamExercise.objects.filter(is_active=True, language=lang)
+            ExamExercise.objects.filter(is_active=True, language=lang, bank_id__isnull=True)
             .order_by()
             .values("section")
             .annotate(n=Count("id"))
@@ -123,7 +123,9 @@ class ExerciseListView(APIView):
     def get(self, request):
         section = request.query_params.get("section", "")
         level = request.query_params.get("level", "")
-        qs = ExamExercise.objects.filter(is_active=True, language=request.user.target_language)
+        qs = ExamExercise.objects.filter(
+            is_active=True, language=request.user.target_language, bank_id__isnull=True
+        )
         if section:
             qs = qs.filter(section=section)
         if level:
@@ -153,6 +155,7 @@ class SessionStartView(APIView):
             cefr_level=level,
             is_active=True,
             language=request.user.target_language,
+            bank_id__isnull=True,
         ).order_by("order")
 
         if not exercises.exists():
@@ -379,7 +382,7 @@ class SessionRespondView(APIView):
 
         try:
             exercise = ExamExercise.objects.get(
-                pk=exercise_id, language=request.user.target_language
+                pk=exercise_id, language=request.user.target_language, bank_id__isnull=True
             )
         except ExamExercise.DoesNotExist:
             return Response({"detail": "Exercise not found."}, status=status.HTTP_404_NOT_FOUND)

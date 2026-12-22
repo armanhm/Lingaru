@@ -7,6 +7,7 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.exam_prep.exam_mode import time_used_seconds
 from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
 from apps.exam_prep.tasks import close_expired_exam_sessions
 from apps.media.models import AudioClip
@@ -108,7 +109,8 @@ def test_start_timed_default(client, exercises):
     assert body["deadline_at"]
     # Whole seconds left, so the call's own time may have taken one off.
     assert body["remaining_seconds"] in (session.time_limit_seconds - 1, session.time_limit_seconds)
-    assert body["elapsed_seconds"] == 0
+    # The call's own time may have added one.
+    assert body["elapsed_seconds"] in (0, 1)
     assert session.last_activity_at is not None
 
 
@@ -256,6 +258,18 @@ def test_cleanup_closes_inactive(user):
     assert paused_old.completed_at is not None
     assert recent.completed_at is None
     assert paused_recent.completed_at is None
+
+
+def test_cleanup_reports_idle_time_as_away(user):
+    session = _idle(user, 8, timed=False)
+    ExamSession.objects.filter(pk=session.pk).update(
+        started_at=session.last_activity_at - timedelta(minutes=10)
+    )
+    assert close_expired_exam_sessions() == 1
+    session.refresh_from_db()
+    assert session.completed_at is not None
+    # Ten minutes of work, then a week away: only the work is time used.
+    assert 600 <= time_used_seconds(session) <= 601
 
 
 def test_respond_sets_last_activity(client, exercises):

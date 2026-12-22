@@ -49,6 +49,9 @@ def test_hub_is_three_queries(django_assert_num_queries):
         response = client.get("/api/exam-prep/hub/")
 
     assert response.status_code == 200
+    remaining = response.data["sections"][1]["unfinished_exam"].pop("remaining_seconds")
+    # Ten minutes, less the time the test itself has taken.
+    assert 590 <= remaining <= 600
     assert response.data == {
         "sections": [
             {
@@ -76,8 +79,6 @@ def test_hub_is_three_queries(django_assert_num_queries):
                     "deadline_at": running.deadline_at,
                     "timed": True,
                     "paused": False,
-                    # Ten minutes, less the time the test itself has taken.
-                    "remaining_seconds": pytest.approx(599, abs=2),
                 },
                 "exam_mode": {"max_questions": 15, "seconds_per_question": 90},
             },

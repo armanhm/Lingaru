@@ -218,9 +218,40 @@ def test_complete_while_paused_folds_pause(make_session):
     row = stored(s)
     assert row.paused_seconds == 600
     assert row.paused_at is None
-    assert row.pause_count == 0
+    # Quitting from the pause screen still counts the pause taken.
+    assert row.pause_count == 1
+    assert result["pause_count"] == 1
     assert result["time_used_seconds"] == 300
     assert exam_result(row)["time_used_seconds"] == 300
+
+
+def test_idle_close_counts_time_after_last_activity_as_away(make_session):
+    s = make_session(timed=False, deadline_at=None, time_limit_seconds=0)
+    ExamSession.objects.filter(pk=s.pk).update(last_activity_at=at(600))
+    now = at(600) + timedelta(days=8)
+    result = complete_exam(s, now, by_learner=False, idle_before=now - timedelta(days=7))
+    row = stored(s)
+    assert result["time_used_seconds"] == 600
+    assert row.paused_seconds == 8 * 86400
+    assert row.pause_count == 0
+
+
+def test_idle_close_of_a_paused_session_folds_the_pause_once(make_session):
+    s = make_session(timed=False, deadline_at=None, time_limit_seconds=0)
+    pause_session(s, at(600))
+    now = at(600) + timedelta(days=8)
+    result = complete_exam(s, now, by_learner=False, idle_before=now - timedelta(days=7))
+    assert result["time_used_seconds"] == 600
+    assert stored(s).paused_seconds == 8 * 86400
+
+
+def test_idle_close_skips_a_session_active_again(make_session):
+    s = make_session(timed=False, deadline_at=None, time_limit_seconds=0)
+    now = at(600) + timedelta(days=8)
+    # The learner answered after the cleanup task picked the session.
+    ExamSession.objects.filter(pk=s.pk).update(last_activity_at=now - timedelta(minutes=1))
+    assert complete_exam(s, now, by_learner=False, idle_before=now - timedelta(days=7)) is None
+    assert stored(s).completed_at is None
 
 
 def test_untimed_time_used_not_capped(make_session):

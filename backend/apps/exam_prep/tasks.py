@@ -180,7 +180,8 @@ def close_expired_exam_sessions() -> int:
     INACTIVE_CLOSE_DAYS, paused and untimed ones included. Learners who walk
     away never press Complete. Closing scores the answers given, with XP and
     progress as a normal completion, but does not mark a day active for the
-    streak: the learner did not play today.
+    streak: the learner did not play today. An idle session's time since its
+    last activity is reported as time away, not time used.
     """
     now = timezone.now()
     cutoff = now - timedelta(seconds=DEADLINE_GRACE_SECONDS)
@@ -193,8 +194,10 @@ def close_expired_exam_sessions() -> int:
         if close_if_expired(session, now, by_learner=False):
             closed += 1
     # Queried after the loop above, so a session is not taken twice.
-    idle = unfinished.filter(last_activity_at__lt=now - timedelta(days=INACTIVE_CLOSE_DAYS))
+    idle_before = now - timedelta(days=INACTIVE_CLOSE_DAYS)
+    idle = unfinished.filter(last_activity_at__lt=idle_before)
     for session in idle:
-        if complete_exam(session, now, by_learner=False) is not None:
+        # The time since the last activity is reported as away, not as time used.
+        if complete_exam(session, now, by_learner=False, idle_before=idle_before) is not None:
             closed += 1
     return closed

@@ -347,7 +347,12 @@ def exam_result(session: ExamSession) -> dict:
 
 
 def complete_exam(
-    session: ExamSession, now: datetime, *, by_learner: bool = True, only_if_expired: bool = False
+    session: ExamSession,
+    now: datetime,
+    *,
+    by_learner: bool = True,
+    only_if_expired: bool = False,
+    idle_before: datetime | None = None,
 ) -> dict | None:
     """Close an exam session: score it, update progress and XP, journal its mistakes.
 
@@ -357,7 +362,9 @@ def complete_exam(
     records nothing. A session closed by the cleanup task (`by_learner=False`)
     still earns its XP and progress, but does not mark a day active for the streak.
     With `only_if_expired`, a locked row that is paused or still has time is left
-    open and None is returned.
+    open and None is returned. With `idle_before` (the idle cleanup), a locked row
+    active since then is left open and None is returned; otherwise the time since
+    its last activity is away time, not time used.
     """
     from apps.gamification.services import award_xp, check_streak
     from apps.progress.services import record_exam_mistakes
@@ -368,10 +375,17 @@ def complete_exam(
             return None
         if only_if_expired and (locked.is_paused or not _past_deadline(locked, now)):
             return None
-        # Closed while paused: the open pause is not time used.
+        last_activity = locked.last_activity_at
+        if idle_before is not None and last_activity is not None and last_activity >= idle_before:
+            return None
+        # Closed while paused: the open pause is not time used, and it was a pause.
         if locked.is_paused:
             locked.paused_seconds += max(0, int((now - locked.paused_at).total_seconds()))
+            locked.pause_count += 1
             locked.paused_at = None
+        elif idle_before is not None and last_activity is not None:
+            # Left running and walked away from: the idle time is not time used.
+            locked.paused_seconds += max(0, int((now - last_activity).total_seconds()))
         rows = list(_drawn_rows(locked, _drawn_exercises(locked)))
         answered = any(r is not None for _, _, _, r in rows)
         score = sum(1 for _, _, _, r in rows if r is not None and r.is_correct)
@@ -389,6 +403,7 @@ def complete_exam(
                 "cefr_level",
                 "paused_at",
                 "paused_seconds",
+                "pause_count",
             ]
         )
 

@@ -1,3 +1,5 @@
+import { getKitMode } from "./users";
+
 // Today's session for Camille, mid-way: the first two of eight questions
 // answered (one right, one with its correction), six still open.
 
@@ -189,11 +191,62 @@ export const HOME_FR = {
     reason: "new_word",
     saved_to_srs: false,
   },
+  readiness: {
+    kind: "points",
+    weakest: [
+      {
+        key: "grammar.passe_etre",
+        label_fr: "passer avec être",
+        label_en: "verbs taking être",
+        kind: "grammar",
+        strength: 0.34,
+        grammar_slug: "passe-compose-etre",
+      },
+      {
+        key: "grammar.adverbes_ment",
+        label_fr: "les adverbes en -ment",
+        label_en: "adverbs in -ment",
+        kind: "grammar",
+        strength: 0.48,
+        grammar_slug: null,
+      },
+    ],
+  },
+  quick_ask: {
+    suggestions: [
+      { kind: "explain_point", label: "passer avec être" },
+      { kind: "article_discussion", label: "Une bibliothèque ouverte toute la nuit" },
+    ],
+    agents: [
+      { slug: "grammar-coach", name: "Grammar Coach", tagline: "Clear rules and examples" },
+      { slug: "writing-partner", name: "Writing Partner", tagline: "Short essay feedback" },
+      { slug: "dialogue-host", name: "Dialogue Host", tagline: "Everyday conversations" },
+    ],
+  },
+};
+
+export const HOME_EXAM_READINESS = {
+  kind: "tcf",
+  target: { nclc: 7, band: "B2", upper_of_band: false, next_band: "C1" },
+  exam_date: "2027-02-07",
+  weeks_left: { weeks: 7, passed: false },
+  // The real build_report shape: behind wins over not_enough, so only writing is named.
+  overall: { status: "behind", sections: ["writing"] },
+  sections: [
+    { skill: "listening", exam: { band: "B2", below: false, tests: 3 }, daily: { band: "B2", answers: 24, practised: true }, status: "at_target" },
+    { skill: "reading", exam: { band: "B2", below: false, tests: 4 }, daily: { band: "B2", answers: 31, practised: true }, status: "at_target" },
+    { skill: "writing", exam: { band: "B1", below: false, tests: 2 }, daily: { band: "B1", answers: 4, practised: true }, status: "below_target" },
+    { skill: "speaking", exam: { band: null, below: false, tests: 0 }, daily: { band: null, answers: 0, practised: false }, status: "not_enough" },
+  ],
 };
 
 export const coreRoutes = [
   { method: "get", path: "/core/today/", reply: () => TODAY_FR },
-  { method: "get", path: "/core/home/", reply: () => HOME_FR },
+  {
+    method: "get",
+    path: "/core/home/",
+    reply: () => (getKitMode() === "exam" ? { ...HOME_FR, readiness: HOME_EXAM_READINESS } : HOME_FR),
+  },
   { method: "get", path: "/core/followups/", reply: () => ({ followups: [], remaining: 10 }) },
   {
     method: "get",

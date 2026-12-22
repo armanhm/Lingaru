@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from unittest.mock import patch
 
 import pytest
@@ -371,13 +371,16 @@ def test_home_without_session_builds_nothing_and_fetches_no_forecast(db):
         "goal_reached": False,
     }
     assert len(data["rhythm"]["week_days"]) == 7
+    # Quick Ask has no session suggestions yet, only the agent shortcuts.
+    assert data["quick_ask"]["suggestions"] == []
+    assert isinstance(data["quick_ask"]["agents"], list)
 
 
 def test_home_query_count_without_session_is_bounded(db, django_assert_num_queries):
     camille = _user("camille")
     client = _client(camille)
     client.get(URL)
-    with django_assert_num_queries(10):
+    with django_assert_num_queries(12):
         res = client.get(URL)
     assert res.status_code == 200
     assert res.data["daily_pick"] is None
@@ -407,6 +410,238 @@ def test_home_query_count_is_bounded(db, django_assert_num_queries):
     # Prime LearnerProfile and UserStats so steady-state request takes fixed queries.
     client.get(URL)
 
-    with django_assert_num_queries(12):
+    with django_assert_num_queries(15):
         res = client.get(URL)
     assert res.status_code == 200
+
+
+def test_home_readiness_matches_report_for_tcf_learner(db):
+    from apps.exam_prep.models import ExamSession
+
+    exam_date = date.today() + timedelta(days=49)
+    camille = _user("camille", mode="exam", tcf_target_nclc=7, tcf_exam_date=exam_date)
+    ExamSession.objects.create(
+        user=camille,
+        language="fr",
+        section="CE",
+        cefr_level="B2",
+        score=8,
+        max_score=10,
+        completed_at=timezone.now() - timedelta(days=2),
+    )
+
+    client = _client(camille)
+    home_res = client.get(URL)
+    report_res = client.get("/api/core/report/")
+    assert home_res.status_code == 200
+    assert report_res.status_code == 200
+
+    readiness = home_res.data["readiness"]
+    report = report_res.data
+    assert readiness["kind"] == "tcf"
+    assert readiness["target"] == report["target"]
+    assert readiness["exam_date"] == report["exam_date"]
+    assert readiness["weeks_left"] == report["weeks_left"]
+    assert readiness["overall"] == report["overall"]
+    assert readiness["sections"] == report["sections"]
+
+
+def test_home_readiness_returns_top_two_weakest_points_for_non_tcf(db):
+    from apps.grammar.models import GrammarCategory, GrammarTopic
+
+    lucie = _user("lucie", mode="general", tcf_target_nclc=None)
+    category = GrammarCategory.objects.create(name="Verbs", slug="verbs", language="fr")
+    topic = GrammarTopic.objects.create(
+        slug="subjonctif-present",
+        title="Le subjonctif present",
+        category=category,
+    )
+    p_weak = MapPoint.objects.create(
+        key="grammar:subjonctif",
+        kind="grammar",
+        label_fr="le subjonctif",
+        label_en="the subjunctive",
+        grammar_topic=topic,
+    )
+    p_mid = MapPoint.objects.create(
+        key="word:malgre",
+        kind="word",
+        label_fr="malgre",
+        label_en="despite",
+    )
+    p_strong = MapPoint.objects.create(
+        key="word:bonjour",
+        kind="word",
+        label_fr="bonjour",
+        label_en="hello",
+    )
+    LearnerPointState.objects.create(user=lucie, point=p_weak, attempts=4, strength=0.25)
+    LearnerPointState.objects.create(user=lucie, point=p_mid, attempts=3, strength=0.55)
+    LearnerPointState.objects.create(user=lucie, point=p_strong, attempts=6, strength=0.92)
+
+    data = _client(lucie).get(URL).data
+    readiness = data["readiness"]
+    assert readiness["kind"] == "points"
+    assert [w["key"] for w in readiness["weakest"]] == ["grammar:subjonctif", "word:malgre"]
+    assert readiness["weakest"][0]["grammar_slug"] == "subjonctif-present"
+    assert readiness["weakest"][1]["grammar_slug"] is None
+
+
+def test_home_quick_ask_returns_saved_suggestions_and_active_agents_without_emoji(db):
+    from apps.agents.models import Agent
+
+    malik = _user("malik", mode="agentic")
+    article = DiscoverCard.objects.create(
+        type="news",
+        language="fr",
+        title="Une bibliotheque ouverte la nuit",
+        content_json={},
+    )
+    point = MapPoint.objects.create(
+        key="grammar:accord",
+        kind="grammar",
+        label_fr="l'accord du participe passe",
+        label_en="past participle agreement",
+    )
+    session = DailySession.objects.create(
+        user=malik,
+        date=session_date(malik),
+        status="full",
+        article=article,
+        daily_pick={
+            "kind": "word",
+            "headword": "emprunter",
+            "meaning": "to borrow",
+            "reason": "new_word",
+        },
+    )
+    session.targets.add(point)
+
+    Agent.objects.create(
+        slug="tutor-a",
+        name="Grammar Coach",
+        tagline="Clear rules",
+        emoji="A",
+        order=1,
+        is_active=True,
+    )
+    Agent.objects.create(
+        slug="tutor-b",
+        name="Writing Partner",
+        tagline="Essay review",
+        emoji="B",
+        order=2,
+        is_active=True,
+    )
+    Agent.objects.create(
+        slug="tutor-c",
+        name="Dialogue Host",
+        tagline="Daily chats",
+        emoji="C",
+        order=3,
+        is_active=True,
+    )
+    Agent.objects.create(
+        slug="tutor-d", name="Fourth Agent", tagline="Overflow", emoji="D", order=4, is_active=True
+    )
+    Agent.objects.create(
+        slug="hidden", name="Inactive Agent", tagline="Off", emoji="X", order=0, is_active=False
+    )
+
+    data = _client(malik).get(URL).data
+    quick_ask = data["quick_ask"]
+    assert quick_ask["suggestions"] == [
+        {"kind": "explain_point", "label": "l'accord du participe passe"},
+        {"kind": "article_discussion", "label": "Une bibliotheque ouverte la nuit"},
+    ]
+    assert [a["slug"] for a in quick_ask["agents"]] == ["tutor-a", "tutor-b", "tutor-c"]
+    for agent in quick_ask["agents"]:
+        assert "emoji" not in agent
+
+
+def _behind_on_writing(user):
+    """Three writing exams at B1 for a B2 (NCLC 7) target: /report says behind on writing."""
+    from apps.exam_prep.models import ExamSession
+
+    for _ in range(3):
+        ExamSession.objects.create(
+            user=user,
+            language="fr",
+            section="EE",
+            cefr_level="B1",
+            score=4,
+            max_score=10,
+            completed_at=timezone.now() - timedelta(days=2),
+        )
+
+
+def test_home_readiness_overall_is_the_real_build_report_shape(db):
+    from apps.core.report.build import build_report
+
+    exam_date = date.today() + timedelta(days=49)
+    camille = _user("camille", mode="exam", tcf_target_nclc=7, tcf_exam_date=exam_date)
+    _behind_on_writing(camille)
+
+    readiness = _client(camille).get(URL).data["readiness"]
+    report = build_report(camille)
+
+    # The widget reads overall.status (never a "kind" key), exactly as /report does.
+    assert report["overall"] == {"status": "behind", "sections": ["writing"]}
+    assert readiness["overall"] == report["overall"]
+    assert "kind" not in readiness["overall"]
+    writing = next(s for s in readiness["sections"] if s["skill"] == "writing")
+    assert writing["status"] == "below_target"
+
+
+def test_home_readiness_is_none_for_a_non_tcf_learner_without_practised_points(db):
+    lucie = _user("lucie", mode="general", tcf_target_nclc=None)
+    point = MapPoint.objects.create(key="word:malgre", kind="word", label_fr="malgre")
+    # Seen but never answered: not a practised point.
+    LearnerPointState.objects.create(user=lucie, point=point, attempts=0, strength=0.1)
+
+    data = _client(lucie).get(URL).data
+    assert data["readiness"] is None
+
+
+def test_home_query_count_for_a_tcf_learner_is_pinned(db, django_assert_num_queries):
+    exam_date = date.today() + timedelta(days=49)
+    camille = _user("camille", mode="exam", tcf_target_nclc=7, tcf_exam_date=exam_date)
+    _behind_on_writing(camille)
+    client = _client(camille)
+    # Prime LearnerProfile and UserStats so the steady-state request takes fixed queries.
+    client.get(URL)
+
+    with django_assert_num_queries(16):
+        res = client.get(URL)
+    assert res.status_code == 200
+    assert res.data["readiness"]["kind"] == "tcf"
+
+
+def test_home_quick_ask_agent_names_match_the_agents_gallery(db):
+    from apps.agents.models import Agent
+
+    malik = _user("malik", mode="agentic")
+    Agent.objects.create(
+        slug="tutor-a",
+        name="Coach de grammaire",
+        name_en="Grammar Coach",
+        tagline="Des règles claires",
+        tagline_en="Clear rules",
+        order=1,
+        is_active=True,
+    )
+    client = _client(malik)
+    home_agents = client.get(URL).data["quick_ask"]["agents"]
+    gallery = client.get("/api/agents/").data
+    gallery = gallery["results"] if isinstance(gallery, dict) else gallery
+    by_slug = {a["slug"]: a for a in gallery}
+
+    assert home_agents == [
+        {
+            "slug": "tutor-a",
+            "name": by_slug["tutor-a"]["name"],
+            "tagline": by_slug["tutor-a"]["tagline"],
+        }
+    ]
+    # A French learner sees the French name in the gallery, so Quick Ask does too.
+    assert home_agents[0]["name"] == "Coach de grammaire"

@@ -212,6 +212,61 @@
       "dayLabel": "{{day}} : {{xp}} XP",
       "viewProgress": "Voir ta progression"
     },
+    "readiness": {
+      "tcfTitle": "Préparation TCF",
+      "targetLine": "NCLC {{nclc}} ({{band}})",
+      "fullReport": "Rapport complet",
+      "practiceTest": "Test blanc",
+      "pointsTitle": "Points à renforcer",
+      "openGuide": "Fiche",
+      "practise": "Réviser",
+      "drillWeakest": "Réviser tes points faibles",
+      "setExamGoal": "Fixer un objectif TCF"
+    },
+    "quickAsk": {
+      "title": "Question rapide",
+      "inputLabel": "Pose une question à ton tuteur",
+      "placeholder": "Pose une question...",
+      "send": "Demander",
+      "explainPrompt": "Explique-moi « {{label}} » en français avec deux courts exemples.",
+      "discussArticle": "Discuter de l'article du jour",
+      "discussPrompt": "Parlons en français de l'article du jour « {{label}} ». Pose-moi une première question.",
+      "openAssistant": "Ouvrir l'assistant"
+    },
+    "customize": {
+      "button": "Personnaliser",
+      "title": "Personnaliser Aujourd'hui",
+      "description": "Choisis les cartes affichées au-dessus de ta séance et place-les dans l'ordre que tu préfères.",
+      "save": "Enregistrer",
+      "saving": "Enregistrement...",
+      "reset": "Rétablir par défaut",
+      "saveError": "Impossible d'enregistrer ton choix. Réessaie.",
+      "moveUp": "Monter {{widget}}",
+      "moveDown": "Descendre {{widget}}",
+      "position": "{{widget}} : position {{position}} sur {{total}}",
+      "widgets": {
+        "daily_goal": {
+          "title": "Objectif du jour",
+          "hint": "Minutes estimées, série et révisions dues"
+        },
+        "word_of_day": {
+          "title": "Mot ou piège du jour",
+          "hint": "Un élément mis en avant dans ta séance"
+        },
+        "rhythm": {
+          "title": "Rythme sur 7 jours",
+          "hint": "Tes jours actifs et tes XP cette semaine"
+        },
+        "readiness": {
+          "title": "Préparation et points faibles",
+          "hint": "Niveaux TCF ou tes points à renforcer"
+        },
+        "quick_ask": {
+          "title": "Question rapide",
+          "hint": "Interroge le tuteur ou lance un agent"
+        }
+      }
+    },
     "mobilePlan": {
       "label": "Étape en cours",
       "jump": "Aller",
@@ -2436,7 +2491,9 @@
       "practice2-exam-section": "Préparation aux examens, une épreuve",
       "exam-mode-ce": "Mode examen, une épreuve de lecture",
       "exam-mode-co": "Mode examen, une épreuve d'écoute",
-      "exam-mode-review": "Mode examen, la correction"
+      "exam-mode-review": "Mode examen, la correction",
+      "today-exam": "Aujourd'hui, mode examen",
+      "today-agentic": "Aujourd'hui, mode assistant"
     },
     "sizes": {
       "phone": "{{name}}, téléphone ({{width}} px)",

@@ -585,7 +585,10 @@ export default function Settings() {
   const handlePrefsSave = async () => {
     setPrefsSaving(true);
     try {
-      await client.patch("/users/me/", { preferences: prefs, correct_chat_messages: correctChat });
+      // Only the keys this form owns: the server merges preferences, so a stale
+      // tab never sends back an old menu_position or today_widgets.
+      const owned = Object.fromEntries(Object.keys(DEFAULT_PREFS).map((key) => [key, prefs[key]]));
+      await client.patch("/users/me/", { preferences: owned, correct_chat_messages: correctChat });
       await refreshUser();
       showToast(t("settings.prefs.savedToast"), "success");
     } catch {
@@ -595,9 +598,9 @@ export default function Settings() {
     }
   };
 
-  // The menu moves the moment the learner chooses; the place is saved with
-  // the account's preferences (the saved ones, never unsaved edits from
-  // Learning), and put back if the save fails.
+  // The menu moves the moment the learner chooses; only the place is sent
+  // (the server merges preferences, so nothing else is touched, never unsaved
+  // edits from Learning), and it is put back if the save fails.
   const handleMenuPosition = async (next) => {
     const before = menuPosition;
     if (next === before || menuSaving.current) return;
@@ -605,7 +608,7 @@ export default function Settings() {
     setSavedMenuPosition(next);
     setPrefs((p) => ({ ...p, menu_position: next }));
     try {
-      await client.patch("/users/me/", { preferences: { ...(user?.preferences || {}), menu_position: next } });
+      await client.patch("/users/me/", { preferences: { menu_position: next } });
       refreshUser?.()?.catch?.(() => {});
     } catch {
       setSavedMenuPosition(before);

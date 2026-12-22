@@ -51,16 +51,32 @@ export const LEARNERS = {
   },
 };
 
-// The preferences a frame saved (Settings), kept for the frame's life so the
-// next read of the user has them: a menu moved in Settings stays moved. A
-// frame may start with the menu elsewhere (?menu=top|left, kitState.js).
+// The preferences a frame saved (Settings or Today Customize), kept for the
+// frame's life so the next read of the user has them: a menu moved in Settings
+// or a widget layout saved on Today stays saved. A frame may start with the
+// menu elsewhere (?menu=top|left) or a learner mode (?mode=exam|agentic).
 let savedPreferences = null;
+let kitMode = null;
 
 export function setKitPreferences(preferences) {
   savedPreferences = preferences ? { ...preferences } : null;
 }
 
-const withSaved = (user) => (savedPreferences ? { ...user, preferences: { ...user.preferences, ...savedPreferences } } : user);
+export function setKitMode(mode) {
+  kitMode = mode === "exam" || mode === "agentic" ? mode : null;
+}
+
+export function getKitMode() {
+  return kitMode;
+}
+
+const withSaved = (user) => {
+  let out = user;
+  if (kitMode === "exam") out = { ...out, mode: "exam", tcf_target_nclc: 7 };
+  else if (kitMode === "agentic") out = { ...out, mode: "agentic" };
+  if (savedPreferences) out = { ...out, preferences: { ...out.preferences, ...savedPreferences } };
+  return out;
+};
 
 export const userRoutes = [
   { method: "get", path: "/users/me/", reply: ({ learner }) => withSaved({ ...LEARNERS[learner], ui_language: i18n.language }) },

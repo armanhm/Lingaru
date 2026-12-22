@@ -11,6 +11,7 @@ import { PageState } from "../components/patterns";
 import { LIBRARY_PAGE, LIBRARY_SKY_LINK, LibraryHeader } from "../components/patterns/library";
 import { YouPanel } from "../components/you/YouPanel";
 import { YOU_PANEL } from "../components/you/styles";
+import { OVERALL_TONE, overallLine } from "../lib/reportOverall";
 
 /*
  * The TCF report, at /report (spec 4.3, layout B), a library page on the
@@ -22,9 +23,6 @@ import { YOU_PANEL } from "../components/you/styles";
  * from GET /core/report/; a learner of French without a target gets a line
  * pointing to Settings. Learners of English go to Today.
  */
-
-const OVERALL_TONE = { behind: "text-warn", not_enough: "text-fg-3", on_track: "text-ok" };
-const OVERALL_KEY = { behind: "behind", not_enough: "notEnough", on_track: "onTrack" };
 
 export default function Report() {
   const { user } = useAuth();
@@ -148,13 +146,10 @@ function Overall({ report }) {
   const { t, i18n } = useTranslation();
   const { overall, target } = report;
   const lang = i18n.resolvedLanguage || i18n.language;
-  const sections = new Intl.ListFormat(lang, { style: "long", type: "conjunction" }).format(
-    overall.sections.map((s) => t(`report.sectionInLine.${s}`)),
-  );
   return (
     <div className={YOU_PANEL}>
       <p className={cx("m-0 text-body font-medium", OVERALL_TONE[overall.status] || "text-fg")}>
-        {t(`report.overall.${OVERALL_KEY[overall.status] || "onTrack"}`, { sections })}
+        {overallLine(t, lang, overall)}
       </p>
       {target.upper_of_band && target.next_band && (
         <p className="m-0 mt-1 text-small text-fg-2">

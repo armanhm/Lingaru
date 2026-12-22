@@ -76,7 +76,7 @@ describe("Settings menu position", () => {
     expect(screen.getByText(en.settings.menu.position.hint)).toBeInTheDocument();
   });
 
-  it("moves the menu at once and saves the place with the other preferences", async () => {
+  it("moves the menu at once and saves only the place (the server merges preferences)", async () => {
     let finish;
     client.patch.mockImplementation(() => new Promise((ok) => (finish = ok)));
     const user = userEvent.setup();
@@ -85,8 +85,9 @@ describe("Settings menu position", () => {
     // Before the save returns.
     expect(root).toHaveAttribute("data-menu", "left");
     expect(screen.getByRole("radio", { name: en.settings.menu.position.left })).toBeChecked();
+    // Only the changed key: a stale tab never sends back an old today_widgets.
     expect(client.patch).toHaveBeenCalledWith("/users/me/", {
-      preferences: { flashcard_count: 25, menu_position: "left" },
+      preferences: { menu_position: "left" },
     });
     finish({ data: {} });
     await waitFor(() => expect(authValue.refreshUser).toHaveBeenCalled());

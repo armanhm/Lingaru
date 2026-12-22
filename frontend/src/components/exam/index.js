@@ -3,6 +3,7 @@ export { ExamTimer } from "./ExamTimer";
 export { AnswerChoices } from "./AnswerChoices";
 export { useDeadline } from "./useDeadline";
 export { useExamClock } from "./useExamClock";
+export { useLeaveGuard } from "./useLeaveGuard";
 export { PlayOnceAudio } from "./PlayOnceAudio";
 export { ExamReview } from "./ExamReview";
 export { ExamPausePane } from "./ExamPausePane";

@@ -179,9 +179,9 @@ describe("ExamMode", () => {
     vi.clearAllMocks();
   });
 
-  it("sits on the sky in focus at its route", () => {
+  it("sits on the sky in focus at its route, through ExamSessionPage", () => {
     expect(shellRoute("exam-prep/:section/exam/:sessionId")).toEqual({
-      element: "<Surface sky focus><ExamMode /></Surface>",
+      element: "<Surface sky focus><ExamSessionPage /></Surface>",
       inGroup: false,
     });
   });

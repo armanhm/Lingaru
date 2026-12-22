@@ -266,6 +266,57 @@ describe("ExamWriting", () => {
     expect(next()).toBeDisabled();
   });
 
+  it("a failing save then Pause: no pause, an alert, still running", async () => {
+    resumeExamSession.mockResolvedValue({ data: eeBody() });
+    saveExamDraft.mockImplementation(() => Promise.reject(httpError(500)));
+    renderAt();
+    await taskHeading(1);
+    typeIn("Chère Lina");
+    await userEvent.click(pauseButton());
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Ton texte n'a pas pu être enregistré. Vérifie ta connexion, puis réessaie.",
+    );
+    expect(saveExamDraft).toHaveBeenCalled();
+    expect(pauseExamSession).not.toHaveBeenCalled();
+    expect(screen.queryByRole("heading", { name: "Épreuve en pause" })).toBeNull();
+    expect(area()).toHaveValue("Chère Lina");
+    expect(area()).not.toHaveAttribute("readonly");
+    expect(pauseButton()).toBeEnabled();
+    expect(pauseButton()).toHaveFocus();
+  });
+
+  it("a pause with text the paused server refused still asks before leaving", async () => {
+    resumeExamSession.mockResolvedValue({ data: eeBody() });
+    pauseExamSession.mockResolvedValue({ data: pausedClock() });
+    // Paused from another tab meanwhile: the save is refused, the pause goes.
+    saveExamDraft.mockImplementation(() => Promise.reject(httpError(409, { code: "paused" })));
+    renderAt();
+    await taskHeading(1);
+    typeIn("Chère Lina");
+    await userEvent.click(pauseButton());
+    await screen.findByRole("heading", { name: "Épreuve en pause" });
+    expect(pauseExamSession).toHaveBeenCalledTimes(1);
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("the text is read-only while the pause is on its way", async () => {
+    resumeExamSession.mockResolvedValue({ data: eeBody() });
+    let release;
+    pauseExamSession.mockReturnValue(new Promise((r) => (release = r)));
+    renderAt();
+    await taskHeading(1);
+    typeIn("Chère Lina");
+    expect(area()).not.toHaveAttribute("readonly");
+    await userEvent.click(pauseButton());
+    await waitFor(() => expect(pauseExamSession).toHaveBeenCalled());
+    expect(area()).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "é" })).toBeDisabled();
+    await act(async () => release({ data: pausedClock() }));
+    await screen.findByRole("heading", { name: "Épreuve en pause" });
+  });
+
   it("unpause restores the task and text", async () => {
     resumeExamSession.mockResolvedValue({ data: eeBody() });
     pauseExamSession.mockResolvedValue({ data: pausedClock() });

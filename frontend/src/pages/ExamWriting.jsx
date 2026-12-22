@@ -46,8 +46,12 @@ import { cx } from "../components/ui/cx";
  * or not. The tasks are then graded on the server, and the page asks Resume
  * every POLL_MS until the grading is over. Learner text is never logged.
  *
- * Paused, only the pause pane shows: no task, no text. Back from the pause,
- * the same task and text are there, the caret at the end of the text.
+ * Paused, only the pause pane shows: no task, no text. A pause saves first
+ * (the text is read only meanwhile) and is refused when the text could not
+ * be saved, unless the server refused it only because the test is already
+ * paused there; while text is unsaved, a reload or a closed tab asks first,
+ * paused or not. Back from the pause, the same task and text are there, the
+ * caret at the end of the text.
  */
 
 const FLUSH_LIMIT_MS = 5000;
@@ -91,7 +95,7 @@ export default function ExamWriting() {
   // Bumped by every finish try and every close: a late answer is ignored.
   const finishTryRef = useRef(0);
   const retryRef = useRef(null);
-  const [screenError, setScreenError] = useState(null); // pauseFailed | unpauseFailed
+  const [screenError, setScreenError] = useState(null); // pauseFailed | unpauseFailed | saveFailed
   // A pause or unpause request, or a move between tasks, on its way.
   const [pauseBusy, setPauseBusy] = useState(false);
   const [moving, setMoving] = useState(false);
@@ -127,7 +131,7 @@ export default function ExamWriting() {
     initialSeq,
     onClosed: () => closedRef.current(),
   });
-  const { flush } = draft;
+  const { flush, heldByPause } = draft;
 
   const showResult = useCallback((data) => {
     setResult(data);
@@ -294,15 +298,19 @@ export default function ExamWriting() {
     }
   }, [pauseBusy]);
 
-  // Pause saves first; a save the server refused while paused goes once the
-  // test runs again.
+  // Pause saves first and does not go without the text saved (a text the
+  // server refused only because it is already paused goes once the test runs
+  // again).
   const changeClock = async (pause) => {
     if (pauseBusyRef.current || movingRef.current) return;
     pauseBusyRef.current = true;
     setPauseBusy(true);
     setScreenError(null);
     try {
-      if (pause) await settleWithin(flush(), FLUSH_LIMIT_MS);
+      if (pause && !(await settleWithin(flush(), FLUSH_LIMIT_MS)) && !heldByPause()) {
+        setScreenError("saveFailed");
+        return;
+      }
       const { data } = await (pause ? pauseExamSession : unpauseExamSession)(sessionId);
       if (!pause) caretToEndRef.current = true;
       setBody((b) => (b ? { ...b, ...data } : b));
@@ -339,7 +347,8 @@ export default function ExamWriting() {
   // its last texts are being saved), not while it is paused.
   useLeaveGuard({
     active: phase === "running" || phase === "finishing",
-    paused: clock.paused,
+    // Paused, nothing can be lost, unless a text is not saved yet.
+    paused: clock.paused && !draft.unsaved,
     done: phase === "grading" || phase === "result",
     confirmOpen,
     onBack: () => changeConfirmOpen(true),
@@ -516,6 +525,8 @@ export default function ExamWriting() {
           wordMax={task.word_max}
           label={t("examMode.writing.answerLabel", { n: task.task_number })}
           saveState={draft.state}
+          // Nothing typed between the pause's save and the pause.
+          readOnly={pauseBusy}
         />
       </div>
     </div>
@@ -575,7 +586,7 @@ export default function ExamWriting() {
       )}
       {screenError && (
         <p role="alert" className="mt-6 rounded-md border-2 border-exam-bad px-3 py-2 text-body text-exam-bad">
-          {t(`examMode.page.${screenError}`)}
+          {t(screenError === "saveFailed" ? "examMode.writing.saveFailed" : `examMode.page.${screenError}`)}
         </p>
       )}
     </ExamFrame>

@@ -227,6 +227,21 @@ describe("useDraftSave", () => {
     expect(onClosed).not.toHaveBeenCalled();
   });
 
+  it("says when every unsaved text was refused only because the test is paused", async () => {
+    saveExamDraft.mockImplementationOnce(() => refused(409, "paused"));
+    const h = setup();
+    expect(h.result.current.heldByPause()).toBe(false);
+    h.type("a");
+    expect(await h.flush()).toBe(false);
+    expect(h.result.current.heldByPause()).toBe(true);
+    // Another failure is not the pause's doing.
+    saveExamDraft.mockImplementationOnce(offline);
+    expect(await h.flush()).toBe(false);
+    expect(h.result.current.heldByPause()).toBe(false);
+    expect(await h.flush()).toBe(true);
+    expect(h.result.current.heldByPause()).toBe(false);
+  });
+
   it("flush resolves false when the save fails", async () => {
     saveExamDraft.mockImplementation(offline);
     const h = setup();

@@ -77,6 +77,14 @@ describe("WritingPane", () => {
     expect(box()).toHaveValue(full);
   });
 
+  it("can be read only: no typing, no accents", () => {
+    render(<Held initial="Bonjour" readOnly />);
+    expect(box()).toHaveAttribute("readonly");
+    screen.getAllByRole("button").forEach((b) => expect(b).toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: "é" }));
+    expect(box()).toHaveValue("Bonjour");
+  });
+
   it("counts the words and says where they stand", () => {
     render(<Held />);
     expect(screen.getByText("0 mot")).toBeInTheDocument();

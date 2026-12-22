@@ -11,7 +11,8 @@ const CLOSED_CODES = ["completed", "deadline_passed"];
 
 const newBox = (sessionId) => ({
   sessionId,
-  // exercise id -> { text, dirty, failed, sent: { seq, text, pending, promise } }
+  // exercise id -> { text, dirty, failed, heldByPause, sent: { seq, text, pending, promise } }
+  // (heldByPause: the last failure was a 409 "paused")
   entries: new Map(),
   closed: false,
   disposed: false,
@@ -42,9 +43,12 @@ function stateOf(box) {
  * stops and `onClosed(code)` is called.
  *
  * `enabled` gates the automatic saves only; `flush()` always sends what is
- * unsaved and resolves to whether everything is now saved.
+ * unsaved and resolves to whether everything is now saved. `heldByPause()`
+ * says whether every unsaved text was last refused only because the test is
+ * paused on the server (it then waits for the unpause, and nothing else is
+ * wrong).
  *
- * Returns { state: "idle" | "saving" | "saved" | "retrying", unsaved, flush }.
+ * Returns { state: "idle" | "saving" | "saved" | "retrying", unsaved, flush, heldByPause }.
  */
 export function useDraftSave({ sessionId, exerciseId, text, enabled, initialSeq = 0, onClosed }) {
   const [view, setView] = useState({ state: "idle", unsaved: false });
@@ -95,10 +99,12 @@ export function useDraftSave({ sessionId, exerciseId, text, enabled, initialSeq 
               // writer's higher seq and did not take this text.
               if (data.saved_seq > seqRef.current) {
                 seqRef.current = data.saved_seq;
+                entry.heldByPause = false;
                 failed();
                 return;
               }
               entry.failed = false;
+              entry.heldByPause = false;
               entry.dirty = entry.text !== sent.text;
               if (!someEntry(box, (e) => e.failed)) {
                 clearTimeout(box.retry);
@@ -118,6 +124,7 @@ export function useDraftSave({ sessionId, exerciseId, text, enabled, initialSeq 
               }
               if (entry.sent !== sent) return;
               sent.pending = false;
+              entry.heldByPause = code === "paused";
               failed();
             },
           )
@@ -144,6 +151,12 @@ export function useDraftSave({ sessionId, exerciseId, text, enabled, initialSeq 
     await sendAll(box);
     return !someEntry(box, (e) => e.dirty);
   }, [sendAll]);
+
+  const heldByPause = useCallback(() => {
+    const box = boxRef.current;
+    const unsaved = box ? [...box.entries.values()].filter((e) => e.dirty) : [];
+    return unsaved.length > 0 && unsaved.every((e) => e.failed && e.heldByPause);
+  }, []);
 
   // One box of unsaved texts per session. Leaving it sends what is left.
   useEffect(() => {
@@ -188,5 +201,5 @@ export function useDraftSave({ sessionId, exerciseId, text, enabled, initialSeq 
     return () => clearTimeout(timer);
   }, [sessionId, exerciseId, text, enabled, publish, sendAll]);
 
-  return { ...view, flush };
+  return { ...view, flush, heldByPause };
 }

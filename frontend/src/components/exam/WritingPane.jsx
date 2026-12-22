@@ -11,9 +11,10 @@ const MAX_CHARS = 5000;
  * One writing task's answer: the accent bar, the textarea (no help from the
  * browser), the word count against `wordMin` and `wordMax`, and the save
  * state (`saved`, `saving`, `retrying` or `idle`, which says nothing).
- * `label` names the textarea; `onChange` gets the new text.
+ * `label` names the textarea; `onChange` gets the new text. `readOnly` holds
+ * the text as it is (no typing, no accents).
  */
-export function WritingPane({ value, onChange, wordMin, wordMax, label, saveState }) {
+export function WritingPane({ value, onChange, wordMin, wordMax, label, saveState, readOnly = false }) {
   const { t } = useTranslation();
   const countId = useId();
   const area = useRef(null);
@@ -48,10 +49,11 @@ export function WritingPane({ value, onChange, wordMin, wordMax, label, saveStat
             // Keeps focus and the selection in the textarea.
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => insert(char)}
+            disabled={readOnly}
             className={cx(
               "min-h-11 min-w-11 rounded-md border border-exam-line bg-exam-pane text-body text-exam-ink",
               "hover:bg-exam-frame focus-visible:outline-2 focus-visible:outline-offset-2",
-              "focus-visible:outline-exam-accent",
+              "focus-visible:outline-exam-accent disabled:cursor-not-allowed disabled:opacity-60",
             )}
           >
             {char}
@@ -64,6 +66,7 @@ export function WritingPane({ value, onChange, wordMin, wordMax, label, saveStat
         onChange={(event) => onChange(event.target.value)}
         aria-label={label}
         aria-describedby={countId}
+        readOnly={readOnly}
         lang="fr"
         spellCheck={false}
         autoCorrect="off"

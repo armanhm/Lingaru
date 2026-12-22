@@ -23,8 +23,9 @@ const BUTTON =
  * `counter` ({ current, total }) shows the question count and the progress
  * bar; a page with no questions (writing) passes `steps` in its place, or
  * neither. `note` replaces the footer's no-going-back note (null: none).
- * `confirmBody` replaces the confirmation's text. `wide` makes room for two
- * panes side by side.
+ * `confirmBody` replaces the confirmation's text and `confirmActions` its
+ * buttons (the page then opens and closes it itself). `wide` makes room for
+ * two panes side by side.
  */
 export function ExamFrame({
   section,
@@ -32,6 +33,7 @@ export function ExamFrame({
   steps,
   note,
   confirmBody,
+  confirmActions,
   wide = false,
   secondsLeft,
   clockMode,
@@ -144,23 +146,27 @@ export function ExamFrame({
               </RadixDialog.Description>
             )}
             <div className="mt-6 flex flex-wrap justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirming(false)}
-                className={cx(BUTTON, "border-exam-line bg-exam-pane text-exam-ink hover:bg-exam-frame")}
-              >
-                {t("examMode.frame.keepGoing")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirming(false);
-                  onQuit();
-                }}
-                className={cx(BUTTON, "border-exam-accent bg-exam-accent text-white")}
-              >
-                {t("examMode.frame.end")}
-              </button>
+              {confirmActions ?? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(false)}
+                    className={cx(BUTTON, "border-exam-line bg-exam-pane text-exam-ink hover:bg-exam-frame")}
+                  >
+                    {t("examMode.frame.keepGoing")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirming(false);
+                      onQuit();
+                    }}
+                    className={cx(BUTTON, "border-exam-accent bg-exam-accent text-white")}
+                  >
+                    {t("examMode.frame.end")}
+                  </button>
+                </>
+              )}
             </div>
           </RadixDialog.Content>
         </RadixDialog.Portal>

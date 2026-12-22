@@ -150,6 +150,14 @@ describe("ExamFrame", () => {
     expect(dialog).toHaveAccessibleDescription("Il te reste 10:00.");
   });
 
+  it("shows the page's own confirmation buttons when given", async () => {
+    setup({ confirmOpen: true, onConfirmOpenChange: vi.fn(), confirmActions: <button type="button">Réessayer</button> });
+    const dialog = screen.getByRole("dialog", { name: "Terminer maintenant ?" });
+    expect(within(dialog).getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Continuer" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Terminer" })).toBeNull();
+  });
+
   it("widens the content for two panes", () => {
     setup({ wide: true });
     const region = screen.getByRole("region", { name: "TCF, Compréhension écrite" });

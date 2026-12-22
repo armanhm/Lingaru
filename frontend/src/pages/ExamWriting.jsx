@@ -38,11 +38,13 @@ import { cx } from "../components/ui/cx";
  *
  * The test ends on "Terminer l'épreuve" or "Quitter l'épreuve" (one
  * confirmation, with the time left and the tasks under their minimum), or
- * when the time is up. Finishing saves what is unsaved (waiting at most
- * FLUSH_LIMIT_MS, well inside the server's 10 s grace after the deadline),
- * then completes; the tasks are then graded on the server, and the page asks
- * Resume every POLL_MS until the grading is over. Learner text is never
- * logged.
+ * when the time is up. Finishing saves what is unsaved first, waiting at most
+ * FLUSH_LIMIT_MS (well inside the server's 10 s grace after the deadline).
+ * The learner's finish completes only once everything is saved: otherwise the
+ * confirmation stays open, says so, and offers "Réessayer" or "Terminer quand
+ * même" (with what the server has). Time up completes after the wait, saved
+ * or not. The tasks are then graded on the server, and the page asks Resume
+ * every POLL_MS until the grading is over. Learner text is never logged.
  *
  * Paused, only the pause pane shows: no task, no text. Back from the pause,
  * the same task and text are there, the caret at the end of the text.
@@ -84,6 +86,11 @@ export default function ExamWriting() {
   const [index, setIndex] = useState(0);
   const [result, setResult] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // The learner's finish: idle, saving the texts first, or failed to save.
+  const [finishSave, setFinishSave] = useState("idle");
+  // Bumped by every finish try and every close: a late answer is ignored.
+  const finishTryRef = useRef(0);
+  const retryRef = useRef(null);
   const [screenError, setScreenError] = useState(null); // pauseFailed | unpauseFailed
   // A pause or unpause request, or a move between tasks, on its way.
   const [pauseBusy, setPauseBusy] = useState(false);
@@ -159,9 +166,10 @@ export default function ExamWriting() {
     };
   }, [sessionId, applyBody, attempt]);
 
-  // Save what is unsaved (for a while at most), then complete, once. It sets
-  // no state before its requests, so the time-up effect may call it.
-  const complete = useCallback(() => {
+  // Save what is unsaved (for a while at most, unless `saveFirst` is false),
+  // then complete, once. It sets no state before its requests, so the
+  // time-up effect may call it.
+  const complete = useCallback((saveFirst = true) => {
     if (finishingRef.current) return;
     finishingRef.current = true;
     const failed = () => {
@@ -169,7 +177,7 @@ export default function ExamWriting() {
       setFailure("completeFailed");
       setPhase("error");
     };
-    settleWithin(flush(), FLUSH_LIMIT_MS)
+    (saveFirst ? settleWithin(flush(), FLUSH_LIMIT_MS) : Promise.resolve())
       .then(() => completeExamSession(sessionId))
       .then(({ data }) => showResult(data))
       .catch((err) => {
@@ -185,11 +193,38 @@ export default function ExamWriting() {
       });
   }, [flush, sessionId, showResult]);
 
-  const finish = useCallback(() => {
-    setConfirmOpen(false);
-    setPhase((p) => (p === "running" || p === "error" ? "finishing" : p));
-    complete();
-  }, [complete]);
+  const finish = useCallback(
+    (saveFirst = true) => {
+      finishTryRef.current += 1;
+      setConfirmOpen(false);
+      setFinishSave("idle");
+      setPhase((p) => (p === "running" || p === "error" ? "finishing" : p));
+      complete(saveFirst);
+    },
+    [complete],
+  );
+
+  const changeConfirmOpen = (open) => {
+    finishTryRef.current += 1;
+    setConfirmOpen(open);
+    setFinishSave("idle");
+  };
+
+  // The learner's finish (and its retry): complete once every text is saved.
+  const tryFinish = async () => {
+    if (finishSave === "saving") return;
+    const attempt = ++finishTryRef.current;
+    setFinishSave("saving");
+    const saved = await settleWithin(flush(), FLUSH_LIMIT_MS);
+    // Closed, retried, or finished another way meanwhile.
+    if (attempt !== finishTryRef.current || finishingRef.current) return;
+    if (saved) finish();
+    else setFinishSave("failed");
+  };
+
+  useEffect(() => {
+    if (finishSave === "failed") retryRef.current?.focus();
+  }, [finishSave]);
 
   // The server took no more drafts (completed, or its deadline passed).
   useLayoutEffect(() => {
@@ -307,7 +342,7 @@ export default function ExamWriting() {
     paused: clock.paused,
     done: phase === "grading" || phase === "result",
     confirmOpen,
-    onBack: () => setConfirmOpen(true),
+    onBack: () => changeConfirmOpen(true),
   });
 
   if (phase === "loading" || phase === "finishing" || phase === "grading" || timeUp) {
@@ -417,7 +452,33 @@ export default function ExamWriting() {
           {t("examMode.writing.belowMin", { n: ex.task_number, count: wordsOf(ex), min: ex.word_min })}
         </p>
       )),
+    finishSave === "failed" && (
+      <p key="saveFailed" role="alert" className="rounded-md border-2 border-exam-bad px-3 py-2 text-exam-bad">
+        {t("examMode.writing.saveFailed")}
+      </p>
+    ),
   ].filter(Boolean);
+
+  const confirmActions =
+    finishSave === "failed" ? (
+      <>
+        <button ref={retryRef} type="button" onClick={tryFinish} className={SECONDARY}>
+          {t("examMode.page.retry")}
+        </button>
+        <button type="button" onClick={() => finish(false)} className={PRIMARY}>
+          {t("examMode.writing.finishAnyway")}
+        </button>
+      </>
+    ) : (
+      <>
+        <button type="button" onClick={() => changeConfirmOpen(false)} className={SECONDARY}>
+          {t("examMode.frame.keepGoing")}
+        </button>
+        <button type="button" onClick={tryFinish} disabled={finishSave === "saving"} className={PRIMARY}>
+          {t("examMode.frame.end")}
+        </button>
+      </>
+    );
 
   const content = (
     <div className="grid gap-6 md:grid-cols-2">
@@ -473,10 +534,11 @@ export default function ExamWriting() {
       onUnpause={() => changeClock(false)}
       pauseBusy={pauseBusy || moving}
       pauseButtonRef={pauseButtonRef}
-      onQuit={finish}
+      onQuit={tryFinish}
       confirmOpen={confirmOpen}
-      onConfirmOpenChange={setConfirmOpen}
+      onConfirmOpenChange={changeConfirmOpen}
       confirmBody={confirmLines.length > 0 ? confirmLines : undefined}
+      confirmActions={confirmActions}
       contentRef={contentRef}
       footer={
         <>
@@ -495,7 +557,7 @@ export default function ExamWriting() {
               </button>
             </>
           )}
-          <button type="button" onClick={() => setConfirmOpen(true)} className={PRIMARY}>
+          <button type="button" onClick={() => changeConfirmOpen(true)} className={PRIMARY}>
             {t("examMode.writing.finish")}
           </button>
         </>

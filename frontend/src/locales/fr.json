@@ -2284,7 +2284,9 @@
       "taskState_draft": "Tâche {{n}} : rien d'écrit",
       "taskState_pending": "Tâche {{n}} : en correction",
       "taskState_done": "Tâche {{n}} : corrigée",
-      "taskState_failed": "Tâche {{n}} : correction échouée"
+      "taskState_failed": "Tâche {{n}} : correction échouée",
+      "saveFailed": "Ton texte n'a pas pu être enregistré. Vérifie ta connexion, puis réessaie.",
+      "finishAnyway": "Terminer quand même"
     },
     "review": {
       "title": "Ton résultat",

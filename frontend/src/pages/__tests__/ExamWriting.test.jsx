@@ -367,6 +367,92 @@ describe("ExamWriting", () => {
     expect(resumeExamSession).toHaveBeenCalledTimes(2);
   });
 
+  it("a failing save on Terminer shows the alert and does not complete", async () => {
+    resumeExamSession.mockResolvedValue({ data: eeBody() });
+    saveExamDraft.mockImplementation(() => Promise.reject(httpError(500)));
+    renderAt();
+    await taskHeading(1);
+    typeIn("Bonjour Lina");
+    await userEvent.click(finishButton());
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Terminer" }));
+    const dialog = screen.getByRole("dialog", { name: "Terminer maintenant ?" });
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Ton texte n'a pas pu être enregistré. Vérifie ta connexion, puis réessaie.",
+    );
+    expect(saveExamDraft).toHaveBeenCalled();
+    expect(completeExamSession).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("button", { name: "Réessayer" })).toHaveFocus();
+    expect(within(dialog).getByRole("button", { name: "Terminer quand même" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Terminer" })).toBeNull();
+    // Still behind the (modal) dialog, the text all there.
+    expect(screen.getByRole("textbox", { hidden: true })).toHaveValue("Bonjour Lina");
+  });
+
+  it("Réessayer after the save recovers completes", async () => {
+    resumeExamSession.mockResolvedValue({ data: eeBody() });
+    completeExamSession.mockResolvedValue({ data: writingResult("grading", "pending") });
+    saveExamDraft.mockImplementation(() => Promise.reject(httpError(500)));
+    renderAt();
+    await taskHeading(1);
+    typeIn("Bonjour Lina");
+    await userEvent.click(finishButton());
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Terminer" }));
+    const dialog = screen.getByRole("dialog");
+    await within(dialog).findByRole("alert");
+    saveExamDraft.mockImplementation(savedAs);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Réessayer" }));
+    expect(await screen.findByText("Correction en cours…")).toBeInTheDocument();
+    expect(saveExamDraft).toHaveBeenLastCalledWith("91", expect.objectContaining({ exerciseId: 301, text: "Bonjour Lina" }));
+    expect(completeExamSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("Terminer quand même completes with what the server has", async () => {
+    resumeExamSession.mockResolvedValue({ data: eeBody() });
+    completeExamSession.mockResolvedValue({ data: writingResult("grading", "pending") });
+    saveExamDraft.mockImplementation(() => Promise.reject(httpError(500)));
+    renderAt();
+    await taskHeading(1);
+    typeIn("Bonjour Lina");
+    await userEvent.click(finishButton());
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Terminer" }));
+    const dialog = screen.getByRole("dialog");
+    await within(dialog).findByRole("alert");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Terminer quand même" }));
+    expect(await screen.findByText("Correction en cours…")).toBeInTheDocument();
+    expect(completeExamSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("a hung save on Terminer shows the alert after 5 s", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    resumeExamSession.mockResolvedValue({ data: eeBody() });
+    renderAt();
+    await taskHeading(1);
+    saveExamDraft.mockImplementation(() => new Promise(() => {}));
+    typeIn("Bonjour Lina");
+    await userEvent.click(finishButton());
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Terminer" }));
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Terminer" })).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(within(dialog).getByRole("alert")).toBeInTheDocument();
+    expect(completeExamSession).not.toHaveBeenCalled();
+  });
+
+  it("time up with a failing save still completes", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    resumeExamSession.mockResolvedValue({ data: eeBody({ ...clockKeys({ deadline_at: after(120), remaining_seconds: 120 }) }) });
+    completeExamSession.mockResolvedValue({ data: writingResult("grading", "pending") });
+    saveExamDraft.mockImplementation(() => Promise.reject(httpError(500)));
+    renderAt();
+    await taskHeading(1);
+    typeIn("Bonjour Lina");
+    await act(() => vi.advanceTimersByTimeAsync(121_000));
+    expect(completeExamSession).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Correction en cours…")).toBeInTheDocument();
+    expect(screen.queryByText("Ton texte n'a pas pu être enregistré. Vérifie ta connexion, puis réessaie.")).toBeNull();
+  });
+
   it("time up completes the test", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     resumeExamSession.mockResolvedValue({ data: eeBody({ ...clockKeys({ deadline_at: after(120), remaining_seconds: 120 }) }) });

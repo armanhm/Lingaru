@@ -2284,7 +2284,9 @@
       "taskState_draft": "Task {{n}}: nothing written",
       "taskState_pending": "Task {{n}}: being marked",
       "taskState_done": "Task {{n}}: marked",
-      "taskState_failed": "Task {{n}}: marking failed"
+      "taskState_failed": "Task {{n}}: marking failed",
+      "saveFailed": "Your text could not be saved. Check your connection, then try again.",
+      "finishAnyway": "Finish anyway"
     },
     "review": {
       "title": "Your result",

@@ -43,6 +43,7 @@ from .serializers import (
 from .writing import (
     FULL_SECONDS,
     TASK_SECONDS,
+    can_regrade,
     draw_writing_test,
     queue_grading,
     save_draft,
@@ -687,7 +688,7 @@ class ResponseGradingView(APIView):
 
 
 class ResponseRegradeView(APIView):
-    """Grade again a writing exam task whose grading failed.
+    """Grade again a writing exam task whose grading failed or stalled.
 
     POST /api/exam-prep/responses/<id>/regrade/: 202 once it is queued; the
     client polls Resume for the result.
@@ -709,7 +710,7 @@ class ResponseRegradeView(APIView):
             )
             if response is None:
                 return Response({"detail": "Response not found."}, status=status.HTTP_404_NOT_FOUND)
-            if response.grading_status != ExamResponse.GRADING_FAILED:
+            if not can_regrade(response, response.session, timezone.now()):
                 return Response({"code": "not_failed"}, status=status.HTTP_400_BAD_REQUEST)
             queue_grading(response)
         return Response(

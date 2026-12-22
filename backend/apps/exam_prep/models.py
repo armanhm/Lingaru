@@ -167,6 +167,9 @@ class ExamResponse(models.Model):
     )
     grading_task_id = models.CharField(max_length=64, blank=True, default="")
     grading_completed_at = models.DateTimeField(null=True, blank=True)
+    # When a writing exam's task was last handed to the grader: one pending too
+    # long after this was lost on the way and is reported stalled.
+    grading_queued_at = models.DateTimeField(null=True, blank=True)
     # The number of the last draft autosave taken: an older one arriving late is ignored.
     draft_seq = models.PositiveIntegerField(default=0)
 

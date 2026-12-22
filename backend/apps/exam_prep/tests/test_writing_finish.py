@@ -13,7 +13,7 @@ from apps.exam_prep.exam_mode import complete_exam, pause_session
 from apps.exam_prep.models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 from apps.exam_prep.tasks import close_expired_exam_sessions, grade_response
 from apps.exam_prep.tests.test_writing_start_draft import _set
-from apps.exam_prep.writing import finalize_writing
+from apps.exam_prep.writing import GRADING_STALL_SECONDS, finalize_writing
 from apps.gamification.models import XPTransaction
 from apps.progress.models import MistakeEntry
 from tests.factories import UserFactory
@@ -418,6 +418,7 @@ def test_resume_completed_returns_writing_result(client, django_capture_on_commi
         "word_count": 150,
         "grading_status": "pending",
         "grading": None,
+        "stalled": False,
     }
 
 
@@ -431,3 +432,117 @@ def test_finalize_is_idempotent(client, user, django_capture_on_commit_callbacks
 def test_writing_not_in_mistakes_memory(client, django_capture_on_commit_callbacks):
     _graded_full_test(client, django_capture_on_commit_callbacks, scores=(2, 3, 4))
     assert not MistakeEntry.objects.exists()
+
+
+def _written_full_test(client):
+    _set()
+    session = _session(client)
+    for exercise_id, n in zip(_ids(session), (80, 130, 150), strict=True):
+        _draft(client, session, exercise_id, _words(n))
+    return session
+
+
+@pytest.mark.django_db(transaction=True)
+def test_transient_failure_does_not_strand_the_test(client, user):
+    """Eager Celery, as locally: a first grading error raises Retry out of the on_commit
+    callback. Complete still answers, the other tasks are graded, and the stranded task
+    is reported stalled after 120 s and can be regraded."""
+    session = _written_full_test(client)
+    first = _ids(session)[0]
+    replies = iter([TimeoutError("down"), _reply(12), _reply(14)])
+
+    def grade(**kwargs):
+        reply = next(replies)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    with patch(ROUTER) as router:
+        router.return_value.generate.side_effect = grade
+        r = _complete(client, session)
+    assert r.status_code == 200, r.content
+    assert router.return_value.generate.call_count == 3
+    rows = [_row(session, i) for i in _ids(session)]
+    assert [row.grading_status for row in rows] == ["pending", "done", "done"]
+
+    session.refresh_from_db()
+    later = session.completed_at + timedelta(seconds=GRADING_STALL_SECONDS + 1)
+    with patch("django.utils.timezone.now", return_value=later):
+        result = _resume(client, session)["result"]
+        assert result["status"] == "failed"
+        assert [t["stalled"] for t in result["tasks"]] == [True, False, False]
+        with patch(ROUTER) as router:
+            router.return_value.generate.return_value = _reply(16)
+            r = client.post(f"/api/exam-prep/responses/{_row(session, first).id}/regrade/")
+            assert r.status_code == 202, r.content
+    session.refresh_from_db()
+    assert session.score == 14.0
+    assert _row(session, first).grading_status == "done"
+
+
+def test_a_failed_dispatch_still_queues_the_others(client, django_capture_on_commit_callbacks):
+    session = _written_full_test(client)
+    with (
+        patch(
+            "apps.exam_prep.tasks.grade_response.apply_async",
+            side_effect=[ConnectionError("broker down"), None, None],
+        ) as apply,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        r = _complete(client, session)
+    assert r.status_code == 200
+    assert apply.call_count == 3
+    assert {_row(session, i).grading_status for i in _ids(session)} == {"pending"}
+
+
+def test_stalled_after_120_seconds_and_regrade_accepts_it(
+    client, django_capture_on_commit_callbacks
+):
+    _set()
+    session = _session(client, "exam_short", task_number=1)
+    _draft(client, session, _ids(session)[0], _words(80))
+    with patch("apps.exam_prep.tasks.grade_response.apply_async"):
+        _complete(client, session)
+    session.refresh_from_db()
+    row = _row(session, _ids(session)[0])
+    regrade = f"/api/exam-prep/responses/{row.id}/regrade/"
+
+    fresh = session.completed_at + timedelta(seconds=GRADING_STALL_SECONDS - 1)
+    with patch("django.utils.timezone.now", return_value=fresh):
+        result = _resume(client, session)["result"]
+        assert (result["status"], result["tasks"][0]["stalled"]) == ("grading", False)
+        r = client.post(regrade)
+        assert (r.status_code, r.json()) == (400, {"code": "not_failed"})
+
+    stalled = session.completed_at + timedelta(seconds=GRADING_STALL_SECONDS + 1)
+    with (
+        patch("django.utils.timezone.now", return_value=stalled),
+        patch("apps.exam_prep.tasks.grade_response.apply_async") as apply,
+    ):
+        result = _resume(client, session)["result"]
+        assert (result["status"], result["tasks"][0]["stalled"]) == ("failed", True)
+        with django_capture_on_commit_callbacks(execute=True):
+            assert client.post(regrade).status_code == 202
+        # Queued again just now: being graded, not stalled.
+        result = _resume(client, session)["result"]
+        assert (result["status"], result["tasks"][0]["stalled"]) == ("grading", False)
+    apply.assert_called_once()
+    row.refresh_from_db()
+    assert row.grading_status == "pending"
+    assert apply.call_args.kwargs["task_id"] == row.grading_task_id
+
+
+def test_malformed_exam_row_fails_instead_of_staying_pending(client):
+    _set()
+    session = _session(client, "exam_short", task_number=1)
+    exercise_id = _ids(session)[0]
+    _draft(client, session, exercise_id, _words(80))
+    with patch("apps.exam_prep.tasks.grade_response.apply_async"):
+        _complete(client, session)
+    exercise = ExamExercise.objects.get(pk=exercise_id)
+    del exercise.content["word_max"]
+    exercise.save()
+    with patch(ROUTER) as router, patch.object(grade_response, "max_retries", 0):
+        grade_response(_row(session, exercise_id).id)
+    router.return_value.generate.assert_not_called()
+    assert _row(session, exercise_id).grading_status == "failed"

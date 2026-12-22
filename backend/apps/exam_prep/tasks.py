@@ -105,28 +105,27 @@ def grade_response(self, response_id: int) -> dict:
     exercise = response.exercise
     system_prompt = get_system_prompt(exercise.language, prompt_key)
     task_prompt = exercise.content.get("prompt_fr", exercise.content.get("prompt_en", ""))
-    rubric = exercise.content.get("rubric", "")
-    context = f"Task: {task_prompt}\n{'Rubric: ' + rubric if rubric else ''}"
-    # An exam writing task: the grader is told its word range and the count.
-    task_number = exercise.content.get("task_number")
-    word_range = None
-    if task_number is not None:
-        word_range = (exercise.content["word_min"], exercise.content["word_max"])
-        words = count_words(response.user_answer)
-        context += (
-            f"\nTask number: {task_number}"
-            f"\nWord range: {word_range[0]} to {word_range[1]}"
-            f"\nWords written: {words}"
-        )
-    user_msg = f"{context}\n\nStudent response:\n{response.user_answer}"
-
-    # Wrap the LLM call AND the parse together so that any failure mode
-    # (network error, timeout, rate limit, malformed JSON) reaches the same
-    # final-retry handler below. Without this, an exception inside
-    # `router.generate` on the last retry would propagate out of the task
-    # and leave the row stuck in GRADING_PENDING forever.
+    # Wrap the message, the LLM call AND the parse together so that any failure
+    # mode (a malformed exercise, network error, timeout, rate limit, malformed
+    # JSON) reaches the same final-retry handler below. Without this, an
+    # exception on the last retry would propagate out of the task and leave
+    # the row stuck in GRADING_PENDING forever.
     llm_result = None
     try:
+        rubric = exercise.content.get("rubric", "")
+        context = f"Task: {task_prompt}\n{'Rubric: ' + rubric if rubric else ''}"
+        # An exam writing task: the grader is told its word range and the count.
+        task_number = exercise.content.get("task_number")
+        word_range = None
+        if task_number is not None:
+            word_range = (exercise.content["word_min"], exercise.content["word_max"])
+            words = count_words(response.user_answer)
+            context += (
+                f"\nTask number: {task_number}"
+                f"\nWord range: {word_range[0]} to {word_range[1]}"
+                f"\nWords written: {words}"
+            )
+        user_msg = f"{context}\n\nStudent response:\n{response.user_answer}"
         # Live share of the quota, but a polled Celery task: no one waits on
         # an HTTP request, so no 20 s deadline and full-length sends.
         router = create_llm_router(

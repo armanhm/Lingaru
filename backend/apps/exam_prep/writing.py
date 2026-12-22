@@ -1,12 +1,14 @@
 """The TCF writing test: drawing its tasks, saving drafts, grading and the result."""
 
 import json
+import logging
 import random
 import re
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.db import transaction
+from django.utils import timezone
 
 from apps.exam_prep.exam_mode import (
     CLOSE_FIELDS,
@@ -20,6 +22,8 @@ from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
 from apps.exam_prep.scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, score_to_cefr
 from apps.exam_prep.writing_bank import TASK_RANGES
 
+logger = logging.getLogger(__name__)
+
 FULL_SECONDS = 3600
 TASK_SECONDS = {1: 900, 2: 1200, 3: 1500}
 DRAFT_MAX_CHARS = 5000
@@ -27,6 +31,9 @@ DRAFT_MAX_CHARS = 5000
 MAX_SCORE = 20
 # A task outside its word range scores at most this, whatever the AI says.
 OUT_OF_RANGE_MAX_SCORE = 10
+# A task still pending this long after its test closed was lost on the way to the
+# grader: it is reported stalled, and may be regraded like a failed one.
+GRADING_STALL_SECONDS = 120
 # The grading of a task with no words: no AI call.
 EMPTY_GRADING = {"score": 0, "max_score": MAX_SCORE, "empty": True}
 # What of a task's content the learner may see: an allowlist, the rubric stays here.
@@ -134,15 +141,26 @@ def _task_responses(session: ExamSession) -> dict[int, ExamResponse]:
     return {r.exercise_id: r for r in session.responses.filter(question_index=0)}
 
 
-def queue_grading(response: ExamResponse) -> None:
-    """Mark a task's text pending and hand it to the grader once the transaction commits."""
+def _dispatch_grading(response_id: int, task_id: str) -> None:
+    """Hand one task to the grader. A failure leaves the row pending, to be reported
+    stalled, and never stops the other tasks or the request that closed the test."""
     # tasks imports this module.
     from apps.exam_prep.tasks import grade_response
 
+    try:
+        grade_response.apply_async(args=[response_id], task_id=task_id)
+    except Exception:
+        # Run eagerly (locally), a grading error comes back here, e.g. Celery's Retry.
+        logger.exception("Writing exam grading of response %s did not go through", response_id)
+
+
+def queue_grading(response: ExamResponse) -> None:
+    """Mark a task's text pending and hand it to the grader once the transaction commits."""
     # Kept on the row before the task is queued, so both name the same task.
     task_id = str(uuid.uuid4())
     response.grading_status = ExamResponse.GRADING_PENDING
     response.grading_task_id = task_id
+    response.grading_queued_at = timezone.now()
     response.score = 0
     response.max_score = MAX_SCORE
     response.ai_feedback = ""
@@ -151,6 +169,7 @@ def queue_grading(response: ExamResponse) -> None:
         update_fields=[
             "grading_status",
             "grading_task_id",
+            "grading_queued_at",
             "score",
             "max_score",
             "ai_feedback",
@@ -158,9 +177,23 @@ def queue_grading(response: ExamResponse) -> None:
         ]
     )
     transaction.on_commit(
-        lambda response_id=response.id, task_id=task_id: grade_response.apply_async(
-            args=[response_id], task_id=task_id
-        )
+        lambda response_id=response.id, task_id=task_id: _dispatch_grading(response_id, task_id),
+        robust=True,
+    )
+
+
+def is_stalled(response: ExamResponse, session: ExamSession, now: datetime) -> bool:
+    """Whether a task is pending longer than a grading takes: it was lost on the way."""
+    if response.grading_status != ExamResponse.GRADING_PENDING:
+        return False
+    since = response.grading_queued_at or session.completed_at
+    return since is not None and now - since > timedelta(seconds=GRADING_STALL_SECONDS)
+
+
+def can_regrade(response: ExamResponse, session: ExamSession, now: datetime) -> bool:
+    """A task whose grading failed or stalled may be graded again."""
+    return response.grading_status == ExamResponse.GRADING_FAILED or is_stalled(
+        response, session, now
     )
 
 
@@ -268,12 +301,13 @@ def writing_result(session: ExamSession) -> dict:
     """A closed writing exam's result: each task with its text and grading.
 
     `status` is `done` once the test is scored, `failed` when nothing is
-    still being graded and a task's grading failed (a regrade is offered),
-    else `grading`. Score, percentage and level stay null until `done`.
+    still being graded and a task's grading failed or stalled (a regrade is
+    offered), else `grading`. Score, percentage and level stay null until `done`.
     """
     exercises = ExamExercise.objects.in_bulk(_drawn_ids(session))
     responses = _task_responses(session)
     final = session.score is not None
+    now = timezone.now()
     tasks = []
     for exercise_id in _drawn_ids(session):
         exercise = exercises.get(exercise_id)
@@ -303,12 +337,16 @@ def writing_result(session: ExamSession) -> dict:
                 "word_count": count_words(text),
                 "grading_status": grading_status,
                 "grading": grading,
+                "stalled": response is not None and is_stalled(response, session, now),
             }
         )
-    statuses = {t["grading_status"] for t in tasks}
+    grading = any(
+        t["grading_status"] == ExamResponse.GRADING_PENDING and not t["stalled"] for t in tasks
+    )
+    stuck = any(t["grading_status"] == ExamResponse.GRADING_FAILED or t["stalled"] for t in tasks)
     if final:
         status = "done"
-    elif ExamResponse.GRADING_FAILED in statuses and ExamResponse.GRADING_PENDING not in statuses:
+    elif stuck and not grading:
         status = "failed"
     else:
         status = "grading"

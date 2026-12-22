@@ -88,10 +88,11 @@ Under `TodayGreeting` (inside `<header>`, rendered in `text-fg`), show one conci
 
 ### 4.3 Interactive `FocusPanel`
 - Each target chip in `FocusPanel` renders as a `<button type="button" aria-expanded={selected} aria-controls={detailId}>` inside its `<li>` (preserving `lang="fr"` on both the list item and label text).
-- Clicking a chip toggles an inline detail block inside `FocusPanel` (and clicking again or pressing `Escape` closes it). Only one target is expanded at a time.
+- Clicking a chip toggles an inline detail block inside `FocusPanel` (and clicking again or pressing `Escape` closes it; `Escape` gives focus back to the chip that opened the card, even when focus was on a link inside it). Only one target is expanded at a time.
+- Opening a detail never drops the rail's stickiness: `TodayRail` measures whether it fits with the detail closed (the card carries `data-rail-extra` and `useFitsInView` leaves it out), and while a detail is open a sticky rail is bounded to its room (`max-height`, its own scroll), so the card the learner just opened stays in view and the rail's last panel stays in reach.
 - The detail block shows:
   - English gloss (`label_en`) when present and distinct from `label_fr`.
-  - Localized reason string for `point.reason` and mastery percentage (`Math.round(point.strength * 100)%`) when `strength !== null`.
+  - Localized reason string for `point.reason` and mastery percentage (`Math.round(point.strength * 100)%`) when `strength !== null`, on two short lines (a column, no separator), so no separator can be left hanging at the end of a line at any width.
   - Action links:
     - Grammar guide (`/grammar/topics/<grammar_slug>`) when `grammar_slug` is present.
     - Dictionary lookup (`/dictionary?word=<label_fr>`) when `kind === "word"`.

@@ -499,5 +499,40 @@ describe("Interactive FocusPanel", () => {
     expect(screen.getByRole("button", { name: "emprunter" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("link", { name: "Look up word" })).not.toBeInTheDocument();
   });
+
+  it("Escape from a link in the card closes it and gives focus back to the chip that opened it", async () => {
+    const user = userEvent.setup();
+    wrap(
+      <FocusPanel
+        targets={[{ key: "w.emprunter", label_fr: "emprunter", label_en: "to borrow", kind: "word", reason: "new_word" }]}
+      />,
+    );
+    const chip = screen.getByRole("button", { name: "emprunter" });
+    await user.click(chip);
+    const lookUp = screen.getByRole("link", { name: "Look up word" });
+    lookUp.focus();
+    expect(lookUp).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("link", { name: "Look up word" })).not.toBeInTheDocument();
+    expect(chip).toHaveAttribute("aria-expanded", "false");
+    expect(chip).toHaveFocus();
+  });
+
+  it("puts the reason and the mastery on two lines with no separator", async () => {
+    const user = userEvent.setup();
+    wrap(
+      <FocusPanel
+        targets={[
+          { key: "g.subj", label_fr: "le subjonctif", label_en: "", kind: "grammar", strength: 0.42, reason: "came_back" },
+        ]}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "le subjonctif" }));
+    const reason = screen.getByText("Returned from recent mistakes");
+    const mastery = screen.getByText("Mastery: 42%");
+    for (const line of [reason, mastery]) expect(line.tagName).toBe("P");
+    expect(reason.nextElementSibling).toBe(mastery);
+    expect(reason.parentElement.textContent).not.toMatch(/[\u00b7\u2022]/);
+  });
 });
 

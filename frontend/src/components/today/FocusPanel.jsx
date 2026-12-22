@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { GLASS_FOCUS, cx } from "../ui";
@@ -8,10 +8,11 @@ import { GLASS_FOCUS, cx } from "../ui";
  * chips with their French labels, and how many old mistakes came back in it.
  * Clicking a chip opens a compact inline detail card inside the panel showing
  * why the point is in today's session, its mastery percentage when practised,
- * and quick links to study or ask about it. `onOpenChange(open)` tells the
- * rail when a card opens or closes. The card carries `data-rail-extra`, so
- * the rail leaves it out when it measures whether it fits. A panel with
- * neither hides itself.
+ * and quick links to study or ask about it. Escape closes the card and gives
+ * focus back to the chip that opened it. `onOpenChange(open)` tells the rail
+ * when a card opens or closes. The card carries `data-rail-extra`, so the
+ * rail leaves it out when it measures whether it fits. A panel with neither
+ * hides itself.
  */
 
 const ACTION_LINK =
@@ -25,6 +26,7 @@ export function FocusPanel({ targets, returningMistakes = 0, onOpenChange }) {
   const titleId = useId();
   const detailId = useId();
   const [activeKey, setActiveKey] = useState(null);
+  const chips = useRef(new Map());
 
   const select = (key) => {
     setActiveKey(key);
@@ -44,7 +46,9 @@ export function FocusPanel({ targets, returningMistakes = 0, onOpenChange }) {
   const onKeyDown = (e) => {
     if (e.key === "Escape" && active) {
       e.stopPropagation();
+      const chip = chips.current.get(active.key);
       select(null);
+      chip?.focus();
     }
   };
 
@@ -60,6 +64,10 @@ export function FocusPanel({ targets, returningMistakes = 0, onOpenChange }) {
             return (
               <li key={point.key} lang="fr" className="min-w-0">
                 <button
+                  ref={(el) => {
+                    if (el) chips.current.set(point.key, el);
+                    else chips.current.delete(point.key);
+                  }}
                   type="button"
                   aria-expanded={selected}
                   aria-controls={selected ? detailId : undefined}
@@ -88,11 +96,10 @@ export function FocusPanel({ targets, returningMistakes = 0, onOpenChange }) {
         >
           {showGloss && <p className="m-0 font-medium text-fg">{active.label_en}</p>}
           {(reasonKey || percent !== null) && (
-            <p className={cx("m-0 flex flex-wrap items-baseline gap-x-2 text-fg-2", showGloss && "mt-0.5")}>
-              {reasonKey && <span>{t(`today.focus.reason.${reasonKey}`)}</span>}
-              {reasonKey && percent !== null && <span aria-hidden="true">·</span>}
-              {percent !== null && <span className="tabular-nums">{t("today.focus.strength", { percent })}</span>}
-            </p>
+            <div className={cx("flex flex-col text-fg-2", showGloss && "mt-0.5")}>
+              {reasonKey && <p className="m-0">{t(`today.focus.reason.${reasonKey}`)}</p>}
+              {percent !== null && <p className="m-0 tabular-nums">{t("today.focus.strength", { percent })}</p>}
+            </div>
           )}
           <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
             {active.grammar_slug && (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import client from "../../../api/client";
 import { useAuth } from "../../../contexts/AuthContext";
@@ -42,6 +42,28 @@ function CustomizeForm({ user, onClose }) {
   const [hidden, setHidden] = useState(() => new Set(initial.hidden));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  // Each widget's Move up and Move down buttons, and the one to focus after a move.
+  const moveButtons = useRef(new Map());
+  const pendingFocus = useRef(null);
+
+  const moveButtonRef = (id, dir) => (el) => {
+    const pair = moveButtons.current.get(id) || {};
+    pair[dir] = el;
+    moveButtons.current.set(id, pair);
+  };
+
+  // The moved row is a new node in the list, so its button lost focus: give it
+  // back to the same button, or to the other one once the row reached an end.
+  useLayoutEffect(() => {
+    const pending = pendingFocus.current;
+    if (!pending) return;
+    pendingFocus.current = null;
+    const pair = moveButtons.current.get(pending.id) || {};
+    const same = pair[pending.dir];
+    const other = pair[pending.dir === "up" ? "down" : "up"];
+    (same && !same.disabled ? same : other)?.focus();
+  }, [order]);
 
   const toggle = (id) => {
     setError(false);
@@ -57,6 +79,15 @@ function CustomizeForm({ user, onClose }) {
     const target = index + delta;
     if (target < 0 || target >= order.length) return;
     setError(false);
+    const id = order[index];
+    pendingFocus.current = { id, dir: delta < 0 ? "up" : "down" };
+    setAnnouncement(
+      t("today.customize.position", {
+        widget: t(`today.customize.widgets.${id}.title`),
+        position: target + 1,
+        total: order.length,
+      }),
+    );
     setOrder((prev) => {
       const next = [...prev];
       const [item] = next.splice(index, 1);
@@ -121,6 +152,7 @@ function CustomizeForm({ user, onClose }) {
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <button
+                  ref={moveButtonRef(id, "up")}
                   type="button"
                   onClick={() => move(idx, -1)}
                   disabled={saving || idx === 0}
@@ -130,6 +162,7 @@ function CustomizeForm({ user, onClose }) {
                   <ChevronDownIcon size={16} className="rotate-180" />
                 </button>
                 <button
+                  ref={moveButtonRef(id, "down")}
                   type="button"
                   onClick={() => move(idx, 1)}
                   disabled={saving || idx === order.length - 1}
@@ -143,6 +176,11 @@ function CustomizeForm({ user, onClose }) {
           );
         })}
       </ol>
+
+      {/* Always mounted, so each new position is announced after a move. */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
 
       {error ? (
         <p role="alert" className="m-0 text-small text-err">

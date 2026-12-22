@@ -243,6 +243,7 @@
       "saveError": "Could not save your layout. Try again.",
       "moveUp": "Move {{widget}} up",
       "moveDown": "Move {{widget}} down",
+      "position": "{{widget}}: position {{position}} of {{total}}",
       "widgets": {
         "daily_goal": {
           "title": "Daily goal",

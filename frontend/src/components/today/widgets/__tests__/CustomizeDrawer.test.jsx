@@ -130,4 +130,58 @@ describe("CustomizeDrawer", () => {
     expect(refreshUser).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  describe("Move up and Move down", () => {
+    const user = { mode: "general", preferences: {} };
+    // General order: daily_goal, word_of_day, rhythm, readiness, quick_ask.
+    const open = () => {
+      authValue.user = user;
+      render(<Harness user={user} />);
+      fireEvent.click(screen.getByRole("button", { name: "Customize" }));
+    };
+
+    it("keeps focus on the moved widget's Move down button and says its new position", () => {
+      open();
+      fireEvent.click(screen.getByRole("button", { name: "Move Daily goal down" }));
+
+      const moveDown = screen.getByRole("button", { name: "Move Daily goal down" });
+      expect(document.activeElement).toBe(moveDown);
+      expect(moveDown.closest("li")).toBe(screen.getAllByRole("listitem")[1]);
+      expect(screen.getByRole("status")).toHaveTextContent("Daily goal: position 2 of 5");
+    });
+
+    it("moves focus to Move down when a widget reaches the top", () => {
+      open();
+      fireEvent.click(screen.getByRole("button", { name: "Move Word or trap of the day up" }));
+
+      expect(screen.getByRole("button", { name: "Move Word or trap of the day up" })).toBeDisabled();
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Word or trap of the day down" }),
+      );
+      expect(screen.getByRole("status")).toHaveTextContent("Word or trap of the day: position 1 of 5");
+    });
+
+    it("moves focus to Move up when a widget reaches the bottom", () => {
+      open();
+      fireEvent.click(screen.getByRole("button", { name: "Move Readiness and focus down" }));
+
+      expect(screen.getByRole("button", { name: "Move Readiness and focus down" })).toBeDisabled();
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Readiness and focus up" }),
+      );
+      expect(screen.getByRole("status")).toHaveTextContent("Readiness and focus: position 5 of 5");
+    });
+
+    it("says the new position in French", async () => {
+      await i18n.changeLanguage("fr");
+      open();
+      fireEvent.click(screen.getByRole("button", { name: "Descendre Objectif du jour" }));
+      expect(screen.getByRole("status")).toHaveTextContent("Objectif du jour : position 2 sur 5");
+    });
+
+    it("keeps the status region mounted and empty before any move", () => {
+      open();
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
+  });
 });

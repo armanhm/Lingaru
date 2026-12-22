@@ -243,6 +243,7 @@
       "saveError": "Impossible d'enregistrer ton choix. Réessaie.",
       "moveUp": "Monter {{widget}}",
       "moveDown": "Descendre {{widget}}",
+      "position": "{{widget}} : position {{position}} sur {{total}}",
       "widgets": {
         "daily_goal": {
           "title": "Objectif du jour",

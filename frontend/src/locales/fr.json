@@ -221,9 +221,7 @@
       "openGuide": "Fiche",
       "practise": "Réviser",
       "drillWeakest": "Réviser tes points faibles",
-      "openPractice": "Ouvrir l'entraînement",
-      "setExamGoal": "Fixer un objectif TCF",
-      "empty": "Fais quelques exercices pour voir tes points à renforcer ici."
+      "setExamGoal": "Fixer un objectif TCF"
     },
     "quickAsk": {
       "title": "Question rapide",

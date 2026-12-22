@@ -9,6 +9,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from apps.agents.models import Agent
+from apps.agents.serializers import apply_en_overrides_for_user
 from apps.content.models import Vocabulary
 from apps.discover.models import DiscoverCard
 from apps.gamification.services import get_or_create_stats
@@ -262,12 +263,13 @@ def _ensure_daily_pick(user, session: DailySession, local_date: date) -> dict | 
     return None
 
 
-def build_readiness(user, now: datetime) -> dict:
+def build_readiness(user, now: datetime) -> dict | None:
     """Build the Readiness widget payload.
 
     TCF learners reuse apps.core.report.build.build_report directly so exam
     status and section bands never diverge from /report. Non-TCF French
-    learners get their top 2 weakest practised points.
+    learners get their top 2 weakest practised points, or None (the widget
+    hides itself) until they have practised one.
     """
     if is_tcf_learner(user):
         report = build_report(user, now)
@@ -289,6 +291,8 @@ def build_readiness(user, now: datetime) -> dict:
         .select_related("point", "point__grammar_topic")
         .order_by("strength", "point__key")[:2]
     )
+    if not states:
+        return None
     return {
         "kind": "points",
         "weakest": [
@@ -305,7 +309,7 @@ def build_readiness(user, now: datetime) -> dict:
     }
 
 
-def build_quick_ask(session: DailySession | None) -> dict:
+def build_quick_ask(user, session: DailySession | None) -> dict:
     """Build fixed session-grounded prompt descriptors and active agent shortcuts (no emojis).
 
     Before today's session is built there are no session suggestions, only the agents.
@@ -332,11 +336,15 @@ def build_quick_ask(session: DailySession | None) -> dict:
         if title:
             suggestions.append({"kind": "article_discussion", "label": title})
 
-    agents = list(
-        Agent.objects.filter(is_active=True)
+    # Names and taglines in the language the /agents gallery shows this learner.
+    agents = [
+        apply_en_overrides_for_user(
+            agent, {"slug": agent.slug, "name": agent.name, "tagline": agent.tagline}, user
+        )
+        for agent in Agent.objects.filter(is_active=True)
         .order_by("order", "name")
-        .values("slug", "name", "tagline")[:3]
-    )
+        .only("slug", "name", "name_en", "tagline", "tagline_en")[:3]
+    ]
     return {"suggestions": suggestions[:2], "agents": agents}
 
 
@@ -383,5 +391,5 @@ def build_home(user, now: datetime | None = None) -> dict:
         },
         "daily_pick": pick,
         "readiness": build_readiness(user, now),
-        "quick_ask": build_quick_ask(session),
+        "quick_ask": build_quick_ask(user, session),
     }

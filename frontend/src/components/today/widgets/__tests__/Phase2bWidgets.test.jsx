@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../../../i18n";
 
@@ -158,8 +158,39 @@ describe("ReadinessWidget", () => {
     );
     expect(screen.getByText("Focus points")).toBeInTheDocument();
     expect(screen.getByText("le subjonctif")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Guide" })).toHaveAttribute("href", "/grammar/subjonctif");
+    // The grammar guide route is /grammar/topics/:slug (App.jsx).
+    expect(screen.getByRole("link", { name: "Guide" })).toHaveAttribute("href", "/grammar/topics/subjonctif");
     expect(screen.getByRole("button", { name: "Practise" })).toBeInTheDocument();
+  });
+
+  it("keeps its status region mounted and announces a review that cannot start in words", async () => {
+    startReview.mockRejectedValueOnce({ response: { status: 409 } });
+    render(
+      <MemoryRouter>
+        <ReadinessWidget
+          readiness={{
+            kind: "points",
+            weakest: [{ key: "w1", label_fr: "malgre", label_en: "despite", grammar_slug: null }],
+          }}
+        />
+      </MemoryRouter>,
+    );
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+    expect(status).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Practise weakest" }));
+    await waitFor(() => expect(status).toHaveTextContent("Nothing to review right now."));
+    expect(screen.getByRole("status")).toBe(status);
+  });
+
+  it("renders nothing when there are no practised points", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ReadinessWidget readiness={{ kind: "points", weakest: [] }} />
+      </MemoryRouter>,
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 });
 
@@ -216,6 +247,18 @@ describe("WidgetBoard mode-aware ordering", () => {
     );
     expect([...container.querySelectorAll("[data-widget]")].map((n) => n.dataset.widget)).toEqual([
       "quick_ask",
+      "daily_goal",
+      "word_of_day",
+    ]);
+  });
+
+  it("leaves Readiness out when home has no readiness (nothing practised yet)", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <WidgetBoard home={{ ...HOME_SAMPLE, readiness: null }} user={{ mode: "exam" }} />
+      </MemoryRouter>,
+    );
+    expect([...container.querySelectorAll("[data-widget]")].map((n) => n.dataset.widget)).toEqual([
       "daily_goal",
       "word_of_day",
     ]);

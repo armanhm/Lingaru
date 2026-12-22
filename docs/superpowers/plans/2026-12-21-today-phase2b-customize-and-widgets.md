@@ -33,7 +33,7 @@
 **Details:**
 - **`readiness`**:
   - When `is_tcf_learner(user)`: call `apps.core.report.build.build_report(user, now)` directly and expose `{ kind: "tcf", target, exam_date, weeks_left, overall, sections }` so numbers can never diverge from `/report`.
-  - Otherwise: return `{ kind: "points", weakest: [...] }` with up to 2 weakest practised `LearnerPointState` rows (`attempts >= 1`, `point__kind__in=("grammar", "word", "trap")`, ordered by `("strength", "point__key")`), each including `key`, `label_fr`, `label_en`, `kind`, `strength`, and `grammar_slug`.
+  - Otherwise: return `{ kind: "points", weakest: [...] }` with up to 2 weakest practised `LearnerPointState` rows (`attempts >= 1`, `point__kind__in=("grammar", "word", "trap")`, ordered by `("strength", "point__key")`), each including `key`, `label_fr`, `label_en`, `kind`, `strength`, and `grammar_slug`; `None` when no point is practised yet (decision after review: the spec offers non-TCF readiness only to learners with practised points, so no empty filler card).
 - **`quick_ask`**:
   - `suggestions`: up to 2 structured descriptors derived from the saved session (`explain_point` from the first saved session target, `article_discussion` from `session.article.title`). Never uses live learner text or external calls.
   - `agents`: up to 3 active `Agent` rows (`is_active=True`, ordered by `("order", "name")`) returning `{ slug, name, tagline }` (no `emoji`).
@@ -74,7 +74,7 @@
 **Details:**
 - `ReadinessWidget.jsx`:
   - `kind === "tcf"`: target NCLC + CEFR band, exam countdown (`weeks_left`), overall status (`on_track` / `behind` / `not_enough`) using the same semantic tones as `/report`, 4 compact section pills (`listening`, `reading`, `writing`, `speaking`), and footer links to `/report` and `/exam-prep`.
-  - `kind === "points"`: up to 2 weakest practised points linking to `/grammar/<slug>` (when available) or triggering weakest-point review via `useStartReview`, plus calm empty state with link to `/practice` or `/settings/profile` when no practised points exist yet.
+  - `kind === "points"`: up to 2 weakest practised points linking to `/grammar/topics/<slug>` (when available) or triggering weakest-point review via `useStartReview`, with an always-mounted `role="status"` line. No empty state (decision after review): with no practised point home sends `readiness: null`, `WidgetBoard` renders nothing for it and the widget hides itself.
 - `QuickAskWidget.jsx`:
   - Single-line glass composer (`<form>` + `<input>` + submit button). Submitting non-empty text calls `navigate("/assistant", { state: { prompt: trimmed } })` so typed learner text NEVER appears in the URL query string.
   - Up to 2 fixed suggestion chips (derived from `quick_ask.suggestions` structured descriptors) linking to `/assistant?prompt=...`.

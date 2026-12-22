@@ -12,6 +12,7 @@ import { GLASS_FOCUS, cx } from "../../ui";
  *   diverge from /report.
  * - Non-TCF French learners (`kind === "points"`): surfaces up to 2 weakest
  *   practised points linking to their grammar guide or weakest-point review.
+ *   Before any point is practised home sends no readiness and the widget hides.
  */
 
 const SECTION_TONE = {
@@ -109,8 +110,10 @@ function TcfReadiness({ readiness, titleId }) {
 
 function PointsReadiness({ readiness, titleId }) {
   const { t } = useTranslation();
-  const { starting, message, start } = useStartReview();
+  const { pending, message, start } = useStartReview();
   const weakest = Array.isArray(readiness.weakest) ? readiness.weakest : [];
+  // Home sends no readiness before a point is practised; an empty list hides too.
+  if (weakest.length === 0) return null;
 
   return (
     <section
@@ -123,65 +126,55 @@ function PointsReadiness({ readiness, titleId }) {
           {t("today.readiness.pointsTitle")}
         </h2>
 
-        {weakest.length > 0 ? (
-          <ul role="list" className="m-0 mt-2 list-none space-y-1.5 p-0">
-            {weakest.map((point) => (
-              <li
-                key={point.key}
-                className="flex min-w-0 items-baseline justify-between gap-2 rounded-lg border border-line-soft bg-(--sheet-fill) px-2.5 py-1.5"
-              >
-                <div className="min-w-0">
-                  <p lang="fr" className="m-0 truncate text-small font-medium text-fg">
-                    {point.label_fr}
-                  </p>
-                  {point.label_en ? (
-                    <p className="m-0 truncate text-caption text-fg-3">{point.label_en}</p>
-                  ) : null}
-                </div>
-                {point.grammar_slug ? (
-                  <Link to={`/grammar/${point.grammar_slug}`} className={cx(ACTION, "shrink-0")}>
-                    {t("today.readiness.openGuide")}
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => start("weakest")}
-                    disabled={starting}
-                    className={cx(ACTION, "shrink-0", starting && "opacity-60")}
-                  >
-                    {t("today.readiness.practise")}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="m-0 mt-2 text-small text-fg-2">{t("today.readiness.empty")}</p>
-        )}
+        <ul role="list" className="m-0 mt-2 list-none space-y-1.5 p-0">
+          {weakest.map((point) => (
+            <li
+              key={point.key}
+              className="flex min-w-0 items-baseline justify-between gap-2 rounded-lg border border-line-soft bg-(--sheet-fill) px-2.5 py-1.5"
+            >
+              <div className="min-w-0">
+                <p lang="fr" className="m-0 truncate text-small font-medium text-fg">
+                  {point.label_fr}
+                </p>
+                {point.label_en ? (
+                  <p className="m-0 truncate text-caption text-fg-3">{point.label_en}</p>
+                ) : null}
+              </div>
+              {point.grammar_slug ? (
+                <Link to={`/grammar/topics/${point.grammar_slug}`} className={cx(ACTION, "shrink-0")}>
+                  {t("today.readiness.openGuide")}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => start("weakest")}
+                  disabled={pending}
+                  className={cx(ACTION, "shrink-0", pending && "opacity-60")}
+                >
+                  {t("today.readiness.practise")}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
 
-        {message ? (
-          <p role="status" className="m-0 mt-2 text-caption text-fg-2">
-            {message}
-          </p>
-        ) : null}
+        {/* Always mounted and in the accessibility tree, so a message is
+            announced when it arrives; empty, it takes no space. */}
+        <p role="status" className={cx("m-0 text-caption text-fg-2", message && "mt-2")}>
+          {message ? t(message) : ""}
+        </p>
       </div>
 
       <div className="mt-3 border-t border-line-soft pt-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
-          {weakest.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => start("weakest")}
-              disabled={starting}
-              className={cx(ACTION, starting && "opacity-60")}
-            >
-              {t("today.readiness.drillWeakest")}
-            </button>
-          ) : (
-            <Link to="/practice" className={ACTION}>
-              {t("today.readiness.openPractice")}
-            </Link>
-          )}
+          <button
+            type="button"
+            onClick={() => start("weakest")}
+            disabled={pending}
+            className={cx(ACTION, pending && "opacity-60")}
+          >
+            {t("today.readiness.drillWeakest")}
+          </button>
           <Link to="/settings/profile" className={ACTION}>
             {t("today.readiness.setExamGoal")}
           </Link>

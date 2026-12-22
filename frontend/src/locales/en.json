@@ -221,9 +221,7 @@
       "openGuide": "Guide",
       "practise": "Practise",
       "drillWeakest": "Practise weakest",
-      "openPractice": "Open practice",
-      "setExamGoal": "Set exam target",
-      "empty": "Complete a few exercises to see your weakest points here."
+      "setExamGoal": "Set exam target"
     },
     "quickAsk": {
       "title": "Quick Ask",

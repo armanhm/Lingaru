@@ -14,6 +14,11 @@ _EN_OVERRIDABLE_FIELDS = (
 
 def _apply_en_overrides(instance, data, request):
     user = getattr(request, "user", None) if request else None
+    return apply_en_overrides_for_user(instance, data, user)
+
+
+def apply_en_overrides_for_user(instance, data, user):
+    """Swap in the *_en copy for an EN learner, as the /agents gallery shows it."""
     if not user or not getattr(user, "is_authenticated", False):
         return data
     if getattr(user, "target_language", "fr") != "en":

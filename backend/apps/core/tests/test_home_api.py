@@ -557,3 +557,91 @@ def test_home_quick_ask_returns_saved_suggestions_and_active_agents_without_emoj
     assert [a["slug"] for a in quick_ask["agents"]] == ["tutor-a", "tutor-b", "tutor-c"]
     for agent in quick_ask["agents"]:
         assert "emoji" not in agent
+
+
+def _behind_on_writing(user):
+    """Three writing exams at B1 for a B2 (NCLC 7) target: /report says behind on writing."""
+    from apps.exam_prep.models import ExamSession
+
+    for _ in range(3):
+        ExamSession.objects.create(
+            user=user,
+            language="fr",
+            section="EE",
+            cefr_level="B1",
+            score=4,
+            max_score=10,
+            completed_at=timezone.now() - timedelta(days=2),
+        )
+
+
+def test_home_readiness_overall_is_the_real_build_report_shape(db):
+    from apps.core.report.build import build_report
+
+    exam_date = date.today() + timedelta(days=49)
+    camille = _user("camille", mode="exam", tcf_target_nclc=7, tcf_exam_date=exam_date)
+    _behind_on_writing(camille)
+
+    readiness = _client(camille).get(URL).data["readiness"]
+    report = build_report(camille)
+
+    # The widget reads overall.status (never a "kind" key), exactly as /report does.
+    assert report["overall"] == {"status": "behind", "sections": ["writing"]}
+    assert readiness["overall"] == report["overall"]
+    assert "kind" not in readiness["overall"]
+    writing = next(s for s in readiness["sections"] if s["skill"] == "writing")
+    assert writing["status"] == "below_target"
+
+
+def test_home_readiness_is_none_for_a_non_tcf_learner_without_practised_points(db):
+    lucie = _user("lucie", mode="general", tcf_target_nclc=None)
+    point = MapPoint.objects.create(key="word:malgre", kind="word", label_fr="malgre")
+    # Seen but never answered: not a practised point.
+    LearnerPointState.objects.create(user=lucie, point=point, attempts=0, strength=0.1)
+
+    data = _client(lucie).get(URL).data
+    assert data["readiness"] is None
+
+
+def test_home_query_count_for_a_tcf_learner_is_pinned(db, django_assert_num_queries):
+    exam_date = date.today() + timedelta(days=49)
+    camille = _user("camille", mode="exam", tcf_target_nclc=7, tcf_exam_date=exam_date)
+    _behind_on_writing(camille)
+    client = _client(camille)
+    # Prime LearnerProfile and UserStats so the steady-state request takes fixed queries.
+    client.get(URL)
+
+    with django_assert_num_queries(16):
+        res = client.get(URL)
+    assert res.status_code == 200
+    assert res.data["readiness"]["kind"] == "tcf"
+
+
+def test_home_quick_ask_agent_names_match_the_agents_gallery(db):
+    from apps.agents.models import Agent
+
+    malik = _user("malik", mode="agentic")
+    Agent.objects.create(
+        slug="tutor-a",
+        name="Coach de grammaire",
+        name_en="Grammar Coach",
+        tagline="Des règles claires",
+        tagline_en="Clear rules",
+        order=1,
+        is_active=True,
+    )
+    client = _client(malik)
+    home_agents = client.get(URL).data["quick_ask"]["agents"]
+    gallery = client.get("/api/agents/").data
+    gallery = gallery["results"] if isinstance(gallery, dict) else gallery
+    by_slug = {a["slug"]: a for a in gallery}
+
+    assert home_agents == [
+        {
+            "slug": "tutor-a",
+            "name": by_slug["tutor-a"]["name"],
+            "tagline": by_slug["tutor-a"]["tagline"],
+        }
+    ]
+    # A French learner sees the French name in the gallery, so Quick Ask does too.
+    assert home_agents[0]["name"] == "Coach de grammaire"

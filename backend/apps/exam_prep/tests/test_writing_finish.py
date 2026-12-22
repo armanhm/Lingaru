@@ -1,0 +1,374 @@
+"""The TCF writing test: finishing it, grading task by task and the result."""
+
+import json
+from datetime import timedelta
+from unittest.mock import MagicMock, patch
+
+import pytest
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from apps.exam_prep.exam_mode import complete_exam, pause_session
+from apps.exam_prep.models import ExamExercise, ExamProgress, ExamResponse, ExamSession
+from apps.exam_prep.tasks import close_expired_exam_sessions, grade_response
+from apps.exam_prep.tests.test_writing_start_draft import _set
+from apps.exam_prep.writing import finalize_writing
+from apps.gamification.models import XPTransaction
+from apps.progress.models import MistakeEntry
+from tests.factories import UserFactory
+
+pytestmark = pytest.mark.django_db
+
+START = "/api/exam-prep/sessions/start/"
+ROUTER = "apps.exam_prep.tasks.create_llm_router"
+STREAK = "apps.gamification.services.check_streak"
+
+
+def _words(n):
+    return " ".join(["mot"] * n)
+
+
+def _reply(score):
+    r = MagicMock()
+    r.content = json.dumps({"score": score, "max_score": 20, "feedback_fr": "Bien."})
+    r.provider = "gemini"
+    return r
+
+
+@pytest.fixture
+def user():
+    return UserFactory(target_language="fr")
+
+
+@pytest.fixture
+def client(user):
+    c = APIClient()
+    c.force_authenticate(user)
+    return c
+
+
+def _session(client, kind="exam_full", **extra):
+    r = client.post(START, {"section": "EE", "kind": kind, **extra}, format="json")
+    assert r.status_code == 201, r.content
+    return ExamSession.objects.get(pk=r.json()["session_id"])
+
+
+def _ids(session):
+    return [d["exercise_id"] for d in session.drawn]
+
+
+def _draft(client, session, exercise_id, text, seq=1):
+    r = client.post(
+        f"/api/exam-prep/sessions/{session.id}/draft/",
+        {"exercise_id": exercise_id, "text": text, "seq": seq},
+        format="json",
+    )
+    assert r.status_code == 200, r.content
+
+
+def _complete(client, session):
+    return client.post(f"/api/exam-prep/sessions/{session.id}/complete/")
+
+
+def _resume(client, session):
+    return client.get(f"/api/exam-prep/sessions/{session.id}/resume/").json()
+
+
+def _row(session, exercise_id):
+    return ExamResponse.objects.get(session=session, exercise_id=exercise_id, question_index=0)
+
+
+def _graded_full_test(client, capture, scores=(12, 15, 17)):
+    """A full test with every task written in range, completed and graded."""
+    _set()
+    session = _session(client)
+    for exercise_id, n in zip(_ids(session), (80, 130, 150), strict=True):
+        _draft(client, session, exercise_id, _words(n))
+    with patch(ROUTER) as router, capture(execute=True):
+        router.return_value.generate.side_effect = [_reply(s) for s in scores]
+        r = _complete(client, session)
+    assert r.status_code == 200, r.content
+    return session, router
+
+
+def test_complete_queues_one_grading_per_written_task(client, django_capture_on_commit_callbacks):
+    _set()
+    session = _session(client)
+    first, second, third = _ids(session)
+    _draft(client, session, first, _words(80))
+    _draft(client, session, third, _words(150))
+    with (
+        patch("apps.exam_prep.tasks.grade_response.apply_async") as apply,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        r = _complete(client, session)
+    assert r.status_code == 200, r.content
+    body = r.json()
+    assert body["status"] == "grading"
+    assert body["score"] is None
+    assert [t["exercise_id"] for t in body["tasks"]] == [first, second, third]
+
+    queued = {c.kwargs["args"][0]: c.kwargs["task_id"] for c in apply.call_args_list}
+    rows = [_row(session, first), _row(session, third)]
+    assert queued == {row.id: row.grading_task_id for row in rows}
+    assert all(row.grading_status == ExamResponse.GRADING_PENDING for row in rows)
+    empty = _row(session, second)
+    assert (empty.grading_status, empty.score, empty.max_score) == ("done", 0, 20)
+    session.refresh_from_db()
+    assert session.completed_at is not None
+    assert session.score is None
+
+
+def test_empty_or_punctuation_only_task_scores_zero_without_ai(
+    client, django_capture_on_commit_callbacks
+):
+    _set()
+    session = _session(client, "exam_short", task_number=1)
+    _draft(client, session, _ids(session)[0], "?? « » !")
+    with patch(ROUTER) as router, django_capture_on_commit_callbacks(execute=True):
+        body = _complete(client, session).json()
+    router.return_value.generate.assert_not_called()
+    row = _row(session, _ids(session)[0])
+    assert row.grading_status == ExamResponse.GRADING_DONE
+    assert row.score == 0
+    assert json.loads(row.ai_feedback) == {"score": 0, "max_score": 20, "empty": True}
+    # Nothing left to grade: final at once.
+    assert body["status"] == "done"
+    assert body["score"] == 0
+    assert body["tasks"][0]["grading"] == {"score": 0, "max_score": 20, "empty": True}
+
+
+def test_nothing_written_earns_no_xp_or_progress(client, django_capture_on_commit_callbacks):
+    _set()
+    session = _session(client)
+    with patch(ROUTER), django_capture_on_commit_callbacks(execute=True):
+        body = _complete(client, session).json()
+    assert body["status"] == "done"
+    assert not XPTransaction.objects.exists()
+    assert not ExamProgress.objects.exists()
+
+
+def test_grading_message_carries_task_range_and_count(client, django_capture_on_commit_callbacks):
+    _set()
+    session = _session(client, "exam_short", task_number=2)
+    _draft(client, session, _ids(session)[0], _words(130))
+    with patch(ROUTER) as router, django_capture_on_commit_callbacks(execute=True):
+        router.return_value.generate.return_value = _reply(14)
+        _complete(client, session)
+    message = router.return_value.generate.call_args.kwargs["messages"][0]["content"]
+    assert "Task number: 2\nWord range: 120 to 150\nWords written: 130\n" in message
+    assert "Rubric: Secret rubric" in message
+
+
+def test_out_of_range_task_capped_at_10(client, django_capture_on_commit_callbacks):
+    _set()
+    session = _session(client, "exam_short", task_number=1)
+    _draft(client, session, _ids(session)[0], _words(40))
+    with patch(ROUTER) as router, django_capture_on_commit_callbacks(execute=True):
+        router.return_value.generate.return_value = _reply(16)
+        _complete(client, session)
+    row = _row(session, _ids(session)[0])
+    assert row.score == 10
+    assert json.loads(row.ai_feedback)["score"] == 10
+    session.refresh_from_db()
+    assert session.score == 10
+
+
+def test_in_range_task_keeps_its_score(client, django_capture_on_commit_callbacks):
+    _set()
+    session = _session(client, "exam_short", task_number=1)
+    _draft(client, session, _ids(session)[0], _words(120))
+    with patch(ROUTER) as router, django_capture_on_commit_callbacks(execute=True):
+        router.return_value.generate.return_value = _reply(16)
+        _complete(client, session)
+    assert _row(session, _ids(session)[0]).score == 16
+
+
+def test_session_finalized_after_last_grade(client, user, django_capture_on_commit_callbacks):
+    with patch(STREAK) as streak:
+        session, router = _graded_full_test(client, django_capture_on_commit_callbacks)
+    assert router.return_value.generate.call_count == 3
+    session.refresh_from_db()
+    # (12 + 15 + 17) / 3 = 14.67, one decimal; 73.5 % is B1.
+    assert (session.score, session.max_score, session.cefr_level) == (14.7, 20, "B1")
+    assert session.closed_by_learner is True
+    progress = ExamProgress.objects.get(user=user, section="EE", language="fr")
+    assert progress.sessions_completed == 1
+    assert progress.best_score_pct == 73.5
+    assert progress.estimated_cefr_level == "B1"
+    txn = XPTransaction.objects.get(user=user)
+    assert (txn.xp_amount, txn.source_id) == (30, f"exam_session_{session.id}")
+    streak.assert_called_once()
+
+    result = _resume(client, session)["result"]
+    assert result["status"] == "done"
+    assert (result["score"], result["max_score"], result["percentage"]) == (14.7, 20, 73.5)
+    assert result["cefr_estimate"] == "B1"
+    assert [t["grading"]["score"] for t in result["tasks"]] == [12, 15, 17]
+
+
+def test_perfect_test_earns_the_bonus(client, user, django_capture_on_commit_callbacks):
+    _graded_full_test(client, django_capture_on_commit_callbacks, scores=(20, 20, 20))
+    assert XPTransaction.objects.get(user=user).xp_amount == 80
+
+
+def test_failed_task_keeps_session_unscored_until_retry(
+    client, user, django_capture_on_commit_callbacks
+):
+    _set()
+    session = _session(client)
+    first, second, third = _ids(session)
+    for exercise_id, n in zip(_ids(session), (80, 130, 150), strict=True):
+        _draft(client, session, exercise_id, _words(n))
+
+    def grade(messages, **kwargs):
+        if "Task number: 2" in messages[0]["content"]:
+            raise TimeoutError("down")
+        return _reply(12)
+
+    # Eager Celery raises a retry instead of running it: the first try is the last.
+    with (
+        patch(ROUTER) as router,
+        patch.object(grade_response, "max_retries", 0),
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        router.return_value.generate.side_effect = grade
+        _complete(client, session)
+    assert router.return_value.generate.call_count == 3
+    result = _resume(client, session)["result"]
+    assert result["status"] == "failed"
+    assert result["score"] is None
+    assert [t["grading_status"] for t in result["tasks"]] == ["done", "failed", "done"]
+    assert result["tasks"][1]["grading"] is None
+    session.refresh_from_db()
+    assert session.score is None
+    assert not XPTransaction.objects.exists()
+
+    failed = _row(session, second)
+    with patch(ROUTER) as router, django_capture_on_commit_callbacks(execute=True):
+        router.return_value.generate.return_value = _reply(15)
+        r = client.post(f"/api/exam-prep/responses/{failed.id}/regrade/")
+        assert r.status_code == 202, r.content
+        assert r.json() == {"grading_status": "pending"}
+        assert _resume(client, session)["result"]["status"] == "grading"
+    failed.refresh_from_db()
+    assert (failed.grading_status, failed.score) == ("done", 15)
+    session.refresh_from_db()
+    assert session.score == 13.0
+    assert _resume(client, session)["result"]["status"] == "done"
+    assert XPTransaction.objects.filter(user=user).count() == 1
+
+
+def test_regrade_refuses_a_done_response(client, user, django_capture_on_commit_callbacks):
+    session, _ = _graded_full_test(client, django_capture_on_commit_callbacks)
+    done = _row(session, _ids(session)[0])
+    r = client.post(f"/api/exam-prep/responses/{done.id}/regrade/")
+    assert r.status_code == 400
+    assert r.json() == {"code": "not_failed"}
+
+    other = APIClient()
+    other.force_authenticate(UserFactory(target_language="fr"))
+    ExamResponse.objects.filter(pk=done.pk).update(grading_status=ExamResponse.GRADING_FAILED)
+    assert other.post(f"/api/exam-prep/responses/{done.id}/regrade/").status_code == 404
+
+    practice = ExamSession.objects.create(user=user, section="EE", cefr_level="B1")
+    exercise = ExamExercise.objects.create(section="EE", cefr_level="B1", title="Essai")
+    failed = ExamResponse.objects.create(
+        session=practice,
+        exercise=exercise,
+        user_answer="Bonjour",
+        grading_status=ExamResponse.GRADING_FAILED,
+    )
+    assert client.post(f"/api/exam-prep/responses/{failed.id}/regrade/").status_code == 404
+    assert client.post("/api/exam-prep/responses/999999/regrade/").status_code == 404
+
+
+def test_deadline_close_grades_saved_drafts(client, django_capture_on_commit_callbacks):
+    _set()
+    session = _session(client)
+    _draft(client, session, _ids(session)[0], _words(80))
+    ExamSession.objects.filter(pk=session.pk).update(
+        deadline_at=timezone.now() - timedelta(seconds=9)
+    )
+    assert close_expired_exam_sessions() == 0
+    session.refresh_from_db()
+    assert session.completed_at is None
+
+    ExamSession.objects.filter(pk=session.pk).update(
+        deadline_at=timezone.now() - timedelta(seconds=11)
+    )
+    with (
+        patch(ROUTER) as router,
+        patch(STREAK) as streak,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        router.return_value.generate.return_value = _reply(12)
+        assert close_expired_exam_sessions() == 1
+    router.return_value.generate.assert_called_once()
+    session.refresh_from_db()
+    assert session.completed_at is not None
+    assert session.closed_by_learner is False
+    # 12, then two empty tasks.
+    assert session.score == 4.0
+    streak.assert_not_called()
+
+
+def test_complete_while_paused_folds_pause(client):
+    _set()
+    session = _session(client, "exam_short", task_number=1)
+    t0 = session.started_at
+    assert pause_session(session, t0 + timedelta(seconds=60)) is None
+    with patch(ROUTER):
+        result = complete_exam(session, t0 + timedelta(seconds=360))
+    session.refresh_from_db()
+    assert session.paused_at is None
+    assert (session.pause_count, session.paused_seconds) == (1, 300)
+    assert result["pause_count"] == 1
+    assert result["time_used_seconds"] == 60
+
+
+def test_resume_completed_returns_writing_result(client, django_capture_on_commit_callbacks):
+    _set()
+    session = _session(client, "exam_short", task_number=3)
+    exercise_id = _ids(session)[0]
+    _draft(client, session, exercise_id, _words(150))
+    with patch("apps.exam_prep.tasks.grade_response.apply_async"):
+        _complete(client, session)
+    body = _resume(client, session)
+    assert body["completed"] is True
+    result = body["result"]
+    assert result["section"] == "EE"
+    assert result["kind"] == "exam_short"
+    assert result["status"] == "grading"
+    assert (result["score"], result["percentage"], result["cefr_estimate"]) == (None, None, None)
+    assert result["max_score"] == 20
+    assert result["timed"] is True
+    assert result["xp_earned"] == 0
+    (task,) = result["tasks"]
+    row = _row(session, exercise_id)
+    assert task == {
+        "exercise_id": exercise_id,
+        "response_id": row.id,
+        "task_number": 3,
+        "title": ExamExercise.objects.get(pk=exercise_id).title,
+        "prompt_fr": "Sujet tcf-ee-001 3",
+        "documents": [{"title": "Pour", "text": "Oui"}],
+        "word_min": 120,
+        "word_max": 180,
+        "text": _words(150),
+        "word_count": 150,
+        "grading_status": "pending",
+        "grading": None,
+    }
+
+
+def test_finalize_is_idempotent(client, user, django_capture_on_commit_callbacks):
+    session, _ = _graded_full_test(client, django_capture_on_commit_callbacks)
+    assert finalize_writing(session.id) is False
+    assert XPTransaction.objects.filter(user=user).count() == 1
+    assert ExamProgress.objects.get(user=user, section="EE").sessions_completed == 1
+
+
+def test_writing_not_in_mistakes_memory(client, django_capture_on_commit_callbacks):
+    _graded_full_test(client, django_capture_on_commit_callbacks, scores=(2, 3, 4))
+    assert not MistakeEntry.objects.exists()

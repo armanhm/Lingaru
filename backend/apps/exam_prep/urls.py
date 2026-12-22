@@ -44,4 +44,9 @@ urlpatterns = [
         views.ResponseGradingView.as_view(),
         name="response-grading",
     ),
+    path(
+        "responses/<int:response_id>/regrade/",
+        views.ResponseRegradeView.as_view(),
+        name="response-regrade",
+    ),
 ]

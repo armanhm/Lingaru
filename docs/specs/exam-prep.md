@@ -41,6 +41,9 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-18 | Unfinished exam sessions are completed by the cleanup task when past their deadline (not while paused), or when idle for 7 days, paused and untimed ones included. An idle close counts the time since the last activity as away time, not time used; a session closed while paused counts its open pause as a pause (`pause_count`). |
 | FR-19 | A writing exam (`section: EE`, French learners) is `exam_full` (the three tasks of one set, 3600 s) or `exam_short` with `task_number` 1 to 3 (900, 1200 or 1500 s). It draws checked, active bank tasks, preferring a set the learner has not taken in an earlier writing exam. Start closes unfinished exams as in FR-14; the session is marked out of 20. The rubric never leaves the server, and `respond` answers 400 `use_draft`. |
 | FR-20 | Drafts are saved per task, with a `seq`: a save whose `seq` is not above the stored one changes nothing. A draft holds at most 5000 characters, is refused while paused or once completed, and is taken until 10 s after the deadline (a writing exam is not closed as expired before that). Resume returns the drafts. Draft text is never logged. |
+| FR-21 | A writing exam closes through the same path whoever closes it (Complete, a new Start, expiry, the cleanup): the clock is closed as for any exam (an open pause is a pause, idle time is away time), `closed_by_learner` records whether the learner closed it, and no draft is taken after. Each task with no words (no draft, or only punctuation) scores 0 out of 20 at once, without the AI (`ai_feedback` `{"score": 0, "max_score": 20, "empty": true}`); each other task is set `pending` and queued to `grade_response` after the commit. Writing stays out of the mistakes memory. |
+| FR-22 | Grading an exam writing task tells the AI its task number, word range and the words written. A task outside its range scores at most 10 out of 20, enforced after the AI reply. Once every task is `done`, the session is finalized once: `score` is the mean of the task scores (out of 20, one decimal), `max_score` 20, `cefr_level` from `score / 20 × 100`, then `ExamProgress` and XP (30, +50 at 20/20; none when nothing at all was written). The streak is marked only when the learner closed the test. Until then `score` stays null. |
+| FR-23 | A task whose grading failed (after the retries) keeps the session unscored; the learner can regrade it, which sets it `pending` and queues it again. Complete and Resume of a closed writing exam return its result, with `status` `grading` while a task is pending, `failed` when none is pending and one failed, `done` once scored; the client polls Resume until it is not `grading`. |
 
 ## 3. Data model
 
@@ -94,9 +97,13 @@ Base path `/api/exam-prep/`. Every endpoint requires `IsAuthenticated`. None are
 | POST | `sessions/<session_id>/draft/` | `{exercise_id, text, seq >= 1}` | 200 `{saved_seq}` (the stored one); 400 `not_in_test`, `too_long`, `not_exam` (not a writing exam); 404 not found or not the owner; 409 `paused`, `deadline_passed`, `completed` |
 | GET | `sessions/<session_id>/resume/` | n/a | 200 exam body plus `answers` (writing: `drafts: {"<exercise_id>": {text, seq}}`), or `{completed: true, session_id, result}`; 400 `not_exam`; 404 |
 | POST | `sessions/<session_id>/pause/`, `sessions/<session_id>/unpause/` | n/a | 200 clock; 400 `completed` or `not_exam`; 404 not found or not the owner; 409 `deadline_passed` |
+| POST | `sessions/<session_id>/complete/` (writing exam) | n/a | 200 writing result; 400 already completed |
+| POST | `responses/<response_id>/regrade/` | n/a | 202 `{grading_status: "pending"}`; 400 `not_failed`; 404 not found, not the owner, or not a writing exam's task |
 | GET | `responses/<response_id>/grading/` | n/a | 200 `{response_id, status, score, max_score, grading?}` (`grading` when `done`; `detail` when `failed`); 404 when not the owner or not found |
 | POST | `sessions/<session_id>/complete/` | n/a | 200 `{id, section, cefr_level, mode, score, max_score, percentage, cefr_estimate, started_at, completed_at, xp_earned}`; 400 already completed; 404 |
 | GET | `sessions/history/?section=` | n/a | 200 `[{id, section, cefr_level, mode, score, max_score, percentage, started_at, completed_at}]` (most recent 20) |
+
+The writing result is `{section: "EE", kind, score, max_score: 20, percentage, cefr_estimate, time_used_seconds, timed, pause_count, status: "grading"|"failed"|"done", tasks, xp_earned: 0}`, with `score`, `percentage` and `cefr_estimate` null until `done`. Each task is `{exercise_id, response_id, task_number, title, prompt_fr, documents, word_min, word_max, text, word_count, grading_status, grading}`, `grading` being the parsed grading when the task is `done`, else null; the rubric is never in it.
 
 The clock is `{timed, paused, paused_at, deadline_at, started_at, server_now, pause_count, remaining_seconds, elapsed_seconds}`. `remaining_seconds` is null for an untimed session and stands still while paused; `elapsed_seconds` leaves pauses out. The exam body is `{session_id, section, kind, position, drawn, exercises}` plus every clock key; its exercises carry no answers, explanations, transcript or translation. An exam `respond` answers 200 `{position}`, or 409 `{code}` (`paused`, `deadline_passed`, `not_in_test`, `behind_position`).
 
@@ -114,14 +121,16 @@ The clock is `{timed, paused, paused_at, deadline_at, started_at, server_now, pa
 | Progress | `best_score_pct` only increases; `estimated_cefr_level` follows the best score |
 | Grading retries | `autoretry_for=(Exception,)`, `max_retries=2`, `retry_backoff=True`, `retry_backoff_max=60` |
 | Grading scale | 0-20 per EE/EO response (from the prompt) |
+| Writing exam word range | task 1 60 to 120, task 2 120 to 150, task 3 120 to 180; outside it a task scores at most 10 (`OUT_OF_RANGE_MAX_SCORE`) |
+| Writing exam score | mean of the task scores out of 20, one decimal; an empty task is 0 |
 | Task id | pre-generated UUID4, stored before queueing |
 
 ## 6. Background jobs
 
 | Name | Type | Notes |
 |---|---|---|
-| `exam_prep.grade_response(response_id)` | Celery task, bound | Queued from `respond` with `transaction.on_commit`. Not scheduled. |
-| `exam_prep.close_expired_exam_sessions` | Celery task, scheduled | Completes exam sessions past their deadline (paused ones excepted) or idle for 7 days (FR-18), with XP and progress but no streak day. |
+| `exam_prep.grade_response(response_id)` | Celery task, bound | Queued with `transaction.on_commit` from `respond`, from closing a writing exam (one per written task) and from `regrade`. Not scheduled. For a writing exam's task it calls `finalize_writing` after saving, done or failed. |
+| `exam_prep.close_expired_exam_sessions` | Celery task, scheduled | Completes exam sessions past their deadline (paused ones excepted) or idle for 7 days (FR-18), with XP and progress but no streak day. A writing exam's expiry waits for its 10 s grace and sends its drafts to grading (FR-21). |
 | `seed_exam_exercises` | mgmt cmd | Initial CE/CO/EE/EO set; `get_or_create(section, cefr_level, title)` |
 | `seed_exam_all_levels` | mgmt cmd | A1-C2 set across all sections, same keying; then runs `load_exam_tcf_ee`, so it also loads the TCF writing bank (`data/exam_tcf_ee_fr.json`) |
 

@@ -1,18 +1,34 @@
-"""The TCF writing test: drawing its tasks, counting words and saving drafts."""
+"""The TCF writing test: drawing its tasks, saving drafts, grading and the result."""
 
+import json
 import random
 import re
-from datetime import datetime, timedelta
+import uuid
+from datetime import datetime
 
 from django.db import transaction
 
-from apps.exam_prep.exam_mode import WRITING_GRACE_SECONDS
+from apps.exam_prep.exam_mode import (
+    CLOSE_FIELDS,
+    award_exam_xp,
+    lock_for_close,
+    past_deadline,
+    record_exam_progress,
+    time_used_seconds,
+)
 from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
+from apps.exam_prep.scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, score_to_cefr
 from apps.exam_prep.writing_bank import TASK_RANGES
 
 FULL_SECONDS = 3600
 TASK_SECONDS = {1: 900, 2: 1200, 3: 1500}
 DRAFT_MAX_CHARS = 5000
+# A task and the test are marked out of 20.
+MAX_SCORE = 20
+# A task outside its word range scores at most this, whatever the AI says.
+OUT_OF_RANGE_MAX_SCORE = 10
+# The grading of a task with no words: no AI call.
+EMPTY_GRADING = {"score": 0, "max_score": MAX_SCORE, "empty": True}
 # What of a task's content the learner may see: an allowlist, the rubric stays here.
 SHOWN_KEYS = ("task_number", "word_min", "word_max", "prompt_fr", "documents")
 
@@ -85,9 +101,7 @@ def save_draft(
             return "completed"
         if locked.is_paused:
             return "paused"
-        if locked.deadline_at is not None and now > locked.deadline_at + timedelta(
-            seconds=WRITING_GRACE_SECONDS
-        ):
+        if past_deadline(locked, now):
             return "deadline_passed"
         if exercise_id not in {d["exercise_id"] for d in locked.drawn}:
             return "not_in_test"
@@ -103,9 +117,204 @@ def save_draft(
                 "user_answer": text,
                 "draft_seq": seq,
                 "grading_status": ExamResponse.GRADING_DRAFT,
-                "max_score": 20,
+                "max_score": MAX_SCORE,
             },
         )
         locked.last_activity_at = now
         locked.save(update_fields=["last_activity_at"])
     return None
+
+
+def _drawn_ids(session: ExamSession) -> list[int]:
+    return [d["exercise_id"] for d in session.drawn]
+
+
+def _task_responses(session: ExamSession) -> dict[int, ExamResponse]:
+    """exercise id -> the task's response."""
+    return {r.exercise_id: r for r in session.responses.filter(question_index=0)}
+
+
+def queue_grading(response: ExamResponse) -> None:
+    """Mark a task's text pending and hand it to the grader once the transaction commits."""
+    # tasks imports this module.
+    from apps.exam_prep.tasks import grade_response
+
+    # Kept on the row before the task is queued, so both name the same task.
+    task_id = str(uuid.uuid4())
+    response.grading_status = ExamResponse.GRADING_PENDING
+    response.grading_task_id = task_id
+    response.score = 0
+    response.max_score = MAX_SCORE
+    response.ai_feedback = ""
+    response.grading_completed_at = None
+    response.save(
+        update_fields=[
+            "grading_status",
+            "grading_task_id",
+            "score",
+            "max_score",
+            "ai_feedback",
+            "grading_completed_at",
+        ]
+    )
+    transaction.on_commit(
+        lambda response_id=response.id, task_id=task_id: grade_response.apply_async(
+            args=[response_id], task_id=task_id
+        )
+    )
+
+
+def complete_writing(
+    session: ExamSession,
+    now: datetime,
+    *,
+    by_learner: bool = True,
+    only_if_expired: bool = False,
+    idle_before: datetime | None = None,
+) -> dict | None:
+    """Close a writing exam and send its tasks to grading; its result, or None.
+
+    The clock closes as for any exam (`lock_for_close`, the same arguments as
+    `complete_exam`), and no draft is taken after. A task with no words scores
+    0 at once, without the AI; each other task goes to the grader after the
+    commit. With nothing to grade the test is final at once. None when the
+    session is to stay open or was already completed.
+    """
+    with transaction.atomic():
+        locked = lock_for_close(
+            session,
+            now,
+            by_learner=by_learner,
+            only_if_expired=only_if_expired,
+            idle_before=idle_before,
+        )
+        if locked is None:
+            return None
+        locked.save(update_fields=list(CLOSE_FIELDS))
+        responses = _task_responses(locked)
+        pending = False
+        for exercise_id in _drawn_ids(locked):
+            response = responses.get(exercise_id)
+            if response is not None and count_words(response.user_answer) > 0:
+                queue_grading(response)
+                pending = True
+                continue
+            if response is None:
+                response = ExamResponse(
+                    session=locked, exercise_id=exercise_id, question_index=0, user_answer=""
+                )
+            response.grading_status = ExamResponse.GRADING_DONE
+            response.score = 0
+            response.max_score = MAX_SCORE
+            response.ai_feedback = json.dumps(EMPTY_GRADING)
+            response.grading_completed_at = now
+            response.save()
+    if not pending:
+        finalize_writing(locked.id)
+    return writing_result(ExamSession.objects.get(pk=locked.pk))
+
+
+def finalize_writing(session_id: int) -> bool:
+    """Score a closed writing exam once every task has its grade; whether this call did.
+
+    The score is the mean of the tasks' (out of 20, one decimal). Progress and
+    XP follow once, as for any exam: not when nothing at all was written. The
+    streak is marked only when the learner closed the test.
+    """
+    from apps.gamification.services import check_streak
+
+    with transaction.atomic():
+        locked = ExamSession.objects.select_for_update().get(pk=session_id)
+        if locked.completed_at is None or locked.score is not None:
+            return False
+        responses = _task_responses(locked)
+        rows = [responses.get(exercise_id) for exercise_id in _drawn_ids(locked)]
+        if not rows or any(
+            r is None or r.grading_status != ExamResponse.GRADING_DONE for r in rows
+        ):
+            return False
+        score = round(sum(r.score for r in rows) / len(rows), 1)
+        pct = round(score * 100 / MAX_SCORE, 1)
+        locked.score = score
+        locked.max_score = MAX_SCORE
+        locked.cefr_level = score_to_cefr(pct)
+        locked.save(update_fields=["score", "max_score", "cefr_level"])
+        xp = 0
+        if any(count_words(r.user_answer) > 0 for r in rows):
+            xp = XP_EXAM_MOCK_COMPLETE + (XP_EXAM_PERFECT if score == MAX_SCORE else 0)
+            record_exam_progress(locked, pct)
+    if xp:
+        award_exam_xp(locked, xp)
+        if locked.closed_by_learner:
+            check_streak(locked.user)
+    return True
+
+
+def _grading(response: ExamResponse | None) -> dict | None:
+    """A done task's parsed grading, else None."""
+    if response is None or response.grading_status != ExamResponse.GRADING_DONE:
+        return None
+    try:
+        grading = json.loads(response.ai_feedback) if response.ai_feedback else {}
+    except json.JSONDecodeError:
+        return {}
+    return grading if isinstance(grading, dict) else {}
+
+
+def writing_result(session: ExamSession) -> dict:
+    """A closed writing exam's result: each task with its text and grading.
+
+    `status` is `done` once the test is scored, `failed` when nothing is
+    still being graded and a task's grading failed (a regrade is offered),
+    else `grading`. Score, percentage and level stay null until `done`.
+    """
+    exercises = ExamExercise.objects.in_bulk(_drawn_ids(session))
+    responses = _task_responses(session)
+    tasks = []
+    for exercise_id in _drawn_ids(session):
+        exercise = exercises.get(exercise_id)
+        if exercise is None:
+            continue
+        content = exercise.content or {}
+        response = responses.get(exercise_id)
+        text = response.user_answer if response else ""
+        tasks.append(
+            {
+                "exercise_id": exercise_id,
+                "response_id": response.id if response else None,
+                "task_number": content.get("task_number"),
+                "title": exercise.title,
+                "prompt_fr": content.get("prompt_fr", ""),
+                "documents": content.get("documents") or [],
+                "word_min": content.get("word_min"),
+                "word_max": content.get("word_max"),
+                "text": text,
+                "word_count": count_words(text),
+                "grading_status": (
+                    response.grading_status if response else ExamResponse.GRADING_DRAFT
+                ),
+                "grading": _grading(response),
+            }
+        )
+    final = session.score is not None
+    statuses = {t["grading_status"] for t in tasks}
+    if final:
+        status = "done"
+    elif ExamResponse.GRADING_FAILED in statuses and ExamResponse.GRADING_PENDING not in statuses:
+        status = "failed"
+    else:
+        status = "grading"
+    return {
+        "section": session.section,
+        "kind": session.kind,
+        "score": session.score if final else None,
+        "max_score": MAX_SCORE,
+        "percentage": round(session.score * 100 / MAX_SCORE, 1) if final else None,
+        "cefr_estimate": session.cefr_level if final else None,
+        "time_used_seconds": time_used_seconds(session),
+        "timed": session.timed,
+        "pause_count": session.pause_count,
+        "status": status,
+        "tasks": tasks,
+        "xp_earned": 0,
+    }

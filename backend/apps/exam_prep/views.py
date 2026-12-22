@@ -44,8 +44,10 @@ from .writing import (
     FULL_SECONDS,
     TASK_SECONDS,
     draw_writing_test,
+    queue_grading,
     save_draft,
     writing_payload,
+    writing_result,
 )
 from .writing_bank import TASK_RANGES
 
@@ -357,9 +359,9 @@ class SessionResumeView(APIView):
         if close_if_expired(session, timezone.now()):
             session.refresh_from_db()
         if session.completed_at:
-            return Response(
-                {"completed": True, "session_id": session.id, "result": exam_result(session)}
-            )
+            # A writing exam's result says whether its tasks are still being graded.
+            result = writing_result(session) if session.section == "EE" else exam_result(session)
+            return Response({"completed": True, "session_id": session.id, "result": result})
 
         ids = [d["exercise_id"] for d in session.drawn]
         by_id = ExamExercise.objects.in_bulk(ids)
@@ -684,6 +686,37 @@ class ResponseGradingView(APIView):
         return Response(payload)
 
 
+class ResponseRegradeView(APIView):
+    """Grade again a writing exam task whose grading failed.
+
+    POST /api/exam-prep/responses/<id>/regrade/: 202 once it is queued; the
+    client polls Resume for the result.
+    """
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request, response_id):
+        with transaction.atomic():
+            response = (
+                ExamResponse.objects.select_for_update()
+                .filter(
+                    id=response_id,
+                    session__user=request.user,
+                    session__section="EE",
+                    session__kind__in=ExamSession.EXAM_KINDS,
+                )
+                .first()
+            )
+            if response is None:
+                return Response({"detail": "Response not found."}, status=status.HTTP_404_NOT_FOUND)
+            if response.grading_status != ExamResponse.GRADING_FAILED:
+                return Response({"code": "not_failed"}, status=status.HTTP_400_BAD_REQUEST)
+            queue_grading(response)
+        return Response(
+            {"grading_status": ExamResponse.GRADING_PENDING}, status=status.HTTP_202_ACCEPTED
+        )
+
+
 class SessionCompleteView(APIView):
     """Complete an exam session, calculate score, award XP, update progress."""
 
@@ -695,6 +728,7 @@ class SessionCompleteView(APIView):
         ).first()
         if exam is not None:
             # Allowed after the deadline; complete_exam locks and re-checks the row.
+            # A writing exam answers at once, its tasks still being graded.
             result = complete_exam(exam, timezone.now())
             if result is None:
                 return Response(

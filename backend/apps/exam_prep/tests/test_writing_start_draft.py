@@ -387,5 +387,7 @@ def test_start_writing_closes_unfinished_writing_exam_only_after_success(client)
     new = _session(client, "exam_short", task_number=1)
     old.refresh_from_db()
     assert old.completed_at is not None
-    assert (old.score, old.cefr_level, old.max_score) == (None, "", 20)
+    # Nothing written: every task scores 0 without the AI, so it is final at once.
+    assert (old.score, old.cefr_level, old.max_score) == (0, "", 20)
+    assert old.closed_by_learner is False
     assert new.completed_at is None

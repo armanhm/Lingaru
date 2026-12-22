@@ -25,6 +25,7 @@ from apps.exam_prep.exam_mode import (
     complete_exam,
 )
 from apps.exam_prep.models import ExamResponse, ExamSession
+from apps.exam_prep.writing import OUT_OF_RANGE_MAX_SCORE, count_words, finalize_writing
 from services.llm.factory import create_llm_router
 from services.llm.json_reply import is_json_reply, json_reply_or_none
 from services.llm.prompts import get_system_prompt
@@ -80,8 +81,14 @@ def grade_response(self, response_id: int) -> dict:
         logger.warning("grade_response: ExamResponse %s vanished", response_id)
         return {"error": "response_not_found"}
 
+    # A writing exam's task: its session is scored once its last task is graded.
+    exam_writing = response.session.is_exam and response.session.section == "EE"
+
     if response.grading_status == ExamResponse.GRADING_DONE:
         # A previous attempt already finished, return the existing grading.
+        # One that failed while finalizing the exam finalizes it now.
+        if exam_writing:
+            finalize_writing(response.session_id)
         try:
             return json.loads(response.ai_feedback) if response.ai_feedback else {}
         except json.JSONDecodeError:
@@ -99,11 +106,19 @@ def grade_response(self, response_id: int) -> dict:
     system_prompt = get_system_prompt(exercise.language, prompt_key)
     task_prompt = exercise.content.get("prompt_fr", exercise.content.get("prompt_en", ""))
     rubric = exercise.content.get("rubric", "")
-    user_msg = (
-        f"Task: {task_prompt}\n"
-        f"{'Rubric: ' + rubric if rubric else ''}\n\n"
-        f"Student response:\n{response.user_answer}"
-    )
+    context = f"Task: {task_prompt}\n{'Rubric: ' + rubric if rubric else ''}"
+    # An exam writing task: the grader is told its word range and the count.
+    task_number = exercise.content.get("task_number")
+    word_range = None
+    if task_number is not None:
+        word_range = (exercise.content["word_min"], exercise.content["word_max"])
+        words = count_words(response.user_answer)
+        context += (
+            f"\nTask number: {task_number}"
+            f"\nWord range: {word_range[0]} to {word_range[1]}"
+            f"\nWords written: {words}"
+        )
+    user_msg = f"{context}\n\nStudent response:\n{response.user_answer}"
 
     # Wrap the LLM call AND the parse together so that any failure mode
     # (network error, timeout, rate limit, malformed JSON) reaches the same
@@ -129,6 +144,9 @@ def grade_response(self, response_id: int) -> dict:
         if grading is None:
             raise ValueError("LLM returned unparseable JSON")
         ai_score, ai_max = _validated_score(grading, response.max_score)
+        # Outside its word range a task is capped, whatever the AI says.
+        if word_range is not None and not word_range[0] <= words <= word_range[1]:
+            ai_score = min(ai_score, float(OUT_OF_RANGE_MAX_SCORE))
         grading["score"], grading["max_score"] = ai_score, ai_max
     except Exception as exc:
         if self.request.retries >= self.max_retries:
@@ -139,6 +157,8 @@ def grade_response(self, response_id: int) -> dict:
                 {"error": "grading_failed", "detail": str(exc), "raw": raw_content}
             )
             response.save(update_fields=["grading_status", "grading_completed_at", "ai_feedback"])
+            if exam_writing:
+                finalize_writing(response.session_id)
             return {"error": "grading_failed", "detail": str(exc)}
         # Not the final retry: let Celery's autoretry kick in.
         raise
@@ -157,6 +177,8 @@ def grade_response(self, response_id: int) -> dict:
             "grading_completed_at",
         ]
     )
+    if exam_writing:
+        finalize_writing(response.session_id)
 
     ratio = ai_score / ai_max if ai_max else 0.0
     safe_record_attempt(
@@ -184,6 +206,7 @@ def close_expired_exam_sessions() -> int:
     last activity is reported as time away, not time used.
     """
     now = timezone.now()
+    # The shortest grace: a writing exam's longer one is checked by close_if_expired.
     cutoff = now - timedelta(seconds=DEADLINE_GRACE_SECONDS)
     unfinished = ExamSession.objects.filter(
         kind__in=ExamSession.EXAM_KINDS, completed_at__isnull=True

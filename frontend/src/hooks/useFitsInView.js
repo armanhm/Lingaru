@@ -26,7 +26,8 @@ function excludedHeight(node, selector) {
  * scrolls it (the shell's main, or the window), less `margin` pixels and
  * less the area's scroll-padding at the top and the bottom (the shell's main
  * runs on behind the floating header and the floating menu and keeps their
- * room as scroll padding), and that room in pixels.
+ * room as scroll padding), that room in pixels (`room`), and the element's
+ * full height with everything in it (`full`).
  *
  * The elements inside it that match `exclude` are left out of its height,
  * so a part that opens on demand (a detail card) never changes the answer:
@@ -38,7 +39,7 @@ function excludedHeight(node, selector) {
  * the first measurement, and where ResizeObserver is missing.
  */
 export function useFitsInView(ref, margin, { exclude } = {}) {
-  const [state, setState] = useState({ fits: false, room: 0 });
+  const [state, setState] = useState({ fits: false, room: 0, full: 0 });
 
   useEffect(() => {
     const node = ref.current;
@@ -51,9 +52,12 @@ export function useFitsInView(ref, margin, { exclude } = {}) {
         : 0;
       const visible = (scroller ? scroller.clientHeight : window.innerHeight) - inset;
       const room = Math.max(0, visible - margin);
-      const height = Math.max(node.offsetHeight, node.scrollHeight || 0) - excludedHeight(node, exclude);
+      const full = Math.max(node.offsetHeight, node.scrollHeight || 0);
+      const height = full - excludedHeight(node, exclude);
       const fits = height > 0 && height <= room;
-      setState((prev) => (prev.fits === fits && prev.room === room ? prev : { fits, room }));
+      setState((prev) =>
+        prev.fits === fits && prev.room === room && prev.full === full ? prev : { fits, room, full },
+      );
     };
     // A new observer reports each observed element once, so this also
     // makes the first measurement.

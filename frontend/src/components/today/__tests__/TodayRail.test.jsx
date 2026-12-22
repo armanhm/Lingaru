@@ -206,9 +206,18 @@ describe("TodayRail", () => {
     expect(rail).toHaveAttribute("data-sticky", "true");
     expect(rail).not.toHaveClass("lg:overflow-y-auto");
 
-    // The card makes the rail taller than the room (800 less 16 + 16): it
-    // stays sticky, bounded to the room, and scrolls on its own.
+    // With the card open the rail still fits the room (800 less 16 + 16):
+    // sticky and not bounded, so no panel's shadow is clipped.
     await user.click(screen.getByRole("button", { name: "le subjonctif présent" }));
+    railHeight = 760;
+    extraHeight = 60;
+    notify();
+    expect(rail).toHaveAttribute("data-sticky", "true");
+    expect(rail).not.toHaveClass("lg:overflow-y-auto");
+    expect(rail).not.toHaveClass("lg:max-h-(--rail-room)");
+
+    // A card that makes the rail taller than the room: it stays sticky,
+    // bounded to the room, and scrolls on its own.
     railHeight = 860;
     extraHeight = 160;
     notify();
@@ -516,6 +525,33 @@ describe("Interactive FocusPanel", () => {
     expect(screen.queryByRole("link", { name: "Look up word" })).not.toBeInTheDocument();
     expect(chip).toHaveAttribute("aria-expanded", "false");
     expect(chip).toHaveFocus();
+  });
+
+  it("closes the card, and tells the rail, when its target is no longer in the session", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    const subj = { key: "g.subj", label_fr: "le subjonctif", label_en: "", kind: "grammar", reason: "due" };
+    const word = { key: "w.emprunter", label_fr: "emprunter", label_en: "to borrow", kind: "word", reason: "new_word" };
+    const view = wrap(<FocusPanel targets={[subj, word]} onOpenChange={onOpenChange} />);
+    await user.click(screen.getByRole("button", { name: "emprunter" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+
+    view.rerender(
+      <MemoryRouter>
+        <FocusPanel targets={[subj]} onOpenChange={onOpenChange} />
+      </MemoryRouter>,
+    );
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByRole("link", { name: "Look up word" })).not.toBeInTheDocument();
+
+    // The target coming back does not reopen a card nobody asked for.
+    view.rerender(
+      <MemoryRouter>
+        <FocusPanel targets={[subj, word]} onOpenChange={onOpenChange} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("button", { name: "emprunter" })).toHaveAttribute("aria-expanded", "false");
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 
   it("puts the reason and the mastery on two lines with no separator", async () => {

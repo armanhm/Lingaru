@@ -23,9 +23,10 @@ import { RailStats } from "./RailStats";
  * in it is ever out of reach; a taller rail scrolls with the page. The fit is
  * measured with a target's detail card closed (`data-rail-extra`), so
  * opening one never drops the stickiness and the card the learner just
- * opened never scrolls away; while a card is open a sticky rail is bounded
- * to the room it has (`--rail-room`) and scrolls on its own, so its last
- * panel stays in reach. Below `lg` Today places the rail after the session
+ * opened never scrolls away. Only when an open card makes a sticky rail
+ * taller than the room it has is the rail bounded to that room
+ * (`--rail-room`) and scrolls on its own, so its last panel stays in reach;
+ * a rail that still fits is left whole, so no panel's shadow is clipped. Below `lg` Today places the rail after the session
  * while MobilePlanBar sits above it.
  */
 
@@ -39,8 +40,8 @@ export function TodayRail({ plan, targets, returningMistakes, className }) {
   const { streak, due, word } = useHomeData();
   const ref = useRef(null);
   const [detailOpen, setDetailOpen] = useState(false);
-  const { fits: sticky, room } = useFitsInView(ref, STICKY_TOP + STICKY_BOTTOM, FIT_OPTIONS);
-  const bounded = sticky && detailOpen;
+  const { fits: sticky, room, full } = useFitsInView(ref, STICKY_TOP + STICKY_BOTTOM, FIT_OPTIONS);
+  const bounded = sticky && detailOpen && full > room;
   const examTo = isTcfLearner(user) ? "/report" : "/exam-prep";
 
   return (

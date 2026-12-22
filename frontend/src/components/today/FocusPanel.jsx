@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { GLASS_FOCUS, cx } from "../ui";
@@ -9,8 +9,9 @@ import { GLASS_FOCUS, cx } from "../ui";
  * Clicking a chip opens a compact inline detail card inside the panel showing
  * why the point is in today's session, its mastery percentage when practised,
  * and quick links to study or ask about it. Escape closes the card and gives
- * focus back to the chip that opened it. `onOpenChange(open)` tells the rail
- * when a card opens or closes. The card carries `data-rail-extra`, so the
+ * focus back to the chip that opened it. A card whose target leaves the
+ * session closes. `onOpenChange(open)` tells the rail when a card opens or
+ * closes. The card carries `data-rail-extra`, so the
  * rail leaves it out when it measures whether it fits. A panel with neither
  * hides itself.
  */
@@ -28,16 +29,19 @@ export function FocusPanel({ targets, returningMistakes = 0, onOpenChange }) {
   const [activeKey, setActiveKey] = useState(null);
   const chips = useRef(new Map());
 
-  const select = (key) => {
-    setActiveKey(key);
-    onOpenChange?.(key !== null);
-  };
-
   const points = (targets || []).filter((point) => point?.label_fr);
   const back = returningMistakes > 0;
+  const active = activeKey ? points.find((p) => p.key === activeKey) ?? null : null;
+  // A card whose target is gone closes, so it never reopens by itself.
+  if (activeKey !== null && !active) setActiveKey(null);
+  const open = active !== null;
+
+  useEffect(() => {
+    onOpenChange?.(open);
+  }, [open, onOpenChange]);
+
   if (points.length === 0 && !back) return null;
 
-  const active = activeKey ? points.find((p) => p.key === activeKey) ?? null : null;
   const showGloss =
     active?.label_en && active.label_en.trim().toLowerCase() !== active.label_fr.trim().toLowerCase();
   const reasonKey = active?.reason && REASON_KEYS.has(active.reason) ? active.reason : null;
@@ -47,7 +51,7 @@ export function FocusPanel({ targets, returningMistakes = 0, onOpenChange }) {
     if (e.key === "Escape" && active) {
       e.stopPropagation();
       const chip = chips.current.get(active.key);
-      select(null);
+      setActiveKey(null);
       chip?.focus();
     }
   };
@@ -71,7 +75,7 @@ export function FocusPanel({ targets, returningMistakes = 0, onOpenChange }) {
                   type="button"
                   aria-expanded={selected}
                   aria-controls={selected ? detailId : undefined}
-                  onClick={() => select(selected ? null : point.key)}
+                  onClick={() => setActiveKey(selected ? null : point.key)}
                   className={cx(
                     "max-w-full cursor-pointer break-words rounded-full border px-2.5 py-0.5 text-left text-small",
                     "transition-colors duration-150 ease-out motion-reduce:transition-none",

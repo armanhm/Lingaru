@@ -1,5 +1,6 @@
 """Seed exam exercises for ALL CEFR levels (A1-C2) across all 4 sections."""
 
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
 from apps.exam_prep.models import ExamExercise
@@ -485,3 +486,5 @@ class Command(BaseCommand):
             else:
                 self.stdout.write(f"  Exists: {data['title']}")
         self.stdout.write(self.style.SUCCESS(f"Done! {count} new exercises created."))
+        # The TCF writing task bank (exam mode only), so a fresh database gets the sets.
+        call_command("load_exam_tcf_ee", stdout=self.stdout, stderr=self.stderr)

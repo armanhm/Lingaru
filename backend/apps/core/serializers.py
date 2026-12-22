@@ -1,9 +1,12 @@
 import re
 
+from django.utils import timezone
 from rest_framework import serializers
 
 from .learner.feedback import feedback_view
-from .models import Attempt, LearnerProfile, MapPoint
+from .learner.ranking import CAME_BACK_MIN_WEIGHT
+from .learner.state import current_mistake_weight
+from .models import Attempt, LearnerPointState, LearnerProfile, MapPoint
 from .sessions.items import GLOSS_SEPARATORS, strip_english_lead
 from .sessions.today import flat_summary, minutes, public_item
 
@@ -185,6 +188,54 @@ def practice_items(session):
     return [practice_payload(i, by_item.get(i["id"]), labels) for i in items]
 
 
+def _target_reason(point: MapPoint, state: LearnerPointState | None, now) -> str:
+    """Why a target appears in Today's session, from the learner's current state."""
+    if state is not None and state.attempts > 0:
+        if current_mistake_weight(state, now) >= CAME_BACK_MIN_WEIGHT:
+            return "came_back"
+        if state.due_at is not None and state.due_at <= now:
+            return "due"
+        return "weak"
+    if point.kind == "trap":
+        return "new_trap"
+    if point.kind == "word":
+        return "new_word"
+    return "new"
+
+
+def _target_payloads(session) -> list[dict]:
+    """The session's targets with read-only learner context and grammar link slug."""
+    targets = list(session.targets.select_related("grammar_topic").all())
+    if not targets:
+        return []
+    states = {
+        s.point_id: s
+        for s in LearnerPointState.objects.filter(
+            user_id=session.user_id, point_id__in=[p.pk for p in targets]
+        )
+    }
+    now = timezone.now()
+    out = []
+    for p in targets:
+        state = states.get(p.pk)
+        attempts = state.attempts if state is not None else 0
+        out.append(
+            {
+                "key": p.key,
+                "label_fr": p.label_fr,
+                "label_en": p.label_en,
+                "kind": p.kind,
+                "grammar_slug": p.grammar_topic.slug if p.grammar_topic_id else None,
+                "attempts": attempts,
+                "strength": round(state.strength, 2)
+                if (state is not None and attempts > 0)
+                else None,
+                "reason": _target_reason(p, state, now),
+            }
+        )
+    return out
+
+
 def today_payload(session):
     """The whole Today response for a session."""
     answers = session.answers or {}
@@ -200,10 +251,7 @@ def today_payload(session):
         "practice": practice_items(session),
         "steps": session.steps,
         **flat_summary(session),
-        "targets": [
-            {"key": p.key, "label_fr": p.label_fr, "label_en": p.label_en, "kind": p.kind}
-            for p in session.targets.all()
-        ],
+        "targets": _target_payloads(session),
         "returning_mistakes": session.returning_mistakes,
         "feedback": feedback_view(session),
         "interests_set": LearnerProfile.objects.filter(

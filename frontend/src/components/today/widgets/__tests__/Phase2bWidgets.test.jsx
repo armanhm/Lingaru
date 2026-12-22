@@ -213,15 +213,31 @@ describe("QuickAskWidget", () => {
     expect(screen.getByTestId("probe-search")).toHaveTextContent("");
   });
 
+  it("hands a chip's prompt over in router state, never in the URL", () => {
+    render(
+      <MemoryRouter initialEntries={["/today"]}>
+        <Routes>
+          <Route path="/today" element={<QuickAskWidget quickAsk={HOME_SAMPLE.quick_ask} />} />
+          <Route path="/assistant" element={<AssistantProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Discuss today's article" }));
+    expect(screen.getByTestId("probe-search")).toBeEmptyDOMElement();
+    expect(screen.getByTestId("probe-state")).toHaveTextContent(
+      "Let's discuss today's article \"Une bibliothèque ouverte\" in French.",
+    );
+  });
+
   it("renders fixed suggestion chips and active agent links without emojis", () => {
     render(
       <MemoryRouter>
         <QuickAskWidget quickAsk={HOME_SAMPLE.quick_ask} />
       </MemoryRouter>,
     );
-    const chip = screen.getByRole("link", { name: "passer avec être" });
-    expect(chip.getAttribute("href")).toContain("/assistant?prompt=");
-    expect(screen.getByRole("link", { name: "Discuss today's article" }).getAttribute("href")).toContain("/assistant?prompt=");
+    // Session labels and article titles stay out of URLs: the chips carry router state.
+    expect(screen.getByRole("link", { name: "passer avec être" })).toHaveAttribute("href", "/assistant");
+    expect(screen.getByRole("link", { name: "Discuss today's article" })).toHaveAttribute("href", "/assistant");
     expect(screen.getByRole("link", { name: "Grammar Coach" })).toHaveAttribute("href", "/agents/grammar-coach");
     expect(screen.getByRole("link", { name: "Writing Partner" })).toHaveAttribute("href", "/agents/writing-partner");
   });

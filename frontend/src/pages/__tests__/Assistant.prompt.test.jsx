@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import i18n from "../../i18n";
 
 vi.mock("../../contexts/AuthContext", () => ({
@@ -59,5 +59,26 @@ describe("Assistant initial prompt privacy", () => {
       </MemoryRouter>,
     );
     expect(await screen.findByRole("textbox")).toHaveValue("Explain emprunter");
+  });
+
+  it("clears the router state prompt once read, so a reload or back/forward does not refill it", async () => {
+    let seen;
+    function LocationProbe() {
+      seen = useLocation();
+      return null;
+    }
+    render(
+      <MemoryRouter
+        initialEntries={[{ pathname: "/assistant", search: "?mode=chat", state: { prompt: "Old typed prompt" } }]}
+      >
+        <Assistant />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("textbox")).toHaveValue("Old typed prompt");
+    await waitFor(() => expect(seen.state).toBeNull());
+    expect(seen.pathname).toBe("/assistant");
+    expect(seen.search).toBe("?mode=chat");
+    expect(screen.getByRole("textbox")).toHaveValue("Old typed prompt");
   });
 });

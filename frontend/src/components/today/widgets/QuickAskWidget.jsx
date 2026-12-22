@@ -8,7 +8,9 @@ import { GLASS_FOCUS, cx } from "../../ui";
  * - Single-line glass composer passing typed learner text ONLY in React Router
  *   navigation state (`navigate("/assistant", { state: { prompt } })`) so
  *   learner text never enters URLs, browser history or server access logs.
- * - Up to 2 fixed suggestion chips built from saved session descriptors.
+ * - Up to 2 fixed suggestion chips built from saved session descriptors; they
+ *   hand their prompt over in router state too, so session labels and article
+ *   titles stay out of URLs.
  * - Up to 3 active agent shortcuts (text only, zero emojis).
  */
 
@@ -101,10 +103,7 @@ export function QuickAskWidget({ quickAsk }) {
           <ul role="list" className="m-0 mt-2.5 flex list-none flex-wrap gap-1.5 p-0">
             {suggestions.map((chip, idx) => (
               <li key={idx} className="min-w-0 max-w-full">
-                <Link
-                  to={`/assistant?prompt=${encodeURIComponent(chip.prompt)}`}
-                  className={CHIP}
-                >
+                <Link to="/assistant" state={{ prompt: chip.prompt }} className={CHIP}>
                   <span className="truncate">{chip.text}</span>
                 </Link>
               </li>

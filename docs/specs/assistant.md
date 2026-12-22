@@ -22,7 +22,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 ## 2. Requirements
 
 **Chat**
-- **FR-1** An authenticated user can send a text message and receive an assistant reply in a new or existing conversation they own. When pre-filling `/assistant` from Today's Quick Ask composer, typed learner text is passed only via React Router `location.state.prompt` (never in URL query strings, history or access logs); `Assistant` reads `location.state.prompt` before falling back to `?prompt=` for fixed suggestion chips.
+- **FR-1** An authenticated user can send a text message and receive an assistant reply in a new or existing conversation they own. When pre-filling `/assistant` from Today's Quick Ask composer, typed learner text and the fixed suggestion chips' prompts (which carry session labels and article titles) are passed only via React Router `location.state.prompt` (never in URL query strings, history or access logs); `Assistant` reads `location.state.prompt` before falling back to `?prompt=` (kept for other callers), then clears the state with a replace navigation so a reload or back/forward does not refill an old prompt.
 - **FR-2** A `conversation_id` that does not exist or belongs to another user yields 404.
 - **FR-3** A new conversation is titled with the first 50 chars of the message (plus `...` if truncated).
 - **FR-4** The user message is persisted before the LLM call. The assistant message is persisted after a successful call with `provider`, `tokens_used` and `blocks`.

@@ -77,7 +77,7 @@
   - `kind === "points"`: up to 2 weakest practised points linking to `/grammar/topics/<slug>` (when available) or triggering weakest-point review via `useStartReview`, with an always-mounted `role="status"` line. No empty state (decision after review): with no practised point home sends `readiness: null`, `WidgetBoard` renders nothing for it and the widget hides itself.
 - `QuickAskWidget.jsx`:
   - Single-line glass composer (`<form>` + `<input>` + submit button). Submitting non-empty text calls `navigate("/assistant", { state: { prompt: trimmed } })` so typed learner text NEVER appears in the URL query string.
-  - Up to 2 fixed suggestion chips (derived from `quick_ask.suggestions` structured descriptors) linking to `/assistant?prompt=...`.
+  - Up to 2 fixed suggestion chips (derived from `quick_ask.suggestions` structured descriptors) linking to `/assistant` with the prompt in router state (decision after review: session labels and article titles stay out of URLs).
   - Up to 3 active agent shortcuts linking to `/agents/<slug>` (text only, zero emojis).
 - `Assistant.jsx`:
   - Import `useLocation` and initialize `input` from `location.state?.prompt` first, falling back to `searchParams.get("prompt") || ""`.

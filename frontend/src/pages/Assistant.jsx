@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   sendChatMessage,
@@ -53,6 +53,7 @@ const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion:
  * ────────────────────────────────────────────────────────────── */
 export default function Assistant() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -79,6 +80,14 @@ export default function Assistant() {
     const fromState = typeof location.state?.prompt === "string" ? location.state.prompt : "";
     return fromState || searchParams.get("prompt") || "";
   });
+  // A prompt handed over in router state is read once: clearing it means a
+  // reload or back/forward to this entry does not refill an old prompt.
+  const hadStatePrompt = typeof location.state?.prompt === "string";
+  useEffect(() => {
+    if (hadStatePrompt) navigate(location.pathname + location.search, { replace: true, state: null });
+    // Only on arrival: the prompt was copied into the input above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState(null);
   const [conversations, setConversations] = useState([]);

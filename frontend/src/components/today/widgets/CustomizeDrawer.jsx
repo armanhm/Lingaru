@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import client from "../../../api/client";
 import { useAuth } from "../../../contexts/AuthContext";
 import { ChevronDownIcon } from "../../icons";
-import { Button, Checkbox, Drawer, GLASS_FOCUS, cx } from "../../ui";
+import { Button, Checkbox, Drawer, GLASS_FOCUS } from "../../ui";
 import { resolveWidgets } from "./widgetConfig";
 
 /*

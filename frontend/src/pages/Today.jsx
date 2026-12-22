@@ -14,6 +14,7 @@ import SessionRating from "../components/core/SessionRating";
 import SpeakItem from "../components/core/practice/SpeakItem";
 import WriteItem from "../components/core/practice/WriteItem";
 import { HomePanels } from "../components/today/HomePanels";
+import { MobilePlanBar } from "../components/today/MobilePlanBar";
 import { PlanPanel } from "../components/today/PlanPanel";
 import { TodayGreeting } from "../components/today/TodayGreeting";
 import { TodayRail } from "../components/today/TodayRail";
@@ -23,13 +24,15 @@ import { isTcfLearner } from "../lib/tcf";
 import { fullDate } from "../lib/frenchDate";
 import { playOnce } from "../lib/playOnce";
 import { scoreLine } from "../lib/scoreLine";
+import { sessionReasonLine } from "../lib/todaySummary";
 import { Button, Example, Prose, Skeleton, TranslationToggle, cx } from "../components/ui";
 
 /*
  * Today, the home page, on the sky. On top a greeting that follows the day
  * and one line from the session, with the weather beside it. For a French
  * learner, a rail (TodayRail) and the session follow side by side from
- * `lg`, the rail first below it: the rail holds the plan with its progress,
+ * `lg`; below it the session comes first, under a compact plan bar
+ * (MobilePlanBar), and the rail after it. The rail holds the plan with its progress,
  * the points practised today, the streak and flashcards, the exam countdown
  * and the word of the day, and stays in view while the session scrolls when
  * it fits. The session is glass panels: on a first visit a slim strip that
@@ -68,7 +71,11 @@ const PANEL = "glass min-w-0 rounded-panel p-5 sm:p-6";
 // optional note (the count of answers, the time a block takes) beside it.
 function Section({ id, title, note, children }) {
   return (
-    <section aria-labelledby={id} className={PANEL}>
+    <section
+      aria-labelledby={id}
+      tabIndex={-1}
+      className={cx(PANEL, "scroll-mt-4 focus:outline-hidden")}
+    >
       <div className="mb-3 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="m-0 min-w-0 break-words text-h4 text-fg [overflow-wrap:anywhere]">
           <span id={id}>{title}</span>
@@ -400,13 +407,20 @@ function TodaySession() {
 
   // The rail, and with it the home panels, loads beside the session from the
   // first render and keeps its place in the tree, so the panels never wait
-  // for the session or load twice.
+  // for the session or load twice. The session comes first in the DOM, as on
+  // a phone (the bar, the session, then the rail); from lg the grid places
+  // the rail in the left column, so reading order always follows the screen.
   const page = (top, plan, parts) => (
     <div className={PAGE}>
       {top}
       <div className="grid gap-5 lg:grid-cols-[minmax(300px,340px)_minmax(0,1fr)] lg:items-start">
-        <TodayRail plan={plan} targets={session?.targets} returningMistakes={session?.returning_mistakes} />
-        <div className="flex min-w-0 flex-col gap-5">{parts}</div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-1">{parts}</div>
+        <TodayRail
+          plan={plan}
+          targets={session?.targets}
+          returningMistakes={session?.returning_mistakes}
+          className="lg:col-start-1 lg:row-start-1"
+        />
       </div>
     </div>
   );
@@ -464,6 +478,11 @@ function TodaySession() {
   const topic = article?.topic;
   // The topic as it reads mid-sentence ("l'économie", "the economy"), for the "less of" line.
   const topicPhrase = topic && topic !== "misc" ? t(`today.topicPhrase.${topic}`, { defaultValue: "" }) : "";
+  const summaryLine = sessionReasonLine(t, {
+    returningMistakes: session.returning_mistakes,
+    targets: session.targets,
+    topicPhrase,
+  });
   const weatherLine = weather ? weatherSummary(t, weather) : null;
   const followUp = (itemId, answeredAnchor, describedBy) => (
     <FollowUpPanel
@@ -485,6 +504,9 @@ function TodaySession() {
       <div className="min-w-0 flex-[1_1_18rem]">
         <p lang="fr" className="m-0 mb-1.5 text-small font-medium text-fg">{fullDate(session.date)}</p>
         <TodayGreeting ref={titleRef} started={started} line={line} />
+        {summaryLine ? (
+          <p className="m-0 mt-1 max-w-[52ch] text-small text-fg">{summaryLine}</p>
+        ) : null}
         {/* The review line and the TCF report hug the line; the block
             collapses when neither has anything to say. */}
         <div className="mt-1 flex flex-col empty:hidden">
@@ -502,21 +524,15 @@ function TodaySession() {
     </header>
   );
 
-  const plan = (
-    <PlanPanel
-      article={article}
-      weather={weather}
-      answered={answered}
-      total={total}
-      practice={practice}
-      done={finished}
-    />
-  );
+  const planProps = { article, weather, answered, total, practice, done: finished };
+  const plan = <PlanPanel {...planProps} />;
 
   // A first visit asks for the learner's interests in a slim strip at the
   // top of the session.
   const parts = (
     <>
+      <MobilePlanBar {...planProps} />
+
       {session.interests_set === false && (
         <InterestsCard
           onDone={() => {

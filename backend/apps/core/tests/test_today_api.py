@@ -4,12 +4,14 @@ from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.core.models import Attempt, DailySession, MapPoint
+from apps.core.models import Attempt, DailySession, LearnerPointState, MapPoint
 from apps.core.sessions.builder import local_now, session_date
 from apps.core.tasks import build_due_sessions
 from apps.discover.models import DiscoverCard
+from apps.grammar.models import GrammarCategory, GrammarTopic
 
 User = get_user_model()
 
@@ -287,7 +289,16 @@ def test_minutes_and_returning_mistakes(user):
     assert data["minutes"] == 2 + 1 + 3
     assert data["returning_mistakes"] == 2
     assert data["targets"] == [
-        {"key": "grammar:x", "label_fr": "X", "label_en": "x", "kind": "grammar"}
+        {
+            "key": "grammar:x",
+            "label_fr": "X",
+            "label_en": "x",
+            "kind": "grammar",
+            "grammar_slug": None,
+            "attempts": 0,
+            "strength": None,
+            "reason": "new",
+        }
     ]
     assert data["weather"] == {"city": "Paris"}
 
@@ -515,3 +526,201 @@ def test_answering_reveals_the_translation_in_the_post_response(user):
     assert shown["la grève"] == "strike"
     assert shown["la pluie"] is None  # still named by the open true/false
     assert _shown(user)["la grève"] == "strike"
+
+
+# ------------------------------------------------- enriched target context
+
+
+def test_today_targets_include_learner_state_and_grammar_slug(user):
+    now = timezone.now()
+    category = GrammarCategory.objects.create(name="Verbs", slug="verbs", language="fr")
+    topic = GrammarTopic.objects.create(
+        category=category,
+        title="Le subjonctif présent",
+        slug="subjonctif-present",
+        explanation="Used after expressions of doubt.",
+        language="fr",
+    )
+    p_came_back = MapPoint.objects.create(
+        kind="grammar",
+        key="grammar:subjonctif",
+        label_fr="le subjonctif présent",
+        label_en="present subjunctive",
+        grammar_topic=topic,
+    )
+    p_due = MapPoint.objects.create(
+        kind="grammar",
+        key="grammar:en-y",
+        label_fr="en et y",
+        label_en="en and y",
+    )
+    p_weak = MapPoint.objects.create(
+        kind="word",
+        key="word:flaner",
+        label_fr="flâner",
+        label_en="to stroll",
+    )
+    p_new_word = MapPoint.objects.create(
+        kind="word",
+        key="word:emprunter",
+        label_fr="emprunter",
+        label_en="to borrow",
+    )
+    p_new_trap = MapPoint.objects.create(
+        kind="trap",
+        key="trap:actuellement",
+        label_fr="actuellement",
+        label_en="currently (not actually)",
+    )
+
+    LearnerPointState.objects.create(
+        user=user,
+        point=p_came_back,
+        attempts=6,
+        correct=3,
+        strength=0.416,
+        mistake_weight=2.0,
+        last_mistake_at=now - timedelta(days=1),
+        due_at=now - timedelta(hours=2),
+    )
+    LearnerPointState.objects.create(
+        user=user,
+        point=p_due,
+        attempts=4,
+        correct=3,
+        strength=0.684,
+        mistake_weight=0.0,
+        due_at=now - timedelta(hours=1),
+    )
+    LearnerPointState.objects.create(
+        user=user,
+        point=p_weak,
+        attempts=3,
+        correct=1,
+        strength=0.333,
+        mistake_weight=0.0,
+        due_at=now + timedelta(days=3),
+    )
+
+    session = _session(user)
+    session.targets.set([p_came_back, p_due, p_weak, p_new_word, p_new_trap])
+
+    data = _client(user).get(URL).data
+    by_key = {t["key"]: t for t in data["targets"]}
+
+    assert by_key["grammar:subjonctif"] == {
+        "key": "grammar:subjonctif",
+        "label_fr": "le subjonctif présent",
+        "label_en": "present subjunctive",
+        "kind": "grammar",
+        "grammar_slug": "subjonctif-present",
+        "attempts": 6,
+        "strength": 0.42,
+        "reason": "came_back",
+    }
+    assert by_key["grammar:en-y"]["reason"] == "due"
+    assert by_key["grammar:en-y"]["strength"] == 0.68
+    assert by_key["grammar:en-y"]["grammar_slug"] is None
+    assert by_key["word:flaner"]["reason"] == "weak"
+    assert by_key["word:flaner"]["strength"] == 0.33
+    assert by_key["word:emprunter"]["reason"] == "new_word"
+    assert by_key["word:emprunter"]["strength"] is None
+    assert by_key["word:emprunter"]["attempts"] == 0
+    assert by_key["trap:actuellement"]["reason"] == "new_trap"
+    assert by_key["trap:actuellement"]["strength"] is None
+
+
+def test_today_targets_query_count_is_bounded(user, django_assert_num_queries):
+    category = GrammarCategory.objects.create(name="Tenses", slug="tenses", language="fr")
+    points = []
+    for i in range(6):
+        topic = GrammarTopic.objects.create(
+            category=category,
+            title=f"Topic {i}",
+            slug=f"topic-{i}",
+            explanation="Explanation.",
+            language="fr",
+        )
+        point = MapPoint.objects.create(
+            kind="grammar",
+            key=f"grammar:q-{i}",
+            label_fr=f"Point {i}",
+            label_en=f"Point {i}",
+            grammar_topic=topic,
+        )
+        LearnerPointState.objects.create(user=user, point=point, attempts=2, strength=0.5)
+        points.append(point)
+
+    session = _session(user)
+    session.targets.set(points)
+    client = _client(user)
+    # Prime LearnerProfile so mark_seen takes its steady-state single UPDATE.
+    client.get(URL)
+
+    # Bounded query count regardless of target count (no per-target grammar/state queries).
+    with django_assert_num_queries(5):
+        res = client.get(URL)
+    assert res.status_code == 200
+    assert len(res.data["targets"]) == 6
+
+
+def test_target_reason_is_the_one_saved_when_the_session_was_built(user):
+    point = MapPoint.objects.create(
+        kind="grammar", key="grammar:accord", label_fr="l'accord", label_en="agreement"
+    )
+    LearnerPointState.objects.create(
+        user=user, point=point, attempts=3, correct=1, strength=0.3, due_at=timezone.now()
+    )
+    session = _session(user, target_reasons={"grammar:accord": "came_back"})
+    session.targets.set([point])
+    data = _client(user).get(URL).data
+    assert data["targets"][0]["reason"] == "came_back"
+    assert data["targets"][0]["attempts"] == 3
+
+
+def test_new_word_answered_wrong_today_stays_a_new_word(user):
+    from apps.core.attempts import new_ref, record_attempt
+
+    word = MapPoint.objects.create(
+        kind="word", key="word:emprunter", label_fr="emprunter", label_en="to borrow"
+    )
+    session = _session(user, target_reasons={"word:emprunter": "new_word"})
+    session.targets.set([word])
+    record_attempt(
+        user,
+        source="core_session",
+        source_ref=new_ref("t"),
+        skill="vocabulary",
+        is_correct=False,
+        points=[word],
+    )
+    data = _client(user).get(URL).data
+    target = data["targets"][0]
+    assert target["reason"] == "new_word"
+    assert target["attempts"] == 1
+    assert data["returning_mistakes"] == 0
+
+
+def test_session_built_before_saved_reasons_falls_back_to_live_state(user):
+    now = timezone.now()
+    saved = MapPoint.objects.create(kind="grammar", key="grammar:saved", label_fr="a")
+    missing = MapPoint.objects.create(kind="grammar", key="grammar:missing", label_fr="b")
+    LearnerPointState.objects.create(
+        user=user,
+        point=missing,
+        attempts=4,
+        correct=1,
+        strength=0.4,
+        mistake_weight=2.0,
+        last_mistake_at=now - timedelta(days=1),
+    )
+    old = _session(user)
+    old.targets.set([missing])
+    assert old.target_reasons == {}
+    assert _client(user).get(URL).data["targets"][0]["reason"] == "came_back"
+
+    old.target_reasons = {"grammar:saved": "due"}
+    old.save()
+    old.targets.set([saved, missing])
+    by_key = {t["key"]: t["reason"] for t in _client(user).get(URL).data["targets"]}
+    assert by_key == {"grammar:saved": "due", "grammar:missing": "came_back"}

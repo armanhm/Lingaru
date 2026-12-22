@@ -53,7 +53,7 @@ describe("ReviewLine", () => {
     getReviewSummary.mockResolvedValue(summary());
     startReview.mockResolvedValue({ data: { id: 31 } });
     renderLine();
-    const line = await screen.findByText("8 items due for review");
+    const line = await screen.findByText("8 practice points due for review");
     expect(line.parentElement).toHaveClass("motion-rise");
     expect(line.parentElement.style.getPropertyValue("--motion-delay")).toBe("120ms");
     await userEvent.click(screen.getByRole("button", { name: "Start" }));
@@ -74,10 +74,10 @@ describe("ReviewLine", () => {
     expect(await screen.findByText("at /today/review?id=31")).toBeInTheDocument();
   });
 
-  it("says item for one", async () => {
+  it("says practice point for one", async () => {
     getReviewSummary.mockResolvedValue(summary({ due: 1 }));
     renderLine();
-    expect(await screen.findByText("1 item due for review")).toBeInTheDocument();
+    expect(await screen.findByText("1 practice point due for review")).toBeInTheDocument();
   });
 
   it("continues an open review without starting a new one", async () => {

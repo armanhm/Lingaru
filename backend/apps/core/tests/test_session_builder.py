@@ -651,3 +651,31 @@ def test_budget_counter_outlives_the_default_expiry_on_a_file_cache(tmp_path):
     later = time.time() + 3600  # an hour on, still the same night
     with patch("django.core.cache.backends.filebased.time.time", return_value=later):
         assert file_cache.get("core:ai-budget:2026-06-01") == 1
+
+
+def test_session_saves_each_targets_reason():
+    from django.utils import timezone
+
+    from apps.core.models import LearnerPointState
+
+    user = _user("reasons", proficiency_level="A2")
+    _words("maison", "chat", "pain")
+    _trap_point("librairie")
+    came_back = _trap_point("actuellement", kind="confusable")
+    LearnerPointState.objects.create(
+        user=user,
+        point=came_back,
+        attempts=2,
+        mistake_weight=2.0,
+        last_mistake_at=timezone.now(),
+    )
+    with patch(AI, return_value=(ITEMS, [], None)):
+        session = build_session(user, date(2026, 6, 1))
+    session.refresh_from_db()
+    assert session.target_reasons == {
+        "trap:actuellement": "came_back",
+        "word:maison": "new_word",
+        "word:chat": "new_word",
+        "trap:librairie": "new_trap",
+    }
+    assert set(session.target_reasons) == set(_target_keys(session))

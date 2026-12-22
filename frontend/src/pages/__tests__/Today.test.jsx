@@ -207,7 +207,7 @@ describe("Today", () => {
       data: { due: 8, next_due_at: null, has_practised: true, open_review_id: null },
     });
     renderToday();
-    const line = await screen.findByText("8 items due for review");
+    const line = await screen.findByText("8 practice points due for review");
     expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
     const title = screen.getByRole("heading", { level: 1 });
     expect(title.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1469,4 +1469,54 @@ describe("Today on the sky", () => {
     expect(screen.queryByRole("region", { name: "Word of the day" })).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain(String.fromCodePoint(0x2014));
   });
+
+  it("surfaces a 1-line personalization summary in the header on the sky in English and French", async () => {
+    getToday.mockResolvedValue(
+      reply({
+        article: { ...session().article, topic: "culture" },
+        returning_mistakes: 2,
+      }),
+    );
+    const first = renderToday();
+    const heading = await screen.findByRole("heading", { level: 1 });
+    const header = heading.closest("header");
+    const summary = within(header).getByText("Tailored for you: 2 returning mistakes and a read on culture.");
+    expect(summary).toHaveClass("text-fg");
+    first.unmount();
+
+    await i18n.changeLanguage("fr");
+    renderToday();
+    const frHeader = (await screen.findByRole("heading", { level: 1 })).closest("header");
+    expect(
+      within(frHeader).getByText("Préparé pour toi : 2 erreurs revenues et un article sur la culture."),
+    ).toHaveClass("text-fg");
+  });
+
+  it("puts the session before the rail in the DOM, so reading order follows the screen at every width", async () => {
+    renderToday();
+    const rail = await screen.findByRole("complementary", { name: "Your day" });
+    const mobileBar = screen.getByRole("region", { name: "Current step" });
+    const title = screen.getByText("Le marché du matin");
+    // Below lg the screen shows the bar, then the session, then the rail; the
+    // DOM says the same, so tab and screen-reader order match it.
+    const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(mobileBar, title)).toBe(true);
+    expect(follows(title, rail)).toBe(true);
+    // No CSS reordering; from lg the grid places the rail in the left column.
+    const grid = rail.parentElement;
+    for (const child of grid.children) expect(child.className).not.toMatch(/(^|\s)(lg:)?order-/);
+    expect(rail).toHaveClass("lg:col-start-1", "lg:row-start-1");
+    expect(grid.firstElementChild).toHaveClass("lg:col-start-2", "lg:row-start-1");
+    expect(grid.firstElementChild).toContainElement(mobileBar);
+  });
+
+  it("renders the mobile current-step bar above the session", async () => {
+    renderToday();
+    await screen.findByRole("complementary", { name: "Your day" });
+    const mobileBar = screen.getByRole("region", { name: "Current step" });
+    expect(mobileBar).toHaveClass("lg:hidden");
+    expect(within(mobileBar).getByText("Read the article")).toBeInTheDocument();
+    expect(within(mobileBar).getByRole("link", { name: "Jump" })).toHaveAttribute("href", "#today-read");
+  });
 });
+

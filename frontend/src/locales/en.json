@@ -169,10 +169,41 @@
     "rail": {
       "label": "Your day"
     },
+    "mobilePlan": {
+      "label": "Current step",
+      "jump": "Jump",
+      "done": "Session done"
+    },
+    "summary": {
+      "mistakesAndTopic_one": "Tailored for you: {{count}} returning mistake and a read on {{topic}}.",
+      "mistakesAndTopic_other": "Tailored for you: {{count}} returning mistakes and a read on {{topic}}.",
+      "mistakesOnly_one": "Tailored for you: {{count}} returning mistake to revisit.",
+      "mistakesOnly_other": "Tailored for you: {{count}} returning mistakes to revisit.",
+      "targetsAndTopic_one": "Tailored for you: {{count}} focus point and a read on {{topic}}.",
+      "targetsAndTopic_other": "Tailored for you: {{count}} focus points and a read on {{topic}}.",
+      "targetsOnly_one": "Tailored for you: {{count}} focus point at your level.",
+      "targetsOnly_other": "Tailored for you: {{count}} focus points at your level.",
+      "topicOnly": "Tailored for you: a read on {{topic}} at your level."
+    },
     "focus": {
       "title": "Practising today",
       "back_one": "{{count}} old mistake came back.",
-      "back_other": "{{count}} old mistakes came back."
+      "back_other": "{{count}} old mistakes came back.",
+      "strength": "Mastery: {{percent}}%",
+      "reason": {
+        "came_back": "Returned from recent mistakes",
+        "due": "Due for review",
+        "weak": "Still building strength",
+        "new_word": "New word at your level",
+        "new_trap": "New trap to watch for",
+        "new": "In today's session"
+      },
+      "actions": {
+        "grammar": "Open grammar guide",
+        "dictionary": "Look up word",
+        "assistant": "Ask the assistant"
+      },
+      "assistantPrompt": "Explain \"{{point}}\" in French with two short examples."
     },
     "stats": {
       "label": "Your numbers",
@@ -311,8 +342,8 @@
 
   "review": {
     "title": "Review",
-    "due_one": "{{count}} item due for review",
-    "due_other": "{{count}} items due for review",
+    "due_one": "{{count}} practice point due for review",
+    "due_other": "{{count}} practice points due for review",
     "dueNote": "{{count}} due",
     "start": "Start",
     "continue": "Continue review",

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
 
@@ -9,13 +9,14 @@ vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
 const skyValue = { phase: "morning", livePhase: "morning", weather: "clear", dark: false };
 vi.mock("../../contexts/SkyContext", () => ({ useSky: () => skyValue }));
 vi.mock("../../api/gamification", () => ({ getStats: vi.fn() }));
-vi.mock("../../api/progress", () => ({ getSRSDueCards: vi.fn() }));
+vi.mock("../../api/progress", () => ({ getSRSDueCards: vi.fn(), saveWordToFlashcards: vi.fn() }));
 vi.mock("../../api/content", async (importOriginal) => ({
   ...(await importOriginal()),
   getRandomVocabulary: vi.fn(),
 }));
 vi.mock("../../api/core", () => ({
   getToday: vi.fn(),
+  getHome: vi.fn(),
   answerToday: vi.fn(),
   sendFeedback: vi.fn(),
   saveInterests: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock("../../components/AudioPlayButton", () => ({ default: () => null }));
 import Today from "../Today";
 import {
   getToday,
+  getHome,
   answerToday,
   sendFeedback,
   saveInterests,
@@ -44,8 +46,49 @@ import {
   startReview,
 } from "../../api/core";
 import { getStats } from "../../api/gamification";
-import { getSRSDueCards } from "../../api/progress";
+import { getSRSDueCards, saveWordToFlashcards } from "../../api/progress";
 import { getRandomVocabulary } from "../../api/content";
+
+const homeData = (over = {}) => ({
+  date: "2026-12-01",
+  daily_goal: {
+    goal_minutes: 15,
+    estimated_minutes: 0,
+    activities_today: 0,
+    goal_reached: false,
+  },
+  rhythm: {
+    streak: 5,
+    longest_streak: 12,
+    srs_due: 6,
+    core_review: { due: 0, next_due_at: null, has_practised: false, open_review_id: null },
+    week_xp: 90,
+    week_days: [
+      { date: "2026-11-25", active: true, xp: 20 },
+      { date: "2026-11-26", active: false, xp: 0 },
+      { date: "2026-11-27", active: true, xp: 15 },
+      { date: "2026-11-28", active: true, xp: 25 },
+      { date: "2026-11-29", active: false, xp: 0 },
+      { date: "2026-11-30", active: true, xp: 30 },
+      { date: "2026-12-01", active: false, xp: 0 },
+    ],
+  },
+  daily_pick: {
+    kind: "word",
+    point_key: "word:flaner",
+    vocab_id: 1,
+    headword: "flâner",
+    meaning: "to stroll",
+    pronunciation: "flɑ.ne",
+    example: "J'aime flâner le soir.",
+    source: "lesson",
+    source_id: 4,
+    reason: "at_your_level",
+    saved_to_srs: false,
+  },
+  ...over,
+});
+const homeReply = (over) => ({ data: homeData(over) });
 
 const session = (over = {}) => ({
   id: 7,
@@ -105,11 +148,13 @@ function renderToday() {
 
 beforeEach(async () => {
   getToday.mockReset();
+  getHome.mockReset();
   answerToday.mockReset();
   sendFeedback.mockReset();
   saveInterests.mockReset();
   localStorage.clear();
   getToday.mockResolvedValue(reply());
+  getHome.mockResolvedValue(homeReply());
   getReviewSummary.mockReset();
   getReviewSummary.mockResolvedValue({
     data: { due: 0, next_due_at: null, has_practised: false, open_review_id: null },
@@ -125,6 +170,7 @@ beforeEach(async () => {
   getStats.mockResolvedValue({ data: { current_streak: 5 } });
   getSRSDueCards.mockReset();
   getSRSDueCards.mockResolvedValue({ data: { cards: [], count: 6 } });
+  saveWordToFlashcards.mockReset();
   getRandomVocabulary.mockReset();
   getRandomVocabulary.mockResolvedValue({
     data: { french: "flâner", english: "to stroll", pronunciation: "flɑ.ne", example: "J'aime flâner le soir." },
@@ -152,12 +198,8 @@ describe("Today", () => {
   // the accents.
   it("writes the header on the sky in the on-sky text roles only", async () => {
     authValue.user.tcf_target_nclc = 7;
-    getReviewSummary.mockResolvedValue({
-      data: { due: 3, next_due_at: null, has_practised: true, open_review_id: null },
-    });
     renderToday();
     const heading = await screen.findByRole("heading", { level: 1 });
-    await screen.findByRole("button", { name: "Start" });
     const header = heading.closest("header");
     expect(within(header).getByText("mardi 1 décembre 2026")).toHaveClass("text-fg");
     expect(within(header).getByText(/Paris/)).toHaveClass("text-fg");
@@ -165,7 +207,6 @@ describe("Today", () => {
     const wrong = [header, ...header.querySelectorAll("*")].filter((el) => offSky.test(el.getAttribute("class") || ""));
     expect(wrong.map((el) => el.outerHTML.slice(0, 80))).toEqual([]);
     expect(within(header).getByRole("link", { name: "Your TCF report" })).toHaveClass("text-link-sky");
-    expect(within(header).getByRole("button", { name: "Start" })).toHaveClass("text-link-sky");
   });
 
   it("does not link the report without a target", async () => {
@@ -202,18 +243,23 @@ describe("Today", () => {
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
-  it("shows the review line under the greeting, and the weather beside it in the header", async () => {
-    getReviewSummary.mockResolvedValue({
-      data: { due: 8, next_due_at: null, has_practised: true, open_review_id: null },
-    });
+  it("omits duplicate minutes and review lines from the header, moving practice review into the Daily Goal widget", async () => {
+    getHome.mockResolvedValue(
+      homeReply({
+        rhythm: {
+          ...homeData().rhythm,
+          core_review: { due: 8, next_due_at: null, has_practised: true, open_review_id: null },
+        },
+      }),
+    );
     renderToday();
-    const line = await screen.findByText("8 practice points due for review");
-    expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
-    const title = screen.getByRole("heading", { level: 1 });
-    expect(title.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const title = await screen.findByRole("heading", { level: 1 });
     const header = title.closest("header");
-    expect(header).toContainElement(line);
     expect(header).toContainElement(screen.getByText("Paris: Rain, 4 to 9 °C"));
+    expect(within(header).queryByText(/minutes today/i)).not.toBeInTheDocument();
+    expect(within(header).queryByText(/practice points due/i)).not.toBeInTheDocument();
+    const goalCard = await screen.findByRole("region", { name: "Daily goal" });
+    expect(within(goalCard).getByRole("button", { name: /8\s*practice due/ })).toBeInTheDocument();
   });
 
   it("asks for the session as opened, so only this page counts as opening it", async () => {
@@ -1237,9 +1283,9 @@ describe("Today on the sky", () => {
     const speakSent = { ...speakOpen, answer: sent };
     // [session, English line, French line]
     const cases = [
-      // Not started, by the payload's minutes, singular and plural.
-      [reply(), "6 minutes today.", "6 minutes aujourd'hui."],
-      [reply({ minutes: 1 }), "1 minute today.", "1 minute aujourd'hui."],
+      // Not started: no "N minutes today" line in the header (Daily Goal widget carries minutes).
+      [reply(), null, null],
+      [reply({ minutes: 1 }), null, null],
       // Questions left, then whatever practice is still open.
       [reply({ items: oneAnswered, practice: [writeOpen, speakOpen] }), "2 questions left, then writing and speaking.", "Encore 2 questions, puis l'écriture et l'oral."],
       [reply({ items: twoAnswered, practice: [writeOpen] }), "1 question left, then writing.", "Encore 1 question, puis l'écriture."],
@@ -1266,8 +1312,9 @@ describe("Today on the sky", () => {
         getToday.mockResolvedValue(row[0]);
         const view = renderToday();
         await title();
-        // The line is the paragraph right under the greeting.
-        expect(screen.getByRole("heading", { level: 1 }).nextElementSibling.textContent).toBe(row[column]);
+        const sibling = screen.getByRole("heading", { level: 1 }).nextElementSibling;
+        if (row[column] === null) expect(sibling).toBeNull();
+        else expect(sibling.textContent).toBe(row[column]);
         view.unmount();
       }
     }
@@ -1374,7 +1421,7 @@ describe("Today on the sky", () => {
     expect(screen.queryByRole("region", { name: "Practising today" })).not.toBeInTheDocument();
   });
 
-  it("a French learner gets the rail beside the session: the plan, the points practised and the panels", async () => {
+  it("a French learner gets the slim rail beside the session and the three default widgets in WidgetBoard", async () => {
     getToday.mockResolvedValue(
       reply({ targets: [{ key: "g.subj", label_fr: "le subjonctif présent", label_en: "", kind: "grammar" }] }),
     );
@@ -1384,7 +1431,12 @@ describe("Today on the sky", () => {
     const focus = within(rail).getByRole("region", { name: "Practising today" });
     expect(within(focus).getByText("le subjonctif présent")).toHaveAttribute("lang", "fr");
     expect(within(focus).getByText("2 old mistakes came back.")).toBeInTheDocument();
-    expect(await within(rail).findByRole("region", { name: "Word of the day" })).toBeInTheDocument();
+    // Stats and Word of the day graduated out of the rail into the Bento board.
+    expect(within(rail).queryByRole("region", { name: "Word of the day" })).not.toBeInTheDocument();
+    const board = await screen.findByRole("region", { name: "Your day at a glance" });
+    expect(within(board).getByRole("region", { name: "Daily goal" })).toBeInTheDocument();
+    expect(within(board).getByRole("region", { name: "Word of the day" })).toBeInTheDocument();
+    expect(within(board).getByRole("region", { name: "7-day rhythm" })).toBeInTheDocument();
     // The session, and how it was made, are not in the rail.
     expect(within(rail).queryByText("Le marché du matin")).not.toBeInTheDocument();
     expect(screen.getByText("Le marché du matin")).toBeInTheDocument();
@@ -1392,69 +1444,47 @@ describe("Today on the sky", () => {
     expect(screen.getByRole("button", { name: "How this was made" })).toBeInTheDocument();
   });
 
-  it("home panels sit below the plan for French learners and never hold up the session", async () => {
-    getStats.mockReturnValue(new Promise(() => {}));
+  it("widget board loads independently and never holds up the session", async () => {
+    getHome.mockReturnValue(new Promise(() => {}));
     renderToday();
-    const plan = await screen.findByRole("region", { name: "Today's plan" });
-    expect(screen.getByText("Le marché du matin")).toBeInTheDocument();
-    const word = await screen.findByRole("region", { name: "Word of the day" });
-    expect(within(word).getByText("flâner")).toHaveAttribute("lang", "fr");
-    expect(plan.compareDocumentPosition(word) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The streak call never answers: the rail's numbers show no streak.
-    expect(document.querySelector('[data-stat="streak"]')).toBeNull();
-    expect(document.querySelector('[data-stat="cards"]')).not.toBeNull();
-    expect(getSRSDueCards).toHaveBeenCalled();
+    expect(await screen.findByText("Le marché du matin")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Today's plan" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Your day at a glance" })).not.toBeInTheDocument();
   });
 
-  it("the word of the day stays the same all day, per learner and language, and changes the next day", async () => {
+  it("for English learners, the word of the day stays the same all day and changes the next day", async () => {
+    authValue.user.target_language = "en";
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 14, 9, 0));
+    getRandomVocabulary.mockResolvedValue({ data: { english: "to stroll", french: "flâner" } });
     const first = renderToday();
-    expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("flâner")).toBeInTheDocument();
+    expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("to stroll")).toBeInTheDocument();
     first.unmount();
     expect(getRandomVocabulary).toHaveBeenCalledTimes(1);
 
     // Back later the same day: the same word, no call.
-    getRandomVocabulary.mockResolvedValue({ data: { french: "le soir", english: "the evening" } });
+    getRandomVocabulary.mockResolvedValue({ data: { english: "a puddle", french: "une flaque" } });
     vi.setSystemTime(new Date(2026, 11, 14, 21, 0));
     const second = renderToday();
-    expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("flâner")).toBeInTheDocument();
+    expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("to stroll")).toBeInTheDocument();
     second.unmount();
     expect(getRandomVocabulary).toHaveBeenCalledTimes(1);
 
-    // The same learner on English keeps a word of its own.
-    authValue.user.target_language = "en";
-    getRandomVocabulary.mockResolvedValue({ data: { english: "a puddle", french: "une flaque" } });
-    const third = renderToday();
-    expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("a puddle")).toBeInTheDocument();
-    third.unmount();
-    expect(getRandomVocabulary).toHaveBeenCalledTimes(2);
-    authValue.user.target_language = "fr";
-
     // The next day: a new word.
-    getRandomVocabulary.mockResolvedValue({ data: { french: "le soir", english: "the evening" } });
     vi.setSystemTime(new Date(2026, 11, 15, 9, 0));
     renderToday();
-    expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("le soir")).toBeInTheDocument();
-    expect(getRandomVocabulary).toHaveBeenCalledTimes(3);
+    expect(within(await screen.findByRole("region", { name: "Word of the day" })).getByText("a puddle")).toBeInTheDocument();
+    expect(getRandomVocabulary).toHaveBeenCalledTimes(2);
+    expect(getHome).not.toHaveBeenCalled();
   });
 
-  it("home panels hide on failure", async () => {
-    getStats.mockRejectedValue(new Error("down"));
-    getSRSDueCards.mockRejectedValue(new Error("down"));
-    getRandomVocabulary.mockResolvedValue({ data: [] });
+  it("widget board hides cleanly on /api/core/home/ failure", async () => {
+    getHome.mockRejectedValue(new Error("down"));
     renderToday();
     await title();
-    await waitFor(() => expect(getRandomVocabulary).toHaveBeenCalled());
-    await screen.findByRole("region", { name: "Today's plan" });
-    // Let the failed calls settle.
-    await waitFor(() => expect(getStats).toHaveBeenCalled());
+    await waitFor(() => expect(getHome).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 0));
-    expect(document.querySelector('[data-stat="streak"]')).toBeNull();
-    // No streak, no cards and no exam date: the numbers panel hides.
-    expect(screen.queryByRole("region", { name: "Your numbers" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Flashcards due/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Word of the day" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Your day at a glance" })).not.toBeInTheDocument();
     expect(screen.getByText("Le marché du matin")).toBeInTheDocument();
   });
 
@@ -1492,22 +1522,146 @@ describe("Today on the sky", () => {
     ).toHaveClass("text-fg");
   });
 
-  it("puts the session before the rail in the DOM, so reading order follows the screen at every width", async () => {
+  it("keeps DOM order matching mobile (session, rail, widget board) and places with grid only from lg", async () => {
     renderToday();
     const rail = await screen.findByRole("complementary", { name: "Your day" });
+    const board = await screen.findByRole("region", { name: "Your day at a glance" });
     const mobileBar = screen.getByRole("region", { name: "Current step" });
-    const title = screen.getByText("Le marché du matin");
-    // Below lg the screen shows the bar, then the session, then the rail; the
-    // DOM says the same, so tab and screen-reader order match it.
+    const articleTitle = screen.getByText("Le marché du matin");
     const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(follows(mobileBar, title)).toBe(true);
-    expect(follows(title, rail)).toBe(true);
-    // No CSS reordering; from lg the grid places the rail in the left column.
+    expect(follows(mobileBar, articleTitle)).toBe(true);
+    expect(follows(articleTitle, rail)).toBe(true);
+    expect(follows(rail, board)).toBe(true);
+
     const grid = rail.parentElement;
     for (const child of grid.children) expect(child.className).not.toMatch(/(^|\s)(lg:)?order-/);
-    expect(rail).toHaveClass("lg:col-start-1", "lg:row-start-1");
-    expect(grid.firstElementChild).toHaveClass("lg:col-start-2", "lg:row-start-1");
+    expect(board).toHaveClass("lg:col-span-2", "lg:row-start-1");
+    expect(rail).toHaveClass("lg:col-start-1", "lg:row-start-2");
+    expect(grid.firstElementChild).toHaveClass("lg:col-start-2", "lg:row-start-2");
     expect(grid.firstElementChild).toContainElement(mobileBar);
+  });
+
+  it("updates the Daily Goal widget estimate live on answering a question without changing daily_pick reason", async () => {
+    const user = userEvent.setup();
+    answerToday.mockResolvedValue({
+      data: { correct: true, expected: "le", explanation: "Masculine.", helped: false },
+    });
+    renderToday();
+    const goalCard = await screen.findByRole("region", { name: "Daily goal" });
+    expect(within(goalCard).getByText("about 0 min")).toBeInTheDocument();
+    const pickCard = screen.getByRole("region", { name: "Word of the day" });
+    expect(within(pickCard).getByText("Picked for your level")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "le" }));
+    // First answer credits 2 min article reading + 1 min question = about 3 min.
+    expect(await within(goalCard).findByText("about 3 min")).toBeInTheDocument();
+    // Frozen daily_pick reason stays unchanged.
+    expect(within(pickCard).getByText("Picked for your level")).toBeInTheDocument();
+  });
+
+  it("asks for home only once the session has loaded, so a first visit builds the session once", async () => {
+    let resolveToday;
+    getToday.mockReturnValue(
+      new Promise((resolve) => {
+        resolveToday = resolve;
+      }),
+    );
+    renderToday();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(getToday).toHaveBeenCalledTimes(1);
+    expect(getHome).not.toHaveBeenCalled();
+    await act(async () => resolveToday(reply()));
+    await title();
+    await waitFor(() => expect(getHome).toHaveBeenCalledTimes(1));
+  });
+
+  it("asks for home again after Retry, once the session loads", async () => {
+    getToday.mockRejectedValueOnce(new Error("down"));
+    renderToday();
+    await screen.findByRole("button", { name: "Retry" });
+    expect(getHome).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await title();
+    await waitFor(() => expect(getHome).toHaveBeenCalledTimes(1));
+  });
+
+  const reviewDue = { data: { due: 8, next_due_at: null, has_practised: true, open_review_id: null } };
+  const homeWithReview = () =>
+    homeReply({
+      rhythm: {
+        ...homeData().rhythm,
+        core_review: { due: 8, next_due_at: null, has_practised: true, open_review_id: null },
+      },
+    });
+
+  it("keeps the review line in the header while home loads, then hands it to the Daily Goal widget (never both)", async () => {
+    getReviewSummary.mockResolvedValue(reviewDue);
+    let resolveHome;
+    getHome.mockReturnValue(
+      new Promise((resolve) => {
+        resolveHome = resolve;
+      }),
+    );
+    renderToday();
+    const header = (await title()).closest("header");
+    expect(await within(header).findByText("8 practice points due for review")).toBeInTheDocument();
+    expect(within(header).getByRole("button", { name: "Start" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Daily goal" })).not.toBeInTheDocument();
+
+    await act(async () => resolveHome(homeWithReview()));
+    const goalCard = await screen.findByRole("region", { name: "Daily goal" });
+    expect(within(goalCard).getByRole("button", { name: /8\s*practice due/ })).toBeInTheDocument();
+    expect(within(header).queryByText(/practice points due/)).not.toBeInTheDocument();
+    expect(within(header).queryByRole("button", { name: "Start" })).not.toBeInTheDocument();
+  });
+
+  it("falls back to the header review line when home fails, so a review can still start", async () => {
+    getReviewSummary.mockResolvedValue(reviewDue);
+    startReview.mockResolvedValue({ data: { id: 31 } });
+    getHome.mockRejectedValue(new Error("down"));
+    renderToday();
+    const header = (await title()).closest("header");
+    expect(await within(header).findByText("8 practice points due for review")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Your day at a glance" })).not.toBeInTheDocument();
+    await userEvent.click(within(header).getByRole("button", { name: "Start" }));
+    expect(startReview).toHaveBeenCalledWith("due");
+    expect(await screen.findByText("review page")).toBeInTheDocument();
+  });
+
+  it("falls back to the header review line when home has no daily goal", async () => {
+    getReviewSummary.mockResolvedValue(reviewDue);
+    getHome.mockResolvedValue(homeReply({ daily_goal: null }));
+    renderToday();
+    const header = (await title()).closest("header");
+    await screen.findByRole("region", { name: "7-day rhythm" });
+    // The line loads its own summary, which may land after the board.
+    expect(await within(header).findByText("8 practice points due for review")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Daily goal" })).not.toBeInTheDocument();
+  });
+
+  it("credits the reading once when two answers resolve before a re-render, matching a reload", async () => {
+    const user = userEvent.setup();
+    const resolvers = [];
+    answerToday.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    renderToday();
+    const goalCard = await screen.findByRole("region", { name: "Daily goal" });
+    expect(within(goalCard).getByText("about 0 min")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "le" }));
+    await user.click(screen.getByRole("button", { name: "False" }));
+    expect(resolvers).toHaveLength(2);
+    await act(async () => {
+      resolvers[0]({ data: { correct: true, expected: "le", explanation: "Masculine.", helped: false } });
+      resolvers[1]({ data: { correct: true, expected: false, explanation: "It opens early.", helped: false } });
+    });
+    // A reload counts 2 min reading (once) + 2 answered questions = about 4 min.
+    expect(await within(goalCard).findByText("about 4 min")).toBeInTheDocument();
+    expect(within(goalCard).queryByText("about 6 min")).not.toBeInTheDocument();
   });
 
   it("renders the mobile current-step bar above the session", async () => {

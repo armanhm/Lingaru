@@ -276,6 +276,18 @@ def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> Daily
         user, local_date, targets, article, level, now, allow_ai, steps, claimed
     )
 
+    target_reasons = {t.point.key: t.reason for t in kept_targets}
+    from ..home import pick_daily_item
+
+    daily_pick = pick_daily_item(
+        user,
+        local_date,
+        targets,
+        target_reasons,
+        level,
+        article_id=article.id if article is not None else None,
+    )
+
     try:
         with transaction.atomic():
             session = DailySession.objects.create(
@@ -289,7 +301,8 @@ def _build(user, local_date: date, allow_ai: bool, claimed: list[bool]) -> Daily
                 practice=practice,
                 steps=steps,
                 returning_mistakes=sum(1 for t in recurring if t.reason == "came_back"),
-                target_reasons={t.point.key: t.reason for t in kept_targets},
+                target_reasons=target_reasons,
+                daily_pick=daily_pick,
             )
             session.targets.set(targets)
     except IntegrityError:

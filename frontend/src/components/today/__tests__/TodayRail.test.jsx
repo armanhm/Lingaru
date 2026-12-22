@@ -62,10 +62,7 @@ afterEach(() => {
 });
 
 describe("TodayRail", () => {
-  it("the rail holds plan, focus, the numbers (streak, cards, exam), word in order", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date(2026, 11, 13, 10));
-    authValue.user.tcf_exam_date = "2027-01-29";
+  it("the slim rail holds plan and focus in order without duplicating stats or word", () => {
     wrap(
       <TodayRail
         plan={<PlanPanel article={ARTICLE} answered={0} total={3} />}
@@ -74,29 +71,15 @@ describe("TodayRail", () => {
       />,
     );
     const rail = screen.getByRole("complementary", { name: "Your day" });
-    const word = await within(rail).findByRole("region", { name: "Word of the day" });
-    const stats = within(rail).getByRole("region", { name: "Your numbers" });
-    await within(stats).findByRole("link", { name: /Flashcards due/ });
     expectInOrder([
       within(rail).getByRole("region", { name: "Today's plan" }),
       within(rail).getByRole("region", { name: "Practising today" }),
-      stats,
-      word,
     ]);
-    // Three numbers on the one panel, in this order.
-    expect(within(stats).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      "5days in a row",
-      "12Flashcards due",
-      "47days to the TCF exam",
-    ]);
-    // The word in the rail is compact: the word and its meaning, no example or pronunciation.
-    expect(within(word).getByText("flâner")).toHaveAttribute("lang", "fr");
-    expect(within(word).getByText("to stroll")).toBeInTheDocument();
-    expect(within(word).queryByText("J'aime flâner le soir.")).not.toBeInTheDocument();
-    expect(within(word).queryByText("/flɑ.ne/")).not.toBeInTheDocument();
+    expect(within(rail).queryByRole("region", { name: "Your numbers" })).not.toBeInTheDocument();
+    expect(within(rail).queryByRole("region", { name: "Word of the day" })).not.toBeInTheDocument();
   });
 
-  it("the rail is sticky on wide screens only when it fits", async () => {
+  it("the rail is sticky on wide screens only when it fits", () => {
     let railHeight = 500;
     let observed = [];
     vi.stubGlobal(
@@ -118,7 +101,6 @@ describe("TodayRail", () => {
 
     wrap(<TodayRail plan={<PlanPanel article={ARTICLE} answered={0} total={3} />} targets={[]} returningMistakes={0} />);
     const rail = screen.getByRole("complementary", { name: "Your day" });
-    await screen.findByRole("region", { name: "Word of the day" });
     notify();
     // It sticks 16 px below the floating header's room.
     expect(rail).toHaveClass("lg:sticky", "lg:top-[calc(var(--header-clearance)+1rem)]");

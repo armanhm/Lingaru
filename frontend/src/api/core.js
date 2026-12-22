@@ -8,6 +8,9 @@ export const getMistakesByPoint = ({ days = 30 } = {}) =>
 export const getToday = ({ open = false } = {}) =>
   client.get("/core/today/", open ? { params: { open: 1 } } : undefined);
 
+// Aggregated widget data for Today (French learners only): daily_goal, rhythm, daily_pick.
+export const getHome = () => client.get("/core/home/");
+
 // `sessionId` is the id GET /core/today/ returned; a true_false answer is a boolean.
 export const answerToday = (sessionId, itemId, answer) =>
   client.post("/core/today/answer/", { session_id: sessionId, item_id: itemId, answer });

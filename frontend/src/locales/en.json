@@ -169,6 +169,49 @@
     "rail": {
       "label": "Your day"
     },
+    "widgets": {
+      "label": "Your day at a glance"
+    },
+    "dailyGoal": {
+      "title": "Daily goal",
+      "approxMinutes": "about {{count}} min",
+      "goalTarget": "Goal: {{count}} min",
+      "goalReached": "Goal reached today",
+      "ringLabel": "Daily goal progress, about {{done}} of {{goal}} minutes",
+      "practiceDue": "practice due",
+      "practiceContinue": "continue review",
+      "practiceWeakest": "practise weakest",
+      "flashcardsDue": "flashcards due"
+    },
+    "dailyPick": {
+      "wordTitle": "Word of the day",
+      "trapTitle": "Trap of the day",
+      "falseFriend": "Trap",
+      "reason": {
+        "came_back": "Returned from recent mistakes",
+        "due": "Due for review",
+        "weak": "Still building strength",
+        "new_word": "New word at your level",
+        "new_trap": "New trap to watch for",
+        "at_your_level": "Picked for your level"
+      },
+      "save": "Save to flashcards",
+      "saved": "Saved to flashcards",
+      "saveError": "Could not save right now.",
+      "compare": "Compare pair",
+      "hideTip": "Hide tip",
+      "pairWrong": "Wrong:",
+      "pairRight": "Right:",
+      "ask": "Ask the assistant",
+      "askPrompt": "Explain \"{{point}}\" in French with two short examples."
+    },
+    "rhythm": {
+      "title": "7-day rhythm",
+      "daysActive": "{{active}} of 7 days",
+      "weekXp": "{{xp}} XP",
+      "dayLabel": "{{day}}: {{xp}} XP",
+      "viewProgress": "View progress"
+    },
     "mobilePlan": {
       "label": "Current step",
       "jump": "Jump",

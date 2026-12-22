@@ -7,6 +7,7 @@ from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .home import build_home
 from .learner.feedback import InvalidFeedback, SessionClosed, apply_feedback
 from .learner.feedback import UnknownSession as UnknownFeedbackSession
 from .learner.interests import (
@@ -415,3 +416,10 @@ class SkyView(APIView):
 
     def get(self, request):
         return Response(sky_for(request.user))
+
+
+class HomeView(FrenchLearnerView):
+    """GET /api/core/home/, aggregated widget data for Today; French learners only."""
+
+    def get(self, request):
+        return Response(build_home(request.user))

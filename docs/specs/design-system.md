@@ -100,7 +100,7 @@ The sidebar and the phone menu are gone. `components/shell/` holds the new shell
 
 #### Where the menu sits
 
-Settings, Appearance, has a "Menu position" row: Bottom (the default), Top or Left. The choice is saved with the account as `preferences.menu_position` (`bottom`, `top` or `left`; the API refuses any other value). It applies at once, before the save returns, and goes back if the save fails.
+Settings, Appearance, has a "Menu position" row: Bottom (the default), Top or Left. The choice is saved with the account as `preferences.menu_position` (`bottom`, `top` or `left`; the API refuses any other value). It applies at once, before the save returns, and goes back if the save fails. The save sends only `menu_position`, and the Learning and Games save only the keys that form owns; the server merges preferences key by key, so a stale Settings tab never overwrites a newer `today_widgets` (or the reverse).
 
 - **Only from `lg` (64 rem).** Below it the menu stays at the bottom whatever is saved: a phone keeps it within thumb reach. `lg` is the width where Settings and Today already put a column beside the page. It is also the narrowest width where Top fits: at 1024 px the French bar is about 590 px wide and clears the wordmark and the search button by about 45 px each side. At `md` (768 px) it would cover the wordmark.
 - **Top.** The same bar sits in the header row, centred between the wordmark pill and the search button, its middle on the header's middle. Icons sit beside full labels. `--header-clearance` grows from 3.5 rem to 4.25 rem, so the page starts below the bar. The bottom keeps only the safe area.

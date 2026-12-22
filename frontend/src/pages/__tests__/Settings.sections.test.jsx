@@ -333,6 +333,26 @@ describe("Settings: every field still saves as before", () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(S.prefs.savedToast, "success"));
   });
 
+  it("learning: the save sends only the form's own keys, never menu_position or today_widgets", async () => {
+    authValue.user = {
+      ...USER,
+      preferences: {
+        menu_position: "top",
+        today_widgets: { order: ["rhythm"], hidden: ["quick_ask"] },
+        flashcard_count: 30,
+      },
+    };
+    const user = userEvent.setup();
+    renderAt("/settings/learning");
+    await user.click(screen.getByRole("button", { name: more(L.flashcard_count.label) }));
+    await user.click(screen.getByRole("button", { name: S.prefs.save }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    const sent = patch.mock.calls[0][1].preferences;
+    expect(sent.flashcard_count).toBe(35);
+    expect(sent).not.toHaveProperty("menu_position");
+    expect(sent).not.toHaveProperty("today_widgets");
+  });
+
   it("games: each game's options save as preferences", async () => {
     const user = userEvent.setup();
     renderAt("/settings/games");

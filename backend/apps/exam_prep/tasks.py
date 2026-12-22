@@ -33,6 +33,23 @@ from services.llm.prompts import get_system_prompt
 logger = logging.getLogger(__name__)
 
 
+# What a run returns when its row was handed to a newer run (a regrade, a new answer).
+SUPERSEDED = {"error": "superseded"}
+
+
+def _save_outcome(response: ExamResponse, task_id: str, **fields) -> bool:
+    """Write a run's outcome only while the row is still this run's; whether it was.
+
+    A conditional update: a regrade or a new answer that took the row meanwhile
+    gave it a new task id, and the newer run's outcome is the one that counts.
+    A finished grading is never turned into a failure.
+    """
+    rows = ExamResponse.objects.filter(pk=response.pk, grading_task_id=task_id)
+    if fields.get("grading_status") == ExamResponse.GRADING_FAILED:
+        rows = rows.exclude(grading_status=ExamResponse.GRADING_DONE)
+    return rows.update(**fields) == 1
+
+
 def _validated_score(grading, max_score: float) -> tuple[float, float]:
     """Return (score, max_score) with score coerced to float and clamped.
 
@@ -71,7 +88,9 @@ def grade_response(self, response_id: int) -> dict:
     """Grade an EE/EO ExamResponse via the LLM and persist the result.
 
     Idempotent on retry, re-running on a completed row is a no-op so
-    Celery autoretry can't corrupt state.
+    Celery autoretry can't corrupt state. A run that is not the row's current
+    task (`grading_task_id`, set before queueing) was superseded by a regrade
+    or a new answer: it writes and records nothing, then or after the AI call.
 
     Returns the grading dict for the polling endpoint to surface.
     """
@@ -80,6 +99,12 @@ def grade_response(self, response_id: int) -> dict:
     except ExamResponse.DoesNotExist:
         logger.warning("grade_response: ExamResponse %s vanished", response_id)
         return {"error": "response_not_found"}
+
+    # A direct call (no Celery request) grades the row as it stands; its outcome
+    # is still written only if no newer run takes the row meanwhile.
+    task_id = response.grading_task_id
+    if task_id and self.request.id is not None and self.request.id != task_id:
+        return SUPERSEDED
 
     # A writing exam's task: its session is scored once its last task is graded.
     exam_writing = response.session.is_exam and response.session.section == "EE"
@@ -149,33 +174,33 @@ def grade_response(self, response_id: int) -> dict:
         grading["score"], grading["max_score"] = ai_score, ai_max
     except Exception as exc:
         if self.request.retries >= self.max_retries:
-            response.grading_status = ExamResponse.GRADING_FAILED
-            response.grading_completed_at = timezone.now()
             raw_content = llm_result.content[:500] if llm_result is not None else ""
-            response.ai_feedback = json.dumps(
-                {"error": "grading_failed", "detail": str(exc), "raw": raw_content}
-            )
-            response.save(update_fields=["grading_status", "grading_completed_at", "ai_feedback"])
+            if not _save_outcome(
+                response,
+                task_id,
+                grading_status=ExamResponse.GRADING_FAILED,
+                grading_completed_at=timezone.now(),
+                ai_feedback=json.dumps(
+                    {"error": "grading_failed", "detail": str(exc), "raw": raw_content}
+                ),
+            ):
+                return SUPERSEDED
             if exam_writing:
                 finalize_writing(response.session_id)
             return {"error": "grading_failed", "detail": str(exc)}
         # Not the final retry: let Celery's autoretry kick in.
         raise
 
-    response.score = ai_score
-    response.max_score = ai_max
-    response.ai_feedback = json.dumps(grading, ensure_ascii=False)
-    response.grading_status = ExamResponse.GRADING_DONE
-    response.grading_completed_at = timezone.now()
-    response.save(
-        update_fields=[
-            "score",
-            "max_score",
-            "ai_feedback",
-            "grading_status",
-            "grading_completed_at",
-        ]
-    )
+    if not _save_outcome(
+        response,
+        task_id,
+        score=ai_score,
+        max_score=ai_max,
+        ai_feedback=json.dumps(grading, ensure_ascii=False),
+        grading_status=ExamResponse.GRADING_DONE,
+        grading_completed_at=timezone.now(),
+    ):
+        return SUPERSEDED
     if exam_writing:
         finalize_writing(response.session_id)
 

@@ -31,9 +31,10 @@ DRAFT_MAX_CHARS = 5000
 MAX_SCORE = 20
 # A task outside its word range scores at most this, whatever the AI says.
 OUT_OF_RANGE_MAX_SCORE = 10
-# A task still pending this long after its test closed was lost on the way to the
-# grader: it is reported stalled, and may be regraded like a failed one.
-GRADING_STALL_SECONDS = 120
+# A task still pending this long after it was queued was lost by the worker: it is
+# reported stalled, and may be regraded like a failed one. Above the grader's worst
+# case (3 attempts, each up to 3 sends of up to 60 s), so a live run is never cut.
+GRADING_STALL_SECONDS = 600
 # The grading of a task with no words: no AI call.
 EMPTY_GRADING = {"score": 0, "max_score": MAX_SCORE, "empty": True}
 # What of a task's content the learner may see: an allowlist, the rubric stays here.
@@ -142,16 +143,27 @@ def _task_responses(session: ExamSession) -> dict[int, ExamResponse]:
 
 
 def _dispatch_grading(response_id: int, task_id: str) -> None:
-    """Hand one task to the grader. A failure leaves the row pending, to be reported
-    stalled, and never stops the other tasks or the request that closed the test."""
+    """Hand one task to the grader.
+
+    A failure (broker down; run eagerly, as locally, a grading error such as
+    Celery's Retry) marks the task failed at once, so a regrade is offered, and
+    never stops the other tasks or the request that closed the test. Only a row
+    still pending under this task id is marked: an eager run that finished is kept.
+    """
     # tasks imports this module.
     from apps.exam_prep.tasks import grade_response
 
     try:
         grade_response.apply_async(args=[response_id], task_id=task_id)
-    except Exception:
-        # Run eagerly (locally), a grading error comes back here, e.g. Celery's Retry.
+    except Exception as exc:
         logger.exception("Writing exam grading of response %s did not go through", response_id)
+        ExamResponse.objects.filter(
+            pk=response_id, grading_task_id=task_id, grading_status=ExamResponse.GRADING_PENDING
+        ).update(
+            grading_status=ExamResponse.GRADING_FAILED,
+            grading_completed_at=timezone.now(),
+            ai_feedback=json.dumps({"error": "grading_failed", "detail": type(exc).__name__}),
+        )
 
 
 def queue_grading(response: ExamResponse) -> None:

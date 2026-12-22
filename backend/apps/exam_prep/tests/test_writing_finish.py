@@ -8,12 +8,13 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.core.models import Attempt
 from apps.core.report.build import _exam_sessions
 from apps.exam_prep.exam_mode import complete_exam, pause_session
 from apps.exam_prep.models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 from apps.exam_prep.tasks import close_expired_exam_sessions, grade_response
 from apps.exam_prep.tests.test_writing_start_draft import _set
-from apps.exam_prep.writing import GRADING_STALL_SECONDS, finalize_writing
+from apps.exam_prep.writing import GRADING_STALL_SECONDS, finalize_writing, queue_grading
 from apps.gamification.models import XPTransaction
 from apps.progress.models import MistakeEntry
 from tests.factories import UserFactory
@@ -444,9 +445,9 @@ def _written_full_test(client):
 
 @pytest.mark.django_db(transaction=True)
 def test_transient_failure_does_not_strand_the_test(client, user):
-    """Eager Celery, as locally: a first grading error raises Retry out of the on_commit
-    callback. Complete still answers, the other tasks are graded, and the stranded task
-    is reported stalled after 120 s and can be regraded."""
+    """Eager Celery, as locally: a first grading error raises Retry out of the dispatch.
+    Complete still answers, the other tasks are graded, and the task that did not go
+    through is failed at once, ready to be regraded."""
     session = _written_full_test(client)
     first = _ids(session)[0]
     replies = iter([TimeoutError("down"), _reply(12), _reply(14)])
@@ -463,18 +464,16 @@ def test_transient_failure_does_not_strand_the_test(client, user):
     assert r.status_code == 200, r.content
     assert router.return_value.generate.call_count == 3
     rows = [_row(session, i) for i in _ids(session)]
-    assert [row.grading_status for row in rows] == ["pending", "done", "done"]
+    assert [row.grading_status for row in rows] == ["failed", "done", "done"]
+    assert json.loads(rows[0].ai_feedback) == {"error": "grading_failed", "detail": "Retry"}
 
-    session.refresh_from_db()
-    later = session.completed_at + timedelta(seconds=GRADING_STALL_SECONDS + 1)
-    with patch("django.utils.timezone.now", return_value=later):
-        result = _resume(client, session)["result"]
-        assert result["status"] == "failed"
-        assert [t["stalled"] for t in result["tasks"]] == [True, False, False]
-        with patch(ROUTER) as router:
-            router.return_value.generate.return_value = _reply(16)
-            r = client.post(f"/api/exam-prep/responses/{_row(session, first).id}/regrade/")
-            assert r.status_code == 202, r.content
+    result = _resume(client, session)["result"]
+    assert result["status"] == "failed"
+    assert [t["stalled"] for t in result["tasks"]] == [False, False, False]
+    with patch(ROUTER) as router:
+        router.return_value.generate.return_value = _reply(16)
+        r = client.post(f"/api/exam-prep/responses/{_row(session, first).id}/regrade/")
+        assert r.status_code == 202, r.content
     session.refresh_from_db()
     assert session.score == 14.0
     assert _row(session, first).grading_status == "done"
@@ -492,10 +491,11 @@ def test_a_failed_dispatch_still_queues_the_others(client, django_capture_on_com
         r = _complete(client, session)
     assert r.status_code == 200
     assert apply.call_count == 3
-    assert {_row(session, i).grading_status for i in _ids(session)} == {"pending"}
+    statuses = [_row(session, i).grading_status for i in _ids(session)]
+    assert statuses == ["failed", "pending", "pending"]
 
 
-def test_stalled_after_120_seconds_and_regrade_accepts_it(
+def test_stalled_after_600_seconds_and_regrade_accepts_it(
     client, django_capture_on_commit_callbacks
 ):
     _set()
@@ -542,7 +542,80 @@ def test_malformed_exam_row_fails_instead_of_staying_pending(client):
     exercise = ExamExercise.objects.get(pk=exercise_id)
     del exercise.content["word_max"]
     exercise.save()
+    row = _row(session, exercise_id)
     with patch(ROUTER) as router, patch.object(grade_response, "max_retries", 0):
-        grade_response(_row(session, exercise_id).id)
+        grade_response.apply_async(args=[row.id], task_id=row.grading_task_id)
     router.return_value.generate.assert_not_called()
     assert _row(session, exercise_id).grading_status == "failed"
+
+
+def _pending_task(client):
+    """A one-task test closed with its task pending under a first task id."""
+    _set()
+    session = _session(client, "exam_short", task_number=1)
+    _draft(client, session, _ids(session)[0], _words(80))
+    with patch("apps.exam_prep.tasks.grade_response.apply_async"):
+        _complete(client, session)
+    return session, _row(session, _ids(session)[0])
+
+
+def test_superseded_run_writes_nothing(client):
+    session, row = _pending_task(client)
+    old_id = row.grading_task_id
+    with patch("apps.exam_prep.tasks.grade_response.apply_async"):
+        queue_grading(row)
+    assert row.grading_task_id != old_id
+    with patch(ROUTER) as router:
+        result = grade_response.apply_async(args=[row.id], task_id=old_id).get()
+    assert result == {"error": "superseded"}
+    router.return_value.generate.assert_not_called()
+    row.refresh_from_db()
+    assert row.grading_status == "pending"
+    assert not Attempt.objects.exists()
+
+
+@pytest.mark.parametrize("outcome", ["done", "failed"])
+def test_run_superseded_while_grading_writes_nothing(client, outcome):
+    """Regraded while the old run waits on the AI: the old run's answer is dropped."""
+    session, row = _pending_task(client)
+    old_id = row.grading_task_id
+
+    def regrade_meanwhile(**kwargs):
+        with patch("apps.exam_prep.tasks.grade_response.apply_async"):
+            queue_grading(ExamResponse.objects.get(pk=row.pk))
+        if outcome == "failed":
+            raise TimeoutError("down")
+        return _reply(18)
+
+    with patch(ROUTER) as router, patch.object(grade_response, "max_retries", 0):
+        router.return_value.generate.side_effect = regrade_meanwhile
+        result = grade_response.apply_async(args=[row.id], task_id=old_id).get()
+    assert result == {"error": "superseded"}
+    row.refresh_from_db()
+    assert (row.grading_status, row.score) == ("pending", 0)
+    assert row.grading_task_id != old_id
+    assert not Attempt.objects.exists()
+    session.refresh_from_db()
+    assert session.score is None
+
+
+def test_practice_ee_grading_still_runs(user, client, django_capture_on_commit_callbacks):
+    exercise = ExamExercise.objects.create(
+        section="EE", cefr_level="B1", title="Essai", content={"prompt_fr": "Écris."}
+    )
+    session = ExamSession.objects.create(user=user, section="EE", cefr_level="B1")
+    with patch(ROUTER) as router, django_capture_on_commit_callbacks(execute=True):
+        router.return_value.generate.return_value = _reply(16)
+        r = client.post(
+            f"/api/exam-prep/sessions/{session.id}/respond/",
+            {"exercise_id": exercise.id, "question_index": 0, "answer": "Bonjour à tous."},
+            format="json",
+        )
+    assert r.status_code == 202
+    row = ExamResponse.objects.get(pk=r.json()["response_id"])
+    assert (row.grading_status, row.score) == ("done", 16)
+    message = router.return_value.generate.call_args.kwargs["messages"][0]["content"]
+    assert "Task number" not in message
+    # The attempt noted at the answer is completed by the grading.
+    (attempt,) = Attempt.objects.filter(source_ref=f"exam_response:{row.id}")
+    assert attempt.score == 0.8

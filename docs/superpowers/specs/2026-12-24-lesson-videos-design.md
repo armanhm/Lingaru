@@ -1,6 +1,6 @@
 # Lingaru videos: design
 
-Date: 2026-12-24. Status: draft, waiting for the owner's approval.
+Date: 2026-12-24. Status: approved by the owner on 2026-12-24.
 
 ## Intent
 

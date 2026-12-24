@@ -560,10 +560,10 @@ def test_home_quick_ask_returns_saved_suggestions_and_active_agents_without_emoj
 
 
 def _behind_on_writing(user):
-    """Three writing exams at B1 for a B2 (NCLC 7) target: /report says behind on writing."""
+    """Six failed writing practice tests at B1 for a B2 (NCLC 7) target: /report says behind on writing."""
     from apps.exam_prep.models import ExamSession
 
-    for _ in range(3):
+    for _ in range(6):
         ExamSession.objects.create(
             user=user,
             language="fr",

@@ -9,7 +9,8 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.core.models import Attempt
-from apps.core.report.build import _exam_sessions
+from apps.core.report.bands import ExamTest
+from apps.core.report.build import _exam_tests
 from apps.exam_prep.exam_mode import complete_exam, pause_session
 from apps.exam_prep.models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 from apps.exam_prep.tasks import close_expired_exam_sessions, grade_response
@@ -155,7 +156,7 @@ def _assert_not_taken(session, user, body):
     session.refresh_from_db()
     assert (session.score, session.max_score, session.cefr_level) == (0, 20, "")
     since = timezone.now() - timedelta(days=1)
-    assert _exam_sessions(user, since)["writing"] == []
+    assert _exam_tests(user, since)["writing"] == []
     assert not XPTransaction.objects.exists()
     assert not ExamProgress.objects.exists()
     assert body["status"] == "done"
@@ -205,7 +206,7 @@ def test_one_written_task_counts_in_the_report(client, user, django_capture_on_c
     assert ExamSession.objects.filter(ExamSession.taken(), pk=session.pk).exists()
     since = timezone.now() - timedelta(days=1)
     # 80 % would be B2; task 1 on its own shows B1 at most.
-    assert _exam_sessions(user, since)["writing"] == [("B1", 0.8)]
+    assert _exam_tests(user, since)["writing"] == [ExamTest("B1", True, 2, False)]
     assert ExamProgress.objects.get(user=user, section="EE").sessions_completed == 1
 
 

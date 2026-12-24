@@ -75,7 +75,7 @@ def test_below_band_shows_no_nclc_range(staff_client, learner):
 
     from apps.exam_prep.models import ExamSession
 
-    for _ in range(3):
+    for _ in range(6):
         ExamSession.objects.create(
             user=learner,
             section="CE",
@@ -88,3 +88,35 @@ def test_below_band_shows_no_nclc_range(staff_client, learner):
     assert "below B2" in body
     row = body.split("below B2", 1)[1].split("</td>", 1)[0]
     assert "about NCLC" not in row
+
+
+def _test(user, level, score, **extra):
+    from django.utils import timezone
+
+    from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
+
+    session = ExamSession.objects.create(
+        user=user,
+        section="EE",
+        cefr_level=level,
+        completed_at=timezone.now(),
+        score=score,
+        max_score=20,
+        **extra,
+    )
+    exercise = ExamExercise.objects.create(section="EE", cefr_level="B2", title="t")
+    ExamResponse.objects.create(session=session, exercise=exercise, user_answer="a")
+
+
+def test_staff_pages_say_to_confirm_and_how_many_are_full(staff_client, learner):
+    _test(learner, "B2", 16, kind="exam_full", weight=3)
+    assert "B2, to confirm" in staff_client.get(LIST).content.decode()
+    body = staff_client.get(f"{LIST}{learner.id}/").content.decode()
+    assert "<td>B2, to confirm, about NCLC 7 to 8</td>\n<td>1, of which 1 full</td>" in body
+    # Sections without a full test give the count alone.
+    assert "<td>?</td>\n<td>0</td>" in body
+
+    _test(learner, "B2", 16, kind="exam_short", timed=False, weight=1)
+    assert "to confirm" not in staff_client.get(LIST).content.decode()
+    body = staff_client.get(f"{LIST}{learner.id}/").content.decode()
+    assert "<td>B2, about NCLC 7 to 8</td>\n<td>2, of which 1 full</td>" in body

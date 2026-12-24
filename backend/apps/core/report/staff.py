@@ -31,7 +31,9 @@ def weeks_left_text(weeks_left: dict | None) -> str:
 def exam_band_text(exam: dict) -> str:
     if exam["band"] is None:
         return "?"
-    return f"below {exam['band']}" if exam["below"] else exam["band"]
+    if exam["below"]:
+        return f"below {exam['band']}"
+    return exam["band"] if exam["confirmed"] else f"{exam['band']}, to confirm"
 
 
 def came_back_text(came_back: dict) -> str:
@@ -84,6 +86,7 @@ def tcf_report_page(request, user_id):
                 if exam["band"] and not exam["below"]
                 else "",
                 "tests": exam["tests"],
+                "full": exam["full"],
                 "practised": daily["practised"],
                 "daily_band": daily["band"] or "?",
                 "daily_range": nclc_range(daily["band"]) if daily["band"] else "",

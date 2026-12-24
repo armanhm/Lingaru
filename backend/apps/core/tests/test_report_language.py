@@ -28,11 +28,12 @@ def _session(user, language, level):
 @pytest.mark.parametrize("learner, other", [("fr", "en"), ("en", "fr")])
 def test_report_exam_band_counts_only_sessions_in_the_learners_language(learner, other):
     user = UserFactory(target_language=learner, tcf_target_nclc=7)
-    for _ in range(3):
+    # Eight practice tests confirm a level.
+    for _ in range(8):
         _session(user, learner, "B2")
         _session(user, other, "C1")
 
     listening = next(s for s in build_report(user, NOW)["sections"] if s["skill"] == "listening")
 
-    assert listening["exam"]["tests"] == 3
+    assert listening["exam"]["tests"] == 8
     assert listening["exam"]["band"] == "B2"

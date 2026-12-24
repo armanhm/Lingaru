@@ -73,12 +73,71 @@ def test_report_with_no_data(user):
 
 
 def test_exam_sessions_feed_the_band(user):
-    for d in (1, 10, 59):
+    for d in (1, 2, 3, 4, 5, 6, 10, 59):
         _session(user, ratio=0.8, days=d)
-    _session(user, level="C1", ratio=0.9, days=61)
+    for _ in range(8):
+        _session(user, level="C1", ratio=0.9, days=61)
     sec = _section(build_report(user, NOW), "listening")
-    assert sec["exam"] == {"band": "B2", "below": False, "tests": 3}
+    assert sec["exam"] == {
+        "band": "B2",
+        "below": False,
+        "confirmed": True,
+        "tests": 8,
+        "full": 0,
+    }
     assert sec["status"] == "at_target"
+
+
+def _exam(user, level, ratio, *, kind="exam_short", weight=2, section="CO"):
+    from apps.exam_prep.models import ExamExercise, ExamResponse
+
+    session = _session(user, section=section, level=level, ratio=ratio)
+    ExamSession.objects.filter(pk=session.pk).update(kind=kind, weight=weight)
+    exercise = ExamExercise.objects.create(section=section, cefr_level="B2", title="t")
+    ExamResponse.objects.create(session=session, exercise=exercise, user_answer="a")
+
+
+def test_an_exam_is_a_pass_at_the_level_its_score_shows(user):
+    """55 % is A2 on an exam nobody picked a level for: it confirms A2, 70 % or not."""
+    for _ in range(2):
+        _exam(user, "A2", 0.55)
+    sec = _section(build_report(user, NOW), "listening")
+    assert (sec["exam"]["band"], sec["exam"]["confirmed"]) == ("A2", True)
+    assert sec["status"] == "below_target"
+
+
+def test_practice_passes_at_70_percent_of_the_level_picked(user):
+    for _ in range(4):
+        _session(user, ratio=0.7)
+    for _ in range(4):
+        _session(user, ratio=0.69)
+    exam = _section(build_report(user, NOW), "listening")["exam"]
+    assert (exam["band"], exam["tests"]) == (None, 8)
+    for _ in range(4):
+        _session(user, ratio=0.7)
+    exam = _section(build_report(user, NOW), "listening")["exam"]
+    assert (exam["band"], exam["confirmed"]) == ("B2", True)
+
+
+def test_one_full_test_is_shown_to_confirm(user):
+    _exam(user, "B2", 0.8, kind="exam_full", weight=3, section="EE")
+    sec = _section(build_report(user, NOW), "writing")
+    assert sec["exam"] == {
+        "band": "B2",
+        "below": False,
+        "confirmed": False,
+        "tests": 1,
+        "full": 1,
+    }
+    assert sec["status"] == "not_enough"
+
+
+def test_an_exam_with_no_level_stays_out(user):
+    """Under 30 % an exam shows no level: it is not counted at all."""
+    for _ in range(3):
+        _exam(user, "", 0.2)
+    exam = _section(build_report(user, NOW), "listening")["exam"]
+    assert (exam["band"], exam["below"], exam["tests"]) == (None, False, 0)
 
 
 def test_ungraded_and_zero_max_sessions_are_skipped(user):

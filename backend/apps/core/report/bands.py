@@ -1,14 +1,17 @@
 """Pure band and status rules for the TCF report. No queries."""
 
 from datetime import date
+from typing import NamedTuple
 
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 SECTIONS = ("listening", "reading", "writing", "speaking")
 EXAM_SECTION = {"listening": "CO", "reading": "CE", "writing": "EE", "speaking": "EO"}
 
 PASS_RATIO = 0.70
-MIN_EXAM_SESSIONS = 3
-MIN_EXAM_PASSES = 2
+# Weights of the tests (`apps/exam_prep/levels.py`): passes that confirm a level,
+# and tests that show an estimate.
+CONFIRM_WEIGHT = 4
+SHOW_WEIGHT = 3
 MIN_DAILY_ANSWERS = 15
 DAILY_RIGHT_RATIO = 0.75
 MIN_LEVEL_ANSWERS = 5
@@ -45,16 +48,48 @@ def nclc_range(level: str) -> str:
     return _NCLC_RANGE[level]
 
 
-def exam_band(sessions: list[tuple[str, float]]) -> dict:
-    tests = len(sessions)
-    if tests < MIN_EXAM_SESSIONS:
-        return {"band": None, "below": False, "tests": tests}
+class ExamTest(NamedTuple):
+    """One counted test: the level it was at, and what it weighs (`exam_prep/levels.py`)."""
+
+    level: str
+    passed: bool
+    weight: float
+    full: bool
+
+
+def _reached(tests: list[ExamTest], needed: float) -> str | None:
+    """The highest level whose passes at it or above weigh `needed` together."""
     for level in reversed(LEVELS):
-        passes = sum(1 for lv, ratio in sessions if _idx(lv) >= _idx(level) and ratio >= PASS_RATIO)
-        if passes >= MIN_EXAM_PASSES:
-            return {"band": level, "below": False, "tests": tests}
-    lowest = min((lv for lv, _ in sessions), key=_idx)
-    return {"band": lowest, "below": True, "tests": tests}
+        weight = sum(t.weight for t in tests if t.passed and _idx(t.level) >= _idx(level))
+        if weight >= needed:
+            return level
+    return None
+
+
+def exam_band(tests: list[ExamTest]) -> dict:
+    """The level the tests show, and how many they are.
+
+    A confirmed level comes first, even under one still to confirm. `below` says
+    that the lowest level tried was not reached.
+    """
+    found = {
+        "band": None,
+        "below": False,
+        "confirmed": False,
+        "tests": len(tests),
+        "full": sum(t.full for t in tests),
+    }
+    total = sum(t.weight for t in tests)
+    if total < SHOW_WEIGHT:
+        return found
+    if confirmed := _reached(tests, CONFIRM_WEIGHT):
+        return {**found, "band": confirmed, "confirmed": True}
+    if shown := _reached(tests, SHOW_WEIGHT):
+        return {**found, "band": shown}
+    passed = sum(t.weight for t in tests if t.passed)
+    if total - passed > passed:
+        return {**found, "band": min((t.level for t in tests), key=_idx), "below": True}
+    return found
 
 
 def daily_band(levels_right: list[tuple[str, bool]]) -> dict:
@@ -83,6 +118,8 @@ def section_status(exam: dict, target: str) -> str:
         return "not_enough"
     if exam["below"]:
         return "below_target" if _idx(band) <= _idx(target) else "not_enough"
+    if not exam["confirmed"]:
+        return "not_enough"
     return "at_target" if _idx(band) >= _idx(target) else "below_target"
 
 

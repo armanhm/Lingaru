@@ -9,7 +9,9 @@ from apps.exam_prep.models import ExamSession
 from .bands import (
     EXAM_SECTION,
     LEVELS,
+    PASS_RATIO,
     SECTIONS,
+    ExamTest,
     daily_band,
     exam_band,
     level_band,
@@ -33,7 +35,7 @@ _LEVEL_KINDS = ("word", "grammar", "trap")
 NOT_IN_BANDS = ("exam", "core_chat", "mini_game")
 
 
-def _exam_sessions(user, since) -> dict[str, list[tuple[str, float]]]:
+def _exam_tests(user, since) -> dict[str, list[ExamTest]]:
     rows = ExamSession.objects.filter(
         ExamSession.taken(),
         user=user,
@@ -42,10 +44,14 @@ def _exam_sessions(user, since) -> dict[str, list[tuple[str, float]]]:
         score__isnull=False,
         max_score__gt=0,
         cefr_level__in=LEVELS,
-    ).values_list("section", "cefr_level", "score", "max_score")
-    by_code: dict[str, list[tuple[str, float]]] = {}
-    for code, level, score, max_score in rows:
-        by_code.setdefault(code, []).append((level, score / max_score))
+    ).values_list("section", "kind", "cefr_level", "score", "max_score", "weight")
+    by_code: dict[str, list[ExamTest]] = {}
+    for code, kind, level, score, max_score, weight in rows:
+        # Practice is passed or not at the level the learner picked. An exam has no
+        # picked level: its level is what the score showed, so it is passed there.
+        passed = kind in ExamSession.EXAM_KINDS or score / max_score >= PASS_RATIO
+        test = ExamTest(level, passed, weight, full=kind == "exam_full")
+        by_code.setdefault(code, []).append(test)
     return {skill: by_code.get(code, []) for skill, code in EXAM_SECTION.items()}
 
 
@@ -121,7 +127,7 @@ def build_report(user, now: datetime | None = None) -> dict:
     since = local - timedelta(days=WINDOW_DAYS)
     nclc = user.tcf_target_nclc
     band = target_band(nclc)
-    exams = _exam_sessions(user, since)
+    exams = _exam_tests(user, since)
     daily = _daily_answers(user, since)
     practice = _practice_levels(user, since)
 

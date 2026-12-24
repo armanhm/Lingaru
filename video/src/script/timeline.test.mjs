@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { buildTimeline, spokenLines } from "./timeline.mjs";
+import { buildTimeline, momentOf, spokenLines } from "./timeline.mjs";
 
 const pilot = JSON.parse(readFileSync(new URL("../../scripts/passe-compose-imparfait.json", import.meta.url), "utf8"));
 const voiceFor = (script, seconds) => ({
@@ -87,4 +87,17 @@ test("more than 60 seconds is an error that gives the length", () => {
 test("the pilot with assumed lengths is between 40 and 60 seconds", () => {
   const { seconds } = buildTimeline(pilot, null);
   assert.ok(seconds >= 40 && seconds <= 60, `${seconds} s`);
+});
+
+test("momentOf gives the frame when a place in the scene's words is said", () => {
+  const lines = [
+    { text: "Il pleuvait.", from: 0, frames: 60 },
+    { text: "Je lisais.", from: 71, frames: 50 },
+  ];
+  assert.equal(momentOf(lines, 0), 0);
+  assert.equal(momentOf(lines, 6), 30);
+  // "Il pleuvait. " is 13 characters, so 13 is the start of the second line.
+  assert.equal(momentOf(lines, 13), 71);
+  assert.equal(momentOf(lines, 18), 96);
+  assert.equal(momentOf(lines, 999), 121);
 });

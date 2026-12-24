@@ -70,3 +70,18 @@ export function buildTimeline(script, voice = null) {
   }
   return { fps: FPS, frames: from, seconds, scenes };
 }
+
+// About when a place in a scene's words is said, as a frame of the scene: `offset`
+// counts characters in the lines joined by spaces. Good enough to start a movement,
+// not to follow the voice word by word.
+export function momentOf(lines, offset) {
+  let start = 0;
+  for (const { text, from, frames } of lines) {
+    if (offset <= text.length + start) {
+      return Math.round(from + (Math.max(0, offset - start) / text.length) * frames);
+    }
+    start += text.length + 1;
+  }
+  const last = lines.at(-1);
+  return last.from + last.frames;
+}

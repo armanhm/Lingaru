@@ -73,6 +73,13 @@ refuses("a think time that is not a number of seconds", (s, first) => (first("qu
 refuses("a lesson that does not exist", (s) => (s.lesson = "passe-compose-imparfait"),
   /^passe-compose-imparfait: lesson "passe-compose-imparfait" is not in data\/grammar_booster_fr.json/);
 
+refuses("a spoken line too long for its caption",
+  (s, first) => (first("outro").lines = [`Retrouve ${"la leçon et les exercices, ".repeat(5)}sur Lingaru.`]),
+  /scene 8 \(outro\): "Retrouve .*" is too long for a caption: split it into two lines/);
+refuses("an answer too long for its caption",
+  (s, first) => (first("question").answerLines = [`Léa dormait ${"et dormait encore ".repeat(7)}.`]),
+  /scene 7 \(question\): "Léa .*" is too long for a caption/);
+
 test("refuses a slug different from the file name", () => {
   assert.deepEqual(errorsAfter(() => {}, "autre"), [
     'autre: slug "passe-compose-imparfait" must equal the file name "autre"',

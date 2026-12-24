@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { countLines } from "../fit.mjs";
+import { OWN_CAPTION, SHAPES } from "../theme.mjs";
 import { parseMarks, plainText, TENSES } from "./marks.mjs";
 
 const GRAMMAR = new URL("../../../data/grammar_booster_fr.json", import.meta.url);
@@ -63,6 +65,14 @@ function readMarks(errors, field, text, tense) {
   }
 }
 
+// A caption with more lines than its shape has room for would run into the part of the
+// picture that the social apps cover.
+const fitsCaption = (line) =>
+  Object.values(SHAPES).every(
+    ({ panel, caption }) =>
+      countLines(line, panel.right - panel.left - 2 * panel.padding, caption.size) <= caption.lines,
+  );
+
 function sceneErrors(scene) {
   if (!isObject(scene)) return ["must be an object with a type"];
   const { type, ...content } = scene;
@@ -72,6 +82,11 @@ function sceneErrors(scene) {
   const errors = fieldErrors(content, { lines: LINES, ...SCENE_TYPES[type] });
   if (errors.length > 0) return errors;
 
+  if (!OWN_CAPTION.includes(type)) {
+    for (const line of [...scene.lines, ...(scene.answerLines ?? [])]) {
+      if (!fitsCaption(line)) errors.push(`"${line}" is too long for a caption: split it into two lines`);
+    }
+  }
   const spoken = scene.lines.join(" ");
   if (scene.show) {
     const read = readMarks(errors, "show", scene.show, scene.tense);

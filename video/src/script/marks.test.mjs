@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseMarks, plainText } from "./marks.mjs";
+import { parseMarks, plainText, unbrokenText } from "./marks.mjs";
 
 test("a mark takes the scene's tense when it names none", () => {
   assert.deepEqual(parseMarks("Il pleuv[ait].", "imparfait"), [
@@ -26,6 +26,10 @@ test("plainText is the sentence as it is read", () => {
     plainText("Je [lisais|imparfait] quand il [a sonné|passe-compose]."),
     "Je lisais quand il a sonné.",
   );
+});
+
+test("unbrokenText holds each mark together, as it is drawn", () => {
+  assert.equal(unbrokenText("Nous [avons attendu|passe-compose] le bus."), "Nous avons\u00a0attendu le bus.");
 });
 
 for (const [name, show, message] of [

@@ -33,3 +33,11 @@ export function plainText(show) {
     .map((piece) => piece.text)
     .join("");
 }
+
+// The same again, each mark held together by no-break spaces: a sign is never cut in two
+// by the end of a line, so text must be measured this way.
+export function unbrokenText(show) {
+  return parseMarks(show, TENSES[0])
+    .map(({ text, tense }) => (tense ? text.replaceAll(" ", "\u00a0") : text))
+    .join("");
+}

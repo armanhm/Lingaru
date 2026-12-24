@@ -4,10 +4,16 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.dictionary.cache import CacheMissResult
+from apps.dictionary.cache import CacheMissResult, WordNotFound
 from apps.dictionary.lookup import VERB_MAX, WORD_MAX, conjugate_verb, lookup_word
 
 logger = logging.getLogger(__name__)
+
+
+def _not_found():
+    return Response(
+        {"detail": "No entry found.", "code": "not_found"}, status=status.HTTP_404_NOT_FOUND
+    )
 
 
 class DictionaryLookupView(APIView):
@@ -26,6 +32,8 @@ class DictionaryLookupView(APIView):
                 request.user.target_language,
                 default_cefr=getattr(request.user, "target_level", None),
             )
+        except WordNotFound:
+            return _not_found()
         except CacheMissResult:
             return Response(
                 {"detail": "Could not parse dictionary response. Try again."},
@@ -66,6 +74,8 @@ class VerbConjugatorView(APIView):
                 request.user.target_language,
                 default_cefr=getattr(request.user, "target_level", None),
             )
+        except WordNotFound:
+            return _not_found()
         except CacheMissResult:
             return Response(
                 {"detail": "Could not parse conjugation response. Try again."},

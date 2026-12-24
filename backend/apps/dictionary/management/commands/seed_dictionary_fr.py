@@ -142,6 +142,8 @@ class Command(BaseCommand):
                 parsed = json_reply_or_none(llm_result.content)
                 if parsed is None:
                     raise ValueError("malformed JSON from LLM")
+                if parsed.get("not_found"):
+                    raise ValueError("the LLM does not know this word")
 
                 DictionaryCache.objects.create(
                     kind=DictionaryCache.LOOKUP,

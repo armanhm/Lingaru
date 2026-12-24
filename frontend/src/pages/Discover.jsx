@@ -79,7 +79,7 @@ export default function Discover() {
     // A long list of postcards that vary a lot: the cards of a row share its
     // height (the grid stretches them), rows keep their own.
     body = (
-      <ul aria-label={t("discover.feedLabel")} className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2">
+      <ul role="list" aria-label={t("discover.feedLabel")} className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2">
         {cards.map((card) => (
           <li key={card.id} className="flex min-w-0 flex-col [&>article]:flex-1">
             <DiscoverPostcard

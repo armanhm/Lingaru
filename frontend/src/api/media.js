@@ -1,7 +1,8 @@
 import client from "./client";
 
-export const generateTTS = (text) =>
-  client.post("/media/tts/", { text });
+// Without `language` the server speaks the learner's target language.
+export const generateTTS = (text, language) =>
+  client.post("/media/tts/", language ? { text, language } : { text });
 
 export const checkPronunciation = (audioBlob, expectedText, vocabularyId) => {
   const formData = new FormData();

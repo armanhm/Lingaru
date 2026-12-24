@@ -16,7 +16,7 @@ export function EntryTitle({ word, lang, titleRef }) {
       >
         <span lang={lang}>{word}</span>
       </h1>
-      <AudioPlayButton text={word} />
+      <AudioPlayButton text={word} lang={lang} />
     </div>
   );
 }

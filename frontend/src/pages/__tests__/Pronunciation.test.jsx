@@ -117,7 +117,7 @@ describe("Pronunciation", () => {
     expect(screen.getByText("hello")).toBeInTheDocument();
     expect(client.get).toHaveBeenCalledWith("/content/vocabulary/random/");
     await user.click(screen.getByRole("button", { name: en.practice.pronunciation.listen }));
-    expect(generateTTS).toHaveBeenCalledWith("bonjour");
+    expect(generateTTS).toHaveBeenCalledWith("bonjour", "fr");
     await waitFor(() => expect(made).toHaveLength(1));
     expect(made[0].src).toBe("/media/tts.mp3");
   });

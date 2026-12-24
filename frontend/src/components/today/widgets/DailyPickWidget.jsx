@@ -96,7 +96,7 @@ export function DailyPickWidget({ pick }) {
           <p lang="fr" className="m-0 min-w-0 break-words text-h3 font-semibold text-fg">
             {pick.headword}
           </p>
-          <AudioPlayButton text={pick.headword} />
+          <AudioPlayButton text={pick.headword} lang="fr" />
         </div>
 
         {/* The normal text face: a monospace face lacks the IPA glyphs and

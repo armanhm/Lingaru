@@ -40,7 +40,7 @@ describe("News front page", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Première" })).toBeInTheDocument();
     expect(screen.getByText("Le Journal de Lingaru")).toBeInTheDocument();
     expect(screen.getByText(/lundi 30 novembre 2026/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Seconde" })).toHaveAttribute("href", "/news/8");
+    expect(screen.getByRole("link", { name: "Seconde (read)" })).toHaveAttribute("href", "/news/8");
     expect(api.getNews).toHaveBeenCalledWith({ topic: "" });
   });
 

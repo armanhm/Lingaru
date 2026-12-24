@@ -13,6 +13,7 @@ import { ShortOnPhone } from "./ShortOnPhone";
  * - SheetBlock: non-text content (a Label, a row of Marks).
  * - SheetTitle, SheetHeading: the page title and a section heading, each with
  *   an optional note beside it.
+ * - SheetSection: a titled section followed by its gap.
  * - SheetGap: the space between two sections.
  * - MarginNote: a note in red pen, with a phone form, a language and an
  *   optional reading of its own for assistive technology. Use it inside a
@@ -111,6 +112,20 @@ export function SheetHeading({ note, level = 2, children }) {
         <Tag className="m-0 break-words font-editorial text-[25px] [overflow-wrap:anywhere] font-normal leading-[1.2] text-fg">{children}</Tag>
       </WithNote>
     </div>
+  );
+}
+
+// A section of the sheet, named by its heading (`id` is the heading's), with
+// the space before the next one.
+export function SheetSection({ id, title, note, children }) {
+  return (
+    <section aria-labelledby={id}>
+      <SheetHeading note={note}>
+        <span id={id}>{title}</span>
+      </SheetHeading>
+      {children}
+      <SheetGap />
+    </section>
   );
 }
 

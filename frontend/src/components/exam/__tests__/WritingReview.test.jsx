@@ -79,6 +79,28 @@ describe("WritingReview", () => {
     expect(screen.getByRole("link", { name: "Retour à la préparation" })).toHaveAttribute("href", "/exam-prep/EE");
   });
 
+  it.each([
+    ["fr", 1, "B1", "Une tâche 1 seule peut montrer au plus le niveau B1."],
+    ["fr", 2, "B2", "Une tâche 2 seule peut montrer au plus le niveau B2."],
+    ["en", 1, "B1", "Task 1 on its own can show B1 at most."],
+    ["en", 2, "B2", "Task 2 on its own can show B2 at most."],
+  ])("says in %s why task %i alone shows %s at most, under the level", async (lang, n, level, line) => {
+    await i18n.changeLanguage(lang);
+    show(result({ kind: "exam_short", score: 20, percentage: 100, cefr_estimate: level, tasks: [task(n)] }));
+    const estimate = screen.getByText(new RegExp(`^(Niveau estimé|Estimated level) ?: ${level}$`));
+    expect(estimate.nextElementSibling).toHaveTextContent(line);
+  });
+
+  it.each([
+    ["task 3 alone", { kind: "exam_short", tasks: [task(3)] }],
+    ["a full test", {}],
+    ["a task with no level", { kind: "exam_short", cefr_estimate: "", tasks: [task(1)] }],
+    ["a task still being graded", { kind: "exam_short", status: "grading", cefr_estimate: null, tasks: [pending(1)] }],
+  ])("has no ceiling line for %s", (_name, extra) => {
+    show(result(extra));
+    expect(screen.queryByText(/au plus le niveau/)).toBeNull();
+  });
+
   it("falls back on the English feedback when the grader gave no French one", () => {
     show(result({ tasks: [task(1, { grading: { score: 11, max_score: 20, feedback_en: "Feedback 1" } })] }));
     expect(within(taskSection(1)).getByText("Feedback 1")).toHaveAttribute("lang", "en");

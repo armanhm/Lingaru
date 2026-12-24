@@ -24,7 +24,7 @@ th, td { border: 1px solid #999; padding: 0.3rem 0.7rem; text-align: left; }
 <tr>
 <td>{{ s.name }}</td><td>{{ s.status }}</td>
 <td>{{ s.exam_band }}{% if s.exam_range %}, {{ s.exam_range }}{% endif %}</td>
-<td>{{ s.tests }}</td>
+<td>{{ s.tests }}{% if s.full %}, of which {{ s.full }} full{% endif %}</td>
 <td>{% if s.practised %}{{ s.daily_band }}{% if s.daily_range %}, {{ s.daily_range }}{% endif %}{% else %}not practised daily{% endif %}</td>
 <td>{{ s.answers }}</td>
 </tr>

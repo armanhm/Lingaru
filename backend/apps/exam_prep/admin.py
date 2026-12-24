@@ -19,6 +19,7 @@ class ExamSessionAdmin(admin.ModelAdmin):
         "cefr_level",
         "mode",
         "language",
+        "weight",
         "score",
         "max_score",
         "started_at",

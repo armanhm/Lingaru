@@ -9,7 +9,8 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.core.models import Attempt
-from apps.core.report.build import _exam_sessions
+from apps.core.report.bands import ExamTest
+from apps.core.report.build import _exam_tests
 from apps.exam_prep.exam_mode import complete_exam, pause_session
 from apps.exam_prep.models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 from apps.exam_prep.tasks import close_expired_exam_sessions, grade_response
@@ -155,7 +156,7 @@ def _assert_not_taken(session, user, body):
     session.refresh_from_db()
     assert (session.score, session.max_score, session.cefr_level) == (0, 20, "")
     since = timezone.now() - timedelta(days=1)
-    assert _exam_sessions(user, since)["writing"] == []
+    assert _exam_tests(user, since)["writing"] == []
     assert not XPTransaction.objects.exists()
     assert not ExamProgress.objects.exists()
     assert body["status"] == "done"
@@ -204,7 +205,10 @@ def test_one_written_task_counts_in_the_report(client, user, django_capture_on_c
         _complete(client, session)
     assert ExamSession.objects.filter(ExamSession.taken(), pk=session.pk).exists()
     since = timezone.now() - timedelta(days=1)
-    assert _exam_sessions(user, since)["writing"] == [("B2", 0.8)]
+    # 80 % would be B2; task 1 on its own shows B1 at most.
+    assert _exam_tests(user, since)["writing"] == [
+        ExamTest("B1", True, 2, full=False, exam=True, held=True)
+    ]
     assert ExamProgress.objects.get(user=user, section="EE").sessions_completed == 1
 
 
@@ -218,6 +222,37 @@ def test_grading_message_carries_task_range_and_count(client, django_capture_on_
     message = router.return_value.generate.call_args.kwargs["messages"][0]["content"]
     assert "Task number: 2\nWord range: 120 to 150\nWords written: 130\n" in message
     assert "Rubric: Secret rubric" in message
+
+
+NOT_MARKED_BY = (
+    "Mark this text against what its task asks. The attempt and the timer are context for "
+    "the feedback only: do not raise or lower the score for them."
+)
+
+
+@pytest.mark.parametrize(
+    "timed,kind,extra,attempt,timer",
+    [
+        (True, "exam_full", {}, "full test, three tasks in one sitting", "on"),
+        (False, "exam_full", {}, "full test, three tasks in one sitting", "off"),
+        (True, "exam_short", {"task_number": 1}, "one task on its own", "on"),
+        (False, "exam_short", {"task_number": 1}, "one task on its own", "off"),
+    ],
+)
+def test_grading_message_tells_the_attempt_but_not_to_mark_by_it(
+    client, django_capture_on_commit_callbacks, timed, kind, extra, attempt, timer
+):
+    _set()
+    session = _session(client, kind, timed=timed, **extra)
+    _draft(client, session, _ids(session)[0], _words(80))
+    with patch(ROUTER) as router, django_capture_on_commit_callbacks(execute=True):
+        router.return_value.generate.return_value = _reply(14)
+        _complete(client, session)
+    message = router.return_value.generate.call_args.kwargs["messages"][0]["content"]
+    assert (
+        f"Words written: 80\nAttempt: {attempt}\nTimer: {timer}\n{NOT_MARKED_BY}\n\n"
+        f"Student response:\n{_words(80)}"
+    ) in message
 
 
 def test_out_of_range_task_capped_at_10(client, django_capture_on_commit_callbacks):
@@ -668,7 +703,7 @@ def test_practice_ee_grading_still_runs(user, client, django_capture_on_commit_c
     row = ExamResponse.objects.get(pk=r.json()["response_id"])
     assert (row.grading_status, row.score) == ("done", 16)
     message = router.return_value.generate.call_args.kwargs["messages"][0]["content"]
-    assert "Task number" not in message
+    assert message == "Task: Écris.\n\n\nStudent response:\nBonjour à tous."
     # The attempt noted at the answer is completed by the grading.
     (attempt,) = Attempt.objects.filter(source_ref=f"exam_response:{row.id}")
     assert attempt.score == 0.8

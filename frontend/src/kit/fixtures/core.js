@@ -233,10 +233,10 @@ export const HOME_EXAM_READINESS = {
   // The real build_report shape: behind wins over not_enough, so only writing is named.
   overall: { status: "behind", sections: ["writing"] },
   sections: [
-    { skill: "listening", exam: { band: "B2", below: false, tests: 3 }, daily: { band: "B2", answers: 24, practised: true }, status: "at_target" },
-    { skill: "reading", exam: { band: "B2", below: false, tests: 4 }, daily: { band: "B2", answers: 31, practised: true }, status: "at_target" },
-    { skill: "writing", exam: { band: "B1", below: false, tests: 2 }, daily: { band: "B1", answers: 4, practised: true }, status: "below_target" },
-    { skill: "speaking", exam: { band: null, below: false, tests: 0 }, daily: { band: null, answers: 0, practised: false }, status: "not_enough" },
+    { skill: "listening", exam: { band: "B2", below: false, confirmed: true, tests: 3, full: 0 }, daily: { band: "B2", answers: 24, practised: true }, status: "at_target" },
+    { skill: "reading", exam: { band: "B2", below: false, confirmed: false, tests: 2, full: 0 }, daily: { band: "B2", answers: 31, practised: true }, status: "not_enough" },
+    { skill: "writing", exam: { band: "B1", below: false, confirmed: true, tests: 2, full: 1 }, daily: { band: "B1", answers: 4, practised: true }, status: "below_target" },
+    { skill: "speaking", exam: { band: null, below: false, confirmed: false, tests: 0, full: 0 }, daily: { band: null, answers: 0, practised: false }, status: "not_enough" },
   ],
 };
 

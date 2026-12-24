@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 
 from django.db import transaction
 
+from apps.exam_prep.levels import LEVEL_ORDER, attempt_weight, higher_level
 from apps.exam_prep.models import ExamExercise, ExamProgress, ExamSession
 from apps.exam_prep.scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, score_to_cefr
 
@@ -24,7 +25,6 @@ CLOCK_FIELDS = (
     "last_activity_at",
     "completed_at",
 )
-LEVEL_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"]
 
 
 def _question_count(exercise: ExamExercise) -> int:
@@ -354,6 +354,7 @@ CLOSE_FIELDS = (
     "paused_at",
     "paused_seconds",
     "pause_count",
+    "weight",
 )
 
 
@@ -391,6 +392,7 @@ def lock_for_close(
         locked.paused_seconds += max(0, int((now - last_activity).total_seconds()))
     locked.completed_at = now
     locked.closed_by_learner = by_learner
+    locked.weight = attempt_weight(locked.kind, locked.timed)
     return locked
 
 
@@ -452,7 +454,7 @@ def complete_exam(
         xp = 0
         if answered:
             xp = XP_EXAM_MOCK_COMPLETE + (XP_EXAM_PERFECT if pct == 100 else 0)
-            record_exam_progress(locked, pct)
+            record_progress(locked, pct, locked.cefr_level)
 
         # Only answers given and wrong: a question never reached (an abandoned
         # or timed-out test) scores as wrong but is not the learner's mistake.
@@ -480,15 +482,19 @@ def complete_exam(
     return result
 
 
-def record_exam_progress(session: ExamSession, pct: float) -> None:
-    """One more completed session of its section, and the best score so far."""
+def record_progress(session: ExamSession, pct: float, level: str) -> None:
+    """One more completed session of its section, with the best score and level so far.
+
+    `level` is what this session showed. The estimate does not follow the best
+    score: a writing task on its own may score higher than the level it can show.
+    """
     progress, _ = ExamProgress.objects.get_or_create(
         user=session.user, section=session.section, language=session.language
     )
     progress.sessions_completed += 1
     if pct > progress.best_score_pct:
         progress.best_score_pct = pct
-    progress.estimated_cefr_level = score_to_cefr(progress.best_score_pct)
+    progress.estimated_cefr_level = higher_level(progress.estimated_cefr_level, level)
     progress.save()
 
 

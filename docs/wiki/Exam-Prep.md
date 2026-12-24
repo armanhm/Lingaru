@@ -89,7 +89,7 @@ Expected grading JSON (from the prompt):
 1. `score = Σ response.score`, `max = Σ response.max_score` (at least 1).
 2. `pct = score / max × 100`.
 3. XP: `practice` 15, `mock` 30, plus 50 if `pct == 100`. Activity type is `exam_<section>_<mode>`. Also calls `check_streak`.
-4. Update `ExamProgress(user, section, session.language)`: `sessions_completed += 1`, `best_score_pct = max(...)`, `estimated_cefr_level = score_to_cefr(best)`.
+4. Update `ExamProgress(user, section, session.language)`: `sessions_completed += 1`, `best_score_pct = max(...)`, `estimated_cefr_level` = the higher of the old one and `score_to_cefr(pct)` (for an exam, the level it showed).
 
 CEFR thresholds (`scoring.py`):
 

@@ -37,6 +37,13 @@ logger = logging.getLogger(__name__)
 SUPERSEDED = {"error": "superseded"}
 
 
+# The report already weighs the attempt: marking by it too would count it twice.
+ATTEMPT_IS_CONTEXT = (
+    "Mark this text against what its task asks. The attempt and the timer are context for "
+    "the feedback only: do not raise or lower the score for them."
+)
+
+
 def _save_outcome(response: ExamResponse, task_id: str, **fields) -> bool:
     """Write a run's outcome only while the row is still this run's; whether it was.
 
@@ -149,6 +156,14 @@ def grade_response(self, response_id: int) -> dict:
                 f"\nTask number: {task_number}"
                 f"\nWord range: {word_range[0]} to {word_range[1]}"
                 f"\nWords written: {words}"
+            )
+        if exam_writing:
+            full = response.session.kind == "exam_full"
+            attempt = "full test, three tasks in one sitting" if full else "one task on its own"
+            context += (
+                f"\nAttempt: {attempt}"
+                f"\nTimer: {'on' if response.session.timed else 'off'}"
+                f"\n{ATTEMPT_IS_CONTEXT}"
             )
         user_msg = f"{context}\n\nStudent response:\n{response.user_answer}"
         # Live share of the quota, but a polled Celery task: no one waits on

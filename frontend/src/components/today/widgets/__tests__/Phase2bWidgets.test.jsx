@@ -39,10 +39,10 @@ const HOME_SAMPLE = {
     // The real build_report shape (apps/core/report/bands.py overall()).
     overall: { status: "behind", sections: ["writing"] },
     sections: [
-      { skill: "listening", exam: { band: "B2", below: false, tests: 2 }, daily: { band: "B2", answers: 10, practised: true }, status: "at_target" },
-      { skill: "reading", exam: { band: "B2", below: false, tests: 2 }, daily: { band: "B2", answers: 10, practised: true }, status: "at_target" },
-      { skill: "writing", exam: { band: "B1", below: false, tests: 1 }, daily: { band: "B1", answers: 2, practised: true }, status: "below_target" },
-      { skill: "speaking", exam: { band: null, below: false, tests: 0 }, daily: { band: null, answers: 0, practised: false }, status: "not_enough" },
+      { skill: "listening", exam: { band: "B2", below: false, confirmed: true, tests: 2, full: 0 }, daily: { band: "B2", answers: 10, practised: true }, status: "at_target" },
+      { skill: "reading", exam: { band: "B2", below: false, confirmed: true, tests: 2, full: 0 }, daily: { band: "B2", answers: 10, practised: true }, status: "at_target" },
+      { skill: "writing", exam: { band: "B1", below: false, confirmed: true, tests: 1, full: 0 }, daily: { band: "B1", answers: 2, practised: true }, status: "below_target" },
+      { skill: "speaking", exam: { band: null, below: false, confirmed: false, tests: 0, full: 0 }, daily: { band: null, answers: 0, practised: false }, status: "not_enough" },
     ],
   },
   quick_ask: {
@@ -108,6 +108,29 @@ describe("ReadinessWidget", () => {
     expect(screen.getByText("Behind on writing.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Full report" })).toHaveAttribute("href", "/report");
     expect(screen.getByRole("link", { name: "Practice test" })).toHaveAttribute("href", "/exam-prep");
+  });
+
+  it.each([
+    ["fr", "B2, à confirmer", "sous B1"],
+    ["en", "B2, to confirm", "below B1"],
+  ])("says in %s that a level is to confirm, and only then", async (lang, toConfirm, below) => {
+    await i18n.changeLanguage(lang);
+    const [listening, reading, writing, speaking] = HOME_SAMPLE.readiness.sections;
+    const sections = [
+      { ...listening, exam: { band: "B2", below: false, confirmed: false, tests: 1, full: 1 }, status: "not_enough" },
+      reading,
+      { ...writing, exam: { band: "B1", below: true, confirmed: false, tests: 6, full: 0 } },
+      speaking,
+    ];
+    render(
+      <MemoryRouter>
+        <ReadinessWidget readiness={{ ...HOME_SAMPLE.readiness, sections }} />
+      </MemoryRouter>,
+    );
+    const pills = screen.getAllByRole("listitem");
+    expect(pills.map((li) => li.lastElementChild.textContent)).toEqual([toConfirm, "B2", below, "?"]);
+    // The longer label goes under the name in a narrow tile, never out of it.
+    for (const pill of pills) expect(pill).toHaveClass("flex-wrap");
   });
 
   it("shows the Exam prep hub's short section names, with the full name as accessible text", async () => {

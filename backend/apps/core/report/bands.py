@@ -1,14 +1,17 @@
 """Pure band and status rules for the TCF report. No queries."""
 
 from datetime import date
+from typing import NamedTuple
 
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 SECTIONS = ("listening", "reading", "writing", "speaking")
 EXAM_SECTION = {"listening": "CO", "reading": "CE", "writing": "EE", "speaking": "EO"}
 
 PASS_RATIO = 0.70
-MIN_EXAM_SESSIONS = 3
-MIN_EXAM_PASSES = 2
+# Weights of the tests (`apps/exam_prep/levels.py`): what confirms a level and what
+# shows one. `section_status` asks the same of the signs of being under the target.
+CONFIRM_WEIGHT = 4
+SHOW_WEIGHT = 3
 MIN_DAILY_ANSWERS = 15
 DAILY_RIGHT_RATIO = 0.75
 MIN_LEVEL_ANSWERS = 5
@@ -45,16 +48,58 @@ def nclc_range(level: str) -> str:
     return _NCLC_RANGE[level]
 
 
-def exam_band(sessions: list[tuple[str, float]]) -> dict:
-    tests = len(sessions)
-    if tests < MIN_EXAM_SESSIONS:
-        return {"band": None, "below": False, "tests": tests}
+class ExamTest(NamedTuple):
+    """One counted test: the level it was at, and what it weighs (`exam_prep/levels.py`).
+
+    `exam` is an exam-mode test, whose level is what its score showed; practice is
+    at the level the learner picked. `held` is an exam whose score alone gives a
+    higher level than it can show (a writing task on its own, at its ceiling).
+    """
+
+    level: str
+    passed: bool
+    weight: float
+    full: bool
+    exam: bool = False
+    held: bool = False
+
+
+def _passed_weight(tests: list[ExamTest], level: str) -> float:
+    """What the passes at this level or above weigh together."""
+    return sum(t.weight for t in tests if t.passed and _idx(t.level) >= _idx(level))
+
+
+def exam_band(tests: list[ExamTest]) -> dict:
+    """The level the tests show, and how many they are.
+
+    The highest level that enough was passed at or above is shown, confirmed or
+    not, so passing something easier never lowers it. When none is and more
+    weight failed than passed, `below` says that `band` was not reached: the
+    lowest failed level above everything an exam-mode test showed. With no such
+    level the failures contradict an exam, and there is no band.
+    """
+    found = {
+        "band": None,
+        "below": False,
+        "confirmed": False,
+        "tests": len(tests),
+        "full": sum(t.full for t in tests),
+    }
+    total = sum(t.weight for t in tests)
+    if total < SHOW_WEIGHT:
+        return found
     for level in reversed(LEVELS):
-        passes = sum(1 for lv, ratio in sessions if _idx(lv) >= _idx(level) and ratio >= PASS_RATIO)
-        if passes >= MIN_EXAM_PASSES:
-            return {"band": level, "below": False, "tests": tests}
-    lowest = min((lv for lv, _ in sessions), key=_idx)
-    return {"band": lowest, "below": True, "tests": tests}
+        weight = _passed_weight(tests, level)
+        if weight >= SHOW_WEIGHT:
+            return {**found, "band": level, "confirmed": weight >= CONFIRM_WEIGHT}
+    passed = sum(t.weight for t in tests if t.passed)
+    if total - passed <= passed:
+        return found
+    shown_by_exam = max((_idx(t.level) for t in tests if t.exam and t.passed), default=-1)
+    missed = [t.level for t in tests if not t.passed and _idx(t.level) > shown_by_exam]
+    if not missed:
+        return found
+    return {**found, "band": min(missed, key=_idx), "below": True}
 
 
 def daily_band(levels_right: list[tuple[str, bool]]) -> dict:
@@ -77,13 +122,35 @@ def level_band(levels: list[str]) -> dict:
     return {"band": ordered[(answers - 1) // 2], "answers": answers}
 
 
-def section_status(exam: dict, target: str) -> str:
+def _shows_less(test: ExamTest, target: str) -> bool:
+    """Whether the test is evidence of a level under the target.
+
+    A test held at its ceiling is not: it could not show more.
+    """
+    if test.passed:
+        return not test.held and _idx(test.level) < _idx(target)
+    return _idx(test.level) <= _idx(target)
+
+
+def section_status(exam: dict, tests: list[ExamTest], target: str) -> str:
+    """The section against the target, from its `exam_band` and the tests behind it.
+
+    At the target once the passes there or above weigh `CONFIRM_WEIGHT`, whatever
+    higher level is shown to confirm. No verdict without a level shown, and never
+    behind when that level is at the target or above. Else behind when the tests
+    that show less than the target weigh `CONFIRM_WEIGHT`, or the failed ones among
+    them `SHOW_WEIGHT`. So a pass at the target never puts a shown level behind.
+    """
+    if _passed_weight(tests, target) >= CONFIRM_WEIGHT:
+        return "at_target"
     band = exam["band"]
-    if band is None:
+    if band is None or (not exam["below"] and _idx(band) >= _idx(target)):
         return "not_enough"
-    if exam["below"]:
-        return "below_target" if _idx(band) <= _idx(target) else "not_enough"
-    return "at_target" if _idx(band) >= _idx(target) else "below_target"
+    less = [t for t in tests if _shows_less(t, target)]
+    failed = sum(t.weight for t in less if not t.passed)
+    if sum(t.weight for t in less) >= CONFIRM_WEIGHT or failed >= SHOW_WEIGHT:
+        return "below_target"
+    return "not_enough"
 
 
 def overall(statuses: dict[str, str]) -> dict:

@@ -222,6 +222,37 @@ def test_grading_message_carries_task_range_and_count(client, django_capture_on_
     assert "Rubric: Secret rubric" in message
 
 
+NOT_MARKED_BY = (
+    "Mark this text against what its task asks. The attempt and the timer are context for "
+    "the feedback only: do not raise or lower the score for them."
+)
+
+
+@pytest.mark.parametrize(
+    "timed,kind,extra,attempt,timer",
+    [
+        (True, "exam_full", {}, "full test, three tasks in one sitting", "on"),
+        (False, "exam_full", {}, "full test, three tasks in one sitting", "off"),
+        (True, "exam_short", {"task_number": 1}, "one task on its own", "on"),
+        (False, "exam_short", {"task_number": 1}, "one task on its own", "off"),
+    ],
+)
+def test_grading_message_tells_the_attempt_but_not_to_mark_by_it(
+    client, django_capture_on_commit_callbacks, timed, kind, extra, attempt, timer
+):
+    _set()
+    session = _session(client, kind, timed=timed, **extra)
+    _draft(client, session, _ids(session)[0], _words(80))
+    with patch(ROUTER) as router, django_capture_on_commit_callbacks(execute=True):
+        router.return_value.generate.return_value = _reply(14)
+        _complete(client, session)
+    message = router.return_value.generate.call_args.kwargs["messages"][0]["content"]
+    assert (
+        f"Words written: 80\nAttempt: {attempt}\nTimer: {timer}\n{NOT_MARKED_BY}\n\n"
+        f"Student response:\n{_words(80)}"
+    ) in message
+
+
 def test_out_of_range_task_capped_at_10(client, django_capture_on_commit_callbacks):
     _set()
     session = _session(client, "exam_short", task_number=1)
@@ -670,7 +701,7 @@ def test_practice_ee_grading_still_runs(user, client, django_capture_on_commit_c
     row = ExamResponse.objects.get(pk=r.json()["response_id"])
     assert (row.grading_status, row.score) == ("done", 16)
     message = router.return_value.generate.call_args.kwargs["messages"][0]["content"]
-    assert "Task number" not in message
+    assert message == "Task: Écris.\n\n\nStudent response:\nBonjour à tous."
     # The attempt noted at the answer is completed by the grading.
     (attempt,) = Attempt.objects.filter(source_ref=f"exam_response:{row.id}")
     assert attempt.score == 0.8

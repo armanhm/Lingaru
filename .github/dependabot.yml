@@ -47,6 +47,21 @@ updates:
       # bump both together in one PR.
       - dependency-name: "@playwright/test"
 
+  # The lesson videos. Outside the weekly group: Remotion releases often, all its
+  # packages must have the same version, and an update needs a look at the stills
+  # (`npm run stills`), which CI does not render.
+  - package-ecosystem: npm
+    directory: /video
+    schedule:
+      interval: monthly
+    labels: [dependencies]
+    groups:
+      video:
+        patterns: ["*"]
+      remotion-security:
+        applies-to: security-updates
+        patterns: ["remotion", "@remotion/*"]
+
   - package-ecosystem: github-actions
     directory: /
     patterns: ["*"]

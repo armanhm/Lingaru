@@ -1,0 +1,76 @@
+# Lesson videos
+
+Lingaru's own short lesson videos, made with [Remotion](https://www.remotion.dev). One script file gives two videos in the same look: landscape (1920x1080) and portrait (1080x1920). The app does not depend on this folder.
+
+The design is in [`docs/superpowers/specs/2026-12-24-lesson-videos-design.md`](../docs/superpowers/specs/2026-12-24-lesson-videos-design.md). The voice and the final rendering are not built yet; everything below works without them.
+
+## Add a video
+
+1. Copy `scripts/passe-compose-imparfait.json` to `scripts/<slug>.json`. Set `slug` (the file name), `title`, `level` and `lesson` (the slug of a topic in `data/grammar_booster_fr.json`).
+2. Write the scenes (see [the script](#the-script)).
+3. `npm run check`. It lists every error with its file and scene, and gives the length the video will have, from assumed line lengths.
+4. `npm run stills -- <slug>`. Look at every picture in `out/stills/<slug>/`, in both shapes. Start with `sheet-16x9.png` and `sheet-9x16.png`, the overviews.
+5. Have the French read by someone who can judge it as a teacher would.
+
+A new video should need a new script, not new code.
+
+## Commands
+
+Run them in `video/`, with Node 22 or later, after `npm ci`.
+
+| Command | What it does |
+|---|---|
+| `npm run check` | Checks every script. CI runs it |
+| `npm test` | The tests. CI runs them |
+| `npm run stills -- <slug>` | One picture per scene and shape, taken when the scene has settled (two for a question: asking, answered), and one overview per shape. The first run downloads Remotion's own browser, about 140 MB. No window opens |
+
+`out/` and `voice/` are ignored by git.
+
+## The script
+
+Every scene has a `type` and `lines`: what the voice says, one recording per line. The lines are also the captions, so the two cannot differ.
+
+| Type | Shows | Other fields |
+|---|---|---|
+| `hook` | The two forms the video compares | `options`: two texts, with marks |
+| `rule` | The name of a tense and its sign | `tense` |
+| `example` | A sentence with its key words marked, and its meaning | `tense`, `show`, `translation` (English) |
+| `timeline` | Both tenses in one sentence: the point lands on the bar | `show`, `bar`, `point` (the labels of the two signs) |
+| `question` | Two choices, time to think, the answer | `options` (two texts, no marks), `answer` (0 or 1), `answerTense`, `think` (seconds), `answerLines` (said after the pause) |
+| `outro` | The name Lingaru | none |
+
+A tense is `imparfait` or `passe-compose`.
+
+**Marks.** In `show`, and in the `options` of a hook, put the key words in brackets: `Il pleuv[ait].` takes the tense of the scene, `Je [lisais|imparfait]` names its own. Without its brackets, `show` must be exactly the lines joined by a space, and an option must be part of what is said.
+
+**Spaces and apostrophes.** Write plain ones. The screen gets no-break spaces and curled apostrophes by itself (`src/script/typography.mjs`).
+
+## Rules
+
+- French, and the viewer is "tu". Only `translation` is in English.
+- No dashes as punctuation, no emoji. The check refuses them.
+- At most 60 seconds. The check refuses more.
+- A caption has room for two lines in landscape and three in portrait. The check refuses a longer line: split it in two.
+- `example` and `timeline` have no caption, because the big sentence is the caption.
+- Imparfait is always a bar and passé composé always a point, each in its own colour. Colour is never the only sign.
+- Motion explains something (the bar grows, the point lands) or it is not there.
+- Text is at least 44 px. In portrait, nothing goes in the top 12% or the bottom 22%, where the social apps put their own text and buttons, nor within 64 px of the sides. In landscape, 5% stays free on every side. The boxes are in `src/theme.mjs`, with tests.
+
+## Where things are
+
+| Path | Content |
+|---|---|
+| `scripts/` | One file per video |
+| `src/script/` | The check, the marks, the timings. Pure functions, no Remotion |
+| `src/theme.mjs` | Colours (read from the app's `tokens.json`), the two tenses, both shapes, the address for the outro |
+| `src/fit.mjs` | How big a text can be in its room |
+| `src/parts/` | What scenes share: the sky, the panel, captions, marked words, the line of time |
+| `src/scenes/` | One component per scene type |
+
+**The address.** The outro shows only the name. When the app is online, set `ADDRESS` in `src/theme.mjs`.
+
+**Updating Remotion.** All `remotion` and `@remotion/*` packages must have the same exact version; a test checks it. After an update, make the stills again and look at them.
+
+## Licence of Remotion
+
+Remotion is not open source. It is free for individuals and for companies of up to 3 people. If Lingaru becomes a company of 4 or more people, it needs a paid licence: see [remotion.dev/license](https://www.remotion.dev/license).

@@ -156,6 +156,7 @@ Celery: `config.settings.test` does not enable eager mode. Code paths that call 
 | | | `backend-lint`: Ruff check and format check (Python 3.12) | yes |
 | | | `backend`: `pip install -r requirements-dev.txt`, lock-file freshness check (`pip-compile`), `manage.py check`, `makemigrations --check --dry-run`, `pytest --cov=apps --cov=services`, PR coverage comment (`MishaKav/pytest-coverage-comment`) | yes |
 | | | `frontend`: one job, one `npm ci`: `npm run tokens -- --check`, `npm run lint`, `npm run test:unit`, `npm test`, `npm run build`, `npm run check:build` (Node version from `frontend/.nvmrc`) | yes |
+| | | `video`: `npm ci`, `npm test`, `npm run check` in `video/` (the lesson videos: script check, timings, theme; nothing is rendered; Node version from `video/.nvmrc`) | yes |
 | | | `security-scan`: build backend image, import its native modules, Trivy scan for CRITICAL/HIGH with known fixes, table output; on PRs only when the image's inputs change | no for findings (`exit-code: 0`); a failed build or import fails the job |
 | | | `web-image`: `docker build -f nginx/Dockerfile .` (the production web image, not pushed); on PRs only when `nginx/**`, the frontend lockfile, `frontend/.nvmrc` or `.dockerignore` change | yes |
 | `lighthouse.yml` | PR to `main`, `dev` that touches `frontend/`; manual; superseded runs are cancelled | build, `lhci autorun` on `/login`, `/register` (desktop preset); scores written to the step summary | no (`\|\| true`) |
@@ -176,6 +177,9 @@ On pull requests, the `changes` job classifies the changed files and each other 
 | `frontend/**` | `frontend` |
 | `frontend/package.json`, `frontend/package-lock.json`, `frontend/.nvmrc` | `frontend`, `web-image` |
 | `nginx/**` | `web-image` |
+| `video/**` | `video` |
+| `frontend/src/design/tokens.json` | `frontend`, `video` |
+| `data/grammar_booster_fr.json` | `backend-lint`, `backend`, `video` |
 | `.github/workflows/ci.yml` | all |
 | `docs/**`, `scripts/**`, other `.github/**` files, `*.md`, `LICENSE`, `.gitignore` | none |
 | anything else (for example `docker-compose.yml`) | `backend-lint`, `backend`, `frontend` |
@@ -211,12 +215,13 @@ The `security-scan` job builds `backend/Dockerfile` as `lingaru-backend:scan` an
 
 ### Dependabot
 
-`.github/dependabot.yml` puts every ecosystem except pip into one multi-ecosystem group named `weekly`, so those version updates arrive as a single pull request per week (Dependabot's weekly check runs on Monday). The pip ecosystem has its own weekly PR, so a slow Python review does not hold up the group. Dependabot bumps `backend/requirements.in` and re-runs pip-compile on `backend/requirements.txt` itself, so that PR arrives with a matching lock (details in [Deployment and Operations](Deployment-and-Operations.md#updating-the-dependency-lock)).
+`.github/dependabot.yml` puts every ecosystem except pip and the lesson videos into one multi-ecosystem group named `weekly`, so those version updates arrive as a single pull request per week (Dependabot's weekly check runs on Monday). The pip ecosystem has its own weekly PR, so a slow Python review does not hold up the group. Dependabot bumps `backend/requirements.in` and re-runs pip-compile on `backend/requirements.txt` itself, so that PR arrives with a matching lock (details in [Deployment and Operations](Deployment-and-Operations.md#updating-the-dependency-lock)).
 
 | Ecosystem | Directory | Ignored |
 |---|---|---|
 | pip | `/backend` | nothing (own PR, outside the group) |
 | npm | `/frontend` | ESLint and `@eslint/js` majors; `@playwright/test` entirely (its version is tied to the visual-regression container image) |
+| npm | `/video` | nothing (own monthly PR, outside the group, so all Remotion packages move together) |
 | github-actions | `/` | nothing |
 | docker | `/backend` | Python image major and minor versions |
 | docker | `/nginx` | Node image majors |

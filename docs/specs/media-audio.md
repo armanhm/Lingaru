@@ -139,4 +139,4 @@ Retention (#95, `apps/media/retention.py`, nightly from beat): `media.prune_pron
 - Resolved (#109): Whisper uploads carry the recording's real format (for example `audio/mp4` from Safari).
 - Gemini TTS writes uncompressed WAV (about 48 KB per second). Compressing it needs an encoder the image does not have (no ffmpeg; the standard library has no MP3 or Opus encoder and `audioop` is gone in Python 3.13), so it is left for a change that adds one. The TTS prune bounds the disk use meanwhile.
 - The Gemini TTS default replaced `gemini-2.5-flash-preview-tts`, which Google shuts down on 2027-01-30. Its voice is part of the `AudioClip` key, the model name is not: changing `GEMINI_TTS_MODEL` keeps serving cached clips.
-- `services/**` tests (scoring, providers) are not collected by default (`pytest.ini` `testpaths = apps`).
+- `services/**` tests (scoring, providers, STT) are collected with the rest (`pytest.ini` `testpaths = apps services tests`).

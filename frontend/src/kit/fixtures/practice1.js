@@ -38,6 +38,7 @@ const GRAMMAR_TOPIC = {
   cefr_level: "A2",
   status: "learning",
   mastery: 38,
+  drill_count: 8,
   explanation: [
     "Le passé composé raconte une action **terminée**. La plupart des verbes le forment avec l'auxiliaire *avoir* au présent, suivi du participe passé.",
     "",

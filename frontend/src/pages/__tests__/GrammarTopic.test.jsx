@@ -30,6 +30,7 @@ const TOPIC = {
   cefr_level: "A2",
   status: "learning",
   mastery: 40,
+  drill_count: 6,
   explanation: "Use it for finished actions.\n\n| Aux | Form |\n| --- | --- |\n| avoir | j'ai mange |",
   formula: "avoir + participe",
   examples: [{ fr: "J'ai mange une pomme.", en: "I ate an apple." }],
@@ -139,6 +140,34 @@ describe("GrammarTopic", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Start a drill" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("We could not start the drill.");
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  });
+
+  it("says how many questions the drill has, at most the ten a drill serves", async () => {
+    const { unmount } = renderPage();
+    expect(await screen.findByText("6 questions, a few minutes. Earns XP and mastery.")).toBeInTheDocument();
+    unmount();
+    h.getGrammarTopic.mockResolvedValue({ data: { ...TOPIC, drill_count: 17 } });
+    renderPage();
+    expect(await screen.findByText("10 questions, a few minutes. Earns XP and mastery.")).toBeInTheDocument();
+  });
+
+  it("offers no drill when the topic has none, with a calm line instead", async () => {
+    h.getGrammarTopic.mockResolvedValue({ data: { ...TOPIC, drill_count: 0 } });
+    renderPage();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("button", { name: "Start a drill" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Earns XP and mastery/)).not.toBeInTheDocument();
+    expect(screen.getByText(en.grammar.topic.noDrills)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(h.startGrammarSession).not.toHaveBeenCalled();
+  });
+
+  it("says it in French with tu when the topic has no drill", async () => {
+    await i18n.changeLanguage("fr");
+    h.getGrammarTopic.mockResolvedValue({ data: { ...TOPIC, drill_count: 0 } });
+    renderPage();
+    expect(await screen.findByText(/Pas encore d’exercice pour ce sujet/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Commencer un exercice" })).not.toBeInTheDocument();
   });
 
   it("has no emoji", async () => {

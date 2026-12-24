@@ -14,8 +14,12 @@ import { ReadingMeta, ReadingSheet } from "../components/patterns/reading";
  * level, the category and the mastery as chips, the title, and the topic:
  * explanation, formula, examples, exceptions, common mistakes, then the
  * drill. The language being learned comes first; for a learner of English
- * the example and its translation swap.
+ * the example and its translation swap. A topic with no drill items yet
+ * offers no drill, only a calm line.
  */
+
+// A drill session serves at most this many items (StartSessionView).
+const DRILL_SIZE = 10;
 
 function Section({ id, title, children }) {
   return (
@@ -122,6 +126,7 @@ function TopicSheet({ slug }) {
 
   const learnsEnglish = (user?.target_language || "fr") === "en";
   const lang = learnsEnglish ? "en" : "fr";
+  const drillCount = topic.drill_count ?? 0;
 
   return (
     <ReadingSheet
@@ -184,13 +189,21 @@ function TopicSheet({ slug }) {
       )}
 
       <Section id="topic-drill" title={t("lesson.practice")}>
-        <p className="m-0 mb-4 text-body text-fg-2">{t("grammar.topic.drillHint")}</p>
-        {drillFailed && (
-          <p role="alert" className="m-0 mb-3 text-fg">{t("grammar.topic.drillError")}</p>
+        {drillCount > 0 ? (
+          <>
+            <p className="m-0 mb-4 text-body text-fg-2">
+              {t("grammar.topic.drillHint", { count: Math.min(drillCount, DRILL_SIZE) })}
+            </p>
+            {drillFailed && (
+              <p role="alert" className="m-0 mb-3 text-fg">{t("grammar.topic.drillError")}</p>
+            )}
+            <Button onClick={handleStartDrill} disabled={starting}>
+              {starting ? t("grammar.topic.starting") : t("grammar.topic.startDrill")}
+            </Button>
+          </>
+        ) : (
+          <p className="m-0 text-body text-fg-2">{t("grammar.topic.noDrills")}</p>
         )}
-        <Button onClick={handleStartDrill} disabled={starting}>
-          {starting ? t("grammar.topic.starting") : t("grammar.topic.startDrill")}
-        </Button>
       </Section>
     </ReadingSheet>
   );

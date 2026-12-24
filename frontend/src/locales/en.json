@@ -1296,7 +1296,9 @@
       "mastered": "Mastered",
       "inProgress": "In progress {{percent}}%",
       "notStarted": "Not started",
-      "drillHint": "8 questions, about 3 minutes. Earns XP and mastery.",
+      "drillHint_one": "{{count}} question. Earns XP and mastery.",
+      "drillHint_other": "{{count}} questions, a few minutes. Earns XP and mastery.",
+      "noDrills": "No drill for this topic yet. For now, the explanation and the examples are the way in.",
       "startDrill": "Start a drill",
       "starting": "Starting…",
       "drillError": "We could not start the drill. Try again."

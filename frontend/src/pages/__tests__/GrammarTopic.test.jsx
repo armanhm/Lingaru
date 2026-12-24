@@ -151,6 +151,17 @@ describe("GrammarTopic", () => {
     expect(await screen.findByText("10 questions, a few minutes. Earns XP and mastery.")).toBeInTheDocument();
   });
 
+  it("says one question in the singular, in English and in French", async () => {
+    h.getGrammarTopic.mockResolvedValue({ data: { ...TOPIC, drill_count: 1 } });
+    const { unmount } = renderPage();
+    expect(await screen.findByText("1 question. Earns XP and mastery.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start a drill" })).toBeInTheDocument();
+    unmount();
+    await i18n.changeLanguage("fr");
+    renderPage();
+    expect(await screen.findByText("1 question. Rapporte de l’XP et de la maîtrise.")).toBeInTheDocument();
+  });
+
   it("offers no drill when the topic has none, with a calm line instead", async () => {
     h.getGrammarTopic.mockResolvedValue({ data: { ...TOPIC, drill_count: 0 } });
     renderPage();

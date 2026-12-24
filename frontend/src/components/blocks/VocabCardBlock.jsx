@@ -14,7 +14,7 @@ export default function VocabCardBlock({ block }) {
         <span className="font-sans font-bold text-[18px] leading-tight text-surface-900 dark:text-surface-50">
           {french}
         </span>
-        <AudioPlayButton text={french} size="xs" />
+        <AudioPlayButton text={french} lang="fr" size="xs" />
         {pos && (
           <span className="text-[10px] uppercase tracking-[0.12em] font-bold text-surface-500 dark:text-surface-400 bg-surface-100 dark:bg-surface-800 px-1.5 py-0.5 rounded-sm">
             {pos}

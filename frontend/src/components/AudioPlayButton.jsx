@@ -9,16 +9,18 @@ import { resolveMediaUrl } from "../lib/media";
 // the text. Never the whole text (a long message would be read out as a name).
 const NAME_MAX = 40;
 
+// `lang` is the language of `text` ("fr" or "en"): it picks the voice.
+//
 // `showLabel` shows the name beside the icon, in a round pill (a reading
 // tool, patterns/reading/ReadingTools.jsx); the name is then the visible text.
-export default function AudioPlayButton({ text, label: labelProp, size = "sm", tone = "default", showLabel = false }) {
+export default function AudioPlayButton({ text, lang, label: labelProp, size = "sm", tone = "default", showLabel = false }) {
   const { t } = useTranslation();
   const [state, setState] = useState("idle"); // idle | loading | playing
   const audioRef = useRef(null);
   const urlsRef = useRef([]);
   const runRef = useRef(0);
 
-  // Reset cache whenever the text changes
+  // Reset cache whenever the text or its language changes
   useEffect(() => {
     runRef.current += 1;
     if (audioRef.current) {
@@ -32,11 +34,11 @@ export default function AudioPlayButton({ text, label: labelProp, size = "sm", t
       runRef.current += 1;
       audioRef.current?.pause();
     };
-  }, [text]);
+  }, [text, lang]);
 
   const urlFor = async (chunks, i) => {
     if (!urlsRef.current[i]) {
-      const res = await generateTTS(chunks[i]);
+      const res = await generateTTS(chunks[i], lang);
       // audio_url may be relative (/media/audio/...) or absolute
       const rawUrl = res.data.audio_url;
       urlsRef.current[i] = resolveMediaUrl(rawUrl);
@@ -80,7 +82,7 @@ export default function AudioPlayButton({ text, label: labelProp, size = "sm", t
     } catch {
       if (run === runRef.current) setState("idle");
     }
-  }, [text, state]);
+  }, [text, lang, state]);
 
   const sizeClasses =
     showLabel ? "min-h-11 gap-1.5 rounded-full border border-line pl-3 pr-4 text-small font-medium"

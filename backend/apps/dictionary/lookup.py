@@ -3,7 +3,7 @@
 Shared by the Dictionary and Conjugator pages and by the follow-up tools.
 """
 
-from apps.dictionary.cache import cached_or_call
+from apps.dictionary.cache import WordNotFound, cached_or_call
 from apps.dictionary.models import DictionaryCache
 from apps.dictionary.prompts import (
     CONJUGATE_SYSTEM_PROMPT,
@@ -24,8 +24,11 @@ def _ask(text: str, system_prompt: str) -> dict:
         system_prompt=system_prompt,
         json=True,
     )
+    result = json_reply_or_none(llm_result.content)
+    if isinstance(result, dict) and result.get("not_found"):
+        raise WordNotFound
     # None is translated to CacheMissResult by cached_or_call.
-    return {"result": json_reply_or_none(llm_result.content), "provider": llm_result.provider}
+    return {"result": result, "provider": llm_result.provider}
 
 
 def _normalise(text: str, limit: int, name: str) -> str:
@@ -36,7 +39,8 @@ def _normalise(text: str, limit: int, name: str) -> str:
 
 
 def lookup_word(word: str, language: str, default_cefr: str | None = None) -> dict:
-    """The dictionary entry for a word; raises CacheMissResult when no usable entry comes back."""
+    """The dictionary entry for a word; raises CacheMissResult when no usable entry comes back
+    (WordNotFound, a kind of it, when there is no such word)."""
     word = _normalise(word, WORD_MAX, "word")
     prompt = LOOKUP_SYSTEM_PROMPT_EN if language == "en" else LOOKUP_SYSTEM_PROMPT_FR
     return cached_or_call(

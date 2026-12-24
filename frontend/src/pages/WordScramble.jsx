@@ -306,7 +306,7 @@ function Board({ word, last, seconds, answer, onNext }) {
           />
           {outcome.correct && (
             <div className="mt-3 flex justify-center">
-              <AudioPlayButton text={word.french} size="md" />
+              <AudioPlayButton text={word.french} lang="fr" size="md" />
             </div>
           )}
           <div className="mt-6">

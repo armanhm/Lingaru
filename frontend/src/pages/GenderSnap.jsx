@@ -182,7 +182,7 @@ function Board({ game, form }) {
           <h2 id={wordId} lang="fr" className="m-0 text-h1 break-words text-fg">
             {word.display}
           </h2>
-          <AudioPlayButton text={word.display} />
+          <AudioPlayButton text={word.display} lang="fr" />
         </div>
         <p lang="en" className="m-0 mt-2 text-body text-fg-2">
           {word.english}

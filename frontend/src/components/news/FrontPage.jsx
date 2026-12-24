@@ -34,6 +34,12 @@ function Story({ article, lead = false }) {
           className={cx("rounded-sm hover:underline", FOCUS, article.seen ? "text-fg-3" : "text-fg")}
         >
           {article.title}
+          {article.seen && (
+            <>
+              {" "}
+              <span className="sr-only">{t("news.read")}</span>
+            </>
+          )}
         </Link>
       </h2>
       {lead && article.summary && (

@@ -47,13 +47,13 @@ function Word({ item }) {
         <span lang="en" className="font-editorial text-[22px] leading-[1.3] text-fg [overflow-wrap:anywhere]">
           {headword}
         </span>
-        {headword && <AudioPlayButton text={headword} />}
+        {headword && <AudioPlayButton text={headword} lang="en" />}
       </div>
       {definition && <p className="m-0 text-body text-fg-2">{definition}</p>}
       {example && (
         <div className="mt-2 flex min-w-0 items-start gap-1">
           <Example text={example} lang="en" />
-          <AudioPlayButton text={example} />
+          <AudioPlayButton text={example} lang="en" />
         </div>
       )}
     </li>

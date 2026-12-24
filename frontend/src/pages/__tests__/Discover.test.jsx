@@ -230,7 +230,7 @@ describe("Discover", () => {
     await userEvent.click(within(w).getByRole("button", { name: "More details" }));
     expect(within(w).getByText("la voiture")).toHaveAttribute("lang", "fr");
     expect(within(w).getByText("The car is fast.")).toHaveAttribute("lang", "en");
-    expect(within(w).queryByText("play")).not.toBeInTheDocument();
+    expect(within(w).getByText("play")).toBeInTheDocument();
 
     const t = card("Le saviez-vous ?");
     await userEvent.click(within(t).getByRole("button", { name: "More details" }));

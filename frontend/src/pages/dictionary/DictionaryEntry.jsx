@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AudioPlayButton from "../../components/AudioPlayButton";
 import { READING_FOCUS } from "../../components/patterns/reading";
-import { Example, MarginNote, SheetGap, SheetHeading, cx } from "../../components/ui";
+import { Example, MarginNote, cx, SheetSection } from "../../components/ui";
 import { EntryTitle } from "./EntryTitle";
 import { isPlainClick } from "./SearchForm";
 
@@ -21,18 +21,6 @@ function pair(item, learnsEnglish) {
   const other = learnsEnglish ? item.fr : item.en;
   if (target) return { text: target, translation: other, lang: learnsEnglish ? "en" : "fr" };
   return { text: other, translation: null, lang: learnsEnglish ? "fr" : "en" };
-}
-
-function Section({ id, title, children }) {
-  return (
-    <section aria-labelledby={id}>
-      <SheetHeading>
-        <span id={id}>{title}</span>
-      </SheetHeading>
-      {children}
-      <SheetGap />
-    </section>
-  );
 }
 
 function WordList({ id, title, words, lang }) {
@@ -67,7 +55,7 @@ export function DictionaryEntry({ entry, learnsEnglish, onConjugate, titleRef })
       </div>
 
       {definitions?.length > 0 && (
-        <Section id="entry-definitions" title={t("dictionary.definitions")}>
+        <SheetSection id="entry-definitions" title={t("dictionary.definitions")}>
           <ol className="m-0 list-decimal pl-6 marker:text-fg-3">
             {definitions.map((def, i) => {
               const d = pair(def, learnsEnglish);
@@ -77,17 +65,19 @@ export function DictionaryEntry({ entry, learnsEnglish, onConjugate, titleRef })
                     {d.text}
                   </p>
                   {d.translation && (
-                    <p className="m-0 mt-0.5 text-small leading-[1.5] text-fg-2">{d.translation}</p>
+                    <p lang={d.lang === "fr" ? "en" : "fr"} className="m-0 mt-0.5 text-small leading-[1.5] text-fg-2">
+                      {d.translation}
+                    </p>
                   )}
                 </li>
               );
             })}
           </ol>
-        </Section>
+        </SheetSection>
       )}
 
       {examples?.length > 0 && (
-        <Section id="entry-examples" title={t("dictionary.examples")}>
+        <SheetSection id="entry-examples" title={t("dictionary.examples")}>
           <ul role="list" className="m-0 flex list-none flex-col gap-3 p-0">
             {examples.map((ex, i) => {
               const e = pair(ex, learnsEnglish);
@@ -96,12 +86,12 @@ export function DictionaryEntry({ entry, learnsEnglish, onConjugate, titleRef })
                   <div className="min-w-0 flex-1">
                     <Example text={e.text} translation={e.translation} lang={e.lang} />
                   </div>
-                  <AudioPlayButton text={e.text} />
+                  <AudioPlayButton text={e.text} lang={e.lang} />
                 </li>
               );
             })}
           </ul>
-        </Section>
+        </SheetSection>
       )}
 
       {(synonyms?.length > 0 || antonyms?.length > 0) && (

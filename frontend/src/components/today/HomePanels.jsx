@@ -82,7 +82,7 @@ export function WordPanel({ word, compact = false }) {
         <p lang={lang} className={cx("m-0 min-w-0 break-words text-fg", compact ? "text-h3" : "text-h2")}>
           {headword}
         </p>
-        <AudioPlayButton text={headword} />
+        <AudioPlayButton text={headword} lang={lang} />
         {compact && meaning && (
           <p lang={meaningLang} className="m-0 min-w-0 break-words text-body text-fg-2">
             {meaning}

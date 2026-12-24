@@ -15,12 +15,12 @@ describe("Prose", () => {
 });
 
 describe("Example", () => {
-  it("sets lang on the text only and keeps the translation after it", () => {
+  it("sets the other language on the translation, which comes after the text", () => {
     const { container } = render(<Example text="Bonjour" translation="Hello" lang="fr" />);
     const text = screen.getByText("Bonjour");
     const translation = screen.getByText("Hello");
     expect(text).toHaveAttribute("lang", "fr");
-    expect(translation).not.toHaveAttribute("lang");
+    expect(translation).toHaveAttribute("lang", "en");
     expect(container.firstChild).not.toHaveAttribute("lang");
     expect(text.compareDocumentPosition(translation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(text).toHaveClass("text-accent-strong");
@@ -58,10 +58,10 @@ describe("ReadingMarkdown", () => {
     expect(container.innerHTML).not.toMatch(/odd:|even:|striped/);
   });
 
-  it("keeps markdown headings at their level by default", async () => {
+  it("sets markdown headings at one level by default, so none is a second h1", async () => {
     const { container } = render(<ReadingMarkdown>{"# Un\n\n## Deux"}</ReadingMarkdown>);
-    await waitFor(() => expect(container.querySelector("h1")).toHaveTextContent("Un"));
-    expect(container.querySelector("h2")).toHaveTextContent("Deux");
+    await waitFor(() => expect(container.querySelectorAll("h3")).toHaveLength(2));
+    expect(container.querySelector("h1, h2")).toBeNull();
   });
 
   it("demoteHeadings moves each heading one level down, h6 staying h6, each visibly set", async () => {

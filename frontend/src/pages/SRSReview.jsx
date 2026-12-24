@@ -365,7 +365,7 @@ function FlashcardRound({ onAgain, again }) {
             >
               {frontWord}
             </span>
-            <AudioPlayButton text={frontWord} />
+            <AudioPlayButton text={frontWord} lang={isEn ? "en" : "fr"} />
           </div>
           {card.pronunciation && !isEn && (
             <p className="m-0 mt-2 font-mono text-small text-fg-2">/{card.pronunciation}/</p>

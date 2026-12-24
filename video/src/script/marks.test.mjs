@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { parseMarks, plainText } from "./marks.mjs";
+
+test("a mark takes the scene's tense when it names none", () => {
+  assert.deepEqual(parseMarks("Il pleuv[ait].", "imparfait"), [
+    { text: "Il pleuv", tense: null },
+    { text: "ait", tense: "imparfait" },
+    { text: ".", tense: null },
+  ]);
+});
+
+test("a mark can name its own tense", () => {
+  assert.deepEqual(parseMarks("[A sonné|passe-compose] !", "imparfait"), [
+    { text: "A sonné", tense: "passe-compose" },
+    { text: " !", tense: null },
+  ]);
+});
+
+test("a sentence without marks is one plain piece", () => {
+  assert.deepEqual(parseMarks("Il pleut."), [{ text: "Il pleut.", tense: null }]);
+});
+
+test("plainText is the sentence as it is read", () => {
+  assert.equal(
+    plainText("Je [lisais|imparfait] quand il [a sonné|passe-compose]."),
+    "Je lisais quand il a sonné.",
+  );
+});
+
+for (const [name, show, message] of [
+  ["an unclosed bracket", "Il pleuv[ait.", /not closed/],
+  ["a bracket inside a bracket", "Il [pleu[vait]].", /inside another/],
+  ["a closing bracket alone", "Il pleuvait].", /closes nothing/],
+  ["an empty mark", "Il pleuv[|imparfait].", /empty/],
+  ["a wrong tense name", "Il [pleuvait|imparfai].", /"imparfai"/],
+  ["no tense at all", "Il [pleuvait].", /names no tense/],
+]) {
+  test(`parseMarks refuses ${name}`, () => {
+    assert.throws(() => parseMarks(show), message);
+  });
+}

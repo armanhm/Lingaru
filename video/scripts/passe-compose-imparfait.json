@@ -1,0 +1,60 @@
+{
+  "slug": "passe-compose-imparfait",
+  "title": "Passé composé ou imparfait ?",
+  "level": "B1",
+  "lesson": "passe-compose-imparfait-contraste",
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": [
+        "« Le téléphone sonnait » ou « le téléphone a sonné » ?",
+        "Voici comment choisir."
+      ],
+      "options": ["Le téléphone [sonnait|imparfait]", "Le téléphone [a sonné|passe-compose]"]
+    },
+    {
+      "type": "rule",
+      "tense": "imparfait",
+      "lines": ["L'imparfait plante le décor : une description, une habitude, ou une action déjà en cours."]
+    },
+    {
+      "type": "example",
+      "tense": "imparfait",
+      "lines": ["Il pleuvait.", "Je lisais."],
+      "show": "Il pleuv[ait]. Je lis[ais].",
+      "translation": "It was raining. I was reading."
+    },
+    {
+      "type": "rule",
+      "tense": "passe-compose",
+      "lines": ["Le passé composé raconte l'événement : ce qui arrive et fait avancer l'histoire."]
+    },
+    {
+      "type": "example",
+      "tense": "passe-compose",
+      "lines": ["Le téléphone a sonné."],
+      "show": "Le téléphone [a sonné].",
+      "translation": "The phone rang."
+    },
+    {
+      "type": "timeline",
+      "lines": ["Je lisais quand le téléphone a sonné."],
+      "show": "Je [lisais|imparfait] quand le téléphone [a sonné|passe-compose].",
+      "bar": "imparfait",
+      "point": "passé composé"
+    },
+    {
+      "type": "question",
+      "lines": ["À toi : quand Paul est arrivé, Léa dormait ou Léa a dormi ?"],
+      "options": ["Léa dormait", "Léa a dormi"],
+      "answer": 0,
+      "answerTense": "imparfait",
+      "think": 3,
+      "answerLines": ["Léa dormait : l'action était déjà en cours."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

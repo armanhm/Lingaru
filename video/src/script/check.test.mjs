@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { checkScript } from "./check.mjs";
+
+const NAME = "passe-compose-imparfait";
+const load = () => JSON.parse(readFileSync(new URL(`../../scripts/${NAME}.json`, import.meta.url), "utf8"));
+
+// The pilot with one change. `change` receives the script and its scenes by type.
+function errorsAfter(change, name = NAME) {
+  const script = load();
+  const first = (type) => script.scenes.find((scene) => scene.type === type);
+  change(script, first);
+  return checkScript(script, name);
+}
+
+function refuses(title, change, expected) {
+  test(`refuses ${title}`, () => {
+    const errors = errorsAfter(change);
+    assert.equal(errors.length, 1, errors.join("\n"));
+    assert.match(errors[0], expected);
+  });
+}
+
+test("the pilot is valid", () => {
+  assert.deepEqual(checkScript(load(), NAME), []);
+});
+
+refuses("an unknown scene type", (s) => (s.scenes[1].type = "regle"),
+  /^passe-compose-imparfait, scene 2 \(regle\): unknown type/);
+refuses("an unknown field in a scene", (s, first) => (first("example").translaton = "x"),
+  /^passe-compose-imparfait, scene 3 \(example\): unknown field "translaton"/);
+refuses("an unknown field at the top", (s) => (s.levl = "B1"), /^passe-compose-imparfait: unknown field "levl"/);
+refuses("a missing field", (s, first) => delete first("example").translation,
+  /^passe-compose-imparfait, scene 3 \(example\): "translation" is missing/);
+refuses("an empty field", (s, first) => (first("timeline").bar = " "),
+  /^passe-compose-imparfait, scene 6 \(timeline\): "bar" must be/);
+refuses("an empty title", (s) => (s.title = ""), /^passe-compose-imparfait: "title" must be/);
+refuses("no scenes", (s) => (s.scenes = []), /^passe-compose-imparfait: "scenes" must be/);
+refuses("a scene that says nothing", (s, first) => (first("outro").lines = []),
+  /scene 8 \(outro\): "lines" must be/);
+refuses("an empty spoken line", (s, first) => (first("outro").lines = [""]), /scene 8 \(outro\): "lines" must be/);
+refuses("a sentence on screen that differs from the spoken one",
+  (s, first) => (first("example").show = "Il pleuv[ait]. Je lis[ait]."),
+  /scene 3 \(example\): "show" reads "Il pleuvait. Je lisait." but the voice says "Il pleuvait. Je lisais."/);
+refuses("a sentence with nothing marked", (s, first) => (first("example").show = "Il pleuvait. Je lisais."),
+  /scene 3 \(example\): "show" marks no word/);
+refuses("an option the voice does not say", (s, first) => (first("question").options[1] = "Léa à dormi"),
+  /scene 7 \(question\): option "Léa à dormi" is not in what the voice says/);
+refuses("two identical options", (s, first) => (first("question").options[1] = "Léa dormait"),
+  /scene 7 \(question\): the two options are the same/);
+refuses("three options", (s, first) => first("question").options.push("Léa"),
+  /scene 7 \(question\): "options" must be/);
+refuses("an em-dash", (s, first) => (first("outro").lines[0] = "Lingaru \u2014 la suite."),
+  /scene 8 \(outro\): "lines" has a dash/);
+refuses("an en-dash", (s) => (s.title = "Imparfait \u2013 suite"), /^passe-compose-imparfait: "title" has a dash/);
+refuses("an emoji", (s, first) => (first("example").translation = "The phone rang \u{1F4DE}"),
+  /scene 3 \(example\): "translation" has an emoji/);
+refuses("a flag emoji", (s) => (s.title = "\u{1F1EB}\u{1F1F7}"), /"title" has an emoji/);
+refuses("an unclosed bracket", (s, first) => (first("example").show = "Il pleuv[ait. Je lisais."),
+  /scene 3 \(example\): "show": .*not closed/);
+refuses("a bracket in a spoken line", (s, first) => (first("outro").lines[0] = "Sur [Lingaru]."),
+  /scene 8 \(outro\): "lines" has a bracket/);
+refuses("a wrong tense", (s, first) => (first("rule").tense = "passé composé"),
+  /scene 2 \(rule\): "tense" must be "imparfait" or "passe-compose"/);
+refuses("a wrong tense name in a mark",
+  (s, first) => (first("timeline").show = "Je [lisais|imparfit] quand le téléphone [a sonné|passe-compose]."),
+  /scene 6 \(timeline\): "show": .*"imparfit"/);
+refuses("an answer out of range", (s, first) => (first("question").answer = 2),
+  /scene 7 \(question\): "answer" must be 0 or 1/);
+refuses("a think time that is not a number of seconds", (s, first) => (first("question").think = "3"),
+  /scene 7 \(question\): "think" must be/);
+refuses("a lesson that does not exist", (s) => (s.lesson = "passe-compose-imparfait"),
+  /^passe-compose-imparfait: lesson "passe-compose-imparfait" is not in data\/grammar_booster_fr.json/);
+
+test("refuses a slug different from the file name", () => {
+  assert.deepEqual(errorsAfter(() => {}, "autre"), [
+    'autre: slug "passe-compose-imparfait" must equal the file name "autre"',
+  ]);
+});
+
+test("refuses things that are not a script or a scene", () => {
+  assert.match(checkScript(null, "x")[0], /^x: /);
+  assert.match(errorsAfter((s) => (s.scenes[0] = "hook"))[0], /scene 1 /);
+});
+
+test("reports every error, not only the first", () => {
+  const errors = errorsAfter((s, first) => {
+    first("outro").extra = 1;
+    first("question").answer = -1;
+  });
+  assert.equal(errors.length, 2);
+});

@@ -70,7 +70,8 @@ test("the panel and the caption stay in the safe area and do not touch", () => {
     assert.ok(caption.top > box.bottom);
     // Room for the longest caption the shape is made for.
     assert.ok(caption.top + caption.lines * caption.size * 1.3 <= safe.bottom);
-    assert.ok(caption.size >= MIN_TEXT);
+    assert.ok(caption.size >= 60, "captions are read on a phone, without sound");
+    assert.ok(caption.left >= safe.left && caption.right <= safe.right);
   }
   assert.equal(MIN_TEXT, 44);
 });

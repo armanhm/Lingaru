@@ -4,41 +4,41 @@ import { typeset } from "../script/typography.mjs";
 import { tenses } from "../theme.mjs";
 import { ease } from "./motion.mjs";
 
-const SIGNS = {
-  bar: (drawn) => ({ left: 0, width: `${drawn * 100}%`, height: "0.085em", bottom: "-0.05em" }),
-  point: (drawn) => ({
-    left: "50%",
-    width: "0.17em",
-    height: "0.17em",
-    bottom: "-0.13em",
-    transform: `translateX(-50%) scale(${drawn})`,
-  }),
-};
-
-function Mark({ text, tense, start, signed }) {
+function Mark({ text, tense, start, underlined }) {
   const { colour, sign } = tenses[tense];
   const drawn = ease(useCurrentFrame(), start, 14);
   return (
     <span style={{ position: "relative", whiteSpace: "nowrap", color: colour }}>
       {typeset(text)}
-      {signed && (
-        <span style={{ position: "absolute", borderRadius: 999, background: colour, ...SIGNS[sign](drawn) }} />
+      {underlined && sign === "bar" && (
+        <span
+          style={{
+            position: "absolute",
+            left: 0,
+            bottom: "-0.05em",
+            width: `${drawn * 100}%`,
+            height: "0.085em",
+            borderRadius: 999,
+            background: colour,
+          }}
+        />
       )}
     </span>
   );
 }
 
-// A sentence with its key words in the colour of their tense, each over the sign of that
-// tense. `startAt` gives the frame at which the sign of a mark is drawn, from the place of
-// the mark in the sentence. Without `signed`, only the colour shows, for a scene that draws
-// the sign itself on the line of time.
-export function Marked({ show, tense, startAt, signed = true }) {
+// A sentence with its key words in the colour of their tense. The words in the imparfait
+// are underlined with its bar. The passé composé gets no sign here: a small point under a
+// letter reads as an accent, so its point is only ever drawn big, on the line of time.
+// `startAt` gives the frame at which an underline starts, from the place of its word in the
+// sentence.
+export function Marked({ show, tense, startAt, underlined = true }) {
   let offset = 0;
   return parseMarks(show, tense).map((piece) => {
     const at = offset;
     offset += piece.text.length;
     return piece.tense ? (
-      <Mark key={at} {...piece} start={startAt(at)} signed={signed} />
+      <Mark key={at} {...piece} start={startAt(at)} underlined={underlined} />
     ) : (
       <span key={at}>{typeset(piece.text)}</span>
     );

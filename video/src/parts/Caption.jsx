@@ -6,20 +6,22 @@ import { colours } from "../theme.mjs";
 // the next one starts.
 export function Caption({ lines, look }) {
   const frame = useCurrentFrame();
-  const { panel, caption } = look;
+  const { caption } = look;
   const line = lines.findLast(({ from }) => from <= frame);
   return (
     <div
       style={{
         position: "absolute",
-        left: panel.left + panel.padding,
+        left: caption.left,
         top: caption.top,
-        width: panel.right - panel.left - 2 * panel.padding,
+        width: caption.right - caption.left,
         color: colours.text,
         fontSize: caption.size,
         fontWeight: 500,
         lineHeight: 1.3,
-        textWrap: "pretty",
+        textWrap: "balance",
+        // Without kerning across the space: Onest closes it up in ". V".
+        fontKerning: "none",
       }}
     >
       {typeset(line.text)}

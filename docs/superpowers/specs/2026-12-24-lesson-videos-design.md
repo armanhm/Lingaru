@@ -86,13 +86,13 @@ Level B1, from the existing grammar lesson. Voice and captions in French, addres
 
 | Scene | Said, and shown | On screen |
 |---|---|---|
-| `hook` | « Le téléphone sonnait » ou « le téléphone a sonné » ? Voici comment choisir. | The two forms side by side |
+| `hook` | Le téléphone sonnait, ou le téléphone a sonné ? Les deux sont possibles. Voici comment choisir. | The two forms side by side |
 | `rule` | L'imparfait plante le décor : une description, une habitude, ou une action déjà en cours. | "imparfait", a bar that grows |
 | `example` | Il pleuvait. Je lisais. | The endings marked. "It was raining. I was reading." |
-| `rule` | Le passé composé raconte l'événement : ce qui arrive et fait avancer l'histoire. | "passé composé", a point that lands |
+| `rule` | Le passé composé raconte un événement : ce qui arrive et qui fait avancer l'histoire. | "passé composé", a point that lands |
 | `example` | Le téléphone a sonné. | "a sonné" marked. "The phone rang." |
 | `timeline` | Je lisais quand le téléphone a sonné. | The point lands on the bar |
-| `question` | À toi : quand Paul est arrivé, Léa dormait ou Léa a dormi ? (3 seconds) Léa dormait : l'action était déjà en cours. | Both choices, then the right one stays, on its bar |
+| `question` | À toi. Quand Paul est arrivé, Claire dormait ou Claire a dormi ? (3 seconds) Claire dormait : l'action était déjà en cours. | "Quand Paul est arrivé…", both choices, then the right one stays, on its bar |
 | `outro` | Retrouve la leçon et les exercices sur Lingaru. | The name |
 
 A reviewer reads every script as a French teacher before its voice is made.

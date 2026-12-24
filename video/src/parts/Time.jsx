@@ -20,9 +20,9 @@ const widthOf = ({ panel }) => panel.right - panel.left;
 
 // Time runs through the foot of the panel, from edge to edge. The bar and the point are
 // drawn on it, at the same height in every scene.
-export function Time({ look, axis = 1, children }) {
+export function Time({ look, axis = 1, style, children }) {
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, bottom: look.stripBottom }}>
+    <div style={{ position: "absolute", left: 0, right: 0, bottom: look?.stripBottom, ...style }}>
       <div
         style={{
           position: "absolute",
@@ -86,7 +86,7 @@ function Bar({ look, start, frames, label, left = look.panel.padding, right = wi
 }
 
 // What happened: a point that lands at one moment.
-function Point({ look, start, label, x = MOMENT * widthOf(look) }) {
+function Point({ look, start, label, x = MOMENT * widthOf(look), drop = HEIGHT }) {
   const frame = useCurrentFrame();
   const { colour } = tenses["passe-compose"];
   const landed = start + FALL;
@@ -115,7 +115,7 @@ function Point({ look, start, label, x = MOMENT * widthOf(look) }) {
           ...disc,
           background: colour,
           boxShadow: `0 0 0 ${RING}px ${colours.panel.fill}`,
-          transform: `translateY(${-HEIGHT * (1 - fall(frame, start, FALL))}px)`,
+          transform: `translateY(${-drop * (1 - fall(frame, start, FALL))}px)`,
         }}
       />
       {label && (

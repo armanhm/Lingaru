@@ -36,7 +36,7 @@ Every scene has a `type` and `lines`: what the voice says, one recording per lin
 | `rule` | The name of a tense and its sign | `tense` |
 | `example` | A sentence with its key words marked, and its meaning | `tense`, `show`, `translation` (English) |
 | `timeline` | Both tenses in one sentence: the point lands on the bar | `show`, `bar`, `point` (the labels of the two signs) |
-| `question` | Two choices, time to think, the answer | `options` (two texts, no marks), `answer` (0 or 1), `answerTense`, `think` (seconds), `answerLines` (said after the pause) |
+| `question` | Two choices, time to think, the answer | `options` (two texts, no marks), `answer` (0 or 1), `answerTense`, `think` (seconds), `answerLines` (said after the pause). Optional: `context`, the clue shown above the choices, in the words of the voice (`Quand Paul est arrivé…`) |
 | `outro` | The name Lingaru | none |
 
 A tense is `imparfait` or `passe-compose`.
@@ -50,9 +50,9 @@ A tense is `imparfait` or `passe-compose`.
 - French, and the viewer is "tu". Only `translation` is in English.
 - No dashes as punctuation, no emoji. The check refuses them.
 - At most 60 seconds. The check refuses more.
-- A caption has room for two lines in landscape and three in portrait. The check refuses a longer line: split it in two.
+- Captions are 60 px, because many people watch on a phone without sound. A caption has room for two lines in landscape and three in portrait. The check refuses a longer line: split it in two.
 - `example` and `timeline` have no caption, because the big sentence is the caption.
-- Imparfait is always a bar and passé composé always a point, each in its own colour. Colour is never the only sign.
+- Imparfait is always a bar and passé composé always a point, each in its own colour. Colour is never the only sign. Words in the imparfait are underlined; the point is only drawn big, on a line of time, because a small one under a letter reads as an accent.
 - Motion explains something (the bar grows, the point lands) or it is not there.
 - Text is at least 44 px. In portrait, nothing goes in the top 12% or the bottom 22%, where the social apps put their own text and buttons, nor within 64 px of the sides. In landscape, 5% stays free on every side. The boxes are in `src/theme.mjs`, with tests.
 

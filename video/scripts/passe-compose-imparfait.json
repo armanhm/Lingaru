@@ -7,8 +7,8 @@
     {
       "type": "hook",
       "lines": [
-        "« Le téléphone sonnait » ou « le téléphone a sonné » ?",
-        "Voici comment choisir."
+        "Le téléphone sonnait, ou le téléphone a sonné ?",
+        "Les deux sont possibles. Voici comment choisir."
       ],
       "options": ["Le téléphone [sonnait|imparfait]", "Le téléphone [a sonné|passe-compose]"]
     },
@@ -27,7 +27,7 @@
     {
       "type": "rule",
       "tense": "passe-compose",
-      "lines": ["Le passé composé raconte l'événement : ce qui arrive et fait avancer l'histoire."]
+      "lines": ["Le passé composé raconte un événement : ce qui arrive et qui fait avancer l'histoire."]
     },
     {
       "type": "example",
@@ -45,12 +45,13 @@
     },
     {
       "type": "question",
-      "lines": ["À toi : quand Paul est arrivé, Léa dormait ou Léa a dormi ?"],
-      "options": ["Léa dormait", "Léa a dormi"],
+      "lines": ["À toi. Quand Paul est arrivé, Claire dormait ou Claire a dormi ?"],
+      "context": "Quand Paul est arrivé…",
+      "options": ["Claire dormait", "Claire a dormi"],
       "answer": 0,
       "answerTense": "imparfait",
       "think": 3,
-      "answerLines": ["Léa dormait : l'action était déjà en cours."]
+      "answerLines": ["Claire dormait : l'action était déjà en cours."]
     },
     {
       "type": "outro",

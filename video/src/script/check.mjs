@@ -8,9 +8,10 @@ const lessons = new Set(
   JSON.parse(readFileSync(GRAMMAR, "utf8")).categories.flatMap(({ topics }) => topics.map(({ slug }) => slug)),
 );
 
-// Each kind of field: [is it right?, what it must be].
+// Each kind of field: [is it right?, what it must be, may it be left out?].
 const isText = (value) => typeof value === "string" && value.trim() !== "";
 const TEXT = [isText, "a text that is not empty"];
+const OPTIONAL_TEXT = [...TEXT, true];
 const LINES = [
   (value) => Array.isArray(value) && value.length > 0 && value.every(isText),
   "a list of texts that are not empty",
@@ -27,7 +28,14 @@ const SCENE_TYPES = {
   rule: { tense: TENSE },
   example: { tense: TENSE, show: TEXT, translation: TEXT },
   timeline: { show: TEXT, bar: TEXT, point: TEXT },
-  question: { options: OPTIONS, answer: ANSWER, answerTense: TENSE, think: SECONDS, answerLines: LINES },
+  question: {
+    context: OPTIONAL_TEXT,
+    options: OPTIONS,
+    answer: ANSWER,
+    answerTense: TENSE,
+    think: SECONDS,
+    answerLines: LINES,
+  },
   outro: {},
 };
 
@@ -41,10 +49,11 @@ function fieldErrors(object, fields) {
   for (const field of Object.keys(object)) {
     if (!Object.hasOwn(fields, field)) errors.push(`unknown field "${field}"`);
   }
-  for (const [field, [isRight, expected]] of Object.entries(fields)) {
+  for (const [field, [isRight, expected, optional]] of Object.entries(fields)) {
     const value = object[field];
-    if (value === undefined) errors.push(`"${field}" is missing`);
-    else if (!isRight(value)) errors.push(`"${field}" must be ${expected}`);
+    if (value === undefined) {
+      if (!optional) errors.push(`"${field}" is missing`);
+    } else if (!isRight(value)) errors.push(`"${field}" must be ${expected}`);
     else if (field !== "scenes") {
       const text = [value].flat().join(" ");
       if (DASH.test(text)) errors.push(`"${field}" has a dash: use a comma, a colon or two sentences`);
@@ -69,8 +78,7 @@ function readMarks(errors, field, text, tense) {
 // picture that the social apps cover.
 const fitsCaption = (line) =>
   Object.values(SHAPES).every(
-    ({ panel, caption }) =>
-      countLines(line, panel.right - panel.left - 2 * panel.padding, caption.size) <= caption.lines,
+    ({ caption }) => countLines(line, caption.right - caption.left, caption.size) <= caption.lines,
   );
 
 function sceneErrors(scene) {
@@ -92,6 +100,13 @@ function sceneErrors(scene) {
     const read = readMarks(errors, "show", scene.show, scene.tense);
     if (read && read.said !== spoken) errors.push(`"show" reads "${read.said}" but the voice says "${spoken}"`);
     if (read && !read.marked) errors.push('"show" marks no word: put the key words in brackets');
+  }
+  if (scene.context) {
+    const words = scene.context.replace(/(\u2026|\.{3})$/, "").trim();
+    if (!words) errors.push('"context" has no words');
+    else if (!spoken.toLowerCase().includes(words.toLowerCase())) {
+      errors.push(`"context" reads "${words}" but the voice does not say it`);
+    }
   }
   if (scene.options) {
     // A hook marks its two forms; a question must not give its answer away.

@@ -45,11 +45,11 @@ refuses("a sentence on screen that differs from the spoken one",
   /scene 3 \(example\): "show" reads "Il pleuvait. Je lisait." but the voice says "Il pleuvait. Je lisais."/);
 refuses("a sentence with nothing marked", (s, first) => (first("example").show = "Il pleuvait. Je lisais."),
   /scene 3 \(example\): "show" marks no word/);
-refuses("an option the voice does not say", (s, first) => (first("question").options[1] = "Léa à dormi"),
-  /scene 7 \(question\): option "Léa à dormi" is not in what the voice says/);
-refuses("two identical options", (s, first) => (first("question").options[1] = "Léa dormait"),
+refuses("an option the voice does not say", (s, first) => (first("question").options[1] = "Claire à dormi"),
+  /scene 7 \(question\): option "Claire à dormi" is not in what the voice says/);
+refuses("two identical options", (s, first) => (first("question").options[1] = "Claire dormait"),
   /scene 7 \(question\): the two options are the same/);
-refuses("three options", (s, first) => first("question").options.push("Léa"),
+refuses("three options", (s, first) => first("question").options.push("Claire"),
   /scene 7 \(question\): "options" must be/);
 refuses("an em-dash", (s, first) => (first("outro").lines[0] = "Lingaru \u2014 la suite."),
   /scene 8 \(outro\): "lines" has a dash/);
@@ -77,8 +77,24 @@ refuses("a spoken line too long for its caption",
   (s, first) => (first("outro").lines = [`Retrouve ${"la leçon et les exercices, ".repeat(5)}sur Lingaru.`]),
   /scene 8 \(outro\): "Retrouve .*" is too long for a caption: split it into two lines/);
 refuses("an answer too long for its caption",
-  (s, first) => (first("question").answerLines = [`Léa dormait ${"et dormait encore ".repeat(7)}.`]),
-  /scene 7 \(question\): "Léa .*" is too long for a caption/);
+  (s, first) => (first("question").answerLines = [`Claire dormait ${"et dormait encore ".repeat(7)}.`]),
+  /scene 7 \(question\): "Claire .*" is too long for a caption/);
+
+refuses("a context the voice does not say",
+  (s, first) => (first("question").context = "Quand Luc est arrivé\u2026"),
+  /scene 7 \(question\): "context" reads "Quand Luc est arrivé" but the voice does not say it/);
+refuses("an empty context", (s, first) => (first("question").context = ""),
+  /scene 7 \(question\): "context" must be/);
+refuses("a context that is only an ellipsis", (s, first) => (first("question").context = "\u2026"),
+  /scene 7 \(question\): "context" has no words/);
+refuses("a context outside a question", (s, first) => (first("outro").context = "Retrouve"),
+  /scene 8 \(outro\): unknown field "context"/);
+
+test("a question may have a context, in the words of the voice, or none", () => {
+  for (const context of ["Quand Paul est arrivé\u2026", "quand Paul est arrivé...", undefined]) {
+    assert.deepEqual(errorsAfter((s, first) => (first("question").context = context)), []);
+  }
+});
 
 test("refuses a slug different from the file name", () => {
   assert.deepEqual(errorsAfter(() => {}, "autre"), [

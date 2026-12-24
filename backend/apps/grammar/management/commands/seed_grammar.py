@@ -14,8 +14,9 @@ from django.core.management.base import BaseCommand
 from apps.grammar.management.commands.seed_grammar_booster_fr import (
     DEFAULT_JSON_PATH,
     load_categories,
+    sync_drills,
 )
-from apps.grammar.models import GrammarCategory, GrammarDrillItem, GrammarTopic
+from apps.grammar.models import GrammarCategory, GrammarTopic
 
 TOPICS = [
     # ── Les temps et modes verbaux ─────────────────────────────────
@@ -1046,32 +1047,6 @@ LESSON_FIELDS = (
     "exceptions",
     "common_mistakes",
 )
-
-
-def sync_drills(topic, specs):
-    """Make the topic's drills match `specs`, matched by prompt: kept rows keep their id."""
-    existing = {d.prompt: d for d in topic.drills.all()}
-    keep, created = [], 0
-    for spec in specs:
-        values = {
-            "type": spec["type"],
-            "correct_answer": spec["correct_answer"],
-            "options": spec.get("options", []),
-            "explanation": spec.get("explanation", ""),
-            "difficulty": spec.get("difficulty", 1),
-            "language": "fr",
-        }
-        drill = existing.get(spec["prompt"])
-        if drill is None:
-            drill = GrammarDrillItem.objects.create(topic=topic, prompt=spec["prompt"], **values)
-            created += 1
-        elif any(getattr(drill, k) != v for k, v in values.items()):
-            for k, v in values.items():
-                setattr(drill, k, v)
-            drill.save()
-        keep.append(drill.pk)
-    topic.drills.exclude(pk__in=keep).delete()
-    return created
 
 
 class Command(BaseCommand):

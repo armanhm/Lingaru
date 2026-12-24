@@ -3,18 +3,120 @@
 The lesson content is hand-authored and lives in `data/grammar_booster_fr.json`
 at the repo root. No LLM calls, the JSON is the source of truth, fully
 reviewable and reproducible across environments.
+
+A topic may carry a `drills` list. Its drills are matched by prompt inside the
+topic, so a reload keeps their ids (and the answer history that points at them):
+a changed drill is updated in place, a new one is created, one no longer listed
+is deleted. A topic without a `drills` key keeps the drills it has.
 """
 
 import json
+import unicodedata
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from apps.grammar.models import GrammarCategory, GrammarTopic
+from apps.grammar.models import DRILL_TYPE_CHOICES, GrammarCategory, GrammarDrillItem, GrammarTopic
 
 # backend/apps/grammar/management/commands/seed_grammar_booster_fr.py -> repo root
 DEFAULT_JSON_PATH = Path(__file__).resolve().parents[5] / "data" / "grammar_booster_fr.json"
+
+DRILL_TYPES = {value for value, _ in DRILL_TYPE_CHOICES}
+DASHES = ("\u2013", "\u2014")  # en and em dash: banned in the app's copy
+BLANK = "_____"
+
+
+def _normalize(text):
+    """The drill page's comparison: case, accents, spacing and a final stop do not count."""
+    text = unicodedata.normalize("NFD", str(text).strip().casefold())
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return " ".join(text.split()).rstrip(".,!?;:")
+
+
+def validate_drill(drill, topic_slug):
+    """Raise CommandError when a drill from the JSON would break the drill page."""
+    excerpt = str(drill.get("prompt", ""))[:40] if isinstance(drill, dict) else ""
+
+    def fail(problem):
+        raise CommandError(f"Drill of topic '{topic_slug}' ({excerpt!r}): {problem}")
+
+    if not isinstance(drill, dict):
+        fail("a drill must be an object")
+    if drill.get("type") not in DRILL_TYPES:
+        fail(f"type must be one of {sorted(DRILL_TYPES)}")
+    for key in ("prompt", "correct_answer", "explanation"):
+        value = drill.get(key)
+        if not isinstance(value, str) or not value.strip():
+            fail(f"{key} must be a non-empty string")
+    difficulty = drill.get("difficulty", 1)
+    if isinstance(difficulty, bool) or not isinstance(difficulty, int) or not 1 <= difficulty <= 5:
+        fail("difficulty must be a whole number from 1 to 5")
+
+    options = drill.get("options")
+    texts = [drill["prompt"], drill["correct_answer"], drill["explanation"]]
+    if isinstance(options, list):
+        texts += [str(o) for o in options]
+    if any(dash in text for text in texts for dash in DASHES):
+        fail("no en or em dash in a drill")
+
+    if drill["type"] == "fill_blank" and BLANK not in drill["prompt"]:
+        fail(f"a fill_blank prompt needs a blank ({BLANK})")
+    if drill["type"] != "mcq":
+        if options:
+            fail("options are only for mcq drills")
+        return
+    if not isinstance(options, list) or len(options) < 2:
+        fail("an mcq drill needs a list of at least two options")
+    if any(not isinstance(o, str) or not o.strip() for o in options):
+        fail("mcq options must be non-empty strings")
+    normalized = [_normalize(o) for o in options]
+    if normalized.count(_normalize(drill["correct_answer"])) != 1:
+        fail("an mcq drill needs exactly one option equal to correct_answer")
+    if len(set(normalized)) != len(normalized):
+        fail("mcq options must be distinct")
+
+
+def _validate_drills(topic):
+    drills = topic["drills"]
+    if not isinstance(drills, list):
+        raise CommandError(f"Topic '{topic['slug']}': drills must be a list.")
+    seen = set()
+    for drill in drills:
+        validate_drill(drill, topic["slug"])
+        prompt = drill["prompt"].strip()
+        if prompt in seen:
+            raise CommandError(f"Topic '{topic['slug']}' has the drill prompt twice: {prompt!r}")
+        seen.add(prompt)
+
+
+def sync_drills(topic, specs):
+    """Make the topic's drills match `specs`, matched by prompt: kept rows keep their id.
+
+    Returns the number of drills created.
+    """
+    existing = {d.prompt: d for d in topic.drills.all()}
+    keep, created = [], 0
+    for spec in specs:
+        values = {
+            "type": spec["type"],
+            "correct_answer": spec["correct_answer"],
+            "options": spec.get("options", []),
+            "explanation": spec.get("explanation", ""),
+            "difficulty": spec.get("difficulty", 1),
+            "language": "fr",
+        }
+        drill = existing.get(spec["prompt"])
+        if drill is None:
+            drill = GrammarDrillItem.objects.create(topic=topic, prompt=spec["prompt"], **values)
+            created += 1
+        elif any(getattr(drill, k) != v for k, v in values.items()):
+            for k, v in values.items():
+                setattr(drill, k, v)
+            drill.save()
+        keep.append(drill.pk)
+    topic.drills.exclude(pk__in=keep).delete()
+    return created
 
 
 def load_categories(path=DEFAULT_JSON_PATH):
@@ -44,6 +146,8 @@ def load_categories(path=DEFAULT_JSON_PATH):
                     f"Topic in '{cat['slug']}' missing keys: {missing_topic} "
                     f"(topic title: {topic.get('title', '?')})"
                 )
+            if "drills" in topic:
+                _validate_drills(topic)
     return categories_data
 
 
@@ -96,7 +200,11 @@ class Command(BaseCommand):
         if opts["reset"]:
             self._reset(taxonomy_slugs)
 
-        created = updated = skipped = 0
+        with transaction.atomic():
+            self._seed(categories_data, total_topics, opts["force"])
+
+    def _seed(self, categories_data, total_topics, force):
+        created = updated = skipped = drills_created = drilled = 0
         topic_index = 0
         for cat_spec in categories_data:
             category, cat_created = GrammarCategory.objects.update_or_create(
@@ -117,36 +225,46 @@ class Command(BaseCommand):
                 title = topic_spec["title"]
                 slug = topic_spec["slug"]
 
-                existing = GrammarTopic.objects.filter(slug=slug, language="fr").first()
-                if existing and not opts["force"]:
+                topic = GrammarTopic.objects.filter(slug=slug, language="fr").first()
+                if topic and not force:
                     self.stdout.write(f"{prefix} {title} (skipped, exists)")
                     skipped += 1
-                    continue
-
-                defaults = {
-                    "category": category,
-                    "title": title,
-                    "cefr_level": topic_spec["cefr_level"],
-                    "summary": topic_spec.get("summary", ""),
-                    "explanation": topic_spec["explanation"],
-                    "formula": topic_spec.get("formula", ""),
-                    "examples": topic_spec.get("examples", []),
-                    "order": order_idx * 10,
-                }
-                _, was_created = GrammarTopic.objects.update_or_create(
-                    slug=slug,
-                    language="fr",
-                    defaults=defaults,
-                )
-                if was_created:
-                    self.stdout.write(f"{prefix} {title} (created)")
-                    created += 1
                 else:
-                    self.stdout.write(f"{prefix} {title} (updated)")
-                    updated += 1
+                    topic, was_created = self._upsert_topic(topic_spec, category, order_idx)
+                    if was_created:
+                        self.stdout.write(f"{prefix} {title} (created)")
+                        created += 1
+                    else:
+                        self.stdout.write(f"{prefix} {title} (updated)")
+                        updated += 1
+
+                # Drills load whether the lesson was skipped or written.
+                if "drills" in topic_spec:
+                    drills_created += sync_drills(topic, topic_spec["drills"])
+                    drilled += 1
 
         self.stdout.write(
-            self.style.SUCCESS(f"Created {created}, updated {updated}, skipped {skipped}.")
+            self.style.SUCCESS(
+                f"Created {created}, updated {updated}, skipped {skipped}. "
+                f"Drills synced for {drilled} topics ({drills_created} new)."
+            )
+        )
+
+    def _upsert_topic(self, topic_spec, category, order_idx):
+        defaults = {
+            "category": category,
+            "title": topic_spec["title"],
+            "cefr_level": topic_spec["cefr_level"],
+            "summary": topic_spec.get("summary", ""),
+            "explanation": topic_spec["explanation"],
+            "formula": topic_spec.get("formula", ""),
+            "examples": topic_spec.get("examples", []),
+            "order": order_idx * 10,
+        }
+        return GrammarTopic.objects.update_or_create(
+            slug=topic_spec["slug"],
+            language="fr",
+            defaults=defaults,
         )
 
     def _print_dry_run(self, categories_data):
@@ -156,8 +274,10 @@ class Command(BaseCommand):
             self.stdout.write(f"\n{cat.get('icon', '')} {cat['name']} ({cat['slug']})")
             for topic in cat["topics"]:
                 topic_index += 1
+                drills = len(topic.get("drills", []))
+                suffix = f" ({drills} drills)" if drills else ""
                 self.stdout.write(
-                    f"  [{topic_index}/{total}] [{topic['cefr_level']}] {topic['title']}"
+                    f"  [{topic_index}/{total}] [{topic['cefr_level']}] {topic['title']}{suffix}"
                 )
         self.stdout.write(self.style.WARNING("\nDry run -- no DB writes."))
 

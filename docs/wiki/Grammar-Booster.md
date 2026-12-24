@@ -9,6 +9,7 @@
 ```mermaid
 flowchart LR
     J[data/grammar_booster_fr.json<br/>8 categories, 49 topics] -- seed_grammar_booster_fr --> GT[(GrammarCategory / GrammarTopic)]
+    J -- drills of 8 topics --> GD
     P[seed_grammar.py<br/>11 drilled starter topics] -- topics + drills, in the JSON categories --> GT
     P --> GD[(GrammarDrillItem)]
     GT --> HUB[GET hub/ topics/]
@@ -97,7 +98,7 @@ There are no settings or env vars. Everything is driven by data and the constant
 ```bash
 cd backend
 python manage.py seed_grammar                          # 11 starter topics WITH drills
-python manage.py seed_grammar_booster_fr --dry-run     # preview JSON lessons
+python manage.py seed_grammar_booster_fr --dry-run     # preview JSON lessons and drill counts
 python manage.py seed_grammar_booster_fr [--force] [--reset] [--path FILE]
 pytest apps/grammar
 ```
@@ -107,15 +108,15 @@ pytest apps/grammar
   - Each topic needs `title`, `slug`, `cefr_level` and `explanation` (markdown).
   - Optional: `summary`, `formula`, `examples`.
   - Re-run with `--force` to update existing slugs. `--reset` deletes the FR topics in those categories first, inside a transaction.
-- **Drills:** today they come only from `seed_grammar.py`, a Python literal list of 11 starter topics filed in the JSON's French categories. Drills are matched by prompt, so a reseed keeps their ids; a drill removed from the list is deleted, which sets `GrammarAnswer.drill_item` to NULL in its history.
+- **Drills:** a JSON topic may carry a `drills` list (`type`, `prompt`, `correct_answer`, `explanation`, `difficulty`, and `options` for `mcq`); the rules are in the [spec, section 5a](../specs/grammar-booster.md). `seed_grammar_booster_fr` validates them and syncs them on every run, even for a topic it skips. The 11 starter topics of `seed_grammar.py` still keep their drills as Python literals; do not give one of them a JSON `drills` list (a test guards it). Both seeds match drills by prompt, so a reseed keeps their ids; a drill removed from the list is deleted, which sets `GrammarAnswer.drill_item` to NULL in its history.
 - **The starter fold:** migration `grammar.0003` moved the starter topics out of the old English-named categories (Tenses, Pronouns, Articles, Negation, Moods, Sentence Structure) into the French ones and rewrote them in French, keeping ids and history. Its content is frozen in the migration; edit `seed_grammar.py` for new installs and add a data migration for existing ones.
 - **The topic list is query-tested** (`tests/test_topics_view_perf.py`). Keep the `annotate` and `Prefetch` in `_topics_qs_with_prefetches` when you change it.
 - **Markdown** is rendered on the frontend by `react-markdown` (`GrammarTopic.jsx`).
 
 ## Known gaps
 
-- None of the 49 topics in `grammar_booster_fr.json` have drills, and the loader never creates `GrammarDrillItem`. Starting a drill on them returns "No drills available for this topic yet". The refactor plan said drills would live in the JSON.
-- Lessons come from two sources: the JSON booster (49 topics, no drills) and `seed_grammar` (10 lessons plus the drills of 11 topics). They share one category taxonomy and the `futur-simple` slug.
+- 41 of the 49 topics in `grammar_booster_fr.json` have no drills yet. Their topic page shows a calm line instead of the drill button (`drill_count` is 0), and diagnostic mode skips them.
+- Lessons come from two sources: the JSON booster (49 topics, 8 with drills) and `seed_grammar` (10 lessons plus the drills of 11 topics). They share one category taxonomy and the `futur-simple` slug.
 - XP awards and session scores are not idempotent: answers are not deduplicated per drill item, and `score` is not capped at `total`.
 - Answers are not checked to belong to the session's topic or language.
 - There are no tests for the session start, answer and complete flow (mastery scheduling is pinned in `apps/core/tests/test_sm2_callers.py`).

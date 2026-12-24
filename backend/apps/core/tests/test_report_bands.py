@@ -38,11 +38,12 @@ def test_target_band_and_upper():
 
 
 def _full(level, timed=True):
-    return ExamTest(level, passed=True, weight=3 if timed else 2, full=True)
+    return ExamTest(level, passed=True, weight=3 if timed else 2, full=True, exam=True)
 
 
-def _short(level, timed=True):
-    return ExamTest(level, passed=True, weight=2 if timed else 1, full=False)
+def _short(level, timed=True, held=False):
+    weight = 2 if timed else 1
+    return ExamTest(level, passed=True, weight=weight, full=False, exam=True, held=held)
 
 
 def _practice(level, passed=True):
@@ -94,6 +95,27 @@ def test_failed_practice_reads_below_the_lowest_level_tried():
     assert exam_band(tests) == _band("B2", below=True, tests=6)
 
 
+def test_below_names_the_lowest_failed_level_above_what_an_exam_showed():
+    failed_b2 = [_practice("B2", passed=False)] * 5
+    assert exam_band([_short("A2")] + failed_b2) == _band("B2", below=True, tests=6)
+    failed_c1 = [_practice("C1", passed=False)]
+    assert exam_band([_short("A2")] + failed_b2 + failed_c1)["band"] == "B2"
+    # An exam showed B1: failing A2 practice says nothing against it.
+    failed_a2 = [_practice("A2", passed=False)] * 5
+    assert exam_band([_short("B1")] + failed_a2) == _band(None, tests=6)
+    # Failed at the very level the exam showed: not above it either.
+    failed_b1 = [_practice("B1", passed=False)] * 5
+    assert exam_band([_short("B1")] + failed_b1) == _band(None, tests=6)
+
+
+def test_a_passed_practice_does_not_hide_what_was_failed():
+    tests = [_practice("B2")] + [_practice("B2", passed=False)] * 6
+    assert exam_band(tests) == _band("B2", below=True, tests=7)
+    # Passed lower down, failed at B2: B2 is what was not reached.
+    tests = [_practice("A2")] + [_practice("B2", passed=False)] * 6
+    assert exam_band(tests) == _band("B2", below=True, tests=7)
+
+
 def test_below_needs_more_failed_weight_than_passed():
     passed, failed = [_practice("B1")], [_practice("B1", passed=False)]
     assert exam_band(passed * 3 + failed * 3) == _band(None, tests=6)
@@ -120,25 +142,55 @@ def test_daily_band_about_a1():
     assert daily_band(rows) == {"band": "A1", "answers": 15}
 
 
-def test_status_rules():
-    def confirmed(level):
-        return _band(level, confirmed=True, tests=3)
-
-    def below(level):
-        return _band(level, below=True, tests=6)
-
-    assert section_status(confirmed("B2"), "B2") == "at_target"
-    assert section_status(confirmed("C1"), "B2") == "at_target"
-    assert section_status(confirmed("B1"), "B2") == "below_target"
-    assert section_status(_band(None, tests=1), "B2") == "not_enough"
-    assert section_status(below("C1"), "B2") == "not_enough"
-    assert section_status(below("B2"), "B2") == "below_target"
-    assert section_status(below("A2"), "B2") == "below_target"
+def _status(tests, target="B2"):
+    return section_status(exam_band(tests), tests, target)
 
 
-@pytest.mark.parametrize("level", ["B1", "B2", "C1"])
-def test_a_level_to_confirm_is_not_enough_whatever_the_target(level):
-    assert section_status(_band(level, tests=1, full=1), "B2") == "not_enough"
+def test_status_of_a_confirmed_level():
+    assert _status([_short("B2")] * 2) == "at_target"
+    assert _status([_short("C1")] * 2) == "at_target"
+    assert _status([_short("B1")] * 2) == "below_target"
+    assert _status([_practice("B1")] * 8) == "below_target"
+
+
+def test_a_held_test_is_no_evidence_of_being_behind():
+    """Task 1 at 20 out of 20 confirms B1, which it can never pass: not a sign of less than B2."""
+    held = _short("B1", held=True)
+    for tests in ([_full("B2"), held], [held, held]):
+        assert exam_band(tests)["band"] == "B1"
+        assert exam_band(tests)["confirmed"] is True
+        assert _status(tests) == "not_enough"
+    # What was not held still counts, once it weighs 3.
+    assert _status([held, held, _short("B1")]) == "not_enough"
+    assert _status([held, held, _short("B1"), _short("A2", timed=False)]) == "below_target"
+
+
+def test_tests_at_or_above_the_target_are_no_evidence_unless_failed():
+    # 4 at B1 or above, but only 1 shows less than B2.
+    assert _status([_full("B2"), _short("B1", timed=False)]) == "not_enough"
+    failed = [_practice("B2", passed=False)] * 4
+    assert _status([_full("B2"), _short("B1", timed=False)] + failed) == "below_target"
+    failed = [_practice("C1", passed=False)] * 4
+    assert _status([_full("B2"), _short("B1", timed=False)] + failed) == "not_enough"
+
+
+def test_status_without_a_confirmed_level():
+    assert _status([]) == "not_enough"
+    for level in ("B1", "B2", "C1"):
+        assert _status([_full(level)]) == "not_enough"
+
+
+def test_status_below():
+    assert _status([_practice("B2", passed=False)] * 6) == "below_target"
+    assert _status([_practice("A2", passed=False)] * 6) == "below_target"
+    # Only harder tests tried.
+    assert _status([_practice("C1", passed=False)] * 6) == "not_enough"
+    # The exam's A2 (2) and the failed B2 (2.5) both show less than B2.
+    assert _status([_short("A2")] + [_practice("B2", passed=False)] * 5) == "below_target"
+    # Below B2, but what shows it weighs 2.5 only.
+    tests = [_practice("C1")] * 2 + [_practice("B2", passed=False)] * 5
+    assert exam_band(tests) == _band("B2", below=True, tests=7)
+    assert _status(tests) == "not_enough"
 
 
 def test_overall_order():

@@ -25,6 +25,8 @@
 3. **"Below".** Shown only when the weight of failed tests is greater than the weight of passed ones. Otherwise there is not enough yet.
 4. **The hub's estimate** follows the best percentage, so 18 out of 20 on task 1 alone would show C1 there. It must respect the ceiling too.
 5. **The grader is told the context but does not mark by it.** The report already weighs the attempt; if the marker did too, it would count twice.
+6. **"Behind" rests on evidence** (review). A section is behind only when the tests that show less than the target weigh 3 or more; otherwise there is not enough yet. A task held at its ceiling (its score alone gives a higher level) is not such a test.
+7. **"Below" names what was failed** (review). It is the lowest failed level above the highest level an exam-mode test showed; if there is none, there is no band.
 
 ## Review Focus
 
@@ -83,7 +85,7 @@ Session tests: a CE short test, a full writing test and a single task each store
 - `exam_band(tests: list[ExamTest]) -> {"band", "below", "confirmed", "tests", "full"}`; `tests` and `full` are counts.
 - Constants `CONFIRM_WEIGHT = 4`, `SHOW_WEIGHT = 3`, next to `PASS_RATIO`. `MIN_EXAM_SESSIONS` and `MIN_EXAM_PASSES` go away.
 
-- [ ] **Step 1: failing tests.** The rule, in this order: total weight under 3, no band; the highest level whose passes at or above reach 4, `confirmed` true; the highest whose passes reach 3, `confirmed` false; failed weight greater than passed weight, the lowest level tried with `below` true; otherwise no band.
+- [ ] **Step 1: failing tests.** The rule, in this order: total weight under 3, no band; the highest level whose passes at or above reach 4, `confirmed` true; the highest whose passes reach 3, `confirmed` false; failed weight greater than passed weight, the level of ruling 7 with `below` true; otherwise no band.
   - one full timed test at B2: B2, not confirmed
   - that plus one untimed single task at B1: B1 confirmed (4 at B1 or above), not B2
   - that plus one untimed short test at B2: B2 confirmed

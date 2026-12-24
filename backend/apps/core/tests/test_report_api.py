@@ -132,6 +132,41 @@ def test_one_full_test_is_shown_to_confirm(user):
     assert sec["status"] == "not_enough"
 
 
+@pytest.mark.parametrize("full", [True, False])
+def test_a_task_held_at_its_ceiling_does_not_put_the_learner_behind(user, full):
+    """Task 1 at 20/20 shows B1 at most: with B2 as the target, that is no sign of less."""
+    if full:
+        _exam(user, "B2", 0.8, kind="exam_full", weight=3, section="EE")
+    else:
+        _exam(user, "B1", 1.0, section="EE")
+    _exam(user, "B1", 1.0, section="EE")
+    data = build_report(user, NOW)
+    writing = _section(data, "writing")
+    assert (writing["exam"]["band"], writing["exam"]["confirmed"]) == ("B1", True)
+    assert writing["status"] == "not_enough"
+    assert data["overall"] == {
+        "status": "not_enough",
+        "sections": ["listening", "reading", "writing", "speaking"],
+    }
+
+
+def test_tasks_marked_at_their_own_level_do_put_the_learner_behind(user):
+    for _ in range(2):
+        _exam(user, "B1", 0.7, section="EE")
+    data = build_report(user, NOW)
+    assert _section(data, "writing")["status"] == "below_target"
+    assert data["overall"] == {"status": "behind", "sections": ["writing"]}
+
+
+def test_practice_is_never_held(user):
+    """Practice picked at B1 and scored 100 % is at the level picked, not under a ceiling."""
+    for _ in range(8):
+        _session(user, section="EE", level="B1", ratio=1.0)
+    data = build_report(user, NOW)
+    assert _section(data, "writing")["status"] == "below_target"
+    assert data["overall"] == {"status": "behind", "sections": ["writing"]}
+
+
 def test_an_exam_with_no_level_stays_out(user):
     """Under 30 % an exam shows no level: it is not counted at all."""
     for _ in range(3):

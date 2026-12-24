@@ -4,7 +4,9 @@ from datetime import datetime, timedelta
 
 from apps.core.models import Attempt, LearnerPointState
 from apps.core.sessions.builder import local_now
+from apps.exam_prep.levels import higher_level
 from apps.exam_prep.models import ExamSession
+from apps.exam_prep.scoring import score_to_cefr
 
 from .bands import (
     EXAM_SECTION,
@@ -49,8 +51,17 @@ def _exam_tests(user, since) -> dict[str, list[ExamTest]]:
     for code, kind, level, score, max_score, weight in rows:
         # Practice is passed or not at the level the learner picked. An exam has no
         # picked level: its level is what the score showed, so it is passed there.
-        passed = kind in ExamSession.EXAM_KINDS or score / max_score >= PASS_RATIO
-        test = ExamTest(level, passed, weight, full=kind == "exam_full")
+        exam = kind in ExamSession.EXAM_KINDS
+        by_score = score_to_cefr(score / max_score * 100)
+        test = ExamTest(
+            level,
+            passed=exam or score / max_score >= PASS_RATIO,
+            weight=weight,
+            full=kind == "exam_full",
+            exam=exam,
+            # The level stored is under what the score gives: a ceiling held it.
+            held=exam and higher_level(level, by_score) != level,
+        )
         by_code.setdefault(code, []).append(test)
     return {skill: by_code.get(code, []) for skill, code in EXAM_SECTION.items()}
 
@@ -135,7 +146,7 @@ def build_report(user, now: datetime | None = None) -> dict:
     statuses = {}
     for skill in SECTIONS:
         exam = exam_band(exams[skill])
-        status = section_status(exam, band)
+        status = section_status(exam, exams[skill], band)
         statuses[skill] = status
         if skill in DAILY_SKILLS:
             day = {**daily_band(daily[skill]), "practised": True}

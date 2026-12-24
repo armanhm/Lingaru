@@ -19,11 +19,11 @@ function basedOn(t, { tests, full }) {
 
 /*
  * One section of the TCF report as a tile: its name, the exam practice band
- * large ("?" without one, "below B2" under the lowest level tried, "B2, to
- * confirm" while the passes weigh too little), its NCLC range, what it rests
- * on, the daily work line and the status. A glass list item named by its
- * section, inside the report's list of four; it fills its grid row, so the
- * four share one height and every status sits at the bottom.
+ * large ("?" without one, "below B2" when the failed tests outweigh the
+ * passed ones, "B2, to confirm" while the passes weigh too little), its NCLC
+ * range, what it rests on, the daily work line and the status. A glass list
+ * item named by its section, inside the report's list of four; it fills its
+ * grid row, so the four share one height and every status sits at the bottom.
  */
 export default function SectionTile({ section }) {
   const { t } = useTranslation();

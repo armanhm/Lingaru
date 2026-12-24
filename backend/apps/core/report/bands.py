@@ -9,7 +9,7 @@ EXAM_SECTION = {"listening": "CO", "reading": "CE", "writing": "EE", "speaking":
 
 PASS_RATIO = 0.70
 # Weights of the tests (`apps/exam_prep/levels.py`): passes that confirm a level,
-# and tests that show an estimate.
+# and tests that show an estimate, or that the learner is under the target.
 CONFIRM_WEIGHT = 4
 SHOW_WEIGHT = 3
 MIN_DAILY_ANSWERS = 15
@@ -49,12 +49,19 @@ def nclc_range(level: str) -> str:
 
 
 class ExamTest(NamedTuple):
-    """One counted test: the level it was at, and what it weighs (`exam_prep/levels.py`)."""
+    """One counted test: the level it was at, and what it weighs (`exam_prep/levels.py`).
+
+    `exam` is an exam-mode test, whose level is what its score showed; practice is
+    at the level the learner picked. `held` is an exam whose score alone gives a
+    higher level than it can show (a writing task on its own, at its ceiling).
+    """
 
     level: str
     passed: bool
     weight: float
     full: bool
+    exam: bool = False
+    held: bool = False
 
 
 def _reached(tests: list[ExamTest], needed: float) -> str | None:
@@ -69,8 +76,10 @@ def _reached(tests: list[ExamTest], needed: float) -> str | None:
 def exam_band(tests: list[ExamTest]) -> dict:
     """The level the tests show, and how many they are.
 
-    A confirmed level comes first, even under one still to confirm. `below` says
-    that the lowest level tried was not reached.
+    A confirmed level comes first, even under one still to confirm. When more
+    weight failed than passed, `below` says that `band` was not reached: the
+    lowest failed level above everything an exam-mode test showed. With no such
+    level the failures contradict an exam, and there is no band.
     """
     found = {
         "band": None,
@@ -87,9 +96,13 @@ def exam_band(tests: list[ExamTest]) -> dict:
     if shown := _reached(tests, SHOW_WEIGHT):
         return {**found, "band": shown}
     passed = sum(t.weight for t in tests if t.passed)
-    if total - passed > passed:
-        return {**found, "band": min((t.level for t in tests), key=_idx), "below": True}
-    return found
+    if total - passed <= passed:
+        return found
+    shown_by_exam = max((_idx(t.level) for t in tests if t.exam and t.passed), default=-1)
+    missed = [t.level for t in tests if not t.passed and _idx(t.level) > shown_by_exam]
+    if not missed:
+        return found
+    return {**found, "band": min(missed, key=_idx), "below": True}
 
 
 def daily_band(levels_right: list[tuple[str, bool]]) -> dict:
@@ -112,15 +125,36 @@ def level_band(levels: list[str]) -> dict:
     return {"band": ordered[(answers - 1) // 2], "answers": answers}
 
 
-def section_status(exam: dict, target: str) -> str:
+def _shows_less(test: ExamTest, target: str) -> bool:
+    """Whether the test is evidence of a level under the target.
+
+    A test held at its ceiling is not: it could not show more.
+    """
+    if test.passed:
+        return not test.held and _idx(test.level) < _idx(target)
+    return _idx(test.level) <= _idx(target)
+
+
+def section_status(exam: dict, tests: list[ExamTest], target: str) -> str:
+    """The section against the target, from its `exam_band` and the tests behind it.
+
+    Only a confirmed band can be at the target. Being behind needs evidence too:
+    a confirmed band under the target, or a "below" band at or under it, with tests
+    that show less than the target weighing `SHOW_WEIGHT` or more. Anything else
+    is not enough practice yet.
+    """
     band = exam["band"]
     if band is None:
         return "not_enough"
     if exam["below"]:
-        return "below_target" if _idx(band) <= _idx(target) else "not_enough"
-    if not exam["confirmed"]:
+        if _idx(band) > _idx(target):
+            return "not_enough"
+    elif not exam["confirmed"]:
         return "not_enough"
-    return "at_target" if _idx(band) >= _idx(target) else "below_target"
+    elif _idx(band) >= _idx(target):
+        return "at_target"
+    evidence = sum(t.weight for t in tests if _shows_less(t, target))
+    return "below_target" if evidence >= SHOW_WEIGHT else "not_enough"
 
 
 def overall(statuses: dict[str, str]) -> dict:

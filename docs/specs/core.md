@@ -593,7 +593,7 @@ One per section: listening is CO, reading is CE, writing is EE, speaking is EO. 
   1. All the sessions weigh less than 3 (`SHOW_WEIGHT`): no band (`band` null).
   2. The highest level L where the passes at L or above weigh 4 or more (`CONFIRM_WEIGHT`): `band` is L and `confirmed` is true.
   3. The highest level L where they weigh 3 or more: `band` is L and `confirmed` is false ("B2, to confirm").
-  4. The failed sessions weigh more than the passed ones: `below` is true and `band` is the lowest level among the counted sessions ("below B1").
+  4. The failed sessions weigh more than the passed ones: `below` is true and `band` is the lowest failed level above the highest level an exam-mode session showed ("below B1"). When every failed level is at or under what an exam showed, there is no band.
   5. Otherwise no band.
 - `tests` and `full` count the sessions, and the full tests among them. The tile says "Based on 5 tests, 1 of them full", or "2 tests, not enough yet to estimate your level" with no band.
 
@@ -611,8 +611,8 @@ For listening and reading only. It is shown beside the exam band and never sets 
 Per section, from the exam practice band:
 
 - `at_target`: the band is confirmed, at or above the target band.
-- `below_target`: the band is confirmed, below the target band, or it is "below X" with X at or below the target band.
-- `not_enough`: no band, a band still to confirm, or "below X" with X above the target band (only harder tests tried).
+- `below_target`: the band is confirmed, below the target band, or it is "below X" with X at or below the target band; and the sessions that show less than the target weigh 3 or more (`SHOW_WEIGHT`). A session shows less when it passed at a level below the target without being held by a ceiling, or failed at the target level or lower. It is held when it is an exam-mode session whose score alone gives a higher level than its `cefr_level`: a writing task 1 at 20 out of 20 stops at B1, which says nothing against B2.
+- `not_enough`: everything else: no band, a band still to confirm, "below X" with X above the target band (only harder tests tried), or too little evidence of being behind.
 
 `overall` has a `status` and the section names. In this order: any section `below_target` gives `behind` with those sections; else any `not_enough` gives `not_enough` with those sections; else `on_track`. The page builds the sentence in English or French from these parts.
 

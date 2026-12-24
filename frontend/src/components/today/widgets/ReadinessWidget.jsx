@@ -70,15 +70,14 @@ function TcfReadiness({ readiness, titleId }) {
         {sections.length > 0 && (
           <ul role="list" className="m-0 mt-2.5 grid list-none grid-cols-2 gap-1.5 p-0">
             {sections.map((section) => {
-              const bandLabel = section.exam?.band
-                ? section.exam.below
-                  ? t("report.below", { band: section.exam.band })
-                  : section.exam.band
-                : "?";
+              const { band, below, confirmed } = section.exam ?? {};
+              let bandLabel = "?";
+              if (band && below) bandLabel = t("report.below", { band });
+              else if (band) bandLabel = confirmed ? band : t("report.toConfirm", { band });
               return (
                 <li
                   key={section.skill}
-                  className="flex min-w-0 items-baseline justify-between gap-1.5 rounded-lg border border-line-soft bg-(--sheet-fill) px-2 py-1"
+                  className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-1.5 rounded-lg border border-line-soft bg-(--sheet-fill) px-2 py-1"
                 >
                   {/* The hub's short name is shown, so listening and reading
                       never clip into one another; the full name is read out. */}

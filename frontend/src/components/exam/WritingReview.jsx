@@ -12,8 +12,13 @@ const EXAM_COLOURS =
   "[--pp-accent:var(--exam-accent)] [--pp-accent-strong:var(--exam-accent)] " +
   "[--pp-err:var(--exam-bad)] [--pp-ok:var(--color-ok-700)]";
 
+// The most a task taken on its own can show (the server holds the level there);
+// task 3 has no ceiling.
+const TASK_CEILING = { 1: "B1", 2: "B2" };
+
 /**
  * The result of a writing exam: the total out of 20 with the estimated level
+ * (and, for a task 1 or 2 taken alone, the most that task can show)
  * and how the clock ran (once every task is graded), then each task with the
  * learner's text, its word count and its grade (in French, the grader's
  * French feedback). A task whose grading failed or stalled offers
@@ -26,6 +31,8 @@ const EXAM_COLOURS =
  */
 export function WritingReview({ result, onRetry, retryFailedId = null }) {
   const { t, i18n } = useTranslation();
+  const alone = result.kind === "exam_short" ? result.tasks?.[0]?.task_number : null;
+  const ceiling = TASK_CEILING[alone];
   const score = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(result.score ?? 0);
 
   return (
@@ -37,6 +44,9 @@ export function WritingReview({ result, onRetry, retryFailedId = null }) {
             {t("examMode.writing.total", { score, max: result.max_score })}
           </p>
           {result.cefr_estimate && <p>{t("examMode.review.level", { level: result.cefr_estimate })}</p>}
+          {result.cefr_estimate && ceiling && (
+            <p className="text-small text-exam-ink-2">{t("examMode.writing.ceiling", { n: alone, level: ceiling })}</p>
+          )}
           <p>
             {result.timed
               ? t("examMode.review.timed", { count: result.pause_count ?? 0 })

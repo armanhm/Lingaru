@@ -34,25 +34,25 @@ const report = (over = {}) => ({
   sections: [
     section(
       "listening",
-      { band: "B2", below: false, tests: 4 },
+      { band: "B2", below: false, confirmed: true, tests: 4, full: 0 },
       { band: "B2", answers: 212, practised: true },
       "at_target",
     ),
     section(
       "reading",
-      { band: "B2", below: false, tests: 5 },
+      { band: "B2", below: false, confirmed: true, tests: 5, full: 0 },
       { band: null, answers: 9, practised: true },
       "at_target",
     ),
     section(
       "writing",
-      { band: "B1", below: false, tests: 3 },
+      { band: "B1", below: false, confirmed: true, tests: 3, full: 1 },
       { band: null, answers: 0, practised: false },
       "below_target",
     ),
     section(
       "speaking",
-      { band: null, below: false, tests: 1 },
+      { band: null, below: false, confirmed: false, tests: 1, full: 0 },
       { band: null, answers: 0, practised: false },
       "not_enough",
     ),
@@ -78,7 +78,7 @@ const empty = () => ({
   sections: ["listening", "reading", "writing", "speaking"].map((skill) =>
     section(
       skill,
-      { band: null, below: false, tests: 0 },
+      { band: null, below: false, confirmed: false, tests: 0, full: 0 },
       { band: null, answers: 0, practised: skill === "listening" || skill === "reading" },
       "not_enough",
     ),
@@ -117,23 +117,25 @@ describe("Report", () => {
 
     const listening = tile("Listening");
     expect(within(listening).getByText("B2")).toBeInTheDocument();
-    expect(within(listening).getByText("about NCLC 7 to 8 (4 tests)")).toBeInTheDocument();
+    expect(within(listening).getByText("about NCLC 7 to 8")).toBeInTheDocument();
+    expect(within(listening).getByText("Based on 4 tests")).toBeInTheDocument();
     expect(within(listening).getByText("Daily work: about B2")).toBeInTheDocument();
     expect(within(listening).getByText("At target")).toHaveClass("text-ok");
 
     const reading = tile("Reading");
-    expect(within(reading).getByText("about NCLC 7 to 8 (5 tests)")).toBeInTheDocument();
+    expect(within(reading).getByText("Based on 5 tests")).toBeInTheDocument();
     expect(within(reading).getByText("Daily work: not enough answers yet")).toBeInTheDocument();
 
     const writing = tile("Writing");
     expect(within(writing).getByText("B1")).toBeInTheDocument();
-    expect(within(writing).getByText("about NCLC 5 to 6 (3 tests)")).toBeInTheDocument();
+    expect(within(writing).getByText("about NCLC 5 to 6")).toBeInTheDocument();
+    expect(within(writing).getByText("Based on 3 tests, 1 of them full")).toBeInTheDocument();
     expect(within(writing).getByText("Daily work: not practised yet")).toBeInTheDocument();
     expect(within(writing).getByText("Below target")).toHaveClass("text-warn");
 
     const speaking = tile("Speaking");
     expect(within(speaking).getByText("?")).toBeInTheDocument();
-    expect(within(speaking).getByText("1 test, 3 needed")).toBeInTheDocument();
+    expect(within(speaking).getByText("1 test, not enough yet to estimate your level")).toBeInTheDocument();
     expect(within(speaking).getByText("Not enough exam practice yet")).toHaveClass("text-fg-3");
 
     expect(screen.getByText("le passé composé avec être")).toBeInTheDocument();
@@ -151,7 +153,7 @@ describe("Report", () => {
     for (const name of ["Listening", "Reading", "Writing", "Speaking"]) {
       const card = tile(name);
       expect(within(card).getByText("?")).toBeInTheDocument();
-      expect(within(card).getByText("0 tests, 3 needed")).toBeInTheDocument();
+      expect(within(card).getByText("0 tests, not enough yet to estimate your level")).toBeInTheDocument();
       expect(within(card).getByText("Not enough exam practice yet")).toBeInTheDocument();
     }
     expect(within(tile("Listening")).getByText("Daily work: not enough answers yet")).toBeInTheDocument();
@@ -165,13 +167,13 @@ describe("Report", () => {
     const data = report();
     data.sections[0] = section(
       "listening",
-      { band: "B1", below: true, tests: 3 },
+      { band: "B1", below: true, confirmed: false, tests: 6, full: 0 },
       { band: "A1", answers: 40, practised: true },
       "below_target",
     );
     data.sections[3] = section(
       "speaking",
-      { band: null, below: false, tests: 2 },
+      { band: null, below: false, confirmed: false, tests: 2, full: 0 },
       { band: null, answers: 0, practised: false },
       "not_enough",
     );
@@ -180,10 +182,10 @@ describe("Report", () => {
     renderReport();
     const listening = await screen.findByRole("listitem", { name: "Listening" });
     expect(within(listening).getByText("below B1")).toBeInTheDocument();
-    expect(within(listening).getByText("3 tests")).toBeInTheDocument();
+    expect(within(listening).getByText("Based on 6 tests")).toBeInTheDocument();
     expect(within(listening).getByText("Daily work: about A1")).toBeInTheDocument();
     expect(within(tile("Speaking")).getByText("?")).toBeInTheDocument();
-    expect(within(tile("Speaking")).getByText("2 tests, 3 needed")).toBeInTheDocument();
+    expect(within(tile("Speaking")).getByText("2 tests, not enough yet to estimate your level")).toBeInTheDocument();
     expect(screen.getByText("Behind on listening and writing.")).toBeInTheDocument();
   });
 

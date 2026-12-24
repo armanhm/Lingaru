@@ -41,10 +41,10 @@ function report() {
     weeks_left: weeksLeft(examDate),
     overall: { status: "behind", sections: ["writing", "speaking"] },
     sections: [
-      section("listening", { band: "B2", below: false, tests: 4 }, { band: "B2", answers: 186, practised: true }, "at_target"),
-      section("reading", { band: "B2", below: false, tests: 5 }, { band: null, answers: 11, practised: true }, "at_target"),
-      section("writing", { band: "B1", below: false, tests: 3 }, { band: "B1", answers: 42, practised: true }, "below_target"),
-      section("speaking", { band: null, below: false, tests: 1 }, { band: null, answers: 0, practised: false }, "not_enough"),
+      section("listening", { band: "B2", below: false, confirmed: true, tests: 4, full: 0 }, { band: "B2", answers: 186, practised: true }, "at_target"),
+      section("reading", { band: "B2", below: false, confirmed: true, tests: 5, full: 0 }, { band: null, answers: 11, practised: true }, "at_target"),
+      section("writing", { band: "B1", below: false, confirmed: true, tests: 3, full: 1 }, { band: "B1", answers: 42, practised: true }, "below_target"),
+      section("speaking", { band: null, below: false, confirmed: false, tests: 1, full: 0 }, { band: null, answers: 0, practised: false }, "not_enough"),
     ],
     came_back: {
       weeks: weekStarts().map((start, i) => ({ start, rate: rates[i], answers: rates[i] == null ? 3 : 14 + i })),

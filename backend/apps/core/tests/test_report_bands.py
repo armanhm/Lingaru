@@ -1,8 +1,9 @@
+import random
+from collections import Counter
 from datetime import date, timedelta
 
-import pytest
-
 from apps.core.report.bands import (
+    LEVELS,
     ExamTest,
     daily_band,
     exam_band,
@@ -66,12 +67,17 @@ def test_a_full_untimed_test_alone_is_not_enough():
     assert exam_band([_full("B2", timed=False)]) == _band(None, tests=1, full=1)
 
 
-def test_a_second_test_lower_down_confirms_the_lower_level():
+def test_the_highest_level_shown_stays_until_it_is_confirmed():
     tests = [_full("B2"), _short("B1", timed=False)]
-    # 4 at B1 or above, still 3 at B2: what is confirmed comes first.
-    assert exam_band(tests) == _band("B1", confirmed=True, tests=2, full=1)
+    # 4 at B1 or above, still 3 at B2: the higher one is shown, to confirm.
+    assert exam_band(tests) == _band("B2", tests=2, full=1)
     tests.append(_short("B2", timed=False))
     assert exam_band(tests) == _band("B2", confirmed=True, tests=3, full=1)
+
+
+def test_passing_something_easy_never_hides_a_harder_pass():
+    assert exam_band([_full("B2")] + [_practice("A2")] * 6) == _band("B2", tests=7, full=1)
+    assert exam_band([_full("B2"), _short("B1", held=True)]) == _band("B2", tests=2, full=1)
 
 
 def test_passes_above_count_for_the_levels_under():
@@ -122,7 +128,7 @@ def test_below_needs_more_failed_weight_than_passed():
     assert exam_band(passed * 3 + failed * 4) == _band("B1", below=True, tests=7)
 
 
-def test_failures_never_undo_a_confirmed_level():
+def test_failures_never_undo_a_shown_level():
     tests = [_short("B2")] * 2 + [_practice("B2", passed=False)] * 20
     assert exam_band(tests) == _band("B2", confirmed=True, tests=22)
 
@@ -146,44 +152,61 @@ def _status(tests, target="B2"):
     return section_status(exam_band(tests), tests, target)
 
 
-def test_status_of_a_confirmed_level():
+def test_status_at_target_needs_passes_weighing_4_there():
     assert _status([_short("B2")] * 2) == "at_target"
     assert _status([_short("C1")] * 2) == "at_target"
+    assert _status([_full("B2")]) == "not_enough"
+    # The tile shows a higher level, to confirm; the target itself is confirmed.
+    tests = [_full("B2"), _short("B1", held=True)]
+    assert exam_band(tests) == _band("B2", tests=2, full=1)
+    assert _status(tests, "B1") == "at_target"
+    tests = [_full("B2")] + [_practice("A2")] * 6
+    assert _status(tests, "A2") == "at_target"
+    assert _status(tests, "B2") == "not_enough"
+
+
+def test_status_is_behind_when_4_shows_less_than_the_target():
     assert _status([_short("B1")] * 2) == "below_target"
     assert _status([_practice("B1")] * 8) == "below_target"
+    assert _status([_short("B1")]) == "not_enough"
+    assert _status([_full("B1")]) == "not_enough"
+    assert _status([_full("B1"), _practice("B1")]) == "not_enough"
+    # Passing at the target is no sign of being under it.
+    assert _status([_full("B1"), _short("B2", timed=False)]) == "not_enough"
+    # Failing at the target is, above it is not.
+    assert _status([_full("B1")] + [_practice("B2", passed=False)] * 2) == "below_target"
+    assert _status([_full("B1")] + [_practice("C1", passed=False)] * 2) == "not_enough"
 
 
 def test_a_held_test_is_no_evidence_of_being_behind():
     """Task 1 at 20 out of 20 confirms B1, which it can never pass: not a sign of less than B2."""
     held = _short("B1", held=True)
-    for tests in ([_full("B2"), held], [held, held]):
-        assert exam_band(tests)["band"] == "B1"
-        assert exam_band(tests)["confirmed"] is True
-        assert _status(tests) == "not_enough"
-    # What was not held still counts, once it weighs 3.
+    assert exam_band([held, held]) == _band("B1", confirmed=True, tests=2)
+    assert _status([held, held]) == "not_enough"
+    assert _status([_full("B2"), held]) == "not_enough"
+    # What was not held still counts.
     assert _status([held, held, _short("B1")]) == "not_enough"
-    assert _status([held, held, _short("B1"), _short("A2", timed=False)]) == "below_target"
+    assert _status([held, held, _short("B1"), _short("A2")]) == "below_target"
 
 
-def test_tests_at_or_above_the_target_are_no_evidence_unless_failed():
-    # 4 at B1 or above, but only 1 shows less than B2.
-    assert _status([_full("B2"), _short("B1", timed=False)]) == "not_enough"
-    failed = [_practice("B2", passed=False)] * 4
-    assert _status([_full("B2"), _short("B1", timed=False)] + failed) == "below_target"
-    failed = [_practice("C1", passed=False)] * 4
-    assert _status([_full("B2"), _short("B1", timed=False)] + failed) == "not_enough"
-
-
-def test_status_without_a_confirmed_level():
+def test_no_verdict_without_a_level():
     assert _status([]) == "not_enough"
-    for level in ("B1", "B2", "C1"):
-        assert _status([_full(level)]) == "not_enough"
+    # 4.5 shows less than B2, but the tile says "?".
+    tests = [_short("B1")] + [_practice("A2", passed=False)] * 5
+    assert exam_band(tests)["band"] is None
+    assert _status(tests) == "not_enough"
+
+
+def test_a_level_shown_at_the_target_is_never_behind():
+    failed = [_practice("B2", passed=False)] * 10
+    assert _status([_full("B2")] + failed) == "not_enough"
 
 
 def test_status_below():
     assert _status([_practice("B2", passed=False)] * 6) == "below_target"
     assert _status([_practice("A2", passed=False)] * 6) == "below_target"
-    # Only harder tests tried.
+    assert _status([_practice("B2")] + [_practice("B2", passed=False)] * 6) == "below_target"
+    # Only harder tests failed.
     assert _status([_practice("C1", passed=False)] * 6) == "not_enough"
     # The exam's A2 (2) and the failed B2 (2.5) both show less than B2.
     assert _status([_short("A2")] + [_practice("B2", passed=False)] * 5) == "below_target"
@@ -191,6 +214,52 @@ def test_status_below():
     tests = [_practice("C1")] * 2 + [_practice("B2", passed=False)] * 5
     assert exam_band(tests) == _band("B2", below=True, tests=7)
     assert _status(tests) == "not_enough"
+
+
+_LEVELS = ("A2", "B1", "B2", "C1")
+_PASSES = [_practice(level) for level in _LEVELS]
+_PASSES += [make(level, timed) for make in (_full, _short) for level in _LEVELS for timed in (1, 0)]
+_PASSES += [_short("B1", timed, held=True) for timed in (True, False)]
+_PASSES += [_short("B2", timed, held=True) for timed in (True, False)]
+
+
+def _mixes(count=3000):
+    """Test mixes of every kind, the same ones each run; practice often comes in series."""
+    rng = random.Random(2026)
+    practice = [_practice(level, passed) for level in _LEVELS for passed in (True, False)]
+    for _ in range(count):
+        tests = rng.choices(_PASSES, k=rng.randint(0, 3))
+        for _ in range(rng.randint(0, 3)):
+            tests += [rng.choice(practice)] * rng.randint(1, 8)
+        yield tests
+
+
+def test_a_pass_never_lowers_the_level_nor_the_status():
+    seen = Counter()
+    for tests in _mixes():
+        before = exam_band(tests)
+        shown = before["band"] is not None and not before["below"]
+        statuses = {target: section_status(before, tests, target) for target in _LEVELS}
+        seen.update(statuses.values())
+        for added in _PASSES:
+            after_tests = [*tests, added]
+            after = exam_band(after_tests)
+            if shown:
+                case = (tests, added)
+                assert after["band"] is not None and not after["below"], case
+                assert LEVELS.index(after["band"]) >= LEVELS.index(before["band"]), case
+                if after["band"] == before["band"]:
+                    assert after["confirmed"] >= before["confirmed"], case
+            for target, status in statuses.items():
+                case = (tests, added, target)
+                new = section_status(after, after_tests, target)
+                if status == "at_target":
+                    assert new == "at_target", case
+                at_or_above = LEVELS.index(added.level) >= LEVELS.index(target)
+                if shown and status != "below_target" and at_or_above:
+                    assert new != "below_target", case
+    # The mixes reach every status, so the checks above mean something.
+    assert min(seen[s] for s in ("at_target", "below_target", "not_enough")) > 500
 
 
 def test_overall_order():

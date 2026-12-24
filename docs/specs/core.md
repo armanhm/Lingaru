@@ -591,10 +591,9 @@ One per section: listening is CO, reading is CE, writing is EE, speaking is EO. 
 - A practice session (mock included) passes at 70% or more of its score, at the level the learner picked. An exam-mode session has no picked level: its level is what its score shows (50% is A2), so it always passes at that level. One with no level (under 30%) is not counted.
 - Each session weighs `ExamSession.weight`, set when it closes by how close it is to the real exam (see [exam-prep.md](exam-prep.md)): 3 for a full test with timer down to 0.5 for practice. The band adds weights, never counts tests. The rule is `exam_band` in `report/bands.py`, in this order:
   1. All the sessions weigh less than 3 (`SHOW_WEIGHT`): no band (`band` null).
-  2. The highest level L where the passes at L or above weigh 4 or more (`CONFIRM_WEIGHT`): `band` is L and `confirmed` is true.
-  3. The highest level L where they weigh 3 or more: `band` is L and `confirmed` is false ("B2, to confirm").
-  4. The failed sessions weigh more than the passed ones: `below` is true and `band` is the lowest failed level above the highest level an exam-mode session showed ("below B1"). When every failed level is at or under what an exam showed, there is no band.
-  5. Otherwise no band.
+  2. The highest level L where the passes at L or above weigh 3 or more: `band` is L. `confirmed` is true when they weigh 4 or more (`CONFIRM_WEIGHT`), else the page says "B2, to confirm". A lower level that is already confirmed does not take its place, so passing something easier never lowers the band.
+  3. The failed sessions weigh more than the passed ones: `below` is true and `band` is the lowest failed level above the highest level an exam-mode session showed ("below B1"). When every failed level is at or under what an exam showed, there is no band.
+  4. Otherwise no band.
 - `tests` and `full` count the sessions, and the full tests among them. The tile says "Based on 5 tests, 1 of them full", or "2 tests, not enough yet to estimate your level" with no band.
 
 ## The daily work band
@@ -608,11 +607,15 @@ For listening and reading only. It is shown beside the exam band and never sets 
 
 ## Status and the overall line
 
-Per section, from the exam practice band:
+Per section, from the exam practice band and the sessions behind it (`section_status`), the first that applies:
 
-- `at_target`: the band is confirmed, at or above the target band.
-- `below_target`: the band is confirmed, below the target band, or it is "below X" with X at or below the target band; and the sessions that show less than the target weigh 3 or more (`SHOW_WEIGHT`). A session shows less when it passed at a level below the target without being held by a ceiling, or failed at the target level or lower. It is held when it is an exam-mode session whose score alone gives a higher level than its `cefr_level`: a writing task 1 at 20 out of 20 stops at B1, which says nothing against B2.
-- `not_enough`: everything else: no band, a band still to confirm, "below X" with X above the target band (only harder tests tried), or too little evidence of being behind.
+1. `at_target`: the passes at the target band or above weigh 4 or more, whatever band is shown (the tile may show a higher one, to confirm).
+2. `not_enough`: no band is shown. There is never a verdict without a level.
+3. `not_enough`: the band shown, not "below", is at or above the target band.
+4. `below_target`: the sessions that show less than the target weigh 4 or more, or the failed ones among them 3 or more.
+5. `not_enough`: everything else, for example "below X" with X above the target band (only harder tests failed).
+
+A session shows less than the target when it passed at a level below it without being held by a ceiling, or failed at the target level or lower. It is held when it is an exam-mode session whose score alone gives a higher level than its `cefr_level`: a writing task 1 at 20 out of 20 stops at B1, which says nothing against B2. Once a level is shown, passing a test at the target or above never moves a section to `below_target`.
 
 `overall` has a `status` and the section names. In this order: any section `below_target` gives `behind` with those sections; else any `not_enough` gives `not_enough` with those sections; else `on_track`. The page builds the sentence in English or French from these parts.
 

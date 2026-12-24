@@ -8,8 +8,8 @@ SECTIONS = ("listening", "reading", "writing", "speaking")
 EXAM_SECTION = {"listening": "CO", "reading": "CE", "writing": "EE", "speaking": "EO"}
 
 PASS_RATIO = 0.70
-# Weights of the tests (`apps/exam_prep/levels.py`): passes that confirm a level,
-# and tests that show an estimate, or that the learner is under the target.
+# Weights of the tests (`apps/exam_prep/levels.py`): what confirms a level and what
+# shows one. `section_status` asks the same of the signs of being under the target.
 CONFIRM_WEIGHT = 4
 SHOW_WEIGHT = 3
 MIN_DAILY_ANSWERS = 15
@@ -64,19 +64,16 @@ class ExamTest(NamedTuple):
     held: bool = False
 
 
-def _reached(tests: list[ExamTest], needed: float) -> str | None:
-    """The highest level whose passes at it or above weigh `needed` together."""
-    for level in reversed(LEVELS):
-        weight = sum(t.weight for t in tests if t.passed and _idx(t.level) >= _idx(level))
-        if weight >= needed:
-            return level
-    return None
+def _passed_weight(tests: list[ExamTest], level: str) -> float:
+    """What the passes at this level or above weigh together."""
+    return sum(t.weight for t in tests if t.passed and _idx(t.level) >= _idx(level))
 
 
 def exam_band(tests: list[ExamTest]) -> dict:
     """The level the tests show, and how many they are.
 
-    A confirmed level comes first, even under one still to confirm. When more
+    The highest level that enough was passed at or above is shown, confirmed or
+    not, so passing something easier never lowers it. When none is and more
     weight failed than passed, `below` says that `band` was not reached: the
     lowest failed level above everything an exam-mode test showed. With no such
     level the failures contradict an exam, and there is no band.
@@ -91,10 +88,10 @@ def exam_band(tests: list[ExamTest]) -> dict:
     total = sum(t.weight for t in tests)
     if total < SHOW_WEIGHT:
         return found
-    if confirmed := _reached(tests, CONFIRM_WEIGHT):
-        return {**found, "band": confirmed, "confirmed": True}
-    if shown := _reached(tests, SHOW_WEIGHT):
-        return {**found, "band": shown}
+    for level in reversed(LEVELS):
+        weight = _passed_weight(tests, level)
+        if weight >= SHOW_WEIGHT:
+            return {**found, "band": level, "confirmed": weight >= CONFIRM_WEIGHT}
     passed = sum(t.weight for t in tests if t.passed)
     if total - passed <= passed:
         return found
@@ -138,23 +135,22 @@ def _shows_less(test: ExamTest, target: str) -> bool:
 def section_status(exam: dict, tests: list[ExamTest], target: str) -> str:
     """The section against the target, from its `exam_band` and the tests behind it.
 
-    Only a confirmed band can be at the target. Being behind needs evidence too:
-    a confirmed band under the target, or a "below" band at or under it, with tests
-    that show less than the target weighing `SHOW_WEIGHT` or more. Anything else
-    is not enough practice yet.
+    At the target once the passes there or above weigh `CONFIRM_WEIGHT`, whatever
+    higher level is shown to confirm. No verdict without a level shown, and never
+    behind when that level is at the target or above. Else behind when the tests
+    that show less than the target weigh `CONFIRM_WEIGHT`, or the failed ones among
+    them `SHOW_WEIGHT`. So a pass at the target never puts a shown level behind.
     """
-    band = exam["band"]
-    if band is None:
-        return "not_enough"
-    if exam["below"]:
-        if _idx(band) > _idx(target):
-            return "not_enough"
-    elif not exam["confirmed"]:
-        return "not_enough"
-    elif _idx(band) >= _idx(target):
+    if _passed_weight(tests, target) >= CONFIRM_WEIGHT:
         return "at_target"
-    evidence = sum(t.weight for t in tests if _shows_less(t, target))
-    return "below_target" if evidence >= SHOW_WEIGHT else "not_enough"
+    band = exam["band"]
+    if band is None or (not exam["below"] and _idx(band) >= _idx(target)):
+        return "not_enough"
+    less = [t for t in tests if _shows_less(t, target)]
+    failed = sum(t.weight for t in less if not t.passed)
+    if sum(t.weight for t in less) >= CONFIRM_WEIGHT or failed >= SHOW_WEIGHT:
+        return "below_target"
+    return "not_enough"
 
 
 def overall(statuses: dict[str, str]) -> dict:

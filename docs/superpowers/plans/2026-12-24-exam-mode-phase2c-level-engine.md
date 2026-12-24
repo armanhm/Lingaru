@@ -21,11 +21,11 @@
 ## Rulings (gaps found in the spec while planning)
 
 1. **What a pass is.** Practice at a level the learner picked: 70% or more, as today. An exam-mode test has no picked level: its level is what the score shows (50% is A2). It therefore always counts as a pass at that level. With the 70% rule on top, an A1 or A2 result could never confirm its own level, and three A2 results would read "below A2".
-2. **Between 3 and 4.** One passed full test weighs 3: enough to show, not to confirm. The report shows the level as "to confirm". Without this it would read "below" the level just reached. The section's status stays "not enough".
+2. **Between 3 and 4.** One passed full test weighs 3: enough to show, not to confirm. The report shows the level as "to confirm". Without this it would read "below" the level just reached. The highest level that reaches 3 is the one shown, even when a lower one reaches 4: passing something easier never lowers the report (changed in review). The section's status follows ruling 6.
 3. **"Below".** Shown only when the weight of failed tests is greater than the weight of passed ones. Otherwise there is not enough yet.
 4. **The hub's estimate** follows the best percentage, so 18 out of 20 on task 1 alone would show C1 there. It must respect the ceiling too.
 5. **The grader is told the context but does not mark by it.** The report already weighs the attempt; if the marker did too, it would count twice.
-6. **"Behind" rests on evidence** (review). A section is behind only when the tests that show less than the target weigh 3 or more; otherwise there is not enough yet. A task held at its ceiling (its score alone gives a higher level) is not such a test.
+6. **"Behind" rests on evidence** (review). In this order: at the target when the passes there or above weigh 4, whatever is shown; not enough when no level is shown, or the one shown is at the target or above; behind when the tests that show less than the target weigh 4, or the failed ones among them 3; otherwise not enough. A task held at its ceiling (its score alone gives a higher level) does not show less.
 7. **"Below" names what was failed** (review). It is the lowest failed level above the highest level an exam-mode test showed; if there is none, there is no band.
 
 ## Review Focus
@@ -85,14 +85,14 @@ Session tests: a CE short test, a full writing test and a single task each store
 - `exam_band(tests: list[ExamTest]) -> {"band", "below", "confirmed", "tests", "full"}`; `tests` and `full` are counts.
 - Constants `CONFIRM_WEIGHT = 4`, `SHOW_WEIGHT = 3`, next to `PASS_RATIO`. `MIN_EXAM_SESSIONS` and `MIN_EXAM_PASSES` go away.
 
-- [ ] **Step 1: failing tests.** The rule, in this order: total weight under 3, no band; the highest level whose passes at or above reach 4, `confirmed` true; the highest whose passes reach 3, `confirmed` false; failed weight greater than passed weight, the level of ruling 7 with `below` true; otherwise no band.
+- [ ] **Step 1: failing tests.** The rule, in this order: total weight under 3, no band; the highest level whose passes at or above reach 3, `confirmed` true when they reach 4; failed weight greater than passed weight, the level of ruling 7 with `below` true; otherwise no band.
   - one full timed test at B2: B2, not confirmed
-  - that plus one untimed single task at B1: B1 confirmed (4 at B1 or above), not B2
+  - that plus one untimed single task at B1: still B2, not confirmed (4 at B1 or above, 3 at B2)
   - that plus one untimed short test at B2: B2 confirmed
   - two timed short tests at A2, scored 55%: A2 confirmed
   - three practice tests passed at B2: no band (1.5); eight: B2 confirmed
   - six practice tests failed at B2: below B2
-  - `section_status` of an unconfirmed band is `not_enough`
+  - `section_status` follows ruling 6
 - [ ] **Step 2: write it.** `build.py` sets `passed` by ruling 1. The staff page shows "B2, to confirm" and how many tests, of which full.
 - [ ] **Step 3: tests and ruff pass. Commit.**
 

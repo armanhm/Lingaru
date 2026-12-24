@@ -142,7 +142,8 @@ def test_a_task_held_at_its_ceiling_does_not_put_the_learner_behind(user, full):
     _exam(user, "B1", 1.0, section="EE")
     data = build_report(user, NOW)
     writing = _section(data, "writing")
-    assert (writing["exam"]["band"], writing["exam"]["confirmed"]) == ("B1", True)
+    shown = (writing["exam"]["band"], writing["exam"]["confirmed"])
+    assert shown == (("B2", False) if full else ("B1", True))
     assert writing["status"] == "not_enough"
     assert data["overall"] == {
         "status": "not_enough",

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { AbsoluteFill, interpolate, Sequence, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Html5Audio, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Caption } from "./parts/Caption.jsx";
 import { ease, steady } from "./parts/motion.mjs";
 import { Panel } from "./parts/Panel.jsx";
@@ -25,6 +25,19 @@ function Appear({ first, children }) {
   return <AbsoluteFill style={{ opacity: first ? 1 : steady(frame, 0, 8) }}>{children}</AbsoluteFill>;
 }
 
+// Each recording at its time. The stills are made without a voice.
+function Voice({ scenes }) {
+  return scenes.flatMap((scene) =>
+    scene.lines
+      .filter(({ file }) => file)
+      .map(({ from, frames, file }) => (
+        <Sequence key={scene.from + from} from={scene.from + from} durationInFrames={frames} layout="none">
+          <Html5Audio src={staticFile(file)} />
+        </Sequence>
+      )),
+  );
+}
+
 export function Video({ script, voice, shape }) {
   const frame = useCurrentFrame();
   const { scenes } = useMemo(() => buildTimeline(script, voice), [script, voice]);
@@ -48,6 +61,7 @@ export function Video({ script, voice, shape }) {
   };
   return (
     <AbsoluteFill style={{ fontFamily: `"${FONT}"` }}>
+      <Voice scenes={scenes} />
       <Sky tall={look.height > look.width} />
       <Panel box={box} height={height}>
         <Sequence key={current.index} {...time} layout="none">

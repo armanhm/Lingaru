@@ -2,7 +2,7 @@
 
 Lingaru's own short lesson videos, made with [Remotion](https://www.remotion.dev). One script file gives two videos in the same look: landscape (1920x1080) and portrait (1080x1920). The app does not depend on this folder.
 
-The design is in [`docs/superpowers/specs/2026-12-24-lesson-videos-design.md`](../docs/superpowers/specs/2026-12-24-lesson-videos-design.md). The final rendering is not built yet; everything below works without it.
+The design is in [`docs/superpowers/specs/2026-12-24-lesson-videos-design.md`](../docs/superpowers/specs/2026-12-24-lesson-videos-design.md).
 
 ## Add a video
 
@@ -12,6 +12,7 @@ The design is in [`docs/superpowers/specs/2026-12-24-lesson-videos-design.md`](.
 4. `npm run stills -- <slug>`. Look at every picture in `out/stills/<slug>/`, in both shapes. Start with `sheet-16x9.png` and `sheet-9x16.png`, the overviews.
 5. Have the French read by someone who can judge it as a teacher would.
 6. Make the voice (see [the voice](#the-voice)), and listen to every line.
+7. `npm run render -- <slug>`, and watch both videos to the end, with sound.
 
 A new video should need a new script, not new code.
 
@@ -24,6 +25,7 @@ Run them in `video/`, with Node 22 or later, after `npm ci`.
 | `npm run check` | Checks every script. CI runs it |
 | `npm test` | The tests. CI runs them |
 | `npm run stills -- <slug>` | One picture per scene and shape, taken when the scene has settled (two for a question: asking, answered), and one overview per shape. The first run downloads Remotion's own browser, about 140 MB. No window opens |
+| `npm run render -- <slug>` | `out/<slug>-16x9.mp4`, `out/<slug>-9x16.mp4` and a cover for each (`-cover.jpg`: the hook, with both signs in place). It needs the voice of every line, and says which one is missing. `--voice <folder>` takes the recordings from another folder, for a test |
 
 `out/` and `voice/` are ignored by git.
 
@@ -73,7 +75,8 @@ A tense is `imparfait` or `passe-compose`.
 | Path | Content |
 |---|---|
 | `scripts/` | One file per video |
-| `src/script/` | The check, the marks, the timings. Pure functions, no Remotion |
+| `bin/` | The commands |
+| `src/script/` | The check, the marks, the timings, and reading the files. No Remotion |
 | `src/theme.mjs` | Colours (read from the app's `tokens.json`), the two tenses, both shapes, the address for the outro |
 | `src/fit.mjs` | How big a text can be in its room |
 | `src/parts/` | What scenes share: the sky, the panel, captions, marked words, the line of time |

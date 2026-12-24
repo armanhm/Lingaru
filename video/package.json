@@ -9,6 +9,7 @@
   },
   "scripts": {
     "check": "node bin/check.mjs",
+    "render": "node bin/render.mjs",
     "stills": "node bin/stills.mjs",
     "test": "node --test \"src/**/*.test.mjs\""
   },

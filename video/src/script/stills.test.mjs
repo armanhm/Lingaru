@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { stillFrames } from "./stills.mjs";
+import { coverFrame, stillFrames } from "./stills.mjs";
 
 test("one still per scene at its last frame, two for a question", () => {
   const scenes = [
@@ -12,4 +12,8 @@ test("one still per scene at its last frame, two for a question", () => {
     { name: "02-question", frame: 219 },
     { name: "02-question-answer", frame: 299 },
   ]);
+});
+
+test("the cover is the hook with everything in place", () => {
+  assert.equal(coverFrame({ scenes: [{ from: 0, frames: 120 }, { from: 120, frames: 60 }] }), 119);
 });

@@ -44,6 +44,7 @@ The lesson texts stay as they are. This is not a content overhaul.
 1. **Script.** One file per video, `video/scripts/<slug>.json`: a title, the CEFR level and an ordered list of scenes. A scene has a type, the spoken lines, what is on screen, and optional pauses. The spoken line is also the caption, so the two cannot differ.
 2. **Voice.** A Django command, `voice_video <slug>`, asks the app's Gemini voice for each spoken line and writes the WAV files and a `voice.json` with the length of each.
    - It tells the voice what the app's audio does not: read this in French from France, calmly, as a teacher. Otherwise the tone can change from one short line to the next.
+   - Gemini reads its text word for word, so the reading instruction goes in the request's speech style, beside the text.
    - A line is kept as long as its text, voice, model and reading instruction are the same, so changing one line makes one new call.
    - `--retake <line>` asks again for a line that was read badly. It must not get the old recording back: the app's voice code returns the stored file for a text it has seen, so the command does not go through that store.
    - If Gemini fails, the command stops and says so. It never falls back to the app's other voice (gTTS), because a video must not change voice halfway.

@@ -2,7 +2,7 @@
 
 Lingaru's own short lesson videos, made with [Remotion](https://www.remotion.dev). One script file gives two videos in the same look: landscape (1920x1080) and portrait (1080x1920). The app does not depend on this folder.
 
-The design is in [`docs/superpowers/specs/2026-12-24-lesson-videos-design.md`](../docs/superpowers/specs/2026-12-24-lesson-videos-design.md). The voice and the final rendering are not built yet; everything below works without them.
+The design is in [`docs/superpowers/specs/2026-12-24-lesson-videos-design.md`](../docs/superpowers/specs/2026-12-24-lesson-videos-design.md). The final rendering is not built yet; everything below works without it.
 
 ## Add a video
 
@@ -11,6 +11,7 @@ The design is in [`docs/superpowers/specs/2026-12-24-lesson-videos-design.md`](.
 3. `npm run check`. It lists every error with its file and scene, and gives the length the video will have, from assumed line lengths.
 4. `npm run stills -- <slug>`. Look at every picture in `out/stills/<slug>/`, in both shapes. Start with `sheet-16x9.png` and `sheet-9x16.png`, the overviews.
 5. Have the French read by someone who can judge it as a teacher would.
+6. Make the voice (see [the voice](#the-voice)), and listen to every line.
 
 A new video should need a new script, not new code.
 
@@ -25,6 +26,17 @@ Run them in `video/`, with Node 22 or later, after `npm ci`.
 | `npm run stills -- <slug>` | One picture per scene and shape, taken when the scene has settled (two for a question: asking, answered), and one overview per shape. The first run downloads Remotion's own browser, about 140 MB. No window opens |
 
 `out/` and `voice/` are ignored by git.
+
+## The voice
+
+A Django command makes it, with the app's Gemini voice. Run it on the computer, not in Docker, in `backend/`, with the backend's Python and `GEMINI_API_KEY` set as for the app:
+
+```sh
+python manage.py voice_video <slug>             # makes the lines that are missing
+python manage.py voice_video <slug> --retake 3  # makes line 3 again
+```
+
+It writes one WAV per line and `voice.json` in `voice/<slug>/`, and lists the lines with their numbers and lengths. A line is kept as long as its text, the voice, the model and the reading instruction (`STYLE` in `backend/services/tts/video_voice.py`) are the same, so changing one line costs one call. If Gemini fails, the command stops and says so: run it again to go on from there. No other voice ever steps in. The app's own audio does not change.
 
 ## The script
 

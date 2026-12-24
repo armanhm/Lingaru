@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.core.sampling import mixed
+
 from .models import GrammarCategory, GrammarDrillItem, GrammarMastery, GrammarSession, GrammarTopic
 from .scoring import status_for
 
@@ -84,11 +86,19 @@ class GrammarTopicDetailSerializer(GrammarTopicListSerializer):
 
 class GrammarDrillItemSerializer(serializers.ModelSerializer):
     """Drill item. The correct_answer is included so the page can show it beside a wrong
-    answer; the server decides whether an answer is right (SubmitAnswerView)."""
+    answer; the server decides whether an answer is right (SubmitAnswerView).
+
+    Used once per session, when it starts: the options are mixed here, and the page keeps
+    the items it was given, so a reload shows the same order."""
+
+    options = serializers.SerializerMethodField()
 
     class Meta:
         model = GrammarDrillItem
         fields = ("id", "type", "prompt", "correct_answer", "options", "explanation", "difficulty")
+
+    def get_options(self, obj):
+        return mixed(obj.options)
 
 
 class StartSessionSerializer(serializers.Serializer):

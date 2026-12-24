@@ -13,6 +13,7 @@ from services.llm.json_reply import json_reply_or_none
 from ..lemmas import normalize_lemma
 from ..models import MapPoint, Trap
 from ..practice.prompts import practice_item, practice_target, valid_prompt
+from ..sampling import mixed
 from ..spotting import spots_drill
 from ..traps import trap_item
 from .prompts import SYSTEM_PROMPT, build_prompt
@@ -124,7 +125,15 @@ def _to_item(raw: dict, valid_keys: set[str], has_article: bool = True) -> dict 
 
 
 def _number(items: list[dict]) -> list[dict]:
-    return [{"id": f"q{n}", **item} for n, item in enumerate(items, 1)]
+    """The items as a session stores them: numbered, each one's options mixed. Every
+    session's items pass here, whatever wrote them, and are then kept as they are."""
+    numbered = []
+    for n, item in enumerate(items, 1):
+        item = {"id": f"q{n}", **item}
+        if item.get("options"):
+            item["options"] = mixed(item["options"])
+        numbered.append(item)
+    return numbered
 
 
 def _ai_practice(data, target, level) -> list[dict] | None:

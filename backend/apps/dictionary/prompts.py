@@ -38,7 +38,9 @@ CONJUGATE_SYSTEM_PROMPT = (
     '"Plus-que-parfait": {"j\'": "...", "tu": "...", "il/elle": "...", "nous": "...", "vous": "...", "ils/elles": "..."}'
     "}}\n"
     "Fill in correct conjugated forms with proper French accents. "
-    'If the input is not a French verb, respond with {"not_found": true} instead. '
+    'If the input is a conjugated form (such as "suis") or an infinitive without its accents '
+    '(such as "etre"), conjugate the infinitive it belongs to and give that infinitive in "verb". '
+    'Respond with {"not_found": true} instead only if the input is not a French verb in any form. '
     "Always respond with JSON only, no prose, no markdown."
 )
 

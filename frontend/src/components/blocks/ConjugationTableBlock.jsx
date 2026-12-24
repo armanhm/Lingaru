@@ -32,7 +32,7 @@ export default function ConjugationTableBlock({ block }) {
             <span className="font-sans font-semibold text-surface-900 dark:text-surface-50 flex-1">
               {row.form}
             </span>
-            <AudioPlayButton text={`${row.pronoun} ${row.form}`} lang="fr" size="xs" />
+            <AudioPlayButton text={`${row.pronoun} ${row.form}`} size="xs" />
           </div>
         ))}
       </div>

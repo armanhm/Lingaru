@@ -2,11 +2,14 @@ import AudioPlayButton from "../AudioPlayButton";
 
 /**
  * Inline audio block, a single phrase the agent wants the user to hear.
- * Shows the French text alongside a play button; reuses the existing TTS
+ * Shows the text alongside a play button; reuses the existing TTS
  * surface so the cache + provider plumbing stays the same.
  */
 export default function AudioBlock({ block }) {
-  const { text, lang = "fr" } = block;
+  const { text } = block;
+  // Stored blocks may carry any value; the speech call accepts only these two,
+  // and without one speaks the learner's target language.
+  const lang = ["fr", "en"].includes(block.lang) ? block.lang : undefined;
   if (!text) return null;
 
   return (

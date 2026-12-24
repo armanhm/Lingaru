@@ -8,11 +8,17 @@ Each caller says how strict it is:
   spacing, final . ! ? and ...); accents count. Today, review and follow-up items.
 - LENIENT: forgives case, one leading article, missing or wrong accents and a single
   one-letter typo on answers of 4 or more letters. The lesson practice quiz.
+
+Typed grammar answers have their own check, check_typed_grammar(), used by the grammar
+drills and by Today and review items on a grammar point: a missed accent is right and the
+spelling is shown, unless the accent makes another word or form.
 """
 
 import re
 import unicodedata
+from collections.abc import Iterable
 from enum import StrEnum
+from typing import NamedTuple
 
 _SPACES = re.compile(r"\s+")
 _APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'"})
@@ -23,6 +29,23 @@ _FINAL_PUNCTUATION = re.compile(r"[\s.!?…]+$")
 LEADING_ARTICLES = ("l'", "le ", "la ", "les ", "un ", "une ")
 # LENIENT forgives a one-letter typo only when the expected answer is this long.
 TYPO_MIN_LENGTH = 4
+
+# Typed grammar answers: any final stop is dropped, not only . ! ? and …
+_FINAL_STOPS = re.compile(r"[\s.,;:!?…]+$")
+# Words an accent turns into another word. Read both ways: "a" for "à" and "à" for "a".
+ACCENT_PAIRS = tuple(
+    {bare, accented}
+    for bare, accented in (
+        ("a", "à"),
+        ("ou", "où"),
+        ("la", "là"),
+        ("du", "dû"),
+        ("sur", "sûr"),
+        ("des", "dès"),
+    )
+)
+# The endings where é against e is another form: mangé, mangés, mangée, mangées.
+E_ENDINGS = ("e", "es", "ee", "ees")
 
 
 class Strictness(StrEnum):
@@ -89,3 +112,79 @@ def answers_match(given: str, expected: str, *, strictness: Strictness) -> bool:
     if strictness == Strictness.LENIENT:
         return _lenient_match(given, expected)
     raise ValueError(f"unknown strictness: {strictness!r}")
+
+
+class Verdict(NamedTuple):
+    """A checked answer. `spelling` is set only for a right answer that missed accents:
+    the right spelling to show, without its final punctuation."""
+
+    correct: bool
+    spelling: str | None = None
+
+
+def _accent_changes_word(given: str, expected: str) -> bool:
+    """Whether two words that differ only by accents are two different words or forms."""
+    if given == expected:
+        return False
+    if {given, expected} in ACCENT_PAIRS:
+        return True
+    bare = strip_accents(expected)
+    return any(
+        bare.endswith(ending) and {given[-len(ending)], expected[-len(ending)]} == {"e", "é"}
+        for ending in E_ENDINGS
+    )
+
+
+def _same_but_accents(given: str, expected: str) -> bool:
+    """Whether normalized texts differ only by accents, none of which changes a word.
+    An elided word is a word of its own, so "qu'a" is not "qu'à"."""
+    if strip_accents(given) != strip_accents(expected):
+        return False
+    pairs = zip(re.split(r"[ ']", given), re.split(r"[ ']", expected), strict=True)
+    return not any(_accent_changes_word(g, e) for g, e in pairs)
+
+
+def _grammar_key(text: str) -> str:
+    return _FINAL_STOPS.sub("", normalize(text))
+
+
+def _match_blanks(given: str, blanks: list[str]) -> Verdict:
+    """An answer in several blanks ("ne, pas"): every word is there, in any order."""
+    words = [w for w in re.split(r"[, ]+", given) if w]
+    exact = True
+    for blank in blanks:
+        found = blank if blank in words else None
+        if found is None:
+            exact = False
+            found = next((w for w in words if _same_but_accents(w, blank)), None)
+        if found is None:
+            return Verdict(False)
+        words.remove(found)
+    return Verdict(True, None if exact else ", ".join(blanks))
+
+
+def _match_typed(given: str, expected: str) -> Verdict:
+    key, wanted = _grammar_key(given), _grammar_key(expected)
+    if not key:
+        return Verdict(False)
+    if key == wanted:
+        return Verdict(True)
+    if _same_but_accents(key, wanted):
+        shown = unicodedata.normalize("NFC", expected).strip()
+        return Verdict(True, _FINAL_STOPS.sub("", shown))
+    blanks = [part.strip() for part in wanted.split(",")]
+    if len(blanks) > 1 and all(b and " " not in b for b in blanks):
+        return _match_blanks(key, blanks)
+    return Verdict(False)
+
+
+def check_typed_grammar(given: str, accepted: Iterable[str]) -> Verdict:
+    """The one check of a typed grammar answer against the accepted answers."""
+    verdicts = [_match_typed(given, expected) for expected in accepted]
+    right = [v for v in verdicts if v.correct]
+    return next((v for v in right if v.spelling is None), right[0] if right else Verdict(False))
+
+
+def check_choice(given: str, correct: str) -> Verdict:
+    """A multiple choice answer: the right option, accents and all."""
+    return Verdict(answers_match(given, correct, strictness=Strictness.NORMALIZED))

@@ -309,7 +309,7 @@ def _drill_answer(user, drill, given):
     client.force_authenticate(user=user)
     resp = client.post(
         f"/api/grammar/sessions/{session.id}/answer/",
-        {"drill_item_id": drill.id, "user_answer": given, "is_correct": False},
+        {"drill_item_id": drill.id, "user_answer": given},
         format="json",
     )
     assert resp.status_code == 200

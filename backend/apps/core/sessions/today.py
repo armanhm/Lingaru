@@ -4,7 +4,14 @@ from django.db import transaction
 
 from ..attempts import record_attempt
 from ..followups.hints import hint_given
-from ..grading import Strictness, answers_match, normalize
+from ..grading import (
+    Strictness,
+    Verdict,
+    answers_match,
+    check_choice,
+    check_typed_grammar,
+    normalize,
+)
 from ..models import DailySession, MapPoint
 from ..spotting import unspotted_drill_answers
 
@@ -17,15 +24,34 @@ def parse_boolean(value) -> bool | None:
     return None
 
 
-def check_answer(item: dict, given) -> bool | None:
-    """Whether the answer is right; None when it is not a valid answer for this item."""
+def _on_grammar(item: dict) -> bool:
+    """Whether the item practises a grammar point (a drill, or a question the AI wrote
+    for one). Read from its points, so items stored before #309 count too."""
+    return any(str(key).startswith("grammar:") for key in item.get("points") or [])
+
+
+def judge(item: dict, given) -> Verdict | None:
+    """The verdict on an answer; None when it is not a valid answer for this item.
+
+    A short answer on a grammar point is checked as in the grammar drills; the other
+    short answers (words, traps, bank questions) count accents."""
     if item["kind"] == "true_false":
         parsed = parse_boolean(given)
-        return None if parsed is None else parsed == item["correct"]
+        return None if parsed is None else Verdict(parsed == item["correct"])
     if not isinstance(given, str) or not normalize(given):
         return None
-    accepted = (item.get("accept") if item["kind"] == "short" else None) or [item["correct"]]
-    return any(answers_match(given, a, strictness=Strictness.NORMALIZED) for a in accepted)
+    if item["kind"] != "short":
+        return check_choice(given, item["correct"])
+    accepted = item.get("accept") or [item["correct"]]
+    if _on_grammar(item):
+        return check_typed_grammar(given, accepted)
+    return Verdict(any(answers_match(given, a, strictness=Strictness.NORMALIZED) for a in accepted))
+
+
+def check_answer(item: dict, given) -> bool | None:
+    """Whether the answer is right; None when it is not a valid answer for this item."""
+    verdict = judge(item, given)
+    return None if verdict is None else verdict.correct
 
 
 def summary(session) -> dict:
@@ -103,9 +129,10 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
         stored = (session.answers or {}).get(item_id)
         if stored is not None:
             return session, stored
-        is_correct = check_answer(item, given)
-        if is_correct is None:
+        verdict = judge(item, given)
+        if verdict is None:
             raise InvalidAnswer(item_id)
+        is_correct = verdict.correct
         given_value = parse_boolean(given) if item["kind"] == "true_false" else given
         helped = hint_given(user, daily_session=session, item_id=item_id)
         result = {
@@ -115,6 +142,8 @@ def answer_item(session_id: int, user, item_id: str, given) -> tuple[DailySessio
             "explanation": item.get("explanation", ""),
             "helped": helped,
         }
+        if verdict.spelling:
+            result["spelling"] = verdict.spelling
         if item.get("trap_title"):
             result["trap_title"] = item["trap_title"]
         points = MapPoint.objects.filter(key__in=item.get("points") or [])

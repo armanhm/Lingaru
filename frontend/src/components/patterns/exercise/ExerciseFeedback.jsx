@@ -3,6 +3,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { SuccessIcon } from "../../icons";
 import { accentFixes } from "../../../lib/text";
 import { cx } from "../../ui";
+import { Spelling } from "../Spelling";
 import { StruckAnswer } from "../StruckAnswer";
 
 // How long the announcement stays in the live region: long enough to be
@@ -25,16 +26,21 @@ const CLEAR_AFTER_MS = 1500;
  * letters to mind and what was written. It counts as right: the page
  * records it as right. Without it a right answer is as above.
  *
+ * `spelling` (optional, with `correct`): right, and this is how it is spelt
+ * (a grammar answer typed without its accents). One calm line takes the place
+ * of the verdict and the answer: "Good. With the accents: reçois."
+ *
  * The verdict is a word, never only a colour. The whole result is announced
  * once, politely: a live region is filled after it mounts (one that mounts
  * with its text is often silent) and cleared again. A page keys it by the
  * question (key={question.id}), so each answer is a new result, announced
  * anew even when two in a row are right.
  */
-export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer = false, mostly = false }) {
+export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer = false, mostly = false, spelling }) {
   const { t } = useTranslation();
   const live = useRef(null);
-  const almost = correct && mostly;
+  const spelt = correct && spelling ? spelling : null;
+  const almost = correct && mostly && !spelt;
   let verdict = correct ? t("exercise.feedback.right") : t("exercise.feedback.wrong");
   if (almost) verdict = t("exercise.feedback.mostly");
   const none = !correct && noAnswer;
@@ -53,7 +59,10 @@ export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer
   }
   // The note as plain words for the live region: no markup, no last full stop.
   const noteText = note ? t(note.key, note.values).replace(/<\/?w>/g, "").replace(/\.$/, "") : null;
-  const said = [verdict, answer, noteText, why].filter(Boolean).join(". ");
+  const speltText = spelt
+    ? t("exercise.feedback.spelling", { spelling: spelt }).replace(/<\/?w>/g, "").replace(/\.$/, "")
+    : null;
+  const said = (spelt ? [speltText, why] : [verdict, answer, noteText, why]).filter(Boolean).join(". ");
 
   useEffect(() => {
     const node = live.current;
@@ -71,17 +80,28 @@ export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer
       className="mt-6 border-t border-(--glass-edge) pt-6"
     >
       <p ref={live} role="status" aria-live="polite" className="sr-only" />
-      <p
-        className={cx(
-          "m-0 text-small font-semibold",
-          correct ? "inline-flex items-center gap-1.5" : "text-fg",
-          correct && (almost ? "text-warn" : "text-ok"),
-        )}
-      >
-        {correct && <SuccessIcon mono size={18} />}
-        {verdict}
-      </p>
-      {correct && (
+      {spelt ? (
+        <p className="m-0 inline-flex max-w-full items-start gap-1.5 text-body text-fg-2">
+          <span className="mt-0.5 shrink-0 text-ok">
+            <SuccessIcon mono size={18} />
+          </span>
+          <span className="min-w-0 break-words">
+            <Spelling spelling={spelt} lang={lang} />
+          </span>
+        </p>
+      ) : (
+        <p
+          className={cx(
+            "m-0 text-small font-semibold",
+            correct ? "inline-flex items-center gap-1.5" : "text-fg",
+            correct && (almost ? "text-warn" : "text-ok"),
+          )}
+        >
+          {correct && <SuccessIcon mono size={18} />}
+          {verdict}
+        </p>
+      )}
+      {correct && !spelt && (
         <p lang={lang} className={cx("m-0 mt-2 text-h3 font-semibold break-words", almost ? "text-warn" : "text-ok")}>
           {expected ?? given}
         </p>

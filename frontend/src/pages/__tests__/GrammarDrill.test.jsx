@@ -51,6 +51,16 @@ const SUMMARY = {
   xp_earned: 15,
 };
 
+const I3 = {
+  id: "i3",
+  type: "fill_blank",
+  prompt: "Je ___ un colis. (recevoir)",
+  correct_answer: "reçois",
+  explanation: "Recevoir prend une cédille devant o.",
+};
+// The server's verdict on an answer, as POST answer/ returns it.
+const verdict = (correct, spelling = null) => ({ data: { ok: true, correct, spelling, running_score: 0 } });
+
 // Where the page is, and a way back through the history: Again replaces the
 // address, so back skips the finished session.
 function Where() {
@@ -100,7 +110,7 @@ beforeEach(async () => {
   vi.clearAllMocks();
   sessionStorage.clear();
   sessionStorage.setItem("grammar_session_9", JSON.stringify(SESSION));
-  submitGrammarAnswer.mockResolvedValue({ data: {} });
+  submitGrammarAnswer.mockResolvedValue(verdict(true));
   completeGrammarSession.mockResolvedValue({ data: { ...SUMMARY } });
   startGrammarSession.mockResolvedValue({ data: structuredClone(NEXT) });
 });
@@ -128,7 +138,7 @@ describe("GrammarDrill", () => {
     expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(I1.options);
     expect(markActivity).toHaveBeenCalledWith(expect.any(String), "/grammar/topics/passe-compose");
     await user.keyboard("1");
-    expect(submitGrammarAnswer).toHaveBeenCalledWith("9", "i1", "ai", true);
+    expect(submitGrammarAnswer).toHaveBeenCalledWith("9", "i1", "ai");
     expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
     expect(screen.getByText(I1.explanation)).toBeInTheDocument();
     expect(screen.getByText("1 of 2")).toBeInTheDocument();
@@ -137,10 +147,11 @@ describe("GrammarDrill", () => {
 
   it("a wrong choice is struck through beside the right one", async () => {
     const user = userEvent.setup();
+    submitGrammarAnswer.mockResolvedValue(verdict(false));
     open();
     await screen.findByRole("group", { name: en.grammar.drill.choices });
     await user.keyboard("2");
-    expect(submitGrammarAnswer).toHaveBeenCalledWith("9", "i1", "suis", false);
+    expect(submitGrammarAnswer).toHaveBeenCalledWith("9", "i1", "suis");
     expect(await screen.findByText(en.exercise.feedback.wrong)).toBeInTheDocument();
     expect(within(region()).getByText("suis").closest("del")).not.toBeNull();
     expect(within(region()).getByText("ai").closest("ins")).not.toBeNull();
@@ -155,17 +166,80 @@ describe("GrammarDrill", () => {
     expect(submitGrammarAnswer).toHaveBeenCalledTimes(1);
   });
 
-  it("accepts other case and spacing, and a comma answer in either order", async () => {
+  it("sends a typed answer as it was typed, and the server's verdict stands", async () => {
     const user = userEvent.setup();
+    sessionStorage.setItem("grammar_session_9", JSON.stringify({ ...SESSION, items: [I2] }));
     open();
-    await screen.findByRole("group", { name: en.grammar.drill.choices });
-    await user.keyboard("1");
-    await user.click(await screen.findByRole("button", { name: en.grammar.drill.next }));
     const field = await screen.findByRole("textbox", { name: en.grammar.drill.label.fill_blank });
     expect(field).toHaveFocus();
     await user.type(field, "  PAS   ne {Enter}");
-    expect(submitGrammarAnswer).toHaveBeenLastCalledWith("9", "i2", "  PAS   ne ", true);
+    expect(submitGrammarAnswer).toHaveBeenLastCalledWith("9", "i2", "  PAS   ne ");
     expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
+  });
+
+  it("does not check the answer itself: a wrong verdict on the exact text shows as wrong", async () => {
+    const user = userEvent.setup();
+    submitGrammarAnswer.mockResolvedValue(verdict(false));
+    sessionStorage.setItem("grammar_session_9", JSON.stringify({ ...SESSION, items: [I3] }));
+    open();
+    await user.type(await screen.findByRole("textbox"), "reçois{Enter}");
+    expect(await screen.findByText(en.exercise.feedback.wrong)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["en", "Good. With the accents: reçois."],
+    ["fr", "Bien. Avec les accents : reçois."],
+  ])("a right answer without its accents shows the spelling in one calm line (%s)", async (language, line) => {
+    await i18n.changeLanguage(language);
+    const user = userEvent.setup();
+    submitGrammarAnswer.mockResolvedValue(verdict(true, "reçois"));
+    sessionStorage.setItem("grammar_session_9", JSON.stringify({ ...SESSION, items: [I3] }));
+    const { container } = open();
+    await user.type(await screen.findByRole("textbox"), "recois{Enter}");
+    await waitFor(() => expect(container.querySelector("[data-exercise-feedback=right]")).not.toBeNull());
+    expect(screen.getByText((_, node) => node.tagName === "P" && node.textContent === line)).toBeInTheDocument();
+    expect(region().querySelector("del")).toBeNull();
+    expect(screen.getByText(I3.explanation)).toBeInTheDocument();
+  });
+
+  it("waits for a slow verdict, with the field closed", async () => {
+    const user = userEvent.setup();
+    let reply;
+    submitGrammarAnswer.mockReturnValue(new Promise((resolve) => { reply = resolve; }));
+    sessionStorage.setItem("grammar_session_9", JSON.stringify({ ...SESSION, items: [I3] }));
+    open();
+    await user.type(await screen.findByRole("textbox"), "reçois{Enter}");
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    expect(screen.getByRole("textbox")).toBeDisabled();
+    expect(screen.queryByText(en.exercise.feedback.right)).toBeNull();
+    reply(verdict(true));
+    expect(await screen.findByText(en.exercise.feedback.right)).toBeInTheDocument();
+  });
+
+  it("an answer that cannot be sent says so, and Retry sends the same one", async () => {
+    const user = userEvent.setup();
+    submitGrammarAnswer.mockRejectedValueOnce(new Error("offline"));
+    sessionStorage.setItem("grammar_session_9", JSON.stringify({ ...SESSION, items: [I3] }));
+    open();
+    await user.type(await screen.findByRole("textbox"), "recois{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.grammar.drill.answerError);
+    expect(screen.getByText("0 of 1")).toBeInTheDocument();
+    await waitFor(() => expect(region()).toHaveFocus());
+    submitGrammarAnswer.mockResolvedValue(verdict(true, "reçois"));
+    await user.click(screen.getByRole("button", { name: en.common.retry }));
+    await waitFor(() => expect(region().querySelector("[data-exercise-feedback=right]")).not.toBeNull());
+    expect(submitGrammarAnswer.mock.calls).toEqual([["9", "i3", "recois"], ["9", "i3", "recois"]]);
+    expect(screen.getByText("1 of 1")).toBeInTheDocument();
+  });
+
+  it.each([400, 404])("a session the server no longer takes answers for (%s) has expired", async (status) => {
+    const user = userEvent.setup();
+    submitGrammarAnswer.mockRejectedValue(Object.assign(new Error("refused"), { response: { status } }));
+    open();
+    await screen.findByRole("group", { name: en.grammar.drill.choices });
+    await user.keyboard("1");
+    expect(await screen.findByText(en.grammar.drill.expired)).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: en.grammar.drill.choices })).toBeNull();
   });
 
   it("Enter continues once after the feedback; Enter in the field checks", async () => {

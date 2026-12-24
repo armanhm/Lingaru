@@ -225,9 +225,9 @@ All endpoints need authentication (401 otherwise) and a learner of French (404 o
 
 - The answer names its session, so an answer sent after midnight cannot land on the next day's question. An unknown session, an unknown item, or another learner's session gives 404.
 - A missing field gives 400, and so does an answer that is not valid for the item (for example text for a true or false question, or a blank answer). A `session_id` outside 1 to 2**63-1 gives 404.
-- The answer is checked on the server. Text is compared after lower-casing, trimming, collapsing spaces, dropping final ".", "!", "?" and "…" with any space before them, and unifying apostrophes. Accents count. A short question accepts any answer in `accept`.
+- The answer is checked on the server. Text is compared after lower-casing, trimming, collapsing spaces, dropping final ".", "!", "?" and "…" with any space before them, and unifying apostrophes. A short question accepts any answer in `accept`. Accents count, except in a short question on a grammar point (one of its points is `grammar:<slug>`: a drill, or a question the AI wrote for that point). That one is checked by `check_typed_grammar` in `grading.py`, as in the grammar drills: a right answer that only misses accents is right, unless the accent makes another word or form ("mange" for "mangé", "a" for "à"). The rules are in [grammar-booster.md 5b](grammar-booster.md). The point is read from the item, so sessions stored before this rule follow it too. Review checks its answers the same way.
 - The result is stored in `answers` and recorded through `record_attempt` as source `core_session`, ref `session:<id>:<item>`, with the item's map points. Answering the same item again returns the first result and keeps one attempt.
-- The response is `correct`, `expected`, `explanation`, `answered`, `total`, `score` and `key_vocabulary` (the article's vocabulary as it may be shown now, or null without an article).
+- The response is `correct`, `expected`, `explanation`, `spelling` (only for a right answer that missed accents: the right spelling, stored with the answer and shown under it), `answered`, `total`, `score` and `key_vocabulary` (the article's vocabulary as it may be shown now, or null without an article).
 
 `GET /api/news/` (the news list) marks the article of the learner's session for the session day with `in_today_session`. It costs one query and is false for learners of English.
 
@@ -439,7 +439,7 @@ All need authentication (401) and a learner of French (404). A `review_id` outsi
 - `GET /api/core/review/`: `{due, next_due_at, has_practised, open_review_id}`.
 - `POST /api/core/review/` with `{"mode": "due" | "weakest"}`: starts a review or resumes today's unfinished one, and returns the review payload. Another mode gives 400; nothing to review gives 409 "Nothing to review.".
 - `GET /api/core/review/<id>/`: the review payload.
-- `POST /api/core/review/<id>/answer/` with `{"item_id", "answer"}`: returns `correct`, `result` (`given`, `correct`, `expected`, `explanation`, and `trap_title` for a trap) and `summary` (`answered`, `total`, `score`). A missing field or an invalid answer gives 400.
+- `POST /api/core/review/<id>/answer/` with `{"item_id", "answer"}`: returns `correct`, `result` (`given`, `correct`, `expected`, `explanation`, `spelling` as on Today, and `trap_title` for a trap) and `summary` (`answered`, `total`, `score`). A missing field or an invalid answer gives 400.
 - `POST /api/core/review/<id>/feedback/` with `{"item_id", "value"}` (a boolean): "Not useful" and its undo. Returns `{"not_useful": [...]}`. Not answered yet gives 400.
 
 The review payload has `id`, `mode`, `date`, `items` (no solution until answered, as on Today), `steps`, `summary`, `feedback`, `still_due` (the due count now, for "Review again") and `due_found` (the due count when the review was built, for the header).

@@ -83,8 +83,8 @@ class GrammarTopicDetailSerializer(GrammarTopicListSerializer):
 
 
 class GrammarDrillItemSerializer(serializers.ModelSerializer):
-    """Drill item, the correct_answer is INCLUDED so client can validate locally
-    after a 350ms feedback delay (consistent with Quiz pattern)."""
+    """Drill item. The correct_answer is included so the page can show it beside a wrong
+    answer; the server decides whether an answer is right (SubmitAnswerView)."""
 
     class Meta:
         model = GrammarDrillItem
@@ -98,8 +98,8 @@ class StartSessionSerializer(serializers.Serializer):
 
 class SubmitAnswerSerializer(serializers.Serializer):
     drill_item_id = serializers.IntegerField()
-    user_answer = serializers.CharField(allow_blank=True)
-    is_correct = serializers.BooleanField()
+    # As long as a recorded attempt's text; far more than any drill's answer.
+    user_answer = serializers.CharField(allow_blank=True, max_length=2000)
 
 
 class CompleteSessionSerializer(serializers.ModelSerializer):

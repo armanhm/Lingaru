@@ -402,7 +402,7 @@ describe("the UI kit", () => {
     expect(within(pieces).getAllByRole("alert").length).toBeGreaterThanOrEqual(3);
     expect(within(pieces).getAllByRole("button", { name: "Retry" }).length).toBeGreaterThanOrEqual(3);
     expect(within(pieces).getByText("je achète").closest("del")).not.toBeNull();
-    expect(pieces.querySelectorAll("[data-exercise-feedback]")).toHaveLength(2);
+    expect(pieces.querySelectorAll("[data-exercise-feedback]")).toHaveLength(3);
   });
 
   it("a frame can start with the menu at the top or on the left, and keeps what Settings saves", async () => {

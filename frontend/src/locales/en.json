@@ -1321,6 +1321,7 @@
       "check": "Check",
       "next": "Next",
       "seeResults": "See results",
+      "answerError": "We could not check your answer.",
       "finishing": "Saving your drill…",
       "completeError": "We could not save your drill.",
       "starting": "Starting a new drill…",
@@ -2164,7 +2165,8 @@
       "mostly": "Mostly right",
       "accent_one": "Mind the accent: <w>{{letters}}</w>. You wrote <w>{{given}}</w>.",
       "accent_other": "Mind the accents: <w>{{letters}}</w>. You wrote <w>{{given}}</w>.",
-      "accentAny": "Mind the accents. You wrote <w>{{given}}</w>."
+      "accentAny": "Mind the accents. You wrote <w>{{given}}</w>.",
+      "spelling": "Good. With the accents: <w>{{spelling}}</w>."
     },
     "end": {
       "title": "Session done",

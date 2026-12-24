@@ -1,5 +1,6 @@
 import random
 
+from django.db import transaction
 from django.db.models import Count, Prefetch, Q, prefetch_related_objects
 from django.utils import timezone
 from rest_framework import permissions, status
@@ -7,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.attempts import safe_record_attempt
+from apps.core.grading import check_choice, check_typed_grammar
 from apps.core.sampling import random_rows
 from apps.core.spotting import spots_drill
 from apps.core.tagging import points_for_drill_item
@@ -298,16 +300,33 @@ class StartSessionView(APIView):
         )
 
 
+def _check(drill, given):
+    if drill.type == "mcq":
+        return check_choice(given, drill.correct_answer)
+    return check_typed_grammar(given, [drill.correct_answer])
+
+
 class SubmitAnswerView(APIView):
-    """Submit a single answer within a session. Records but doesn't grade ,
-    grading is client-side (we send correct_answer with each item)."""
+    """Check a single answer within a session and record it.
+
+    The server decides (apps.core.grading, the check Today uses). An item counts once
+    per session: a repeat, such as a retry after a lost reply, is checked again but
+    neither stored nor scored."""
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def post(self, request, session_id):
-        try:
-            session = GrammarSession.objects.get(id=session_id, user=request.user)
-        except GrammarSession.DoesNotExist:
+        with transaction.atomic():
+            return self._answer(request, session_id)
+
+    def _answer(self, request, session_id):
+        # Locked, so two copies of one answer cannot both count.
+        session = (
+            GrammarSession.objects.select_for_update()
+            .filter(id=session_id, user=request.user)
+            .first()
+        )
+        if session is None:
             return Response({"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND)
         if session.completed_at:
             return Response(
@@ -320,33 +339,44 @@ class SubmitAnswerView(APIView):
         drill = GrammarDrillItem.objects.filter(
             id=serializer.validated_data["drill_item_id"]
         ).first()
-        is_correct = serializer.validated_data["is_correct"]
+        if drill is None:
+            return Response({"detail": "Drill item not found."}, status=status.HTTP_404_NOT_FOUND)
 
+        given = serializer.validated_data["user_answer"]
+        verdict = _check(drill, given)
+        if not session.answers.filter(drill_item=drill).exists():
+            self._record(request.user, session, drill, given, verdict.correct)
+
+        return Response(
+            {
+                "ok": True,
+                "correct": verdict.correct,
+                "spelling": verdict.spelling,
+                "running_score": session.score,
+            }
+        )
+
+    def _record(self, user, session, drill, given, is_correct):
         answer = GrammarAnswer.objects.create(
-            session=session,
-            drill_item=drill,
-            user_answer=serializer.validated_data["user_answer"],
-            is_correct=is_correct,
+            session=session, drill_item=drill, user_answer=given, is_correct=is_correct
         )
         if is_correct:
             session.score += 1
             session.save(update_fields=["score"])
 
         safe_record_attempt(
-            request.user,
+            user,
             source="grammar_drill",
             source_ref=f"grammar_answer:{answer.id}",
             skill="structures",
             is_correct=is_correct,
             score=1.0 if is_correct else 0.0,
-            prompt=drill.prompt if drill else "",
+            prompt=drill.prompt,
             user_answer=answer.user_answer,
-            expected_answer=drill.correct_answer if drill else "",
-            points=lambda: points_for_drill_item(drill) if drill else [],
+            expected_answer=drill.correct_answer,
+            points=lambda: points_for_drill_item(drill),
             spot=spots_drill(drill),
         )
-
-        return Response({"ok": True, "running_score": session.score})
 
 
 class CompleteSessionView(APIView):

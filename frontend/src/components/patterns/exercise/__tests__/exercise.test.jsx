@@ -464,6 +464,31 @@ describe("ExerciseFeedback", () => {
     expect(screen.getByText(/Mind the accents\./, { selector: "p.text-fg-2" })).toHaveTextContent("Mind the accents. You wrote hopital.");
   });
 
+  it("right but for its accents (spelling): one calm line with the right spelling, announced", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = inCard(
+        <ExerciseFeedback correct given="recois" expected="reçois" spelling="reçois" why="Cédille devant o." lang="fr" />,
+      );
+      expect(container.querySelector('[data-exercise-feedback="right"]')).not.toBeNull();
+      const word = screen.getByText("reçois");
+      expect(word).toHaveAttribute("lang", "fr");
+      expect(word.closest("p")).toHaveTextContent("Good. With the accents: reçois.");
+      expect(word.closest("p").querySelector("svg")).not.toBeNull();
+      expect(screen.queryByText(en.exercise.feedback.right)).toBeNull();
+      expect(document.querySelector("del, .text-err, .text-warn")).toBeNull();
+      expect(screen.getByRole("status")).toHaveTextContent("Good. With the accents: reçois. Cédille devant o.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a wrong answer never shows the spelling line", () => {
+    const { container } = inCard(<ExerciseFeedback given="mange" expected="mangé" spelling="mangé" lang="fr" />);
+    expect(container.querySelector('[data-exercise-feedback="wrong"]')).not.toBeNull();
+    expect(screen.queryByText(/With the accents/)).toBeNull();
+  });
+
   it("mostly without correct is a wrong answer as before", () => {
     const { container } = inCard(<ExerciseFeedback mostly given="hopitaux" expected="l'hôpital" lang="fr" />);
     expect(container.querySelector('[data-exercise-feedback="wrong"]')).not.toBeNull();

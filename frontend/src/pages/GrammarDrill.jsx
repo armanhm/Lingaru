@@ -19,38 +19,21 @@ import {
   EXERCISE_BODY,
   EXERCISE_PAGE,
 } from "../components/patterns/exercise";
-import { stripAccents } from "../lib/text";
 
 /*
  * A grammar drill (/grammar/drill/:sessionId), on the Exercise pattern: one
  * item at a time. The topic page starts the session and leaves its items in
  * sessionStorage (grammar_session_<id>); this page reads them from there. A
  * choice item is answered with the answer buttons under the card (keys 1 to
- * 4), the other items in a field in the card. Each answer is checked here
- * and sent to the server as it goes; the end shows the score and the
- * topic's mastery, and Again starts a new drill of the same topic in place.
+ * 4), the other items in a field in the card. Each answer is sent to the
+ * server, which checks it (the check Today uses) and records it; the verdict
+ * shows when its reply is in. The end shows the score and the topic's
+ * mastery, and Again starts a new drill of the same topic in place.
  */
 
-// The pause between an answer and its verdict, so the learner sees what they
-// chose before the result lands.
+// The least time between an answer and its verdict, so the learner sees what
+// they chose before the result lands. The server's reply is usually in by then.
 const FEEDBACK_DELAY = 350;
-
-/* Comparison: case, accents, spacing and a final stop do not count. */
-function normalize(s) {
-  return stripAccents((s || "").trim().toLowerCase()).replace(/\s+/g, " ").replace(/[.,!?;:]+$/, "");
-}
-function isAnswerCorrect(item, userAnswer) {
-  const u = normalize(userAnswer);
-  const c = normalize(item.correct_answer);
-  if (u === c) return true;
-  // For comma-separated answers (e.g. "ne, pas") allow both orders
-  if (c.includes(",")) {
-    const parts = c.split(",").map((p) => normalize(p));
-    const userParts = u.split(/[,\s]+/).map((p) => normalize(p));
-    return parts.every((p) => userParts.includes(p));
-  }
-  return false;
-}
 
 function readSession(sessionId) {
   try {
@@ -110,7 +93,9 @@ function DrillRound({ sessionId, again, onStarted }) {
   const [score, setScore] = useState(0);
   const [text, setText] = useState("");
   const [locked, setLocked] = useState(false);       // answered: the verdict is coming or shown
-  const [feedback, setFeedback] = useState(null);    // { correct, given }
+  const [feedback, setFeedback] = useState(null);    // { correct, given, spelling }
+  const [unsent, setUnsent] = useState(null);        // an answer that could not be sent, for Retry
+  const [expired, setExpired] = useState(false);     // the server takes no more answers here
   const [completing, setCompleting] = useState(false);
   const [completeFailed, setCompleteFailed] = useState(false);
   const [summary, setSummary] = useState(null);
@@ -154,26 +139,37 @@ function DrillRound({ sessionId, again, onStarted }) {
   }, [data, again]);
 
   const answer = useCallback(
-    (given, correct) => {
+    async (given) => {
       if (answeringRef.current || !item) return;
       answeringRef.current = true;
       setLocked(true);
-      setAnswered((n) => n + 1);
-      if (correct) setScore((s) => s + 1);
-      // Sent as it goes; the verdict does not wait for it.
-      submitGrammarAnswer(sessionId, item.id, given, correct).catch(() => {});
-      timerRef.current = setTimeout(() => {
+      setUnsent(null);
+      const pause = new Promise((resolve) => {
+        timerRef.current = setTimeout(resolve, FEEDBACK_DELAY);
+      });
+      try {
+        const [res] = await Promise.all([submitGrammarAnswer(sessionId, item.id, given), pause]);
         if (!aliveRef.current) return;
-        setFeedback({ correct, given: given.trim() });
-        focusCard();
-      }, FEEDBACK_DELAY);
+        const { correct, spelling } = res.data;
+        setAnswered((n) => n + 1);
+        if (correct) setScore((s) => s + 1);
+        setFeedback({ correct, spelling, given: given.trim() });
+      } catch (err) {
+        if (!aliveRef.current) return;
+        // Refused (the session is over, or the item is gone): asking again
+        // cannot help. Anything else can be sent again, and counts once.
+        if ([400, 404].includes(err?.response?.status)) setExpired(true);
+        else setUnsent(given);
+        answeringRef.current = false;
+      }
+      focusCard();
     },
     [item, sessionId, focusCard],
   );
 
   const submitText = (e) => {
     e.preventDefault();
-    if (text.trim()) answer(text, isAnswerCorrect(item, text));
+    if (text.trim()) answer(text);
   };
 
   const complete = useCallback(async () => {
@@ -240,7 +236,7 @@ function DrillRound({ sessionId, again, onStarted }) {
   }, [feedback, handleNext]);
   useExerciseKeys({ bindings: keys });
 
-  if (!data) {
+  if (!data || expired) {
     return (
       <DrillPage title={t("grammar.drill.title")} backTo={backTo}>
         <ExerciseCard labelledBy={cardId}>
@@ -335,7 +331,7 @@ function DrillRound({ sessionId, again, onStarted }) {
           {item.prompt}
         </h2>
 
-        {isTextItem(item) && !feedback && (
+        {isTextItem(item) && !feedback && unsent === null && (
           <form key={item.id} onSubmit={submitText} className="mx-auto mt-8 max-w-sm">
             <div className="text-left">
               <Field label={t(`grammar.drill.label.${item.type}`, { defaultValue: t("grammar.drill.label.default") })}>
@@ -361,12 +357,27 @@ function DrillRound({ sessionId, again, onStarted }) {
           </form>
         )}
 
+        {unsent !== null && (
+          <div className="mt-6">
+            <PageState
+              kind="error"
+              on="panel"
+              message={t("grammar.drill.answerError")}
+              onRetry={() => {
+                focusCard();
+                answer(unsent);
+              }}
+            />
+          </div>
+        )}
+
         {feedback && (
           <>
             <ExerciseFeedback
               key={item.id}
               correct={feedback.correct}
               given={feedback.given}
+              spelling={feedback.spelling}
               expected={item.correct_answer}
               why={item.explanation}
             />
@@ -379,7 +390,7 @@ function DrillRound({ sessionId, again, onStarted }) {
         )}
       </ExerciseCard>
 
-      {item.type === "mcq" && (
+      {item.type === "mcq" && unsent === null && (
         // Held to the card's width, so a long option wraps.
         <div className="mx-auto w-full max-w-xl">
           <AnswerButtons
@@ -389,7 +400,7 @@ function DrillRound({ sessionId, again, onStarted }) {
               key: `${i}-${option}`,
               label: option,
               tone: "neutral",
-              onChoose: () => answer(option, normalize(option) === normalize(item.correct_answer)),
+              onChoose: () => answer(option),
             }))}
           />
         </div>

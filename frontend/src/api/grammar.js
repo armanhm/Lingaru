@@ -5,11 +5,11 @@ export const getGrammarTopics   = (params = {}) => client.get("/grammar/topics/"
 export const getGrammarTopic    = (slug) => client.get(`/grammar/topics/${slug}/`);
 export const startGrammarSession = ({ topicId, mode = "drill" } = {}) =>
   client.post("/grammar/sessions/start/", { topic_id: topicId, mode });
-export const submitGrammarAnswer = (sessionId, drillItemId, userAnswer, isCorrect) =>
+// The server checks the answer: { correct, spelling, running_score }.
+export const submitGrammarAnswer = (sessionId, drillItemId, userAnswer) =>
   client.post(`/grammar/sessions/${sessionId}/answer/`, {
     drill_item_id: drillItemId,
     user_answer: userAnswer,
-    is_correct: isCorrect,
   });
 export const completeGrammarSession = (sessionId) =>
   client.post(`/grammar/sessions/${sessionId}/complete/`);

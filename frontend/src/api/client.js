@@ -1,7 +1,7 @@
 import axios from "axios";
 import { goTo } from "./navigate";
 
-export const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 
 const client = axios.create({
   baseURL: API_BASE_URL,
@@ -10,11 +10,25 @@ const client = axios.create({
   },
 });
 
-// The signed-in learner's Authorization header, for a request sent without
-// this client (a keepalive fetch).
-export function authHeaders() {
+// A POST the browser finishes after the page is gone (a keepalive fetch with
+// the learner's token), for a save sent as the page is hidden or closed. It
+// answers as `client.post` does: { data }, or an error with `response.status`
+// and `response.data`. No refresh on a 401: the page may be gone by then.
+export async function postKeepalive(url, body) {
   const token = localStorage.getItem("access_token");
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  const response = await fetch(`${API_BASE_URL}${url}`, {
+    method: "POST",
+    keepalive: true,
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(`Request failed with status code ${response.status}`);
+    error.response = { status: response.status, data };
+    throw error;
+  }
+  return { data };
 }
 
 client.interceptors.request.use((config) => {

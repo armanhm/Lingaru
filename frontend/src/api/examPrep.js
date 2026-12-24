@@ -1,4 +1,4 @@
-import client, { API_BASE_URL, authHeaders } from "./client";
+import client, { postKeepalive } from "./client";
 
 export const getExamHub = () => client.get("/exam-prep/hub/");
 
@@ -30,23 +30,9 @@ export const saveExamDraft = (sessionId, { exerciseId, text, seq }) =>
 
 // The same save from a page being hidden or closed: a keepalive request,
 // which the browser finishes after the page is gone. It answers as
-// saveExamDraft does: { data }, or an error with `response.status` and
-// `response.data`.
-export async function saveExamDraftOnHide(sessionId, { exerciseId, text, seq }) {
-  const response = await fetch(`${API_BASE_URL}/exam-prep/sessions/${sessionId}/draft/`, {
-    method: "POST",
-    keepalive: true,
-    headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({ exercise_id: exerciseId, text, seq }),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(`Draft save failed with ${response.status}`);
-    error.response = { status: response.status, data };
-    throw error;
-  }
-  return { data };
-}
+// saveExamDraft does.
+export const saveExamDraftOnHide = (sessionId, { exerciseId, text, seq }) =>
+  postKeepalive(`/exam-prep/sessions/${sessionId}/draft/`, { exercise_id: exerciseId, text, seq });
 
 // Grades a writing task again after its grading failed or stalled.
 export const regradeExamResponse = (responseId) =>

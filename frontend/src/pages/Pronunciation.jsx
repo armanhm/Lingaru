@@ -88,8 +88,6 @@ function Speak() {
   const [word, setWord] = useState(null);
   const [loadError, setLoadError] = useState(null);   // the server's detail, or "" for our own line
   const [attempt, setAttempt] = useState(0);
-  const { isRecording: recording, startRecording: startRecorder, stopRecording: stopRecorder } =
-    useVoiceRecorder();
   const [analysing, setAnalysing] = useState(false);
   const [result, setResult] = useState(null);
   const [micProblem, setMicProblem] = useState(null);  // null | "denied" | "other"
@@ -172,6 +170,17 @@ function Speak() {
     [focusCard],
   );
 
+  // Also called by the recorder when it stops by itself.
+  const send = useCallback(
+    (blob) => {
+      if (blob && aliveRef.current) submit(blob, targetRef.current);
+    },
+    [submit],
+  );
+
+  const { isRecording: recording, startRecording: startRecorder, stopRecording: stopRecorder } =
+    useVoiceRecorder({ onAutoStop: send });
+
   const startRecording = useCallback(async () => {
     if (!word || askingRef.current) return;
     targetRef.current = word;
@@ -189,9 +198,8 @@ function Speak() {
   }, [word, startRecorder]);
 
   const stopRecording = useCallback(async () => {
-    const blob = await stopRecorder();
-    if (blob && aliveRef.current) submit(blob, targetRef.current);
-  }, [stopRecorder, submit]);
+    send(await stopRecorder());
+  }, [stopRecorder, send]);
 
   const tryAgain = useCallback(() => {
     setResult(null);

@@ -168,18 +168,84 @@ describe("useVoiceRecorder formats", () => {
     expect(track.stop).toHaveBeenCalled();
     vi.restoreAllMocks();
   });
+});
 
-  it("a recorder that stopped by itself still hands over what it recorded", async () => {
-    const { result } = renderHook(() => useVoiceRecorder());
-    await act(() => result.current.startRecording());
-    recorders[0].ondataavailable({ data: new Blob(["x"]) });
-    recorders[0].state = "inactive";
+// As a browser does it: stop() makes the recorder inactive at once, and the
+// data and stop events come later.
+class LaterRecorder extends FakeRecorder {
+  constructor(stream, options) {
+    super(stream, options);
+    this.stop = vi.fn(() => {
+      this.state = "inactive";
+    });
+  }
+  deliver() {
+    this.ondataavailable?.({ data: new Blob(["x"]) });
+    this.onstop?.();
+  }
+}
+
+describe("useVoiceRecorder stop events that come later", () => {
+  beforeEach(() => vi.stubGlobal("MediaRecorder", LaterRecorder));
+
+  async function start(options) {
+    const hook = renderHook(() => useVoiceRecorder(options));
+    await act(() => hook.result.current.startRecording());
+    return { ...hook, recorder: recorders[0] };
+  }
+
+  it("a second stop before the events gets null, never an empty recording", async () => {
+    const { result, recorder } = await start();
+    let first;
+    let second;
+    await act(async () => {
+      first = result.current.stopRecording();
+      second = result.current.stopRecording();
+      expect(await second).toBeNull();
+      recorder.deliver();
+      await first;
+    });
+    expect((await first).size).toBe(1);
+    expect(recorder.stop).toHaveBeenCalledTimes(1);
+    expect(result.current.isRecording).toBe(false);
+  });
+
+  it("a recorder that stopped by itself keeps the recording for the next stop", async () => {
+    const { result, recorder } = await start();
+    act(() => {
+      recorder.state = "inactive";
+      recorder.deliver();
+    });
+    expect(track.stop).toHaveBeenCalled();
     let blob;
     await act(async () => {
       blob = await result.current.stopRecording();
     });
     expect(blob.size).toBe(1);
-    expect(track.stop).toHaveBeenCalled();
     expect(result.current.isRecording).toBe(false);
+  });
+
+  it("hands a recording that stopped by itself to onAutoStop, once", async () => {
+    const onAutoStop = vi.fn();
+    const { result, recorder } = await start({ onAutoStop });
+    act(() => {
+      recorder.state = "inactive";
+      recorder.deliver();
+    });
+    expect(onAutoStop).toHaveBeenCalledTimes(1);
+    expect(onAutoStop.mock.calls[0][0].size).toBe(1);
+    expect(result.current.isRecording).toBe(false);
+    await expect(result.current.stopRecording()).resolves.toBeNull();
+  });
+
+  it("does not call onAutoStop for a stop that was asked for", async () => {
+    const onAutoStop = vi.fn();
+    const { result, recorder } = await start({ onAutoStop });
+    await act(async () => {
+      const stopped = result.current.stopRecording();
+      recorder.deliver();
+      await stopped;
+    });
+    expect(onAutoStop).not.toHaveBeenCalled();
   });
 });

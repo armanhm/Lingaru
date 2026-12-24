@@ -25,9 +25,11 @@ from .exam_mode import (
     exam_payload,
     exam_result,
     pause_session,
+    record_progress,
     time_for,
     unpause_session,
 )
+from .levels import attempt_weight
 from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 from .scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, XP_EXAM_PRACTICE, score_to_cefr
 from .serializers import (
@@ -765,6 +767,7 @@ class SessionCompleteView(APIView):
             session.score = total_score
             session.max_score = total_max
             session.completed_at = timezone.now()
+            session.weight = attempt_weight(session.kind, session.timed)
             session.save()
 
             pct = (total_score / total_max) * 100 if total_max else 0
@@ -773,15 +776,9 @@ class SessionCompleteView(APIView):
                 xp = XP_EXAM_MOCK_COMPLETE if session.mode == "mock" else XP_EXAM_PRACTICE
                 if pct == 100:
                     xp += XP_EXAM_PERFECT
-
-                progress, _ = ExamProgress.objects.get_or_create(
-                    user=request.user, section=session.section, language=session.language
-                )
-                progress.sessions_completed += 1
-                if pct > progress.best_score_pct:
-                    progress.best_score_pct = pct
-                progress.estimated_cefr_level = score_to_cefr(progress.best_score_pct)
-                progress.save()
+                # The session's own level is the one the learner picked: the
+                # estimate takes what the score shows.
+                record_progress(session, pct, score_to_cefr(pct))
 
         if xp:
             _, txn, _ = award_xp(

@@ -100,6 +100,8 @@ class ExamSession(models.Model):
     score = models.FloatField(null=True, blank=True)
     max_score = models.FloatField(null=True, blank=True)
     time_limit_seconds = models.PositiveIntegerField(default=0)
+    # How much the session counts in the TCF report, set when it closes (levels.py).
+    weight = models.FloatField(default=0.5)
     # The language of the exercises, set from the learner's target language at start.
     language = models.CharField(
         max_length=8,

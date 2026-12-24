@@ -16,9 +16,10 @@ from apps.exam_prep.exam_mode import (
     award_exam_xp,
     lock_for_close,
     past_deadline,
-    record_exam_progress,
+    record_progress,
     time_used_seconds,
 )
+from apps.exam_prep.levels import capped_level
 from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
 from apps.exam_prep.scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, score_to_cefr
 from apps.exam_prep.writing_bank import TASK_RANGES
@@ -281,7 +282,8 @@ def complete_writing(
 def finalize_writing(session_id: int) -> bool:
     """Score a closed writing exam once every task has its grade; whether this call did.
 
-    The score is the mean of the tasks' (out of 20, one decimal). Progress and
+    The score is the mean of the tasks' (out of 20, one decimal). A task taken on
+    its own shows at most its ceiling, whatever the score. Progress and
     XP follow once, as for any exam. The streak is marked only when the
     learner closed the test. A test with nothing written never comes here:
     `complete_writing` scores it.
@@ -302,9 +304,11 @@ def finalize_writing(session_id: int) -> bool:
         pct = round(score * 100 / MAX_SCORE, 1)
         locked.score = score
         locked.max_score = MAX_SCORE
-        locked.cefr_level = score_to_cefr(pct)
+        # A full test's level comes from its three tasks together: no ceiling.
+        alone = (rows[0].exercise.content or {}).get("task_number") if len(rows) == 1 else None
+        locked.cefr_level = capped_level(score_to_cefr(pct), alone)
         locked.save(update_fields=["score", "max_score", "cefr_level"])
-        record_exam_progress(locked, pct)
+        record_progress(locked, pct, locked.cefr_level)
     award_exam_xp(locked, XP_EXAM_MOCK_COMPLETE + (XP_EXAM_PERFECT if score == MAX_SCORE else 0))
     if locked.closed_by_learner:
         check_streak(locked.user)

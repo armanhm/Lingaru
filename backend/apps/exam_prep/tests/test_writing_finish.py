@@ -204,7 +204,8 @@ def test_one_written_task_counts_in_the_report(client, user, django_capture_on_c
         _complete(client, session)
     assert ExamSession.objects.filter(ExamSession.taken(), pk=session.pk).exists()
     since = timezone.now() - timedelta(days=1)
-    assert _exam_sessions(user, since)["writing"] == [("B2", 0.8)]
+    # 80 % would be B2; task 1 on its own shows B1 at most.
+    assert _exam_sessions(user, since)["writing"] == [("B1", 0.8)]
     assert ExamProgress.objects.get(user=user, section="EE").sessions_completed == 1
 
 

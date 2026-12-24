@@ -55,7 +55,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | File | Size | Shape | Loader | Upsert key | Target |
 |---|---|---|---|---|---|
 | `topics_fr_a1.json` … `topics_fr_c1c2.json` | 58 topics (12/11/13/12/10) | `{_meta{language, cefr_level, ...}, topics[{name_fr, name_en, icon, order, difficulty_level, description, vocabulary[], phrases[], reading{}, cultural_note}]}` | `seed_topics_fr` | `(name_fr, "fr")` | `content` Topic + Lessons (vocab, text, phrases) + Vocabulary + ReadingText |
-| `grammar_booster_fr.json` | 8 categories, 49 topics | `{_meta, categories[{slug, name, icon, order, topics[{title, slug, cefr_level, summary, formula, explanation, examples}]}]}` | `seed_grammar_booster_fr` | category slug, topic slug | `grammar` Category + Topic (no drills) |
+| `grammar_booster_fr.json` | 8 categories, 49 topics | `{_meta, categories[{slug, name, icon, order, topics[{title, slug, cefr_level, summary, formula, explanation, examples, drills}]}]}` | `seed_grammar_booster_fr` | category slug, topic slug; drill prompt inside its topic | `grammar` Category + Topic, and DrillItem for the 8 topics with `drills` |
 | `discover_trivia_fr.json` | 100 entries | `{_meta, entries[{slug, category, level, title, summary, fact_fr, fact_en, is_active?}]}` | `seed_discover_trivia_fr` | `(slug, "fr")` | `discover.TriviaTemplate` |
 | `conjugations_fr.json` | 36 verbs | `{_meta, verbs[{verb, auxiliary, past_participle, present_participle, tenses{<tense>{<person>: form}}}]}` | `seed_conjugations_fr` (no LLM call) | `("conjugation", "fr", infinitive)` | `dictionary.DictionaryCache` |
 | `dictionary_seed_fr.csv` | 3000 rows | `rank,lemma,part_of_speech` | `seed_dictionary_fr` (one LLM call per new lemma) | `("lookup", lemma)` | `dictionary.DictionaryCache` |
@@ -77,7 +77,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `seed_content_en` | content | 5 EN topics, 25 lessons | Skips entirely if **any** EN `Topic` exists |
 | `seed_questions_en` | content | One MCQ per EN vocab item | Skips lessons that already have questions |
 | `seed_conjugations` | progress | "Conjugaison" topic plus conjugation questions | `get_or_create` per question |
-| `seed_grammar` | grammar | 11 starter topics **and all drill items**, in the JSON's French categories | `update_or_create` by slug; drills matched by prompt |
+| `seed_grammar` | grammar | 11 starter topics **and their drill items**, in the JSON's French categories | `update_or_create` by slug; drills matched by prompt |
 | `seed_exam_exercises`, `seed_exam_all_levels` | exam_prep | CE/CO/EE/EO exercises A1-C2 | `get_or_create(section, level, title)`; edits are not applied |
 | `seed_agents` (`--clear`), `seed_agents_en` (`--force`) | agents | Agent gallery and its EN fields | `update_or_create` by slug / fills empty `_en` fields |
 | `seed_badges` | gamification | Badge definitions | `get_or_create` |
@@ -156,7 +156,7 @@ Keep keys stable. Renaming a slug creates a new row and leaves the old one in pl
 2. Add per-language prompts to `SYSTEM_PROMPTS` in `services/llm/prompts.py`.
 3. Create the banks: `data/topics_<lang>_<level>.json`, `data/grammar_booster_<lang>.json`, `data/discover_trivia_<lang>.json`.
 4. Write the loaders. The current loaders hard-code `language="fr"` and `fr` filenames. Either generalise them with a `--language` flag (preferred: one loader per content type) or copy them as `seed_<feature>_<lang>.py`.
-5. Exam content and grammar drills are still Python literals. They need a bank first (plan Phase 4).
+5. Exam content and the starter grammar drills of `seed_grammar` are still Python literals. Exam content needs a bank first (plan Phase 4); grammar drills already have one in `grammar_booster_fr.json`.
 6. Check language-agnostic gaps: `DictionaryCache` rows are per language (unique `(kind, language, key)`), so write the new language's rows with its code; some bot commands do not filter by language.
 
 ### Regenerate the dictionary lemma list

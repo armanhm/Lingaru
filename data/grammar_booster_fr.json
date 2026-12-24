@@ -17,7 +17,7 @@
           "cefr_level": "B1",
           "summary": "Le passé composé pour les actions ponctuelles ou successives ; l'imparfait pour les descriptions, habitudes et contextes.",
           "formula": "Imparfait (décor / habitude) + Passé composé (événement ponctuel)",
-          "explanation": "Le contraste entre le passé composé et l'imparfait est le point central de tout récit au passé en français. Il ne s'agit pas d'opposer du « plus loin » et du « plus proche » dans le temps, mais deux façons de regarder l'action.\n\n### Quand l'utiliser ?\n- **Passé composé** : action délimitée, événement précis, fait nouveau qui fait avancer le récit. *Hier, j'ai vu ton frère.*\n- **Imparfait** : description, état, habitude répétée, contexte, action en cours. *Il pleuvait. Je lisais quand il est entré.*\n- **Les deux ensemble** : l'imparfait plante le décor, le passé composé y inscrit l'événement qui interrompt.\n\n### Comment le former ?\n- **Passé composé** : auxiliaire *avoir* ou *être* (au présent) + participe passé. *J'ai mangé. Elle est partie.*\n- **Imparfait** : radical de la 1re personne du pluriel du présent + terminaisons *-ais, -ais, -ait, -ions, -iez, -aient*. *nous parlons → je parlais.* Seul *être* a un radical irrégulier : *j'étais, tu étais...*\n\n### Pièges fréquents\n- Les verbes d'état (*être, avoir, penser, vouloir, savoir, pouvoir*) sont presque toujours à l'imparfait dans une description : *Il avait peur, il voulait partir.*\n- *Pendant que* introduit toujours deux actions parallèles (imparfait + imparfait) ; *quand* peut introduire l'événement qui interrompt (imparfait + passé composé).\n- En anglais, *« I was reading »* et *« I read »* peuvent se traduire par l'un ou l'autre : laissez le contexte décider.",
+          "explanation": "Le contraste entre le passé composé et l'imparfait est le point central de tout récit au passé en français. Il ne s'agit pas d'opposer du « plus loin » et du « plus proche » dans le temps, mais deux façons de regarder l'action.\n\n### Quand l'utiliser ?\n- **Passé composé** : action délimitée, événement précis, fait nouveau qui fait avancer le récit. *Hier, j'ai vu ton frère.*\n- **Imparfait** : description, état, habitude répétée, contexte, action en cours. *Il pleuvait. Je lisais quand il est entré.*\n- **Les deux ensemble** : l'imparfait plante le décor, le passé composé y inscrit l'événement qui interrompt.\n\n### Comment le former ?\n- **Passé composé** : auxiliaire *avoir* ou *être* (au présent) + participe passé. *J'ai mangé. Elle est partie.*\n- **Imparfait** : radical de la 1re personne du pluriel du présent + terminaisons *-ais, -ais, -ait, -ions, -iez, -aient*. *nous parlons → je parlais.* Seul *être* a un radical irrégulier : *j'étais, tu étais...*\n\n### Pièges fréquents\n- Les verbes d'état (*être, avoir, penser, vouloir, savoir, pouvoir*) sont presque toujours à l'imparfait dans une description : *Il avait peur, il voulait partir.*\n- *Pendant que* introduit le plus souvent deux actions parallèles (imparfait + imparfait) ; *quand* peut introduire l'événement qui interrompt (imparfait + passé composé).\n- En anglais, *« I was reading »* et *« I read »* peuvent se traduire par l'un ou l'autre : laissez le contexte décider.",
           "examples": [
             {
               "fr": "Quand je suis arrivé, il pleuvait des cordes.",
@@ -38,6 +38,62 @@
             {
               "fr": "Elle portait une robe rouge et avait l'air fatiguée.",
               "en": "She was wearing a red dress and looked tired."
+            }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "Quand j'étais petit, je _____ (jouer) au foot tous les mercredis.",
+              "correct_answer": "jouais",
+              "explanation": "« Tous les mercredis » marque une habitude dans le passé : tu mets l'imparfait.",
+              "difficulty": 1
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme : « Quand je l'ai rencontrée, elle _____ vingt ans. »",
+              "options": [
+                "avait",
+                "a eu",
+                "a",
+                "aura"
+              ],
+              "correct_answer": "avait",
+              "explanation": "L'âge décrit une situation, un état : tu mets l'imparfait. L'événement, c'est « je l'ai rencontrée ».",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Je lisais tranquillement quand le téléphone _____ (sonner).",
+              "correct_answer": "a sonné",
+              "explanation": "L'imparfait « je lisais » plante le décor ; pour l'action qui l'interrompt, tu mets le passé composé.",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme : « Pendant que je _____ la vaisselle, mon frère regardait la télé. »",
+              "options": [
+                "faisais",
+                "ai fait",
+                "fais",
+                "ferai"
+              ],
+              "correct_answer": "faisais",
+              "explanation": "« Pendant que » relie le plus souvent deux actions en cours en même temps : tu mets l'imparfait des deux côtés.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Soudain, nous _____ (entendre) un grand bruit dans la rue.",
+              "correct_answer": "avons entendu",
+              "explanation": "« Soudain » annonce un événement ponctuel qui fait avancer le récit : tu mets le passé composé.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Hier, tu _____ (prendre) le train, tu as déjeuné en route et tu es arrivé à 18 h.",
+              "correct_answer": "as pris",
+              "explanation": "Une suite d'actions terminées qui s'enchaînent : tu mets chaque action au passé composé.",
+              "difficulty": 1
             }
           ]
         },
@@ -68,6 +124,62 @@
             {
               "fr": "Il avait toujours rêvé de devenir pilote, et il y est enfin parvenu.",
               "en": "He had always dreamed of becoming a pilot, and he finally succeeded."
+            }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "Elle m'a rendu le livre que je lui _____ (prêter) le mois précédent.",
+              "correct_answer": "avais prêté",
+              "explanation": "Le prêt a eu lieu avant qu'elle rende le livre : c'est le passé du passé, donc tu mets le plus-que-parfait (avoir à l'imparfait + participe).",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Quand je suis arrivé à la gare, le train _____ (partir) depuis dix minutes.",
+              "correct_answer": "était parti",
+              "explanation": "Le train est parti avant ton arrivée : tu mets le plus-que-parfait. Partir se conjugue avec être, donc « était parti ».",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme : « Il n'avait pas faim : il _____ avant de venir. »",
+              "options": [
+                "avait mangé",
+                "a mangé",
+                "mangeait",
+                "mangera"
+              ],
+              "correct_answer": "avait mangé",
+              "explanation": "Le repas vient avant un autre moment du passé (« il n'avait pas faim ») : tu mets le plus-que-parfait.",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis l'auxiliaire : « Quand le taxi est arrivé, nous nous _____ déjà levés. »",
+              "options": [
+                "étions",
+                "avions",
+                "sommes",
+                "serons"
+              ],
+              "correct_answer": "étions",
+              "explanation": "Le lever vient avant l'arrivée du taxi : tu mets le plus-que-parfait. Les verbes pronominaux prennent être, à l'imparfait ici : « nous nous étions levés ».",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Je n'ai pas pu voir mes cousines ce jour-là : elles _____ (partir) la veille.",
+              "correct_answer": "étaient parties",
+              "explanation": "Elles sont parties avant ce jour-là : tu mets le plus-que-parfait avec être, et le participe s'accorde avec « elles » (féminin pluriel).",
+              "difficulty": 3
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Il a dit : « J'ai fini. » Au discours indirect : Il a dit qu'il _____ (finir).",
+              "correct_answer": "avait fini",
+              "explanation": "Au discours indirect après un verbe au passé, tu transformes le passé composé en plus-que-parfait : « il avait fini ».",
+              "difficulty": 3
             }
           ]
         },
@@ -158,6 +270,62 @@
             {
               "fr": "Il a promis qu'il rappellerait dans la soirée.",
               "en": "He promised he would call back in the evening."
+            }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "Je _____ (vouloir) un café, s'il vous plaît.",
+              "correct_answer": "voudrais",
+              "explanation": "Pour adoucir une demande, tu emploies le conditionnel : c'est la forme polie. Vouloir a le radical voudr-, comme au futur.",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Tu as l'air épuisé. Tu _____ (devoir, pour un conseil) te reposer un peu.",
+              "correct_answer": "devrais",
+              "explanation": "Pour donner un conseil, tu mets devoir au conditionnel : « tu devrais ».",
+              "difficulty": 1
+            },
+            {
+              "type": "mcq",
+              "prompt": "Futur ou conditionnel ? « Si j'avais le temps, je t'_____ volontiers. »",
+              "options": [
+                "aiderais",
+                "aiderai",
+                "aidais",
+                "aide"
+              ],
+              "correct_answer": "aiderais",
+              "explanation": "Après si + imparfait, tu mets la conséquence au conditionnel : terminaison -ais. « J'aiderai » (-ai) serait le futur.",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis le conditionnel de « pouvoir » : « Est-ce que vous _____ m'aider, s'il vous plaît ? »",
+              "options": [
+                "pourriez",
+                "pouvriez",
+                "pourrez",
+                "pouviez"
+              ],
+              "correct_answer": "pourriez",
+              "explanation": "Le conditionnel garde le radical du futur (pourr-) et prend les terminaisons de l'imparfait : tu écris « vous pourriez ». « Pourrez » est le futur.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Il a dit qu'il _____ (venir) le lendemain.",
+              "correct_answer": "viendrait",
+              "explanation": "Après un verbe au passé, tu transformes le futur en conditionnel : c'est le futur dans le passé. Venir a le radical viendr-.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Selon la presse, le ministre _____ (être) malade.",
+              "correct_answer": "serait",
+              "explanation": "Quand tu lis la presse, le conditionnel signale une information non confirmée. Être a le radical ser-.",
+              "difficulty": 3
             }
           ]
         },
@@ -279,6 +447,68 @@
               "fr": "Nous voyons nos amis le week-end.",
               "en": "We see our friends on the weekend."
             }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "Vous _____ (faire) quoi ce week-end ?",
+              "correct_answer": "faites",
+              "explanation": "Retiens « vous faites », une forme irrégulière : tu ne dis jamais « vous faisez ».",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Mes parents _____ (aller) au marché le samedi.",
+              "correct_answer": "vont",
+              "explanation": "Aller n'a pas de radical commun : je vais, tu vas, il va, nous allons, vous allez, ils vont.",
+              "difficulty": 1
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme de « dire » : « Qu'est-ce que vous _____ ? »",
+              "options": [
+                "dites",
+                "disez",
+                "dit",
+                "disent"
+              ],
+              "correct_answer": "dites",
+              "explanation": "Comme « vous faites », « vous dites » est irrégulier : tu ne dis jamais « vous disez ».",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Ils ne _____ (pouvoir) pas venir ce soir.",
+              "correct_answer": "peuvent",
+              "explanation": "Au pluriel, la voyelle change par rapport au singulier : tu dis « il peut », mais « ils peuvent ».",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme : « En été, les enfants _____ beaucoup d'eau. »",
+              "options": [
+                "boivent",
+                "buvent",
+                "boient",
+                "boisent"
+              ],
+              "correct_answer": "boivent",
+              "explanation": "Boire : je bois, nous buvons, ils boivent. À la troisième personne du pluriel, tu reprends « boi- » et tu ajoutes un v.",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme de « recevoir » : « D'habitude, qu'est-ce que tu _____ pour ton anniversaire ? »",
+              "options": [
+                "reçois",
+                "recevois",
+                "reçoit",
+                "receves"
+              ],
+              "correct_answer": "reçois",
+              "explanation": "Recevoir : je reçois, tu reçois, il reçoit. Avec « tu », la terminaison est -s, et la cédille garde le son « s » devant le o.",
+              "difficulty": 3
+            }
           ]
         },
         {
@@ -377,6 +607,62 @@
               "fr": "Si tu veux, on peut partir maintenant.",
               "en": "If you want, we can leave now."
             }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "Si tu travailles bien, tu _____ (réussir, futur simple).",
+              "correct_answer": "réussiras",
+              "explanation": "Système réel : après si + présent, tu mets le futur simple dans la principale.",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "S'il _____ (pleuvoir) demain, nous resterons à la maison.",
+              "correct_answer": "pleut",
+              "explanation": "Après si, tu mets le présent, même si l'action est dans le futur : jamais de futur après si.",
+              "difficulty": 1
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme : « Si tu _____ le temps ce soir, tu passeras me voir ? »",
+              "options": [
+                "as",
+                "auras",
+                "avais",
+                "aurais"
+              ],
+              "correct_answer": "as",
+              "explanation": "Si + présent quand la conséquence est au futur : « si tu as ». « Si tu auras » est une faute.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Si nous _____ (partir) maintenant, nous arriverons à l'heure.",
+              "correct_answer": "partons",
+              "explanation": "Tu mets la condition au présent et la conséquence au futur simple.",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la phrase correcte :",
+              "options": [
+                "Si elle vient, je serai content.",
+                "Si elle viendra, je serai content.",
+                "Si elle vient, je serais content.",
+                "Si elle viendrait, je serai content."
+              ],
+              "correct_answer": "Si elle vient, je serai content.",
+              "explanation": "Système réel : tu mets si + présent (« vient »), puis le futur (« serai »). Ni futur ni conditionnel après si.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Si tu as faim, _____ (prendre, à l'impératif) un fruit.",
+              "correct_answer": "prends",
+              "explanation": "Dans la principale, l'impératif remplace souvent le futur : « Si tu as faim, prends un fruit. »",
+              "difficulty": 2
+            }
           ]
         },
         {
@@ -407,6 +693,62 @@
               "fr": "Si on partait en vacances cet été ?",
               "en": "What if we went on holiday this summer?"
             }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "Si j'étais riche, je _____ (voyager) partout.",
+              "correct_answer": "voyagerais",
+              "explanation": "Système irréel du présent : après si + imparfait, tu mets le conditionnel présent dans la principale.",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Si tu _____ (avoir) le temps, tu viendrais avec nous ?",
+              "correct_answer": "avais",
+              "explanation": "Après si, l'hypothèse irréelle se met à l'imparfait : « si tu avais », jamais « si tu aurais ».",
+              "difficulty": 1
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme : « Si nous _____ plus près, nous nous verrions plus souvent. »",
+              "options": [
+                "habitions",
+                "habiterions",
+                "habitons",
+                "habiterons"
+              ],
+              "correct_answer": "habitions",
+              "explanation": "La conséquence est au conditionnel (« nous verrions ») : tu mets donc la condition à l'imparfait.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Si elle _____ (pouvoir), elle changerait de travail.",
+              "correct_answer": "pouvait",
+              "explanation": "Pour une hypothèse contraire à la réalité, tu mets si + imparfait : elle ne peut pas changer de travail maintenant.",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la phrase correcte :",
+              "options": [
+                "Si j'avais une voiture, je t'emmènerais.",
+                "Si j'aurais une voiture, je t'emmènerais.",
+                "Si j'avais une voiture, je t'emmènerai.",
+                "Si j'aurais une voiture, je t'emmènerai."
+              ],
+              "correct_answer": "Si j'avais une voiture, je t'emmènerais.",
+              "explanation": "Tu mets si + imparfait (« j'avais »), puis le conditionnel en -ais (« emmènerais »). Jamais de conditionnel après si.",
+              "difficulty": 3
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Il parle comme s'il _____ (savoir) tout.",
+              "correct_answer": "savait",
+              "explanation": "« Comme si » compare à une situation irréelle : tu mets l'imparfait (ou le plus-que-parfait pour un fait antérieur), jamais le conditionnel.",
+              "difficulty": 3
+            }
           ]
         },
         {
@@ -436,6 +778,62 @@
             {
               "fr": "Si vous m'aviez prévenu, j'aurais préparé un gâteau.",
               "en": "If you had warned me, I would have made a cake."
+            }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "Si tu _____ (étudier), tu aurais réussi l'examen.",
+              "correct_answer": "avais étudié",
+              "explanation": "Système irréel du passé : tu mets si + plus-que-parfait (avoir à l'imparfait + participe), puis le conditionnel passé.",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Si tu l'avais appelé, il _____ (venir).",
+              "correct_answer": "serait venu",
+              "explanation": "Tu mets la conséquence au conditionnel passé : être au conditionnel + participe, car venir prend être.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "S'ils _____ (partir) plus tôt, ils n'auraient pas raté le train.",
+              "correct_answer": "étaient partis",
+              "explanation": "Après si, tu mets le plus-que-parfait : partir prend être, et le participe s'accorde avec « ils ».",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme : « Si elle _____ la vérité, elle n'aurait pas accepté. »",
+              "options": [
+                "avait su",
+                "aurait su",
+                "a su",
+                "saura"
+              ],
+              "correct_answer": "avait su",
+              "explanation": "Jamais de conditionnel après si : tu dis « si elle avait su », pas « si elle aurait su ».",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Condition passée, conséquence présente : « Si tu avais fait médecine, tu _____ médecin aujourd'hui. »",
+              "options": [
+                "serais",
+                "aurais été",
+                "seras",
+                "es"
+              ],
+              "correct_answer": "serais",
+              "explanation": "Quand la conséquence touche le présent (« aujourd'hui »), tu mets le conditionnel présent après si + plus-que-parfait.",
+              "difficulty": 3
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Nous _____ (gagner) le match si notre gardien n'avait pas été blessé.",
+              "correct_answer": "aurions gagné",
+              "explanation": "La proposition avec si peut venir en second : tu gardes le verbe principal au conditionnel passé, « nous aurions gagné ».",
+              "difficulty": 3
             }
           ]
         }
@@ -940,6 +1338,62 @@
             {
               "fr": "Nous sommes allées au marché ce matin.",
               "en": "We (women) went to the market this morning."
+            }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "Marie est _____ (arriver) à 8 heures.",
+              "correct_answer": "arrivée",
+              "explanation": "Avec être, le participe s'accorde avec le sujet : Marie est au féminin singulier, donc tu ajoutes un -e.",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Elles sont _____ (partir) en vacances hier.",
+              "correct_answer": "parties",
+              "explanation": "Le sujet « elles » est au féminin pluriel : tu ajoutes -es au participe.",
+              "difficulty": 1
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme : « Mes parents sont _____ tard hier soir. »",
+              "options": [
+                "rentrés",
+                "rentré",
+                "rentrées",
+                "rentrée"
+              ],
+              "correct_answer": "rentrés",
+              "explanation": "« Mes parents » est masculin pluriel (pour un groupe mixte, le masculin l'emporte) : tu écris « rentrés ».",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Ma grand-mère est _____ (mourir) en 1990.",
+              "correct_answer": "morte",
+              "explanation": "Mourir se conjugue avec être et son participe est irrégulier (mort) ; au féminin, tu écris « morte ».",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la phrase correcte :",
+              "options": [
+                "Il a monté les valises au grenier.",
+                "Il est monté les valises au grenier.",
+                "Il a montés les valises au grenier.",
+                "Il est montés les valises au grenier."
+              ],
+              "correct_answer": "Il a monté les valises au grenier.",
+              "explanation": "Avec un COD (les valises), tu conjugues monter avec avoir, et le participe ne s'accorde pas avec le sujet.",
+              "difficulty": 3
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Elle s'est _____ (laver) les mains.",
+              "correct_answer": "lavé",
+              "explanation": "Ici le COD « les mains » suit le verbe : tu n'accordes pas le participe. Compare avec « Elle s'est lavée », sans COD après.",
+              "difficulty": 3
             }
           ]
         },

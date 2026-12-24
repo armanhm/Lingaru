@@ -323,7 +323,11 @@ def test_a_fresh_seed_has_only_the_french_categories(order):
     futur = GrammarTopic.objects.get(slug="futur-simple")
     assert futur.explanation.startswith("Le futur simple est le temps de référence")
     assert futur.drills.count() == 8
-    assert GrammarDrillItem.objects.count() == sum(len(t["drills"]) for t in STARTER_TOPICS)
+    # The starter drills plus the drills authored in the JSON (issue #100).
+    json_drills = sum(len(t.get("drills", [])) for c in json_cats for t in c["topics"])
+    assert GrammarDrillItem.objects.count() == (
+        sum(len(t["drills"]) for t in STARTER_TOPICS) + json_drills
+    )
 
 
 @pytest.mark.django_db

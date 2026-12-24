@@ -57,12 +57,14 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 ```text
 {
   _meta: {language, title, note},
-  categories: [{slug*, name*, icon, order, topics*: [{title*, slug*, cefr_level*, explanation* (markdown), summary, formula, examples[{fr, en}]}]}]
+  categories: [{slug*, name*, icon, order, topics*: [{title*, slug*, cefr_level*, explanation* (markdown), summary, formula, examples[{fr, en}],
+    drills[{type*, prompt*, correct_answer*, explanation*, difficulty, options}]}]}]
 }
 ```
 
 - Topic `order` is `index × 10` within its category.
-- No drill items are supported in the bank today.
+- `drills` is optional. Each drill is a `GrammarDrillItem`: `type` is `fill_blank`, `mcq`, `transform`, `error_detect` or `reorder`; `difficulty` is 1 to 5; `options` belong to `mcq` only, with exactly one equal to `correct_answer`; a `fill_blank` prompt holds `_____`; prompts are unique per topic; no en or em dash. The full rules are in [grammar-booster.md 5a](grammar-booster.md).
+- Drills are keyed by prompt inside their topic: a reload updates a changed drill in place (keeping its id and answer history), creates new ones and deletes the ones no longer listed. A topic without `drills` keeps the drills it has; on a topic with `drills`, admin-added or admin-edited drills are replaced, and `"drills": []` removes them all. Unknown drill keys are an error.
 
 ### `data/discover_trivia_fr.json`
 
@@ -122,7 +124,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | Command | Flags | Effect |
 |---|---|---|
 | `seed_topics_fr` | `--level {a1,a2,b1,b2,c1c2,all}` (default all), `--force`, `--reset`, `--dry-run`, `--path` | Upserts topics. New topics get lessons. `--force` deletes and recreates an existing topic's FR lessons. `--reset` wipes the lessons of the file's topics up front. A missing level file is skipped with a warning. |
-| `seed_grammar_booster_fr` | `--path`, `--force`, `--reset`, `--dry-run` | Upserts categories and topics. Existing topic slugs are skipped unless `--force`. |
+| `seed_grammar_booster_fr` | `--path`, `--force`, `--reset`, `--dry-run` | Upserts categories and topics in one transaction. Existing topic slugs are skipped unless `--force`. `--reset` keeps the starter topics and any topic with learner history, rewriting them in place. Each topic's `drills` are validated, then synced by prompt even for a skipped topic. |
 | `seed_discover_trivia_fr` | `--path`, `--force`, `--dry-run` | Upserts templates. Existing slugs are skipped unless `--force`. Not wrapped in a transaction. |
 | `seed_dictionary_fr` | `--path`, `--limit N`, `--dry-run`, `--retry-failed`, `--sleep S` | One LLM call per uncached lemma |
 | `seed_conjugations_fr` | `--path`, `--force`, `--dry-run` | Caches the conjugation tables of `data/conjugations_fr.json`. Cached keys are skipped unless `--force`. No LLM call. |
@@ -171,7 +173,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 |---|---|
 | D-1 | About 9000 lines of authored content remain as Python literals in `seed_content`, `seed_demo_data`, `seed_extended_content`, `seed_content_en`, `seed_grammar`, `seed_exam_*` and `seed_conjugations`. This contradicts the "JSON bank + loader" pattern. Helper functions are duplicated across `seed_demo_data` and `seed_extended_content`. |
 | D-2 | `seed_exam_exercises` and `seed_exam_all_levels` duplicate their loader logic and use `get_or_create`, so content edits never apply. |
-| D-3 | `grammar_booster_fr.json` has no drills, so drills come only from the 11 starter topics of `seed_grammar` (Python literals, in the same French categories). |
+| D-3 | Partly resolved (#100): `grammar_booster_fr.json` carries drills for 8 topics. The 11 starter topics of `seed_grammar` still keep theirs as Python literals until that seed is retired. |
 | D-4 | JSON loaders hard-code `language="fr"` and ignore `_meta.language`. There are no EN banks yet. |
 | D-5 | `seed_discover_trivia_fr` is not transactional. A mid-run failure leaves a partial load. |
 | D-6 | `seed_content` and `seed_content_en` use global "any topic exists" guards instead of per-topic keys. |

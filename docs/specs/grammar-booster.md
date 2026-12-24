@@ -27,12 +27,13 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-2 | The hub lists every category in the user's language that has at least one active topic. For each it gives `topic_count`, `mastered_count` (status `mastered`) and `avg_mastery` (mean of the user's mastery scores, with 0 for unstarted topics, rounded to 1 dp). |
 | FR-3 | The hub picks `recommended_topic` as the first of: the earliest-due `GrammarMastery` (`next_review_at <= now`); the non-mastered mastery record with the lowest score; the first active topic in the user's language the user has not started; otherwise `null`. |
 | FR-4 | The topic list supports filtering by `category` (slug) and `level`. Each item includes `drill_count` and the requesting user's `mastery` and `status`. |
-| FR-5 | Topic detail is looked up by slug within the user's language and returns 404 if not found. |
+| FR-5 | Topic detail is looked up by slug within the user's language and returns 404 if not found. It includes `drill_count`, so a client offers a drill only when the topic has drills (the topic page shows a calm line instead of the drill button when `drill_count` is 0). |
 | FR-6 | Starting a drill session requires `topic_id` (400 otherwise), a topic in the user's language (404 otherwise) and at least one drill (400 otherwise). It returns at most 10 randomly ordered drills and records `mastery_before`. |
 | FR-7 | Starting a diagnostic session uses up to 12 active topics at `user.target_level`. If there are fewer than 5, it uses 12 random active topics of any level. It returns one random drill per topic that has drills, and 400 if none do. |
 | FR-8 | Submitting an answer to an owned, open session stores a `GrammarAnswer` with the client-reported `is_correct`, and increments `session.score` when true. It returns 404 for another user's session and 400 for a completed one. |
 | FR-9 | Completing a session sets `completed_at`. For drill sessions it applies `update_mastery` and stores `mastery_after`. It awards XP when greater than 0 and calls `check_streak`. Completing an already-completed session returns the stored summary without side effects. |
-| FR-10 | `seed_grammar_booster_fr` validates the JSON and upserts categories by slug (`language="fr"`). It skips topics whose slug exists unless `--force`. `--reset` deletes the FR topics of the file's categories inside a transaction, except the drilled starter topics of `seed_grammar`. `--dry-run` writes nothing. |
+| FR-10 | `seed_grammar_booster_fr` validates the JSON and upserts categories by slug (`language="fr"`). It skips topics whose slug exists unless `--force`. `--reset` deletes the FR topics of the file's categories, except the drilled starter topics of `seed_grammar` and every topic with learner history (a `GrammarMastery` or `GrammarSession` row, which a delete would cascade away); the topics it keeps are rewritten in place from the JSON, as `--force` would. `--dry-run` writes nothing. The reset and the load run in one transaction. |
+| FR-10a | A JSON topic may carry a `drills` list (see 5a). `seed_grammar_booster_fr` validates every drill before writing anything, then syncs each listed topic's drills whether the lesson was skipped or written: drills are matched by prompt inside their topic, a changed drill is updated in place (it keeps its id and its answer history), a new one is created and one no longer listed is deleted. A topic without a `drills` key keeps the drills it has. So the file owns the drills of every topic it lists with `drills`: drills added or edited in the admin on such a topic are replaced on the next run, and `"drills": []` removes them all. The same `sync_drills` serves `seed_grammar`. |
 | FR-11 | `seed_grammar` upserts the 11 drilled starter topics by slug into the French categories of the JSON (category name, icon and order come from the JSON). `futur-simple` takes its lesson from the JSON and only its drills from the seed. Drill items are matched by prompt inside their topic: kept rows keep their id, rows no longer listed are deleted. |
 | FR-12 | Migration `grammar.0003_fold_starter_topics_into_french_categories` moves the starter topics out of the 6 English-named categories (`tenses`, `pronouns`, `articles`, `negation`, `moods`, `structure`) into the French ones with French lessons, rewrites their English drill prompts in place (and the matching past `core.Attempt` prompts, so trap spotting still skips old spot-the-error answers), keeps topic and drill ids with all mastery, session and answer rows, and deletes the old categories once empty. Reverse is a no-op. |
 
@@ -113,6 +114,27 @@ Shapes:
 
 ## 5. Business rules & invariants
 
+### 5a. Drills in `data/grammar_booster_fr.json`
+
+A topic's optional `drills` list holds objects shaped like `GrammarDrillItem`:
+
+```text
+drills: [{type*, prompt*, correct_answer*, explanation*, difficulty, options}]
+```
+
+| Field | Rule |
+|---|---|
+| `type` | One of `fill_blank`, `mcq`, `transform`, `error_detect`, `reorder` |
+| `prompt` | Non-empty; unique inside the topic (it is the drill's identity); a `fill_blank` prompt holds the blank `_____` |
+| `correct_answer` | Non-empty |
+| `explanation` | Non-empty, in French, speaking to the learner with "tu" |
+| `difficulty` | Whole number 1 to 5 (default 1); the authored drills use 1 to 3 |
+| `options` | `mcq` only: at least two distinct options, exactly one equal to `correct_answer` (compared the way the drill page compares: case, accents, spacing and a final stop do not count), and `correct_answer` among them exactly as written (the Today session builder keeps an mcq only then); other types carry none (`null` is stored as an empty list) |
+
+No other key is allowed (a misspelt key such as `dificulty` is an error). No en or em dash in any drill text. An invalid drill stops the load before anything is written.
+
+Answers are graded two ways: the grammar drill page ignores case and accents (not a curly apostrophe), while Today and review sessions (`core.grading.normalize`) fold curly apostrophes but count accents. A typed answer that needs a rare character (a cedilla) is therefore authored as an `mcq`.
+
 | Rule | Value |
 |---|---|
 | XP | `3 × score`, +10 when `total > 0 and score == total`; `activity_type = "grammar_<mode>"`; nothing awarded at 0 |
@@ -130,7 +152,7 @@ There are no Celery tasks.
 
 | Command | Flags | Notes |
 |---|---|---|
-| `seed_grammar_booster_fr` | `--path`, `--force`, `--reset`, `--dry-run` | Loads `data/grammar_booster_fr.json` (path resolved relative to the repo root). Creates no drills. |
+| `seed_grammar_booster_fr` | `--path`, `--force`, `--reset`, `--dry-run` | Loads `data/grammar_booster_fr.json` (path resolved relative to the repo root), and syncs the drills of each topic that has a `drills` list. `--dry-run` prints each topic's drill count. |
 | `seed_grammar` | `--path` | Python literal seed of the 11 drilled starter topics, filed in the JSON's French categories. Syncs their drills by prompt. |
 
 ## 7. Dependencies
@@ -143,11 +165,11 @@ There are no Celery tasks.
 
 | # | Deviation |
 |---|---|
-| D-1 | The JSON booster (49 topics) contains no drills and the loader creates none, so those topics cannot be drilled. `docs/superpowers/plans/2026-06-24-grammar-booster-json-refactor.md` says drills are authored in the JSON. |
+| D-1 | Partly resolved (#100): the JSON carries drills for 8 of its 49 topics (6 each) and the loader creates them; the topic page hides its drill button for a topic with none. The other 41 JSON topics have no drills yet, and the 11 starter topics still take theirs from `seed_grammar`. A JSON topic must not be one of the starter topics while `seed_grammar` exists (a test checks it), since each seed would delete the other's drills. |
 | D-2 | Resolved (#90): category and topic slugs are unique per `(slug, language)` (migration `grammar.0004`), and both seeds look rows up in French only. |
 | D-3 | Resolved (#90): the hub reads `GrammarMastery` filtered by `topic__language`. |
 | D-4 | Answer grading is reported by the client. XP and session scores are not idempotent: answers are not deduplicated per drill item, `score` is not capped at `total`, and `drill_item_id` is not checked against the session. |
 | D-5 | Resolved (#94): the hub uses a filtered topics prefetch, `categories/` annotates its topic count, and diagnostic prefetches drills in one query. Each has a query-count test. |
-| D-6 | `seed_grammar` deletes the drills no longer listed for its topics, which sets `GrammarAnswer.drill_item` to NULL in their history. |
+| D-6 | `seed_grammar` and `seed_grammar_booster_fr` delete the drills no longer listed for their topics, which sets `GrammarAnswer.drill_item` to NULL in their history. A drill whose wording changes is a new drill (identity is the prompt). |
 | D-7 | Resolved: `GrammarMastery.status` calls `scoring.status_for`, the one place for the thresholds. |
 | D-8 | The `StartSessionView` docstring says "Returns 8-12 drill items", but the code caps at 10 (drill) or 12 (diagnostic). |

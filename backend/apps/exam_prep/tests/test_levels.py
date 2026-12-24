@@ -290,6 +290,68 @@ def _migrate(targets):
     return executor.loader.project_state(targets).apps
 
 
+# drawn, the exercise's content: the task is not known in any of these.
+ODD_ROWS = {
+    "no exercise_id": ([{"question_index": 0}], None),
+    "exercise_id not a number": ([{"exercise_id": [1], "question_index": 0}], None),
+    "item not a dict": (["x"], None),
+    "drawn a dict": ({"exercise_id": 1}, None),
+    "drawn a string": ("x", None),
+    "drawn a number": (7, None),
+    "content a list": ("the exercise", ["task_number"]),
+    "content a string": ("the exercise", "task_number"),
+    "task_number a string": ("the exercise", {"task_number": "1"}),
+    "task_number a list": ("the exercise", {"task_number": [1]}),
+    "task_number a boolean": ("the exercise", {"task_number": True}),
+    "task_number null": ("the exercise", {"task_number": None}),
+}
+
+
+@pytest.mark.django_db(transaction=True)
+def test_migration_takes_odd_json_as_a_task_not_known():
+    user = UserFactory(target_language="fr")
+    try:
+        old = _migrate(BEFORE)
+        Exercise = old.get_model("exam_prep", "ExamExercise")
+        Session = old.get_model("exam_prep", "ExamSession")
+
+        def session(drawn):
+            return Session.objects.create(
+                user_id=user.pk,
+                section="EE",
+                kind="exam_short",
+                mode="mock",
+                drawn=drawn,
+                cefr_level="C2",
+                score=20,
+                max_score=20,
+                completed_at=timezone.now(),
+            ).pk
+
+        def exercise(content):
+            return Exercise.objects.create(
+                section="EE", cefr_level="B1", title="t", content=content
+            ).pk
+
+        names = {}
+        for name, (drawn, content) in ODD_ROWS.items():
+            if drawn == "the exercise":
+                drawn = [{"exercise_id": exercise(content), "question_index": 0}]
+            names[session(drawn)] = name
+        # A sound row beside them is still capped.
+        names[session([{"exercise_id": exercise({"task_number": 1}), "question_index": 0}])] = "ok"
+
+        new = _migrate(AFTER)
+        rows = new.get_model("exam_prep", "ExamSession").objects.all()
+        assert {names[r.pk]: (r.weight, r.cefr_level) for r in rows} == {
+            **{name: (2, "C2") for name in ODD_ROWS},
+            "ok": (2, "B1"),
+        }
+    finally:
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+
 @pytest.mark.django_db(transaction=True)
 def test_migration_weighs_old_sessions_and_caps_single_tasks():
     user, full_taker, gone_taker, reader = (UserFactory(target_language="fr") for _ in range(4))

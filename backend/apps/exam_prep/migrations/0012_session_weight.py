@@ -7,8 +7,8 @@ change what this one does.
 - Exam sessions, completed or open, get their weight from `kind` and `timed`.
   Practice rows keep the default.
 - A completed writing test of one task gets the ceiling of its task, read from
-  the drawn exercise. When that exercise is gone the task is not known, and the
-  level stays.
+  the drawn exercise. When that exercise is gone, or the stored JSON is not in
+  the shape expected, the task is not known and the level stays.
 - The hub's estimate never goes down on its own, so one that rested on a level
   now capped is worked out again from the learner's completed writing sessions.
 
@@ -33,25 +33,33 @@ def _score_level(score, max_score):
     return next((level for threshold, level in THRESHOLDS if pct >= threshold), "")
 
 
+def _is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _task_number(drawn, contents):
+    """The number of the one task drawn, or None when it is not known."""
+    if not isinstance(drawn, list) or len(drawn) != 1 or not isinstance(drawn[0], dict):
+        return None
+    exercise_id = drawn[0].get("exercise_id")
+    content = contents.get(exercise_id) if _is_number(exercise_id) else None
+    number = content.get("task_number") if isinstance(content, dict) else None
+    return number if _is_number(number) else None
+
+
 def _cap_single_tasks(ExamSession, ExamExercise, db):
     """Cap the levels; the (user, language) pairs of the sessions changed."""
-    singles = [
-        s
-        for s in ExamSession.objects.using(db)
+    contents = dict(
+        ExamExercise.objects.using(db).filter(section="EE").values_list("pk", "content")
+    )
+    changed = set()
+    for session in (
+        ExamSession.objects.using(db)
         .filter(section="EE", kind="exam_short", completed_at__isnull=False)
         .exclude(cefr_level="")
         .only("pk", "drawn", "cefr_level", "user_id", "language")
-        if len(s.drawn or []) == 1
-    ]
-    contents = dict(
-        ExamExercise.objects.using(db)
-        .filter(pk__in={s.drawn[0]["exercise_id"] for s in singles})
-        .values_list("pk", "content")
-    )
-    changed = set()
-    for session in singles:
-        content = contents.get(session.drawn[0]["exercise_id"]) or {}
-        ceiling = CEILINGS.get(content.get("task_number"))
+    ):
+        ceiling = CEILINGS.get(_task_number(session.drawn, contents))
         if ceiling and LEVELS.index(session.cefr_level) > LEVELS.index(ceiling):
             session.cefr_level = ceiling
             session.save(using=db, update_fields=["cefr_level"])

@@ -18,6 +18,7 @@ import {
   PRIMARY,
   SECONDARY,
   useExamClock,
+  useLeaveGuard,
 } from "../components/exam";
 import { cx } from "../components/ui/cx";
 
@@ -126,15 +127,11 @@ export default function ExamMode() {
   // The first question of the screen that has already been rebuilt once
   // after a behind_position: a second one there is an error, not a loop.
   const resumedAtRef = useRef(null);
-  // The Back guard's history entry: null before the first, false once Back
-  // has used it, true while it is in place.
-  const guardRef = useRef(null);
   const headingRef = useRef(null);
   // The frame's scrolling content region, and where it was when the test
   // was paused (null when there is nothing to restore).
   const contentRef = useRef(null);
   const scrollAtPauseRef = useRef(null);
-  const pausedRef = useRef(false);
 
   const section = body?.section ?? sectionParam;
   const clock = useExamClock(body);
@@ -147,6 +144,12 @@ export default function ExamMode() {
 
   const applyBody = useCallback(
     (data) => {
+      // A writing test (a typed address) has its own page: not found here.
+      if ((data?.completed ? data.result?.section : data?.section) === "EE") {
+        setFailure("notFound");
+        setPhase("error");
+        return;
+      }
       if (data?.completed) {
         showResult(data.result);
         return;
@@ -335,7 +338,6 @@ export default function ExamMode() {
   const validateRef = useRef(validate);
   useLayoutEffect(() => {
     validateRef.current = validate;
-    pausedRef.current = clock.paused;
   });
   useEffect(() => {
     if (phase !== "running") return undefined;
@@ -353,46 +355,14 @@ export default function ExamMode() {
     return () => document.removeEventListener("keydown", onKey);
   }, [phase]);
 
-  // A reload or a closed tab asks first while the test runs, not while it is
-  // paused: nothing can be lost then.
-  useEffect(() => {
-    if (phase !== "running") return undefined;
-    const onBeforeUnload = (e) => {
-      if (pausedRef.current) return;
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    const onPop = () => {
-      guardRef.current = false;
-      setConfirmOpen(true);
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    window.addEventListener("popstate", onPop);
-    return () => {
-      window.removeEventListener("beforeunload", onBeforeUnload);
-      window.removeEventListener("popstate", onPop);
-    };
-  }, [phase]);
-
-  // Back: a history entry of our own (same address) in front of the page.
-  // Back uses it up and opens the quit confirmation (above); keeping going
-  // puts it back. A reload on that entry finds it already there.
-  useEffect(() => {
-    if (phase !== "running" || confirmOpen || guardRef.current) return;
-    if (guardRef.current === null && window.history.state?.examGuard) {
-      guardRef.current = true;
-      return;
-    }
-    window.history.pushState({ ...window.history.state, examGuard: true }, "");
-    guardRef.current = true;
-  }, [phase, confirmOpen]);
-
-  // Ended: the guard's entry goes, so Back leaves at once.
-  useEffect(() => {
-    if (phase !== "review" || !guardRef.current) return;
-    guardRef.current = false;
-    if (window.history.state?.examGuard) window.history.back();
-  }, [phase]);
+  // A reload, a closed tab or Back asks first while the test runs.
+  useLeaveGuard({
+    active: phase === "running",
+    paused: clock.paused,
+    done: phase === "review",
+    confirmOpen,
+    onBack: () => setConfirmOpen(true),
+  });
 
   // After "stuck": rebuild the test from the server, where it really is.
   const retryStuck = async () => {

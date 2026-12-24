@@ -131,6 +131,9 @@ describe("the UI kit", () => {
       "exam-mode-co",
       "exam-mode-paused",
       "exam-mode-review",
+      "exam-mode-ee-start",
+      "exam-mode-ee",
+      "exam-mode-ee-review",
     ]);
     const ids = PLACE_SCREENS.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -163,6 +166,13 @@ describe("the UI kit", () => {
     expect(done.data.result.review).toHaveLength(4);
     const complete = await client.post("/exam-prep/sessions/91/complete/");
     expect(complete.data).toMatchObject({ max_score: 4, xp_earned: 0 });
+    const writing = await client.post("/exam-prep/sessions/start/", { section: "EE", cefr_level: "A1", kind: "exam_full" });
+    expect(writing.data).toMatchObject({ session_id: 95, section: "EE" });
+    const draft = await client.post("/exam-prep/sessions/95/draft/", { exercise_id: 503, text: "x", seq: 4 });
+    expect(draft.data).toEqual({ saved_seq: 4, stored: true });
+    const marked = await client.get("/exam-prep/sessions/96/resume/");
+    expect(marked.data.result.tasks).toHaveLength(3);
+    expect(marked.data.result.tasks[2].grading).toEqual({ score: 0, max_score: 20, empty: true });
     // A session the exam fixtures do not know still reaches Practice 2's end.
     const practiceEnd = await client.post("/exam-prep/sessions/41/complete/");
     expect(practiceEnd.data).toMatchObject({ xp_earned: 20 });
@@ -172,7 +182,8 @@ describe("the UI kit", () => {
     // jsdom has no media: the recording's cleanup pauses it.
     vi.spyOn(window.HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
     const { unmount } = render(<FrameApp route={route} initial={DEFAULT_STATE} />);
-    const topBar = ["exam-mode-co", "exam-mode-start"].includes(id) ? "TCF, Compréhension orale" : "TCF, Compréhension écrite";
+    let topBar = ["exam-mode-co", "exam-mode-start"].includes(id) ? "TCF, Compréhension orale" : "TCF, Compréhension écrite";
+    if (id.startsWith("exam-mode-ee")) topBar = "TCF, Expression écrite";
     await screen.findByRole("heading", { name: topBar }, { timeout: 4000 });
     if (id === "exam-mode-start") {
       expect(await screen.findByRole("radio", { name: "With timer" }, { timeout: 4000 })).toBeChecked();
@@ -187,14 +198,26 @@ describe("the UI kit", () => {
     if (id === "exam-mode-review") expect(await screen.findByText("Score: 2 of 4", {}, { timeout: 4000 })).toBeInTheDocument();
     if (id === "exam-mode-co") expect(await screen.findByRole("button", { name: "Listen to the recording" }, { timeout: 4000 })).toBeInTheDocument();
     if (id === "exam-mode-ce") expect(await screen.findByText("Question 2", {}, { timeout: 4000 })).toBeInTheDocument();
+    if (id === "exam-mode-ee-start") {
+      expect(await screen.findByRole("radio", { name: "Full test" }, { timeout: 4000 })).toBeChecked();
+    }
+    if (id === "exam-mode-ee") {
+      const area = await screen.findByRole("textbox", { name: "Your text for task 3" }, { timeout: 4000 });
+      expect(area.value).not.toBe("");
+      expect(screen.getAllByRole("article")).toHaveLength(2);
+    }
+    if (id === "exam-mode-ee-review") {
+      expect(await screen.findByText("Empty task, 0 of 20", {}, { timeout: 4000 })).toBeInTheDocument();
+      expect(screen.getByText("8.3 of 20")).toBeInTheDocument();
+    }
     unmount();
   });
 
-  it("the exam prep frame offers Mode examen on reading and Reprendre on the running listening test", async () => {
+  it("the exam prep frame offers Mode examen on reading and writing and Reprendre on the running listening test", async () => {
     render(<FrameApp route="/exam-prep" initial={DEFAULT_STATE} />);
     await screen.findByRole("list", { name: "Exam sections" }, { timeout: 4000 });
-    // Listening has a test running, so only reading offers a new one.
-    expect(screen.getAllByRole("link", { name: /Mode examen/ })).toHaveLength(1);
+    // Listening has a test running, so only reading and writing offer a new one.
+    expect(screen.getAllByRole("link", { name: /Mode examen/ })).toHaveLength(2);
     expect(screen.getAllByRole("link", { name: /Reprendre/ })).toHaveLength(1);
   });
 

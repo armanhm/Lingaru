@@ -14,6 +14,11 @@ urlpatterns = [
         name="session-respond",
     ),
     path(
+        "sessions/<int:session_id>/draft/",
+        views.SessionDraftView.as_view(),
+        name="session-draft",
+    ),
+    path(
         "sessions/<int:session_id>/complete/",
         views.SessionCompleteView.as_view(),
         name="session-complete",
@@ -38,5 +43,10 @@ urlpatterns = [
         "responses/<int:response_id>/grading/",
         views.ResponseGradingView.as_view(),
         name="response-grading",
+    ),
+    path(
+        "responses/<int:response_id>/regrade/",
+        views.ResponseRegradeView.as_view(),
+        name="response-regrade",
     ),
 ]

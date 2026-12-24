@@ -1,0 +1,242 @@
+[
+  {
+    "set_id": "tcf-ee-001",
+    "checked": true,
+    "tasks": [
+      {
+        "task_number": 1,
+        "word_min": 60,
+        "word_max": 120,
+        "title": "Une invitation entre voisins",
+        "prompt_fr": "Vous venez d'emménager dans un nouvel appartement. Vous écrivez un message à vos voisins pour les inviter à prendre un verre chez vous samedi prochain. Vous vous présentez, vous indiquez la date, l'heure et le lieu, et vous leur demandez de vous répondre. (60 à 120 mots)",
+        "rubric": "A friendly but polite invitation to new neighbours: the writer introduces themselves, gives the day, time and place, and asks for a reply. Greeting and closing suit a note to people the writer does not know yet."
+      },
+      {
+        "task_number": 2,
+        "word_min": 120,
+        "word_max": 150,
+        "title": "Un voyage inoubliable",
+        "prompt_fr": "Vous participez à un forum sur les voyages. Vous racontez un voyage qui vous a marqué(e) : où vous êtes allé(e), avec qui, ce que vous avez fait et ce que vous avez vu. Vous expliquez pourquoi ce voyage reste un bon souvenir pour vous. (120 à 150 mots)",
+        "rubric": "A coherent past-tense account (passé composé and imparfait) of a trip: where, with whom, what the writer did and saw, and why it stays a good memory. Clear sequence of events with time markers and some description for forum readers."
+      },
+      {
+        "task_number": 3,
+        "word_min": 120,
+        "word_max": 180,
+        "title": "Le télétravail en débat",
+        "prompt_fr": "Vous lisez dans un magazine ces deux documents sur le télétravail. Vous écrivez un texte argumenté pour le forum du magazine. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur le travail à la maison, avec des exemples (80 à 120 mots). Longueur totale attendue pour le texte (120 à 180 mots)",
+        "rubric": "First part (about 40 to 60 words): a fair summary of both views (time saved and flexibility versus isolation and blurred limits between work and private life) without copying the documents. Second part (about 80 to 120 words): a clear personal opinion on working from home, supported by examples, with connectors of contrast and consequence (cependant, en revanche, donc).",
+        "documents": [
+          {
+            "title": "Document 1",
+            "text": "Depuis deux ans, je travaille trois jours par semaine chez moi, et je ne voudrais plus revenir en arrière. Je gagne presque deux heures par jour parce que je n'ai plus de trajet. Je suis moins fatiguée, je me concentre mieux et j'ai plus de temps pour ma famille. En plus, je peux organiser mes journées comme je le souhaite. Pour moi, le télétravail est un vrai progrès. (Nadia, comptable)"
+          },
+          {
+            "title": "Document 2",
+            "text": "Au début, travailler à la maison me semblait idéal. Mais après quelques mois, je me suis senti seul. Les discussions avec les collègues autour d'un café me manquaient, et les réunions en vidéo sont souvent longues et peu efficaces. Chez moi, il est aussi difficile de séparer la vie privée et le travail : je finis souvent tard le soir. Aujourd'hui, je préfère aller au bureau tous les jours. (Julien, technicien)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "set_id": "tcf-ee-002",
+    "checked": true,
+    "tasks": [
+      {
+        "task_number": 1,
+        "word_min": 60,
+        "word_max": 120,
+        "title": "Une absence au bureau",
+        "prompt_fr": "Vous ne pouvez pas venir au travail demain pour une raison personnelle. Vous écrivez un message à un(e) collègue. Vous expliquez pourquoi vous serez absent(e), vous lui demandez de vous remplacer à une réunion et vous lui donnez les informations utiles. Vous le (la) remerciez. (60 à 120 mots)",
+        "rubric": "A clear message to a colleague: explains the absence, asks them to cover a meeting, gives practical details (time, place, what to say or bring) and thanks them. Register suits a colleague, neither stiff nor too casual."
+      },
+      {
+        "task_number": 2,
+        "word_min": 120,
+        "word_max": 150,
+        "title": "La fête du quartier",
+        "prompt_fr": "Le journal de votre quartier cherche des témoignages sur la dernière fête de quartier. Vous écrivez un article pour raconter cette journée : l'organisation, les activités, les personnes rencontrées et l'ambiance. Vous donnez aussi vos impressions. (120 à 150 mots)",
+        "rubric": "A lively past-tense account of a neighbourhood party for the local newsletter: how it was organised, the activities, people met and the atmosphere, plus the writer's impressions. Descriptive vocabulary and events told in a logical order."
+      },
+      {
+        "task_number": 3,
+        "word_min": 120,
+        "word_max": 180,
+        "title": "Ville ou campagne ?",
+        "prompt_fr": "Vous lisez dans un magazine ces deux témoignages sur le lieu de vie. Vous écrivez un texte argumenté pour le site du magazine. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur l'endroit où vous préférez vivre, avec des exemples (80 à 120 mots). Longueur totale attendue pour le texte (120 à 180 mots)",
+        "rubric": "First part (about 40 to 60 words): both views in the writer's own words (convenience and social life in the city versus space, calm and cheaper housing in the country). Second part (about 80 to 120 words): a clear preference argued with reasons and examples, with connectors of comparison and opposition.",
+        "documents": [
+          {
+            "title": "Document 1",
+            "text": "J'habite au centre-ville et je ne changerais pour rien au monde. Tout est à côté : mon travail, les magasins, le médecin, les cinémas. Je n'ai pas besoin de voiture, je me déplace à pied ou en transports en commun. Le soir, je peux sortir avec mes amis facilement. À la campagne, je m'ennuierais et je passerais ma vie sur la route. (Sophie, 34 ans)"
+          },
+          {
+            "title": "Document 2",
+            "text": "Il y a cinq ans, nous avons quitté la ville pour un village. Notre maison est plus grande et elle coûte moins cher que notre ancien appartement. Les enfants jouent dehors, l'air est pur et nous connaissons tous nos voisins. Bien sûr, il faut prendre la voiture pour faire les courses, mais le calme et la nature valent bien ce petit effort. (Marc, 41 ans)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "set_id": "tcf-ee-003",
+    "checked": true,
+    "tasks": [
+      {
+        "task_number": 1,
+        "word_min": 60,
+        "word_max": 120,
+        "title": "Un week-end chez vous",
+        "prompt_fr": "Un(e) ami(e) va venir passer le week-end dans votre ville. Vous lui écrivez un message pour lui expliquer comment venir chez vous depuis la gare. Vous lui proposez aussi des activités à faire ensemble pendant le week-end. (60 à 120 mots)",
+        "rubric": "A friendly message with clear, ordered directions from the station to the writer's home and a few suggested activities for the weekend. Informal register suited to a friend, with correct imperatives or futur proche."
+      },
+      {
+        "task_number": 2,
+        "word_min": 120,
+        "word_max": 150,
+        "title": "Apprendre quelque chose de nouveau",
+        "prompt_fr": "Un site internet consacré à l'apprentissage publie des témoignages. Vous racontez une expérience où vous avez appris quelque chose de nouveau (une langue, un instrument, un sport, un métier, etc.). Vous dites comment cela s'est passé, quelles difficultés vous avez rencontrées, comment vous les avez surmontées et ce que cette expérience vous a apporté. (120 à 150 mots)",
+        "rubric": "A personal past-tense account of learning something new: what was learned and how, the difficulties met and how they were overcome, and what the experience brought. Clear chronology and some expression of feelings."
+      },
+      {
+        "task_number": 3,
+        "word_min": 120,
+        "word_max": 180,
+        "title": "Lire sur papier ou sur écran",
+        "prompt_fr": "Vous lisez sur le blog d'une bibliothèque ces deux opinions sur la lecture. Vous écrivez un texte argumenté pour ce blog. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur la lecture sur écran, avec des exemples (80 à 120 mots). Longueur totale attendue pour le texte (120 à 180 mots)",
+        "rubric": "First part (about 40 to 60 words): both positions summarised without copying (the convenience and features of e-readers versus the pleasure, comfort and easy sharing of paper books). Second part (about 80 to 120 words): a reasoned personal opinion on reading on screen, with examples and clear connectors.",
+        "documents": [
+          {
+            "title": "Document 1",
+            "text": "Depuis que j'ai une liseuse, je lis beaucoup plus. Elle est légère et je peux emporter des centaines de livres en vacances. Je lis dans le métro, dans la salle d'attente du médecin, partout. Je peux aussi agrandir le texte, chercher un mot dans le dictionnaire en une seconde et lire la nuit sans allumer la lampe. Pour moi, c'est l'avenir de la lecture. (Thomas, étudiant)"
+          },
+          {
+            "title": "Document 2",
+            "text": "Rien ne remplace un vrai livre. J'aime tourner les pages, prendre des notes dans la marge et voir mes livres sur les étagères. Après une journée devant l'ordinateur, mes yeux ont besoin de repos, et un écran de plus me fatigue. Et puis, un livre ne tombe jamais en panne de batterie ! On peut aussi le prêter ou le donner à un ami très facilement. (Hélène, professeure)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "set_id": "tcf-ee-004",
+    "checked": true,
+    "tasks": [
+      {
+        "task_number": 1,
+        "word_min": 60,
+        "word_max": 120,
+        "title": "Merci pour le dîner",
+        "prompt_fr": "Hier soir, des amis vous ont invité(e) à dîner chez eux. Vous leur écrivez un message pour les remercier. Vous dites ce que vous avez aimé pendant la soirée, puis vous les invitez à votre tour chez vous et vous proposez une date. (60 à 120 mots)",
+        "rubric": "A warm thank-you message: thanks the hosts, mentions specific things the writer enjoyed (the food, the company), returns the invitation and proposes a date. Past tenses for the evening and a future or conditional form for the invitation."
+      },
+      {
+        "task_number": 2,
+        "word_min": 120,
+        "word_max": 150,
+        "title": "Une journée sportive",
+        "prompt_fr": "Le club de sport de votre ville publie une lettre d'information. Vous écrivez un article pour raconter une compétition ou une activité sportive à laquelle vous avez participé. Vous décrivez le déroulement de la journée, vos émotions et le résultat. (120 à 150 mots)",
+        "rubric": "A past-tense narrative of a sporting event the writer took part in: how the day went, the writer's emotions and the result. Vivid description and clear time markers, suited to a club newsletter."
+      },
+      {
+        "task_number": 3,
+        "word_min": 120,
+        "word_max": 180,
+        "title": "Réparer ou racheter ?",
+        "prompt_fr": "Vous lisez dans un magazine sur la consommation ces deux documents sur les objets en panne. Vous écrivez un texte argumenté pour le forum du magazine. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion, avec des exemples (80 à 120 mots). Longueur totale attendue pour le texte (120 à 180 mots)",
+        "rubric": "First part (about 40 to 60 words): both views in the writer's own words (less waste, savings and new skills when repairing versus cost, delays and the efficiency of new appliances). Second part (about 80 to 120 words): a clear position backed by examples, with connectors of opposition and concession.",
+        "documents": [
+          {
+            "title": "Document 1",
+            "text": "Dans notre quartier, un atelier de réparation ouvre une fois par mois. Des bénévoles aident les habitants à réparer leurs grille-pain, leurs vélos ou leurs vêtements. Réparer, c'est moins de déchets et plus d'argent dans notre poche. Et c'est un plaisir d'apprendre à se débrouiller ! Avant de jeter un objet, il faut toujours se demander s'il peut avoir une deuxième vie. (Lucie, bénévole)"
+          },
+          {
+            "title": "Document 2",
+            "text": "J'ai essayé de faire réparer ma machine à laver. Le technicien est venu deux fois, la pièce a mis trois semaines à arriver et la réparation coûtait presque aussi cher qu'une machine neuve. En plus, les appareils récents consomment moins d'eau et d'électricité. Parfois, acheter du neuf est plus simple, plus rapide et même plus raisonnable. (Karim, père de famille)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "set_id": "tcf-ee-005",
+    "checked": true,
+    "tasks": [
+      {
+        "task_number": 1,
+        "word_min": 60,
+        "word_max": 120,
+        "title": "Une randonnée dimanche",
+        "prompt_fr": "Vous organisez une randonnée à la montagne dimanche prochain. Vous écrivez un message à un(e) ami(e) pour lui proposer de venir avec vous. Vous décrivez la sortie (lieu, horaires, transport), vous lui dites ce qu'il faut emporter, et vous lui demandez de vous répondre. (60 à 120 mots)",
+        "rubric": "An informal invitation to a friend: presents the hike (place, times, transport), says what to bring and asks for an answer. Clear practical information in a register suited to a friend."
+      },
+      {
+        "task_number": 2,
+        "word_min": 120,
+        "word_max": 150,
+        "title": "Mon premier emploi",
+        "prompt_fr": "Sur un forum consacré à la vie professionnelle, les participants racontent leur premier emploi ou leur premier stage. Vous racontez votre expérience : le lieu, vos tâches, vos collègues et ce que vous avez appris. Vous dites si vous en gardez un bon souvenir. (120 à 150 mots)",
+        "rubric": "A past-tense account of a first job or internship: the workplace, tasks, colleagues and what was learned, with the writer's overall feeling about it. Correct passé composé and imparfait and some work vocabulary."
+      },
+      {
+        "task_number": 3,
+        "word_min": 120,
+        "word_max": 180,
+        "title": "Les repas livrés à domicile",
+        "prompt_fr": "Vous lisez dans un journal local ces deux opinions sur la livraison de repas. Vous écrivez un texte argumenté pour le courrier des lecteurs. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur cette habitude, avec des exemples (80 à 120 mots). Longueur totale attendue pour le texte (120 à 180 mots)",
+        "rubric": "First part (about 40 to 60 words): both views summarised without copying (speed, choice and convenience versus cost, health and packaging waste). Second part (about 80 to 120 words): a clear, argued opinion on having meals delivered, with examples and well-linked ideas.",
+        "documents": [
+          {
+            "title": "Document 1",
+            "text": "Après le travail, je suis souvent trop fatigué pour cuisiner. Avec la livraison, je choisis un plat sur mon téléphone et je le reçois en trente minutes. Je peux goûter des cuisines du monde entier sans sortir de chez moi. C'est aussi pratique quand on reçoit des amis à la dernière minute. Pour les gens pressés comme moi, c'est un service très utile. (Antoine, ingénieur)"
+          },
+          {
+            "title": "Document 2",
+            "text": "Commander ses repas tous les soirs coûte cher, et ce n'est pas toujours bon pour la santé : les plats sont souvent trop gras et trop salés. Il y a aussi beaucoup d'emballages jetés après chaque repas. Cuisiner soi-même, même simplement, permet de savoir ce que l'on mange et de partager un moment en famille. (Claire, diététicienne)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "set_id": "tcf-ee-006",
+    "checked": true,
+    "tasks": [
+      {
+        "task_number": 1,
+        "word_min": 60,
+        "word_max": 120,
+        "title": "Un cours manqué",
+        "prompt_fr": "Vous étiez malade et vous n'avez pas pu aller à votre cours de français cette semaine. Vous écrivez un message à un(e) camarade de classe. Vous expliquez votre absence, vous demandez ce que vous avez manqué et vous proposez de vous retrouver pour réviser ensemble (jour, heure, lieu). (60 à 120 mots)",
+        "rubric": "A short message to a classmate: explains the absence, asks what was covered (lessons, homework, test dates) and suggests meeting to revise, with a time and place. Friendly register and correctly formed questions."
+      },
+      {
+        "task_number": 2,
+        "word_min": 120,
+        "word_max": 150,
+        "title": "Une journée pour la nature",
+        "prompt_fr": "Votre commune a organisé une journée de nettoyage d'un parc ou d'une plage, et vous y avez participé. Vous écrivez un article pour la lettre d'information de la commune. Vous racontez comment la journée s'est passée, vous décrivez ce que vous avez vu et vous donnez vos impressions. (120 à 150 mots)",
+        "rubric": "A past-tense account of a community clean-up day for the town newsletter: how the day went, what the writer did and saw, and the writer's impressions. Descriptive vocabulary and a clear order of events."
+      },
+      {
+        "task_number": 3,
+        "word_min": 120,
+        "word_max": 180,
+        "title": "Partir loin en vacances ?",
+        "prompt_fr": "Vous lisez dans un magazine de voyage ces deux témoignages sur les vacances. Vous écrivez un texte argumenté pour le site du magazine. Dans un premier temps, vous présentez les deux points de vue (40 à 60 mots). Dans un deuxième temps, vous donnez votre opinion sur le type de vacances que vous préférez, avec des exemples (80 à 120 mots). Longueur totale attendue pour le texte (120 à 180 mots)",
+        "rubric": "First part (about 40 to 60 words): both views in the writer's own words (discovering other cultures far away versus less travel, lower cost and places to discover close to home). Second part (about 80 to 120 words): a clear preference argued with personal examples, with connectors of contrast.",
+        "documents": [
+          {
+            "title": "Document 1",
+            "text": "Pour moi, les vacances doivent être un vrai changement. Chaque été, je pars dans un pays que je ne connais pas. Je découvre une autre langue, une autre cuisine, d'autres paysages. Ces voyages m'ouvrent l'esprit et me donnent des souvenirs pour toute la vie. Rester près de chez moi, je peux le faire le reste de l'année ! (Inès, infirmière)"
+          },
+          {
+            "title": "Document 2",
+            "text": "Depuis quelques années, nous passons nos vacances dans notre région. Nous évitons les longs trajets, la fatigue et les grosses dépenses. Et nous découvrons des endroits magnifiques à deux heures de chez nous : des villages, des lacs, des petits restaurants. Pas besoin d'aller au bout du monde pour se reposer et s'émerveiller. (Paul, retraité)"
+          }
+        ]
+      }
+    ]
+  }
+]

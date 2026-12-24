@@ -15,7 +15,7 @@ const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const EXAMS = ["tef", "tcf"];
 const FACTS = ["format", "scoring", "validity", "bestFor"];
 // The sections that have an exam mode (a timed test held by the server).
-const EXAM_MODE_SECTIONS = ["CE", "CO"];
+const EXAM_MODE_SECTIONS = ["CE", "CO", "EE"];
 
 /*
  * Exam prep, a library on the sky: the four sections of the TEF and the TCF
@@ -23,8 +23,8 @@ const EXAM_MODE_SECTIONS = ["CE", "CO"];
  * estimated level, the bar the level's place out of six), then what the two
  * exams are and what the CEFR levels mean, on glass. For a learner of
  * English, everything under the header is dimmed under Coming soon. For a
- * learner of French, Reading and Listening each have, under their tile, "Mode
- * examen" (a short test, to its start screen) or, with one unfinished,
+ * learner of French, Reading, Listening and Writing each have, under their
+ * tile, "Mode examen" (to its start screen) or, with a test unfinished,
  * "Reprendre".
  */
 export default function ExamPrepHub() {
@@ -160,7 +160,9 @@ function ExamModeAction({ section, unfinished }) {
           {t(unfinished ? "examMode.hub.resume" : "examMode.hub.start")}
         </span>
         <span className="block text-small text-fg-2">
-          {unfinished ? resumeLine(t, unfinished) : t("examMode.hub.startLine")}
+          {unfinished
+            ? resumeLine(t, unfinished)
+            : t(section === "EE" ? "examMode.hub.startLineWriting" : "examMode.hub.startLine")}
         </span>
       </Link>
       {unfinished && (

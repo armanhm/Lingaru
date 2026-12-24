@@ -190,9 +190,8 @@ def test_practice_start_still_needs_a_level(client):
     assert r.status_code == 400
 
 
-@pytest.mark.parametrize("section", ["EE", "EO"])
-def test_exam_start_rejects_writing_and_speaking(client, section):
-    r = _start(client, section)
+def test_exam_start_rejects_speaking(client):
+    r = _start(client, "EO")
     assert r.status_code == 400
     assert r.json()["code"] == "section_not_supported"
 

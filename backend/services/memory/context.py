@@ -284,9 +284,14 @@ def _fetch_recent_activity(user, notes) -> str:
     lessons = LessonCompletion.objects.filter(
         user=user, lesson__language=language, completed_at__gte=since
     ).count()
-    mocks = ExamSession.objects.filter(
-        ExamSession.taken(), user=user, language=language, completed_at__gte=since, mode="mock"
-    ).count()
+    # An exam still being graded (or whose grading failed) has no score yet: not counted.
+    mocks = (
+        ExamSession.objects.filter(
+            ExamSession.taken(), user=user, language=language, completed_at__gte=since, mode="mock"
+        )
+        .exclude(kind__in=ExamSession.EXAM_KINDS, score__isnull=True)
+        .count()
+    )
     # Reviews done this week, not cards whose next review falls after a week ago (#87).
     srs_reviews = srs_reviews_since(user, language, since)
 

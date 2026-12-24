@@ -129,4 +129,38 @@ describe("ExamFrame", () => {
     setup({ clockMode: "elapsed" });
     expect(screen.getByText("Temps passé")).toBeInTheDocument();
   });
+  it("puts the page's steps in place of the counter, and its own note or none", () => {
+    setup({
+      counter: undefined,
+      steps: <nav aria-label="Les tâches">Tâche 1</nav>,
+      note: null,
+    });
+    expect(screen.getByRole("navigation", { name: "Les tâches" })).toBeInTheDocument();
+    expect(screen.queryByText(/Question/)).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.queryByText("Pas de retour en arrière, comme à l'examen")).toBeNull();
+  });
+
+  it("shows the page's own confirmation text when given", async () => {
+    setup({ confirmBody: <p>Il te reste 10:00.</p> });
+    await userEvent.click(screen.getByRole("button", { name: "Quitter l'épreuve" }));
+    const dialog = screen.getByRole("dialog", { name: "Terminer maintenant ?" });
+    expect(dialog).toHaveTextContent("Il te reste 10:00.");
+    expect(dialog).not.toHaveTextContent("Tes réponses données comptent.");
+    expect(dialog).toHaveAccessibleDescription("Il te reste 10:00.");
+  });
+
+  it("shows the page's own confirmation buttons when given", async () => {
+    setup({ confirmOpen: true, onConfirmOpenChange: vi.fn(), confirmActions: <button type="button">Réessayer</button> });
+    const dialog = screen.getByRole("dialog", { name: "Terminer maintenant ?" });
+    expect(within(dialog).getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Continuer" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Terminer" })).toBeNull();
+  });
+
+  it("widens the content for two panes", () => {
+    setup({ wide: true });
+    const region = screen.getByRole("region", { name: "TCF, Compréhension écrite" });
+    expect(region.firstChild.className).toContain("max-w-6xl");
+  });
 });

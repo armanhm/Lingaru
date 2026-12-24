@@ -1,4 +1,4 @@
-import client from "./client";
+import client, { postKeepalive } from "./client";
 
 export const getExamHub = () => client.get("/exam-prep/hub/");
 
@@ -10,9 +10,33 @@ export const startExamSession = (section, cefrLevel, mode = "practice") =>
 
 // Exam mode (a timed test held on the server). The level is ignored for exam
 // kinds: the server draws across levels. An untimed test counts the time
-// spent and has no deadline.
-export const startExamMode = (section, { timed = true } = {}) =>
-  client.post("/exam-prep/sessions/start/", { section, cefr_level: "A1", kind: "exam_short", timed });
+// spent and has no deadline. `taskNumber` picks the task of a short writing test.
+export const startExamMode = (section, { timed = true, kind = "exam_short", taskNumber } = {}) =>
+  client.post("/exam-prep/sessions/start/", {
+    section,
+    cefr_level: "A1",
+    kind,
+    timed,
+    ...(taskNumber ? { task_number: taskNumber } : {}),
+  });
+
+// One writing task's text. The timeout lets a hung save be retried.
+export const saveExamDraft = (sessionId, { exerciseId, text, seq }) =>
+  client.post(
+    `/exam-prep/sessions/${sessionId}/draft/`,
+    { exercise_id: exerciseId, text, seq },
+    { timeout: 15000 },
+  );
+
+// The same save from a page being hidden or closed: a keepalive request,
+// which the browser finishes after the page is gone. It answers as
+// saveExamDraft does.
+export const saveExamDraftOnHide = (sessionId, { exerciseId, text, seq }) =>
+  postKeepalive(`/exam-prep/sessions/${sessionId}/draft/`, { exercise_id: exerciseId, text, seq });
+
+// Grades a writing task again after its grading failed or stalled.
+export const regradeExamResponse = (responseId) =>
+  client.post(`/exam-prep/responses/${responseId}/regrade/`);
 
 // Both answer the session's clock.
 export const pauseExamSession = (sessionId) => client.post(`/exam-prep/sessions/${sessionId}/pause/`);

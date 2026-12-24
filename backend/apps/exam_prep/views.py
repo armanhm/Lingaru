@@ -31,6 +31,7 @@ from .exam_mode import (
 from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
 from .scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, XP_EXAM_PRACTICE, score_to_cefr
 from .serializers import (
+    DraftSerializer,
     ExerciseDetailSerializer,
     ExerciseListSerializer,
     RespondSerializer,
@@ -39,8 +40,19 @@ from .serializers import (
     SessionHistorySerializer,
     SessionStartSerializer,
 )
+from .writing import (
+    FULL_SECONDS,
+    TASK_SECONDS,
+    can_regrade,
+    draw_writing_test,
+    queue_grading,
+    save_draft,
+    writing_payload,
+    writing_result,
+)
+from .writing_bank import TASK_RANGES
 
-EXAM_SECTIONS = ("CE", "CO")
+EXAM_SECTIONS = ("CE", "CO", "EE")
 
 
 class HubView(APIView):
@@ -52,13 +64,17 @@ class HubView(APIView):
         lang = request.user.target_language
         # Three queries for the four sections: one grouped count, one
         # progress lookup, one for the running exam sessions (French only).
-        exercise_counts = dict(
-            ExamExercise.objects.filter(is_active=True, language=lang)
+        counts = {
+            row["section"]: row
+            for row in ExamExercise.objects.filter(is_active=True, language=lang)
             .order_by()
             .values("section")
-            .annotate(n=Count("id"))
-            .values_list("section", "n")
-        )
+            .annotate(
+                practice=Count("id", filter=Q(bank_id__isnull=True)),
+                # Bank tasks a writing test may draw (writing.checked_tasks).
+                bank=Count("id", filter=Q(bank_id__isnull=False, checked=True)),
+            )
+        }
         progress_by_section = {
             p.section: p for p in ExamProgress.objects.filter(user=request.user, language=lang)
         }
@@ -83,7 +99,8 @@ class HubView(APIView):
             ("EE", "Expression écrite"),
             ("EO", "Expression orale"),
         ]:
-            exercise_count = exercise_counts.get(code, 0)
+            count = counts.get(code, {})
+            exercise_count = count.get("practice", 0)
             progress = progress_by_section.get(code)
             running = unfinished.get(code)
             sections.append(
@@ -94,11 +111,26 @@ class HubView(APIView):
                     "sessions_completed": progress.sessions_completed if progress else 0,
                     "best_score_pct": progress.best_score_pct if progress else 0,
                     "estimated_cefr": progress.estimated_cefr_level if progress else "",
-                    "exam_short_available": french and code in EXAM_SECTIONS and exercise_count > 0,
+                    # Writing draws from its bank, which `exercise_count` leaves out.
+                    "exam_short_available": (
+                        french and count.get("bank", 0) > 0
+                        if code == "EE"
+                        else french and code in EXAM_SECTIONS and exercise_count > 0
+                    ),
                     "unfinished_exam": _unfinished_body(running, now) if running else None,
                 }
             )
-            if code in EXAM_SECTIONS:
+            if code == "EE":
+                sections[-1]["exam_mode"] = {
+                    "full_seconds": FULL_SECONDS,
+                    "tasks": [
+                        {"task_number": n, "word_min": low, "word_max": high, "seconds": seconds}
+                        for (n, (low, high)), seconds in zip(
+                            TASK_RANGES.items(), TASK_SECONDS.values(), strict=True
+                        )
+                    ],
+                }
+            elif code in EXAM_SECTIONS:
                 sections[-1]["exam_mode"] = {
                     "max_questions": SHORT_TEST_MAX_QUESTIONS,
                     "seconds_per_question": SECONDS_PER_QUESTION[code],
@@ -123,7 +155,9 @@ class ExerciseListView(APIView):
     def get(self, request):
         section = request.query_params.get("section", "")
         level = request.query_params.get("level", "")
-        qs = ExamExercise.objects.filter(is_active=True, language=request.user.target_language)
+        qs = ExamExercise.objects.filter(
+            is_active=True, language=request.user.target_language, bank_id__isnull=True
+        )
         if section:
             qs = qs.filter(section=section)
         if level:
@@ -140,9 +174,8 @@ class SessionStartView(APIView):
         serializer = SessionStartSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        if serializer.validated_data["kind"] == "exam_short":
-            data = serializer.validated_data
-            return self._start_exam(request, data["section"], data["timed"])
+        if serializer.validated_data["kind"] in ExamSession.EXAM_KINDS:
+            return self._start_exam(request, serializer.validated_data)
 
         section = serializer.validated_data["section"]
         level = serializer.validated_data["cefr_level"]
@@ -153,6 +186,7 @@ class SessionStartView(APIView):
             cefr_level=level,
             is_active=True,
             language=request.user.target_language,
+            bank_id__isnull=True,
         ).order_by("order")
 
         if not exercises.exists():
@@ -207,12 +241,14 @@ class SessionStartView(APIView):
             status=status.HTTP_201_CREATED,
         )
 
-    def _start_exam(self, request, section, timed):
+    def _start_exam(self, request, data):
         # An exam draws across levels and is always a mock: mode and cefr_level are ignored.
         user = request.user
         if user.target_language != "fr":
             return Response({"code": "french_only"}, status=status.HTTP_403_FORBIDDEN)
-        if section not in ("CE", "CO"):
+        section, kind = data["section"], data["kind"]
+        # Only writing has a full test so far.
+        if section not in EXAM_SECTIONS or (kind == "exam_full" and section != "EE"):
             return Response({"code": "section_not_supported"}, status=status.HTTP_400_BAD_REQUEST)
         now = timezone.now()
         unfinished = ExamSession.objects.filter(
@@ -220,7 +256,11 @@ class SessionStartView(APIView):
         )
         for stale in unfinished.exclude(section=section):
             close_if_expired(stale, now)
-        exercises, drawn = draw_short_test(section, user.target_language)
+        if section == "EE":
+            exercises = draw_writing_test(user, kind, data.get("task_number"))
+            drawn = [{"exercise_id": ex.id, "question_index": 0} for ex in exercises]
+        else:
+            exercises, drawn = draw_short_test(section, user.target_language)
         if not drawn:
             return Response(
                 {"detail": "No exercises available for this section."},
@@ -236,20 +276,26 @@ class SessionStartView(APIView):
         # untimed one. Only now: a Start that fails leaves the old one open.
         for stale in unfinished.filter(section=section):
             complete_exam(stale, now, by_learner=False)
-        seconds = time_for(section, drawn)
+        if section != "EE":
+            seconds, max_score = time_for(section, drawn), len(drawn)
+        else:
+            seconds = FULL_SECONDS if kind == "exam_full" else TASK_SECONDS[data["task_number"]]
+            # The test is marked out of 20, whatever its number of tasks.
+            max_score = 20
+        timed = data["timed"]
         session = ExamSession.objects.create(
             user=user,
             section=section,
             cefr_level="",
             mode="mock",
-            kind="exam_short",
+            kind=kind,
             drawn=drawn,
             position=0,
             time_limit_seconds=seconds,
             timed=timed,
             deadline_at=now + timedelta(seconds=seconds) if timed else None,
             last_activity_at=now,
-            max_score=len(drawn),
+            max_score=max_score,
             language=user.target_language,
         )
         return Response(_exam_body(session, exercises, audio_urls), status=status.HTTP_201_CREATED)
@@ -280,7 +326,11 @@ def _exam_body(session, exercises, audio_urls):
         **clock_state(session, timezone.now()),
         "position": session.position,
         "drawn": session.drawn,
-        "exercises": exam_payload(exercises, session.drawn, audio_urls),
+        "exercises": (
+            writing_payload(exercises)
+            if session.section == "EE"
+            else exam_payload(exercises, session.drawn, audio_urls)
+        ),
     }
 
 
@@ -310,9 +360,9 @@ class SessionResumeView(APIView):
         if close_if_expired(session, timezone.now()):
             session.refresh_from_db()
         if session.completed_at:
-            return Response(
-                {"completed": True, "session_id": session.id, "result": exam_result(session)}
-            )
+            # A writing exam's result says whether its tasks are still being graded.
+            result = writing_result(session) if session.section == "EE" else exam_result(session)
+            return Response({"completed": True, "session_id": session.id, "result": result})
 
         ids = [d["exercise_id"] for d in session.drawn]
         by_id = ExamExercise.objects.in_bulk(ids)
@@ -321,9 +371,16 @@ class SessionResumeView(APIView):
         if session.section == "CO":
             audio_urls = _cached_audio_urls(request, exercises, strict=False)
         body = _exam_body(session, exercises, audio_urls)
-        body["answers"] = {
-            f"{r.exercise_id}:{r.question_index}": r.user_answer for r in session.responses.all()
-        }
+        if session.section == "EE":
+            body["drafts"] = {
+                str(r.exercise_id): {"text": r.user_answer, "seq": r.draft_seq}
+                for r in session.responses.all()
+            }
+        else:
+            body["answers"] = {
+                f"{r.exercise_id}:{r.question_index}": r.user_answer
+                for r in session.responses.all()
+            }
         return Response(body)
 
 
@@ -351,6 +408,29 @@ class SessionUnpauseView(SessionPauseView):
     change_clock = staticmethod(unpause_session)
 
 
+class SessionDraftView(APIView):
+    """Autosave one task's text in a writing exam. The text is never logged."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request, session_id):
+        session, error = _exam_session_or_error(request, session_id)
+        if error:
+            return error
+        if session.section != "EE":
+            return Response({"code": "not_exam"}, status=status.HTTP_400_BAD_REQUEST)
+        serializer = DraftSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        saved = save_draft(session, data["exercise_id"], data["text"], data["seq"], timezone.now())
+        if saved.code in ("not_in_test", "too_long"):
+            return Response({"code": saved.code}, status=status.HTTP_400_BAD_REQUEST)
+        if saved.code:
+            return Response({"code": saved.code}, status=status.HTTP_409_CONFLICT)
+        # `stored` false: an equal or newer text is kept, this one was not.
+        return Response({"saved_seq": saved.saved_seq, "stored": saved.stored})
+
+
 class SessionRespondView(APIView):
     """Submit an answer for one question in an exam session."""
 
@@ -367,6 +447,10 @@ class SessionRespondView(APIView):
                 {"detail": "Session already completed."}, status=status.HTTP_400_BAD_REQUEST
             )
 
+        # A writing exam's texts go through the draft endpoint and are graded at the end.
+        if session.is_exam and session.section == "EE":
+            return Response({"code": "use_draft"}, status=status.HTTP_400_BAD_REQUEST)
+
         serializer = RespondSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -379,7 +463,7 @@ class SessionRespondView(APIView):
 
         try:
             exercise = ExamExercise.objects.get(
-                pk=exercise_id, language=request.user.target_language
+                pk=exercise_id, language=request.user.target_language, bank_id__isnull=True
             )
         except ExamExercise.DoesNotExist:
             return Response({"detail": "Exercise not found."}, status=status.HTTP_404_NOT_FOUND)
@@ -603,6 +687,37 @@ class ResponseGradingView(APIView):
         return Response(payload)
 
 
+class ResponseRegradeView(APIView):
+    """Grade again a writing exam task whose grading failed or stalled.
+
+    POST /api/exam-prep/responses/<id>/regrade/: 202 once it is queued; the
+    client polls Resume for the result.
+    """
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request, response_id):
+        with transaction.atomic():
+            response = (
+                ExamResponse.objects.select_for_update()
+                .filter(
+                    id=response_id,
+                    session__user=request.user,
+                    session__section="EE",
+                    session__kind__in=ExamSession.EXAM_KINDS,
+                )
+                .first()
+            )
+            if response is None:
+                return Response({"detail": "Response not found."}, status=status.HTTP_404_NOT_FOUND)
+            if not can_regrade(response, response.session, timezone.now()):
+                return Response({"code": "not_failed"}, status=status.HTTP_400_BAD_REQUEST)
+            queue_grading(response)
+        return Response(
+            {"grading_status": ExamResponse.GRADING_PENDING}, status=status.HTTP_202_ACCEPTED
+        )
+
+
 class SessionCompleteView(APIView):
     """Complete an exam session, calculate score, award XP, update progress."""
 
@@ -614,6 +729,7 @@ class SessionCompleteView(APIView):
         ).first()
         if exam is not None:
             # Allowed after the deadline; complete_exam locks and re-checks the row.
+            # A writing exam answers at once, its tasks still being graded.
             result = complete_exam(exam, timezone.now())
             if result is None:
                 return Response(

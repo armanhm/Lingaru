@@ -21,7 +21,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-2 | Loaders find `data/` relative to the repo root (`BASE_DIR.parent` or `__file__.parents[5]`), which is `/data` in the Docker image. Every bank loader except `import_notes` (which takes only `--path`) also supports `--dry-run`, and all of them accept `--path`. |
 | FR-3 | JSON loaders validate required keys before writing and raise `CommandError` on invalid JSON, a missing file or missing keys. |
 | FR-4 | Loaders are idempotent: re-running with an unchanged bank creates no duplicates. Each upserts on the stable key listed in §3. |
-| FR-5 | By default, loaders skip rows that already exist. `--force` overwrites them. Notes always replace. Dictionary rows are never overwritten. |
+| FR-5 | By default, loaders skip rows that already exist. `--force` overwrites them. Notes always replace. Dictionary rows are never overwritten. `load_exam_tcf_ee` always updates existing rows in place, matched by `bank_id`. |
 | FR-6 | `--reset` (topics, grammar booster) deletes only content belonging to the bank's own taxonomy and language, inside a transaction for grammar. |
 | FR-7 | Every row written by a FR bank loader has `language="fr"`, and `import_notes` writes `language="en"`. |
 | FR-8 | `seed_dictionary_fr` derives `cefr_level` from frequency rank (see [dictionary](dictionary.md)), writes `source="seed"`, and writes failed lemmas to `data/dictionary_seed_failures.log` for `--retry-failed`. |
@@ -86,6 +86,25 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 {notes: [{note_number*, date* (ISO), title|null, words[{word, definition|null, example|null}]}]}
 ```
 
+### `data/exam_tcf_ee_fr.json`
+
+```text
+[{
+  set_id* ("tcf-ee-NNN", unique),
+  checked* (bool; only checked sets are drawn in exam mode),
+  tasks*: [{
+    task_number* (1, 2, 3, in that order),
+    word_min*, word_max*   # exactly 60/120, 120/150, 120/180
+    title*, prompt_fr* (15 to 120 words, ends with "(min à max mots)"), rubric* (English, for the grader),
+    documents             # task 3 only, exactly two {title*, text* (40 to 120 words)}; tasks 1 and 2 have no key
+  }]
+}]
+```
+
+- The TCF writing test (expression écrite): six sets, `tcf-ee-001` to `tcf-ee-006`. Prompts address the candidate with "vous", like the real exam.
+- No en dash or em dash in any string; `validate_bank` rejects the whole file otherwise.
+- Each task becomes one `ExamExercise` (section `EE`, levels A2, B1, B2 for tasks 1 to 3) with `bank_id = "<set_id>-t<n>"`. Rows with a `bank_id` are exam-only: never listed, started or counted in practice mode.
+
 ### Loader keys
 
 | Loader | Key | Language |
@@ -96,6 +115,7 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_dictionary_fr` | `DictionaryCache(kind="lookup", language, key=lemma)` | `fr` |
 | `seed_conjugations_fr` | `DictionaryCache(kind="conjugation", language, key=infinitive)` | `fr` |
 | `import_notes` | `Note(language, note_number)` | `en` |
+| `load_exam_tcf_ee` | `ExamExercise.bank_id` (`<set_id>-t<n>`) | `fr` |
 
 ## 4. API contract (command-line)
 
@@ -114,7 +134,8 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 | `seed_questions_en` | none | One MCQ per EN vocabulary item, skipping lessons that already have questions |
 | `seed_conjugations` | none | "Conjugaison" topic, lesson and questions (`get_or_create`) |
 | `seed_grammar` | `--path` | The 11 drilled starter topics, filed in the French categories of `grammar_booster_fr.json`; drills synced by prompt, so reseeding keeps their ids |
-| `seed_exam_exercises`, `seed_exam_all_levels` | none | `get_or_create(section, cefr_level, title)` |
+| `seed_exam_exercises`, `seed_exam_all_levels` | none | `get_or_create(section, cefr_level, title)`. `seed_exam_all_levels` then runs `load_exam_tcf_ee`. |
+| `load_exam_tcf_ee` | `--path`, `--dry-run` | Loads `data/exam_tcf_ee_fr.json` only when the whole file passes `validate_bank` (otherwise prints each problem and exits non-zero). Updates existing rows in place, one transaction, no LLM call. A missing file loads nothing. |
 | `seed_agents` / `seed_agents_en` | `--clear` / `--force` | Agent gallery |
 | `seed_badges` | none | Badge definitions |
 | `seed_flashcards` | `--username` | SRS card per vocabulary item per user |

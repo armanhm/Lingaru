@@ -10,6 +10,44 @@ const client = axios.create({
   },
 });
 
+// How long a keepalive POST waits for its answer, as the usual draft save.
+const KEEPALIVE_TIMEOUT_MS = 15000;
+
+// A POST the browser finishes after the page is gone (a keepalive fetch with
+// the learner's token), for a save sent as the page is hidden or closed. It
+// answers as `client.post` does: { data }, or an error with `response.status`
+// and `response.data`. No refresh on a 401: the page may be gone by then.
+// Unanswered after KEEPALIVE_TIMEOUT_MS it is aborted and rejects, so a
+// caller waiting on it (a later save, a pause) is not held on a bad line.
+export async function postKeepalive(url, body) {
+  const token = localStorage.getItem("access_token");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), KEEPALIVE_TIMEOUT_MS);
+  let response;
+  let data;
+  try {
+    response = await fetch(`${API_BASE_URL}${url}`, {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    // A success must be read whole (a `stored: false` must not be missed): a
+    // body that fails or hangs past the timeout rejects. A refusal's body is
+    // only its code.
+    data = response.ok ? await response.json() : await response.json().catch(() => ({}));
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!response.ok) {
+    const error = new Error(`Request failed with status code ${response.status}`);
+    error.response = { status: response.status, data };
+    throw error;
+  }
+  return { data };
+}
+
 client.interceptors.request.use((config) => {
   const token = localStorage.getItem("access_token");
   if (token) {

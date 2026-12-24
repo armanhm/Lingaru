@@ -36,7 +36,11 @@ class SessionStartSerializer(serializers.Serializer):
         choices=["A1", "A2", "B1", "B2", "C1", "C2"], required=False
     )
     mode = serializers.ChoiceField(choices=["practice", "mock"], default="practice")
-    kind = serializers.ChoiceField(choices=["practice", "exam_short"], default="practice")
+    kind = serializers.ChoiceField(
+        choices=["practice", "exam_short", "exam_full"], default="practice"
+    )
+    # Writing exam of one task only.
+    task_number = serializers.IntegerField(min_value=1, max_value=3, required=False)
     # Exam only: an untimed exam has no deadline.
     timed = serializers.BooleanField(default=True)
 
@@ -44,6 +48,9 @@ class SessionStartSerializer(serializers.Serializer):
         # An exam draws across levels; a practice session still needs one.
         if attrs["kind"] == "practice" and not attrs.get("cefr_level"):
             raise serializers.ValidationError({"cefr_level": ["This field is required."]})
+        one_task = attrs["kind"] == "exam_short" and attrs["section"] == "EE"
+        if one_task and "task_number" not in attrs:
+            raise serializers.ValidationError({"task_number": ["This field is required."]})
         return attrs
 
 
@@ -51,6 +58,13 @@ class RespondSerializer(serializers.Serializer):
     exercise_id = serializers.IntegerField()
     question_index = serializers.IntegerField(min_value=0)
     answer = serializers.CharField()
+
+
+class DraftSerializer(serializers.Serializer):
+    exercise_id = serializers.IntegerField()
+    # Kept as typed. Its length is checked by save_draft, which has its own code for it.
+    text = serializers.CharField(allow_blank=True, trim_whitespace=False)
+    seq = serializers.IntegerField(min_value=1, max_value=2_147_483_647)
 
 
 class ResponseResultSerializer(serializers.ModelSerializer):
@@ -108,6 +122,9 @@ class SessionHistorySerializer(serializers.ModelSerializer):
         )
 
     def get_percentage(self, obj):
+        # A writing test is listed while its tasks are still being graded: no score yet.
+        if obj.score is None:
+            return None
         if obj.max_score and obj.max_score > 0:
             return round((obj.score / obj.max_score) * 100, 1)
         return 0

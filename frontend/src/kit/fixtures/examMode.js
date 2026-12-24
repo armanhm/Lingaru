@@ -1,9 +1,11 @@
 // The exam mode frames' fixtures (places/examMode.js): a reading test in
 // progress (session 91), a listening test not yet played (92), a finished
-// one for the review (93) and a paused reading test (94). The start screen
-// reads Practice 2's hub reply. Made up, the fields the API sends. They sit before
+// one for the review (93), a paused reading test (94), a writing test on its
+// third task (95) and a marked full writing test (96). The start screens
+// read Practice 2's hub reply. Made up, the fields the API sends. They sit before
 // Practice 2's replies, so their ids answer here and every other session id
 // still reaches the practice replies.
+import { countWords } from "../../components/exam/wordCount";
 import examSession from "./examSession.json";
 
 const CE_EXERCISES = examSession.exercises.filter((ex) => ex.id === 301 || ex.id === 302);
@@ -145,6 +147,158 @@ function pausedBody() {
   };
 }
 
+// The writing tasks. A prompt is exam content: it says "vous", as the TCF does.
+const writingTask = (id, task_number, word_min, word_max, title, prompt_fr, documents = []) => ({
+  id,
+  title,
+  task_number,
+  word_min,
+  word_max,
+  prompt_fr,
+  documents,
+});
+const WRITING_TASKS = [
+  writingTask(
+    501,
+    1,
+    60,
+    120,
+    "Un message à une voisine",
+    "Votre voisine Lucie vous demande de garder son chat. Répondez-lui : acceptez, dites quand vous pouvez venir et posez une question.",
+  ),
+  writingTask(
+    502,
+    2,
+    120,
+    150,
+    "La fête du quartier",
+    "Vous avez participé à la fête de votre quartier. Racontez-la sur un forum et dites ce que vous en avez pensé.",
+  ),
+  writingTask(
+    503,
+    3,
+    120,
+    180,
+    "Le vélo en ville",
+    "Comparez les points de vue des deux documents, puis donnez votre opinion : faut-il fermer le centre-ville aux voitures ?",
+    [
+      {
+        title: "Une commerçante",
+        text: "Depuis que la rue est fermée aux voitures, mes clients les plus âgés viennent moins souvent. Ils ne peuvent plus se garer près de la boutique.",
+      },
+      {
+        title: "Un habitant",
+        text: "Sans les voitures, on entend enfin les oiseaux. Les enfants vont à l'école à vélo et la terrasse du café est toujours pleine.",
+      },
+    ],
+  ),
+];
+const DRAFT_3 =
+  "Les deux documents parlent du centre-ville sans voitures. La commerçante pense que ses clients âgés viennent moins, " +
+  "alors que l'habitant apprécie le calme et la sécurité des enfants. À mon avis, il faut fermer le centre aux voitures, " +
+  "mais garder quelques places près des commerces pour les personnes qui marchent difficilement.";
+
+// Session 95 is a one-task writing test (task 3) with a text under way.
+function writingBody(minutes = 21) {
+  const now = Date.now();
+  return {
+    session_id: 95,
+    section: "EE",
+    kind: "exam_short",
+    timed: true,
+    paused: false,
+    deadline_at: new Date(now + minutes * 60000).toISOString(),
+    server_now: new Date(now).toISOString(),
+    position: 0,
+    drawn: [{ exercise_id: 503, question_index: 0 }],
+    exercises: [WRITING_TASKS[2]],
+    drafts: { 503: { text: DRAFT_3, seq: 3 } },
+  };
+}
+
+// Session 96 is a marked full test: two tasks graded, the third left empty.
+const marked = (task, response_id, text, grading) => ({
+  ...task,
+  exercise_id: task.id,
+  response_id,
+  text,
+  word_count: countWords(text),
+  grading_status: "done",
+  grading,
+  stalled: false,
+});
+const grade = (score, scores, [feedback_en, feedback_fr], errors, corrected_text) => ({
+  score,
+  max_score: 20,
+  grammar_score: scores[0],
+  vocabulary_score: scores[1],
+  coherence_score: scores[2],
+  task_score: scores[3],
+  spelling_score: scores[4],
+  feedback_en,
+  feedback_fr,
+  errors,
+  corrected_text,
+});
+const TEXT_1 =
+  "Bonjour Lucie, je peux garder ton chat avec plaisir. Je viens chaque soir après le travail, vers dix-huit heures. " +
+  "Je donne à manger à lui et je change l'eau. Où est-ce que tu ranges les croquettes ? Bonnes vacances et à bientôt. " +
+  "Tu peux me laisser la clé chez le gardien vendredi matin si tu veux. Dis-moi si ça te va. Camille";
+const TEXT_2 =
+  "Samedi dernier, je suis allé à la fête de mon quartier. Il y avait de la musique, des stands et un grand repas dans " +
+  "le jardin. J'ai rencontré mes voisins et nous avons parlé toute la soirée. Les enfants ont joué près de la fontaine " +
+  "pendant que les adultes préparaient les tables. Vers minuit, un groupe a chanté des chansons que tout le monde " +
+  "connaissait. J'ai beaucoup aimé cette ambiance, parce que dans une grande ville on ne connaît pas souvent les gens " +
+  "qui habitent à côté. Le seul problème était le bruit pour les personnes qui voulaient dormir. L'année prochaine, " +
+  "je voudrais aider à organiser la fête et proposer un atelier de cuisine pour les familles. Je recommande à tout le " +
+  "monde de venir, même pour une heure seulement.";
+const WRITING_RESULT = {
+  section: "EE",
+  kind: "exam_full",
+  score: 8.3,
+  max_score: 20,
+  percentage: 41.5,
+  cefr_estimate: "A1",
+  time_used_seconds: 2860,
+  timed: true,
+  pause_count: 1,
+  status: "done",
+  xp_earned: 0,
+  tasks: [
+    marked(
+      WRITING_TASKS[0],
+      601,
+      TEXT_1,
+      grade(
+        13,
+        [12, 13, 14, 14, 12],
+        [
+          "Clear and friendly, and every point asked for is there. Watch the place of the object pronoun.",
+          "Clair et amical, et chaque point demandé y est. Attention à la place du pronom complément.",
+        ],
+        [{ original: "Je donne à manger à lui", corrected: "Je lui donne à manger", explanation: "The pronoun goes before the verb." }],
+        TEXT_1.replace("Je donne à manger à lui", "Je lui donne à manger"),
+      ),
+    ),
+    marked(
+      WRITING_TASKS[1],
+      602,
+      TEXT_2,
+      grade(
+        12,
+        [12, 11, 13, 12, 13],
+        [
+          "A well ordered account with an opinion at the end. Try more varied words for what you felt.",
+          "Un récit bien ordonné, avec un avis à la fin. Essaie des mots plus variés pour dire ce que tu as ressenti.",
+        ],
+        [],
+        TEXT_2,
+      ),
+    ),
+    marked(WRITING_TASKS[2], 603, "", { score: 0, max_score: 20, empty: true }),
+  ],
+};
+
 // Each kit session has its own routes: a reply gets the body, not the path.
 const forSession = (id, method, suffix, reply) => ({
   method,
@@ -163,6 +317,7 @@ function respond(id) {
 // Start answers an exam start by section; any other start (a practice
 // session) gets the practice session Practice 2's frames show.
 const start = ({ body: sent }) => {
+  if (sent?.section === "EE" && sent.kind) return writingBody();
   if (sent?.kind !== "exam_short") return examSession;
   return sent.section === "CO" ? body(92, 17) : body(91, 11);
 };
@@ -173,6 +328,10 @@ export const examModeRoutes = [
   forSession(92, "get", "resume", () => body(92, 17)),
   forSession(93, "get", "resume", () => ({ completed: true, session_id: 93, result: RESULT })),
   forSession(94, "get", "resume", pausedBody),
+  forSession(95, "get", "resume", () => writingBody()),
+  forSession(95, "post", "draft", ({ body: sent }) => ({ saved_seq: sent.seq, stored: true })),
+  forSession(95, "post", "complete", () => WRITING_RESULT),
+  forSession(96, "get", "resume", () => ({ completed: true, session_id: 96, result: WRITING_RESULT })),
   forSession(91, "post", "respond", respond(91)),
   forSession(92, "post", "respond", respond(92)),
   ...[91, 92, 93].map((id) => forSession(id, "post", "complete", () => RESULT)),
@@ -187,4 +346,15 @@ export const EXAM_MODE_UNFINISHED = () => ({
   paused: false,
   remaining_seconds: 17 * 60,
 });
-export const EXAM_MODE_SIZE = { CE: { max_questions: 15, seconds_per_question: 90 }, CO: { max_questions: 15, seconds_per_question: 60 } };
+export const EXAM_MODE_SIZE = {
+  CE: { max_questions: 15, seconds_per_question: 90 },
+  CO: { max_questions: 15, seconds_per_question: 60 },
+  EE: {
+    full_seconds: 3600,
+    tasks: [
+      { task_number: 1, word_min: 60, word_max: 120, seconds: 900 },
+      { task_number: 2, word_min: 120, word_max: 150, seconds: 1200 },
+      { task_number: 3, word_min: 120, word_max: 180, seconds: 1500 },
+    ],
+  },
+};

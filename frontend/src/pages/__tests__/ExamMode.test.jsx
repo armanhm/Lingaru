@@ -179,9 +179,9 @@ describe("ExamMode", () => {
     vi.clearAllMocks();
   });
 
-  it("sits on the sky in focus at its route", () => {
+  it("sits on the sky in focus at its route, through ExamSessionPage", () => {
     expect(shellRoute("exam-prep/:section/exam/:sessionId")).toEqual({
-      element: "<Surface sky focus><ExamMode /></Surface>",
+      element: "<Surface sky focus><ExamSessionPage /></Surface>",
       inGroup: false,
     });
   });
@@ -756,5 +756,15 @@ describe("ExamMode", () => {
     renderAt();
     expect(await screen.findByText("Cette épreuve est introuvable.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Retour à la préparation" })).toHaveAttribute("href", "/exam-prep/CE");
+  });
+
+  it.each([
+    ["running", { session_id: 91, section: "EE", kind: "exam_full", exercises: [], drawn: [], drafts: {} }],
+    ["completed", { completed: true, session_id: 91, result: { section: "EE", status: "done", tasks: [] } }],
+  ])("a %s writing test at a typed address cannot be found here", async (_, data) => {
+    resumeExamSession.mockResolvedValue({ data });
+    renderAt();
+    expect(await screen.findByText("Cette épreuve est introuvable.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
   });
 });

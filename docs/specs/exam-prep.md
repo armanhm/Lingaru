@@ -15,7 +15,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - XP and streak internals (gamification).
 - TTS internals.
 - LLM provider internals.
-- The frontend exam UI (see the design system, 3.11). For exam sessions the server keeps the clock (FR-13 to FR-18) and the client only shows it; practice timers are client-side. In short: the hub's "Mode examen" opens a start screen (`/exam-prep/:section/exam/start`, CE and CO) where the learner picks "Avec chrono" (default, described with the test's length from the hub's `exam_mode`: "Jusqu'à 23 min" in CE, 15 in CO) or "Sans chrono", which sets `timed` on Start, and is told that a new test ends the section's unfinished one. The start screen has nothing to start unless the hub's `exam_short_available` is true. With a test unfinished, the hub shows "Reprendre" and, under it, a small "Nouvelle épreuve" link to the start screen. A paused test shows a pause screen with none of its content; the reading text comes back scrolled where it was, and a reload does not ask first while paused. Pause is off while an answer is being sent.
+- The frontend exam UI (see the design system, 3.11). For exam sessions the server keeps the clock (FR-13 to FR-18) and the client only shows it; practice timers are client-side. In short: the hub's "Mode examen" opens a start screen (`/exam-prep/:section/exam/start`, CE, CO and EE) where the learner picks "Avec chrono" (default, described with the test's length from the hub's `exam_mode`: "Jusqu'à 23 min" in CE, 15 in CO) or "Sans chrono", which sets `timed` on Start, and is told that a new test ends the section's unfinished one. For EE the learner also picks "Épreuve complète" (default, "3 tâches, 60 min"; `kind: exam_full`) or "Une tâche" with its number (`kind: exam_short` and `task_number`; each task shows its word range and minutes from the hub's `exam_mode.tasks`); the timer line follows that choice, and the screen says how words are counted. The start screen has nothing to start unless the hub's `exam_short_available` is true. With a test unfinished, the hub shows "Reprendre" and, under it, a small "Nouvelle épreuve" link to the start screen. A paused test shows a pause screen with none of its content; the reading text comes back scrolled where it was, and a reload does not ask first while paused. Pause is off while an answer is being sent.
 
 ## 2. Requirements
 
@@ -37,8 +37,13 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-14 | Once the draw and (CO) the audio check have succeeded, Start completes every unfinished exam session of the same user and section (paused and untimed ones too) before creating the new one, without marking a day active for the streak; a failed Start leaves them open. Unfinished exams of other sections are completed, whether or not Start succeeds, only if their deadline has passed. |
 | FR-15 | An exam session can be paused and unpaused. Resuming from a pause moves `deadline_at` on by the length of the pause. Pausing a paused session, or unpausing a running one, changes nothing. |
 | FR-16 | A paused exam takes no answers (409 `{"code": "paused"}`). A saved answer sets `last_activity_at`. |
-| FR-17 | The hub offers, per CE and CO section, the newest unfinished exam session that is paused, untimed or before its deadline, and states the short test's size (`exam_mode`). |
+| FR-17 | The hub offers, per CE, CO and EE section, the newest unfinished exam session that is paused, untimed or before its deadline, and states the test's size (`exam_mode`). |
 | FR-18 | Unfinished exam sessions are completed by the cleanup task when past their deadline (not while paused), or when idle for 7 days, paused and untimed ones included. An idle close counts the time since the last activity as away time, not time used; a session closed while paused counts its open pause as a pause (`pause_count`). |
+| FR-19 | A writing exam (`section: EE`, French learners) is `exam_full` (the three tasks of one set, 3600 s) or `exam_short` with `task_number` 1 to 3 (900, 1200 or 1500 s). It draws checked, active bank tasks, preferring a set the learner has not taken in an earlier writing exam (one that kept text, `ExamSession.taken()`: a test closed with nothing written does not count). Start closes unfinished exams as in FR-14; the session is marked out of 20. The rubric never leaves the server, and `respond` answers 400 `use_draft`. |
+| FR-20 | Drafts are saved per task, with a `seq`: a save whose `seq` is not above the stored one changes nothing, and its reply says so (`stored: false`, with the stored seq), so its sender keeps the text unsaved and sends it again above that seq. A draft holds at most 5000 characters, is refused while paused or once completed, and is taken until 10 s after the deadline (a writing exam is not closed as expired before that). Resume returns the drafts. Draft text is never logged. |
+| FR-21 | A writing exam closes through the same path whoever closes it (Complete, a new Start, expiry, the cleanup): the clock is closed as for any exam (an open pause is a pause, idle time is away time), `closed_by_learner` records whether the learner closed it, and no draft is taken after. Each task with no words (no draft, or only punctuation) scores 0 out of 20 at once, without the AI (`ai_feedback` `{"score": 0, "max_score": 20, "empty": true}`); each other task is set `pending` and queued to `grade_response` after the commit. A test with no word in any task is scored 0 at once with `cefr_level` "" and keeps no response, so like an exam with no answer it is not taken (`ExamSession.taken()`, the TCF report): no XP, no progress; its result shows each task empty and `done`. Writing stays out of the mistakes memory. |
+| FR-22 | Grading an exam writing task tells the AI its task number, word range and the words written. A task outside its range scores at most 10 out of 20, enforced after the AI reply; its grading then carries `capped: true`, and the result says "Hors de la plage de mots : 10 sur 20 au maximum." under its score. Once every task is `done`, the session is finalized once: `score` is the mean of the task scores (out of 20, one decimal), `max_score` 20, `cefr_level` from `score / 20 × 100`, then `ExamProgress` and XP (30, +50 at 20/20). The streak is marked only when the learner closed the test. Until then `score` stays null: history lists the test with `percentage` null, and the weekly exam count of the learner context (`services/memory`) leaves it out. |
+| FR-23 | A task whose grading failed (after the retries) keeps the session unscored. Each task is queued on its own after the commit (`on_commit(robust=True)`, its dispatch guarded and logged without the text), so one that fails to go through neither fails the request nor stops the others; such a task (broker down, or run eagerly a grading error) is marked `failed` at once, unless its run already finished. A task still `pending` 600 s after it was queued (`GRADING_STALL_SECONDS`, above the grader's worst-case retries; the test's close when never queued) was lost by the worker and is reported `stalled`. A grading run that is no longer the row's current task (`grading_task_id`: a regrade or a new answer took the row) writes, records and finalizes nothing, whether it notices before or after the AI call. The learner can regrade a failed or stalled task, which sets it `pending` and queues it again. Complete and Resume of a closed writing exam return its result, with `status` `grading` while a task is pending and not stalled, `failed` when none is and one failed or stalled, `done` once scored; the client polls Resume until it is not `grading`. Reading the result of a closed test whose every task is `done` but which is still unscored (its finalizing raised) finalizes it first, so it does not stay `grading`. |
 
 ## 3. Data model
 
@@ -62,14 +67,14 @@ Ordering: `order`, `cefr_level`.
 ### `ExamSession` (`exam_prep_sessions`)
 
 - Fields: `user` FK (cascade), `section`, `cefr_level`, `mode` (`practice` or `mock`), `started_at`, `completed_at` (null), `score` Float (null), `max_score` Float (null), `time_limit_seconds`, `language` Char(8) (fr or en, default fr, indexed; set from the learner's `target_language` at start).
-- Exam fields: `kind` (`practice` default, `exam_short`), `drawn` JSON (the drawn `{exercise_id, question_index}` pairs in order), `position`, `deadline_at` (null for practice and untimed sessions).
+- Exam fields: `kind` (`practice` default, `exam_short`, `exam_full`), `drawn` JSON (the drawn `{exercise_id, question_index}` pairs in order), `position`, `deadline_at` (null for practice and untimed sessions).
 - Clock fields: `timed` Bool (default true), `paused_at` (null unless paused), `paused_seconds` (total of closed pauses), `pause_count`, `last_activity_at` (null; set at start, on a saved answer, pause and unpause).
 - Ordering: `-started_at`.
 
 ### `ExamResponse` (`exam_prep_responses`)
 
 - Fields: `session` FK, `exercise` FK, `question_index`, `user_answer` Text, `is_correct` Bool (null), `ai_feedback` Text (JSON string), `score` Float (default 0), `max_score` Float (default 1), `answered_at`.
-- Grading fields: `grading_status` Char(16), indexed, one of `not_required` (default), `pending`, `done`, `failed`; `grading_task_id` Char(64); `grading_completed_at`.
+- Grading fields: `grading_status` Char(16), indexed, one of `not_required` (default), `pending`, `done`, `failed`, `draft` (a writing exam's saved text); `draft_seq` (the last autosave taken); `grading_task_id` Char(64); `grading_completed_at`; `grading_queued_at` (null; when a writing exam's task was last queued).
 - No uniqueness on `(session, exercise, question_index)`.
 
 ### `ExamProgress` (`exam_prep_progress`)
@@ -83,16 +88,22 @@ Base path `/api/exam-prep/`. Every endpoint requires `IsAuthenticated`. None are
 
 | Method | Path | Request | Responses |
 |---|---|---|---|
-| GET | `hub/` | n/a | 200 `{sections: [{code, label, exercise_count, sessions_completed, best_score_pct, estimated_cefr, exam_short_available, unfinished_exam, exam_mode?}]}`. `unfinished_exam` is null or `{session_id, kind, deadline_at, timed, paused, remaining_seconds}`; `exam_mode` (CE and CO only) is `{max_questions: 15, seconds_per_question: 90 for CE, 60 for CO}` |
+| GET | `hub/` | n/a | 200 `{sections: [{code, label, exercise_count, sessions_completed, best_score_pct, estimated_cefr, exam_short_available, unfinished_exam, exam_mode?}]}`. `unfinished_exam` is null or `{session_id, kind, deadline_at, timed, paused, remaining_seconds}`; `exam_mode` is `{max_questions: 15, seconds_per_question: 90 for CE, 60 for CO}` in CE and CO, and `{full_seconds: 3600, tasks: [{task_number, word_min, word_max, seconds}]}` in EE, where `exam_short_available` means at least one checked bank task exists (French learners) |
 | GET | `exercises/?section=&level=` | n/a | 200 `[{id, title, section, cefr_level, time_limit_seconds, question_count}]` |
 | POST | `sessions/start/` | `{section: CO\|CE\|EE\|EO, cefr_level: A1..C2, mode?: practice\|mock}` | 201 `{session_id, section, cefr_level, mode, time_limit_seconds, exercises: [{id, title, section, cefr_level, instructions_fr, instructions_en, content, time_limit_seconds}]}`; 400 validation; 404 `{"detail": "No exercises available for this section and level."}` |
 | POST | `sessions/<session_id>/respond/` | `{exercise_id: int, question_index: int, answer: str}` | CO/CE: 200 `{is_correct, score, max_score, ai_feedback, question_index, correct_answer, explanation}`. EE/EO: 202 `{response_id, grading_status: "pending", poll_url}`. 400 for a completed session, invalid question index or unsupported section. 404 when the session or exercise is not found. |
 | POST | `sessions/start/` (exam) | `{section: CE\|CO, kind: "exam_short", timed?: bool}` | 201 exam body; 400 `section_not_supported`; 403 `french_only`; 404 nothing to draw; 409 `audio_not_ready` |
-| GET | `sessions/<session_id>/resume/` | n/a | 200 exam body plus `answers`, or `{completed: true, session_id, result}`; 400 `not_exam`; 404 |
+| POST | `sessions/start/` (writing exam) | `{section: "EE", kind: "exam_full"\|"exam_short", task_number?: 1..3 (required for `exam_short`), timed?: bool}` | 201 exam body with exercises `{id, title, task_number, word_min, word_max, prompt_fr, documents}`; 400 validation; 403 `french_only`; 404 nothing to draw |
+| POST | `sessions/<session_id>/draft/` | `{exercise_id, text, seq >= 1}` | 200 `{saved_seq, stored}` (`saved_seq` the stored one; `stored` false when this send was not the one kept); 400 `not_in_test`, `too_long`, `not_exam` (not a writing exam); 404 not found or not the owner; 409 `paused`, `deadline_passed`, `completed` |
+| GET | `sessions/<session_id>/resume/` | n/a | 200 exam body plus `answers` (writing: `drafts: {"<exercise_id>": {text, seq}}`), or `{completed: true, session_id, result}`; 400 `not_exam`; 404 |
 | POST | `sessions/<session_id>/pause/`, `sessions/<session_id>/unpause/` | n/a | 200 clock; 400 `completed` or `not_exam`; 404 not found or not the owner; 409 `deadline_passed` |
+| POST | `sessions/<session_id>/complete/` (writing exam) | n/a | 200 writing result; 400 already completed |
+| POST | `responses/<response_id>/regrade/` | n/a | 202 `{grading_status: "pending"}` for a failed or stalled task; 400 `not_failed` (done, or pending and not stalled); 404 not found, not the owner, or not a writing exam's task |
 | GET | `responses/<response_id>/grading/` | n/a | 200 `{response_id, status, score, max_score, grading?}` (`grading` when `done`; `detail` when `failed`); 404 when not the owner or not found |
 | POST | `sessions/<session_id>/complete/` | n/a | 200 `{id, section, cefr_level, mode, score, max_score, percentage, cefr_estimate, started_at, completed_at, xp_earned}`; 400 already completed; 404 |
 | GET | `sessions/history/?section=` | n/a | 200 `[{id, section, cefr_level, mode, score, max_score, percentage, started_at, completed_at}]` (most recent 20) |
+
+The writing result is `{section: "EE", kind, score, max_score: 20, percentage, cefr_estimate, time_used_seconds, timed, pause_count, status: "grading"|"failed"|"done", tasks, xp_earned: 0}`, with `score`, `percentage` and `cefr_estimate` null until `done`. Each task is `{exercise_id, response_id, task_number, title, prompt_fr, documents, word_min, word_max, text, word_count, grading_status, grading, stalled}`, `grading` being the parsed grading when the task is `done`, else null; the rubric is never in it. The result page shows the grader's French feedback (`feedback_fr`, `lang="fr"`), the English one when there is none; practice keeps the English feedback.
 
 The clock is `{timed, paused, paused_at, deadline_at, started_at, server_now, pause_count, remaining_seconds, elapsed_seconds}`. `remaining_seconds` is null for an untimed session and stands still while paused; `elapsed_seconds` leaves pauses out. The exam body is `{session_id, section, kind, position, drawn, exercises}` plus every clock key; its exercises carry no answers, explanations, transcript or translation. An exam `respond` answers 200 `{position}`, or 409 `{code}` (`paused`, `deadline_passed`, `not_in_test`, `behind_position`).
 
@@ -101,6 +112,8 @@ The clock is `{timed, paused, paused_at, deadline_at, started_at, server_now, pa
 | Rule | Value |
 |---|---|
 | Exam clock | 90 s per CE question, 60 s per CO question, at most 15 questions; 5 s grace after the deadline |
+| Writing exam clock | 3600 s full; one task 900, 1200, 1500 s; 10 s grace after the deadline |
+| Word count | runs between spaces holding at least one letter or digit |
 | Idle exam | completed after 7 days without activity; the idle time is not time used |
 | XP on completion | `practice` 15, `mock` 30; +50 when percentage == 100; `activity_type = "exam_<section>_<mode>"` |
 | Percentage | `round(score / max_score × 100, 1)` in serializers; the completion view uses unrounded `score / Σmax × 100` for XP and progress |
@@ -108,16 +121,18 @@ The clock is `{timed, paused, paused_at, deadline_at, started_at, server_now, pa
 | Progress | `best_score_pct` only increases; `estimated_cefr_level` follows the best score |
 | Grading retries | `autoretry_for=(Exception,)`, `max_retries=2`, `retry_backoff=True`, `retry_backoff_max=60` |
 | Grading scale | 0-20 per EE/EO response (from the prompt) |
+| Writing exam word range | task 1 60 to 120, task 2 120 to 150, task 3 120 to 180; outside it a task scores at most 10 (`OUT_OF_RANGE_MAX_SCORE`) |
+| Writing exam score | mean of the task scores out of 20, one decimal; an empty task is 0 |
 | Task id | pre-generated UUID4, stored before queueing |
 
 ## 6. Background jobs
 
 | Name | Type | Notes |
 |---|---|---|
-| `exam_prep.grade_response(response_id)` | Celery task, bound | Queued from `respond` with `transaction.on_commit`. Not scheduled. |
-| `exam_prep.close_expired_exam_sessions` | Celery task, scheduled | Completes exam sessions past their deadline (paused ones excepted) or idle for 7 days (FR-18), with XP and progress but no streak day. |
+| `exam_prep.grade_response(response_id)` | Celery task, bound | Queued with `transaction.on_commit` from `respond`, from closing a writing exam (one per written task) and from `regrade`. Not scheduled. For a writing exam's task it calls `finalize_writing` after saving, done or failed. |
+| `exam_prep.close_expired_exam_sessions` | Celery task, scheduled | Completes exam sessions past their deadline (paused ones excepted) or idle for 7 days (FR-18), with XP and progress but no streak day. A writing exam's expiry waits for its 10 s grace and sends its drafts to grading (FR-21). |
 | `seed_exam_exercises` | mgmt cmd | Initial CE/CO/EE/EO set; `get_or_create(section, cefr_level, title)` |
-| `seed_exam_all_levels` | mgmt cmd | A1-C2 set across all sections, same keying |
+| `seed_exam_all_levels` | mgmt cmd | A1-C2 set across all sections, same keying; then runs `load_exam_tcf_ee`, so it also loads the TCF writing bank (`data/exam_tcf_ee_fr.json`) |
 
 ## 7. Dependencies
 

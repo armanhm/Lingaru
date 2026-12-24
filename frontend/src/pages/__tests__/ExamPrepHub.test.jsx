@@ -186,7 +186,7 @@ describe("ExamPrepHub", () => {
 
     const startLink = { name: new RegExp(en.examMode.hub.start) };
 
-    it("offers Mode examen on reading and listening only, a link to the start screen", async () => {
+    it("offers Mode examen only where there is something to draw, linking to the start screen", async () => {
       withExam();
       renderPage();
       const list = await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
@@ -198,6 +198,31 @@ describe("ExamPrepHub", () => {
       await userEvent.click(links[1]);
       expect(screen.getByTestId("where")).toHaveTextContent("/exam-prep/CE/exam/start");
       expect(api.startExamMode).not.toHaveBeenCalled();
+    });
+
+    it("offers Mode examen on writing with its own line", async () => {
+      withExam({ EE: { exam_short_available: true } });
+      renderPage();
+      const list = await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+      const link = within(within(list).getAllByRole("listitem")[2]).getByRole("link", startLink);
+      expect(link).toHaveAttribute("href", "/exam-prep/EE/exam/start");
+      expect(link).toHaveTextContent(en.examMode.hub.startLineWriting);
+      expect(fr.examMode.hub.startLineWriting).toBe("Complète ou une tâche, avec ou sans chrono");
+    });
+
+    it("an unfinished writing test reads Reprendre, with New test under it", async () => {
+      withExam({ EE: { unfinished_exam: { session_id: 79, kind: "exam_full", timed: false, paused: false } } });
+      renderPage();
+      const list = await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
+      const tile = within(list).getAllByRole("listitem")[2];
+      expect(within(tile).getByRole("link", { name: new RegExp(en.examMode.hub.resume) })).toHaveAttribute(
+        "href",
+        "/exam-prep/EE/exam/79",
+      );
+      expect(within(tile).getByRole("link", { name: en.examMode.hub.newTest })).toHaveAttribute(
+        "href",
+        "/exam-prep/EE/exam/start",
+      );
     });
 
     it("keeps the tiles as the section links", async () => {

@@ -48,6 +48,10 @@ class ExamExercise(models.Model):
         default="fr",
         db_index=True,
     )
+    # A task of an exam bank, e.g. "tcf-ee-001-t1". Such a row is exam-only:
+    # never listed, started or counted in practice. Only checked rows are drawn.
+    bank_id = models.CharField(max_length=40, null=True, blank=True, unique=True)
+    checked = models.BooleanField(default=False)
 
     class Meta:
         db_table = "exam_prep_exercises"
@@ -88,6 +92,9 @@ class ExamSession(models.Model):
     paused_seconds = models.PositiveIntegerField(default=0)
     pause_count = models.PositiveIntegerField(default=0)
     last_activity_at = models.DateTimeField(null=True, blank=True)
+    # False when the app closed the session itself, not the learner: the streak
+    # follows this once grading finishes.
+    closed_by_learner = models.BooleanField(default=True)
     started_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     score = models.FloatField(null=True, blank=True)
@@ -132,11 +139,13 @@ class ExamResponse(models.Model):
     GRADING_PENDING = "pending"
     GRADING_DONE = "done"
     GRADING_FAILED = "failed"
+    GRADING_DRAFT = "draft"
     GRADING_STATUS_CHOICES = [
         (GRADING_NOT_REQUIRED, "Not required (auto-graded)"),
         (GRADING_PENDING, "Pending"),
         (GRADING_DONE, "Done"),
         (GRADING_FAILED, "Failed"),
+        (GRADING_DRAFT, "Draft"),
     ]
 
     session = models.ForeignKey(ExamSession, on_delete=models.CASCADE, related_name="responses")
@@ -158,6 +167,11 @@ class ExamResponse(models.Model):
     )
     grading_task_id = models.CharField(max_length=64, blank=True, default="")
     grading_completed_at = models.DateTimeField(null=True, blank=True)
+    # When a writing exam's task was last handed to the grader: one pending too
+    # long after this was lost on the way and is reported stalled.
+    grading_queued_at = models.DateTimeField(null=True, blank=True)
+    # The number of the last draft autosave taken: an older one arriving late is ignored.
+    draft_seq = models.PositiveIntegerField(default=0)
 
     class Meta:
         db_table = "exam_prep_responses"

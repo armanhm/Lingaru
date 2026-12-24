@@ -25,11 +25,29 @@ from apps.exam_prep.exam_mode import (
     complete_exam,
 )
 from apps.exam_prep.models import ExamResponse, ExamSession
+from apps.exam_prep.writing import OUT_OF_RANGE_MAX_SCORE, count_words, finalize_writing
 from services.llm.factory import create_llm_router
 from services.llm.json_reply import is_json_reply, json_reply_or_none
 from services.llm.prompts import get_system_prompt
 
 logger = logging.getLogger(__name__)
+
+
+# What a run returns when its row was handed to a newer run (a regrade, a new answer).
+SUPERSEDED = {"error": "superseded"}
+
+
+def _save_outcome(response: ExamResponse, task_id: str, **fields) -> bool:
+    """Write a run's outcome only while the row is still this run's; whether it was.
+
+    A conditional update: a regrade or a new answer that took the row meanwhile
+    gave it a new task id, and the newer run's outcome is the one that counts.
+    A finished grading is never turned into a failure.
+    """
+    rows = ExamResponse.objects.filter(pk=response.pk, grading_task_id=task_id)
+    if fields.get("grading_status") == ExamResponse.GRADING_FAILED:
+        rows = rows.exclude(grading_status=ExamResponse.GRADING_DONE)
+    return rows.update(**fields) == 1
 
 
 def _validated_score(grading, max_score: float) -> tuple[float, float]:
@@ -70,7 +88,9 @@ def grade_response(self, response_id: int) -> dict:
     """Grade an EE/EO ExamResponse via the LLM and persist the result.
 
     Idempotent on retry, re-running on a completed row is a no-op so
-    Celery autoretry can't corrupt state.
+    Celery autoretry can't corrupt state. A run that is not the row's current
+    task (`grading_task_id`, set before queueing) was superseded by a regrade
+    or a new answer: it writes and records nothing, then or after the AI call.
 
     Returns the grading dict for the polling endpoint to surface.
     """
@@ -80,8 +100,20 @@ def grade_response(self, response_id: int) -> dict:
         logger.warning("grade_response: ExamResponse %s vanished", response_id)
         return {"error": "response_not_found"}
 
+    # A direct call (no Celery request) grades the row as it stands; its outcome
+    # is still written only if no newer run takes the row meanwhile.
+    task_id = response.grading_task_id
+    if task_id and self.request.id is not None and self.request.id != task_id:
+        return SUPERSEDED
+
+    # A writing exam's task: its session is scored once its last task is graded.
+    exam_writing = response.session.is_exam and response.session.section == "EE"
+
     if response.grading_status == ExamResponse.GRADING_DONE:
         # A previous attempt already finished, return the existing grading.
+        # One that failed while finalizing the exam finalizes it now.
+        if exam_writing:
+            finalize_writing(response.session_id)
         try:
             return json.loads(response.ai_feedback) if response.ai_feedback else {}
         except json.JSONDecodeError:
@@ -98,20 +130,27 @@ def grade_response(self, response_id: int) -> dict:
     exercise = response.exercise
     system_prompt = get_system_prompt(exercise.language, prompt_key)
     task_prompt = exercise.content.get("prompt_fr", exercise.content.get("prompt_en", ""))
-    rubric = exercise.content.get("rubric", "")
-    user_msg = (
-        f"Task: {task_prompt}\n"
-        f"{'Rubric: ' + rubric if rubric else ''}\n\n"
-        f"Student response:\n{response.user_answer}"
-    )
-
-    # Wrap the LLM call AND the parse together so that any failure mode
-    # (network error, timeout, rate limit, malformed JSON) reaches the same
-    # final-retry handler below. Without this, an exception inside
-    # `router.generate` on the last retry would propagate out of the task
-    # and leave the row stuck in GRADING_PENDING forever.
+    # Wrap the message, the LLM call AND the parse together so that any failure
+    # mode (a malformed exercise, network error, timeout, rate limit, malformed
+    # JSON) reaches the same final-retry handler below. Without this, an
+    # exception on the last retry would propagate out of the task and leave
+    # the row stuck in GRADING_PENDING forever.
     llm_result = None
     try:
+        rubric = exercise.content.get("rubric", "")
+        context = f"Task: {task_prompt}\n{'Rubric: ' + rubric if rubric else ''}"
+        # An exam writing task: the grader is told its word range and the count.
+        task_number = exercise.content.get("task_number")
+        word_range = None
+        if task_number is not None:
+            word_range = (exercise.content["word_min"], exercise.content["word_max"])
+            words = count_words(response.user_answer)
+            context += (
+                f"\nTask number: {task_number}"
+                f"\nWord range: {word_range[0]} to {word_range[1]}"
+                f"\nWords written: {words}"
+            )
+        user_msg = f"{context}\n\nStudent response:\n{response.user_answer}"
         # Live share of the quota, but a polled Celery task: no one waits on
         # an HTTP request, so no 20 s deadline and full-length sends.
         router = create_llm_router(
@@ -129,34 +168,42 @@ def grade_response(self, response_id: int) -> dict:
         if grading is None:
             raise ValueError("LLM returned unparseable JSON")
         ai_score, ai_max = _validated_score(grading, response.max_score)
+        # Outside its word range a task is capped, whatever the AI says.
+        if word_range is not None and not word_range[0] <= words <= word_range[1]:
+            ai_score = min(ai_score, float(OUT_OF_RANGE_MAX_SCORE))
+            grading["capped"] = True
         grading["score"], grading["max_score"] = ai_score, ai_max
     except Exception as exc:
         if self.request.retries >= self.max_retries:
-            response.grading_status = ExamResponse.GRADING_FAILED
-            response.grading_completed_at = timezone.now()
             raw_content = llm_result.content[:500] if llm_result is not None else ""
-            response.ai_feedback = json.dumps(
-                {"error": "grading_failed", "detail": str(exc), "raw": raw_content}
-            )
-            response.save(update_fields=["grading_status", "grading_completed_at", "ai_feedback"])
+            if not _save_outcome(
+                response,
+                task_id,
+                grading_status=ExamResponse.GRADING_FAILED,
+                grading_completed_at=timezone.now(),
+                ai_feedback=json.dumps(
+                    {"error": "grading_failed", "detail": str(exc), "raw": raw_content}
+                ),
+            ):
+                return SUPERSEDED
+            if exam_writing:
+                finalize_writing(response.session_id)
             return {"error": "grading_failed", "detail": str(exc)}
         # Not the final retry: let Celery's autoretry kick in.
         raise
 
-    response.score = ai_score
-    response.max_score = ai_max
-    response.ai_feedback = json.dumps(grading, ensure_ascii=False)
-    response.grading_status = ExamResponse.GRADING_DONE
-    response.grading_completed_at = timezone.now()
-    response.save(
-        update_fields=[
-            "score",
-            "max_score",
-            "ai_feedback",
-            "grading_status",
-            "grading_completed_at",
-        ]
-    )
+    if not _save_outcome(
+        response,
+        task_id,
+        score=ai_score,
+        max_score=ai_max,
+        ai_feedback=json.dumps(grading, ensure_ascii=False),
+        grading_status=ExamResponse.GRADING_DONE,
+        grading_completed_at=timezone.now(),
+    ):
+        return SUPERSEDED
+    if exam_writing:
+        finalize_writing(response.session_id)
 
     ratio = ai_score / ai_max if ai_max else 0.0
     safe_record_attempt(
@@ -184,6 +231,7 @@ def close_expired_exam_sessions() -> int:
     last activity is reported as time away, not time used.
     """
     now = timezone.now()
+    # The shortest grace: a writing exam's longer one is checked by close_if_expired.
     cutoff = now - timedelta(seconds=DEADLINE_GRACE_SECONDS)
     unfinished = ExamSession.objects.filter(
         kind__in=ExamSession.EXAM_KINDS, completed_at__isnull=True

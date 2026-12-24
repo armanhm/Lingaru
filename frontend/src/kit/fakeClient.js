@@ -3,7 +3,7 @@ import { findReply } from "./fixtures";
 /*
  * The UI kit's stand-in for the app's API client (src/api/client.js), which
  * the kit build swaps for this module (vite.kit.config.mjs). Same interface:
- * get, post, patch, put and delete answer { data } from the fixtures after a
+ * get, post, patch, put, delete and postKeepalive answer { data } from the fixtures after a
  * short delay, so loading states flash as they do in the app; an unknown URL
  * answers { data: {} } and logs nothing. No request ever leaves the page.
  */
@@ -58,5 +58,8 @@ const client = {
   interceptors: { request: noInterceptor, response: noInterceptor },
   defaults: { headers: { common: {} } },
 };
+
+// The keepalive POST (a save as the page is hidden) answers like any post.
+export const postKeepalive = (url, body) => answer("post", url, body);
 
 export default client;

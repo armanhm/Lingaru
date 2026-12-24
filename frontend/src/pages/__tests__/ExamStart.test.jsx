@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../i18n";
@@ -157,7 +157,7 @@ describe("ExamStart", () => {
     expect(await startButton()).toBeInTheDocument();
   });
 
-  it.each(["EE", "XY"])("has nothing to start for %s", async (section) => {
+  it.each(["EO", "XY"])("has nothing to start for %s", async (section) => {
     renderAt(section);
     expect(await screen.findByRole("alert")).toHaveTextContent(en.examMode.page.notFound);
     expect(screen.getByRole("link", { name: S.back })).toHaveAttribute("href", "/exam-prep");
@@ -174,5 +174,99 @@ describe("ExamStart", () => {
       "Tu as une épreuve en cours. Si tu en commences une nouvelle, celle-ci sera terminée avec tes réponses.",
     );
     expect(JSON.stringify(fr.examMode.start)).not.toMatch(/\bvous\b|[\u2013\u2014]/i);
+  });
+});
+
+// Writing: the full test of three tasks, or one of them.
+const TASKS = [
+  { task_number: 1, word_min: 60, word_max: 120, seconds: 900 },
+  { task_number: 2, word_min: 120, word_max: 150, seconds: 1200 },
+  { task_number: 3, word_min: 120, word_max: 180, seconds: 1500 },
+];
+const writingHub = (unfinished = {}, extra = {}) =>
+  hub(unfinished, {
+    EE: { exam_short_available: true, exam_mode: { full_seconds: 3600, tasks: TASKS }, ...extra },
+  });
+
+describe("ExamStart, writing", () => {
+  beforeEach(() => {
+    api.getExamHub.mockResolvedValue(writingHub());
+  });
+
+  const radio = (name) => screen.getByRole("radio", { name });
+  const taskName = (n) => `Task ${n}`;
+
+  it("offers the full test by default, with the timer, and no task picker", async () => {
+    renderAt("EE");
+    expect(await screen.findByRole("heading", { level: 1, name: "TCF, Expression écrite" })).toBeInTheDocument();
+    expect(await screen.findByRole("group", { name: S.what })).toBeInTheDocument();
+    expect(radio(S.full)).toBeChecked();
+    expect(radio(S.full)).toHaveAccessibleDescription("3 tasks, 60 min");
+    expect(radio(S.one)).not.toBeChecked();
+    expect(screen.queryByRole("group", { name: S.which })).not.toBeInTheDocument();
+    expect(radio(S.timed)).toBeChecked();
+    expect(radio(S.timed)).toHaveAccessibleDescription("Up to 60 min, with pauses allowed.");
+    expect(screen.getByText(S.wordRule)).toBeInTheDocument();
+    expect(screen.queryByText(/Short test/)).not.toBeInTheDocument();
+  });
+
+  it("picks a task, task 1 first, and the minutes follow the choice", async () => {
+    renderAt("EE");
+    await startButton();
+    await userEvent.click(radio(S.one));
+    const picker = screen.getByRole("group", { name: S.which });
+    expect(within(picker).getAllByRole("radio")).toHaveLength(3);
+    expect(radio(taskName(1))).toBeChecked();
+    expect(radio(taskName(1))).toHaveAccessibleDescription("60 to 120 words, 15 min");
+    expect(radio(taskName(2))).toHaveAccessibleDescription("120 to 150 words, 20 min");
+    expect(radio(taskName(3))).toHaveAccessibleDescription("120 to 180 words, 25 min");
+    expect(radio(S.timed)).toHaveAccessibleDescription("Up to 15 min, with pauses allowed.");
+    await userEvent.click(radio(taskName(3)));
+    expect(radio(S.timed)).toHaveAccessibleDescription("Up to 25 min, with pauses allowed.");
+    await userEvent.click(radio(S.full));
+    expect(radio(S.timed)).toHaveAccessibleDescription("Up to 60 min, with pauses allowed.");
+  });
+
+  it("starts the full test", async () => {
+    renderAt("EE");
+    await userEvent.click(await startButton());
+    expect(api.startExamMode).toHaveBeenCalledWith("EE", { timed: true, kind: "exam_full" });
+    await waitFor(() => expect(where()).toBe("/exam-prep/EE/exam/91"));
+  });
+
+  it("starts one task, the chosen one, without timer", async () => {
+    renderAt("EE");
+    await startButton();
+    await userEvent.click(radio(S.one));
+    await userEvent.click(radio(taskName(2)));
+    await userEvent.click(radio(S.untimed));
+    await userEvent.click(screen.getByRole("button", { name: S.start }));
+    expect(api.startExamMode).toHaveBeenCalledWith("EE", { timed: false, kind: "exam_short", taskNumber: 2 });
+    await waitFor(() => expect(where()).toBe("/exam-prep/EE/exam/91"));
+  });
+
+  it("warns about an unfinished writing test and links to it", async () => {
+    api.getExamHub.mockResolvedValue(writingHub({ EE: { session_id: 79 } }));
+    renderAt("EE");
+    expect(await screen.findByText(S.unfinished)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: S.resume })).toHaveAttribute("href", "/exam-prep/EE/exam/79");
+  });
+
+  it("has nothing to start with no checked set", async () => {
+    api.getExamHub.mockResolvedValue(writingHub({}, { exam_short_available: false }));
+    renderAt("EE");
+    expect(await screen.findByRole("alert")).toHaveTextContent(en.examMode.page.notFound);
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  });
+
+  it("speaks French", async () => {
+    await i18n.changeLanguage("fr");
+    renderAt("EE");
+    expect(await screen.findByRole("group", { name: "Ce que tu passes" })).toBeInTheDocument();
+    expect(radio("Épreuve complète")).toHaveAccessibleDescription("3 tâches, 60 min");
+    await userEvent.click(radio("Une tâche"));
+    expect(screen.getByRole("group", { name: "Quelle tâche" })).toBeInTheDocument();
+    expect(radio("Tâche 1")).toHaveAccessibleDescription("60 à 120 mots, 15 min");
+    expect(screen.getByText("Un mot = ce qui est entre deux espaces.")).toBeInTheDocument();
   });
 });

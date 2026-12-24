@@ -16,13 +16,22 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 
-from apps.grammar.models import DRILL_TYPE_CHOICES, GrammarCategory, GrammarDrillItem, GrammarTopic
+from apps.grammar.models import (
+    DRILL_TYPE_CHOICES,
+    GrammarCategory,
+    GrammarDrillItem,
+    GrammarMastery,
+    GrammarSession,
+    GrammarTopic,
+)
 
 # backend/apps/grammar/management/commands/seed_grammar_booster_fr.py -> repo root
 DEFAULT_JSON_PATH = Path(__file__).resolve().parents[5] / "data" / "grammar_booster_fr.json"
 
 DRILL_TYPES = {value for value, _ in DRILL_TYPE_CHOICES}
+DRILL_KEYS = {"type", "prompt", "correct_answer", "options", "explanation", "difficulty"}
 DASHES = ("\u2013", "\u2014")  # en and em dash: banned in the app's copy
 BLANK = "_____"
 
@@ -43,6 +52,9 @@ def validate_drill(drill, topic_slug):
 
     if not isinstance(drill, dict):
         fail("a drill must be an object")
+    unknown = set(drill) - DRILL_KEYS
+    if unknown:
+        fail(f"unknown key(s) {sorted(unknown)}; a drill has only {sorted(DRILL_KEYS)}")
     if drill.get("type") not in DRILL_TYPES:
         fail(f"type must be one of {sorted(DRILL_TYPES)}")
     for key in ("prompt", "correct_answer", "explanation"):
@@ -73,6 +85,10 @@ def validate_drill(drill, topic_slug):
     normalized = [_normalize(o) for o in options]
     if normalized.count(_normalize(drill["correct_answer"])) != 1:
         fail("an mcq drill needs exactly one option equal to correct_answer")
+    # The session builder (core.sessions.items) keeps an mcq only when the answer
+    # is one of the options exactly; otherwise it turns it into a typed item.
+    if drill["correct_answer"].strip() not in [o.strip() for o in options]:
+        fail("correct_answer must appear among the options as written")
     if len(set(normalized)) != len(normalized):
         fail("mcq options must be distinct")
 
@@ -101,7 +117,7 @@ def sync_drills(topic, specs):
         values = {
             "type": spec["type"],
             "correct_answer": spec["correct_answer"],
-            "options": spec.get("options", []),
+            "options": spec.get("options") or [],
             "explanation": spec.get("explanation", ""),
             "difficulty": spec.get("difficulty", 1),
             "language": "fr",
@@ -154,7 +170,11 @@ def load_categories(path=DEFAULT_JSON_PATH):
 class Command(BaseCommand):
     help = (
         "Seed the Grammar Booster with hand-authored French grammar lessons "
-        "(8 categories, ~50 topics) from data/grammar_booster_fr.json. Idempotent."
+        "(8 categories, ~50 topics) from data/grammar_booster_fr.json. Idempotent. "
+        "A topic listed with a 'drills' key has its drills synced from the file on every "
+        "run (matched by prompt): drills added or edited in the admin on that topic are "
+        'replaced, and "drills": [] removes them all. A topic without the key keeps '
+        "its drills."
     )
 
     def add_arguments(self, parser):
@@ -168,7 +188,9 @@ class Command(BaseCommand):
             action="store_true",
             help=(
                 "Delete the FR topics in the taxonomy before reseeding (transactional). "
-                "The drilled starter topics of seed_grammar are kept."
+                "The drilled starter topics of seed_grammar are kept, and so is every topic "
+                "with learner history (a mastery or session row): those are rewritten in "
+                "place from the JSON, as --force would."
             ),
         )
         parser.add_argument(
@@ -197,11 +219,12 @@ class Command(BaseCommand):
             self._print_dry_run(categories_data)
             return
 
-        if opts["reset"]:
-            self._reset(taxonomy_slugs)
-
         with transaction.atomic():
-            self._seed(categories_data, total_topics, opts["force"])
+            if opts["reset"]:
+                self._reset(taxonomy_slugs)
+            # After a reset the topics left (starter topics, topics with learner
+            # history) are rewritten in place.
+            self._seed(categories_data, total_topics, opts["force"] or opts["reset"])
 
     def _seed(self, categories_data, total_topics, force):
         created = updated = skipped = drills_created = drilled = 0
@@ -283,20 +306,27 @@ class Command(BaseCommand):
 
     def _reset(self, taxonomy_slugs):
         # The drilled starter topics of seed_grammar share these categories. The JSON
-        # cannot recreate them (or their drills), so a reset keeps them.
+        # cannot recreate them (or their drills), so a reset keeps them. A topic with
+        # learner history is kept too: deleting it would cascade to the learners'
+        # mastery, sessions and answers.
         from apps.grammar.management.commands.seed_grammar import TOPICS as STARTER_TOPICS
 
         starter_slugs = [t["slug"] for t in STARTER_TOPICS]
-        with transaction.atomic():
-            cats = GrammarCategory.objects.filter(slug__in=taxonomy_slugs, language="fr")
-            topics = GrammarTopic.objects.filter(category__in=cats, language="fr").exclude(
-                slug__in=starter_slugs
+        cats = GrammarCategory.objects.filter(slug__in=taxonomy_slugs, language="fr")
+        topics = GrammarTopic.objects.filter(category__in=cats, language="fr").exclude(
+            slug__in=starter_slugs
+        )
+        with_history = topics.filter(
+            Exists(GrammarMastery.objects.filter(topic=OuterRef("pk")))
+            | Exists(GrammarSession.objects.filter(topic=OuterRef("pk")))
+        )
+        kept = with_history.count()
+        doomed = topics.exclude(pk__in=with_history.values("pk"))
+        topic_count = doomed.count()
+        doomed.delete()
+        self.stdout.write(
+            self.style.WARNING(
+                f"Reset: deleted {topic_count} topics across {cats.count()} categories; "
+                f"kept {kept} with learner history."
             )
-            topic_count = topics.count()
-            cat_count = cats.count()
-            topics.delete()
-            self.stdout.write(
-                self.style.WARNING(
-                    f"Reset: deleted {topic_count} topics across {cat_count} categories."
-                )
-            )
+        )

@@ -9,6 +9,7 @@ them), and rejects a drill that would break the drill page. The topic API expose
 import copy
 import io
 import json
+import re
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -26,6 +27,7 @@ from apps.grammar.models import (
     GrammarAnswer,
     GrammarCategory,
     GrammarDrillItem,
+    GrammarMastery,
     GrammarSession,
     GrammarTopic,
 )
@@ -304,3 +306,104 @@ def test_the_real_file_loads_its_drills():
     expected = sum(len(t.get("drills", [])) for t in _file_topics())
     assert expected >= 48
     assert GrammarDrillItem.objects.filter(language="fr").count() == expected
+
+
+# ── Fix round 1 ─────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("drill", "message"),
+    [
+        # The session builder keeps an mcq only when the answer is an option as written.
+        (_broken(options=["Jouais", "ai joué", "joue"]), "as written"),
+        (_broken(options=["jouais.", "ai joué", "joue"]), "as written"),
+        (_broken(options=None) | {"options": None}, "options"),
+        (_broken(dificulty=2), "unknown key"),
+        (_broken(base="fill", hint="x"), "unknown key"),
+    ],
+)
+def test_more_invalid_drills_are_rejected(drill, message):
+    with pytest.raises(CommandError, match=message):
+        validate_drill(drill, "un-sujet")
+
+
+@pytest.mark.django_db
+def test_null_options_on_a_non_mcq_drill_are_stored_as_an_empty_list(tmp_path):
+    fill = copy.deepcopy(FILL) | {"options": None}
+    _seed(_write(tmp_path, _payload([fill])))
+
+    assert _topic().drills.get().options == []
+
+
+@pytest.mark.django_db
+def test_an_empty_drills_list_removes_the_topics_drills(tmp_path):
+    _seed(_write(tmp_path, _payload(), "first.json"))
+    GrammarDrillItem.objects.create(
+        topic=_topic(), type="mcq", prompt="Ajouté dans l'admin", correct_answer="a"
+    )
+
+    _seed(_write(tmp_path, _payload([]), "second.json"))
+
+    assert _topic().drills.count() == 0
+
+
+@pytest.mark.django_db
+def test_reset_keeps_a_topic_with_learner_history_and_updates_it(tmp_path):
+    _seed(_write(tmp_path, _payload(), "first.json"))
+    topic = _topic()
+    learner = User.objects.create_user(username="reset_learner", email="rl@example.com")
+    mastery = GrammarMastery.objects.create(user=learner, topic=topic, mastery_score=42)
+    session = GrammarSession.objects.create(user=learner, topic=topic, total=1)
+    drill = topic.drills.get(prompt=MCQ["prompt"])
+    answer = GrammarAnswer.objects.create(
+        session=session, drill_item=drill, user_answer="jouais", is_correct=True
+    )
+    # A second topic nobody has touched: reset deletes and recreates it.
+    payload = _payload()
+    payload["categories"][0]["topics"].append(
+        {"title": "Autre", "slug": "autre-sujet", "cefr_level": "A2", "explanation": "."}
+    )
+    _seed(_write(tmp_path, payload, "second.json"))
+    untouched_id = GrammarTopic.objects.get(slug="autre-sujet").id
+
+    payload["categories"][0]["topics"][0]["explanation"] = "Une explication revue."
+    _seed(_write(tmp_path, payload, "third.json"), "--reset")
+
+    kept = _topic()
+    assert kept.id == topic.id
+    assert kept.explanation == "Une explication revue."
+    mastery.refresh_from_db()
+    assert mastery.mastery_score == 42
+    session.refresh_from_db()
+    answer.refresh_from_db()
+    assert answer.drill_item_id == drill.id
+    assert GrammarTopic.objects.get(slug="autre-sujet").id != untouched_id
+
+
+@pytest.mark.django_db
+def test_reset_keeps_a_topic_with_only_a_mastery_row(tmp_path):
+    _seed(_write(tmp_path, _payload(), "first.json"))
+    topic = _topic()
+    learner = User.objects.create_user(username="reset_mastery", email="rm@example.com")
+    GrammarMastery.objects.create(user=learner, topic=topic, mastery_score=10)
+
+    _seed(_write(tmp_path, _payload(), "second.json"), "--reset")
+
+    assert _topic().id == topic.id
+    assert GrammarMastery.objects.filter(topic=topic).count() == 1
+
+
+def test_every_authored_drill_speaks_to_the_learner_with_tu():
+    tu = re.compile(r"\b(tu|ton|ta|tes|te|toi)\b|\bt'", re.IGNORECASE)
+    for topic in _file_topics():
+        for drill in topic.get("drills", []):
+            assert tu.search(drill["explanation"]), drill["prompt"]
+
+
+def test_drill_answers_that_need_a_rare_accent_are_not_typed():
+    # Today and review sessions grade typed answers with accents counting; a
+    # cedilla answer is offered as a choice instead.
+    for topic in _file_topics():
+        for drill in topic.get("drills", []):
+            if drill["type"] == "fill_blank":
+                assert "ç" not in drill["correct_answer"], drill["prompt"]

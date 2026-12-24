@@ -64,6 +64,41 @@ describe("postKeepalive", () => {
     }
   });
 
+  it("an answer whose body hangs past 15 s fails, never reads as saved", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((_url, { signal }) =>
+          Promise.resolve({
+            ok: true,
+            status: 200,
+            json: () =>
+              new Promise((_, reject) => {
+                signal.addEventListener("abort", () => reject(new DOMException("The operation was aborted.", "AbortError")));
+              }),
+          }),
+        ),
+      );
+      const settled = postKeepalive("/x/", {}).then(
+        (reply) => reply,
+        (error) => error.name,
+      );
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(await settled).toBe("AbortError");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a success whose body is not JSON fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, status: 200, json: () => Promise.reject(new SyntaxError("bad json")) }),
+    );
+    await expect(postKeepalive("/x/", {})).rejects.toThrow("bad json");
+  });
+
   it("clears its timer once answered", async () => {
     vi.useFakeTimers();
     try {

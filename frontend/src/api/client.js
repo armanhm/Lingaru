@@ -33,7 +33,10 @@ export async function postKeepalive(url, body) {
       body: JSON.stringify(body),
       signal: controller.signal,
     });
-    data = await response.json().catch(() => ({}));
+    // A success must be read whole (a `stored: false` must not be missed): a
+    // body that fails or hangs past the timeout rejects. A refusal's body is
+    // only its code.
+    data = response.ok ? await response.json() : await response.json().catch(() => ({}));
   } finally {
     clearTimeout(timer);
   }

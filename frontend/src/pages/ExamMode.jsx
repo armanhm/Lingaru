@@ -144,6 +144,12 @@ export default function ExamMode() {
 
   const applyBody = useCallback(
     (data) => {
+      // A writing test (a typed address) has its own page: not found here.
+      if ((data?.completed ? data.result?.section : data?.section) === "EE") {
+        setFailure("notFound");
+        setPhase("error");
+        return;
+      }
       if (data?.completed) {
         showResult(data.result);
         return;

@@ -628,6 +628,146 @@ describe("ExamWriting", () => {
     expect(paused.defaultPrevented).toBe(false);
   });
 
+  it("a retry shows the task being marked at once, before the server answers", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const failed = writingResult("failed", "failed");
+    resumeExamSession.mockResolvedValue({ data: { completed: true, result: failed } });
+    let answer;
+    regradeExamResponse.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    renderAt();
+    const first = await screen.findByRole("region", { name: "Tâche 1" });
+    await userEvent.click(within(first).getByRole("button", { name: "Réessayer" }));
+    expect(regradeExamResponse).toHaveBeenCalledWith(1301);
+    expect(within(first).queryByRole("button", { name: "Réessayer" })).toBeNull();
+    expect(within(first).getByText("Correction en cours…")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tâche 1" })).toHaveFocus();
+    // An answer read before the regrade is queued does not bring the failure back.
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(within(first).getByText("Correction en cours…")).toBeInTheDocument();
+    await act(async () => answer({ status: 202, data: {} }));
+    expect(within(first).getByText("Correction en cours…")).toBeInTheDocument();
+    expect(within(first).queryByRole("button", { name: "Réessayer" })).toBeNull();
+  });
+
+  it("during Réessayer the failed choice stays, Réessayer off and focused, the alert up", async () => {
+    resumeExamSession.mockResolvedValue({ data: eeBody() });
+    completeExamSession.mockResolvedValue({ data: writingResult("grading", "pending") });
+    saveExamDraft.mockImplementation(() => Promise.reject(httpError(500)));
+    renderAt();
+    await taskHeading(1);
+    typeIn("Bonjour Lina");
+    await userEvent.click(finishButton());
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Terminer" }));
+    const dialog = screen.getByRole("dialog");
+    await within(dialog).findByRole("alert");
+    let save;
+    saveExamDraft.mockImplementation(
+      (_session, body) =>
+        new Promise((resolve) => {
+          save = () => resolve({ data: { saved_seq: body.seq, stored: true } });
+        }),
+    );
+    const retry = within(dialog).getByRole("button", { name: "Réessayer" });
+    await userEvent.click(retry);
+    expect(within(dialog).getByRole("button", { name: "Réessayer" })).toBe(retry);
+    expect(retry).toHaveAttribute("aria-disabled", "true");
+    expect(retry).toHaveFocus();
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Ton texte n'a pas pu être enregistré.");
+    expect(within(dialog).getByRole("button", { name: "Terminer quand même" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Terminer" })).toBeNull();
+    expect(completeExamSession).not.toHaveBeenCalled();
+    await act(async () => save());
+    await marking();
+    expect(completeExamSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("a failed end with text not saved still asks before a reload", async () => {
+    resumeExamSession.mockResolvedValue({ data: eeBody() });
+    completeExamSession.mockRejectedValue(httpError(500));
+    saveExamDraft.mockImplementation(() => Promise.reject(httpError(500)));
+    renderAt();
+    await taskHeading(1);
+    typeIn("Bonjour Lina");
+    await userEvent.click(finishButton());
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Terminer" }));
+    const dialog = screen.getByRole("dialog");
+    await within(dialog).findByRole("alert");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Terminer quand même" }));
+    expect(await screen.findByText("Le résultat n'a pas pu se charger. Réessaie.")).toBeInTheDocument();
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("a failed end with every text saved lets a reload go", async () => {
+    resumeExamSession.mockResolvedValue({ data: eeBody() });
+    completeExamSession.mockRejectedValue(httpError(500));
+    renderAt();
+    await taskHeading(1);
+    typeIn("Bonjour Lina");
+    await userEvent.click(finishButton());
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Terminer" }));
+    expect(await screen.findByText("Le résultat n'a pas pu se charger. Réessaie.")).toBeInTheDocument();
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it("the save alert goes once a later automatic try saves the text", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    resumeExamSession.mockResolvedValue({ data: eeBody() });
+    saveExamDraft.mockImplementation(() => Promise.reject(httpError(500)));
+    renderAt();
+    await taskHeading(1);
+    typeIn("Chère Lina");
+    await userEvent.click(pauseButton());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ton texte n'a pas pu être enregistré.");
+    saveExamDraft.mockImplementation(savedAs);
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(screen.getByText("Enregistré")).toHaveAttribute("role", "status");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("while the test ends, says the marking can take a minute", async () => {
+    resumeExamSession.mockResolvedValue({ data: eeBody() });
+    completeExamSession.mockReturnValue(new Promise(() => {}));
+    renderAt();
+    await taskHeading(1);
+    typeIn("Bonjour Lina");
+    await userEvent.click(finishButton());
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Terminer" }));
+    const line = await screen.findByText("Correction en cours, cela peut prendre une minute.");
+    expect(line).toHaveAttribute("role", "status");
+    expect(screen.queryByText("Fin de l'épreuve, un instant.")).toBeNull();
+  });
+
+  it("says the marking can take a minute in English too", async () => {
+    await i18n.changeLanguage("en");
+    resumeExamSession.mockResolvedValue({ data: eeBody() });
+    completeExamSession.mockReturnValue(new Promise(() => {}));
+    renderAt();
+    await screen.findByRole("heading", { name: "Task 1" });
+    typeIn("Hello");
+    await userEvent.click(screen.getByRole("button", { name: "End the test" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "End" }));
+    expect(await screen.findByText("Marking in progress, this can take a minute.")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["running", () => ({ ...eeBody(), section: "CE" })],
+    ["completed", () => ({ completed: true, session_id: 91, result: { score: 7, max_score: 10, review: [], documents: [] } })],
+  ])("a %s test of another section at a typed address cannot be found here", async (_, data) => {
+    resumeExamSession.mockResolvedValue({ data: data() });
+    renderAt();
+    expect(await screen.findByText("Cette épreuve est introuvable.")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
+  });
+
   it("a draft refused as completed finishes the test", async () => {
     resumeExamSession.mockResolvedValueOnce({ data: eeBody() });
     resumeExamSession.mockResolvedValueOnce({ data: { completed: true, result: writingResult("done", "done") } });

@@ -91,7 +91,8 @@ export default function ExamWriting() {
   const [initialSeq, setInitialSeq] = useState(0);
   const [index, setIndex] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  // The learner's finish: idle, saving the texts first, or failed to save.
+  // The learner's finish: idle, saving the texts first, failed to save, or
+  // saving again after that failure ("retrying": the failure stays on screen).
   const [finishSave, setFinishSave] = useState("idle");
   // Bumped by every finish try and every close: a late answer is ignored.
   const finishTryRef = useRef(0);
@@ -143,6 +144,13 @@ export default function ExamWriting() {
 
   const applyBody = useCallback(
     (data) => {
+      // A test of another section (a typed address) is not found here.
+      const section = data?.completed ? data.result?.section : data?.section;
+      if (section !== SECTION) {
+        setFailure("notFound");
+        setPhase("error");
+        return;
+      }
       if (data?.completed) {
         showResult(data.result);
         return;
@@ -219,9 +227,9 @@ export default function ExamWriting() {
 
   // The learner's finish (and its retry): complete once every text is saved.
   const tryFinish = async () => {
-    if (finishSave === "saving") return;
+    if (finishSave === "saving" || finishSave === "retrying") return;
     const attempt = ++finishTryRef.current;
-    setFinishSave("saving");
+    setFinishSave(finishSave === "failed" ? "retrying" : "saving");
     const saved = await settleWithin(flush(), FLUSH_LIMIT_MS);
     // Closed, retried, or finished another way meanwhile.
     if (attempt !== finishTryRef.current || finishingRef.current) return;
@@ -232,6 +240,13 @@ export default function ExamWriting() {
   useEffect(() => {
     if (finishSave === "failed") retryRef.current?.focus();
   }, [finishSave]);
+
+  // An automatic retry saved the text: the save alert is out of date.
+  const [wasUnsaved, setWasUnsaved] = useState(draft.unsaved);
+  if (wasUnsaved !== draft.unsaved) {
+    setWasUnsaved(draft.unsaved);
+    if (!draft.unsaved && screenError === "saveFailed") setScreenError(null);
+  }
 
   // The server took no more drafts (completed, or its deadline passed).
   useLayoutEffect(() => {
@@ -322,18 +337,23 @@ export default function ExamWriting() {
   };
 
   // A reload, a closed tab or Back asks first while the test runs (and while
-  // its last texts are being saved), not while it is paused.
+  // its last texts are being saved), and after a failed end while a text is
+  // not saved; paused, only while a text is not saved.
   useLeaveGuard({
-    active: phase === "running" || phase === "finishing",
+    active: phase === "running" || phase === "finishing" || (phase === "error" && draft.unsaved),
     // Paused, nothing can be lost, unless a text is not saved yet.
     paused: clock.paused && !draft.unsaved,
     done: phase === "result",
     confirmOpen,
-    onBack: () => changeConfirmOpen(true),
+    // The error page has no confirmation: its own buttons say what to do.
+    onBack: () => {
+      if (phase !== "error") changeConfirmOpen(true);
+    },
   });
 
   if (phase === "loading" || phase === "finishing" || timeUp) {
-    const message = phase === "loading" ? "examMode.page.loading" : "examMode.page.finishing";
+    // Ending waits for the marking (locally, the AI's): it can take a while.
+    const message = phase === "loading" ? "examMode.page.loading" : "examMode.writing.marking";
     return (
       <PlainLayer section={SECTION}>
         <p role="status" className="text-body text-exam-ink-2">
@@ -428,17 +448,25 @@ export default function ExamWriting() {
           {t("examMode.writing.belowMin", { n: ex.task_number, count: wordsOf(ex), min: ex.word_min })}
         </p>
       )),
-    finishSave === "failed" && (
+    (finishSave === "failed" || finishSave === "retrying") && (
       <p key="saveFailed" role="alert" className="rounded-md border-2 border-exam-bad px-3 py-2 text-exam-bad">
         {t("examMode.writing.saveFailed")}
       </p>
     ),
   ].filter(Boolean);
 
+  // While "Réessayer" saves, the failed choice stays (Réessayer off, keeping
+  // its focus), so nothing jumps under the learner.
   const confirmActions =
-    finishSave === "failed" ? (
+    finishSave === "failed" || finishSave === "retrying" ? (
       <>
-        <button ref={retryRef} type="button" onClick={tryFinish} className={SECONDARY}>
+        <button
+          ref={retryRef}
+          type="button"
+          onClick={tryFinish}
+          aria-disabled={finishSave === "retrying" || undefined}
+          className={cx(SECONDARY, finishSave === "retrying" && "cursor-wait opacity-60")}
+        >
           {t("examMode.page.retry")}
         </button>
         <button type="button" onClick={() => finish(false)} className={PRIMARY}>

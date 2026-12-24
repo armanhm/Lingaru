@@ -11,9 +11,15 @@ export const CRITERIA = {
 
 // A grade from the server: the score, the five criteria, the feedback, the
 // corrections and the corrected text (writing), what was heard (speaking).
-export function GradingResult({ grading, criteria, transcription }) {
+// `feedbackLang="fr"` shows the grader's French feedback (the English one when
+// there is none); `scoreNote` is a line under the score.
+export function GradingResult({ grading, criteria, transcription, feedbackLang = "en", scoreNote = null }) {
   const { t } = useTranslation();
   const errors = Array.isArray(grading.errors) ? grading.errors : [];
+  const feedback =
+    feedbackLang === "fr" && grading.feedback_fr
+      ? { lang: "fr", text: grading.feedback_fr }
+      : { lang: "en", text: grading.feedback_en };
   return (
     <div className="mt-6 border-t border-(--glass-edge) pt-6 text-left">
       <p className="m-0 text-center">
@@ -21,6 +27,7 @@ export function GradingResult({ grading, criteria, transcription }) {
         <span className="text-h1 font-semibold tabular-nums text-fg">
           {t("examPrep.exercise.score", { score: grading.score ?? 0, max: grading.max_score || 20 })}
         </span>
+        {scoreNote && <span className="mt-1 block text-small text-fg-2">{scoreNote}</span>}
       </p>
       <dl className="m-0 mt-4 grid auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3">
         {criteria.map((key) => (
@@ -39,10 +46,10 @@ export function GradingResult({ grading, criteria, transcription }) {
           </p>
         </Block>
       )}
-      {grading.feedback_en && (
+      {feedback.text && (
         <Block title={t("examPrep.exercise.feedback")}>
-          <p lang="en" className="m-0 text-body text-fg">
-            {grading.feedback_en}
+          <p lang={feedback.lang} className="m-0 text-body text-fg">
+            {feedback.text}
           </p>
         </Block>
       )}

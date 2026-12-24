@@ -15,9 +15,14 @@ const EXAM_COLOURS =
 /**
  * The result of a writing exam: the total out of 20 with the estimated level
  * and how the clock ran (once every task is graded), then each task with the
- * learner's text, its word count and its grade. A task whose grading failed
- * or stalled offers `onRetry(response_id)`; `retryFailedId` is the response
- * whose retry could not be started.
+ * learner's text, its word count and its grade (in French, the grader's
+ * French feedback). A task whose grading failed or stalled offers
+ * `onRetry(response_id)`; `retryFailedId` is the response whose retry could
+ * not be started.
+ *
+ * One status stays in place for the grading line: it says the marking goes
+ * on, then announces the total once it is there (screen readers only, the
+ * total being on screen above).
  */
 export function WritingReview({ result, onRetry, retryFailedId = null }) {
   const { t, i18n } = useTranslation();
@@ -39,11 +44,10 @@ export function WritingReview({ result, onRetry, retryFailedId = null }) {
           </p>
         </div>
       )}
-      {result.status === "grading" && (
-        <p role="status" className="mt-3 text-body text-exam-ink-2">
-          {t("examMode.writing.grading")}
-        </p>
-      )}
+      <p role="status" className={result.status === "grading" ? "mt-3 text-body text-exam-ink-2" : "sr-only"}>
+        {result.status === "grading" && t("examMode.writing.grading")}
+        {result.status === "done" && t("examMode.writing.result", { score, max: result.max_score })}
+      </p>
       {(result.tasks ?? []).map((task) => (
         <Task key={task.exercise_id} task={task} onRetry={onRetry} retryFailed={retryFailedId === task.response_id} />
       ))}
@@ -72,7 +76,12 @@ function Task({ task, onRetry, retryFailed }) {
   } else if (task.grading_status === "done") {
     grade = (
       <div className={EXAM_COLOURS}>
-        <GradingResult grading={task.grading ?? {}} criteria={CRITERIA.EE} />
+        <GradingResult
+          grading={task.grading ?? {}}
+          criteria={CRITERIA.EE}
+          feedbackLang="fr"
+          scoreNote={task.grading?.capped ? t("examMode.writing.capped") : null}
+        />
       </div>
     );
   } else if (failed && task.response_id) {

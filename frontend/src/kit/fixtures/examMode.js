@@ -227,7 +227,7 @@ const marked = (task, response_id, text, grading) => ({
   grading,
   stalled: false,
 });
-const grade = (score, scores, feedback_en, errors, corrected_text) => ({
+const grade = (score, scores, [feedback_en, feedback_fr], errors, corrected_text) => ({
   score,
   max_score: 20,
   grammar_score: scores[0],
@@ -236,6 +236,7 @@ const grade = (score, scores, feedback_en, errors, corrected_text) => ({
   task_score: scores[3],
   spelling_score: scores[4],
   feedback_en,
+  feedback_fr,
   errors,
   corrected_text,
 });
@@ -271,7 +272,10 @@ const WRITING_RESULT = {
       grade(
         13,
         [12, 13, 14, 14, 12],
-        "Clear and friendly, and every point asked for is there. Watch the place of the object pronoun.",
+        [
+          "Clear and friendly, and every point asked for is there. Watch the place of the object pronoun.",
+          "Clair et amical, et chaque point demandé y est. Attention à la place du pronom complément.",
+        ],
         [{ original: "Je donne à manger à lui", corrected: "Je lui donne à manger", explanation: "The pronoun goes before the verb." }],
         TEXT_1.replace("Je donne à manger à lui", "Je lui donne à manger"),
       ),
@@ -283,7 +287,10 @@ const WRITING_RESULT = {
       grade(
         12,
         [12, 11, 13, 12, 13],
-        "A well ordered account with an opinion at the end. Try more varied words for what you felt.",
+        [
+          "A well ordered account with an opinion at the end. Try more varied words for what you felt.",
+          "Un récit bien ordonné, avec un avis à la fin. Essaie des mots plus variés pour dire ce que tu as ressenti.",
+        ],
         [],
         TEXT_2,
       ),

@@ -757,4 +757,14 @@ describe("ExamMode", () => {
     expect(await screen.findByText("Cette épreuve est introuvable.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Retour à la préparation" })).toHaveAttribute("href", "/exam-prep/CE");
   });
+
+  it.each([
+    ["running", { session_id: 91, section: "EE", kind: "exam_full", exercises: [], drawn: [], drafts: {} }],
+    ["completed", { completed: true, session_id: 91, result: { section: "EE", status: "done", tasks: [] } }],
+  ])("a %s writing test at a typed address cannot be found here", async (_, data) => {
+    resumeExamSession.mockResolvedValue({ data });
+    renderAt();
+    expect(await screen.findByText("Cette épreuve est introuvable.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
+  });
 });

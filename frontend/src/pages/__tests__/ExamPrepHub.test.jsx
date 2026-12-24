@@ -186,7 +186,7 @@ describe("ExamPrepHub", () => {
 
     const startLink = { name: new RegExp(en.examMode.hub.start) };
 
-    it("offers no Mode examen where there is nothing to draw, a link to the start screen", async () => {
+    it("offers Mode examen only where there is something to draw, linking to the start screen", async () => {
       withExam();
       renderPage();
       const list = await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });

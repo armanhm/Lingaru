@@ -250,7 +250,7 @@ function Speak() {
           <p lang="en" className="m-0 mt-1 text-body break-words text-fg-2">{word.english}</p>
         )}
         <div className="mt-6 flex justify-center">
-          <AudioPlayButton text={word.french} label={t("practice.pronunciation.listen")} showLabel />
+          <AudioPlayButton text={word.french} lang="fr" label={t("practice.pronunciation.listen")} showLabel />
         </div>
 
         {!result ? (

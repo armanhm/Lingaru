@@ -70,7 +70,7 @@ function TenseTable({ tense, forms }) {
                   <span lang="fr" className="text-body font-semibold text-fg">
                     {form}
                   </span>
-                  <AudioPlayButton text={imperative ? form : `${pronoun} ${form}`} />
+                  <AudioPlayButton text={imperative ? form : `${pronoun} ${form}`} lang="fr" />
                 </span>
               </td>
             </tr>

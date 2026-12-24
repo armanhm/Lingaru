@@ -40,7 +40,7 @@ function WordBack({ card, lang, headword, translation }) {
         <p lang={lang === "en" ? "fr" : "en"} className="m-0 text-body text-fg-2 [overflow-wrap:anywhere]">{translation}</p>
       ) : null}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2">
-        {lang === "fr" && headword ? <AudioPlayButton text={headword} /> : null}
+        {headword ? <AudioPlayButton text={headword} lang={lang} /> : null}
         {c.part_of_speech ? <span className="text-small text-fg-2">{c.part_of_speech}</span> : null}
         {c.pronunciation ? (
           <span className="text-small text-fg-2">
@@ -81,7 +81,7 @@ function GrammarBack({ card, lang }) {
       ) : null}
       {examples.length > 0 ? (
         <Part label={t("discover.examples")}>
-          <ul className="m-0 list-none space-y-2 p-0">
+          <ul role="list" className="m-0 list-none space-y-2 p-0">
             {examples.map((ex, i) => (
               <li key={i}>
                 <Example text={ex} lang={lang} />
@@ -118,7 +118,7 @@ function TriviaBack({ card, lang }) {
           <Prose>
             <p lang={textLang} className="m-0">{text}</p>
           </Prose>
-          {textLang === "fr" ? <AudioPlayButton text={text} /> : null}
+          <AudioPlayButton text={text} lang={textLang} />
         </div>
       ) : null}
       {learned && translation ? (

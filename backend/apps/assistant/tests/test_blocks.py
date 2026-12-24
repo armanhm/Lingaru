@@ -34,7 +34,7 @@ class TestPlainText:
 class TestAudioBlock:
     def test_minimal(self):
         _, blocks = extract_blocks(_wrap([{"type": "audio", "text": "bonjour"}]))
-        assert blocks == [{"type": "audio", "text": "bonjour", "lang": "fr"}]
+        assert blocks == [{"type": "audio", "text": "bonjour"}]
 
     def test_with_lang(self):
         _, blocks = extract_blocks(_wrap([{"type": "audio", "text": "hello", "lang": "en"}]))
@@ -441,7 +441,7 @@ class TestUnknownTypeIsForwardCompat:
                 ]
             )
         )
-        assert blocks == [{"type": "audio", "text": "salut", "lang": "fr"}]
+        assert blocks == [{"type": "audio", "text": "salut"}]
 
 
 class TestSalvageMalformedArray:

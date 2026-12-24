@@ -17,12 +17,18 @@ export function Prose({ children }) {
  * second line.
  */
 export function Example({ text, translation, lang }) {
+  // The pairs are French and English: the translation is the other one.
+  const other = { fr: "en", en: "fr" }[lang];
   return (
     <div className="max-w-[70ch]">
       <p lang={lang} className="m-0 text-body leading-[1.6] text-accent-strong">
         {text}
       </p>
-      {translation ? <p className="m-0 mt-0.5 text-small leading-[1.5] text-fg-2">{translation}</p> : null}
+      {translation ? (
+        <p lang={other} className="m-0 mt-0.5 text-small leading-[1.5] text-fg-2">
+          {translation}
+        </p>
+      ) : null}
     </div>
   );
 }

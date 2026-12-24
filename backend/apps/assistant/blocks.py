@@ -71,10 +71,14 @@ def _is_list_of_str(x) -> bool:
 
 def _validate_audio(b: dict) -> dict | None:
     text = b.get("text")
-    lang = b.get("lang", "fr")
+    lang = b.get("lang")
     if not _is_str(text):
         return None
-    return {"type": "audio", "text": text.strip()[:400], "lang": lang or "fr"}
+    out = {"type": "audio", "text": text.strip()[:400]}
+    # Only a language the speech endpoint accepts; otherwise it speaks the learner's.
+    if lang in ("fr", "en"):
+        out["lang"] = lang
+    return out
 
 
 def _validate_vocab_card(b: dict) -> dict | None:

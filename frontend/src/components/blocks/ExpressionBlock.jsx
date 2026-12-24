@@ -13,7 +13,7 @@ export default function ExpressionBlock({ block }) {
         <span className="font-sans font-bold text-[16px] leading-tight text-surface-900 dark:text-surface-50">
           {fr}
         </span>
-        <AudioPlayButton text={fr} size="xs" />
+        <AudioPlayButton text={fr} lang="fr" size="xs" />
       </div>
       <p className="text-[13px] text-surface-700 dark:text-surface-300 mt-1.5 font-medium">
         {en}

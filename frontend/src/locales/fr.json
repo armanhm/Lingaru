@@ -1059,6 +1059,7 @@
   },
 
   "news": {
+    "read": "(lu)",
     "newArticle": "Nouvel article",
     "filtersLabel": "Thèmes",
     "emptyArticles": "Aucun article pour ce thème. Écris-en un nouveau ou choisis un autre thème.",

@@ -253,7 +253,7 @@ None in the client. Client-side polling:
 - **Listening Challenge.** Score submission is rejected (400) because `listening_challenge` is missing from the backend `VALID_GAMES`.
 - **Dead preferences.** 9 Settings preferences have no consumer: `conjugation_questions`, `dictation_rounds`, `show_pronunciation`, `autoplay_audio`, `show_example_sentences`, `flashcard_order`, `quiz_difficulty`, `coaching_tips`, `daily_reminder`.
 - **Settings save.** "Save profile" does not refresh the user, so the header shows stale data until reload. Any `user` refresh resets unsaved form fields on other tabs.
-- **Recording on Safari.** `useVoiceRecorder` hard-codes `audio/webm;codecs=opus`, which Safari/iOS does not support. There is no unmount cleanup for an active recording.
+- **Recording on Safari.** Resolved (#109): `useVoiceRecorder` picks a format the browser records and stops the microphone on unmount. A check on a real Safari is still to be done.
 - **Sessions not resumable.** Exam and grammar drill pages cannot be reloaded in a new tab or shared, because they depend on `sessionStorage` hand-off.
 - **Return URL lost.** `ProtectedRoute` does not preserve the requested URL, so users always land on `/` after login.
 - **Full reloads.** "Play again" in games and the memory popover's "Manage" link (`<a href>`) trigger full page reloads.

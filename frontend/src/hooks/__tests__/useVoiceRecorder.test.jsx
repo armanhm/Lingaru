@@ -100,3 +100,86 @@ describe("useVoiceRecorder", () => {
     expect(track.stop).not.toHaveBeenCalled();
   });
 });
+
+// A browser that records only some formats, as Safari does with audio/mp4.
+function supporting(...types) {
+  class Some extends FakeRecorder {
+    static isTypeSupported = (type) => types.includes(type);
+    constructor(stream, options) {
+      if (options?.mimeType && !types.includes(options.mimeType)) {
+        throw Object.assign(new Error("unsupported"), { name: "NotSupportedError" });
+      }
+      super(stream, options);
+      this.mimeType = options?.mimeType ?? "";
+    }
+  }
+  vi.stubGlobal("MediaRecorder", Some);
+}
+
+async function record() {
+  const { result } = renderHook(() => useVoiceRecorder());
+  await act(() => result.current.startRecording());
+  let blob;
+  await act(async () => {
+    blob = await result.current.stopRecording();
+  });
+  return blob;
+}
+
+describe("useVoiceRecorder formats", () => {
+  it.each([
+    [["audio/webm;codecs=opus", "audio/webm", "audio/mp4"], "audio/webm;codecs=opus"],
+    [["audio/mp4"], "audio/mp4"],
+    [["audio/aac"], "audio/aac"],
+    [["audio/ogg;codecs=opus"], "audio/ogg;codecs=opus"],
+  ])("with %j records %s and says so on the blob", async (types, chosen) => {
+    supporting(...types);
+    const blob = await record();
+    expect(recorders[0].options).toEqual({ mimeType: chosen });
+    expect(blob.type).toBe(chosen);
+  });
+
+  it("with nothing from the list leaves the choice to the browser and keeps its type", async () => {
+    class Own extends FakeRecorder {
+      static isTypeSupported = () => false;
+      constructor(stream, options) {
+        super(stream, options);
+        this.mimeType = "audio/x-own";
+      }
+    }
+    vi.stubGlobal("MediaRecorder", Own);
+    const blob = await record();
+    expect(recorders[0].options).toBeUndefined();
+    expect(blob.type).toBe("audio/x-own");
+  });
+
+  it("turns the microphone off when the recorder cannot be made", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal(
+      "MediaRecorder",
+      class {
+        constructor() {
+          throw new Error("nope");
+        }
+      },
+    );
+    const { result } = renderHook(() => useVoiceRecorder());
+    await expect(act(() => result.current.startRecording())).rejects.toThrow("nope");
+    expect(track.stop).toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
+  it("a recorder that stopped by itself still hands over what it recorded", async () => {
+    const { result } = renderHook(() => useVoiceRecorder());
+    await act(() => result.current.startRecording());
+    recorders[0].ondataavailable({ data: new Blob(["x"]) });
+    recorders[0].state = "inactive";
+    let blob;
+    await act(async () => {
+      blob = await result.current.stopRecording();
+    });
+    expect(blob.size).toBe(1);
+    expect(track.stop).toHaveBeenCalled();
+    expect(result.current.isRecording).toBe(false);
+  });
+});

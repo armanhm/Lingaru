@@ -458,6 +458,24 @@ def test_result_finalizes_a_test_whose_scoring_failed(
     assert XPTransaction.objects.filter(user=user).count() == 1
 
 
+def test_a_result_that_still_cannot_be_scored_is_logged_once(
+    client, django_capture_on_commit_callbacks, caplog, monkeypatch
+):
+    """Resume is polled while a test grades: a finalizing that keeps raising is
+    logged with its traceback once per session, not on every poll."""
+    monkeypatch.setattr("apps.exam_prep.writing._HEAL_FAILURES_LOGGED", set())
+    with patch("apps.exam_prep.tasks.finalize_writing"):
+        session, _ = _graded_full_test(client, django_capture_on_commit_callbacks)
+    with patch("apps.exam_prep.writing.finalize_writing", side_effect=RuntimeError("db")) as fin:
+        with caplog.at_level("ERROR", logger="apps.exam_prep.writing"):
+            for _ in range(3):
+                assert _resume(client, session)["result"]["status"] == "grading"
+    assert fin.call_count == 3
+    logged = [r for r in caplog.records if "could not be scored" in r.getMessage()]
+    assert len(logged) == 1
+    assert logged[0].exc_info is not None
+
+
 def test_finalize_is_idempotent(client, user, django_capture_on_commit_callbacks):
     session, _ = _graded_full_test(client, django_capture_on_commit_callbacks)
     assert finalize_writing(session.id) is False

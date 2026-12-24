@@ -321,13 +321,21 @@ def _unscored_but_graded(session: ExamSession, responses: dict[int, ExamResponse
     )
 
 
+# Sessions whose healing failure has been logged by this process: Resume is
+# polled every few seconds while a test grades, and one traceback is enough.
+_HEAL_FAILURES_LOGGED: set[int] = set()
+
+
 def _heal_score(session: ExamSession) -> None:
     """Score a test whose finalizing failed after its last grade, so its result
-    does not stay `grading`. A new failure is logged and the result read as is."""
+    does not stay `grading`. A new failure is logged (once per session) and the
+    result read as is."""
     try:
         finalize_writing(session.id)
     except Exception:
-        logger.exception("Writing exam %s could not be scored", session.id)
+        if session.id not in _HEAL_FAILURES_LOGGED:
+            _HEAL_FAILURES_LOGGED.add(session.id)
+            logger.exception("Writing exam %s could not be scored", session.id)
         return
     session.refresh_from_db(fields=["score", "max_score", "cefr_level"])
 

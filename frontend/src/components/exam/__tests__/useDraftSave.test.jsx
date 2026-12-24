@@ -57,6 +57,7 @@ describe("useDraftSave", () => {
     saveExamDraftOnHide.mockReset().mockImplementation(ok);
   });
   afterEach(() => {
+    vi.unstubAllGlobals();
     delete document.visibilityState;
     vi.useRealTimers();
   });
@@ -210,6 +211,32 @@ describe("useDraftSave", () => {
     h.type("a");
     await act(async () => hide());
     expect(h.result.current.state).toBe("retrying");
+    await wait(2000);
+    expect(sent()).toEqual([{ exerciseId: 11, text: "a", seq: 2 }]);
+    expect(h.result.current.state).toBe("saved");
+  });
+
+  it("a hide save that hangs gives up after 15 s, so a later flush is not held", async () => {
+    // The real keepalive request, over a connection that never answers.
+    const { postKeepalive } = await vi.importActual("../../../api/client");
+    const hung = (_url, { signal }) =>
+      new Promise((_, reject) => {
+        signal?.addEventListener("abort", () => reject(new DOMException("The operation was aborted.", "AbortError")));
+      });
+    vi.stubGlobal("fetch", vi.fn(hung));
+    saveExamDraftOnHide.mockImplementation((_session, body) => postKeepalive("/draft/", body));
+    const h = setup();
+    h.type("a");
+    await act(async () => hide());
+    let done = "waiting";
+    act(() => {
+      h.result.current.flush().then((saved) => {
+        done = saved;
+      });
+    });
+    await wait(15_000);
+    expect(done).toBe(false);
+    // The usual retry then saves it.
     await wait(2000);
     expect(sent()).toEqual([{ exerciseId: 11, text: "a", seq: 2 }]);
     expect(h.result.current.state).toBe("saved");

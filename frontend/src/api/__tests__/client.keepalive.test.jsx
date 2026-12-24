@@ -24,6 +24,7 @@ describe("postKeepalive", () => {
       keepalive: true,
       headers: { "Content-Type": "application/json", Authorization: "Bearer jeton" },
       body: JSON.stringify({ exercise_id: 4, text: "Bonjour", seq: 3 }),
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -33,6 +34,45 @@ describe("postKeepalive", () => {
     vi.stubGlobal("fetch", fetch);
     await postKeepalive("/x/", {});
     expect(fetch.mock.calls[0][1].headers).toEqual({ "Content-Type": "application/json" });
+  });
+
+  it("gives up on a request still unanswered after 15 s, as the usual save does", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          (_url, { signal }) =>
+            new Promise((_, reject) => {
+              signal.addEventListener("abort", () => reject(new DOMException("The operation was aborted.", "AbortError")));
+            }),
+        ),
+      );
+      const settled = postKeepalive("/x/", {}).then(
+        () => "answered",
+        (error) => error.name,
+      );
+      await vi.advanceTimersByTimeAsync(14_999);
+      let now = "waiting";
+      settled.then((v) => (now = v));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(now).toBe("waiting");
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await settled).toBe("AbortError");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("clears its timer once answered", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("fetch", answer(200, {}));
+      await postKeepalive("/x/", {});
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("rejects a refusal as the client does, with its status and code", async () => {

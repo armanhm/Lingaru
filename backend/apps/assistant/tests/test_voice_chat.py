@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock, patch
 
+import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from rest_framework import status
@@ -9,6 +10,7 @@ from apps.assistant.models import Conversation, Message
 from apps.users.models import User
 from services.llm.base import LLMResponse
 from services.stt.base import STTResult
+from tests.factories import UserFactory
 
 
 class TestVoiceChatAPI(TestCase):
@@ -172,3 +174,20 @@ class TestVoiceChatAPI(TestCase):
         )
         response = anon.post(self.url, {"audio": audio}, format="multipart")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+@pytest.mark.django_db
+@patch("apps.assistant.views.get_or_create_audio", side_effect=Exception("no TTS"))
+@patch("apps.assistant.views.create_llm_router", side_effect=Exception("no LLM"))
+@patch("services.stt.groq_whisper.Groq")
+def test_voice_chat_sends_a_safari_recording_as_mp4(groq, _router, _tts, settings):
+    settings.GROQ_API_KEY = "fake-key"
+    create = groq.return_value.audio.transcriptions.create
+    create.return_value = "bonjour"
+    client = APIClient()
+    client.force_authenticate(user=UserFactory())
+    audio = SimpleUploadedFile("voice.mp4", b"sound", content_type="audio/mp4")
+
+    client.post("/api/assistant/voice-chat/", {"audio": audio}, format="multipart")
+
+    assert create.call_args.kwargs["file"] == ("audio.mp4", b"sound", "audio/mp4")

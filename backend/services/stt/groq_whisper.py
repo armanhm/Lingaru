@@ -4,6 +4,7 @@ from django.conf import settings
 from groq import Groq
 
 from .base import BaseSTTProvider, STTResult
+from .formats import audio_format
 
 logger = logging.getLogger(__name__)
 
@@ -18,11 +19,10 @@ class GroqWhisperProvider(BaseSTTProvider):
         self.client = Groq(api_key=self.api_key)
 
     def transcribe(self, audio_file, language: str) -> STTResult:
-        # Groq requires the file tuple to have a proper extension so it can
-        # detect the audio format. Django's uploaded file may have name "blob"
-        # or no extension, so we force it to "audio.webm".
-        audio_bytes = audio_file.read()
-        file_tuple = ("audio.webm", audio_bytes, "audio/webm")
+        # Groq detects the format from the extension, so it has to be the real
+        # one. The uploader's own file name is not passed on.
+        extension, content_type = audio_format(audio_file)
+        file_tuple = (f"audio.{extension}", audio_file.read(), content_type)
 
         response = self.client.audio.transcriptions.create(
             model=WHISPER_MODEL,

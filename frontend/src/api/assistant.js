@@ -1,4 +1,5 @@
 import client from "./client";
+import { audioFileName } from "./audioFile";
 
 // `checkMistakes: false` asks the server not to check this message (an
 // @agent turn, whose text carries the agent's directive).
@@ -54,7 +55,7 @@ export const sendImageQuery = (imageFile, question = "", conversationId = null) 
 
 export const sendVoiceChat = (audioBlob, conversationId = null) => {
   const formData = new FormData();
-  formData.append("audio", audioBlob, "voice.webm");
+  formData.append("audio", audioBlob, audioFileName(audioBlob, "voice"));
   if (conversationId) formData.append("conversation_id", conversationId);
 
   return client.post("/assistant/voice-chat/", formData, {

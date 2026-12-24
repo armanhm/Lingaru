@@ -120,5 +120,5 @@ Conversation state is kept in PTB `context.user_data`, in memory and not persist
 | D-6 | Resolved (#99): `/news` picks at random among live, unseen cards first and records what it sent. |
 | D-7 | There is no in-bot flow to attach a Telegram account to an existing web account. `/start` creates a separate account. The web Settings copy implies linking. Intent needs a decision. |
 | D-8 | Resolved (#117): the unread `quiz_score` and the unused `username` argument of `get_or_create_telegram_user` were removed. |
-| D-9 | The voice STT provider uploads OGG audio labelled as `audio.webm`. It is unclear whether Groq always detects the real format. |
+| D-9 | Resolved (#109): Telegram OGG audio is sent to Whisper as `audio.ogg`. |
 | D-10 | Resolved (#218): the ORM calls the bot hands to the shared `sync_to_async` thread go through `apps.bot.threads.db_sync_to_async`, which refreshes the connection like `db_worker`. A test scans `apps/bot` and fails on a direct `sync_to_async`. |

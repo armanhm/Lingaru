@@ -71,3 +71,16 @@ async def test_chat_voice_without_a_known_learner_ends_the_chat(mock_stt_cls, mo
     assert sent_texts(update) == ["Chat session lost. Use /chat to start a new one."]
     mock_stt_cls.assert_not_called()
     mock_tts.assert_not_called()
+
+
+@patch("services.stt.groq_whisper.Groq")
+def test_a_telegram_voice_note_is_sent_as_ogg(groq, settings):
+    from apps.bot.handlers.chat import _transcribe
+
+    settings.GROQ_API_KEY = "fake-key"
+    create = groq.return_value.audio.transcriptions.create
+    create.return_value = "bonjour"
+
+    _transcribe(b"sound", "fr")
+
+    assert create.call_args.kwargs["file"] == ("audio.ogg", b"sound", "audio/ogg")

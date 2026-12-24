@@ -17,6 +17,7 @@ LOOKUP_SYSTEM_PROMPT_FR = (
     '"gender": "masculine|feminine|invariable|null"}\n'
     "Include 2-3 definitions, 2-3 example sentences, up to 5 synonyms, up to 3 antonyms. "
     "etymology and gender may be null if not applicable. "
+    'If the input is not a real French word or phrase, respond with {"not_found": true} instead. '
     "Always respond with JSON only, no prose, no markdown."
 )
 
@@ -37,6 +38,9 @@ CONJUGATE_SYSTEM_PROMPT = (
     '"Plus-que-parfait": {"j\'": "...", "tu": "...", "il/elle": "...", "nous": "...", "vous": "...", "ils/elles": "..."}'
     "}}\n"
     "Fill in correct conjugated forms with proper French accents. "
+    'If the input is a conjugated form (such as "suis") or an infinitive without its accents '
+    '(such as "etre"), conjugate the infinitive it belongs to and give that infinitive in "verb". '
+    'Respond with {"not_found": true} instead only if the input is not a French verb in any form. '
     "Always respond with JSON only, no prose, no markdown."
 )
 
@@ -54,5 +58,6 @@ LOOKUP_SYSTEM_PROMPT_EN = (
     '"gender": null}\n'
     "Include 2-3 definitions, 2-3 example sentences, up to 5 synonyms, up to 3 antonyms. "
     "etymology may be null if not applicable. gender is always null for English. "
+    'If the input is not a real English word or phrase, respond with {"not_found": true} instead. '
     "Always respond with JSON only, no prose, no markdown."
 )

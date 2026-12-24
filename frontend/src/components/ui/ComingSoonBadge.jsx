@@ -9,7 +9,8 @@ import { useTranslation } from "react-i18next";
  *   </ComingSoonBadge>
  *
  * When `available` is true, renders children unchanged. When false,
- * renders children at 60% opacity with pointer-events disabled, plus
+ * renders children at 60% opacity, inert (no pointer, keyboard or screen
+ * reader access), plus
  * a small paper pill in the top-right corner. The wrapper fills the height
  * it is given, so a card in a grid of equal cards keeps the row's height.
  */
@@ -18,7 +19,7 @@ export function ComingSoonBadge({ children, available }) {
   if (available) return children;
   return (
     <div className="relative h-full">
-      <div className="h-full opacity-60 pointer-events-none">
+      <div inert className="h-full opacity-60 pointer-events-none">
         {children}
       </div>
       <span

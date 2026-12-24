@@ -40,22 +40,20 @@ function Empty({ children }) {
 }
 
 // The generator writes examples in French only. A learner of French reads it
-// as the lead sentence, with its play button. For a learner of English it is
-// a quiet translation line (no play button: the speech call takes no language
-// and cannot be relied on to speak French).
+// as the lead sentence; for a learner of English it is a quieter translation
+// line. Both can hear it, in French.
 function FrenchExample({ text, learnsEnglish, className }) {
   if (!text) return null;
-  if (learnsEnglish) {
-    return (
-      <p lang="fr" className={cx("m-0 max-w-[70ch] text-small leading-[1.5] text-fg-2", className)}>
-        {text}
-      </p>
-    );
-  }
   return (
     <div className={cx("flex min-w-0 items-start gap-1", className)}>
-      <Example text={text} lang="fr" />
-      <AudioPlayButton text={text} />
+      {learnsEnglish ? (
+        <p lang="fr" className="m-0 max-w-[70ch] text-small leading-[1.5] text-fg-2">
+          {text}
+        </p>
+      ) : (
+        <Example text={text} lang="fr" />
+      )}
+      <AudioPlayButton text={text} lang="fr" />
     </div>
   );
 }
@@ -70,7 +68,7 @@ function Word({ item, learnsEnglish, lang }) {
           {headword}
         </span>
         {item.pos && <MarginNote full={item.pos} lang="fr" />}
-        <AudioPlayButton text={headword} />
+        <AudioPlayButton text={headword} lang={lang} />
       </div>
       <p className="m-0 text-body text-fg-2">{translation}</p>
       <FrenchExample text={item.example_fr} learnsEnglish={learnsEnglish} className="mt-2" />
@@ -87,7 +85,7 @@ function Expression({ item, learnsEnglish, lang }) {
         <span lang={lang} className="font-editorial text-[22px] leading-[1.3] text-fg [overflow-wrap:anywhere]">
           {headword}
         </span>
-        <AudioPlayButton text={headword} />
+        <AudioPlayButton text={headword} lang={lang} />
       </div>
       <p className="m-0 text-body text-fg-2">{translation}</p>
       {item.note && <p className="m-0 mt-1 max-w-[70ch] text-small text-fg-2">{item.note}</p>}
@@ -247,7 +245,7 @@ function ArticleSheet({ id }) {
       <section aria-label={t("news.articleLabel")}>
         <MarkedText text={text} items={known} lang={lang} meaningLang={translationLang} actions={(item) => [lookUp, saveAction(item)]} />
         <ReadingTools
-          listen={{ text, label: t("news.listenArticle") }}
+          listen={{ text, lang, label: t("news.listenArticle") }}
           translation={translation ? { text: translation, lang: translationLang } : null}
         />
       </section>

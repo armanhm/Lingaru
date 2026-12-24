@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import client from "../api/client";
 import { checkPronunciation } from "../api/media";
 import { useAuth } from "../contexts/AuthContext";
+import useVoiceRecorder from "../hooks/useVoiceRecorder";
 import { cx } from "../components/ui";
 import { PageState } from "../components/patterns";
 import AudioPlayButton from "../components/AudioPlayButton";
@@ -34,10 +35,6 @@ function scoreTone(score) {
   if (score >= 0.8) return "text-ok";
   if (score >= 0.5) return "text-warn";
   return "text-err";
-}
-
-function stopTracks(stream) {
-  stream?.getTracks().forEach((track) => track.stop());
 }
 
 function PronunciationPage({ children }) {
@@ -91,22 +88,18 @@ function Speak() {
   const [word, setWord] = useState(null);
   const [loadError, setLoadError] = useState(null);   // the server's detail, or "" for our own line
   const [attempt, setAttempt] = useState(0);
-  const [recording, setRecording] = useState(false);
   const [analysing, setAnalysing] = useState(false);
   const [result, setResult] = useState(null);
   const [micProblem, setMicProblem] = useState(null);  // null | "denied" | "other"
   const [checkError, setCheckError] = useState(null);  // as loadError, for a failed check
 
-  // The microphone's stream and its recorder while a recording is on, so a
-  // stop or leaving can end them.
-  const streamRef = useRef(null);
-  const recorderRef = useRef(null);
-  const chunksRef = useRef([]);
   // True while the browser is asking for the microphone: a second press does
   // not open a second stream.
   const askingRef = useRef(false);
-  // False once the page is gone: a microphone granted or a score that comes
-  // back after the learner left is dropped (and the microphone turned off).
+  // The word being said, kept from the start of the recording to its sending.
+  const targetRef = useRef(null);
+  // False once the page is gone: a score that comes back after the learner
+  // left is dropped (the recorder turns the microphone off itself).
   const aliveRef = useRef(true);
   // Set by Next word and Retry: once the word (or the error again) shows, the
   // card takes focus, as the button that had it is gone. Reset once used.
@@ -125,14 +118,6 @@ function Speak() {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
-      const recorder = recorderRef.current;
-      if (recorder) {
-        recorder.onstop = null; // stop without sending
-        if (recorder.state !== "inactive") recorder.stop();
-      }
-      stopTracks(streamRef.current);
-      recorderRef.current = null;
-      streamRef.current = null;
     };
   }, []);
 
@@ -185,58 +170,36 @@ function Speak() {
     [focusCard],
   );
 
+  // Also called by the recorder when it stops by itself.
+  const send = useCallback(
+    (blob) => {
+      if (blob && aliveRef.current) submit(blob, targetRef.current);
+    },
+    [submit],
+  );
+
+  const { isRecording: recording, startRecording: startRecorder, stopRecording: stopRecorder } =
+    useVoiceRecorder({ onAutoStop: send });
+
   const startRecording = useCallback(async () => {
-    if (!word || askingRef.current || recorderRef.current) return;
-    const target = word;
+    if (!word || askingRef.current) return;
+    targetRef.current = word;
     setMicProblem(null);
     setCheckError(null);
     askingRef.current = true;
-    let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      await startRecorder();
     } catch (err) {
-      askingRef.current = false;
-      if (!aliveRef.current) return;
       const denied = err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError";
-      setMicProblem(denied ? "denied" : "other");
-      return;
+      if (aliveRef.current) setMicProblem(denied ? "denied" : "other");
+    } finally {
+      askingRef.current = false;
     }
-    askingRef.current = false;
-    if (!aliveRef.current) {
-      stopTracks(stream);
-      return;
-    }
-    try {
-      const recorder = new MediaRecorder(stream, {
-        mimeType: MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm",
-      });
-      chunksRef.current = [];
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
-      };
-      recorder.onstop = () => {
-        stopTracks(stream);
-        streamRef.current = null;
-        recorderRef.current = null;
-        submit(new Blob(chunksRef.current, { type: "audio/webm" }), target);
-      };
-      streamRef.current = stream;
-      recorderRef.current = recorder;
-      recorder.start();
-      setRecording(true);
-    } catch {
-      stopTracks(stream);
-      streamRef.current = null;
-      recorderRef.current = null;
-      setMicProblem("other");
-    }
-  }, [word, submit]);
+  }, [word, startRecorder]);
 
-  const stopRecording = useCallback(() => {
-    setRecording(false);
-    const recorder = recorderRef.current;
-    if (recorder && recorder.state !== "inactive") recorder.stop();
-  }, []);
+  const stopRecording = useCallback(async () => {
+    send(await stopRecorder());
+  }, [stopRecorder, send]);
 
   const tryAgain = useCallback(() => {
     setResult(null);
@@ -287,7 +250,7 @@ function Speak() {
           <p lang="en" className="m-0 mt-1 text-body break-words text-fg-2">{word.english}</p>
         )}
         <div className="mt-6 flex justify-center">
-          <AudioPlayButton text={word.french} label={t("practice.pronunciation.listen")} showLabel />
+          <AudioPlayButton text={word.french} lang="fr" label={t("practice.pronunciation.listen")} showLabel />
         </div>
 
         {!result ? (

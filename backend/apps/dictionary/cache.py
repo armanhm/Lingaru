@@ -20,6 +20,10 @@ class CacheMissResult(Exception):
     """
 
 
+class WordNotFound(CacheMissResult):
+    """The model says there is no such word. Views answer 404; nothing is persisted."""
+
+
 def cached_or_call(
     kind: str,
     key: str,

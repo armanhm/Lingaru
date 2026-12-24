@@ -26,6 +26,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-2 | On a lookup cache miss, the LLM is called with the language-specific lookup prompt (EN prompt when `target_language == "en"`, FR prompt otherwise). The parsed JSON is stored with `source="runtime"` and `cefr_level = user.target_level`, then returned. |
 | FR-3 | `POST /api/dictionary/conjugate/` returns 400 `feature_unavailable_for_language` for EN learners. Otherwise it normalises `verb` (empty or more than 60 characters is rejected) and uses the same cache-first flow with `kind="conjugation"`. |
 | FR-4 | An LLM response that cannot be parsed into a JSON object is never cached and results in 502. |
+| FR-4a | Each prompt asks for `{"not_found": true}` when there is no such word or verb. That reply is never cached and results in 404 (the page says no entry was found). The seed command logs it as a failure. |
 | FR-5 | Any other exception during a miss results in 502, and the error is logged. |
 | FR-6 | When two requests miss on the same key at the same time, both may call the LLM. The second writer returns the first writer's row unchanged (`get_or_create`). |
 | FR-7 | A runtime write never overwrites an existing row's `cefr_level` or `source`. |
@@ -69,6 +70,7 @@ Both endpoints require JWT authentication (`IsAuthenticated`).
 |---|---|
 | 200 | `{"result": {...}, "provider": "cache" \| "<llm provider>", "cefr_level": "A1".."C2" \| null, "source": "seed" \| "runtime"}` |
 | 400 | `{"detail": "word is required."}` or `{"detail": "word is too long."}` |
+| 404 | `{"detail": "No entry found.", "code": "not_found"}` |
 | 502 | `{"detail": "Could not parse dictionary response. Try again."}` (unparseable) or `{"detail": "Dictionary lookup failed. Please try again."}` (other error) |
 
 ### `POST /api/dictionary/conjugate/`
@@ -79,6 +81,7 @@ Both endpoints require JWT authentication (`IsAuthenticated`).
 |---|---|
 | 200 | same envelope as lookup |
 | 400 | `{"detail": "Conjugation drills are not yet available for English.", "code": "feature_unavailable_for_language"}` (EN learners); `verb is required.`; `verb is too long.` |
+| 404 | `{"detail": "No entry found.", "code": "not_found"}` |
 | 502 | `{"detail": "Could not parse conjugation response. Try again."}` or `{"detail": "Conjugation failed. Please try again."}` |
 
 ## 5. Business rules & invariants

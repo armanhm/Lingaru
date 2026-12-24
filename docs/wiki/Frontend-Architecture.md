@@ -246,7 +246,6 @@ npx playwright test   # visual snapshots of /login and /register (needs a build)
 - `Assistant.jsx` (about 1,700 lines) and `Settings.jsx` (about 1,400 lines) are monoliths that should be split into feature folders.
 - In `MyNotesEdit.jsx`, a save queued while another save is in flight can send a stale payload (an autosave race).
 - `ExamExercise.jsx` posts oral-expression (EO) audio to `/api/media/voice-chat/`, which does not exist. The voice endpoint is `/api/assistant/voice-chat/`.
-- `useVoiceRecorder` hard-codes `audio/webm;codecs=opus`, so recording fails on Safari/iOS.
 - Several preferences in Settings (for example `quiz_difficulty`, `flashcard_order`, `autoplay_audio`, `dictation_rounds`) have no consumer.
 - Assistant: the "Translate" composer button has no action, and the corrections ("Erreurs") drawer is always empty because the backend does not return `issues`.
 - No unit or component tests. Playwright covers only 2 public-page screenshots.

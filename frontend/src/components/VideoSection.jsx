@@ -103,14 +103,14 @@ function VideoVocabularyEntry({ word, learnsEnglish }) {
             srText={t("lesson.video.minute", { time: formatTime(word.timestamp_seconds) })}
           />
         )}
-        <AudioPlayButton text={headword} />
+        <AudioPlayButton text={headword} lang={lang} />
       </div>
       {word.pronunciation && !learnsEnglish && <p className="m-0 text-small text-fg-2">{word.pronunciation}</p>}
       <p className="m-0 text-body text-fg-2">{translation}</p>
       {word.example_sentence && (
         <div className="mt-2 flex items-start gap-1">
           <Example text={word.example_sentence} lang={lang} />
-          <AudioPlayButton text={word.example_sentence} />
+          <AudioPlayButton text={word.example_sentence} lang={lang} />
         </div>
       )}
     </li>
@@ -125,7 +125,7 @@ function VideoExpressionEntry({ expr, learnsEnglish }) {
     <li className="min-w-0 border-b border-line-soft py-4 first:pt-0 last:border-b-0">
       <div className="flex items-baseline gap-1">
         <span lang={lang} className="text-body text-fg [overflow-wrap:anywhere]">{phrase}</span>
-        <AudioPlayButton text={phrase} />
+        <AudioPlayButton text={phrase} lang={lang} />
       </div>
       <p className="m-0 text-body text-fg-2">{translation}</p>
       {expr.context_sentence && (

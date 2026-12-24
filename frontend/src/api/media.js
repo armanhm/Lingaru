@@ -1,11 +1,13 @@
 import client from "./client";
+import { audioFileName } from "./audioFile";
 
-export const generateTTS = (text) =>
-  client.post("/media/tts/", { text });
+// Without `language` the server speaks the learner's target language.
+export const generateTTS = (text, language) =>
+  client.post("/media/tts/", language ? { text, language } : { text });
 
 export const checkPronunciation = (audioBlob, expectedText, vocabularyId) => {
   const formData = new FormData();
-  formData.append("audio", audioBlob, "recording.webm");
+  formData.append("audio", audioBlob, audioFileName(audioBlob, "recording"));
   formData.append("expected_text", expectedText);
   if (vocabularyId) {
     formData.append("vocabulary_id", vocabularyId);
@@ -17,7 +19,7 @@ export const checkPronunciation = (audioBlob, expectedText, vocabularyId) => {
 
 export const transcribeAudio = (audioBlob, exerciseId) => {
   const formData = new FormData();
-  formData.append("audio", audioBlob, "recording.webm");
+  formData.append("audio", audioBlob, audioFileName(audioBlob, "recording"));
   if (exerciseId) {
     formData.append("exercise_id", exerciseId);
   }

@@ -7,7 +7,7 @@ import { getLesson } from "../api/content";
 import { useAuth } from "../contexts/AuthContext";
 import AudioPlayButton from "../components/AudioPlayButton";
 import VideoSection from "../components/VideoSection";
-import { Button, Example, MarginNote, ReadingMarkdown, Formula, SheetGap, SheetHeading, SheetLine } from "../components/ui";
+import { Button, Example, MarginNote, ReadingMarkdown, Formula, SheetHeading, SheetLine, SheetSection } from "../components/ui";
 import { PageState } from "../components/patterns";
 import { MarkedText, ReadingMeta, ReadingSheet, ReadingTools } from "../components/patterns/reading";
 
@@ -27,18 +27,6 @@ import { MarkedText, ReadingMeta, ReadingSheet, ReadingTools } from "../componen
 // keys under topic.types, as the topic page names them.
 const TYPE_KEYS = { vocab: "vocabulary", vocabulary: "vocabulary", grammar: "grammar", text: "text", reading: "text" };
 
-function Section({ id, title, note, children }) {
-  return (
-    <section aria-labelledby={id}>
-      <SheetHeading note={note}>
-        <span id={id}>{title}</span>
-      </SheetHeading>
-      {children}
-      <SheetGap />
-    </section>
-  );
-}
-
 function Entry({ word, learnsEnglish, lang }) {
   const headword = learnsEnglish ? word.english : word.french;
   const translation = learnsEnglish ? word.french : word.english;
@@ -51,7 +39,7 @@ function Entry({ word, learnsEnglish, lang }) {
           {headword}
         </span>
         {notes && <MarginNote full={notes} />}
-        <AudioPlayButton text={headword} />
+        <AudioPlayButton text={headword} lang={lang} />
       </div>
       {word.pronunciation && !learnsEnglish && (
         <p className="m-0 font-mono text-small text-fg-2">/{word.pronunciation}/</p>
@@ -60,7 +48,7 @@ function Entry({ word, learnsEnglish, lang }) {
       {sentence && (
         <div className="mt-2 flex min-w-0 items-start gap-1">
           <Example text={sentence} lang={lang} />
-          <AudioPlayButton text={sentence} />
+          <AudioPlayButton text={sentence} lang={lang} />
         </div>
       )}
     </li>
@@ -70,20 +58,20 @@ function Entry({ word, learnsEnglish, lang }) {
 function Vocabulary({ items, learnsEnglish, lang, t }) {
   if (!items || items.length === 0) return null;
   return (
-    <Section id="lesson-vocabulary" title={t("lesson.vocabulary")} note={items.length}>
+    <SheetSection id="lesson-vocabulary" title={t("lesson.vocabulary")} note={items.length}>
       <ul role="list" aria-label={t("lesson.vocabulary")} className="m-0 list-none p-0">
         {items.map((word) => (
           <Entry key={word.id} word={word} learnsEnglish={learnsEnglish} lang={lang} />
         ))}
       </ul>
-    </Section>
+    </SheetSection>
   );
 }
 
 function GrammarRules({ rules, lang, t }) {
   if (!rules || rules.length === 0) return null;
   return (
-    <Section id="lesson-grammar" title={t("lesson.grammar")} note={rules.length}>
+    <SheetSection id="lesson-grammar" title={t("lesson.grammar")} note={rules.length}>
       {rules.map((rule) => (
         <article key={rule.id} className="mb-8 last:mb-0">
           <SheetHeading level={3}>{rule.title}</SheetHeading>
@@ -115,7 +103,7 @@ function GrammarRules({ rules, lang, t }) {
           )}
         </article>
       ))}
-    </Section>
+    </SheetSection>
   );
 }
 
@@ -128,7 +116,7 @@ const NO_ITEMS = [];
 function Reading({ texts, learnsEnglish, items, actions, t }) {
   if (!texts || texts.length === 0) return null;
   return (
-    <Section id="lesson-reading" title={t("lesson.reading")} note={texts.length}>
+    <SheetSection id="lesson-reading" title={t("lesson.reading")} note={texts.length}>
       {texts.map((text) => {
         const inEnglish = learnsEnglish && Boolean(text.content_en);
         const body = inEnglish ? text.content_en : text.content_fr;
@@ -147,13 +135,13 @@ function Reading({ texts, learnsEnglish, items, actions, t }) {
               actions={learned ? actions : undefined}
             />
             <ReadingTools
-              listen={body ? { text: body, label: t("lesson.listenReading") } : null}
+              listen={body ? { text: body, lang: bodyLang, label: t("lesson.listenReading") } : null}
               translation={other ? { text: other, lang: otherLang } : null}
             />
           </article>
         );
       })}
-    </Section>
+    </SheetSection>
   );
 }
 
@@ -161,14 +149,14 @@ function Practice({ questions, lessonId, t }) {
   const regular = (questions || []).filter((q) => !q.prompt.startsWith("[VIDEO]"));
   if (regular.length === 0) return null;
   return (
-    <Section id="lesson-practice" title={t("lesson.practice")}>
+    <SheetSection id="lesson-practice" title={t("lesson.practice")}>
       <SheetLine>
         <p className="m-0 mb-4 text-fg-2">{t("lesson.questions", { count: regular.length })}</p>
       </SheetLine>
       <Button asChild>
         <Link to={`/practice/quiz/${lessonId}`}>{t("lesson.startQuiz")}</Link>
       </Button>
-    </Section>
+    </SheetSection>
   );
 }
 
@@ -250,7 +238,7 @@ function LessonSheet({ id }) {
   const videoQuestions = (lesson.questions || []).filter((q) => q.prompt.startsWith("[VIDEO]"));
   const lang = learnsEnglish ? "en" : "fr";
   const topic = lesson.topic;
-  const back = topic ? { to: `/topics/${topic.id}`, label: topic.name_fr } : allTopics;
+  const back = topic ? { to: `/topics/${topic.id}`, label: <span lang="fr">{topic.name_fr}</span> } : allTopics;
   const typeKey = TYPE_KEYS[lesson.type];
 
   const lookUp = {

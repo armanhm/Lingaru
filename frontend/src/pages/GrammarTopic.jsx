@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
 import { getGrammarTopic, startGrammarSession } from "../api/grammar";
 import { useAuth } from "../contexts/AuthContext";
-import { Button, Example, ReadingMarkdown, Formula, SheetGap, SheetHeading } from "../components/ui";
+import { Button, Example, ReadingMarkdown, Formula, SheetSection } from "../components/ui";
 import { PageState } from "../components/patterns";
 import { ReadingMeta, ReadingSheet } from "../components/patterns/reading";
 
@@ -16,18 +16,6 @@ import { ReadingMeta, ReadingSheet } from "../components/patterns/reading";
  * drill. The language being learned comes first; for a learner of English
  * the example and its translation swap.
  */
-
-function Section({ id, title, children }) {
-  return (
-    <section aria-labelledby={id}>
-      <SheetHeading>
-        <span id={id}>{title}</span>
-      </SheetHeading>
-      {children}
-      <SheetGap />
-    </section>
-  );
-}
 
 function masteryNote(topic, t) {
   const percent = Math.round(topic.mastery || 0);
@@ -127,20 +115,20 @@ function TopicSheet({ slug }) {
     <ReadingSheet
       back={back}
       meta={<ReadingMeta chips={[topic.cefr_level, topic.category_name, masteryNote(topic, t)]} />}
-      title={topic.title}
+      title={<span lang={lang}>{topic.title}</span>}
       titleRef={titleRef}
     >
       {topic.summary && <p className="m-0 mb-8 text-body leading-[1.6] text-fg-2">{topic.summary}</p>}
 
-      <Section id="topic-explanation" title={t("grammar.topic.explanation")}>
+      <SheetSection id="topic-explanation" title={t("grammar.topic.explanation")}>
         <ReadingMarkdown>{topic.explanation}</ReadingMarkdown>
         {topic.formula && (
           <Formula>{topic.formula}</Formula>
         )}
-      </Section>
+      </SheetSection>
 
       {topic.examples?.length > 0 && (
-        <Section id="topic-examples" title={t("lesson.examples")}>
+        <SheetSection id="topic-examples" title={t("lesson.examples")}>
           <ul role="list" className="m-0 flex list-none flex-col gap-3 p-0">
             {topic.examples.map((ex, i) => (
               <li key={i}>
@@ -152,21 +140,21 @@ function TopicSheet({ slug }) {
               </li>
             ))}
           </ul>
-        </Section>
+        </SheetSection>
       )}
 
       {topic.exceptions?.length > 0 && (
-        <Section id="topic-exceptions" title={t("lesson.exceptions")}>
+        <SheetSection id="topic-exceptions" title={t("lesson.exceptions")}>
           <ul className="m-0 list-disc pl-6 text-body text-fg marker:text-fg-3">
             {topic.exceptions.map((ex, i) => (
               <li key={i} className="my-1 leading-[1.6]">{ex}</li>
             ))}
           </ul>
-        </Section>
+        </SheetSection>
       )}
 
       {topic.common_mistakes?.length > 0 && (
-        <Section id="topic-mistakes" title={t("grammar.topic.mistakes")}>
+        <SheetSection id="topic-mistakes" title={t("grammar.topic.mistakes")}>
           <ul role="list" className="m-0 flex list-none flex-col gap-4 p-0">
             {topic.common_mistakes.map((m, i) => (
               <li key={i} className="min-w-0">
@@ -180,10 +168,10 @@ function TopicSheet({ slug }) {
               </li>
             ))}
           </ul>
-        </Section>
+        </SheetSection>
       )}
 
-      <Section id="topic-drill" title={t("lesson.practice")}>
+      <SheetSection id="topic-drill" title={t("lesson.practice")}>
         <p className="m-0 mb-4 text-body text-fg-2">{t("grammar.topic.drillHint")}</p>
         {drillFailed && (
           <p role="alert" className="m-0 mb-3 text-fg">{t("grammar.topic.drillError")}</p>
@@ -191,7 +179,7 @@ function TopicSheet({ slug }) {
         <Button onClick={handleStartDrill} disabled={starting}>
           {starting ? t("grammar.topic.starting") : t("grammar.topic.startDrill")}
         </Button>
-      </Section>
+      </SheetSection>
     </ReadingSheet>
   );
 }

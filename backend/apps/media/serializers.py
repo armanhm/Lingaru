@@ -2,6 +2,7 @@ from django.conf import settings
 from rest_framework import serializers
 
 from apps.users.constants import LANGUAGE_CHOICES
+from services.stt.fields import RecordingField
 
 from .models import AudioClip, PronunciationAttempt
 
@@ -40,7 +41,7 @@ class AudioClipSerializer(serializers.ModelSerializer):
 
 
 class PronunciationCheckSerializer(serializers.Serializer):
-    audio = serializers.FileField()
+    audio = RecordingField()
     expected_text = serializers.CharField(max_length=1000)
     vocabulary_id = serializers.IntegerField(required=False, allow_null=True)
 
@@ -49,7 +50,7 @@ MAX_TRANSCRIBE_BYTES = 10 * 1024 * 1024
 
 
 class TranscribeSerializer(serializers.Serializer):
-    audio = serializers.FileField()
+    audio = RecordingField()
     exercise_id = serializers.IntegerField(required=False, allow_null=True)
 
     def validate_audio(self, value):

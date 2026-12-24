@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { cx } from "./cx";
 import { SHEET_FOCUS } from "./Sheet";
@@ -22,11 +23,12 @@ import { MarkWord } from "./Mark";
  */
 export function Postcard({ title, summary, stamp, stampLabel, seenLabel, back, expanded = false, onToggle }) {
   const { t } = useTranslation();
+  const titleId = useId();
   return (
     <article className="glass flex min-w-0 flex-col rounded-lg p-3 sm:p-4">
       <div className={cx("mb-3 grid min-w-0 gap-x-3", stamp ? "grid-cols-[minmax(0,1fr)_1px_auto] sm:gap-x-4" : "grid-cols-1")}>
         <div className="min-w-0">
-          <h2 className="m-0 font-editorial text-[22px] leading-[1.2] font-normal text-fg [overflow-wrap:anywhere]">{title}</h2>
+          <h2 id={titleId} className="m-0 font-editorial text-[22px] leading-[1.2] font-normal text-fg [overflow-wrap:anywhere]">{title}</h2>
           {!expanded && summary ? (
             <p className="m-0 mt-1 text-body text-fg-2 [overflow-wrap:anywhere]">{summary}</p>
           ) : null}
@@ -55,6 +57,7 @@ export function Postcard({ title, summary, stamp, stampLabel, seenLabel, back, e
       <button
         type="button"
         aria-expanded={expanded}
+        aria-describedby={titleId}
         onClick={onToggle}
         className={cx(
           "mt-auto inline-flex min-h-11 w-fit cursor-pointer items-center self-start text-small text-accent-strong underline",

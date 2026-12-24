@@ -1059,6 +1059,7 @@
   },
 
   "news": {
+    "read": "(read)",
     "newArticle": "New article",
     "filtersLabel": "Topics",
     "emptyArticles": "No articles for this topic yet. Write a new one, or pick another topic.",

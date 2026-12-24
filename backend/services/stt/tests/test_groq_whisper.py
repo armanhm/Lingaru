@@ -1,8 +1,10 @@
+import io
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from services.stt.base import BaseSTTProvider, STTResult
+from services.stt.formats import UnsupportedAudioError
 from services.stt.groq_whisper import GroqWhisperProvider
 
 
@@ -62,3 +64,55 @@ class TestGroqWhisperProvider:
         provider = GroqWhisperProvider(api_key="fake-key")
         with pytest.raises(Exception, match="API error"):
             provider.transcribe(audio_file=MagicMock(), language="fr")
+
+
+def _upload(name, content_type=None):
+    audio = io.BytesIO(b"sound")
+    audio.name = name
+    if content_type is not None:
+        audio.content_type = content_type
+    return audio
+
+
+@pytest.mark.parametrize(
+    "name,content_type,sent_name,sent_type",
+    [
+        ("recording.webm", "audio/webm", "audio.webm", "audio/webm"),
+        ("recording.webm", "audio/webm;codecs=opus", "audio.webm", "audio/webm"),
+        ("blob", "video/webm", "audio.webm", "audio/webm"),
+        ("recording.mp4", "audio/mp4", "audio.mp4", "audio/mp4"),
+        ("recording.m4a", "audio/x-m4a", "audio.m4a", "audio/mp4"),
+        ("recording.aac", "audio/aac", "audio.aac", "audio/aac"),
+        ("voice.ogg", None, "audio.ogg", "audio/ogg"),
+        ("clip.WAV", "application/octet-stream", "audio.wav", "audio/wav"),
+        ("blob", "audio/wav", "audio.wav", "audio/wav"),
+        ("blob", "audio/mpeg", "audio.mp3", "audio/mpeg"),
+        # The declared type wins over a stale name.
+        ("recording.webm", "audio/mp4", "audio.mp4", "audio/mp4"),
+        # Nothing known about it: sent as webm, as before.
+        ("blob", None, "audio.webm", "audio/webm"),
+    ],
+)
+@patch("services.stt.groq_whisper.Groq")
+def test_the_real_format_is_passed_to_whisper(MockGroq, name, content_type, sent_name, sent_type):
+    create = MockGroq.return_value.audio.transcriptions.create
+    create.return_value = "bonjour"
+
+    GroqWhisperProvider(api_key="fake-key").transcribe(
+        audio_file=_upload(name, content_type), language="fr"
+    )
+
+    assert create.call_args.kwargs["file"] == (sent_name, b"sound", sent_type)
+
+
+@pytest.mark.parametrize(
+    "name,content_type",
+    [("notes.txt", "text/plain"), ("a.flv", "video/x-flv"), ("a.txt", None)],
+)
+@patch("services.stt.groq_whisper.Groq")
+def test_an_unsupported_format_is_not_sent(MockGroq, name, content_type):
+    with pytest.raises(UnsupportedAudioError, match="Unsupported audio format"):
+        GroqWhisperProvider(api_key="fake-key").transcribe(
+            audio_file=_upload(name, content_type), language="fr"
+        )
+    MockGroq.return_value.audio.transcriptions.create.assert_not_called()

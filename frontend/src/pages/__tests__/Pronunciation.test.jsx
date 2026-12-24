@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
@@ -137,6 +137,15 @@ describe("Pronunciation", () => {
     expect(screen.getByText("Nice.")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("region", { name: "bonjour" })).toHaveFocus());
     expect(track.stop).toHaveBeenCalled();
+  });
+
+  it("sends the recording at once when the recorder stops by itself", async () => {
+    const user = userEvent.setup();
+    open();
+    await record(user);
+    act(() => recorders[0].stop()); // the microphone unplugged, say
+    expect(checkPronunciation).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("85%")).toBeInTheDocument();
   });
 
   it("colours the score by how close it was, and says it in words too", async () => {

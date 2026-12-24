@@ -25,7 +25,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 - **FR-5** `strip_markdown` removes fenced code blocks, inline-code backticks, ATX headers, bold and italic markers, link syntax (keeping the text), list markers, blockquote markers and horizontal rules, collapses 3+ newlines to 2, and trims.
 
 **STT**
-- **FR-6** `GroqWhisperProvider.transcribe(audio_file, language)` (no default language) sends the bytes to Groq `whisper-large-v3` as `("audio.webm", bytes, "audio/webm")` with `response_format="text"` and the language hint, and returns the stripped transcription.
+- **FR-6** `GroqWhisperProvider.transcribe(audio_file, language)` (no default language) sends the bytes to Groq `whisper-large-v3` as `("audio.<ext>", bytes, content type)` of the recording's real format (`services/stt/formats.py`) with `response_format="text"` and the language hint, and returns the stripped transcription. The upload endpoints answer 400 for a format outside that list.
 
 **Scoring**
 - **FR-7** `normalize_text`: lowercase, trim, NFC, remove characters other than word characters, whitespace and apostrophes, collapse whitespace.
@@ -136,7 +136,7 @@ Retention (#95, `apps/media/retention.py`, nightly from beat): `media.prune_pron
 - `AudioPlayButton` sends its `lang` prop as `language`. A button without one (chat and agent messages, whose language is mixed) and the other `generateTTS` callers leave it out, so the text is read in the learner's `target_language`.
 - XP awards for pronunciation and dictation are not idempotent. Every call awards again.
 - Resolved (#89): the cache is keyed on a unique sha256 `cache_key` with `get_or_create`, `TTSView` answers 400 over the cap and 503 on a provider error, the service refuses other languages, and `gemini_tts` is a provider choice.
-- Whisper uploads are always labelled `audio/webm`, whatever the actual container (for example `audio/mp4` from Safari).
+- Resolved (#109): Whisper uploads carry the recording's real format (for example `audio/mp4` from Safari).
 - Gemini TTS writes uncompressed WAV (about 48 KB per second). Compressing it needs an encoder the image does not have (no ffmpeg; the standard library has no MP3 or Opus encoder and `audioop` is gone in Python 3.13), so it is left for a change that adds one. The TTS prune bounds the disk use meanwhile.
 - The Gemini TTS default replaced `gemini-2.5-flash-preview-tts`, which Google shuts down on 2027-01-30. Its voice is part of the `AudioClip` key, the model name is not: changing `GEMINI_TTS_MODEL` keeps serving cached clips.
-- `services/**` tests (scoring, providers) are not collected by default (`pytest.ini` `testpaths = apps`).
+- `services/**` tests (scoring, providers, STT) are collected with the rest (`pytest.ini` `testpaths = apps services tests`).

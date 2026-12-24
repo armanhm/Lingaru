@@ -649,6 +649,68 @@
               "fr": "Une fois que tu auras compris la règle, le reste sera facile.",
               "en": "Once you have understood the rule, the rest will be easy."
             }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "Quand tu _____ (finir, au futur antérieur) tes devoirs, tu pourras sortir.",
+              "correct_answer": "auras fini",
+              "explanation": "Tu finis d'abord, tu sors ensuite : l'action terminée la première se met au futur antérieur, avoir au futur + participe.",
+              "difficulty": 1
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis l'auxiliaire : « Quand vous arriverez, le film _____ déjà commencé. »",
+              "options": [
+                "a",
+                "aura",
+                "avait",
+                "aurait"
+              ],
+              "correct_answer": "aura",
+              "explanation": "Le début du film vient avant votre arrivée, dans le futur : tu mets l'auxiliaire au futur simple, « aura commencé ».",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Dès que les invités _____ (partir, au futur antérieur), nous rangerons le salon.",
+              "correct_answer": "seront partis",
+              "explanation": "Partir prend être : tu mets « seront » + le participe, accordé avec « les invités » (masculin pluriel).",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme : « Dès que j'_____ ce livre, je te le prêterai. »",
+              "options": [
+                "aurais lu",
+                "avais lu",
+                "aurai lire",
+                "aurai lu"
+              ],
+              "correct_answer": "aurai lu",
+              "explanation": "Tu formes le futur antérieur avec l'auxiliaire au futur (« aurai », sans -s) et le participe passé (« lu », pas l'infinitif).",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Quand elles _____ (rentrer, au futur antérieur) de voyage, elles nous montreront leurs photos.",
+              "correct_answer": "seront rentrées",
+              "explanation": "Rentrer prend être ici : tu accordes le participe avec « elles », au féminin pluriel.",
+              "difficulty": 3
+            },
+            {
+              "type": "mcq",
+              "prompt": "Quelle phrase exprime une supposition sur le passé ?",
+              "options": [
+                "Quand il aura fini, il partira.",
+                "Dans une heure, il aura fini son travail.",
+                "Il n'est pas là : il aura raté son train.",
+                "Il ratera son train s'il ne part pas."
+              ],
+              "correct_answer": "Il n'est pas là : il aura raté son train.",
+              "explanation": "Le futur antérieur peut aussi exprimer une supposition : tu comprends « il a probablement raté son train ». Dans les autres phrases, on parle de l'avenir.",
+              "difficulty": 3
+            }
           ]
         },
         {
@@ -767,6 +829,62 @@
               "fr": "Sans toi, je n'aurais jamais réussi.",
               "en": "Without you, I would never have succeeded."
             }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "À ta place, j'_____ (refuser, au conditionnel passé).",
+              "correct_answer": "aurais refusé",
+              "explanation": "Tu imagines un passé qui n'a pas eu lieu : avoir au conditionnel présent (« aurais ») + participe passé.",
+              "difficulty": 1
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme : « Tu _____ me prévenir hier : personne ne savait où tu étais ! »",
+              "options": [
+                "auras dû",
+                "devras",
+                "aurais dû",
+                "devrais"
+              ],
+              "correct_answer": "aurais dû",
+              "explanation": "C'est un reproche sur le passé (« hier ») : tu mets devoir au conditionnel passé. « Tu devrais » donne un conseil pour maintenant.",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Selon la police, le voleur _____ (entrer, au conditionnel passé) par la fenêtre.",
+              "correct_answer": "serait entré",
+              "explanation": "Le conditionnel passé signale une information non confirmée sur le passé. Entrer prend être ici : tu écris « serait entré ».",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Que veut dire « J'aurais voulu te parler hier » ?",
+              "options": [
+                "Je t'ai parlé hier.",
+                "Je voulais te parler, mais je ne l'ai pas fait.",
+                "Je te parlerai bientôt.",
+                "Je ne voulais pas te parler."
+              ],
+              "correct_answer": "Je voulais te parler, mais je ne l'ai pas fait.",
+              "explanation": "Avec « j'aurais voulu », tu exprimes un regret : l'action ne s'est pas réalisée.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Elles _____ (venir, au conditionnel passé) à la fête, mais elles étaient malades.",
+              "correct_answer": "seraient venues",
+              "explanation": "Venir prend être : tu mets « seraient » et tu accordes le participe avec « elles », au féminin pluriel.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Lundi, il a promis qu'il _____ (finir, au conditionnel passé) avant vendredi.",
+              "correct_answer": "aurait fini",
+              "explanation": "Après un verbe au passé (« il a promis »), le futur antérieur devient un conditionnel passé : tu passes de « j'aurai fini » à « il aurait fini ».",
+              "difficulty": 3
+            }
           ]
         },
         {
@@ -797,6 +915,62 @@
             {
               "fr": "Pour que tu comprennes, je vais répéter.",
               "en": "So that you understand, I'll repeat."
+            }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "Il faut que tu _____ (finir) ton travail avant ce soir.",
+              "correct_answer": "finisses",
+              "explanation": "Tu pars de « ils finissent », tu enlèves -ent et tu ajoutes -es : « que tu finisses ».",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Je voudrais que vous _____ (parler) plus lentement.",
+              "correct_answer": "parliez",
+              "explanation": "Avec « vous », tu ajoutes -iez au radical : « que vous parliez », comme à l'imparfait.",
+              "difficulty": 1
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme : « Il faut que nous _____ le train de huit heures. »",
+              "options": [
+                "prenons",
+                "prennions",
+                "prenions",
+                "prendrons"
+              ],
+              "correct_answer": "prenions",
+              "explanation": "Avec « nous », tu reprends la forme de l'imparfait : « que nous prenions », avec un seul n. « Prenons » est l'indicatif.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Je te prête ma clé pour que tu _____ (pouvoir) entrer.",
+              "correct_answer": "puisses",
+              "explanation": "« Pour que » demande le subjonctif. Pouvoir a le radical irrégulier puiss- : « que tu puisses ».",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis la bonne forme : « J'espère qu'il _____ demain. »",
+              "options": [
+                "vienne",
+                "viendra",
+                "venait",
+                "est venu"
+              ],
+              "correct_answer": "viendra",
+              "explanation": "Piège : après « espérer que », tu mets l'indicatif, ici le futur. Le subjonctif « vienne » irait après « je souhaite que ».",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Pour ce poste, il faut que vous _____ (savoir) conduire.",
+              "correct_answer": "sachiez",
+              "explanation": "Savoir a un radical irrégulier au subjonctif : sach-. Avec « vous », tu écris « que vous sachiez ».",
+              "difficulty": 3
             }
           ]
         },
@@ -983,6 +1157,68 @@
             {
               "fr": "Soyez patients, le train arrive.",
               "en": "Be patient, the train is coming."
+            }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "Je ne t'entends pas : _____ (parler) plus fort !",
+              "correct_answer": "parle",
+              "explanation": "Tu t'adresses à une personne que tu tutoies. Les verbes en -er perdent leur -s à l'impératif : « tu parles », mais « parle ! ».",
+              "difficulty": 1
+            },
+            {
+              "type": "mcq",
+              "prompt": "Comment demandes-tu le sel à un ami ?",
+              "options": [
+                "Me donne le sel !",
+                "Donne-me le sel !",
+                "Donnes-moi le sel !",
+                "Donne-moi le sel !"
+              ],
+              "correct_answer": "Donne-moi le sel !",
+              "explanation": "À l'impératif affirmatif, le pronom suit le verbe et « me » devient « moi ». Tu écris « donne » sans -s.",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Le bus arrive : _____-toi (se dépêcher) !",
+              "correct_answer": "dépêche",
+              "explanation": "Tu mets le verbe à la forme de « tu », sans -s car il est en -er, puis « toi » après un trait d'union.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "« Regarde-les ! » À la forme négative : « Ne _____ regarde pas ! »",
+              "correct_answer": "les",
+              "explanation": "À l'impératif négatif, le pronom revient avant le verbe : tu dis « ne les regarde pas ».",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Mets à la forme négative : « Lève-toi ! »",
+              "options": [
+                "Ne lève-toi pas !",
+                "Ne te lève pas !",
+                "Ne toi lève pas !",
+                "Ne te lèves pas !"
+              ],
+              "correct_answer": "Ne te lève pas !",
+              "explanation": "À la forme négative, le pronom repasse avant le verbe et « toi » redevient « te ». Tu écris toujours « lève » sans -s.",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Remplace les deux noms par des pronoms : « Donne le livre à Paul ! »",
+              "options": [
+                "Donne-lui-le !",
+                "Le lui donne !",
+                "Donne-le-lui !",
+                "Donne-la-lui !"
+              ],
+              "correct_answer": "Donne-le-lui !",
+              "explanation": "À l'impératif affirmatif, tu mets le COD (« le ») avant le COI (« lui »), avec deux traits d'union.",
+              "difficulty": 3
             }
           ]
         }
@@ -1512,6 +1748,62 @@
               "fr": "Il leur a téléphoné hier soir.",
               "en": "He phoned them last night."
             }
+          ],
+          "drills": [
+            {
+              "type": "mcq",
+              "prompt": "Choisis le pronom : « Tu téléphones souvent à ta sœur ? Oui, je _____ téléphone le dimanche. »",
+              "options": [
+                "la",
+                "lui",
+                "le",
+                "leur"
+              ],
+              "correct_answer": "lui",
+              "explanation": "Tu téléphones à quelqu'un : c'est un COI au singulier, donc « lui », même pour une femme.",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Tu connais cette chanson ? Oui, je _____ connais par cœur.",
+              "correct_answer": "la",
+              "explanation": "Tu connais quelque chose, sans « à » : c'est un COD. « Cette chanson » est au féminin singulier, donc « la ».",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Mes voisins sont âgés, alors je _____ aide à porter leurs courses.",
+              "correct_answer": "les",
+              "explanation": "Piège : tu aides quelqu'un, sans « à » devant la personne. C'est un COD au pluriel, donc « les », pas « leur ».",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Mes parents habitent loin, mais je _____ écris chaque semaine.",
+              "correct_answer": "leur",
+              "explanation": "Tu écris à quelqu'un : c'est un COI au pluriel, donc « leur », sans -s.",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Remplace par un pronom : « Je vais voir ce film. »",
+              "options": [
+                "Je le vais voir.",
+                "Je vais voir le.",
+                "Je vais lui voir.",
+                "Je vais le voir."
+              ],
+              "correct_answer": "Je vais le voir.",
+              "explanation": "Voir se construit avec un COD : « le ». Avec un infinitif, tu places le pronom juste avant l'infinitif.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Ma grand-mère vit seule, alors je _____ rends visite le dimanche.",
+              "correct_answer": "lui",
+              "explanation": "Tu rends visite à quelqu'un : la personne est un COI, donc « lui », au féminin comme au masculin.",
+              "difficulty": 3
+            }
           ]
         },
         {
@@ -1542,6 +1834,62 @@
             {
               "fr": "Le jour où nous nous sommes rencontrés, il pleuvait.",
               "en": "The day we met, it was raining."
+            }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "Prends le livre _____ est sur la table.",
+              "correct_answer": "qui",
+              "explanation": "Le verbe « est » n'a pas d'autre sujet : tu mets « qui », sujet du verbe qui suit.",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "La robe _____ tu portes est très belle.",
+              "correct_answer": "que",
+              "explanation": "Le verbe « portes » a déjà un sujet, « tu » : la robe est son COD, donc tu mets « que ».",
+              "difficulty": 1
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis le pronom : « Voici le dictionnaire _____ j'ai besoin. »",
+              "options": [
+                "que",
+                "qui",
+                "où",
+                "dont"
+              ],
+              "correct_answer": "dont",
+              "explanation": "Tu dis « avoir besoin de quelque chose » : quand le complément commence par « de », tu mets « dont ».",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Je n'oublierai jamais le jour _____ nous nous sommes rencontrés.",
+              "correct_answer": "où",
+              "explanation": "« Où » sert aussi pour le temps : tu dis « le jour où », « l'année où », « le moment où ».",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "C'est une histoire _____ nous a fait beaucoup rire.",
+              "correct_answer": "qui",
+              "explanation": "Piège : « nous » est ici un complément, pas le sujet. C'est l'histoire qui fait rire, donc tu mets « qui ».",
+              "difficulty": 3
+            },
+            {
+              "type": "mcq",
+              "prompt": "Relie les deux phrases : « J'ai un ami. Sa mère est médecin. »",
+              "options": [
+                "J'ai un ami que la mère est médecin.",
+                "J'ai un ami dont la mère est médecin.",
+                "J'ai un ami dont sa mère est médecin.",
+                "J'ai un ami qui la mère est médecin."
+              ],
+              "correct_answer": "J'ai un ami dont la mère est médecin.",
+              "explanation": "C'est la mère de cet ami : tu mets « dont ». Il remplace déjà « sa », donc tu écris « dont la mère ».",
+              "difficulty": 3
             }
           ]
         },
@@ -1635,6 +1983,62 @@
             {
               "fr": "Pense à tes affaires ! / J'y pense.",
               "en": "Think about your things! / I am."
+            }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "Tu as des frères ? Oui, j'_____ ai deux.",
+              "correct_answer": "en",
+              "explanation": "« En » remplace « des frères » et tu gardes le nombre après le verbe : « j'en ai deux ».",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Tu vas souvent à la piscine ? Oui, j'_____ vais tous les mardis.",
+              "correct_answer": "y",
+              "explanation": "« Y » remplace un lieu introduit par « à » : tu vas à la piscine, tu y vas.",
+              "difficulty": 1
+            },
+            {
+              "type": "mcq",
+              "prompt": "Réponds avec un pronom : « Tu veux encore du café ? »",
+              "options": [
+                "Oui, je le veux encore.",
+                "Oui, j'y veux encore.",
+                "Oui, j'en veux encore.",
+                "Oui, je lui veux encore."
+              ],
+              "correct_answer": "Oui, j'en veux encore.",
+              "explanation": "« Du café » est une quantité qu'on ne précise pas : tu la remplaces par « en ». « Le » remplacerait « le café ».",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Ce projet est difficile : nous _____ réfléchissons tous les jours.",
+              "correct_answer": "y",
+              "explanation": "Tu réfléchis à quelque chose : « y » remplace « à ce projet ».",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Ce dictionnaire est très utile : je m'_____ sers tous les jours.",
+              "correct_answer": "en",
+              "explanation": "Tu te sers de quelque chose : « en » remplace « de ce dictionnaire ».",
+              "difficulty": 3
+            },
+            {
+              "type": "mcq",
+              "prompt": "Remplace « au marché » par un pronom : « Va au marché ! »",
+              "options": [
+                "Va-y !",
+                "Vas-y !",
+                "Vas-le !",
+                "Y va !"
+              ],
+              "correct_answer": "Vas-y !",
+              "explanation": "À l'impératif affirmatif, « y » suit le verbe. Pour la prononciation, tu ajoutes un -s à « va » devant « y ».",
+              "difficulty": 3
             }
           ]
         },
@@ -1759,6 +2163,68 @@
             {
               "fr": "Je l'ai fait moi-même.",
               "en": "I did it myself."
+            }
+          ],
+          "drills": [
+            {
+              "type": "fill_blank",
+              "prompt": "C'est l'anniversaire de Paul : j'ai acheté un cadeau pour _____.",
+              "correct_answer": "lui",
+              "explanation": "Après une préposition comme « pour », tu mets un pronom tonique. Pour Paul, c'est « lui ».",
+              "difficulty": 1
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis le pronom : « Je suis triste : mes amis sont partis en vacances sans _____. »",
+              "options": [
+                "je",
+                "me",
+                "moi",
+                "mon"
+              ],
+              "correct_answer": "moi",
+              "explanation": "Après la préposition « sans », tu mets un pronom tonique : « moi », pas « je » ni « me ».",
+              "difficulty": 1
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Mes cousins habitent à Lyon : cette année, nous fêtons Noël chez _____.",
+              "correct_answer": "eux",
+              "explanation": "Après « chez », tu mets un pronom tonique. « Mes cousins » est au masculin pluriel : « eux ».",
+              "difficulty": 2
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis le pronom : « Ton frère est grand, mais tu es plus grand que _____. »",
+              "options": [
+                "il",
+                "le",
+                "leur",
+                "lui"
+              ],
+              "correct_answer": "lui",
+              "explanation": "Dans une comparaison, après « que », tu mets un pronom tonique : « lui ». « Il » ne s'emploie que comme sujet d'un verbe.",
+              "difficulty": 2
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "Ma grand-mère me manque : je pense souvent à _____.",
+              "correct_answer": "elle",
+              "explanation": "Avec « penser à » et une personne, tu gardes « à » et tu mets un pronom tonique : « je pense à elle ».",
+              "difficulty": 3
+            },
+            {
+              "type": "mcq",
+              "prompt": "Choisis le pronom : « Quand on est malade, il vaut mieux rester chez _____. »",
+              "options": [
+                "se",
+                "soi",
+                "on",
+                "son"
+              ],
+              "correct_answer": "soi",
+              "explanation": "Avec « on » au sens général, le pronom tonique est « soi » : tu ne parles de personne en particulier.",
+              "difficulty": 3
             }
           ]
         }

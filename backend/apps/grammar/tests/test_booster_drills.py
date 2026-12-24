@@ -283,8 +283,8 @@ def _file_topics():
 def test_the_real_file_validates_and_a_drilled_topic_has_six_drills_or_more():
     drilled = {t["slug"]: t["drills"] for t in _file_topics() if t.get("drills")}
 
-    # 8 topics of the first slice and the 11 starter topics (issue #100).
-    assert len(drilled) >= 19
+    # 8 topics of the first slice, the 11 starter topics and 8 more (issue #100).
+    assert len(drilled) >= 27
     for slug, drills in drilled.items():
         assert len(drills) >= 6, slug
         assert {d["type"] for d in drills} >= {"fill_blank", "mcq"}, slug
@@ -295,7 +295,7 @@ def test_the_real_file_loads_its_drills():
     call_command("seed_grammar_booster_fr", stdout=io.StringIO())
 
     expected = sum(len(t.get("drills", [])) for t in _file_topics())
-    assert expected >= 138
+    assert expected >= 186
     assert GrammarDrillItem.objects.filter(language="fr").count() == expected
 
 

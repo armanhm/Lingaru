@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from services.stt.fields import RecordingField
+
 from .corrections import public_corrections
 from .models import Conversation, Message
 
@@ -64,7 +66,7 @@ class ImageQueryRequestSerializer(serializers.Serializer):
 
 
 class VoiceChatRequestSerializer(serializers.Serializer):
-    audio = serializers.FileField()
+    audio = RecordingField()
     conversation_id = serializers.IntegerField(required=False, allow_null=True)
     mode = serializers.ChoiceField(
         choices=[("conversation", "Conversation")],

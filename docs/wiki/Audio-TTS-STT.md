@@ -64,7 +64,7 @@ The `language` value only reaches gTTS as `lang`. Gemini TTS takes no language p
 ### STT (`services/stt/groq_whisper.py::GroqWhisperProvider.transcribe(audio_file, language="fr")`)
 
 - Reads the upload into memory and sends it to Groq `audio.transcriptions.create(model="whisper-large-v3", language=..., response_format="text")`.
-- The file is always labelled `audio.webm` / `audio/webm`, because browser uploads often arrive named `blob`.
+- The file is labelled with its real format, `audio.<ext>` and the matching content type (`services/stt/formats.py`): webm, mp4, m4a, aac, ogg, wav or mp3, from the declared content type, else the file name; a file with neither is sent as webm. The upload endpoints answer 400 for any other type. Groq's documentation does not list aac.
 - Returns `STTResult(transcription, provider="groq_whisper", language)`.
 
 ### Pronunciation check (`PronunciationCheckView`)
@@ -140,6 +140,5 @@ Request `{text (≤ `TTS_MAX_CHARS`, default 1000, non-blank after strip), langu
 - A unique index on a free `TextField` is fragile for long texts (for example long voice-chat replies). A hash key column would be safer.
 - Gemini TTS output is uncompressed WAV (about 48 KB/s). Voice chat synthesises the entire reply with no length cap.
 - `AudioClip.PROVIDER_CHOICES` does not list `gemini_tts`.
-- Uploads are always labelled `audio/webm` for Whisper, which may not match recordings from browsers that produce `audio/mp4` (Safari).
 - The Gemini TTS model is a preview model.
 - Provider calls have no explicit timeouts, and TTS and STT run synchronously in the request.

@@ -137,7 +137,7 @@ test('radii are emitted as one ordered scale', () => {
 // the light skies (dark text, :root) get the liquid glass, the dark sky
 // (light text, .dark, the night) gets the smoked dock.
 const MENU_VARS = [
-  '--menu-fill:', '--menu-blur:', '--menu-saturate:', '--menu-edge:', '--menu-shadow:',
+  '--menu-fill:', '--menu-blur:', '--menu-saturate:', '--menu-limit:', '--menu-edge:', '--menu-shadow:',
   '--menu-rim:', '--menu-indicator:', '--menu-indicator-shadow:', '--menu-hover:',
   '--menu-label:', '--menu-label-on:', '--menu-label-shadow:', '--menu-dot:', '--menu-solid:',
 ];
@@ -165,6 +165,18 @@ test('the menu has both looks, keyed like the text on the sky', () => {
   assert.ok(dark.includes('--menu-saturate: 150%;'));
   assert.ok(dark.includes('--menu-rim: none;'));
   assert.ok(dark.includes('--menu-dot: #9DB0FF;'));
+});
+
+// What the bars let through stops at a limit: by day what is darker is lifted to
+// it, by night what is lighter is lowered to it.
+test('the limit of the bars lifts by day and lowers by night', () => {
+  const light = css.slice(css.indexOf(':root {'), css.indexOf('.dark {'));
+  const dark = css.slice(css.indexOf('.dark {'), css.indexOf('}', css.indexOf('.dark {')));
+  for (const [block, mode, blend] of [[light, 'light', 'lighten'], [dark, 'dark', 'darken']]) {
+    assert.ok(block.includes(`--bar-blend: ${blend};`), mode);
+    assert.ok(block.includes(`--menu-limit: ${tokens.sky.menu[mode].limit};`), mode);
+    assert.ok(block.includes(`--control-limit: ${tokens.sky.glass[mode].limit};`), mode);
+  }
 });
 
 test('the menu look follows the text: dark labels where the text is dark', () => {
@@ -387,6 +399,7 @@ test('a scene has one block for the day and one for the night: its sky, its soft
       ...(own.sheetAlpha ? [`  --sheet-fill: ${fill(look.sheet)};`] : []),
       ...(own.menuLabel ? [`  --menu-label: ${own.menuLabel};`] : []),
       ...(own.menuSaturate ? [`  --menu-saturate: ${own.menuSaturate};`, `  --control-saturate: ${own.menuSaturate};`] : []),
+      ...(own.menuLimit ? [`  --menu-limit: ${own.menuLimit};`] : []),
       `  --scene-halo: ${tokens.sky.sceneHalo[c.mode]};`,
     ]);
     assert.equal(css.split(`:root[data-sky-phase="${c.id}"]`).length, 2, `${c.id} has one block`);
@@ -410,14 +423,19 @@ test('every soft picture is in the CSS once, by the name the previews use', () =
 
 test('a scene wears its mode, but for the colours it names', () => {
   for (const c of sceneColours(tokens)) {
-    const { semantic, glassAlpha, sheetAlpha, menuLabel, menuSaturate } = tokens.sky.scenes[c.scene][c.time];
+    const { semantic, glassAlpha, sheetAlpha, menuLabel, menuSaturate, menuLimit } = tokens.sky.scenes[c.scene][c.time];
     const mode = lookOf(tokens, c.mode);
     assert.deepEqual(lookOf(tokens, c.id), {
       ...mode,
       semantic: { ...mode.semantic, ...semantic },
       glass: { ...mode.glass, alpha: glassAlpha ?? mode.glass.alpha },
       sheet: { ...mode.sheet, alpha: sheetAlpha ?? mode.sheet.alpha },
-      menu: { ...mode.menu, label: menuLabel ?? mode.menu.label, saturate: menuSaturate ?? mode.menu.saturate },
+      menu: {
+        ...mode.menu,
+        label: menuLabel ?? mode.menu.label,
+        saturate: menuSaturate ?? mode.menu.saturate,
+        limit: menuLimit ?? mode.menu.limit,
+      },
     });
     for (const [role, hex] of Object.entries(semantic ?? {})) assert.notEqual(hex, mode.semantic[role], `${c.id} ${role}`);
   }

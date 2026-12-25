@@ -593,3 +593,121 @@ test('clear glass is clearer than the frosted one', () => {
     assert.ok(parseInt(m.clear.blur, 10) < parseInt(m.blur, 10), mode);
   }
 });
+
+// The bars over the page. The menu at the bottom and at the top, and the two
+// pills beside it (the wordmark, the search button), lie over whatever scrolls
+// by: a dark picture, the main button, a white card. Under their fill each has a
+// limit (sky.menu.*.limit and sky.glass.*.limit; .bar-limit in index.css): by day
+// nothing that shines through is darker than it, by night nothing is lighter,
+// channel by channel. What a bar draws is, from the back: the page, blurred and
+// with stronger colours; the limit; the fill; the labels.
+const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const hexOf = (rgb) =>
+  `#${rgb.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+// saturate() as the filter does it.
+const saturated = (hex, amount) => {
+  const rgb = channels(hex);
+  const grey = 0.213 * rgb[0] + 0.715 * rgb[1] + 0.072 * rgb[2];
+  return hexOf(rgb.map((v) => grey + (v - grey) * amount));
+};
+const limited = (hex, limit, mode) => {
+  if (!limit) return hex;
+  const pick = mode === 'dark' ? Math.min : Math.max;
+  const stop = channels(limit);
+  return hexOf(channels(hex).map((v, i) => pick(v, stop[i])));
+};
+// How much the glass of the pills strengthens the colour behind it: the menu's
+// amount where a scene names one, else the 160% of glass-control.
+const pillSaturate = (look) => (look.menu.saturate === tokens.sky.menu[look.mode].saturate ? 1.6 : parseInt(look.menu.saturate, 10) / 100);
+
+// Black, white, the fills of the app with the most colour, the skies of the dark
+// themes (their swatches in Settings), every spot of every picture, and the
+// corners and the middles of the whole colour cube.
+const CUBE = [0, 128, 255].flatMap((r) => [0, 128, 255].flatMap((g) => [0, 128, 255].map((b) => hexOf([r, g, b]))));
+const underBars = (look) => [
+  ...CUBE.map((hex) => [hex, hex]),
+  ...['accent', 'accent-strong', 'fg', 'ok', 'err', 'warn', 'pen', 'card'].map((name) => [name, look.semantic[name]]),
+  ...themeColours(tokens).map((c) => [`the ${c.theme} swatch`, c.field]),
+  ...sceneColours(tokens).flatMap((c) => spotsOf(c.scene, c.time).map(({ label, hex }) => [`${c.id} ${label}`, hex])),
+];
+
+// The lowest contrast of each piece of a bar over all of that, as "what over what".
+function lowestOnBars(look) {
+  const lowest = {};
+  const note = (what, over, fg, bg) => {
+    const ratio = contrastRatio(fg, bg);
+    if (!(ratio >= lowest[what]?.ratio)) lowest[what] = { ratio, over };
+  };
+  const { menu: m, glass, semantic, mode } = look;
+  for (const [over, hex] of underBars(look)) {
+    const behindMenu = limited(saturated(hex, parseInt(m.saturate, 10) / 100), m.limit, mode);
+    for (const alpha of [m.alphaTop, m.alphaBottom]) {
+      const bar = composite(m.fill, alpha, behindMenu);
+      const light = composite(m.indicator.fill, m.indicator.alphaEdge, bar);
+      note('label', over, m.label, bar);
+      note('hovered', over, m.labelOn, composite(m.hover.fill, m.hover.alpha, bar));
+      note('chosen', over, m.labelOn, light);
+      if (m.dot) note('dot', over, m.dot, light);
+    }
+    // glass-control is 65 % of the glass; the language beside the wordmark is
+    // a second one on it.
+    const onPill = (bg) => composite(glass.fill, glass.alpha * 0.65, bg);
+    const pill = onPill(limited(saturated(hex, pillSaturate(look)), glass.limit, mode));
+    note('pill', over, semantic.fg, pill);
+    note('pill language', over, semantic['fg-2'], onPill(pill));
+  }
+  return lowest;
+}
+
+test('every label of the bars passes over whatever scrolls under them, in every look', () => {
+  const failures = [];
+  for (const look of LOOKS) {
+    for (const [what, { ratio, over }] of Object.entries(lowestOnBars(look))) {
+      const min = what === 'dot' ? 3 : AA;
+      if (ratio < min) failures.push(`${look.name} ${what} over ${over}: ${ratio.toFixed(2)} < ${min}`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+// The glass is there for the background to shine through. How far the limit of the
+// menu moves a background, on average over the three channels, as drawn under the
+// thinner end of the fill; and whether the pills' limit moves it at all.
+const movedByLimit = (look, hex) => {
+  const { menu: m, glass, mode } = look;
+  const behind = saturated(hex, parseInt(m.saturate, 10) / 100);
+  const drawn = (bg) => channels(composite(m.fill, m.alphaBottom, bg));
+  const [before, after] = [drawn(behind), drawn(limited(behind, m.limit, mode))];
+  const behindPill = saturated(hex, pillSaturate(look));
+  return {
+    menu: before.reduce((sum, v, i) => sum + Math.abs(v - after[i]), 0) / 3,
+    pill: limited(behindPill, glass.limit, mode) !== behindPill,
+  };
+};
+
+test('the limit of the bars leaves the skies as they are: only the glow of a clear dawn loses a trace', () => {
+  const moved = {};
+  const pictured = new Set(sceneColours(tokens).map((c) => c.id));
+  const skies = skyBackgrounds().filter(({ label }) => !pictured.has(label.split('/')[0]));
+  assert.equal(skies.length, 3 * (skyColours(tokens).length + themeColours(tokens).length));
+  for (const { label, hex, look } of skies) {
+    const { menu, pill } = movedByLimit(look, hex);
+    if (menu > 0) moved[label] = menu;
+    assert.ok(!pill, `pill over ${label}`);
+  }
+  assert.deepEqual(Object.keys(moved), ['dawn/clear/glow']);
+  assert.ok(moved['dawn/clear/glow'] <= 4, `${moved['dawn/clear/glow']}`);
+});
+
+// On a picture it may touch a strong colour, but never by much: the grass, the
+// blossoms and the water keep their colour behind the glass.
+test('the limit of the bars changes a picture little', () => {
+  const failures = [];
+  for (const c of sceneColours(tokens)) {
+    for (const { label, hex } of spotsOf(c.scene, c.time)) {
+      const { menu } = movedByLimit(lookOf(tokens, c.id), hex);
+      if (menu > 12) failures.push(`${c.id} ${label}: ${menu.toFixed(1)}`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});

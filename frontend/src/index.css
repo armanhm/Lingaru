@@ -504,6 +504,46 @@
       linear-gradient(#000 0 0);
   }
 }
+/* A bar over the page: the menu at the bottom and at the top, and the two pills
+   beside it (shell/BarGlass.jsx). Anything may scroll under them, so what shines
+   through stops at a limit (tokens.json, sky.menu and sky.glass): by day nothing
+   is darker than it, by night nothing lighter, channel by channel, and a sky
+   passes as it is. From the back: .bar-blur, the blurred page; .bar-limit, laid
+   on it with lighten or darken; the glass itself, its fill and its labels, whose
+   own blur moves into the first. A blend only reaches what is in the same stacking
+   context, so nothing around the three may start one: no z-index, transform,
+   opacity or filter on .bar-glass or its parents, and no position: fixed. Each of
+   the three has --bar-layer as its z-index instead. contrast.test.mjs measures
+   the labels over any content; the rules for no blur are at the end of the
+   utilities layer. */
+.bar-glass {
+  border-radius: 9999px;
+  > * {
+    z-index: var(--bar-layer);
+  }
+  > .bar-blur,
+  > .bar-limit {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  > .bar-blur {
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--control-saturate, 160%));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--control-saturate, 160%));
+  }
+  > .bar-limit {
+    background-color: var(--control-limit);
+    mix-blend-mode: var(--bar-blend);
+  }
+  &[data-glass="menu"] > .bar-blur {
+    -webkit-backdrop-filter: blur(var(--menu-blur)) saturate(var(--menu-saturate));
+    backdrop-filter: blur(var(--menu-blur)) saturate(var(--menu-saturate));
+  }
+  &[data-glass="menu"] > .bar-limit {
+    background-color: var(--menu-limit);
+  }
+}
 /* The chosen place's light: one element that slides from place to place
    (GlassMenu sets its box, and data-moving while the route changes). By day
    a bubble of light, by night a soft pill with a small dot under it. The left
@@ -1286,6 +1326,10 @@
     .scroll-blur-top {
       display: none;
     }
+    .bar-blur,
+    .bar-limit {
+      display: none;
+    }
   }
   @media (prefers-reduced-transparency: reduce) {
     .glass-menu {
@@ -1318,6 +1362,22 @@
     .scroll-blur-top {
       display: none;
     }
+    .bar-blur,
+    .bar-limit {
+      display: none;
+    }
+  }
+
+  /* On a bar the blur lies behind the limit (.bar-glass above), not here. A pill
+     keeps an empty one, so that the language on it still sees the pill alone and
+     not the page: that is what gives its glass its white. */
+  .bar-glass > .glass-menu {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .bar-glass > .glass-control {
+    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(0);
   }
 
   /* Paper has no gradient text: these names now paint the accent, which

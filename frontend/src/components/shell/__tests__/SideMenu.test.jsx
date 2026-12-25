@@ -321,8 +321,9 @@ describe("SideMenu, the panel of a place", () => {
   });
 });
 
-// What lies under what: the number of the z- class.
-const height = (el) => Number([...el.classList].join(" ").match(/\bz-(\d+)/)[1]);
+// What lies under what: the number of the z- class, or for the header that of the
+// bars in it (--bar-layer, shell/BarGlass.jsx), which has no z-index of its own.
+const height = (el) => Number([...el.classList].join(" ").match(/(?:\bz-|\[--bar-layer:)(\d+)/)[1]);
 
 describe("SideMenu, the page behind the panel", () => {
   it("a layer over the whole page, the header too, puts it out of focus; only the menu and the panel stay sharp", () => {

@@ -98,6 +98,7 @@ export function lookOf(tokens, id) {
       ...(theme.menuSolid ? { solid: theme.menuSolid } : {}),
       ...(theme.menuLabel ? { label: theme.menuLabel } : {}),
       ...(theme.menuSaturate ? { saturate: theme.menuSaturate } : {}),
+      ...(theme.menuLimit ? { limit: theme.menuLimit } : {}),
     },
     extras: theme.extras ?? {},
   };

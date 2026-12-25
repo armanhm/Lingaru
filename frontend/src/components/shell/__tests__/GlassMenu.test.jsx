@@ -37,7 +37,9 @@ describe("GlassMenu", () => {
   it("is a floating bar at the bottom centre, in the menu's own glass", () => {
     renderAt("/today");
     const nav = screen.getByRole("navigation", { name: en.layout.mainNav });
-    expect(nav).toHaveClass("glass-menu", "fixed", "rounded-full", "left-1/2", "-translate-x-1/2", "z-40");
+    expect(nav).toHaveClass("glass-menu", "relative", "rounded-full");
+    // Placed by the glass around it: in the middle, over the page.
+    expect(nav.parentElement).toHaveClass("bar-glass", "absolute", "inset-x-0", "mx-auto", "w-max", "[--bar-layer:40]");
     // Not the panels' glass: the menu stands apart from them.
     expect(nav).not.toHaveClass("glass");
   });
@@ -92,7 +94,7 @@ describe("GlassMenu", () => {
     // The menu: 1rem from the bottom, about 3.75rem tall; the space covers both.
     expect(Number(clearance[1])).toBeGreaterThanOrEqual(5);
     renderAt("/today");
-    expect(screen.getByRole("navigation", { name: en.layout.mainNav })).toHaveClass(
+    expect(screen.getByRole("navigation", { name: en.layout.mainNav }).parentElement).toHaveClass(
       "bottom-[calc(1rem+env(safe-area-inset-bottom))]",
     );
   });
@@ -272,10 +274,9 @@ describe("GlassMenu positions", () => {
   it("at the top sits centred in the header row, a row of icons beside their labels", () => {
     renderAt("/today", "top");
     expect(nav()).toHaveAttribute("data-position", "top");
-    expect(nav()).toHaveClass("glass-menu", "fixed", "rounded-full", "left-1/2", "-translate-x-1/2", "z-40");
-    // Its middle on the header's middle (0.75rem down, 2.75rem tall).
-    expect(nav()).toHaveClass("top-[2.125rem]", "-translate-y-1/2");
-    expect(nav().className).not.toMatch(/\bbottom-/);
+    expect(nav()).toHaveClass("glass-menu", "relative", "rounded-full");
+    // Its middle on the middle of the header's row (0.75rem down, 2.75rem tall).
+    expect(nav().parentElement).toHaveClass("bar-glass", "absolute", "inset-x-0", "top-3", "bottom-0", "m-auto", "h-max", "w-max");
     for (const link of within(nav()).getAllByRole("link")) expect(link).toHaveClass("flex-row");
   });
 

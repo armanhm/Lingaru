@@ -40,7 +40,8 @@ This is the story of Lingaru, a French and English learning app, from its first 
 20. [Seven more themes](#20-seven-more-themes)
 21. [The left side becomes the menu](#21-the-left-side-becomes-the-menu)
 22. [Our own lesson videos](#22-our-own-lesson-videos)
-23. [Where things stand](#where-things-stand)
+23. [Your data is yours](#23-your-data-is-yours)
+24. [Where things stand](#where-things-stand)
 
 ---
 
@@ -654,6 +655,36 @@ Until now a lesson could only show somebody else's YouTube video. Lingaru now ma
 
 ---
 
+## 23. Your data is yours
+
+The Danger zone in Settings had a dead button: "Delete account (coming soon)". Now it works, and a learner can take everything along first (#125). The design is in [`specs/2026-12-25-account-data-design.md`](superpowers/specs/2026-12-25-account-data-design.md).
+
+**For a learner.**
+
+- **Download my data.** One ZIP with everything Lingaru keeps about you: words, answers, exam texts with their marking, chats, notes, memory, and your own files. A README in your language says what is what.
+- **Delete my account.** First a list of what goes and what stays, with the download offered once more. Then your password. The account is gone, on every device at once.
+- **No promises that do not hold.** There is no way back, and the page says so. It also says what stays: shared audio, and backups for a limited time.
+
+| | |
+|---|---|
+| Your data and the Danger zone ![Settings, Security](evolution/2026-12/account-data-day.png) | What goes and what stays ![The first step of the deletion](evolution/2026-12/account-delete-day.png) |
+| On a phone, in Black, in French ![The password step on a phone](evolution/2026-12/account-delete-phone.png) | |
+
+**For a developer.**
+
+- `data_map.py` is the one list of what belongs to a learner: 38 tables, every field with a decision. The export and the deletion only read it. A new model, field or file fails a test until someone decides.
+- The ZIP is made while it is sent. An account with 235,000 rows and 300 MB of files took 12 to 17 seconds, with a flat memory and no copy on the server.
+- The deletion is one transaction. It writes down the file names, deletes the rows, and removes the files after the commit.
+
+**Lessons learned**
+
+- **Ask the database, not only the list.** One test reads every column of every table after a deletion and looks for the learner's name. That is how the staff's log is held to account: it quotes titles and names, and no foreign key leads there.
+- **An update can create.** Django's `save()` inserts a row that is gone. A request that was still running could have written a deleted account back.
+- **A process can only delete what it sees.** The worker had no access to the media files, and deleting a file that is not there counts as success. A retry there would have reported "done" and done nothing.
+- **Work in one long answer needs a sign of life.** The web server stops a worker that is silent for 30 seconds, even one that is sending.
+
+---
+
 ## Where things stand
 
 **19 December 2026, at v3.1.0.** About 880 commits since v2.0.0 and 132 merged pull requests since then, counting this release's notes (31 of them dependency updates). The front end, which had no unit tests in November, runs 1,466; the backend suite runs 2,723. The release notes are in [`releases/v3.1.0.md`](releases/v3.1.0.md); the earlier ones are in [`releases/v3.0.0.md`](releases/v3.0.0.md).
@@ -665,7 +696,7 @@ Until now a lesson could only show somebody else's YouTube video. Lingaru now ma
 **Next**
 
 - **Exam mode, next phases:** writing and speaking in exam mode, the training mode without a timer (phrases, starters, help when stuck), the full 39-question test, and a larger question bank as a side quest.
-- **Side quests on open issues,** alongside the main work: the open issues that are already done and only need closing, account deletion and data export (#125), and the Phase 2 ideas still open (tool calling #122, streamed replies #124, memory of past conversations #126, adapting the tutor's level #127, reopenable sessions #128). The English trivia bank (#129) stays parked by the owner.
+- **Side quests on open issues,** alongside the main work: the open issues that are already done and only need closing, and the Phase 2 ideas still open (tool calling #122, streamed replies #124, memory of past conversations #126, adapting the tutor's level #127, reopenable sessions #128). The English trivia bank (#129) stays parked by the owner.
 - **Deploy:** paused while the server is off; the deploy-day steps from v3.1.0 to v3.3.0 add up.
 
 **Parked ideas**

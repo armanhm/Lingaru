@@ -52,7 +52,7 @@ A thin subclass of SimpleJWT's `TokenObtainPairView`. Before delegating to Simpl
 
 ### Token refresh
 
-`POST /api/users/token/refresh/` is SimpleJWT's `TokenRefreshView`. With `ROTATE_REFRESH_TOKENS=True` the response carries a new `refresh` as well as a new `access`. The frontend Axios client refreshes on `401`.
+`POST /api/users/token/refresh/` is SimpleJWT's `TokenRefreshView`, with a 401 for a token whose account was deleted. With `ROTATE_REFRESH_TOKENS=True` the response carries a new `refresh` as well as a new `access`. The frontend Axios client refreshes on `401`.
 
 ### Profile (`MeView`)
 
@@ -61,6 +61,17 @@ A thin subclass of SimpleJWT's `TokenObtainPairView`. Before delegating to Simpl
 ### Change password (`ChangePasswordView`)
 
 `PUT` or `PATCH /api/users/change-password/` with `{old_password, new_password}`. Checks the old password, requires the new one to be at least 8 characters, saves, returns `{detail}`.
+
+### Download my data and delete my account
+
+`data_map.py` names every table, field and file with a learner's data, and what the export and the deletion do with it. `tests/test_data_map.py` compares it with all models of the project.
+
+- `GET /api/users/me/export/?lang=fr` (`data_export.py`) streams a ZIP: one JSON file per area, the learner's files and a README. 5 an hour. gunicorn stops a silent worker after 30 seconds, so every piece sent also calls `config/heartbeat.py`.
+- `POST /api/users/me/delete/` (`account_deletion.py`) with `{password}`, or `{username}` for an account without a password (`has_password` in the profile). 204, or `{code}`: `wrong_password`, `wrong_username` (400), `staff_account` (403). 10 an hour. The admin's delete uses the same code.
+- Files are listed in `users_leftover_files` in the same transaction, deleted after the commit, and tried again every hour (`leftover_files.py`). See [Deployment and Operations](Deployment-and-Operations.md#files-of-deleted-accounts).
+- `User.save()` only ever updates a row that came from the database, so a late request cannot bring a deleted account back. It raises `User.NotUpdated` instead.
+
+The whole table: [the design](../superpowers/specs/2026-12-25-account-data-design.md).
 
 ### Admin (`apps/users/admin.py`)
 
@@ -77,6 +88,7 @@ A thin subclass of SimpleJWT's `TokenObtainPairView`. Before delegating to Simpl
 
 | Model | Purpose | Key fields |
 |-------|---------|------------|
+| `LeftoverFile` (`users_leftover_files`) | Learners' files still to be deleted | `name`, `tries`, `last_error` (the type only) |
 | `User` (`users` table, extends `AbstractUser`) | Account + learner profile | `username`, `email` (unique), `is_active`, `telegram_id` (unique, nullable), `native_language`, `target_language`, `target_level`, `proficiency_level`, `daily_goal_minutes`, `mode`, `ui_language`, `preferences` (JSON), `tcf_target_nclc` (4 to 10, nullable), `tcf_exam_date` (nullable), `correct_chat_messages` (default `True`) |
 
 `LANGUAGE_CHOICES` (`fr`, `en`) live in `apps/users/constants.py`, not in `models.py`, so other apps and their migrations can import them without a model import cycle. Every content model's `language` field uses them.
@@ -96,6 +108,7 @@ See [Configuration and Settings](Configuration-and-Settings.md).
 - **Create a usable account locally:** `python manage.py createsuperuser` (active immediately), or register through the UI and approve it in `/admin/users/user/`.
 - **Tests:** `pytest apps/users` (models, serializers, views, target-language behaviour, the `0005` backfill migration).
 - **Adding a profile field:** add it to `User`, `makemigrations`, add it to `UserSerializer.fields` (and to `read_only_fields` if the client should not set it), and to the `UserAdmin` fieldsets.
+- **Adding a model, field or file with a learner's data:** name it in `apps/users/data_map.py`; the test says what is missing.
 - **Adding a target language:** extend `LANGUAGE_CHOICES` in `apps/users/constants.py`; every content model picks it up. Content, prompts and seeds then need the new language.
 - **Gotcha:** the register endpoint returns `202`, not `201`, and no tokens. The frontend shows a "pending approval" screen.
 

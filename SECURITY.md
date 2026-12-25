@@ -49,6 +49,13 @@ Out of scope:
 - Social-engineering attacks against the maintainer or users.
 - Issues that require physical access to a user's already-unlocked device.
 
+## A learner's own data
+
+- **A copy.** In Settings, Security, a learner downloads everything the app keeps about them as a ZIP: `GET /api/users/me/export/`. It is made while it is sent and never stored on the server. Password hashes, tokens and internal keys are not in it.
+- **Deletion.** In the same place a learner deletes the account with the current password: `POST /api/users/me/delete/`. The rows, the files, the sessions and the link with the Telegram bot go, and no token works any more. Staff accounts are deleted by another administrator, in the admin.
+- **What stays.** Spoken audio, which is shared and has no link to a learner, until it is unused for 90 days. Database backups, for as long as the operator keeps them (14 days by default for the nightly ones). Texts already sent to an AI or voice provider, and messages in Telegram, are outside the app.
+- **For developers.** `backend/apps/users/data_map.py` lists every place that holds something of a learner. A test fails when a new model, field or file is not in it.
+
 ## Hardening Notes for Self-Hosters
 
 If you fork or self-host Lingaru, please do the following before exposing it to the internet:

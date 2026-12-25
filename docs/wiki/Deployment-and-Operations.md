@@ -40,9 +40,9 @@ flowchart LR
 | `postgres` | `postgres:16.16-alpine` | default | none | `postgres_data:/var/lib/postgresql/data` | unless-stopped |
 | `redis` | `redis:7.4-alpine` | `redis-server --requirepass $REDIS_PASSWORD` | none | `redis_data:/data` | unless-stopped |
 | `django` | `backend/Dockerfile` | `collectstatic` then `gunicorn config.wsgi:application --bind 0.0.0.0:8000` (`WEB_CONCURRENCY` workers, default 3) | none (internal 8000) | `static_files`, `media_files` | unless-stopped |
-| `celery` | `backend/Dockerfile` | `celery -A config worker -l info --concurrency=${CELERY_CONCURRENCY:-2}` | none | none | unless-stopped |
+| `celery` | `backend/Dockerfile` | `celery -A config worker -l info --concurrency=${CELERY_CONCURRENCY:-2}` | none | `media_files` | unless-stopped |
 | `celery-beat` | `backend/Dockerfile` | `celery -A config beat -l info -s /tmp/celerybeat-schedule` | none | none | unless-stopped |
-| `bot` | `backend/Dockerfile` | `python manage.py run_bot` (long polling, `drop_pending_updates=True`) | none | none | unless-stopped |
+| `bot` | `backend/Dockerfile` | `python manage.py run_bot` (long polling, `drop_pending_updates=True`) | none | `media_files` | unless-stopped |
 | `nginx` | `nginx/Dockerfile` (multi-stage: `node:22.24-alpine` builds the frontend, then `nginxinc/nginx-unprivileged:1.31-alpine`) | default | `${LINGARU_HTTP_PORT:-80}:8080` | `static_files:ro`, `media_files:ro` | unless-stopped |
 
 All backend containers set `DJANGO_SETTINGS_MODULE=config.settings.prod` and get `REDIS_URL`, `CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND` from compose, built from `REDIS_PASSWORD`. Migrations are not run at container start; the deploy runs them once (see [Migrations](#migrations)).
@@ -305,6 +305,7 @@ Celery Beat schedule (`CELERY_BEAT_SCHEDULE` in `base.py`):
 | `fetch-real-news-morning` | `discover.fetch_real_news_pipeline` (`max_total=10`) | 07:00 UTC |
 | `fetch-real-news-evening` | `discover.fetch_real_news_pipeline` (`max_total=10`) | 19:00 UTC |
 | `aipool-delete-old-calls`, `core-delete-old-followups` | `aipool.delete_old_calls`, `core.delete_old_followups` | 04:30, 04:40 UTC |
+| `users-remove-leftover-files` | `users.remove_leftover_files` | every hour at minute 35 |
 | `exam-close-expired-sessions` | `exam_prep.close_expired_exam_sessions` | every 15 minutes |
 | `discover-prune-old-cards`, `memory-prune-extraction-logs`, `media-prune-pronunciation-audio`, `media-prune-tts-cache` | the retention prunes (see [Retention](#retention)) | 04:50, 04:55, 05:00, 05:05 UTC |
 
@@ -335,6 +336,21 @@ docker compose exec django python manage.py prune_retention --only tts_cache
 ```
 
 Not covered: image-query uploads (`media/image_queries/`) and uploaded documents (`media/documents/`) are kept, and there is no disk-usage alert.
+
+### Files of deleted accounts
+
+When a learner deletes the account or a document, the files are deleted right after the database change. One that cannot be deleted stays on a list, is tried again every hour (`users.remove_leftover_files`) and gives an ERROR line in the log.
+
+```bash
+docker compose exec django python manage.py leftover_files                     # the list
+docker compose exec django python manage.py leftover_files --remove            # try now
+docker compose exec django python manage.py leftover_files --orphans           # also files no row points at
+docker compose exec django python manage.py leftover_files --orphans --remove  # and delete them
+```
+
+Run `--orphans` once after the update that brought it: older versions deleted a document's row and left its file.
+
+**After a restore**, accounts deleted since the backup are back. The log says which ones (`Account 12 deleted`, `docker compose logs django`): delete them again in the admin.
 
 ### Seeding content
 

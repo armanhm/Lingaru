@@ -7,7 +7,12 @@ from datetime import datetime, timedelta
 
 from django.db.models import Q
 
-from apps.core.learner.state import TARGET, current_mistake_weight, predicted_recall
+from apps.core.learner.state import (
+    TARGET,
+    asked_for_sooner,
+    current_mistake_weight,
+    predicted_recall,
+)
 from apps.core.models import DailySession, LearnerPointState, MapPoint, Trap
 
 # Scoring constants. score = W_MISTAKE * min(weight, 3)/3 + W_OVERDUE * min(days, 7)/7 (if overdue)
@@ -57,13 +62,16 @@ def _is_overdue(state, now: datetime) -> bool:
 
 def _days_late(state, now: datetime) -> float:
     """How late a due point is, from 0 to OVERDUE_CAP_DAYS: in days, or by how much of it the
-    memory model says is lost."""
+    memory model says is lost. The larger of the two when it was asked for sooner than the
+    model says: a well known word would else be last for months."""
+    days = min((now - state.due_at) / timedelta(days=1), OVERDUE_CAP_DAYS)
     recall = predicted_recall(state, now)
     if recall is None:
-        return min((now - state.due_at) / timedelta(days=1), OVERDUE_CAP_DAYS)
+        return days
     wanted = TARGET / 100
     lost = (wanted - recall) / (wanted - LOST_RECALL)
-    return OVERDUE_CAP_DAYS * min(max(lost, 0.0), 1.0)
+    lost_days = OVERDUE_CAP_DAYS * min(max(lost, 0.0), 1.0)
+    return max(lost_days, days) if asked_for_sooner(state) else lost_days
 
 
 def score_state(state, now: datetime, recent: set[int] = frozenset()) -> tuple[float, str]:

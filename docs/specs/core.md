@@ -322,7 +322,7 @@ Design: `docs/superpowers/specs/2026-12-02-core-slice-3a-learner-model-design.md
 | Term | Weight | Value |
 |---|---|---|
 | Mistakes | 3.0 | current weight, capped at 3, over 3 |
-| Overdue | 2.0 | days overdue, capped at 7, over 7 (0 when not due). For a due point with a memory: how far the chance to still know it today (`recall`) has fallen, from 0 at 90% to 1 at 70% or less |
+| Overdue | 2.0 | days overdue, capped at 7, over 7 (0 when not due). For a due point with a memory: how far the chance to still know it today (`recall`) has fallen, from 0 at 90% to 1 at 70% or less. The larger of this and the days overdue when the point was asked for sooner than its memory says (`asked_for_sooner`): due within 3 days of its last question, after a miss or help, or missed in another exercise since. Else a well known word would come last for months |
 | Weakness | 1.5 | 1 minus strength |
 | TCF importance | 1.0 | `tcf_weight` minus 1, kept between 0 and 1 |
 | Frequency | 0.5 | 1 minus the frequency rank over 3000 |

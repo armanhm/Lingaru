@@ -99,6 +99,10 @@ def convert(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("core", "0018_session_memory")]
+    dependencies = [
+        ("core", "0018_session_memory"),
+        # The session day is read in the learner's time zone.
+        ("users", "0006_user_city_timezone"),
+    ]
 
     operations = [migrations.RunPython(convert, migrations.RunPython.noop)]

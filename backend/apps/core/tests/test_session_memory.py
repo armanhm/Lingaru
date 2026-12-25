@@ -2,10 +2,15 @@
 
 import random
 from datetime import date, datetime, timedelta, timezone
+from importlib import import_module
 
 import pytest
+from django.apps import apps
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from apps.content.models import Lesson, Topic, Vocabulary
+from apps.core import attempts
 from apps.core.attempts import record_attempt, safe_forget_attempt
 from apps.core.learner import ranking
 from apps.core.learner.ranking import rank_targets, score_state
@@ -20,6 +25,7 @@ from apps.progress.services import review_card
 from tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
+conversion = import_module("apps.core.migrations.0019_convert_session_points")
 
 NOW = datetime(2026, 3, 10, 9, 0, tzinfo=timezone.utc)
 DAY = timedelta(days=1)
@@ -415,6 +421,83 @@ def test_the_model_weighs_as_much_as_days_did(user):
     assert score_state(late_by_a_week, NOW)[0] == pytest.approx(base + 2.0, abs=0.2)
 
 
+def _long_known(user):
+    """A word the model would leave alone for months, and its state."""
+    state = _known(user, "z-connu", 114.0, 114, strength=0.95)
+    LearnerPointState.objects.filter(pk=state.pk).update(due_at=_opens(TODAY))
+    return state.point
+
+
+def _ordinary_words(user, now):
+    """Four words whose date, the model's own, came the day before."""
+    for n, stability in enumerate([4.0, 10.0, 30.0, 90.0]):
+        LearnerPointState.objects.create(
+            user=user,
+            point=_point(f"ordinaire{n}"),
+            attempts=3,
+            last_mistake_at=NOW - 300 * DAY,  # so that a review holds them too
+            last_practised_at=now - (stability + 1) * DAY,
+            stability=stability,
+            difficulty=5.0,
+            memory_day=(now - (stability + 1) * DAY).date(),
+            due_at=_opens((now - DAY).date()),
+        )
+
+
+def _is_first(user, point, now):
+    recurring, _ = rank_targets(user, now, "B1")
+    assert recurring[0].point == point
+    assert review.candidates(user, now)[0].point == point
+
+
+@pytest.mark.parametrize("day", [4, 10, 40, 100])
+def test_a_known_word_that_needed_help_does_not_wait_for_the_model(user, day):
+    """It was asked for within three days, so it is late from then on."""
+    point = _long_known(user)
+    LearnerPointState.objects.update(last_mistake_at=NOW - 300 * DAY)
+    _answer(user, point, True, helped=True)
+    now = NOW + day * DAY
+    _ordinary_words(user, now)
+    late = min((now - _opens(TODAY + 3 * DAY)) / DAY, 7)
+    assert score_state(_state(point), now)[0] == pytest.approx(
+        1.5 * 0.05 + 2.0 * late / 7, abs=1e-6
+    )
+    if day > 4:  # one day late it still gives way to four weak words
+        _is_first(user, point, now)
+
+
+@pytest.mark.parametrize("day", [2, 10, 40, 100])
+@pytest.mark.parametrize("asked", [True, False], ids=["in a session", "elsewhere"])
+def test_a_known_word_missed_does_not_wait_for_the_model(user, day, asked):
+    """The mistake itself weighs less every day; the word is still late."""
+    point = _long_known(user)
+    if not asked:
+        _answer(user, point, True)
+    missed_at = NOW if asked else NOW + 20 * DAY
+    source = "core_session" if asked else "dictation"
+    _answer(user, point, False, missed_at, source=source)
+    now = missed_at + day * DAY
+    _ordinary_words(user, now)
+    _is_first(user, point, now)
+
+
+def test_a_word_missed_elsewhere_while_it_was_due_counts_its_days(user):
+    point = _long_known(user)
+    _answer(user, point, False, NOW + 2 * DAY, source="dictation")
+    now = NOW + 60 * DAY
+    _ordinary_words(user, now)
+    _is_first(user, point, now)
+
+
+def test_once_known_again_the_model_decides_how_late_it_is(user):
+    point = _long_known(user)
+    _answer(user, point, False, NOW, source="dictation")
+    _answer(user, point, True, NOW + DAY)
+    state = _state(point)
+    now = state.due_at + 5 * DAY
+    assert score_state(state, now)[0] < 1.5 * (1 - state.strength) + 0.1
+
+
 # ---------------------------------------------------------------- the word's flashcard
 
 
@@ -520,6 +603,18 @@ def test_an_answer_sent_twice_asks_once(user, word, lesson):
     assert SRSCard.objects.get().next_review_at == NOW + 9 * DAY
 
 
+def test_the_flashcard_is_taken_before_the_state(user, word, lesson):
+    """A flashcard review locks its card and then the state: the other way round, two
+    answers at once would wait for each other."""
+    _card(user, lesson, "la pomme")
+    with CaptureQueriesContext(connection) as queries:
+        _answer(user, word, False)
+    writes = [q["sql"] for q in queries if not q["sql"].startswith("SELECT")]
+    card = next(n for n, sql in enumerate(writes) if "progress_srs_cards" in sql)
+    state = next(n for n, sql in enumerate(writes) if "core_learner_point_states" in sql)
+    assert card < state
+
+
 def test_a_failure_there_does_not_lose_the_answer(user, word, lesson, monkeypatch):
     def fail(*args, **kwargs):
         raise RuntimeError("boom")
@@ -533,9 +628,12 @@ def test_a_failure_there_does_not_lose_the_answer(user, word, lesson, monkeypatc
 
 
 @pytest.mark.parametrize("seed", range(12))
-def test_a_rebuild_gives_what_the_answers_gave(user, seed):
+def test_a_rebuild_gives_what_the_answers_gave(user, seed, monkeypatch):
     """Whole histories: every source, answers that come late, answers taken back, points
     converted on the way."""
+    # Until the 15th answer it is the app of before: no question names its point.
+    sources = attempts.ASKING_SOURCES
+    monkeypatch.setattr(attempts, "ASKING_SOURCES", frozenset())
     rng = random.Random(seed)
     points = [_point("a"), _point("b"), _point("p", "trap"), _point("g", "grammar")]
     at, refs = NOW, []
@@ -560,9 +658,16 @@ def test_a_rebuild_gives_what_the_answers_gave(user, seed):
         if rng.random() < 0.15:
             source, ref = refs.pop(rng.randrange(len(refs)))
             safe_forget_attempt(user, source=source, source_ref=ref)
+        if n == 15:
+            monkeypatch.setattr(attempts, "ASKING_SOURCES", sources)
+            monkeypatch.setattr(conversion.django_timezone, "now", lambda at=at: at)
+            conversion.convert(apps, connection.schema_editor())
+            monkeypatch.undo()
+            assert LearnerPointState.objects.filter(converted_at=at).exists()
         if n == 20:
             LearnerPointState.objects.filter(point=points[0]).update(cooldown_until=at)
     live = _rows(user)
+    assert any(row["converted_at"] for row in live.values())
     assert any(row["stability"] for row in live.values())
     for _ in range(2):
         assert rebuild_learner_state(user) == len(live)

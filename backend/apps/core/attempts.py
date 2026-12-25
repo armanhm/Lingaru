@@ -97,6 +97,10 @@ def record_attempt(
         if points:
             attempt.points.add(*points)
         if fresh_result:
+            # The card before the states: a flashcard review locks them in this order too.
+            asked = attempt.tested
+            if asked is not None and asked.kind == "word" and not attempt.is_correct:
+                _ask_flashcard_again(attempt.user, asked, attempt.created_at)
             all_points = list(attempt.points.all())
             if all_points:
                 safe_update_state(
@@ -108,9 +112,6 @@ def record_attempt(
                     tested=attempt.tested_id,
                     replay=late,
                 )
-            asked = attempt.tested
-            if asked is not None and asked.kind == "word" and not attempt.is_correct:
-                _ask_flashcard_again(attempt.user, asked, attempt.created_at)
     return attempt
 
 

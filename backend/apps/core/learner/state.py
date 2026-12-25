@@ -50,6 +50,17 @@ def predicted_recall(state: LearnerPointState, now: datetime) -> float | None:
     return scheduling.recall(_memory(state), _day_of(state.user, now))
 
 
+def asked_for_sooner(state: LearnerPointState) -> bool:
+    """Whether a point with a memory is wanted sooner than its memory alone says: its date was
+    set within a few days, after a miss or help, or it was missed in another exercise since.
+    The chance the model predicts then says nothing about how late the point is."""
+    user, asked_on = state.user, state.memory_day
+    soon = asked_on + timedelta(days=HELPED_MAX_DAYS)
+    if state.due_at is not None and _day_of(user, state.due_at) <= soon:
+        return True
+    return state.last_mistake_at is not None and _day_of(user, state.last_mistake_at) > asked_on
+
+
 def _day_of(user, at: datetime):
     # Not at the top: activity reads the sessions, which are ranked with these states.
     from apps.core.activity import day_of

@@ -218,7 +218,7 @@
       "passage_fr": "Je suis boulanger. Je me lève à 3 heures du matin et je travaille jusqu'à 11 heures. L'après-midi, je dors un peu, puis je vais chercher mes enfants à l'école. Le soir, je me couche tôt.",
       "questions": [
         {
-          "prompt": "Que fait cet homme l'après-midi ?",
+          "prompt": "Que fait le boulanger l'après-midi ?",
           "options": [
             "Il travaille à l'école.",
             "Il joue avec ses enfants.",

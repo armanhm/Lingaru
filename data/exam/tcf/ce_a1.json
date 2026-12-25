@@ -47,15 +47,15 @@
       "text_fr": "PISCINE DES ROCHES\nBonnet obligatoire pour tous.\nDouche obligatoire avant le bain.\nLes enfants de moins de 8 ans entrent avec un adulte.\nIl est interdit de manger et de courir autour de l'eau.",
       "questions": [
         {
-          "prompt": "Qui doit venir à la piscine avec un adulte ?",
+          "prompt": "Qu'est-ce qui est interdit autour de l'eau ?",
           "options": [
-            "Les enfants de 7 ans.",
-            "Les enfants de 9 ans.",
-            "Les enfants de 10 ans.",
-            "Les enfants de 12 ans."
+            "Prendre son goûter.",
+            "Prendre des photos.",
+            "Écouter de la musique.",
+            "Porter un bonnet."
           ],
-          "correct_answer": "Les enfants de 7 ans.",
-          "explanation": "Les enfants de moins de 8 ans entrent avec un adulte. À 9 ans, on peut entrer seul."
+          "correct_answer": "Prendre son goûter.",
+          "explanation": "Il est interdit de manger autour de l'eau : on ne peut donc pas y prendre son goûter. Le bonnet, lui, est obligatoire."
         }
       ]
     },
@@ -93,7 +93,7 @@
             "Un gâteau."
           ],
           "correct_answer": "Des bottes.",
-          "explanation": "Tom écrit « Prends des bottes », parce que le jardin est plein d'eau. Le gâteau est déjà à la maison de Tom."
+          "explanation": "Tom écrit « Prends des bottes », parce qu'il y a beaucoup d'eau dans le jardin. On va manger un gâteau, mais Tom ne demande pas de l'apporter."
         }
       ]
     },

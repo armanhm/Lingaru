@@ -24,8 +24,8 @@
     {
       "bank_id": "tcf-ce-b1-002",
       "checked": false,
-      "title": "L'association Coup de pouce",
-      "text_fr": "Vous savez réparer un robinet, mais vous détestez repasser ? L'association Coup de pouce est faite pour vous. Son principe est simple : on n'y échange pas d'argent, mais du temps. Une heure de bricolage vaut une heure de cours de guitare ou de garde d'enfants. Chaque membre possède un petit carnet où l'on note les heures données et les heures reçues. Pour s'inscrire, il suffit de venir à une réunion d'accueil, le premier mardi du mois. On vous demandera de proposer au moins un service. Si vous pensez ne rien savoir faire, rassurez-vous : faire les courses d'un voisin ou lui tenir compagnie compte aussi !",
+      "title": "L'association Heure pour heure",
+      "text_fr": "Vous savez réparer un robinet, mais vous détestez repasser ? L'association Heure pour heure est faite pour vous. Son principe est simple : on n'y échange pas d'argent, mais du temps. Une heure de bricolage vaut une heure de cours de guitare ou de garde d'enfants. Chaque membre possède un petit carnet où l'on note les heures données et les heures reçues. Pour s'inscrire, il suffit de venir à une réunion d'accueil, le premier mardi du mois. On vous demandera de proposer au moins un service. Si vous pensez ne rien savoir faire, rassurez-vous : faire les courses d'un voisin ou lui tenir compagnie compte aussi !",
       "questions": [
         {
           "prompt": "Que doit faire une personne qui pense n'avoir aucun talent ?",
@@ -63,7 +63,7 @@
       "bank_id": "tcf-ce-b1-004",
       "checked": false,
       "title": "Des bouteilles qui reviennent",
-      "text_fr": "Dans plusieurs magasins de la région de Nantes, les clients peuvent de nouveau rapporter leurs bouteilles en verre vides. Pour chaque bouteille, ils reçoivent vingt centimes. Les bouteilles sont ensuite lavées dans une usine à quinze kilomètres de là, puis remplies à nouveau. « Beaucoup de personnes âgées nous disent que cela leur rappelle leur enfance », raconte la responsable du projet. Le système plaît, mais il a une limite : les bouteilles doivent toutes avoir la même forme, et certains producteurs ne veulent pas abandonner leur modèle. Le projet cherche donc à les convaincre avant de s'étendre à d'autres villes.",
+      "text_fr": "Dans plusieurs magasins de notre région, les clients peuvent de nouveau rapporter leurs bouteilles en verre vides. Pour chaque bouteille, ils reçoivent vingt centimes. Les bouteilles sont ensuite lavées dans une usine à quinze kilomètres de là, puis remplies à nouveau. « Beaucoup de personnes âgées nous disent que cela leur rappelle leur enfance », raconte la responsable du projet. Le système plaît, mais il a une limite : les bouteilles doivent toutes avoir la même forme, et certains producteurs ne veulent pas abandonner leur modèle. Le projet cherche donc à les convaincre avant de s'étendre à d'autres villes.",
       "questions": [
         {
           "prompt": "Quelle difficulté le projet rencontre-t-il ?",
@@ -120,7 +120,7 @@
       "bank_id": "tcf-ce-b1-007",
       "checked": false,
       "title": "Des repas à un euro",
-      "text_fr": "Depuis la rentrée, la cantine de l'université de Verlaine propose un repas complet à un euro pour tous les étudiants, et non plus seulement pour ceux qui reçoivent une bourse. Résultat : le nombre de repas servis a augmenté d'un tiers en deux mois. « Avant, je sautais souvent le déjeuner », confie Moussa, en deuxième année de droit. Le succès a toutefois un prix : à midi, il faut parfois attendre quarante minutes. La direction a donc décidé d'ouvrir une demi-heure plus tôt et encourage les étudiants à choisir les horaires les plus calmes. Aucune embauche n'est prévue pour l'instant.",
+      "text_fr": "Depuis la rentrée, la cantine de notre université propose un repas complet à un euro pour tous les étudiants, et non plus seulement pour ceux qui reçoivent une bourse. Résultat : le nombre de repas servis a augmenté d'un tiers en deux mois. « Avant, je sautais souvent le déjeuner », confie Moussa, en deuxième année de droit. Le succès a toutefois un prix : à midi, il faut parfois attendre quarante minutes. La direction a donc décidé d'ouvrir une demi-heure plus tôt et encourage les étudiants à choisir les horaires les plus calmes. Aucune embauche n'est prévue pour l'instant.",
       "questions": [
         {
           "prompt": "Comment l'université veut-elle réduire l'attente ?",
@@ -157,8 +157,8 @@
     {
       "bank_id": "tcf-ce-b1-009",
       "checked": false,
-      "title": "Un hiver au musée d'Arville",
-      "text_fr": "Dans la grande salle, aucun tableau n'a d'étiquette : ni titre, ni date, ni nom d'artiste. Ce choix du musée d'Arville a surpris les visiteurs pendant tout l'hiver. « Les gens passent souvent plus de temps à lire qu'à regarder », explique la directrice, Ingrid Solberg. « Nous voulions changer cette habitude. » Les curieux pouvaient tout de même trouver les informations dans un livret remis à la sortie. Certains visiteurs se sont sentis perdus, mais la plupart sont restés deux fois plus longtemps que d'habitude devant les œuvres. Au printemps, le musée remettra les étiquettes, plus petites et placées un peu plus loin.",
+      "title": "Un hiver au musée des Tilleuls",
+      "text_fr": "Dans la grande salle, aucun tableau n'a d'étiquette : ni titre, ni date, ni nom d'artiste. Ce choix du musée des Tilleuls a surpris les visiteurs pendant tout l'hiver. « Les gens passent souvent plus de temps à lire qu'à regarder », explique la directrice, Ingrid Solberg. « Nous voulions changer cette habitude. » Les curieux pouvaient tout de même trouver les informations dans un livret remis à la sortie. Certains visiteurs se sont sentis perdus, mais la plupart sont restés deux fois plus longtemps que d'habitude devant les œuvres. Au printemps, le musée remettra les étiquettes, plus petites et placées un peu plus loin.",
       "questions": [
         {
           "prompt": "Quel était l'objectif du musée ?",
@@ -302,7 +302,7 @@
             "D'argent pour acheter de nouveaux appareils."
           ],
           "correct_answer": "D'une personne pour remettre les objets en état.",
-          "explanation": "Le magasin cherche un bricoleur bénévole pour réparer les objets abîmés. Il ne demande ni argent ni outils."
+          "explanation": "Le magasin cherche un bricoleur bénévole pour réparer les objets abîmés. Le texte ne parle ni d'un nouveau local ni d'un appel aux dons."
         }
       ]
     },
@@ -329,7 +329,7 @@
       "bank_id": "tcf-ce-b1-018",
       "checked": false,
       "title": "Un avis sur un hôtel",
-      "text_fr": "Nous avons passé trois nuits à l'hôtel des Falaises, en Normandie. La vue depuis la chambre est encore plus belle que sur les photos, et le personnel a été adorable avec notre bébé. Le petit déjeuner, préparé avec des produits de la ferme voisine, vaut à lui seul le voyage. Si je ne donne pas la note maximale, c'est uniquement à cause des murs : nous avons entendu le téléviseur du voisin jusqu'à une heure du matin. Demandez plutôt une chambre au dernier étage, au bout du couloir. Nous y retournerons au printemps, avec des bouchons d'oreilles !",
+      "text_fr": "Nous avons passé trois nuits dans ce petit hôtel, en Normandie. La vue depuis la chambre est encore plus belle que sur les photos, et le personnel a été adorable avec notre bébé. Le petit déjeuner, préparé avec des produits de la ferme voisine, vaut à lui seul le voyage. Si je ne donne pas la note maximale, c'est uniquement à cause des murs : nous avons entendu le téléviseur du voisin jusqu'à une heure du matin. Demandez plutôt une chambre au dernier étage, au bout du couloir. Nous y retournerons au printemps, avec des bouchons d'oreilles !",
       "questions": [
         {
           "prompt": "Que reproche le client à cet hôtel ?",
@@ -430,11 +430,11 @@
           "prompt": "Pourquoi d'anciens participants reviennent-ils à l'atelier ?",
           "options": [
             "Pour montrer leur vélo aux mécaniciens.",
-            "Pour aider les autres à leur tour.",
+            "Pour donner un coup de main à d'autres.",
             "Pour acheter des pièces moins chères.",
             "Pour faire réparer un deuxième vélo."
           ],
-          "correct_answer": "Pour aider les autres à leur tour.",
+          "correct_answer": "Pour donner un coup de main à d'autres.",
           "explanation": "Beaucoup reviennent « sans vélo à réparer », parce qu'ils aiment l'ambiance et veulent aider. Les pièces sont vendues à prix coûtant, mais ce n'est pas la raison citée."
         }
       ]

@@ -44,7 +44,7 @@
       "bank_id": "tcf-co-b1-003",
       "checked": false,
       "title": "Radio : les vélos oubliés",
-      "passage_fr": "Que deviennent les vélos abandonnés dans nos gares ? À Berne et à Lausanne, on en ramasse des centaines chaque année. Jusqu'ici, ils étaient détruits au bout de trois mois. Depuis janvier, une association les récupère, et des personnes sans emploi apprennent à les réparer. Les vélos sont ensuite envoyés dans des écoles à la campagne, où certains élèves marchent plus d'une heure par jour. Les responsables cherchent maintenant un local plus grand, car le garage actuel déborde. Si vous avez une idée, contactez-les !",
+      "passage_fr": "Que deviennent les vélos abandonnés dans nos gares ? Dans notre région, on en ramasse des centaines chaque année. Jusqu'ici, ils étaient détruits au bout de trois mois. Depuis janvier, une association les récupère, et des personnes sans emploi apprennent à les réparer. Les vélos sont ensuite envoyés dans des écoles à la campagne, où certains élèves marchent plus d'une heure par jour. Les responsables cherchent maintenant un local plus grand, car le garage actuel déborde. Si vous avez une idée, contactez-les !",
       "questions": [
         {
           "prompt": "À qui les vélos réparés sont-ils destinés ?",
@@ -176,8 +176,8 @@
     {
       "bank_id": "tcf-co-b1-010",
       "checked": false,
-      "title": "L'association Pas à Pas",
-      "passage_fr": "Vous connaissez les visites de Marseille en bus à deux étages ? Oubliez-les ! L'association Pas à Pas propose autre chose : ce sont les habitants qui vous guident. Ici, un coiffeur vous montre la rue de son enfance. Là, une cuisinière vous fait goûter les épices du marché. Les guides ne sont pas des professionnels, ils se trompent parfois de date, mais ils racontent leur vie. Les groupes ne dépassent pas huit personnes. Chacun paie ce qu'il veut à la fin, et tout l'argent va au guide.",
+      "title": "Visiter avec les habitants",
+      "passage_fr": "Vous connaissez les visites de Marseille en bus à deux étages ? Oubliez-les ! Une association propose autre chose : ce sont les habitants qui vous guident. Ici, un coiffeur vous montre la rue de son enfance. Là, une cuisinière vous fait goûter les épices du marché. Les guides ne sont pas des professionnels, ils se trompent parfois de date, mais ils racontent leur vie. Les groupes ne dépassent pas huit personnes. Chacun paie ce qu'il veut à la fin, et tout l'argent va au guide.",
       "questions": [
         {
           "prompt": "Que dit-on des guides ?",
@@ -367,7 +367,7 @@
       "bank_id": "tcf-co-b1-020",
       "checked": false,
       "title": "La cantine et les restes",
-      "passage_fr": "À l'école de Vevey, on pesait chaque jour les assiettes : quarante kilos de restes ! On a d'abord pensé que les enfants n'aimaient pas les plats. On a changé les recettes, sans grand succès. Et puis une surveillante a remarqué que les plus jeunes mangeaient les derniers, dans le bruit, avec seulement quinze minutes. On a donc inversé l'ordre : les petits passent en premier et ils ont une demi-heure. Résultat, les restes ont diminué de moitié, et avec les anciennes recettes !",
+      "passage_fr": "Dans notre école, on pesait chaque jour les assiettes : quarante kilos de restes ! On a d'abord pensé que les enfants n'aimaient pas les plats. On a changé les recettes, sans grand succès. Et puis une surveillante a remarqué que les plus jeunes mangeaient les derniers, dans le bruit, avec seulement quinze minutes. On a donc inversé l'ordre : les petits passent en premier et ils ont une demi-heure. Résultat, les restes ont diminué de moitié, et avec les anciennes recettes !",
       "questions": [
         {
           "prompt": "Pourquoi les enfants laissaient-ils de la nourriture ?",
@@ -385,8 +385,8 @@
     {
       "bank_id": "tcf-co-b1-021",
       "checked": false,
-      "title": "À la galerie du Canal",
-      "passage_fr": "Ce week-end, allez faire un tour à la galerie du Canal, à Huy. Vous y verrez quarante portraits de grands-parents, peints par des élèves de neuf ans. L'idée de l'enseignante était de faire parler les générations : avant de peindre, chaque enfant devait poser dix questions à son modèle. Les réponses sont écrites à côté des tableaux, et certaines sont vraiment drôles. Un grand-père avoue qu'il a volé un vélo en 1968 ! L'entrée est libre. Mais n'espérez pas acheter un tableau : ils sont déjà promis aux grands-parents.",
+      "title": "À la galerie du Pont",
+      "passage_fr": "Ce week-end, allez faire un tour à la galerie du Pont, à Huy. Vous y verrez quarante portraits de grands-parents, peints par des élèves de neuf ans. L'idée de l'enseignante était de faire parler les générations : avant de peindre, chaque enfant devait poser dix questions à son modèle. Les réponses sont écrites à côté des tableaux, et certaines sont vraiment drôles. Un grand-père avoue qu'il a volé un vélo en 1968 ! L'entrée est libre. Mais n'espérez pas acheter un tableau : ils sont déjà promis aux grands-parents.",
       "questions": [
         {
           "prompt": "Que devaient faire les enfants avant de peindre ?",
@@ -408,7 +408,7 @@
       "passage_fr": "Je suis allé voir « Le Dernier Phare » hier soir. Tout le monde m'en avait dit du bien, alors j'attendais peut-être trop. Les images de la Bretagne sont magnifiques, rien à dire. Les acteurs jouent juste, surtout la jeune fille. Mais l'histoire ! Au bout de vingt minutes, j'avais deviné la fin. Et il en restait cent ! Ma femme, elle, a pleuré du début à la fin et veut le revoir. Donc, si vous aimez les surprises, choisissez un autre film. Si vous aimez pleurer, allez-y.",
       "questions": [
         {
-          "prompt": "Quel est le principal défaut du film, selon cet homme ?",
+          "prompt": "Quel est le principal défaut du film, selon la personne qui parle ?",
           "options": [
             "L'histoire est beaucoup trop triste.",
             "La fin laisse trop de questions.",
@@ -416,7 +416,7 @@
             "On devine trop tôt ce qui va arriver."
           ],
           "correct_answer": "On devine trop tôt ce qui va arriver.",
-          "explanation": "Il a deviné la fin au bout de vingt minutes. Il trouve au contraire que les acteurs jouent bien et que les images sont magnifiques."
+          "explanation": "Au bout de vingt minutes, on devine déjà la fin, et il en reste cent. Les acteurs, au contraire, jouent bien, et les images sont magnifiques."
         }
       ]
     },
@@ -481,7 +481,7 @@
       "bank_id": "tcf-co-b1-026",
       "checked": false,
       "title": "Information aux locataires",
-      "passage_fr": "Bonjour, ceci est un message de votre agence Horizon. Certains d'entre vous ont reçu cette semaine un courriel qui demande de payer le loyer sur un nouveau compte bancaire. Attention, ce message ne vient pas de nous ! Notre compte n'a pas changé. N'ouvrez pas la pièce jointe et ne répondez pas. Si vous avez déjà envoyé de l'argent, appelez votre banque immédiatement, puis prévenez-nous. Nous ne vous demanderons jamais ce genre de chose par courriel. Faites passer l'information à vos voisins.",
+      "passage_fr": "Bonjour, ceci est un message de votre agence immobilière. Certains d'entre vous ont reçu cette semaine un courriel qui demande de payer le loyer sur un nouveau compte bancaire. Attention, ce message ne vient pas de nous ! Notre compte n'a pas changé. N'ouvrez pas la pièce jointe et ne répondez pas. Si vous avez déjà envoyé de l'argent, appelez votre banque immédiatement, puis prévenez-nous. Nous ne vous demanderons jamais ce genre de chose par courriel. Faites passer l'information à vos voisins.",
       "questions": [
         {
           "prompt": "Que doit faire en premier une personne qui a déjà payé ?",

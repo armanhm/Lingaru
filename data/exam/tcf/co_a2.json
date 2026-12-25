@@ -25,7 +25,7 @@
       "bank_id": "tcf-co-a2-002",
       "checked": false,
       "title": "Avant la visite",
-      "passage_fr": "Bienvenue au château de Montfleur ! La visite dure une heure et demie. Nous allons d'abord voir la cuisine et les grands salons, puis nous finirons par le jardin. Vous pouvez prendre des photos dehors, mais pas à l'intérieur, s'il vous plaît. Laissez vos sacs à l'entrée. Vous me suivez ?",
+      "passage_fr": "Bienvenue au château ! La visite dure une heure et demie. Nous allons d'abord voir la cuisine et les grands salons, puis nous finirons par le jardin. Vous pouvez prendre des photos dehors, mais pas à l'intérieur, s'il vous plaît. Laissez vos sacs à l'entrée. Vous me suivez ?",
       "questions": [
         {
           "prompt": "Que doivent faire les visiteurs avant de commencer ?",
@@ -310,7 +310,7 @@
       "bank_id": "tcf-co-a2-017",
       "checked": false,
       "title": "Un service au téléphone",
-      "passage_fr": "Bonjour, vous êtes bien au service client Maison Facile. Pour suivre une commande, tapez 1. Pour un problème avec un meuble livré, tapez 2. Pour les horaires de nos magasins, tapez 3. Pour parler à un conseiller, restez en ligne. L'attente est d'environ douze minutes.",
+      "passage_fr": "Bonjour, vous êtes bien au service client de notre magasin de meubles. Pour suivre une commande, tapez 1. Pour un problème avec un meuble livré, tapez 2. Pour les horaires d'ouverture, tapez 3. Pour parler à un conseiller, restez en ligne. L'attente est d'environ douze minutes.",
       "questions": [
         {
           "prompt": "Vous avez reçu une table cassée. Que devez-vous faire ?",
@@ -389,15 +389,15 @@
       "passage_fr": "Salut, c'est Pierre-Yves. Je déménage dimanche et je cherche des bras ! Nous sommes déjà trois, mais le canapé est vraiment lourd. On commence à 9 heures et à midi, c'est fini. Le camion, c'est ma sœur qui le conduit. Et après, je vous offre des pizzas. Tu peux venir ?",
       "questions": [
         {
-          "prompt": "De quoi Pierre-Yves a-t-il besoin ?",
+          "prompt": "Quand le déménagement sera-t-il terminé ?",
           "options": [
-            "D'un repas pour ses amis.",
-            "D'une personne pour porter des meubles.",
-            "D'un camion.",
-            "D'un nouveau canapé."
+            "Vers 9 heures.",
+            "Vers midi.",
+            "En fin d'après-midi.",
+            "Dans la soirée."
           ],
-          "correct_answer": "D'une personne pour porter des meubles.",
-          "explanation": "Il « cherche des bras » : il veut de l'aide pour porter, surtout le canapé. Sa sœur a déjà le camion."
+          "correct_answer": "Vers midi.",
+          "explanation": "Pierre-Yves dit que l'on commence à 9 heures et qu'à midi, c'est fini. Après le travail, il offre des pizzas."
         }
       ]
     },
@@ -427,15 +427,15 @@
       "passage_fr": "Bonjour, deux adultes et un enfant ? Pour les adultes, c'est 12 euros chacun. Pour votre fille, c'est gratuit, elle a moins de 12 ans. Si vous revenez ce soir après 17 heures, les adultes paient moitié prix. Mais attention, une partie du musée ferme à 18 heures.",
       "questions": [
         {
-          "prompt": "Pourquoi peut-on préférer venir après 17 heures ?",
+          "prompt": "Quel est le problème si on vient après 17 heures ?",
           "options": [
-            "On peut rester plus longtemps.",
-            "L'enfant reçoit un cadeau.",
-            "L'entrée coûte moins cher.",
-            "Il y a une visite avec un guide."
+            "L'entrée coûte plus cher.",
+            "Les enfants doivent payer.",
+            "On a peu de temps pour certaines salles.",
+            "Il y a beaucoup plus de visiteurs."
           ],
-          "correct_answer": "L'entrée coûte moins cher.",
-          "explanation": "Après 17 heures, les adultes paient la moitié du prix. Mais une partie du musée ferme à 18 heures : on a donc moins de temps."
+          "correct_answer": "On a peu de temps pour certaines salles.",
+          "explanation": "Une partie du musée ferme à 18 heures : on a donc moins de temps pour la visiter. Les adultes, eux, paient moitié prix."
         }
       ]
     },

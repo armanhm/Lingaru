@@ -123,15 +123,15 @@
       "text_fr": "Bienvenue au camping Les Pins !\nPour bien vivre ensemble, merci de respecter ces règles :\nPas de bruit entre 22 h et 7 h.\nLes voitures restent sur le parking, à l'entrée.\nLes feux sont interdits en été, mais vous pouvez utiliser les barbecues près de la réception.\nLes chiens sont acceptés s'ils sont attachés.\nLe jour du départ, libérez votre place avant 11 h.",
       "questions": [
         {
-          "prompt": "Que doit faire un client le jour de son départ ?",
+          "prompt": "Que peut-on faire dans ce camping en été ?",
           "options": [
-            "Quitter son emplacement avant onze heures.",
-            "Attendre la visite du gardien.",
-            "Sortir sa voiture avant sept heures.",
-            "Payer sa place à la réception."
+            "Faire des grillades à côté de la réception.",
+            "Allumer un feu devant sa tente.",
+            "Garer sa voiture près de sa tente.",
+            "Laisser son chien se promener seul."
           ],
-          "correct_answer": "Quitter son emplacement avant onze heures.",
-          "explanation": "Le texte dit : « libérez votre place avant 11 h ». Sept heures, c'est la fin du silence de la nuit."
+          "correct_answer": "Faire des grillades à côté de la réception.",
+          "explanation": "Les feux sont interdits en été, mais on peut utiliser les barbecues près de la réception. Les voitures restent à l'entrée et les chiens doivent être attachés."
         }
       ]
     },
@@ -291,7 +291,7 @@
       "bank_id": "tcf-ce-a2-016",
       "checked": false,
       "title": "Le train de nuit",
-      "text_fr": "Voyager la nuit, c'est pratique ! Le train de nuit part de Paris à 21 h 20 et arrive à Briançon à 8 h 30. Vous dormez dans un compartiment de quatre ou six lits, avec une couverture et une bouteille d'eau. Un petit déjeuner est vendu à bord. Pour les vacances d'hiver, réservez deux mois avant : les places partent très vite.",
+      "text_fr": "Voyager la nuit, c'est pratique ! Le train de nuit part de Paris à 21 h 20 et arrive dans les Alpes à 8 h 30. Vous dormez dans un compartiment de quatre ou six lits, avec une couverture et une bouteille d'eau. Un petit déjeuner est vendu à bord. Pour les vacances d'hiver, réservez deux mois avant : les places partent très vite.",
       "questions": [
         {
           "prompt": "Qu'est-ce qui n'est pas compris dans le billet ?",

@@ -226,7 +226,7 @@
             "Une nouvelle règle du port les y oblige."
           ],
           "correct_answer": "Une coopérative leur en donne un peu d'argent.",
-          "explanation": "La coopérative achète le plastique au kilo, mais cela « paie à peine le carburant » : ce n'est pas plus que le poisson. Rien ne dit qu'une règle les y oblige."
+          "explanation": "La coopérative achète le plastique au kilo, mais cela « paie à peine le carburant » : on ne s'enrichit pas ainsi. Rien ne dit qu'une règle les y oblige."
         }
       ]
     },
@@ -310,7 +310,7 @@
       "bank_id": "tcf-co-b2-017",
       "checked": false,
       "title": "Le sauvetage d'un cinéma",
-      "passage_fr": "Quand le propriétaire du cinéma Le Rex, à Florac, a pris sa retraite, un supermarché voulait racheter le bâtiment. Trois cents habitants ont réuni l'argent en quatre mois, chacun à sa mesure : vingt euros, mille euros. Le cinéma leur appartient maintenant, et chacun a une voix, quelle que soit la somme versée. On imagine une belle harmonie ? Eh bien, la première assemblée a duré six heures ! Les uns voulaient des films d'auteur, les autres des grosses comédies. Ils ont fini par s'entendre sur une règle amusante : pour un film que tu aimes, tu acceptes un film que tu détestes. La salle, elle, n'a jamais été aussi pleine.",
+      "passage_fr": "Quand le propriétaire de notre petit cinéma a pris sa retraite, un supermarché voulait racheter le bâtiment. Trois cents habitants ont réuni l'argent en quatre mois, chacun à sa mesure : vingt euros, mille euros. La salle leur appartient maintenant, et chacun a une voix, quelle que soit la somme versée. On imagine une belle harmonie ? Eh bien, la première assemblée a duré six heures ! Les uns voulaient des films d'auteur, les autres des grosses comédies. Ils ont fini par s'entendre sur une règle amusante : pour un film que tu aimes, tu acceptes un film que tu détestes. Le cinéma, lui, n'a jamais été aussi plein.",
       "questions": [
         {
           "prompt": "Comment les propriétaires prennent-ils leurs décisions ?",
@@ -348,7 +348,7 @@
       "bank_id": "tcf-co-b2-019",
       "checked": false,
       "title": "La carte des saveurs",
-      "passage_fr": "Je dessine des cartes. Pas des cartes de routes, des cartes de goûts ! J'ai commencé par la Belgique, village par village, en demandant aux gens : quel plat fait-on ici et pas ailleurs ? On croit que les traditions sont anciennes et fixes. C'est faux, elles bougent sans arrêt. Dans une petite ville près de Liège, tout le monde m'a parlé d'un gâteau « ancestral » au riz et au safran. J'ai cherché : il a été inventé en 1974 par un pâtissier iranien ! Personne ne m'a cru, on s'est presque fâché. Le pâtissier, lui, a quatre-vingt-dix ans et il en rit encore. Pour moi, c'est la plus belle réussite : quand on oublie que quelque chose est arrivé un jour de loin.",
+      "passage_fr": "Je dessine des cartes. Pas des cartes de routes, des cartes de goûts ! J'ai commencé par la Belgique, village par village, en demandant aux gens : quel plat fait-on ici et pas ailleurs ? On croit que les traditions sont anciennes et fixes. C'est faux, elles bougent sans arrêt. Dans une petite ville que je préfère ne pas nommer, tout le monde m'a parlé d'un gâteau « ancestral » à la pistache et à la rose. J'ai cherché : il a été inventé en 1974 par un pâtissier iranien ! Personne ne m'a cru, on s'est presque fâché. Le pâtissier, lui, a quatre-vingt-dix ans et il en rit encore. Pour moi, c'est la plus belle réussite : quand on oublie que quelque chose est arrivé un jour de loin.",
       "questions": [
         {
           "prompt": "Comment les habitants ont-ils réagi à sa découverte ?",
@@ -386,7 +386,7 @@
       "bank_id": "tcf-co-b2-021",
       "checked": false,
       "title": "Une grève au musée",
-      "passage_fr": "À la suite de notre reportage d'hier sur la grève au musée des Arts anciens, plusieurs auditeurs nous ont écrit, et nous devons apporter une précision. Nous avions indiqué que les gardiens demandaient une augmentation de salaire. C'est inexact. Leur revendication porte sur les effectifs : ils étaient cinquante il y a cinq ans, ils sont trente et un aujourd'hui, pour le même nombre de salles. Deux tableaux ont d'ailleurs été touchés par des visiteurs cet été, sans dommage heureusement. La direction reconnaît le problème, mais renvoie la responsabilité au ministère. Une rencontre est prévue lundi. Nous présentons nos excuses aux gardiens, qui nous ont rappelé l'essentiel avec beaucoup de courtoisie.",
+      "passage_fr": "À la suite de notre reportage d'hier sur la grève au musée municipal, plusieurs auditeurs nous ont écrit, et nous devons apporter une précision. Nous avions indiqué que les gardiens demandaient une augmentation de salaire. C'est inexact. Leur revendication porte sur les effectifs : ils étaient cinquante il y a cinq ans, ils sont trente et un aujourd'hui, pour le même nombre de salles. Deux tableaux ont d'ailleurs été touchés par des visiteurs cet été, sans dommage heureusement. La direction reconnaît le problème, mais renvoie la responsabilité au ministère. Une rencontre est prévue lundi. Nous présentons nos excuses aux gardiens, qui nous ont rappelé l'essentiel avec beaucoup de courtoisie.",
       "questions": [
         {
           "prompt": "Pourquoi les gardiens du musée font-ils grève ?",

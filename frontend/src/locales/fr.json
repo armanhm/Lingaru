@@ -2780,7 +2780,7 @@
     "outOfRange_other": "Ton texte a {{count}} mots, la tâche en demande {{min}} à {{max}}. La note sera de 10 sur 20 au maximum.",
     "versions": {
       "title": "Il y a deux versions de ton texte",
-      "line": "Il a été modifié sur un autre appareil ou dans un autre onglet. Choisis celui avec lequel tu continues. L'autre ne sera pas gardé : copie-le d'abord si tu veux en reprendre une partie.",
+      "line": "Il a été modifié sur un autre appareil ou dans un autre onglet. Choisis le texte avec lequel tu veux continuer. L'autre ne sera pas gardé : copie-le d'abord si tu veux en reprendre une partie.",
       "here": "Le texte de cette page",
       "there": "Le texte enregistré ailleurs",
       "keep": "Garder ce texte",

@@ -185,7 +185,8 @@ function Training({ sessionId }) {
   };
 
   // Reads the server's text: another page may have saved a newer one. Nothing here is
-  // replaced while it holds unsaved words; two texts with words are a choice.
+  // replaced while it holds unsaved words; two texts with words are a choice, and so is a
+  // text emptied elsewhere: this page may hold the last copy.
   const meetServer = async () => {
     const { data } = await resumeExamSession(sessionId);
     if (live.current.phase !== "running") return undefined;
@@ -206,7 +207,7 @@ function Training({ sessionId }) {
     setSaving(false);
     setConfirmOpen(false);
     setLeaveTo(null);
-    if (clean) {
+    if (clean && (blank(mine) || !blank(draft.text))) {
       setNewer(true);
       return goOn(draft.text, draft);
     }
@@ -256,8 +257,8 @@ function Training({ sessionId }) {
 
   useLeaveGuard({
     active: phase === "running",
-    // Saved: a reload loses nothing.
-    paused: !unsaved,
+    // Saved, and no choice open: a reload loses nothing.
+    paused: !unsaved && theirs === null,
     done: phase === "result",
     confirmOpen: leaveTo !== null,
     onBack: () => leave(),

@@ -446,6 +446,23 @@ describe("TrainingWriting", () => {
       expect(server.text).toBe(`${THEIRS}.`);
     });
 
+    it("asks before a saved text gives way to one emptied elsewhere", async () => {
+      renderPage();
+      await area();
+      await effectsRun();
+      elsewhere(" ");
+      await show("visible");
+      expect(await screen.findByRole("heading", { name: en.examTraining.versions.title })).toBeInTheDocument();
+      expect(within(version(here)).getByText("OLD")).toBeInTheDocument();
+      expect(version(there)).toHaveTextContent("0 words");
+      const reload = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(reload);
+      expect(reload.defaultPrevented).toBe(true);
+      await keep(here);
+      expect(await area()).toHaveValue("OLD");
+      await waitFor(() => expect(server.text).toBe("OLD"));
+    });
+
     it("a tab seen again changes nothing when there is nothing newer or no answer", async () => {
       renderPage();
       await area();

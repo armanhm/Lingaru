@@ -24,35 +24,62 @@ def current_mistake_weight(state: LearnerPointState, now: datetime) -> float:
     return state.mistake_weight * 0.5 ** (days / MISTAKE_HALF_LIFE_DAYS)
 
 
-def update_state(user, points, is_correct: bool, at: datetime, *, helped: bool = False) -> None:
-    """Fold one graded answer into the learner's state for each point.
+def _fold(state: LearnerPointState, is_correct: bool, at: datetime, *, helped: bool) -> None:
+    """Fold one graded answer into a state, without saving it.
 
     A right answer given with help (after a hint) is not evidence the point is known:
     it counts as practice only, and the point comes back within a day.
     """
+    state.attempts += 1
+    state.last_practised_at = at
+    if is_correct and helped:
+        soon = at + timedelta(days=HELPED_DUE_DAYS)
+        state.due_at = soon if state.due_at is None else min(state.due_at, soon)
+        return
+    state.correct += 1 if is_correct else 0
+    state.strength = STRENGTH_KEEP * state.strength + (1 - STRENGTH_KEEP) * (
+        1.0 if is_correct else 0.0
+    )
+    if not is_correct:
+        state.mistake_weight = current_mistake_weight(state, at) + 1
+        state.last_mistake_at = at
+    state.repetitions, state.ease, state.interval_days = sm2_update(
+        4 if is_correct else 1, state.repetitions, state.ease, state.interval_days
+    )
+    state.due_at = at + timedelta(days=state.interval_days)
+
+
+def update_state(user, points, is_correct: bool, at: datetime, *, helped: bool = False) -> None:
+    """Fold one graded answer into the learner's state for each point (see _fold)."""
     for point in sorted(points, key=lambda p: p.pk):
         state, _ = LearnerPointState.objects.select_for_update().get_or_create(
             user=user, point=point
         )
-        state.attempts += 1
-        state.last_practised_at = at
-        if is_correct and helped:
-            soon = at + timedelta(days=HELPED_DUE_DAYS)
-            state.due_at = soon if state.due_at is None else min(state.due_at, soon)
-            state.save()
-            continue
-        state.correct += 1 if is_correct else 0
-        state.strength = STRENGTH_KEEP * state.strength + (1 - STRENGTH_KEEP) * (
-            1.0 if is_correct else 0.0
-        )
-        if not is_correct:
-            state.mistake_weight = current_mistake_weight(state, at) + 1
-            state.last_mistake_at = at
-        state.repetitions, state.ease, state.interval_days = sm2_update(
-            4 if is_correct else 1, state.repetitions, state.ease, state.interval_days
-        )
-        state.due_at = at + timedelta(days=state.interval_days)
+        _fold(state, is_correct, at, helped=helped)
         state.save()
+
+
+def replay_points(user, points) -> None:
+    """Rebuild the learner's state for these points only, after an attempt on them was
+    deleted: the same result as rebuild_learner_state, in a few queries per point."""
+    for point in sorted(points, key=lambda p: p.pk):
+        old = LearnerPointState.objects.select_for_update().filter(user=user, point=point).first()
+        if old is None:
+            continue
+        answers = list(
+            Attempt.objects.filter(user=user, points=point, is_correct__isnull=False)
+            .order_by("created_at", "id")
+            .values_list("is_correct", "helped", "created_at")
+        )
+        if not answers and old.cooldown_until is None:
+            old.delete()
+            continue
+        state = LearnerPointState(
+            pk=old.pk, user=user, point=point, cooldown_until=old.cooldown_until
+        )
+        for is_correct, helped, at in answers:
+            _fold(state, is_correct, at, helped=helped)
+        state.save(force_update=True)
 
 
 def safe_update_state(

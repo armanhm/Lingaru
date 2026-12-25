@@ -25,7 +25,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-5 | `/start` returns the mapped user. If there is none, it creates one with username `tg_<id>` (random 6-hex suffix on collision), email `<username>@telegram.local`, `first_name` from Telegram and an unusable password. The reply says whether the account was created or already existed. |
 | FR-6 | `/chat`, `/quiz` and `/stats` resolve the user with the same get-or-create logic as FR-5. |
 | FR-7 | `/daily` resolves the user without creating one. If none is found, it replies "You haven't linked your account yet. Use /start first." |
-| FR-8 | `/daily` lists up to 10 SRS cards due now for the user's `target_language` (`progress.services.get_due_cards`), as "french, english" lines, or reports that none are due. |
+| FR-8 | `/daily` says how many flashcards are left today and lists the first 10 (`progress.daily.day_plan`, in the user's `target_language`) as "french, english" lines, or says that none are left. |
 | FR-9 | `/word` sends one random `Vocabulary` (french, english, optional pronunciation, POS, gender (except `a`), and example), then tries to send a TTS clip of the French word. A TTS failure is logged and does not fail the command. |
 | FR-10 | `/news` sends a random live (`expires_at` null or in the future) `DiscoverCard` of type `news` in the user's `target_language`, preferring cards the user has not seen; then any `news` card, then a `trivia` card, each also preferring unseen ones. The sent card is recorded in `UserDiscoverHistory`, so repeated `/news` rotates. If there is no card at all, it says, in the learner's language (French with "tu" or English), that new articles arrive twice a day. News cards show the title, source name, `article_fr`, `article_en`, up to 5 vocabulary items (from the `vocabulary` or legacy `key_vocabulary` key) and a link to `source_url`. |
 | FR-11 | `/stats` reports level name, total XP, current and longest streak, badge count, completed quiz count, total correct over total questions, and accuracy % (0 when there are no questions). |
@@ -49,7 +49,7 @@ The bot owns no tables. The fields it depends on:
 | `content.Vocabulary` | `french`, `english`, `pronunciation`, `part_of_speech`, `gender`, `example_sentence` | has a `language` field; `/word`, `/dictation` and `/quiz` filter on it (#90) |
 | `content.Lesson` / `Question` / `Topic` | lesson `title`, `topic.name_en/name_fr`, question `type`, `prompt`, `correct_answer`, `wrong_answers`, `explanation` | |
 | `practice.QuizSession` / `QuizAnswer` | `user`, `lesson`, `total_questions`, `score`, `completed_at`; answer `session`, `question`, `user_answer`, `is_correct` | |
-| `progress.SRSCard` | via `get_due_cards(user, limit=10)` | language-scoped |
+| `progress.SRSCard` | via `day_plan(user)` | language-scoped |
 | `gamification` | `get_or_create_stats`, `get_level`, `UserBadge` | |
 | `discover.DiscoverCard` | `type`, `title`, `content_json`, `source_url`, `generated_at` | |
 | `assistant.Conversation` / `Message` / `ImageQuery` | | `Message.provider`, `tokens_used` are stored for assistant turns |

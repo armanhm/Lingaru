@@ -180,7 +180,7 @@ Default badges (`DEFAULT_BADGES`, seeded by `seed_badges`): First Quiz (1 quiz),
 | `quiz_correct` | 5 x correct | practice | `quiz_session_<id>` | Session `completed_at` check |
 | `quiz_perfect` | 25 | practice | `quiz_session_<id>` | same |
 | `lesson_complete` | 50 | progress | `lesson_<id>` | Only on first `LessonCompletion` |
-| `srs_review` | 10 | progress | `srs_card_<id>_<reps>` | None |
+| `srs_review` | 10 | progress | `srs_card_<id>_<session day>` | None |
 | `conjugation_drill` | 10 | progress | `conjugation_<question_id>` | None |
 | `mini_game_<game>` | 2 x score | gamification | none | None |
 | `ai_conversation` | 15 | assistant | `conversation_<id>` | Fires when the user message count is exactly 5 |
@@ -194,7 +194,7 @@ Labels for the history view come from `ACTIVITY_LABELS` in `apps/gamification/se
 
 ### Trend report rules
 
-Window: `now - 7 days` to now (UTC). `avg_score_pct = round(avg(score) / avg(total_questions) * 100)` over lesson completions in the window, `null` if none. SRS `due` = `next_review_at <= now`; `mastered` = `interval_days >= 21`.
+Window: `now - 7 days` to now (UTC). `avg_score_pct = round(avg(score) / avg(total_questions) * 100)` over lesson completions in the window, `null` if none. SRS `due` = the flashcards left today (`progress.daily.day_plan`); `mastered` = `interval_days >= 21`.
 
 | Condition | Insight `type` |
 |-----------|----------------|
@@ -204,7 +204,7 @@ Window: `now - 7 days` to now (UTC). `avg_score_pct = round(avg(score) / avg(tot
 | Streak >= 7 / >= 3 / == 0 | great / ok / warn (nothing for 1-2) |
 | Mistakes > 0 | tip (names top type) |
 | Mistakes == 0 | great |
-| SRS due > 5 | warn |
+| SRS due > 0 | tip (what today holds, never a warning) |
 | else mastered > 0 | great |
 | Top activity `conjugation_drill` and 0 lessons | tip |
 | else lessons >= 3 | great |

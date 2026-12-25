@@ -1,6 +1,6 @@
 """XP awards from progress endpoints are idempotent per real-world event (#67)."""
 
-from datetime import date, timedelta
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
@@ -74,10 +74,10 @@ class TestSRSReviewXP:
         assert XPTransaction.objects.filter(user=user, activity_type="srs_review").count() == 1
 
     def test_review_on_a_later_day_awards_again(self, client, user, card):
-        with patch("django.utils.timezone.localdate", return_value=date(2026, 11, 10)):
-            _review(client, card)
-        with patch("django.utils.timezone.localdate", return_value=date(2026, 11, 11)):
-            _review(client, card)
+        # The learner's session day: 01:30 in Paris on the 12th is still the 11th.
+        for hour in (datetime(2026, 11, 10, 9), datetime(2026, 11, 12, 0, 30)):
+            with patch("django.utils.timezone.now", return_value=hour.replace(tzinfo=UTC)):
+                _review(client, card)
         keys = set(
             XPTransaction.objects.filter(user=user, activity_type="srs_review").values_list(
                 "source_id", flat=True

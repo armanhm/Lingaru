@@ -14,8 +14,8 @@ from apps.content.models import Vocabulary
 from apps.discover.models import DiscoverCard
 from apps.gamification.services import get_or_create_stats, live_streak
 from apps.gamification.trend import WINDOW_DAYS, learner_zone
+from apps.progress.daily import day_plan
 from apps.progress.models import SRSCard
-from apps.progress.services import cards_in_language
 from apps.progress.words import fold_word
 from apps.users.models import is_tcf_learner
 
@@ -173,7 +173,7 @@ def _is_saved_to_srs(user, pick: dict | None) -> bool:
         query |= Q(vocabulary__isnull=True, language=user.target_language, word_key=key)
     if not query:
         return False
-    return SRSCard.objects.filter(user=user).filter(query).exists()
+    return SRSCard.objects.filter(user=user, saved_at__isnull=False).filter(query).exists()
 
 
 def session_day_start(user, local_date: date) -> datetime:
@@ -370,11 +370,7 @@ def build_home(user, now: datetime | None = None) -> dict:
         pick["saved_to_srs"] = _is_saved_to_srs(user, pick)
 
     stats = get_or_create_stats(user)
-    srs_due = (
-        SRSCard.objects.filter(user=user, next_review_at__lte=now)
-        .filter(cards_in_language(user.target_language))
-        .count()
-    )
+    srs_due = day_plan(user, now).total
     core_review = review.due_summary(user, now)
     # The last seven session days, today's included.
     week = [local_date - timedelta(days=n) for n in range(WINDOW_DAYS - 1, -1, -1)]

@@ -290,6 +290,10 @@ def test_daily_pick_word_enriches_vocabulary_and_tracks_live_srs_state(db):
         "saved_to_srs": False,
     }
 
+    # A seeded card is not a word the learner saved.
+    SRSCard.objects.create(user=camille, vocabulary=vocab)
+    assert _client(camille).get(URL).data["daily_pick"]["saved_to_srs"] is False
+
     save_word(
         camille,
         word="emprunter",
@@ -406,7 +410,7 @@ def test_home_query_count_without_session_is_bounded(db, django_assert_num_queri
     camille = _user("camille")
     client = _client(camille)
     client.get(URL)
-    with django_assert_num_queries(16):
+    with django_assert_num_queries(18):
         res = client.get(URL)
     assert res.status_code == 200
     assert res.data["daily_pick"] is None
@@ -436,7 +440,7 @@ def test_home_query_count_is_bounded(db, django_assert_num_queries):
     # Prime LearnerProfile and UserStats so steady-state request takes fixed queries.
     client.get(URL)
 
-    with django_assert_num_queries(19):
+    with django_assert_num_queries(21):
         res = client.get(URL)
     assert res.status_code == 200
 
@@ -637,7 +641,7 @@ def test_home_query_count_for_a_tcf_learner_is_pinned(db, django_assert_num_quer
     # Prime LearnerProfile and UserStats so the steady-state request takes fixed queries.
     client.get(URL)
 
-    with django_assert_num_queries(20):
+    with django_assert_num_queries(22):
         res = client.get(URL)
     assert res.status_code == 200
     assert res.data["readiness"]["kind"] == "tcf"

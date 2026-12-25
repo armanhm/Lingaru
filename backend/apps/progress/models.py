@@ -15,6 +15,10 @@ class SRSCard(models.Model):
     own word (saved from a tapped word), never both. Uses the SM-2 algorithm
     fields: ease_factor, interval_days, repetitions, next_review_at,
     last_quality.
+
+    A card is new until its first review (`last_reviewed_at` is null). Then it is due from
+    the session day of `next_review_at`; a new card's `next_review_at` means nothing. What
+    a learner is shown each day is decided in daily.py.
     """
 
     SOURCE_CHOICES = [("news", "News"), ("lesson", "Lesson")]
@@ -45,6 +49,9 @@ class SRSCard(models.Model):
     next_review_at = models.DateTimeField(default=timezone.now)
     repetitions = models.PositiveIntegerField(default=0)
     last_quality = models.PositiveIntegerField(default=0)
+    last_reviewed_at = models.DateTimeField(null=True, blank=True)
+    # When the learner saved the word themselves or took it from a note; null on a seeded card.
+    saved_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "progress_srs_cards"
@@ -101,6 +108,48 @@ class SRSCard(models.Model):
         if self.vocabulary_id is not None:
             return self.vocabulary.example_sentence
         return self.example
+
+
+class ReviewLog(models.Model):
+    """One answer to a flashcard, kept to undo it and to tune the schedule later.
+
+    Only the first answer of a card on a session day moves its schedule (`counted`); later
+    ones that day are practice.
+    """
+
+    RATING_CHOICES = [("again", "Again"), ("hard", "Hard"), ("good", "Good")]
+
+    card = models.ForeignKey(SRSCard, on_delete=models.CASCADE, related_name="reviews")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="srs_reviews",
+    )
+    rating = models.CharField(max_length=5, choices=RATING_CHOICES)
+    reviewed_at = models.DateTimeField()
+    # The learner's session day (03:00 to 02:59 in their time zone).
+    day = models.DateField()
+    counted = models.BooleanField()
+    # The card's schedule before this answer, for undo and tuning.
+    before = models.JSONField()
+    # The chance of remembering the schedule gave the card; null while it makes no prediction.
+    predicted = models.FloatField(null=True, blank=True)
+    # The page's own mark for this answer, so that one sent again is not a second answer.
+    ref = models.CharField(max_length=64, blank=True, default="")
+
+    class Meta:
+        db_table = "progress_review_log"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["card", "day"],
+                condition=Q(counted=True),
+                name="one_counted_review_per_card_day",
+            ),
+        ]
+        indexes = [models.Index(fields=["user", "day"], name="review_log_user_day_idx")]
+
+    def __str__(self):
+        return f"Review: card {self.card_id}, {self.day}, {self.rating}"
 
 
 class MistakeEntry(models.Model):

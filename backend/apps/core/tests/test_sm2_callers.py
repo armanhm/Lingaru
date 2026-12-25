@@ -36,20 +36,22 @@ def learner(db):
 
 
 @pytest.mark.django_db
-def test_flashcard_review_schedule_on_a_personal_card(learner):
+def test_flashcard_review_schedule_on_a_personal_card(learner, monkeypatch):
     card = SRSCard.objects.create(user=learner, word="flâner", meaning="to stroll", language="fr")
     api = APIClient()
     api.force_authenticate(user=learner)
     seen = []
-    for quality in (5, 5, 5, 1, 4, 4, 3):
-        before = timezone.now()
+    # One answer a day: only the first of a session day moves the schedule.
+    start = timezone.now()
+    for day, quality in enumerate((5, 5, 5, 1, 4, 4, 3)):
+        before = start + timedelta(days=day)
+        monkeypatch.setattr("django.utils.timezone.now", lambda at=before: at)
         response = api.post(
             "/api/progress/srs/review/", {"card_id": card.id, "quality": quality}, format="json"
         )
         assert response.status_code == 200
         card.refresh_from_db()
-        assert card.next_review_at - before >= timedelta(days=card.interval_days)
-        assert card.next_review_at - before < timedelta(days=card.interval_days, seconds=30)
+        assert card.next_review_at - before == timedelta(days=card.interval_days)
         seen.append((card.repetitions, round(card.ease_factor, 4), card.interval_days))
     assert seen == [
         (1, 2.6, 1),

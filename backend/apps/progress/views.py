@@ -1,6 +1,6 @@
 from django.core.cache import cache
-from django.utils import timezone
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -10,6 +10,7 @@ from apps.core.grading import Strictness, answers_match
 from apps.core.tagging import points_for_question, points_for_text, points_for_vocabulary
 from apps.gamification.services import award_xp, safe_check_streak
 
+from .daily import day_plan
 from .models import LessonCompletion, MistakeEntry, SRSCard
 from .serializers import (
     GameMistakesSerializer,
@@ -18,18 +19,21 @@ from .serializers import (
     SRSCardSerializer,
     SRSReviewSerializer,
     SRSSaveWordSerializer,
+    SRSUndoSerializer,
 )
 from .services import (
+    FLASHCARD_SOURCE,
     SRS_REVIEW_ACTIVITY,
     can_save_words,
     game_mistakes_apply,
-    get_due_cards,
     mistakes_in_language,
     record_game_mistakes,
+    review_attempt_ref,
     review_card,
     save_word,
     saved_words,
     srs_review_source_id,
+    undo_review,
 )
 
 # Most words one saved-words question may ask about, and the longest word it reads.
@@ -37,67 +41,121 @@ SAVED_WORDS_MAX = 200
 SAVED_WORD_MAX_LENGTH = 300
 
 
+# The most "a few more" gives at once.
+SRS_MORE_MAX = 50
+
+
+def _count_param(request, name: str, default: int) -> int:
+    """A query parameter that counts something: a whole number from 0, or a 400."""
+    raw = request.query_params.get(name)
+    if raw is None:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        value = -1
+    if value < 0:
+        raise ValidationError({name: ["Send a whole number from 0."]})
+    return value
+
+
 class SRSDueCardsView(APIView):
-    """GET /api/progress/srs/due/, return cards due for review."""
+    """GET /api/progress/srs/due/, the cards left today: reviews, then new words.
+
+    `?more=10` adds cards beyond the day; `?limit=` cuts the list, not the plan.
+    """
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        limit = int(request.query_params.get("limit", 20))
-        cards = get_due_cards(request.user, limit=min(limit, 50))
-        serializer = SRSCardSerializer(cards, many=True)
-        return Response({"cards": serializer.data, "count": len(serializer.data)})
+        more = min(_count_param(request, "more", 0), SRS_MORE_MAX)
+        plan = day_plan(request.user, extra=more)
+        cards = plan.cards[: _count_param(request, "limit", plan.total)]
+        return Response(
+            {
+                "cards": SRSCardSerializer(cards, many=True).data,
+                "count": len(cards),
+                "plan": {
+                    "reviews": plan.reviews,
+                    "new": plan.new,
+                    "done": plan.done,
+                    "waiting": plan.waiting,
+                    "finished": plan.finished,
+                },
+            }
+        )
+
+
+def _card_not_found() -> Response:
+    return Response({"detail": "Card not found."}, status=status.HTTP_404_NOT_FOUND)
 
 
 class SRSReviewView(APIView):
-    """POST /api/progress/srs/review/, submit review result for one card."""
+    """POST /api/progress/srs/review/, submit the answer to one card."""
 
     permission_classes = (permissions.IsAuthenticated,)
 
     def post(self, request):
         serializer = SRSReviewSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
-        card_id = serializer.validated_data["card_id"]
-        quality = serializer.validated_data["quality"]
+        answer = dict(serializer.validated_data)
+        card_id = answer.pop("card_id")
 
         try:
-            card = SRSCard.objects.get(pk=card_id, user=request.user)
+            card, log, saved = review_card(request.user, card_id, **answer)
         except SRSCard.DoesNotExist:
-            return Response(
-                {"detail": "Card not found."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            return _card_not_found()
 
-        updated_card = review_card(card, quality)
-
-        # A card is scheduled at most once per day, so one award per card per day.
+        # One award per card per session day. An answer sent again asks too, for its own
+        # day: the first time may have failed after the review was saved.
         award_xp(
             request.user,
             activity_type=SRS_REVIEW_ACTIVITY,
             xp_amount=10,
-            source_id=srs_review_source_id(card.id, timezone.localdate()),
+            source_id=srs_review_source_id(card.id, log.day),
         )
-        safe_check_streak(request.user)
+        if saved:
+            safe_check_streak(request.user)
+        if saved and log.counted:
+            quality = card.last_quality
+            safe_record_attempt(
+                request.user,
+                source=FLASHCARD_SOURCE,
+                source_ref=review_attempt_ref(log.pk),
+                skill="structures",
+                is_correct=quality >= 3,
+                score=quality / 5,
+                prompt=card.french_text,
+                expected_answer=card.english_text,
+                points=lambda: (
+                    points_for_vocabulary(card.vocabulary)
+                    if card.vocabulary_id is not None
+                    # The card's French side: a learner of English saved the English word.
+                    else points_for_text(card.french_text)
+                ),
+            )
 
-        safe_record_attempt(
-            request.user,
-            source="flashcard",
-            source_ref=new_ref("srs_review"),
-            skill="structures",
-            is_correct=quality >= 3,
-            score=quality / 5,
-            prompt=card.french_text,
-            expected_answer=card.english_text,
-            points=lambda: (
-                points_for_vocabulary(card.vocabulary)
-                if card.vocabulary_id is not None
-                # The card's French side: a learner of English saved the English word.
-                else points_for_text(card.french_text)
-            ),
-        )
+        return Response(SRSCardSerializer(card).data)
 
-        return Response(SRSCardSerializer(updated_card).data)
+
+class SRSUndoView(APIView):
+    """POST /api/progress/srs/undo/, take back the last answer to a card today."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request):
+        serializer = SRSUndoSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            card = undo_review(request.user, serializer.validated_data["card_id"])
+        except SRSCard.DoesNotExist:
+            return _card_not_found()
+        if card is None:
+            return Response(
+                {"detail": "This card has no answer today to take back."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(SRSCardSerializer(card).data)
 
 
 class SRSCardCreateView(APIView):

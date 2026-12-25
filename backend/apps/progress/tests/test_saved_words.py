@@ -10,7 +10,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.bot.handlers.daily import daily_command
+from apps.bot.handlers.daily import _day_plan, daily_command
 from apps.content.models import Lesson, Topic, Vocabulary
 from apps.core.models import Attempt, MapPoint
 from apps.gamification.models import XPTransaction
@@ -152,6 +152,11 @@ def personal_card_fr(user):
 
 
 @pytest.fixture
+def personal_card_plan(user, personal_card_fr):
+    return _day_plan(user)
+
+
+@pytest.fixture
 def card_en(user):
     """camille's own card in English, the language they are not learning now."""
     return SRSCard.objects.create(
@@ -252,6 +257,24 @@ def test_save_reuses_a_real_lessons_vocabulary_row(client_fr, vocab_fr):
     assert again.status_code == 200
     assert again.data["id"] == card.id
     assert again.data["created"] is False
+
+
+@pytest.mark.django_db
+def test_a_seeded_card_is_a_saved_word_once_the_learner_saves_it(client_fr, user, vocab_fr):
+    card = SRSCard.objects.create(user=user, vocabulary=vocab_fr)
+    assert client_fr.get(SAVED_URL, {"words": ["pomme"]}).data == {"saved": []}
+
+    response = client_fr.post(CREATE_URL, _payload(word="pomme", meaning="apple"), format="json")
+
+    assert response.data == {"id": card.id, "saved": True, "created": False}
+    assert client_fr.get(SAVED_URL, {"words": ["pomme"]}).data == {"saved": ["pomme"]}
+    card.refresh_from_db()
+    first = card.saved_at
+    assert first is not None
+
+    client_fr.post(CREATE_URL, _payload(word="pomme", meaning="apple"), format="json")
+    card.refresh_from_db()
+    assert card.saved_at == first
 
 
 @pytest.mark.django_db
@@ -435,11 +458,11 @@ def test_review_of_a_personal_card_awards_xp_and_records_the_attempt(
 
 @pytest.mark.django_db
 @pytest.mark.asyncio
-async def test_daily_list_shows_a_personal_card(user, personal_card_fr):
+async def test_daily_list_shows_a_personal_card(user, personal_card_plan):
     update = MagicMock()
     update.effective_user.id = user.telegram_id
     update.message.reply_text = AsyncMock()
-    returns = iter([user, [personal_card_fr]])
+    returns = iter([user, personal_card_plan])
 
     def fake_sync_to_async(fn):
         return AsyncMock(return_value=next(returns))

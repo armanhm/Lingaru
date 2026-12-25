@@ -83,6 +83,9 @@ class Vocabulary(models.Model):
         default="fr",
         db_index=True,
     )
+    # The word's rank in French (1 is the most frequent), copied from its map point by
+    # build_map; null for a word without a rank.
+    frequency_rank = models.PositiveIntegerField(null=True, blank=True, editable=False)
 
     class Meta:
         db_table = "content_vocabulary"

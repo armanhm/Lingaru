@@ -55,19 +55,21 @@ def test_mistakes_insight_defaults_to_grammar_without_a_type():
     assert "grammar" in mistakes_insight(2, None)["text"]
 
 
-def test_srs_insight_prefers_the_due_warning():
-    assert srs_insight(due=6, mastered=10)["type"] == "warn"
+def test_srs_insight_says_what_today_holds_without_a_warning():
+    many = srs_insight(due=60, mastered=10)
+    assert many == {"type": "tip", "text": "60 flashcards for today, then you are done."}
+    assert srs_insight(due=1, mastered=0)["text"].startswith("1 flashcard for today,")
 
 
 def test_srs_insight_celebrates_mastered_cards():
-    one = srs_insight(due=5, mastered=1)
+    one = srs_insight(due=0, mastered=1)
     assert one["type"] == "great"
     assert "1 SRS card mastered" in one["text"]
     assert "2 SRS cards mastered" in srs_insight(due=0, mastered=2)["text"]
 
 
 def test_srs_insight_is_silent_with_nothing_to_say():
-    assert srs_insight(due=5, mastered=0) is None
+    assert srs_insight(due=0, mastered=0) is None
 
 
 def test_activity_insight_nudges_a_drill_only_week():

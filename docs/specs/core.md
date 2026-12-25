@@ -42,7 +42,7 @@ Model `MapPoint` (table `core_map_points`).
 
 ### Rebuilding
 
-The build is safe to re-run and runs in one transaction. It creates missing points and refreshes labels, level and rank. It never deletes a point, and it adds theme links but never removes them, so attempts that point at an old key keep working. Run it after every content seed.
+The build is safe to re-run and runs in one transaction. It creates missing points and refreshes labels, level and rank. It never deletes a point, and it adds theme links but never removes them, so attempts that point at an old key keep working. It also copies each word's rank into the French `Vocabulary` rows (`frequency_rank`), which orders the new flashcards. Run it after every content seed.
 
 ## The attempt record
 
@@ -76,7 +76,7 @@ Model `Attempt` (table `core_attempts`).
 | `lesson_quiz` | `listening` for listen questions, else `structures` | `quiz_answer:<id>` | practice answer view |
 | `conjugation` | `structures` | `mistake_entry:<id>` when wrong, else `conjugation:<uuid>` | conjugation drill view |
 | `grammar_drill` | `structures` | `grammar_answer:<id>` | grammar answer view |
-| `flashcard` | `structures` | `srs_review:<uuid>` | SRS review view |
+| `flashcard` | `structures` | `srs_review:<log id>`; deleted when the answer is undone | SRS review view |
 | `dictation` | `listening` | `dictation:<uuid>` | media dictation view |
 | `pronunciation` | `speaking` | `pronunciation:<id>` | media pronunciation view |
 | `exam` | `listening`, `reading`, `writing`, `speaking` for CO, CE, EE, EO | `exam_response:<id>` | exam views and the grading task |

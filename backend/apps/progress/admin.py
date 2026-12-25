@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import MistakeEntry, SRSCard
+from .models import MistakeEntry, ReviewLog, SRSCard
 
 
 @admin.register(SRSCard)
@@ -17,6 +17,14 @@ class SRSCardAdmin(admin.ModelAdmin):
     )
     list_filter = ("user",)
     raw_id_fields = ("user", "vocabulary")
+
+
+@admin.register(ReviewLog)
+class ReviewLogAdmin(admin.ModelAdmin):
+    list_display = ("user", "card_id", "rating", "day", "counted", "reviewed_at")
+    list_filter = ("rating", "counted")
+    list_select_related = ("user",)
+    raw_id_fields = ("card", "user")
 
 
 @admin.register(MistakeEntry)

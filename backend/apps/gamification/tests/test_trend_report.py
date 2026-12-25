@@ -73,6 +73,7 @@ def _learner_with_data():
         SRSCard.objects.create(
             user=user,
             vocabulary=vocab,
+            last_reviewed_at=past - timedelta(days=30),
             next_review_at=past,
             interval_days=30 if i < 2 else 1,
         )
@@ -129,8 +130,8 @@ def test_report_for_a_learner_with_data():
             "text": "You made 3 mistakes this week, mostly in grammar. Review them in the Mistakes journal.",
         },
         {
-            "type": "warn",
-            "text": "7 SRS cards are due for review. Don't let them pile up!",
+            "type": "tip",
+            "text": "7 flashcards for today, then you are done.",
         },
     ]
 
@@ -170,7 +171,7 @@ def test_report_query_count_is_flat(django_assert_num_queries):
     user = _learner_with_data()
 
     # Assumes the stats row exists (the fixture creates it): a first read would insert it.
-    with django_assert_num_queries(6):
+    with django_assert_num_queries(9):
         assert _get(user).status_code == 200
 
 

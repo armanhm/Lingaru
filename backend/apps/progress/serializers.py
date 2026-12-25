@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import MistakeEntry, SRSCard
+from .models import MistakeEntry, ReviewLog, SRSCard
 from .services import GAME_MISTAKE_TYPES, MAX_GAME_MISTAKES
 
 
@@ -28,8 +28,22 @@ class SRSCardSerializer(serializers.ModelSerializer):
 
 
 class SRSReviewSerializer(serializers.Serializer):
+    """`rating`, or the SM-2 `quality` a page opened before the ratings still sends."""
+
     card_id = serializers.IntegerField()
-    quality = serializers.IntegerField(min_value=0, max_value=5)
+    rating = serializers.ChoiceField(choices=ReviewLog.RATING_CHOICES, required=False)
+    quality = serializers.IntegerField(min_value=0, max_value=5, required=False)
+    # The page's own mark for this answer: sent again with it, the answer counts once.
+    ref = serializers.CharField(max_length=64, required=False, allow_blank=True)
+
+    def validate(self, attrs):
+        if ("rating" in attrs) == ("quality" in attrs):
+            raise serializers.ValidationError("Send either a rating or a quality.")
+        return attrs
+
+
+class SRSUndoSerializer(serializers.Serializer):
+    card_id = serializers.IntegerField()
 
 
 class SRSSaveWordSerializer(serializers.Serializer):

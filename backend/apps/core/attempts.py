@@ -9,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from . import spotting
-from .learner.state import safe_update_state
+from .learner.state import replay_points, safe_update_state
 from .models import Attempt, MapPoint
 
 logger = logging.getLogger(__name__)
@@ -136,3 +136,21 @@ def safe_record_attempt(user, **kwargs) -> Attempt | None:
     except Exception:
         logger.exception("record_attempt failed", extra={"source": kwargs.get("source")})
         return None
+
+
+def safe_forget_attempt(user, *, source: str, source_ref: str) -> None:
+    """Delete an attempt the learner took back, and what it changed in their point states.
+
+    Never raises: an error is logged and the attempt stays.
+    """
+    try:
+        with transaction.atomic():
+            attempt = Attempt.objects.filter(
+                user=user, source=source, source_ref=source_ref
+            ).first()
+            if attempt is not None:
+                points = list(attempt.points.all())
+                attempt.delete()
+                replay_points(user, points)
+    except Exception:
+        logger.exception("forget_attempt failed", extra={"source": source})

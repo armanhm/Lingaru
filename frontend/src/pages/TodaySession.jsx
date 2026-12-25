@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useLayoutEffect, useId, useRef, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRetryFocus } from "../hooks/useRetryFocus";
@@ -301,9 +301,10 @@ function SessionPage() {
   };
 
   // The part the address names is there only once the session is; it is
-  // looked for once, on arrival.
+  // looked for once, on arrival. A layout effect, as in useRetryFocus: focus is in
+  // place the moment the session is on the page.
   const arrived = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!session || arrived.current) return;
     arrived.current = true;
     jumpToSection(hash.slice(1));

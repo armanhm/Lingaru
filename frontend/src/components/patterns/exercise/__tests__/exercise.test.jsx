@@ -402,6 +402,26 @@ describe("ExerciseFeedback", () => {
     expect(screen.getByText(en.exercise.feedback.given)).not.toHaveAttribute("lang");
   });
 
+  it.each([
+    ["en", "You already answered this question. Your first answer counts."],
+    ["fr", "Tu as déjà répondu à cette question. C'est ta première réponse qui compte."],
+  ])("answered already (repeat): the first answer's result, one calm line, announced once (%s)", async (language, line) => {
+    await i18n.changeLanguage(language);
+    vi.useFakeTimers();
+    try {
+      inCard(<ExerciseFeedback repeat given="mange" expected="mangé" why="Accord." lang="fr" />);
+      expect(screen.getByText(line)).toBeInTheDocument();
+      const live = screen.getByRole("status");
+      expect(live.textContent.split(line.replace(/\.$/, ""))).toHaveLength(2);
+      expect(live.textContent).toMatch(/Accord\.$/);
+      act(() => vi.advanceTimersByTime(1600));
+      expect(live).toBeEmptyDOMElement();
+    } finally {
+      vi.useRealTimers();
+      await i18n.changeLanguage("en");
+    }
+  });
+
   it("no answer given (noAnswer): said in words in the interface's language, never struck through, then the right one", () => {
     vi.useFakeTimers();
     try {

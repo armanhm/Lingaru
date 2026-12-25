@@ -81,10 +81,12 @@ class ExamSession(models.Model):
     cefr_level = models.CharField(max_length=2, choices=CEFR_CHOICES, blank=True)
     mode = models.CharField(max_length=10, choices=MODE_CHOICES, default="practice")
     kind = models.CharField(max_length=12, choices=KIND_CHOICES, default="practice", db_index=True)
-    # Exam mode: the questions drawn for this session, in order, as
-    # [{"exercise_id": int, "question_index": int}].
+    # The questions drawn for this session, in order, as
+    # [{"exercise_id": int, "question_index": int}]. Practice adds the `mark` of each
+    # question's wording (practice.py). Empty for a practice session begun before
+    # practice kept them: it cannot be shown again.
     drawn = models.JSONField(default=list)
-    # Index in `drawn` of the next unanswered question.
+    # Exam mode: index in `drawn` of the next unanswered question.
     position = models.PositiveIntegerField(default=0)
     deadline_at = models.DateTimeField(null=True, blank=True)
     # The clock: an untimed session has no deadline. A pause moves the deadline on
@@ -182,8 +184,8 @@ class ExamResponse(models.Model):
     )
     grading_task_id = models.CharField(max_length=64, blank=True, default="")
     grading_completed_at = models.DateTimeField(null=True, blank=True)
-    # When a writing exam's task was last handed to the grader: one pending too
-    # long after this was lost on the way and is reported stalled.
+    # When a text was last handed to the grader: one pending too long after this was
+    # lost on the way, and may be sent again.
     grading_queued_at = models.DateTimeField(null=True, blank=True)
     # The number of the last draft autosave taken: an older one arriving late is ignored.
     draft_seq = models.PositiveIntegerField(default=0)

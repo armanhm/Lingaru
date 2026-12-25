@@ -90,6 +90,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | | `score`, `total` | PositiveInt | |
 | | `mastery_before`, `mastery_after` | Float null | |
 | | `started_at`, `completed_at` | DateTime | ordering `-started_at` |
+| | `items` | JSON null | `[{id, options}]`: the questions in order, with their choices as shown; null for a session begun before they were kept |
 | `GrammarAnswer` (`grammar_answers`) | `session` | FK | cascade |
 | | `drill_item` | FK | SET_NULL |
 | | `user_answer` | Text | |
@@ -109,8 +110,9 @@ Base path `/api/grammar/`. Every endpoint requires `IsAuthenticated`. None are p
 | GET | `topics/?category=<slug>&level=<A1..C2>` | n/a | 200 `TopicList[]` |
 | GET | `topics/<slug>/` | n/a | 200 `TopicDetail`; 404 `{"detail": "Topic not found."}` |
 | POST | `sessions/start/` | `{topic_id?: int \| null, mode?: "drill" \| "diagnostic"}` | 201 `{session_id, mode, topic: TopicList \| null, items: DrillItem[]}`; 400 (missing topic_id, no drills); 404 (topic) |
-| POST | `sessions/<session_id>/answer/` | `{drill_item_id: int, user_answer: str (blank ok, at most 2000 characters)}` | 200 `{ok: true, correct, spelling, running_score}` (`spelling`: the right spelling when the answer only missed accents, else null); 400 `code: session_over` when completed; 404 `code: session_not_found` or `item_gone` |
-| POST | `sessions/<session_id>/complete/` | n/a | 200 `{id, mode, score, total, accuracy, mastery_before, mastery_after, mastery_delta, new_status, completed_at, xp_earned?}` (`xp_earned` only on the first completion); 404 |
+| GET | `sessions/<session_id>/` | n/a | A session opened again. Open: 200 `{completed: false, session_id, mode, topic, position, score, items: [{id, type, prompt, options, difficulty, answer}]}`, in the order of the start; `answer` is null, or `{user_answer, correct, correct_answer, explanation}`; `position` is the first item without one, null when all have one. Finished: 200 `{completed: true, session_id, mode, topic, result}` (`result` as `complete/`, without `xp_earned`). `topic` is `{id, title, slug, cefr_level}` or null. 404 `session_not_found` when unknown or not the owner's; 410 `{code: "not_resumable", mode, topic}` when its questions were not kept or none is left |
+| POST | `sessions/<session_id>/answer/` | `{drill_item_id: int, user_answer: str (blank ok, at most 2000 characters)}` | 200 `{ok: true, correct, spelling, running_score, user_answer, already_answered, correct_answer, explanation}` (`spelling`: the right spelling when the answer only missed accents, else null; for an item answered before, the first answer with its verdict, and `already_answered: true` when that was another answer than the one sent); 400 `code: session_over` when completed; 404 `code: session_not_found` or `item_gone` (also an item the session does not hold) |
+| POST | `sessions/<session_id>/complete/` | n/a | 200 `{id, mode, score, total, accuracy, mastery_before, mastery_after, mastery_delta, new_status, completed_at, xp_earned?}` (`xp_earned` only on the first completion); 404; 410 `not_resumable`, as `GET sessions/<session_id>/`, when none of its items is left |
 
 Shapes:
 
@@ -165,7 +167,7 @@ What a failed answer does on the page:
 |---|---|
 | None (offline, timeout) or a server error | An error with Retry, which sends the same answer |
 | 400 `session_over`, 404 `session_not_found` | The drill has expired |
-| 404 `item_gone`, or any other 400 or 404 | The question cannot be checked: the learner goes on with the others and can complete the drill. The item stays in `total`, so it counts as not right |
+| 404 `item_gone`, or any other 400 or 404 | The question cannot be checked: the learner goes on with the others and can complete the drill. A removed item is not in `total`; one refused for another reason stays there and counts as not right |
 
 ### 5c. Scores and mastery
 
@@ -201,7 +203,7 @@ There are no Celery tasks.
 | D-1 | Partly resolved (#100): the JSON is the only source of lessons and drills. 27 of its 59 topics have drills (186 in all) and the topic page hides its drill button for a topic with none; the other 32 have none yet. |
 | D-2 | Resolved (#90): category and topic slugs are unique per `(slug, language)` (migration `grammar.0004`), and the seed looks rows up in French only. |
 | D-3 | Resolved (#90): the hub reads `GrammarMastery` filtered by `topic__language`. |
-| D-4 | Partly resolved (#309): the server checks the answers and counts a drill item once per session. `drill_item_id` is still not checked against the session, so `score` is not capped at `total`. |
+| D-4 | Resolved (#309, #128): the server checks the answers, counts a drill item once per session, and takes only the session's own items; at the end `score` and `total` count those that still exist. A session begun before `items` was kept still takes any item. |
 | D-5 | Resolved (#94): the hub uses a filtered topics prefetch, `categories/` annotates its topic count, and diagnostic prefetches drills in one query. Each has a query-count test. |
 | D-6 | `seed_grammar_booster_fr` deletes the drills no longer listed for a topic, which sets `GrammarAnswer.drill_item` to NULL in their history. A drill whose wording changes is a new drill (identity is the prompt). |
 | D-7 | Resolved: `GrammarMastery.status` calls `scoring.status_for`, the one place for the thresholds. |

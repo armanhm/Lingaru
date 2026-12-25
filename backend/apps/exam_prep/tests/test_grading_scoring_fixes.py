@@ -152,14 +152,15 @@ def _answer(client, s, ex, idx, ans):
 
 
 @pytest.mark.django_db
-def test_repeat_answer_overwrites(user, api_client):
+def test_the_first_answer_to_a_question_counts(user, api_client):
+    """A repeat, from another tab say, gets the first answer's verdict back."""
     api_client.force_authenticate(user=user)
     ex, s = _mcq_setup(user)
-    assert _answer(api_client, s, ex, 0, "b").status_code == 200
-    assert _answer(api_client, s, ex, 0, "a").status_code == 200
+    assert _answer(api_client, s, ex, 0, "a").json()["is_correct"] is True
+    assert _answer(api_client, s, ex, 0, "b").json()["is_correct"] is True
     rows = ExamResponse.objects.filter(session=s)
     assert rows.count() == 1
-    assert rows.get().score == 1
+    assert (rows.get().score, rows.get().user_answer) == (1, "a")
     resp = api_client.post(f"/api/exam-prep/sessions/{s.id}/complete/")
     assert resp.status_code == 200
     s.refresh_from_db()

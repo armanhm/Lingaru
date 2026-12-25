@@ -16,8 +16,8 @@ concurrency:
 permissions:
   contents: read
 
-# Lighthouse is slow (~3 min per page); only run on PRs so push-to-main
-# isn't blocked. Deploy still gates on CI, not Lighthouse.
+# Only run on PRs so push-to-main isn't blocked. Deploy still gates on CI, not
+# Lighthouse.
 jobs:
   lighthouse:
     name: Lighthouse audit
@@ -46,12 +46,31 @@ jobs:
       - name: Install Lighthouse CI
         run: npm install -g @lhci/cli@0.14.x
 
+      # e2e/support/server.mjs serves the built bundle with a made-up API, so
+      # /today opens signed in (see lighthouserc.json).
       - name: Run Lighthouse on built bundle
-        # Lighthouse serves `dist/` itself with an SPA fallback (see
-        # lighthouserc.json), runs against the chosen URLs, and asserts the
-        # thresholds there. `|| true` is intentional: scores are advisory
-        # and reach reviewers through the summary instead of failing PRs.
-        run: lhci autorun --upload.target=temporary-public-storage || true
+        run: lhci collect
+
+      # A page that fell back to the sign-in form would pass every budget.
+      - name: Every page was audited at its own address
+        run: |
+          for f in .lighthouseci/lhr-*.json; do
+            jq -e '.requestedUrl == .finalDisplayedUrl' "$f" > /dev/null || {
+              echo "::error::$(jq -r '"\(.requestedUrl) ended at \(.finalDisplayedUrl)"' "$f")"
+              exit 1
+            }
+          done
+
+      # The levels are in lighthouserc.json: an "error" (accessibility, the
+      # script size) fails the pull request, a "warn" is only shown.
+      - name: Check the budgets
+        run: lhci assert
+
+      # The reports are for reading; that storage being away fails nothing.
+      - name: Upload the reports
+        if: always()
+        continue-on-error: true
+        run: lhci upload
 
       # Tail the lighthouse output into the PR step summary so reviewers
       # can see scores without clicking into the artifact storage.
@@ -67,9 +86,10 @@ jobs:
                 A11Y=$(jq -r '.categories.accessibility.score * 100 | floor' "$f")
                 BP=$(jq -r '.categories["best-practices"].score * 100 | floor' "$f")
                 SEO=$(jq -r '.categories.seo.score * 100 | floor' "$f")
-                echo "| Page | Perf | A11y | Best Practices | SEO |" >> "$GITHUB_STEP_SUMMARY"
-                echo "|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
-                echo "| $URL | $PERF | $A11Y | $BP | $SEO |" >> "$GITHUB_STEP_SUMMARY"
+                JS=$(jq -r '.audits["resource-summary"].details.items[] | select(.resourceType == "script") | .transferSize / 1000 | floor' "$f")
+                echo "| Page | Perf | A11y | Best Practices | SEO | Scripts (kB) |" >> "$GITHUB_STEP_SUMMARY"
+                echo "|---|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+                echo "| $URL | $PERF | $A11Y | $BP | $SEO | $JS |" >> "$GITHUB_STEP_SUMMARY"
               fi
             done
           fi

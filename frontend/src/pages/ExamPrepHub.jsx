@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { getExamHub } from "../api/examPrep";
 import { useAuth } from "../contexts/AuthContext";
@@ -70,7 +70,7 @@ export default function ExamPrepHub() {
   } else {
     const training = french && (hub.sections || []).some((s) => s.training_available);
     sections = (
-      <>
+      <div className="space-y-4">
         {training && <TwoModes />}
         <TileGrid label={t("examPrep.hub.sectionsLabel")}>
           {(hub.sections || []).map((s) => {
@@ -110,7 +110,7 @@ export default function ExamPrepHub() {
             );
           })}
         </TileGrid>
-      </>
+      </div>
     );
   }
 
@@ -207,19 +207,14 @@ function TrainingAction({ section, unfinished }) {
 
 // What sets the two ways to practise apart, in one sentence each.
 function TwoModes() {
-  const { t } = useTranslation();
   return (
-    <dl className="glass m-0 mb-4 grid gap-1 rounded-lg px-4 py-3 text-body text-fg">
-      {["exam", "training"].map((mode) => (
-        <div key={mode}>
-          <dt lang="fr" className="inline font-semibold">
-            {t(mode === "exam" ? "examMode.hub.start" : "examTraining.hub.start")}
-          </dt>
-          {": "}
-          <dd className="m-0 inline">{t(`examTraining.hub.${mode}Means`)}</dd>
-        </div>
+    <div className="glass rounded-lg px-4 py-3 text-body text-fg">
+      {["examMeans", "trainingMeans"].map((key, i) => (
+        <p key={key} className={i ? "m-0 mt-1" : "m-0"}>
+          <Trans i18nKey={`examTraining.hub.${key}`} components={{ name: <strong lang="fr" className="font-semibold" /> }} />
+        </p>
       ))}
-    </dl>
+    </div>
   );
 }
 

@@ -2755,8 +2755,8 @@
       "resume": "Reprendre l'entraînement",
       "resumeLine": "Ton texte est enregistré, sans chrono",
       "new": "Nouvel entraînement",
-      "examMeans": "comme le jour de l'examen, sans aide.",
-      "trainingMeans": "avec de l'aide pendant que tu travailles, sans chrono. Cela ne compte pas pour ton niveau."
+      "examMeans": "<name>Mode examen</name> : comme le jour de l'examen, sans aide.",
+      "trainingMeans": "<name>Entraînement</name> : avec de l'aide pendant que tu travailles, sans chrono. Cela ne compte pas pour ton niveau."
     },
     "writingTitle": "Entraînement à l'écrit",
     "notCounted": "Fait avec de l'aide : cela ne compte pas pour ton niveau.",

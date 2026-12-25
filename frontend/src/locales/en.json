@@ -2755,8 +2755,8 @@
       "resume": "Reprendre l'entraînement",
       "resumeLine": "Your text is saved, no timer",
       "new": "New training",
-      "examMeans": "like the day of the exam, with no help.",
-      "trainingMeans": "with help while you work and no timer. It does not count towards your level."
+      "examMeans": "<name>Mode examen</name>: like the day of the exam, with no help.",
+      "trainingMeans": "<name>Entraînement</name>: with help while you work and no timer. It does not count towards your level."
     },
     "writingTitle": "Writing training",
     "notCounted": "Done with help: it does not count towards your level.",

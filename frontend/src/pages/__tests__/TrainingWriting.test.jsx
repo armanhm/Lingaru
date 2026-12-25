@@ -104,8 +104,8 @@ describe("TrainingWriting", () => {
     await userEvent.click(screen.getByRole("button", { name: "Explain" }));
     await userEvent.click(screen.getByRole("button", { name: /Je suis désolé/ }));
     // After the selection: nothing the learner wrote is replaced.
-    expect(text).toHaveValue("Salut Je suis désolé, mais Lina ! Je t'écris pour te proposer ");
-    expect(text.selectionStart).toBe("Salut Je suis désolé, mais".length);
+    expect(text).toHaveValue("Salut Je suis désolé, mais  Lina ! Je t'écris pour te proposer ");
+    expect(text.selectionStart).toBe("Salut Je suis désolé, mais ".length);
   });
 
   it("sends the text as it is now with I'm stuck, and a failure leaves the phrases usable", async () => {

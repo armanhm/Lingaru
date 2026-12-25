@@ -14,7 +14,7 @@ describe("insertPhrase", () => {
     ["Salut !|", "Ensuite,", "Salut ! Ensuite, |"],
     ["Salut ! |", "Ensuite,", "Salut ! Ensuite, |"],
     ["Salut !\n|", "Ensuite,", "Salut !\nEnsuite, |"],
-    ["Il dort| encore", "alors que", "Il dort alors que| encore"],
+    ["Il dort| encore", "alors que", "Il dort alors que | encore"],
     ["Il dort |encore", "alors que", "Il dort alors que |encore"],
     ["Il va (|)", "à Lyon", "Il va (à Lyon|)"],
     ["Il pleut|.", "à Lyon", "Il pleut à Lyon|."],

@@ -331,8 +331,8 @@ describe("ExamPrepHub", () => {
         "/exam-prep/CE/training",
         "/exam-prep/EE/training",
       ]);
-      expect(screen.getByText("like the day of the exam, with no help.")).toBeInTheDocument();
-      expect(screen.getByText(/^with help while you work and no timer/)).toBeInTheDocument();
+      expect(screen.getByText(/like the day of the exam/)).toHaveTextContent(/^Mode examen: like the day of the exam, with no help\.$/);
+      expect(screen.getByText(/with help while you work/)).toHaveTextContent(/^Entraînement: with help while you work and no timer/);
     });
 
     it("leads back to a text in progress, or to a new one", async () => {
@@ -349,7 +349,7 @@ describe("ExamPrepHub", () => {
       renderPage();
       await screen.findByRole("list", { name: en.examPrep.hub.sectionsLabel });
       expect(screen.queryByText(/ntraînement/)).toBeNull();
-      expect(screen.queryByText(en.examTraining.hub.examMeans)).toBeNull();
+      expect(screen.queryByText(/like the day of the exam/)).toBeNull();
     });
   });
 });

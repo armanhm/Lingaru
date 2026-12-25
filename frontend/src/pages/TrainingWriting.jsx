@@ -200,7 +200,8 @@ function Training({ sessionId }) {
               <StuckHelp exerciseId={task.id} getText={() => text} onInsert={insert} />
             </HelpPanel>
           </div>
-          <div className="min-w-0">
+          {/* Stays in sight beside a long help panel, so a phrase tapped in is seen. */}
+          <div className="min-w-0 md:sticky md:top-24 md:self-start">
             <WritingPane
               ref={paneRef}
               value={text}

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { unblockTraining } from "../../api/examPrep";
-import { Button } from "../ui";
+import { GLASS_FOCUS, cx } from "../ui";
 import { PhraseButton } from "./PhraseButton";
 
 /**
@@ -36,14 +36,20 @@ export function StuckHelp({ exerciseId, getText, onInsert }) {
 
   return (
     <div className="mt-4 px-1">
-      <Button
-        variant="secondary"
+      <button
+        type="button"
         onClick={ask}
         // Not disabled: the button keeps focus while the ideas come.
         aria-disabled={busy ? "true" : undefined}
+        className={cx(
+          "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-accent bg-card px-5",
+          "text-body font-semibold text-accent transition-colors duration-150 ease-out motion-reduce:transition-none",
+          "hover:border-accent-strong hover:text-accent-strong aria-disabled:cursor-wait aria-disabled:opacity-60",
+          GLASS_FOCUS,
+        )}
       >
         {t("examTraining.stuck.button")}
-      </Button>
+      </button>
       <p className="m-0 mt-2 text-small text-fg-2">{t("examTraining.stuck.line")}</p>
       <div role="status" className="text-body text-fg">
         {busy && <p className="m-0 mt-2">{t("examTraining.stuck.busy")}</p>}

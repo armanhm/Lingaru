@@ -5,6 +5,7 @@ from django.db import transaction
 from ..attempts import record_attempt
 from ..followups.hints import hint_given
 from ..grading import (
+    MAX_ANSWER_LENGTH,
     Strictness,
     Verdict,
     answers_match,
@@ -35,6 +36,8 @@ def judge(item: dict, given) -> Verdict | None:
 
     A short answer on a grammar point is checked as in the grammar drills; the other
     short answers (words, traps, bank questions) count accents."""
+    if isinstance(given, str) and len(given) > MAX_ANSWER_LENGTH:
+        return None
     if item["kind"] == "true_false":
         parsed = parse_boolean(given)
         return None if parsed is None else Verdict(parsed == item["correct"])

@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.core.grading import MAX_ANSWER_LENGTH
 from apps.core.sampling import mixed
 
 from .models import GrammarCategory, GrammarDrillItem, GrammarMastery, GrammarSession, GrammarTopic
@@ -108,8 +109,7 @@ class StartSessionSerializer(serializers.Serializer):
 
 class SubmitAnswerSerializer(serializers.Serializer):
     drill_item_id = serializers.IntegerField()
-    # As long as a recorded attempt's text; far more than any drill's answer.
-    user_answer = serializers.CharField(allow_blank=True, max_length=2000)
+    user_answer = serializers.CharField(allow_blank=True, max_length=MAX_ANSWER_LENGTH)
 
 
 class CompleteSessionSerializer(serializers.ModelSerializer):

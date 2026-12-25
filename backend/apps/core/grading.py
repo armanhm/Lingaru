@@ -22,8 +22,14 @@ from typing import NamedTuple
 
 _SPACES = re.compile(r"\s+")
 _APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'"})
-_AROUND_APOSTROPHE = re.compile(r"\s*'\s*")
-_FINAL_PUNCTUATION = re.compile(r"[\s.!?…]+$")
+_AROUND_APOSTROPHE = re.compile(r" ?' ?")  # used once the spaces are collapsed
+# Every space character there is, no-break ones included, for str.rstrip().
+_BLANKS = "".join(c for c in map(chr, range(0x3001)) if c.isspace())
+_FINAL_PUNCTUATION = _BLANKS + ".!?…"
+
+# A longer answer is never compared, and the endpoints that take typed grammar, Today and
+# review answers refuse it.
+MAX_ANSWER_LENGTH = 2000
 
 # Leading articles LENIENT drops (at most one), so "la réunion" matches "réunion".
 LEADING_ARTICLES = ("l'", "le ", "la ", "les ", "un ", "une ")
@@ -31,7 +37,7 @@ LEADING_ARTICLES = ("l'", "le ", "la ", "les ", "un ", "une ")
 TYPO_MIN_LENGTH = 4
 
 # Typed grammar answers: any final stop is dropped, not only . ! ? and …
-_FINAL_STOPS = re.compile(r"[\s.,;:!?…]+$")
+_FINAL_STOPS = _FINAL_PUNCTUATION + ",;:"
 # Words an accent turns into another word. Read both ways: "a" for "à" and "à" for "a".
 ACCENT_PAIRS = tuple(
     {bare, accented}
@@ -58,9 +64,8 @@ def normalize(text: str) -> str:
     """Lowercase, trim, collapse spaces, drop final . ! ? and … with any space before them
     ("Il pleut !" is "il pleut"); accents stay."""
     text = unicodedata.normalize("NFC", str(text)).translate(_APOSTROPHES)
-    text = _AROUND_APOSTROPHE.sub("'", text)
     text = _SPACES.sub(" ", text.strip().lower())
-    return _FINAL_PUNCTUATION.sub("", text)
+    return _AROUND_APOSTROPHE.sub("'", text).rstrip(_FINAL_PUNCTUATION)
 
 
 def strip_accents(text: str) -> str:
@@ -91,6 +96,10 @@ def _without_article(text: str) -> str:
     return text
 
 
+def _one_typo_apart(a: str, b: str) -> bool:
+    return abs(len(a) - len(b)) <= 1 and levenshtein(a, b) <= 1
+
+
 def _lenient_match(given: str, expected: str) -> bool:
     given, expected = _without_article(given), _without_article(expected)
     if given == expected:
@@ -100,18 +109,19 @@ def _lenient_match(given: str, expected: str) -> bool:
         return True
     if len(expected) < TYPO_MIN_LENGTH:
         return False
-    return levenshtein(given, expected) <= 1 or levenshtein(bare_given, bare_expected) <= 1
+    return _one_typo_apart(given, expected) or _one_typo_apart(bare_given, bare_expected)
 
 
 def answers_match(given: str, expected: str, *, strictness: Strictness) -> bool:
     """Whether a typed answer is the expected one, as strict as the caller asks."""
+    strictness = Strictness(strictness)
+    if len(given) > MAX_ANSWER_LENGTH:
+        return False
     if strictness == Strictness.EXACT:
         return given.strip().lower() == expected.strip().lower()
     if strictness == Strictness.NORMALIZED:
         return normalize(given) == normalize(expected)
-    if strictness == Strictness.LENIENT:
-        return _lenient_match(given, expected)
-    raise ValueError(f"unknown strictness: {strictness!r}")
+    return _lenient_match(given, expected)
 
 
 class Verdict(NamedTuple):
@@ -145,7 +155,7 @@ def _same_but_accents(given: str, expected: str) -> bool:
 
 
 def _grammar_key(text: str) -> str:
-    return _FINAL_STOPS.sub("", normalize(text))
+    return normalize(text).rstrip(_FINAL_STOPS)
 
 
 def _match_blanks(given: str, blanks: list[str]) -> Verdict:
@@ -171,7 +181,7 @@ def _match_typed(given: str, expected: str) -> Verdict:
         return Verdict(True)
     if _same_but_accents(key, wanted):
         shown = unicodedata.normalize("NFC", expected).strip()
-        return Verdict(True, _FINAL_STOPS.sub("", shown))
+        return Verdict(True, shown.rstrip(_FINAL_STOPS))
     blanks = [part.strip() for part in wanted.split(",")]
     if len(blanks) > 1 and all(b and " " not in b for b in blanks):
         return _match_blanks(key, blanks)
@@ -180,6 +190,8 @@ def _match_typed(given: str, expected: str) -> Verdict:
 
 def check_typed_grammar(given: str, accepted: Iterable[str]) -> Verdict:
     """The one check of a typed grammar answer against the accepted answers."""
+    if len(given) > MAX_ANSWER_LENGTH:
+        return Verdict(False)
     verdicts = [_match_typed(given, expected) for expected in accepted]
     right = [v for v in verdicts if v.correct]
     return next((v for v in right if v.spelling is None), right[0] if right else Verdict(False))

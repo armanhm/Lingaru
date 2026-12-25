@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.core.grading import check_typed_grammar
+from apps.core.grading import MAX_ANSWER_LENGTH, check_typed_grammar
 from apps.core.models import Attempt, DailySession, ReviewSession
 from apps.core.sessions.builder import session_date
 from apps.core.sessions.today import check_answer
@@ -233,3 +233,38 @@ def test_a_choice_that_misses_only_an_accent_is_wrong_in_today():
     assert (
         check_answer(_item("reçois", kind="mcq", options=["recois", "reçois"]), "recois") is False
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("points", [["grammar:t"], ["word:x"]])
+@pytest.mark.parametrize("kind", ["short", "mcq", "true_false"])
+def test_today_and_review_refuse_an_answer_over_the_limit(client, learner, kind, points):
+    item = _item(True if kind == "true_false" else "ai", kind=kind, points=points)
+    session = DailySession.objects.create(
+        user=learner, date=session_date(learner), status="fallback", items=[item]
+    )
+    review = ReviewSession.objects.create(
+        user=learner, date=timezone.localdate(), mode="due", items=[item]
+    )
+    given = "." * MAX_ANSWER_LENGTH + "a"
+    today = {"session_id": session.id, "item_id": "q1", "answer": given}
+    assert client.post("/api/core/today/answer/", today, format="json").status_code == 400
+    url = f"/api/core/review/{review.id}/answer/"
+    assert client.post(url, {"item_id": "q1", "answer": given}, format="json").status_code == 400
+    for stored in (session, review):
+        stored.refresh_from_db()
+        assert not stored.answers
+    assert not Attempt.objects.exists()
+
+
+@pytest.mark.django_db
+def test_a_drill_refuses_an_answer_over_the_limit(client, learner, topic):
+    drill = GrammarDrillItem.objects.create(topic=topic, prompt="p", correct_answer="ai")
+    session = GrammarSession.objects.create(user=learner, topic=topic, total=1)
+    response = client.post(
+        f"/api/grammar/sessions/{session.id}/answer/",
+        {"drill_item_id": drill.id, "user_answer": "a" * (MAX_ANSWER_LENGTH + 1)},
+        format="json",
+    )
+    assert response.status_code == 400
+    assert not Attempt.objects.exists()

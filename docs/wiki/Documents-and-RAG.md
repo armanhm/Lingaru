@@ -90,6 +90,7 @@ Both are registered in admin.
 | `GEMINI_API_KEY` | | Embeddings (required for both ingest and retrieval) |
 | `GEMINI_EMBEDDING_MODEL` | `models/gemini-embedding-2` | `embedder.py`, `pipeline.py`, `context.py` |
 | `GEMINI_EMBEDDING_DIMENSIONS` | `768` | `embedder.py` |
+| `RAG_QUERY_TIMEOUT_SECONDS` | 5 | `embedder.py`: how long a chat question waits for its vector |
 | `RAG_TOP_K` | 5 | retrieval |
 | `RAG_MIN_SIMILARITY` | 0.3 | retrieval |
 | `RAG_CHUNK_SIZE` / `RAG_CHUNK_OVERLAP` | 2000 / 200 | **not read**: the pipeline hard-codes 2000/200 |

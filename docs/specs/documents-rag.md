@@ -28,7 +28,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 
 **Retrieval**
 - **FR-6** `retrieve_context_for_query(user_id, query)` returns `None` without any API call when the user has no chunks from processed documents with a non-empty embedding.
-- **FR-7** Otherwise it embeds the query (`RETRIEVAL_QUERY`). An embedding failure returns `None` (ERROR log).
+- **FR-7** Otherwise it embeds the query (`RETRIEVAL_QUERY`). An embedding failure, or no answer within `RAG_QUERY_TIMEOUT_SECONDS` (5), returns `None` (ERROR log).
 - **FR-8** It ranks all of the user's chunks by cosine similarity, keeps those ≥ `RAG_MIN_SIMILARITY`, sorts them in descending order and takes the top `RAG_TOP_K`. If none qualify, it returns `None`.
 - **FR-9** It returns the excerpts formatted as `[Excerpt {i} from "{document title}"]:\n{content}` joined by `\n\n`, with `i` starting at 1.
 - **FR-10** It is only called by `ChatView` for `mode == "conversation"` with no agent. Its failure never fails the chat turn.
@@ -104,7 +104,7 @@ In `config/settings/local.py`, `CELERY_TASK_ALWAYS_EAGER=True`, so the task runs
 | `google-genai` (`genai.Client().models.embed_content`) | embeddings |
 | `PyPDF2>=3,<4` | PDF text extraction (deprecated upstream; successor `pypdf`) |
 | Celery + Redis broker | async processing |
-| Settings | `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL` (default `models/gemini-embedding-2`), `GEMINI_EMBEDDING_DIMENSIONS` (default 768), `RAG_TOP_K`, `RAG_MIN_SIMILARITY`, `RAG_CHUNK_SIZE`/`RAG_CHUNK_OVERLAP` (defined but unused) |
+| Settings | `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL` (default `models/gemini-embedding-2`), `GEMINI_EMBEDDING_DIMENSIONS` (default 768), `RAG_QUERY_TIMEOUT_SECONDS`, `RAG_TOP_K`, `RAG_MIN_SIMILARITY`, `RAG_CHUNK_SIZE`/`RAG_CHUNK_OVERLAP` (defined but unused) |
 
 ## 8. Deviations / open questions
 

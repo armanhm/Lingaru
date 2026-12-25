@@ -82,7 +82,7 @@
       "bank_id": "tcf-co-a2-005",
       "checked": false,
       "title": "À l'aéroport",
-      "passage_fr": "Votre attention, s'il vous plaît. Les passagers du vol pour Abidjan doivent se présenter à la porte 22, et non plus à la porte 14. L'embarquement commence dans dix minutes. Les familles avec de jeunes enfants montent les premières. Préparez votre passeport et votre carte.",
+      "passage_fr": "Votre attention, s'il vous plaît. Les passagers du vol pour Abidjan doivent se présenter à la porte 22, et non plus à la porte 14. L'embarquement commence dans dix minutes. Les familles avec de jeunes enfants montent les premières. Préparez votre passeport et votre carte d'embarquement.",
       "questions": [
         {
           "prompt": "Qu'est-ce qui a changé pour ce vol ?",
@@ -120,7 +120,7 @@
       "bank_id": "tcf-co-a2-007",
       "checked": false,
       "title": "À la salle de sport",
-      "passage_fr": "Bonjour et bienvenue ! Le cours de yoga a lieu le mardi et le jeudi soir. Pour la piscine, il faut réserver un jour avant. Aujourd'hui, les douches des hommes sont en réparation, utilisez celles du deuxième étage. Et n'oubliez pas : une serviette est obligatoire sur les machines.",
+      "passage_fr": "Bonjour et bienvenue ! Le cours de yoga a lieu le mardi et le jeudi soir. Pour la piscine, il faut réserver un jour à l'avance. Aujourd'hui, les douches des hommes sont en réparation, utilisez celles du deuxième étage. Et n'oubliez pas : une serviette est obligatoire sur les machines.",
       "questions": [
         {
           "prompt": "Que doivent faire les clients pour aller à la piscine ?",
@@ -131,7 +131,7 @@
             "Venir le mardi ou le jeudi."
           ],
           "correct_answer": "Prendre une place la veille.",
-          "explanation": "Il faut réserver un jour avant. Le mardi et le jeudi sont les jours du cours de yoga, et le deuxième étage est pour les douches."
+          "explanation": "Il faut réserver un jour à l'avance. Le mardi et le jeudi sont les jours du cours de yoga, et le deuxième étage est pour les douches."
         }
       ]
     },
@@ -275,15 +275,15 @@
       "passage_fr": "Bonjour, je m'appelle Rosa. J'ai trouvé un petit chien noir hier soir, près de la gare de Fribourg. Il a un collier rouge, mais il n'y a pas de nom dessus. Il est en bonne santé et il a bien mangé. Vous le connaissez ? Appelez la radio, elle va me donner votre numéro.",
       "questions": [
         {
-          "prompt": "Que cherche Rosa ?",
+          "prompt": "Comment est le chien ?",
           "options": [
-            "Un nom pour son nouveau chien.",
-            "Un chien qu'elle a perdu.",
-            "Le propriétaire d'un chien.",
-            "Une personne pour soigner un chien."
+            "Il est vieux.",
+            "Il est blessé.",
+            "Il va bien.",
+            "Il a très faim."
           ],
-          "correct_answer": "Le propriétaire d'un chien.",
-          "explanation": "Rosa a trouvé un chien et veut savoir à qui il est. Ce n'est pas son chien, et il est en bonne santé."
+          "correct_answer": "Il va bien.",
+          "explanation": "Rosa dit qu'il est en bonne santé et qu'il a bien mangé. Il a un collier rouge, mais pas de nom."
         }
       ]
     },

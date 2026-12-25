@@ -41,12 +41,12 @@
         {
           "prompt": "À quoi sert l'histoire du tableau au ciel brun ?",
           "options": [
-            "À illustrer la difficulté de dater un tableau ancien.",
-            "À montrer qu'on a prêté au peintre un effet dû au vernis.",
             "À montrer qu'un nettoyage peut détruire une œuvre.",
-            "À rappeler que les couleurs pâlissent avec les siècles."
+            "À montrer qu'on a prêté au peintre une intention qu'il n'avait pas.",
+            "À rappeler que les couleurs pâlissent avec les siècles.",
+            "À illustrer la difficulté de dater un tableau ancien."
           ],
-          "correct_answer": "À montrer qu'on a prêté au peintre un effet dû au vernis.",
+          "correct_answer": "À montrer qu'on a prêté au peintre une intention qu'il n'avait pas.",
           "explanation": "On voyait dans le ciel brun le tourment du peintre, alors que ce brun venait d'un vernis vieilli. Le nettoyage n'a rien détruit : il a révélé un bleu."
         },
         {
@@ -80,15 +80,15 @@
           "explanation": "Le nombre d'accidents a bien doublé, mais le risque par trajet a diminué de moitié. « Le premier chiffre n'était pas faux. Il était seul. »"
         },
         {
-          "prompt": "Que pense-t-elle des personnes qui rejettent toutes les statistiques ?",
+          "prompt": "Quelle attitude l'auteure recommande-t-elle face à un chiffre ?",
           "options": [
-            "Elles sont plus lucides que ceux qui croient tout.",
-            "Elles ont souvent été trompées par de mauvais calculs.",
-            "Elles posent de bonnes questions, mais trop tard.",
-            "Elles se trompent autant que ceux qui croient tout."
+            "S'en remettre à l'avis d'un spécialiste.",
+            "En chercher un second qui le contredise.",
+            "Demander comment et par qui il a été établi.",
+            "Le comparer à sa propre expérience."
           ],
-          "correct_answer": "Elles se trompent autant que ceux qui croient tout.",
-          "explanation": "Pour elle, dire qu'on fait dire n'importe quoi aux statistiques est une « paresse symétrique » de la confiance aveugle. Cette formule passe pour de la lucidité, mais elle n'en est pas."
+          "correct_answer": "Demander comment et par qui il a été établi.",
+          "explanation": "Il faut s'enquérir « de la manière dont on a compté » et de l'intérêt « du compteur ». Elle ne demande pas de s'en remettre aux spécialistes."
         }
       ]
     },
@@ -101,20 +101,20 @@
         {
           "prompt": "Pourquoi Mme Kestner incline-t-elle la tête à la pharmacie ?",
           "options": [
-            "Elle se sent observée par la pharmacienne.",
-            "Elle veut lui éviter de parler.",
             "Elle est intimidée de le voir de si près.",
-            "Elle lui en veut de son long silence."
+            "Elle lui en veut de son long silence.",
+            "Elle se sent observée par la pharmacienne.",
+            "Elle veut l'empêcher de dire une banalité."
           ],
-          "correct_answer": "Elle veut lui éviter de parler.",
+          "correct_answer": "Elle veut l'empêcher de dire une banalité.",
           "explanation": "Elle a peur qu'il dise « quelque chose d'ordinaire » et que onze années tiennent dans une phrase sur le froid. Elle ne lui reproche donc pas son silence : elle veut le garder."
         },
         {
           "prompt": "Que suggère la réaction de l'homme ?",
           "options": [
             "Il renonce à regret à ce qu'il voulait dire.",
-            "Il est surpris de ne pas être reconnu.",
             "Il est reconnaissant de ce geste.",
+            "Il est surpris de ne pas être reconnu.",
             "Il se moque gentiment de sa voisine."
           ],
           "correct_answer": "Il est reconnaissant de ce geste.",
@@ -163,22 +163,22 @@
           "options": [
             "Le relecteur a remarqué trop tard une erreur du récit.",
             "La phrase corrigée n'avait plus rien de personnel.",
-            "Le logiciel a changé un détail important de l'histoire.",
+            "Le logiciel a mal compris l'âge du personnage.",
             "Le romancier a supprimé un personnage sur ses conseils."
           ],
           "correct_answer": "La phrase corrigée n'avait plus rien de personnel.",
           "explanation": "La nouvelle phrase est correcte, mais elle efface la façon de parler si particulière de la vieille dame. C'est une image : l'histoire elle-même ne change pas."
         },
         {
-          "prompt": "Quelle place le relecteur accorde-t-il au logiciel ?",
+          "prompt": "Que découvre le relecteur sur son propre métier ?",
           "options": [
-            "Il le trouve utile aux débutants, mais pas aux vrais écrivains.",
-            "Il juge ses progrès trop lents pour qu'il soit dangereux.",
-            "Il voudrait que les auteurs décident seuls de l'employer.",
-            "Il lui laisse les fautes simples, si quelqu'un le contrôle."
+            "Il était devenu plus difficile avec les années.",
+            "Il exigeait surtout une excellente mémoire.",
+            "Il comptait moins pour les auteurs qu'il ne le croyait.",
+            "Il demandait surtout de reconnaître ce qui devait rester."
           ],
-          "correct_answer": "Il lui laisse les fautes simples, si quelqu'un le contrôle.",
-          "explanation": "Il lui laisse les virgules et les doubles consonnes, mais veut qu'une personne reste à côté. Il admet que la machine connaît mieux que lui les accords."
+          "correct_answer": "Il demandait surtout de reconnaître ce qui devait rester.",
+          "explanation": "La difficulté était de reconnaître « ce à quoi il ne fallait pas toucher ». Il plaisante sur les remerciements des auteurs, mais dit que cela lui suffit."
         }
       ]
     },
@@ -205,18 +205,18 @@
       "bank_id": "tcf-ce-c1-008",
       "checked": false,
       "title": "Douze graines dans une enveloppe",
-      "text_fr": "Au laboratoire de botanique de Yaoundé, une enveloppe est arrivée la semaine dernière sans facture ni contrat : douze graines, une note manuscrite, le nom d'une collègue de Neuchâtel. Le geste perpétue un usage vieux de plusieurs siècles. Bien avant les publications en ligne, les jardins botaniques imprimaient chaque année le catalogue de leurs semences et se les expédiaient gratuitement, à charge de revanche.\nCette économie du don n'a jamais été tout à fait innocente. Derrière la courtoisie des échanges, des plantes ont quitté des territoires sans que les populations qui les connaissaient et les cultivaient soient consultées, encore moins associées aux profits qui en furent tirés. Des accords internationaux encadrent désormais ces circulations : il faut une autorisation, une trace écrite, un partage des avantages.\nPersonne, parmi les chercheurs que j'ai rencontrés, ne conteste la légitimité de ces règles. Beaucoup s'inquiètent en revanche de leurs effets secondaires. Les grandes institutions disposent de juristes pour remplir les formulaires ; les petites équipes, notamment dans les pays que l'on entendait protéger, y consacrent des mois ou renoncent. « Nous avons raison de fermer la porte aux pillards », résume le botaniste Étienne Mbarga, « mais nous avons oublié que nos voisins entraient par la même porte. » Il ne réclame pas moins de contrôle : il plaide pour une procédure allégée entre laboratoires publics, assortie d'un registre ouvert à tous.",
+      "text_fr": "Au laboratoire de botanique de Yaoundé, une enveloppe est arrivée la semaine dernière, sans facture, avec la seule autorisation réglementaire : douze graines, une note manuscrite, le nom d'une collègue de Neuchâtel. Le geste perpétue un usage vieux de plusieurs siècles. Bien avant les publications en ligne, les jardins botaniques imprimaient chaque année le catalogue de leurs semences et se les expédiaient gratuitement, à charge de revanche.\nCette économie du don n'a jamais été tout à fait innocente. Derrière la courtoisie des échanges, des plantes ont quitté des territoires sans que les populations qui les connaissaient et les cultivaient soient consultées, encore moins associées aux profits qui en furent tirés. Des accords internationaux encadrent désormais ces circulations : il faut une autorisation, une trace écrite, un partage des avantages.\nPersonne, parmi les chercheurs que j'ai rencontrés, ne conteste la légitimité de ces règles. Beaucoup s'inquiètent en revanche de leurs effets secondaires. Les grandes institutions disposent de juristes pour remplir les formulaires ; les petites équipes, notamment dans les pays que l'on entendait protéger, y consacrent des mois ou renoncent. « Nous avons raison de fermer la porte aux pillards », résume le botaniste Étienne Mbarga, « mais nous avons oublié que nos voisins entraient par la même porte. » Il ne réclame pas moins de contrôle : il plaide pour une procédure allégée entre laboratoires publics, assortie d'un registre ouvert à tous.",
       "questions": [
         {
-          "prompt": "Quel paradoxe Étienne Mbarga souligne-t-il ?",
+          "prompt": "Que demande Étienne Mbarga ?",
           "options": [
-            "Les laboratoires riches sont ceux qui demandent moins de règles.",
-            "Les dons entre chercheurs ont enrichi les pays d'origine.",
-            "Les plantes les plus échangées sont les moins étudiées.",
-            "Les barrières contre les abus gênent aussi les partenaires honnêtes."
+            "Que les pays riches paient les démarches des autres.",
+            "Que des juristes soient engagés dans chaque laboratoire.",
+            "Que les démarches soient plus simples entre certains partenaires.",
+            "Que les graines circulent de nouveau sans autorisation."
           ],
-          "correct_answer": "Les barrières contre les abus gênent aussi les partenaires honnêtes.",
-          "explanation": "Avec l'image de la porte, Mbarga dit que l'on gêne les voisins en même temps que les pillards. Les grandes institutions, elles, ont des juristes pour suivre la procédure."
+          "correct_answer": "Que les démarches soient plus simples entre certains partenaires.",
+          "explanation": "Il plaide pour « une procédure allégée entre laboratoires publics », avec un registre ouvert. Il « ne réclame pas moins de contrôle »."
         }
       ]
     },
@@ -227,15 +227,15 @@
       "text_fr": "Un message vous parvient, à peine la porte du cabinet refermée : « Comment s'est passée votre consultation ? » Quatre visages s'offrent à vous, du vert épanoui au rouge courroucé. Vous choisissez le vert, par gentillesse ou pour en finir, et l'établissement pourra se prévaloir, en fin d'année, d'un taux de satisfaction de 94 %.\nL'hôpital de Sainte-Avoye a voulu savoir ce que recouvrait ce triomphe. Une équipe a rappelé trois cents patients qui avaient coché le visage vert et les a écoutés, sans questionnaire, pendant une demi-heure. Près de la moitié ont rapporté une difficulté sérieuse : une ordonnance incomprise, une douleur minimisée, un résultat jamais communiqué. Pourquoi, dans ce cas, avoir coché le vert ? Les réponses se ressemblent. « Le docteur avait l'air tellement fatigué. » « On m'a quand même soigné. » « Je dois y retourner. »\nOn aurait tort d'en déduire que les patients mentent. Ils répondent, avec exactitude, à une autre question que celle qu'on leur pose : ils disent leur reconnaissance, leur indulgence ou leur dépendance. L'enquête n'a pas conduit l'établissement à supprimer les petits visages, qui rassurent les tutelles, mais à cesser de les commenter. À la place, chaque service rappelle désormais dix patients par mois. Le taux de satisfaction affiché n'a pas bougé. Les ordonnances, elles, sont devenues lisibles.",
       "questions": [
         {
-          "prompt": "Comment l'auteur explique-t-il les réponses positives des patients ?",
+          "prompt": "Qu'a décidé l'hôpital après cette enquête ?",
           "options": [
-            "Elles sont données trop vite pour être exactes.",
-            "Elles viennent surtout des patients les moins malades.",
-            "Elles expriment de l'indulgence ou de la reconnaissance.",
-            "Elles reflètent une amélioration récente des soins."
+            "De téléphoner régulièrement à quelques patients.",
+            "De remplacer les visages par de vraies questions.",
+            "De ne plus publier son taux de satisfaction.",
+            "De demander aux médecins d'écrire plus lisiblement."
           ],
-          "correct_answer": "Elles expriment de l'indulgence ou de la reconnaissance.",
-          "explanation": "Les patients pensent au médecin fatigué ou au fait d'avoir été soignés. Certains répondent peut-être « pour en finir », mais les personnes rappelées donnent d'autres raisons."
+          "correct_answer": "De téléphoner régulièrement à quelques patients.",
+          "explanation": "Chaque service « rappelle désormais dix patients par mois ». Les petits visages restent, et les ordonnances plus lisibles sont un résultat, non la décision."
         }
       ]
     }

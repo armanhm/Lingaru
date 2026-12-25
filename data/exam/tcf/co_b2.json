@@ -9,15 +9,15 @@
       "passage_fr": "On nous présente souvent les microforêts comme la solution miracle : on prend un terrain grand comme un court de tennis, on y plante trois arbres par mètre carré, et en vingt ans, on aurait une vraie forêt. Je suis écologue, j'en ai suivi une douzaine, alors laissez-moi nuancer. Oui, les insectes reviennent vite, et les habitants adorent. Mais dans nos relevés, plus de la moitié des jeunes arbres sont morts avant la cinquième année, parce qu'on les avait plantés trop serrés dans un sol trop sec. Le vrai danger, pour moi, est ailleurs : j'ai vu une commune abattre des tilleuls centenaires en promettant une microforêt à la place. Là, excusez-moi, ce n'est plus de l'écologie, c'est de la décoration.",
       "questions": [
         {
-          "prompt": "Que craint surtout la personne qui parle ?",
+          "prompt": "Selon les relevés, pourquoi beaucoup de jeunes arbres sont-ils morts ?",
           "options": [
-            "Que ces projets coûtent trop cher aux petites communes.",
-            "Que ces projets servent d'excuse pour abattre de vieux arbres.",
-            "Que ces arbres manquent d'eau dans quelques années.",
-            "Que l'on plante des espèces venues d'autres régions."
+            "Les habitants les avaient abîmés.",
+            "On leur avait laissé trop peu de place et d'eau.",
+            "On les avait plantés à la mauvaise saison.",
+            "Des insectes les avaient attaqués."
           ],
-          "correct_answer": "Que ces projets servent d'excuse pour abattre de vieux arbres.",
-          "explanation": "Le « vrai danger », c'est une commune qui abat des tilleuls centenaires contre la promesse d'une microforêt. Le sol trop sec est un problème, mais ce n'est pas le plus grave pour elle."
+          "correct_answer": "On leur avait laissé trop peu de place et d'eau.",
+          "explanation": "On les avait plantés « trop serrés dans un sol trop sec ». Le retour des insectes est au contraire un bon côté du projet."
         }
       ]
     },
@@ -28,15 +28,15 @@
       "passage_fr": "Bonjour Monsieur Delcourt, Sandrine Mbaye, de votre assurance. J'ai bien reçu votre dossier concernant le dégât des eaux du 12 mars. Les photos sont parfaites, la facture du plombier aussi. En revanche, il me manque un document : le constat signé par votre voisin du dessus, puisque la fuite vient de chez lui. Sans sa signature, je ne peux pas avancer, et le délai expire vendredi. Je sais que vos relations sont compliquées, vous me l'avez écrit. Si vraiment il refuse, envoyez-moi une simple lettre qui explique la situation, cela suffira pour suspendre le délai. Surtout, ne commencez pas à repeindre avant le passage de notre expert.",
       "questions": [
         {
-          "prompt": "Que doit faire Monsieur Delcourt si son voisin ne veut pas signer ?",
+          "prompt": "Pourquoi l'employée propose-t-elle à Monsieur Delcourt une autre solution que la signature ?",
           "options": [
-            "Expliquer ce refus dans une lettre.",
-            "Envoyer des photos plus récentes des dégâts.",
-            "Faire signer le plombier à sa place.",
-            "Demander un nouveau délai à l'expert."
+            "Elle trouve que les photos suffisent comme preuve.",
+            "Elle attend d'abord l'avis de l'expert.",
+            "Elle sait qu'il s'entend mal avec son voisin.",
+            "Elle pense que le constat arrivera trop tard."
           ],
-          "correct_answer": "Expliquer ce refus dans une lettre.",
-          "explanation": "Une simple lettre qui explique la situation suffit pour suspendre le délai, qui expire vendredi. Les photos et la facture du plombier sont déjà dans le dossier."
+          "correct_answer": "Elle sait qu'il s'entend mal avec son voisin.",
+          "explanation": "Il a écrit que leurs relations sont compliquées, et le voisin peut refuser de signer. Sans cette raison, le constat signé reste nécessaire, même avec de bonnes photos."
         }
       ]
     },
@@ -68,9 +68,9 @@
         {
           "prompt": "Pourquoi les commerçants du vieux pont sont-ils en difficulté ?",
           "options": [
+            "Les passants utilisent désormais un autre chemin.",
             "Le marché du samedi attire leurs clients.",
             "Le vieux pont est fermé pour des travaux.",
-            "Les passants utilisent désormais un autre chemin.",
             "Leurs loyers ont augmenté depuis deux ans."
           ],
           "correct_answer": "Les passants utilisent désormais un autre chemin.",
@@ -139,7 +139,7 @@
       "bank_id": "tcf-co-b2-008",
       "checked": false,
       "title": "Deux cent dix panneaux",
-      "passage_fr": "Depuis janvier, la ville de Clairvaux-sur-Lie a retiré ses panneaux publicitaires. Deux cent dix panneaux en moins ! La maire l'avait promis pendant sa campagne, au nom du paysage et du calme. Sur le terrain, les avis sont partagés. Les habitants que nous avons rencontrés avouent, pour la plupart, qu'ils n'ont rien remarqué pendant des semaines. « C'est quand je suis allé dans la ville d'à côté que j'ai eu mal aux yeux », nous dit un retraité. L'opposition rappelle, elle, que la publicité rapportait quatre cent mille euros par an, soit le budget de deux crèches. La maire répond qu'elle a compensé en réduisant l'éclairage des rues la nuit. Un bilan complet est attendu à l'automne.",
+      "passage_fr": "En janvier, la ville de Clairvaux-sur-Lie a retiré ses panneaux publicitaires. Deux cent dix panneaux en moins ! La maire l'avait promis pendant sa campagne, au nom du paysage et du calme. Sur le terrain, les avis sont partagés. Les habitants que nous avons rencontrés avouent, pour la plupart, qu'ils n'ont rien remarqué pendant des semaines. « C'est quand je suis allé dans la ville d'à côté que j'ai eu mal aux yeux », nous dit un retraité. L'opposition rappelle, elle, que la publicité rapportait quatre cent mille euros par an, soit le budget de deux crèches. La maire répond qu'elle a compensé en réduisant l'éclairage des rues la nuit. Un bilan complet est attendu à l'automne.",
       "questions": [
         {
           "prompt": "Que reproche l'opposition à cette mesure ?",
@@ -180,15 +180,15 @@
       "passage_fr": "Dans l'atelier de Colette et Gaspard, à Delémont, on n'emploie pas le mot « client ». On dit « la famille du patient ». Ici, on soigne des ours, des poupées, des lapins sans oreilles. Je m'attendais à trouver surtout des enfants. Pas du tout ! Les trois quarts des demandes viennent d'adultes. Colette m'a montré un ours usé jusqu'à la corde. Sa propriétaire, une avocate de cinquante ans, avait une seule exigence : qu'on ne le lave pas, parce qu'il avait gardé l'odeur de sa maison d'enfance. « On pourrait les rendre comme neufs », dit Gaspard, « mais ce serait une erreur. Les gens ne veulent pas un beau jouet, ils veulent le leur. »",
       "questions": [
         {
-          "prompt": "Que voulait surtout l'avocate ?",
+          "prompt": "Qu'est-ce qui a étonné la personne qui raconte ?",
           "options": [
-            "Que l'on ne fasse pas disparaître une odeur.",
-            "Que l'on rende à l'ours sa couleur d'origine.",
-            "Que l'on remplace les parties trop usées.",
-            "Que l'on travaille le plus vite possible."
+            "La tristesse de certains visiteurs.",
+            "Le prix demandé pour une réparation.",
+            "L'âge de la plupart des propriétaires.",
+            "Le grand nombre de jouets anciens."
           ],
-          "correct_answer": "Que l'on ne fasse pas disparaître une odeur.",
-          "explanation": "Elle demandait seulement qu'on ne lave pas l'ours, qui avait gardé l'odeur de sa maison d'enfance. Rendre un jouet comme neuf serait une erreur, dit Gaspard."
+          "correct_answer": "L'âge de la plupart des propriétaires.",
+          "explanation": "Elle s'attendait à trouver surtout des enfants, mais « les trois quarts des demandes viennent d'adultes ». Elle ne parle pas des prix."
         }
       ]
     },
@@ -201,12 +201,12 @@
         {
           "prompt": "Quel problème les réunions debout ont-elles créé ?",
           "options": [
+            "Des participants ne prenaient plus la parole.",
             "Des employés arrivaient souvent en retard.",
             "Des décisions étaient prises sans réfléchir.",
-            "Des participants ne disaient plus leur avis.",
             "Des collègues se plaignaient d'avoir mal au dos."
           ],
-          "correct_answer": "Des participants ne disaient plus leur avis.",
+          "correct_answer": "Des participants ne prenaient plus la parole.",
           "explanation": "Seuls les plus rapides parlaient, et les autres se taisaient. Le tour de table est la solution trouvée ensuite, pas le problème."
         }
       ]
@@ -234,18 +234,18 @@
       "bank_id": "tcf-co-b2-013",
       "checked": false,
       "title": "Huit cents réponses",
-      "passage_fr": "Nous sommes des chercheurs en acoustique, et nous avons posé une question simple à huit cents personnes : quel bruit vous dérange le plus chez vous ? On s'attendait aux voitures, aux travaux. En tête, on trouve les voisins, alors que nos appareils montrent que la rue est, en moyenne, deux fois plus bruyante. Pourquoi ? Parce que le bruit de la rue n'a pas d'auteur. Celui du voisin, on l'imagine, on se dit qu'il pourrait faire attention. D'ailleurs, les gens qui connaissent le prénom de leur voisin se plaignent beaucoup moins, à volume égal. Alors, avant d'acheter des bouchons d'oreilles, essayez peut-être de sonner à la porte avec un gâteau.",
+      "passage_fr": "Nous sommes des chercheurs en acoustique, et nous avons posé une question simple à huit cents personnes : quel bruit vous dérange le plus chez vous ? On s'attendait aux voitures, aux travaux. En tête, on trouve les voisins, alors que nos appareils montrent que la rue est, en moyenne, deux fois plus bruyante. Pourquoi ? Parce que le bruit de la rue n'a pas d'auteur. Derrière celui du voisin, on imagine quelqu'un, et on se dit qu'il pourrait faire attention. D'ailleurs, les gens qui connaissent le prénom de leur voisin se plaignent beaucoup moins, à volume égal. Alors, avant d'acheter des bouchons d'oreilles, essayez peut-être de sonner à la porte avec un gâteau.",
       "questions": [
         {
-          "prompt": "D'après cette étude, de quoi dépend la gêne ressentie ?",
+          "prompt": "Que disent les appareils des chercheurs ?",
           "options": [
-            "De l'habitude que l'on a de vivre en ville.",
-            "De l'heure et de la durée du bruit.",
-            "De la taille et de l'âge du logement.",
-            "De ce que l'on sait de la personne qui le fait."
+            "Les voisins font plus de bruit que les voitures.",
+            "Le bruit a doublé en quelques années.",
+            "La rue fait plus de bruit que les voisins.",
+            "Les travaux couvrent tous les autres bruits."
           ],
-          "correct_answer": "De ce que l'on sait de la personne qui le fait.",
-          "explanation": "On se plaint moins d'un voisin dont on connaît le prénom, à volume égal. La rue est plus bruyante, mais elle dérange moins : le volume n'explique donc pas tout."
+          "correct_answer": "La rue fait plus de bruit que les voisins.",
+          "explanation": "La rue est « deux fois plus bruyante » que les voisins, en moyenne. Pourtant, ce sont les voisins qui dérangent le plus les gens."
         }
       ]
     },
@@ -258,10 +258,10 @@
         {
           "prompt": "Quel est l'objectif principal du fondateur ?",
           "options": [
-            "Rendre service aux gens qui habitent ces vallées.",
             "Faire connaître des vallées peu visitées.",
             "Redonner vie à des trains pleins de charme.",
-            "Montrer que la vitesse nuit au paysage."
+            "Montrer que la vitesse nuit au paysage.",
+            "Rendre service aux gens qui habitent ces vallées."
           ],
           "correct_answer": "Rendre service aux gens qui habitent ces vallées.",
           "explanation": "Il pense aux lycéens, aux infirmières et aux gens sans voiture. Les touristes servent à payer les trains de l'hiver, et il ne veut pas « vendre des souvenirs »."
@@ -277,9 +277,9 @@
         {
           "prompt": "À quelle condition les invités pouvaient-ils emporter des livres ?",
           "options": [
+            "Raconter quelque chose sur les parents.",
             "Expliquer le choix de chaque livre.",
             "Promettre de les prêter à leur tour.",
-            "Raconter quelque chose sur les parents.",
             "Verser une petite somme à la famille."
           ],
           "correct_answer": "Raconter quelque chose sur les parents.",
@@ -351,15 +351,15 @@
       "passage_fr": "Je dessine des cartes. Pas des cartes de routes, des cartes de goûts ! J'ai commencé par la Belgique, village par village, en demandant aux gens : quel plat fait-on ici et pas ailleurs ? On croit que les traditions sont anciennes et fixes. C'est faux, elles bougent sans arrêt. Dans une petite ville près de Liège, tout le monde m'a parlé d'un gâteau « ancestral » au riz et au safran. J'ai cherché : il a été inventé en 1974 par un pâtissier iranien ! Personne ne m'a cru, on s'est presque fâché. Le pâtissier, lui, a quatre-vingt-dix ans et il en rit encore. Pour moi, c'est la plus belle réussite : quand on oublie que quelque chose est arrivé un jour de loin.",
       "questions": [
         {
-          "prompt": "Que nous apprend l'histoire du gâteau ?",
+          "prompt": "Comment les habitants ont-ils réagi à sa découverte ?",
           "options": [
-            "Une recette change à chaque fois qu'on la transmet.",
-            "Les pâtissiers gardent souvent leurs secrets.",
-            "Chaque village veut défendre sa propre recette.",
-            "Une tradition jugée ancienne peut être récente."
+            "Ils ont cessé de servir ce gâteau.",
+            "Ils ont ri de leur erreur avec elle.",
+            "Ils ont voulu rencontrer le pâtissier.",
+            "Ils ont refusé d'admettre la vérité."
           ],
-          "correct_answer": "Une tradition jugée ancienne peut être récente.",
-          "explanation": "Le gâteau que l'on disait « ancestral » a été inventé en 1974 par un pâtissier venu d'Iran. La recette n'a pas changé, c'est son origine que l'on a oubliée."
+          "correct_answer": "Ils ont refusé d'admettre la vérité.",
+          "explanation": "« Personne ne m'a cru, on s'est presque fâché. » Celui qui rit de l'histoire, c'est le pâtissier."
         }
       ]
     },
@@ -370,15 +370,15 @@
       "passage_fr": "Bonjour à toutes et à tous. On m'a invitée à parler de réussite, et je vais commencer par une faillite, la mienne. À vingt-neuf ans, j'ai fermé ma première entreprise. J'avais tout bien fait, croyais-je : le plan, les études, les clients. Ce que je n'avais pas fait, c'est écouter ma comptable, qui me répétait depuis un an que nous dépensions trop. Je l'écoutais poliment, voyez-vous, comme on écoute la météo. On raconte volontiers que l'échec rend plus fort. Je me méfie de cette phrase. L'échec m'a surtout rendue pauvre et triste pendant deux ans. Ce qui m'a rendue meilleure, c'est d'avoir ensuite compris pourquoi. Et ça, personne ne vous oblige à le faire.",
       "questions": [
         {
-          "prompt": "Selon la conférencière, pourquoi sa première entreprise a-t-elle fermé ?",
+          "prompt": "Que dit la conférencière des deux années qui ont suivi ?",
           "options": [
-            "Elle avait négligé un avertissement répété.",
-            "Elle avait choisi une mauvaise comptable.",
-            "Elle avait mal étudié les besoins des clients.",
-            "Elle n'avait pas préparé de plan assez précis."
+            "Elle a connu une période difficile.",
+            "Elle a vite créé une nouvelle entreprise.",
+            "Elle s'est sentie plus libre qu'avant.",
+            "Elle a repris des études de gestion."
           ],
-          "correct_answer": "Elle avait négligé un avertissement répété.",
-          "explanation": "Sa comptable disait depuis un an que l'entreprise dépensait trop, et elle ne l'écoutait pas vraiment. Le plan, les études et les clients, elle pensait les avoir bien préparés."
+          "correct_answer": "Elle a connu une période difficile.",
+          "explanation": "L'échec l'a rendue « pauvre et triste pendant deux ans ». Elle se méfie donc de l'idée que l'échec rend plus fort."
         }
       ]
     },
@@ -410,12 +410,12 @@
         {
           "prompt": "Qu'a découvert cette écrivaine ?",
           "options": [
+            "Ses idées lui viennent loin de son bureau.",
+            "Le matin est son meilleur moment pour écrire.",
             "Il faut écrire tous les jours, même sans idée.",
-            "Son chien lui a inspiré un personnage.",
-            "Ses idées viennent loin de son bureau.",
-            "Le matin est son meilleur moment pour écrire."
+            "Son chien lui a inspiré un personnage."
           ],
-          "correct_answer": "Ses idées viennent loin de son bureau.",
+          "correct_answer": "Ses idées lui viennent loin de son bureau.",
           "explanation": "Ses bonnes phrases arrivent pendant la promenade, et au bureau, elle les note seulement. Le chien l'oblige à sortir, mais elle ne dit pas qu'il est devenu un personnage."
         }
       ]
@@ -448,9 +448,9 @@
         {
           "prompt": "Que fait maintenant cette personne quand elle cuisine ?",
           "options": [
-            "Elle travaille sans peser les ingrédients.",
             "Elle demande conseil à sa mère.",
             "Elle suit ses fiches avec une grande précision.",
+            "Elle travaille sans peser les ingrédients.",
             "Elle regarde les vidéos avant chaque recette."
           ],
           "correct_answer": "Elle travaille sans peser les ingrédients.",

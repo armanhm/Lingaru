@@ -31,7 +31,7 @@
           "prompt": "Qu'est-ce que Léo doit faire ?",
           "options": [
             "Dîner sans sa mère.",
-            "Aller chercher du fromage.",
+            "Acheter du fromage.",
             "Faire les devoirs de sa sœur.",
             "Attendre sa mère pour dîner."
           ],
@@ -163,12 +163,12 @@
         {
           "prompt": "Quel est le problème, ce soir ?",
           "options": [
-            "Il n'y a plus de table.",
             "Le poisson n'est pas frais.",
+            "Il manque un plat.",
             "La carte n'est pas prête.",
-            "Un plat est fini."
+            "Il n'y a plus de table."
           ],
-          "correct_answer": "Un plat est fini.",
+          "correct_answer": "Il manque un plat.",
           "explanation": "Le serveur dit qu'il n'y a plus de pizza. Il y a une table, et il donne la carte."
         }
       ]
@@ -182,13 +182,13 @@
         {
           "prompt": "Qu'est-ce que Mehdi doit faire ?",
           "options": [
-            "Téléphoner à Chloé.",
             "Acheter des billets.",
             "Préparer des crêpes.",
-            "Venir avec Lucas."
+            "Choisir le film.",
+            "Téléphoner à Chloé."
           ],
           "correct_answer": "Téléphoner à Chloé.",
-          "explanation": "Chloé dit à la fin : « Appelle-moi ! » Elle a déjà les billets, et Lucas vient avec elle."
+          "explanation": "Chloé dit à la fin : « Appelle-moi ! » Elle a déjà les billets : Mehdi ne doit pas les acheter."
         }
       ]
     },
@@ -201,8 +201,8 @@
         {
           "prompt": "Que doivent faire les élèves pour lundi ?",
           "options": [
-            "Parler de leur livre.",
             "Apprendre du vocabulaire.",
+            "Parler de leur livre.",
             "Lire un texte.",
             "Écrire une histoire."
           ],

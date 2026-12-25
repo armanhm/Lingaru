@@ -28,15 +28,15 @@
       "passage_fr": "Je suis comptable du lundi au vendredi, mais le dimanche, je fais du pain. Tout a commencé quand la boulangerie de mon village a fermé. Au début, j'en faisais pour ma famille. Puis une voisine m'en a demandé, puis dix voisins. Maintenant, je prépare quarante pains chaque semaine. On me demande souvent si je vais quitter mon bureau. Eh bien non ! Si ça devenait mon métier, je serais obligée de calculer, de vendre, de me lever à trois heures. Là, c'est mon plaisir, et je veux que ça le reste.",
       "questions": [
         {
-          "prompt": "Pourquoi cette femme ne veut-elle pas devenir boulangère ?",
+          "prompt": "Comment cette activité a-t-elle commencé ?",
           "options": [
-            "Elle se trouve trop âgée pour ce métier.",
-            "Elle gagne mieux sa vie dans son bureau.",
-            "Elle ne veut pas quitter ses collègues.",
-            "Elle a peur que cela devienne une contrainte."
+            "Elle ne trouvait plus de pain dans son village.",
+            "Elle cherchait un travail pour le week-end.",
+            "Elle a suivi un cours avec une voisine.",
+            "Elle a reçu un four pour son anniversaire."
           ],
-          "correct_answer": "Elle a peur que cela devienne une contrainte.",
-          "explanation": "Si c'était son métier, elle serait « obligée » de calculer, de vendre et de se lever tôt. Elle ne parle ni de son salaire ni de ses collègues."
+          "correct_answer": "Elle ne trouvait plus de pain dans son village.",
+          "explanation": "« Tout a commencé quand la boulangerie de mon village a fermé. » Les voisins ont demandé du pain plus tard."
         }
       ]
     },
@@ -49,10 +49,10 @@
         {
           "prompt": "À qui les vélos réparés sont-ils destinés ?",
           "options": [
-            "À des élèves qui habitent loin de l'école.",
             "À des familles qui n'ont pas de voiture.",
             "À des voyageurs qui prennent le train.",
-            "À des personnes sans emploi qui les réparent."
+            "À des personnes sans emploi qui les réparent.",
+            "À des élèves qui habitent loin de l'école."
           ],
           "correct_answer": "À des élèves qui habitent loin de l'école.",
           "explanation": "Les vélos vont dans des écoles de campagne, pour des élèves qui marchent beaucoup. Les personnes sans emploi les réparent, mais ne les gardent pas."
@@ -126,7 +126,7 @@
           "prompt": "Qu'apprend-on sur les voyageurs qui vont à Toulouse ?",
           "options": [
             "Ils ne manqueront pas leur prochain train.",
-            "Ils devront prendre un autre train ce soir.",
+            "Ils devront attendre le train du lendemain.",
             "Ils recevront un nouveau billet à l'arrivée.",
             "Ils peuvent descendre pour continuer en car."
           ],
@@ -142,15 +142,15 @@
       "passage_fr": "Dans mon restaurant, à Saint-Louis du Sénégal, il n'y a pas de menu. Le matin, je vais voir les pêcheurs, et c'est la mer qui décide ! Les clients mangent ce que j'ai trouvé. Au début, certains étaient fâchés, ils voulaient choisir. J'ai même pensé à changer. Et puis j'ai fait mes calculs : avant, dans mon ancien restaurant, je jetais dix kilos de nourriture par semaine. Maintenant, presque rien. Et je peux garder des prix bas. Aujourd'hui, les gens viennent justement pour la surprise.",
       "questions": [
         {
-          "prompt": "Quel avantage cette organisation a-t-elle pour la restauratrice ?",
+          "prompt": "Comment les premiers clients ont-ils réagi ?",
           "options": [
-            "Elle paie le poisson moins cher.",
-            "Elle gaspille beaucoup moins.",
-            "Elle attire davantage de touristes.",
-            "Elle passe moins de temps en cuisine."
+            "Ils étaient heureux d'être surpris.",
+            "Ils voulaient décider de leur repas.",
+            "Ils trouvaient les prix trop élevés.",
+            "Ils demandaient plus de poisson."
           ],
-          "correct_answer": "Elle gaspille beaucoup moins.",
-          "explanation": "Avant, elle jetait dix kilos de nourriture par semaine, et maintenant presque rien. Elle ne parle pas du prix du poisson."
+          "correct_answer": "Ils voulaient décider de leur repas.",
+          "explanation": "Au début, certains étaient fâchés, car « ils voulaient choisir ». Le plaisir de la surprise est venu plus tard."
         }
       ]
     },
@@ -218,12 +218,12 @@
       "passage_fr": "Le mercredi, à la Maison des familles de Gatineau, ce sont les enfants qui préparent le repas. Ils ont entre 7 et 11 ans, et ils font tout : choisir la recette, écrire la liste, couper, goûter. Les adultes regardent, et ce n'est pas facile pour eux ! Une maman m'a dit : « Mon fils refusait les légumes depuis toujours. Il a cuisiné des épinards, et il en a repris deux fois. » L'animatrice n'est pas surprise. Pour elle, on mange plus volontiers ce que l'on a fait de ses propres mains.",
       "questions": [
         {
-          "prompt": "Que disait la maman à propos de son fils ?",
+          "prompt": "Que raconte la maman à propos de son fils ?",
           "options": [
-            "Il cuisine maintenant à la maison.",
+            "Il a appris à couper sans se blesser.",
             "Il a aimé un aliment qu'il refusait avant.",
-            "Il refusait de venir à cet atelier.",
-            "Il a appris à couper sans se blesser."
+            "Il cuisine maintenant à la maison.",
+            "Il refusait de venir à cet atelier."
           ],
           "correct_answer": "Il a aimé un aliment qu'il refusait avant.",
           "explanation": "Le garçon refusait les légumes, mais il a repris deux fois des épinards qu'il avait cuisinés. Elle ne dit pas qu'il cuisine à la maison."
@@ -275,15 +275,15 @@
       "passage_fr": "Chers lecteurs, à partir du mois prochain, vous ne paierez plus d'amende si vous rendez vos livres en retard. Cela peut vous étonner ! Mais nous avons remarqué une chose : beaucoup de gens avaient honte de leur retard, alors ils ne revenaient plus du tout, et nous perdions à la fois les livres et les lecteurs. Désormais, vous ne pourrez simplement plus emprunter tant que vous n'aurez pas rendu vos anciens livres. Alors regardez sous votre lit, et revenez nous voir !",
       "questions": [
         {
-          "prompt": "Pourquoi la bibliothèque supprime-t-elle les amendes ?",
+          "prompt": "Que se passe-t-il maintenant quand on rend un livre en retard ?",
           "options": [
-            "Les lecteurs en retard ne revenaient plus.",
-            "Les employés passaient trop de temps à les calculer.",
-            "Les livres sont maintenant rendus à l'heure.",
-            "Les lecteurs trouvaient les amendes trop chères."
+            "On perd sa carte pendant un mois.",
+            "On paie une amende plus petite.",
+            "On doit offrir un livre à la bibliothèque.",
+            "On n'a pas droit à d'autres livres avant."
           ],
-          "correct_answer": "Les lecteurs en retard ne revenaient plus.",
-          "explanation": "Les gens en retard avaient honte et ne revenaient plus. La bibliothèque perdait donc des livres et des lecteurs."
+          "correct_answer": "On n'a pas droit à d'autres livres avant.",
+          "explanation": "On ne peut plus emprunter tant qu'on n'a pas rendu les anciens livres. Il n'y a plus d'amende du tout."
         }
       ]
     },
@@ -296,10 +296,10 @@
         {
           "prompt": "Quelle erreur fait-on souvent, d'après le jardinier ?",
           "options": [
+            "On donne trop d'eau aux plantes.",
             "On récolte les tomates trop tôt.",
             "On choisit une terre trop légère.",
-            "On place les plantes en plein vent.",
-            "On donne trop d'eau aux plantes."
+            "On place les plantes en plein vent."
           ],
           "correct_answer": "On donne trop d'eau aux plantes.",
           "explanation": "« L'erreur classique », c'est d'arroser tous les jours, même quand la terre est humide. Les petites tomates, au contraire, sont un bon choix."
@@ -315,12 +315,12 @@
         {
           "prompt": "Comment la fête a-t-elle pu continuer ?",
           "options": [
-            "On a demandé de l'aide à un restaurant.",
+            "Chacun a apporté de la nourriture de chez soi.",
             "On a commandé d'autres plats.",
             "On a fait payer une petite somme.",
-            "On est allé chercher des restes chez soi."
+            "On a demandé de l'aide à un restaurant."
           ],
-          "correct_answer": "On est allé chercher des restes chez soi.",
+          "correct_answer": "Chacun a apporté de la nourriture de chez soi.",
           "explanation": "Il n'y avait plus rien à manger, alors chacun est allé chercher quelque chose dans sa cuisine. Personne n'est parti acheter à manger."
         }
       ]
@@ -334,13 +334,13 @@
         {
           "prompt": "Que doivent faire les participants chaque semaine ?",
           "options": [
-            "Sélectionner leur meilleure image.",
             "Écrire une critique des autres photos.",
-            "Envoyer plusieurs photos différentes.",
-            "Participer à la discussion du vendredi."
+            "Choisir une image à envoyer.",
+            "Acheter un appareil photo.",
+            "Regarder plusieurs longues vidéos."
           ],
-          "correct_answer": "Sélectionner leur meilleure image.",
-          "explanation": "Ils envoient une seule photo : ils doivent donc choisir. La discussion du vendredi est enregistrée, on n'est pas obligé d'être là."
+          "correct_answer": "Choisir une image à envoyer.",
+          "explanation": "Ils envoient une seule photo : ils doivent donc choisir. Un téléphone suffit, et la vidéo du lundi est courte."
         }
       ]
     },
@@ -354,9 +354,9 @@
           "prompt": "Quelle qualité du grand-père la fin de l'histoire montre-t-elle ?",
           "options": [
             "Sa curiosité.",
-            "Sa discrétion.",
             "Sa patience.",
-            "Son courage."
+            "Son courage.",
+            "Sa discrétion."
           ],
           "correct_answer": "Sa discrétion.",
           "explanation": "Le grand-père connaissait tous les secrets, mais il ne les a jamais racontés. Il voyageait longtemps, mais la fin parle de son silence."
@@ -446,12 +446,12 @@
       "passage_fr": "Dans les Pyrénées, au village d'Aas, les bergers parlaient autrefois en sifflant. Oui, en sifflant ! D'une montagne à l'autre, on se comprenait à plus de deux kilomètres. Avec les machines, puis le téléphone, cette langue a presque disparu au vingtième siècle. Mais aujourd'hui, une association la fait revivre et des jeunes l'apprennent. Ils ne gardent pas de moutons, bien sûr. Ils disent simplement que c'est beau, que ça appartient à leur vallée, et que là-haut, le téléphone passe mal !",
       "questions": [
         {
-          "prompt": "Comment cette langue a-t-elle presque disparu ?",
+          "prompt": "Pourquoi cette langue a-t-elle presque disparu ?",
           "options": [
-            "L'école a interdit de la parler.",
-            "De nouveaux moyens l'ont remplacée.",
             "Les jeunes la trouvaient ridicule.",
-            "Les familles sont parties en ville."
+            "De nouveaux moyens l'ont remplacée.",
+            "Les familles sont parties en ville.",
+            "L'école a interdit de la parler."
           ],
           "correct_answer": "De nouveaux moyens l'ont remplacée.",
           "explanation": "Avec les machines, puis le téléphone, on n'en avait plus besoin. Aujourd'hui, au contraire, des jeunes l'apprennent."
@@ -481,18 +481,18 @@
       "bank_id": "tcf-co-b1-026",
       "checked": false,
       "title": "Information aux locataires",
-      "passage_fr": "Bonjour, ceci est un message de votre agence Horizon. Certains d'entre vous ont reçu cette semaine un courriel qui demande de payer le loyer sur un nouveau compte bancaire. Attention, ce message ne vient pas de nous ! Notre compte n'a pas changé. N'ouvrez pas le document et ne répondez pas. Si vous avez déjà envoyé de l'argent, appelez votre banque immédiatement, puis prévenez-nous. Nous ne vous demanderons jamais ce genre de chose par courriel. Faites passer l'information à vos voisins.",
+      "passage_fr": "Bonjour, ceci est un message de votre agence Horizon. Certains d'entre vous ont reçu cette semaine un courriel qui demande de payer le loyer sur un nouveau compte bancaire. Attention, ce message ne vient pas de nous ! Notre compte n'a pas changé. N'ouvrez pas la pièce jointe et ne répondez pas. Si vous avez déjà envoyé de l'argent, appelez votre banque immédiatement, puis prévenez-nous. Nous ne vous demanderons jamais ce genre de chose par courriel. Faites passer l'information à vos voisins.",
       "questions": [
         {
-          "prompt": "Quel est le but de ce message ?",
+          "prompt": "Que doit faire en premier une personne qui a déjà payé ?",
           "options": [
-            "Réclamer un loyer en retard.",
-            "Annoncer une hausse des loyers.",
-            "Prévenir les locataires d'un piège.",
-            "Donner un nouveau numéro de compte."
+            "Répondre au courriel.",
+            "Se rendre à l'agence.",
+            "Prévenir ses voisins.",
+            "Contacter sa banque."
           ],
-          "correct_answer": "Prévenir les locataires d'un piège.",
-          "explanation": "Le courriel sur le nouveau compte est faux : l'agence prévient ses locataires. Le compte de l'agence n'a pas changé."
+          "correct_answer": "Contacter sa banque.",
+          "explanation": "Il faut appeler la banque « immédiatement », puis prévenir l'agence. Il ne faut surtout pas répondre au courriel."
         }
       ]
     },
@@ -505,10 +505,10 @@
         {
           "prompt": "D'où vient la passion de cet homme ?",
           "options": [
+            "D'un souvenir de son enfance.",
             "D'une rencontre dans un marché.",
             "De son métier de réparateur.",
-            "D'un cadeau reçu à la naissance.",
-            "D'un souvenir de son enfance."
+            "D'un cadeau reçu à la naissance."
           ],
           "correct_answer": "D'un souvenir de son enfance.",
           "explanation": "Quand il était petit, sa mère travaillait la nuit et l'horloge lui tenait compagnie. Il achète ses horloges dans les marchés, mais sa passion est plus ancienne."
@@ -522,15 +522,15 @@
       "passage_fr": "Vous cherchez des vacances originales avec vos enfants ? Partez marcher avec un âne ! Christelle en loue une dizaine dans les Cévennes. L'âne porte les bagages, et surtout, il change tout pour les enfants. « Ceux qui détestent la randonnée ne s'arrêtent plus », dit-elle, « parce que l'âne avance. » Mais prévenez vos adolescents : l'âne décide souvent du moment de la pause, et il est inutile de crier. Christelle vous explique tout en une heure avant le départ. Pour juillet, c'est presque complet, pensez plutôt à septembre.",
       "questions": [
         {
-          "prompt": "Quel est le grand avantage de l'âne, selon Christelle ?",
+          "prompt": "Que doivent savoir les adolescents avant de partir ?",
           "options": [
-            "Il donne aux enfants l'envie de marcher.",
-            "Il va plus vite que les adultes.",
-            "Il écoute tout ce qu'on lui dit.",
-            "Il connaît bien les chemins de la région."
+            "Ils devront s'occuper de l'âne le soir.",
+            "Ils marcheront devant le groupe.",
+            "Ils ne choisiront pas toujours l'heure des pauses.",
+            "Ils porteront eux-mêmes leur sac."
           ],
-          "correct_answer": "Il donne aux enfants l'envie de marcher.",
-          "explanation": "Les enfants qui détestent la randonnée ne s'arrêtent plus grâce à l'âne. Mais c'est lui qui décide des pauses, et crier ne sert à rien."
+          "correct_answer": "Ils ne choisiront pas toujours l'heure des pauses.",
+          "explanation": "« L'âne décide souvent du moment de la pause. » C'est lui qui porte les bagages."
         }
       ]
     },

@@ -28,15 +28,15 @@
       "text_fr": "Le dimanche 18 avril, le quartier Saint-Jean organise son grand vide-grenier. Vous avez chez vous des livres, des jouets ou des vêtements en bon état ? Venez les vendre ! La place coûte 5 euros et il faut la réserver avant le 10 avril à la mairie. Les visiteurs, eux, entrent gratuitement. S'il pleut, tout le monde s'installe dans le gymnase de l'école.",
       "questions": [
         {
-          "prompt": "Que doivent faire les personnes qui veulent vendre des objets ?",
+          "prompt": "Que se passe-t-il en cas de mauvais temps ?",
           "options": [
-            "S'installer dans le gymnase.",
-            "Payer leur place le jour même.",
-            "Réserver une place à l'avance.",
-            "Montrer leurs objets à l'école."
+            "Les vendeurs reprennent leurs 5 euros.",
+            "La vente a lieu dans un autre endroit.",
+            "La vente commence un peu plus tard.",
+            "La vente est reportée au dimanche suivant."
           ],
-          "correct_answer": "Réserver une place à l'avance.",
-          "explanation": "Les vendeurs doivent réserver leur place avant le 10 avril. Tout le monde va au gymnase seulement s'il pleut."
+          "correct_answer": "La vente a lieu dans un autre endroit.",
+          "explanation": "S'il pleut, tout le monde s'installe dans le gymnase de l'école. La date ne change pas."
         }
       ]
     },
@@ -63,14 +63,14 @@
       "bank_id": "tcf-ce-a2-004",
       "checked": false,
       "title": "Location de vélos",
-      "text_fr": "ROULE À MONTRÉAL\nLouez un vélo pour une heure, une journée ou une semaine ! Le casque est compris dans le prix. Pour les enfants, nous avons des petits vélos et des sièges. Apportez une pièce d'identité : nous la gardons jusqu'au retour du vélo. Vous rentrez en retard ? Chaque heure de plus coûte 6 dollars. Ouvert d'avril à octobre, de 9 h à 20 h.",
+      "text_fr": "ROULE À MONTRÉAL\nLouez un vélo pour une heure, une journée ou une semaine ! Le casque est compris dans le prix. Pour les enfants, nous avons de petits vélos et des sièges. Apportez une pièce d'identité : nous la gardons jusqu'au retour du vélo. Vous rentrez en retard ? Chaque heure de plus coûte 6 dollars. Ouvert d'avril à octobre, de 9 h à 20 h.",
       "questions": [
         {
           "prompt": "Qu'est-ce que le client doit laisser au magasin ?",
           "options": [
             "Une somme d'argent.",
-            "Un document officiel.",
             "Sa carte bancaire.",
+            "Un document officiel.",
             "Son numéro de téléphone."
           ],
           "correct_answer": "Un document officiel.",
@@ -123,15 +123,15 @@
       "text_fr": "Bienvenue au camping Les Pins !\nPour bien vivre ensemble, merci de respecter ces règles :\nPas de bruit entre 22 h et 7 h.\nLes voitures restent sur le parking, à l'entrée.\nLes feux sont interdits en été, mais vous pouvez utiliser les barbecues près de la réception.\nLes chiens sont acceptés s'ils sont attachés.\nLe jour du départ, libérez votre place avant 11 h.",
       "questions": [
         {
-          "prompt": "Qu'est-ce qui est autorisé dans ce camping en été ?",
+          "prompt": "Que doit faire un client le jour de son départ ?",
           "options": [
-            "Cuisiner sur un barbecue du camping.",
-            "Faire un feu devant sa tente.",
-            "Laisser son chien courir partout.",
-            "Garer sa voiture à côté de sa tente."
+            "Quitter son emplacement avant onze heures.",
+            "Attendre la visite du gardien.",
+            "Sortir sa voiture avant sept heures.",
+            "Payer sa place à la réception."
           ],
-          "correct_answer": "Cuisiner sur un barbecue du camping.",
-          "explanation": "On peut utiliser les barbecues près de la réception. Les autres feux sont interdits en été, et les chiens doivent être attachés."
+          "correct_answer": "Quitter son emplacement avant onze heures.",
+          "explanation": "Le texte dit : « libérez votre place avant 11 h ». Sept heures, c'est la fin du silence de la nuit."
         }
       ]
     },
@@ -218,15 +218,15 @@
       "text_fr": "AVIS AUX HABITANTS\nL'ascenseur sera en travaux du 5 au 9 novembre. Pendant ces cinq jours, il faudra prendre l'escalier. Si vous avez des difficultés pour monter vos courses, appelez le gardien : son fils peut vous aider tous les jours entre 17 h et 19 h. Attention, le jeudi 7, il n'y aura pas d'eau chaude le matin.",
       "questions": [
         {
-          "prompt": "À qui le fils du gardien peut-il rendre service ?",
+          "prompt": "Quel est le problème le jeudi 7 au matin ?",
           "options": [
-            "Aux personnes qui n'ont pas d'eau chaude.",
-            "Aux habitants qui ont des choses à porter.",
-            "Aux ouvriers qui réparent l'ascenseur.",
-            "Aux habitants qui sont absents en journée."
+            "On ne peut pas passer par l'escalier.",
+            "On ne peut pas prendre de douche chaude.",
+            "On ne peut pas entrer par la porte principale.",
+            "On ne peut pas joindre le gardien."
           ],
-          "correct_answer": "Aux habitants qui ont des choses à porter.",
-          "explanation": "Le fils du gardien aide les personnes qui ont du mal à monter leurs courses. Il ne s'occupe pas de l'eau chaude."
+          "correct_answer": "On ne peut pas prendre de douche chaude.",
+          "explanation": "Le jeudi 7, il n'y aura pas d'eau chaude le matin. L'escalier est ouvert pendant tous les travaux."
         }
       ]
     },
@@ -385,19 +385,19 @@
     {
       "bank_id": "tcf-ce-a2-021",
       "checked": false,
-      "title": "L'eau au bureau",
+      "title": "Un message de Karim Haddad",
       "text_fr": "Chers collègues,\nChaque semaine, nous jetons environ deux cents bouteilles en plastique. C'est beaucoup trop ! À partir du 1er mars, il n'y aura plus de bouteilles dans la salle de repos. L'entreprise offre à chacun une gourde en métal, à prendre à l'accueil. Deux fontaines d'eau fraîche seront installées, une par étage.\nMerci pour votre aide,\nKarim Haddad",
       "questions": [
         {
-          "prompt": "Quel est le but de ce message ?",
+          "prompt": "Où les employés peuvent-ils prendre leur gourde ?",
           "options": [
-            "Demander de l'argent pour acheter des gourdes.",
-            "Inviter les employés à boire plus d'eau.",
-            "Expliquer une panne des fontaines d'eau.",
-            "Annoncer un changement pour réduire les déchets."
+            "À l'entrée de l'entreprise.",
+            "Dans le bureau de Karim.",
+            "Dans la salle de repos.",
+            "À côté des fontaines."
           ],
-          "correct_answer": "Annoncer un changement pour réduire les déchets.",
-          "explanation": "Karim annonce la fin des bouteilles en plastique, parce que l'entreprise en jette trop. Les gourdes sont offertes : il ne demande pas d'argent."
+          "correct_answer": "À l'entrée de l'entreprise.",
+          "explanation": "Les gourdes sont « à prendre à l'accueil », donc à l'entrée. Dans la salle de repos, il n'y aura plus de bouteilles."
         }
       ]
     },
@@ -410,10 +410,10 @@
         {
           "prompt": "Qu'est-ce qui a surpris l'auteur ?",
           "options": [
-            "Le plaisir de l'enfant.",
-            "La visite trop courte.",
+            "La courte durée de la visite.",
             "L'ennui de l'enfant.",
-            "Le petit nombre de visiteurs."
+            "Le petit nombre de visiteurs.",
+            "Le plaisir de l'enfant."
           ],
           "correct_answer": "Le plaisir de l'enfant.",
           "explanation": "L'auteur pensait que son neveu allait s'ennuyer, mais il a adoré. La visite n'était pas courte : ils sont restés quatre heures."

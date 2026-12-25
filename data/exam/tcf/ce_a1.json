@@ -30,8 +30,8 @@
         {
           "prompt": "Qu'est-ce que Lina demande à Hugo ?",
           "options": [
-            "De chercher un objet à l'école.",
             "De parler au professeur.",
+            "De chercher un objet à l'école.",
             "De lui expliquer la leçon.",
             "De lui prêter un livre."
           ],
@@ -47,15 +47,15 @@
       "text_fr": "PISCINE DES ROCHES\nBonnet obligatoire pour tous.\nDouche obligatoire avant le bain.\nLes enfants de moins de 8 ans entrent avec un adulte.\nIl est interdit de manger et de courir autour de l'eau.",
       "questions": [
         {
-          "prompt": "Que peut faire un enfant de 10 ans dans cette piscine ?",
+          "prompt": "Qui doit venir à la piscine avec un adulte ?",
           "options": [
-            "Manger près du bain.",
-            "Entrer sans ses parents.",
-            "Courir autour de l'eau.",
-            "Nager sans bonnet."
+            "Les enfants de 7 ans.",
+            "Les enfants de 9 ans.",
+            "Les enfants de 10 ans.",
+            "Les enfants de 12 ans."
           ],
-          "correct_answer": "Entrer sans ses parents.",
-          "explanation": "Seuls les enfants de moins de 8 ans ont besoin d'un adulte. À 10 ans, on peut entrer seul. Le bonnet est obligatoire pour tous, aussi pour les enfants."
+          "correct_answer": "Les enfants de 7 ans.",
+          "explanation": "Les enfants de moins de 8 ans entrent avec un adulte. À 9 ans, on peut entrer seul."
         }
       ]
     },
@@ -66,15 +66,15 @@
       "text_fr": "À LOUER à Namur : chambre claire dans une maison calme, avec jardin. Lit, bureau et armoire. Cuisine et salle de bains à partager avec deux étudiantes. La gare est à cinq minutes à pied. Animaux non acceptés.",
       "questions": [
         {
-          "prompt": "Qu'est-ce qui est vrai pour cette chambre ?",
+          "prompt": "Où peut-on aller à pied en cinq minutes ?",
           "options": [
-            "On habite avec une famille et ses enfants.",
-            "On doit acheter un lit et un bureau.",
-            "On partage la cuisine avec d'autres personnes.",
-            "On peut venir avec un petit animal."
+            "Au supermarché.",
+            "À l'école.",
+            "À la gare.",
+            "Au parc."
           ],
-          "correct_answer": "On partage la cuisine avec d'autres personnes.",
-          "explanation": "La cuisine est à partager avec deux étudiantes. La chambre n'est pas vide : il y a un lit, un bureau et une armoire."
+          "correct_answer": "À la gare.",
+          "explanation": "La gare est à cinq minutes à pied. Il y a un jardin à la maison, mais le texte ne parle pas d'un parc."
         }
       ]
     },
@@ -199,15 +199,15 @@
       "text_fr": "COURS DE CUISINE POUR DÉBUTANTS\nTous les jeudis, à 18 h 30, à la Maison du quartier\nCette semaine : les crêpes\nPrix : 10 euros. Apportez un tablier, nous avons les fruits, les œufs et la farine.",
       "questions": [
         {
-          "prompt": "Que doivent apporter les participants ?",
+          "prompt": "Quand est-ce que ce cours a lieu ?",
           "options": [
-            "Un tablier.",
-            "Les fruits.",
-            "Les œufs.",
-            "La farine."
+            "Une fois par semaine, le soir.",
+            "Deux fois par semaine, le soir.",
+            "Une fois par mois, le matin.",
+            "Une fois par semaine, le midi."
           ],
-          "correct_answer": "Un tablier.",
-          "explanation": "Le texte dit : « Apportez un tablier. » Les fruits, les œufs et la farine sont déjà là."
+          "correct_answer": "Une fois par semaine, le soir.",
+          "explanation": "Le cours a lieu tous les jeudis à 18 h 30 : c'est une fois par semaine, le soir."
         }
       ]
     },

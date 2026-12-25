@@ -28,22 +28,22 @@
       "text_fr": "Vous savez réparer un robinet, mais vous détestez repasser ? L'association Coup de pouce est faite pour vous. Son principe est simple : on n'y échange pas d'argent, mais du temps. Une heure de bricolage vaut une heure de cours de guitare ou de garde d'enfants. Chaque membre possède un petit carnet où l'on note les heures données et les heures reçues. Pour s'inscrire, il suffit de venir à une réunion d'accueil, le premier mardi du mois. On vous demandera de proposer au moins un service. Si vous pensez ne rien savoir faire, rassurez-vous : faire les courses d'un voisin ou lui tenir compagnie compte aussi !",
       "questions": [
         {
-          "prompt": "Comment fonctionne cette association ?",
+          "prompt": "Que doit faire une personne qui pense n'avoir aucun talent ?",
           "options": [
-            "Une petite somme est demandée pour chaque service.",
-            "Une heure donnée vaut toujours une heure reçue.",
-            "Deux membres échangent toujours directement entre eux.",
-            "Un service difficile donne droit à plus d'heures."
+            "Suivre d'abord un cours de bricolage.",
+            "Attendre la prochaine réunion d'accueil.",
+            "Recevoir des services sans en donner.",
+            "Proposer une aide simple, comme des courses."
           ],
-          "correct_answer": "Une heure donnée vaut toujours une heure reçue.",
-          "explanation": "Une heure de bricolage vaut une heure de guitare ou de garde d'enfants : c'est le temps qui compte, même si le service est difficile. On n'y échange pas d'argent."
+          "correct_answer": "Proposer une aide simple, comme des courses.",
+          "explanation": "Tout le monde doit proposer au moins un service, mais « faire les courses d'un voisin » ou lui tenir compagnie compte aussi. On ne peut donc pas seulement recevoir."
         }
       ]
     },
     {
       "bank_id": "tcf-ce-b1-003",
       "checked": false,
-      "title": "Lettre à une école de langue",
+      "title": "Lettre à une école de langues",
       "text_fr": "Madame, Monsieur,\nJ'ai suivi votre cours d'arabe du soir de septembre à janvier. J'ai beaucoup apprécié le professeur, qui est patient et dynamique. Cependant, votre site annonçait des groupes de douze personnes au maximum. Or, nous étions vingt-deux dans une petite salle, et chacun ne parlait que quelques minutes par séance. J'en ai discuté deux fois avec le secrétariat, qui m'a promis une solution, sans résultat.\nJe souhaite continuer au deuxième semestre, mais seulement si le nombre d'élèves correspond à ce que vous annoncez. Pouvez-vous me le confirmer avant que je paie l'inscription ?\nAvec mes salutations distinguées,\nClaire Vuillemin",
       "questions": [
         {
@@ -69,9 +69,9 @@
           "prompt": "Quelle difficulté le projet rencontre-t-il ?",
           "options": [
             "Peu de clients pensent à rapporter leurs bouteilles.",
+            "Des producteurs tiennent à leurs propres bouteilles.",
             "Les magasins manquent de place pour les bouteilles.",
-            "Le lavage des bouteilles coûte trop cher.",
-            "Des producteurs tiennent à leurs propres bouteilles."
+            "Le lavage des bouteilles coûte trop cher."
           ],
           "correct_answer": "Des producteurs tiennent à leurs propres bouteilles.",
           "explanation": "Certains producteurs ne veulent pas changer la forme de leurs bouteilles. Les clients, eux, aiment ce système."
@@ -85,15 +85,15 @@
       "text_fr": "Quand j'ai annoncé à mes amis que je voulais courir un marathon, ils ont ri. À trente-huit ans, je n'avais jamais couru plus de deux kilomètres. J'ai commencé doucement, trois fois par semaine, avec un voisin qui préparait la même course. Au bout de quatre mois, je me suis blessé au genou et j'ai failli abandonner. Mon médecin m'a conseillé de nager pendant quelques semaines avant de reprendre. Le jour de la course, j'ai fini parmi les derniers, sous la pluie, presque seul sur la route. Mais mes amis étaient là, à l'arrivée, avec une grande banderole. Je n'ai jamais été aussi fier.",
       "questions": [
         {
-          "prompt": "Pourquoi l'auteur a-t-il nagé pendant sa préparation ?",
+          "prompt": "Comment s'est passée la course ?",
           "options": [
-            "Il pouvait progresser plus vite de cette façon.",
-            "Il voulait préparer aussi une course dans l'eau.",
-            "Il devait se remettre d'une blessure.",
-            "Il s'entraînait ainsi avec son voisin."
+            "Il a dû s'arrêter à cause de son genou.",
+            "Il est arrivé longtemps après la plupart des autres.",
+            "Il a couru plus vite que prévu.",
+            "Il l'a terminée à côté de son voisin."
           ],
-          "correct_answer": "Il devait se remettre d'une blessure.",
-          "explanation": "Il s'est blessé au genou et son médecin lui a conseillé de nager avant de recourir. Avec son voisin, il courait."
+          "correct_answer": "Il est arrivé longtemps après la plupart des autres.",
+          "explanation": "Il a fini « parmi les derniers », presque seul sur la route. La blessure au genou date de la préparation."
         }
       ]
     },
@@ -108,8 +108,8 @@
           "options": [
             "Un étudiant en géologie, à l'aise à l'oral, qui parle seulement français.",
             "Une étudiante bilingue et sportive, libre seulement en juillet.",
-            "Un ancien guide, bilingue, qui a du mal à monter les escaliers.",
-            "Une vendeuse sportive, sans formation, qui parle bien allemand."
+            "Une vendeuse sportive, sans formation, qui parle bien allemand.",
+            "Un ancien guide, bilingue, qui a du mal à monter les escaliers."
           ],
           "correct_answer": "Une vendeuse sportive, sans formation, qui parle bien allemand.",
           "explanation": "Il faut parler une langue étrangère, être en forme et être libre tout l'été, du 15 juin au 15 septembre. Aucune connaissance en géologie n'est exigée : l'équipe forme les guides."
@@ -125,10 +125,10 @@
         {
           "prompt": "Comment l'université veut-elle réduire l'attente ?",
           "options": [
-            "En ouvrant la cantine plus longtemps.",
             "En réservant certains horaires aux étudiants boursiers.",
             "En ouvrant une deuxième salle à l'université.",
-            "En engageant du personnel pour le service de midi."
+            "En engageant du personnel pour le service de midi.",
+            "En ouvrant la cantine plus longtemps."
           ],
           "correct_answer": "En ouvrant la cantine plus longtemps.",
           "explanation": "La cantine ouvre maintenant une demi-heure plus tôt. Le texte dit qu'aucune embauche n'est prévue, et le prix ne change pas."
@@ -144,8 +144,8 @@
         {
           "prompt": "Que doit faire Monsieur Kaboré s'il est absent jeudi ?",
           "options": [
-            "Choisir une autre date avec le technicien.",
             "Donner une autorisation par écrit.",
+            "Choisir une autre date avec le technicien.",
             "Prévenir la gardienne par téléphone.",
             "Laisser sa clé à la gardienne."
           ],
@@ -158,7 +158,7 @@
       "bank_id": "tcf-ce-b1-009",
       "checked": false,
       "title": "Un hiver au musée d'Arville",
-      "text_fr": "Dans la grande salle, aucun tableau n'a d'étiquette : ni titre, ni date, ni nom d'artiste. Ce choix du musée d'Arville a surpris les visiteurs pendant tout l'hiver. « Les gens passent souvent plus de temps à lire qu'à regarder », explique la directrice, Ingrid Solberg. « Nous voulions renverser cette habitude. » Les curieux pouvaient tout de même trouver les informations dans un livret remis à la sortie. Certains visiteurs se sont sentis perdus, mais la plupart sont restés deux fois plus longtemps que d'habitude devant les œuvres. Au printemps, le musée remettra les étiquettes, plus petites et placées un peu plus loin.",
+      "text_fr": "Dans la grande salle, aucun tableau n'a d'étiquette : ni titre, ni date, ni nom d'artiste. Ce choix du musée d'Arville a surpris les visiteurs pendant tout l'hiver. « Les gens passent souvent plus de temps à lire qu'à regarder », explique la directrice, Ingrid Solberg. « Nous voulions changer cette habitude. » Les curieux pouvaient tout de même trouver les informations dans un livret remis à la sortie. Certains visiteurs se sont sentis perdus, mais la plupart sont restés deux fois plus longtemps que d'habitude devant les œuvres. Au printemps, le musée remettra les étiquettes, plus petites et placées un peu plus loin.",
       "questions": [
         {
           "prompt": "Quel était l'objectif du musée ?",
@@ -277,12 +277,12 @@
         {
           "prompt": "Que s'est-il passé pendant la panne ?",
           "options": [
-            "L'auteure a dîné avec des voisins peu connus d'elle.",
-            "L'auteure est restée bloquée dans l'ascenseur.",
             "L'auteure a fini son travail à la bougie.",
-            "Le chef de l'auteure s'est fâché contre elle."
+            "Le chef de l'auteure s'est fâché contre elle.",
+            "L'auteure a mangé avec des voisins qu'elle connaissait peu.",
+            "L'auteure est restée bloquée dans l'ascenseur."
           ],
-          "correct_answer": "L'auteure a dîné avec des voisins peu connus d'elle.",
+          "correct_answer": "L'auteure a mangé avec des voisins qu'elle connaissait peu.",
           "explanation": "Les voisins ont partagé une soupe dans l'escalier, et l'auteure n'avait jamais parlé à la moitié d'entre eux. Son rapport est parti seulement le lendemain, et son chef n'a rien remarqué."
         }
       ]
@@ -296,9 +296,9 @@
         {
           "prompt": "De quoi le magasin a-t-il besoin ?",
           "options": [
+            "D'une personne pour remettre les objets en état.",
             "D'un local plus grand pour ranger les objets.",
             "D'habitants prêts à donner leurs outils.",
-            "D'une personne pour remettre les objets en état.",
             "D'argent pour acheter de nouveaux appareils."
           ],
           "correct_answer": "D'une personne pour remettre les objets en état.",
@@ -374,7 +374,7 @@
           "options": [
             "De commencer par fleurir leurs balcons ou jardins.",
             "De demander aux agriculteurs de changer leurs cultures.",
-            "De suivre une formation avant d'installer une ruche.",
+            "D'installer une petite ruche chez eux.",
             "D'acheter le miel des apicultrices de la ville."
           ],
           "correct_answer": "De commencer par fleurir leurs balcons ou jardins.",
@@ -389,15 +389,15 @@
       "text_fr": "Chaque jardinier reçoit une parcelle de dix mètres carrés pour une année. Il s'engage à la cultiver régulièrement : une parcelle laissée à l'abandon pendant plus de deux mois sera attribuée à une autre personne. En cas d'absence ou de maladie, prévenez le bureau, qui trouvera quelqu'un pour vous remplacer. Les produits chimiques sont interdits. L'eau de pluie est gratuite, mais limitée à quatre arrosoirs par jour en été. Les outils communs doivent être nettoyés et rangés dans la cabane. La vente des récoltes n'est pas autorisée ; en revanche, rien ne vous empêche de les offrir.",
       "questions": [
         {
-          "prompt": "Dans quel cas un jardinier peut-il perdre sa parcelle ?",
+          "prompt": "Que peut faire un jardinier avec ses légumes ?",
           "options": [
-            "S'il offre une partie de ses récoltes à des amis.",
-            "S'il laisse sa parcelle sans soin et ne dit rien.",
-            "S'il oublie une fois de nettoyer les outils communs.",
-            "S'il s'absente pendant deux mois et prévient le bureau."
+            "Les échanger contre des outils.",
+            "Les laisser au bureau pour les autres.",
+            "Les vendre une fois par an.",
+            "Les donner aux personnes de son choix."
           ],
-          "correct_answer": "S'il laisse sa parcelle sans soin et ne dit rien.",
-          "explanation": "Une parcelle abandonnée plus de deux mois est donnée à quelqu'un d'autre. En cas d'absence, un jardinier qui prévient est seulement remplacé pour un temps."
+          "correct_answer": "Les donner aux personnes de son choix.",
+          "explanation": "La vente des récoltes n'est pas autorisée, mais « rien ne vous empêche de les offrir ». Le texte ne parle pas d'échange."
         }
       ]
     },
@@ -405,7 +405,7 @@
       "bank_id": "tcf-ce-b1-022",
       "checked": false,
       "title": "Une traductrice raconte",
-      "text_fr": "On imagine souvent que je passe mes journées dans les livres. En réalité, je traduis surtout des modes d'emploi : des machines à laver, des lits pour enfants, des tondeuses. Ce n'est pas très poétique, mais une erreur peut être dangereuse. Un jour, j'ai téléphoné au fabricant parce qu'une phrase me semblait bizarre. Résultat : le texte d'origine était faux, et il a été corrigé dans huit langues ! Ce travail m'a appris à lire lentement. Le soir, je traduis des poèmes roumains, pour moi. Personne ne les publiera, sans doute, mais ce sont mes vraies récréations.",
+      "text_fr": "On imagine souvent que je passe mes journées dans les livres. En réalité, je traduis surtout des modes d'emploi : pour des machines à laver, des lits pour enfants, des tondeuses. Ce n'est pas très poétique, mais une erreur peut être dangereuse. Un jour, j'ai téléphoné au fabricant parce qu'une phrase me semblait bizarre. Résultat : le texte d'origine était faux, et il a été corrigé dans huit langues ! Ce travail m'a appris à lire lentement. Le soir, je traduis des poèmes roumains, pour moi. Personne ne les publiera, sans doute, mais ce sont mes vraies récréations.",
       "questions": [
         {
           "prompt": "Pourquoi l'auteure a-t-elle téléphoné au fabricant ?",
@@ -427,15 +427,15 @@
       "text_fr": "Le samedi matin, le garage municipal de Louvain se transforme en école. Des mécaniciens à la retraite y apprennent aux habitants à changer une roue, à régler des freins ou à remplacer une chaîne. « On ne répare pas à leur place », précise Bart, soixante-sept ans. « On leur montre une fois, puis ils essaient. » Les pièces sont vendues à prix coûtant et les outils sont prêtés sur place. En un an, plus de six cents vélos sont repartis en bon état. Beaucoup de participants reviennent ensuite sans vélo à réparer : ils ont pris goût à l'ambiance et viennent aider à leur tour.",
       "questions": [
         {
-          "prompt": "Quel est le principe de cet atelier ?",
+          "prompt": "Pourquoi d'anciens participants reviennent-ils à l'atelier ?",
           "options": [
-            "Des mécaniciens réparent les vélos à petit prix.",
-            "Des habitants vendent les vélos qu'ils ont réparés.",
-            "Des retraités apprennent un nouveau métier.",
-            "Des habitants réparent leur vélo avec de l'aide."
+            "Pour montrer leur vélo aux mécaniciens.",
+            "Pour aider les autres à leur tour.",
+            "Pour acheter des pièces moins chères.",
+            "Pour faire réparer un deuxième vélo."
           ],
-          "correct_answer": "Des habitants réparent leur vélo avec de l'aide.",
-          "explanation": "Les mécaniciens montrent une fois, puis les habitants essaient. « On ne répare pas à leur place », dit Bart."
+          "correct_answer": "Pour aider les autres à leur tour.",
+          "explanation": "Beaucoup reviennent « sans vélo à réparer », parce qu'ils aiment l'ambiance et veulent aider. Les pièces sont vendues à prix coûtant, mais ce n'est pas la raison citée."
         }
       ]
     },
@@ -560,15 +560,15 @@
       "text_fr": "Je suis né à Liège, de parents vietnamiens. À la maison, ils nous parlaient français, parce qu'ils pensaient que leur langue nous gênerait à l'école. Aujourd'hui, je suis père, et je regrette de ne pas pouvoir discuter vraiment avec ma grand-mère. L'année dernière, je me suis inscrit à un cours de vietnamien avec ma fille de huit ans. Elle apprend bien plus vite que moi et corrige ma prononciation en riant. Le mois dernier, elle a raconté sa journée à son arrière-grand-mère au téléphone. Il y a eu un silence, puis ma grand-mère s'est mise à pleurer. De joie, bien sûr.",
       "questions": [
         {
-          "prompt": "Pourquoi les parents de l'auteur parlaient-ils français à leurs enfants ?",
+          "prompt": "Que raconte l'auteur à propos de sa fille ?",
           "options": [
-            "Ils craignaient des difficultés à l'école.",
-            "Ils voulaient eux-mêmes progresser en français.",
-            "Ils parlaient chacun un vietnamien différent.",
-            "Ils pensaient que leurs enfants l'apprendraient plus tard."
+            "Elle progresse plus rapidement que son père.",
+            "Elle a demandé la première à suivre ce cours.",
+            "Elle a du mal à prononcer certains mots.",
+            "Elle rend souvent visite à sa famille au Vietnam."
           ],
-          "correct_answer": "Ils craignaient des difficultés à l'école.",
-          "explanation": "Ils pensaient que leur langue gênerait leurs enfants à l'école. C'est l'auteur, devenu père, qui apprend le vietnamien plus tard."
+          "correct_answer": "Elle progresse plus rapidement que son père.",
+          "explanation": "Elle « apprend bien plus vite » que lui et corrige sa prononciation. C'est lui qui s'est inscrit avec elle."
         }
       ]
     }

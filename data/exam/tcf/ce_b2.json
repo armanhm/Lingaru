@@ -41,19 +41,19 @@
         {
           "prompt": "Quel constat l'enquête permet-elle de faire ?",
           "options": [
-            "Leur nombre est resté presque stable.",
             "Les bénévoles sont plus âgés qu'il y a dix ans.",
+            "Les bénévoles sont presque aussi nombreux qu'avant.",
             "Les petites associations perdent le plus de bénévoles.",
             "Les bénévoles souhaitent recevoir une formation."
           ],
-          "correct_answer": "Leur nombre est resté presque stable.",
+          "correct_answer": "Les bénévoles sont presque aussi nombreux qu'avant.",
           "explanation": "L'enquête montre que ce nombre « n'a presque pas baissé en dix ans ». Ce sont les responsables d'associations qui ont l'impression de manquer de monde."
         },
         {
           "prompt": "Quelle attitude l'auteur adopte-t-il envers les nouveaux bénévoles ?",
           "options": [
-            "Il regrette que leur aide soit si peu durable.",
             "Il juge leur comportement tout à fait compréhensible.",
+            "Il regrette que leur aide soit si peu durable.",
             "Il craint qu'ils ne découragent les anciens.",
             "Il aimerait qu'ils prennent plus de responsabilités."
           ],
@@ -69,15 +69,15 @@
       "text_fr": "Une carotte à deux jambes, une tomate bosselée, un concombre en forme de point d'interrogation : pendant des années, ces légumes n'arrivaient jamais jusqu'aux magasins. Trop difficiles à emballer, jugés invendables, ils étaient laissés dans les champs. C'est contre ce gaspillage que l'entreprise Tordus et Cie a été créée en Wallonie. Elle achète ces produits aux agriculteurs et les revend un tiers moins cher dans des paniers livrés chaque semaine.\nLe succès a été immédiat, au point de créer un problème inattendu. Certains supermarchés, voyant que ces légumes plaisaient, se sont mis à en vendre à leur tour, mais en les achetant à très bas prix. « Des producteurs m'ont raconté qu'on leur demandait de baisser le tarif de légumes parfaitement normaux, sous prétexte d'une petite tache », rapporte la fondatrice, Perrine Lambotte. Ce qui devait compléter le revenu des agriculteurs risquait donc de le réduire.\nPour éviter cette dérive, l'entreprise publie désormais le prix payé au producteur sur chaque panier. Les clients ne s'en plaignent pas, au contraire : beaucoup disent avoir découvert, à cette occasion, la part minuscule qui revenait jusque-là à ceux qui cultivent leur nourriture.",
       "questions": [
         {
-          "prompt": "Quel effet négatif le succès de ces légumes a-t-il eu ?",
+          "prompt": "Pourquoi ces légumes restaient-ils autrefois dans les champs ?",
           "options": [
-            "Des producteurs ont été poussés à baisser leurs tarifs.",
-            "Les prix des paniers ont augmenté pour les clients.",
-            "Les agriculteurs ont négligé la qualité de leurs produits.",
-            "L'entreprise a perdu ses clients au profit des supermarchés."
+            "Ils étaient réservés à la nourriture des animaux.",
+            "Ils étaient récoltés trop tard dans la saison.",
+            "Ils posaient des problèmes d'emballage et de vente.",
+            "Ils se conservaient moins bien que les autres."
           ],
-          "correct_answer": "Des producteurs ont été poussés à baisser leurs tarifs.",
-          "explanation": "Des supermarchés demandaient aux producteurs de baisser le prix de légumes normaux à cause d'une petite tache. Le texte ne dit pas que l'entreprise a perdu des clients."
+          "correct_answer": "Ils posaient des problèmes d'emballage et de vente.",
+          "explanation": "Ils étaient « trop difficiles à emballer » et jugés invendables à cause de leur forme. Le texte ne dit rien de leur conservation."
         },
         {
           "prompt": "Pourquoi l'entreprise affiche-t-elle le prix payé au producteur ?",
@@ -101,9 +101,9 @@
         {
           "prompt": "Que pense l'enseignant de l'influence des séries sur ses élèves ?",
           "options": [
+            "Elles les ont rendus habiles à analyser un récit.",
             "Elles leur donnent envie d'écrire leurs propres histoires.",
             "Elles les habituent à ne plus faire d'effort de mémoire.",
-            "Elles les ont rendus habiles à analyser un récit.",
             "Elles réduisent la richesse de leur vocabulaire."
           ],
           "correct_answer": "Elles les ont rendus habiles à analyser un récit.",
@@ -200,15 +200,15 @@
           "explanation": "Dans plus de quatre cas sur dix, la mauvaise note concerne la pluie, le plat ou une adresse mal enregistrée. L'étude ne compare ni les villes ni les livreurs entre eux."
         },
         {
-          "prompt": "À quoi l'auteur invite-t-il les lecteurs ?",
+          "prompt": "Comment l'auteur juge-t-il les entreprises qui séparent les questions ?",
           "options": [
-            "À choisir des entreprises qui notent autrement.",
-            "À donner une bonne note même en cas de problème.",
-            "À écrire un commentaire en plus de la note.",
-            "À se demander qui est responsable avant de noter."
+            "Elles avancent, mais une personne doit encore vérifier.",
+            "Elles cherchent à cacher les mauvais résultats.",
+            "Elles ont enfin réglé le problème des notes.",
+            "Elles compliquent inutilement la tâche des clients."
           ],
-          "correct_answer": "À se demander qui est responsable avant de noter.",
-          "explanation": "L'auteur conseille de se demander à qui s'adresse vraiment notre mécontentement. Il ne demande ni l'indulgence dans tous les cas ni un commentaire."
+          "correct_answer": "Elles avancent, mais une personne doit encore vérifier.",
+          "explanation": "Pour lui, « c'est un progrès, à condition qu'un être humain examine les notes avant toute sanction ». Le problème n'est donc pas encore réglé."
         }
       ]
     },
@@ -221,8 +221,8 @@
         {
           "prompt": "Dans quel état d'esprit la narratrice monte-t-elle au grenier ?",
           "options": [
-            "Pressée de terminer cette tâche.",
             "Inquiète de ce qu'elle va y trouver.",
+            "Pressée de terminer cette tâche.",
             "Flattée que la famille lui fasse confiance.",
             "Émue de retrouver les objets de sa tante."
           ],
@@ -233,9 +233,9 @@
           "prompt": "Que comprend-on de la réponse qu'elle donne à sa mère ?",
           "options": [
             "Elle reproche à sa mère de la surveiller.",
-            "Elle ment sur le travail accompli.",
             "Elle est fière d'avoir travaillé si vite.",
-            "Elle a envie qu'on vienne l'aider."
+            "Elle a envie qu'on vienne l'aider.",
+            "Elle ment sur le travail accompli."
           ],
           "correct_answer": "Elle ment sur le travail accompli.",
           "explanation": "Elle répond « Presque tous ! », alors que le rouleau de sacs est intact. Elle a passé la matinée à lire au lieu de jeter."
@@ -260,15 +260,15 @@
           "explanation": "Les pauses sont plus courtes et les journées durent une heure de plus. Laisser chaque équipe choisir est seulement un projet de la direction."
         },
         {
-          "prompt": "Où la nouvelle organisation est-elle la moins appréciée ?",
+          "prompt": "Que prévoit la direction pour la suite ?",
           "options": [
-            "Chez les nouveaux employés, qui n'y étaient pas préparés.",
-            "Dans les bureaux, où les journées semblent interminables.",
-            "À la direction, qui veut revenir à cinq jours pour tous.",
-            "Dans les ateliers, à cause de la fatigue physique."
+            "Revenir à cinq jours dans les ateliers.",
+            "Conseiller ce modèle à d'autres secteurs.",
+            "Diminuer la durée des journées pour tous.",
+            "Laisser chaque équipe décider de son rythme."
           ],
-          "correct_answer": "Dans les ateliers, à cause de la fatigue physique.",
-          "explanation": "L'enthousiasme est « plus net dans les bureaux que dans les ateliers, où le travail est physique ». La direction, elle, veut laisser le choix aux équipes."
+          "correct_answer": "Laisser chaque équipe décider de son rythme.",
+          "explanation": "Chaque équipe pourra choisir « quatre longues journées ou cinq plus courtes ». La direction précise que ce modèle ne convient pas forcément à un hôpital ou à une école."
         }
       ]
     },
@@ -320,15 +320,15 @@
           "explanation": "Sans vedettes, elles invitent quarante groupes au lieu de douze. La première année, seul un tiers des billets a été vendu."
         },
         {
-          "prompt": "Que regrettent certains musiciens ?",
+          "prompt": "Que vont faire les organisatrices pour répondre aux critiques ?",
           "options": [
-            "Ils sont moins bien payés que dans d'autres festivals.",
-            "Ils ne peuvent pas annoncer leur participation à l'avance.",
-            "Ils n'ont pas le droit de choisir leurs chansons.",
-            "Ils doivent partager la scène avec trop de groupes."
+            "Sortir un album avec tous les artistes.",
+            "Mieux payer les groupes peu connus.",
+            "Annoncer quelques noms avant le festival.",
+            "Inviter moins de groupes chaque année."
           ],
-          "correct_answer": "Ils ne peuvent pas annoncer leur participation à l'avance.",
-          "explanation": "Leur nom n'apparaît pas avant le concert, donc ils ne peuvent pas attirer leur public. Le texte précise qu'ils sont payés correctement."
+          "correct_answer": "Sortir un album avec tous les artistes.",
+          "explanation": "Elles publieront « après le festival un disque réunissant tous les participants ». Les noms restent donc secrets avant les concerts."
         }
       ]
     },
@@ -341,8 +341,8 @@
         {
           "prompt": "Pourquoi le mot « hospitalité » ne convient-il pas tout à fait, selon l'auteur ?",
           "options": [
-            "Il ne dit rien de ce qui précède l'arrivée de l'invité.",
             "Il fait penser à une obligation plutôt qu'à un plaisir.",
+            "Il ne dit rien de ce qui précède l'arrivée de l'invité.",
             "Il insiste trop sur le confort offert à l'invité.",
             "Il s'emploie surtout entre membres d'une famille."
           ],

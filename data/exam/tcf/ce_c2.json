@@ -6,7 +6,7 @@
       "bank_id": "tcf-ce-c2-001",
       "checked": false,
       "title": "Les gens modestes",
-      "text_fr": "On ne se méfie jamais assez des gens modestes. Je ne parle pas des timides, que leur embarras suffit à disculper, ni de ces êtres rares qui, sincèrement, ne pensent pas à eux ; je parle des professionnels de l'effacement, de ceux qui ne prennent la parole que pour s'excuser de la prendre, et qui commencent leurs phrases par « je ne suis pas spécialiste, mais » avec la gourmandise du chat qui feint de regarder ailleurs.\nLa vantardise, au moins, joue cartes sur table. Le fanfaron réclame notre admiration comme un commerçant réclame son dû ; libre à nous de refuser la marchandise. Le faux modeste, lui, nous extorque un démenti. « Oh, ce n'est qu'un petit texte », soupire-t-il en nous tendant quatre cents pages, et nous voilà sommés de protester, de renchérir, de payer enfin en éloges une créance que nous n'avions jamais contractée. Refuse-t-on de jouer le jeu ? Acquiesce-t-on, par malice ou par distraction : « En effet, c'est assez mince » ? On voit alors, l'espace d'une seconde, passer dans son regard une lueur qui n'a rien de contrit.\nDira-t-on que je noircis le tableau, qu'il entre dans ces manières plus de politesse que de calcul ? J'y consens volontiers, d'autant que la politesse n'est, à tout prendre, qu'un calcul que l'on a cessé de remarquer. Qu'on ne se méprenne pas, d'ailleurs, sur l'autorité de ces lignes : je ne suis pas spécialiste, mais il me semble avoir, sur la question, quelques années de pratique.",
+      "text_fr": "On ne se méfie jamais assez des gens modestes. Je ne parle pas des timides, que leur embarras suffit à disculper, ni de ces êtres rares qui, sincèrement, ne pensent pas à eux ; je parle des professionnels de l'effacement, de ceux qui ne prennent la parole que pour s'excuser de la prendre, et qui commencent leurs phrases par « je ne suis pas spécialiste, mais » avec la gourmandise du chat qui feint de regarder ailleurs.\nLa vantardise, au moins, joue cartes sur table. Le fanfaron réclame notre admiration comme un commerçant réclame son dû ; libre à nous de refuser la marchandise. Le faux modeste, lui, nous extorque un démenti. « Oh, ce n'est qu'un petit texte », soupire-t-il en nous tendant quatre cents pages, et nous voilà sommés de protester, de renchérir, de payer enfin en éloges une dette que nous n'avions jamais contractée. Refuse-t-on de jouer le jeu ? Acquiesce-t-on, par malice ou par distraction : « En effet, c'est assez mince » ? On voit alors, l'espace d'une seconde, passer dans son regard une lueur qui n'a rien de contrit.\nDira-t-on que je noircis le tableau, qu'il entre dans ces manières plus de politesse que de calcul ? J'y consens volontiers, d'autant que la politesse n'est, à tout prendre, qu'un calcul que l'on a cessé de remarquer. Qu'on ne se méprenne pas, d'ailleurs, sur l'autorité de ces lignes : je ne suis pas spécialiste, mais il me semble avoir, sur la question, quelques années de pratique.",
       "questions": [
         {
           "prompt": "Pourquoi l'auteur juge-t-il le vantard préférable au faux modeste ?",
@@ -20,15 +20,15 @@
           "explanation": "Le vantard réclame notre admiration, mais « libre à nous de refuser ». Le faux modeste, lui, nous oblige à le contredire, donc à le féliciter."
         },
         {
-          "prompt": "Quel est l'effet de la dernière phrase du texte ?",
+          "prompt": "Que pense l'auteur de la politesse ?",
           "options": [
-            "L'auteur se distingue de ceux dont il s'est moqué.",
-            "L'auteur nuance un jugement qu'il trouve trop dur.",
-            "L'auteur rappelle qu'il a étudié la question de près.",
-            "L'auteur se range lui-même parmi les faux modestes."
+            "Elle disparaît chez ceux qui réussissent.",
+            "Elle excuse entièrement les faux modestes.",
+            "Elle repose sur un calcul devenu invisible.",
+            "Elle se confond avec la vraie bonté."
           ],
-          "correct_answer": "L'auteur se range lui-même parmi les faux modestes.",
-          "explanation": "Il reprend la formule « je ne suis pas spécialiste, mais », dont il s'est moqué au début, et parle de ses « années de pratique ». C'est de l'autodérision, et non un vrai recul."
+          "correct_answer": "Elle repose sur un calcul devenu invisible.",
+          "explanation": "Pour lui, elle « n'est, à tout prendre, qu'un calcul que l'on a cessé de remarquer ». Il admet qu'elle joue un rôle, mais cela n'efface pas sa critique."
         }
       ]
     },
@@ -43,8 +43,8 @@
           "options": [
             "Un document ancien vaudrait plus qu'un document récent.",
             "Une archive bien rangée serait toujours facile à lire.",
-            "Il faudrait tout garder par précaution.",
-            "Un bon archiviste n'aurait pas d'opinion personnelle."
+            "Un bon archiviste n'aurait pas d'opinion personnelle.",
+            "Il faudrait tout garder par précaution."
           ],
           "correct_answer": "Il faudrait tout garder par précaution.",
           "explanation": "Le profane voudrait tout sauver, « au cas où » ; l'auteur répond qu'une mémoire sans tri serait aussi confuse que le monde. La question de la neutralité vient seulement dans le paragraphe suivant."
@@ -84,7 +84,7 @@
           "options": [
             "Il laisse entendre qu'il ne recommencera pas.",
             "Il trouve un prétexte pour ne rien faire payer.",
-            "Il refuse de reconnaître qu'il a rendu un service.",
+            "Il reproche à la femme d'avoir choisi sa barque.",
             "Il rappelle avec amertume la décision de la commune."
           ],
           "correct_answer": "Il trouve un prétexte pour ne rien faire payer.",
@@ -99,15 +99,15 @@
       "text_fr": "La transparence a ceci de commode qu'on ne saurait s'y opposer sans avoir l'air de cacher quelque chose. Exigez-la des autres, vous voilà vertueux ; émettez une réserve, vous voilà suspect. J'accepte donc le soupçon, faute de mieux, et j'avance ma réserve.\nQue les comptes publics soient ouverts, que les intérêts des décideurs soient déclarés, que l'on puisse remonter d'une loi à ceux qui l'ont inspirée : nul démocrate n'en disconviendra. Mais, de ce que la lumière convient aux coffres, on a conclu un peu vite qu'elle convenait aussi aux délibérations, et bientôt aux hésitations. Un conseil municipal que je connais bien retransmet désormais chacune de ses réunions, y compris préparatoires. Les élus y sont devenus irréprochables. Ils ne tâtonnent plus, ne se contredisent plus, ne disent plus à un adversaire « vous m'avez ébranlé », car la phrase, isolée, ferait le tour de la ville avant le dessert. Les véritables discussions ont émigré vers un café voisin, où il n'y a ni caméra ni procès-verbal.\nOn voulait éclairer la décision ; on n'en éclaire plus que la mise en scène. Je ne propose pas d'éteindre. Je propose qu'on distingue ce qui doit être vu pendant de ce qui gagne à n'être vu qu'après, et que l'on rende à ceux qui délibèrent, contre l'engagement d'un compte rendu fidèle, le droit d'avoir tort à huis clos pendant une heure.",
       "questions": [
         {
-          "prompt": "Quelle conséquence imprévue la retransmission des réunions a-t-elle eue ?",
+          "prompt": "Que propose finalement l'auteur ?",
           "options": [
-            "Les habitants réagissent à chaque phrase des élus.",
-            "Les réunions durent plus longtemps sans rien décider.",
-            "Les élus discutent vraiment ailleurs qu'en réunion.",
-            "Les élus de l'opposition ne viennent plus aux réunions."
+            "De faire participer les habitants aux discussions.",
+            "De filmer aussi les échanges qui ont lieu au café.",
+            "De supprimer la retransmission de toutes les réunions.",
+            "De discuter sans témoins, puis de tout rapporter."
           ],
-          "correct_answer": "Les élus discutent vraiment ailleurs qu'en réunion.",
-          "explanation": "Les vraies discussions ont lieu dans un café, sans caméra ni procès-verbal. La réaction de la ville à une phrase isolée est une crainte des élus, pas ce qui se passe chaque fois."
+          "correct_answer": "De discuter sans témoins, puis de tout rapporter.",
+          "explanation": "Il veut une heure « à huis clos », « contre l'engagement d'un compte rendu fidèle ». Il précise : « Je ne propose pas d'éteindre. »"
         }
       ]
     },
@@ -122,8 +122,8 @@
           "options": [
             "Elles nous font mesurer la fragilité de notre époque.",
             "Elles laissent notre imagination compléter ce qui manque.",
-            "Elles gardent la trace visible d'un travail admirable.",
-            "Elles rappellent un malheur qui ne concerne plus personne."
+            "Elles rappellent un malheur qui ne concerne plus personne.",
+            "Elles gardent la trace visible d'un travail admirable."
           ],
           "correct_answer": "Elles rappellent un malheur qui ne concerne plus personne.",
           "explanation": "Les responsables sont morts et les victimes sont inconnues : on peut être triste sans se sentir concerné. La chute évoquée « n'est pas la nôtre », dit l'auteur."

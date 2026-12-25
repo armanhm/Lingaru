@@ -9,15 +9,15 @@
       "passage_fr": "Vous attendez que je dise du bien de Barnabé, et je vais m'y employer, encore qu'il m'ait formellement interdit de venir. Il était de mauvaise foi, il était en retard, il empruntait des livres comme d'autres font des conquêtes, sans intention de les rendre. Trente ans durant, il m'a démontré que j'avais tort, y compris les jours où je lui donnais raison, ce qui l'agaçait prodigieusement. Je l'ai entendu se brouiller avec un ami au motif qu'on ne pouvait pas compter sur lui pour une vraie dispute. On me dit qu'il repose en paix. Permettez-moi d'en douter : il doit être en train de contester les conditions. Quant à moi, depuis mardi, j'ai raison sur tout, et je ne souhaite cela à personne.",
       "questions": [
         {
-          "prompt": "Pourquoi l'orateur dit-il qu'il ne souhaite cela à personne ?",
+          "prompt": "Que reprochait Barnabé à l'un de ses amis ?",
           "options": [
-            "Il pense que Barnabé méritait un meilleur ami.",
-            "Il découvre que Barnabé avait raison.",
-            "Il n'a plus personne pour le contredire.",
-            "Il se reproche d'avoir manqué de patience."
+            "De le contredire sans cesse.",
+            "De lui avoir pris un livre.",
+            "D'éviter les vrais désaccords.",
+            "D'arriver toujours en retard."
           ],
-          "correct_answer": "Il n'a plus personne pour le contredire.",
-          "explanation": "Depuis mardi, il a « raison sur tout », et cela le rend malheureux. Les reproches du discours sont une façon pudique de dire son affection."
+          "correct_answer": "D'éviter les vrais désaccords.",
+          "explanation": "Il s'est brouillé avec un ami parce qu'on « ne pouvait pas compter sur lui pour une vraie dispute ». Les livres et les retards étaient ses propres défauts."
         }
       ]
     },
@@ -28,15 +28,15 @@
       "passage_fr": "On me félicite pour l'acquisition de ce manuscrit, et l'on s'extasie sur sa propreté : pas une rature, une écriture de premier communiant. Je n'ai pas le cœur de détromper les donateurs, mais entre nous, c'est ce qui le rend si pauvre. Il s'agit d'une mise au net, d'un texte en habit du dimanche. J'aurais donné dix pages de cette calligraphie pour un seul brouillon, une seule de ces feuilles où la phrase boite, revient sur ses pas, essaie trois adjectifs et les congédie. La rature, c'est la pensée prise sur le fait. Aujourd'hui, l'écran ne garde rien de ces repentirs ; il nous livre des œuvres sans enfance. Nos successeurs croiront que nous écrivions d'un seul jet. Quelle réputation imméritée nous allons avoir !",
       "questions": [
         {
-          "prompt": "Pourquoi ce manuscrit déçoit-il le conservateur ?",
+          "prompt": "Que croiront, selon lui, les générations futures ?",
           "options": [
-            "Il le trouve moins bien écrit que les autres.",
-            "Il pense qu'on l'a payé beaucoup trop cher.",
-            "Il doute qu'il soit de la main de l'auteur.",
-            "Il n'y voit pas comment le texte est né."
+            "Que nous ne savions plus écrire à la main.",
+            "Que nous écrivions sans hésiter.",
+            "Que nous avions peu de choses à dire.",
+            "Que nous avons détruit nos brouillons."
           ],
-          "correct_answer": "Il n'y voit pas comment le texte est né.",
-          "explanation": "C'est une « mise au net », sans rature, alors que la rature montre la pensée en train de se faire. Il ne met en doute ni l'auteur ni la qualité du texte."
+          "correct_answer": "Que nous écrivions sans hésiter.",
+          "explanation": "On croira que « nous écrivions d'un seul jet », car l'écran ne garde pas les corrections. Il ajoute avec ironie que cette réputation sera « imméritée »."
         }
       ]
     },
@@ -47,15 +47,15 @@
       "passage_fr": "Je me suis beaucoup indigné, dans ma jeunesse, et je dois à la vérité de dire que cela me réussissait. L'indignation donne bonne mine. Elle dispense de lire le dossier en entier, elle vous fait des amis dans l'heure et vous épargne cette chose pénible entre toutes, l'hésitation. N'allez pas croire que je prêche la tiédeur : il est des colères sans lesquelles rien n'aurait bougé, et j'ai pour les gens toujours calmes une méfiance de vétérinaire. Mais les colères qui ont changé quelque chose avaient ceci de particulier qu'elles survivaient au dîner. Elles prenaient des notes, elles apprenaient le droit, elles revenaient le lendemain, et le surlendemain, fort ennuyeuses, avec des chiffres. L'indignation est une allumette. Encore faut-il avoir rentré du bois.",
       "questions": [
         {
-          "prompt": "Que reproche l'orateur à l'indignation de sa jeunesse ?",
+          "prompt": "Que pense l'orateur des gens toujours calmes ?",
           "options": [
-            "Elle visait des personnes innocentes.",
-            "Elle lui évitait un effort de réflexion.",
-            "Elle le rendait triste et fatigué.",
-            "Elle lui a fait perdre plusieurs amis."
+            "Ils ne lui inspirent pas confiance.",
+            "Ils savent mieux que lui étudier un dossier.",
+            "Ils lui rappellent sa propre jeunesse.",
+            "Ils sont les seuls à faire avancer les choses."
           ],
-          "correct_answer": "Elle lui évitait un effort de réflexion.",
-          "explanation": "L'indignation « dispense de lire le dossier en entier » et évite d'hésiter. Elle lui donnait au contraire bonne mine et beaucoup d'amis."
+          "correct_answer": "Ils ne lui inspirent pas confiance.",
+          "explanation": "Il a pour eux « une méfiance de vétérinaire » : leur calme lui semble suspect. Il ne défend donc pas la tiédeur."
         }
       ]
     },
@@ -68,10 +68,10 @@
         {
           "prompt": "Que pense l'auteur du roman de la solution choisie ?",
           "options": [
-            "Il la condamne et l'admire en même temps.",
             "Il la refuse au nom du respect de son texte.",
             "Il la trouve trop éloignée de son humour.",
-            "Il l'accepte faute d'une meilleure idée."
+            "Il l'accepte faute d'une meilleure idée.",
+            "Il la condamne et l'admire en même temps."
           ],
           "correct_answer": "Il la condamne et l'admire en même temps.",
           "explanation": "Il écrit que c'est « inadmissible, et bien meilleur » : il proteste, mais il est séduit. Celui qui s'est plaint à l'éditeur est un lecteur."
@@ -161,15 +161,15 @@
       "passage_fr": "On m'a surnommée la gendarme de la langue, ce qui flatte la gendarmerie. La vérité est que j'aime les fautes ; j'entends, les bonnes. Il y a la faute paresseuse, qui ne m'intéresse pas plus qu'une vitre sale. Et puis il y a celle de l'enfant qui dit « ils sontaient », et qui, ce faisant, prouve qu'il a compris tout le système, mieux que le système lui-même. La langue n'est au fond qu'une longue suite de fautes qui ont réussi. Dois-je pour autant approuver tout ce qui s'invente ? Point du tout. Mon rôle est de freiner, et un frein n'a jamais prétendu choisir la route. Je refuse donc chaque année une cinquantaine de mots avec la dernière énergie. Mes petites-filles les emploient à table. Je les trouve, ma foi, bien commodes.",
       "questions": [
         {
-          "prompt": "Que révèle la phrase sur ses petites-filles ?",
+          "prompt": "Pourquoi s'intéresse-t-elle à l'enfant qui dit « ils sontaient » ?",
           "options": [
-            "Elle apprécie en privé ce qu'elle refuse en public.",
-            "Elle regrette de ne pas leur avoir transmis son savoir.",
-            "Elle s'inquiète de la pauvreté de leur langage.",
-            "Elle les encourage à inventer des mots nouveaux."
+            "Il applique une règle avec logique.",
+            "Il lui rappelle les erreurs de ses petites-filles.",
+            "Il invente un mot qu'elle voudrait accepter.",
+            "Il montre les limites de l'école actuelle."
           ],
-          "correct_answer": "Elle apprécie en privé ce qu'elle refuse en public.",
-          "explanation": "Ses petites-filles emploient les mots qu'elle a refusés, et elle les trouve « bien commodes ». Elle freine l'évolution, mais ne croit pas pouvoir l'arrêter."
+          "correct_answer": "Il applique une règle avec logique.",
+          "explanation": "Cette faute prouve que l'enfant « a compris tout le système ». Elle l'oppose à la faute paresseuse, qui ne l'intéresse pas."
         }
       ]
     }

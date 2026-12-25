@@ -147,10 +147,10 @@
             "Elle croit que la beauté rend les gens meilleurs.",
             "Elle estime que tout détenu mérite le même respect.",
             "Elle pense à la vie qui suivra la prison.",
-            "Elle veut améliorer les conditions de travail des gardiens."
+            "Elle cherche à construire des prisons moins coûteuses."
           ],
           "correct_answer": "Elle pense à la vie qui suivra la prison.",
-          "explanation": "Neuf détenus sur dix sortiront, et elle dessine « pour leurs futurs voisins ». Elle refuse qu'on parle de bonté ; la sécurité des gardiens n'est qu'un résultat."
+          "explanation": "Neuf détenus sur dix sortiront, et elle dessine « pour leurs futurs voisins ». Elle refuse qu'on parle de bonté : elle parle de « calcul », mais il ne s'agit pas d'argent."
         }
       ]
     },
@@ -161,15 +161,15 @@
       "passage_fr": "Un patient qui expose son problème est souvent interrompu en moins d'une demi-minute. J'ai voulu savoir, avec mes internes, ce qui se passerait si l'on se taisait. Nous craignions des monologues interminables. Or, chez nous, la plupart des patients s'arrêtaient d'eux-mêmes avant deux minutes. Deux minutes ! Et c'est très souvent dans la dernière phrase, celle que nous n'entendions jamais, que se trouvait l'essentiel : « Au fait, docteur, j'ai arrêté le traitement. » On me dit que l'hôpital n'a pas les moyens de cette lenteur. Je réponds que nous payons déjà la vitesse, en examens inutiles et en patients qui reviennent trois fois. Simplement, cette facture-là arrive dans un autre service, et personne ne fait l'addition.",
       "questions": [
         {
-          "prompt": "Que se passait-il quand les médecins se taisaient ?",
+          "prompt": "Que craignait l'équipe avant de faire cet essai ?",
           "options": [
-            "Les patients parlaient longtemps de leur vie privée.",
-            "Les patients attendaient les questions du médecin.",
-            "Les patients disaient à la fin une chose importante.",
-            "Les patients répétaient plusieurs fois le même problème."
+            "De recevoir les plaintes des autres services.",
+            "De voir les patients se taire à leur tour.",
+            "De devoir écouter des récits sans fin.",
+            "De se tromper plus souvent dans ses diagnostics."
           ],
-          "correct_answer": "Les patients disaient à la fin une chose importante.",
-          "explanation": "L'essentiel se trouvait souvent « dans la dernière phrase ». Les médecins craignaient de longs monologues, mais la plupart des patients s'arrêtaient avant deux minutes."
+          "correct_answer": "De devoir écouter des récits sans fin.",
+          "explanation": "Les médecins craignaient « des monologues interminables ». En réalité, la plupart des patients s'arrêtaient avant deux minutes."
         }
       ]
     },
@@ -180,15 +180,15 @@
       "passage_fr": "Mes voisins de la ville rêvent tous d'un village. Ils me le décrivent : la place, le banc, les gens qui se connaissent. Moi, j'y suis née, dans ce village, et je les écoute avec tendresse. Car oui, on se connaissait. On savait que j'étais sortie, avec qui, et à quelle heure j'étais rentrée. Quand mon père est mort, il y a eu de la soupe devant la porte pendant un mois. Et quand ma tante a divorcé, il y a eu du silence pendant dix ans. C'étaient les mêmes personnes, comprenez-vous, et c'était le même regard. On ne peut pas commander l'un sans l'autre. En ville, on m'a rendu mon secret. Certains soirs, il est un peu lourd, je le reconnais. Mais il est à moi.",
       "questions": [
         {
-          "prompt": "Que veut montrer cette femme avec la soupe et le silence ?",
+          "prompt": "Quel sentiment cette femme exprime-t-elle sur sa vie en ville ?",
           "options": [
-            "Les habitants avaient du mal à exprimer leur peine.",
-            "Les habitants soutenaient et jugeaient à la fois.",
-            "Les habitants avaient changé en quelques années.",
-            "Les habitants aidaient seulement les familles anciennes."
+            "Une satisfaction mêlée d'un peu de solitude.",
+            "Un regret profond de son enfance.",
+            "Une colère contre des voisins trop curieux.",
+            "Une joie que rien ne vient troubler."
           ],
-          "correct_answer": "Les habitants soutenaient et jugeaient à la fois.",
-          "explanation": "La soupe après le décès et le silence après le divorce viennent des « mêmes personnes ». Ce n'est donc pas un changement dans le temps."
+          "correct_answer": "Une satisfaction mêlée d'un peu de solitude.",
+          "explanation": "En ville, elle a retrouvé son « secret », qui est parfois « un peu lourd », mais il est à elle. Elle ne regrette pas le village."
         }
       ]
     },
@@ -202,11 +202,11 @@
           "prompt": "Que pensait Dylan de la décision de la juge ?",
           "options": [
             "Il la trouvait injuste envers sa famille.",
+            "Il la jugeait plus lourde qu'un séjour en foyer.",
             "Il y voyait enfin une chance d'apprendre.",
-            "Il était soulagé d'éviter le foyer.",
-            "Il la jugeait plus sévère qu'un placement."
+            "Il était soulagé d'éviter le foyer."
           ],
-          "correct_answer": "Il la jugeait plus sévère qu'un placement.",
+          "correct_answer": "Il la jugeait plus lourde qu'un séjour en foyer.",
           "explanation": "Le travail chez le mécanicien, avec le remboursement des victimes, était pour lui « bien plus dur que le foyer ». Il a même voulu arrêter deux fois."
         }
       ]
@@ -220,10 +220,10 @@
         {
           "prompt": "Selon la scientifique, qu'ont apporté ces vols jusqu'à présent ?",
           "options": [
-            "De la pollution et des images sans valeur scientifique.",
             "De l'argent pour les laboratoires publics.",
             "Un nouvel intérêt du public pour la science.",
-            "Des données utiles sur l'état du climat."
+            "Des données utiles sur l'état du climat.",
+            "De la pollution et des images sans valeur scientifique."
           ],
           "correct_answer": "De la pollution et des images sans valeur scientifique.",
           "explanation": "Elle parle de « photos de vacances » et de particules laissées dans l'atmosphère. Les données sur le climat viennent des satellites, et l'argent promis, elle l'attend encore."
@@ -256,15 +256,15 @@
       "passage_fr": "On me propose régulièrement de venir illustrer un événement « pour la visibilité ». Je suis dessinatrice, j'ai quarante-sept ans, je vois très bien, merci. L'argument mérite cependant qu'on l'examine. On ne paie pas mon dessin parce que, je cite, « cela me prend dix minutes ». C'est vrai. Dix minutes, et vingt-cinq ans pour que ce ne soit plus que dix minutes. Curieusement, personne ne demande au serrurier de baisser son prix parce qu'il ouvre la porte trop vite. Quoique, réflexion faite, si, on le lui demande aussi. Voilà sans doute ce qui nous réunit, lui et moi : plus le savoir est grand, moins l'effort se voit, et moins l'effort se voit, plus on nous soupçonne de l'exagérer. Je songe à dessiner plus lentement, en soupirant beaucoup.",
       "questions": [
         {
-          "prompt": "Quelle idée la dessinatrice critique-t-elle ?",
+          "prompt": "Pourquoi la dessinatrice parle-t-elle du serrurier ?",
           "options": [
-            "Le manque de respect des clients pour les délais.",
-            "L'habitude de payer les artistes en retard.",
-            "La concurrence entre les métiers manuels.",
-            "L'idée qu'un travail rapide a peu de valeur."
+            "Il a refusé de baisser son prix pour elle.",
+            "Il gagne bien mieux sa vie qu'une artiste.",
+            "Il travaille plus vite que la plupart des artisans.",
+            "Il connaît la même injustice qu'elle."
           ],
-          "correct_answer": "L'idée qu'un travail rapide a peu de valeur.",
-          "explanation": "On refuse de payer un dessin fait en dix minutes en oubliant les vingt-cinq ans d'expérience. Le serrurier est victime du même raisonnement."
+          "correct_answer": "Il connaît la même injustice qu'elle.",
+          "explanation": "Au serrurier aussi, on demande de baisser son prix parce qu'il travaille vite. C'est « ce qui nous réunit », dit-elle."
         }
       ]
     },
@@ -275,15 +275,15 @@
       "passage_fr": "Regardez la carte du monde accrochée dans votre école. Le Groenland y paraît aussi vaste que l'Afrique, qui est pourtant environ quatorze fois plus grande. Est-ce un mensonge ? Pas vraiment. Cette projection a été conçue au seizième siècle pour les marins, auxquels elle permet de garder un cap en traçant une droite. À cette fin, elle est admirable. L'ennui, c'est qu'on l'a décrochée du navire pour la clouer au mur, et qu'on a oublié en route de dire à quoi elle servait. Mes étudiants me réclament alors la carte juste. Je les désole : on ne déplie pas une sphère sans la déchirer quelque part. Il n'existe pas de carte innocente. Il existe des cartes qui avouent ce qu'elles sacrifient, et d'autres qui le taisent.",
       "questions": [
         {
-          "prompt": "Que reproche le géographe à la carte accrochée dans les écoles ?",
+          "prompt": "Pourquoi le géographe déçoit-il ses étudiants ?",
           "options": [
-            "Elle donne trop d'importance aux océans.",
-            "Elle est utilisée sans que l'on rappelle son but.",
-            "Elle est devenue inutile, même pour les marins.",
-            "Elle a été dessinée avec des mesures inexactes."
+            "Il leur dit que la carte exacte n'existe pas.",
+            "Il leur demande de dessiner eux-mêmes une carte.",
+            "Il préfère les cartes anciennes aux nouvelles.",
+            "Il refuse de corriger la carte de l'école."
           ],
-          "correct_answer": "Elle est utilisée sans que l'on rappelle son but.",
-          "explanation": "Cette carte est « admirable » pour garder un cap en mer, mais on a oublié de dire à quoi elle servait. Aucune carte ne peut être exacte partout."
+          "correct_answer": "Il leur dit que la carte exacte n'existe pas.",
+          "explanation": "Ils réclament « la carte juste », mais on ne peut pas déplier une sphère sans la déchirer. Chaque carte sacrifie donc quelque chose."
         }
       ]
     }

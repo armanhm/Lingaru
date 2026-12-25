@@ -1,5 +1,7 @@
 """The dictation check takes the clips of course sentences only."""
 
+import unicodedata
+
 import pytest
 from rest_framework.test import APIClient
 
@@ -58,6 +60,25 @@ def test_a_sentence_with_markdown_or_spaces_matches_its_clip(client, sentence):
     """The clip holds the text as it was read aloud, without them."""
     _course_sentence(sentence)
     assert _check(client, _clip(strip_markdown(sentence)).id).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "earlier",
+    [
+        "Il fait  très beau.",
+        "Il fait\u00a0très beau.",
+        "Il fait\u202ftrès beau.",
+        unicodedata.normalize("NFD", "Il fait très beau."),
+    ],
+    ids=["two-spaces", "no-break-space", "narrow-no-break-space", "nfd"],
+)
+def test_a_clip_made_earlier_with_other_spacing_can_be_checked(client, earlier):
+    """The clip cache reads these as one text, so the dictation gives the earlier clip."""
+    _course_sentence("Il fait très beau.")
+    clip = _clip(earlier)
+    given = client.get("/api/media/dictation/start/").json()["audio_clip"]["id"]
+    assert given == clip.id
+    assert _check(client, given, "Il fait très beau").status_code == 200
 
 
 def test_any_other_clip_is_answered_like_an_unknown_id(client):

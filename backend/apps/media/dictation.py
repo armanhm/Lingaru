@@ -1,6 +1,7 @@
 """Which clips a dictation is made of."""
 
 from apps.content.models import Vocabulary
+from services.tts.keys import normalise_for_key
 from services.tts.service import strip_markdown
 
 from .models import AudioClip
@@ -19,5 +20,7 @@ def is_course_clip(clip: AudioClip) -> bool:
     )
     if sentences.filter(example_sentence=clip.text_content).exists():
         return True
-    # A clip holds its text as it was read aloud, without markdown or outer spaces.
-    return any(strip_markdown(s) == clip.text_content for s in sentences.iterator())
+    # Compared as the clip cache does: a sentence is given the clip made earlier for
+    # the same text, whatever its markdown, spacing or Unicode form.
+    text = normalise_for_key(clip.text_content)
+    return any(normalise_for_key(strip_markdown(s)) == text for s in sentences.iterator())

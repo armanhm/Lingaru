@@ -1,0 +1,250 @@
+{
+  "mountains": {
+    "day": {
+      "soft": "data:image/webp;base64,UklGRvIDAABXRUJQVlA4WAoAAAAgAAAAPwAAJwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggBAIAADAMAJ0BKkAAKAA+CQKBQIFqAAAQlAFOjdBq70D8RPYsrD+A2doqFe79RLnFZsxjAKsofBWBdvKgAiIyamoIy3yKX6hMD4iJIIHa/o01YR8CDEs5fnRhAIK1QHwsEa8ELH7pBZByixHmj3AA/v/+KF20HjWIJ9O7Ky4cI3CEHFaObTzSUx/+8Ox3Vl3AdkD5M//cZdXGS5n0ZfLdidtro4z7j229OxeXHCvYjlda5MOBs/DIeSJ3TE3L2WBh9hlNRe8IMHlW9ckMmvh2pLoKRzz3oP6j0kD6Cgq3WQNsUySXiNW/2JwVOnM4OXdZs0EpceN6X2ZTerNEwExXMxtPTQosV70euL+3t17PAiL3KSP3zR4HHmQQCr3fHJv4bdOy+Fwa0xiTnB/DGiKxjNvtGXXdyE4camNv4ZWvMn87yJvXjrQ8eEPXlMFdgo0yDFoGJgPd6Vv4uBK0t4Vkr9Z4R+6etpOwSuiuJbWvWaiazupQu/CtVijylog/5TYgzLa4Ok8Gux2I2MZMhDpEytD3efAOsmPdcmxmkLHzw6peAiYPiUzVfy9QKG16PjvUr3h/CDX94xvwMxOTn/+YEFt3rnrHPAU2Ck+uF9Hw8DT3vMVE/mNMFpT8TPiS0dy5/IUJzh8elk5bgI6UtDxWxEmVrpT4Gc9Upo9CFbF9mG8xOkWHSsAAAA==",
+      "wide": {
+        "file": "mountains-day-wide.webp",
+        "sha256": "816fb96d7d8ffd740b39c2099c75d9535f38acbdb8c34b1a6cfafaf01c21f91e",
+        "bytes": 265480,
+        "width": 2400,
+        "height": 1500,
+        "spots": [
+          {
+            "name": "darkest",
+            "hex": "#4e9978"
+          },
+          {
+            "name": "lightest",
+            "hex": "#fcf5ee"
+          },
+          {
+            "name": "reddest",
+            "hex": "#cab676"
+          },
+          {
+            "name": "greenest",
+            "hex": "#8bb34c"
+          },
+          {
+            "name": "bluest",
+            "hex": "#97bfdf"
+          }
+        ]
+      },
+      "tall": {
+        "file": "mountains-day-tall.webp",
+        "sha256": "4259b0fa602719698cc51900ddc4fdfe48d8e2f2b1e4e305529539833d08458f",
+        "bytes": 166896,
+        "width": 1200,
+        "height": 2400,
+        "spots": [
+          {
+            "name": "darkest",
+            "hex": "#559d7e"
+          },
+          {
+            "name": "lightest",
+            "hex": "#fcf5ed"
+          },
+          {
+            "name": "reddest",
+            "hex": "#d3c976"
+          },
+          {
+            "name": "greenest",
+            "hex": "#8cb34e"
+          },
+          {
+            "name": "bluest",
+            "hex": "#98c0e0"
+          }
+        ]
+      }
+    },
+    "night": {
+      "soft": "data:image/webp;base64,UklGRoIDAABXRUJQVlA4WAoAAAAgAAAAPwAAJwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDgglAEAAPALAJ0BKkAAKAA+CQKBQIFAAAAQllAJ0zictXuHyAYYbJu32FONivbG6Ysl0qdhQKIEWa2Mo82m+pkhw8ypLfVyxR1d8dWRMoUEdnQKiuV9C3Xq9tzdmJSK84xhLlLOSIEBXafFhgdAAP7//0dYOUzjaz9jN/W2+ZDFX+kwPU1aA2SDJB/9tc/l8cqwv8zRoUf8tZIJ/8La3+I5xEX7BzwA/0A6itolQu7r+Gu5TRqgTY8ddQorG7LMU6mdnGDHnJcK2waEYzuq0r4itlTjVLipZrh6dECfGVtIoOMBNEiWLNgOOe7Z8Z+cf0MnI9B78WyG57gRsXj1kbI43paC9hlrAKfSC3tUzguIvmqCc3F6d7ctsdul7fR4ffdITp+qawZBZQWpwohKsuKxeqNngMYq0xhBxCBLXygYBVsd7FZc824iXRL+r/OuBTKfpKPd63pEfBdrlLOUM/ayCWCkRRIzHvsoZKatTuJD6zO7BN1hyOaBMxTaTTAJj3/RzisEKpU+IAaoClRHOTPNsmWEiK9prYAA",
+      "wide": {
+        "file": "mountains-night-wide.webp",
+        "sha256": "ac05b2dceace294d085ef228c5a3a98c9e72ae2174766e5094581098c68a6230",
+        "bytes": 184534,
+        "width": 2400,
+        "height": 1500,
+        "spots": [
+          {
+            "name": "darkest",
+            "hex": "#050c1c"
+          },
+          {
+            "name": "lightest",
+            "hex": "#4f6185"
+          },
+          {
+            "name": "reddest",
+            "hex": "#080e1f"
+          },
+          {
+            "name": "greenest",
+            "hex": "#284543"
+          },
+          {
+            "name": "bluest",
+            "hex": "#314b80"
+          }
+        ]
+      },
+      "tall": {
+        "file": "mountains-night-tall.webp",
+        "sha256": "13bd088593d85228e25b50fa8cf02f23a301122051cd715a5203f08f6d50abce",
+        "bytes": 122216,
+        "width": 1200,
+        "height": 2400,
+        "spots": [
+          {
+            "name": "darkest",
+            "hex": "#060d1d"
+          },
+          {
+            "name": "lightest",
+            "hex": "#4a5d92"
+          },
+          {
+            "name": "reddest",
+            "hex": "#0f1c1f"
+          },
+          {
+            "name": "greenest",
+            "hex": "#264141"
+          },
+          {
+            "name": "bluest",
+            "hex": "#324a80"
+          }
+        ]
+      }
+    }
+  },
+  "japanese-garden": {
+    "day": {
+      "soft": "data:image/webp;base64,UklGRmgEAABXRUJQVlA4WAoAAAAgAAAAPwAAJwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggegIAABAQAJ0BKkAAKAA+CQIDf1UAABCWIAnTKEd6egfjN7FlJftv4M3NAtFeT9M/dP+WfQy/yXVZ83f7Mesl0QHVJaMdgUm9rGO0LuAA3gESXmOEFF9+Tkh4GhWfxBdrLh8rQc4cV5/RsvvLqRch1y8cchYTAcGl5qz3p0UbZh880luow7nsmEunjjnQAP7//pUXMOpu9+0HuiKn/5xUGmpbgPy2v/qvbSdJ10V5Y5f/8iB3VEKGXC6TirIL7+2uB+EPW8sWPLJsvmrkZ4N2CdPxHoGipqa9TQkubR2uE/zQdL9G7ZB7Jozf/3acttT8mJERbODnQBmtKO9emuFF63HDLxBsJS9TqmE6TsdX2T6vxSr5gKI/pZXn9VFivi4Qk8Q8Qg1nOwjDfsGTDSQOqnbZr/fPHyiDiJdCHSP1ycTJi1YWS5K5YVvi6mcvdwbOG33s2Xgq7rb3jbufYuyFynxJRCLBqR6bKtzI0tttq54dILrSz8Az7fi8xDE5cnFoBNPxDQRV2ZQ7St1zUTa+TPTxSyMnkSPaXCP5Oy4aTkHmeTP+lRwnN32PTOc2DOLJ/2MvAs3C8Q8EPFFvuvvZpHoenxIUWWWmGFm4mkRtH0M0QXcSSf67hAOmOtOg09qeys5B7JU/oqMbOOOLd81qKjUTtzQCiiBdvoJOoCKKzOhy0wWLDRCIFzHTleVPOAmWJJ9ndWrDj2H0PIkBR4ee6UDktTC5dP8oQWt8yx6HEsV1QKVC2IhWjwkSWcKualFU6BI8F9cYRAlq06m8F6gZ8JjP5NtBtz44Bu1C6PKuuQkUDVgTmblZRECI5YF966XXPhc3MPPuASwiiuWnQAA=",
+      "wide": {
+        "file": "japanese-garden-day-wide.webp",
+        "sha256": "b70023f218463d8c38c7eaa58822046b512fe1a6a6ff3767dee74b105c415330",
+        "bytes": 295028,
+        "width": 2400,
+        "height": 1500,
+        "spots": [
+          {
+            "name": "darkest",
+            "hex": "#d46b59"
+          },
+          {
+            "name": "lightest",
+            "hex": "#ffffff"
+          },
+          {
+            "name": "reddest",
+            "hex": "#ea614c"
+          },
+          {
+            "name": "greenest",
+            "hex": "#7dad52"
+          },
+          {
+            "name": "bluest",
+            "hex": "#8197c2"
+          }
+        ]
+      },
+      "tall": {
+        "file": "japanese-garden-day-tall.webp",
+        "sha256": "91cbddf83a403e0fc8a834cfac03d161999cb6fdb07a60b28c64dadcb683abef",
+        "bytes": 179778,
+        "width": 1200,
+        "height": 2400,
+        "spots": [
+          {
+            "name": "darkest",
+            "hex": "#de6753"
+          },
+          {
+            "name": "lightest",
+            "hex": "#ffffff"
+          },
+          {
+            "name": "reddest",
+            "hex": "#e36550"
+          },
+          {
+            "name": "greenest",
+            "hex": "#7dad53"
+          },
+          {
+            "name": "bluest",
+            "hex": "#8097c1"
+          }
+        ]
+      }
+    },
+    "night": {
+      "soft": "data:image/webp;base64,UklGRggEAABXRUJQVlA4WAoAAAAgAAAAPwAAJwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggGgIAABAOAJ0BKkAAKAA+CQKBQIFVAAAQljAJ0yrzw/rv4k/ib03vHvgbehSy12fVL+af9j6oHTd8ZfJgGxWEoinXfraHdb9526J47AkAfKNUDa4cIHGlq7bRg8sKMo9oAhC/jZOZSL5lDkqm8vBiZ90WtKN6MZETEHKXEq4A/v//L1GvRDZEXK/Ga+SmAXInJWijbCJf8P2XBQ0f3/7Z2hPm28eHdTL6sjIY7a5lB0fkvJvhS38/9NV+HFU5Jq66r3OKHihGXRHiFkKk2V/ahD4L7zVRXt7/i3JuQemi7X8xt87oECC70a8VxWl9Ykba7pjIKuiRB9VJNS6MkVXoP9Wl/H/HvBWhNsSMRqtmpEKnwuUwaSg8a+2/rgSizclRTn0dVw/Gvu88l76sfseZDKvvYY9YDEQBp4Z7cpuJXgT+lslszFuwIF+MkOwUd3tXLgmS5xbI3Q15ezk7/syiKZS2/adQL7gzV6tMRDPf9eM+tJ/gve7b5gvtQJuVqEHqBWmupchBH1W4fA/EjSq99MVlgQ6bVvv6/8emeoNEddyvZFI+ASveEHFgtCmzVKUsv3qlXi/LxRAUumfhR//xuPwIahtOvMwm+rlP0DKk5PFIC9Vjd5uAbFCE69cY3A+Jw5CbZVbRRH7Q5/7sTOisLgYQAOO4hZV12hXUZHp/B8pIgAuZMEmhfU48gAu1D+ERWc5GMtNggoNGNzIVIAA=",
+      "wide": {
+        "file": "japanese-garden-night-wide.webp",
+        "sha256": "aee98986028da0229617de852f2c09c60fdaa54ecc08a22b168496ccbe97928f",
+        "bytes": 249064,
+        "width": 2400,
+        "height": 1500,
+        "spots": [
+          {
+            "name": "darkest",
+            "hex": "#0a0f25"
+          },
+          {
+            "name": "lightest",
+            "hex": "#595f9e"
+          },
+          {
+            "name": "reddest",
+            "hex": "#a73743"
+          },
+          {
+            "name": "greenest",
+            "hex": "#26403b"
+          },
+          {
+            "name": "bluest",
+            "hex": "#525f9b"
+          }
+        ]
+      },
+      "tall": {
+        "file": "japanese-garden-night-tall.webp",
+        "sha256": "274e8d4e0e9af84e76eed8ab708f9633857b67e0cf51fe492bd37ba48a9ea0e8",
+        "bytes": 151628,
+        "width": 1200,
+        "height": 2400,
+        "spots": [
+          {
+            "name": "darkest",
+            "hex": "#0a0f26"
+          },
+          {
+            "name": "lightest",
+            "hex": "#53609b"
+          },
+          {
+            "name": "reddest",
+            "hex": "#90323b"
+          },
+          {
+            "name": "greenest",
+            "hex": "#223a36"
+          },
+          {
+            "name": "bluest",
+            "hex": "#515e99"
+          }
+        ]
+      }
+    }
+  }
+}

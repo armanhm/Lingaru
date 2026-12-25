@@ -1,4 +1,4 @@
-"""The starter grammar set folds into the French categories (migration 0003 and the seeds)."""
+"""The starter grammar set folds into the French categories (migration 0003 and the seed)."""
 
 import importlib
 import io
@@ -14,7 +14,6 @@ from django.db.migrations.executor import MigrationExecutor
 
 from apps.core.map_builder import build_map
 from apps.core.models import Attempt, MapPoint
-from apps.grammar.management.commands.seed_grammar import TOPICS as STARTER_TOPICS
 from apps.grammar.management.commands.seed_grammar_booster_fr import DEFAULT_JSON_PATH
 from apps.grammar.models import (
     GrammarAnswer,
@@ -71,6 +70,10 @@ EXPECTED_HOME = {
 
 def _json_categories():
     return json.loads(DEFAULT_JSON_PATH.read_text(encoding="utf-8"))["categories"]
+
+
+def _starter_topics():
+    return [t for c in _json_categories() for t in c["topics"] if t["slug"] in EXPECTED_HOME]
 
 
 def _migrate(targets):
@@ -226,8 +229,8 @@ def test_migration_folds_the_old_seed_and_keeps_history(tmp_path):
         assert list(GrammarTopic.objects.order_by("id").values()) == before
 
         # A reseed afterwards keeps every drill row (matched by its French prompt).
-        call_command("seed_grammar", stdout=io.StringIO())
-        starter_prompts = {d["prompt"] for t in STARTER_TOPICS for d in t["drills"]}
+        call_command("seed_grammar_booster_fr", stdout=io.StringIO())
+        starter_prompts = {d["prompt"] for t in _starter_topics() for d in t["drills"]}
         kept = set(
             GrammarDrillItem.objects.filter(prompt__in=starter_prompts).values_list("id", flat=True)
         )
@@ -290,21 +293,11 @@ def test_fold_keeps_an_old_category_that_still_holds_other_topics():
 
 @pytest.fixture
 def fresh_seed(db):
-    sink = io.StringIO()
-    call_command("seed_grammar", stdout=sink)
-    call_command("seed_grammar_booster_fr", stdout=sink)
+    call_command("seed_grammar_booster_fr", stdout=io.StringIO())
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(
-    "order",
-    [("seed_grammar", "seed_grammar_booster_fr"), ("seed_grammar_booster_fr", "seed_grammar")],
-)
-def test_a_fresh_seed_has_only_the_french_categories(order):
-    sink = io.StringIO()
-    for command in order:
-        call_command(command, stdout=sink)
-
+def test_a_fresh_seed_has_only_the_french_categories(fresh_seed):
     json_cats = _json_categories()
     assert sorted(GrammarCategory.objects.values_list("slug", flat=True)) == sorted(
         c["slug"] for c in json_cats
@@ -315,19 +308,14 @@ def test_a_fresh_seed_has_only_the_french_categories(order):
         assert cat.language == "fr"
 
     json_slugs = {t["slug"] for c in json_cats for t in c["topics"]}
-    starter_slugs = {t["slug"] for t in STARTER_TOPICS}
-    assert GrammarTopic.objects.count() == len(json_slugs | starter_slugs) == 59
+    assert GrammarTopic.objects.count() == len(json_slugs) == 59
     for slug, home in EXPECTED_HOME.items():
         assert GrammarTopic.objects.get(slug=slug).category.slug == home
-    # The JSON lesson of futur-simple wins, with the starter drills attached.
     futur = GrammarTopic.objects.get(slug="futur-simple")
     assert futur.explanation.startswith("Le futur simple est le temps de référence")
     assert futur.drills.count() == 8
-    # The starter drills plus the drills authored in the JSON (issue #100).
     json_drills = sum(len(t.get("drills", [])) for c in json_cats for t in c["topics"])
-    assert GrammarDrillItem.objects.count() == (
-        sum(len(t["drills"]) for t in STARTER_TOPICS) + json_drills
-    )
+    assert GrammarDrillItem.objects.count() == json_drills
 
 
 @pytest.mark.django_db
@@ -353,10 +341,9 @@ def test_the_basics_lead_their_category(fresh_seed):
     assert others.index("partitive-articles") + 1 == others.index("articles-disparition-negation")
 
 
-@pytest.mark.django_db
 def test_starter_text_is_french_with_no_em_dash():
     english = ("Choose", "Find the error", "Put in", "Negate", "Replace", "Which ", "What ")
-    for t in STARTER_TOPICS:
+    for t in _starter_topics():
         texts = [t.get(f, "") for f in ("title", "summary", "explanation", "formula")]
         texts += t.get("exceptions", []) + [m["note"] for m in t.get("common_mistakes", [])]
         for d in t["drills"]:
@@ -369,15 +356,14 @@ def test_starter_text_is_french_with_no_em_dash():
 @pytest.mark.django_db
 def test_reseeding_keeps_drill_rows(fresh_seed):
     ids = sorted(GrammarDrillItem.objects.values_list("id", flat=True))
-    call_command("seed_grammar", stdout=io.StringIO())
+    call_command("seed_grammar_booster_fr", stdout=io.StringIO())
     assert sorted(GrammarDrillItem.objects.values_list("id", flat=True)) == ids
 
 
 @pytest.mark.django_db
-def test_booster_reset_keeps_the_starter_topics(fresh_seed):
-    sink = io.StringIO()
-    call_command("seed_grammar_booster_fr", "--reset", stdout=sink)
-    for t in STARTER_TOPICS:
+def test_booster_reset_brings_the_starter_topics_back(fresh_seed):
+    call_command("seed_grammar_booster_fr", "--reset", stdout=io.StringIO())
+    for t in _starter_topics():
         topic = GrammarTopic.objects.get(slug=t["slug"])
         assert topic.drills.count() == len(t["drills"])
     assert GrammarTopic.objects.count() == 59

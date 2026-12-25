@@ -1,0 +1,114 @@
+{
+  "passe-compose-avoir": [
+    {"type": "fill_blank", "prompt": "Hier, je _____ (manger) une pizza.", "correct_answer": "ai mangé"},
+    {"type": "fill_blank", "prompt": "Tu _____ (finir) tes devoirs ?", "correct_answer": "as fini"},
+    {"type": "fill_blank", "prompt": "Elle _____ (voir) ce film deux fois.", "correct_answer": "a vu"},
+    {"type": "mcq", "prompt": "Choisis : « Nous _____ acheté du pain. »", "options": ["avons", "sommes", "ont", "est"], "correct_answer": "avons"},
+    {"type": "mcq", "prompt": "Quel est le participe passé de « prendre » ?", "options": ["pris", "prendu", "prené", "prit"], "correct_answer": "pris"},
+    {"type": "mcq", "prompt": "Quel est le participe passé de « écrire » ?", "options": ["écrit", "écriu", "écrivé", "écrivi"], "correct_answer": "écrit"},
+    {"type": "transform", "prompt": "Mets au passé composé : « Je mange du chocolat. »", "correct_answer": "J'ai mangé du chocolat."},
+    {"type": "transform", "prompt": "Mets au passé composé : « Tu finis le livre. »", "correct_answer": "Tu as fini le livre."},
+    {"type": "error_detect", "prompt": "Trouve l'erreur : « Hier, j'ai allé au marché. »", "correct_answer": "ai allé", "explanation": "Aller se conjugue avec être : je suis allé."},
+    {"type": "fill_blank", "prompt": "Ils _____ (faire) leurs devoirs ce matin.", "correct_answer": "ont fait"}
+  ],
+  "passe-compose-etre": [
+    {"type": "fill_blank", "prompt": "Marie _____ (aller) au cinéma hier.", "correct_answer": "est allée"},
+    {"type": "fill_blank", "prompt": "Les enfants _____ (rester) à la maison.", "correct_answer": "sont restés"},
+    {"type": "fill_blank", "prompt": "Nous _____ (partir) à 8 heures.", "correct_answer": "sommes partis"},
+    {"type": "mcq", "prompt": "Choisis : « Sophie est _____ (arriver) à l'heure. »", "options": ["arrivée", "arrivé", "arrivés", "arrivant"], "correct_answer": "arrivée"},
+    {"type": "mcq", "prompt": "Quel verbe se conjugue avec être ?", "options": ["aller", "manger", "regarder", "écouter"], "correct_answer": "aller"},
+    {"type": "transform", "prompt": "Mets au passé composé : « Elle vient avec nous. »", "correct_answer": "Elle est venue avec nous."},
+    {"type": "error_detect", "prompt": "Trouve l'erreur : « Elles sont arrivés tard. »", "correct_answer": "arrivés", "explanation": "Le sujet est féminin pluriel : il faut « arrivées »."},
+    {"type": "fill_blank", "prompt": "Mes amis _____ (venir) me voir.", "correct_answer": "sont venus"}
+  ],
+  "imparfait": [
+    {"type": "fill_blank", "prompt": "Quand j'_____ (être) jeune, je jouais au tennis.", "correct_answer": "étais"},
+    {"type": "fill_blank", "prompt": "Il _____ (faire) très chaud cet été-là.", "correct_answer": "faisait"},
+    {"type": "fill_blank", "prompt": "Nous _____ (manger) toujours à 19h.", "correct_answer": "mangions"},
+    {"type": "mcq", "prompt": "Choisis l'imparfait : « Elle _____ une belle robe. »", "options": ["portait", "porte", "a porté", "portera"], "correct_answer": "portait"},
+    {"type": "mcq", "prompt": "Quand emploie-t-on surtout l'imparfait ?", "options": ["Pour une habitude passée", "Pour un événement unique et terminé", "Pour un projet futur", "Pour donner un ordre"], "correct_answer": "Pour une habitude passée"},
+    {"type": "transform", "prompt": "Mets à l'imparfait : « Je mange du chocolat. »", "correct_answer": "Je mangeais du chocolat."},
+    {"type": "error_detect", "prompt": "Trouve l'erreur : « Quand j'avais 10 ans, j'ai habité à Lyon. »", "correct_answer": "ai habité", "explanation": "Une situation qui dure dans le passé demande l'imparfait : « j'habitais »."},
+    {"type": "fill_blank", "prompt": "Hier, tu _____ (avoir) raison.", "correct_answer": "avais"}
+  ],
+  "futur-simple": [
+    {"type": "fill_blank", "prompt": "Demain, je _____ (parler) avec lui.", "correct_answer": "parlerai"},
+    {"type": "fill_blank", "prompt": "Nous _____ (être) à Paris la semaine prochaine.", "correct_answer": "serons"},
+    {"type": "fill_blank", "prompt": "Tu _____ (avoir) ton diplôme bientôt.", "correct_answer": "auras"},
+    {"type": "mcq", "prompt": "Choisis le futur simple : « Elle _____ chez nous. »", "options": ["viendra", "vient", "venait", "venir"], "correct_answer": "viendra"},
+    {"type": "mcq", "prompt": "Quel est le radical de « faire » au futur simple ?", "options": ["fer-", "fais-", "faisi-", "faiss-"], "correct_answer": "fer-"},
+    {"type": "transform", "prompt": "Mets au futur simple : « Je vais au marché. »", "correct_answer": "J'irai au marché."},
+    {"type": "fill_blank", "prompt": "Ils _____ (pouvoir) le faire demain.", "correct_answer": "pourront"},
+    {"type": "fill_blank", "prompt": "Vous _____ (voir) la différence.", "correct_answer": "verrez"}
+  ],
+  "direct-object-pronouns": [
+    {"type": "mcq", "prompt": "Remplace par un pronom : « Je regarde le film. »", "options": ["Je le regarde.", "Je la regarde.", "Je les regarde.", "Je lui regarde."], "correct_answer": "Je le regarde."},
+    {"type": "mcq", "prompt": "Remplace par un pronom : « Tu connais Marie ? »", "options": ["Tu la connais ?", "Tu le connais ?", "Tu lui connais ?", "Tu les connais ?"], "correct_answer": "Tu la connais ?"},
+    {"type": "fill_blank", "prompt": "Tu aimes les pommes ? Oui, je _____ aime.", "correct_answer": "les"},
+    {"type": "fill_blank", "prompt": "Tu vois Paul ? Oui, je _____ vois.", "correct_answer": "le"},
+    {"type": "transform", "prompt": "Utilise un pronom : « J'écoute la radio. »", "correct_answer": "Je l'écoute."},
+    {"type": "error_detect", "prompt": "Trouve l'erreur : « Je vois lui chaque jour. »", "correct_answer": "vois lui", "explanation": "« Voir » demande un pronom COD, avant le verbe : « Je le vois chaque jour. »"},
+    {"type": "fill_blank", "prompt": "Tu prépares le dîner ? Oui, je _____ prépare.", "correct_answer": "le"},
+    {"type": "mcq", "prompt": "Remplace par un pronom : « J'achète les livres. »", "options": ["Je les achète.", "Je l'achète.", "Je leur achète.", "J'en achète."], "correct_answer": "Je les achète."}
+  ],
+  "indirect-object-pronouns": [
+    {"type": "mcq", "prompt": "Remplace par un pronom : « Je parle à Paul. »", "options": ["Je lui parle.", "Je le parle.", "Je leur parle.", "Je la parle."], "correct_answer": "Je lui parle."},
+    {"type": "mcq", "prompt": "Remplace par un pronom : « Elle écrit à ses parents. »", "options": ["Elle leur écrit.", "Elle leurs écrit.", "Elle les écrit.", "Elle lui écrit."], "correct_answer": "Elle leur écrit."},
+    {"type": "fill_blank", "prompt": "Je _____ téléphone tous les soirs (à ma mère).", "correct_answer": "lui"},
+    {"type": "fill_blank", "prompt": "Tu _____ as donné le cadeau ? (aux enfants)", "correct_answer": "leur"},
+    {"type": "error_detect", "prompt": "Trouve l'erreur : « Je leurs ai parlé hier. »", "correct_answer": "leurs", "explanation": "Le pronom « leur » ne prend jamais de -s."},
+    {"type": "transform", "prompt": "Utilise un pronom : « Il offre des fleurs à sa femme. »", "correct_answer": "Il lui offre des fleurs."},
+    {"type": "mcq", "prompt": "« Téléphoner » se construit avec...", "options": ["un COD", "un COI (à)", "aucun complément", "les deux"], "correct_answer": "un COI (à)"},
+    {"type": "fill_blank", "prompt": "Nous _____ avons écrit une lettre. (à nos amis)", "correct_answer": "leur"}
+  ],
+  "subjunctive-present": [
+    {"type": "fill_blank", "prompt": "Il faut que tu _____ (être) à l'heure.", "correct_answer": "sois"},
+    {"type": "fill_blank", "prompt": "Je veux qu'il _____ (venir).", "correct_answer": "vienne"},
+    {"type": "fill_blank", "prompt": "Il est important que nous _____ (faire) attention.", "correct_answer": "fassions"},
+    {"type": "mcq", "prompt": "Choisis : « Je doute qu'elle _____ raison. »", "options": ["ait", "a", "aura", "avait"], "correct_answer": "ait"},
+    {"type": "mcq", "prompt": "Quelle expression déclenche le subjonctif ?", "options": ["il faut que", "je sais que", "je pense que (forme affirmative)", "il est vrai que"], "correct_answer": "il faut que"},
+    {"type": "transform", "prompt": "Relie les deux parties : « Il faut + tu pars maintenant. »", "correct_answer": "Il faut que tu partes maintenant."},
+    {"type": "error_detect", "prompt": "Trouve l'erreur : « Je veux que tu vas au marché. »", "correct_answer": "vas", "explanation": "Après « je veux que », il faut le subjonctif : « ailles »."},
+    {"type": "fill_blank", "prompt": "Je suis content que vous _____ (être) là.", "correct_answer": "soyez"}
+  ],
+  "ne-pas": [
+    {"type": "transform", "prompt": "Mets à la forme négative : « Je parle français. »", "correct_answer": "Je ne parle pas français."},
+    {"type": "transform", "prompt": "Mets à la forme négative : « Il aime le thé. »", "correct_answer": "Il n'aime pas le thé."},
+    {"type": "fill_blank", "prompt": "Je _____ comprends _____ .", "correct_answer": "ne, pas"},
+    {"type": "mcq", "prompt": "Mets à la forme négative : « Nous mangeons. »", "options": ["Nous ne mangeons pas.", "Nous pas mangeons.", "Nous mangeons pas.", "Ne nous mangeons pas."], "correct_answer": "Nous ne mangeons pas."},
+    {"type": "transform", "prompt": "Mets à la forme négative : « J'ai mangé. »", "correct_answer": "Je n'ai pas mangé."},
+    {"type": "error_detect", "prompt": "Trouve l'erreur : « Je ne mange. »", "correct_answer": "ne mange", "explanation": "Il manque « pas » après le verbe : « Je ne mange pas. »"},
+    {"type": "transform", "prompt": "Mets à la forme négative : « Elle a une voiture. »", "correct_answer": "Elle n'a pas de voiture."},
+    {"type": "mcq", "prompt": "Après une négation, « du » devient...", "options": ["de", "des", "le", "reste du"], "correct_answer": "de"}
+  ],
+  "questions": [
+    {"type": "transform", "prompt": "Pose la question avec est-ce que : « Tu parles français. »", "correct_answer": "Est-ce que tu parles français ?"},
+    {"type": "transform", "prompt": "Pose la question avec l'inversion : « Vous êtes français. »", "correct_answer": "Êtes-vous français ?"},
+    {"type": "mcq", "prompt": "Quelle forme est correcte ?", "options": ["A-t-il mangé ?", "A il mangé ?", "A-il mangé ?", "Mangé-il a ?"], "correct_answer": "A-t-il mangé ?"},
+    {"type": "fill_blank", "prompt": "_____ tu viens avec nous ?", "correct_answer": "Est-ce que"},
+    {"type": "transform", "prompt": "Demande « quand », en registre soutenu : « Il arrive. »", "correct_answer": "Quand arrive-t-il ?"},
+    {"type": "error_detect", "prompt": "Trouve l'erreur : « Va il à Paris ? »", "correct_answer": "Va il", "explanation": "Il faut un -t- et des traits d'union : « Va-t-il à Paris ? »"},
+    {"type": "mcq", "prompt": "Quelle est la façon la plus neutre de poser une question ?", "options": ["Est-ce que", "L'inversion", "L'intonation", "Le mot interrogatif seul"], "correct_answer": "Est-ce que"},
+    {"type": "fill_blank", "prompt": "_____ -tu (vouloir) un café ?", "correct_answer": "Veux"}
+  ],
+  "definite-articles": [
+    {"type": "mcq", "prompt": "Choisis : « ___ chat est noir. »", "options": ["Le", "La", "L'", "Les"], "correct_answer": "Le"},
+    {"type": "mcq", "prompt": "Choisis : « ___ étudiante travaille. »", "options": ["L'", "La", "Le", "Les"], "correct_answer": "L'"},
+    {"type": "fill_blank", "prompt": "_____ enfants jouent au parc.", "correct_answer": "Les"},
+    {"type": "fill_blank", "prompt": "J'aime _____ musique classique.", "correct_answer": "la"},
+    {"type": "fill_blank", "prompt": "_____ amour est important.", "correct_answer": "L'"},
+    {"type": "mcq", "prompt": "Quelle forme est correcte ?", "options": ["l'hôtel", "le hôtel", "l'hibou", "la heure"], "correct_answer": "l'hôtel"},
+    {"type": "transform", "prompt": "Mets au pluriel : « le livre »", "correct_answer": "les livres"},
+    {"type": "error_detect", "prompt": "Trouve l'erreur : « Le école est grande. »", "correct_answer": "Le école", "explanation": "Il faut l'élision : « L'école »."}
+  ],
+  "partitive-articles": [
+    {"type": "mcq", "prompt": "Choisis : « Je voudrais ___ pain. »", "options": ["du", "de la", "des", "le"], "correct_answer": "du"},
+    {"type": "mcq", "prompt": "Choisis : « Tu bois ___ eau ? »", "options": ["de l'", "de la", "du", "des"], "correct_answer": "de l'"},
+    {"type": "fill_blank", "prompt": "Elle achète _____ pommes.", "correct_answer": "des"},
+    {"type": "fill_blank", "prompt": "Il y a _____ confiture sur la table.", "correct_answer": "de la"},
+    {"type": "transform", "prompt": "Mets à la forme négative : « Je mange du fromage. »", "correct_answer": "Je ne mange pas de fromage."},
+    {"type": "error_detect", "prompt": "Trouve l'erreur : « J'ai beaucoup du temps. »", "correct_answer": "du", "explanation": "Après « beaucoup », on emploie « de » : beaucoup de temps."},
+    {"type": "fill_blank", "prompt": "Nous n'avons pas _____ argent.", "correct_answer": "d'"},
+    {"type": "mcq", "prompt": "Choisis : « Un kilo ___ pommes. »", "options": ["de", "des", "du", "le"], "correct_answer": "de"}
+  ]
+}

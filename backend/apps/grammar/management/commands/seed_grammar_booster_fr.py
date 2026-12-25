@@ -8,6 +8,10 @@ A topic may carry a `drills` list. Its drills are matched by prompt inside the
 topic, so a reload keeps their ids (and the answer history that points at them):
 a changed drill is updated in place, a new one is created, one no longer listed
 is deleted. A topic without a `drills` key keeps the drills it has.
+
+The file also holds the eleven starter topics that the retired `seed_grammar` command
+used to load, with the same slugs and orders and, for most drills, the same prompt, so a
+database filled by that command keeps its topics and its learners' history.
 """
 
 import json
@@ -20,6 +24,7 @@ from django.db.models import Exists, OuterRef
 
 from apps.grammar.models import (
     DRILL_TYPE_CHOICES,
+    GrammarAnswer,
     GrammarCategory,
     GrammarDrillItem,
     GrammarMastery,
@@ -162,6 +167,11 @@ def load_categories(path=DEFAULT_JSON_PATH):
                     f"Topic in '{cat['slug']}' missing keys: {missing_topic} "
                     f"(topic title: {topic.get('title', '?')})"
                 )
+            order = topic.get("order", 0)
+            if isinstance(order, bool) or not isinstance(order, int) or order < 0:
+                raise CommandError(
+                    f"Topic '{topic['slug']}': order must be a whole number, 0 or more."
+                )
             if "drills" in topic:
                 _validate_drills(topic)
     return categories_data
@@ -170,7 +180,7 @@ def load_categories(path=DEFAULT_JSON_PATH):
 class Command(BaseCommand):
     help = (
         "Seed the Grammar Booster with hand-authored French grammar lessons "
-        "(8 categories, ~50 topics) from data/grammar_booster_fr.json. Idempotent. "
+        "(8 categories, ~60 topics) from data/grammar_booster_fr.json. Idempotent. "
         "A topic listed with a 'drills' key has its drills synced from the file on every "
         "run (matched by prompt): drills added or edited in the admin on that topic are "
         'replaced, and "drills": [] removes them all. A topic without the key keeps '
@@ -188,9 +198,9 @@ class Command(BaseCommand):
             action="store_true",
             help=(
                 "Delete the FR topics in the taxonomy before reseeding (transactional). "
-                "The drilled starter topics of seed_grammar are kept, and so is every topic "
-                "with learner history (a mastery or session row): those are rewritten in "
-                "place from the JSON, as --force would."
+                "Every topic with learner history (a mastery or session row, or an answer "
+                "to one of its drills) is kept and rewritten in place from the JSON, as "
+                "--force would. Run build_map afterwards: a recreated topic has a new id."
             ),
         )
         parser.add_argument(
@@ -222,8 +232,8 @@ class Command(BaseCommand):
         with transaction.atomic():
             if opts["reset"]:
                 self._reset(taxonomy_slugs)
-            # After a reset the topics left (starter topics, topics with learner
-            # history) are rewritten in place.
+            # After a reset the topics left (those with learner history) are rewritten
+            # in place.
             self._seed(categories_data, total_topics, opts["force"] or opts["reset"])
 
     def _seed(self, categories_data, total_topics, force):
@@ -282,7 +292,9 @@ class Command(BaseCommand):
             "explanation": topic_spec["explanation"],
             "formula": topic_spec.get("formula", ""),
             "examples": topic_spec.get("examples", []),
-            "order": order_idx * 10,
+            "exceptions": topic_spec.get("exceptions", []),
+            "common_mistakes": topic_spec.get("common_mistakes", []),
+            "order": topic_spec.get("order", order_idx * 10),
         }
         return GrammarTopic.objects.update_or_create(
             slug=topic_spec["slug"],
@@ -305,20 +317,15 @@ class Command(BaseCommand):
         self.stdout.write(self.style.WARNING("\nDry run -- no DB writes."))
 
     def _reset(self, taxonomy_slugs):
-        # The drilled starter topics of seed_grammar share these categories. The JSON
-        # cannot recreate them (or their drills), so a reset keeps them. A topic with
-        # learner history is kept too: deleting it would cascade to the learners'
-        # mastery, sessions and answers.
-        from apps.grammar.management.commands.seed_grammar import TOPICS as STARTER_TOPICS
-
-        starter_slugs = [t["slug"] for t in STARTER_TOPICS]
+        # A topic with learner history is kept: deleting it would cascade to the
+        # learners' mastery and sessions, and cut their answers from its drills. A
+        # diagnostic session has no topic, so its answers are looked up by drill.
         cats = GrammarCategory.objects.filter(slug__in=taxonomy_slugs, language="fr")
-        topics = GrammarTopic.objects.filter(category__in=cats, language="fr").exclude(
-            slug__in=starter_slugs
-        )
+        topics = GrammarTopic.objects.filter(category__in=cats, language="fr")
         with_history = topics.filter(
             Exists(GrammarMastery.objects.filter(topic=OuterRef("pk")))
             | Exists(GrammarSession.objects.filter(topic=OuterRef("pk")))
+            | Exists(GrammarAnswer.objects.filter(drill_item__topic=OuterRef("pk")))
         )
         kept = with_history.count()
         doomed = topics.exclude(pk__in=with_history.values("pk"))

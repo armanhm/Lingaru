@@ -18,16 +18,16 @@ flowchart LR
     end
     subgraph py [Python-literal seeds]
       L1[seed_content / seed_demo_data / seed_extended_content / seed_content_en]
-      L2[seed_grammar / seed_exam_* / seed_conjugations / seed_agents / seed_badges]
+      L2[seed_exam_* / seed_conjugations / seed_agents / seed_badges]
     end
     T -- seed_topics_fr --> C[(content: Topic, Lesson, Vocabulary, ReadingText)]
-    GB -- seed_grammar_booster_fr --> G[(grammar: Category, Topic)]
+    GB -- seed_grammar_booster_fr --> G[(grammar: Category, Topic, DrillItem)]
     TR -- seed_discover_trivia_fr --> D[(discover: TriviaTemplate)]
     DC -- seed_dictionary_fr + LLM --> X[(dictionary: DictionaryCache)]
     CJ -- seed_conjugations_fr --> X
     SN -- import_notes --> N[(notes: Note, NoteWord)]
     L1 --> C
-    L2 --> O[(grammar drills, exam exercises, questions, agents, badges)]
+    L2 --> O[(exam exercises, questions, agents, badges)]
 ```
 
 **Direction of travel.** The canonical pattern, settled in the Grammar Booster refactor, is:
@@ -55,7 +55,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | File | Size | Shape | Loader | Upsert key | Target |
 |---|---|---|---|---|---|
 | `topics_fr_a1.json` … `topics_fr_c1c2.json` | 58 topics (12/11/13/12/10) | `{_meta{language, cefr_level, ...}, topics[{name_fr, name_en, icon, order, difficulty_level, description, vocabulary[], phrases[], reading{}, cultural_note}]}` | `seed_topics_fr` | `(name_fr, "fr")` | `content` Topic + Lessons (vocab, text, phrases) + Vocabulary + ReadingText |
-| `grammar_booster_fr.json` | 8 categories, 49 topics | `{_meta, categories[{slug, name, icon, order, topics[{title, slug, cefr_level, summary, formula, explanation, examples, drills}]}]}` | `seed_grammar_booster_fr` | category slug, topic slug; drill prompt inside its topic | `grammar` Category + Topic, and DrillItem for the 8 topics with `drills` |
+| `grammar_booster_fr.json` | 8 categories, 59 topics | `{_meta, categories[{slug, name, icon, order, topics[{title, slug, cefr_level, summary, formula, explanation, examples, exceptions, common_mistakes, order, drills}]}]}` | `seed_grammar_booster_fr` | category slug, topic slug; drill prompt inside its topic | `grammar` Category + Topic, and DrillItem for the 27 topics with `drills` |
 | `discover_trivia_fr.json` | 100 entries | `{_meta, entries[{slug, category, level, title, summary, fact_fr, fact_en, is_active?}]}` | `seed_discover_trivia_fr` | `(slug, "fr")` | `discover.TriviaTemplate` |
 | `conjugations_fr.json` | 36 verbs | `{_meta, verbs[{verb, auxiliary, past_participle, present_participle, tenses{<tense>{<person>: form}}}]}` | `seed_conjugations_fr` (no LLM call) | `("conjugation", "fr", infinitive)` | `dictionary.DictionaryCache` |
 | `dictionary_seed_fr.csv` | 3000 rows | `rank,lemma,part_of_speech` | `seed_dictionary_fr` (one LLM call per new lemma) | `("lookup", lemma)` | `dictionary.DictionaryCache` |
@@ -77,7 +77,6 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `seed_content_en` | content | 5 EN topics, 25 lessons | Skips entirely if **any** EN `Topic` exists |
 | `seed_questions_en` | content | One MCQ per EN vocab item | Skips lessons that already have questions |
 | `seed_conjugations` | progress | "Conjugaison" topic plus conjugation questions | `get_or_create` per question |
-| `seed_grammar` | grammar | 11 starter topics **and their drill items**, in the JSON's French categories | `update_or_create` by slug; drills matched by prompt |
 | `seed_exam_exercises`, `seed_exam_all_levels` | exam_prep | CE/CO/EE/EO exercises A1-C2 | `get_or_create(section, level, title)`; edits are not applied |
 | `seed_agents` (`--clear`), `seed_agents_en` (`--force`) | agents | Agent gallery and its EN fields | `update_or_create` by slug / fills empty `_en` fields |
 | `seed_badges` | gamification | Badge definitions | `get_or_create` |
@@ -99,7 +98,7 @@ Run each command with `python manage.py <cmd>`, or `docker compose exec django p
 | 7 | *(optional)* `seed_demo_data`, `seed_extended_content` | Extra FR topics 3-20 (legacy) |
 | 8 | `seed_conjugations` | Conjugation questions for practice |
 | 9 | `seed_content_en` then `seed_questions_en` | EN content. Run before anyone uses Our Notes add-to-srs or quiz, because those create an EN "Our Notes" topic and `seed_content_en` would then skip. |
-| 10 | `seed_grammar` then `seed_grammar_booster_fr` | Drills come only from `seed_grammar`; lessons come from the JSON |
+| 10 | `seed_grammar_booster_fr` | Grammar lessons and drills, all from the JSON |
 | 11 | `seed_exam_exercises` then `seed_exam_all_levels` | Exam content |
 | 12 | `import_notes` | Our Notes library |
 | 13 | `seed_discover_trivia_fr` | Trivia bank |
@@ -115,7 +114,7 @@ After that, Celery beat keeps the Discover feed and news fresh. See [Discover an
 | Bank | Writes to |
 |---|---|
 | topics | `content.Topic`, `content.Lesson` (`vocab`, `text`, `grammar` for phrases), `content.Vocabulary`, `content.ReadingText` |
-| grammar booster | `grammar.GrammarCategory`, `grammar.GrammarTopic` |
+| grammar booster | `grammar.GrammarCategory`, `grammar.GrammarTopic`, `grammar.GrammarDrillItem` |
 | trivia | `discover.TriviaTemplate` |
 | dictionary CSV | `dictionary.DictionaryCache(kind="lookup", source="seed")` |
 | structured notes | `notes.Note`, `notes.NoteWord` |
@@ -145,10 +144,27 @@ Edit the bank and re-run its loader:
 | Bank | Re-run |
 |---|---|
 | Trivia | `seed_discover_trivia_fr` (`--force` to update existing slugs) |
-| Grammar | `seed_grammar_booster_fr --force` |
+| Grammar | `seed_grammar_booster_fr --force` (drills alone need no `--force`) |
 | Notes | `import_notes` (always replaces words) |
 
 Keep keys stable. Renaming a slug creates a new row and leaves the old one in place.
+
+**`seed_grammar_booster_fr --force` empties what the file leaves out.** It writes every lesson field from the file, so `exceptions` and `common_mistakes` added in the admin are emptied on a topic whose entry in the file has none. A plain run does not touch an existing lesson.
+
+**Before a grammar load on a database with learners,** list the drills the load will delete. The file owns the drills of every topic it lists with `drills`, and a drill is known by its prompt, so a drill added or reworded in the admin, or reworded in the file, is deleted and the answers to it lose their link. This prints each one with its number of answers and writes nothing:
+
+```bash
+python manage.py shell -c "
+from apps.grammar.management.commands.seed_grammar_booster_fr import load_categories
+from apps.grammar.models import GrammarDrillItem
+for topic in [t for c in load_categories() for t in c['topics'] if 'drills' in t]:
+    drills = GrammarDrillItem.objects.filter(topic__slug=topic['slug'], topic__language='fr')
+    for d in drills.exclude(prompt__in=[x['prompt'] for x in topic['drills']]):
+        print(topic['slug'], d.id, d.answers.count(), d.prompt)
+"
+```
+
+If one of them matters, add it to the file first.
 
 ### Add a new target language (for example `es`)
 
@@ -156,7 +172,7 @@ Keep keys stable. Renaming a slug creates a new row and leaves the old one in pl
 2. Add per-language prompts to `SYSTEM_PROMPTS` in `services/llm/prompts.py`.
 3. Create the banks: `data/topics_<lang>_<level>.json`, `data/grammar_booster_<lang>.json`, `data/discover_trivia_<lang>.json`.
 4. Write the loaders. The current loaders hard-code `language="fr"` and `fr` filenames. Either generalise them with a `--language` flag (preferred: one loader per content type) or copy them as `seed_<feature>_<lang>.py`.
-5. Exam content and the starter grammar drills of `seed_grammar` are still Python literals. Exam content needs a bank first (plan Phase 4); grammar drills already have one in `grammar_booster_fr.json`.
+5. Exam content is still Python literals and needs a bank first (plan Phase 4).
 6. Check language-agnostic gaps: `DictionaryCache` rows are per language (unique `(kind, language, key)`), so write the new language's rows with its code; some bot commands do not filter by language.
 
 ### Regenerate the dictionary lemma list
@@ -172,9 +188,8 @@ Every JSON loader supports `--dry-run`. It parses the file, validates the requir
 
 ## Known gaps
 
-- About 9000 lines of content are still Python literals: `seed_content`, `seed_demo_data`, `seed_extended_content`, `seed_content_en`, `seed_grammar`, `seed_exam_*` and `seed_conjugations`. `_topic_exists`, `_bulk_vocab` and `_bulk_questions` are copy-pasted between `seed_demo_data` and `seed_extended_content`.
+- About 8400 lines of content are still Python literals: `seed_content`, `seed_demo_data`, `seed_extended_content`, `seed_content_en`, `seed_exam_*` and `seed_conjugations`. `_topic_exists`, `_bulk_vocab` and `_bulk_questions` are copy-pasted between `seed_demo_data` and `seed_extended_content`.
 - `seed_exam_exercises` and `seed_exam_all_levels` have identical loader logic, and edits never update existing rows.
-- `grammar_booster_fr.json` has no drills, so drills still come from `seed_grammar`. Both seeds file into the same French categories and overlap on one slug (`futur-simple`).
 - `seed_content` and `seed_content_en` skip globally if any (EN) topic exists, so the order matters.
 - JSON loaders ignore `_meta.language` and hard-code `fr`. There are no EN banks.
 - Removing an entry from a bank does not deactivate or delete its row.

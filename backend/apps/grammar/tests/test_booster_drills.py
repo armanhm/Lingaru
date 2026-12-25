@@ -17,7 +17,6 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from rest_framework.test import APIClient
 
-from apps.grammar.management.commands.seed_grammar import TOPICS as STARTER_TOPICS
 from apps.grammar.management.commands.seed_grammar_booster_fr import (
     DEFAULT_JSON_PATH,
     load_categories,
@@ -281,22 +280,16 @@ def _file_topics():
     return [t for c in load_categories(DEFAULT_JSON_PATH) for t in c["topics"]]
 
 
-def test_the_real_file_validates_and_eight_topics_have_six_drills_or_more():
+def test_the_real_file_validates_and_a_drilled_topic_has_six_drills_or_more():
     drilled = {t["slug"]: t["drills"] for t in _file_topics() if t.get("drills")}
 
-    assert len(drilled) >= 8
+    # 8 topics of the first slice, the 11 starter topics and 8 more (issue #100).
+    assert len(drilled) >= 27
     for slug, drills in drilled.items():
         assert len(drills) >= 6, slug
-        assert {d["type"] for d in drills} >= {"fill_blank", "mcq"}, slug
-
-
-def test_no_topic_takes_drills_from_both_seeds():
-    # seed_grammar syncs its starter topics' drills and deletes the rest, so a
-    # topic drilled in the JSON must not be one of them (futur-simple is).
-    starter = {t["slug"] for t in STARTER_TOPICS}
-    drilled = {t["slug"] for t in _file_topics() if t.get("drills")}
-
-    assert drilled.isdisjoint(starter)
+        types = {d["type"] for d in drills}
+        assert "mcq" in types, slug
+        assert types - {"mcq"}, slug  # and at least one typed answer
 
 
 @pytest.mark.django_db
@@ -304,7 +297,7 @@ def test_the_real_file_loads_its_drills():
     call_command("seed_grammar_booster_fr", stdout=io.StringIO())
 
     expected = sum(len(t.get("drills", [])) for t in _file_topics())
-    assert expected >= 48
+    assert expected >= 186
     assert GrammarDrillItem.objects.filter(language="fr").count() == expected
 
 
@@ -407,3 +400,14 @@ def test_drill_answers_that_need_a_rare_accent_are_not_typed():
         for drill in topic.get("drills", []):
             if drill["type"] == "fill_blank":
                 assert "ç" not in drill["correct_answer"], drill["prompt"]
+
+
+def test_typed_answers_need_no_apostrophe():
+    # Two starter drills ask for an elided article; no other blank does.
+    elided = {
+        d["correct_answer"]
+        for t in _file_topics()
+        for d in t.get("drills", [])
+        if d["type"] == "fill_blank" and "'" in d["correct_answer"]
+    }
+    assert elided == {"L'", "d'"}

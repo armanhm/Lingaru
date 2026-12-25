@@ -3,8 +3,9 @@ import { useSky } from "../../contexts/SkyContext";
 import { scenePicture } from "../../design/scenePictures";
 import { cx } from "../ui";
 
-// The living sky moves on slowly. A theme the learner chose arrives quickly: the
-// text wears its colours at once, and must not wait on the old sky.
+// The living sky moves on slowly. A theme the learner chose arrives quickly, and so
+// does the other picture of a painted theme, whoever changes it: the text wears its
+// colours at once, and must not wait on the old sky.
 // It starts fast, so that most of the old sky is gone in the first half.
 const SKY_MS = 3000;
 const CHOICE_MS = 300;
@@ -80,18 +81,22 @@ const reducedMotion = () => media("(prefers-reduced-motion: reduce)");
 // A phone held upright gets the tall picture, any other screen the wide one.
 const UPRIGHT = "(max-aspect-ratio: 3/4)";
 const fitting = ({ wide, tall }) => (media(UPRIGHT) ? tall : wide);
-// The pictures this visit has shown. They come back in the same frame.
-const loaded = new Set();
+// The pictures this visit has shown, and when each began to appear. They come back
+// in the same frame, as far as they had come.
+const loaded = new Map();
+const appearingFor = (files) => Math.max(0, Date.now() - loaded.get(fitting(files)));
 
 // The painted picture over its soft version: it appears once it has loaded, and if
-// it never does the soft one stays. In an exercise index.css hides it, and a new one
-// is then not asked for either, being lazy (`loading` stands before the address).
+// it never does the soft one stays. In an exercise, and until the page has said that
+// it is none, index.css hides it, and a new one is then not asked for either, being
+// lazy (`loading` stands before the address).
 function ScenePicture({ files }) {
   const [known] = useState(() => loaded.has(fitting(files)));
-  const [shown, setShown] = useState(known);
+  const [since, setSince] = useState(() => (known ? appearingFor(files) : null));
   const onLoad = () => {
-    loaded.add(fitting(files));
-    setShown(true);
+    if (since !== null) return;
+    loaded.set(fitting(files), Date.now());
+    setSince(0);
   };
   return (
     <picture data-scene-picture="">
@@ -102,11 +107,8 @@ function ScenePicture({ files }) {
         decoding={known ? "sync" : "async"}
         src={files.wide}
         onLoad={onLoad}
-        className={cx(
-          "absolute inset-0 size-full object-cover object-bottom",
-          "transition-opacity duration-300 ease-out motion-reduce:transition-none",
-          !shown && "opacity-0",
-        )}
+        className={cx("absolute inset-0 size-full object-cover object-bottom", since === null ? "opacity-0" : "scene-appear")}
+        style={since === null ? undefined : { animationDelay: `${-since}ms` }}
       />
     </picture>
   );
@@ -188,25 +190,25 @@ function Leftover({ colors, opacity }) {
 // in 300 ms when the learner chose another theme. With reduced motion the change is
 // immediate. A change during a fade starts a new one from the mix on the screen, so an
 // older sky never comes back in full; the layer has a transition only on its way out.
-// A painted theme has its picture instead of the glow, the ground and the stars; the
-// time setting of its picture is a choice of the learner like the theme.
+// A painted theme has its picture instead of the glow, the ground and the stars, and
+// changes in 300 ms by the clock too.
 export default function SkyBackdrop() {
-  const { phase, weather, dark, theme, sceneTime } = useSky();
+  const { phase, weather, dark, theme } = useSky();
   const key = `${phase}|${weather}`;
-  const choice = `${theme}|${sceneTime}`;
-  const last = useRef(null); // { key, phase, choice, colors }: colors are those of the last fade
+  const last = useRef(null); // { key, phase, theme, colors }: colors are those of the last fade
   const layer = useRef(null);
   const [fade, setFade] = useState(null); // { colors, ms, out }
 
   // Runs before the provider writes the new attributes, so this still reads the old sky.
   useLayoutEffect(() => {
     const before = last.current;
-    last.current = { ...before, key, phase, choice };
+    last.current = { ...before, key, phase, theme };
     if (!before || before.key === key) return;
     const colors = reducedMotion() ? null : visible(before.phase, before.colors, layer.current);
     last.current.colors = colors;
-    setFade(colors && { colors, ms: before.choice === choice ? SKY_MS : CHOICE_MS, out: false });
-  }, [key, phase, choice]);
+    const living = before.theme === theme && !scenePicture(phase);
+    setFade(colors && { colors, ms: living ? SKY_MS : CHOICE_MS, out: false });
+  }, [key, phase, theme]);
 
   const colors = fade?.colors;
   const ms = fade?.ms;

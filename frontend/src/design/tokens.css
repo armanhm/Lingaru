@@ -669,6 +669,9 @@
   --glass-fill: rgba(255, 255, 255, 0.62);
   --sheet-fill: rgba(255, 255, 255, 0.92);
   --menu-label: #152036;
+  --menu-saturate: 130%;
+  --control-saturate: 130%;
+  --scene-halo: 0 0 0.75rem rgba(255, 255, 255, 0.7), 0 0 0.25rem rgba(255, 255, 255, 0.45);
 }
 
 :root[data-sky-phase="mountains-night"] {
@@ -679,6 +682,7 @@
   --scene-soft: var(--scene-soft-mountains-night);
   --glass-fill: rgba(15, 20, 40, 0.64);
   --sheet-fill: rgba(18, 22, 42, 0.92);
+  --scene-halo: 0 0 0.75rem rgba(6, 10, 22, 0.7), 0 0 0.25rem rgba(6, 10, 22, 0.45);
 }
 
 :root[data-sky-phase="japanese-garden-day"] {
@@ -694,6 +698,9 @@
   --glass-fill: rgba(255, 255, 255, 0.62);
   --sheet-fill: rgba(255, 255, 255, 0.92);
   --menu-label: #152036;
+  --menu-saturate: 130%;
+  --control-saturate: 130%;
+  --scene-halo: 0 0 0.75rem rgba(255, 255, 255, 0.7), 0 0 0.25rem rgba(255, 255, 255, 0.45);
 }
 
 :root[data-sky-phase="japanese-garden-night"] {
@@ -704,6 +711,7 @@
   --scene-soft: var(--scene-soft-japanese-garden-night);
   --glass-fill: rgba(15, 20, 40, 0.64);
   --sheet-fill: rgba(18, 22, 42, 0.92);
+  --scene-halo: 0 0 0.75rem rgba(6, 10, 22, 0.7), 0 0 0.25rem rgba(6, 10, 22, 0.45);
 }
 
 :root[data-menu-glass="clear"] {

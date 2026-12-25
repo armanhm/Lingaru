@@ -937,7 +937,7 @@
         "day": "Always day",
         "night": "Always night"
       },
-      "weatherNote": "Day and Night still show the weather. The other themes do not.",
+      "weatherNote": "Day and Night still show the weather. The one-colour and painted themes do not.",
       "addCity": "Add your city so the sky follows your weather."
     },
     "menu": {

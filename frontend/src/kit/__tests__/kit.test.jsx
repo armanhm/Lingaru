@@ -435,6 +435,8 @@ describe("the UI kit", () => {
     const pick = (group, name) => user.click(within(screen.getByRole("group", { name: group })).getByRole("radio", { name }));
     const html = document.documentElement;
     await pick("Theme", "Mountains");
+    // The board is a page like any other: the big picture is shown on it.
+    expect(html).toHaveAttribute("data-page-focus", "false");
     expect(html).toHaveAttribute("data-sky-phase", "mountains-day");
     expect(html).not.toHaveClass("dark");
     await pick("Time of day", "Night");

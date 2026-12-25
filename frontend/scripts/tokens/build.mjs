@@ -94,6 +94,8 @@ function ownSurfaces(tokens, id) {
     ...(own.menu ? menuFills(menu) : []),
     ...(own.menuSolid ? [`  --menu-solid: ${menu.solid};`] : []),
     ...(own.menuLabel ? [`  --menu-label: ${menu.label};`] : []),
+    // The buttons on the sky (glass-control) are as calm as the menu.
+    ...(own.menuSaturate ? [`  --menu-saturate: ${menu.saturate};`, `  --control-saturate: ${menu.saturate};`] : []),
     ...lines(own.extras, ''),
   ];
 }
@@ -101,7 +103,7 @@ function ownSurfaces(tokens, id) {
 // What a scene must have by day and by night, and what it may name beside that
 // (scenesUsage in tokens.json).
 const SCENE_NEEDS = ['mode', 'field', 'glow', 'glowOpacity', 'ground'];
-const SCENE_MAY = ['glassAlpha', 'sheetAlpha', 'menuLabel', 'semantic'];
+const SCENE_MAY = ['glassAlpha', 'sheetAlpha', 'menuLabel', 'menuSaturate', 'semantic'];
 
 // A misspelled name would be lost without a word, and the page would keep the
 // colour of the mode: the build stops instead.
@@ -217,6 +219,7 @@ export function buildCss(tokens, pictures) {
       `  --sky-glow-opacity: ${c.glowOpacity};`,
       `  --scene-soft: var(--scene-soft-${c.id});`,
       ...ownSurfaces(tokens, c.id),
+      `  --scene-halo: ${tokens.sky.sceneHalo[c.mode]};`,
       '}',
       '',
     );

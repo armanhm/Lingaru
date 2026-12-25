@@ -596,9 +596,22 @@
   --menu-clearance-left: 18.5rem;
 }
 /* In an exercise or an exam a painted theme shows only its soft picture
-   (sky/SkyBackdrop.jsx): Surface marks the root while such a page is shown. */
-:root[data-page-focus] [data-scene-picture] {
+   (sky/SkyBackdrop.jsx), and so it does until the page has said that it is none
+   (Surface marks the root). A hidden picture is not asked for. */
+:root:not([data-page-focus="false"]) [data-scene-picture] {
   display: none;
+}
+/* The big picture over the soft one, once it has loaded. */
+@utility scene-appear {
+  animation: scene-appear 0.3s ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes scene-appear {
+  from {
+    opacity: 0;
+  }
 }
 
 /* A page in focus (<Surface sky focus>) puts the menu aside (Layout.jsx), in
@@ -794,8 +807,8 @@
 
 @utility glass-control {
   background-color: color-mix(in srgb, var(--glass-fill) 65%, transparent);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--control-saturate, 160%));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--control-saturate, 160%));
   border: 1px solid var(--glass-edge);
   box-shadow: inset 0 1px 0 var(--glass-edge);
   border-radius: 9999px;
@@ -1360,6 +1373,25 @@
 
   body {
     @apply bg-canvas text-fg transition-colors duration-200 font-sans antialiased;
+  }
+  /* Words straight on a painted picture have a soft halo in the colour of its mode
+     (--scene-halo, tokens.json sky.sceneHalo). It is inherited, by buttons too, and
+     ends at every surface that lies on the picture: glass, or a fill of its own. */
+  #root {
+    text-shadow: var(--scene-halo, none);
+  }
+  .glass,
+  .glass-sheet,
+  .glass-bubble,
+  .glass-control,
+  .glass-menu,
+  .page-sheet,
+  [class^="bg-"],
+  [class*=" bg-"]:not(.bg-transparent) {
+    text-shadow: none;
+  }
+  button {
+    text-shadow: inherit;
   }
   /* Until React has drawn the sky (SkyBackdrop), the page is already the
      colour of the theme, with the soft picture of a painted one: index.html has

@@ -213,6 +213,21 @@ const todayKey = (city = "Lyon") => {
 const cacheToday = (data = earlyDark(), city = "Lyon") =>
   localStorage.setItem("sky-body", JSON.stringify({ key: todayKey(city), data }));
 
+// The body of `days` ago, whose sun set at 12:00 that day.
+const older = (days, data = earlyDark()) => {
+  const back = (iso) => {
+    const d = new Date(iso);
+    d.setDate(d.getDate() - days);
+    return d;
+  };
+  const d = back(local(12));
+  return {
+    key: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}|Lyon`,
+    data: { ...data, sunrise: data.sunrise && back(data.sunrise).toISOString(), sunset: data.sunset && back(data.sunset).toISOString() },
+  };
+};
+const cacheOlder = (days, data) => localStorage.setItem("sky-body", JSON.stringify(older(days, data)));
+
 describe("first paint with a cached body, before the learner loads", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
@@ -279,13 +294,40 @@ describe("first paint with a cached body, before the learner loads", () => {
     expect(html.getAttribute("data-sky-weather")).toBe("clear");
   });
 
-  it("ignores a cached body from another day", () => {
+  // Until today's body is there, the sun of the last one: a sunset at 12:00 is far
+  // from the 19:00 of everyone. Its weather was that day's.
+  it("the sun of an older body stands in, moved to today, without its weather", async () => {
     localStorage.setItem("access_token", "t");
-    localStorage.setItem("sky-body", JSON.stringify({ key: "2026-12-13|Lyon", data: earlyDark() }));
+    cacheOlder(3);
+    auth.user = null;
+    auth.loading = true;
+    applyInitialSky();
+    const look = () => `${html.getAttribute("data-sky-phase")} ${html.getAttribute("data-sky-weather")}`;
+    expect(look()).toBe("night clear");
+    const { rerender } = render(<SkyProvider><Probe /></SkyProvider>);
+    expect(look()).toBe("night clear");
+    let answer;
+    getSky.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    auth.user = { username: "ada", city: "Lyon" };
+    auth.loading = false;
+    rerender(<SkyProvider><Probe /></SkyProvider>);
+    expect(getSky).toHaveBeenCalledTimes(1);
+    expect(look()).toBe("night clear");
+    await act(async () => answer({ data: earlyDark() }));
+    expect(look()).toBe("night snow");
+  });
+
+  it("an older body does not stand in for a visitor, or for a learner in another city", () => {
+    cacheOlder(1);
     auth.user = null;
     auth.loading = true;
     applyInitialSky();
     expect(html.getAttribute("data-sky-phase")).toBe("day");
+    const { unmount } = render(<SkyProvider><Probe /></SkyProvider>);
+    expect(html.getAttribute("data-sky-phase")).toBe("day");
+    unmount();
+    auth.user = { username: "ada", city: "Nice" };
+    auth.loading = false;
     render(<SkyProvider><Probe /></SkyProvider>);
     expect(html.getAttribute("data-sky-phase")).toBe("day");
   });
@@ -556,11 +598,45 @@ describe("first-paint script in index.html", () => {
     }
   });
 
-  it("ignores the cached body without a signed-in token or for another day", () => {
+  it("ignores the cached body without a signed-in token; of another day it takes the sun alone", () => {
     const iso = local(13).toISOString();
     expect(runCached(iso, earlyDark(), { token: false })).toEqual({ phase: "day", weather: "clear", dark: false });
-    expect(runCached(iso, earlyDark(), { key: "2026-12-13|Lyon" })).toEqual({ phase: "day", weather: "clear", dark: false });
+    expect(runCached(iso, older(1).data, { key: older(1).key })).toEqual({ phase: "night", weather: "clear", dark: true });
     expect(runCached(iso, earlyDark())).toEqual({ phase: "night", weather: "snow", dark: true });
+  });
+
+  it("an older body gives the same sky in the script and in the provider, for every theme that follows the clock", () => {
+    const bodies = [
+      older(1), older(3), older(40),
+      older(2, { available: true, sunrise: null, sunset: null, polar: "night", hourly: [] }),
+      older(2, { available: true, sunrise: null, sunset: null, polar: "day", hourly: [] }),
+      { ...older(1), data: { available: false } },
+      { ...older(1), data: { available: true, sunrise: "soon", sunset: "late", polar: null, hourly: [] } },
+      { ...older(1), key: "yesterday|Lyon" }, { ...older(1), key: "|Lyon" }, { ...older(1), data: null },
+    ];
+    const page = () => ({ phase: html.getAttribute("data-sky-phase"), weather: html.getAttribute("data-sky-weather"), dark: html.classList.contains("dark") });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    for (const [i, entry] of bodies.entries()) {
+      for (const theme of ["sky", "mountains"]) {
+        for (const [h, m] of [[3, 30], [4, 10], [6, 0], [9, 0], [11, 50], [12, 30], [18, 0], [19, 5], [23, 0]]) {
+          vi.setSystemTime(local(h, m));
+          localStorage.clear();
+          localStorage.setItem("access_token", "t");
+          localStorage.setItem("theme", theme);
+          localStorage.setItem("sky-body", JSON.stringify(entry));
+          html.className = "";
+          html.setAttribute("data-sky-phase", "none");
+          new Function(src)();
+          const script = page();
+          html.setAttribute("data-sky-phase", "none");
+          applyInitialSky();
+          expect(script, `${i} ${theme} ${h}:${m}`).toEqual(page());
+          expect(script.weather).toBe("clear");
+          if (i < 3 && h === 18) expect(script.phase).toBe(theme === "sky" ? "night" : "mountains-night");
+        }
+      }
+    }
+    vi.useRealTimers();
   });
 
   it("a pinned theme still wins over the cached body, the weather stays", () => {

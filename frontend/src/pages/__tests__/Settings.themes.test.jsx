@@ -155,9 +155,9 @@ describe("Settings, the choice of theme", () => {
     expect(group.closest("[role=radiogroup]").parentElement.closest("[role=radiogroup]")).toBeNull();
   });
 
-  // The painted themes change with the clock, so "always look the same" would be false.
-  it("the note on the weather is true for the painted themes too", () => {
-    expect(en.settings.sky.weatherNote).toBe("Day and Night still show the weather. The other themes do not.");
-    expect(fr.settings.sky.weatherNote).toBe("Jour et Nuit montrent encore la météo. Les autres thèmes, non.");
+  // "Follow the sky" shows it too, so the note names the themes that do not.
+  it("the note on the weather is true for every theme", () => {
+    expect(en.settings.sky.weatherNote).toBe("Day and Night still show the weather. The one-colour and painted themes do not.");
+    expect(fr.settings.sky.weatherNote).toBe("Jour et Nuit montrent encore la météo. Les thèmes d'une seule couleur et les thèmes peints, non.");
   });
 });

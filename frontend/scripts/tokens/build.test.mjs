@@ -386,6 +386,8 @@ test('a scene has one block for the day and one for the night: its sky, its soft
       ...(own.glassAlpha ? [`  --glass-fill: ${fill(look.glass)};`] : []),
       ...(own.sheetAlpha ? [`  --sheet-fill: ${fill(look.sheet)};`] : []),
       ...(own.menuLabel ? [`  --menu-label: ${own.menuLabel};`] : []),
+      ...(own.menuSaturate ? [`  --menu-saturate: ${own.menuSaturate};`, `  --control-saturate: ${own.menuSaturate};`] : []),
+      `  --scene-halo: ${tokens.sky.sceneHalo[c.mode]};`,
     ]);
     assert.equal(css.split(`:root[data-sky-phase="${c.id}"]`).length, 2, `${c.id} has one block`);
   }
@@ -408,14 +410,14 @@ test('every soft picture is in the CSS once, by the name the previews use', () =
 
 test('a scene wears its mode, but for the colours it names', () => {
   for (const c of sceneColours(tokens)) {
-    const { semantic, glassAlpha, sheetAlpha, menuLabel } = tokens.sky.scenes[c.scene][c.time];
+    const { semantic, glassAlpha, sheetAlpha, menuLabel, menuSaturate } = tokens.sky.scenes[c.scene][c.time];
     const mode = lookOf(tokens, c.mode);
     assert.deepEqual(lookOf(tokens, c.id), {
       ...mode,
       semantic: { ...mode.semantic, ...semantic },
       glass: { ...mode.glass, alpha: glassAlpha ?? mode.glass.alpha },
       sheet: { ...mode.sheet, alpha: sheetAlpha ?? mode.sheet.alpha },
-      menu: { ...mode.menu, label: menuLabel ?? mode.menu.label },
+      menu: { ...mode.menu, label: menuLabel ?? mode.menu.label, saturate: menuSaturate ?? mode.menu.saturate },
     });
     for (const [role, hex] of Object.entries(semantic ?? {})) assert.notEqual(hex, mode.semantic[role], `${c.id} ${role}`);
   }
@@ -448,4 +450,22 @@ test('a scene with a name the build does not know stops the build', () => {
   assert.throws(withDay((day) => { delete day.ground; }), /ground/);
   assert.throws(withDay((day, scene) => { scene.dusk = day; }), /dusk/);
   assert.throws(withDay((day, scene) => { delete scene.night; }), /night/);
+});
+
+// Over a picture the glass of the menu would turn its colour loud: by day a scene
+// has a calmer one. The buttons on the sky (glass-control) take the same.
+test('by day the glass of the menu is calmer on a picture than on the sky', () => {
+  for (const c of sceneColours(tokens).filter(({ mode }) => mode === 'light')) {
+    const [own, mode] = [lookOf(tokens, c.id), lookOf(tokens, c.mode)].map((look) => parseInt(look.menu.saturate, 10));
+    assert.ok(own < mode && own >= 100, `${c.id}: ${own} of ${mode}`);
+  }
+  const index = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
+  const control = index.slice(index.indexOf('@utility glass-control {'));
+  assert.equal(control.slice(0, control.indexOf('}')).match(/saturate\(var\(--control-saturate, 160%\)\)/g)?.length, 2);
+});
+
+// Words straight on a picture have a halo in the colour of its mode; a sky has none.
+test('the halo is the scenes\' alone', () => {
+  assert.equal(css.match(/--scene-halo:/g).length, sceneColours(tokens).length);
+  assert.notEqual(tokens.sky.sceneHalo.light, tokens.sky.sceneHalo.dark);
 });

@@ -31,6 +31,20 @@ import Surface from "../Surface";
 import { useSurface } from "../surfaceContext";
 
 const css = readFileSync("src/index.css", "utf8");
+// Every page's own words on the sky, and none on what lies on it (index.css).
+describe("the halo of the words on a painted picture", () => {
+  it("is inherited from the root of the app and ends at every surface", () => {
+    expect(css).toMatch(/#root \{\s*text-shadow: var\(--scene-halo, none\);\s*\}/);
+    const [, ends] = css.match(/\n([^{}]*)\{\s*text-shadow: none;\s*\}/);
+    expect(ends.split(",").map((part) => part.trim())).toEqual([
+      ".glass", ".glass-sheet", ".glass-bubble", ".glass-control", ".glass-menu", ".page-sheet",
+      // Any fill of its own, but not one under the pointer alone (hover:bg-...).
+      '[class^="bg-"]', '[class*=" bg-"]:not(.bg-transparent)',
+    ]);
+    // The browser gives a button none, and words on the sky may be a button's.
+    expect(css).toMatch(/\n {2}button \{\s*text-shadow: inherit;\s*\}/);
+  });
+});
 
 function shell(path, routes) {
   return (
@@ -151,22 +165,26 @@ describe("Surface: a page declares where it sits", () => {
     expect(document.documentElement).not.toHaveAttribute("data-chrome");
   });
 
-  // In an exercise a painted theme shows only its soft picture (index.css).
-  it("a page in focus marks the root, and leaving takes the mark away", () => {
+  // In an exercise a painted theme shows only its soft picture (index.css), and so
+  // does a page that has not said yet whether it is one: a reload shows no sharp
+  // picture first. The last word stays until the next page has its own.
+  it("a page tells the root whether it is in focus; the big picture waits for a page that is not", () => {
+    const root = document.documentElement;
+    root.removeAttribute("data-page-focus");
     const { unmount } = renderPage({ sky: true, focus: true });
-    expect(document.documentElement).toHaveAttribute("data-page-focus");
+    expect(root).toHaveAttribute("data-page-focus", "true");
     unmount();
-    expect(document.documentElement).not.toHaveAttribute("data-page-focus");
+    expect(root).toHaveAttribute("data-page-focus", "true");
     renderPage({ sky: true });
-    expect(document.documentElement).not.toHaveAttribute("data-page-focus");
-    const rules = css.match(/[^\n]*\[data-page-focus\][^{]*\{[^}]*\}/g);
+    expect(root).toHaveAttribute("data-page-focus", "false");
+    const rules = css.match(/[^\n]*\[data-page-focus[^{]*\{[^}]*\}/g);
     expect(rules).toHaveLength(1);
-    expect(rules[0]).toMatch(/^:root\[data-page-focus\] \[data-scene-picture\] \{\s*display: none;\s*\}$/);
+    expect(rules[0]).toMatch(/^:root:not\(\[data-page-focus="false"\]\) \[data-scene-picture\] \{\s*display: none;\s*\}$/);
   });
 
-  it("signing in and registering, in focus outside the shell, do not mark it", () => {
+  it("signing in and registering, in focus outside the shell, show the big picture", () => {
     render(<Surface sky focus><p>sign in</p></Surface>);
-    expect(document.documentElement).not.toHaveAttribute("data-page-focus");
+    expect(document.documentElement).toHaveAttribute("data-page-focus", "false");
   });
 
   it("a page without focus leaves the clearance for the menu", () => {

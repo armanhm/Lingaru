@@ -35,14 +35,12 @@ export default function Surface({ sky = false, focus = false, fill = false, chil
     return () => onChrome({ focus: false, fill: false });
   }, [onChrome, focus, fill]);
 
-  // Inside the shell alone (signing in is in focus too, and has no shell): the sky,
-  // which is drawn outside it, puts a painted picture out of focus (index.css).
+  // For the sky, which is drawn outside the shell: it shows a painted picture once a
+  // page has said that it is not in focus (index.css). Signing in is in focus too, but
+  // has no shell, and keeps the picture. The word stays until the next page has its own.
   const calm = focus && Boolean(onChrome);
   useLayoutEffect(() => {
-    if (!calm) return undefined;
-    const root = document.documentElement;
-    root.setAttribute("data-page-focus", "");
-    return () => root.removeAttribute("data-page-focus");
+    document.documentElement.setAttribute("data-page-focus", String(calm));
   }, [calm]);
 
   let page = children;

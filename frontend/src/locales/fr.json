@@ -937,7 +937,7 @@
         "day": "Toujours le jour",
         "night": "Toujours la nuit"
       },
-      "weatherNote": "Jour et Nuit montrent encore la météo. Les autres thèmes, non.",
+      "weatherNote": "Jour et Nuit montrent encore la météo. Les thèmes d'une seule couleur et les thèmes peints, non.",
       "addCity": "Ajoute ta ville pour que le ciel suive ta météo."
     },
     "menu": {

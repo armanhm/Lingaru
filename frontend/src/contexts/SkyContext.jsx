@@ -58,8 +58,8 @@ function withTheme(theme, sceneTime, sky) {
   return { ...live, phase: theme, weather: fixed ? "clear" : live.weather, dark: mode === "dark" };
 }
 
-function resolveSky(theme, sceneTime, nowMs, sky) {
-  return withTheme(theme, sceneTime, skyFor({ nowMs, sky }));
+function resolveSky(theme, sceneTime, nowMs, cached) {
+  return withTheme(theme, sceneTime, skyFor(withBody(cached, nowMs)));
 }
 
 // The kit's hand-picked sky, with the theme on top as for the live one. A painted
@@ -91,15 +91,22 @@ function applyToPage({ phase, weather, dark }) {
 // Called before React renders, so the first frame already has sky variables.
 export function applyInitialSky() {
   const now = Date.now();
-  applyToPage(resolveSky(readTheme(), readSceneTime(), now, readCachedToday(readCache(), now)));
+  applyToPage(resolveSky(readTheme(), readSceneTime(), now, signedInOnDevice() ? readCache() : null));
 }
 
-// The cached body when it is for today's local date and a learner is signed in on
-// this device, whatever the city in its key: the learner is not loaded yet when the
-// page first paints. index.html makes the same choice before the bundle runs.
-function readCachedToday(cached, nowMs) {
-  if (!cached || cached.key.split("|")[0] !== localDate(nowMs)) return null;
-  return signedInOnDevice() ? cached.data : null;
+// What a cached body says about now, as skyFor takes it: all of it when it is
+// today's. Until today's arrives an older one gives its sun alone, no weather: the
+// phase its own day had at this hour. Before the learner is loaded it counts whatever
+// the city in its key, if someone is signed in on this device. index.html makes the
+// same choice before the bundle runs.
+function withBody(cached, nowMs) {
+  const [date] = cached ? cached.key.split("|") : [];
+  if (date === localDate(nowMs)) return { nowMs, sky: cached.data };
+  const [year, month, day] = date ? date.split("-") : [];
+  const then = new Date(nowMs);
+  then.setFullYear(year, month - 1, day);
+  if (Number.isNaN(then.getTime())) return { nowMs, sky: null };
+  return { nowMs: then.getTime(), sky: { ...cached.data, hourly: [] } };
 }
 
 function readCache() {
@@ -143,7 +150,7 @@ export function SkyProvider({ children, override = null }) {
     return () => clearInterval(id);
   }, []);
 
-  // One request per local date (and per city): a body from yesterday never drives today.
+  // One request per local date (and per city): an older body only stands in for it.
   useEffect(() => {
     if (pinned || !signedIn || fetched?.key === key) return undefined;
     let current = true;
@@ -159,15 +166,16 @@ export function SkyProvider({ children, override = null }) {
     };
   }, [pinned, signedIn, key, fetched]);
 
-  // Until the learner loads, today's cached body stands in (no flip on reload); once
+  // Until the learner loads, the cached body stands in (no flip on reload); once
   // loaded, only a body for their city counts, and another city is fetched above.
   const waitingForLearner = !signedIn && Boolean(loading);
-  let sky = null;
-  if (signedIn && fetched?.key === key) sky = fetched.data;
-  else if (waitingForLearner) sky = readCachedToday(fetched, now);
+  const theirs = signedIn
+    ? fetched?.key.slice(fetched.key.indexOf("|") + 1) === city
+    : waitingForLearner && signedInOnDevice();
+  const cached = theirs ? fetched : null;
   const state = useMemo(
-    () => (pinned ? pinSky(theme, pinnedPhase, pinnedWeather) : resolveSky(theme, sceneTime, now, sky)),
-    [pinned, pinnedPhase, pinnedWeather, theme, sceneTime, now, sky],
+    () => (pinned ? pinSky(theme, pinnedPhase, pinnedWeather) : resolveSky(theme, sceneTime, now, cached)),
+    [pinned, pinnedPhase, pinnedWeather, theme, sceneTime, now, cached],
   );
 
   useLayoutEffect(() => {

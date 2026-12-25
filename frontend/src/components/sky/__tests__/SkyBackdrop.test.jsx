@@ -171,8 +171,13 @@ describe("SkyBackdrop on a painted theme", () => {
     phase: `${theme}-${time}`, weather: "clear", dark: time === "night", theme, sceneTime,
   });
   const plain = (theme, dark = false) => ({ phase: theme, weather: "clear", dark, theme, sceneTime: "auto" });
+  // Each test an hour after the one before, as what has loaded keeps its time.
+  let hour = Date.UTC(2030, 0, 1);
   const show = (value, field = "#010203", soft = SOFT.day) => {
-    vi.useFakeTimers();
+    if (!vi.isFakeTimers()) {
+      vi.useFakeTimers();
+      vi.setSystemTime((hour += 3_600_000));
+    }
     sky.value = value;
     paint(field, soft);
     return render(<SkyBackdrop />);
@@ -224,21 +229,28 @@ describe("SkyBackdrop on a painted theme", () => {
 
   it("the big picture appears when it has loaded; without it the soft one stays", () => {
     const { container } = show(scene("mountains", "day"));
-    expect(img(container)).toHaveClass("opacity-0", "transition-opacity", "motion-reduce:transition-none");
+    expect(img(container)).toHaveClass("opacity-0");
     fireEvent.error(img(container));
     pass(60_000);
     expect(img(container)).toHaveClass("opacity-0");
     expect(container.querySelector("[data-scene-soft]")).toBeInTheDocument();
     load(container);
     expect(img(container)).not.toHaveClass("opacity-0");
+    expect(img(container)).toHaveClass("scene-appear");
+    expect(img(container).style.animationDelay).toBe("0ms");
+    const css = readFileSync("src/index.css", "utf8");
+    expect(css).toMatch(/@utility scene-appear \{\s*animation: scene-appear 0\.3s ease-out;\s*@media \(prefers-reduced-motion: reduce\) \{\s*animation: none;/);
   });
 
   it("a picture that was loaded before is there at once, in the same frame", () => {
     const first = show(scene("mountains", "day"));
     load(first.container);
+    pass(1000);
     first.unmount();
     const { container } = show(scene("mountains", "day"));
     expect(img(container)).not.toHaveClass("opacity-0");
+    // Its appearing is over.
+    expect(parseInt(img(container).style.animationDelay, 10)).toBeLessThanOrEqual(-300);
     expect(img(container)).toHaveAttribute("decoding", "sync");
     expect(img(container)).toHaveAttribute("loading", "eager");
   });
@@ -253,7 +265,8 @@ describe("SkyBackdrop on a painted theme", () => {
     expect(img(show(scene("japanese-garden", "day")).container)).toHaveClass("opacity-0");
   });
 
-  it("the clock moves on: the day fades slowly over the night, with its own picture", () => {
+  // Its words change at once, so the day must not linger under the night's.
+  it("the clock moves on: the day fades quickly over the night, with its own picture", () => {
     const { container, rerender } = show(scene("mountains", "day"));
     load(container);
     go(rerender, scene("mountains", "night"), "#040506", SOFT.night);
@@ -263,8 +276,8 @@ describe("SkyBackdrop on a painted theme", () => {
     expect(old.querySelector("[data-scene-soft]").style.backgroundImage).toContain("ZGF5");
     expect(old.querySelector("[data-glow], [data-ground]")).toBeNull();
     pass(50);
-    expect(old.style.transition).toContain("opacity 3000ms");
-    pass(3100);
+    expect(old.style.transition).toContain("opacity 300ms");
+    pass(400);
     expect(layers(container)).toHaveLength(1);
     expect(wide(container)).toBe(scenePicture("mountains-night").wide);
   });
@@ -280,15 +293,6 @@ describe("SkyBackdrop on a painted theme", () => {
     expect(layers(container)[1].style.transition).toContain("opacity 300ms");
     pass(400);
     expect(layers(container)).toHaveLength(1);
-  });
-
-  it("the hour after a choice is slow again", () => {
-    const { container, rerender } = show(scene("mountains", "day", "day"));
-    go(rerender, scene("mountains", "day", "auto"), "#010203", SOFT.day);
-    expect(layers(container)).toHaveLength(1);
-    go(rerender, scene("mountains", "night", "auto"), "#040506", SOFT.night);
-    pass(50);
-    expect(layers(container)[1].style.transition).toContain("opacity 3000ms");
   });
 
   // A picture on its way out is not worth a request.
@@ -335,6 +339,16 @@ describe("SkyBackdrop on a painted theme", () => {
     expect(layers(container)).toHaveLength(1);
     expect(container.querySelectorAll("img")).toHaveLength(1);
     expect(wide(container)).toBe(scenePicture("japanese-garden-night").wide);
+  });
+
+  // Not in full at once: it goes on appearing from where it was, while it leaves.
+  it("a picture that was still appearing leaves as far as it had come", () => {
+    const { container, rerender } = show(scene("japanese-garden", "day"));
+    load(container);
+    pass(120);
+    go(rerender, plain("garden"), "#040506");
+    expect(img(layers(container)[1])).toHaveClass("scene-appear");
+    expect(img(layers(container)[1]).style.animationDelay).toBe("-120ms");
   });
 
   it("changes at once with reduced motion", () => {

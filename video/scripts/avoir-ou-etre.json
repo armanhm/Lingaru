@@ -10,8 +10,8 @@
   "scenes": [
     {
       "type": "hook",
-      "lines": ["J'ai mangé, et je suis parti.", "Pourquoi ?"],
-      "options": ["J'[ai|avoir] mangé", "Je [suis|etre] parti"]
+      "lines": ["J'ai mangé, et je suis partie.", "Comment choisir ?"],
+      "options": ["J'[ai|avoir] mangé", "Je [suis|etre] partie"]
     },
     {
       "type": "rule",
@@ -29,7 +29,7 @@
       "type": "rule",
       "idea": "etre",
       "lines": [
-        "Quelques verbes prennent être, comme aller ou naître, et tous les verbes avec se.",
+        "Quelques verbes prennent être : aller, devenir. Et aussi les verbes comme se lever.",
         "Souvent, le sujet se déplace ou change."
       ]
     },
@@ -42,9 +42,9 @@
     },
     {
       "type": "both",
-      "lines": ["Claire est sortie.", "Claire a sorti le chien.", "Avec un objet direct, c'est avoir."],
+      "lines": ["Claire est sortie.", "Claire a sorti le chien.", "Avec un objet direct, sortir prend avoir."],
       "show": "Claire [est sortie|etre]. Claire [a sorti|avoir] le chien.",
-      "note": "Avec un objet direct, c'est avoir."
+      "note": "Avec un objet direct, sortir prend avoir."
     },
     {
       "type": "question",

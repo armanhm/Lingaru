@@ -80,16 +80,23 @@ jobs:
                 backend=true; video=true ;;
               frontend/src/design/tokens.json)
                 frontend=true; video=true ;;
+              # A backend test loads the videos' own scripts.
+              video/scripts/*)
+                backend=true; video=true ;;
               video/*)
                 video=true ;;
               backend/*|data/*)
                 backend=true ;;
               frontend/package.json|frontend/package-lock.json|frontend/.nvmrc)
                 frontend=true; webimage=true ;;
+              # A backend test compares the inline scripts of index.html with
+              # the hashes in the nginx security headers.
+              frontend/index.html)
+                frontend=true; backend=true ;;
               frontend/*)
                 frontend=true ;;
               nginx/*)
-                webimage=true ;;
+                backend=true; webimage=true ;;
               docs/*|scripts/*|.github/*|*.md|LICENSE|.gitignore)
                 ;;
               *)

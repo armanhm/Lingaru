@@ -220,6 +220,49 @@ describe("MyNotesEdit", () => {
     expect(body).toHaveValue("un *mot* **important**");
   });
 
+  it("each toolbar button edits the selection", () => {
+    renderAt("/my-notes/new");
+    const body = bodyField();
+    const run = (name, start, end, value = "mot") => {
+      fireEvent.change(body, { target: { value } });
+      body.setSelectionRange(start, end);
+      fireEvent.click(screen.getByRole("button", { name: en.myNotes.toolbar[name] }));
+      return body.value;
+    };
+    expect(run("bold", 0, 3)).toBe("**mot**");
+    expect(run("italic", 0, 3)).toBe("*mot*");
+    expect(run("strike", 0, 3)).toBe("~~mot~~");
+    expect(run("h1", 0, 3)).toBe("# mot");
+    expect(run("h2", 3, 3)).toBe("mot\n## Heading 2");
+    expect(run("h3", 0, 3)).toBe("### mot");
+    expect(run("bullets", 0, 3)).toBe("- mot");
+    expect(run("numbered", 0, 3)).toBe("1. mot");
+    expect(run("quote", 0, 3)).toBe("> mot");
+    expect(run("link", 0, 3)).toBe("[mot](url)");
+  });
+
+  it("another note, a new one and back each get a fresh editor", async () => {
+    getMyNote.mockImplementation((id) => Promise.resolve({ data: { ...NOTE, id: Number(id), title: `Note ${id}` } }));
+    fakeTimeouts();
+    renderAt("/my-notes/new");
+    fireEvent.change(titleField(), { target: { value: "Le subjonctif" } });
+    await advance(1500);
+    expect(screen.getByTestId("where")).toHaveTextContent("/my-notes/41");
+    expect(getMyNote).not.toHaveBeenCalled();
+    const tag = () => screen.getByLabelText(en.myNotes.tagsLabel);
+    fireEvent.change(tag(), { target: { value: "brouillon" } });
+    act(() => go("/my-notes/new"));
+    await settle();
+    expect(titleField()).toHaveValue("");
+    expect(tag()).toHaveValue("");
+    act(() => go("/my-notes/41"));
+    await settle();
+    expect(titleField()).toHaveValue("Note 41");
+    act(() => go("/my-notes/9"));
+    await settle();
+    expect(titleField()).toHaveValue("Note 9");
+  });
+
   it("Enter and comma add a tag in lower case; Backspace on an empty field removes the last", () => {
     renderAt("/my-notes/new");
     const field = screen.getByLabelText(en.myNotes.tagsLabel);

@@ -81,6 +81,53 @@ const ACTION_DESCRIPTION_KEY = {
   suggest_tags: "suggestTagsDescription",
 };
 
+// What each toolbar button makes of the selection (`before` is the text ahead of it).
+const wrap = (marker, placeholder) => (sel) => {
+  const body = sel || placeholder;
+  const text = `${marker}${body}${marker}`;
+  return {
+    text,
+    selStart: marker.length,
+    selEnd: marker.length + body.length,
+  };
+};
+
+const headingAt = (level) => (sel, before) => {
+  const prefix = "#".repeat(level) + " ";
+  const needsNewline = before && !before.endsWith("\n");
+  const body = sel || `Heading ${level}`;
+  const text = (needsNewline ? "\n" : "") + prefix + body;
+  return {
+    text,
+    selStart: text.length - body.length,
+    selEnd: text.length,
+  };
+};
+
+const list = (ordered) => (sel, before) => {
+  const lines = (sel || "Item").split("\n");
+  const prefixed = lines
+    .map((l, i) => (ordered ? `${i + 1}. ${l}` : `- ${l}`))
+    .join("\n");
+  const needsNewline = before && !before.endsWith("\n");
+  const text = (needsNewline ? "\n" : "") + prefixed;
+  return { text, selStart: text.length - prefixed.length, selEnd: text.length };
+};
+
+const link = (sel) => {
+  const label = sel || "link";
+  const text = `[${label}](url)`;
+  return { text, selStart: text.length - 4, selEnd: text.length - 1 };
+};
+
+const quote = (sel, before) => {
+  const lines = (sel || "Quote").split("\n");
+  const prefixed = lines.map((l) => `> ${l}`).join("\n");
+  const needsNewline = before && !before.endsWith("\n");
+  const text = (needsNewline ? "\n" : "") + prefixed;
+  return { text, selStart: text.length - prefixed.length, selEnd: text.length };
+};
+
 function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onAIError, onBeforeAI }) {
   const { t } = useTranslation();
   const [aiOpen, setAiOpen] = useState(false);
@@ -147,77 +194,26 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
     });
   };
 
-  const wrap = (marker, placeholder) => () =>
-    apply((sel) => {
-      const body = sel || placeholder;
-      const text = `${marker}${body}${marker}`;
-      return {
-        text,
-        selStart: marker.length,
-        selEnd: marker.length + body.length,
-      };
-    });
-
-  const heading = (level) => () =>
-    apply((sel, before) => {
-      const prefix = "#".repeat(level) + " ";
-      const needsNewline = before && !before.endsWith("\n");
-      const body = sel || `Heading ${level}`;
-      const text = (needsNewline ? "\n" : "") + prefix + body;
-      return {
-        text,
-        selStart: text.length - body.length,
-        selEnd: text.length,
-      };
-    });
-
-  const list = (ordered) => () =>
-    apply((sel, before) => {
-      const lines = (sel || "Item").split("\n");
-      const prefixed = lines
-        .map((l, i) => (ordered ? `${i + 1}. ${l}` : `- ${l}`))
-        .join("\n");
-      const needsNewline = before && !before.endsWith("\n");
-      const text = (needsNewline ? "\n" : "") + prefixed;
-      return { text, selStart: text.length - prefixed.length, selEnd: text.length };
-    });
-
-  const link = () =>
-    apply((sel) => {
-      const label = sel || "link";
-      const text = `[${label}](url)`;
-      return { text, selStart: text.length - 4, selEnd: text.length - 1 };
-    });
-
-  const quote = () =>
-    apply((sel, before) => {
-      const lines = (sel || "Quote").split("\n");
-      const prefixed = lines.map((l) => `> ${l}`).join("\n");
-      const needsNewline = before && !before.endsWith("\n");
-      const text = (needsNewline ? "\n" : "") + prefixed;
-      return { text, selStart: text.length - prefixed.length, selEnd: text.length };
-    });
-
   return (
     <div className="mb-2 flex flex-wrap items-center gap-1">
-      <ToolbarButton onClick={wrap("**", "bold")} title={t("myNotes.toolbar.bold")} keys="Meta+B Control+B">
+      <ToolbarButton onClick={() => apply(wrap("**", "bold"))} title={t("myNotes.toolbar.bold")} keys="Meta+B Control+B">
         <span className="font-extrabold">B</span>
       </ToolbarButton>
-      <ToolbarButton onClick={wrap("*", "italic")} title={t("myNotes.toolbar.italic")} keys="Meta+I Control+I">
+      <ToolbarButton onClick={() => apply(wrap("*", "italic"))} title={t("myNotes.toolbar.italic")} keys="Meta+I Control+I">
         <em className="font-serif">I</em>
       </ToolbarButton>
-      <ToolbarButton onClick={wrap("~~", "strike")} title={t("myNotes.toolbar.strike")}>
+      <ToolbarButton onClick={() => apply(wrap("~~", "strike"))} title={t("myNotes.toolbar.strike")}>
         <span className="line-through">S</span>
       </ToolbarButton>
       <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
-      <ToolbarButton onClick={heading(1)} title={t("myNotes.toolbar.h1")}>H1</ToolbarButton>
-      <ToolbarButton onClick={heading(2)} title={t("myNotes.toolbar.h2")}>H2</ToolbarButton>
-      <ToolbarButton onClick={heading(3)} title={t("myNotes.toolbar.h3")}>H3</ToolbarButton>
+      <ToolbarButton onClick={() => apply(headingAt(1))} title={t("myNotes.toolbar.h1")}>H1</ToolbarButton>
+      <ToolbarButton onClick={() => apply(headingAt(2))} title={t("myNotes.toolbar.h2")}>H2</ToolbarButton>
+      <ToolbarButton onClick={() => apply(headingAt(3))} title={t("myNotes.toolbar.h3")}>H3</ToolbarButton>
       <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
-      <ToolbarButton onClick={list(false)} title={t("myNotes.toolbar.bullets")}>•</ToolbarButton>
-      <ToolbarButton onClick={list(true)} title={t("myNotes.toolbar.numbered")}>1.</ToolbarButton>
-      <ToolbarButton onClick={quote} title={t("myNotes.toolbar.quote")}>{">"}</ToolbarButton>
-      <ToolbarButton onClick={link} title={t("myNotes.toolbar.link")}>URL</ToolbarButton>
+      <ToolbarButton onClick={() => apply(list(false))} title={t("myNotes.toolbar.bullets")}>•</ToolbarButton>
+      <ToolbarButton onClick={() => apply(list(true))} title={t("myNotes.toolbar.numbered")}>1.</ToolbarButton>
+      <ToolbarButton onClick={() => apply(quote)} title={t("myNotes.toolbar.quote")}>{">"}</ToolbarButton>
+      <ToolbarButton onClick={() => apply(link)} title={t("myNotes.toolbar.link")}>URL</ToolbarButton>
 
       <div className="relative ml-auto">
         <button
@@ -439,18 +435,13 @@ function MyNotesEditor({ onCreated }) {
   useEffect(() => { noteIdRef.current = noteId; }, [noteId]);
 
   useEffect(() => {
-    if (!paramId) {
-      setLoading(false);
-      return;
-    }
+    if (!paramId) return;
     // The route changed because we just created this note: local state is
     // already current, refetching would flash the skeleton and drop edits.
     if (paramId === createdIdRef.current) {
       createdIdRef.current = null;
       return;
     }
-    setLoading(true);
-    setLoadError(false);
     getMyNote(paramId)
       .then((res) => {
         const n = res.data;
@@ -488,6 +479,8 @@ function MyNotesEditor({ onCreated }) {
 
   const retryLoad = () => {
     markRetry();
+    setLoading(true);
+    setLoadError(false);
     setLoadAttempt((a) => a + 1);
   };
 
@@ -517,8 +510,8 @@ function MyNotesEditor({ onCreated }) {
     latestDraftRef.current = { payload: buildPayload(), hasContent, key: currentKey };
   }, [buildPayload, hasContent, currentKey]);
 
-  if (!queueRef.current) {
-    queueRef.current = createSaveQueue({
+  const getQueue = useCallback(() => {
+    queueRef.current ??= createSaveQueue({
       getPayload: () => {
         const { payload, hasContent: draftHasContent } = latestDraftRef.current;
         return noteIdRef.current || draftHasContent ? payload : null;
@@ -552,10 +545,11 @@ function MyNotesEditor({ onCreated }) {
         if (isMountedRef.current) setSaveState(status);
       },
     });
-  }
+    return queueRef.current;
+  }, [onCreated]);
 
   const performSave = useCallback(async () => {
-    const result = await queueRef.current.flush();
+    const result = await getQueue().flush();
     if (!result.ok) {
       const err = result.error;
       // DRF returns either a single `detail` string or per-field error
@@ -573,7 +567,7 @@ function MyNotesEditor({ onCreated }) {
       if (isMountedRef.current) showToast(detail, "error");
     }
     return result;
-  }, [showToast]);
+  }, [showToast, getQueue]);
 
   const flushPendingSave = useCallback(async () => {
     if (saveTimerRef.current) {
@@ -585,12 +579,12 @@ function MyNotesEditor({ onCreated }) {
   }, [performSave]);
 
   const scheduleAutosave = useCallback(() => {
-    queueRef.current.markDirty();
+    getQueue().markDirty();
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
       performSave();
     }, 1200);
-  }, [performSave]);
+  }, [performSave, getQueue]);
 
   // Best-effort flush on unmount. If the user navigates away while a
   // pending debounce is queued, fire the save now so typing doesn't
@@ -605,17 +599,17 @@ function MyNotesEditor({ onCreated }) {
         clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
       }
-      if (queueRef.current.isDirty() && !deletedRef.current) {
+      if (getQueue().isDirty() && !deletedRef.current) {
         performSaveRef.current();
       }
     };
-  }, []);
+  }, [getQueue]);
 
   useEffect(() => {
     if (loading) return;
     // Equal to the server's and nothing in flight or waiting: nothing to send.
     // (While a save is under way the server may not hold these fields yet.)
-    if (currentKey === savedKeyRef.current && !queueRef.current.isDirty()) return;
+    if (currentKey === savedKeyRef.current && !getQueue().isDirty()) return;
     scheduleAutosave();
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
@@ -624,7 +618,7 @@ function MyNotesEditor({ onCreated }) {
   }, [title, kind, body, tags, isFavorite, isPublic, language]);
 
   const handleBlur = () => {
-    if (queueRef.current.isDirty()) {
+    if (getQueue().isDirty()) {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       performSave();
     }
@@ -772,7 +766,7 @@ function MyNotesEditor({ onCreated }) {
               clearTimeout(saveTimerRef.current);
               saveTimerRef.current = null;
             }
-            if (queueRef.current.isDirty()) {
+            if (getQueue().isDirty()) {
               await performSave();
             }
             navigate("/my-notes");
@@ -1068,17 +1062,14 @@ function MyNotesEditor({ onCreated }) {
 // start a new one) bumps the key so state from the previous note cannot leak.
 export default function MyNotesEdit() {
   const { id } = useParams();
-  const createdIdRef = useRef(null);
-  const lastIdRef = useRef(id);
-  const generationRef = useRef(0);
-  if (id !== lastIdRef.current) {
+  const [createdId, setCreatedId] = useState(null);
+  const [route, setRoute] = useState({ id, generation: 0 });
+  if (id !== route.id) {
     // Consume the marker so returning to this note later remounts normally.
-    if (id === createdIdRef.current) createdIdRef.current = null;
-    else generationRef.current += 1;
-    lastIdRef.current = id;
+    const created = id === createdId;
+    if (created) setCreatedId(null);
+    setRoute({ id, generation: created ? route.generation : route.generation + 1 });
   }
-  const handleCreated = useCallback((newId) => {
-    createdIdRef.current = String(newId);
-  }, []);
-  return <MyNotesEditor key={generationRef.current} onCreated={handleCreated} />;
+  const handleCreated = useCallback((newId) => setCreatedId(String(newId)), []);
+  return <MyNotesEditor key={route.generation} onCreated={handleCreated} />;
 }

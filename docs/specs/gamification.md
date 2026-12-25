@@ -106,7 +106,7 @@ DRF pagination envelope, 20 per page: `results: [{id, activity_type, description
  "insights": [{"type": "warn|ok|great|tip", "text": "..."}]}
 ```
 
-`top_activities` has at most 4 entries, `top_mistake_types` and `sample_mistakes` at most 3.
+`top_activities` has at most 4 entries, `top_mistake_types` and `sample_mistakes` at most 3. The Progress page reads `week.total_xp`, `streak`, `top_activities` and `sample_mistakes`; a test in `test_trend_report.py` pins their keys.
 
 ### POST `/api/gamification/mini-game/score/`
 

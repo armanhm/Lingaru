@@ -1941,6 +1941,35 @@
         "bar": "Time to the exam"
       }
     },
+    "words": {
+      "title": "How well you know your words",
+      "total_one": "{{n}} word so far",
+      "total_other": "{{n}} words so far",
+      "mastered_one": "You are likely to remember <b>{{n}} word</b> for 3 weeks or more.",
+      "mastered_other": "You are likely to remember <b>{{n}} words</b> for 3 weeks or more.",
+      "firstDays": "Your first words are in. The longer you keep knowing them, the further down they move.",
+      "groups": {
+        "fresh": {
+          "name": "Still fresh",
+          "range": "less than a week"
+        },
+        "settling": {
+          "name": "Settling in",
+          "range": "1 to 3 weeks"
+        },
+        "known": {
+          "name": "Well known",
+          "range": "3 weeks to 3 months"
+        },
+        "lasting": {
+          "name": "Here to stay",
+          "range": "more than 3 months"
+        }
+      },
+      "count_one": "{{n}} word",
+      "count_other": "{{n}} words",
+      "hardest": "Hardest for you right now"
+    },
     "history": {
       "title": "Recent XP",
       "listLabel": "Recent XP",
@@ -2760,6 +2789,7 @@
       "pattern-chat": "Chat, the assistant",
       "pattern-settings": "Settings, profile",
       "you-report": "You, the TCF report",
+      "you-first-words": "You, progress in the first days",
       "you-mistakes": "You, the mistake journal",
       "you-my-notes": "You, my notes",
       "you-public-note": "You, a shared note",

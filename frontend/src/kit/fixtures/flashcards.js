@@ -38,11 +38,13 @@ const SCENES = {
   offline: { reviews: 3, fresh: 1, press: " 3 1 ", offline: true },
 };
 
-function sceneName() {
+// The scene in the frame's route, or the usual one.
+export function sceneOf(scenes, usual) {
   const route = new URLSearchParams(window.location.search).get("frame") ?? "";
   const name = new URLSearchParams(route.split("?")[1]).get("scene");
-  return Object.hasOwn(SCENES, name ?? "") ? name : "day";
+  return Object.hasOwn(scenes, name ?? "") ? name : usual;
 }
+const sceneName = () => sceneOf(SCENES, "day");
 
 // The learner's own day, so many days from now, as the API writes it.
 function dayFromNow(days) {

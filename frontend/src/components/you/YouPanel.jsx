@@ -17,7 +17,7 @@ export function YouPanel({ title, description, note, titleId, children }) {
         <h2 id={id} className="m-0 min-w-0 text-body font-semibold text-fg [overflow-wrap:anywhere]">
           {title}
         </h2>
-        {note !== undefined && note !== null && <span className="shrink-0 text-small text-fg-2">{note}</span>}
+        {note !== undefined && note !== null && <span className="max-w-full shrink-0 text-small text-fg-2">{note}</span>}
       </div>
       {description && <p className="m-0 mt-1 text-small text-fg-3">{description}</p>}
       {children !== undefined && children !== null && <div className="mt-3 min-w-0">{children}</div>}

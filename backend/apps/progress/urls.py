@@ -10,6 +10,7 @@ urlpatterns = [
     path("srs/undo/", views.SRSUndoView.as_view(), name="srs-undo"),
     path("srs/cards/", views.SRSCardCreateView.as_view(), name="srs-card-create"),
     path("srs/cards/saved/", views.SRSSavedWordsView.as_view(), name="srs-cards-saved"),
+    path("srs/words/", views.KnownWordsView.as_view(), name="srs-words"),
     path("mistakes/", views.MistakeListView.as_view(), name="mistake-list"),
     path(
         "mistakes/reviewed/", views.MistakeMarkReviewedView.as_view(), name="mistake-mark-reviewed"

@@ -28,6 +28,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-14 | A page can ask which of its words the learner has already saved, in the learner's language. |
 | FR-15 | The last answer to a card can be undone on its own day: the card and what the answer said about the word go back. An undo that waited offline belongs to the day it was made. An undo, or an undone answer, that arrives again changes nothing. XP and the day of practice stay, and the same card earns no second XP that day. |
 | FR-16 | A finished day can go on: "a few more" gives the waiting reviews first, then new words. |
+| FR-17 | The Progress page shows how well the learner knows the words they started: how many there are, four groups by how long they are likely to be remembered, and up to three words that are hardest right now. Only words of the language they learn. |
 
 ## 3. Data model
 
@@ -191,6 +192,19 @@ Which of the given words the learner has saved (`SRSSavedWordsView`, name `srs-c
 
 A word over 300 characters is skipped. Both endpoints read and write only the learner's own cards, and neither logs a word.
 
+### GET `/api/progress/srs/words/`
+
+How well the learner knows the words they started (`KnownWordsView`, name `srs-words`), for the Progress page. Read only.
+
+```json
+{"total": 240, "mastered": 86,
+ "groups": [{"key": "fresh", "count": 61}, {"key": "settling", "count": 93},
+            {"key": "known", "count": 58}, {"key": "lasting", "count": 28}],
+ "hardest": [{"id": 1, "word": "le théâtre", "translation": "theatre"}]}
+```
+
+`groups` always has the four groups, in this order. `word` is in the language learned; `translation` is `""` when the word was saved with itself as its meaning. No word started gives zeros and an empty `hardest`. The rules are in section 5.
+
 ### GET `/api/progress/mistakes/?type=<mistake_type>&reviewed=true|false`
 
 DRF-paginated (`{count, next, previous, results}`, 20 per page). Items: `{id, question_prompt (null if question deleted), user_answer, correct_answer, mistake_type, created_at, reviewed}`. Not language-scoped.
@@ -242,6 +256,7 @@ Not language-scoped.
 The days are the learner's session days. `day_plan(user, now=None, extra=0)` returns a `DayPlan` with `reviews`, `new`, `done`, `waiting`, `total` (`reviews + new`, the one number to show), `finished` and `cards`.
 
 - A review is due on the session day of its `next_review_at`, from 03:00 on, whatever its hour. A card counted today is never due today.
+- A word answered wrong in the daily session makes its flashcard due today, inside the same limit, or the next day when today's cards are finished (see [core.md](core.md)).
 - At most `MAX_PER_DAY` (60) cards a day, those already done included. Reviews fill the day first; new words take what is left, up to the learner's number minus the new words first reviewed today.
 - Reviews start with the words whose last counted answer is "again", however long ago. Then the words most likely still known: by the chance the memory model gives them today (`recall`), then by stability. So a day after a break starts with success.
 - New words: those the learner saved, the oldest first. Then, for French, the words of topics at the learner's level (`effective_level`; C2 takes the highest topics), the most frequent first (`Vocabulary.frequency_rank`, copied from the map by `build_map`; words without a rank after them). Then the order of topics and lessons. Learners of English get the saved words, then the order of the lessons.
@@ -291,7 +306,15 @@ FSRS, from the [`fsrs`](https://github.com/open-spaced-repetition/py-fsrs) packa
 - **Mastered** (trend report) is a stability of 21 days or more, so it does not depend on the target.
 - **For a later tuning** the log keeps each answer with its day, whether it counted, the state before it and the prediction.
 
-SM-2 (`apps/core/sm2.py`) still schedules the learner state of the core ([core.md](core.md)) and the grammar topics.
+The words and traps that a session, a review or a follow-up asks about use the same functions, with a fixed target of 90% ([core.md](core.md), "The learner state"). A word answered wrong there makes its flashcard due (`ask_again` in `daily.py`). SM-2 (`apps/core/sm2.py`) still schedules the other points of the learner state and the grammar topics.
+
+### How well the words are known (`known_words` in `apps/progress/known_words.py`)
+
+- **A started word** is a card with a stability, of the learner's `target_language`, their own saved words included. A first answer taken back makes the word new again.
+- **The groups** are by stability in days: `fresh` under 7, `settling` 7 to under 21, `known` 21 to under 90, `lasting` 90 and more. The limits are in `GROUPS` alone, and 21 is the trend report's `MASTERED_STABILITY_DAYS`; `mastered` counts the words from there on. The page has only texts for the groups (`progress.words.groups` in its locales): change them together with a limit.
+- **The hardest words** have at least three counted answers and "again" at least once among them; the highest difficulty comes first, then the lower stability, at most three. Practice and answers taken back never count. A word taught in several lessons has a card in each: it is named once (by `fold_word`, among the 30 hardest cards), while the numbers count each card.
+- Two queries, however many cards there are.
+- **On the page** (`components/progress/KnownWords.jsx`) the panel stands after the number cards. It is left out when no word was started or the request fails. It and what stands below are drawn once this request and the trend report have settled, as the report grows Recent activity above; until then a loading line stands there. So nothing moves. Both requests give up after 4 seconds (`api/limits.js`), and the page then goes on without the panel, or without Recent activity, until the next visit.
 
 ### Saving a word (`save_word` and `saved_words` in `apps/progress/services.py`)
 
@@ -337,6 +360,7 @@ No Celery tasks. Management commands:
 | `fsrs` (Python package) | The memory model |
 | `apps.content` | `Vocabulary`, `Question`, `Lesson`, `Topic` |
 | `apps.gamification.services` | `award_xp`, `safe_check_streak` |
+| `apps.gamification.trend` | `MASTERED_STABILITY_DAYS` |
 | Callers of `record_mistake` | `apps.practice` |
 | Other creators of `SRSCard` | `apps.notes` (send-to-flashcards); the frontend's Save to flashcards on a word card (article, lesson) through `srs/cards/` |
 | `apps.notes.constants` | `OUR_NOTES_TOPIC_NAME`, `OUR_NOTES_LESSON_TITLE`, to leave the hidden Our Notes rows out of the reuse rule |

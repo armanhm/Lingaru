@@ -1,6 +1,6 @@
 # A review schedule that adapts: design
 
-Date: 2026-12-24. Status: draft, waiting for the owner's approval. To be built after the new first page.
+Date: 2026-12-24. Status: approved by the owner on 2026-12-24.
 
 ## Intent
 

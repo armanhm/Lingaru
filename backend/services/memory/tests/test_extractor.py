@@ -6,10 +6,15 @@ from unittest import mock
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.utils import timezone
 
 from apps.memory.models import MemoryExtractionLog, MemoryNote
+from services.llm import quota
 from services.llm.base import LLMResponse
+from services.llm.catalog import enabled_models
+from services.llm.errors import ProviderTimeout
+from services.llm.factory import clear_shared_providers
 from services.memory.extractor import (
     DAILY_EXTRACTION_CAP,
     maybe_extract_note,
@@ -49,8 +54,8 @@ def test_explicit_remember_saves_note_and_log(user):
 
 
 @pytest.mark.django_db
-def test_extractor_uses_the_background_share_inside_the_request(user):
-    """It blocks the chat reply, so it keeps the live deadline."""
+def test_extractor_uses_the_background_share_and_a_short_deadline(user, settings):
+    """It holds up the chat reply, so it has a few seconds in all."""
     fake_router = mock.Mock()
     fake_router.generate.return_value = _llm_response('{"remember": false}')
 
@@ -61,8 +66,56 @@ def test_extractor_uses_the_background_share_inside_the_request(user):
             user=user, user_message="Souviens-toi de mon examen", assistant_response="Promis !"
         )
 
-    assert factory.call_args.args == ("light", "background")
+    assert factory.call_args.args == ("memory", "background")
     assert factory.call_args.kwargs["in_request"] is True
+    assert settings.AI_POOL_MEMORY_DEADLINE_SECONDS == 4
+    assert factory.call_args.kwargs["deadline"] == 4
+
+
+@pytest.fixture
+def asked(settings, monkeypatch):
+    """The real pool over fake models that all time out: (model id, limit) per send."""
+    settings.GEMINI_API_KEY = "fake-g"
+    settings.GROQ_API_KEY = "fake-q"
+    sent = []
+
+    def build(spec):
+        def generate(messages, system_prompt, *, timeout, json=False):
+            sent.append((spec.id, timeout))
+            raise ProviderTimeout("slow")
+
+        return mock.Mock(generate=generate)
+
+    monkeypatch.setattr("services.llm.factory.build_provider", build)
+    clear_shared_providers()
+    cache.clear()
+    yield sent
+    clear_shared_providers()
+    cache.clear()
+
+
+@pytest.mark.django_db
+def test_out_of_time_is_skipped_quietly_and_parks_no_chat_model(user, asked):
+    note = maybe_extract_note(user=user, user_message="remember I like jazz", assistant_response="")
+
+    assert note is None
+    assert MemoryExtractionLog.objects.get(user=user).extracted is False
+    assert asked[0][0] == "gemini-3.1-flash-lite"
+    assert all(limit <= 4 for _, limit in asked)
+    models = enabled_models()
+    assert not any(quota.parked(models[name], timezone.now()) for name, _ in asked)
+
+
+@pytest.mark.django_db
+def test_the_last_requests_of_the_day_stay_for_live_answers(user, asked):
+    """A model with only the live reserve left is not asked for a note."""
+    spec = enabled_models()["gemini-3.1-flash-lite"]
+    now = timezone.now()
+    cache.set(quota._dkey(spec, "requests", now), 350, 3600)  # 70 percent of 500
+
+    maybe_extract_note(user=user, user_message="remember I like jazz", assistant_response="")
+
+    assert asked and "gemini-3.1-flash-lite" not in [name for name, _ in asked]
 
 
 @pytest.mark.django_db
@@ -211,7 +264,7 @@ def test_extractor_uses_the_pool(user):
         )
 
     assert note is not None
-    assert factory.call_args.args == ("light", "background")
+    assert factory.call_args.args == ("memory", "background")
     check = factory.call_args.kwargs["check"]
     assert check('```json\n{"remember": false}\n```') is True
     assert check("this is not json") is False

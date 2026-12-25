@@ -1,6 +1,7 @@
 import base64
 import binascii
 import logging
+import math
 
 import httpx
 from google import genai
@@ -21,6 +22,8 @@ from .tools import ToolCall, ToolSpec, dump_arguments
 PROVIDER = "gemini"
 # Gemma on the Gemini API has no JSON mode (response_mime_type): it is not asked.
 GEMMA_PREFIX = "gemma-"
+# The Gemini API answers 400 to a request whose own deadline is shorter.
+MIN_SERVER_DEADLINE_SECONDS = 10
 
 logger = logging.getLogger(__name__)
 
@@ -122,13 +125,9 @@ class GeminiProvider(BaseProvider):
         json_mode: bool = False,
     ):
         """One generate_content call, with SDK and network errors made typed."""
-        http_options = None
-        if timeout is not None:
-            # HttpOptions.timeout is in milliseconds.
-            http_options = types.HttpOptions(timeout=int(timeout * 1000))
         config = types.GenerateContentConfig(
             system_instruction=system_prompt or None,
-            http_options=http_options,
+            http_options=_http_options(timeout),
             tools=tools,
             # The declarations carry no Python code: the caller runs the calls.
             automatic_function_calling=(
@@ -189,6 +188,22 @@ class GeminiProvider(BaseProvider):
             output_tokens=output_tokens,
             tool_calls=tool_calls,
         )
+
+
+def _http_options(timeout: float | None) -> types.HttpOptions | None:
+    """We give up after `timeout` seconds; the server's own deadline may be later.
+
+    From the timeout alone the SDK would also set the server's deadline
+    (X-Server-Timeout), and the API refuses a short one. The SDK keeps a
+    header that is already there.
+    """
+    if timeout is None:
+        return None
+    server_deadline = max(MIN_SERVER_DEADLINE_SECONDS, math.ceil(timeout))
+    return types.HttpOptions(
+        timeout=int(timeout * 1000),  # in milliseconds
+        headers={"X-Server-Timeout": str(server_deadline)},
+    )
 
 
 def _reply_parts(response) -> list:

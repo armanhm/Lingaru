@@ -19,7 +19,7 @@ flowchart LR
 ```
 
 - **One interface:** every provider implements `generate(messages, system_prompt) -> LLMResponse`.
-- **A pool, not a chain:** each caller names a job (`light`, `writing`, `chat`, `vision` or `tools`) and a priority (`live` or `background`). The pool picks a model from that job's list.
+- **A pool, not a chain:** each caller names a job (`light`, `writing`, `chat`, `vision`, `tools` or `memory`) and a priority (`live` or `background`). The pool picks a model from that job's list.
 - **Vision:** image input goes only to models marked `vision`.
 - **Tools:** a call that may use tools goes only to models marked `tools`.
 - **Prompts are data:** system prompts sit in a two-level dict keyed by `target_language` and then by `mode`.
@@ -30,10 +30,11 @@ flowchart LR
 |---|---|
 | `LLMResponse` | Dataclass with `content`, `provider`, `tokens_used`, `input_tokens`, `output_tokens` and `model` (the pool id that answered). Every caller gets this back. |
 | `BaseProvider` | Abstract class with `generate()`. Its `generate_with_image()` raises `NotImplementedError` unless a provider overrides it. |
-| `AIPool` | What `create_llm_router(job, priority, check, in_request=None)` returns. It has `generate()` and `generate_with_image()`. |
-| Job | What the call is for: `light`, `writing`, `chat`, `vision` or `tools`. Each job has an ordered list of models. |
+| `AIPool` | What `create_llm_router(job, priority, check, in_request=None, deadline=None)` returns. It has `generate()` and `generate_with_image()`. |
+| Job | What the call is for: `light`, `writing`, `chat`, `vision`, `tools` or `memory`. Each job has an ordered list of models. |
 | Priority | `live` or `background`. It decides only the share of each model's daily requests: background calls leave 30 percent for live calls. |
 | `in_request` | Whether someone waits on the HTTP request. `True`: a 20 second deadline and 15 second sends. `False`: 60 second sends and no deadline. Left out, it is `True` for live and `False` for background. |
+| `deadline` | Inside a request only: seconds for the whole call, instead of the 20. |
 | `check` | Optional function that says whether a reply is usable, for example "is valid JSON". A reply that fails is logged as `bad_output` and the next model is tried. |
 | Mode | The key of a system prompt: `conversation`, `grammar_correction`, `roleplay_hotel`, and so on. |
 | Target language | `User.target_language` (`fr` or `en`). It is the first-level key in `SYSTEM_PROMPTS`. |
@@ -42,14 +43,14 @@ flowchart LR
 
 ### How the pool chooses
 
-`create_llm_router(job, priority, check, in_request=None)` returns a pool for one job. With no job it means `chat`, `live`. It raises `RuntimeError` when no API key is set, or when keys are set but no model of the job is enabled. For each request the pool walks the job's list in order and uses four signals:
+`create_llm_router(job, priority, check, in_request=None, deadline=None)` returns a pool for one job. With no job it means `chat`, `live`. It raises `RuntimeError` when no API key is set, or when keys are set but no model of the job is enabled. For each request the pool walks the job's list in order and uses four signals:
 
 1. **Room left.** Per-model counters (requests per minute, tokens per minute, requests per day) are kept in the cache. A model with no room is skipped, and skipping costs nothing.
 2. **Health.** A model that hit its limit, timed out or failed is parked for a while and skipped until then: a minute limit until the next minute, a day limit or a refused key or model (HTTP 401, 403, 404) until the provider's next day, other failures for 3 minutes. A 400 is about that request, so the model is not parked, except Gemini's 400 for a bad or expired key (reason `API_KEY_INVALID`), which parks the model until the next day like a 401. A timeout is not held against the model when the deadline had cut that send short. A new park never shortens a longer one.
 3. **Quality.** A blank reply, or one that fails the caller's `check`, is bad output and the next model is tried. A model that sends bad output 3 times in a day for one job moves to the end of that job's list for the rest of the day.
 4. **Priority.** Background calls may use only 70 percent of a model's daily requests.
 
-A request is sent to at most 3 models. In a request (`in_request`) the pool gives up after 20 seconds in total, each send gets at most 15 seconds, and no send starts with under 3 seconds left. Outside a request each send gets 60 seconds and there is no total limit. If nothing answers, the pool raises `PoolExhausted` and each caller keeps its own fallback: most views return 503, the dictionary returns 502, and background callers fall back in their own way. Every send is logged in the `AICall` table (job, priority, model, outcome, tokens, time; never the prompt or the reply). Rows older than 30 days are deleted by a Celery task.
+A request is sent to at most 3 models. In a request (`in_request`) the pool gives up after 20 seconds in total, each send gets at most 15 seconds, and no send starts with under 3 seconds left. A Gemini request carries two limits: our client gives up after the send's own limit, and the deadline sent to the server (`X-Server-Timeout`) is never under 10 seconds, because the API answers 400 to a shorter one. So a second model can still answer in the 5 seconds a slow first one leaves. Outside a request each send gets 60 seconds and there is no total limit. If nothing answers, the pool raises `PoolExhausted` and each caller keeps its own fallback: most views return 503, the dictionary returns 502, and background callers fall back in their own way. Every send is logged in the `AICall` table (job, priority, model, outcome, tokens, time; never the prompt or the reply). Rows older than 30 days are deleted by a Celery task.
 
 ### Default models and jobs
 
@@ -69,8 +70,9 @@ The numbers are the free-tier limits. Day limits for Gemini models reset at midn
 | `chat` | the two flash-lite models, `groq-gpt-oss-120b`, `gemma-4-31b` |
 | `vision` | the two flash-lite models |
 | `tools` | the two flash-lite models, `groq-gpt-oss-120b` |
+| `memory` | the two flash-lite models, `groq-gpt-oss-120b` |
 
-Callers: chat, voice chat and the Telegram bot use `chat`; image questions use `vision`; dictionary, notes, news and the memory extractor use `light`; exam grading, content extraction and session items use `writing`; the follow-up loop on Today uses `tools`. Two callers set `in_request`: exam grading (live share, but a polled Celery task, so `in_request=False`) and the memory extractor (background share, but it holds up the chat reply, so `in_request=True`).
+Callers: chat, voice chat and the Telegram bot use `chat`; image questions use `vision`; dictionary, notes and news use `light`; the memory extractor uses `memory`; exam grading, content extraction and session items use `writing`; the follow-up loop on Today uses `tools`. Two callers set `in_request`: exam grading (live share, but a polled Celery task, so `in_request=False`) and the memory extractor (background share, but it holds up the chat reply, so `in_request=True`, with a `deadline` of 4 seconds in all; out of time, no note is saved and the reply goes out).
 
 A model without an API key is dropped from the pool with one warning.
 
@@ -79,7 +81,7 @@ A model without an API key is dropped from the pool with one warning.
 The numbers come from the Google AI Studio dashboard and each provider's own page. They change, so check them by hand from time to time.
 
 - `AI_POOL_MODELS_JSON`: a JSON list that replaces the whole model list. Each entry has `id`, `provider`, `model`, `rpm`, `tpm`, `rpd`, and optionally `day_zone`, `system_prompt`, `vision`, `tools`, `base_url`, `key_setting`.
-- `AI_POOL_JOBS_JSON`: a JSON object that replaces the job lists, for example `{"light": ["gemma-4-31b"], ...}`. Keep all five jobs.
+- `AI_POOL_JOBS_JSON`: a JSON object that replaces the job lists, for example `{"light": ["gemma-4-31b"], ...}`. Keep all six jobs: a job left out has no model.
 - A bad entry is skipped with a log line, and bad JSON or JSON of the wrong type falls back to the defaults.
 
 ### Adding an OpenAI-compatible provider
@@ -179,7 +181,7 @@ The LLM layer has no models of its own. Per-message `provider` and `tokens_used`
 | `OPENROUTER_API_KEY` | `""` | Key for an OpenRouter entry. |
 | `AI_POOL_MODELS_JSON`, `AI_POOL_JOBS_JSON` | unset | Replace the model list and the job lists. |
 
-Tuning values in `config/settings/base.py`: `AI_POOL_BACKGROUND_RESERVE` (0.3), `AI_POOL_MAX_SENDS` (3), `AI_POOL_LIVE_DEADLINE_SECONDS` (20), `AI_POOL_TIMEOUT_LIVE` (15), `AI_POOL_TIMEOUT_BACKGROUND` (60).
+Tuning values in `config/settings/base.py`: `AI_POOL_BACKGROUND_RESERVE` (0.3), `AI_POOL_MAX_SENDS` (3), `AI_POOL_LIVE_DEADLINE_SECONDS` (20), `AI_POOL_TIMEOUT_LIVE` (15), `AI_POOL_TIMEOUT_BACKGROUND` (60), `AI_POOL_MEMORY_DEADLINE_SECONDS` (4).
 
 All of these are read through `python-decouple` in `config/settings/base.py`, so values in the repo-root `.env` apply to every settings module, including tests.
 

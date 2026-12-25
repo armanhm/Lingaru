@@ -134,13 +134,21 @@ class Fakes(dict):
 
 
 def make_pool(
-    fakes, job="chat", priority="live", check=None, clock=None, ticker=None, in_request=None
+    fakes,
+    job="chat",
+    priority="live",
+    check=None,
+    clock=None,
+    ticker=None,
+    in_request=None,
+    deadline=None,
 ):
     return AIPool(
         job,
         priority,
         check,
         in_request=in_request,
+        deadline=deadline,
         clock=clock or Clock(),
         monotonic=ticker or Ticker(),
         provider_for=fakes.provider_for,
@@ -364,6 +372,36 @@ def test_background_in_request_gets_the_live_deadline():
     assert fakes[GEMMA_26].calls[0]["timeout"] == pytest.approx(4)
     rows = AICall.objects.values_list("priority", flat=True)
     assert set(rows) == {"background"}
+
+
+def test_a_shorter_deadline_of_its_own_ends_the_walk_and_parks_nobody():
+    ticker = Ticker()
+    fakes = Fakes(**{FLASH_LITE: [slow_timeout(ticker, 4)]})
+    pool = make_pool(fakes, "memory", "background", ticker=ticker, in_request=True, deadline=4)
+    with pytest.raises(PoolExhausted):
+        pool.generate(USER, "Classify.")
+    assert fakes.log == [FLASH_LITE]
+    assert fakes[FLASH_LITE].calls[0]["timeout"] == 4
+    # The next chat answer still starts with this model.
+    assert quota.parked(spec(FLASH_LITE), NOW) is None
+
+
+def test_a_quick_failure_leaves_the_rest_of_a_short_deadline_to_the_next_model():
+    ticker = Ticker()
+
+    def busy():
+        ticker.t += 0.5
+        return ProviderFailed("503")
+
+    fakes = Fakes(**{FLASH_LITE: [busy]})
+    pool = make_pool(fakes, "memory", "background", ticker=ticker, in_request=True, deadline=4)
+    assert pool.generate(USER, "Classify.").model == FLASH_LITE_2
+    assert fakes[FLASH_LITE_2].calls[0]["timeout"] == pytest.approx(3.5)
+
+
+def test_a_deadline_needs_a_waiting_request():
+    with pytest.raises(ValueError):
+        make_pool(Fakes(), priority="background", deadline=4)
 
 
 def test_in_request_defaults_follow_priority():

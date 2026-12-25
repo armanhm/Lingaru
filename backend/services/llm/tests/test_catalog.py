@@ -193,6 +193,13 @@ def test_tools_job_defaults():
 
 
 @override_settings(**KEYS)
+def test_memory_asks_fast_models_and_light_keeps_its_order():
+    fast = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"]
+    assert [s.id for s in catalog.job_models("memory")] == fast
+    assert [s.id for s in catalog.job_models("light")] == ["gemma-4-31b", "gemma-4-26b", *fast]
+
+
+@override_settings(**KEYS)
 def test_writing_skips_a_model_without_a_system_prompt(caplog):
     jobs = {"writing": ["gemma-4-31b", "gemini-3.1-flash-lite"], "light": ["gemma-4-31b"]}
     with override_settings(AI_POOL_JOBS=jobs):

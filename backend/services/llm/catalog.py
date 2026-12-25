@@ -9,7 +9,7 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
-JOBS = ("light", "writing", "chat", "vision", "tools")
+JOBS = ("light", "writing", "chat", "vision", "tools", "memory")
 # Jobs that use only models with a real system prompt. The default lists
 # already keep Gemma out of writing; this keeps an override from adding it.
 SYSTEM_PROMPT_JOBS = ("writing",)

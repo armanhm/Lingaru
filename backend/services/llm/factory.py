@@ -55,19 +55,21 @@ def create_llm_router(
     check: Callable[[str], bool] | None = None,
     *,
     in_request: bool | None = None,
+    deadline: float | None = None,
 ) -> "AIPool":
     """The AI pool for one job. No job means chat, live (what callers did before).
 
     priority picks the share of each model's daily quota; in_request says
     whether someone waits on the HTTP request (live deadline, short sends).
-    None means True for live and False for background.
+    None means True for live and False for background. deadline: seconds for
+    the whole call inside a request, when the live deadline is too long.
 
     Raises RuntimeError when the job has no model with a key.
     """
     # Imported here: pool.py imports build_provider from this module.
     from .pool import AIPool
 
-    pool = AIPool(job, priority, check, in_request=in_request)
+    pool = AIPool(job, priority, check, in_request=in_request, deadline=deadline)
     if not pool.models:
         if enabled_models():
             raise RuntimeError(f"No AI model is enabled for the {job} job.")

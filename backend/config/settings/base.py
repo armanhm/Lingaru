@@ -278,6 +278,8 @@ _AI_POOL_JOBS_DEFAULT = {
     ],
     "vision": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],
     "tools": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"],
+    # Asked while a chat answer waits: only fast models, never Gemma.
+    "memory": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "groq-gpt-oss-120b"],
 }
 
 
@@ -311,6 +313,8 @@ AI_POOL_MAX_SENDS = 3
 AI_POOL_LIVE_DEADLINE_SECONDS = 20
 AI_POOL_TIMEOUT_LIVE = 15
 AI_POOL_TIMEOUT_BACKGROUND = 60
+# The memory step holds back a finished chat answer: seconds for all its sends.
+AI_POOL_MEMORY_DEADLINE_SECONDS = 4
 
 # Phase B chat-memory wiring kill switch. When False (default) the
 # /api/memory/ REST endpoints still work as a personal note bank, but

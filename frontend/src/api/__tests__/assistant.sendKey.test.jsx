@@ -19,6 +19,23 @@ beforeEach(() => {
   localStorage.clear();
 });
 
+describe("a message with an @agent", () => {
+  it("goes as it was written, with the agent's key and nothing else", async () => {
+    await sendChatMessage("@vocab marché", "conversation", 3, null, { mention: "vocab" });
+    await sendChatMessage("Oui", "conversation", 3);
+    const [asked, plain] = post.mock.calls.map(([, body]) => JSON.parse(JSON.stringify(body)));
+    expect(asked).toEqual({
+      message: "@vocab marché",
+      mode: "conversation",
+      conversation_id: 3,
+      agent_slug: null,
+      mention: "vocab",
+      send_key: expect.any(String),
+    });
+    expect(plain).not.toHaveProperty("mention");
+  });
+});
+
 describe("the key of a send", () => {
   it("is new for each message that is answered", async () => {
     await sendChatMessage("Oui", "conversation", 3);

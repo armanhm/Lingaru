@@ -14,7 +14,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 **Out of scope:**
 - How a turn is executed with an agent: `ChatView` ([assistant.md](assistant.md) FR-6).
 - The block schema itself ([assistant.md](assistant.md) section 5.2).
-- Frontend composer @-mention shortcuts on `/assistant`. These are client-side directives and do not involve this app.
+- Frontend composer @-mention shortcuts on `/assistant`. Their instructions are in `apps/assistant/mentions.py` ([assistant.md](assistant.md) FR-17) and do not involve this app.
 
 ## 2. Requirements
 

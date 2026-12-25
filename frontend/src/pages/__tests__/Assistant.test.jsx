@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import en from "../../locales/en.json";
 import fr from "../../locales/fr.json";
+import i18n from "../../i18n";
 
 /*
  * The Assistant on the Chat pattern. The API, the memory notes and the
@@ -115,7 +116,8 @@ beforeAll(() => {
   URL.revokeObjectURL = vi.fn();
 });
 
-beforeEach(() => {
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
   vi.clearAllMocks();
   mic.deny = false;
   auth.user = { username: "camille", mode: "general", target_language: "fr" };
@@ -342,7 +344,9 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     await resumed();
     await user.click(within(pageBar()).getByRole("button", { name: "Claire" }));
     const drawer = screen.getByRole("dialog", { name: en.assistant.drawer.tuteurTitle });
-    expect(within(drawer).getByText(/Trentenaire parisienne/)).toBeInTheDocument();
+    // In the interface's language.
+    expect(drawer).toHaveTextContent(en.assistant.tutor.line);
+    expect(drawer).toHaveTextContent(en.assistant.tutor.about);
     await user.click(within(drawer).getByRole("button", { name: new RegExp(en.assistant.modes.grammar_correction.description) }));
     await user.click(within(drawer).getByRole("button", { name: en.assistant.drawer.close }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -465,7 +469,7 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     expect(within(drawer).getByText("Before a vowel, je becomes j'.")).toBeInTheDocument();
   });
 
-  it("@agents: the list takes Enter, and the agent's mode is used for that message", async () => {
+  it("@agents: the list takes Enter, and the message goes as it was written, with the agent's key", async () => {
     const user = userEvent.setup();
     renderPage();
     await resumed();
@@ -485,10 +489,49 @@ describe("Assistant: modes, memory notes, voice, sessions and the History, Tuteu
     expect(field().selectionStart).toBe("@grammar ".length);
     await user.type(field(), "le subjonctif{Enter}");
     expect(api.sendChatMessage).toHaveBeenCalledTimes(1);
-    const [text, mode, id] = api.sendChatMessage.mock.calls[0];
-    expect(text).toMatch(/le subjonctif$/);
-    expect(mode).toBe("grammar_explanation");
-    expect(id).toBe(3);
+    expect(api.sendChatMessage).toHaveBeenCalledWith("@grammar le subjonctif", "conversation", 3, null, {
+      mention: "grammar",
+    });
+    expect(within(log()).getByText("@grammar")).toHaveAttribute("title", en.assistant.mentions.grammar.hint);
+  });
+
+  it("@agents: of several, the last one counts; one alone is sent as it is", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await resumed();
+    await user.type(field(), "@vocab puis @idiom avoir le cafard{Enter}");
+    await within(log()).findByText("parfait");
+    await user.type(field(), "@Conjugate {Enter}");
+    expect(api.sendChatMessage.mock.calls).toEqual([
+      ["@vocab puis @idiom avoir le cafard", "conversation", 3, null, { mention: "idiom" }],
+      ["@Conjugate", "conversation", 3, null, { mention: "conjugate" }],
+    ]);
+  });
+
+  it("@agents: in a scene, the scene is not sent with them", async () => {
+    const user = userEvent.setup();
+    renderPage("/assistant?mode=roleplay&scenario=roleplay_hotel");
+    await resumed();
+    await user.type(field(), "@vocab la clé{Enter}");
+    expect(api.sendChatMessage).toHaveBeenCalledWith("@vocab la clé", "conversation", 3, null, { mention: "vocab" });
+  });
+
+  it("@agents: named and explained in the interface's language, for the language learned", async () => {
+    const user = userEvent.setup();
+    auth.user = { username: "lea", mode: "general", target_language: "en" };
+    renderPage();
+    await resumed();
+    await user.type(field(), "@");
+    const list = () => within(screen.getByRole("listbox"));
+    const { idiom, exam } = en.assistant.mentions;
+    expect(list().getByRole("option", { name: /@idiom/ })).toHaveTextContent(`@idiom${idiom.label}${idiom.hint_en}`);
+    expect(list().getByRole("option", { name: /@exam/ })).toHaveTextContent(exam.hint_en);
+    await act(() => i18n.changeLanguage("fr"));
+    expect(list().getByRole("option", { name: /@idiom/ })).toHaveTextContent(fr.assistant.mentions.idiom.hint_en);
+    // Found by the name shown, too.
+    await user.type(screen.getByRole("textbox"), "trad");
+    expect(list().getAllByRole("option")).toHaveLength(1);
+    expect(list().getByRole("option", { name: /@translate/ })).toBeInTheDocument();
   });
 
   it("@agents: a shorter list takes the choice back to its first agent", async () => {

@@ -20,14 +20,15 @@ async function sendWithKey(what, post) {
 // conversation_id when stored }.
 export const getSendState = (key) => client.get(`/assistant/sends/${encodeURIComponent(key)}/`);
 
-// `checkMistakes: false` asks the server not to check this message (an
-// @agent turn, whose text carries the agent's directive).
+// `mention` is the key of the @agent this message calls, when it calls one: the
+// server chooses the turn's mode and adds the agent's instruction. The message
+// itself goes as the learner wrote it.
 export const sendChatMessage = (
   message,
   mode = "conversation",
   conversationId = null,
   agentSlug = null,
-  { checkMistakes = true } = {},
+  { mention } = {},
 ) =>
   sendWithKey(["text", message, mode, conversationId, agentSlug], (key, signal) =>
     client.post("/assistant/chat/", {
@@ -35,7 +36,7 @@ export const sendChatMessage = (
       mode,
       conversation_id: conversationId,
       agent_slug: agentSlug,
-      check_mistakes: checkMistakes,
+      mention,
       send_key: key,
     }, { signal }),
   );

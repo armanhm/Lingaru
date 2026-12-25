@@ -24,6 +24,7 @@ from services.tts.service import get_or_create_audio, speakable
 
 from .corrections import public_corrections, should_check
 from .history import build_history
+from .mentions import MENTION_MODES, without_mentions
 from .models import Conversation, Message
 from .send_once import remember_turn, send_once, send_state
 from .serializers import (
@@ -74,6 +75,15 @@ class ChatView(APIView):
         agent_slug = serializer.validated_data.get("agent_slug") or None
         check_mistakes = serializer.validated_data["check_mistakes"]
 
+        # An @-mention (#106) sets the mode and adds its instruction to the system prompt. The
+        # model reads the message without it, unless nothing else was written; what is stored
+        # is what the learner wrote.
+        mention = serializer.validated_data.get("mention")
+        asked = user_message
+        if mention:
+            mode = MENTION_MODES[mention]
+            asked = without_mentions(user_message) or user_message
+
         # The learner's conversation, or a new one, saved with the turn once the reply is there.
         if conversation_id:
             try:
@@ -99,10 +109,11 @@ class ChatView(APIView):
             agent_slug=agent_slug,
             conversation=conversation,
             check_mistakes=check_mistakes,
+            mention=mention,
         )
 
         # The newest messages within the history budget, and the rolling summary (#79).
-        history = build_history(conversation, new_message=user_message)
+        history = build_history(conversation, new_message=asked)
 
         # The active agent, if any. Its persona replaces the mode prompt.
         agent = None
@@ -121,7 +132,7 @@ class ChatView(APIView):
             try:
                 documents = retrieve_context_for_query(
                     user_id=request.user.id,
-                    query=user_message,
+                    query=asked,
                 )
             except Exception as exc:
                 # The type only: an embedding error can quote the query it was given.
@@ -150,6 +161,7 @@ class ChatView(APIView):
             documents=documents,
             learner_context=learner_context,
             summary=history.summary,
+            mention=mention,
         )
 
         # Call LLM

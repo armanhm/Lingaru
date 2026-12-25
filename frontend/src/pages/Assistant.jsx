@@ -373,12 +373,14 @@ export default function Assistant() {
 
   // A send that failed left nothing on the server: its bubble goes and its
   // words are back in the field, even when the learner has opened another chat
-  // meanwhile. `kept` is their entry in what is kept while they wait.
-  const takeBack = useCallback((bubble, text, kept, err) => {
-    failed(kept, err, { here: true });
+  // meanwhile. `sent` is what begin() answered; false when someone else is
+  // signed in by now, who gets nothing of it.
+  const takeBack = useCallback((bubble, text, sent, err, heard) => {
     setMessages((prev) => prev.filter((m) => m !== bubble));
+    if (!failed(sent, err, { here: true, heard })) return false;
     giveBack(text);
     if (text || bubble.picture) setBackCount((n) => n + 1);
+    return true;
   }, [failed, giveBack]);
 
   // Send
@@ -392,7 +394,7 @@ export default function Assistant() {
     // From here on the page stays in the chat this goes to.
     resumedRef.current = true;
     const thread = threadRef.current;
-    const kept = begin(trimmed, conversationId);
+    const sent = begin(trimmed, conversationId);
 
     if (imageFile) {
       const userMessage = {
@@ -406,7 +408,7 @@ export default function Assistant() {
       if (fileInputRef.current) fileInputRef.current.value = "";
       try {
         const res = await sendImageQuery(imageFile, trimmed, conversationId);
-        answered(kept);
+        answered(sent);
         setTurns((n) => n + 1);
         if (thread !== threadRef.current) return;
         const assistantMessage = {
@@ -417,7 +419,7 @@ export default function Assistant() {
         setMessages((prev) => [...prev, assistantMessage]);
         setConversationId(res.data.conversation_id);
       } catch (err) {
-        takeBack(userMessage, trimmed, kept, err);
+        if (!takeBack(userMessage, trimmed, sent, err)) return;
         // The picture is attached again in the chat it was for, never in another.
         const same = thread === threadRef.current;
         if (same) setImageFile(imageFile);
@@ -455,7 +457,7 @@ export default function Assistant() {
       const res = lastAgent
         ? await sendChatMessage(outgoingText, outgoingMode, conversationId, null, { checkMistakes: false })
         : await sendChatMessage(outgoingText, outgoingMode, conversationId);
-      answered(kept);
+      answered(sent);
       setTurns((n) => n + 1);
       // The learner opened another chat meanwhile: this reply belongs to the
       // one they left, so it neither lands here nor points back there.
@@ -479,7 +481,7 @@ export default function Assistant() {
         refreshMemoryCount();
       }
     } catch (err) {
-      takeBack(userMessage, trimmed, kept, err);
+      if (!takeBack(userMessage, trimmed, sent, err)) return;
       setError(sendErrorLine(t, err, t("assistant.errors.sendFailed"), { textBack: true }));
     } finally {
       setLoading(false);
@@ -540,6 +542,7 @@ export default function Assistant() {
     const userMessage = { role: "user", content: t("assistant.placeholderBubble.voice") };
     setMessages((prev) => [...prev, userMessage]);
     const thread = threadRef.current;
+    const sent = begin("", conversationId);
     try {
       const res = await sendVoiceChat(recording, conversationId);
       setTurns((n) => n + 1);
@@ -558,7 +561,7 @@ export default function Assistant() {
       setConversationId(res.data.conversation_id);
     } catch (err) {
       const heard = err.response?.data?.transcription || "";
-      takeBack(userMessage, heard, begin(heard, conversationId), err);
+      if (!takeBack(userMessage, heard, sent, err, heard)) return;
       // Kept for the chat it was for, never offered in another.
       const again = !heard && thread === threadRef.current;
       const message = sendErrorLine(t, err, t("assistant.errors.voiceFailed"), {

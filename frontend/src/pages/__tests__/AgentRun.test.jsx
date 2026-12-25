@@ -19,6 +19,7 @@ vi.mock("../../api/assistant", () => assistant);
 vi.mock("../../components/AudioPlayButton", () => ({ default: () => null }));
 
 import { shellRoute } from "../../test/routeTable";
+import { dropAllUnsent } from "../../lib/unsentChat";
 import AgentRun from "../AgentRun";
 
 const STARTER = "Fais-moi réviser le passé composé.";
@@ -313,6 +314,23 @@ describe("AgentRun on the Chat pattern", () => {
     await title();
     await waitFor(() => expect(field()).toHaveValue("Bonjour"));
     expect(assistant.sendChatMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("someone else signed in while a send was running gets nothing of it", async () => {
+    const user = userEvent.setup();
+    const token = (id) => `h.${btoa(JSON.stringify({ user_id: id }))}.s`;
+    localStorage.setItem("access_token", token(7));
+    let fail;
+    assistant.sendChatMessage.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    renderPage();
+    await title();
+    await user.type(field(), "Mon quartier{Enter}");
+    dropAllUnsent();
+    localStorage.setItem("access_token", token(8));
+    await act(async () => fail(DOWN));
+    expect(field()).toHaveValue("");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(Object.keys(localStorage)).toEqual(["access_token"]);
   });
 
   it("the side list and the drawer list the runs; picking one resumes it", async () => {

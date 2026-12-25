@@ -194,10 +194,10 @@ export default function AgentRun() {
     setInput("");
 
     const run = runRef.current;
-    const kept = begin(trimmed, conversationId);
+    const sent = begin(trimmed, conversationId);
     try {
       const res = await sendChatMessage(trimmed, agent.mode || "conversation", conversationId, agent.slug);
-      answered(kept);
+      answered(sent);
       // The learner opened another session meanwhile: the reply belongs to
       // the one they left, so it neither lands here nor points back there.
       if (run !== runRef.current) return;
@@ -210,10 +210,10 @@ export default function AgentRun() {
       setConversationId(res.data.conversation_id);
     } catch (err) {
       // Nothing was stored: the bubble goes and the words come back, in another
-      // session of this agent too. Another agent's page leaves them kept.
+      // session of this agent too. Another agent's page leaves them kept, and
+      // someone else who signed in meanwhile gets nothing.
       const here = slugRef.current === agent.slug;
-      failed(kept, err, { here });
-      if (here) {
+      if (failed(sent, err, { here }) && here) {
         setMessages((prev) => prev.filter((m) => m !== userMsg));
         giveBack(trimmed);
         setError(sendErrorLine(t, err, t("agentRun.sendError"), { textBack: true }));

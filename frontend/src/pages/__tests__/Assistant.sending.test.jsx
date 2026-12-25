@@ -51,7 +51,7 @@ vi.mock("../../hooks/useVoiceRecorder", async () => {
   };
 });
 
-import { nameSend } from "../../lib/unsentChat";
+import { dropAllUnsent, nameSend } from "../../lib/unsentChat";
 import Assistant from "../Assistant";
 
 const THREADS = {
@@ -609,6 +609,17 @@ describe("Assistant: leaving before the answer", () => {
     expect(api.getSendState).not.toHaveBeenCalled();
   });
 
+  it("a recording that fails leaves words that came back before it kept", async () => {
+    const { user } = await sendAndLeave();
+    await act(async () => settle.reject(DOWN));
+    api.sendVoiceChat.mockRejectedValueOnce(DOWN);
+    await user.click(button(en.assistant.composer.voice));
+    await user.click(await screen.findByRole("button", { name: en.assistant.composer.stopRecording }));
+    await screen.findByRole("button", { name: en.assistant.errors.sendAgain });
+    await user.clear(field());
+    expect(kept()).toHaveLength(0);
+  });
+
   it("a day later they are gone", async () => {
     const { page } = await sendAndLeave();
     page.unmount();
@@ -617,5 +628,77 @@ describe("Assistant: leaving before the answer", () => {
     renderPage();
     await resumed();
     expect(field()).toHaveValue("");
+  });
+});
+
+/*
+ * A reply still running when the learner signs out, and fails once someone
+ * else is signed in on this browser: nothing of the first learner is stored
+ * or shown.
+ */
+describe("Assistant: someone else signs in while a reply is running", () => {
+  const TEXT = "Mon quartier est calme.";
+  const HEARD = { response: { status: 503, data: { transcription: TEXT } } };
+  const record = async (user) => {
+    await user.click(button(en.assistant.composer.voice));
+    await user.click(await screen.findByRole("button", { name: en.assistant.composer.stopRecording }));
+  };
+  const WAYS = [
+    ["text", "sendChatMessage", DOWN, (user) => user.type(field(), `${TEXT}{Enter}`)],
+    ["picture", "sendImageQuery", DOWN, async (user, container) => {
+      await attach(user, container);
+      await user.type(field(), `${TEXT}{Enter}`);
+    }],
+    ["voice, heard", "sendVoiceChat", HEARD, record],
+    ["voice, not heard", "sendVoiceChat", DOWN, record],
+  ];
+
+  async function start(call, send) {
+    const user = userEvent.setup();
+    let fail;
+    api[call].mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    const page = renderPage();
+    await resumed();
+    await send(user, page.container);
+    expect(api[call]).toHaveBeenCalledTimes(1);
+    return { page, fail };
+  }
+  function signOut(next) {
+    dropAllUnsent();
+    localStorage.removeItem("access_token");
+    if (next) localStorage.setItem("access_token", token(next));
+  }
+  function expectNothing() {
+    expect(Object.keys(localStorage).filter((name) => name.includes("unsent"))).toEqual([]);
+    expect(JSON.stringify({ ...localStorage })).not.toContain("quartier");
+    expect(field()).toHaveValue("");
+    expect(screen.queryByText(TEXT)).toBeNull();
+    expect(screen.queryByText("boulangerie.png")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: en.assistant.errors.sendAgain })).toBeNull();
+  }
+
+  it.each(WAYS)("%s: on this tab", async (_, call, error, send) => {
+    const { page, fail } = await start(call, send);
+    page.unmount();
+    signOut(8);
+    renderPage();
+    await resumed();
+    await act(async () => fail(error));
+    expectNothing();
+  });
+
+  it.each(WAYS)("%s: in another tab, this page still open", async (_, call, error, send) => {
+    const { fail } = await start(call, send);
+    signOut(8);
+    await act(async () => fail(error));
+    expectNothing();
+  });
+
+  it.each(WAYS)("%s: signed out in another tab, nobody signed in", async (_, call, error, send) => {
+    const { fail } = await start(call, send);
+    signOut(null);
+    await act(async () => fail(error));
+    expectNothing();
   });
 });

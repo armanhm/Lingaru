@@ -1,4 +1,4 @@
-import { nameSend, sendFailed } from "../lib/unsentChat";
+import { learnerNow, nameSend, sendFailed, sendSignal } from "../lib/unsentChat";
 import client from "./client";
 import { audioFileName } from "./audioFile";
 
@@ -6,11 +6,12 @@ import { audioFileName } from "./audioFile";
 // it: when only the answer was lost (a cut line, a gateway timeout), the server
 // gives that answer instead of storing the message twice (lib/unsentChat.js).
 async function sendWithKey(what, post) {
+  const learner = learnerNow();
   const key = nameSend(what);
   try {
-    return await post(key);
+    return await post(key, sendSignal());
   } catch (err) {
-    sendFailed(what, key);
+    sendFailed(what, key, learner);
     throw err;
   }
 }
@@ -28,7 +29,7 @@ export const sendChatMessage = (
   agentSlug = null,
   { checkMistakes = true } = {},
 ) =>
-  sendWithKey(["text", message, mode, conversationId, agentSlug], (key) =>
+  sendWithKey(["text", message, mode, conversationId, agentSlug], (key, signal) =>
     client.post("/assistant/chat/", {
       message,
       mode,
@@ -36,7 +37,7 @@ export const sendChatMessage = (
       agent_slug: agentSlug,
       check_mistakes: checkMistakes,
       send_key: key,
-    }),
+    }, { signal }),
   );
 
 // Where the check of one of the learner's messages stands:
@@ -64,7 +65,7 @@ export const getConversation = (id, { before, limit } = {}) => {
 };
 
 export const sendImageQuery = (imageFile, question = "", conversationId = null) =>
-  sendWithKey(["picture", imageFile, question, conversationId], (key) => {
+  sendWithKey(["picture", imageFile, question, conversationId], (key, signal) => {
     const formData = new FormData();
     formData.append("image", imageFile);
     if (question) formData.append("question", question);
@@ -73,11 +74,12 @@ export const sendImageQuery = (imageFile, question = "", conversationId = null) 
 
     return client.post("/assistant/image-query/", formData, {
       headers: { "Content-Type": "multipart/form-data" },
+      signal,
     });
   });
 
 export const sendVoiceChat = (audioBlob, conversationId = null) =>
-  sendWithKey(["voice", audioBlob, conversationId], (key) => {
+  sendWithKey(["voice", audioBlob, conversationId], (key, signal) => {
     const formData = new FormData();
     formData.append("audio", audioBlob, audioFileName(audioBlob, "voice"));
     if (conversationId) formData.append("conversation_id", conversationId);
@@ -85,5 +87,6 @@ export const sendVoiceChat = (audioBlob, conversationId = null) =>
 
     return client.post("/assistant/voice-chat/", formData, {
       headers: { "Content-Type": "multipart/form-data" },
+      signal,
     });
   });

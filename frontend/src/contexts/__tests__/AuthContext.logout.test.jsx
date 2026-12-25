@@ -55,6 +55,7 @@ describe("AuthContext logout", () => {
     client.get.mockResolvedValue({ data: { id: 7, username: "ada", timezone: "Asia/Tokyo" } });
     await signIn();
     localStorage.setItem("lingaru:flashcard-answers:7", "[]");
+    localStorage.setItem("lingaru:unsent-chat:7", "[]");
     localStorage.setItem("word-of-day:ada:fr", "{}");
     localStorage.setItem("theme", "garden");
     await userEvent.click(screen.getByRole("button", { name: "delete" }));

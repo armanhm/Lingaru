@@ -4,7 +4,7 @@ const post = vi.hoisted(() => vi.fn());
 vi.mock("../client", () => ({ default: { post } }));
 
 import { sendChatMessage, sendImageQuery, sendVoiceChat } from "../assistant";
-import { keepUnsent } from "../../lib/unsentChat";
+import { dropAllUnsent, keepUnsent } from "../../lib/unsentChat";
 
 /*
  * The key of a send: the same thing sent again after a failure keeps it, so
@@ -81,5 +81,22 @@ describe("the key of a send", () => {
     const [first, second, third] = keys();
     expect(second).toBe(first);
     expect(third).not.toBe(first);
+  });
+
+  it("ends at sign-out, with the send itself; the next learner starts with a new one", async () => {
+    const token = (id) => `h.${btoa(JSON.stringify({ user_id: id }))}.s`;
+    localStorage.setItem("access_token", token(7));
+    // As axios does: a request that is ended rejects.
+    post.mockImplementationOnce((url, body, { signal }) =>
+      new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("canceled")))));
+    const sent = sendChatMessage("Oui", "conversation", 3);
+    dropAllUnsent();
+    localStorage.setItem("access_token", token(8));
+    await expect(sent).rejects.toThrow("canceled");
+
+    await sendChatMessage("Oui", "conversation", 3);
+    const [first, second] = keys();
+    expect(second).not.toBe(first);
+    expect(post.mock.calls[1][2].signal.aborted).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSendState } from "../api/assistant";
-import { changeUnsent, dropUnsent, findUnsent, keepUnsent, nextUnsent } from "../lib/unsentChat";
+import { changeUnsent, dropUnsent, findUnsent, keepUnsent, learnerNow, nextUnsent } from "../lib/unsentChat";
 
 const LOOK_AGAIN_MS = 3000;
 // No answer, a gateway's, or "still being answered": the turn may be stored all the same.
@@ -17,9 +17,12 @@ const UNSURE = [409, 502, 504];
  * is offered. `atOnce` is false when that took more than one look. `settled`
  * says the first look is over: until then the page opens no chat by itself.
  *
- * The page calls `begin(text, chat)` as it sends, then `answered(id)` or
- * `failed(id, err, { here })`; `here` says the words are back in this field,
- * whose changes are then kept too.
+ * The page calls `begin(text, chat)` as it sends (no text for a recording),
+ * then `answered(sent)` or `failed(sent, err, { here, heard })`; `here` says
+ * the words are back in this field, whose changes are then kept too, and
+ * `heard` is what a failed recording said. `failed` answers false when the
+ * learner who sent it is no longer the one signed in, here or in another tab:
+ * then nothing is kept, and the page puts nothing back.
  */
 export default function useUnsentChat(place, input, { enabled = true, onBack, onStored }) {
   const [settledFor, setSettledFor] = useState(() => (enabled && nextUnsent(place) ? null : place));
@@ -89,18 +92,26 @@ export default function useUnsentChat(place, input, { enabled = true, onBack, on
 
   const begin = useCallback(
     (text, chat) => {
-      const id = keepUnsent({ id: heldRef.current, place, text, chat });
+      const sent = { id: null, chat, learner: learnerNow() };
+      if (!text) return sent;
+      sent.id = keepUnsent({ id: heldRef.current, place, text, chat });
       heldRef.current = null;
-      return id;
+      return sent;
     },
     [place],
   );
-  const answered = useCallback((id) => dropUnsent(id), []);
-  const failed = useCallback((id, err, { here }) => {
-    const status = err.response?.status;
-    if (status && !UNSURE.includes(status)) changeUnsent(id, { failed: true });
-    if (here) heldRef.current = id;
-  }, []);
+  const answered = useCallback((sent) => dropUnsent(sent.id), []);
+  const failed = useCallback(
+    (sent, err, { here, heard = "" }) => {
+      if (sent.learner !== learnerNow()) return false;
+      const id = heard ? keepUnsent({ id: heldRef.current, place, text: heard, chat: sent.chat }) : sent.id;
+      const status = err.response?.status;
+      if (status && !UNSURE.includes(status)) changeUnsent(id, { failed: true });
+      if (here && id) heldRef.current = id;
+      return true;
+    },
+    [place],
+  );
 
   return { settled: settledFor === place, begin, answered, failed };
 }

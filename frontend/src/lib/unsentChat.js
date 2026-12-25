@@ -24,9 +24,11 @@ let sending = null;
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
-// The learner signed in on this device, or null: then nothing is kept.
+/** The learner signed in on this device now (another tab may change it), or null: then nothing is kept. */
+export const learnerNow = () => tokenOwner(localStorage.getItem("access_token") ?? "");
+
 function storageKey() {
-  const owner = tokenOwner(localStorage.getItem("access_token") ?? "");
+  const owner = learnerNow();
   return owner && PREFIX + owner;
 }
 
@@ -82,6 +84,10 @@ export function keepUnsent({ id = null, place, text, chat = null }) {
  * kept entry after a reload.
  */
 let failedSend = null;
+// Ends the sends still running at sign-out.
+let running = new AbortController();
+
+export const sendSignal = () => running.signal;
 
 export function nameSend(what) {
   const entry = sending && findUnsent(sending);
@@ -94,14 +100,17 @@ export function nameSend(what) {
   return key;
 }
 
-export const sendFailed = (what, key) => {
-  failedSend = { what, key };
+/** `learner` is who sent it: nothing is remembered once that is no longer who is signed in. */
+export const sendFailed = (what, key, learner) => {
+  if (learner === learnerNow()) failedSend = { what, key };
 };
 
-/** At sign-out: every learner's, and what this page remembers. */
+/** At sign-out: every learner's, what this page remembers, and the sends still running. */
 export function dropAllUnsent() {
   sending = null;
   failedSend = null;
+  running.abort();
+  running = new AbortController();
   try {
     const names = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
     names.filter((name) => name?.startsWith(PREFIX)).forEach((name) => localStorage.removeItem(name));

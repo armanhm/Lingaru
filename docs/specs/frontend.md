@@ -50,7 +50,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-20 | The theme (light/dark) is applied before first paint from the saved preference or `prefers-color-scheme`, and persisted on toggle. |
 | FR-21 | The UI language follows `user.ui_language` once logged in, and the browser or localStorage detection before that. `<html lang>` always matches the active UI language. |
 | FR-22 | `user.mode` is mirrored to `<html data-mode>`, and the app uses one favicon (`/favicon.svg`) for every mode. |
-| FR-23 | Changing the target language in Settings PATCHes `target_language` and `ui_language` together, then reloads the page. |
+| FR-23 | Changing the target language in Settings PATCHes `target_language`, then reloads the page. An interface language the learner chose stays. Without a choice (`ui_language` null, or `preferences.ui_language_follows_target` true) `ui_language` is set to the new language with it. |
 | FR-24 | Mini-game lengths and timers are read from `user.preferences.<game>_*`, with per-page defaults. |
 
 ### Agentic chat
@@ -254,11 +254,11 @@ None in the client. Client-side polling:
 - **Speed Round.** A game that ends by timeout submits a stale score of 0.
 - **Listening Challenge.** Score submission is rejected (400) because `listening_challenge` is missing from the backend `VALID_GAMES`.
 - **Dead preferences.** 8 Settings preferences have no consumer: `conjugation_questions`, `dictation_rounds`, `show_pronunciation`, `autoplay_audio`, `show_example_sentences`, `quiz_difficulty`, `coaching_tips`, `daily_reminder`.
-- **Settings save.** "Save profile" does not refresh the user, so the header shows stale data until reload. Any `user` refresh resets unsaved form fields on other tabs.
+- **Settings save.** Resolved (#104): every save reads the user again, and unsaved fields of the other sections stay (`components/settings/useAccountForm.js`). Changing the target language still reloads the page, so edits not saved by then are lost.
 - **Recording on Safari.** Resolved (#109): `useVoiceRecorder` picks a format the browser records and stops the microphone on unmount. A check on a real Safari is still to be done.
 - **Return URL lost.** `ProtectedRoute` does not preserve the requested URL, so users always land on `/` after login.
 - **Full reloads.** "Play again" in games and the memory popover's "Manage" link (`<a href>`) trigger full page reloads.
 - **i18n.** 30 of 44 pages have no i18n (see [Internationalization](../wiki/Internationalization.md)).
 - **No `api/users.js`.** User endpoints are called from five modules directly.
-- **Open question:** should `ui_language` stay independent of `target_language`? The code currently does both (FR-23 plus a separate picker).
+- **`ui_language` and `target_language`.** Resolved (#104): independent once the learner has chosen an interface language (FR-23).
 - **Open question:** target bundle and performance budgets for authenticated pages. Lighthouse only measures public pages.

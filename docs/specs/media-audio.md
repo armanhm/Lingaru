@@ -108,7 +108,7 @@ Language scoping: dictation start picks from the learner's `target_language` (#9
 | Pronunciation check | 5 per call | `pronunciation` | `pronunciation_<attempt id>` |
 | Dictation check | 15 per call | `dictation` | `dictation_clip_<clip id>` |
 
-- Each award is followed by `check_streak(user)`.
+- Each award is followed by `safe_check_streak(user)`.
 - Dictation is correct at accuracy ≥ 0.9.
 - An `AudioClip` is synthesised at most once per `(normalised text, language, voice)` while it is in use. The disk file is also reused across DB resets.
 - Gemini TTS ignores `language`: it reads the text as given. Only gTTS uses `language`.
@@ -126,7 +126,7 @@ Retention (#95, `apps/media/retention.py`, nightly from beat): `media.prune_pron
 | `google-genai` | Gemini TTS |
 | `gtts` | fallback TTS (Google Translate) |
 | `groq` | Whisper STT |
-| `apps.gamification.services` | `award_xp`, `check_streak` |
+| `apps.gamification.services` | `award_xp`, `safe_check_streak` |
 | `apps.content.Vocabulary` | dictation sentences, attempt FK |
 | Settings | `GEMINI_API_KEY`, `GROQ_API_KEY`, `MEDIA_ROOT`, `MEDIA_URL` |
 

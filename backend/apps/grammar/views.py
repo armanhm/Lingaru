@@ -12,7 +12,7 @@ from apps.core.grading import check_choice, check_typed_grammar
 from apps.core.sampling import random_rows
 from apps.core.spotting import spots_drill
 from apps.core.tagging import points_for_drill_item
-from apps.gamification.services import award_xp, check_streak, safe_check_streak
+from apps.gamification.services import award_xp, safe_check_streak
 
 from .models import (
     GrammarAnswer,
@@ -432,7 +432,7 @@ class CompleteSessionView(APIView):
             )
             if txn is None:
                 xp = 0
-        check_streak(request.user)
+        safe_check_streak(request.user)
 
         data = CompleteSessionSerializer(session).data
         data["xp_earned"] = xp

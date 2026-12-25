@@ -17,7 +17,7 @@ flowchart LR
     X & S & B --> API["/api/gamification/*"]
 ```
 
-`award_xp(user, activity_type, xp_amount, source_id=None)` and `check_streak(user)` in `apps/gamification/services.py` are the only write paths. Feature apps call them directly, usually `award_xp` first, then `check_streak`.
+`award_xp(user, activity_type, xp_amount, source_id=None)` and `check_streak(user)` in `apps/gamification/services.py` are the only write paths. Feature apps call `award_xp` first, then `safe_check_streak`, which logs a failure of `check_streak` instead of raising it.
 
 ## Key concepts
 

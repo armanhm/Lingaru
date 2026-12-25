@@ -5,7 +5,7 @@ import array
 import pytest
 
 from services.stt.base import HeardWord
-from services.tts.take import cut_take, find_lines, join_lines, sounds_like
+from services.tts.take import cut_take, find_lines, join_lines, sounds_like, wordless
 from services.tts.wav import PCM
 
 RATE = 24000
@@ -218,3 +218,46 @@ def test_nothing_heard_makes_every_line_a_problem():
 def test_sounds_like():
     assert sounds_like("lisais", "lisait") and sounds_like("est", "et")
     assert not sounds_like("avais", "aurais") and not sounds_like("je", "j'ai")
+
+
+# --- Sound without a word ----------------------------------------------------------------
+
+
+def test_a_line_with_its_words_only_has_no_wordless_sound():
+    assert wordless(*spoken("Je", "lisais", 0.4, "un", "livre.")) == []
+
+
+def test_an_euh_between_two_pauses_is_found_even_when_a_word_is_stretched_over_it():
+    pcm, words = spoken("Je", "lisais", 0.4, "euh", 0.3, "un", "livre.")
+    heard_words = [w for w in words if w.text != "euh"]
+    assert wordless(pcm, heard_words) == ["0.3 s of sound without a word, 1.0 s from its start"]
+
+    je, lisais, un, livre = heard_words
+    for stretched in (
+        [je, HeardWord("lisais", lisais.start, un.start), un, livre],
+        [je, lisais, HeardWord("un", lisais.end, un.end), livre],
+        [je, HeardWord("lisais", lisais.start, un.start + 0.1), un, livre],
+    ):
+        assert len(wordless(pcm, stretched)) == 1
+
+
+def test_the_stop_before_a_p_is_inside_the_word():
+    pcm, _ = spoken("Il", 0.21, "pleuvait.")
+    assert wordless(pcm, [HeardWord("Il", 0, 0.16), HeardWord("pleuvait.", 0.16, 0.81)]) == []
+
+
+def test_a_word_stretched_over_the_pause_after_it_is_right():
+    pcm, words = spoken("Lyon", 0.6, "J'y", "vais", 0.4, "lundi.")
+    lyon, jy, vais, lundi = words
+    late = [HeardWord("Lyon", lyon.start, jy.start + 0.05), jy, vais, lundi]
+    assert wordless(pcm, late) == []
+
+
+def test_an_euh_that_touches_the_next_word_is_found():
+    pcm, words = spoken("Je", "lisais", "euh", "euh", "un", "livre.")
+    assert len(wordless(pcm, [w for w in words if w.text != "euh"])) == 1
+
+
+def test_word_times_that_are_a_little_off_are_not_a_wordless_sound():
+    pcm, words = spoken("Je", "lisais", 0.4, "un", "livre.")
+    assert wordless(pcm, [HeardWord(w.text, w.start + 0.1, w.end - 0.1) for w in words]) == []

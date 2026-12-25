@@ -7,9 +7,11 @@ from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
 import pytest
 from django.core.management import CommandError, call_command
-from google.genai import errors
+from google.genai import errors, types
+from groq import RateLimitError
 
 from apps.media.management.commands import voice_video
 from apps.media.models import AudioClip
@@ -44,6 +46,35 @@ def quota_error(limit=None, delay=None):
     return errors.ClientError(429, {"error": error})
 
 
+def groq_limit(retry_after=None):
+    headers = {"retry-after": retry_after} if retry_after else {}
+    request = httpx.Request("POST", "https://groq.test")
+    response = httpx.Response(429, headers=headers, request=request)
+    return RateLimitError("Error code: 429 - {'error': 1}", response=response, body=None)
+
+
+def reply(*parts):
+    """What Gemini sends: bytes are sound, strings are text."""
+    mime_type = f"audio/L16;codec=pcm;rate={RATE}"
+    made = [
+        types.Part(text=part)
+        if isinstance(part, str)
+        else types.Part(inline_data=types.Blob(data=part, mime_type=mime_type))
+        for part in parts
+    ]
+    return types.GenerateContentResponse(
+        candidates=[types.Candidate(content=types.Content(role="model", parts=made))]
+    )
+
+
+# Every word is a sound of its own level, so that the fake Groq can tell them apart.
+LEVELS = {}
+
+
+def level(word):
+    return LEVELS.setdefault(word, 3000 + 40 * len(LEVELS))
+
+
 class FakeModels:
     """Reads the words of a text one by one, and rests at each pause tag.
 
@@ -53,25 +84,25 @@ class FakeModels:
     def __init__(self):
         self.calls = []
         self.errors = []
-        self.samples = b"\xa0\x0f\x60\xf0"
-        self.said = []
+        self.silent = False
+        self.says = {}
+        self.wrap = reply
 
     def generate_content(self, **kwargs):
         self.calls.append(kwargs)
         if self.errors:
             raise self.errors.pop(0)
-        sound, self.said = b"", []
+        sound = array.array("h")
         for line in self.texts[-1].split(PAUSE):
             if sound:
-                sound += b"\x00\x00" * (RATE // 2)
+                sound.extend([0] * (RATE // 2))
             for word in line.split():
-                start = len(sound) / 2 / RATE
-                sound += self.samples * (RATE // 8 + 240 * len(self.calls))
-                if any(letter.isalnum() for letter in word):
-                    self.said.append(HeardWord(word, start, len(sound) / 2 / RATE))
-        blob = SimpleNamespace(data=sound, mime_type=f"audio/L16;codec=pcm;rate={RATE}")
-        content = SimpleNamespace(parts=[SimpleNamespace(inline_data=blob)])
-        return SimpleNamespace(candidates=[SimpleNamespace(content=content)])
+                for said in self.says.get(word, word).split():
+                    if any(letter.isalnum() for letter in said):
+                        loud = 0 if self.silent else level(said)
+                        sound.extend([loud, -loud] * (RATE // 8 + 240 * len(self.calls)))
+                        sound.extend([0] * (RATE // 100))
+        return self.wrap(sound.tobytes())
 
     @property
     def texts(self):
@@ -79,25 +110,39 @@ class FakeModels:
 
 
 class FakeGroq:
-    """Hears what the fake Gemini said, unless a test makes it hear something else."""
+    """Hears the words by their level, unless a test makes it hear something else."""
 
-    def __init__(self, models):
-        self.models = models
-        self.takes = 0
-        self.error = None
+    def __init__(self):
+        self.lengths = []
+        self.errors = []
         self.mishears = {}
+        self.mishears_alone = {}
 
     def hear_words(self, audio_file, language):
         assert language == "fr" and audio_file.name.endswith(".wav")
-        self.takes += 1
-        if self.error:
-            raise self.error
-        heard = []
-        for word in self.models.said:
-            text = self.mishears.get(word.text, word.text)
-            if text:
-                heard.append(HeardWord(text, word.start, word.end))
-        return heard
+        with wave.open(audio_file) as wav:
+            samples = array.array("h", wav.readframes(wav.getnframes()))
+        self.lengths.append(len(samples) / RATE)
+        if self.errors:
+            error = self.errors.pop(0)
+            if error:
+                raise error
+        spelled = {number: word for word, number in LEVELS.items()}
+        runs = []
+        # The fade at the edges makes levels of its own: they belong to no word.
+        for at, sample in enumerate(samples):
+            word = spelled.get(abs(sample))
+            if word and runs and runs[-1][0] == word and at - runs[-1][2] < 5:
+                runs[-1][2] = at
+            elif word:
+                runs.append([word, at, at])
+        mishears = {**self.mishears, **(self.mishears_alone if len(self.lengths) > 1 else {})}
+        heard = [
+            HeardWord(mishears.get(word, word), start / RATE, end / RATE)
+            for word, start, end in runs
+            if end - start > RATE / 20
+        ]
+        return [word for word in heard if word.text]
 
 
 @pytest.fixture
@@ -122,9 +167,9 @@ def gemini(monkeypatch, settings):
 
 
 @pytest.fixture(autouse=True)
-def groq(gemini, monkeypatch, settings):
+def groq(monkeypatch, settings):
     settings.GROQ_API_KEY = "test-key"
-    fake = FakeGroq(gemini)
+    fake = FakeGroq()
     monkeypatch.setattr(video_voice, "GroqWhisperProvider", lambda: fake)
     return fake
 
@@ -141,10 +186,15 @@ def write_script(video, script):
     path.write_text(json.dumps(script), encoding="utf-8")
 
 
-def with_line(text):
-    """The script with another second line."""
-    first, *rest = SCRIPT["scenes"]
-    return {**SCRIPT, "scenes": [{**first, "lines": ["Il pleuvait.", text]}, *rest]}
+def with_line(second, third="Et toi ?", more=()):
+    """The script with other lines."""
+    example, question = SCRIPT["scenes"]
+    scenes = [
+        {**example, "lines": ["Il pleuvait.", second]},
+        {**question, "lines": [third]},
+        *({"type": "outro", "lines": [line]} for line in more),
+    ]
+    return {**SCRIPT, "scenes": scenes}
 
 
 def voice(video):
@@ -158,6 +208,15 @@ def folder(video):
 def recordings(video):
     """The WAV of each line made, without the takes."""
     return {p.name: p.read_bytes() for p in folder(video).glob("*.wav") if "take" not in p.name}
+
+
+def is_take(path):
+    return path.name.startswith("take-")
+
+
+def rests(waits):
+    """The waits for a limit, without the short rest between two requests to Groq."""
+    return [wait for wait in waits if wait != video_voice.GROQ_REST]
 
 
 def loud_seconds(path):
@@ -178,15 +237,16 @@ def test_the_first_run_makes_one_request_and_the_second_none(video, gemini, groq
 
     before = voice(video)
     run()
-    assert gemini.texts == [TAKE] and groq.takes == 1
+    assert gemini.texts == [TAKE]
+    # The take, then each of its four lines alone.
+    assert len(groq.lengths) == 5
     assert voice(video) == before
 
 
 def test_every_line_gets_its_own_words(video, gemini):
     run()
     lengths = [loud_seconds(folder(video) / line["file"]) for line in voice(video)["lines"]]
-    # A word is 0.27 s in the first call; "Et toi ?" has a third sound, its question mark.
-    assert lengths == pytest.approx([0.54, 0.54, 0.81, 0.54], abs=0.02)
+    assert lengths == pytest.approx([0.54] * 4, abs=0.02)
 
 
 def test_voice_json_lists_every_line_in_order_with_the_length_of_its_wav(video, gemini):
@@ -203,9 +263,7 @@ def test_voice_json_lists_every_line_in_order_with_the_length_of_its_wav(video, 
 def test_only_the_missing_lines_go_into_a_take(video, gemini):
     run()
     before = recordings(video)
-    script = with_line("Tu lisais.")
-    script["scenes"].append({"type": "outro", "lines": ["Au revoir."]})
-    write_script(video, script)
+    write_script(video, with_line("Tu lisais.", more=["Au revoir."]))
     run()
 
     assert gemini.texts == [TAKE, f"Tu lisais.\n\n{PAUSE}\n\nAu revoir."]
@@ -214,12 +272,13 @@ def test_only_the_missing_lines_go_into_a_take(video, gemini):
     assert before.items() <= recordings(video).items()
 
 
-def test_one_missing_line_is_asked_for_alone_and_needs_no_cut(video, gemini, groq):
+def test_one_missing_line_is_asked_for_alone_and_heard_once(video, gemini, groq):
     run()
+    groq.lengths.clear()
     write_script(video, with_line("Tu lisais."))
     run()
     assert gemini.texts == [TAKE, "Tu lisais."]
-    assert groq.takes == 1
+    assert len(groq.lengths) == 1
 
 
 def test_the_same_words_twice_are_said_once(video, gemini):
@@ -286,7 +345,9 @@ def test_the_number_of_requests_is_said_first(video, gemini):
     assert run().startswith("Requests to Gemini: 1, for 4 lines.")
     assert run().startswith("Requests to Gemini: 0.")
     write_script(video, with_line("Tu lisais."))
-    assert run("--retake", "1").startswith("Requests to Gemini: 2, for 2 lines.")
+    out = run("--retake", "1")
+    assert out.startswith("Requests to Gemini: 1, for 1 line.")
+    assert "Still missing: line 2." in out
 
 
 def test_a_failed_request_keeps_everything_and_the_next_run_goes_on(video, gemini):
@@ -313,16 +374,15 @@ def test_a_failed_new_take_keeps_the_old_recordings(video, gemini, which):
 
 
 def test_a_reply_without_sound_is_a_failure(video, gemini, monkeypatch):
-    monkeypatch.setattr(gemini, "generate_content", lambda **kwargs: SimpleNamespace(candidates=[]))
+    monkeypatch.setattr(gemini, "wrap", lambda sound: reply("Je ne peux pas."))
     with pytest.raises(CommandError, match="no audio"):
         run()
     assert not list(folder(video).iterdir())
 
 
-@pytest.mark.parametrize("samples", [b"", b"\x00\x00"], ids=["no samples", "only zeros"])
-def test_a_silent_recording_is_a_failure_and_is_not_kept(video, gemini, samples):
-    gemini.samples = samples
-    with pytest.raises(CommandError, match="silent|no audio"):
+def test_a_silent_recording_is_a_failure_and_is_not_kept(video, gemini):
+    gemini.silent = True
+    with pytest.raises(CommandError, match="silent"):
         run()
     assert not list(folder(video).iterdir())
 
@@ -330,7 +390,7 @@ def test_a_silent_recording_is_a_failure_and_is_not_kept(video, gemini, samples)
 def test_a_silent_retake_keeps_the_old_recording(video, gemini):
     run()
     before = recordings(video)
-    gemini.samples = b"\x00\x00"
+    gemini.silent = True
     with pytest.raises(CommandError):
         run("--retake", "1")
     assert recordings(video) == before
@@ -345,7 +405,8 @@ def test_a_line_that_was_not_said_stops_the_command_and_the_others_are_kept(vide
         run()
     message = str(failure.value)
     assert 'Line 3 ("Et toi ?")' in message and "was not heard" in message
-    assert "Line 2" not in message and "in 1 request" in message
+    assert "Line 2" not in message
+    assert "Still missing: line 3." in message and "in 1 request" in message
     assert len(recordings(video)) == 3
     assert not (folder(video) / "voice.json").exists()
 
@@ -353,6 +414,89 @@ def test_a_line_that_was_not_said_stops_the_command_and_the_others_are_kept(vide
     run()
     assert gemini.texts == [TAKE, "Et toi ?"]
     assert len(voice(video)["lines"]) == 4
+
+
+@pytest.mark.parametrize("command", [[], ["--retake=3"]])
+def test_a_line_made_alone_is_heard_before_it_replaces_the_old_one(video, gemini, groq, command):
+    run()
+    if not command:
+        write_script(video, with_line("Je lisais.", "Et vous ?"))
+    before = recordings(video)
+    gemini.says = {"Et": "Et Et"}
+    with pytest.raises(CommandError, match=r'Line 3 .*"Et" was heard') as failure:
+        run(*command)
+    assert recordings(video) == before
+    assert "--all" not in str(failure.value) and "voice_video essai --retake 3" in str(failure.value)
+
+
+def test_a_small_second_take_that_fails_is_not_answered_with_all(video, gemini):
+    run()
+    write_script(video, with_line("Tu lisais.", "Et vous ?"))
+    gemini.says = {"Tu": "Tu Tu", "Et": "Et Et"}
+    with pytest.raises(CommandError) as failure:
+        run()
+    message = str(failure.value)
+    assert "--all" not in message
+    assert "voice_video essai --retake 2" in message and "voice_video essai --retake 3" in message
+
+
+def test_each_piece_is_heard_again_alone_and_a_wrong_one_is_refused(video, gemini, groq):
+    groq.mishears_alone = {"lisais.": ""}
+    with pytest.raises(CommandError, match=r'Line 2 .*heard alone.*"lisais" was not heard'):
+        run()
+    assert max(groq.lengths[1:]) < 1 < groq.lengths[0]
+    assert len(recordings(video)) == 3
+
+
+def test_groq_is_asked_one_after_the_other_with_a_rest(video, gemini, groq, waits):
+    run()
+    assert waits == [video_voice.GROQ_REST] * 4
+    # Groq's limit for this model is 10 requests a minute.
+    assert 60 / video_voice.GROQ_REST < 10
+
+
+def test_the_limit_of_groq_is_waited_for(video, gemini, groq, waits):
+    groq.errors = [None, groq_limit("41"), groq_limit()]
+    out = run()
+    assert rests(waits) == [41, 60] and "Groq" in out
+    assert len(gemini.calls) == 1 and len(voice(video)["lines"]) == 4
+
+
+def test_a_long_limit_of_groq_stops_and_the_next_run_goes_on_where_it_was(
+    video, gemini, groq, waits
+):
+    groq.errors = [None, None, groq_limit("1800")]
+    with pytest.raises(CommandError, match="limit.*30 min.*same command again") as failure:
+        run()
+    assert "{" not in str(failure.value)
+    assert rests(waits) == [] and not recordings(video)
+
+    groq.lengths.clear()
+    run()
+    # The take and its first line were heard before.
+    assert len(gemini.calls) == 1 and len(groq.lengths) == 3
+    assert len(voice(video)["lines"]) == 4
+
+
+def test_a_sound_without_a_word_is_pointed_out(video, gemini, groq):
+    gemini.says = {"lisais.": "euh lisais."}
+    groq.mishears = {"euh": ""}
+    out = run()
+    assert "Listen to line 2: 0.3 s of sound without a word" in out
+
+
+def test_the_length_and_the_speed_of_each_line_are_said(video, gemini):
+    out = run()
+    seconds = voice(video)["lines"][0]["seconds"]
+    speed = f"{len('Il pleuvait.') / seconds:.1f}"
+    assert f" 1  made      {seconds:.1f} s  {speed} c/s  Il pleuvait." in out
+    assert f"Line 1 is fast: {speed} characters a second (8.5 to 14.5 is usual)." in out
+
+
+@pytest.mark.parametrize("seconds,said", [(1.6, "slow"), (1.2, None), (0.8, "fast")])
+def test_a_line_outside_the_usual_speed_is_pointed_out(seconds, said):
+    line = video_voice.Line(1, "Il pleuvait.", seconds, True)
+    assert line.pace == said
 
 
 def test_a_word_that_is_not_in_the_script_stops_the_command(video, gemini, groq):
@@ -384,7 +528,7 @@ def test_with_all_a_line_that_cannot_be_cut_keeps_its_old_recording(video, gemin
     run()
     before = recordings(video)
     groq.mishears = {"lisais.": ""}
-    with pytest.raises(CommandError, match=r"Still the old recording: 2\..*--retake N"):
+    with pytest.raises(CommandError, match=r"Still the old recording: line 2\..*--retake 2"):
         run("--all")
     after = recordings(video)
     kept = voice(video)["lines"][1]["file"]
@@ -396,7 +540,7 @@ def no_key(groq, settings):
 
 
 def no_answer(groq, settings):
-    groq.error = RuntimeError("Connection error.")
+    groq.errors = [RuntimeError("Connection error.")]
 
 
 @pytest.mark.parametrize("which", [[], ["--all"]])
@@ -409,9 +553,9 @@ def test_without_groq_the_take_is_kept_and_cut_later(
         run(*which)
     assert len(list(folder(video).glob("take-*.wav"))) == 1 and not recordings(video)
 
-    settings.GROQ_API_KEY, groq.error = "test-key", None
+    settings.GROQ_API_KEY = "test-key"
     out = run(*which)
-    assert out.startswith("Requests to Gemini: 0. The take of these 4 lines is on disk.")
+    assert out.startswith("Requests to Gemini: 0. The take of 4 lines on disk is cut.")
     assert len(gemini.calls) == 1 and len(voice(video)["lines"]) == 4
 
 
@@ -421,8 +565,88 @@ def test_a_take_is_cut_again_without_any_request(video, gemini, groq):
     for name in before:
         (folder(video) / name).unlink()
     run()
-    assert len(gemini.calls) == 1 and groq.takes == 1
+    assert len(gemini.calls) == 1 and len(groq.lengths) == 5
     assert recordings(video) == before
+
+
+# --- The reply and the take on disk ------------------------------------------------------
+
+
+def test_the_reply_is_saved_before_it_is_read(video, gemini, monkeypatch):
+    def broken(*args):
+        raise ValueError("cannot read this")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(video_voice, "gemini_audio_pcm", broken)
+        with pytest.raises(CommandError, match="reply is kept.*cannot read this"):
+            run()
+    run()
+    assert len(gemini.calls) == 1 and len(voice(video)["lines"]) == 4
+
+
+def test_all_the_sound_of_a_reply_is_joined_and_its_text_is_left_out(video, gemini):
+    run()
+    whole = recordings(video)
+    for path in folder(video).iterdir():
+        path.unlink()
+    gemini.calls.clear()
+    # The second cut is in the middle of a sample.
+    gemini.wrap = lambda sound: reply("Voici.", sound[:20000], sound[20000:50001], sound[50001:])
+    run()
+    assert recordings(video) == whole
+
+
+def test_a_script_that_changes_before_the_take_is_cut(video, gemini, groq):
+    groq.errors = [RuntimeError("Connection error.")]
+    with pytest.raises(CommandError):
+        run()
+    write_script(video, with_line("Tu lisais."))
+    out = StringIO()
+    with pytest.raises(CommandError, match=r"Still missing: line 2\..*1 request"):
+        call_command("voice_video", "essai", stdout=out)
+
+    assert out.getvalue().startswith("Requests to Gemini: 0.")
+    assert 'line 2 ("Tu lisais.") is not in it' in out.getvalue()
+    assert 'It has "Je lisais."' in out.getvalue()
+    assert len(gemini.calls) == 1 and len(recordings(video)) == 3
+
+    run()
+    assert gemini.texts == [TAKE, "Tu lisais."]
+    assert len(voice(video)["lines"]) == 4
+
+
+def test_a_script_that_changes_before_a_take_of_all_is_cut(video, gemini, groq):
+    run()
+    groq.errors = [RuntimeError("Connection error.")]
+    with pytest.raises(CommandError):
+        run("--all")
+    write_script(video, with_line("Tu lisais."))
+    with pytest.raises(CommandError, match=r"Still missing: line 2\."):
+        run("--all")
+    assert gemini.texts == [TAKE, TAKE]
+
+
+def test_an_uncut_line_that_left_the_script_is_named_before_a_new_request(video, gemini, groq):
+    run()
+    write_script(video, with_line("Tu lisais."))
+    groq.errors = [RuntimeError("Connection error.")]
+    with pytest.raises(CommandError):
+        run()
+    write_script(video, with_line("Vous lisiez."))
+    out = run()
+    assert 'The take of "Tu lisais." is not used' in out
+    assert gemini.texts == [TAKE, "Tu lisais.", "Vous lisiez."]
+
+
+def test_an_uncut_retake_is_cut_by_the_next_run(video, gemini, groq):
+    run()
+    before = recordings(video)
+    groq.errors = [RuntimeError("Connection error.")]
+    with pytest.raises(CommandError):
+        run("--retake", "3")
+    assert recordings(video) == before
+    run("--retake", "3")
+    assert len(gemini.calls) == 2 and recordings(video) != before
 
 
 # --- The limits of Gemini ----------------------------------------------------------------
@@ -431,14 +655,14 @@ def test_a_take_is_cut_again_without_any_request(video, gemini, groq):
 def test_the_limit_of_a_minute_is_waited_for(video, gemini, waits):
     gemini.errors = [quota_error("Minute"), quota_error("Minute", delay="41.5s")]
     out = run()
-    assert waits == [30, 60] and out.count("waiting") == 2
+    assert rests(waits) == [30, 60] and out.count("waiting") == 2
     assert len(gemini.calls) == 3 and len(voice(video)["lines"]) == 4
 
 
 def test_a_longer_wait_that_the_reply_names_is_used(video, gemini, waits):
     gemini.errors = [quota_error("Minute", delay="52s")]
     run()
-    assert waits == [52]
+    assert rests(waits) == [52]
 
 
 def test_after_two_waits_the_command_stops(video, gemini, waits):
@@ -457,7 +681,7 @@ def test_after_two_waits_the_command_stops(video, gemini, waits):
 )
 def test_the_limit_of_a_day_is_not_tried_again(video, gemini, waits, delay, hours):
     gemini.errors = [quota_error("Day", delay)]
-    with pytest.raises(CommandError, match=f"today's requests.*in about {hours}$"):
+    with pytest.raises(CommandError, match=rf"today's requests.*in about {hours}\.$"):
         run()
     assert len(gemini.calls) == 1 and waits == []
 

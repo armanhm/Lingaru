@@ -43,13 +43,21 @@ python manage.py voice_video <slug> --all       # makes every line again, for th
 
 It writes one WAV per line and `voice.json` in `voice/<slug>/`, and lists the lines with their numbers and lengths. A line is kept as long as its text, the voice, the model and the reading instruction (`STYLE` in `backend/services/tts/video_voice.py`) are the same. A silent recording counts as a failure and is not kept. No other voice ever steps in. The app's own audio does not change.
 
-**One take.** Gemini's free plan allows about 10 voice requests a day, and the app's own audio shares them. So all missing lines are one request, with a pause between them, and the command says first how many requests it will make. The recording is then cut into its lines (`backend/services/tts/take.py`): Groq's Whisper says which word is heard when, the words are matched to the script, and each cut is made in the pause between two lines. A line made alone needs no cut, and no Groq.
+**One take.** Gemini's free plan allows about 10 voice requests a day, and the app's own audio shares them. So all missing lines are one request, with a pause between them, and the command says first how many requests it will make. The recording is then cut into its lines (`backend/services/tts/take.py`): Groq's Whisper says which word is heard when, the words are matched to the script, and each cut is made in the pause between two lines.
 
-**When a line cannot be cut.** The command never guesses. It stops and names the line when a word is missing, extra or said twice, or when there is no clear pause next to it. The other lines are kept, so running it again asks only for that one. A word that was only heard with another spelling is fine. A word that sounds different is kept too, with "Listen to line 4": Whisper may be wrong, or the voice. Do listen, and use `--retake 4` if it was the voice.
+**Every line is heard alone** before it is kept, or replaces an old recording: Groq gets each piece again, and a piece whose words are not those of its line is refused. Groq takes only a few requests a minute, so this goes one by one, about 7 s a line.
 
-**The take stays** in the folder (`take-….wav`, and the words heard in it as `.json`). If Groq is not set up or fails, run the same command again later: it cuts the take on disk, without a new request to Gemini.
+**When a line is not right.** The command never guesses. It stops and names the line when a word is missing, extra or said twice, or when there is no clear pause next to it. The other lines are kept, and the message ends with the command that costs least from there.
 
-**The limits.** A limit of a minute is waited out, twice at most. The limit of a day is not: the command stops and says in about how many hours it starts again (midnight in California, unless Gemini's reply says otherwise).
+**What to listen to.** Lines the command keeps, but is not sure about, are listed at the end. Use `--retake 4` if line 4 is bad.
+
+- A word that sounds different: Whisper may be wrong, or the voice. Another spelling of the same sound is fine and not listed.
+- A sound without a word, like an "euh". This can be a false alarm. An "euh" spoken right against a word may be missed.
+- A line slower than 8.5 or faster than 14.5 characters a second. The list gives the length and the speed of every line.
+
+**The take stays** in the folder: Gemini's reply (`take-….reply.json`), its sound (`.wav`), and its lines with the words heard (`.json`). If Groq is not set up, fails or has had enough, run the same command again later: it goes on from there, without a new request to Gemini. If the script changed in the meantime, the command cuts that take first, keeps the lines that are still in the script, and names the line that is missing.
+
+**The limits.** A limit of a minute is waited out, twice at most, for Gemini and for Groq. A longer one is not. For Gemini's limit of a day, the command says in about how many hours it starts again (midnight in California, unless the reply says otherwise).
 
 **The level.** Gemini reads one line louder than the next, and all of them quieter than the social apps play. The render gives each line one gain, the same from its start to its end, so that all are at about -14 LUFS, and lowers the few peaks above -1.5 dB (`bin/level.mjs`). The recordings in `voice/` are not changed. A line that would need more than 15 dB stops the render, with its number and its text: make it again.
 

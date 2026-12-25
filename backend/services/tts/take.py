@@ -208,6 +208,14 @@ _MIN_PAUSE = 0.2
 _BLUR = 0.08
 # A last sound fades below the limit for up to 0.05 s; it is kept.
 _MARGIN = 0.06
+# Sound without a word, shorter than this, is a click or a breath when it stands alone, and a
+# word whose times are a little off when it touches one.
+_MIN_SOUND = 0.1
+_MIN_EXTRA = 0.25
+# "Il pleuvait" stops for 0.21 s at its "p". A longer silence is never inside a word.
+_WORD_PAUSE = 0.25
+# A word that lies over two sounds with a pause between them, this long in each, is stretched.
+_MIN_SHARE = 0.12
 
 
 class _Sound:
@@ -228,13 +236,13 @@ class _Sound:
         limit = max(power, default=0) * _QUIET**2
         self.loud = [p > limit for p in power]
 
-    def pauses(self) -> list[tuple[int, int]]:
+    def pauses(self, shortest: float) -> list[tuple[int, int]]:
         found, start = [], None
         for at, loud in enumerate([*self.loud, True]):
             if not loud and start is None:
                 start = at
             elif loud and start is not None:
-                if (at - start) * _FRAME >= _MIN_PAUSE - 1e-9:
+                if (at - start) * _FRAME >= shortest - 1e-9:
                     found.append((start, at))
                 start = None
         return found
@@ -244,7 +252,7 @@ class _Sound:
 
     def piece(self, start: int, end: int) -> PCM:
         """The speech between two frames, with a small margin and nothing more."""
-        loud = [at for at in range(start, end) if self.loud[at]]
+        loud = [at for at in range(start, end) if self.loud[at]] or [start]
         margin = _frame(_MARGIN)
         first = max(start, loud[0] - margin)
         last = min(end, loud[-1] + 1 + margin)
@@ -279,7 +287,7 @@ def cut_take(pcm: PCM, lines: list[str], words: list[HeardWord]) -> Cut:
     found = find_lines(
         lines, [w for w in words if not sound.is_silent(w.start - _BLUR, w.end + _BLUR)]
     )
-    pauses = sound.pauses()
+    pauses = sound.pauses(_MIN_PAUSE)
     placed = sorted(found.times)
     edges = {n: [0, len(sound.loud)] for n in placed}
     for a, b in zip(placed, placed[1:], strict=False):
@@ -297,7 +305,52 @@ def _two(lines, a, b) -> str:
     return f'"{lines[a]}" and "{lines[b]}"'
 
 
-def trim(pcm: PCM) -> PCM:
-    """One line recorded alone, with the same small margin."""
+def wordless(pcm: PCM, words: list[HeardWord]) -> list[str]:
+    """Sounds that no word heard explains, like an "euh": something to listen to.
+
+    Whisper leaves an "euh" out, and may stretch the word next to it over it. Nobody pauses in
+    the middle of a word, so a word explains the sound between two pauses once, not twice.
+    """
     sound = _Sound(pcm)
-    return sound.piece(0, len(sound.loud))
+    edges = [0, *(edge for pause in sound.pauses(_WORD_PAUSE) for edge in pause), len(sound.loud)]
+    stretches = list(zip(edges[::2], edges[1::2], strict=True))
+    explained, doubtful, in_a_word = set(), set(), set()
+    for word in words:
+        start, end = _frame(word.start), _frame(word.end)
+        in_a_word.update(range(start, end))
+        shared = {
+            stretch: min(end, stretch[1]) - max(start, stretch[0])
+            for stretch in stretches
+            if min(end, stretch[1]) > max(start, stretch[0])
+        }
+        if shared:
+            explained.add(max(shared, key=shared.get))
+        touched = [stretch for stretch, frames in shared.items() if frames * _FRAME >= _MIN_SHARE]
+        if len(touched) > 1:
+            doubtful.add(min(touched, key=lambda stretch: stretch[1] - stretch[0]))
+    found = []
+    for stretch in stretches:
+        if stretch in doubtful or stretch not in explained:
+            runs = [(stretch[0], stretch[1] - stretch[0])]
+            shortest = _MIN_SOUND
+        else:
+            runs = _runs([at for at in range(*stretch) if at not in in_a_word])
+            shortest = _MIN_EXTRA
+        found += [
+            f"{length * _FRAME:.1f} s of sound without a word, "
+            f"{first * _FRAME:.1f} s from its start"
+            for first, length in runs
+            if length * _FRAME >= shortest - 1e-9
+        ]
+    return found
+
+
+def _runs(frames: list[int]) -> list[tuple[int, int]]:
+    """Frames in order, as the start and the length of each unbroken run."""
+    runs = []
+    for at in frames:
+        if runs and at == sum(runs[-1]):
+            runs[-1] = (runs[-1][0], runs[-1][1] + 1)
+        else:
+            runs.append((at, 1))
+    return runs

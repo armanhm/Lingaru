@@ -14,6 +14,7 @@ from apps.core.attempts import new_ref, safe_record_attempt
 from apps.core.sampling import random_row
 from apps.core.tagging import points_for_missed_words
 from apps.gamification.services import award_xp, safe_check_streak
+from .dictation import is_course_clip
 from .models import AudioClip, PronunciationAttempt
 from apps.content.models import Vocabulary
 from apps.exam_prep.models import ExamExercise
@@ -27,6 +28,14 @@ from .serializers import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _speech_unavailable() -> Response:
+    """The reply when the speech service fails; what it said is in the log only."""
+    return Response(
+        {"detail": "Speech recognition failed. Please try again."},
+        status=status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
 
 
 class TTSView(APIView):
@@ -78,11 +87,9 @@ class PronunciationCheckView(APIView):
         try:
             stt = GroqWhisperProvider()
             stt_result = stt.transcribe(audio_file=audio_file, language=language)
-        except Exception as exc:
-            return Response(
-                {"detail": f"Speech recognition failed: {exc}"},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
+        except Exception:
+            logger.exception("Pronunciation STT failed")
+            return _speech_unavailable()
         audio_file.seek(0)  # reset stream for saving the attempt below
 
         # Score
@@ -159,10 +166,7 @@ class TranscribeView(APIView):
             result = GroqWhisperProvider().transcribe(audio_file=audio_file, language=language)
         except Exception:
             logger.exception("Transcribe STT failed")
-            return Response(
-                {"detail": "Speech recognition failed. Please try again."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
+            return _speech_unavailable()
         return Response({"transcription": result.transcription}, status=status.HTTP_200_OK)
 
 
@@ -206,6 +210,8 @@ class DictationCheckView(APIView):
         try:
             clip = AudioClip.objects.get(pk=clip_id)
         except AudioClip.DoesNotExist:
+            clip = None
+        if clip is None or not is_course_clip(clip):
             return Response(
                 {"detail": "Audio clip not found."},
                 status=status.HTTP_404_NOT_FOUND,

@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
+from apps.content.models import Lesson, Topic, Vocabulary
 from apps.core.models import Attempt, MapPoint
 from apps.exam_prep.models import ExamExercise, ExamResponse, ExamSession
 from apps.exam_prep.tasks import grade_response
@@ -141,6 +142,11 @@ def test_drill_response_unchanged_when_recording_fails(fr_user, drill):
 
 @pytest.fixture
 def clip(db):
+    topic = Topic.objects.create(name_fr="T", name_en="T", order=1, difficulty_level=1)
+    lesson = Lesson.objects.create(topic=topic, type="vocab", title="L", order=1, difficulty=1)
+    Vocabulary.objects.create(
+        lesson=lesson, french="monde", english="world", example_sentence="Bonjour monde"
+    )
     return AudioClip.objects.create(
         text_content="Bonjour monde", audio_file="audio/x.mp3", language="fr"
     )

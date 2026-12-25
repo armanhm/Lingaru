@@ -37,24 +37,10 @@ export const homeData = (over = {}) => ({
   daily_goal: {
     goal_minutes: 15,
     estimated_minutes: 0,
-    activities_today: 0,
-    goal_reached: false,
   },
   rhythm: {
-    streak: 5,
-    longest_streak: 12,
     srs_due: 6,
     core_review: { due: 0, next_due_at: null, has_practised: false, open_review_id: null },
-    week_xp: 90,
-    week_days: [
-      { date: "2026-11-25", active: true, xp: 20 },
-      { date: "2026-11-26", active: false, xp: 0 },
-      { date: "2026-11-27", active: true, xp: 15 },
-      { date: "2026-11-28", active: true, xp: 25 },
-      { date: "2026-11-29", active: false, xp: 0 },
-      { date: "2026-11-30", active: true, xp: 30 },
-      { date: "2026-12-01", active: false, xp: 0 },
-    ],
   },
   daily_pick: {
     kind: "word",

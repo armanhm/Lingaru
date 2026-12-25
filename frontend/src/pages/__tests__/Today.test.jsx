@@ -272,20 +272,35 @@ describe("Today", () => {
     expect(getHome).not.toHaveBeenCalled();
   });
 
-  it("when home fails, the path is left out, the charts say so with Retry, and the session is there", async () => {
+  it("when home fails, one message says so with Retry, whatever cards are kept, and the session is there", async () => {
     getHome.mockRejectedValue(new Error("down"));
     renderToday();
     // It is tried once more by itself when the session arrives.
     await screen.findByRole("link", { name: /^Start/ });
     await waitFor(() => expect(getHome).toHaveBeenCalledTimes(2));
-    const compass = await screen.findByRole("region", { name: "Your compass" });
-    expect(compass).toHaveTextContent("Not available right now.");
-    expect(screen.getByRole("region", { name: "Your days" })).toHaveTextContent("Not available right now.");
-    expect(screen.queryByRole("region", { name: "Your path" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not load your progress.");
+    for (const name of ["Your path", "Your compass", "Your days"]) {
+      expect(screen.queryByRole("region", { name })).not.toBeInTheDocument();
+    }
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
     getHome.mockResolvedValue(homeReply());
-    await userEvent.click(within(compass).getByRole("button", { name: "Retry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("region", { name: "Your path" })).toBeInTheDocument();
-    expect(screen.queryByText("Not available right now.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+  });
+
+  it("a path that failed alone is said at the top, with Retry", async () => {
+    getHome.mockResolvedValue(homeReply({ path: null, failed: ["path"] }));
+    renderToday();
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not load your path.");
+    expect(screen.getByRole("region", { name: "Your compass" })).toBeInTheDocument();
+    getHome.mockResolvedValue(homeReply());
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("region", { name: "Your path" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
 
   it("a part that failed on its own is never shown as a first day", async () => {

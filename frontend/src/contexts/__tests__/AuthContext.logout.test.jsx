@@ -6,6 +6,7 @@ const client = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }
 vi.mock("../../api/client", () => ({ default: client }));
 
 import { AuthProvider, useAuth } from "../AuthContext";
+import { lastShown, remember } from "../../lib/lastShown";
 import { keepDraft, readDraft } from "../../lib/sessionDrafts";
 
 function Probe() {
@@ -52,6 +53,13 @@ describe("AuthContext logout", () => {
     keepDraft(7, "w1", "Mon quartier");
     await userEvent.click(screen.getByRole("button", { name: "log out" }));
     expect(readDraft(7, "w1")).toBe("");
+  });
+
+  it("forgets the numbers the first page showed, so the next learner's never start from them", async () => {
+    await signIn();
+    remember("ring", [12]);
+    await userEvent.click(screen.getByRole("button", { name: "log out" }));
+    expect(lastShown("ring")).toBeNull();
   });
 
   it("still signs out when session storage cannot be cleared", async () => {

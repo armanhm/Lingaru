@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import client from "../api/client";
 import { clearMenuAttribute } from "../lib/menuPosition";
+import { forgetShown } from "../lib/lastShown";
 import { dropDrafts } from "../lib/sessionDrafts";
 
 const AuthContext = createContext(null);
@@ -168,6 +169,7 @@ export function AuthProvider({ children }) {
   const logout = () => {
     clearMenuAttribute();
     dropDrafts();
+    forgetShown();
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     try {

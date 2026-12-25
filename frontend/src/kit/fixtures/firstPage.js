@@ -12,14 +12,9 @@ const move = (value) => movedBy(weeks, value);
 const day = move(HISTORY_DAY);
 const next = new Date(Date.parse(`${day}T00:00:00Z`) + WEEK_MS / 7).toISOString().slice(0, 10);
 
-const minutes = (estimated, goal = 15) => ({
-  goal_minutes: goal,
-  estimated_minutes: estimated,
-  activities_today: estimated,
-  goal_reached: estimated >= goal,
-});
+const minutes = (estimated, goal = 15) => ({ goal_minutes: goal, estimated_minutes: estimated });
 const review = (due) => ({ due, next_due_at: null, has_practised: true, open_review_id: null });
-const rhythm = (due, points) => ({ streak: 0, longest_streak: 0, srs_due: due, core_review: review(points), week_xp: 0, week_days: [] });
+const rhythm = (due, points) => ({ srs_due: due, core_review: review(points) });
 
 const section = (skill, band, tests, status, over = {}) => ({
   skill,
@@ -63,6 +58,28 @@ const exam = (history) => ({
 const plain = { tcf_target_nclc: null, tcf_exam_date: null };
 const months = move(HISTORIES.fiveMonths);
 
+// One level confirmed ten days ago, close to today on the path.
+const oneLevel = move({
+  ...HISTORIES.fiveMonths,
+  path: {
+    ...HISTORIES.fiveMonths.path,
+    goal: { ...HISTORIES.quietYear.path.goal, level: "B2" },
+    moments: [{ kind: "level", date: "2026-12-14", skill: "reading", level: "B1" }],
+  },
+});
+// The level given at the start is the goal, and no exam test has confirmed it.
+const sameLevel = move({
+  ...HISTORIES.fiveMonths,
+  path: {
+    ...HISTORIES.fiveMonths.path,
+    start: { ...HISTORIES.fiveMonths.path.start, level: "B1" },
+    goal: { ...HISTORIES.quietYear.path.goal, level: "B1" },
+    moments: [],
+    status: [{ skill: "listening", level: "B1", confirmed: false }],
+  },
+});
+const SHOP = { key: "trap:ff-magasin", label_fr: "magasin", label_en: "un magasin is a shop", kind: "trap" };
+
 export const KIT_HISTORIES = {
   none: {
     user: { ...plain, target_level: "B2" },
@@ -86,6 +103,17 @@ export const KIT_HISTORIES = {
     session: { targets: TARGETS, answered: 8, practice: [{ ...SPEAK, answer: { id: 5, status: "marked", given: "Hier soir, je suis allée au cinéma." } }], write: "marked" },
   },
   examTomorrow: exam(withExam(months, next)),
+  oneLevel: {
+    user: { ...plain, target_level: "B2" },
+    home: { ...oneLevel, date: day, readiness: null, daily_goal: minutes(6), rhythm: rhythm(23, 6) },
+    session: { targets: TARGETS, answered: 3, practice: [SPEAK] },
+  },
+  sameLevel: {
+    user: { ...plain, target_level: "B1" },
+    home: { ...sameLevel, date: day, readiness: null, daily_goal: minutes(0), rhythm: rhythm(1599, 0) },
+    session: { targets: [SHOP], answered: 0, practice: [SPEAK] },
+  },
+  homeDown: { ...exam(months), home: { fails: true } },
   missing: {
     ...exam(months),
     home: { ...exam(months).home, path: null, compass: null, days: null, failed: ["path", "compass", "days"] },

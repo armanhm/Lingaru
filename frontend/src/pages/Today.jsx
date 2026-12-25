@@ -70,12 +70,14 @@ function useHome(session) {
   const [attempt, setAttempt] = useState(0);
   const reading = useRef(null);
   const seen = useRef(null);
+  const first = useRef(null); // whether the first board was the first of its day
 
   const read = useCallback(() => {
     const mine = getHome().then(
       ({ data }) => {
         if (reading.current !== mine) return null;
-        setBoard((b) => ({ home: data, failed: false, opening: b.home ? b.opening : playOnce("dashboard", data.date) }));
+        first.current ??= playOnce("dashboard", data.date);
+        setBoard({ home: data, failed: false, opening: first.current });
         return data;
       },
       () => {
@@ -120,6 +122,7 @@ function FrenchToday() {
   const { session, failed, retry } = useTodaySession();
   const { home, failed: homeFailed, opening, retry: retryHome } = useHome(session);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const titleRef = useRef(null);
   const [openedOn] = useState(() => sessionDay(Date.now(), user?.timezone));
 
   const { visible: ids } = resolveCards(user);
@@ -132,7 +135,7 @@ function FrenchToday() {
   return (
     <div className={PAGE}>
       <header className={ids[0] === "path" && !home?.failed?.includes("path") && !homeFailed ? "mb-2" : "mb-7"}>
-        <div className="flex min-h-11 items-center justify-between gap-x-6">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-6">
           <p lang="fr" className="m-0 text-small font-medium text-fg">{fullDate(today)}</p>
           <button
             type="button"
@@ -142,8 +145,9 @@ function FrenchToday() {
             {t("today.customize.button")}
           </button>
         </div>
-        {/* The line's room is kept while it loads, so nothing below moves. */}
-        <TodayGreeting started={progress?.started} line={line || "\u00a0"} />
+        {/* The line's room, two lines on a phone, is kept while it loads, so
+            nothing below moves. */}
+        <TodayGreeting ref={titleRef} started={progress?.started} line={line || "\u00a0"} lineClass="min-h-[2lh] sm:min-h-[1lh]" />
       </header>
       <Board
         ids={ids}
@@ -151,6 +155,7 @@ function FrenchToday() {
         home={home}
         homeFailed={homeFailed}
         onHomeRetry={retryHome}
+        titleRef={titleRef}
         today={today}
         opening={opening}
         session={session}

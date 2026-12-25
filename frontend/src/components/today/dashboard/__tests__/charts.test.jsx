@@ -13,14 +13,14 @@ const show = (node) => render(<MemoryRouter>{node}</MemoryRouter>);
 const { none, threeDays, fiveMonths, quietYear } = HISTORIES;
 const GOAL = { level: "B2", nclc: null, date: null, date_passed: false, reached: false };
 const stops = () => screen.getAllByRole("listitem").map((li) => li.textContent);
-const narrow = async (test) => {
+const narrow = async (test, width = 288) => {
   // Without ResizeObserver the layout takes the fallback width; here a phone's.
   vi.stubGlobal("ResizeObserver", class {
     constructor(onSize) {
       this.onSize = onSize;
     }
     observe() {
-      this.onSize([{ contentRect: { width: 288 } }]);
+      this.onSize([{ contentRect: { width } }]);
     }
     disconnect() {}
   });
@@ -47,7 +47,7 @@ describe("Path", () => {
     expect(said.at(-2)).toContain("You, today");
     expect(said.at(-1)).toContain("Your TCF, 14 March");
     expect(said.at(-1)).toContain("NCLC 7");
-    expect(screen.getByText(/^You practised in \d+ of the \d+ weeks since/)).toHaveClass("sr-only");
+    expect(screen.getByText(/^You practised in 21 weeks out of 23 since/)).toHaveClass("sr-only");
     expect(document.querySelector("svg.path-drawing")).toHaveAttribute("aria-hidden", "true");
   });
 
@@ -96,6 +96,45 @@ describe("Path", () => {
     expect(document.querySelectorAll(".path-level-filled")).toHaveLength(2);
   });
 
+  it("counts the days practised in words that agree with them, whatever the length of the path", async () => {
+    const days = { ...threeDays.path, active: ["2026-12-24"] };
+    const { unmount } = show(<Path path={days} today={HISTORY_DAY} />);
+    expect(screen.getByText("You practised on 1 day out of 3 since 22 December.")).toBeInTheDocument();
+    unmount();
+    await i18n.changeLanguage("fr");
+    show(<Path path={days} today={HISTORY_DAY} />);
+    expect(screen.getByText("Tu as pratiqué 1 jour sur 3 depuis le 22 décembre.")).toBeInTheDocument();
+  });
+
+  it("a goal the learner says they already have is to confirm, until it is reached", async () => {
+    const same = (over) => ({ start: { ...fiveMonths.path.start, level: "B1" }, goal: { ...GOAL, level: "B1", ...over } });
+    const first = path(same());
+    expect(screen.getByText("Your goal: confirm B1")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Change your goal" })).toBeInTheDocument();
+    first.unmount();
+    const dated = path(same({ date: "2027-03-14", nclc: 5 }));
+    expect(screen.getByText("Your TCF, 14 March")).toBeInTheDocument();
+    expect(screen.getByText("NCLC 5, to confirm")).toBeInTheDocument();
+    dated.unmount();
+    const reached = path(same({ reached: true }));
+    expect(screen.queryByText(/confirm B1/)).not.toBeInTheDocument();
+    reached.unmount();
+    await narrow(async () => {
+      path(same());
+      expect(screen.getByText("confirm B1")).toBeInTheDocument();
+    });
+  });
+
+  it("where there is no room for labels they stand under the line, every one of them", () =>
+    narrow(async () => {
+      path();
+      const items = screen.getAllByRole("listitem");
+      expect(items).toHaveLength(3 + fiveMonths.path.moments.length);
+      expect(items.every((li) => !/absolute|sr-only/.test(li.className))).toBe(true);
+      expect(items.at(-1)).toHaveTextContent("Your TCF");
+      expect(document.querySelectorAll(".path-level-filled")).toHaveLength(1);
+    }, 179));
+
   it("a phone draws the levels only, and still reads out every moment", () =>
     narrow(async () => {
       path();
@@ -115,15 +154,39 @@ describe("Path", () => {
 });
 
 describe("Compass", () => {
-  it("each skill is a link that says its value and on how many answers it rests", () => {
+  it("each skill says its value and on how many answers it rests", () => {
     show(<Compass skills={fiveMonths.compass} />);
-    const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(5);
-    expect(screen.getByRole("link", { name: /Listening.*60%.*40 answers/ })).toHaveAttribute("href", "/practice/dictation");
-    expect(screen.getByRole("link", { name: /Speaking.*2 of 3 so far/ })).toHaveAttribute("href", "/exam-prep/EO");
+    expect(stops()).toHaveLength(5);
+    expect(stops()[0]).toMatch(/Listening.*60%.*40 answers/);
+    expect(stops()).toContainEqual(expect.stringMatching(/Speaking.*2 of 3 so far/));
     expect(screen.getByText("Right answers in practice, last 30 days")).toBeInTheDocument();
     expect(document.querySelector(".compass-shape")).not.toBeNull();
   });
+
+  it("a skill leads only where practising makes it grow: the session while its part is open, else nowhere", () => {
+    const leads = () => Object.fromEntries(screen.getAllByRole("link").map((a) => [a.textContent.split(" ")[0].replace(",", ""), a.getAttribute("href")]));
+    const always = { Listening: "/practice/dictation", Grammar: "/grammar" };
+    const session = (done) => ({
+      items: [{ id: "q1", skill: "structures", answer: null }, { id: "q2", skill: "reading", answer: done ? {} : null }],
+      practice: [{ id: "w1", kind: "write", answer: done ? { status: "skipped" } : null }, { id: "s1", kind: "speak", answer: null }],
+    });
+    const first = show(<Compass skills={fiveMonths.compass} />);
+    expect(leads()).toEqual(always);
+    expect(screen.getByText("Reading, writing and speaking come from your daily session.")).toBeInTheDocument();
+    first.unmount();
+    const open = show(<Compass skills={fiveMonths.compass} session={session(false)} />);
+    expect(leads()).toEqual({ ...always, Reading: "/today/session", Writing: "/today/session", Speaking: "/today/session" });
+    open.unmount();
+    show(<Compass skills={fiveMonths.compass} session={session(true)} />);
+    expect(leads()).toEqual({ ...always, Speaking: "/today/session" });
+  });
+
+  it("on a page too small for labels around the circle, the skills stand under it", () =>
+    narrow(async () => {
+      show(<Compass skills={fiveMonths.compass} />);
+      expect(screen.getAllByRole("listitem").every((li) => !li.className.includes("absolute"))).toBe(true);
+      expect(document.querySelector(".compass-shape")).not.toBeNull();
+    }, 120));
 
   it("with fewer than three known skills it draws rays, not a shape", () => {
     show(<Compass skills={threeDays.compass} />);

@@ -98,8 +98,9 @@ test("what a session is built around: two points at most, in the language of the
     { key: "c", kind: "trap", label_fr: "actuellement", label_en: null },
     { key: "d", kind: "grammar", label_fr: "le subjonctif", label_en: "the subjunctive" },
   ];
-  assert.deepEqual(sessionPoints("en", targets), ["passer with être", "actuellement"]);
-  assert.deepEqual(sessionPoints("fr", targets), ["passer avec être", "actuellement"]);
-  assert.deepEqual(sessionPoints("en", targets.slice(0, 1)), ["emprunter"]);
-  assert.deepEqual(sessionPoints("en", undefined), []);
+  assert.deepEqual(sessionPoints(targets), ["passer avec être", "actuellement"]);
+  assert.deepEqual(sessionPoints(targets.slice(0, 1)), ["emprunter"]);
+  assert.deepEqual(sessionPoints(undefined), []);
+  // The short name, as on the session page, never the sentence of its English label.
+  assert.deepEqual(sessionPoints([{ key: "e", kind: "trap", label_fr: "magasin", label_en: "un magasin is a shop" }]), ["magasin"]);
 });

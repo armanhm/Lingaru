@@ -54,6 +54,7 @@ export const TODAY_FR = {
       id: "q1",
       kind: "mcq",
       lang: "fr",
+      skill: "reading",
       prompt: "Jusqu'à quelle heure la bibliothèque est-elle ouverte ?",
       options: ["minuit", "deux heures du matin", "six heures du matin"],
       answer: { given: "deux heures du matin", correct: true, expected: "deux heures du matin", explanation: "" },
@@ -149,36 +150,16 @@ export const TODAY_FR = {
 const TOPICS = ["politics", "sports", "culture", "economy", "science", "tech", "society", "environ", "world"];
 const PICKED = ["culture", "science", "environ"];
 
-function pastIsoDate(daysAgo) {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  return localIsoDate(d);
-}
-
 export const HOME_FR = {
   ...KIT_HISTORIES.threeDays.home,
   date: localIsoDate(),
   daily_goal: {
     goal_minutes: 15,
     estimated_minutes: 8,
-    activities_today: 5,
-    goal_reached: false,
   },
   rhythm: {
-    streak: 5,
-    longest_streak: 12,
     srs_due: 12,
     core_review: { due: 6, next_due_at: null, has_practised: true, open_review_id: null },
-    week_xp: 145,
-    week_days: [
-      { date: pastIsoDate(6), active: true, xp: 30 },
-      { date: pastIsoDate(5), active: false, xp: 0 },
-      { date: pastIsoDate(4), active: true, xp: 25 },
-      { date: pastIsoDate(3), active: true, xp: 20 },
-      { date: pastIsoDate(2), active: true, xp: 40 },
-      { date: pastIsoDate(1), active: true, xp: 15 },
-      { date: pastIsoDate(0), active: true, xp: 15 },
-    ],
   },
   daily_pick: {
     kind: "word",
@@ -193,27 +174,7 @@ export const HOME_FR = {
     reason: "new_word",
     saved_to_srs: false,
   },
-  readiness: {
-    kind: "points",
-    weakest: [
-      {
-        key: "grammar.passe_etre",
-        label_fr: "passer avec être",
-        label_en: "verbs taking être",
-        kind: "grammar",
-        strength: 0.34,
-        grammar_slug: "passe-compose-etre",
-      },
-      {
-        key: "grammar.adverbes_ment",
-        label_fr: "les adverbes en -ment",
-        label_en: "adverbs in -ment",
-        kind: "grammar",
-        strength: 0.48,
-        grammar_slug: null,
-      },
-    ],
-  },
+  readiness: null,
   quick_ask: {
     suggestions: [
       { kind: "explain_point", label: "passer avec être" },

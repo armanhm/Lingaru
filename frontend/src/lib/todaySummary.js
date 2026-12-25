@@ -113,14 +113,19 @@ export function sessionHolds(t, lang, session) {
 
 const POINTS_NAMED = 2;
 
+// More flashcards than this are too many for one day: the page then gives no
+// minutes and asks for a few.
+export const CARDS_FOR_A_DAY = 60;
+
 /**
- * The points a session is built around, two at most: grammar and traps before
- * words, which are always given in French.
+ * The points a session is built around, two at most, grammar and traps before
+ * words: their short French names, as the session page's "Practising today"
+ * shows them.
  */
-export function sessionPoints(lang, targets) {
+export function sessionPoints(targets) {
   const named = (targets || []).filter((point) => point?.label_fr);
   const points = named.filter((point) => point.kind !== "word");
   return (points.length ? points : named)
     .slice(0, POINTS_NAMED)
-    .map((point) => (lang?.startsWith("fr") || point.kind === "word" ? point.label_fr : point.label_en || point.label_fr));
+    .map((point) => point.label_fr);
 }

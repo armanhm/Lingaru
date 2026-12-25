@@ -15,17 +15,26 @@ import { Card } from "./Card";
  * without enough answers is "to discover"; with fewer than three known skills
  * there are single rays, not a shape.
  *
- * The drawing is hidden from screen readers: every skill beside it is a link
- * to practise it, with its value and on how many answers it rests. `opening`
- * opens the compass once, after the path is drawn.
+ * The drawing is hidden from screen readers: every skill beside it is said with
+ * its value and on how many answers it rests, and is a link where practising
+ * makes it grow (`session` is today's, or null). `opening` opens the compass
+ * once, after the path is drawn.
  */
-const PRACTISE = {
-  listening: "/practice/dictation",
-  reading: "/exam-prep/CE",
-  writing: "/exam-prep/EE",
-  speaking: "/exam-prep/EO",
-  structures: "/grammar",
-};
+const PRACTISE = { listening: "/practice/dictation", structures: "/grammar" };
+const SESSION = "/today/session";
+
+// Where a skill can be practised so that its value grows, or null. Only the
+// daily session feeds reading, writing and speaking (exam practice has its own
+// place, the report), so they lead there while their part of it is open.
+function practiceOf(skill, session) {
+  if (PRACTISE[skill]) return PRACTISE[skill];
+  const open =
+    skill === "reading"
+      ? session?.items?.some((item) => item.skill === "reading" && !item.answer)
+      : session?.practice?.some((item) => item.kind === (skill === "writing" ? "write" : "speak") && !item.answer);
+  return open ? SESSION : null;
+}
+
 const RESTS_ON = { writing: "texts", speaking: "recordings" };
 
 const FALLBACK_WIDTH = 360;
@@ -34,8 +43,14 @@ const LABEL_HEIGHT = 58;
 // the corner above, and the circle can be larger.
 const SIDE_ROOM = 96;
 const LOWER_ROOM = 116;
+// Below this (a phone with its text twice as large) the skills stand under the drawing.
+const STACKED_BELOW = 236;
 
 function geometry(width) {
+  if (width < STACKED_BELOW) {
+    const radius = Math.min(64, Math.max(24, width / 2 - 8));
+    return { radius, stacked: true, cx: width / 2, cy: radius + 4, height: 2 * radius + 20 };
+  }
   const beside = width >= 400;
   const radius = Math.round(beside ? Math.min(104, width / 2 - 12 - SIDE_ROOM) : Math.min(100, Math.max(64, width * 0.3)));
   const cy = LABEL_HEIGHT + radius + 4;
@@ -59,7 +74,7 @@ function labelPlace(spoke, { radius, beside, cx: centre, cy }, width) {
 
 const css = (place) => Object.fromEntries(Object.entries(place).map(([k, v]) => [k, typeof v === "number" ? rem(v) : v]));
 
-export function Compass({ skills, opening = false }) {
+export function Compass({ skills, session = null, opening = false }) {
   const { t } = useTranslation();
   const titleId = useId();
   const box = useRef(null);
@@ -83,7 +98,7 @@ export function Compass({ skills, opening = false }) {
     <Card labelledBy={titleId} card="compass">
       <h2 id={titleId} className="m-0 text-h4 text-fg">{t("today.dash.compass.title")}</h2>
       <p className="m-0 mt-0.5 text-small text-fg-2">{t(`today.dash.compass.${known ? "note" : "empty"}`)}</p>
-      <div ref={box} className="relative mx-auto mt-4 w-full max-w-[30rem]" style={{ height: rem(place.height) }}>
+      <div ref={box} className="relative mx-auto mt-4 w-full max-w-[30rem]" style={place.stacked ? { paddingTop: rem(place.height) } : { height: rem(place.height) }}>
         {width > 0 && (
           <svg
             aria-hidden="true"
@@ -108,27 +123,33 @@ export function Compass({ skills, opening = false }) {
           <ul role="list" aria-labelledby={titleId} className="m-0 list-none p-0">
             {spokes.map((s) => {
               const skill = skills.find((given) => given.skill === s.skill);
+              const to = practiceOf(s.skill, session);
+              const label = (
+                <>
+                  <span className={cx("block text-small font-medium text-fg-2", to && "underline decoration-1 underline-offset-4 group-hover:text-fg")}>
+                    {t(`today.dash.skill.${s.skill}`)}
+                  </span>{" "}
+                  <Value skill={skill} />
+                </>
+              );
               return (
-                <li key={s.skill} className="absolute whitespace-nowrap" style={css(labelPlace(s, place, width))}>
-                  <Link
-                    to={PRACTISE[s.skill]}
-                    onPointerEnter={() => setNear(s.skill)}
-                    onPointerLeave={() => setNear(null)}
-                    onFocus={() => setNear(s.skill)}
-                    onBlur={() => setNear(null)}
-                    className={cx("group inline-block rounded-sm no-underline", GLASS_FOCUS)}
-                  >
-                    <span className="block text-small font-medium text-fg-2 underline-offset-4 group-hover:text-fg group-hover:underline">
-                      {t(`today.dash.skill.${s.skill}`)}
-                    </span>{" "}
-                    <Value skill={skill} />
-                  </Link>
+                <li
+                  key={s.skill}
+                  className={place.stacked ? "mt-3" : "absolute whitespace-nowrap"}
+                  style={place.stacked ? undefined : css(labelPlace(s, place, width))}
+                  onPointerEnter={() => setNear(s.skill)}
+                  onPointerLeave={() => setNear(null)}
+                  onFocus={() => setNear(s.skill)}
+                  onBlur={() => setNear(null)}
+                >
+                  {to ? <Link to={to} className={cx("group inline-block rounded-sm no-underline", GLASS_FOCUS)}>{label}</Link> : label}
                 </li>
               );
             })}
           </ul>
         )}
       </div>
+      <p className="m-0 mt-3 text-caption text-fg-3">{t("today.dash.compass.fromSession")}</p>
     </Card>
   );
 }

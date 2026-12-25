@@ -26,9 +26,13 @@ import { cx } from "../../ui";
  */
 const SETTINGS = "/settings/profile";
 const NARROW_BELOW = 640;
+// Below this (a phone with its text twice as large) the labels stand under the line.
+const BARE_BELOW = 280;
+const HEIGHT = { wide: 256, narrow: 192 };
 const FALLBACK_WIDTH = 1104;
 const DRAW_MS = 1000;
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
+const MOMENTS = new Set(["level", "first_full_writing", "best_run"]);
 const rank = (level) => LEVELS.indexOf(level);
 
 const LINK =
@@ -52,15 +56,23 @@ function standing(t, path) {
   return t("today.dash.path.weeks", { count: path.active.length });
 }
 
-function goalWords(t, lang, goal, today) {
+function goalWords(t, lang, goal, today, given) {
   const dated = goal.date && !goal.date_passed;
   const title = goal.reached
     ? t("today.dash.path.reached")
     : dated
       ? t("today.dash.path.tcf", { date: dayMonth(lang, goal.date, { today }) })
       : t("today.dash.path.goal");
-  const link = goal.reached ? "newGoal" : dated ? "change" : goal.date_passed ? "nextDate" : "addDate";
-  return { title, dated: Boolean(dated) && !goal.reached, nclc: goal.nclc ? t("today.dash.path.nclc", { nclc: goal.nclc }) : null, link: t(`today.dash.path.${link}`) };
+  // The learner says they are there already: the exam tests are to confirm it.
+  const confirm = !goal.reached && Boolean(given) && rank(given) >= rank(goal.level);
+  const link = goal.reached ? "newGoal" : dated || confirm ? "change" : goal.date_passed ? "nextDate" : "addDate";
+  return {
+    title: confirm && !dated ? t("today.dash.path.confirmGoal", { level: goal.level }) : title,
+    dated: Boolean(dated) && !goal.reached,
+    confirm: confirm ? t("today.dash.path.confirm", { level: goal.level }) : null,
+    nclc: goal.nclc ? t(`today.dash.path.${confirm && dated ? "nclcConfirm" : "nclc"}`, { nclc: goal.nclc }) : null,
+    link: t(`today.dash.path.${link}`),
+  };
 }
 
 function momentWords(t, moment) {
@@ -72,6 +84,18 @@ function momentWords(t, moment) {
     : t("today.dash.path.firstWriting");
 }
 
+const pathHeight = (width) => (width < NARROW_BELOW ? HEIGHT.narrow : HEIGHT.wide);
+
+/** The room the path takes in a column of `width`, kept while its data loads. */
+export function PathRoom({ width }) {
+  return (
+    <div>
+      <div style={{ height: rem(pathHeight(width)) }} />
+      {width < NARROW_BELOW && <div className="mt-1 text-small">{"\u00a0"}<br /><span className="inline-block py-1">{"\u00a0"}</span></div>}
+    </div>
+  );
+}
+
 export function Path({ path, today, goal: givenGoal, opening = false }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage || i18n.language;
@@ -80,9 +104,10 @@ export function Path({ path, today, goal: givenGoal, opening = false }) {
   const box = useRef(null);
   const width = useWidth(box, FALLBACK_WIDTH);
   const narrow = width < NARROW_BELOW;
+  const bare = width < BARE_BELOW;
   const goal = path?.goal ?? givenGoal;
   const day = path?.today ?? today;
-  const words = goalWords(t, lang, goal, day);
+  const words = goalWords(t, lang, goal, day, path?.start.level);
   const now = standing(t, path);
 
   const date = (iso) => dayMonth(lang, iso, { today: day, short: narrow });
@@ -96,11 +121,13 @@ export function Path({ path, today, goal: givenGoal, opening = false }) {
         if (narrow) {
           return words.dated
             ? [plain(t("today.dash.path.tcfShort"), { strong: true }), plain(date(goal.date))]
-            : [plain(words.title, { strong: true })];
+            : words.confirm
+              ? [plain(t("today.dash.path.goal"), { strong: true }), plain(words.confirm)]
+              : [plain(words.title, { strong: true })];
         }
         return [
           plain(words.title, { strong: true }),
-          ...(words.nclc ? [plain(words.nclc)] : []),
+          ...(words.nclc || (words.dated && words.confirm) ? [plain(words.nclc ?? words.confirm)] : []),
           plain(words.link, { link: true, height: 24 }),
         ];
       default:
@@ -117,27 +144,25 @@ export function Path({ path, today, goal: givenGoal, opening = false }) {
   const [drawn] = useTween([count], { from, duration: DRAW_MS });
   useEffect(() => remember("path", [count]), [count]);
 
-  const layout = width > 0 ? pathLayout(path, { width, narrow, today: day, goal, textOf: linesOf }) : null;
-  // A phone's drawing ends under its lowest label, whichever that is.
-  const lowest = layout ? Math.max(...layout.labels.map(({ box }) => box.top + box.height)) : 0;
-  const height = narrow ? (layout ? lowest + 8 : 192) : 256;
+  const layout = width > 0 ? pathLayout(path, { width, narrow, bare, today: day, goal, textOf: linesOf }) : null;
+  const height = layout?.height ?? pathHeight(width);
 
   return (
     <section aria-labelledby={titleId} className="min-w-0">
       <h2 id={titleId} className="sr-only">{t("today.dash.path.title")}</h2>
-      <div ref={box} className="relative" style={{ height: rem(height) }}>
-        {layout && <Drawing layout={{ ...layout, height }} drawn={drawn} count={count} opening={from?.[0] === 0} clipId={clipId} goal={goal} />}
+      <div ref={box} className="relative" style={bare ? { paddingTop: rem(height) } : { height: rem(height) }}>
+        {layout && <Drawing layout={layout} drawn={drawn} count={count} opening={from?.[0] === 0} clipId={clipId} goal={goal} />}
         {layout && (
           <ol role="list" className="m-0 list-none p-0">
             {inOrder(layout).map(({ mark, label }) => (
               <li
                 key={`${mark.kind}-${mark.date ?? ""}-${mark.skill ?? ""}`}
-                className={label ? "absolute whitespace-nowrap text-fg" : "sr-only"}
+                className={label ? "absolute whitespace-nowrap text-fg" : bare ? "mb-2 text-fg" : "sr-only"}
                 style={label ? placeOf(label, layout.width) : undefined}
               >
                 {mark.kind === "start" && mark.level && <span className="sr-only">{t("today.dash.path.startLevel", { level: mark.level })}</span>}
                 {mark.kind === "goal" && <span className="sr-only">{t("today.dash.path.goalLevel", { level: mark.level })}</span>}
-                {label ? <Lines lines={label.lines} /> : `${momentWords(t, mark)}, ${date(mark.date)}`}
+                {label || (bare && !MOMENTS.has(mark.kind)) ? <Lines lines={label?.lines ?? linesOf(mark)} /> : `${momentWords(t, mark)}, ${date(mark.date)}`}
                 {/* A phone's label is short; its whole meaning is still read out. */}
                 {label && narrow && mark.kind === "level" && <span className="sr-only">{momentWords(t, mark)}</span>}
               </li>
@@ -147,9 +172,9 @@ export function Path({ path, today, goal: givenGoal, opening = false }) {
       </div>
       {goal.reached && <p className="m-0 mt-1 text-small text-fg">{t("today.dash.path.reachedText", { level: goal.level })}</p>}
       {narrow && (
-        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-small text-fg">
+        <div className="mt-1 text-small text-fg">
           <p className="m-0">{now}</p>
-          <Link to={SETTINGS} className={cx(LINK, "py-1")}>{words.link}</Link>
+          <Link to={SETTINGS} className={cx(LINK, "inline-block py-1")}>{words.link}</Link>
         </div>
       )}
       {path && <p className="sr-only">{practised(t, lang, path)}</p>}
@@ -163,8 +188,8 @@ function practised(t, lang, path) {
   const monday = (new Date(`${path.start.date}T00:00:00Z`).getUTCDay() + 6) % 7;
   const total = path.unit === "week" ? Math.ceil((days + monday) / 7) : days;
   return t(`today.dash.path.${path.unit === "week" ? "weeksDone" : "daysDone"}`, {
-    count: total,
-    active: path.active.length,
+    count: path.active.length,
+    total,
     date: dayMonth(lang, path.start.date, { today: path.today }),
   });
 }
@@ -215,7 +240,8 @@ function Drawing({ layout, drawn, count, opening, clipId, goal }) {
     <svg
       aria-hidden="true"
       focusable="false"
-      className="path-drawing pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      className="path-drawing pointer-events-none absolute left-0 top-0 w-full overflow-visible"
+      style={{ height: rem(height) }}
       viewBox={`0 0 ${width} ${height}`}
     >
       <defs>
@@ -239,7 +265,7 @@ function Drawing({ layout, drawn, count, opening, clipId, goal }) {
           <g key={`${mark.kind}-${mark.x}`}>
             <circle className={filled ? "path-mark-filled" : "path-mark-open"} cx={mark.x} cy={mark.y} r={mark.r - (filled ? 0 : 1.25)} />
             {level && (
-              <text className={filled ? "path-level-filled" : "path-level-open"} x={mark.x} y={mark.y} fontSize={mark.r > 22 ? 17 : mark.r > 18 ? 15 : 13}>
+              <text className={filled ? "path-level-filled" : "path-level-open"} x={mark.x} y={mark.y} fontSize={mark.r > 22 ? 17 : mark.r > 18 ? 15 : mark.r > 12 ? 13 : 11}>
                 {level}
               </text>
             )}

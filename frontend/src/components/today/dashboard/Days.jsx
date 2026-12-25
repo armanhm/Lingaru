@@ -109,7 +109,7 @@ export function Days({ days, today }) {
         {near !== null ? (
           <p aria-hidden="true" className="m-0 first-letter:uppercase">{text(near)}</p>
         ) : days ? (
-          <p aria-hidden="true" className="m-0 flex items-center gap-1.5">
+          <p aria-hidden="true" className="m-0 flex flex-wrap items-center gap-1.5">
             {t("today.dash.days.less")}
             {[0, 1, 2, 3, 4].map((s) => <span key={s} data-step={s} className="day-square size-2.5 rounded-[3px]" />)}
             {t("today.dash.days.more")}

@@ -1,5 +1,6 @@
 import { useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useRetryFocus } from "../../../hooks/useRetryFocus";
 import { useWidth } from "../../../hooks/useWidth";
 import { packRows } from "../../../lib/boardRows";
 import { targetBand } from "../../../lib/tcf";
@@ -10,7 +11,7 @@ import { Card } from "./Card";
 import { Compass } from "./Compass";
 import { Days } from "./Days";
 import { FlashcardsCard } from "./FlashcardsCard";
-import { Path } from "./Path";
+import { Path, PathRoom } from "./Path";
 import { SessionCard } from "./SessionCard";
 import { TcfCard } from "./TcfCard";
 
@@ -20,9 +21,11 @@ import { TcfCard } from "./TcfCard";
  * (lib/boardRows.js), so any choice of cards fills the page.
  *
  * `home` is GET /core/home/'s answer: null while it loads, or when it
- * `homeFailed`. A part of it that failed on its own (`home.failed`) says so
- * with Retry, and is never shown as a first day; the path is left out then.
- * `session`, `sessionFailed` and `onSessionRetry` are the session card's.
+ * `homeFailed`. Then one message at the top says so with Retry, and its cards
+ * are left out. A part that failed on its own (`home.failed`) says so in its
+ * card and is never shown as a first day; the path has no card, so the message
+ * speaks for it. After a Retry that works, focus goes to `titleRef`, the page's
+ * title. `session`, `sessionFailed` and `onSessionRetry` are the session card's.
  */
 const GAP = "1rem";
 
@@ -38,12 +41,15 @@ function goalOf(user, today) {
   };
 }
 
-export function Board({ ids, user, home, homeFailed, onHomeRetry, today, opening, session, sessionFailed, onSessionRetry }) {
+export function Board({ ids, user, home, homeFailed, onHomeRetry, titleRef, today, opening, session, sessionFailed, onSessionRetry }) {
   const { t } = useTranslation();
   const box = useRef(null);
   const width = useWidth(box, 1104);
   const goal = home?.path?.goal ?? goalOf(user, today);
-  const broken = (part) => homeFailed || home?.failed?.includes(part);
+  const broken = (part) => home?.failed?.includes(part);
+  const failure = homeFailed ? "home" : ids.includes("path") && broken("path") ? "path" : null;
+  const messageRef = useRef(null);
+  const markRetry = useRetryFocus({ failed: Boolean(failure), ready: Boolean(home) && !failure, titleRef, messageRef });
   const pick = home?.daily_pick?.headword ? home.daily_pick : null;
   // The word is chosen with the session, so it may still be on its way.
   const pickComing = !homeFailed && !sessionFailed && (!home || !session);
@@ -53,16 +59,16 @@ export function Board({ ids, user, home, homeFailed, onHomeRetry, today, opening
   const cards = {
     // While it loads, the room it will take.
     path: () =>
-      broken("path") ? null : home ? (
+      broken("path") || homeFailed ? null : home ? (
         <Path path={home.path} goal={goal} today={home.date ?? today} opening={opening} />
       ) : (
-        <div className="h-[12rem] sm:h-[16rem]" />
+        <PathRoom width={width} />
       ),
     session: () => (
-      <SessionCard session={session} failed={sessionFailed} onRetry={onSessionRetry} home={home} opening={opening} />
+      <SessionCard session={session} failed={sessionFailed} onRetry={onSessionRetry} home={home} homeFailed={homeFailed} opening={opening} />
     ),
-    compass: () => (broken("compass") ? missing("compass") : home ? home.compass && <Compass skills={home.compass} opening={opening} /> : waiting),
-    days: () => (broken("days") ? missing("days") : home ? <Days days={home.days} today={home.date ?? today} /> : waiting),
+    compass: () => (broken("compass") ? missing("compass") : home ? home.compass && <Compass skills={home.compass} session={session} opening={opening} /> : homeFailed ? null : waiting),
+    days: () => (broken("days") ? missing("days") : home ? <Days days={home.days} today={home.date ?? today} /> : homeFailed ? null : waiting),
     word_of_day: () =>
       // By word too: on a page open past 03:00 the next day's word starts afresh.
       pick ? <DailyPickWidget key={pick.point_key ?? pick.headword} pick={pick} /> : pickComing ? waiting : null,
@@ -84,6 +90,22 @@ export function Board({ ids, user, home, homeFailed, onHomeRetry, today, opening
 
   return (
     <section ref={box} aria-label={t("today.dash.label")} className="flex min-w-0 flex-wrap" style={{ gap: GAP }}>
+      {failure && (
+        <div data-failure={failure} className="glass flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-panel p-5">
+          <p ref={messageRef} tabIndex={-1} role="alert" className="m-0 min-w-0 flex-1 basis-60 text-body text-fg focus:outline-hidden">
+            {t(`today.dash.failed.${failure}`)}
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              markRetry();
+              onHomeRetry();
+            }}
+          >
+            {t("common.retry")}
+          </Button>
+        </div>
+      )}
       {rows.flatMap((row) => {
         const total = row.reduce((sum, card) => sum + card.weight, 0);
         return row.map(({ id, weight }) => (

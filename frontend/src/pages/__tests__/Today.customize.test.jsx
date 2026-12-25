@@ -51,17 +51,14 @@ const SESSION = {
 const HOME = {
   ...homeData(),
   date: "2026-12-22",
-  daily_goal: { goal_minutes: 15, estimated_minutes: 5, activities_today: 2, goal_reached: false },
+  daily_goal: { goal_minutes: 15, estimated_minutes: 5 },
   rhythm: {
     streak: 3,
-    longest_streak: 5,
     srs_due: 2,
     core_review: { due: 4, next_due_at: null, has_practised: true, open_review_id: null },
-    week_xp: 60,
-    week_days: [{ date: "2026-12-22", active: true, xp: 15 }],
   },
   daily_pick: { kind: "word", headword: "emprunter", meaning: "to borrow", reason: "new_word", saved_to_srs: false },
-  readiness: { kind: "points", weakest: [] },
+  readiness: null,
   quick_ask: { suggestions: [], agents: [] },
 };
 

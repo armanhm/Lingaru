@@ -5,7 +5,7 @@ import { useRetryFocus } from "../../../hooks/useRetryFocus";
 import { REVIEW_LINK, useStartReview } from "../../../hooks/useStartReview";
 import { useTween } from "../../../hooks/useTween";
 import { lastShown, remember } from "../../../lib/lastShown";
-import { minutesLeft, sessionHolds, sessionPoints, sessionProgress, sessionSummary } from "../../../lib/todaySummary";
+import { CARDS_FOR_A_DAY, minutesLeft, sessionHolds, sessionPoints, sessionProgress, sessionSummary } from "../../../lib/todaySummary";
 import { CheckIcon } from "../../icons";
 import { Button, Skeleton, cx } from "../../ui";
 import { buildPlanRows } from "../planRows";
@@ -19,9 +19,10 @@ import { Card } from "./Card";
  *
  * It loads by itself (`session` null) and fails by itself (`failed`, with
  * Retry): the rest of the page never waits for it. `home` is GET /core/home/'s
- * answer, or null: without it there is no ring, and the next thing is Practice.
+ * answer, or null (loading, or `homeFailed`): without it there is no ring, and
+ * the next thing is Practice.
  */
-export function SessionCard({ session, failed, onRetry, home, opening = false }) {
+export function SessionCard({ session, failed, onRetry, home, homeFailed = false, opening = false }) {
   const { t } = useTranslation();
   const titleId = useId();
   const titleRef = useRef(null);
@@ -31,8 +32,9 @@ export function SessionCard({ session, failed, onRetry, home, opening = false })
 
   return (
     <Card labelledBy={titleId} card="session" bright>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
+      {/* With text twice as large the ring goes under the words. */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 flex-1 basis-[8.5rem]">
           <h2 id={titleId} ref={titleRef} tabIndex={-1} className="m-0 text-small font-semibold text-fg-2 focus:outline-hidden">
             {t("today.session.title")}
           </h2>
@@ -40,6 +42,8 @@ export function SessionCard({ session, failed, onRetry, home, opening = false })
           {!session && !failed && <Loading />}
         </div>
         {goal?.goal_minutes > 0 && <Ring minutes={goal.estimated_minutes} goal={goal.goal_minutes} opening={opening} />}
+        {/* Its room is kept while home loads, so the text beside it never moves. */}
+        {!home && !homeFailed && <div aria-hidden="true" className={cx(RING_SIZE, "shrink-0")} />}
       </div>
       {failed && (
         <div className="mt-2">
@@ -83,6 +87,9 @@ function Loading() {
   );
 }
 
+// The page's clearest button; its words wrap when the text is very large.
+const WAY_IN = "h-auto! min-h-12 max-w-full whitespace-normal! px-5! py-2! text-center";
+
 const HEADLINE = "m-0 mt-1 text-balance break-words text-[clamp(1.25rem,5.6vw,1.5rem)] font-semibold leading-[1.2] tracking-[-0.01em] text-fg";
 
 function Holds({ session }) {
@@ -96,11 +103,12 @@ function Holds({ session }) {
       </p>
     );
   }
-  const points = sessionPoints(lang, session.targets);
+  const points = sessionPoints(session.targets);
   const list = new Intl.ListFormat(lang?.startsWith("fr") ? "fr" : "en-GB", { type: "conjunction" }).format(points);
-  // An ending such as "-ment" never leaves its hyphen at the end of a line.
+  // An ending such as "-ment" never leaves its hyphen at the end of a line, nor
+  // a French quotation mark its word.
   const around = points.length
-    ? t("today.dash.session.around", { points: list }).replace(/(^|\s)-(?=\p{L})/gu, "$1-\u2060")
+    ? t("today.dash.session.around", { points: list }).replace(/(^|\s)-(?=\p{L})/gu, "$1-\u2060").replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»")
     : sessionSummary(t, session);
   return (
     <>
@@ -118,7 +126,7 @@ function Open({ session }) {
     <>
       <Steps session={session} />
       <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-5">
-        <Button asChild size="lg" className="max-w-full whitespace-normal px-5! text-center">
+        <Button asChild size="lg" className={WAY_IN}>
           <Link to="/today/session">
             {t(`today.dash.session.${started ? "continueMinutes" : "startMinutes"}`, { count: minutes })}
           </Link>
@@ -142,8 +150,10 @@ function Steps({ session }) {
       {rows.map((row) => (
         <li key={row.key} className="flex min-h-11 items-center gap-3 border-t border-line-soft text-body">
           <StepMark done={row.done} part={row.key === "questions" ? answered / total : 0} />
-          <span className={cx("min-w-0 flex-1", row.done ? "text-fg-2" : "text-fg")}>{row.label}</span>
-          <span className="shrink-0 text-small text-fg-2">{row.value}</span>
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 py-1">
+            <span className={cx("min-w-0 break-words", row.done ? "text-fg-2" : "text-fg")}>{row.label}</span>
+            <span className="text-small text-fg-2">{row.value}</span>
+          </span>
         </li>
       ))}
     </ul>
@@ -169,10 +179,14 @@ function StepMark({ done, part }) {
 
 const PRACTISE = { listening: "/practice/dictation", reading: "/read", writing: "/exam-prep/EE", speaking: "/exam-prep/EO", structures: "/grammar" };
 
-// The one thing to do after the session: what is due, else the skill the
-// compass knows least about.
+// The one thing to do after the session: a review left open, what is due, else
+// the skill the compass knows least about. Exam practice may be proposed here:
+// the label never says that the compass will move.
 function nextThing(home) {
+  const openId = home?.rhythm?.core_review?.open_review_id;
+  if (openId) return { key: "review", to: `/today/review?id=${openId}` };
   const due = home?.rhythm?.srs_due ?? 0;
+  if (due > CARDS_FOR_A_DAY) return { key: "someFlashcards", to: "/practice/srs" };
   if (due > 0) return { key: "flashcards", count: due, to: "/practice/srs" };
   const points = home?.rhythm?.core_review?.due ?? 0;
   if (points > 0) return { key: "points", count: points, review: true };
@@ -191,7 +205,7 @@ function Done({ home }) {
         {next.review ? (
           <Button size="lg" aria-disabled={pending || undefined} onClick={() => start("due")}>{label}</Button>
         ) : (
-          <Button asChild size="lg" className="max-w-full whitespace-normal px-5! text-center">
+          <Button asChild size="lg" className={WAY_IN}>
             <Link to={next.to}>{label}</Link>
           </Button>
         )}
@@ -202,6 +216,7 @@ function Done({ home }) {
   );
 }
 
+const RING_SIZE = "size-[5.5rem] sm:size-[6.5rem]";
 const RADIUS = 46;
 const ROUND = 2 * Math.PI * RADIUS;
 
@@ -215,7 +230,7 @@ function Ring({ minutes, goal, opening }) {
   const share = Math.min(1, shown / goal);
   const reached = minutes >= goal;
   return (
-    <div className="relative size-[5.5rem] shrink-0 sm:size-[6.5rem]" data-ring={minutes}>
+    <div className={cx(RING_SIZE, "relative shrink-0")} data-ring={minutes}>
       <svg aria-hidden="true" focusable="false" viewBox="0 0 104 104" className="ring-drawing size-full">
         <circle className="ring-track" cx="52" cy="52" r={RADIUS} />
         {share > 0 && (

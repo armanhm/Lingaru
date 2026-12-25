@@ -8,7 +8,7 @@ from apps.content.models import Question, Vocabulary
 from apps.core.attempts import new_ref, safe_record_attempt
 from apps.core.grading import Strictness, answers_match
 from apps.core.tagging import points_for_question, points_for_text, points_for_vocabulary
-from apps.gamification.services import award_xp, check_streak
+from apps.gamification.services import award_xp, check_streak, safe_check_streak
 
 from .models import LessonCompletion, MistakeEntry, SRSCard
 from .serializers import (
@@ -362,7 +362,7 @@ class ConjugationCheckView(APIView):
                 xp_amount=10,
                 source_id=f"conjugation_{question.id}",
             )
-        check_streak(request.user)
+        safe_check_streak(request.user)
 
         safe_record_attempt(
             request.user,

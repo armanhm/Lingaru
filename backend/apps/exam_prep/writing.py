@@ -14,7 +14,6 @@ from django.utils import timezone
 from apps.exam_prep.exam_mode import (
     CLOSE_FIELDS,
     award_exam_xp,
-    ended_on,
     lock_for_close,
     past_deadline,
     record_progress,
@@ -118,7 +117,7 @@ def save_draft(
     changes nothing and is not an error, but is reported not stored, so its
     sender does not take its text as saved.
     """
-    from apps.gamification.services import check_streak
+    from apps.gamification.services import safe_check_streak
 
     with transaction.atomic():
         locked = ExamSession.objects.select_for_update().get(pk=session.pk)
@@ -148,7 +147,7 @@ def save_draft(
         locked.last_activity_at = now
         locked.save(update_fields=["last_activity_at"])
         if count_words(text) > 0:
-            check_streak(locked.user)
+            safe_check_streak(locked.user)
     return DraftSave(saved_seq=seq, stored=True)
 
 
@@ -289,12 +288,10 @@ def finalize_writing(session_id: int) -> bool:
 
     The score is the mean of the tasks' (out of 20, one decimal). A task taken on
     its own shows at most its ceiling, whatever the score. Progress and
-    XP follow once, as for any exam. The streak is marked only when the
-    learner closed the test. A test with nothing written never comes here:
-    `complete_writing` scores it.
+    XP follow once, as for any exam. It marks no day for the streak: each saved
+    draft did. A test with nothing written never comes here: `complete_writing`
+    scores it.
     """
-    from apps.gamification.services import check_streak
-
     with transaction.atomic():
         locked = ExamSession.objects.select_for_update().get(pk=session_id)
         if locked.completed_at is None or locked.score is not None:
@@ -315,9 +312,6 @@ def finalize_writing(session_id: int) -> bool:
         locked.save(update_fields=["score", "max_score", "cefr_level"])
         record_progress(locked, pct, locked.cefr_level)
     award_exam_xp(locked, XP_EXAM_MOCK_COMPLETE + (XP_EXAM_PERFECT if score == MAX_SCORE else 0))
-    if locked.closed_by_learner:
-        # The grading may end on a later day: the day is the one the test ended on.
-        check_streak(locked.user, ended_on(locked))
     return True
 
 

@@ -210,6 +210,7 @@
       "daysActive": "{{active}} jours sur 7",
       "weekXp": "{{xp}} XP",
       "dayLabel": "{{day}} : {{xp}} XP",
+      "dayPractised": "{{day}} : tu as pratiqué",
       "viewProgress": "Voir ta progression"
     },
     "readiness": {

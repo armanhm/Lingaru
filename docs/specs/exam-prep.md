@@ -31,7 +31,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-8 | EE and EO answers are stored as `pending` with `max_score=20` and a pre-generated `grading_task_id`. `grade_response` is queued after the transaction commits, and the response is 202 with a `poll_url`. |
 | FR-9 | `grade_response` is idempotent once a response is `done`. On success it stores `score`, `max_score`, the grading JSON in `ai_feedback`, `grading_status=done` and `grading_completed_at`. After the final retry fails it stores `failed` with an error JSON. |
 | FR-10 | The grading poll endpoint returns the response's status. It includes the parsed grading when the status is `done`, and only works for the owner. |
-| FR-11 | Completing a session sums response scores and max scores, sets `completed_at`, awards XP, calls `check_streak` and updates `ExamProgress`. A second completion returns 400. |
+| FR-11 | Completing a session sums response scores and max scores, sets `completed_at`, awards XP and updates `ExamProgress`. It marks no day for the streak: each answer marked its own. A second completion returns 400. |
 | FR-12 | History returns the user's 20 most recent completed sessions, optionally filtered by `section`. |
 | FR-13 | `kind: exam_short` starts an exam (French learners; CE and CO): questions drawn across levels, always `mode=mock`, forward-only answers, no correctness until completion. `timed` defaults to true; an untimed exam has no `deadline_at`, and `time_limit_seconds` still holds the short test's time. Start sets `last_activity_at`. |
 | FR-14 | Once the draw and (CO) the audio check have succeeded, Start completes every unfinished exam session of the same user and section (paused and untimed ones too) before creating the new one, without marking a day active for the streak; a failed Start leaves them open. Unfinished exams of other sections are completed, whether or not Start succeeds, only if their deadline has passed. |
@@ -139,7 +139,7 @@ The clock is `{timed, paused, paused_at, deadline_at, started_at, server_now, pa
 
 ## 7. Dependencies
 
-- `gamification.services.award_xp` and `check_streak`.
+- `gamification.services.award_xp` and `safe_check_streak`.
 - `services.tts.service.get_or_create_audio` (CO audio).
 - `services.llm.factory.create_llm_router` and `services.llm.prompts` (`exam_ee_grading`, `exam_eo_grading` per language).
 - Celery and Redis.

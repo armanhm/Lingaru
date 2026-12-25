@@ -258,7 +258,7 @@ The page maps a code to one weather group and the time to a phase; see the [desi
 
 - Only coordinates (and the date, with `timezone=auto`) go to Open-Meteo, and the city name to its geocoding service. Nothing else about the learner does.
 - A learner's session day starts at 03:00 local time.
-- Every answer of the daily session, a review or a follow-up, and every writing or speaking answer that is not skipped, marks the day as practised (`check_streak`, in the answer's own transaction). What makes a day active is in `apps/core/activity.py`: see [gamification.md](gamification.md), section 5.
+- Every answer of the daily session, a review or a follow-up, and every writing or speaking answer that is not skipped, marks the day as practised (`safe_check_streak`, in the answer's own transaction; a failure there is logged and the answer stays). What makes a day active is in `apps/core/activity.py`: see [gamification.md](gamification.md), section 5.
 - No AI key is needed for the fallback.
 - A learner never waits for the AI to read a session.
 - Tests mock HTTP and the LLM router.

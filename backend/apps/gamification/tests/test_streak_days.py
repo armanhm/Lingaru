@@ -7,14 +7,23 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from django.core.management import call_command
-from django.db import connection
+from django.db import connection, transaction
 from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from apps.bot.handlers.stats import get_user_stats
+from apps.content.models import Lesson, Question, Topic
 from apps.core.models import Attempt
+from apps.exam_prep.models import ExamResponse
+from apps.exam_prep.tests.test_writing_finish import _draft, _ids, _session, _words
+from apps.exam_prep.tests.test_writing_start_draft import _set
 from apps.gamification.models import Badge, UserBadge, UserStats, XPTransaction
-from apps.gamification.services import award_xp, check_streak, live_streak
+from apps.gamification.services import (
+    award_xp,
+    check_streak,
+    live_streak,
+    safe_check_streak,
+)
 from tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -131,6 +140,92 @@ def test_a_repeat_on_the_same_day_writes_nothing(user):
     with CaptureQueriesContext(connection) as ctx:
         check_streak(user, TODAY)
     assert not [q for q in ctx.captured_queries if q["sql"].startswith(("UPDATE", "INSERT"))]
+
+
+# ---------------------------------------------------------------- after a gap
+
+
+def _practise_at(user, *moments):
+    for moment in moments:
+        Attempt.objects.create(
+            user=user,
+            source="core_session",
+            source_ref=f"at:{user.pk}:{moment.isoformat()}",
+            skill="structures",
+            is_correct=True,
+            created_at=moment,
+        )
+
+
+def test_moving_east_keeps_the_run(user):
+    # Evenings in New York are the next day's afternoons in Auckland.
+    new_york, auckland = ZoneInfo("America/New_York"), ZoneInfo("Pacific/Auckland")
+    user.timezone = "America/New_York"
+    user.save()
+    for day in (9, 10, 11):
+        moment = datetime(2026, 11, day, 21, 0, tzinfo=new_york)
+        _practise_at(user, moment)
+        with patch(NOW, return_value=moment):
+            check_streak(user)
+    assert _row(user) == (3, 3, date(2026, 11, 11))
+    user.timezone = "Pacific/Auckland"
+    user.save()
+    with patch(NOW, return_value=datetime(2026, 11, 13, 9, 0, tzinfo=auckland)):
+        check_streak(user)
+    assert _row(user) == (4, 4, date(2026, 11, 13))
+
+
+def test_a_day_that_was_not_marked_does_not_end_a_run_longer_than_the_rows(user):
+    # Only yesterday has a row. It adds none itself: after a move it may be a day already
+    # counted, seen in another zone.
+    _stats(user, 10, 10, _ago(2))
+    _practise(user, 1)
+    check_streak(user, TODAY)
+    assert _row(user) == (11, 11, TODAY)
+
+
+def test_a_real_gap_starts_again_whatever_the_rows_before_it(user):
+    _stats(user, 10, 10, _ago(3))
+    _practise(user, 1, 3, 4, 5)
+    check_streak(user, TODAY)
+    assert _row(user) == (2, 10, TODAY)
+
+
+def test_the_rows_are_counted_only_after_a_gap(user):
+    with patch("apps.core.activity.day_counts", return_value={}) as counted:
+        check_streak(user, TODAY)
+        check_streak(user, TODAY)
+        check_streak(user, TODAY + timedelta(days=1))
+        counted.assert_not_called()
+        check_streak(user, TODAY + timedelta(days=3))
+        counted.assert_called_once()
+
+
+# ---------------------------------------------------------------- safe_check_streak
+
+
+def test_safe_check_streak_marks_the_day(user):
+    assert safe_check_streak(user, TODAY).last_active_date == TODAY
+
+
+def test_safe_check_streak_logs_a_failure_and_keeps_what_was_saved(user, broken_streak, caplog):
+    with transaction.atomic():
+        _practise(user, 0)
+        assert safe_check_streak(user) is None
+        _practise(user, 1)
+    assert Attempt.objects.count() == 2
+    assert "check_streak failed" in caplog.text
+
+
+def test_a_failing_badge_check_keeps_what_was_saved(user, caplog):
+    with (
+        patch("apps.gamification.services.check_badges", side_effect=RuntimeError),
+        transaction.atomic(),
+    ):
+        _practise(user, 0)
+        assert safe_check_streak(user) is None
+    assert Attempt.objects.count() == 1
+    assert "check_streak failed" in caplog.text
 
 
 # ---------------------------------------------------------------- badges
@@ -251,6 +346,72 @@ def test_recount_keeps_a_live_streak_the_rows_cannot_explain(user, at_noon):
     _practise(user, 0)
     _recount()
     assert _row(user) == (11, 11, TODAY)
+
+
+def _next_day(user):
+    check_streak(user, TODAY + timedelta(days=1))
+    return _row(user)
+
+
+def test_recount_joins_a_stored_run_to_the_rows_before_it(user, at_noon):
+    _stats(user, 3, 3, TODAY)
+    _practise(user, 1, 2, 3)
+    _recount()
+    assert _row(user) == (4, 4, TODAY)
+    assert _next_day(user) == (5, 5, TODAY + timedelta(days=1))
+
+
+def test_recount_keeps_today_when_only_the_streak_knows_it(user, at_noon):
+    _stats(user, 1, 1, TODAY)
+    _practise(user, 1, 2, 3, 4, 5)
+    _recount()
+    assert _row(user) == (6, 6, TODAY)
+    assert _next_day(user) == (7, 7, TODAY + timedelta(days=1))
+
+
+def test_recount_keeps_the_day_of_a_learner_of_english_without_a_row(at_noon):
+    user = UserFactory(target_language="en", timezone="Europe/Paris")
+    topic = Topic.objects.create(name_fr="T", name_en="T", order=1, difficulty_level=1)
+    lesson = Lesson.objects.create(topic=topic, type="vocab", title="L", order=1, difficulty=1)
+    question = Question.objects.create(
+        lesson=lesson,
+        type="conjugation",
+        language="en",
+        prompt="Conjugate go (present, she)",
+        correct_answer="goes",
+        wrong_answers=[],
+        difficulty=1,
+    )
+    # The verb already earned its XP, two days ago; two more days have rows.
+    for n in (1, 2, 3):
+        source = f"conjugation_{question.id}" if n == 2 else f"other_{n}"
+        _, txn, _ = award_xp(user, "conjugation_drill", 10, source)
+        XPTransaction.objects.filter(pk=txn.pk).update(created_at=NOON - timedelta(days=n))
+    client = APIClient()
+    client.force_authenticate(user=user)
+    body = {"verb": "go", "tense": "present", "subject": "she", "answer": "goes"}
+    assert client.post("/api/progress/conjugation/check/", body).json()["is_correct"] is True
+    assert XPTransaction.objects.count() == 3
+    assert not Attempt.objects.exists()
+    _recount()
+    assert _row(user) == (4, 4, TODAY)
+    assert _next_day(user) == (5, 5, TODAY + timedelta(days=1))
+
+
+def test_recount_keeps_the_day_a_writing_draft_was_continued_on(user, at_noon):
+    _set()
+    client = APIClient()
+    client.force_authenticate(user=user)
+    _practise(user, 2, 3, 4)
+    yesterday = NOON - timedelta(days=1)
+    with patch(NOW, return_value=yesterday):
+        session = _session(client, "exam_short", task_number=1, timed=False)
+        _draft(client, session, _ids(session)[0], _words(3))
+    ExamResponse.objects.update(answered_at=yesterday)
+    _draft(client, session, _ids(session)[0], _words(9), seq=2)
+    _recount()
+    assert _row(user) == (5, 5, TODAY)
+    assert _next_day(user) == (6, 6, TODAY + timedelta(days=1))
 
 
 def test_recount_twice_changes_nothing_more(user, at_noon):

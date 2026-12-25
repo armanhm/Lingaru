@@ -19,6 +19,7 @@ import { TodayRail } from "../TodayRail";
 import { MobilePlanBar } from "../MobilePlanBar";
 import { PlanPanel } from "../PlanPanel";
 import { FocusPanel } from "../FocusPanel";
+import { StreakPanel } from "../HomePanels";
 import { RailStats } from "../RailStats";
 import { getStats } from "../../../api/gamification";
 import { getSRSDueCards } from "../../../api/progress";
@@ -323,6 +324,16 @@ describe("FocusPanel", () => {
   });
 });
 
+describe("StreakPanel", () => {
+  it("shows a streak and leaves out one of 0", () => {
+    const view = wrap(<StreakPanel streak={3} />);
+    expect(screen.getByText("3 days")).toBeInTheDocument();
+    view.unmount();
+    wrap(<StreakPanel streak={0} />);
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+  });
+});
+
 describe("RailStats", () => {
   it("shows the streak, the cards due as a link and the days to the exam, and leaves out what it lacks", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -358,6 +369,14 @@ describe("RailStats", () => {
       "5jours de suite",
       "47jours avant l'examen TCF",
     ]);
+  });
+
+  it("leaves the streak out at 0, and hides when nothing else is left", () => {
+    const view = wrap(<RailStats streak={0} due={4} examDate={null} />);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["4Flashcards due"]);
+    view.unmount();
+    wrap(<RailStats streak={0} due={null} examDate={null} />);
+    expect(screen.queryByRole("region", { name: "Your numbers" })).not.toBeInTheDocument();
   });
 
   it("links streak to Progress, cards to SRS and exam to Report or Exam prep", () => {

@@ -257,7 +257,39 @@ describe("DailyPickWidget", () => {
   });
 });
 
+describe("DailyGoalWidget without a streak", () => {
+  it("leaves the streak out at 0", () => {
+    wrap(<DailyGoalWidget dailyGoal={SAMPLE_HOME.daily_goal} rhythm={{ ...SAMPLE_HOME.rhythm, streak: 0 }} />);
+    const card = screen.getByRole("region", { name: "Daily goal" });
+    expect(within(card).queryByText(/in a row/)).not.toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: /flashcards due/ })).toBeInTheDocument();
+  });
+});
+
 describe("RhythmWidget", () => {
+  it("says that the learner practised on an active day without XP", async () => {
+    const rhythm = {
+      ...SAMPLE_HOME.rhythm,
+      week_days: [
+        { date: "2026-12-16", active: true, xp: 30 },
+        { date: "2026-12-17", active: true, xp: 0 },
+        { date: "2026-12-18", active: false, xp: 0 },
+      ],
+    };
+    const labels = () => screen.getAllByRole("listitem").map((li) => li.getAttribute("aria-label"));
+    const view = wrap(<RhythmWidget rhythm={rhythm} />);
+    expect(labels()).toEqual([
+      expect.stringMatching(/^Wednesday.*: 30 XP$/),
+      expect.stringMatching(/^Thursday.*: you practised$/),
+      expect.stringMatching(/^Friday.*: 0 XP$/),
+    ]);
+    view.unmount();
+
+    await i18n.changeLanguage("fr");
+    wrap(<RhythmWidget rhythm={rhythm} />);
+    expect(labels()[1]).toMatch(/^jeudi.* : tu as pratiqué$/);
+  });
+
   it("shows 7 days with short weekday labels, active count, weekly XP and Progress link", () => {
     wrap(<RhythmWidget rhythm={SAMPLE_HOME.rhythm} />);
     const card = screen.getByRole("region", { name: "7-day rhythm" });

@@ -6,10 +6,17 @@ from rest_framework.test import APIClient
 from apps.content.models import Lesson, Question, Topic, Vocabulary
 from apps.core import activity
 from apps.core.sessions.builder import session_date
-from apps.discover.models import DiscoverCard
-from apps.gamification.models import UserStats
-from apps.grammar.models import GrammarCategory, GrammarDrillItem, GrammarSession, GrammarTopic
-from apps.practice.models import QuizSession
+from apps.discover.models import DiscoverCard, UserDiscoverHistory
+from apps.gamification.models import UserStats, XPTransaction
+from apps.grammar.models import (
+    GrammarAnswer,
+    GrammarCategory,
+    GrammarDrillItem,
+    GrammarSession,
+    GrammarTopic,
+)
+from apps.practice.models import QuizAnswer, QuizSession
+from apps.progress.models import MistakeEntry
 from tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -87,17 +94,17 @@ def _discover_card(user, lesson):
     return f"/api/discover/cards/{card.pk}/interact/", {}
 
 
-@pytest.mark.parametrize(
-    "practice",
-    [
-        _unfinished_quiz,
-        _unfinished_grammar,
-        _wrong_conjugation,
-        _game_mistake,
-        _game_score,
-        _discover_card,
-    ],
-)
+PRACTICE = {
+    _unfinished_quiz: QuizAnswer,
+    _unfinished_grammar: GrammarAnswer,
+    _wrong_conjugation: MistakeEntry,
+    _game_mistake: MistakeEntry,
+    _game_score: XPTransaction,
+    _discover_card: UserDiscoverHistory,
+}
+
+
+@pytest.mark.parametrize("practice", PRACTICE)
 def test_the_streak_and_the_days_agree(user, lesson, practice):
     url, body = practice(user, lesson)
     client = APIClient()
@@ -108,3 +115,14 @@ def test_the_streak_and_the_days_agree(user, lesson, practice):
     stats = UserStats.objects.get(user=user)
     assert (stats.current_streak, stats.last_active_date) == (1, today)
     assert list(activity.day_counts(user, activity.BEGINNING, today)) == [today]
+
+
+@pytest.mark.parametrize(("practice", "saved"), PRACTICE.items())
+def test_a_failing_streak_keeps_the_answer(user, lesson, broken_streak, practice, saved):
+    url, body = practice(user, lesson)
+    client = APIClient()
+    client.force_authenticate(user=user)
+    response = client.post(url, body, format="json")
+    assert response.status_code in (200, 201), response.content
+    assert saved.objects.count() == 1
+    assert not UserStats.objects.filter(last_active_date__isnull=False).exists()

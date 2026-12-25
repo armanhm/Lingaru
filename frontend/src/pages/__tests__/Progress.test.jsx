@@ -226,6 +226,15 @@ describe("Progress: the overview moved from the dashboard", () => {
     expect(stats.compareDocumentPosition(screen.getByTestId("progress-label")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("the overview leaves a streak of 0 out", async () => {
+    setup({ stats: { ...STATS, current_streak: 0 } });
+    renderPage();
+    const stats = await screen.findByTestId("progress-stats");
+    expect(within(stats).getByText("120")).toBeInTheDocument();
+    expect(within(stats).queryByText("day streak")).toBeNull();
+    expect(within(stats).queryByText("0")).toBeNull();
+  });
+
   it("recent activity comes from the week's trend", async () => {
     setup({
       trend: ok({

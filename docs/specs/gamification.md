@@ -15,7 +15,7 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 | FR-1 | Every XP award is recorded as an `XPTransaction` with an activity type, amount and optional source reference. |
 | FR-2 | `UserStats.total_xp` equals the sum of the user's transactions, and `level` is the highest `LEVEL_THRESHOLDS` index whose minimum XP is reached. |
 | FR-3 | After each award, every not-yet-earned badge is evaluated and newly met badges are granted once per user. |
-| FR-4 | The streak increases by 1 on the first practice of a day that directly follows the last active day, resets to 1 after a gap, and is unchanged for more practice on the same day or on an earlier one. A day is the learner's session day, 03:00 to 02:59 in their time zone (section 5, "A day of practice"). `longest_streak` never decreases. Everything that shows the current streak shows 0 once the last active day is before yesterday. |
+| FR-4 | The streak increases by 1 on the first practice of a day that directly follows the last active day, resets to 1 after a gap (once the rows of section 5 are counted again: a learner who moved east, or whose day was not marked, keeps the run), and is unchanged for more practice on the same day or on an earlier one. A day is the learner's session day, 03:00 to 02:59 in their time zone (section 5, "A day of practice"). `longest_streak` never decreases. Everything that shows the current streak shows 0 once the last active day is before yesterday. |
 | FR-5 | The stats endpoint returns the user's stats with `level_name` and `rank` (1 + number of users with strictly more XP), creating an empty stats row on first access. |
 | FR-6 | The badges endpoint returns the user's earned badges (newest first) and all remaining badges. |
 | FR-7 | The leaderboard lists users with a stats row by `total_xp` descending, 50 per page. |
@@ -123,6 +123,7 @@ DRF pagination envelope, 20 per page: `results: [{id, activity_type, description
 |----------|----------|
 | `award_xp(user, activity_type, xp_amount, source_id=None) -> (UserStats, XPTransaction, list[UserBadge])` | Atomic. Inserts a transaction, adds to `total_xp`, recomputes `level`, runs `check_badges`. |
 | `check_streak(user, today=None) -> UserStats` | Applies the streak rule (FR-4) for `today` (default: the learner's session day), with the stats row locked. Called after each save of practice, in its transaction. Grants the streak badges the day reaches; never awards XP. |
+| `safe_check_streak(user, today=None) -> UserStats \| None` | `check_streak` in its own savepoint: an error, in the badge check too, is logged and gives None. Its day is not marked; the next practice after the gap finds it in the rows. |
 | `live_streak(stats, today) -> int` | The streak to show on session day `today`: the stored one, or 0 when the last active day is before yesterday. |
 | `recount_streak(user, today=None, *, save=True) -> (before, after)` | Rebuilds current, longest and last active day from the stored rows (section 6). |
 | `check_badges(user, criteria_types=None) -> list[UserBadge]` | Grants newly met badges, of every type or only the given ones. |
@@ -153,7 +154,7 @@ One definition feeds the streak, the week on Today and the days in a row. A day 
 | `PracticeAnswer` | `created_at` | skipped items |
 | `ExamResponse` | `answered_at` | empty answers |
 
-So an exam counts on the days it was answered, even if it was never finished, and never on the day it was closed by the cleanup or graded. `check_streak` is called where these rows are saved: the daily session, reviews, follow-ups, writing and speaking answers, quizzes, grammar, conjugation, flashcards, dictation, pronunciation, mini-games, Discover cards, lessons, conversations (at the fifth message) and exams. A finished exam marks the day it ended on.
+So an exam counts on the days it was answered, even if it was never finished, and never on the day it was closed by the cleanup or graded. `check_streak` is called where these rows are saved: the daily session, reviews, follow-ups, writing and speaking answers, quizzes, grammar, conjugation, flashcards, dictation, pronunciation, mini-games, Discover cards, lessons, conversations (at the fifth message) and exams. Finishing or grading an exam marks no day: each of its answers marked its own. The calls that follow a saved answer use `safe_check_streak`, so a failure there never costs the learner the answer; flashcards, dictation, pronunciation, lessons, conversations and the end of a quiz or a grammar session still use `check_streak`.
 
 - `activity.day_counts(user, since, until) -> dict[date, int]`: how many things were done on each session day, days with none left out. Four queries whatever the history. An answer that made both an attempt and XP counts once.
 - `activity.runs(days, today) -> Runs(current, best, best_end)`: `current` is 0 unless today or yesterday was active.
@@ -221,7 +222,7 @@ Window: `now - 7 days` to now (UTC). `avg_score_pct = round(avg(score) / avg(tot
 No Celery tasks or beat entries. Management commands:
 
 - `seed_badges`: `get_or_create` by `name` for each `DEFAULT_BADGES` entry (existing badges are not updated).
-- `recount_streaks [--user USERNAME] [--dry-run]`: rebuilds current, longest and last active day of every learner from `activity.day_counts` and prints a line per change. It never lowers a longest run, and it keeps a streak still going that is longer than the rows can explain (some practice leaves no row, such as a repeated conjugation drill of a learner of English). XP is untouched. A fixed number of queries per learner; safe to run again.
+- `recount_streaks [--user USERNAME] [--dry-run]`: rebuilds current, longest and last active day of every learner from `activity.day_counts` and prints a line per change. It never lowers a longest run, and it joins the days of a streak still going to those in the rows (some practice leaves no row on its day, such as a repeated conjugation drill of a learner of English or a writing draft continued later), so the last active day never moves back while the streak is live. XP is untouched. A fixed number of queries per learner; safe to run again.
 
 ## 7. Dependencies
 

@@ -132,12 +132,13 @@ def test_cleanup_closes_expired_sessions_only(user, exercise):
     assert close_expired_exam_sessions() == 0
 
 
-def test_learner_closure_keeps_the_streak(user, exercise):
+def test_closing_a_test_marks_no_day(user, exercise):
+    # Each answer marked its own day when it was given.
     s = _exam(user, exercise, -5)
     _answer(s, exercise, 0, "a")
     with mock.patch("apps.gamification.services.check_streak") as streak:
         assert close_if_expired(s, timezone.now()) is True
-    streak.assert_called_once()
+    streak.assert_not_called()
 
 
 def test_start_closes_the_learners_expired_exam_first(client, user, exercise):

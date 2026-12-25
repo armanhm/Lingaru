@@ -13,7 +13,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.content.models import Question
-from apps.gamification.services import check_streak
+from apps.gamification.services import safe_check_streak
 
 from ..attempts import record_attempt
 from ..followups.hints import hint_given
@@ -359,7 +359,7 @@ def answer_review_item(review_id: int, user, item_id: str, given) -> tuple[Revie
         )
         review.answers = {**(review.answers or {}), item_id: result}
         review.save(update_fields=["answers"])
-        check_streak(user)
+        safe_check_streak(user)
         return review, result
 
 

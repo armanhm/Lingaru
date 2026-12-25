@@ -60,7 +60,7 @@ Runs in one database transaction:
 | No previous activity | `current_streak = 1` |
 | Already active today | No change |
 | Last active yesterday | `current_streak += 1` |
-| Gap of 2+ days | `current_streak = 1` |
+| Gap of 2+ days | The stored rows are counted again: the run they show, else `current_streak = 1` |
 | Last active on a later day (stored with the server's date) | No change |
 
 `longest_streak` is kept as the max, and `last_active_date` is set to `today` (by default the learner's session day). Streak badges are granted here too. The stored streak only changes when the user practises; everything that shows it uses `live_streak`, which gives 0 once the last active day is before yesterday. `python manage.py recount_streaks [--user USERNAME] [--dry-run]` rebuilds the streaks from the stored answers; it never lowers a best run.
@@ -146,7 +146,7 @@ None. Levels, badges and labels are constants in `apps/gamification/constants.py
 
 - **Seed badges:** `python manage.py seed_badges` (idempotent by name; does not update existing badges).
 - **Tests:** `pytest apps/gamification` (`test_services.py` covers levels, XP and streaks with injected dates; `test_api.py`, `test_integration.py`, `test_commands.py`).
-- **Awarding XP from a new feature:** call `award_xp(request.user, activity_type="...", xp_amount=N, source_id="...")` then `check_streak(request.user)`, and add a label to `ACTIVITY_LABELS`.
+- **Awarding XP from a new feature:** call `award_xp(request.user, activity_type="...", xp_amount=N, source_id="...")` then `safe_check_streak(request.user)` (it logs a failure and never costs the learner the saved answer), and add a label to `ACTIVITY_LABELS`.
 - **New badge type:** add a branch in `_evaluate_badge`, add the definition to `DEFAULT_BADGES`, rerun `seed_badges`.
 
 ## Known gaps

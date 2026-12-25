@@ -84,6 +84,18 @@ def _empty_cache():
 
 
 @pytest.fixture
+def broken_streak(monkeypatch):
+    """check_streak fails on a real database error, as the count from the rows might."""
+    from django.db import connection
+
+    def fail(user):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1 FROM no_such_table")
+
+    monkeypatch.setattr("apps.gamification.services._session_date", fail)
+
+
+@pytest.fixture
 def user_data():
     return {
         "username": "testuser",

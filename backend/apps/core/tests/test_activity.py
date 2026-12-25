@@ -322,3 +322,60 @@ def test_a_background_attempt_marks_no_day(user):
         created_at=timezone.now(),
     )
     assert _streak(user) is None
+
+
+# ---------------------------------------------------------------- a streak that fails
+
+
+def test_a_failing_streak_keeps_a_daily_answer(user, broken_streak):
+    session = _daily(user)
+    response = _answer_daily(user, session, "a")
+    assert response.status_code == 200, response.data
+    session.refresh_from_db()
+    assert session.answers["q1"]["given"] == "a"
+    assert Attempt.objects.filter(source="core_session").count() == 1
+
+
+def test_a_failing_streak_keeps_a_review_answer(user, broken_streak):
+    review = ReviewSession.objects.create(user=user, date=DAY, mode="due", items=[ITEM])
+    response = _client(user).post(
+        f"/api/core/review/{review.id}/answer/", {"item_id": "q1", "answer": "a"}, format="json"
+    )
+    assert response.status_code == 200, response.data
+    review.refresh_from_db()
+    assert review.answers["q1"]["given"] == "a"
+    assert Attempt.objects.filter(source="core_review").count() == 1
+
+
+def test_a_failing_streak_keeps_a_follow_up_answer(user, broken_streak):
+    followup = FollowUp.objects.create(
+        user=user,
+        daily_session=_daily(user),
+        item_id="q1",
+        kind="more",
+        status="done",
+        practice=[{**ITEM, "id": "1"}],
+    )
+    url = f"/api/core/followups/{followup.id}/answer/"
+    response = _client(user).post(url, {"number": "1", "answer": "b"}, format="json")
+    assert response.status_code == 200, response.data
+    assert response.data["correct"] is True
+    followup.refresh_from_db()
+    assert followup.practice_answers["1"]["given"] == "b"
+
+
+def test_a_failing_streak_keeps_a_writing_answer_and_its_marking(
+    user, broken_streak, caplog, django_capture_on_commit_callbacks
+):
+    text = "Il faut que les gens prennent le bus en ville."
+    body = {"session_id": _daily(user).id, "item_id": "w1", "text": text}
+    with (
+        patch("apps.core.practice.tasks.mark_practice_answer.delay") as delay,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        response = _client(user).post("/api/core/today/practice/", body, format="json")
+    assert response.status_code == 200, response.data
+    assert PracticeAnswer.objects.get().given == text
+    delay.assert_called_once()
+    assert "check_streak failed" in caplog.text
+    assert text not in caplog.text

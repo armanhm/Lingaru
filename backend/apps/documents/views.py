@@ -1,9 +1,13 @@
 import logging
 
+from django.db import transaction
 from django.db.models import Count
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from apps.core.uploads import create_with_file
+from apps.users import leftover_files
 
 from .models import Document, DocumentChunk
 from .serializers import (
@@ -28,7 +32,8 @@ class DocumentUploadView(APIView):
         title = serializer.validated_data["title"]
         file_type = serializer.get_file_type()
 
-        document = Document.objects.create(
+        document = create_with_file(
+            Document,
             user=request.user,
             title=title,
             file=file,
@@ -78,6 +83,12 @@ class DocumentDeleteView(generics.DestroyAPIView):
 
     def get_queryset(self):
         return Document.objects.filter(user=self.request.user)
+
+    def perform_destroy(self, instance):
+        with transaction.atomic():
+            leftover_files.plan([instance.file.name])
+            instance.delete()
+            leftover_files.remove_after_commit()
 
 
 class DocumentChunkListView(generics.ListAPIView):

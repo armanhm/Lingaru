@@ -37,6 +37,7 @@ from django.db.models.functions import RowNumber
 from django.utils import timezone
 
 from apps.memory.models import MemoryNote
+from apps.users.constants import LANGUAGE_CODES
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +59,11 @@ def _version_key(user_id) -> str:
 
 def _sections_key(user_id, language) -> str:
     return f"memory:context:sections:{user_id}:{language}"
+
+
+def context_cache_keys(user_id) -> list[str]:
+    """Every key that holds something of this learner."""
+    return [_version_key(user_id), *(_sections_key(user_id, code) for code in LANGUAGE_CODES)]
 
 
 def bump_context_version(user_id) -> None:

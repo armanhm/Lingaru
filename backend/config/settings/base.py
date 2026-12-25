@@ -133,7 +133,12 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
-    "DEFAULT_THROTTLE_RATES": {"transcribe": "60/hour", "login": "10/minute"},
+    "DEFAULT_THROTTLE_RATES": {
+        "transcribe": "60/hour",
+        "login": "10/minute",
+        "account_export": "5/hour",
+        "account_delete": "10/hour",
+    },
     # Throttles count per client address. nginx works the client out (realip, trusting
     # only TRUSTED_PROXY_CIDR) and sends Django that one address as X-Forwarded-For, so
     # nginx is the only proxy Django sees. With no header (runserver) the socket address
@@ -365,6 +370,11 @@ CELERY_BEAT_SCHEDULE = {
     "media-prune-tts-cache": {
         "task": "media.prune_tts_cache",
         "schedule": crontab(hour=5, minute=5),
+    },
+    # Files of deleted accounts and documents that could not be deleted at once.
+    "users-remove-leftover-files": {
+        "task": "users.remove_leftover_files",
+        "schedule": crontab(minute=35),
     },
     # Exam mode: complete exam sessions left running past their deadline.
     "exam-close-expired-sessions": {

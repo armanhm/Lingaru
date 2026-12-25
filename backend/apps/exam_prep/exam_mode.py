@@ -387,8 +387,8 @@ def lock_for_close(
     it was active since then. An open pause is folded into the pauses, and an
     idle session's time since its last activity is away time, not time used.
     """
-    locked = ExamSession.objects.select_for_update().get(pk=session.pk)
-    if locked.completed_at is not None:
+    locked = ExamSession.objects.select_for_update().filter(pk=session.pk).first()
+    if locked is None or locked.completed_at is not None:  # gone with its learner's account
         return None
     if only_if_expired and (locked.is_paused or not past_deadline(locked, now)):
         return None

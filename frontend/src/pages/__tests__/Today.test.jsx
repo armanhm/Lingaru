@@ -130,18 +130,10 @@ const at = (hour, minute = 0, day = 1) => {
 };
 
 describe("Today", () => {
-  it("links the report for a TCF learner", async () => {
-    authValue.user.tcf_target_nclc = 7;
-    renderToday();
-    const link = await screen.findByRole("link", { name: "Your TCF report" });
-    expect(link).toHaveAttribute("href", "/report");
-  });
-
   // Ruling 16: the header sits straight on the sky, so its text uses only the
   // on-sky roles the contrast gate checks (fg, link-sky), never fg-2, fg-3 or
   // the accents.
   it("writes the header on the sky in the on-sky text roles only", async () => {
-    authValue.user.tcf_target_nclc = 7;
     renderToday();
     const heading = await screen.findByRole("heading", { level: 1 });
     const header = heading.closest("header");
@@ -149,31 +141,7 @@ describe("Today", () => {
     const offSky = /(^|\s)(text-fg-2|text-fg-3|text-accent|text-accent-strong)(\s|$)/;
     const wrong = [header, ...header.querySelectorAll("*")].filter((el) => offSky.test(el.getAttribute("class") || ""));
     expect(wrong.map((el) => el.outerHTML.slice(0, 80))).toEqual([]);
-    expect(within(header).getByRole("link", { name: "Your TCF report" })).toHaveClass("text-link-sky");
-  });
-
-  it("does not link the report without a target", async () => {
-    renderToday();
-    await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByRole("link", { name: "Your TCF report" })).not.toBeInTheDocument();
-  });
-
-  it("omits duplicate minutes and review lines from the header, moving practice review into the Daily Goal widget", async () => {
-    getHome.mockResolvedValue(
-      homeReply({
-        rhythm: {
-          ...homeData().rhythm,
-          core_review: { due: 8, next_due_at: null, has_practised: true, open_review_id: null },
-        },
-      }),
-    );
-    renderToday();
-    const title = await screen.findByRole("heading", { level: 1 });
-    const header = title.closest("header");
-    expect(within(header).queryByText(/minutes today/i)).not.toBeInTheDocument();
-    expect(within(header).queryByText(/practice points due/i)).not.toBeInTheDocument();
-    const goalCard = await screen.findByRole("region", { name: "Daily goal" });
-    expect(within(goalCard).getByRole("button", { name: /8\s*practice due/ })).toBeInTheDocument();
+    expect(within(header).getByRole("button", { name: "Customize" })).toHaveClass("text-link-sky");
   });
 
   it("no longer redirects learners of English", async () => {
@@ -270,11 +238,12 @@ describe("Today", () => {
     expect(screen.queryByRole("region", { name: "Today's session" })).not.toBeInTheDocument();
   });
 
-  it("widget board loads independently and never holds up the session card", async () => {
+  it("a slow home never holds up the session card, and nothing is said of the learner before it is known", async () => {
     getHome.mockReturnValue(new Promise(() => {}));
     renderToday();
-    expect(await screen.findByRole("region", { name: "Today's session" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Your day at a glance" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /^Start/ })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Your path" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/first session|to discover|Not available/)).not.toBeInTheDocument();
   });
 
   it("for English learners, the word of the day stays the same all day and changes the next day", async () => {
@@ -303,14 +272,29 @@ describe("Today", () => {
     expect(getHome).not.toHaveBeenCalled();
   });
 
-  it("widget board hides cleanly on /api/core/home/ failure", async () => {
+  it("when home fails, the path is left out, the charts say so with Retry, and the session is there", async () => {
     getHome.mockRejectedValue(new Error("down"));
     renderToday();
-    await title();
-    await waitFor(() => expect(getHome).toHaveBeenCalled());
-    await new Promise((r) => setTimeout(r, 0));
-    expect(screen.queryByRole("region", { name: "Your day at a glance" })).not.toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Today's session" })).toBeInTheDocument();
+    // It is tried once more by itself when the session arrives.
+    await screen.findByRole("link", { name: /^Start/ });
+    await waitFor(() => expect(getHome).toHaveBeenCalledTimes(2));
+    const compass = await screen.findByRole("region", { name: "Your compass" });
+    expect(compass).toHaveTextContent("Not available right now.");
+    expect(screen.getByRole("region", { name: "Your days" })).toHaveTextContent("Not available right now.");
+    expect(screen.queryByRole("region", { name: "Your path" })).not.toBeInTheDocument();
+    getHome.mockResolvedValue(homeReply());
+    await userEvent.click(within(compass).getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("region", { name: "Your path" })).toBeInTheDocument();
+    expect(screen.queryByText("Not available right now.")).not.toBeInTheDocument();
+  });
+
+  it("a part that failed on its own is never shown as a first day", async () => {
+    getHome.mockResolvedValue(homeReply({ path: null, compass: null, days: null, failed: ["path", "compass", "days"] }));
+    renderToday();
+    expect(await screen.findAllByText("Not available right now.")).toHaveLength(2);
+    expect(screen.queryByRole("region", { name: "Your path" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/first session|first square|to discover/)).not.toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Flashcards" })).toBeInTheDocument();
   });
 
   it("an English learner whose panels all fail still sees the greeting", async () => {
@@ -325,40 +309,50 @@ describe("Today", () => {
     expect(document.body.textContent).not.toContain(String.fromCodePoint(0x2014));
   });
 
-  it("asks for home only once the session has loaded, so a first visit builds the session once", async () => {
+  it("the board shows while the session is still on its way, and asks again for the word chosen with it", async () => {
     let resolveToday;
     getToday.mockReturnValue(
       new Promise((resolve) => {
         resolveToday = resolve;
       }),
     );
+    getHome.mockResolvedValueOnce(homeReply({ daily_pick: null }));
     renderToday();
-    await new Promise((r) => setTimeout(r, 0));
-    expect(getToday).toHaveBeenCalledTimes(1);
-    expect(getHome).not.toHaveBeenCalled();
+    expect(await screen.findByRole("region", { name: "Your path" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Your compass" })).toBeInTheDocument();
+    expect(await sessionCard()).toHaveTextContent("Loading");
+    expect(getHome).toHaveBeenCalledTimes(1);
     await act(async () => resolveToday(reply()));
-    await title();
-    await waitFor(() => expect(getHome).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole("link", { name: /^Start/ })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Word of the day" })).toBeInTheDocument();
+    expect(getHome).toHaveBeenCalledTimes(2);
   });
 
-  it("asks for home again after Retry, once the session loads", async () => {
-    getToday.mockRejectedValueOnce(new Error("down"));
+  it("does not ask for home twice when it already had the word", async () => {
     renderToday();
-    await screen.findByRole("button", { name: "Retry" });
-    expect(getHome).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await title();
-    await waitFor(() => expect(getHome).toHaveBeenCalledTimes(1));
+    await screen.findByRole("link", { name: /^Start/ });
+    await screen.findByRole("region", { name: "Word of the day" });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(getHome).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the three default widgets, and nothing of the session itself", async () => {
+  it("draws the path once a day", async () => {
+    const first = renderToday();
+    await screen.findByRole("region", { name: "Your path" });
+    expect(localStorage.getItem("lingaru-played:dashboard")).toBe("2026-12-01");
+    first.unmount();
     renderToday();
-    const board = await screen.findByRole("region", { name: "Your day at a glance" });
-    expect(within(board).getByRole("region", { name: "Daily goal" })).toBeInTheDocument();
-    expect(within(board).getByRole("region", { name: "Word of the day" })).toBeInTheDocument();
-    expect(within(board).getByRole("region", { name: "7-day rhythm" })).toBeInTheDocument();
-    const card = await sessionCard();
-    expect(card.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await screen.findByRole("region", { name: "Your path" });
+    expect(localStorage.getItem("lingaru-played:dashboard")).toBe("2026-12-01");
+  });
+
+  it("shows the path, the session, the compass, the days and the small cards, and nothing of the session itself", async () => {
+    renderToday();
+    const board = await screen.findByRole("region", { name: "Your progress" });
+    await within(board).findByRole("region", { name: "Word of the day" });
+    await within(board).findByRole("link", { name: /^Start/ });
+    const cards = [...board.querySelectorAll("[data-slot]")].map((el) => el.dataset.slot);
+    expect(cards).toEqual(["path", "session", "compass", "days", "word_of_day", "tcf", "flashcards"]);
     expect(screen.queryByText("Le marché du matin")).not.toBeInTheDocument();
     expect(screen.queryByText("Quel est le bon article ?")).not.toBeInTheDocument();
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
@@ -370,47 +364,45 @@ describe("Today", () => {
     const card = await sessionCard();
     expect(getToday).toHaveBeenCalledTimes(1);
     expect(getToday).toHaveBeenCalledWith({ open: false });
-    await userEvent.click(within(card).getByRole("link", { name: "Start" }));
+    await userEvent.click(await within(card).findByRole("link", { name: /^Start/ }));
     await screen.findByText("Le marché du matin");
     expect(where()).toBe("/today/session");
     expect(getToday).toHaveBeenLastCalledWith({ open: true });
   });
 
-  it("the session card says what the session is built around, with one button: Start, Continue or a look back", async () => {
-    getToday.mockResolvedValue(reply({ article: { ...session().article, topic: "culture" } }));
+  it("the session card has one way in: Start, Continue or, when all is done, what to do next", async () => {
     const first = renderToday();
     const card = await sessionCard();
-    expect(card).toHaveTextContent("Tailored for you: 2 returning mistakes and a read on culture.");
-    expect(within(card).getAllByRole("link")).toHaveLength(1);
-    expect(within(card).getByRole("link", { name: "Start" })).toHaveAttribute("href", "/today/session");
-    expect((await title()).nextElementSibling).toBeNull();
+    expect(await within(card).findByRole("link", { name: /^Start/ })).toHaveAttribute("href", "/today/session");
     first.unmount();
 
     getToday.mockResolvedValue(reply({ items: oneAnswered(), practice: [writeOpen] }));
     const second = renderToday();
-    expect(within(await sessionCard()).getByRole("link", { name: "Continue" })).toHaveAttribute("href", "/today/session");
-    expect((await title()).nextElementSibling).toHaveTextContent("2 questions left, then writing.");
+    expect(await screen.findByRole("link", { name: /^Continue/ })).toHaveAttribute("href", "/today/session");
     second.unmount();
 
     getToday.mockResolvedValue(reply({ items: allAnswered(), practice: [writeSent] }));
     const third = renderToday();
-    expect(within(await sessionCard()).getByRole("link", { name: "See it again" })).toHaveAttribute("href", "/today/session");
+    expect(await screen.findByRole("link", { name: "Review 6 flashcards" })).toHaveAttribute("href", "/practice/srs");
+    expect((await title()).nextElementSibling).toHaveTextContent("You're done for today. Something extra?");
     third.unmount();
 
     await i18n.changeLanguage("fr");
     getToday.mockResolvedValue(reply());
     renderToday();
     const fr = await screen.findByRole("region", { name: "Ta séance du jour" });
-    expect(within(fr).getByRole("link", { name: "Commencer" })).toBeInTheDocument();
+    expect(await within(fr).findByRole("link", { name: /^Commencer/ })).toBeInTheDocument();
   });
 
-  it("error shows Retry and retry focuses the title", async () => {
+  it("a session that fails says so in its card with Retry, beside the board; Retry focuses its title", async () => {
     getToday.mockRejectedValueOnce(new Error("boom"));
     renderToday();
-    expect(await screen.findByRole("alert")).toHaveTextContent("We could not load today's session.");
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    const heading = await screen.findByRole("heading", { level: 1, name: /Camille/ });
-    await waitFor(() => expect(heading).toHaveFocus());
+    const card = await sessionCard();
+    expect(await within(card).findByRole("alert")).toHaveTextContent("We could not load today's session.");
+    expect(await screen.findByRole("region", { name: "Your path" })).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Today's session" })).toHaveFocus());
+    expect(await screen.findByRole("link", { name: /^Start/ })).toBeInTheDocument();
     expect(getToday).toHaveBeenCalledTimes(2);
   });
 
@@ -441,60 +433,6 @@ describe("Today", () => {
     expect(await screen.findByText("Here is your day.")).toBeInTheDocument();
     expect(where()).toBe("/today");
     expect(getToday).not.toHaveBeenCalled();
-  });
-
-  const reviewDue = { data: { due: 8, next_due_at: null, has_practised: true, open_review_id: null } };
-  const homeWithReview = () =>
-    homeReply({
-      rhythm: {
-        ...homeData().rhythm,
-        core_review: { due: 8, next_due_at: null, has_practised: true, open_review_id: null },
-      },
-    });
-
-  it("keeps the review line in the header while home loads, then hands it to the Daily Goal widget (never both)", async () => {
-    getReviewSummary.mockResolvedValue(reviewDue);
-    let resolveHome;
-    getHome.mockReturnValue(
-      new Promise((resolve) => {
-        resolveHome = resolve;
-      }),
-    );
-    renderToday();
-    const header = (await title()).closest("header");
-    expect(await within(header).findByText("8 practice points due for review")).toBeInTheDocument();
-    expect(within(header).getByRole("button", { name: "Start" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Daily goal" })).not.toBeInTheDocument();
-
-    await act(async () => resolveHome(homeWithReview()));
-    const goalCard = await screen.findByRole("region", { name: "Daily goal" });
-    expect(within(goalCard).getByRole("button", { name: /8\s*practice due/ })).toBeInTheDocument();
-    expect(within(header).queryByText(/practice points due/)).not.toBeInTheDocument();
-    expect(within(header).queryByRole("button", { name: "Start" })).not.toBeInTheDocument();
-  });
-
-  it("falls back to the header review line when home fails, so a review can still start", async () => {
-    getReviewSummary.mockResolvedValue(reviewDue);
-    startReview.mockResolvedValue({ data: { id: 31 } });
-    getHome.mockRejectedValue(new Error("down"));
-    renderToday();
-    const header = (await title()).closest("header");
-    expect(await within(header).findByText("8 practice points due for review")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Your day at a glance" })).not.toBeInTheDocument();
-    await userEvent.click(within(header).getByRole("button", { name: "Start" }));
-    expect(startReview).toHaveBeenCalledWith("due");
-    expect(await screen.findByText("review page")).toBeInTheDocument();
-  });
-
-  it("falls back to the header review line when home has no daily goal", async () => {
-    getReviewSummary.mockResolvedValue(reviewDue);
-    getHome.mockResolvedValue(homeReply({ daily_goal: null }));
-    renderToday();
-    const header = (await title()).closest("header");
-    await screen.findByRole("region", { name: "7-day rhythm" });
-    // The line loads its own summary, which may land after the board.
-    expect(await within(header).findByText("8 practice points due for review")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Daily goal" })).not.toBeInTheDocument();
   });
 });
 
@@ -529,11 +467,11 @@ describe("Today after the session", () => {
     getPractice.mockReturnValue(new Promise(() => {}));
   });
 
-  const ring = () => screen.findByRole("region", { name: "Daily goal" });
+  const ring = sessionCard;
   const start = async () => {
     renderToday();
-    expect(await within(await ring()).findByText("about 0 min")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("link", { name: "Start" }));
+    expect(await within(await ring()).findByText("About 0 of 15 minutes today")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: /^Start/ }));
     await screen.findByText("Le marché du matin");
   };
 
@@ -544,10 +482,9 @@ describe("Today after the session", () => {
     await waitFor(() => expect(screen.getByText("2/3")).toBeInTheDocument());
     await userEvent.click(screen.getByRole("link", { name: "See your page" }));
     // 2 min for the reading, once, and 1 for each question.
-    expect(await within(await ring()).findByText("about 4 min")).toBeInTheDocument();
-    expect(screen.queryByText("about 0 min")).not.toBeInTheDocument();
-    expect(screen.getByText("1 question left, then writing.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Continue" })).toBeInTheDocument();
+    expect(await within(await ring()).findByText("About 4 of 15 minutes today")).toBeInTheDocument();
+    expect(screen.queryByText("About 0 of 15 minutes today")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Continue/ })).toBeInTheDocument();
     const pick = screen.getByRole("region", { name: "Word of the day" });
     expect(within(pick).getByText("Picked for your level")).toBeInTheDocument();
   });
@@ -558,8 +495,8 @@ describe("Today after the session", () => {
     await waitFor(() => expect(screen.getByText("1/3")).toBeInTheDocument());
     await userEvent.click(screen.getByRole("button", { name: "browser back" }));
     expect(where()).toBe("/today");
-    expect(await within(await ring()).findByText("about 3 min")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Continue" })).toBeInTheDocument();
+    expect(await within(await ring()).findByText("About 3 of 15 minutes today")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Continue/ })).toBeInTheDocument();
   });
 
   it("reads again once the answers still on their way are saved, so the ring is not left behind", async () => {
@@ -572,12 +509,12 @@ describe("Today after the session", () => {
     await userEvent.click(screen.getByRole("button", { name: "False" }));
     await userEvent.click(screen.getByRole("link", { name: "Back to Today" }));
     // Both are still on their way: the page shows at once what the server knows.
-    expect(await within(await ring()).findByText("about 0 min")).toBeInTheDocument();
+    expect(await within(await ring()).findByText("About 0 of 15 minutes today")).toBeInTheDocument();
     await act(async () => release[1]());
-    expect(within(await ring()).getByText("about 0 min")).toBeInTheDocument();
+    expect(within(await ring()).getByText("About 0 of 15 minutes today")).toBeInTheDocument();
     await act(async () => release[0]());
-    expect(await within(await ring()).findByText("about 4 min")).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "Continue" })).toBeInTheDocument();
+    expect(await within(await ring()).findByText("About 4 of 15 minutes today")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /^Continue/ })).toBeInTheDocument();
   });
 
   it("reads again after a text still on its way, and keeps what it shows when that reading fails", async () => {
@@ -596,7 +533,7 @@ describe("Today after the session", () => {
     await userEvent.type(within(write).getByRole("textbox"), "Mon quartier est calme et vert.");
     await userEvent.click(within(write).getByRole("button", { name: "Send for marking" }));
     await userEvent.click(screen.getByRole("link", { name: "Back to Today" }));
-    expect(await within(await ring()).findByText("about 0 min")).toBeInTheDocument();
+    expect(await within(await ring()).findByText("About 0 of 15 minutes today")).toBeInTheDocument();
     const calls = getToday.mock.calls.length;
     getToday.mockRejectedValueOnce(new Error("down"));
     await act(async () => sent());
@@ -643,7 +580,7 @@ describe("Today after the session", () => {
   };
   const leaveAndReturn = async () => {
     await userEvent.click(screen.getByRole("link", { name: "Back to Today" }));
-    await userEvent.click(await screen.findByRole("link", { name: "Start" }));
+    await userEvent.click(await screen.findByRole("link", { name: /^Start/ }));
     await screen.findByText("Le marché du matin");
   };
 

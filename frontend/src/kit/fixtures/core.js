@@ -1,4 +1,5 @@
-import { getKitMode } from "./users";
+import { KIT_HISTORIES } from "./firstPage";
+import { getKitHistory, getKitMode } from "./users";
 
 // Today's session for Camille, mid-way: the first two of eight questions
 // answered (one right, one with its correction), six still open.
@@ -155,6 +156,7 @@ function pastIsoDate(daysAgo) {
 }
 
 export const HOME_FR = {
+  ...KIT_HISTORIES.threeDays.home,
   date: localIsoDate(),
   daily_goal: {
     goal_minutes: 15,
@@ -240,12 +242,27 @@ export const HOME_EXAM_READINESS = {
   ],
 };
 
+// The session of a frame's history: its first questions answered, its own
+// points and its speaking item beside the writing one.
+function todayOf(history) {
+  const { answered, practice, write, ...over } = KIT_HISTORIES[history].session;
+  const items = TODAY_FR.items.map((item, i) => {
+    if (i >= answered) return { ...item, answer: undefined };
+    return item.answer ? item : { ...item, answer: { given: "", correct: i !== 5, expected: "", explanation: "" } };
+  });
+  const writing = TODAY_FR.practice.map((item) => (write ? { ...item, answer: { id: 4, status: write, given: "" } } : item));
+  return { ...TODAY_FR, ...over, date: KIT_HISTORIES[history].home.date, items, practice: practice.length ? [...writing, ...practice] : [] };
+}
+
 export const coreRoutes = [
-  { method: "get", path: "/core/today/", reply: () => TODAY_FR },
+  { method: "get", path: "/core/today/", reply: () => (getKitHistory() ? todayOf(getKitHistory()) : TODAY_FR) },
   {
     method: "get",
     path: "/core/home/",
-    reply: () => (getKitMode() === "exam" ? { ...HOME_FR, readiness: HOME_EXAM_READINESS } : HOME_FR),
+    reply: () => {
+      if (getKitHistory()) return { ...HOME_FR, ...KIT_HISTORIES[getKitHistory()].home };
+      return getKitMode() === "exam" ? { ...HOME_FR, readiness: HOME_EXAM_READINESS } : HOME_FR;
+    },
   },
   { method: "get", path: "/core/followups/", reply: () => ({ followups: [], remaining: 10 }) },
   {

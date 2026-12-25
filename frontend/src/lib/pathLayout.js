@@ -13,8 +13,8 @@
 export const MARK_GAP = 56;
 
 const SIZES = {
-  wide: { height: 236, base: 148, rise: 74, today: 11, dot: 7, level: 21, end: 25, past: 150, future: 120 },
-  narrow: { height: 188, base: 120, rise: 54, today: 9, dot: 6, level: 17, end: 20, past: 80, future: 72 },
+  wide: { height: 256, base: 168, rise: 94, today: 11, dot: 7, level: 21, end: 25, past: 150, future: 120 },
+  narrow: { height: 192, base: 124, rise: 60, today: 9, dot: 6, level: 17, end: 20, past: 80, future: 72 },
 };
 const TODAY_SHARE = 0.4;
 // The halo around today, and the shortest piece of line that can be seen.
@@ -30,8 +30,8 @@ const clamp = (v, low, high) => Math.min(Math.max(v, low), high);
 const estimate = (line) => line.text.length * line.size * (line.strong ? 0.58 : 0.55);
 
 // Between a straight line and a full ease, so the ends lie down a little.
-const lift = (u) => 0.55 * u + 0.45 * (3 * u * u - 2 * u * u * u);
-const slope = (u) => 0.55 + 2.7 * (u - u * u);
+const lift = (u) => 0.4 * u + 0.6 * (3 * u * u - 2 * u * u * u);
+const slope = (u) => 0.4 + 3.6 * (u - u * u);
 
 function overlap(a, b, room = 0) {
   return (
@@ -126,7 +126,8 @@ export function pathLayout(path, { width, narrow = false, today = path?.today, g
     };
   };
 
-  // Where a label may stand, best first: under its mark, or over it.
+  // Where a label may stand, best first: under its mark, or over it (the goal's
+  // also lower down, clear of a today close beside it).
   const boxesFor = (mark, block) => {
     const r = mark.r + (mark.kind === "today" ? HALO : 0);
     const lefts = {
@@ -136,7 +137,7 @@ export function pathLayout(path, { width, narrow = false, today = path?.today, g
     };
     const order = {
       start: ["below-start", "above-start"],
-      goal: ["below-end", "above-end"],
+      goal: ["below-end", "lower-end", "above-end"],
       today: ["below-start", "below-middle", "below-end", "above-middle", "above-end", "above-start"],
       level: ["below-middle", "above-middle", "above-end", "above-start", "below-end", "below-start"],
       first_full_writing: ["above-middle", "below-middle", "above-end", "above-start", "below-end", "below-start"],
@@ -146,8 +147,8 @@ export function pathLayout(path, { width, narrow = false, today = path?.today, g
       const [side, align] = name.split("-");
       const left = clamp(lefts[align], 0, Math.max(0, width - block.width));
       const top =
-        side === "below"
-          ? Math.max(mark.y + r, y(left)) + LABEL_GAP
+        side !== "above"
+          ? Math.max(mark.y + r, y(left)) + LABEL_GAP * (side === "lower" ? 4 : 1)
           : Math.min(mark.y - r, y(left + block.width)) - LABEL_GAP - block.height;
       return { side, align, box: { left, top, width: block.width, height: block.height } };
     });

@@ -30,6 +30,7 @@ vi.mock("../../api/core", () => ({
 vi.mock("../../components/AudioPlayButton", () => ({ default: () => null }));
 
 import Today from "../Today";
+import { homeData } from "../../test/todayData";
 
 const SESSION = {
   id: 42,
@@ -48,6 +49,7 @@ const SESSION = {
 };
 
 const HOME = {
+  ...homeData(),
   date: "2026-12-22",
   daily_goal: { goal_minutes: 15, estimated_minutes: 5, activities_today: 2, goal_reached: false },
   rhythm: {
@@ -79,7 +81,7 @@ beforeEach(async () => {
   });
 });
 
-describe("Today customize drawer and ReviewLine fallback", () => {
+describe("Today, customized", () => {
   it("opens the Customize drawer from the header button", async () => {
     render(
       <MemoryRouter>
@@ -91,21 +93,32 @@ describe("Today customize drawer and ReviewLine fallback", () => {
     expect(screen.getByRole("dialog", { name: "Customize Today" })).toBeInTheDocument();
   });
 
-  it("restores ReviewLine in the header when daily_goal is hidden", async () => {
-    authValue.user = {
-      ...authValue.user,
-      preferences: {
-        today_widgets: {
-          order: ["word_of_day", "rhythm", "daily_goal", "readiness", "quick_ask"],
-          hidden: ["daily_goal", "readiness", "quick_ask"],
-        },
-      },
-    };
+  const board = async () => {
     render(
       <MemoryRouter>
         <Today />
       </MemoryRouter>,
     );
-    expect(await screen.findByText(/4 practice points due for review/i)).toBeInTheDocument();
+    await screen.findByRole("region", { name: "Flashcards" });
+    return [...document.querySelectorAll("[data-slot]")].map((el) => el.dataset.slot);
+  };
+
+  it("keeps the learner's order, with the session always there, right after the path when that leads", async () => {
+    authValue.user.preferences = {
+      today_widgets: { order: ["flashcards", "days", "tcf", "path"], hidden: ["compass", "word_of_day", "path", "quick_ask"] },
+    };
+    expect(await board()).toEqual(["session", "flashcards", "days", "tcf"]);
+  });
+
+  it("a card hidden before the dashboard stays hidden under its new name", async () => {
+    authValue.user.preferences = {
+      today_widgets: {
+        order: ["word_of_day", "rhythm", "daily_goal", "readiness", "quick_ask"],
+        hidden: ["rhythm", "daily_goal", "quick_ask"],
+      },
+    };
+    const cards = await board();
+    expect(cards).not.toContain("days");
+    expect(cards).toEqual(expect.arrayContaining(["path", "session", "compass", "word_of_day", "tcf", "flashcards"]));
   });
 });

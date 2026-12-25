@@ -112,3 +112,21 @@ export const HISTORIES = {
     failed: [],
   },
 };
+
+const DAY_MS = 86_400_000;
+const shift = (iso, days) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+
+/** Every date of a history moved by whole weeks, so its Mondays stay Mondays. */
+export function movedBy(weeks, value) {
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return shift(value, 7 * weeks);
+  if (Array.isArray(value)) return value.map((v) => movedBy(weeks, v));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, movedBy(weeks, v)]));
+  }
+  return value;
+}
+
+/** A history with its exam on another day. */
+export function withExam(history, date, over = {}) {
+  return { ...history, path: { ...history.path, goal: { ...history.path.goal, date, ...over } } };
+}

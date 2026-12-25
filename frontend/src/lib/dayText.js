@@ -41,3 +41,8 @@ export function weekdayInitials(lang) {
   const format = new Intl.DateTimeFormat(locale(lang), { weekday: "narrow", timeZone: "UTC" });
   return Array.from({ length: 7 }, (_, i) => format.format(utc(addDays("2026-12-21", i))));
 }
+
+/** A month in short: "Oct", "oct.". */
+export function monthName(lang, iso) {
+  return write(lang, iso, { month: "short" });
+}

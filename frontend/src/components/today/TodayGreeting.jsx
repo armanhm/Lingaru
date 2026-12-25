@@ -37,7 +37,7 @@ export function TodayGreeting({ started = false, line, ref }) {
       >
         {greeting}
       </h1>
-      {line ? <p className="m-0 mt-2 max-w-[40ch] text-body-lg text-fg">{line}</p> : null}
+      {line ? <p className="m-0 mt-2 max-w-[64ch] text-balance text-body-lg text-fg">{line}</p> : null}
     </div>
   );
 }

@@ -1,8 +1,39 @@
 // Made-up data of the first page and its session, for the tests of both pages:
 // GET /core/home/ and GET /core/today/, as whole replies with parts replaced.
 
+// Seven weeks of practice, on the path and in the days, up to 1 December 2026.
+const PATH = {
+  start: { date: "2026-10-14", level: "A2" },
+  goal: { level: "B2", nclc: null, source: "target_level", date: null, date_passed: false, reached: false },
+  today: "2026-12-01",
+  unit: "day",
+  active: ["2026-10-14", "2026-10-15", "2026-10-16", "2026-11-28", "2026-11-30", "2026-12-01"],
+  moments: [],
+  status: [],
+};
+const COMPASS = [
+  { skill: "listening", value: 60, answers: 40, needed: 10 },
+  { skill: "reading", value: 80, answers: 20, needed: 10 },
+  { skill: "writing", value: 55, answers: 8, needed: 3 },
+  { skill: "speaking", value: null, answers: 2, needed: 3 },
+  { skill: "structures", value: 70, answers: 100, needed: 10 },
+];
+const DAYS = {
+  from: "2026-11-23",
+  to: "2026-12-01",
+  first: "2026-10-14",
+  counts: [0, 0, 0, 0, 0, 4, 0, 7, 2],
+  current: 2,
+  best: 5,
+};
+
 export const homeData = (over = {}) => ({
   date: "2026-12-01",
+  path: PATH,
+  compass: COMPASS,
+  days: DAYS,
+  failed: [],
+  readiness: null,
   daily_goal: {
     goal_minutes: 15,
     estimated_minutes: 0,

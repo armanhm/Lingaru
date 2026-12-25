@@ -89,3 +89,39 @@ export function sessionLine(t, { started, total, answered, writeOpen, speakOpen 
   if (questionsLeft > 0) return t(`today.line.${QUESTIONS_LINE[open]}`, { count: questionsLeft });
   return open === "none" ? t("today.line.done") : t(`today.line.${open}`);
 }
+
+// Minutes of each part of a session, as its plan says them (planRows.js).
+const MINUTES = { article: 2, weather: 1, question: 1, write: 5, speak: 1 };
+
+/** About how many minutes the open parts of a session still take. */
+export function minutesLeft(session) {
+  const { total, answered, practice, started } = sessionProgress(session);
+  const reading = started ? 0 : session.article ? MINUTES.article : session.weather ? MINUTES.weather : 0;
+  const open = practice.filter((item) => !item.answer);
+  return reading + (total - answered) * MINUTES.question + open.reduce((sum, item) => sum + MINUTES[item.kind], 0);
+}
+
+/** "8 questions, a text and a minute aloud": what a session holds. */
+export function sessionHolds(t, lang, session) {
+  const { total, practice } = sessionProgress(session);
+  const parts = [
+    total > 0 && t("today.dash.session.questions", { count: total }),
+    practice.some((item) => item.kind === "write") && t("today.dash.session.text"),
+    practice.some((item) => item.kind === "speak") && t("today.dash.session.aloud"),
+  ].filter(Boolean);
+  return new Intl.ListFormat(lang?.startsWith("fr") ? "fr" : "en-GB", { style: "long", type: "conjunction" }).format(parts);
+}
+
+const POINTS_NAMED = 2;
+
+/**
+ * The points a session is built around, two at most: grammar and traps before
+ * words, which are always given in French.
+ */
+export function sessionPoints(lang, targets) {
+  const named = (targets || []).filter((point) => point?.label_fr);
+  const points = named.filter((point) => point.kind !== "word");
+  return (points.length ? points : named)
+    .slice(0, POINTS_NAMED)
+    .map((point) => (lang?.startsWith("fr") || point.kind === "word" ? point.label_fr : point.label_en || point.label_fr));
+}

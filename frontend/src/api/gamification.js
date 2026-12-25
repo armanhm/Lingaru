@@ -1,4 +1,5 @@
 import client from "./client";
+import { PROGRESS_TIMEOUT_MS } from "./limits";
 
 export const getStats = () => client.get("/gamification/stats/");
 
@@ -10,7 +11,7 @@ export const getLeaderboard = (page = 1) =>
 export const getXPHistory = (page = 1) =>
   client.get("/gamification/history/", { params: { page } });
 
-export const getTrendReport = () => client.get("/gamification/trend/");
+export const getTrendReport = () => client.get("/gamification/trend/", { timeout: PROGRESS_TIMEOUT_MS });
 
 // `moves` (optional) is Match pairs' move count, kept with its last result.
 export const submitMiniGameScore = (game, score, total, moves) =>

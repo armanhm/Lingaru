@@ -1,4 +1,5 @@
 import client from "./client";
+import { PROGRESS_TIMEOUT_MS } from "./limits";
 
 // Today's flashcards: { cards, count, plan }, the reviews first, then the new
 // words (docs/specs/progress-srs.md). `more` asks for that many beyond the day.
@@ -56,6 +57,11 @@ export const getTopicProgress = (topicId) =>
 // The number of mistakes in the journal not yet reviewed.
 export const getOpenMistakeCount = () =>
   client.get("/progress/mistakes/", { params: { reviewed: "false" } }).then((res) => res.data.count);
+
+// How well the learner knows the words they started: { total, mastered,
+// groups: [{ key, count }], hardest: [{ id, word, translation }] }.
+export const getKnownWords = () =>
+  client.get("/progress/srs/words/", { timeout: PROGRESS_TIMEOUT_MS });
 
 // Save a tapped word to the learner's own flashcards, with the sentence it
 // was read in. Answers { id, saved: true, created }.

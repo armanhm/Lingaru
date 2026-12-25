@@ -292,7 +292,7 @@ export default function SRSReview() {
                 aria-keyshortcuts="U"
                 className={cx(
                   "glass-control inline-flex min-h-11 cursor-pointer items-center gap-2 px-5 text-small font-semibold text-fg",
-                  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
+                  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover)",
                   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent",
                 )}
               >

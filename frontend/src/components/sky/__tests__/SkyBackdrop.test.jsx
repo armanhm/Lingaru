@@ -45,57 +45,112 @@ describe("SkyBackdrop", () => {
 
   describe("the fade", () => {
     const root = document.documentElement;
-    const wear = (phase, field) => {
-      sky.value = { phase, weather: "clear", dark: false };
-      return () => root.style.setProperty("--sky-field", field);
+    const VARS = ["--sky-field", "--sky-glow", "--sky-ground", "--sky-glow-opacity"];
+    const paint = (field, opacity = "0.5") =>
+      [field, field, field, opacity].forEach((value, i) => root.style.setProperty(VARS[i], value));
+    // Like the provider: the new attributes are written after the backdrop's
+    // layout effect, so that one still reads the old colours.
+    const go = (rerender, value, field, opacity) => {
+      sky.value = { weather: "clear", dark: false, ...value };
+      rerender(<SkyBackdrop />);
+      paint(field, opacity);
     };
+    const start = (value, field) => {
+      vi.useFakeTimers();
+      sky.value = { weather: "clear", dark: false, ...value };
+      paint(field);
+      return render(<SkyBackdrop />);
+    };
+    const chosen = (theme) => ({ phase: theme, theme });
     const layers = (container) => [...container.firstChild.children];
+    const pass = (ms) => act(() => vi.advanceTimersByTime(ms));
     afterEach(() => {
       vi.useRealTimers();
-      root.style.removeProperty("--sky-field");
+      vi.unstubAllGlobals();
+      VARS.forEach((name) => root.style.removeProperty(name));
     });
 
-    it("goes from one theme to the next over three seconds, and never on the first paint", () => {
-      vi.useFakeTimers();
-      wear("garden", "rgb(1, 2, 3)")();
-      const { container, rerender } = render(<SkyBackdrop />);
+    it("is quick when the learner chooses another theme, and never on the first paint", () => {
+      const { container, rerender } = start(chosen("garden"), "#010203");
       expect(layers(container)).toHaveLength(1);
 
-      const paint = wear("lilac", "rgb(4, 5, 6)");
-      rerender(<SkyBackdrop />);
-      paint();
+      go(rerender, chosen("lilac"), "#040506");
       // The old colours lie on top, whole, then fade out.
       expect(layers(container)).toHaveLength(2);
       const old = layers(container)[1];
       expect(old.style.background).toBe("rgb(1, 2, 3)");
       expect(old.style.opacity).toBe("1");
-      act(() => vi.advanceTimersByTime(50));
+      pass(50);
       expect(old.style.opacity).toBe("0");
-      expect(old.style.transition).toContain("3000ms");
-      act(() => vi.advanceTimersByTime(3200));
+      expect(old.style.transition).toContain("opacity 300ms");
+      pass(400);
       expect(layers(container)).toHaveLength(1);
     });
 
-    // Arrow keys run through the themes faster than a fade lasts.
-    it("starts again whole when the theme changes during a fade", () => {
-      vi.useFakeTimers();
-      wear("garden", "rgb(1, 2, 3)")();
-      const { container, rerender } = render(<SkyBackdrop />);
-      const lilac = wear("lilac", "rgb(4, 5, 6)");
-      rerender(<SkyBackdrop />);
-      lilac();
-      act(() => vi.advanceTimersByTime(1000));
-      wear("mist", "rgb(7, 8, 9)");
-      rerender(<SkyBackdrop />);
+    it.each([
+      ["the hour", { phase: "evening", weather: "clear" }],
+      ["the weather", { phase: "day", weather: "rain" }],
+    ])("takes three seconds when the living sky moves on: %s", (_, next) => {
+      const { container, rerender } = start({ phase: "day", theme: "sky" }, "#010203");
+      go(rerender, { ...next, theme: "sky" }, "#040506");
       const old = layers(container)[1];
-      expect(old.style.background).toBe("rgb(4, 5, 6)");
-      expect(old.style.opacity).toBe("1");
-      expect(old.style.transition).not.toContain("3000ms");
-      act(() => vi.advanceTimersByTime(50));
-      expect(old.style.opacity).toBe("0");
-      act(() => vi.advanceTimersByTime(2900));
+      pass(50);
+      expect(old.style.transition).toContain("opacity 3000ms");
+      pass(2900);
       expect(layers(container)).toHaveLength(2);
-      act(() => vi.advanceTimersByTime(300));
+      pass(300);
+      expect(layers(container)).toHaveLength(1);
+    });
+
+    // Following the sky into the very sky it shows changes no colour; the sky's
+    // next change is its own and slow again.
+    it("remembers a choice that changed no colour", () => {
+      const { container, rerender } = start({ phase: "day", theme: "day" }, "#010203");
+      go(rerender, { phase: "day", theme: "sky" }, "#010203");
+      expect(layers(container)).toHaveLength(1);
+      go(rerender, { phase: "evening", theme: "sky" }, "#040506");
+      pass(50);
+      expect(layers(container)[1].style.transition).toContain("opacity 3000ms");
+    });
+
+    // Arrow keys run through the themes faster than a fade lasts. What was on
+    // the screen goes on: a mix of the two, never an older theme in full.
+    it("goes on from the mix on the screen when a choice comes during a fade", () => {
+      const { container, rerender } = start(chosen("garden"), "#000000");
+      go(rerender, chosen("lilac"), "#646464", "0.1");
+      pass(100);
+      // A quarter of the garden is still there (the browser's running transition).
+      layers(container)[1].style.opacity = "0.25";
+      go(rerender, chosen("mist"), "#C8C8C8");
+      const old = layers(container)[1];
+      expect(old.style.background).toBe("rgb(75, 75, 75)");
+      expect(Number(old.querySelector("[data-glow]").style.opacity)).toBeCloseTo(0.2);
+      expect(old.style.opacity).toBe("1");
+      expect(old.style.transition).not.toContain("300ms");
+      pass(50);
+      expect(old.style.opacity).toBe("0");
+      pass(400);
+      expect(layers(container)).toHaveLength(1);
+    });
+
+    it("a choice cuts a slow fade of the sky short", () => {
+      const { container, rerender } = start({ phase: "day", theme: "sky" }, "#000000");
+      go(rerender, { phase: "evening", theme: "sky" }, "#646464");
+      pass(1000);
+      layers(container)[1].style.opacity = "0.5";
+      go(rerender, chosen("black"), "#050506");
+      pass(50);
+      const old = layers(container)[1];
+      expect(old.style.background).toBe("rgb(50, 50, 50)");
+      expect(old.style.transition).toContain("opacity 300ms");
+      pass(400);
+      expect(layers(container)).toHaveLength(1);
+    });
+
+    it("changes at once with reduced motion", () => {
+      vi.stubGlobal("matchMedia", (query) => ({ matches: query.includes("reduced-motion") }));
+      const { container, rerender } = start(chosen("garden"), "#010203");
+      go(rerender, chosen("forest"), "#040506");
       expect(layers(container)).toHaveLength(1);
     });
   });

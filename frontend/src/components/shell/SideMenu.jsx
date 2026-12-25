@@ -43,6 +43,8 @@ const ROW = cx(
   "[text-shadow:var(--menu-label-shadow)] transition-colors duration-150 ease-out motion-reduce:transition-none",
   GLASS_FOCUS,
 );
+// The menu's own hover, as in the bar: on this glass --control-hover would look
+// like the chosen page by day and vanish at night.
 const QUIET = "text-(--menu-label) hover:bg-(--menu-hover) hover:text-(--menu-label-on)";
 const TOGGLE = cx("flex items-center justify-center rounded-md transition-colors duration-150 ease-out", GLASS_FOCUS, QUIET);
 
@@ -268,7 +270,7 @@ export default function SideMenu({ open, over, setOpen, listOpen, toggleList, on
                                     "side-page flex items-center rounded-md text-small [text-shadow:var(--menu-label-shadow)]",
                                     "transition-colors duration-150 ease-out motion-reduce:transition-none",
                                     GLASS_FOCUS,
-                                    on ? "bg-(--menu-hover) font-semibold text-(--menu-label-on)" : cx("font-medium", QUIET),
+                                    on ? "bg-(--item-chosen) font-semibold text-(--menu-label-on)" : cx("font-medium", QUIET),
                                   )}
                                 >
                                   <PageIcon mono size={17} className="shrink-0 text-accent" />

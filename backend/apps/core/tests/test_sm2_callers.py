@@ -1,8 +1,9 @@
 """Characterisation of SM-2 scheduling at every place that uses it.
 
 The learner state (core) and grammar topic mastery both space reviews with SM-2, with
-different step rules; flashcards have a memory model (progress/scheduling.py). These tests pin each one as a learner
-sees it today; a change to a number here is a learner-visible change.
+different step rules. Flashcards, and the words and traps a session asks about, have a memory
+model (progress/scheduling.py). These tests pin each one as a learner sees it today; a change
+to a number here is a learner-visible change.
 """
 
 from datetime import timedelta
@@ -109,6 +110,15 @@ def test_grammar_mastery_schedule():
         # 9 of 10 is quality round(4.5) = 4, not 5.
         (24.0, 2.0, 100, 57),
     ]
+
+
+def test_many_perfect_grammar_sessions_in_a_row_keep_a_date():
+    """SM-2 has no limit of its own: the date would pass the year 9999."""
+    m = _mastery()
+    for n in range(40):
+        update_mastery(m, 5, 5)
+    assert m.attempts == 200
+    assert m.next_review_at - m.last_drilled_at == timedelta(days=m.interval_days)
 
 
 def test_grammar_mastery_ignores_an_empty_session():

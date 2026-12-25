@@ -26,7 +26,7 @@ const EXTRA =
 
 const STEP_LINK =
   "group -mx-2 flex min-w-0 items-center justify-between gap-3 rounded-lg px-2 py-1.5 no-underline " +
-  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill) " +
+  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover) " +
   FOCUS;
 
 function Extras() {

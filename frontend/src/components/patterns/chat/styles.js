@@ -12,5 +12,5 @@ export const CHAT_PAGE = "mx-auto w-full max-w-6xl px-3 sm:px-5";
 export const CHAT_TOOL =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-2 " +
   "transition-colors duration-150 ease-out motion-reduce:transition-none " +
-  "hover:bg-(--sheet-fill) hover:text-fg disabled:opacity-50 disabled:hover:bg-transparent " +
+  "hover:bg-(--control-hover) hover:text-fg disabled:opacity-50 disabled:hover:bg-transparent " +
   GLASS_FOCUS;

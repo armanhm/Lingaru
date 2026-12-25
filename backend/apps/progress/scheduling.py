@@ -2,8 +2,9 @@
 
 The model gives each word a stability (the days until the chance to remember it has fallen
 to 90%) and a difficulty (1 to 10). An answer moves both, and the next review is the day the
-chance falls to the learner's target; a forgotten word comes back the next day. The weights are the library's own, trained on many
-people's reviews; nothing here is tuned to one learner yet.
+chance falls to the learner's target; a forgotten word comes back the next day. The weights
+are the library's own, trained on many people's reviews; nothing here is tuned to one learner
+yet.
 
 Everything is counted in whole session days, so the library gets no steps in minutes and
 sees one moment per day. Its own random spread is off, as it would give another date each

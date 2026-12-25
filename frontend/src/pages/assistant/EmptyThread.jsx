@@ -36,7 +36,7 @@ export function StarterList({ label, starters, onPick }) {
             onClick={() => onPick(starter)}
             className={cx(
               "glass flex items-start gap-2 rounded-2xl px-4 py-3 text-left text-small leading-snug text-fg",
-              "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
+              "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover)",
               GLASS_FOCUS,
             )}
           >

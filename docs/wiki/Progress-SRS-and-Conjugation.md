@@ -31,7 +31,7 @@ flowchart LR
 | Rating | Again, hard or good: did not know it, knew it with effort, knew it. |
 | Stability, difficulty | What the memory model knows of a word (below). |
 | Due | From the session day of `next_review_at`. |
-| Mastered | Used by the trend report: a stability of 21 days or more. |
+| Mastered | Used by the trend report and the words chart on the Progress page: a stability of 21 days or more. |
 | Mistake | A wrong answer recorded with its type (`gender`, `conjugation`, `preposition`, `spelling`, `meaning`, `other`), where it was made (`source`) and a `reviewed` flag. |
 | Lesson completion | One row per (user, lesson), keeps the best score. |
 
@@ -55,6 +55,7 @@ Only the first answer to a card on a session day counts. See the [spec](../specs
 1. `GET /api/progress/srs/due/` returns the cards left today (`day_plan` in `apps/progress/daily.py`): the due reviews, then a few new words (5 by default, `preferences.srs_new_per_day`), at most 60 a day, **only for cards in the user's current `target_language`** (the vocabulary row's language, or a personal card's own `language`). Cards in other languages are kept, so switching back restores progress. Response: `{cards: [...], count, plan: {reviews, new, done, waiting, finished}}`. `?more=10` goes beyond the day.
 2. `POST /api/progress/srs/review/` `{card_id, rating}` (`again`, `hard`, `good`; older pages send `quality` 0-5) logs the answer in `ReviewLog`. The first answer to a card on a session day moves its schedule, awards 10 XP (`srs_review`) and records an attempt; a later one is practice. An optional `ref` names the answer, so that one sent again is saved once; an optional `answered_at` dates an answer that waited offline.
 3. `POST /api/progress/srs/undo/` `{card_id, ref}` takes the last answer of today back; `ref` is the `answer.ref` of the review's reply. Sent twice, it changes nothing more. XP and the day of practice stay.
+4. `GET /api/progress/srs/words/` counts the words the learner started, in four groups by stability, and names up to three that are hardest right now (`known_words` in `apps/progress/known_words.py`). The Progress page draws them.
 
 Both answers use the same card shape for either kind of card. Code that needs a card's text reads the properties `french_text`, `english_text`, `pronunciation_text` and `example_text`, never `card.vocabulary` (a personal card has none). A personal card puts `word` and `meaning` on the French or English side by its `language`, and has no pronunciation. The Telegram `/daily` list and the review's attempt record use these properties.
 
@@ -138,7 +139,7 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 
 - **Tests:** `pytest apps/progress` (`test_scheduling.py` for the memory model, `test_srs_api.py`, `test_mistakes.py`, `test_game_mistakes.py` for a game round's mistakes, `test_conjugation.py`, `test_saved_words.py` for saving words, the reuse rule and personal cards in the due list, the review and `/daily`).
 - **Seed:** `python manage.py seed_conjugations`, then `python manage.py seed_flashcards --username <you>`.
-- **When a card comes back:** only `apps/progress/scheduling.py` calls the library. SM-2 (`apps/core/sm2.py`) still schedules map points and [Grammar Booster](Grammar-Booster.md) topics; `apps/core/tests/test_sm2_callers.py` pins both.
+- **When a card comes back:** only `apps/progress/scheduling.py` calls the library. SM-2 (`apps/core/sm2.py`) still schedules grammar points, points met only in other exercises, and [Grammar Booster](Grammar-Booster.md) topics; `apps/core/tests/test_sm2_callers.py` pins both.
 - **Which cards today, and how many:** only `apps/progress/daily.py` decides. Anything that shows a count reads `day_plan(user).total`. Tests: `test_daily_plan.py`, `test_review_log.py`.
 - **Gotcha:** the SRS code is `apps/progress/services.py`, `scheduling.py` and `daily.py` (modules, not a package).
 

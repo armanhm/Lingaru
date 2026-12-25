@@ -541,23 +541,30 @@ The owner asked whether the app learns how a learner learns. It did not: fixed r
 - **Again, Hard, I knew it.** A word you did not know comes back at the end of the round and the next day. The last answer can be taken back.
 - **Without a connection** answers are kept and sent later, for the day they were given.
 - **Each word at its own pace.** A model of memory (FSRS) guesses how likely you are to still know a word, and shows it when that chance falls to the level you chose in "How sure do you want to be?". After a break, the day starts with the words you probably still know.
+- **The daily session too.** The words and traps it asks about follow the same model, and a word you miss there makes its flashcard due.
+- **How well you know your words,** a chart on the Progress page: four groups from "still fresh" to "here to stay", how many words you are likely to remember for three weeks or more, and the words that are hardest for you right now.
 
 | | |
 |---|---|
 | Today's cards, reviews first ![A flashcard](evolution/2026-12/flashcards-day.png) | A day that ends ![Done for today](evolution/2026-12/flashcards-done.png) |
-| Both choices, each with the work it means ![Settings](evolution/2026-12/flashcards-settings.png) | |
+| Both choices, each with the work it means ![Settings](evolution/2026-12/flashcards-settings.png) | The words known, on the Progress page ![The words chart](evolution/2026-12/words-day.png) |
 
 **For a developer.**
 
 - `daily.py` decides the cards of a day for every place that shows or counts them. `scheduling.py` decides when a card comes back and is the only code that calls the `fsrs` package.
 - Every answer is a row in `ReviewLog`, with a name of its own, so one sent twice counts once and an undo knows what it takes back. The row also keeps what the model predicted, for a later check and tuning.
-- Cards that SM-2 had scheduled keep their dates. Grammar topics and the points of the daily session stay with SM-2 for now.
+- Cards that SM-2 had scheduled keep their dates. Grammar stays with SM-2: a topic is a skill practised with many questions, not one fact to remember.
+- In the learner state only the point a question asks about moves by the model. A word that merely appears in a dictation keeps the old rule. A rebuild from the answers gives exactly the live result, which a test checks with random histories.
+- `known_words.py` counts the started words for the chart in two queries. The limits of the groups are there alone.
 
 **Lessons learned**
 
 - **Look at the data before choosing the algorithm.** The clever half of the design would have changed nothing for a learner in front of 1,839 cards.
 - **Read a library, then switch off what does not fit.** Its steps in minutes and its random spread were wrong for whole days and for answers that arrive twice. Both are off, and the spread is now drawn from the card and the day.
 - **Simulate the work before promising it.** The first notes in Settings came from SM-2 and said 30 cards a day for five new words. With the new model it is about 35, and it depends on both choices, so each list now follows the other.
+- **A chart must say something on the first day.** The words chart was drawn twice before it was built, with 240 words and with the five of the first day. A line over time would have stayed empty for weeks, so it is bars by group.
+- **Let what stands below wait, not move.** The chart arrives after the rest of the page and may not come at all, so no room can be kept for it. The panels below it are drawn once its answer is known, and that answer has a time limit.
+- **Made-up data must have the real shape.** "Recent activity" on the same page said "+0 XP" and hid the learner's mistakes: the page, its test and the kit agreed on field names the server does not send. A backend test now pins the names the page reads.
 
 ---
 
@@ -569,7 +576,7 @@ The app had one light look and one dark blue one. The owner asked for more: dark
 
 - **Ten themes in Settings, Appearance,** each with a small drawing of its colours. Follow the sky is still the start. Light: Day, Afternoon, Garden, Lilac, Mist. Dark: Night, Charcoal, Black, Forest.
 - **The new ones keep one colour,** whatever the hour and the weather. Day and Night still show the weather, and the greeting still knows what time it is.
-- **A theme fades into the next one** in three seconds, and a reload starts in the right colour.
+- **A theme fades into the next one** quickly, and a reload starts in the right colour.
 
 | | |
 |---|---|
@@ -585,7 +592,8 @@ The app had one light look and one dark blue one. The owner asked for more: dark
 **Lessons learned**
 
 - **"Dark" had meant "dark blue".** The mockups changed four colours. In the app the blue was also in the solid cards used without blur, the newsprint, the lines, the older components and the inside of the marks on the path. A dark theme now names all of them, and a test fails if one is missing.
-- **A gate on text does not see everything.** In Black the glass and the sheet have the same colour, so the chosen chat in the list passed every check and could not be seen. The pictures showed it.
+- **A gate on text does not see everything.** In Black the glass and the sheet have the same colour, so the chosen chat in the list passed every check and could not be seen. The pictures showed it. The gate now also asks whether a chosen or hovered piece can be told from what is around it.
+- **A slow fade suits the sky, not a choice.** Three seconds is pleasant when the evening comes. From Garden to Forest the text was light at once and the sky was not dark yet, so nothing on it could be read. A choice now takes 300 ms.
 - **The first frame is drawn before the app.** A reload showed cream paper for a moment before any sky, in Day as well. The page now has the colour of its sky from the start.
 
 ---
@@ -608,7 +616,7 @@ On a wide screen the owner keeps the menu on the left. It was a small rail in th
 
 - `SideMenu.jsx` draws one tree for both states, `useSideMenu.js` holds the state, and the pages under a place come from the list the hub pages already use.
 - The page reads one variable, `--menu-clearance-left`, as before. No page was changed.
-- The panel's width and the page's padding move on one clock. Measured on eight pages, also with the processor slowed four times: frames of 16 to 18 ms, with a single one of up to 29 ms at the start.
+- The panel's width and the page's padding move on one clock. Measured on eight pages, also with the processor slowed four times: frames of 16 to 18 ms, now and then a first one of up to 29 ms.
 
 **Lessons learned**
 

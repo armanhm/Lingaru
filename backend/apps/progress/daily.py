@@ -24,13 +24,14 @@ from django.utils import timezone
 
 from apps.core.activity import day_of
 from apps.core.learner.difficulty import effective_level
+from apps.core.lemmas import normalize_lemma
 from apps.core.map_builder import LEVELS
 from apps.core.sessions.builder import DAY_START_HOUR, local_now, session_date
 from apps.users.constants import SRS_NEW_PER_DAY_CHOICES, SRS_NEW_PER_DAY_DEFAULT
 
 from . import scheduling
 from .models import ReviewLog, SRSCard
-from .services import PASS_QUALITY, cards_in_language, chosen, memory_of
+from .services import PASS_QUALITY, cards_in_language, chosen, due_moment, memory_of
 
 MAX_PER_DAY = 60
 
@@ -158,6 +159,31 @@ def day_plan(user, now: datetime | None = None, extra: int = 0) -> DayPlan:
         _seen=seen,
         _unseen=unseen,
     )
+
+
+def ask_again(user, word: str, now: datetime) -> None:
+    """Make the learner's flashcards for a French word due, after a wrong answer about it in
+    a session. `word` is its lemma, as in the map.
+
+    It is not a flashcard answer: what the model knows of the card stays, and the card takes
+    its place among the reviews of the day, within the day's limit. A day that is finished
+    stays finished, so the card then waits for the next one. A card never seen stays new.
+    """
+    seen = SRSCard.objects.filter(user=user, last_reviewed_at__isnull=False).filter(
+        cards_in_language("fr"), next_review_at__gt=now
+    )
+    ids = [
+        pk
+        for pk, french, own in seen.values_list("pk", "vocabulary__french", "word")
+        if normalize_lemma(french or own) == word
+    ]
+    if not ids:
+        return
+    day = day_of(user, now)
+    if day_plan(user, now).finished:
+        day += timedelta(days=1)
+    due = due_moment(user, day)
+    SRSCard.objects.filter(pk__in=ids, next_review_at__gt=due).update(next_review_at=due)
 
 
 def _in_learning_order(unseen: QuerySet, user) -> QuerySet:

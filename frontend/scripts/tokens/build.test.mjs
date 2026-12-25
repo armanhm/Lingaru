@@ -239,7 +239,7 @@ test("a dark theme keeps none of the night's blue surfaces, solid ones included"
       '--glass-fill:', '--sheet-fill:', '--menu-fill:', '--menu-solid:', '--bubble-solid:',
       '--pp-canvas:', '--pp-card:', '--pp-sheet:', '--pp-line:', '--pp-line-soft:',
       '--color-surface-700:', '--color-surface-800:', '--color-surface-900:', '--color-surface-950:',
-      '--newsprint:', '--newsprint-line:', '--draw-open:', '--item-chosen:',
+      '--newsprint:', '--newsprint-line:', '--draw-open:', '--item-chosen:', '--control-hover:',
     ]) {
       assert.ok(block.includes(v), `${c.theme} lacks ${v}`);
     }

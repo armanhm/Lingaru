@@ -4,7 +4,7 @@ import { PlusIcon } from "../../icons";
 
 const BUTTON = cx(
   "glass-control inline-flex size-11 shrink-0 items-center justify-center text-fg",
-  "transition-colors duration-150 ease-out motion-reduce:transition-none not-aria-disabled:hover:bg-(--sheet-fill)",
+  "transition-colors duration-150 ease-out motion-reduce:transition-none not-aria-disabled:hover:bg-(--control-hover)",
   "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
   GLASS_FOCUS,
 );

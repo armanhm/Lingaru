@@ -52,6 +52,16 @@ describe("Settings, the choice of theme", () => {
     expect(screen.getByRole("radio", { name: "Follow the sky" })).toHaveAccessibleDescription(en.settings.sky.followHint);
   });
 
+  // With forced colours the system would paint every preview the same: they keep
+  // their own colours, and only they do (the name and the choice follow it).
+  it("only the previews keep their colours when the system forces its own", () => {
+    const { container } = renderPage();
+    const previews = [...container.querySelectorAll("[data-theme-preview]")];
+    expect(previews).toHaveLength(THEMES.length);
+    for (const preview of previews) expect(preview).toHaveClass("forced-color-adjust-none");
+    expect(container.querySelectorAll(".forced-color-adjust-none")).toHaveLength(THEMES.length);
+  });
+
   it.each(["en", "fr"])("each theme has its name and its own colours (%s)", async (lng) => {
     await i18n.changeLanguage(lng);
     renderPage();

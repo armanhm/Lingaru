@@ -136,7 +136,7 @@ The client persists no domain data. Server data is fetched per page.
 | `/practice/pronunciation` | `GET /content/vocabulary/random/`, `POST /media/pronunciation/check/` (multipart), `POST /media/tts/` |
 | `/practice/srs` | `GET /progress/srs/due/`, `POST /progress/srs/review/`, `POST /progress/srs/undo/`; the last two through the flashcard outbox, which the shell also runs on every page ([progress-srs.md](progress-srs.md), section 5) |
 | `/practice/conjugation` | `GET /progress/conjugation/verbs/`, `POST /progress/conjugation/check/` |
-| `/progress` | `GET /gamification/stats/`, `/badges/`, `/leaderboard/`, `/history/` |
+| `/progress` | `GET /gamification/stats/`, `/badges/`, `/leaderboard/`, `/history/`, `/trend/`, `GET /progress/srs/words/`, `GET /progress/mistakes/?reviewed=false` (the count) |
 | `/progress/mistakes` | `GET /progress/mistakes/`, `POST /progress/mistakes/reviewed/` |
 | `/assistant` | `POST /assistant/chat/`, `GET /assistant/conversations/`, `GET /assistant/conversations/:id/`, `POST /assistant/image-query/` (multipart), `POST /assistant/voice-chat/` (multipart), `GET/DELETE /memory/notes/` |
 | `/agents`, `/agents/:slug` | `GET /agents/`, `GET /agents/:slug/`, `POST /agents/:slug/start/`, `GET /agents/:slug/runs/`, `POST /assistant/chat/` with `agent_slug` |

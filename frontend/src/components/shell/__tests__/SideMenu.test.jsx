@@ -161,7 +161,9 @@ describe("SideMenu, open", () => {
     const { unmount } = renderAt("/progress/mistakes");
     const marked = [...nav().querySelectorAll('[aria-current="page"]')];
     expect(marked.map((a) => a.getAttribute("href"))).toEqual(["/progress/mistakes"]);
-    expect(marked[0]).toHaveClass("text-(--menu-label-on)");
+    expect(marked[0]).toHaveClass("text-(--menu-label-on)", "bg-(--item-chosen)");
+    // The pointer never takes the chosen page's colour away.
+    expect(marked[0].className).not.toMatch(/hover:bg/);
     expect(place("you")).toHaveAttribute("aria-current", "true");
     expect(place("you")).toHaveClass("text-(--menu-label-on)");
     unmount();
@@ -464,6 +466,12 @@ describe("SideMenu, the rest", () => {
     expect(rule(":root[data-menu-moving] #main-content")).toMatch(time);
     expect(rule(":root[data-menu-moving] .side-menu")).toMatch(/transition: width /);
     expect(rule(":root[data-menu-moving] .side-menu")).toMatch(time);
+  });
+
+  it("over the page it is solid where there is no blur, never half clear", () => {
+    const css = readFileSync("src/index.css", "utf8");
+    expect(css).toMatch(/var\(--menu-solid\) var\(--menu-backing, 82%\)/);
+    expect(css.match(/--menu-backing: 100%;/g)).toHaveLength(2);
   });
 
   it("has its words in both languages, French with tu", () => {

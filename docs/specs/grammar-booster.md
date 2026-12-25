@@ -166,7 +166,7 @@ What a failed answer does on the page:
 | Mastery delta | `+5 × correct − 3 × wrong`, clamped to [0, 100] |
 | Status | `mastered`: score ≥ 80 and attempts ≥ 10; `practiced`: ≥ 50; `learning`: below 50 with attempts > 0; `not_started`: no attempts |
 | SM-2 quality | `round(accuracy × 5)` |
-| Interval | q < 3: 1 day; first session: 2 days; interval < 6: 6 days; otherwise `round(interval × ease, 1)` with the ease before the session (shared `sm2_update` in `apps/core/sm2.py`) |
+| Interval | q < 3: 1 day; first session: 2 days; interval < 6: 6 days; otherwise `round(interval × ease, 1)` with the ease before the session (shared `sm2_update` in `apps/core/sm2.py`), at most 36,500 days |
 | Ease | `max(1.3, ease + 0.1 − (5−q)(0.08 + (5−q) × 0.02))` |
 | Drill session size | at most 10 items; diagnostic: at most 12 |
 | Accuracy (response) | `round(score / total × 100, 1)` or 0 |

@@ -43,6 +43,18 @@ describe("ListenChooseQuestion", () => {
     expect(made[0].pause).toHaveBeenCalled();
   });
 
+  // The chosen fill, not the sheet's: in the dark looks the sheet has the
+  // colour of the glass. It wins over the solid fill used without blur too.
+  it("the button wears the chosen fill while the word plays", async () => {
+    const generateTTS = vi.fn().mockResolvedValue({ data: { audio_url: "/media/tts-1.mp3" } });
+    const { getByRole } = render(<ListenChooseQuestion {...props(generateTTS)} />);
+    const play = getByRole("button", { name: i18n.t("practice.quiz.listenChoose.play") });
+    await waitFor(() => expect(play).toHaveClass("bg-(--item-chosen)!"));
+    expect(play).toHaveClass("enabled:hover:bg-(--control-hover)");
+    act(() => made[0].onended?.());
+    await waitFor(() => expect(play).not.toHaveClass("bg-(--item-chosen)!"));
+  });
+
   it("plays nothing when the sound arrives after it went", async () => {
     let arrive;
     const generateTTS = vi.fn(() => new Promise((resolve) => (arrive = resolve)));

@@ -1518,7 +1518,7 @@
       "loading": "Chargement de ton exercice…",
       "loadError": "Nous n’avons pas pu charger ton exercice.",
       "old": "Cet exercice ne peut plus être affiché. Lance-en un nouveau.",
-      "startNew": "Lancer un nouvel exercice",
+      "startNew": "Nouvel exercice",
       "allAnswered": "Tu as répondu à toutes les questions.",
       "expired": "Cet exercice a expiré. Lance-en un nouveau depuis un sujet de grammaire.",
       "backToGrammar": "Retour à la grammaire",
@@ -2731,7 +2731,7 @@
       "loading": "Chargement de ta séance…",
       "loadError": "Ta séance n'a pas pu être chargée.",
       "old": "Cette séance ne peut plus être affichée. Lance-en une nouvelle.",
-      "startNew": "Lancer une nouvelle séance",
+      "startNew": "Nouvelle séance",
       "allAnswered": "Tu as répondu à tout.",
       "expired": "Cette séance est terminée. Lance-en une nouvelle depuis la section."
     },

@@ -2,7 +2,7 @@
 
 import json
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from django.utils import timezone
@@ -10,6 +10,7 @@ from rest_framework.test import APIClient
 
 from apps.core.models import Attempt
 from apps.exam_prep.models import ExamExercise, ExamProgress, ExamResponse, ExamSession
+from apps.exam_prep.tasks import grade_response
 from apps.exam_prep.tests.test_writing_start_draft import _set
 from apps.exam_prep.training import question_tip
 from apps.exam_prep.writing import GRADING_STALL_SECONDS
@@ -425,3 +426,43 @@ def test_a_finished_session_is_one_query(client, django_assert_num_queries):
     client.post(_url(session_id, "complete/"))
     with django_assert_num_queries(1):
         assert _get(client, session_id).status_code == 200
+
+
+# After the review
+
+
+def test_a_text_the_queue_refused_can_be_sent_again_at_once(
+    client, grade, django_capture_on_commit_callbacks
+):
+    exercise = _exercise("EE")
+    session_id = _start(client, "EE")["session_id"]
+    grade.side_effect = ConnectionError("broker down")
+    with django_capture_on_commit_callbacks(execute=True):
+        assert _respond(client, session_id, exercise.id, 0, "Mon texte").status_code == 202
+    assert ExamResponse.objects.get().grading_status == "failed"
+    grade.side_effect = None
+    grade.reset_mock()
+    with django_capture_on_commit_callbacks(execute=True):
+        _respond(client, session_id, exercise.id, 0, "Mon texte")
+    assert ExamResponse.objects.get().grading_status == "pending"
+    grade.assert_called_once()
+
+
+@pytest.mark.parametrize("section", ["CE", "EE"])
+def test_an_english_session_is_not_in_the_french_statistics(section):
+    user = UserFactory(target_language="en")
+    client = _client(user)
+    exercise = _exercise(section)
+    ExamExercise.objects.update(language="en")
+    session_id = _start(client, section)["session_id"]
+    user.target_language = "fr"
+    user.save()
+    status = _respond(client, session_id, exercise.id, 0, "figue").status_code
+    assert status == (200 if section == "CE" else 202)
+    if section == "EE":
+        reply = MagicMock(content=json.dumps({"score": 12}))
+        with patch("apps.exam_prep.tasks.create_llm_router") as router:
+            router.return_value.generate.return_value = reply
+            grade_response(ExamResponse.objects.get().id)
+        assert ExamResponse.objects.get().grading_status == "done"
+    assert not Attempt.objects.exists()

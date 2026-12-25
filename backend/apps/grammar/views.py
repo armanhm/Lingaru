@@ -419,6 +419,11 @@ class SubmitAnswerView(APIView):
             session.score += 1
             session.save(update_fields=["score"])
 
+        # A drill opened again after the learner changed language is not in the new one's
+        # statistics.
+        if drill.language != user.target_language:
+            safe_check_streak(user)
+            return
         safe_record_attempt(
             user,
             source="grammar_drill",

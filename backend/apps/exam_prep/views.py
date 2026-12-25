@@ -1,5 +1,4 @@
 import logging
-import uuid
 from datetime import timedelta
 
 from django.db import transaction
@@ -656,6 +655,12 @@ class TrainingUnblockView(APIView):
             return Response({"code": "unavailable"}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
+def _in_learner_language(session):
+    """Whether the session's answers belong in the learner's statistics, which are of the
+    language they learn now: a session may be opened again after they changed it."""
+    return session.language == session.user.target_language
+
+
 class SessionRespondView(APIView):
     """Submit an answer for one question in an exam session."""
 
@@ -758,18 +763,19 @@ class SessionRespondView(APIView):
         )
         if given is None:
             response.save()
-            safe_record_attempt(
-                user,
-                source="exam",
-                source_ref=f"exam_response:{response.id}",
-                skill=exam_skill(session.section),
-                is_correct=is_correct,
-                score=response.score / response.max_score,
-                prompt=question.get("prompt", ""),
-                user_answer=user_answer,
-                expected_answer=correct_answer,
-                helped=session.is_training,
-            )
+            if _in_learner_language(session):
+                safe_record_attempt(
+                    user,
+                    source="exam",
+                    source_ref=f"exam_response:{response.id}",
+                    skill=exam_skill(session.section),
+                    is_correct=is_correct,
+                    score=response.score / response.max_score,
+                    prompt=question.get("prompt", ""),
+                    user_answer=user_answer,
+                    expected_answer=correct_answer,
+                    helped=session.is_training,
+                )
             safe_check_streak(user)
         return Response(
             {
@@ -787,8 +793,6 @@ class SessionRespondView(APIView):
         The same text again (another tab, a retry) is not marked twice, unless its marking
         failed or was lost. A new text takes the place of the last one.
         """
-        from apps.exam_prep.tasks import grade_response as grade_task
-
         now = timezone.now()
         settled = (
             given is not None
@@ -804,46 +808,28 @@ class SessionRespondView(APIView):
         if settled:
             return self._queued(given)
 
-        # Pre-generate the task id so we can persist it on the same row
-        # we just created, BEFORE handing it to Celery. Pair the queue
-        # with transaction.on_commit so the worker can never see a row
-        # that hasn't actually committed yet (would 404 the .get() on
-        # the task's first attempt and consume a retry needlessly).
-        task_id = str(uuid.uuid4())
         response, _ = ExamResponse.objects.update_or_create(
             session=session,
             exercise=exercise,
             question_index=0,
-            defaults={
-                "user_answer": user_answer,
-                "is_correct": None,
-                "score": 0,
-                "max_score": 20,
-                "ai_feedback": "",
-                "grading_status": ExamResponse.GRADING_PENDING,
-                "grading_task_id": task_id,
-                "grading_completed_at": None,
-                "grading_queued_at": now,
-            },
+            defaults={"user_answer": user_answer, "is_correct": None},
         )
+        # After the commit, so the worker never looks for a row that is not there yet. One
+        # the queue refuses is marked failed at once and can be sent again.
+        queue_grading(response)
 
-        safe_record_attempt(
-            user,
-            source="exam",
-            source_ref=f"exam_response:{response.id}",
-            skill=exam_skill(session.section),
-            is_correct=None,
-            score=None,
-            prompt=exercise.content.get("prompt_fr", exercise.content.get("prompt_en", "")),
-            user_answer=user_answer,
-        )
-        safe_check_streak(user)
-
-        transaction.on_commit(
-            lambda response_id=response.id, task_id=task_id: grade_task.apply_async(
-                args=[response_id], task_id=task_id
+        if _in_learner_language(session):
+            safe_record_attempt(
+                user,
+                source="exam",
+                source_ref=f"exam_response:{response.id}",
+                skill=exam_skill(session.section),
+                is_correct=None,
+                score=None,
+                prompt=exercise.content.get("prompt_fr", exercise.content.get("prompt_en", "")),
+                user_answer=user_answer,
             )
-        )
+        safe_check_streak(user)
         return self._queued(response)
 
     @staticmethod

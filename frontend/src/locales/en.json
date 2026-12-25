@@ -1518,7 +1518,7 @@
       "loading": "Loading your drill…",
       "loadError": "We could not load your drill.",
       "old": "This drill can no longer be shown. Start a new one.",
-      "startNew": "Start a new drill",
+      "startNew": "New drill",
       "allAnswered": "You have answered every question.",
       "expired": "This drill has expired. Start a new one from a grammar topic.",
       "backToGrammar": "Back to Grammar",
@@ -2731,7 +2731,7 @@
       "loading": "Loading your session…",
       "loadError": "Your session could not be loaded.",
       "old": "This session can no longer be shown. Start a new one.",
-      "startNew": "Start a new session",
+      "startNew": "New session",
       "allAnswered": "You have answered everything.",
       "expired": "This session has ended. Start a new one from the section."
     },

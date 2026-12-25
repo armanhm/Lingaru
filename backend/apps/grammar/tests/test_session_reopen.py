@@ -252,3 +252,16 @@ def test_reading_a_finished_drill_is_two_queries(client, topic, django_assert_nu
     _complete(client, started["session_id"])
     with django_assert_num_queries(2):
         assert _get(client, started["session_id"]).status_code == 200
+
+
+def test_an_english_drill_is_not_in_the_french_statistics(topic):
+    user = UserFactory(target_language="en")
+    client = _client(user)
+    GrammarTopic.objects.update(language="en")
+    GrammarDrillItem.objects.update(language="en")
+    started = _start(client, topic)
+    user.target_language = "fr"
+    user.save()
+    assert _answer(client, started["session_id"], started["items"][0]).status_code == 200
+    assert GrammarAnswer.objects.count() == 1
+    assert not Attempt.objects.exists()

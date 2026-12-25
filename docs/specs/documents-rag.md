@@ -104,7 +104,7 @@ In `config/settings/local.py`, `CELERY_TASK_ALWAYS_EAGER=True`, so the task runs
 | `google-genai` (`genai.Client().models.embed_content`) | embeddings |
 | `PyPDF2>=3,<4` | PDF text extraction (deprecated upstream; successor `pypdf`) |
 | Celery + Redis broker | async processing |
-| Settings | `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL` (default `models/gemini-embedding-2`), `GEMINI_EMBEDDING_DIMENSIONS` (default 768), `RAG_TOP_K`, `RAG_MIN_SIMILARITY`, `RAG_CHUNK_SIZE`/`RAG_CHUNK_OVERLAP` (defined but unused) |
+| Settings | `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL` (default `models/gemini-embedding-2`), `GEMINI_EMBEDDING_DIMENSIONS` (default 768), `RAG_QUERY_TIMEOUT_SECONDS`, `RAG_TOP_K`, `RAG_MIN_SIMILARITY`, `RAG_CHUNK_SIZE`/`RAG_CHUNK_OVERLAP` (defined but unused) |
 
 ## 8. Deviations / open questions
 

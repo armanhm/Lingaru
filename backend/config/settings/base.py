@@ -309,14 +309,19 @@ def _json_setting(env_name, default):
 
 
 def _job_lists():
-    """The job lists; one an override leaves out is the built-in one."""
+    """The job lists; one an override leaves out is the built-in one. An override's own
+    list for a job also rules when someone waits, unless it names an "_in_request" one."""
     jobs = _json_setting("AI_POOL_JOBS_JSON", _AI_POOL_JOBS_DEFAULT)
-    missing = [name for name in _AI_POOL_JOBS_DEFAULT if name not in jobs]
+    missing = [
+        name
+        for name in _AI_POOL_JOBS_DEFAULT
+        if name not in jobs and name.removesuffix("_in_request") not in jobs
+    ]
     if missing:
         logging.getLogger(__name__).warning(
             "AI_POOL_JOBS_JSON has no list for %s; using the built-in ones", ", ".join(missing)
         )
-    return {**_AI_POOL_JOBS_DEFAULT, **jobs}
+    return {**{name: _AI_POOL_JOBS_DEFAULT[name] for name in missing}, **jobs}
 
 
 AI_POOL_MODELS = _json_setting("AI_POOL_MODELS_JSON", _AI_POOL_MODELS_DEFAULT)

@@ -213,10 +213,10 @@ def test_an_older_job_override_gets_the_built_in_lists_it_lacks(monkeypatch, cap
     from config.settings import base
 
     built_in = base._AI_POOL_JOBS_DEFAULT
-    monkeypatch.setenv("AI_POOL_JOBS_JSON", '{"light": ["gemma-4-26b"], "vision": []}')
+    monkeypatch.setenv("AI_POOL_JOBS_JSON", '{"chat": ["gemma-4-26b"], "vision": []}')
     with caplog.at_level("WARNING"):
         jobs = base._job_lists()
-    assert jobs == {**built_in, "light": ["gemma-4-26b"], "vision": []}
+    assert jobs == {**built_in, "chat": ["gemma-4-26b"], "vision": []}
     assert "light_in_request" in caplog.text and "tools" in caplog.text
     assert "vision" not in caplog.text
 
@@ -226,6 +226,21 @@ def test_an_older_job_override_gets_the_built_in_lists_it_lacks(monkeypatch, cap
     with caplog.at_level("WARNING"):
         assert base._job_lists() == built_in
     assert caplog.text == ""
+
+
+@override_settings(**KEYS)
+def test_an_overrides_own_light_list_also_rules_when_someone_waits(monkeypatch, caplog):
+    from config.settings import base
+
+    monkeypatch.setenv("AI_POOL_JOBS_JSON", '{"light": ["groq-gpt-oss-120b"]}')
+    with caplog.at_level("WARNING"):
+        jobs = base._job_lists()
+    assert "light" not in caplog.text
+    with override_settings(AI_POOL_JOBS=jobs):
+        for in_request in (True, False):
+            assert [s.id for s in catalog.job_models("light", in_request=in_request)] == [
+                "groq-gpt-oss-120b"
+            ]
 
 
 @override_settings(**KEYS)

@@ -1,0 +1,60 @@
+{
+  "slug": "en-sortant-ou-sortant",
+  "title": "« En sortant » ou « sortant » ?",
+  "level": "B2",
+  "lesson": "gerondif-vs-participe-present",
+  "ideas": [
+    { "id": "gerondif", "label": "gérondif", "sign": "act" },
+    { "id": "participe", "label": "participe", "sign": "acted" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["J'ai vu Paul en sortant, ou Paul sortant du café ?", "Qui sort ?"],
+      "options": ["Paul [en sortant|gerondif]", "Paul [sortant|participe] du café"]
+    },
+    {
+      "type": "rule",
+      "idea": "gerondif",
+      "lines": ["Le gérondif, avec en : le même sujet. Moi, je sors."]
+    },
+    {
+      "type": "example",
+      "idea": "gerondif",
+      "lines": ["Je chante en cuisinant."],
+      "show": "Je chante [en cuisinant].",
+      "translation": "I sing while cooking."
+    },
+    {
+      "type": "rule",
+      "idea": "participe",
+      "lines": ["Sans en, le participe présent décrit le nom.", "Ici, Paul sort. C'est surtout écrit."]
+    },
+    {
+      "type": "example",
+      "idea": "participe",
+      "lines": ["On cherche un guide parlant chinois."],
+      "show": "On cherche un guide [parlant] chinois.",
+      "translation": "We are looking for a guide who speaks Chinese."
+    },
+    {
+      "type": "both",
+      "lines": ["J'ai croisé Claire en rentrant.", "J'ai croisé Claire rentrant chez elle."],
+      "show": "J'ai croisé Claire [en rentrant|gerondif]. J'ai croisé Claire [rentrant|participe] chez elle."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. J'ai vu Léa en courant.", "C'est Léa qui court, ou c'est moi ?"],
+      "context": "J'ai vu Léa en courant.",
+      "options": ["C'est Léa", "C'est moi"],
+      "answer": 1,
+      "answerIdea": "gerondif",
+      "think": 3,
+      "answerLines": ["C'est moi : avec en, le sujet est le même."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

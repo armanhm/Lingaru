@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "./AuthContext";
 import { SUPPORTED_LANGUAGES } from "../i18n";
@@ -15,8 +15,6 @@ import { SUPPORTED_LANGUAGES } from "../i18n";
  * Mirrors ModeContext: a thin "user state -> DOM/i18n state" bridge.
  */
 
-const LanguageContext = createContext(null);
-
 export function LanguageProvider({ children }) {
   const { user } = useAuth();
   const { i18n } = useTranslation();
@@ -32,14 +30,5 @@ export function LanguageProvider({ children }) {
     document.documentElement.setAttribute("lang", i18n.language || "en");
   }, [i18n.language]);
 
-  return (
-    <LanguageContext.Provider value={{ language: i18n.language, changeLanguage: i18n.changeLanguage }}>
-      {children}
-    </LanguageContext.Provider>
-  );
-}
-
-// eslint-disable-next-line react-refresh/only-export-components -- the hook lives beside its provider; an edit here only reloads the page in dev
-export function useLanguage() {
-  return useContext(LanguageContext) || { language: "en", changeLanguage: () => {} };
+  return children;
 }

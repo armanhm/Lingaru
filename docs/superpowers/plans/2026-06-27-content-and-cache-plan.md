@@ -1,7 +1,7 @@
 # Content overhaul + LLM cache plan
 
 **Date:** 2026-06-27
-**Status:** Plan — Phase 1 starting next
+**Status:** Partly shipped. Phases 1 and 2 (dictionary and conjugator caches with their seed commands) shipped. Phase 3: trivia comes from a JSON bank and news from RSS; the Word-of-the-Day and culture-card banks were not written (word cards come from lesson vocabulary). Phase 4: exam content is in JSON banks under `data/`, in another layout than planned. Phase 5 (extra readings) was not done. The text below is the plan as written.
 **Apps touched:** `apps.dictionary`, `apps.exam_prep`, `apps.discover`, `apps.content`
 
 ## Why

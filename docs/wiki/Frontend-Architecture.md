@@ -1,6 +1,6 @@
 # Frontend Architecture
 
-> The Lingaru web client is a React 18 single-page app served as static files by nginx. It talks only to the Django REST API under `/api/`. This page covers how the app boots, how routes map to pages and API calls, how the session works, where state lives, and how to add a page.
+> The Lingaru web client is a React 19 single-page app served as static files by nginx. It talks only to the Django REST API under `/api/`. This page covers how the app boots, how routes map to pages and API calls, how the session works, where state lives, and how to add a page.
 
 **Code:** `frontend/src/` · **Spec:** [specs/frontend.md](../specs/frontend.md) · **Related:** [Frontend Design System](Frontend-Design-System.md), [Internationalization](Internationalization.md), [Mini Games](Mini-Games.md)
 
@@ -21,21 +21,21 @@ flowchart LR
 
 | Layer | Tech |
 |---|---|
-| UI | React 18.3, function components and hooks only |
-| Routing | React Router 6 (`BrowserRouter`, nested `<Routes>`) |
+| UI | React 19, function components and hooks only |
+| Routing | React Router 7 (`BrowserRouter`, nested `<Routes>`) |
 | HTTP | Axios 1.x, one shared instance |
-| Styling | Tailwind CSS 3.4 + `@tailwindcss/typography`, plus custom classes in `index.css` |
+| Styling | Tailwind CSS 4 + `@tailwindcss/typography`, plus custom classes in `index.css` |
 | i18n | i18next + react-i18next + browser language detector |
 | Markdown | react-markdown 10 + remark-gfm |
 | Errors | `@sentry/react`; a no-op when `VITE_SENTRY_DSN` is empty at build time. `dataCollection` sends no query strings and no user details (`src/sentry.test.jsx` checks it) |
-| Build | Vite 5 |
-| Lint / tests | ESLint 9 flat config; Playwright visual snapshots; Lighthouse CI |
+| Build | Vite 8 |
+| Lint / tests | ESLint 9 flat config; Vitest and `node:test`; Playwright smoke tests and visual snapshots; Lighthouse CI |
 
 ## Key concepts
 
 | Term | Meaning |
 |---|---|
-| **Mode** | `user.mode` is one of `general`, `exam` or `agentic`. It picks the landing route, the nav filter and the chrome colours. Mirrored to `<html data-mode>`. |
+| **Mode** | `user.mode` is one of `general`, `exam` or `agentic`. It picks the landing route and what leads each hub; it hides nothing and changes no colours. Mirrored to `<html data-mode>`. |
 | **Target language** | `user.target_language` (`fr` or `en`): the language being learned. Content queries are scoped by it on the server. |
 | **UI language** | `user.ui_language` (`en` or `fr`): the language of the app chrome. See [Internationalization](Internationalization.md). |
 | **Blocks** | Structured payloads attached to assistant replies (`audio`, `vocab_card`, `quiz`, `feature_widget`, ...), rendered by `components/blocks/MessageBlocks.jsx`. |
@@ -247,12 +247,7 @@ npx playwright test   # visual snapshots of /login and /register (needs a build)
 
 ## Known gaps
 
-- No route-level code splitting: the whole app ships as one JS chunk of about 1.1 MB (about 294 KB gzipped).
-- No data-fetching or cache layer: each page re-implements its loading, error and data state, and few effects cancel stale requests.
-- `Assistant.jsx` (about 1,700 lines) and `Settings.jsx` (about 1,150 lines) are monoliths that should be split into feature folders.
-- In `MyNotesEdit.jsx`, a save queued while another save is in flight can send a stale payload (an autosave race).
-- `ExamExercise.jsx` posts oral-expression (EO) audio to `/api/media/voice-chat/`, which does not exist. The voice endpoint is `/api/assistant/voice-chat/`.
+- No data-fetching or cache layer: each page keeps its own loading, error and data state.
+- `Settings.jsx` (about 1,150 lines) and `Assistant.jsx` (about 900 lines) are monoliths that should be split further.
 - Several preferences in Settings (for example `quiz_difficulty`, `autoplay_audio`, `dictation_rounds`) have no consumer.
-- Assistant: the "Translate" composer button has no action, and the corrections ("Erreurs") drawer is always empty because the backend does not return `issues`.
-- No unit or component tests. Playwright covers only 2 public-page screenshots.
-- Six relative-time helpers and several copies of `shuffle`, `stripAccents` and `resolveAudioUrl` are duplicated across pages.
+- Assistant: the "Translate" composer button has no action.

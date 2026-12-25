@@ -285,21 +285,6 @@ def undo_review(
     return card, log
 
 
-def get_or_create_card(user, vocabulary) -> SRSCard:
-    """Get or create an SRS card for the user + vocabulary pair."""
-    card, _ = SRSCard.objects.get_or_create(
-        user=user,
-        vocabulary=vocabulary,
-        defaults={
-            "ease_factor": 2.5,
-            "interval_days": 0,
-            "repetitions": 0,
-            "next_review_at": timezone.now(),
-        },
-    )
-    return card
-
-
 # ---------------------------------------------------------------------------
 # Saved words (a learner's own flashcards)
 # ---------------------------------------------------------------------------

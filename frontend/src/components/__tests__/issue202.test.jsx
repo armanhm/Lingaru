@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
 import userEvent from "@testing-library/user-event";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -8,6 +9,10 @@ import { ComingSoonBadge } from "../ui/ComingSoonBadge";
 import { Example, Postcard, SheetSection } from "../ui";
 import ReadingMarkdownImpl from "../ui/ReadingMarkdownImpl";
 import { FrontPage } from "../news/FrontPage";
+import ConjugationTableBlock from "../blocks/ConjugationTableBlock";
+import { AssistantMessage } from "../../pages/assistant/Message";
+
+const css = readFileSync("src/index.css", "utf8");
 
 vi.mock("../../api/media", () => ({ generateTTS: vi.fn() }));
 
@@ -97,5 +102,32 @@ describe("ReadingMarkdown", () => {
     const headings = screen.getAllByRole("heading");
     expect(headings.map((h) => h.tagName)).toEqual(["H3", "H3", "H3"]);
     headings.forEach((h) => expect(h).toHaveClass("font-semibold"));
+  });
+});
+
+// jsdom lays nothing out, so these hold the rules that narrow the 44 px area
+// and the marks that put the two tight places under them.
+describe("play button hit area where 44 px would lie over a neighbour", () => {
+  const rule = (selector) => css.slice(css.indexOf(`${selector} {`)).split("}")[0];
+
+  it("stays within its own row of a conjugation table", () => {
+    render(<ConjugationTableBlock block={{ verb: "aller", tense: "present", rows: [{ pronoun: "je", form: "vais" }] }} />);
+    expect(screen.getByRole("button").closest('[data-hit="row"]')).not.toBeNull();
+    const row = rule('[data-hit="row"] .sheet-hit::after');
+    expect(row).toContain("height: calc(100% + 6px)");
+    expect(row).toContain("left: calc(50% + 3px)");
+  });
+
+  it("only reaches down from the button under a chat bubble's text", () => {
+    render(
+      <MemoryRouter>
+        <AssistantMessage msg={{ role: "assistant", content: "Bonjour." }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("button").closest('[data-hit="bubble"]')).not.toBeNull();
+    const bubble = rule('[data-hit="bubble"] .sheet-hit::after');
+    expect(bubble).toContain("top: -2px;");
+    expect(bubble).toContain("height: calc(100% + 2px)");
+    expect(rule('[data-bubble]:last-child [data-hit="bubble"] .sheet-hit::after')).toContain("height: calc(100% + 8px)");
   });
 });

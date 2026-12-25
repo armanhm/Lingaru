@@ -386,5 +386,5 @@ No Celery tasks. Management commands:
 | D-9 | Resolved: `ConjugationListView` parses the conjugation prompts once an hour and caches the list. |
 | D-10 | Resolved: a `limit` that is not a whole number from 0 on `srs/due/` is a `400`. |
 | D-11 | Missing composite indexes: `SRSCard(user, next_review_at)`, `MistakeEntry(user, created_at)`, `MistakeEntry(user, reviewed)`. |
-| D-12 | `get_or_create_card` is unused (left to the shared SM-2 module work, #98). |
+| D-12 | Fixed: the unused `get_or_create_card` is removed. |
 | D-13 | README endpoint table omits `lessons/{id}/complete/` and `topics/{id}/`. |

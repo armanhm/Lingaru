@@ -109,6 +109,15 @@ function GrammarRules({ rules, lang, t }) {
 
 const NO_ITEMS = [];
 
+// A lesson's title has no language of its own and the French course mixes
+// French and English ones. Known to be French: the titles seed_topics_fr
+// builds, and one that is also the title of the lesson's reading text. Any
+// other stays unmarked.
+function isFrenchTitle({ title, topic, reading_texts: texts }) {
+  const built = ["Vocabulaire", "Expressions clés", "Lecture"].map((kind) => `${kind} : ${topic?.name_fr}`);
+  return built.includes(title) || Boolean(texts?.some((text) => text.title === title));
+}
+
 // Each text in the language being learned, with the lesson's vocabulary
 // (`items`) marked, then Listen and the translation. A learner of English
 // with no English text reads the French one, unmarked (its words are not the
@@ -253,7 +262,7 @@ function LessonSheet({ id }) {
     <ReadingSheet
       back={back}
       meta={typeKey ? <ReadingMeta chips={[t(`topic.types.${typeKey}`)]} /> : null}
-      title={lesson.title}
+      title={!learnsEnglish && isFrenchTitle(lesson) ? <span lang="fr">{lesson.title}</span> : lesson.title}
       titleRef={titleRef}
     >
       <VideoSection

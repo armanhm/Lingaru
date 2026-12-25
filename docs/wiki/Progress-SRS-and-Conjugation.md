@@ -151,7 +151,6 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 - New users get no SRS cards unless `seed_flashcards` is run, they use the notes flow or they save words from an article or a lesson.
 - `seed_flashcards` creates cards for all vocabulary in all languages, one `get_or_create` at a time.
 - EF is lowered on lapses; classic SM-2 keeps EF unchanged on a lapse. Intent unclear; the current rule is pinned in `apps/core/tests/test_sm2.py`.
-- `get_or_create_card` is unused.
 - New `Vocabulary` rows have no `frequency_rank` until `build_map` runs; until then they follow the order of the lessons.
 - The Grammar Booster shares `sm2_update` but keeps its own steps (2-day first interval, growth by the previous ease, 0.1-day intervals).
 - A word saved before migration `0010` on a real lesson's card looks like a seeded one, so it is not listed as saved until it is saved again.

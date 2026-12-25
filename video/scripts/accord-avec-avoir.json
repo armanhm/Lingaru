@@ -1,0 +1,66 @@
+{
+  "slug": "accord-avec-avoir",
+  "title": "« Mangé » ou « mangée » ?",
+  "level": "B2",
+  "lesson": "accord-participe-avoir-cod-antepose",
+  "ideas": [
+    { "id": "avant", "label": "COD avant", "sign": "before" },
+    { "id": "apres", "label": "COD après", "sign": "after" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["J'ai mangé la pomme, et la pomme que j'ai mangée.", "Pourquoi un e ?"],
+      "options": ["J'ai [mangé|apres] la pomme", "La pomme que j'ai [mangée|avant]"]
+    },
+    {
+      "type": "rule",
+      "idea": "apres",
+      "lines": [
+        "J'ai mangé quoi ? La pomme : c'est le COD.",
+        "Avec avoir, COD après le verbe : pas d'accord."
+      ]
+    },
+    {
+      "type": "example",
+      "idea": "apres",
+      "lines": ["Paul a écrit les lettres."],
+      "show": "Paul a [écrit] les lettres.",
+      "translation": "Paul wrote the letters."
+    },
+    {
+      "type": "rule",
+      "idea": "avant",
+      "lines": [
+        "COD avant le verbe : on accorde avec le COD.",
+        "Souvent avec que, le, la, les."
+      ]
+    },
+    {
+      "type": "example",
+      "idea": "avant",
+      "lines": ["Les lettres que Paul a écrites."],
+      "show": "Les lettres que Paul a [écrites].",
+      "translation": "The letters that Paul wrote."
+    },
+    {
+      "type": "both",
+      "lines": ["J'ai pris la photo.", "La photo, je l'ai prise."],
+      "show": "J'ai [pris|apres] la photo. La photo, je l'ai [prise|avant]."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. La porte ?", "Je l'ai ouvert, ou je l'ai ouverte ?"],
+      "context": "La porte ?",
+      "options": ["Je l'ai ouvert", "Je l'ai ouverte"],
+      "answer": 1,
+      "answerIdea": "avant",
+      "think": 3,
+      "answerLines": ["Je l'ai ouverte : le COD, c'est la porte."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

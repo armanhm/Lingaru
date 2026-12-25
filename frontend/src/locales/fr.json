@@ -1464,6 +1464,12 @@
     "topic": {
       "loading": "Ouverture du sujet…",
       "error": "Nous n’avons pas pu charger ce sujet.",
+      "video": {
+        "label": "Vidéo",
+        "play": "Lancer la vidéo : {{title}}, {{length}}",
+        "transcript": "Lire ce qui est dit",
+        "failed": "La vidéo ne peut pas être lue pour l’instant. Tu peux lire ci-dessous ce qui est dit."
+      },
       "explanation": "Explication",
       "mistakes": "Erreurs fréquentes",
       "mistakeReading": "Faux : {{wrong}}. Juste : {{right}}.",

@@ -30,7 +30,7 @@ The agents app owns the **catalogue** (the `Agent` table) and the **run index** 
 | Agent | A persona: `system_prompt` (FR, the primary) plus an optional `system_prompt_en`, display fields (name, emoji, Tailwind gradient `tint`, tagline, description, `best_for`, `capabilities`, `suggested_questions`), and `_en` variants of the display fields. |
 | Run | An `AgentRun` row that links a user, an agent and a new `Conversation` (`context="agent:<slug>"`). |
 | EN overrides | For users with `target_language == "en"`, the list and detail serializers swap each display field for its non-empty `_en` sibling. |
-| Composer @-mentions | Not agents. The main `/assistant` page has client-side shortcuts (`@grammar`, `@vocab`, ...) that only prepend a directive to the message. See [AI Assistant](AI-Assistant.md). |
+| Composer @-mentions | Not agents. The main `/assistant` page has shortcuts (`@grammar`, `@vocab`, ...) for one message; their instructions are code, not rows (`apps/assistant/mentions.py`). See [AI Assistant](AI-Assistant.md). |
 
 ## How it works
 

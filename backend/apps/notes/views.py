@@ -126,7 +126,7 @@ class NoteAskView(APIView):
                 system_prompt=system_prompt,
             )
         except Exception as exc:
-            logger.error("LLM call failed in NoteAskView: %s", exc)
+            logger.error("LLM call failed in NoteAskView: %s", type(exc).__name__)
             return Response(
                 {"detail": "AI service is temporarily unavailable. Please try again."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -251,7 +251,7 @@ class NoteGenerateQuizView(APIView):
                 system_prompt=system_prompt,
             )
         except Exception as exc:
-            logger.error("LLM call failed in NoteGenerateQuizView: %s", exc)
+            logger.error("LLM call failed in NoteGenerateQuizView: %s", type(exc).__name__)
             return Response(
                 {"detail": "AI service is temporarily unavailable. Please try again."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,

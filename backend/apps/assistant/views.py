@@ -24,6 +24,7 @@ from services.tts.service import get_or_create_audio, speakable
 
 from .corrections import public_corrections, should_check
 from .history import build_history
+from .mentions import MENTION_MODES, without_mentions
 from .models import Conversation, Message
 from .send_once import remember_turn, send_once, send_state
 from .serializers import (
@@ -74,6 +75,15 @@ class ChatView(APIView):
         agent_slug = serializer.validated_data.get("agent_slug") or None
         check_mistakes = serializer.validated_data["check_mistakes"]
 
+        # An @-mention (#106) sets the mode and adds its instruction to the system prompt. The
+        # model reads the message without it, unless nothing else was written; what is stored
+        # is what the learner wrote.
+        mention = serializer.validated_data.get("mention")
+        asked = user_message
+        if mention:
+            mode = MENTION_MODES[mention]
+            asked = without_mentions(user_message) or user_message
+
         # The learner's conversation, or a new one, saved with the turn once the reply is there.
         if conversation_id:
             try:
@@ -99,10 +109,11 @@ class ChatView(APIView):
             agent_slug=agent_slug,
             conversation=conversation,
             check_mistakes=check_mistakes,
+            mention=mention,
         )
 
         # The newest messages within the history budget, and the rolling summary (#79).
-        history = build_history(conversation, new_message=user_message)
+        history = build_history(conversation, new_message=asked)
 
         # The active agent, if any. Its persona replaces the mode prompt.
         agent = None
@@ -112,7 +123,12 @@ class ChatView(APIView):
 
                 agent = Agent.objects.filter(slug=agent_slug, is_active=True).first()
             except Exception as exc:  # pragma: no cover, defensive
-                logger.warning("Agent lookup failed for slug=%s: %s", agent_slug, exc)
+                # The slug comes from the page and can hold any text.
+                logger.warning(
+                    "Agent lookup failed for a slug of %d characters: %s",
+                    len(agent_slug),
+                    type(exc).__name__,
+                )
 
         # RAG: retrieve the learner's document excerpts for conversation mode
         # (skipped when an agent is in charge, agents have their own focused brief).
@@ -121,7 +137,7 @@ class ChatView(APIView):
             try:
                 documents = retrieve_context_for_query(
                     user_id=request.user.id,
-                    query=user_message,
+                    query=asked,
                 )
             except Exception as exc:
                 # The type only: an embedding error can quote the query it was given.
@@ -140,7 +156,7 @@ class ChatView(APIView):
             try:
                 learner_context = assemble_user_context(request.user)
             except Exception as exc:
-                logger.warning("assemble_user_context unexpectedly raised: %s", exc)
+                logger.warning("assemble_user_context unexpectedly raised: %s", type(exc).__name__)
 
         # One composer for every path, so no part can be dropped (#78).
         system_prompt = compose_system_prompt(
@@ -150,6 +166,7 @@ class ChatView(APIView):
             documents=documents,
             learner_context=learner_context,
             summary=history.summary,
+            mention=mention,
         )
 
         # Call LLM
@@ -160,7 +177,7 @@ class ChatView(APIView):
                 system_prompt=system_prompt,
             )
         except Exception as exc:
-            logger.error("LLM call failed: %s", exc)
+            logger.error("LLM call failed: %s", type(exc).__name__)
             return Response(
                 {"detail": "AI service is temporarily unavailable. Please try again."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -214,7 +231,7 @@ class ChatView(APIView):
                     message=assistant_message,
                 )
             except Exception as exc:
-                logger.warning("maybe_extract_note unexpectedly raised: %s", exc)
+                logger.warning("maybe_extract_note unexpectedly raised: %s", type(exc).__name__)
                 note = None
             if note is not None:
                 memory_saved = {
@@ -292,7 +309,7 @@ class ImageQueryView(APIView):
                 system_prompt=get_system_prompt(request.user.target_language, "image_query"),
             )
         except Exception as exc:
-            logger.error("Vision LLM call failed: %s", exc)
+            logger.error("Vision LLM call failed: %s", type(exc).__name__)
             return Response(
                 {"detail": "AI vision service is temporarily unavailable. Please try again."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -376,7 +393,7 @@ class VoiceChatView(APIView):
             stt = GroqWhisperProvider()
             stt_result = stt.transcribe(audio_file=audio_file, language=language)
         except Exception as exc:
-            logger.error("STT failed in voice chat: %s", exc)
+            logger.error("STT failed in voice chat: %s", type(exc).__name__)
             return Response(
                 {"detail": "Speech recognition is temporarily unavailable."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -421,7 +438,7 @@ class VoiceChatView(APIView):
                 system_prompt=system_prompt,
             )
         except Exception as exc:
-            logger.error("LLM call failed in voice chat: %s", exc)
+            logger.error("LLM call failed in voice chat: %s", type(exc).__name__)
             # What was heard goes back to the learner, who can send it again as text.
             return Response(
                 {

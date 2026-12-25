@@ -161,7 +161,6 @@ print('missing in fr:',e-r,'missing in en:',r-e)"
 - 30 of 44 pages, and all chat block and quiz components, have no i18n.
 - Existing locale keys (`auth.*`, `news.*`, `discover.*`, `progress.*`, much of `settings.*`) are not used by the pages they were written for.
 - Hard-coded strings mix English and French regardless of the UI language.
-- The Assistant's @-agent hints, tutor persona and the directives sent to the LLM are French-only, even for English-target learners.
 - Plural suffix keys (`_one`/`_other`) are used only in newer copy (Today, Progress and others); older `{{count}}` strings without them do not pluralise correctly in all cases.
 - The two language settings overlap: changing the target language overwrites `ui_language`, while a separate UI-language picker still exists.
 - Relative-time formatting is implemented separately in six places, some hard-coded in English or French. It should use `Intl.RelativeTimeFormat(i18n.language)`.

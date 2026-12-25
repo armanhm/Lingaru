@@ -7,6 +7,7 @@ import re
 from apps.assistant.blocks import validate_quiz_question
 from apps.content.models import Question
 from apps.grammar.models import GrammarDrillItem
+from config.logging_setup import without_text
 from services.llm.factory import create_llm_router
 from services.llm.json_reply import json_reply_or_none
 
@@ -192,8 +193,8 @@ def write_items_with_ai(targets, article, level):
             examples[:EXAMPLE_COUNT],
             _ai_practice(data, target, level),
         )
-    except Exception:
-        logger.exception("Session question writing failed")
+    except Exception as exc:
+        logger.error("Session question writing failed: %s", without_text(exc))
         return None
 
 

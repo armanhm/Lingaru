@@ -191,6 +191,8 @@ export function TuteurDrawer({ open, onClose, mode, onModeChange, scenario, onSc
   const { t } = useTranslation();
   const { user } = useAuth();
   const isEn = user?.target_language === "en";
+  // A learner of English has an English tutor: the `_en` copy.
+  const variant = { context: isEn ? "en" : undefined };
   const scenarios = isEn ? ROLEPLAY_SCENARIOS_EN : ROLEPLAY_SCENARIOS_FR;
   const scenariosByValue = useMemo(
     () => Object.fromEntries(scenarios.map((s) => [s.value, s])),
@@ -202,9 +204,9 @@ export function TuteurDrawer({ open, onClose, mode, onModeChange, scenario, onSc
       <div className="space-y-5 p-5">
         <div>
           <p className="text-h4 font-semibold text-fg">{TUTOR.name}</p>
-          <p className="text-caption text-fg-2">{TUTOR.region} · {TUTOR.style}</p>
+          <p className="text-caption text-fg-2">{t("assistant.tutor.line", variant)}</p>
         </div>
-        <p className="text-small leading-snug text-fg-2 italic">"{TUTOR.desc}"</p>
+        <p className="text-small leading-snug text-fg-2 italic">"{t("assistant.tutor.about", variant)}"</p>
 
         <div>
           <p className={cx("mb-2", EYEBROW)}>{t("assistant.drawer.modeLabel")}</p>

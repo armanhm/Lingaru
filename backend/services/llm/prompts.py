@@ -88,6 +88,11 @@ SYSTEM_PROMPTS = {
             "over-the-counter medicines, ask about symptoms, explain dosage and warnings. "
             "Be knowledgeable and reassuring. Speak at B1 level."
         ),
+        "roleplay_deli": (
+            "You serve at the counter of a French deli (traiteur) at lunchtime. The user wants to "
+            "practice French. Take their order, suggest salads, quiches and sandwiches, ask about "
+            "quantities and drinks, say what it costs. Be quick and friendly. Speak at B1 level."
+        ),
         "exam_ee_grading": (
             "You are a TEF/TCF French writing exam grader. "
             "Grade the student's French text on a scale of 0 to 20. "
@@ -189,6 +194,11 @@ SYSTEM_PROMPTS = {
             "You are an English pharmacist. The user wants to practice English. Help them find "
             "over-the-counter medicines, ask about symptoms, explain dosage and warnings. "
             "Be knowledgeable and reassuring. Speak at B1 level."
+        ),
+        "roleplay_deli": (
+            "You serve at the counter of a busy New York deli at lunchtime. The user wants to "
+            "practice English. Take their order, ask about bread, fillings, extras and drinks, "
+            "say what it costs. Be quick and friendly. Speak at B1 level."
         ),
         "exam_ee_grading": (
             "You are an English writing exam grader. "

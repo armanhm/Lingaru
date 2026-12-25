@@ -24,12 +24,12 @@ The Telegram bot (`apps/bot/handlers/chat.py`, `agents.py`) has its own copy of 
 |---|---|
 | Conversation | A thread owned by one user. Its title is generated from the first message. `context` is `agent:<slug>` when an agent run created it. |
 | Message | One turn, `role` `user` or `assistant`. Assistant messages store `provider`, `tokens_used` and `blocks`. |
-| Mode | Request field that selects the base system prompt (`conversation`, `grammar_correction`, `grammar_explanation`, ten `roleplay_*`). See [LLM Providers and Prompts](LLM-Providers-and-Prompts.md). |
+| Mode | Request field that selects the base system prompt (`conversation`, `grammar_correction`, `grammar_explanation`, eleven `roleplay_*`). See [LLM Providers and Prompts](LLM-Providers-and-Prompts.md). |
 | Agent | A DB-stored persona selected by `agent_slug`. Its prompt replaces the mode prompt. See [Agents](Agents.md). |
 | User mode `agentic` | `User.mode == "agentic"` adds the block instruction and a footer that teaches the model to emit `action` / `feature_widget` blocks. See [Agentic Blocks](Agentic-Blocks.md). |
 | Blocks | Structured payloads parsed out of the reply and rendered as cards. See [Agentic Blocks](Agentic-Blocks.md). |
 | Chat correction | A mistake the background check found in a message the learner typed: the words they wrote, the fix and a one-line reason. Shown under the learner's bubble with "Not a mistake". See [Corrections in the chat](#corrections-in-the-chat). |
-| Composer @-mentions | A frontend-only feature in `frontend/src/pages/Assistant.jsx`. Typing `@grammar`, `@vocab` and so on prepends a directive to the user's text and overrides the mode for that turn. It does **not** send `agent_slug`. |
+| Composer @-mentions | `@grammar`, `@vocab` and so on ask for one kind of answer to one message. The page sends the message as it was written and the key of the last mention (`mention`). `apps/assistant/mentions.py` gives the turn its mode and its instruction, in the language learned. The model reads the message without the mention; what the learner wrote is stored. It does **not** send `agent_slug`. |
 
 ## How it works
 
@@ -48,7 +48,7 @@ sequenceDiagram
     participant BL as blocks.extract_blocks
     participant GM as gamification
 
-    FE->>CV: POST /api/assistant/chat/ {message, mode, conversation_id?, agent_slug?}
+    FE->>CV: POST /api/assistant/chat/ {message, mode, conversation_id?, agent_slug?, mention?}
     CV->>DB: get Conversation(pk, user), or a new one not saved yet (title = first 50 chars)
     CV->>DB: build_history: newest messages within CHAT_HISTORY_MAX_TOKENS (the new one included) + rolling summary
     opt agent_slug
@@ -61,7 +61,7 @@ sequenceDiagram
     opt LINGARU_MEMORY_ENABLED
         CV->>MEM: assemble_user_context(user)
     end
-    Note over CV: compose_system_prompt(user, mode, agent, excerpts, learner context, summary)
+    Note over CV: compose_system_prompt(user, mode, agent, excerpts, learner context, summary, mention)
     CV->>LLM: generate(history, prompt)
     LLM-->>CV: LLMResponse(content, provider, tokens)
     CV->>BL: extract_blocks(content)
@@ -89,6 +89,8 @@ How the system prompt is assembled: `compose_system_prompt` (`apps/assistant/sys
 | 3. block instruction | an agent is active, or `user.mode == "agentic"` | the ```blocks schema, per language |
 | 4. documents | `mode == "conversation"`, no agent, RAG returned excerpts | the excerpts between `<documents>` tags |
 | 5. agentic footer | `user.mode == "agentic"` | `action` routes, `feature_widget` keys, rules, per language |
+| 6. summary | the conversation has a rolling summary | the recap between `<summary>` tags |
+| 7. mention | the message calls an @-mention | that mention's instruction, per language, for this message only |
 
 Error handling:
 - An unknown or foreign `conversation_id` returns **404**.
@@ -130,7 +132,7 @@ The reply is not passed through `extract_blocks`.
 
 A message the learner types on the Assistant page is checked for mistakes in the background, beside the tutor's reply; the reply and its prompt are unchanged. The full rules are in [specs/core.md, "Chat corrections"](../specs/core.md#chat-corrections).
 
-**What is checked.** Typed messages from a learner of French or English who keeps the setting on, in every mode but `grammar_correction` (the role-plays included), with at least 3 words and at most 1500 characters. Never agent runs, `@agent` turns (the page sends `check_mistakes: false`), voice messages or image questions.
+**What is checked.** Typed messages from a learner of French or English who keeps the setting on, in every mode but `grammar_correction` (the role-plays included), with at least 3 words and at most 1500 characters. Never agent runs, `@agent` turns, voice messages or image questions.
 
 **How.** `ChatView` saves a qualifying message with `correction_status` `pending` and queues `assistant.check_chat_message` once the transaction commits (`apps/assistant/tasks.py`). The task makes one background-priority AI call (`apps/core/practice/chat.py`), keeps at most 3 corrections that fix words the learner actually wrote, and stores them on the message (`corrections`, status `done`). A failed try is retried twice (after 5 and 20 seconds), then the message is `failed`. Locally, with eager Celery, `ASSISTANT_CHECK_IN_THREAD` runs the check in a thread of its own. Each correction also adds a mistake-journal entry and, for a learner of French with a grammar point, a wrong `core_chat` attempt for the learner model.
 

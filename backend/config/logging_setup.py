@@ -11,12 +11,16 @@ Everything goes to the console (stdout/stderr), so `docker logs` and
 
 House rule: never log what a learner wrote or what a model answered (chat
 messages, queries, TTS text, transcripts, document text, replies). Log its
-length, or fingerprint() when two records must be matched up.
+length, or fingerprint() when two records must be matched up. The message of
+an error can quote that text (a provider's, or the database's), and so can its
+traceback: log the error's type, or without_text() to keep the place too.
 """
 
 import json
 import logging
+import traceback
 from datetime import UTC, datetime
+from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -127,3 +131,32 @@ def fingerprint(value: str) -> str:
     from django.utils.crypto import salted_hmac
 
     return salted_hmac(FINGERPRINT_SALT, value or "", algorithm="sha256").hexdigest()[:12]
+
+
+# The calls without_text() names at most; an endless recursion has a thousand.
+MAX_CALLS = 20
+
+
+def without_text(exc: BaseException | None) -> str:
+    """An error for the log without its message: its type, and the calls that led to it.
+
+    "ValueError (core/attempts.py:52 record_attempt > traps/spotting.py:31 spot_traps)"
+
+    An error raised from another one names that one's type too: "ProviderFailed from
+    ConnectError". Of a long chain of calls the middle is left out.
+    """
+    name = type(exc).__name__
+    if exc is None:
+        return name
+    if exc.__cause__ is not None:
+        name = f"{name} from {type(exc.__cause__).__name__}"
+    frames = traceback.extract_tb(exc.__traceback__)
+    places = [
+        f"{'/'.join(Path(frame.filename).parts[-2:])}:{frame.lineno} {frame.name}"
+        for frame in frames
+    ]
+    if len(places) > MAX_CALLS:
+        half = MAX_CALLS // 2
+        places = [*places[:half], "...", *places[-half:]]
+    calls = " > ".join(places)
+    return f"{name} ({calls})" if calls else name

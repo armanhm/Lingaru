@@ -75,15 +75,19 @@ const movedOn = (err) => {
   const { status, data } = err?.response ?? {};
   return [400, 404, 410].includes(status) && !data?.answer;
 };
+const isOver = (err) => err?.response?.data?.code === "session_over";
 
-// One step per question (CE, CO) or per exercise (EE, EO).
+// One step per question (CE, CO) or per exercise (EE, EO). `qIdx` is the question's
+// number on the server, which the server's copy gives (`index`): one before it may have
+// been removed since the start. `n` is its place among those shown.
 function stepsOf(section, exercises) {
-  if (!CHOICE_SECTIONS.has(section)) return exercises.map((exercise, exIdx) => ({ exercise, exIdx, qIdx: 0 }));
+  if (!CHOICE_SECTIONS.has(section)) return exercises.map((exercise, exIdx) => ({ exercise, exIdx, qIdx: 0, n: 1 }));
   return exercises.flatMap((exercise, exIdx) =>
-    (exercise.content?.questions ?? []).map((question, qIdx, all) => ({
+    (exercise.content?.questions ?? []).map((question, i, all) => ({
       exercise,
       exIdx,
-      qIdx,
+      qIdx: question.index ?? i,
+      n: i + 1,
       question,
       count: all.length,
     })),
@@ -482,7 +486,7 @@ function ExamRound({ section, sessionId, data, old, again, onStarted, onOver }) 
       ? t("examPrep.exercise.nextExercise")
       : t("examPrep.exercise.continue");
   const place = choice
-    ? t("examPrep.exercise.question", { n: step.qIdx + 1, count: step.count })
+    ? t("examPrep.exercise.question", { n: step.n, count: step.count })
     : t("examPrep.exercise.exercise", { n: step.exIdx + 1, count: data.exercises.length });
   const continueButton = (
     <div className="mt-6 text-center">
@@ -726,6 +730,50 @@ function useAwaitedGrade(responseId, follow, busyRef) {
   }, [responseId, busyRef]);
 }
 
+/*
+ * In place of a writing or speaking step whose exercise was removed since the start:
+ * the text, which no one can mark now, to read and to copy. Only Continue leaves it
+ * behind. The line takes focus, which reads it out, so it is no live region.
+ */
+function RemovedStep({ text, label, onContinue }) {
+  const { t } = useTranslation();
+  const lineRef = useRef(null);
+  const [copy, setCopy] = useState(null); // copied | copyFailed
+  useEffect(() => lineRef.current?.focus(), []);
+
+  const onCopy = async () => {
+    setCopy(null);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopy("copied");
+    } catch {
+      setCopy("copyFailed");
+    }
+  };
+
+  return (
+    <div className="mt-6 text-left">
+      <p ref={lineRef} tabIndex={-1} className="m-0 text-body text-fg focus:outline-hidden">
+        {t("examPrep.exercise.removed")}
+      </p>
+      <Field label={label} className="mt-6">
+        <Textarea value={text} rows={8} lang="fr" readOnly />
+      </Field>
+      <p role="status" className="m-0 mt-3 text-small text-fg-2">
+        {copy && t(`examTraining.versions.${copy}`)}
+      </p>
+      <div className="mt-3 flex flex-wrap justify-end gap-3">
+        <button type="button" onClick={onCopy} className={EXERCISE_ACTION.secondary}>
+          {t("examTraining.versions.copy")}
+        </button>
+        <button type="button" onClick={onContinue} className={EXERCISE_ACTION.primary}>
+          {t("examPrep.exercise.continue")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // EE: the prompt, the field, the word count and Submit; then the grade. A text
 // already sent (a session opened again) is in the field: its marking is
 // awaited, or, when that failed, it can be sent again.
@@ -738,6 +786,7 @@ function WritingStep({ exercise, sessionId, onGraded, onOver, nextAction }) {
   const [busy, setBusy] = useState(waitingFor !== null);
   const [error, setError] = useState(sent?.grading_status === "failed" ? t("examPrep.exercise.gradeErrors.failed") : null);
   const [grading, setGrading] = useState(null);
+  const [removed, setRemoved] = useState(false);     // the exercise is gone: nothing to send to
   const busyRef = useRef(false);
   const { aliveRef, nextSignal } = useGradingRequest();
   const limit = exercise.content?.word_limit;
@@ -764,7 +813,8 @@ function WritingStep({ exercise, sessionId, onGraded, onOver, nextAction }) {
     } catch (err) {
       if (!aliveRef.current || pollStopped(err)) return;
       if (movedOn(err)) {
-        onOver();
+        if (isOver(err)) onOver();
+        else setRemoved(true);
         return;
       }
       setError(gradeErrorText(t, err));
@@ -779,6 +829,8 @@ function WritingStep({ exercise, sessionId, onGraded, onOver, nextAction }) {
   };
 
   useAwaitedGrade(waitingFor, () => grade(null, waitingFor), busyRef);
+
+  if (removed) return <RemovedStep text={text} label={t("examPrep.exercise.writeLabel")} onContinue={onOver} />;
 
   if (grading) {
     return (
@@ -845,6 +897,7 @@ function SpeakingStep({ exercise, sessionId, onGraded, onOver, nextAction }) {
   const [problem, setProblem] = useState(failedBefore ? t("examPrep.exercise.gradeErrors.failed") : null);
   const [canRetry, setCanRetry] = useState(failedBefore);
   const [result, setResult] = useState(null);
+  const [unsent, setUnsent] = useState(null);        // the transcript of a removed exercise
   const blobRef = useRef(null);
   const togglingRef = useRef(false);
   const gradingRef = useRef(false);
@@ -859,9 +912,10 @@ function SpeakingStep({ exercise, sessionId, onGraded, onOver, nextAction }) {
     setBusy(true);
     setProblem(null);
     setCanRetry(false);
+    let text = heard;
     let stage = heard === null ? "transcribe" : "grade";
     try {
-      const text = heard ?? ((await transcribeAudio(blob, exercise.id)).data?.transcription || "");
+      text ??= (await transcribeAudio(blob, exercise.id)).data?.transcription || "";
       if (!aliveRef.current) return;
       if (!text.trim()) {
         // A silent recording would fail again: record anew.
@@ -885,7 +939,8 @@ function SpeakingStep({ exercise, sessionId, onGraded, onOver, nextAction }) {
     } catch (err) {
       if (!aliveRef.current || pollStopped(err)) return;
       if (stage === "grade" && movedOn(err)) {
-        onOver();
+        if (isOver(err)) onOver();
+        else setUnsent(text);
         return;
       }
       setProblem(stage === "transcribe" ? t("examPrep.exercise.transcribeError") : gradeErrorText(t, err));
@@ -925,6 +980,10 @@ function SpeakingStep({ exercise, sessionId, onGraded, onOver, nextAction }) {
     focusExerciseCard();
     grade(blobRef.current ? { blob: blobRef.current } : { heard: sent.answer });
   };
+
+  if (unsent !== null) {
+    return <RemovedStep text={unsent} label={t("examPrep.exercise.heard")} onContinue={onOver} />;
+  }
 
   if (result) {
     return (

@@ -2692,6 +2692,7 @@
         "failed": "Grading failed. Try again."
       },
       "transcribeError": "Your recording could not be read. Try again.",
+      "removed": "This exercise is no longer available. Your text is still here: copy it if you want to keep it.",
       "silent": "We heard nothing in that recording. Record again.",
       "duration": "Aim for about {{seconds}} seconds",
       "record": "Record your answer",

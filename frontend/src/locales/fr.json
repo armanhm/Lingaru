@@ -2692,6 +2692,7 @@
         "failed": "La correction a échoué. Réessaie."
       },
       "transcribeError": "Ton enregistrement n'a pas pu être lu. Réessaie.",
+      "removed": "Cet exercice n'est plus disponible. Ton texte est encore là : copie-le si tu veux le garder.",
       "silent": "Nous n'avons rien entendu dans cet enregistrement. Enregistre de nouveau.",
       "duration": "Vise environ {{seconds}} secondes",
       "record": "Enregistrer ta réponse",

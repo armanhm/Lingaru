@@ -239,7 +239,7 @@ npx playwright test   # visual snapshots of /login and /register (needs a build)
 
 - `Layout` re-renders on every navigation because it uses `useLocation`. Keep it light.
 - React StrictMode double-invokes effects and state updaters in dev, so updaters must be pure.
-- A grammar drill or exam practice page shows a session just started from `sessionStorage`, without a request, and drops that copy (`hooks/useReopenedSession.js`). Every later opening, a reload, a duplicated tab or a new one, reads the session from the server and goes on at the first question without an answer. An answer counts once, the first one; a repeat shows its verdict and says so (`ExerciseFeedback`'s `repeat`).
+- A grammar drill or exam practice page shows a session just started from `sessionStorage`, without a request, and drops that copy (`hooks/useReopenedSession.js`). Every later opening, a reload, a duplicated tab or a new one, reads the session from the server and goes on at the first question without an answer. An answer counts once, the first one; a repeat shows its verdict and, when it was another answer, says so (`ExerciseFeedback`'s `repeat`).
 
 ## Known gaps
 

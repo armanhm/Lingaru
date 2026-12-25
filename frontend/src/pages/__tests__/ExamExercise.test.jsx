@@ -996,7 +996,7 @@ describe("ExamExercise", () => {
     );
 
     it.each([["EE", 404], ["EE", 400], ["EO", 404], ["EO", 400]])(
-      "%s: an exercise removed since (%s) is left behind for the one that is there",
+      "%s: a text whose exercise was removed (%s) stays in sight until Continue",
       async (section, status) => {
         const user = userEvent.setup();
         const [first] = (section === "EE" ? EE_SESSION : EO_SESSION).exercises;
@@ -1011,10 +1011,71 @@ describe("ExamExercise", () => {
         );
         open(section);
         await sendText(user, section);
+        const message = await screen.findByText(X.removed);
+        // Focus reads it out: no live region says it a second time.
+        expect(message).toHaveFocus();
+        expect(message.closest("[role=alert], [role=status], [aria-live]")).toBeNull();
+        expect(screen.queryByRole("alert")).toBeNull();
+        const kept = section === "EE" ? "Salut Malik" : "Mon quartier est calme.";
+        const field = screen.getByRole("textbox", { name: section === "EE" ? X.writeLabel : X.heard });
+        expect(field).toHaveValue(kept);
+        expect(field).toHaveAttribute("readonly");
+        expect(getExamPracticeSession).not.toHaveBeenCalled();
+        expect(screen.queryByRole("button", { name: X.record })).toBeNull();
+
+        await user.click(screen.getByRole("button", { name: en.examTraining.versions.copy }));
+        expect(await navigator.clipboard.readText()).toBe(kept);
+        expect(screen.getByText(en.examTraining.versions.copied)).toBeInTheDocument();
+
+        screen.getByRole("button", { name: X.continue }).focus();
+        await user.keyboard("{Enter}");
         expect(await screen.findByRole("region", { name: "Le suivant" })).toBeInTheDocument();
         expect(screen.getByText("0 of 1")).toBeInTheDocument();
       },
     );
+
+    it("a text whose exercise was removed says so in French with tu", async () => {
+      const user = userEvent.setup();
+      await i18n.changeLanguage("fr");
+      seed(EE_SESSION);
+      submitExamResponse.mockRejectedValue(refused(404, { detail: "Exercise not found." }));
+      open("EE");
+      await user.type(screen.getByRole("textbox"), "Salut Malik");
+      await user.click(screen.getByRole("button", { name: fr.examPrep.exercise.submit }));
+      expect(
+        await screen.findByText("Cet exercice n'est plus disponible. Ton texte est encore là : copie-le si tu veux le garder."),
+      ).toHaveFocus();
+    });
+
+    it.each([400, 404])("speaking: a recording that cannot be transcribed (%s) stays, to send again", async (status) => {
+      const user = userEvent.setup();
+      seed(EO_SESSION);
+      const recording = new Blob(["only take"]);
+      voice.stop.mockResolvedValueOnce(recording);
+      transcribeAudio.mockRejectedValueOnce(refused(status, { audio: ["Unreadable."] }));
+      open("EO");
+      await sendText(user, "EO");
+      expect(await screen.findByRole("alert")).toHaveTextContent(X.transcribeError);
+      expect(getExamPracticeSession).not.toHaveBeenCalled();
+      submitExamResponse.mockResolvedValue({ data: { response_id: 90, grading_status: "pending" } });
+      await user.click(screen.getByRole("button", { name: en.common.retry }));
+      expect(await screen.findByText(DONE.grading.feedback_en)).toBeInTheDocument();
+      expect(transcribeAudio.mock.calls[1][0]).toBe(recording);
+    });
+
+    it("sends the number a question had at the start, and counts the ones shown", async () => {
+      const user = userEvent.setup();
+      // Question 2 of the exercise was removed since.
+      const session = structuredClone(CE_SESSION);
+      session.exercises = [session.exercises[0]];
+      session.exercises[0].content.questions = [{ ...Q1, index: 0 }, { ...Q2, index: 2 }];
+      getExamPracticeSession.mockResolvedValue(reopened(session, [answer(Q1.options[0]), null]));
+      open();
+      const question = await screen.findByRole("region", { name: Q2.prompt });
+      expect(within(question).getByText(/Question 2 of 2/)).toBeInTheDocument();
+      await user.keyboard("1");
+      expect(submitExamResponse).toHaveBeenCalledWith("41", CE_SESSION.exercises[0].id, 2, Q2.options[0]);
+    });
 
     it("writing: a text the server cannot read stays in the field", async () => {
       const user = userEvent.setup();

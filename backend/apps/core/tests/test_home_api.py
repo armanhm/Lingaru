@@ -4,6 +4,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -23,6 +25,8 @@ from apps.discover.models import DiscoverCard
 from apps.gamification.models import UserStats, XPTransaction
 from apps.progress.models import SRSCard
 from apps.progress.services import save_word
+
+from .dashboard_histories import NOW, ago, answers, exam, five_months, quiet_year, three_days
 
 User = get_user_model()
 URL = "/api/core/home/"
@@ -168,8 +172,6 @@ def test_daily_goal_weights_and_custom_target(db):
     assert data["daily_goal"] == {
         "goal_minutes": 12,
         "estimated_minutes": 12,
-        "activities_today": 2 + 1 + 1 + 4,
-        "goal_reached": True,
     }
 
 
@@ -183,8 +185,6 @@ def test_daily_goal_unstarted_session_is_zero(db):
     assert data["daily_goal"] == {
         "goal_minutes": 15,
         "estimated_minutes": 0,
-        "activities_today": 0,
-        "goal_reached": False,
     }
 
 
@@ -290,6 +290,10 @@ def test_daily_pick_word_enriches_vocabulary_and_tracks_live_srs_state(db):
         "saved_to_srs": False,
     }
 
+    # A seeded card is not a word the learner saved.
+    SRSCard.objects.create(user=camille, vocabulary=vocab)
+    assert _client(camille).get(URL).data["daily_pick"]["saved_to_srs"] is False
+
     save_word(
         camille,
         word="emprunter",
@@ -320,9 +324,8 @@ def test_daily_pick_falls_back_to_deterministic_level_vocab_on_build(db):
     assert data["daily_pick"]["vocab_id"] == session.daily_pick["vocab_id"]
 
 
-def test_home_rhythm_scopes_srs_to_french_and_returns_7_days(db):
+def test_home_counts_the_flashcards_due_in_french_only(db):
     camille = _user("camille")
-    UserStats.objects.create(user=camille, current_streak=5, longest_streak=9, total_xp=120)
     fr_vocab = _vocab("la pluie", "rain", language="fr")
     en_vocab = _vocab("rain", "la pluie", language="en")
     now = timezone.now()
@@ -332,43 +335,12 @@ def test_home_rhythm_scopes_srs_to_french_and_returns_7_days(db):
     SRSCard.objects.create(
         user=camille, vocabulary=en_vocab, next_review_at=now - timedelta(hours=1)
     )
-    XPTransaction.objects.create(user=camille, activity_type="quiz", xp_amount=35)
 
-    data = _client(camille).get(URL).data
-    rhythm = data["rhythm"]
-    assert rhythm["streak"] == 5
-    assert rhythm["longest_streak"] == 9
-    assert rhythm["srs_due"] == 1
-    assert rhythm["week_xp"] == 35
-    assert len(rhythm["week_days"]) == 7
-    assert rhythm["week_days"][-1]["active"] is True
-    assert rhythm["week_days"][-1]["xp"] == 35
+    rhythm = _client(camille).get(URL).data["rhythm"]
+    assert set(rhythm) == {"flashcards", "core_review"}
+    # The French card is new to the learner; the English one is no part of the day.
+    assert rhythm["flashcards"] == {"reviews": 0, "new": 1, "done": 0, "finished": False}
     assert "due" in rhythm["core_review"]
-
-
-def test_home_week_shows_daily_session_days_and_keeps_the_night_with_the_evening(db):
-    camille = _user("camille")
-    paris = ZoneInfo("Europe/Paris")
-    # No XP on either day, and 00:30 on the 13th belongs to the 12th.
-    for moment in (
-        datetime(2026, 11, 10, 20, 0, tzinfo=paris),
-        datetime(2026, 11, 13, 0, 30, tzinfo=paris),
-    ):
-        Attempt.objects.create(
-            user=camille,
-            source="core_session",
-            source_ref=f"s:{moment.day}",
-            skill="reading",
-            is_correct=False,
-            created_at=moment,
-        )
-    with patch("django.utils.timezone.now", return_value=datetime(2026, 11, 13, 1, tzinfo=paris)):
-        data = _client(camille).get(URL).data
-    week = data["rhythm"]["week_days"]
-    assert [d["date"] for d in week] == [f"2026-11-{n:02}" for n in range(6, 13)]
-    assert [d["active"] for d in week] == [False, False, False, False, True, False, True]
-    assert data["date"] == week[-1]["date"]
-    assert data["rhythm"]["week_xp"] == 0
 
 
 def test_home_without_session_builds_nothing_and_fetches_no_forecast(db):
@@ -393,10 +365,7 @@ def test_home_without_session_builds_nothing_and_fetches_no_forecast(db):
     assert data["daily_goal"] == {
         "goal_minutes": 15,
         "estimated_minutes": 1,
-        "activities_today": 1,
-        "goal_reached": False,
     }
-    assert len(data["rhythm"]["week_days"]) == 7
     # Quick Ask has no session suggestions yet, only the agent shortcuts.
     assert data["quick_ask"]["suggestions"] == []
     assert isinstance(data["quick_ask"]["agents"], list)
@@ -406,7 +375,7 @@ def test_home_query_count_without_session_is_bounded(db, django_assert_num_queri
     camille = _user("camille")
     client = _client(camille)
     client.get(URL)
-    with django_assert_num_queries(16):
+    with django_assert_num_queries(17):
         res = client.get(URL)
     assert res.status_code == 200
     assert res.data["daily_pick"] is None
@@ -434,11 +403,33 @@ def test_home_query_count_is_bounded(db, django_assert_num_queries):
     )
     client = _client(camille)
     # Prime LearnerProfile and UserStats so steady-state request takes fixed queries.
+    # A learner who has practised costs two more, for the path's exam tests.
     client.get(URL)
 
-    with django_assert_num_queries(19):
+    with django_assert_num_queries(20):
         res = client.get(URL)
     assert res.status_code == 200
+
+
+def test_home_costs_the_same_for_a_short_and_a_long_history(db):
+    def queries(make):
+        client = _client(make())
+        with patch("django.utils.timezone.now", return_value=NOW):
+            client.get(URL)
+            with CaptureQueriesContext(connection) as ctx:
+                data = client.get(URL).data
+        assert data["path"] and data["compass"] and data["days"]
+        return len(ctx)
+
+    def grown():
+        user = five_months()
+        for n in range(200):
+            answers(user, ago(n), 10, right=6)
+            exam(user, ago(n), "CO", "B1")
+        return user
+
+    assert queries(five_months) == queries(grown)
+    assert queries(three_days) == queries(quiet_year)
 
 
 def test_home_readiness_matches_report_for_tcf_learner(db):
@@ -470,47 +461,6 @@ def test_home_readiness_matches_report_for_tcf_learner(db):
     assert readiness["weeks_left"] == report["weeks_left"]
     assert readiness["overall"] == report["overall"]
     assert readiness["sections"] == report["sections"]
-
-
-def test_home_readiness_returns_top_two_weakest_points_for_non_tcf(db):
-    from apps.grammar.models import GrammarCategory, GrammarTopic
-
-    lucie = _user("lucie", mode="general", tcf_target_nclc=None)
-    category = GrammarCategory.objects.create(name="Verbs", slug="verbs", language="fr")
-    topic = GrammarTopic.objects.create(
-        slug="subjonctif-present",
-        title="Le subjonctif present",
-        category=category,
-    )
-    p_weak = MapPoint.objects.create(
-        key="grammar:subjonctif",
-        kind="grammar",
-        label_fr="le subjonctif",
-        label_en="the subjunctive",
-        grammar_topic=topic,
-    )
-    p_mid = MapPoint.objects.create(
-        key="word:malgre",
-        kind="word",
-        label_fr="malgre",
-        label_en="despite",
-    )
-    p_strong = MapPoint.objects.create(
-        key="word:bonjour",
-        kind="word",
-        label_fr="bonjour",
-        label_en="hello",
-    )
-    LearnerPointState.objects.create(user=lucie, point=p_weak, attempts=4, strength=0.25)
-    LearnerPointState.objects.create(user=lucie, point=p_mid, attempts=3, strength=0.55)
-    LearnerPointState.objects.create(user=lucie, point=p_strong, attempts=6, strength=0.92)
-
-    data = _client(lucie).get(URL).data
-    readiness = data["readiness"]
-    assert readiness["kind"] == "points"
-    assert [w["key"] for w in readiness["weakest"]] == ["grammar:subjonctif", "word:malgre"]
-    assert readiness["weakest"][0]["grammar_slug"] == "subjonctif-present"
-    assert readiness["weakest"][1]["grammar_slug"] is None
 
 
 def test_home_quick_ask_returns_saved_suggestions_and_active_agents_without_emoji(db):
@@ -619,11 +569,10 @@ def test_home_readiness_overall_is_the_real_build_report_shape(db):
     assert writing["status"] == "below_target"
 
 
-def test_home_readiness_is_none_for_a_non_tcf_learner_without_practised_points(db):
+def test_home_readiness_is_none_for_a_learner_without_a_tcf_target(db):
     lucie = _user("lucie", mode="general", tcf_target_nclc=None)
     point = MapPoint.objects.create(key="word:malgre", kind="word", label_fr="malgre")
-    # Seen but never answered: not a practised point.
-    LearnerPointState.objects.create(user=lucie, point=point, attempts=0, strength=0.1)
+    LearnerPointState.objects.create(user=lucie, point=point, attempts=3, strength=0.1)
 
     data = _client(lucie).get(URL).data
     assert data["readiness"] is None
@@ -637,7 +586,7 @@ def test_home_query_count_for_a_tcf_learner_is_pinned(db, django_assert_num_quer
     # Prime LearnerProfile and UserStats so the steady-state request takes fixed queries.
     client.get(URL)
 
-    with django_assert_num_queries(20):
+    with django_assert_num_queries(22):
         res = client.get(URL)
     assert res.status_code == 200
     assert res.data["readiness"]["kind"] == "tcf"

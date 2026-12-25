@@ -302,7 +302,7 @@ def _respond(user, session, exercise, answer, index=0):
     )
 
 
-MCQ = {"questions": [{"question": "q", "correct_answer": "a", "explanation": "e"}]}
+MCQ = {"questions": [{"prompt": "q", "correct_answer": "a", "explanation": "e"}]}
 
 
 @pytest.mark.django_db
@@ -318,6 +318,7 @@ def test_exam_mcq_records_attempt(fr_user, section, skill):
     assert attempt.skill == skill
     assert attempt.is_correct is False
     assert attempt.score == 0.0
+    assert attempt.prompt == "q"
     assert attempt.user_answer == "b"
     assert attempt.points.count() == 0
 

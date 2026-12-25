@@ -193,7 +193,7 @@ Invariants:
 | Kind | Dependency |
 |---|---|
 | Runtime images | `python:3.12-slim`, `postgres:16-alpine`, `redis:7-alpine`, `nginx:alpine`, `node:22-alpine` (build) |
-| Python | Django 5.1.x, DRF 3.15, SimpleJWT 5.3, django-cors-headers, psycopg2-binary, redis, celery 5.4, gunicorn 22, python-decouple, python-telegram-bot 21, google-genai, groq, gTTS, PyPDF2, youtube-transcript-api, Pillow 10.4.0, feedparser, sentry-sdk (see `backend/requirements.txt`) |
+| Python | Django 5.1.x, DRF 3.15, SimpleJWT 5.3, django-cors-headers, psycopg2-binary, redis, celery 5.4, gunicorn 22, python-decouple, python-telegram-bot 21, google-genai, groq, gTTS, PyPDF2, youtube-transcript-api, Pillow 10.4.0, feedparser, fsrs, sentry-sdk (see `backend/requirements.txt`) |
 | Frontend | React 18, react-router 6, axios, react-markdown 10, i18next, @sentry/react 10, Vite 5, Tailwind 3 |
 | External services | Gemini API, Groq API, Google TTS (gTTS), Telegram Bot API, Sentry, RSS feeds (`apps/discover/sources.py`) |
 | CI | GitHub Actions: checkout, setup-python, setup-node, upload-artifact, `aquasecurity/trivy-action`, `MishaKav/pytest-coverage-comment`, `@lhci/cli`, Playwright |

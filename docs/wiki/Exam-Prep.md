@@ -53,7 +53,7 @@ sequenceDiagram
    - CO and CE: the total number of questions.
    - EE and EO: 20 per exercise.
 5. **Time limit:** only in `mock` mode.
-6. Create the `ExamSession` and return the exercises.
+6. Create the `ExamSession` and return the exercises. The choices of CO and CE questions are mixed: the order comes from the session and the question, so it is the same on every read of that session. Numbers, dates and true or false keep their order.
 
 ### Answering
 

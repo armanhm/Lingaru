@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
 import tokens from "../../design/tokens.json";
-import { skyColours } from "../../../scripts/tokens/sky-colours.mjs";
+import { skyColours, themeColours } from "../../../scripts/tokens/sky-colours.mjs";
 import { PHASES, WEATHERS } from "../kitState";
 
 const SKIES = skyColours(tokens);
+const THEME_SKIES = themeColours(tokens);
 const ROLES = Object.keys(tokens.semantic);
 // Written out, so Tailwind sees every class.
 const TYPE = [
@@ -49,7 +50,7 @@ function SkySwatch({ sky, label }) {
   );
 }
 
-/** The tokens: every sky, the colour roles, the type scale in Onest, the radii. */
+/** The tokens: every sky, the themes of one colour, the colour roles, the type scale in Onest, the radii. */
 export function TokensSection() {
   const { t } = useTranslation();
   return (
@@ -70,6 +71,15 @@ export function TokensSection() {
             </div>
           </div>
         ))}
+      </div>
+
+      <Subhead>{t("kit.tokens.themes")}</Subhead>
+      <div className="grid grid-cols-[6rem_1fr] gap-3">
+        <div className="col-start-2 grid grid-cols-7 gap-2">
+          {THEME_SKIES.map((sky) => (
+            <SkySwatch key={sky.theme} sky={sky} label={t(`settings.sky.themes.${sky.theme}`)} />
+          ))}
+        </div>
       </div>
 
       <Subhead>{t("kit.tokens.colours")}</Subhead>

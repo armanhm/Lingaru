@@ -161,7 +161,7 @@ def _exam_response(user, section, content, **fields):
 
 @pytest.mark.django_db
 def test_exam_mcq_response_backfilled(fr_user):
-    content = {"questions": [{"question": "Q?", "correct_answer": "a"}]}
+    content = {"questions": [{"prompt": "Q?", "correct_answer": "a"}]}
     row = _exam_response(fr_user, "CO", content, is_correct=True, score=1, max_score=1)
     assert backfill_attempts()["exam"] == 1
     attempt = Attempt.objects.get()
@@ -287,7 +287,7 @@ def test_live_wrong_conjugation_then_backfill_stays_one_attempt(fr_user, lesson)
 
 @pytest.mark.django_db
 def test_backfill_skips_a_running_exam_and_takes_a_completed_one(fr_user):
-    content = {"questions": [{"question": "Q?", "correct_answer": "a"}]}
+    content = {"questions": [{"prompt": "Q?", "correct_answer": "a"}]}
     running = _exam_response(fr_user, "CE", content, is_correct=True, score=1, max_score=1)
     ExamSession.objects.filter(pk=running.session_id).update(kind="exam_short")
     done = _exam_response(fr_user, "CE", content, is_correct=False, score=0, max_score=1)

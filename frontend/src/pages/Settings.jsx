@@ -13,6 +13,7 @@ import {
 } from "../api/memory";
 import { Button, Checkbox, Dialog, GLASS_FOCUS, Input, Select, Switch, Textarea, cx } from "../components/ui";
 import {
+  ChoiceList,
   Segmented,
   SettingsGroup,
   SettingsLayout,
@@ -23,6 +24,8 @@ import {
 import { PageState } from "../components/patterns";
 import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
+import { ThemePicker } from "../components/settings/ThemePicker";
+import { cardsADay } from "../lib/flashcardWork";
 import { formatRelative } from "../lib/relativeTime";
 import { NCLC_TARGETS, targetBand } from "../lib/tcf";
 import { ErrorIcon, PlusIcon, WarningIcon } from "../components/icons";
@@ -40,14 +43,14 @@ const UI_LANGUAGE_OPTIONS = [
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 const DEFAULT_PREFS = {
-  flashcard_count: 20,
+  srs_new_per_day: 5,
+  srs_target: 90,
   quiz_questions: 10,
   conjugation_questions: 15,
   dictation_rounds: 5,
   show_pronunciation: true,
   autoplay_audio: false,
   show_example_sentences: true,
-  flashcard_order: "due_first",
   quiz_difficulty: "mixed",
   coaching_tips: true,
   daily_reminder: false,
@@ -61,6 +64,12 @@ const DEFAULT_PREFS = {
   speed_round_timer: 45,
   listening_challenge_rounds: 8,
 };
+
+// The new flashcards a day the server accepts (SRS_NEW_PER_DAY_CHOICES).
+const NEW_WORDS = [0, 5, 10, 20];
+
+// How sure a learner can choose to be of a flashcard (SRS_TARGET_CHOICES).
+const TARGETS = [85, 90, 95];
 
 // The seven sections, in the order of the old tabs; each opens at
 // /settings/<key>.
@@ -692,24 +701,21 @@ export default function Settings() {
     />
   );
 
+  // Each of the two flashcard choices shows the work it means with the other.
+  const newWords = prefs.srs_new_per_day ?? DEFAULT_PREFS.srs_new_per_day;
+  const target = prefs.srs_target ?? DEFAULT_PREFS.srs_target;
+  const cardsText = (sure, words) => t("settings.learning.rows.srs_new_per_day.cards", { count: cardsADay(sure, words) });
+
   const renderSection = (key) => {
     switch (key) {
       case "appearance":
         return (
           <>
-            {/* The group is the sky itself, so its title does not repeat the
-                section's name; the choice is a block under it. */}
+            {/* The choice of theme is a block of its own under the group's title. */}
             <SettingsGroup title={t("settings.sky.title")} description={t("settings.sky.description")}>
-              <div className="space-y-2 py-4">
-                <Segmented
-                  label={t("settings.sky.title")}
-                  options={["sky", "day", "night"].map((value) => ({
-                    value,
-                    label: t(`settings.sky.${value === "sky" ? "follow" : value}`),
-                  }))}
-                  value={theme}
-                  onChange={setTheme}
-                />
+              <div className="space-y-3 py-4">
+                <ThemePicker value={theme} onChange={setTheme} />
+                <p className="m-0 text-small text-fg-2">{t("settings.sky.weatherNote")}</p>
                 {!user?.city && <p className="m-0 text-small text-fg-2">{t("settings.sky.addCity")}</p>}
               </div>
             </SettingsGroup>
@@ -736,22 +742,25 @@ export default function Settings() {
         return (
           <>
             <SettingsGroup title={t("settings.learning.flashcards.title")} description={t("settings.learning.flashcards.description")}>
-              {stepperRow("learning", { key: "flashcard_count", min: 5, max: 100, step: 5 })}
-              <SettingsRow
-                {...rowText("learning", "flashcard_order")}
-                htmlFor="pref-flashcard-order"
-                control={
-                  <Select
-                    id="pref-flashcard-order"
-                    value={prefs.flashcard_order}
-                    onChange={(e) => setPref("flashcard_order", e.target.value)}
-                    wrapperClassName={SETTINGS_FIELD}
-                  >
-                    {["due_first", "random", "hardest_first", "newest_first"].map((order) => (
-                      <option key={order} value={order}>{t(`settings.learning.order.${order}`)}</option>
-                    ))}
-                  </Select>
-                }
+              <ChoiceList
+                {...rowText("learning", "srs_new_per_day")}
+                options={NEW_WORDS.map((value) => ({
+                  value,
+                  label: t(`settings.learning.rows.srs_new_per_day.options.${value}`),
+                  note: value === 0 ? t("settings.learning.rows.srs_new_per_day.none") : cardsText(target, value),
+                }))}
+                value={newWords}
+                onChange={(v) => setPref("srs_new_per_day", v)}
+              />
+              <ChoiceList
+                {...rowText("learning", "srs_target")}
+                options={TARGETS.map((value) => ({
+                  value,
+                  label: t(`settings.learning.rows.srs_target.options.${value}`),
+                  note: newWords === 0 ? t(`settings.learning.rows.srs_target.reviews.${value}`) : cardsText(value, newWords),
+                }))}
+                value={target}
+                onChange={(v) => setPref("srs_target", v)}
               />
               {switchRow("show_pronunciation")}
               {switchRow("show_example_sentences")}

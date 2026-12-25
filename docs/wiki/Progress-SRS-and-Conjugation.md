@@ -1,6 +1,6 @@
 # Progress, SRS and Conjugation
 
-> Learner progress tracking: SM-2 spaced-repetition flashcards, the mistake journal, conjugation drills, lesson completion and per-topic progress.
+> Learner progress tracking: spaced-repetition flashcards with a memory model (FSRS), the mistake journal, conjugation drills, lesson completion and per-topic progress.
 
 **Code:** `backend/apps/progress/` · **Spec:** [specs/progress-srs.md](../specs/progress-srs.md)
 
@@ -11,7 +11,7 @@ flowchart LR
     V[content.Vocabulary] --> C[SRSCard per user+word]
     W[tapped word: POST srs/cards] -->|reuse a lesson row or a personal card| C
     C -->|GET srs/due| UI[Flashcards UI]
-    UI -->|POST srs/review quality 0-5| S[sm2_update]
+    UI -->|POST srs/review rating| S[schedule: FSRS]
     S --> C
     Q[practice / conjugation wrong answer] --> M[MistakeEntry]
     G[mini-game round: POST mistakes] --> M
@@ -25,46 +25,37 @@ flowchart LR
 
 | Term | Meaning |
 |------|---------|
-| SRS card | One `SRSCard` per (user, vocabulary item) holding SM-2 state. |
+| SRS card | One `SRSCard` per (user, vocabulary item) holding what the model knows of the word and when it comes back. |
 | Personal card | An `SRSCard` with no vocabulary row: the learner's own word, its meaning, the sentence it was read in, its language and where it came from (`news` or `lesson` and the id). Saved from a word card's "Save to flashcards". |
 | Word key | `fold_word(word)` (`apps/progress/words.py`): NFC, a curly apostrophe as a straight one, single spaces, stripped, lower case. "Bibliothèque", "bibliothèque" and its decomposed spelling share one key; so do "l’idée" and "l'idée". |
-| Quality | Self-rating 0-5 sent on review: 0 blackout ... 5 perfect. Below 3 is a lapse. |
-| Ease factor (EF) | Multiplier for interval growth, starts at 2.5, never below 1.3. |
-| Due | `next_review_at <= now`. |
-| Mastered | Used by the trend report: `interval_days >= 21`. |
+| Rating | Again, hard or good: did not know it, knew it with effort, knew it. |
+| Stability, difficulty | What the memory model knows of a word (below). |
+| Due | From the session day of `next_review_at`. |
+| Mastered | Used by the trend report and the words chart on the Progress page: a stability of 21 days or more. |
 | Mistake | A wrong answer recorded with its type (`gender`, `conjugation`, `preposition`, `spelling`, `meaning`, `other`), where it was made (`source`) and a `reviewed` flag. |
 | Lesson completion | One row per (user, lesson), keeps the best score. |
 
 ## How it works
 
-### SM-2 scheduling (`apps/core/sm2.py`)
+### When a flashcard comes back (`apps/progress/scheduling.py`)
 
-`sm2_update(quality, repetitions, ease_factor, interval_days)` is a pure function, shared with the learner state and the Grammar Booster (which passes its own step options). `review_card` in `apps/progress/services.py` applies it to a card:
+A model of memory, FSRS, from the `fsrs` package with its default weights. Each word has a **stability** (the days until the chance to remember it has fallen to 90%) and a **difficulty** (1 to 10). `review_card` in `apps/progress/services.py` applies an answer:
 
 | Step | Rule |
 |------|------|
-| Validate | `quality` must be 0-5, else `ValueError`. |
-| Ease factor | `EF' = EF + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))`, floored at 1.3. Applied on every review, including lapses. |
-| Lapse (`q < 3`) | `repetitions = 0`, `interval = 1` day. |
-| Success, 1st | `repetitions = 1`, `interval = 1`. |
-| Success, 2nd | `repetitions = 2`, `interval = 6`. |
-| Success, later | `interval = round(previous_interval * EF')`. |
+| Rating | Again, hard or good. An old page's `quality`: 0 to 2 again, 3 hard, 4 and 5 good. |
+| Memory | The model moves stability and difficulty, counting whole session days since the last counted answer. |
+| Next review | After hard or good: the day the chance falls to the learner's target (`srs_target`: 85, 90 or 95%), 1 to 365 days later, moved by up to 5% so that words learned together spread out. The same answer always gives the same date. |
+| Again | Back the next session day, however long the word was known. |
 
-`review_card(card, quality)` applies it, sets `last_quality`, sets `next_review_at = now + interval days`, and saves.
-
-| q | EF change |
-|---|-----------|
-| 5 | +0.10 |
-| 4 | 0.00 |
-| 3 | -0.14 |
-| 2 | -0.32 |
-| 1 | -0.54 |
-| 0 | -0.80 |
+Only the first answer to a card on a session day counts. See the [spec](../specs/progress-srs.md), section 5, for undo, late answers and the cards SM-2 scheduled before.
 
 ### Flashcard review flow
 
-1. `GET /api/progress/srs/due/?limit=N` (default 20, max 50) returns due cards, oldest due first, **only for cards in the user's current `target_language`** (the vocabulary row's language, or a personal card's own `language`). Cards in other languages are kept, so switching back restores progress. Response: `{cards: [...], count}`.
-2. `POST /api/progress/srs/review/` `{card_id, quality}` runs `review_card`, awards 10 XP (`srs_review`), updates the streak, and returns the updated card.
+1. `GET /api/progress/srs/due/` returns the cards left today (`day_plan` in `apps/progress/daily.py`): the due reviews, then a few new words (5 by default, `preferences.srs_new_per_day`), at most 60 a day, **only for cards in the user's current `target_language`** (the vocabulary row's language, or a personal card's own `language`). Cards in other languages are kept, so switching back restores progress. Response: `{cards: [...], count, plan: {reviews, new, done, waiting, finished}}`. `?more=10` goes beyond the day.
+2. `POST /api/progress/srs/review/` `{card_id, rating}` (`again`, `hard`, `good`; older pages send `quality` 0-5) logs the answer in `ReviewLog`. The first answer to a card on a session day moves its schedule, awards 10 XP (`srs_review`) and records an attempt; a later one is practice. An optional `ref` names the answer, so that one sent again is saved once; an optional `answered_at` dates an answer that waited offline.
+3. `POST /api/progress/srs/undo/` `{card_id, ref}` takes the last answer of today back; `ref` is the `answer.ref` of the review's reply. Sent twice, it changes nothing more. XP and the day of practice stay.
+4. `GET /api/progress/srs/words/` counts the words the learner started, in four groups by stability, and names up to three that are hardest right now (`known_words` in `apps/progress/known_words.py`). The Progress page draws them.
 
 Both answers use the same card shape for either kind of card. Code that needs a card's text reads the properties `french_text`, `english_text`, `pronunciation_text` and `example_text`, never `card.vocabulary` (a personal card has none). A personal card puts `word` and `meaning` on the French or English side by its `language`, and has no pronunciation. The Telegram `/daily` list and the review's attempt record use these properties.
 
@@ -135,7 +126,8 @@ Conjugation data is stored as `content.Question` rows with `type="conjugation"` 
 
 | Model | Purpose | Key fields |
 |-------|---------|------------|
-| `SRSCard` | SM-2 state per user and word | `user` FK, `vocabulary` FK (nullable), the personal card's `word`, `meaning`, `example`, `language`, `source`, `source_id` and `word_key`, `ease_factor` (2.5), `interval_days` (0), `repetitions` (0), `next_review_at` (now), `last_quality` (0); unique `(user, vocabulary)`; check `srs_card_vocabulary_or_own_word` (a vocabulary row or an own word, never both); unique `(user, language, word_key)` for personal cards (`unique_personal_srs_word`); ordered by `next_review_at`. Migration `0003_srscard_personal_word` reverses only while no personal card exists. |
+| `SRSCard` | Memory and next review per user and word | `user` FK, `vocabulary` FK (nullable), the personal card's `word`, `meaning`, `example`, `language`, `source`, `source_id` and `word_key`, `stability` and `difficulty` (null: the card is new), `ease_factor` (SM-2's, unused), `interval_days` (0), `repetitions` (0), `next_review_at` (now), `last_quality` (0), `last_reviewed_at` (null: the card is new), `saved_at` (null on a seeded card); unique `(user, vocabulary)`; check `srs_card_vocabulary_or_own_word` (a vocabulary row or an own word, never both); unique `(user, language, word_key)` for personal cards (`unique_personal_srs_word`); ordered by `next_review_at`. Migration `0003_srscard_personal_word` reverses only while no personal card exists. |
+| `ReviewLog` | One answer to a flashcard | `card`, `user`, `rating`, `reviewed_at`, `day` (session day), `counted` (unique per card and day where true), `before` (the schedule before, for undo), `predicted`, `ref` (unique per card), `undone_at`. `objects` hides undone answers; `with_undone` shows all |
 | `MistakeEntry` | Mistake journal row | `user` FK, `question` FK (nullable, `SET_NULL`), `vocabulary` FK (nullable, `SET_NULL`: a game's word), `prompt` (what a game asked; blank otherwise), `language` (the question's, else the learner's `target_language` when recorded), `user_answer`, `correct_answer`, `mistake_type`, `source` (blank for rows from before migration `0007`), `created_at`, `reviewed`; ordered newest first |
 | `LessonCompletion` | Best result per lesson | `user` FK, `lesson` FK, `completed_at`, `score`, `total_questions`; unique `(user, lesson)` |
 
@@ -145,14 +137,15 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 
 ## Working on it
 
-- **Tests:** `pytest apps/progress` (`test_srs_service.py` for the pure algorithm, `test_srs_api.py`, `test_mistakes.py`, `test_game_mistakes.py` for a game round's mistakes, `test_conjugation.py`, `test_saved_words.py` for saving words, the reuse rule and personal cards in the due list, the review and `/daily`).
+- **Tests:** `pytest apps/progress` (`test_scheduling.py` for the memory model, `test_srs_api.py`, `test_mistakes.py`, `test_game_mistakes.py` for a game round's mistakes, `test_conjugation.py`, `test_saved_words.py` for saving words, the reuse rule and personal cards in the due list, the review and `/daily`).
 - **Seed:** `python manage.py seed_conjugations`, then `python manage.py seed_flashcards --username <you>`.
-- **Changing SM-2:** change `apps/core/sm2.py` only, and add a case to `test_srs_service.py` and `apps/core/tests/test_sm2.py`. It also schedules map points and [Grammar Booster](Grammar-Booster.md) topics; `apps/core/tests/test_sm2_callers.py` pins all three.
-- **Gotcha:** the SRS code is `apps/progress/services.py` (a module, not a package).
+- **When a card comes back:** only `apps/progress/scheduling.py` calls the library. SM-2 (`apps/core/sm2.py`) still schedules grammar points, points met only in other exercises, and [Grammar Booster](Grammar-Booster.md) topics; `apps/core/tests/test_sm2_callers.py` pins both.
+- **Which cards today, and how many:** only `apps/progress/daily.py` decides. Anything that shows a count reads `day_plan(user).total`. Tests: `test_daily_plan.py`, `test_review_log.py`.
+- **Gotcha:** the SRS code is `apps/progress/services.py`, `scheduling.py` and `daily.py` (modules, not a package).
 
 ## Known gaps
 
-- XP awards are not idempotent: every SRS review POST and every repeated correct conjugation check awards XP again, and cards do not need to be due to be reviewed.
+- Flashcards that teach the same word in two lessons are two cards.
 - Conjugation lookup uses substring matching, so colliding inputs pick the wrong question (`voir` matches `avoir`, `pouvoir`, `devoir`, `savoir`, `recevoir`; `prendre` matches `comprendre`, `apprendre`; subject `tu` matches every `futur_simple` prompt).
 - Lesson completion trusts the client-reported `score`/`total_questions` and does not validate their type or range.
 - Conjugation checks use `Strictness.EXACT` while quizzes use `Strictness.LENIENT` (`apps/core/grading.py`).
@@ -161,6 +154,6 @@ None. XP amounts are hard-coded in `apps/progress/views.py`.
 - `seed_flashcards` creates cards for all vocabulary in all languages, one `get_or_create` at a time.
 - EF is lowered on lapses; classic SM-2 keeps EF unchanged on a lapse. Intent unclear; the current rule is pinned in `apps/core/tests/test_sm2.py`.
 - `get_or_create_card` is unused.
-- Missing composite indexes: `SRSCard(user, next_review_at)`, `MistakeEntry(user, created_at)`.
+- New `Vocabulary` rows have no `frequency_rank` until `build_map` runs; until then they follow the order of the lessons.
 - The Grammar Booster shares `sm2_update` but keeps its own steps (2-day first interval, growth by the previous ease, 0.1-day intervals).
-- Invalid `limit` on `srs/due/` (non-numeric or negative) causes a server error.
+- A word saved before migration `0010` on a real lesson's card looks like a seeded one, so it is not listed as saved until it is saved again.

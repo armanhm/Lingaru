@@ -24,6 +24,7 @@ import {
   unpauseExamSession,
 } from "../../api/examPrep";
 import ExamMode from "../ExamMode";
+import { effectsRun } from "../../test/effectsRun";
 
 const SERVER_NOW = "2026-12-20T10:00:00.000Z";
 const after = (seconds) => new Date(Date.parse(SERVER_NOW) + seconds * 1000).toISOString();
@@ -416,6 +417,7 @@ describe("ExamMode", () => {
     completeExamSession.mockResolvedValue({ data: RESULT });
     renderAt();
     await screen.findByText("Question 5 sur 10");
+    await effectsRun();
     act(() => {
       window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
     });
@@ -493,6 +495,7 @@ describe("ExamMode", () => {
     renderAt();
     await screen.findByText("Question 5 sur 10");
     expect(push).toHaveBeenCalledTimes(1);
+    await effectsRun();
     act(() => {
       window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
     });
@@ -507,6 +510,7 @@ describe("ExamMode", () => {
     resumeExamSession.mockResolvedValue({ data: ceBody() });
     renderAt();
     await screen.findByText("Question 5 sur 10");
+    await effectsRun();
     const event = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
@@ -638,6 +642,7 @@ describe("ExamMode", () => {
     resumeExamSession.mockResolvedValue({ data: ceBody(pausedClock()) });
     renderAt();
     await screen.findByRole("heading", { name: "Épreuve en pause" });
+    await effectsRun();
     const event = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false);

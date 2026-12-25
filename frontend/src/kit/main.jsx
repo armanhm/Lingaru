@@ -4,7 +4,7 @@ import "../index.css";
 import i18n from "../i18n";
 import { setApiMode, setLearner } from "./fakeClient";
 import { readFrameParams } from "./kitState";
-import { setKitMode, setKitPreferences } from "./fixtures/users";
+import { setKitHistory, setKitMode, setKitPreferences } from "./fixtures/users";
 
 // One page, two roles: the board, or (with ?frame=<route>) one screen inside
 // a frame on the board, signed in as its fixture learner. Each loads only its
@@ -17,6 +17,7 @@ async function start() {
     setApiMode(frame.api);
     if (frame.menu) setKitPreferences({ menu_position: frame.menu });
     if (frame.mode) setKitMode(frame.mode);
+    if (frame.history) setKitHistory(frame.history);
     i18n.changeLanguage(frame.state.lang);
     const { default: FrameApp } = await import("./FrameApp");
     page = <FrameApp route={frame.route} initial={frame.state} />;

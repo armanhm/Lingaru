@@ -63,7 +63,7 @@ export function QuickAskWidget({ quickAsk }) {
     <section
       aria-labelledby={titleId}
       data-widget="quick_ask"
-      className="glass flex min-w-0 flex-col justify-between rounded-panel p-4"
+      className="glass flex min-w-0 flex-col justify-between rounded-panel p-5 sm:p-6"
     >
       <div className="min-w-0">
         <h2 id={titleId} className="m-0 text-small font-semibold text-fg-2">

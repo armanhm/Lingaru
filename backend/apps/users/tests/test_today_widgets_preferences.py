@@ -63,6 +63,11 @@ def test_today_widgets_none_resets_to_mode_defaults_while_keeping_menu_position(
         {"hidden": ["rhythm", "rhythm"]},
         {"order": [123]},
         {"extra_key": True},
+        # The session card cannot be hidden or moved, so it has no id.
+        {"order": ["path", "session"]},
+        {"hidden": ["session"]},
+        {"order": ["path", "path"]},
+        {"order": ["Path"]},
     ],
 )
 def test_invalid_today_widgets_rejected_without_losing_existing_preferences(client, user, bad):
@@ -95,6 +100,50 @@ def test_a_widgets_only_save_merges_and_keeps_a_newer_menu_position(client, user
     assert resp.data["preferences"] == expected
     user.refresh_from_db()
     assert user.preferences == expected
+
+
+NEW_WIDGETS = {
+    "order": ["path", "compass", "days", "word_of_day", "tcf", "flashcards", "quick_ask"],
+    "hidden": ["tcf", "quick_ask"],
+}
+
+
+@pytest.mark.parametrize(
+    "widgets",
+    [
+        pytest.param(NEW_WIDGETS, id="new"),
+        # A page opened before the dashboard came still sends the ids it knows.
+        pytest.param(WIDGETS, id="old"),
+        pytest.param(
+            {
+                "order": ["rhythm", "path", "readiness", "days", "daily_goal", "tcf"],
+                "hidden": ["readiness", "daily_goal", "flashcards"],
+            },
+            id="mix",
+        ),
+    ],
+)
+def test_old_and_new_widget_ids_are_saved_as_sent(client, user, widgets):
+    user.preferences = {"menu_position": "left", "flashcard_count": 20}
+    user.save(update_fields=["preferences"])
+
+    resp = _patch(client, {"preferences": {"today_widgets": widgets}})
+    assert resp.status_code == 200
+    expected = {"menu_position": "left", "flashcard_count": 20, "today_widgets": widgets}
+    assert resp.data["preferences"] == expected
+    user.refresh_from_db()
+    assert user.preferences == expected
+
+
+def test_a_stored_old_choice_is_never_rewritten(client, user):
+    # The page reads old ids as new ones; the server returns and keeps what was saved.
+    user.preferences = {"menu_position": "bottom", "today_widgets": WIDGETS}
+    user.save(update_fields=["preferences"])
+
+    assert client.get(reverse("users:me")).data["preferences"]["today_widgets"] == WIDGETS
+    assert _patch(client, {"preferences": {"menu_position": "top"}}).status_code == 200
+    user.refresh_from_db()
+    assert user.preferences == {"menu_position": "top", "today_widgets": WIDGETS}
 
 
 def test_a_null_today_widgets_removes_the_key_and_keeps_menu_position(client, user):

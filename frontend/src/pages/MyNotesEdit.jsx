@@ -51,7 +51,7 @@ const BLOCK_LABEL = "mb-1.5 block text-small font-medium text-fg";
 
 const TOOL = cx(
   "inline-flex size-9 shrink-0 items-center justify-center rounded-md text-small font-semibold text-fg",
-  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
+  "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover)",
   GLASS_FOCUS,
 );
 
@@ -228,7 +228,7 @@ function MarkdownToolbar({ textareaRef, value, setValue, noteId, onAIResult, onA
           aria-haspopup="menu"
           className={cx(
             "inline-flex min-h-9 items-center gap-1 rounded-md px-2.5 text-small font-semibold text-fg",
-            "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
+            "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover)",
             "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent",
             GLASS_FOCUS,
           )}
@@ -847,7 +847,7 @@ function MyNotesEditor({ onCreated }) {
                     className={cx(
                       "relative inline-flex size-6 shrink-0 items-center justify-center rounded-full text-fg-2",
                       "after:absolute after:-inset-2.5 after:content-['']",
-                      "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill) hover:text-fg",
+                      "transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover) hover:text-fg",
                       GLASS_FOCUS,
                     )}
                   >
@@ -880,7 +880,7 @@ function MyNotesEditor({ onCreated }) {
                   onClick={() => acceptSuggestedTag(tg)}
                   className={cx(
                     CHIP,
-                    "min-h-9 px-2.5 transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--sheet-fill)",
+                    "min-h-9 px-2.5 transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-(--control-hover)",
                     GLASS_FOCUS,
                   )}
                 >

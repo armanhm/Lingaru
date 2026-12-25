@@ -4,21 +4,21 @@
   "level": "B2",
   "lesson": "accord-participe-avoir-cod-antepose",
   "ideas": [
-    { "id": "avant", "label": "COD avant", "sign": "before" },
-    { "id": "apres", "label": "COD après", "sign": "after" }
+    { "id": "avant", "label": "objet avant", "sign": "before" },
+    { "id": "apres", "label": "objet après", "sign": "after" }
   ],
   "scenes": [
     {
       "type": "hook",
-      "lines": ["J'ai mangé la pomme, et la pomme que j'ai mangée.", "Pourquoi un e ?"],
+      "lines": ["J'ai mangé la pomme, et la pomme que j'ai mangée.", "À l'écrit, comment choisir ?"],
       "options": ["J'ai [mangé|apres] la pomme", "La pomme que j'ai [mangée|avant]"]
     },
     {
       "type": "rule",
       "idea": "apres",
       "lines": [
-        "J'ai mangé quoi ? La pomme : c'est le COD.",
-        "Avec avoir, COD après le verbe : pas d'accord."
+        "J'ai mangé quoi ? La pomme : l'objet direct.",
+        "Avec avoir, objet après le verbe : pas d'accord."
       ]
     },
     {
@@ -32,7 +32,7 @@
       "type": "rule",
       "idea": "avant",
       "lines": [
-        "COD avant le verbe : on accorde avec le COD.",
+        "Objet avant le verbe : on accorde avec l'objet.",
         "Souvent avec que, le, la, les."
       ]
     },
@@ -56,7 +56,7 @@
       "answer": 1,
       "answerIdea": "avant",
       "think": 3,
-      "answerLines": ["Je l'ai ouverte : le COD, c'est la porte."]
+      "answerLines": ["Je l'ai ouverte : l'objet, c'est la porte."]
     },
     {
       "type": "outro",

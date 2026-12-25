@@ -206,4 +206,5 @@ def test_backfill_uses_the_question_else_the_learners_language_and_reverses():
         assert Mistake.objects.count() == 4
         assert not hasattr(Mistake, "language")
     finally:
-        _migrate([("progress", "0006_backfill_mistake_language")])
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())

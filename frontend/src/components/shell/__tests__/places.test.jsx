@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import appSource from "../../../App.jsx?raw";
 import * as places from "../places";
-import { PLACES, HUB_ITEMS, placeFor, hubItemsFor } from "../places";
+import { PLACES, HUB_ITEMS, placeFor, hubItemsFor, hubItemsForUser, hubPagesForUser, pageFor } from "../places";
 
 // Every path the old sidebar and its user menu linked to, with the filters
 // they had (`languages`, `tcf`). The new shell must still reach each one from
@@ -54,6 +54,7 @@ describe("places", () => {
     const cases = {
       "/": "today",
       "/today": "today",
+      "/today/session": "today",
       "/today/review": "today",
       "/dashboard": "today",
       "/practice": "practice",
@@ -144,10 +145,10 @@ describe("places", () => {
   });
 
   it("exam mode leads Practice with exam practice; other modes put it last", () => {
-    const practice = (mode) => hubItemsFor("practice", { mode, language: "fr", tcf: false }).map((it) => it.to);
+    const practice = (mode) => hubItemsFor("practice", { mode, language: "fr", tcf: false }).map((it) => it.to ?? it.action);
     const rest = [
       "/practice/dictation", "/practice/pronunciation", "/practice/conjugation",
-      "/practice/srs", "/mini-games", "/grammar",
+      "/practice/srs", "review", "/mini-games", "/grammar",
     ];
     expect(practice("exam")).toEqual(["/exam-prep", ...rest]);
     expect(practice("general")).toEqual([...rest, "/exam-prep"]);
@@ -176,5 +177,45 @@ describe("places", () => {
         }
       }
     }
+  });
+});
+
+describe("the pages under a place in the left menu", () => {
+  const learners = {
+    french: { mode: "general", target_language: "fr" },
+    tcf: { mode: "exam", target_language: "fr", tcf_target_nclc: 7 },
+    english: { mode: "agentic", target_language: "en" },
+    bare: {},
+  };
+
+  it("are the links of the place's own page, in its order, without its actions", () => {
+    for (const [name, user] of Object.entries(learners)) {
+      for (const place of ["practice", "read", "ask", "you"]) {
+        const tiles = hubItemsForUser(place, user);
+        expect(hubPagesForUser(place, user), `${name} ${place}`).toEqual(tiles.filter((it) => it.to));
+      }
+    }
+    const to = (place, user) => hubPagesForUser(place, user).map((it) => it.to);
+    expect(to("practice", learners.tcf)[0]).toBe("/exam-prep");
+    expect(to("practice", learners.french).at(-1)).toBe("/exam-prep");
+    expect(to("you", learners.tcf)).toContain("/report");
+    expect(to("you", learners.french)).not.toContain("/report");
+    expect(to("read", learners.english)).toContain("/our-notes");
+    expect(to("read", learners.french)).not.toContain("/our-notes");
+    expect(to("you", learners.french)).not.toContain(undefined);
+    expect(hubPagesForUser("today", learners.french)).toEqual([]);
+  });
+
+  it("say which of them a URL is on: the closest one, or none", () => {
+    const you = hubPagesForUser("you", learners.tcf);
+    const at = (path, items) => pageFor(path, items)?.to ?? null;
+    expect(at("/progress", you)).toBe("/progress");
+    expect(at("/progress/mistakes", you)).toBe("/progress/mistakes");
+    expect(at("/settings/appearance", you)).toBe("/settings");
+    expect(at("/Settings/", you)).toBe("/settings");
+    expect(at("/you", you)).toBeNull();
+    const read = hubPagesForUser("read", learners.french);
+    expect(at("/news/3", read)).toBe("/news");
+    expect(at("/newsletter", read)).toBeNull();
   });
 });

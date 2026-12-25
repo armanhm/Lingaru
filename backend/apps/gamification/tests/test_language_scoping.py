@@ -39,7 +39,7 @@ def _content(user, language, *, cards):
         vocab = Vocabulary.objects.create(
             lesson=lesson, french=f"mot{i}", english=f"word{i}", language=language
         )
-        SRSCard.objects.create(user=user, vocabulary=vocab, next_review_at=past, interval_days=30)
+        SRSCard.objects.create(user=user, vocabulary=vocab, next_review_at=past, stability=30)
     # A personal card, saved from a tapped word.
     SRSCard.objects.create(
         user=user,
@@ -48,7 +48,7 @@ def _content(user, language, *, cards):
         language=language,
         word_key=f"own-{language}",
         next_review_at=past,
-        interval_days=30,
+        stability=30,
     )
 
 

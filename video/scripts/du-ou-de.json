@@ -10,8 +10,8 @@
   "scenes": [
     {
       "type": "hook",
-      "lines": ["Je mange du pain, et je ne mange pas de pain.", "Pourquoi du, puis de ?"],
-      "options": ["Je mange [du|du] pain", "Je ne mange pas [de|de] pain"]
+      "lines": ["Il mange du pain, et elle ne mange pas de pain.", "Pourquoi du, puis de ?"],
+      "options": ["Il mange [du|du] pain", "Elle ne mange pas [de|de] pain"]
     },
     {
       "type": "rule",

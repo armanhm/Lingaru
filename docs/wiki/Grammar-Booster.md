@@ -40,7 +40,13 @@ flowchart LR
 | `GET hub/` | Categories in the user's language that have active topics, each with `topic_count`, `mastered_count` and `avg_mastery`. Also the recommended topic: the earliest due review, else the weakest non-mastered topic, else the first topic not yet started. Also `total_topics`, `total_mastered` and `due_for_review`. |
 | `GET categories/` | Categories in the user's language, with the active `topic_count` |
 | `GET topics/?category=&level=` | Active topics in the user's language, with `drill_count` (annotated) and the user's `mastery`/`status` (prefetched) |
-| `GET topics/<slug>/` | One topic with `explanation`, `examples`, `exceptions` and `common_mistakes` |
+| `GET topics/<slug>/` | One topic with `explanation`, `examples`, `exceptions`, `common_mistakes` and `video` (our own lesson video, or `null`) |
+
+### The lesson video
+
+A topic can have one of our own short videos (`TopicVideo`). The topic page shows it between the summary and the explanation (`components/TopicVideo.jsx`): the cover, a play button and the length. Nothing of the video file loads before play; then the browser's own controls take over. "Read what is said" opens the transcript, one line per caption. If the file cannot be played, a line says so and the transcript opens.
+
+`load_lesson_videos` puts the files there: see [Load a lesson video](Content-Data-Pipeline.md#load-a-lesson-video). File names carry a hash of the content, so a browser never keeps an old version. A player asks for parts of the file (range requests): nginx answers them, and in development `config/dev_media.py` does.
 
 ### Drill session lifecycle
 
@@ -81,6 +87,7 @@ flowchart LR
 |---|---|---|
 | `GrammarCategory` | Category | `name`, `slug` (unique per language), `description`, `icon`, `order`, `language` |
 | `GrammarTopic` | Grammar point | `category` FK, `title`, `slug` (unique per language), `cefr_level`, `summary`, `explanation` (markdown), `formula`, `examples`/`exceptions`/`common_mistakes` JSON, `order`, `is_active`, `language` |
+| `TopicVideo` | Our lesson video on a topic | `topic` one-to-one, `video`, `cover` (files in `media/lesson_videos/`), `seconds`, `width`, `height`, `transcript` JSON (list of lines). Deleting the row deletes its files |
 | `GrammarDrillItem` | Exercise | `topic` FK, `type`, `prompt`, `correct_answer`, `options` JSON, `explanation`, `difficulty` 1-5, `language` |
 | `GrammarMastery` | Per-user SRS state | `user`+`topic` unique, `attempts`, `correct_count`, `mastery_score`, `last_drilled_at`, `next_review_at`, `interval_days`, `ease_factor` |
 | `GrammarSession` | Drill or diagnostic run | `user`, `topic` (null for diagnostic), `mode`, `score`, `total`, `mastery_before/after`, `completed_at` |

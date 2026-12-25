@@ -76,8 +76,8 @@ export default function ListenChooseQuestion({ word, options, correctAnswer, onA
           className={cx(
             "glass-control flex size-16 cursor-pointer items-center justify-center text-accent",
             "transition-colors duration-150 ease-out motion-reduce:transition-none",
-            "enabled:hover:bg-(--sheet-fill) disabled:cursor-default",
-            playing && "bg-(--sheet-fill)",
+            "enabled:hover:bg-(--control-hover) disabled:cursor-default",
+            playing && "bg-(--item-chosen)!",
             GLASS_FOCUS,
           )}
         >

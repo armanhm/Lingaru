@@ -47,8 +47,8 @@ describe("CustomizeDrawer", () => {
     render(<Harness user={user} />);
     fireEvent.click(screen.getByRole("button", { name: "Customize" }));
 
-    // Enable Quick Ask and move Word or trap of the day up to position 0.
-    fireEvent.click(screen.getByRole("checkbox", { name: "Quick Ask" }));
+    // Show the quick question and move the word of the day over the days.
+    fireEvent.click(screen.getByRole("checkbox", { name: "Quick question" }));
     fireEvent.click(screen.getByRole("button", { name: "Move Word or trap of the day up" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Save layout" }));
@@ -59,12 +59,43 @@ describe("CustomizeDrawer", () => {
     expect(patchMock).toHaveBeenCalledWith("/users/me/", {
       preferences: {
         today_widgets: {
-          order: ["word_of_day", "daily_goal", "rhythm", "readiness", "quick_ask"],
-          hidden: ["readiness"],
+          order: ["path", "compass", "word_of_day", "days", "tcf", "flashcards", "quick_ask"],
+          hidden: [],
         },
       },
     });
     expect(refreshUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("a choice saved before the dashboard is saved again under the new names only", async () => {
+    const user = {
+      mode: "general",
+      preferences: {
+        today_widgets: {
+          order: ["word_of_day", "daily_goal", "rhythm", "readiness", "quick_ask"],
+          hidden: ["daily_goal", "rhythm", "quick_ask"],
+        },
+      },
+    };
+    authValue.user = user;
+    render(<Harness user={user} />);
+    fireEvent.click(screen.getByRole("button", { name: "Customize" }));
+    expect(screen.getByRole("checkbox", { name: "Your days" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Your TCF" })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Save layout" }));
+    await waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1));
+    const saved = patchMock.mock.calls[0][1].preferences.today_widgets;
+    expect([...saved.order].sort()).toEqual(["compass", "days", "flashcards", "path", "quick_ask", "tcf", "word_of_day"]);
+    expect([...saved.hidden].sort()).toEqual(["days", "quick_ask"]);
+  });
+
+  it("does not offer to hide today's session", () => {
+    const user = { mode: "general", preferences: {} };
+    authValue.user = user;
+    render(<Harness user={user} />);
+    fireEvent.click(screen.getByRole("button", { name: "Customize" }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(7);
+    expect(screen.queryByRole("checkbox", { name: /session/i })).not.toBeInTheDocument();
   });
 
   it("sends today_widgets null when resetting to mode defaults", async () => {
@@ -133,7 +164,7 @@ describe("CustomizeDrawer", () => {
 
   describe("Move up and Move down", () => {
     const user = { mode: "general", preferences: {} };
-    // General order: daily_goal, word_of_day, rhythm, readiness, quick_ask.
+    // General order: path, compass, days, word_of_day, tcf, flashcards, quick_ask.
     const open = () => {
       authValue.user = user;
       render(<Harness user={user} />);
@@ -142,41 +173,41 @@ describe("CustomizeDrawer", () => {
 
     it("keeps focus on the moved widget's Move down button and says its new position", () => {
       open();
-      fireEvent.click(screen.getByRole("button", { name: "Move Daily goal down" }));
+      fireEvent.click(screen.getByRole("button", { name: "Move Your path down" }));
 
-      const moveDown = screen.getByRole("button", { name: "Move Daily goal down" });
+      const moveDown = screen.getByRole("button", { name: "Move Your path down" });
       expect(document.activeElement).toBe(moveDown);
       expect(moveDown.closest("li")).toBe(screen.getAllByRole("listitem")[1]);
-      expect(screen.getByRole("status")).toHaveTextContent("Daily goal: position 2 of 5");
+      expect(screen.getByRole("status")).toHaveTextContent("Your path: position 2 of 7");
     });
 
     it("moves focus to Move down when a widget reaches the top", () => {
       open();
-      fireEvent.click(screen.getByRole("button", { name: "Move Word or trap of the day up" }));
+      fireEvent.click(screen.getByRole("button", { name: "Move Your compass up" }));
 
-      expect(screen.getByRole("button", { name: "Move Word or trap of the day up" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Move Your compass up" })).toBeDisabled();
       expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Move Word or trap of the day down" }),
+        screen.getByRole("button", { name: "Move Your compass down" }),
       );
-      expect(screen.getByRole("status")).toHaveTextContent("Word or trap of the day: position 1 of 5");
+      expect(screen.getByRole("status")).toHaveTextContent("Your compass: position 1 of 7");
     });
 
     it("moves focus to Move up when a widget reaches the bottom", () => {
       open();
-      fireEvent.click(screen.getByRole("button", { name: "Move Readiness and focus down" }));
+      fireEvent.click(screen.getByRole("button", { name: "Move Flashcards down" }));
 
-      expect(screen.getByRole("button", { name: "Move Readiness and focus down" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Move Flashcards down" })).toBeDisabled();
       expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Move Readiness and focus up" }),
+        screen.getByRole("button", { name: "Move Flashcards up" }),
       );
-      expect(screen.getByRole("status")).toHaveTextContent("Readiness and focus: position 5 of 5");
+      expect(screen.getByRole("status")).toHaveTextContent("Flashcards: position 7 of 7");
     });
 
     it("says the new position in French", async () => {
       await i18n.changeLanguage("fr");
       open();
-      fireEvent.click(screen.getByRole("button", { name: "Descendre Objectif du jour" }));
-      expect(screen.getByRole("status")).toHaveTextContent("Objectif du jour : position 2 sur 5");
+      fireEvent.click(screen.getByRole("button", { name: "Descendre Ton chemin" }));
+      expect(screen.getByRole("status")).toHaveTextContent("Ton chemin : position 2 sur 7");
     });
 
     it("keeps the status region mounted and empty before any move", () => {

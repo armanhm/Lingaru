@@ -17,7 +17,7 @@ A comprehensive French language learning application targeting B1 to B2 progress
 | 6 - Gamification | XP, streaks, badges, leaderboard |
 | 7 - Audio | TTS for vocabulary, STT for pronunciation, dictation exercises |
 | 8 - Discover | Explore feed, daily content cards (word / grammar / trivia) |
-| 9 - Advanced Practice | Conjugation drills, cloze exercises, mistake journal, SRS (SM-2) |
+| 9 - Advanced Practice | Conjugation drills, cloze exercises, mistake journal, SRS (FSRS) |
 | 10 - Multimodal | Image queries (Gemini vision), voice conversation practice |
 | 11 - RAG | Document upload, PDF indexing, context-aware AI answers |
 | 12 - Dictionary | French dictionary lookups + verb conjugator (cached LLM-generated entries) |

@@ -1,6 +1,6 @@
 {
   "slug": "si-plus-que-parfait",
-  "title": "« Si j'avais su, je serais venu »",
+  "title": "« Si j'avais su, je serais venue »",
   "level": "B2",
   "lesson": "si-plus-que-parfait-conditionnel-passe",
   "ideas": [
@@ -10,8 +10,8 @@
   "scenes": [
     {
       "type": "hook",
-      "lines": ["Je ne suis pas venu, ou je serais venu ?"],
-      "options": ["Je ne [suis|reel] pas [venu|reel]", "Je [serais venu|imagine]"]
+      "lines": ["Je ne suis pas venue, ou je serais venue ?"],
+      "options": ["Je ne [suis|reel] pas [venue|reel]", "Je [serais venue|imagine]"]
     },
     {
       "type": "rule",
@@ -21,8 +21,8 @@
     {
       "type": "example",
       "idea": "reel",
-      "lines": ["Je ne suis pas venu."],
-      "show": "Je ne [suis] pas [venu].",
+      "lines": ["Je ne suis pas venue."],
+      "show": "Je ne [suis] pas [venue].",
       "translation": "I didn’t come."
     },
     {
@@ -36,8 +36,8 @@
     {
       "type": "example",
       "idea": "imagine",
-      "lines": ["Si j'avais su, je serais venu."],
-      "show": "Si j'[avais su], je [serais venu].",
+      "lines": ["Si j'avais su, je serais venue."],
+      "show": "Si j'[avais su], je [serais venue].",
       "translation": "If I had known, I would have come."
     },
     {
@@ -60,7 +60,7 @@
       "answer": 1,
       "answerIdea": "imagine",
       "think": 3,
-      "answerLines": ["On aurait eu le bus : mais on l'a raté."]
+      "answerLines": ["On aurait eu le bus, mais on l'a raté."]
     },
     {
       "type": "outro",

@@ -10,7 +10,7 @@
   "scenes": [
     {
       "type": "hook",
-      "lines": ["Qu'il est malade, ou qu'il soit malade ?"],
+      "lines": ["Je pense qu'il est malade, ou qu'il soit malade ?"],
       "options": ["Qu'il [est|indicatif] malade", "Qu'il [soit|subjonctif] malade"]
     },
     {

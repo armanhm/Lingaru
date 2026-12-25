@@ -1,4 +1,5 @@
 import axios from "axios";
+import { tokenOwner } from "../lib/tokenOwner";
 import { goTo } from "./navigate";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
@@ -85,7 +86,9 @@ function signInAgain() {
 // learner signing in on this tab). The answer then belongs to a session that
 // is gone: nothing is written or cleared, and the waiters fail with their
 // 401 without a retry, since a request the previous learner started (an
-// answer, a save) must never run as someone else.
+// answer, a save) must never run as someone else. The same when the stored
+// tokens were already another learner's before the call (signed in from
+// another tab): the retry goes out only as the learner who sent the request.
 let refreshInFlight = null;
 
 class SessionChanged extends Error {}
@@ -136,6 +139,9 @@ client.interceptors.response.use(
           const ended = refreshRefused(refreshError) || refreshError instanceof SessionChanged;
           return Promise.reject(ended ? error : refreshError);
         }
+        const sentBy = tokenOwner(String(originalRequest.headers.Authorization ?? "").replace("Bearer ", ""));
+        const nowBy = tokenOwner(access);
+        if (sentBy && nowBy && sentBy !== nowBy) return Promise.reject(error);
         originalRequest.headers.Authorization = `Bearer ${access}`;
         return client(originalRequest);
       }

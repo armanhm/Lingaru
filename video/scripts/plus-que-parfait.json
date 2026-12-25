@@ -31,7 +31,7 @@
     {
       "type": "rule",
       "idea": "passe-compose",
-      "lines": ["Le passé composé, ici : la suite."]
+      "lines": ["Le passé composé, ici : ce qui suit."]
     },
     {
       "type": "example",
@@ -42,18 +42,18 @@
     },
     {
       "type": "both",
-      "lines": ["Quand je suis arrivé, le film avait commencé.", "Quand je suis arrivé, le film a commencé."],
-      "show": "Quand je suis arrivé, le film [avait commencé|plus-que-parfait]. Quand je suis arrivé, le film [a commencé|passe-compose]."
+      "lines": ["Quand je suis arrivée, le film avait commencé.", "Quand je suis arrivée, le film a commencé."],
+      "show": "Quand je suis arrivée, le film [avait commencé|plus-que-parfait]. Quand je suis arrivée, le film [a commencé|passe-compose]."
     },
     {
       "type": "question",
-      "lines": ["À toi. Paul n'avait plus faim.", "Il a mangé, ou il avait mangé ?"],
+      "lines": ["À toi. Paul n'avait plus faim.", "Il a déjà mangé, ou il avait déjà mangé ?"],
       "context": "Paul n'avait plus faim.",
-      "options": ["Il a mangé", "Il avait mangé"],
+      "options": ["Il a déjà mangé", "Il avait déjà mangé"],
       "answer": 1,
       "answerIdea": "plus-que-parfait",
       "think": 3,
-      "answerLines": ["Il avait mangé : c'était avant."]
+      "answerLines": ["Il avait déjà mangé : c'était avant."]
     },
     {
       "type": "outro",

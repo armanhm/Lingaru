@@ -60,6 +60,38 @@ describe("AuthContext boot", () => {
     expect(tokens()).toEqual([null, null]);
   });
 
+  // Another tab signs someone in while this one still asks with the old tokens.
+  const refusedAfterSignIn = (n) => async () => {
+    localStorage.setItem("access_token", `a${n}`);
+    localStorage.setItem("refresh_token", `r${n}`);
+    throw httpError(401);
+  };
+
+  it("a refusal of the old tokens leaves a new sign-in alone, and loads that learner", async () => {
+    client.get
+      .mockImplementationOnce(refusedAfterSignIn(2))
+      .mockResolvedValueOnce({ data: { ...me.data, username: "noor" } });
+    boot();
+    expect(await screen.findByText("signed in as noor")).toBeInTheDocument();
+    expect(tokens()).toEqual(["a2", "r2"]);
+  });
+
+  it("loads again once only, and clears tokens that are refused themselves", async () => {
+    client.get.mockImplementationOnce(refusedAfterSignIn(2)).mockRejectedValueOnce(httpError(401));
+    boot();
+    expect(await screen.findByText("signed out")).toBeInTheDocument();
+    expect(tokens()).toEqual([null, null]);
+
+    localStorage.setItem("access_token", "a");
+    localStorage.setItem("refresh_token", "r");
+    client.get.mockReset()
+      .mockImplementationOnce(refusedAfterSignIn(3))
+      .mockImplementationOnce(refusedAfterSignIn(4));
+    await userEvent.click(screen.getByRole("button", { name: "retry" }));
+    await waitFor(() => expect(client.get).toHaveBeenCalledTimes(2));
+    expect(tokens()).toEqual(["a4", "r4"]);
+  });
+
   it("tries again on retryBoot and signs in once the server answers", async () => {
     client.get.mockRejectedValueOnce(new Error("Network Error")).mockResolvedValueOnce(me);
     boot();

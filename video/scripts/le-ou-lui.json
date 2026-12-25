@@ -16,7 +16,7 @@
     {
       "type": "rule",
       "idea": "le",
-      "lines": ["Le pronom le : un objet direct, sans à. Paul, un film.", "Au féminin : la. Au pluriel : les."]
+      "lines": ["Le pronom le : un objet direct, sans à. Paul, ce film.", "Au féminin : la. Au pluriel : les."]
     },
     {
       "type": "swap",
@@ -30,7 +30,7 @@
       "type": "rule",
       "idea": "lui",
       "lines": [
-        "Le pronom lui remplace souvent à quelqu'un.",
+        "Le pronom lui : souvent une personne, avec à.",
         "Homme ou femme. Au pluriel : leur."
       ]
     },

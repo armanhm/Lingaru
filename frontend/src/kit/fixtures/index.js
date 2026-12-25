@@ -5,6 +5,7 @@ import { learningRoutes } from "./learning";
 import { assistantRoutes } from "./assistant";
 import { askRoutes } from "./ask";
 import { examModeRoutes } from "./examMode";
+import { flashcardRoutes } from "./flashcards";
 import { practice1Routes } from "./practice1";
 import { practice2Routes } from "./practice2";
 import { readRoutes } from "./read";
@@ -23,6 +24,7 @@ const ROUTES = [
   ...examModeRoutes,
   ...practice2Routes,
   ...readRoutes,
+  ...flashcardRoutes,
   ...userRoutes,
   ...coreRoutes,
   ...gamificationRoutes,

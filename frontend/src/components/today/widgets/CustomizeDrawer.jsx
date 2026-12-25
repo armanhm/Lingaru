@@ -4,10 +4,11 @@ import client from "../../../api/client";
 import { useAuth } from "../../../contexts/AuthContext";
 import { ChevronDownIcon } from "../../icons";
 import { Button, Checkbox, Drawer, GLASS_FOCUS } from "../../ui";
-import { resolveWidgets } from "./widgetConfig";
+import { resolveCards } from "../../../lib/dashboardCards";
 
 /*
- * Customize drawer for Today's Bento widget board:
+ * Customize drawer for the cards of the first page (lib/dashboardCards.js; the
+ * session card is always there, so it is not in the list):
  * - Uses ui/Drawer (Radix Dialog + useFocusRestore) so closing via Escape,
  *   Close button or backdrop returns focus to the Customize control.
  * - Side="right" from md (768px) and side="bottom" on phones.
@@ -37,7 +38,7 @@ const MOVE_BTN =
 function CustomizeForm({ user, onClose }) {
   const { t } = useTranslation();
   const { refreshUser } = useAuth();
-  const initial = resolveWidgets(user);
+  const initial = resolveCards(user);
   const [order, setOrder] = useState(initial.order);
   const [hidden, setHidden] = useState(() => new Set(initial.hidden));
   const [saving, setSaving] = useState(false);

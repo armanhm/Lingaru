@@ -212,6 +212,18 @@ describe("ChatSideList", () => {
     expect(onNew).toHaveBeenCalledTimes(1);
   });
 
+  // The chosen one keeps its fill under the pointer, where it is right after
+  // the click: only the others answer to a hover.
+  it("the open chat has no hover fill, the others do", () => {
+    render(<ChatSideList label="Recent" items={items} onSelect={vi.fn()} onNew={vi.fn()} newLabel="New chat" />);
+    const open = screen.getByRole("button", { name: "Le week-end" });
+    expect(open).toHaveClass("bg-(--item-chosen)", "font-semibold");
+    expect(open.className).not.toContain("hover:");
+    const other = screen.getByRole("button", { name: "Au café" });
+    expect(other).toHaveClass("hover:bg-(--control-hover)");
+    expect(other).not.toHaveClass("bg-(--item-chosen)");
+  });
+
   it("shows New only when it has a name, never as a nameless icon", () => {
     render(<ChatSideList label="Recent" items={[{ id: 1, title: "Le week-end" }]} onSelect={vi.fn()} onNew={vi.fn()} />);
     const nav = screen.getByRole("navigation", { name: "Recent" });

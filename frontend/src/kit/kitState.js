@@ -1,10 +1,12 @@
 import { ASK_SCREENS } from "./places/ask";
 import { PRACTICE_SCREENS } from "./places/practice";
 import { EXAM_MODE_SCREENS } from "./places/examMode";
+import { FLASHCARD_SCREENS } from "./places/flashcards";
 import { PRACTICE2_SCREENS } from "./places/practice2";
 import { READ_SCREENS } from "./places/read";
 import { TODAY_SCREENS } from "./places/today";
 import { YOU_SCREENS } from "./places/you";
+import { THEMES as THEME_LIST } from "../design/themes";
 
 // What the control bar sets, the screens on the board, and how the board and
 // its frames talk: a frame is the kit page itself loaded with ?frame=<route>,
@@ -12,7 +14,8 @@ import { YOU_SCREENS } from "./places/you";
 
 export const PHASES = ["night", "dawn", "morning", "day", "evening"];
 export const WEATHERS = ["clear", "cloudy", "rain", "snow", "fog", "storm"];
-export const THEMES = ["sky", "day", "night"];
+// The app's own list (design/themes.js): a new theme is in the bar at once.
+export const THEMES = THEME_LIST.map((theme) => theme.id);
 export const LANGUAGES = ["en", "fr"];
 
 export const DEFAULT_STATE = { phase: "day", weather: "clear", theme: "sky", lang: "en" };
@@ -52,7 +55,7 @@ export const PATTERN_SCREENS = [
 
 // The place projects' pages, each on its page pattern: each project lists
 // its own frames in places/<project>.js, joined here.
-export const PLACE_SCREENS = [...TODAY_SCREENS, ...ASK_SCREENS, ...PRACTICE_SCREENS, ...PRACTICE2_SCREENS, ...EXAM_MODE_SCREENS, ...READ_SCREENS, ...YOU_SCREENS];
+export const PLACE_SCREENS = [...TODAY_SCREENS, ...ASK_SCREENS, ...PRACTICE_SCREENS, ...PRACTICE2_SCREENS, ...FLASHCARD_SCREENS, ...EXAM_MODE_SCREENS, ...READ_SCREENS, ...YOU_SCREENS];
 
 const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
 
@@ -67,9 +70,10 @@ export function cleanState(raw = {}) {
 
 // The frame's address: the kit page with the route, the learner and the state
 // at the time the frame was made (later changes arrive as messages).
-export function frameSrc(pathname, { route, learner, mode }, state) {
+export function frameSrc(pathname, { route, learner, mode, history }, state) {
   const params = new URLSearchParams({ frame: route, learner, ...state });
   if (mode) params.set("mode", mode);
+  if (history) params.set("history", history);
   return `${pathname}?${params}`;
 }
 
@@ -90,6 +94,8 @@ export function readFrameParams(search) {
     // bottom). It shows from the lg breakpoint, as in the app.
     menu: menu === "top" || menu === "left" ? menu : null,
     mode: mode === "exam" || mode === "agentic" ? mode : null,
+    // How long the frame's learner has practised (fixtures/histories.js).
+    history: params.get("history"),
     state: cleanState(Object.fromEntries(params)),
   };
 }

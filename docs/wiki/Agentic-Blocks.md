@@ -99,7 +99,7 @@ Quiz question kinds. Every question has `kind` and `prompt` (≤ 400), plus an o
 |---|---|---|
 | `news` | `NewsWidget` (first article, optional `config.topic`) | `GET /api/news/` |
 | `dictation` | `inline/DictationInline.jsx` | `api/media` start and check dictation |
-| `flashcard` | `inline/FlashcardsInline.jsx` | `api/progress` SRS due cards and review |
+| `flashcard` | `inline/FlashcardsInline.jsx` | `api/progress` cards of the day, answers through `useFlashcardOutbox` |
 | `conjugation` | `inline/ConjugationInline.jsx` | `api/progress` conjugation verbs and check |
 | `word_scramble`, `gender_snap`, `missing_letter`, `speed_round`, `match_pairs` | `inline/*Inline.jsx` | `api/content` random vocabulary |
 | `listening_challenge` | `inline/ListeningChallengeInline.jsx` | random vocabulary + TTS |

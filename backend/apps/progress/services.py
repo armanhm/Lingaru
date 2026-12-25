@@ -1,20 +1,26 @@
-"""Flashcard reviews (SM-2 from apps.core.sm2), saved words and mistake recording."""
+"""Flashcard answers and their undo, saved words and mistake recording. When a card comes
+back is decided in scheduling.py, which cards a learner sees today in daily.py."""
 
 import logging
 import re
 import unicodedata
 from datetime import date, datetime, timedelta
 from typing import Optional
+from uuid import uuid4
 
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from apps.content.models import Question, Vocabulary
-from apps.core.sm2 import sm2_update
+from apps.core.activity import day_of, day_start
+from apps.core.attempts import safe_forget_attempt
+from apps.core.sm2 import PASS_QUALITY
 from apps.notes.constants import OUR_NOTES_LESSON_TITLE, OUR_NOTES_TOPIC_NAME
+from apps.users.constants import SRS_TARGET_CHOICES, SRS_TARGET_DEFAULT
 
-from .models import MistakeEntry, SRSCard
+from . import scheduling
+from .models import MistakeEntry, ReviewLog, SRSCard
 from .words import fold_word
 
 logger = logging.getLogger(__name__)
@@ -24,9 +30,14 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
-def cards_in_language(language: str) -> Q:
-    """SRSCard filter: cards whose word is in the language, shared or personal."""
-    return Q(vocabulary__language=language) | Q(vocabulary__isnull=True, language=language)
+def cards_in_language(language: str, prefix: str = "") -> Q:
+    """SRSCard filter: cards whose word is in the language, shared or personal.
+
+    `prefix` reaches the card from another model, such as "card__".
+    """
+    return Q(**{f"{prefix}vocabulary__language": language}) | Q(
+        **{f"{prefix}vocabulary__isnull": True, f"{prefix}language": language}
+    )
 
 
 def mistakes_in_language(language: str) -> Q:
@@ -34,20 +45,11 @@ def mistakes_in_language(language: str) -> Q:
     return Q(language=language)
 
 
-def get_due_cards(user, limit: int = 20):
-    """Return SRSCards due for review, oldest first, scoped to the user's
-    current target language. Cards backed by vocabulary in another
-    language remain in the DB so progress is preserved across switches."""
-    now = timezone.now()
-    return (
-        SRSCard.objects.filter(user=user, next_review_at__lte=now)
-        .filter(cards_in_language(user.target_language))
-        .select_related("vocabulary")[:limit]
-    )
-
-
-# A flashcard review earns its XP once per card per day; the award is the review log (#87).
+# A flashcard review earns its XP once per card per session day, also after an undo. The
+# awards tell the reviews of a week (#87): they go back further than ReviewLog.
 SRS_REVIEW_ACTIVITY = "srs_review"
+# The core's name for the attempts flashcards record.
+FLASHCARD_SOURCE = "flashcard"
 # Reads back the key srs_review_source_id writes: change both together.
 _SRS_REVIEW_SOURCE = re.compile(r"srs_card_(\d+)_\d{4}-\d{2}-\d{2}")
 
@@ -86,21 +88,201 @@ def srs_reviews_since(user, language: str, since: datetime) -> int:
     return sum(1 for card_id in card_ids if card_id in in_language)
 
 
-def review_card(card: SRSCard, quality: int) -> SRSCard:
-    """Apply an SM-2 review to a card and save it."""
-    new_reps, new_ef, new_interval = sm2_update(
-        quality=quality,
-        repetitions=card.repetitions,
-        ease_factor=card.ease_factor,
-        interval_days=card.interval_days,
+# What a review changes on a card: kept in ReviewLog.before and put back by an undo.
+SCHEDULE_FIELDS = (
+    "stability",
+    "difficulty",
+    "ease_factor",
+    "interval_days",
+    "repetitions",
+    "last_quality",
+    "next_review_at",
+    "last_reviewed_at",
+)
+# The quality (0 to 5) of each button, as the page sent it before it had names for them.
+RATING_QUALITY = {"again": 1, "hard": 3, "good": 5}
+# How far back an answer that waited offline can count; an older one counts from here.
+ANSWER_MAX_AGE = timedelta(days=14)
+
+
+def _answered_when(at: datetime | None, now: datetime) -> datetime:
+    """When it happened on the learner's device: never later than now, nor too long ago."""
+    return max(now - ANSWER_MAX_AGE, min(at or now, now))
+
+
+def rating_of(quality: int) -> str:
+    """The button a quality (0 to 5) stands for."""
+    if quality < PASS_QUALITY:
+        return "again"
+    return "hard" if quality == PASS_QUALITY else "good"
+
+
+def chosen(user, key: str, choices: tuple[int, ...], default: int) -> int:
+    """A number the learner chose in Settings; anything unknown is the default."""
+    preferences = user.preferences if isinstance(user.preferences, dict) else {}
+    choice = preferences.get(key)
+    return choice if type(choice) is int and choice in choices else default
+
+
+def recall_target(user) -> int:
+    """The percentage of words the learner wants to remember when they come back."""
+    return chosen(user, "srs_target", SRS_TARGET_CHOICES, SRS_TARGET_DEFAULT)
+
+
+def memory_of(user, card: SRSCard) -> scheduling.Memory | None:
+    """What the model knows of the card's word; None for a new one."""
+    if card.last_reviewed_at is None:
+        return None
+    stability, difficulty = card.stability, card.difficulty
+    if stability is None or difficulty is None:
+        # An undo can bring back a state from before the model.
+        stability, difficulty = scheduling.from_sm2(card.interval_days, card.ease_factor)
+    return scheduling.Memory(stability, difficulty, day_of(user, card.last_reviewed_at))
+
+
+def due_moment(user, day: date) -> datetime:
+    """The `next_review_at` of a card due on this session day: the middle of it, so that a
+    few hours of another time zone keep the day."""
+    return day_start(user, day) + timedelta(hours=12)
+
+
+def schedule(user, card: SRSCard, quality: int, at: datetime) -> float | None:
+    """Move a card's schedule by one answer, without saving it: the chance the model gave
+    the word before it. The one place that decides when a flashcard comes back."""
+    day = day_of(user, at)
+    rating = rating_of(quality)
+    answer = scheduling.review(
+        memory_of(user, card), rating, day, target=recall_target(user), seed=str(card.pk)
     )
-    card.repetitions = new_reps
-    card.ease_factor = new_ef
-    card.interval_days = new_interval
+    card.stability = answer.memory.stability
+    card.difficulty = answer.memory.difficulty
+    card.interval_days = (answer.due_day - day).days
+    card.repetitions = 0 if rating == "again" else card.repetitions + 1
     card.last_quality = quality
-    card.next_review_at = timezone.now() + timedelta(days=new_interval)
-    card.save()
-    return card
+    card.last_reviewed_at = at
+    card.next_review_at = due_moment(user, answer.due_day)
+    return answer.predicted
+
+
+def _schedule_state(card: SRSCard) -> dict:
+    state = {name: getattr(card, name) for name in SCHEDULE_FIELDS}
+    return {k: v.isoformat() if isinstance(v, datetime) else v for k, v in state.items()}
+
+
+def _restore_schedule(card: SRSCard, state: dict) -> None:
+    for name in SCHEDULE_FIELDS:
+        # A state from before the model has no stability and difficulty (see memory_of).
+        setattr(card, name, SRSCard._meta.get_field(name).to_python(state.get(name)))
+    card.save(update_fields=SCHEDULE_FIELDS)
+
+
+def _locked_card(user, card_id: int) -> SRSCard:
+    """The learner's card, locked until the transaction ends (call it first in one).
+
+    An UPDATE that changes nothing: it takes the lock on SQLite too, where
+    select_for_update does nothing and two answers at once would both read the old state.
+    """
+    if not SRSCard.objects.filter(pk=card_id, user=user).update(user=user):
+        raise SRSCard.DoesNotExist
+    return SRSCard.objects.select_related("vocabulary__lesson").get(pk=card_id)
+
+
+@transaction.atomic
+def review_card(
+    user,
+    card_id: int,
+    *,
+    rating: str = "",
+    quality: int | None = None,
+    ref: str = "",
+    answered_at: datetime | None = None,
+    now: datetime | None = None,
+) -> tuple[SRSCard, ReviewLog, bool]:
+    """Save one answer to a card: (the card, its log row, whether it was saved now).
+
+    Only the first answer of a session day moves the schedule. An answer whose `ref` the
+    card already has was sent again, also when it was undone since: its row comes back and
+    nothing is saved. Takes a `rating`, or the `quality` (0 to 5) of an older page.
+
+    `answered_at` is when an answer that waited offline was given: its day and its
+    interval start there. It is never later than now, nor more than ANSWER_MAX_AGE ago.
+    When a later answer already moved the card, it is practice.
+
+    Raises SRSCard.DoesNotExist for a card that is not the learner's.
+    """
+    now = now or timezone.now()
+    card = _locked_card(user, card_id)
+    if ref:
+        sent_before = ReviewLog.with_undone.filter(card=card, ref=ref).first()
+        if sent_before is not None:
+            return card, sent_before, False
+    if quality is None:
+        quality = RATING_QUALITY[rating]
+    at = _answered_when(answered_at, now)
+    day = day_of(user, at)
+    overtaken = card.last_reviewed_at is not None and card.last_reviewed_at > at
+    log = ReviewLog(
+        card=card,
+        user=user,
+        rating=rating_of(quality),
+        reviewed_at=at,
+        day=day,
+        counted=not overtaken and not card.reviews.filter(day=day, counted=True).exists(),
+        before=_schedule_state(card),
+        ref=ref or uuid4().hex,
+    )
+    if log.counted:
+        log.predicted = schedule(user, card, quality, at)
+        card.save(update_fields=SCHEDULE_FIELDS)
+    log.save()
+    return card, log, True
+
+
+def review_attempt_ref(log_id: int) -> str:
+    """The source_ref of the attempt a counted review records."""
+    return f"{SRS_REVIEW_ACTIVITY}:{log_id}"
+
+
+class NotTheLatestAnswer(Exception):
+    """An undo of an answer that is not the card's latest one of today."""
+
+
+@transaction.atomic
+def undo_review(
+    user,
+    card_id: int,
+    ref: str,
+    *,
+    undone_at: datetime | None = None,
+    now: datetime | None = None,
+) -> tuple[SRSCard, ReviewLog]:
+    """Take back an answer, the card's latest one of the day: (the card, its log row).
+
+    The card and what the answer said about the word go back; the row stays, marked as
+    undone. The XP and the day of practice stay: the same card earns no second XP that
+    day. An answer already undone changes nothing, so an undo can be sent again.
+
+    `undone_at` is when an undo that waited offline was made, with the bounds of an
+    answer's `answered_at`: its day is the one that counts.
+
+    Raises SRSCard.DoesNotExist for a card that is not the learner's, ReviewLog.DoesNotExist
+    for a `ref` the card never had, and NotTheLatestAnswer.
+    """
+    now = now or timezone.now()
+    card = _locked_card(user, card_id)
+    log = ReviewLog.with_undone.get(card=card, ref=ref)
+    if log.undone_at is not None:
+        return card, log
+    latest = card.reviews.order_by("-reviewed_at", "-pk").first()
+    at = _answered_when(undone_at, now)
+    if log != latest or log.day != day_of(user, at):
+        raise NotTheLatestAnswer
+    if log.counted:
+        _restore_schedule(card, log.before)
+    log.undone_at = at
+    log.save(update_fields=["undone_at"])
+    safe_forget_attempt(user, source=FLASHCARD_SOURCE, source_ref=review_attempt_ref(log.pk))
+    return card, log
 
 
 def get_or_create_card(user, vocabulary) -> SRSCard:
@@ -181,8 +363,8 @@ def save_word(
 
     Returns the card and whether it was made now. The learner's own card for
     the word wins, then a real lesson's vocabulary row, then a new personal
-    card, due at once. Raises ValueError when the learner's language is not
-    one a card can be saved in.
+    card. A saved word comes before the other new words. Raises ValueError
+    when the learner's language is not one a card can be saved in.
     """
     language = user.target_language
     if language not in _LEARNED_FIELD:
@@ -195,9 +377,17 @@ def save_word(
     if existing is not None:
         return existing, False
 
+    now = timezone.now()
     row = _find_reusable_row(language, word, key)
     if row is not None:
-        return SRSCard.objects.get_or_create(user=user, vocabulary=row)
+        card, created = SRSCard.objects.get_or_create(
+            user=user, vocabulary=row, defaults={"saved_at": now}
+        )
+        if card.saved_at is None:
+            # A seeded card: saving it puts the word first among the new ones.
+            card.saved_at = now
+            card.save(update_fields=["saved_at"])
+        return card, created
 
     try:
         with transaction.atomic():
@@ -209,7 +399,8 @@ def save_word(
                 language=language,
                 source=source,
                 source_id=source_id,
-                next_review_at=timezone.now(),
+                next_review_at=now,
+                saved_at=now,
             )
     except IntegrityError:
         # A save racing this one made the card first; any other error stands.
@@ -242,7 +433,10 @@ def saved_words(user, words: list[str]) -> list[str]:
     )
     field = _LEARNED_FIELD.get(language)
     if field is not None:
-        rows = _reusable_vocabulary(language).filter(srs_cards__user=user)
+        # A seeded card is not a saved word.
+        rows = _reusable_vocabulary(language).filter(
+            srs_cards__user=user, srs_cards__saved_at__isnull=False
+        )
         for text in rows.values_list(field, flat=True):
             folded = fold_word(text)
             if folded in keys:

@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAnsweredFocus } from "../../../hooks/useAnsweredFocus";
+import { keepDraft, readDraft } from "../../../lib/sessionDrafts";
 import { Button, Textarea } from "../../ui";
 import PracticeMark from "./PracticeMark";
 import { sendErrorKey, usePracticeAnswer } from "./usePracticeAnswer";
@@ -8,7 +10,9 @@ import { sendErrorKey, usePracticeAnswer } from "./usePracticeAnswer";
  * The writing item of today's session: the prompt in French, a text box, "Send
  * for marking" (from 20 characters after trimming; the box takes at most
  * 1,200) and "Not today". Once sent the text stays as written and the mark
- * follows (PracticeMark). No follow-up panel and no "not useful" toggle.
+ * follows (PracticeMark). Until then it is kept as a draft in memory
+ * (lib/sessionDrafts), so leaving the page does not lose it. No follow-up
+ * panel and no "not useful" toggle.
  * `onAnswer(itemId, answer)` hears of each stored answer (sent or skipped).
  */
 
@@ -20,19 +24,11 @@ export default function WriteItem({ sessionId, item, onAnswer }) {
   const promptId = useId();
   const hintId = useId();
   const { answer, stalled, submit } = usePracticeAnswer(item.answer);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => readDraft(sessionId, item.id));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const sentRef = useRef(null);
   const alertRef = useRef(null);
-  const wasOpen = useRef(!item.answer);
-
-  // The form unmounts when the answer is stored, so focus moves to what
-  // replaced it. An answer that was there on load does not take focus.
-  useEffect(() => {
-    if (answer && wasOpen.current) sentRef.current?.focus();
-    wasOpen.current = !answer;
-  }, [answer]);
+  const { answeredRef: sentRef, formProps, sending } = useAnsweredFocus(answer);
 
   // The page follows the answer too (Today's line and plan).
   useEffect(() => {
@@ -47,6 +43,7 @@ export default function WriteItem({ sessionId, item, onAnswer }) {
   const ready = trimmed.length >= MIN_CHARS && !busy;
 
   const send = async (body) => {
+    sending();
     setBusy(true);
     setError(null);
     try {
@@ -70,14 +67,17 @@ export default function WriteItem({ sessionId, item, onAnswer }) {
       {answer ? (
         <PracticeMark ref={sentRef} answer={answer} target={item.target} stalled={stalled} />
       ) : (
-        <form onSubmit={onSubmit} className="min-w-0">
+        <form onSubmit={onSubmit} {...formProps} className="min-w-0">
           <Textarea
             lang="fr"
             size="lg"
             rows={5}
             maxLength={MAX_CHARS}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              keepDraft(sessionId, item.id, e.target.value);
+            }}
             aria-labelledby={promptId}
             aria-describedby={hintId}
             spellCheck={false}

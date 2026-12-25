@@ -196,6 +196,31 @@ describe("GrammarTopic", () => {
     expect(h.getGrammarTopic).toHaveBeenCalledTimes(2);
   });
 
+  it("shows the topic's video between the summary and the explanation", async () => {
+    const video = {
+      url: "/media/lesson_videos/a.mp4",
+      cover_url: "/media/lesson_videos/a.jpg",
+      seconds: 55,
+      width: 1920,
+      height: 1080,
+      transcript: ["Il pleuvait."],
+    };
+    h.getGrammarTopic.mockResolvedValue({ data: { ...TOPIC, video } });
+    renderPage();
+    const play = await screen.findByRole("button", { name: "Play the video: Le passe compose, 0:55" });
+    const follows = (a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(follows(screen.getByText("TOPIC-SUMMARY"), play)).toBeTruthy();
+    expect(follows(play, screen.getByRole("heading", { name: "Explanation" }))).toBeTruthy();
+  });
+
+  it("has nothing about a video on a topic without one", async () => {
+    h.getGrammarTopic.mockResolvedValue({ data: { ...TOPIC, video: null } });
+    const { container } = renderPage();
+    await screen.findByRole("heading", { level: 1 });
+    expect(container.querySelector("video")).toBeNull();
+    expect(screen.queryByRole("button", { name: en.grammar.topic.video.transcript })).not.toBeInTheDocument();
+  });
+
   it("is a reading page on the sky", () => {
     expect(shellRoute("grammar/topics/:slug")).toEqual({
       element: "<Surface sky><GrammarTopic /></Surface>",

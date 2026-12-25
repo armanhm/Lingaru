@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- the hook and the first-paint helper live with their provider, as in the other contexts */
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { getSky } from "../api/core";
+import { SCENE_TIMES } from "../design/scenePictures";
 import { THEMES } from "../design/themes";
 import { skyFor } from "../lib/sky";
 import { useAuth } from "./AuthContext";
@@ -8,9 +9,12 @@ import { useAuth } from "./AuthContext";
 // The learner's theme (design/themes.js, generated from tokens.json): "sky"
 // follows the place and the clock, "day" and "night" pin the phase (the weather
 // stays live), and the others are skies of one colour, whatever the hour and the
-// weather. Stored under the old "theme" key; the earlier "dark" and "light"
-// values migrate, and anything unknown is "sky".
+// weather, or painted scenes. Stored under the old "theme" key; the earlier "dark"
+// and "light" values migrate, and anything unknown is "sky".
 const STORAGE_KEY = "theme";
+// Which picture a painted scene shows: "auto" follows the clock, "day" and "night"
+// hold one. Kept whatever the theme; anything unknown is "auto".
+const SCENE_TIME_KEY = "scene-time";
 const BY_ID = new Map(THEMES.map((theme) => [theme.id, theme]));
 const CACHE_KEY = "sky-body";
 const RECHECK_MS = 10 * 60 * 1000;
@@ -28,23 +32,40 @@ function readTheme() {
   }
 }
 
+function readSceneTime() {
+  try {
+    const stored = localStorage.getItem(SCENE_TIME_KEY);
+    return SCENE_TIMES.includes(stored) ? stored : "auto";
+  } catch {
+    return "auto";
+  }
+}
+
 // The theme pins the look only. `livePhase` keeps the phase of the real clock and
 // sky, for what follows the time of day whatever the look (the greeting).
-function withTheme(theme, sky) {
+function withTheme(theme, sceneTime, sky) {
   const live = { ...sky, livePhase: sky.phase };
-  const { mode, fixed } = BY_ID.get(theme);
+  const { mode, fixed, scene } = BY_ID.get(theme);
+  if (scene) {
+    // One of its two pictures stands in for the phase: "mountains-night". Only the
+    // night of the clock is the night picture; dawn and evening are still the day.
+    const byClock = sky.phase === "night" ? "night" : "day";
+    const time = sceneTime === "auto" ? byClock : sceneTime;
+    return { ...live, phase: `${theme}-${time}`, weather: "clear", dark: time === "night" };
+  }
   if (!mode) return live;
   // A theme of one colour stands in for the phase, and has no weather to mix in.
   return { ...live, phase: theme, weather: fixed ? "clear" : live.weather, dark: mode === "dark" };
 }
 
-function resolveSky(theme, nowMs, sky) {
-  return withTheme(theme, skyFor({ nowMs, sky }));
+function resolveSky(theme, sceneTime, nowMs, sky) {
+  return withTheme(theme, sceneTime, skyFor({ nowMs, sky }));
 }
 
-// The kit's hand-picked sky, with the theme on top as for the live one.
+// The kit's hand-picked sky, with the theme on top as for the live one. A painted
+// scene follows the picked phase.
 function pinSky(theme, phase, weather) {
-  return withTheme(theme, { phase, weather, dark: phase === "night" });
+  return withTheme(theme, "auto", { phase, weather, dark: phase === "night" });
 }
 
 function localDate(nowMs) {
@@ -70,7 +91,7 @@ function applyToPage({ phase, weather, dark }) {
 // Called before React renders, so the first frame already has sky variables.
 export function applyInitialSky() {
   const now = Date.now();
-  applyToPage(resolveSky(readTheme(), now, readCachedToday(readCache(), now)));
+  applyToPage(resolveSky(readTheme(), readSceneTime(), now, readCachedToday(readCache(), now)));
 }
 
 // The cached body when it is for today's local date and a learner is signed in on
@@ -104,6 +125,7 @@ function writeCache(entry) {
 export function SkyProvider({ children, override = null }) {
   const { user, loading } = useAuth();
   const [storedTheme, setThemeState] = useState(readTheme);
+  const [sceneTime, setSceneTimeState] = useState(readSceneTime);
   const [now, setNow] = useState(() => Date.now());
   const [fetched, setFetched] = useState(readCache); // { key, data }, kept on the device
 
@@ -144,8 +166,8 @@ export function SkyProvider({ children, override = null }) {
   if (signedIn && fetched?.key === key) sky = fetched.data;
   else if (waitingForLearner) sky = readCachedToday(fetched, now);
   const state = useMemo(
-    () => (pinned ? pinSky(theme, pinnedPhase, pinnedWeather) : resolveSky(theme, now, sky)),
-    [pinned, pinnedPhase, pinnedWeather, theme, now, sky],
+    () => (pinned ? pinSky(theme, pinnedPhase, pinnedWeather) : resolveSky(theme, sceneTime, now, sky)),
+    [pinned, pinnedPhase, pinnedWeather, theme, sceneTime, now, sky],
   );
 
   useLayoutEffect(() => {
@@ -156,16 +178,24 @@ export function SkyProvider({ children, override = null }) {
     if (pinned) return;
     try {
       localStorage.setItem(STORAGE_KEY, theme);
+      localStorage.setItem(SCENE_TIME_KEY, sceneTime);
     } catch {
-      // storage unavailable: the choice lasts for this visit
+      // storage unavailable: the choices last for this visit
     }
-  }, [pinned, theme]);
+  }, [pinned, theme, sceneTime]);
 
   const setTheme = useCallback((next) => {
     if (BY_ID.has(next)) setThemeState(next);
   }, []);
 
-  const value = useMemo(() => ({ ...state, theme, setTheme }), [state, theme, setTheme]);
+  const setSceneTime = useCallback((next) => {
+    if (SCENE_TIMES.includes(next)) setSceneTimeState(next);
+  }, []);
+
+  const value = useMemo(
+    () => ({ ...state, theme, setTheme, sceneTime, setSceneTime }),
+    [state, theme, setTheme, sceneTime, setSceneTime],
+  );
   return <SkyContext.Provider value={value}>{children}</SkyContext.Provider>;
 }
 

@@ -151,6 +151,24 @@ describe("Surface: a page declares where it sits", () => {
     expect(document.documentElement).not.toHaveAttribute("data-chrome");
   });
 
+  // In an exercise a painted theme shows only its soft picture (index.css).
+  it("a page in focus marks the root, and leaving takes the mark away", () => {
+    const { unmount } = renderPage({ sky: true, focus: true });
+    expect(document.documentElement).toHaveAttribute("data-page-focus");
+    unmount();
+    expect(document.documentElement).not.toHaveAttribute("data-page-focus");
+    renderPage({ sky: true });
+    expect(document.documentElement).not.toHaveAttribute("data-page-focus");
+    const rules = css.match(/[^\n]*\[data-page-focus\][^{]*\{[^}]*\}/g);
+    expect(rules).toHaveLength(1);
+    expect(rules[0]).toMatch(/^:root\[data-page-focus\] \[data-scene-picture\] \{\s*display: none;\s*\}$/);
+  });
+
+  it("signing in and registering, in focus outside the shell, do not mark it", () => {
+    render(<Surface sky focus><p>sign in</p></Surface>);
+    expect(document.documentElement).not.toHaveAttribute("data-page-focus");
+  });
+
   it("a page without focus leaves the clearance for the menu", () => {
     renderPage({ sky: true });
     expect(document.documentElement).not.toHaveAttribute("data-chrome");

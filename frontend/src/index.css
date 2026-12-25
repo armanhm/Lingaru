@@ -595,6 +595,12 @@
 :root[data-menu-side="open"] {
   --menu-clearance-left: 18.5rem;
 }
+/* In an exercise or an exam a painted theme shows only its soft picture
+   (sky/SkyBackdrop.jsx): Surface marks the root while such a page is shown. */
+:root[data-page-focus] [data-scene-picture] {
+  display: none;
+}
+
 /* A page in focus (<Surface sky focus>) puts the menu aside (Layout.jsx), in
    every position, so only the safe area is left to clear. It comes after
    the positions, so it wins over them. */
@@ -1356,9 +1362,15 @@
     @apply bg-canvas text-fg transition-colors duration-200 font-sans antialiased;
   }
   /* Until React has drawn the sky (SkyBackdrop), the page is already the
-     colour of the theme: index.html has set the attributes. */
+     colour of the theme, with the soft picture of a painted one: index.html has
+     set the attributes. Fixed, so that it covers the screen and not the still
+     empty page. */
   body:has(> #root:empty) {
     background-color: var(--sky-field, var(--pp-canvas));
+    background-image: var(--scene-soft, none);
+    background-position: 50% 100%;
+    background-size: cover;
+    background-attachment: fixed;
   }
 
   /* Scrollbar styling */

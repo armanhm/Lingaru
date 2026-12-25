@@ -5,20 +5,19 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import i18n from "../../i18n";
 import en from "../../locales/en.json";
 import fr from "../../locales/fr.json";
-import { THEMES as ALL_THEMES } from "../../design/themes";
+import { THEMES } from "../../design/themes";
 
-// The painted themes are left out until their pictures are drawn.
-const THEMES = ALL_THEMES.filter((theme) => !theme.scene);
-
+const SCENES = THEMES.filter((theme) => theme.scene);
 const setTheme = vi.fn();
-const sky = vi.hoisted(() => ({ theme: "sky" }));
+const setSceneTime = vi.fn();
+const sky = vi.hoisted(() => ({ theme: "sky", sceneTime: "auto" }));
 const authValue = {
   user: { username: "ada", email: "ada@example.com", target_language: "en", city: "Lyon", timezone: "Europe/Paris" },
   refreshUser: vi.fn(),
 };
 
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
-vi.mock("../../contexts/SkyContext", () => ({ useSky: () => ({ theme: sky.theme, setTheme }) }));
+vi.mock("../../contexts/SkyContext", () => ({ useSky: () => ({ ...sky, setTheme, setSceneTime }) }));
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("../../api/client", () => ({
   default: { patch: vi.fn(), get: vi.fn(() => Promise.resolve({ data: {} })), put: vi.fn() },
@@ -39,10 +38,11 @@ describe("Settings, the choice of theme", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     sky.theme = "sky";
+    sky.sceneTime = "auto";
     await i18n.changeLanguage("en");
   });
 
-  it("is one radio group in three parts: the sky, light, dark", () => {
+  it("is one radio group in four parts: the sky, light, dark, painted", () => {
     renderPage();
     const group = screen.getByRole("radiogroup", { name: en.settings.sky.title });
     const radios = within(group).getAllByRole("radio");
@@ -52,6 +52,7 @@ describe("Settings, the choice of theme", () => {
       within(within(group).getByRole("group", { name })).getAllByRole("radio").map((r) => r.value);
     expect(names(en.settings.sky.groups.light)).toEqual(["day", "afternoon", "garden", "lilac", "mist"]);
     expect(names(en.settings.sky.groups.dark)).toEqual(["night", "charcoal", "black", "forest"]);
+    expect(names(en.settings.sky.groups.painted)).toEqual(SCENES.map((t) => t.id));
     expect(screen.getByRole("radio", { name: "Follow the sky" })).toHaveAccessibleDescription(en.settings.sky.followHint);
   });
 
@@ -97,9 +98,66 @@ describe("Settings, the choice of theme", () => {
   it("has the owner's names in both languages", () => {
     expect(Object.values(en.settings.sky.themes)).toEqual([
       "Follow the sky", "Day", "Afternoon", "Garden", "Lilac", "Mist", "Night", "Charcoal", "Black", "Forest",
+      "Mountains", "Japanese garden",
     ]);
     expect(Object.values(fr.settings.sky.themes)).toEqual([
       "Suivre le ciel", "Jour", "Après-midi", "Jardin", "Lilas", "Brume", "Nuit", "Anthracite", "Noir", "Forêt",
+      "Montagnes", "Jardin japonais",
     ]);
+  });
+
+  // The soft pictures are already in the CSS: the page asks for no file.
+  it("a painted theme shows its day beside its night, from the soft pictures alone", () => {
+    const { container } = renderPage();
+    for (const { id } of SCENES) {
+      const card = screen.getByRole("radio", { name: en.settings.sky.themes[id] }).closest("label");
+      const halves = [...card.querySelectorAll("[data-theme-sky]")];
+      expect(halves.map((half) => half.style.backgroundImage)).toEqual([
+        `var(--scene-soft-${id}-day)`, `var(--scene-soft-${id}-night)`,
+      ]);
+    }
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.innerHTML).not.toMatch(/\.webp/);
+  });
+
+  const times = () => screen.queryByRole("radiogroup", { name: en.settings.sky.sceneTime.title });
+
+  it("the time of the picture is asked only while a painted theme is chosen", () => {
+    for (const { id } of THEMES) {
+      sky.theme = id;
+      const { unmount } = renderPage();
+      expect(Boolean(times()), id).toBe(SCENES.some((scene) => scene.id === id));
+      unmount();
+    }
+  });
+
+  it.each([
+    ["en", ["Follow the clock", "Always day", "Always night"], "Picture"],
+    ["fr", ["Suivre l'heure", "Toujours le jour", "Toujours la nuit"], "Image"],
+  ])("it follows the clock or stays on day or night, by click and by arrow keys (%s)", async (lng, names, title) => {
+    await i18n.changeLanguage(lng);
+    sky.theme = "mountains";
+    sky.sceneTime = "day";
+    const user = userEvent.setup();
+    renderPage();
+    const group = screen.getByRole("radiogroup", { name: title });
+    const radios = within(group).getAllByRole("radio");
+    expect(radios.map((r) => r.value)).toEqual(["auto", "day", "night"]);
+    names.forEach((name, i) => expect(radios[i]).toHaveAccessibleName(name));
+    expect(radios.map((r) => r.checked)).toEqual([false, true, false]);
+    await user.click(within(group).getByText(names[2]));
+    expect(setSceneTime).toHaveBeenLastCalledWith("night");
+    radios[1].focus();
+    await user.keyboard("{ArrowUp}");
+    expect(setSceneTime).toHaveBeenLastCalledWith("auto");
+    // A choice of its own: it is not in the group of the themes, and changes none.
+    expect(setTheme).not.toHaveBeenCalled();
+    expect(group.closest("[role=radiogroup]").parentElement.closest("[role=radiogroup]")).toBeNull();
+  });
+
+  // The painted themes change with the clock, so "always look the same" would be false.
+  it("the note on the weather is true for the painted themes too", () => {
+    expect(en.settings.sky.weatherNote).toBe("Day and Night still show the weather. The other themes do not.");
+    expect(fr.settings.sky.weatherNote).toBe("Jour et Nuit montrent encore la météo. Les autres thèmes, non.");
   });
 });

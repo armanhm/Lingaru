@@ -15,8 +15,8 @@ import { THEMES as THEME_LIST } from "../design/themes";
 export const PHASES = ["night", "dawn", "morning", "day", "evening"];
 export const WEATHERS = ["clear", "cloudy", "rain", "snow", "fog", "storm"];
 // The app's own list (design/themes.js): a new theme is in the bar at once. The
-// painted ones are left out until their pictures are drawn.
-export const THEMES = THEME_LIST.filter((theme) => !theme.scene).map((theme) => theme.id);
+// painted ones show their night with the phase "night" and their day with any other.
+export const THEMES = THEME_LIST.map((theme) => theme.id);
 export const LANGUAGES = ["en", "fr"];
 
 export const DEFAULT_STATE = { phase: "day", weather: "clear", theme: "sky", lang: "en" };

@@ -381,7 +381,7 @@ test('a scene has one block for the day and one for the night: its sky, its soft
       `  --sky-glow: ${c.glow};`,
       `  --sky-ground: ${c.ground};`,
       `  --sky-glow-opacity: ${c.glowOpacity};`,
-      `  --scene-soft: url(${pictures[c.scene][c.time].soft});`,
+      `  --scene-soft: var(--scene-soft-${c.id});`,
       ...Object.entries(own.semantic ?? {}).map(([name, hex]) => `  --pp-${name}: ${hex};`),
       ...(own.glassAlpha ? [`  --glass-fill: ${fill(look.glass)};`] : []),
       ...(own.sheetAlpha ? [`  --sheet-fill: ${fill(look.sheet)};`] : []),
@@ -391,6 +391,19 @@ test('a scene has one block for the day and one for the night: its sky, its soft
   }
   // The soft pictures are the scenes' alone.
   assert.equal(css.match(/--scene-soft:/g).length, sceneColours(tokens).length);
+});
+
+// Settings shows the scenes whatever the theme, so each soft picture has a name on
+// the root; it is in the CSS once, and never in the JavaScript.
+test('every soft picture is in the CSS once, by the name the previews use', () => {
+  const themes = buildThemes(tokens);
+  for (const c of sceneColours(tokens)) {
+    const { soft } = pictures[c.scene][c.time];
+    assert.equal(css.split(soft).length, 2, c.id);
+    assert.ok(css.includes(`\n  --scene-soft-${c.id}: url(${soft});\n`), c.id);
+    assert.ok(themes.includes(`"picture": "${c.id}"`), c.id);
+  }
+  assert.doesNotMatch(themes, /data:/);
 });
 
 test('a scene wears its mode, but for the colours it names', () => {

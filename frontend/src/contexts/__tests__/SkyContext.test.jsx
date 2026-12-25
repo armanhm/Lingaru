@@ -12,15 +12,21 @@ import { SkyProvider, useSky, applyInitialSky } from "../SkyContext";
 import { skyFor } from "../../lib/sky";
 import { THEMES } from "../../design/themes";
 
-// The painted themes are not drawn yet, so nothing offers them.
+// The themes of one colour, and the painted ones.
 const FIXED = THEMES.filter((t) => t.fixed && !t.scene);
+const SCENES = THEMES.filter((t) => t.scene).map((t) => t.id);
 
 function Probe() {
-  const { phase, livePhase, weather, dark, theme, setTheme } = useSky();
+  const { phase, livePhase, weather, dark, theme, setTheme, sceneTime, setSceneTime } = useSky();
   return (
     <div>
       <p data-testid="state">{`${phase} ${weather} ${dark} ${theme}`}</p>
       <p data-testid="live">{`live ${livePhase}`}</p>
+      <p data-testid="time">{sceneTime}</p>
+      {["auto", "day", "night", "noon"].map((time) => (
+        <button key={time} onClick={() => setSceneTime(time)}>{`picture ${time}`}</button>
+      ))}
+      <button onClick={() => setTheme("mountains")}>mountains</button>
       <button onClick={() => setTheme("night")}>night</button>
       <button onClick={() => setTheme("day")}>day</button>
       <button onClick={() => setTheme("forest")}>forest</button>
@@ -373,6 +379,130 @@ describe("the themes of one colour", () => {
   });
 });
 
+describe("the painted themes", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+    localStorage.clear();
+    getSky.mockReset();
+    getSky.mockReturnValue(new Promise(() => {}));
+    auth.user = { username: "ada", city: "Lyon" };
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  const page = () => [
+    html.getAttribute("data-sky-phase"), html.getAttribute("data-sky-weather"), html.classList.contains("dark"),
+  ];
+  const show = (theme, time, props = {}) => {
+    if (theme) localStorage.setItem("theme", theme);
+    if (time !== undefined) localStorage.setItem("scene-time", time);
+    return render(<SkyProvider {...props}><Probe /></SkyProvider>);
+  };
+  const press = (name) => act(() => screen.getByText(name).click());
+
+  // Sun times of 07:00 and 19:00: dawn, morning, day and evening are the day picture.
+  it.each(SCENES)("%s follows the clock, with no weather in it", (id) => {
+    for (const [hour, minute, live] of [[7, 5, "dawn"], [9, 0, "morning"], [13, 0, "day"], [19, 5, "evening"], [23, 0, "night"], [3, 0, "night"]]) {
+      localStorage.clear();
+      vi.setSystemTime(local(hour, minute));
+      const { unmount } = show(id);
+      const time = live === "night" ? "night" : "day";
+      expect(page(), live).toEqual([`${id}-${time}`, "clear", time === "night"]);
+      expect(screen.getByTestId("state")).toHaveTextContent(`${id}-${time} clear ${time === "night"} ${id}`);
+      expect(screen.getByTestId("live")).toHaveTextContent(`live ${live}`);
+      expect(screen.getByTestId("time")).toHaveTextContent("auto");
+      unmount();
+    }
+  });
+
+  it("follows the learner's own sunset, not the 19:00 of everyone", () => {
+    vi.setSystemTime(local(13));
+    cacheToday(); // the sun set at 12:00
+    show("mountains");
+    expect(page()).toEqual(["mountains-night", "clear", true]);
+  });
+
+  it("turns to night by itself when the sun sets with the app open", () => {
+    vi.setSystemTime(local(19, 5));
+    show("mountains");
+    expect(page()).toEqual(["mountains-day", "clear", false]);
+    act(() => vi.advanceTimersByTime(20 * 60 * 1000));
+    expect(page()).toEqual(["mountains-night", "clear", true]);
+    expect(screen.getByTestId("live")).toHaveTextContent("live night");
+  });
+
+  it.each([["day", 23, "night"], ["night", 13, "day"]])("always %s holds at any hour; the greeting keeps the real one", (time, hour, live) => {
+    vi.setSystemTime(local(hour));
+    show("mountains", time);
+    expect(page()).toEqual([`mountains-${time}`, "clear", time === "night"]);
+    expect(screen.getByTestId("live")).toHaveTextContent(`live ${live}`);
+    act(() => vi.advanceTimersByTime(12 * 60 * 60 * 1000));
+    expect(page()).toEqual([`mountains-${time}`, "clear", time === "night"]);
+  });
+
+  it("a choice applies at once and stays on the device, over a change of theme too; an unknown one is refused", () => {
+    vi.setSystemTime(local(13));
+    const { unmount } = show("mountains");
+    press("picture night");
+    expect(page()).toEqual(["mountains-night", "clear", true]);
+    expect(localStorage.getItem("scene-time")).toBe("night");
+    press("picture noon");
+    expect(localStorage.getItem("scene-time")).toBe("night");
+    press("garden");
+    expect(page()).toEqual(["garden", "clear", false]);
+    press("mountains");
+    expect(page()).toEqual(["mountains-night", "clear", true]);
+    unmount();
+    show();
+    expect(page()).toEqual(["mountains-night", "clear", true]);
+    press("picture auto");
+    expect(page()).toEqual(["mountains-day", "clear", false]);
+    expect(localStorage.getItem("scene-time")).toBe("auto");
+  });
+
+  it.each(["noon", "", "toString", "__proto__", "Day"])("an unknown stored time (%s) follows the clock", (stored) => {
+    vi.setSystemTime(local(13));
+    show("mountains", stored);
+    expect(screen.getByTestId("time")).toHaveTextContent("auto");
+    expect(page()).toEqual(["mountains-day", "clear", false]);
+  });
+
+  it("the time of the picture changes nothing on the other themes", () => {
+    vi.setSystemTime(local(13));
+    show("sky", "night");
+    expect(page()).toEqual(["day", "clear", false]);
+    press("garden");
+    expect(page()).toEqual(["garden", "clear", false]);
+  });
+
+  it("blocked storage: a usable page, and a choice lasts for the visit", () => {
+    vi.setSystemTime(local(13));
+    for (const method of ["getItem", "setItem"]) {
+      vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+        throw new Error("blocked");
+      });
+    }
+    show();
+    expect(page()).toEqual(["day", "clear", false]);
+    press("mountains");
+    press("picture night");
+    expect(page()).toEqual(["mountains-night", "clear", true]);
+  });
+
+  it("the kit picks the picture with its time of day, and stores nothing", () => {
+    localStorage.setItem("scene-time", "day");
+    const { rerender } = render(<SkyProvider override={{ phase: "night", weather: "snow", theme: "mountains" }}><Probe /></SkyProvider>);
+    expect(page()).toEqual(["mountains-night", "clear", true]);
+    rerender(<SkyProvider override={{ phase: "evening", weather: "snow", theme: "mountains" }}><Probe /></SkyProvider>);
+    expect(page()).toEqual(["mountains-day", "clear", false]);
+    press("picture night");
+    expect(page()).toEqual(["mountains-day", "clear", false]);
+    expect(localStorage.getItem("scene-time")).toBe("day");
+  });
+});
+
 describe("first-paint script in index.html", () => {
   const src = readFileSync(resolve(process.cwd(), "index.html"), "utf8").match(/<script>([\s\S]*?)<\/script>/)[1];
   const run = (theme, iso) => {
@@ -447,32 +577,38 @@ describe("first-paint script in index.html", () => {
   });
 
   // The script has its own copy of the list of themes: every one of them, and
-  // values that are none, paint what the provider's first frame paints.
+  // values that are none, paint what the provider's first frame paints; a painted
+  // one with each time of its picture, and with values that are none.
   it("paints each theme as the provider does, over a cached body too", () => {
     const page = () => ({
       phase: html.getAttribute("data-sky-phase"),
       weather: html.getAttribute("data-sky-weather"),
       dark: html.classList.contains("dark"),
     });
-    const stored = [...THEMES.map((t) => t.id), "dark", "light", "purple", "toString", "constructor", "__proto__", ""];
+    const stored = [...THEMES.map((t) => t.id), "dark", "light", "purple", "toString", "constructor", "__proto__", "", "mountains-day"];
+    const times = [null, "auto", "day", "night", "noon", "toString", ""];
     vi.useFakeTimers({ toFake: ["Date"] });
-    for (const theme of stored) {
-      for (const hour of [9, 13, 23]) {
-        vi.setSystemTime(local(hour));
-        localStorage.clear();
-        localStorage.setItem("access_token", "t");
-        localStorage.setItem("theme", theme);
-        cacheToday();
-        html.className = "dark";
-        html.setAttribute("data-sky-phase", "none");
-        new Function(src)();
-        const script = page();
-        html.className = "";
-        html.setAttribute("data-sky-phase", "none");
-        applyInitialSky();
-        expect(script, `${theme} ${hour}`).toEqual(page());
-        const known = FIXED.find((t) => t.id === theme);
-        if (known) expect(script).toEqual({ phase: theme, weather: "clear", dark: known.mode === "dark" });
+    for (const [theme, hour, time] of stored.flatMap((id) => [9, 13, 23].flatMap((h) => times.map((x) => [id, h, x])))) {
+      vi.setSystemTime(local(hour));
+      localStorage.clear();
+      localStorage.setItem("access_token", "t");
+      localStorage.setItem("theme", theme);
+      if (time !== null) localStorage.setItem("scene-time", time);
+      cacheToday();
+      html.className = "dark";
+      html.setAttribute("data-sky-phase", "none");
+      new Function(src)();
+      const script = page();
+      html.className = "";
+      html.setAttribute("data-sky-phase", "none");
+      applyInitialSky();
+      expect(script, `${theme} ${hour} ${time}`).toEqual(page());
+      const known = FIXED.find((t) => t.id === theme);
+      if (known) expect(script).toEqual({ phase: theme, weather: "clear", dark: known.mode === "dark" });
+      if (SCENES.includes(theme)) {
+        // The cached sun set at 12:00.
+        const picture = ["day", "night"].includes(time) ? time : hour === 9 ? "day" : "night";
+        expect(script).toEqual({ phase: `${theme}-${picture}`, weather: "clear", dark: picture === "night" });
       }
     }
     vi.useRealTimers();

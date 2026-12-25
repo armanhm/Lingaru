@@ -1,11 +1,15 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { SCENE_TIMES } from "../../design/scenePictures";
 import { THEMES } from "../../design/themes";
+import { Segmented } from "../patterns/settings";
 import { cx } from "../ui";
 
 // A theme's sky with a panel on it: a line of text and one in the accent. The
-// living sky is four hours of its day side by side, with no room for a panel.
-// It is a picture of colours, so it keeps them when the system forces its own.
+// living sky is four hours of its day side by side, with no room for a panel, and
+// a painted theme its day beside its night: the soft pictures, which are in the
+// CSS, so that Settings asks for no file. It is a picture of colours, so it keeps
+// them when the system forces its own.
 function Preview({ skies }) {
   return (
     <span
@@ -13,16 +17,17 @@ function Preview({ skies }) {
       data-theme-preview=""
       className="flex h-16 overflow-hidden rounded-lg forced-color-adjust-none"
     >
-      {skies.map(({ field, glow, ground, panel, ink, accent }) => (
+      {skies.map(({ picture, field, glow, ground, panel, ink, accent }) => (
         <span
           key={field}
           data-theme-sky=""
-          className="flex min-w-0 flex-1 items-end justify-center px-[10%]"
+          className="flex min-w-0 flex-1 items-end justify-center bg-cover bg-bottom px-[10%]"
           style={{
             backgroundColor: field,
-            backgroundImage:
-              `radial-gradient(75% 65% at 50% 0%, ${glow} 40%, transparent), ` +
-              `radial-gradient(95% 45% at 50% 100%, ${ground} 45%, transparent)`,
+            backgroundImage: picture
+              ? `var(--scene-soft-${picture})`
+              : `radial-gradient(75% 65% at 50% 0%, ${glow} 40%, transparent), ` +
+                `radial-gradient(95% 45% at 50% 100%, ${ground} 45%, transparent)`,
           }}
         >
           {skies.length === 1 && (
@@ -74,12 +79,20 @@ function ThemeCard({ theme, name, hint, group, checked, onChange }) {
 
 /*
  * The choice of theme (design/themes.js): one radio group of native radios, so
- * the arrow keys run through all of it, in three parts: the living sky, the
- * light themes and the dark ones. Each card shows the theme's own colours and
- * its name; the chosen one has its radio filled, its name in bold and an edge.
- * The columns follow the width and the text size, down to one.
+ * the arrow keys run through all of it, in four parts: the living sky, the
+ * light themes, the dark ones and the painted ones. Each card shows the theme's
+ * own colours and its name; the chosen one has its radio filled, its name in bold
+ * and an edge. The columns follow the width and the text size, down to one.
+ * While a painted theme is chosen, a second choice stands under them: whether its
+ * picture follows the clock or stays on the day or on the night.
  */
-export function ThemePicker({ value, onChange }) {
+const GROUPS = [
+  ["light", (theme) => theme.mode === "light"],
+  ["dark", (theme) => theme.mode === "dark"],
+  ["painted", (theme) => theme.scene],
+];
+
+export function ThemePicker({ value, onChange, sceneTime, onSceneTimeChange }) {
   const { t } = useTranslation();
   const id = useId();
   const card = (theme, hint) => (
@@ -93,19 +106,33 @@ export function ThemePicker({ value, onChange }) {
       onChange={onChange}
     />
   );
+  const painted = THEMES.some((theme) => theme.scene && theme.id === value);
   return (
-    <div role="radiogroup" aria-label={t("settings.sky.title")} className="flex flex-col gap-4">
-      {THEMES.filter((theme) => !theme.mode && !theme.scene).map((theme) => card(theme, t("settings.sky.followHint")))}
-      {["light", "dark"].map((mode) => (
-        <div key={mode} role="group" aria-labelledby={`${id}-${mode}`}>
-          <p id={`${id}-${mode}`} className="m-0 mb-2 text-small font-medium text-fg-2">
-            {t(`settings.sky.groups.${mode}`)}
-          </p>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,7.25rem),1fr))] gap-2">
-            {THEMES.filter((theme) => theme.mode === mode).map((theme) => card(theme))}
+    <div className="flex flex-col gap-4">
+      <div role="radiogroup" aria-label={t("settings.sky.title")} className="flex flex-col gap-4">
+        {THEMES.filter((theme) => !theme.mode && !theme.scene).map((theme) => card(theme, t("settings.sky.followHint")))}
+        {GROUPS.map(([group, belongs]) => (
+          <div key={group} role="group" aria-labelledby={`${id}-${group}`}>
+            <p id={`${id}-${group}`} className="m-0 mb-2 text-small font-medium text-fg-2">
+              {t(`settings.sky.groups.${group}`)}
+            </p>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,7.25rem),1fr))] gap-2">
+              {THEMES.filter(belongs).map((theme) => card(theme))}
+            </div>
           </div>
+        ))}
+      </div>
+      {painted && (
+        <div>
+          <p className="m-0 mb-2 text-small font-medium text-fg-2">{t("settings.sky.sceneTime.title")}</p>
+          <Segmented
+            label={t("settings.sky.sceneTime.title")}
+            options={SCENE_TIMES.map((time) => ({ value: time, label: t(`settings.sky.sceneTime.${time}`) }))}
+            value={sceneTime}
+            onChange={onSceneTimeChange}
+          />
         </div>
-      ))}
+      )}
     </div>
   );
 }

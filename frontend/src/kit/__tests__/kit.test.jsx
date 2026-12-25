@@ -422,9 +422,33 @@ describe("the UI kit", () => {
   it("the control bar has every theme of the app", () => {
     render(<KitBoard />);
     const radios = within(screen.getByRole("group", { name: "Theme" })).getAllByRole("radio");
-    expect(radios.map((r) => r.value)).toEqual(THEMES.filter((theme) => !theme.scene).map((theme) => theme.id));
+    expect(radios.map((r) => r.value)).toEqual(THEMES.map((theme) => theme.id));
+    expect(readFrameParams("?frame=/today&theme=mountains").state.theme).toBe("mountains");
     expect(readFrameParams("?frame=/today&theme=mist").state.theme).toBe("mist");
     expect(readFrameParams("?frame=/today&theme=purple").state.theme).toBe("sky");
+  });
+
+  // Its time of day picks the picture, for the board and for its frames.
+  it("the control bar shows a painted theme by day and by night", async () => {
+    const user = userEvent.setup();
+    render(<KitBoard />);
+    const pick = (group, name) => user.click(within(screen.getByRole("group", { name: group })).getByRole("radio", { name }));
+    const html = document.documentElement;
+    await pick("Theme", "Mountains");
+    expect(html).toHaveAttribute("data-sky-phase", "mountains-day");
+    expect(html).not.toHaveClass("dark");
+    await pick("Time of day", "Night");
+    expect(html).toHaveAttribute("data-sky-phase", "mountains-night");
+    expect(html).toHaveClass("dark");
+  });
+
+  it("the tokens show each painted theme by day and by night", () => {
+    render(<KitBoard />);
+    const scenes = THEMES.filter((theme) => theme.scene);
+    const swatches = [...document.querySelectorAll("[data-scene-swatch]")];
+    expect(swatches.map((el) => el.dataset.sceneSwatch)).toEqual(scenes.flatMap(({ id }) => [`${id}-day`, `${id}-night`]));
+    expect(screen.getByText("Mountains, by day")).toBeInTheDocument();
+    expect(screen.getByText("Mountains, by night")).toBeInTheDocument();
   });
 
   it("the control bar changes the sky and language", async () => {

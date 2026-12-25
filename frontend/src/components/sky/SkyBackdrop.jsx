@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSky } from "../../contexts/SkyContext";
+import { scenePicture } from "../../design/scenePictures";
+import { cx } from "../ui";
 
 // The living sky moves on slowly. A theme the learner chose arrives quickly: the
 // text wears its colours at once, and must not wait on the old sky.
@@ -23,17 +25,14 @@ const VARS = {
   glow: "--sky-glow",
   ground: "--sky-ground",
   glowOpacity: "--sky-glow-opacity",
+  soft: "--scene-soft",
 };
 
-function snapshot() {
+// The colours the page wears now, and the phase of its picture on a painted theme.
+function snapshot(phase) {
   const style = getComputedStyle(document.documentElement);
-  const read = (name) => style.getPropertyValue(name).trim();
-  return {
-    field: read(VARS.field),
-    glow: read(VARS.glow),
-    ground: read(VARS.ground),
-    glowOpacity: read(VARS.glowOpacity),
-  };
+  const read = ([name, variable]) => [name, style.getPropertyValue(variable).trim()];
+  return { ...Object.fromEntries(Object.entries(VARS).map(read)), scene: scenePicture(phase) ? phase : null };
 }
 
 const HEX = /^#(?:[\da-f]{3}|[\da-f]{6})$/i;
@@ -50,12 +49,21 @@ function mix(a, b, share) {
   return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
+// One look of the two in a fade that is itself interrupted: the one seen most.
+function strongest({ over, ...colors }) {
+  return over?.opacity >= 0.5 ? over.colors : colors;
+}
+
 // What is on the screen: the current colours, with what is left of a running
-// fade over them.
-function visible(colors, layer) {
-  const now = snapshot();
+// fade over them. Colours are mixed; pictures cannot be, so there what is left
+// lies `over` the newer look, one deep, and both fade as one.
+function visible(phase, colors, layer) {
+  const now = snapshot(phase);
   if (!colors || !layer) return now;
   const left = Number(getComputedStyle(layer).opacity);
+  if (now.scene || colors.scene || colors.over) {
+    return { ...now, over: { colors: strongest(colors), opacity: left } };
+  }
   return {
     field: mix(colors.field, now.field, left),
     glow: mix(colors.glow, now.glow, left),
@@ -64,17 +72,79 @@ function visible(colors, layer) {
   };
 }
 
-function reducedMotion() {
-  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function media(query) {
+  return typeof window.matchMedia === "function" && window.matchMedia(query).matches;
+}
+const reducedMotion = () => media("(prefers-reduced-motion: reduce)");
+
+// A phone held upright gets the tall picture, any other screen the wide one.
+const UPRIGHT = "(max-aspect-ratio: 3/4)";
+const fitting = ({ wide, tall }) => (media(UPRIGHT) ? tall : wide);
+// The pictures this visit has shown. They come back in the same frame.
+const loaded = new Set();
+
+// The painted picture over its soft version: it appears once it has loaded, and if
+// it never does the soft one stays. In an exercise index.css hides it, and a new one
+// is then not asked for either, being lazy (`loading` stands before the address).
+function ScenePicture({ files }) {
+  const [known] = useState(() => loaded.has(fitting(files)));
+  const [shown, setShown] = useState(known);
+  const onLoad = () => {
+    loaded.add(fitting(files));
+    setShown(true);
+  };
+  return (
+    <picture data-scene-picture="">
+      <source media={UPRIGHT} srcSet={files.tall} />
+      <img
+        alt=""
+        loading={known ? "eager" : "lazy"}
+        decoding={known ? "sync" : "async"}
+        src={files.wide}
+        onLoad={onLoad}
+        className={cx(
+          "absolute inset-0 size-full object-cover object-bottom",
+          "transition-opacity duration-300 ease-out motion-reduce:transition-none",
+          !shown && "opacity-0",
+        )}
+      />
+    </picture>
+  );
 }
 
-function Layer({ ref, colors, stars, style }) {
+// A painted look: the colour, the soft picture, the picture. `live` is the look
+// the page wears; one on its way out shows its picture only if it was there.
+function Scene({ phase, soft, live }) {
+  const files = scenePicture(phase);
+  return (
+    <>
+      <div
+        data-scene-soft=""
+        className="absolute inset-0 bg-cover bg-bottom"
+        style={{ backgroundImage: soft }}
+      />
+      {(live || loaded.has(fitting(files))) && <ScenePicture key={phase} files={files} />}
+    </>
+  );
+}
+
+function Layer({ ref, scene = null, colors, stars, style }) {
   const c = colors || {
     field: `var(${VARS.field})`,
     glow: `var(${VARS.glow})`,
     ground: `var(${VARS.ground})`,
     glowOpacity: `var(${VARS.glowOpacity})`,
+    soft: `var(${VARS.soft})`,
+    scene,
   };
+  if (c.scene) {
+    return (
+      <div ref={ref} className="absolute inset-0" style={{ background: c.field, ...style }}>
+        <Scene phase={c.scene} soft={c.soft} live={!colors} />
+        {c.over && <Leftover {...c.over} />}
+      </div>
+    );
+  }
   return (
     <div ref={ref} className="absolute inset-0" style={{ background: c.field, ...style }}>
       <div
@@ -98,6 +168,16 @@ function Layer({ ref, colors, stars, style }) {
             style={{ left: `${x}%`, top: `${y}%` }}
           />
         ))}
+      {c.over && <Leftover {...c.over} />}
+    </div>
+  );
+}
+
+// What was left of the look before, when a fade between pictures was interrupted.
+function Leftover({ colors, opacity }) {
+  return (
+    <div data-left="" className="absolute inset-0" style={{ opacity }}>
+      <Layer colors={colors} stars={false} />
     </div>
   );
 }
@@ -108,22 +188,25 @@ function Layer({ ref, colors, stars, style }) {
 // in 300 ms when the learner chose another theme. With reduced motion the change is
 // immediate. A change during a fade starts a new one from the mix on the screen, so an
 // older sky never comes back in full; the layer has a transition only on its way out.
+// A painted theme has its picture instead of the glow, the ground and the stars; the
+// time setting of its picture is a choice of the learner like the theme.
 export default function SkyBackdrop() {
-  const { phase, weather, dark, theme } = useSky();
+  const { phase, weather, dark, theme, sceneTime } = useSky();
   const key = `${phase}|${weather}`;
-  const last = useRef(null); // { key, theme, colors }: colors are those of the last fade
+  const choice = `${theme}|${sceneTime}`;
+  const last = useRef(null); // { key, phase, choice, colors }: colors are those of the last fade
   const layer = useRef(null);
   const [fade, setFade] = useState(null); // { colors, ms, out }
 
   // Runs before the provider writes the new attributes, so this still reads the old sky.
   useLayoutEffect(() => {
     const before = last.current;
-    last.current = { ...before, key, theme };
+    last.current = { ...before, key, phase, choice };
     if (!before || before.key === key) return;
-    const colors = reducedMotion() ? null : visible(before.colors, layer.current);
+    const colors = reducedMotion() ? null : visible(before.phase, before.colors, layer.current);
     last.current.colors = colors;
-    setFade(colors && { colors, ms: before.theme === theme ? SKY_MS : CHOICE_MS, out: false });
-  }, [key, theme]);
+    setFade(colors && { colors, ms: before.choice === choice ? SKY_MS : CHOICE_MS, out: false });
+  }, [key, phase, choice]);
 
   const colors = fade?.colors;
   const ms = fade?.ms;
@@ -141,7 +224,7 @@ export default function SkyBackdrop() {
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <Layer stars={dark} />
+      <Layer scene={scenePicture(phase) ? phase : null} stars={dark} />
       {fade && (
         <Layer
           ref={layer}

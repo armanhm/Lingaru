@@ -5,7 +5,10 @@ export const getGrammarTopics   = (params = {}) => client.get("/grammar/topics/"
 export const getGrammarTopic    = (slug) => client.get(`/grammar/topics/${slug}/`);
 export const startGrammarSession = ({ topicId, mode = "drill" } = {}) =>
   client.post("/grammar/sessions/start/", { topic_id: topicId, mode });
-// The server checks the answer: { correct, spelling, running_score }. The
+// One session as the server holds it: its questions with the results so far, without
+// the answers still open; or, once finished, { completed: true, result }.
+export const getGrammarSession = (sessionId) => client.get(`/grammar/sessions/${sessionId}/`);
+// The server checks the answer: { correct, spelling, correct_answer, explanation }. The
 // timeout lets a hung answer be sent again.
 export const submitGrammarAnswer = (sessionId, drillItemId, userAnswer) =>
   client.post(

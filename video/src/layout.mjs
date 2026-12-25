@@ -2,7 +2,7 @@
 // these numbers and the check measures with them, so the two cannot disagree.
 import { countLines, fitText, labelWidth } from "./fit.mjs";
 import { arrange, isLabelAbove, labelAt, labelEnd, MOMENT } from "./ideas.mjs";
-import { markDifference, parseMarks, plainText, unbrokenText } from "./script/marks.mjs";
+import { markOptions, parseMarks, plainText, unbrokenText } from "./script/marks.mjs";
 import { OWN_CAPTION, SHAPES } from "./theme.mjs";
 
 // Room to keep free above the line of time for a point and its label.
@@ -172,7 +172,7 @@ export function bigTexts(scene, look, ideas) {
     }
     case "question": {
       const height = room.height - (scene.context ? CONTEXT_ROOM : 0);
-      return markDifference(scene.options, scene.answerIdea).map((option) => ({
+      return markOptions(scene).map((option) => ({
         text: unbrokenText(option),
         ...choiceRoom(look, height),
       }));

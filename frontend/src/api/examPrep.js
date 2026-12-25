@@ -65,6 +65,11 @@ export const unpauseExamSession = (sessionId) =>
 // result ({ completed: true, result }).
 export const resumeExamSession = (sessionId) => client.get(`/exam-prep/sessions/${sessionId}/resume/`);
 
+// A practice session, or a reading or listening training, as the server holds it: the
+// same shape as at the start, with an `answer` on each question that has one and none of
+// the answers still open; or, once finished, { completed: true, result }.
+export const getExamPracticeSession = (sessionId) => client.get(`/exam-prep/sessions/${sessionId}/`);
+
 export const submitExamResponse = (sessionId, exerciseId, questionIndex, answer) =>
   client.post(`/exam-prep/sessions/${sessionId}/respond/`, {
     exercise_id: exerciseId,

@@ -49,6 +49,14 @@ export function markDifference(options, idea) {
   });
 }
 
+// The two options of a question as they are drawn. `mark` names the words of the right one
+// that the rule is about, when that is less than what differs.
+export function markOptions({ options, answer, answerIdea, mark }) {
+  const marked = markDifference(options, answerIdea);
+  if (mark) marked[answer] = options[answer].split(mark).join(`[${mark}|${answerIdea}]`);
+  return marked;
+}
+
 // The same sentence without its brackets, as it is said.
 export function plainText(show) {
   return parseMarks(show, "")

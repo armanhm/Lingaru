@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.db import transaction
 from django.db.models import Count, Q
+from django.urls import reverse
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -13,7 +14,7 @@ from apps.core.attempts import safe_record_attempt
 from apps.core.grading import Strictness, answers_match
 from apps.core.skills import exam_skill
 from apps.gamification.services import award_xp, safe_check_streak
-from services.tts.service import find_cached_audio
+from services.tts.service import find_cached_audio, find_cached_audios
 
 from .exam_mode import (
     SECONDS_PER_QUESTION,
@@ -33,6 +34,7 @@ from .exam_mode import (
 )
 from .levels import attempt_weight
 from .models import ExamExercise, ExamProgress, ExamResponse, ExamSession
+from .practice import CHOICE_SECTIONS, drawn_questions, points, questions_left, reopened_body
 from .scoring import XP_EXAM_MOCK_COMPLETE, XP_EXAM_PERFECT, XP_EXAM_PRACTICE, score_to_cefr
 from .serializers import (
     DraftSerializer,
@@ -53,6 +55,7 @@ from .writing import (
     TASK_SECONDS,
     can_regrade,
     draw_writing_test,
+    is_stalled,
     queue_grading,
     save_draft,
     writing_payload,
@@ -63,6 +66,8 @@ from .writing_bank import TASK_RANGES
 logger = logging.getLogger(__name__)
 
 EXAM_SECTIONS = ("CE", "CO", "EE")
+# The practice page reads the code: the session is finished, so it shows its result.
+SESSION_OVER = {"detail": "Session already completed.", "code": "session_over"}
 # The writing sessions held on the server: exam mode's, and training's.
 WRITING_KINDS = (*ExamSession.EXAM_KINDS, ExamSession.TRAINING)
 
@@ -235,15 +240,17 @@ class SessionStartView(APIView):
         level = serializer.validated_data["cefr_level"]
         mode = "practice" if training else serializer.validated_data.get("mode", "practice")
 
-        exercises = ExamExercise.objects.filter(
-            section=section,
-            cefr_level=level,
-            is_active=True,
-            language=request.user.target_language,
-            bank_id__isnull=True,
-        ).order_by("order")
+        exercises = list(
+            ExamExercise.objects.filter(
+                section=section,
+                cefr_level=level,
+                is_active=True,
+                language=request.user.target_language,
+                bank_id__isnull=True,
+            ).order_by("order")
+        )
 
-        if not exercises.exists():
+        if not exercises:
             return Response(
                 {"detail": "No exercises available for this section and level."},
                 status=status.HTTP_404_NOT_FOUND,
@@ -266,11 +273,8 @@ class SessionStartView(APIView):
                         pass  # TTS failure is non-fatal
 
         # Calculate total time and max score
-        if section in ("CE", "CO"):
-            total_max = sum(len(ex.content.get("questions", [])) for ex in exercises)
-        else:
-            # EE/EO: 20 points per exercise (AI grading scale)
-            total_max = exercises.count() * 20
+        drawn = drawn_questions(section, exercises)
+        total_max = points(section, len(drawn))
         total_time = sum(ex.time_limit_seconds for ex in exercises) if mode == "mock" else 0
 
         session = ExamSession.objects.create(
@@ -279,6 +283,7 @@ class SessionStartView(APIView):
             cefr_level=level,
             mode=mode,
             kind=ExamSession.TRAINING if training else "practice",
+            drawn=drawn,
             timed=not training,
             time_limit_seconds=total_time,
             max_score=total_max,
@@ -499,6 +504,99 @@ class SessionResumeView(APIView):
         return Response(body)
 
 
+def _practice_audio_urls(request, exercises):
+    """exercise id -> its recording's URL, as Start gives it. One gone from the cache is
+    made again; one that cannot be made is left out."""
+    from services.tts.service import get_or_create_audio
+
+    urls, missing = {}, {}
+    for ex in exercises:
+        content = ex.content or {}
+        if "audio_url" in content:
+            urls[ex.id] = content["audio_url"]
+        elif content.get("passage_fr"):
+            missing[ex.id] = ex
+    by_language = {}
+    for ex in missing.values():
+        by_language.setdefault(ex.language, []).append(ex.content["passage_fr"])
+    clips = {
+        (language, text): clip
+        for language, texts in by_language.items()
+        for text, clip in find_cached_audios(texts, language).items()
+    }
+    for ex in missing.values():
+        text = ex.content["passage_fr"]
+        clip = clips.get((ex.language, text))
+        if clip is None:
+            try:
+                clip = get_or_create_audio(text, language=ex.language)
+            except Exception as exc:
+                logger.warning("No recording for a reopened session: %s", type(exc).__name__)
+                continue
+        urls[ex.id] = request.build_absolute_uri(clip.audio_file.url)
+    return urls
+
+
+class PracticeSessionView(APIView):
+    """One practice session of the learner, or a reading or listening training, to open it
+    again from its link.
+
+    An open one as it was started, with what was answered; a finished one its result.
+    410 for one that cannot be shown again: it was begun before practice kept its
+    questions, or none of them is left. Exam mode and writing training are never served
+    here: they have Resume.
+    """
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request, session_id):
+        session = ExamSession.objects.filter(pk=session_id, user=request.user).first()
+        if session is None:
+            return Response(
+                {"detail": "Session not found.", "code": "session_not_found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if session.is_exam or session.is_writing_test:
+            return Response({"code": "not_practice"}, status=status.HTTP_400_BAD_REQUEST)
+        about = _about(session)
+        if session.completed_at:
+            return Response(
+                {
+                    "completed": True,
+                    "session_id": session.id,
+                    **about,
+                    "result": _practice_result(session),
+                }
+            )
+        body = reopened_body(
+            session, timezone.now(), lambda exercises: _practice_audio_urls(request, exercises)
+        )
+        if body is None:
+            return _not_resumable(session)
+        return Response({"completed": False, "session_id": session.id, **about, **body})
+
+
+def _about(session):
+    return {
+        "section": session.section,
+        "cefr_level": session.cefr_level,
+        "mode": session.mode,
+        "kind": session.kind,
+    }
+
+
+def _not_resumable(session):
+    """No question of the session is left to show: the page offers a new one."""
+    return Response({"code": "not_resumable", **_about(session)}, status=status.HTTP_410_GONE)
+
+
+def _practice_result(session):
+    data = SessionCompleteSerializer(session).data
+    if session.is_training:
+        data["cefr_estimate"] = ""
+    return data
+
+
 class SessionPauseView(APIView):
     """Stop an exam session's clock; the reply is the clock."""
 
@@ -589,6 +687,12 @@ class TrainingUnblockView(APIView):
             return Response({"code": "unavailable"}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
+def _in_learner_language(session):
+    """Whether the session's answers belong in the learner's statistics, which are of the
+    language they learn now: a session may be opened again after they changed it."""
+    return session.language == session.user.target_language
+
+
 class SessionRespondView(APIView):
     """Submit an answer for one question in an exam session."""
 
@@ -600,7 +704,8 @@ class SessionRespondView(APIView):
         except ExamSession.DoesNotExist:
             return Response({"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        if session.completed_at:
+        # A practice session is checked below, on the locked row.
+        if session.completed_at and (session.is_exam or session.is_writing_test):
             return Response(
                 {"detail": "Session already completed."}, status=status.HTTP_400_BAD_REQUEST
             )
@@ -619,15 +724,29 @@ class SessionRespondView(APIView):
 
         if session.is_exam:
             return self._respond_exam(session.pk, exercise_id, question_index, user_answer)
+        # Locked, so two copies of one answer cannot both count, nor one land after Complete.
+        with transaction.atomic():
+            session = ExamSession.objects.select_for_update().get(pk=session.pk)
+            if session.completed_at:
+                return Response(SESSION_OVER, status=status.HTTP_400_BAD_REQUEST)
+            return self._respond_practice(session, exercise_id, question_index, user_answer)
 
-        try:
-            exercise = ExamExercise.objects.get(
-                pk=exercise_id, language=request.user.target_language, bank_id__isnull=True
-            )
-        except ExamExercise.DoesNotExist:
+    def _respond_practice(self, session, exercise_id, question_index, user_answer):
+        user = self.request.user
+        exercises = ExamExercise.objects.filter(pk=exercise_id, bank_id__isnull=True)
+        if not session.drawn:
+            exercises = exercises.filter(language=user.target_language)
+        exercise = exercises.first()
+        if exercise is None:
             return Response({"detail": "Exercise not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        if exercise.section != session.section or exercise.cefr_level != session.cefr_level:
+        # A session that keeps its questions knows its exercises, whatever their level or
+        # the learner's language now, and finds its questions if they moved.
+        if session.drawn:
+            belongs = any(d["exercise_id"] == exercise_id for d in session.drawn)
+        else:
+            belongs = exercise.cefr_level == session.cefr_level
+        if exercise.section != session.section or not belongs:
             return Response(
                 {"detail": "Exercise does not belong to this session's section and level."},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -635,91 +754,110 @@ class SessionRespondView(APIView):
 
         # EE/EO exercises are a single prompt, so only index 0 is valid; this
         # keeps the total bounded by session.max_score.
-        if session.section in ("EE", "EO") and question_index != 0:
+        if session.drawn:
+            questions = {i: q for ex, i, q in questions_left(session) if ex.id == exercise.id}
+        elif session.section in CHOICE_SECTIONS:
+            questions = dict(enumerate((exercise.content or {}).get("questions") or []))
+        else:
+            questions = {0: exercise.content}
+        if question_index not in questions:
             return Response(
                 {"detail": "Invalid question index."}, status=status.HTTP_400_BAD_REQUEST
             )
 
-        # MCQ-based sections (CE, CO)
-        if session.section in ("CE", "CO"):
-            questions = exercise.content.get("questions", [])
-            if question_index >= len(questions):
-                return Response(
-                    {"detail": "Invalid question index."}, status=status.HTTP_400_BAD_REQUEST
-                )
+        given = session.responses.filter(exercise=exercise, question_index=question_index).first()
+        if session.section in CHOICE_SECTIONS:
+            return self._respond_choice(
+                user,
+                session,
+                exercise,
+                question_index,
+                questions[question_index],
+                user_answer,
+                given,
+            )
+        return self._respond_text(user, session, exercise, user_answer, given)
 
-            question = questions[question_index]
-            correct_answer = question.get("correct_answer", "")
+    def _respond_choice(self, user, session, exercise, index, question, user_answer, given):
+        """Reading and listening: checked at once.
+
+        A question counts once per session, with its first answer: a repeat (another tab, a
+        retry after a lost reply) changes nothing, and gets that answer and its verdict
+        back, with `already_answered` when it is another answer.
+        """
+        correct_answer = question.get("correct_answer", "")
+        response = given
+        if given is None:
             is_correct = answers_match(user_answer, correct_answer, strictness=Strictness.EXACT)
-
-            response, _ = ExamResponse.objects.update_or_create(
+            response = ExamResponse.objects.create(
                 session=session,
                 exercise=exercise,
-                question_index=question_index,
-                defaults={
-                    "user_answer": user_answer,
-                    "is_correct": is_correct,
-                    "score": 1 if is_correct else 0,
-                    "max_score": 1,
-                },
-            )
-
-            safe_record_attempt(
-                request.user,
-                source="exam",
-                source_ref=f"exam_response:{response.id}",
-                skill=exam_skill(session.section),
-                is_correct=is_correct,
-                score=response.score / response.max_score,
-                prompt=question.get("prompt", ""),
+                question_index=index,
                 user_answer=user_answer,
-                expected_answer=correct_answer,
-                helped=session.is_training,
+                is_correct=is_correct,
+                score=1 if is_correct else 0,
+                max_score=1,
             )
-            safe_check_streak(request.user)
+            if _in_learner_language(session):
+                safe_record_attempt(
+                    user,
+                    source="exam",
+                    source_ref=f"exam_response:{response.id}",
+                    skill=exam_skill(session.section),
+                    is_correct=is_correct,
+                    score=response.score / response.max_score,
+                    prompt=question.get("prompt", ""),
+                    user_answer=user_answer,
+                    expected_answer=correct_answer,
+                    helped=session.is_training,
+                )
+            safe_check_streak(user)
+        return Response(
+            {
+                **ResponseResultSerializer(response).data,
+                "answer": response.user_answer,
+                "already_answered": response.user_answer != user_answer,
+                "correct_answer": correct_answer,
+                "explanation": question.get("explanation", ""),
+            }
+        )
 
-            result = ResponseResultSerializer(response).data
-            result["correct_answer"] = correct_answer
-            result["explanation"] = question.get("explanation", "")
-            return Response(result)
+    def _respond_text(self, user, session, exercise, user_answer, given):
+        """Writing and speaking: persist the response in a "pending" state, queue the LLM
+        grading as a Celery task and answer 202. The frontend polls `/grading/` on the
+        response id until status leaves "pending".
 
-        # AI-graded sections (EE, EO): persist the response in a "pending"
-        # state, queue the LLM grading as a Celery task, and return 202.
-        # The frontend polls `/grading/` on the response id until status
-        # leaves "pending".
-        if session.section in ("EE", "EO"):
-            import uuid
-
-            from django.urls import reverse
-
-            from apps.exam_prep.tasks import grade_response as grade_task
-
-            # Pre-generate the task id so we can persist it on the same row
-            # we just created, BEFORE handing it to Celery. Pair the queue
-            # with transaction.on_commit so the worker can never see a row
-            # that hasn't actually committed yet (would 404 the .get() on
-            # the task's first attempt and consume a retry needlessly).
-            task_id = str(uuid.uuid4())
-            # Latest answer wins: a re-answer resets the row to pending and
-            # re-queues grading.
-            response, _ = ExamResponse.objects.update_or_create(
-                session=session,
-                exercise=exercise,
-                question_index=question_index,
-                defaults={
-                    "user_answer": user_answer,
-                    "is_correct": None,
-                    "score": 0,
-                    "max_score": 20,
-                    "ai_feedback": "",
-                    "grading_status": ExamResponse.GRADING_PENDING,
-                    "grading_task_id": task_id,
-                    "grading_completed_at": None,
-                },
+        The same text again (another tab, a retry) is not marked twice, unless its marking
+        failed or was lost. A new text takes the place of the last one.
+        """
+        now = timezone.now()
+        settled = (
+            given is not None
+            and given.user_answer == user_answer
+            and given.grading_status in (ExamResponse.GRADING_PENDING, ExamResponse.GRADING_DONE)
+            # A pending row that never said when it was queued may be lost: send it again.
+            and (
+                given.grading_status == ExamResponse.GRADING_DONE
+                or given.grading_queued_at is not None
             )
+            and not is_stalled(given, session, now)
+        )
+        if settled:
+            return self._queued(given)
 
+        response, _ = ExamResponse.objects.update_or_create(
+            session=session,
+            exercise=exercise,
+            question_index=0,
+            defaults={"user_answer": user_answer, "is_correct": None},
+        )
+        # After the commit, so the worker never looks for a row that is not there yet. One
+        # the queue refuses is marked failed at once and can be sent again.
+        queue_grading(response)
+
+        if _in_learner_language(session):
             safe_record_attempt(
-                request.user,
+                user,
                 source="exam",
                 source_ref=f"exam_response:{response.id}",
                 skill=exam_skill(session.section),
@@ -728,24 +866,19 @@ class SessionRespondView(APIView):
                 prompt=exercise.content.get("prompt_fr", exercise.content.get("prompt_en", "")),
                 user_answer=user_answer,
             )
-            safe_check_streak(request.user)
+        safe_check_streak(user)
+        return self._queued(response)
 
-            transaction.on_commit(
-                lambda response_id=response.id, task_id=task_id: grade_task.apply_async(
-                    args=[response_id], task_id=task_id
-                )
-            )
-
-            return Response(
-                {
-                    "response_id": response.id,
-                    "grading_status": ExamResponse.GRADING_PENDING,
-                    "poll_url": reverse("exam_prep:response-grading", args=[response.id]),
-                },
-                status=status.HTTP_202_ACCEPTED,
-            )
-
-        return Response({"detail": "Unsupported section."}, status=status.HTTP_400_BAD_REQUEST)
+    @staticmethod
+    def _queued(response):
+        return Response(
+            {
+                "response_id": response.id,
+                "grading_status": response.grading_status,
+                "poll_url": reverse("exam_prep:response-grading", args=[response.id]),
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
 
     def _respond_exam(self, session_id, exercise_id, question_index, answer):
         # Forward-only and timed. The reply carries the position only: whether
@@ -907,22 +1040,26 @@ class SessionCompleteView(APIView):
                 return Response({"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND)
 
             if session.completed_at:
-                return Response(
-                    {"detail": "Session already completed."}, status=status.HTTP_400_BAD_REQUEST
-                )
+                return Response(SESSION_OVER, status=status.HTTP_400_BAD_REQUEST)
 
             responses = list(session.responses.all())
+            # The most the session can score, set at its start; the sum is for old rows
+            # without one.
+            total_max = session.max_score or sum(r.max_score for r in responses)
+            if session.drawn:
+                # A question removed since the start counts neither way.
+                left = {(ex.id, index) for ex, index, _ in questions_left(session)}
+                if not left:
+                    return _not_resumable(session)
+                responses = [r for r in responses if (r.exercise_id, r.question_index) in left]
+                total_max = points(session.section, len(left))
             if any(r.grading_status == ExamResponse.GRADING_PENDING for r in responses):
                 return Response(
                     {"detail": "Grading is still in progress. Try again shortly."},
                     status=status.HTTP_409_CONFLICT,
                 )
 
-            total_score = sum(r.score for r in responses)
-            # session.max_score is fixed at start; the fallback only covers
-            # legacy rows created without one.
-            total_max = session.max_score or sum(r.max_score for r in responses)
-            total_score = min(total_score, total_max)
+            total_score = min(sum(r.score for r in responses), total_max)
             session.score = total_score
             session.max_score = total_max
             session.completed_at = timezone.now()
@@ -952,11 +1089,7 @@ class SessionCompleteView(APIView):
             if txn is None:
                 xp = 0
 
-        data = SessionCompleteSerializer(session).data
-        data["xp_earned"] = xp
-        if session.is_training:
-            data["cefr_estimate"] = ""
-        return Response(data)
+        return Response({**_practice_result(session), "xp_earned": xp})
 
 
 class SessionHistoryView(APIView):

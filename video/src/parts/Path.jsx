@@ -1,10 +1,10 @@
 import { useCurrentFrame } from "remotion";
-import { aroundOf, endOf, labelAt, PLACE, roadOf, START } from "../ideas.mjs";
+import { aheadOf, aroundOf, endOf, labelAt, PLACE, roadOf, START } from "../ideas.mjs";
 import { colours } from "../theme.mjs";
 import { ease } from "./motion.mjs";
 
 // The alphabet of the path signs: a disc moves or acts, a ring is a place, a square is a
-// thing. A trail grows thicker towards where it goes, so a still picture has a direction.
+// thing, dashes are not there. A trail grows thicker towards where it goes, so a still picture has a direction.
 const DISC = 46;
 const RING = 14;
 const ROAD = 26;
@@ -29,6 +29,8 @@ const Mark = ({ x, k, size = 68 }) => (
 // Three pieces of a thing, one after the other.
 const THREE = [0, 1, 2];
 const STEP = 118;
+// An empty outline of a thing, or of the one who acts, is drawn in dashes.
+const dashes = (k) => `${20 * k} ${13 * k}`;
 const oneByOne = (p, i) => Math.min(1, Math.max(0, 3 * p - i));
 
 // Each sign between `l` and `r`, drawn as far as `p` (0 to 1), `k` times its size.
@@ -150,7 +152,7 @@ const DRAWINGS = {
           fill="none"
           stroke={colour}
           strokeWidth={line}
-          strokeDasharray={`${20 * k} ${13 * k}`}
+          strokeDasharray={dashes(k)}
         />
       </g>
     ));
@@ -191,24 +193,97 @@ const DRAWINGS = {
     );
   },
   // On a line of time, what had happened before another moment, and what happened after it.
-  earlier: (box) => <Around {...box} side="earlier" />,
-  next: (box) => <Around {...box} side="next" />,
+  earlier: ({ l, r, ...box }) => <Around {...box} {...{ l, r }} mark={aroundOf(l, r).mark} x={aroundOf(l, r).earlier} />,
+  next: ({ l, r, ...box }) => <Around {...box} {...{ l, r }} mark={aroundOf(l, r).mark} x={aroundOf(l, r).next} />,
+  // On a line of time that starts at a mark for now, what comes soon and what comes later.
+  soon: ({ l, r, ...box }) => <Around {...box} {...{ l, r }} mark={aheadOf(l, r).now} x={aheadOf(l, r).soon} />,
+  later: ({ l, r, ...box }) => <Around {...box} {...{ l, r }} mark={aheadOf(l, r).now} x={aheadOf(l, r).later} />,
+  // A small word goes to its place before a wide one, or after it.
+  ahead: ({ l, p, k, colour }) => (
+    <>
+      <Word x={l + 2 * DISC * k + SPACE * k} k={k} />
+      <Thing x={l - (1 - p) * SLIDE * k} k={k} fill={colour} opacity={p} />
+    </>
+  ),
+  behind: ({ l, p, k, colour }) => (
+    <>
+      <Word x={l} k={k} />
+      <Thing x={l + (WORD + SPACE + (1 - p) * SLIDE) * k} k={k} fill={colour} opacity={p} />
+    </>
+  ),
+  // One thing among others of its kind.
+  chosen({ l, p, k, colour }) {
+    return THREE.map((i) =>
+      i === 1 ? (
+        <Thing key={i} x={l + STEP * k} k={k} fill={colour} opacity={p} />
+      ) : (
+        <Thing key={i} x={l + i * STEP * k + 4 * k} k={k} size={DISC - 4} fill="none" stroke={colours.quiet} strokeWidth={8 * k} />
+      ),
+    );
+  },
+  // Something that is there, but has no name: only its outline.
+  nameless: ({ l, p, k, colour }) => (
+    <Thing x={l + 6 * k} k={k} size={DISC - 6} fill="none" stroke={colour} strokeWidth={12 * k} opacity={p} />
+  ),
+  // The same as `act`, but nobody says who acts: only an empty place.
+  anyone({ l, r, p, k, colour }) {
+    const from = l + DISC * k;
+    const edge = r - 2 * DISC * k;
+    const start = from + DISC * k;
+    return (
+      <>
+        <Trail from={start} to={start + p * (edge - start)} colour={colour} size={DISC * k * 0.62} />
+        <circle cx={from} cy={0} r={(DISC - 4) * k} fill="none" stroke={colour} strokeWidth={8 * k} strokeDasharray={dashes(k)} />
+        <Thing x={edge} k={k} fill={colours.quiet} />
+      </>
+    );
+  },
+  // What is done stops at an upright mark, and the thing behind it is not there. The mark is
+  // low, because the label may be longer than the way up to it.
+  blocked({ l, r, p, k, colour }) {
+    const from = l + DISC * k;
+    const edge = r - 2 * DISC * k;
+    const wall = (from + DISC * k + edge) / 2;
+    return (
+      <>
+        <Trail from={from} to={from + p * (wall - (RING / 2) * k - from)} colour={colour} size={DISC * k * 0.62} />
+        <circle cx={from} cy={0} r={DISC * k} fill={colour} />
+        <Mark x={wall} k={k} size={DISC} />
+        <Thing
+          x={edge + 4 * k}
+          k={k}
+          size={DISC - 4}
+          fill="none"
+          stroke={colours.quiet}
+          strokeWidth={8 * k}
+          strokeDasharray={dashes(k)}
+        />
+      </>
+    );
+  },
 };
 
-// A point that lands before or after a moment. When two of them share the line, the one on
+// The wide word, the space after a word, and how far the small one comes from.
+const WORD = 230;
+const SPACE = 20;
+const SLIDE = 90;
+const Word = ({ x, k }) => (
+  <rect x={x} y={-DISC * k} width={WORD * k} height={2 * DISC * k} rx={14 * k} fill={colours.quiet} />
+);
+
+// A point that lands before or after a moment, the `mark`. When two of them share the line, the one on
 // top is `bare`: the other has drawn the line and the moment. The mark is as high as a point,
 // so it stays clear of the labels.
-function Around({ l, r, p, k, colour, side, bare }) {
-  const at = aroundOf(l, r);
+function Around({ l, r, p, k, colour, mark, x, bare }) {
   return (
     <>
       {!bare && (
         <>
           <line x1={l} y1={0} x2={r} y2={0} stroke={colours.quiet} strokeWidth={THIN} />
-          <Mark x={at.mark} k={k} size={DISC} />
+          <Mark x={mark} k={k} size={DISC} />
         </>
       )}
-      <circle cx={at[side]} cy={(p - 1) * RISE * k} r={DISC * k} fill={colour} />
+      <circle cx={x} cy={(p - 1) * RISE * k} r={DISC * k} fill={colour} />
     </>
   );
 }

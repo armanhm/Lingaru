@@ -186,6 +186,10 @@ class GrammarSession(models.Model):
     total = models.PositiveIntegerField(default=0)
     mastery_before = models.FloatField(null=True, blank=True)
     mastery_after = models.FloatField(null=True, blank=True)
+    # The questions of the session, in order, each with its choices as they were shown:
+    # [{"id": drill item id, "options": [str]}]. Null for a session begun before this was
+    # kept: it cannot be shown again.
+    items = models.JSONField(null=True, blank=True)
 
     class Meta:
         db_table = "grammar_sessions"

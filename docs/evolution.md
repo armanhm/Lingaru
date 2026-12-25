@@ -733,7 +733,7 @@ The Danger zone in Settings had a dead button: "Delete account (coming soon)". N
 **Next**
 
 - **Exam mode, next phases:** speaking in exam mode and in training, the full 39-question test, and a larger question bank as a side quest.
-- **Side quests on open issues,** alongside the main work: the open issues that are already done and only need closing, and the Phase 2 ideas still open (tool calling #122, streamed replies #124, memory of past conversations #126, adapting the tutor's level #127, reopenable sessions #128). The English trivia bank (#129) stays parked by the owner.
+- **Side quests on open issues,** alongside the main work: the open issues that are already done and only need closing, and the Phase 2 ideas still open (tool calling #122, streamed replies #124, adapting the tutor's level #127). The English trivia bank (#129) stays parked by the owner.
 - **Deploy:** paused while the server is off; the deploy-day steps from v3.1.0 to v3.3.0 add up.
 
 **Parked ideas**

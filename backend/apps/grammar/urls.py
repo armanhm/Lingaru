@@ -10,6 +10,7 @@ urlpatterns = [
     path("topics/", views.TopicListView.as_view(), name="topics"),
     path("topics/<slug:slug>/", views.TopicDetailView.as_view(), name="topic-detail"),
     path("sessions/start/", views.StartSessionView.as_view(), name="session-start"),
+    path("sessions/<int:session_id>/", views.SessionView.as_view(), name="session-detail"),
     path(
         "sessions/<int:session_id>/answer/", views.SubmitAnswerView.as_view(), name="session-answer"
     ),

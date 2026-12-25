@@ -248,6 +248,7 @@ TABLES = (
             "mastery_after",
         ),
         in_words={"topic": {"topic": "topic__title"}},
+        left_out={"items": "numbers and choices of the questions; the answers name them"},
     ),
     Table(
         "grammar.GrammarAnswer",

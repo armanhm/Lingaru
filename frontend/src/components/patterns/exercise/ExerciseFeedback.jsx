@@ -30,13 +30,16 @@ const CLEAR_AFTER_MS = 1500;
  * (a grammar answer typed without its accents). One calm line takes the place
  * of the verdict and the answer: "Good. With the accents: reçois."
  *
+ * `repeat` (optional): the question had its answer already, in another tab say, so
+ * `given` and the verdict are the first answer's. One calm line says so.
+ *
  * The verdict is a word, never only a colour. The whole result is announced
  * once, politely: a live region is filled after it mounts (one that mounts
  * with its text is often silent) and cleared again. A page keys it by the
  * question (key={question.id}), so each answer is a new result, announced
  * anew even when two in a row are right.
  */
-export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer = false, mostly = false, spelling }) {
+export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer = false, mostly = false, spelling, repeat = false }) {
   const { t } = useTranslation();
   const live = useRef(null);
   const spelt = correct && spelling ? spelling : null;
@@ -62,7 +65,10 @@ export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer
   const speltText = spelt
     ? t("exercise.feedback.spelling", { spelling: spelt }).replace(/<\/?w>/g, "").replace(/\.$/, "")
     : null;
-  const said = (spelt ? [speltText, why] : [verdict, answer, noteText, why]).filter(Boolean).join(". ");
+  const repeatText = repeat ? t("exercise.feedback.repeat") : null;
+  const said = [...(spelt ? [speltText] : [verdict, answer, noteText]), repeatText?.replace(/\.$/, ""), why]
+    .filter(Boolean)
+    .join(". ");
 
   useEffect(() => {
     const node = live.current;
@@ -135,6 +141,7 @@ export function ExerciseFeedback({ correct, given, expected, why, lang, noAnswer
           className="m-0 mt-2 justify-center text-h3 break-words"
         />
       )}
+      {repeatText && <p className="m-0 mx-auto mt-3 max-w-md text-body text-fg-2">{repeatText}</p>}
       {why && <p className="m-0 mx-auto mt-3 max-w-md text-body text-fg-2">{why}</p>}
     </div>
   );

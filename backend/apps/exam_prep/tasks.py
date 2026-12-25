@@ -224,6 +224,9 @@ def grade_response(self, response_id: int) -> dict:
     if exam_writing:
         finalize_writing(response.session_id)
 
+    # Finished after the learner changed language: not in the new one's statistics.
+    if response.session.language != response.session.user.target_language:
+        return grading
     ratio = ai_score / ai_max if ai_max else 0.0
     safe_record_attempt(
         response.session.user,

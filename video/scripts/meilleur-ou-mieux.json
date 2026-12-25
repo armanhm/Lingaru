@@ -1,0 +1,63 @@
+{
+  "slug": "meilleur-ou-mieux",
+  "title": "« Meilleur » ou « mieux » ?",
+  "level": "B1",
+  "lesson": "comparatifs-superlatifs",
+  "ideas": [
+    { "id": "meilleur", "label": "meilleur", "sign": "acted" },
+    { "id": "mieux", "label": "mieux", "sign": "act" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["Ce pain est meilleur, et Paul cuisine mieux.", "Comment choisir ?"],
+      "options": ["Ce pain est [meilleur|meilleur]", "Paul cuisine [mieux|mieux]"]
+    },
+    {
+      "type": "rule",
+      "idea": "meilleur",
+      "lines": [
+        "Pour comparer, bon devient meilleur.",
+        "Il décrit un nom et il s'accorde : une meilleure idée."
+      ]
+    },
+    {
+      "type": "example",
+      "idea": "meilleur",
+      "lines": ["Claire est meilleure que moi en maths."],
+      "show": "Claire est [meilleure] que moi en maths.",
+      "translation": "Claire is better than me at maths."
+    },
+    {
+      "type": "rule",
+      "idea": "mieux",
+      "lines": ["Bien devient mieux : il va souvent avec un verbe.", "Mieux ne change jamais."]
+    },
+    {
+      "type": "example",
+      "idea": "mieux",
+      "lines": ["Claire nage mieux que moi."],
+      "show": "Claire nage [mieux] que moi.",
+      "translation": "Claire swims better than me."
+    },
+    {
+      "type": "both",
+      "lines": ["Mon nouveau vélo est meilleur.", "Il roule mieux."],
+      "show": "Mon nouveau vélo est [meilleur|meilleur]. Il roule [mieux|mieux]."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Dans ce lit, je dors meilleur, ou je dors mieux ?"],
+      "context": "Dans ce lit…",
+      "options": ["Je dors meilleur", "Je dors mieux"],
+      "answer": 1,
+      "answerIdea": "mieux",
+      "think": 3,
+      "answerLines": ["Je dors mieux : on dit comment je dors."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   submitExamResponse,
   completeExamSession,
+  getExamPracticeSession,
   startExamSession,
   startExamTraining,
   pollExamGrading,
@@ -11,6 +12,8 @@ import {
 } from "../api/examPrep";
 import { generateTTS, transcribeAudio } from "../api/media";
 import useVoiceRecorder from "../hooks/useVoiceRecorder";
+import { useReopenedSession } from "../hooks/useReopenedSession";
+import { holdSession } from "../lib/heldSession";
 import { useToast } from "../contexts/ToastContext";
 import { Field, GLASS_FOCUS, Textarea, cx } from "../components/ui";
 import { PlayIcon, PronunciationIcon } from "../components/icons";
@@ -33,8 +36,10 @@ import { resolveMediaUrl } from "../lib/media";
 /*
  * An exam practice session (/exam-prep/:section/:sessionId), on the Exercise
  * pattern: one step at a time. The section page starts the session and
- * leaves it in sessionStorage (exam_session_<id>); this page reads it from
- * there. In the reading (CE) and listening (CO) sections each question is a
+ * hands it over (lib/heldSession); any later opening of the address, a reload
+ * too, reads the session from the server and goes on at the first step without
+ * a result. A finished session shows its
+ * result. In the reading (CE) and listening (CO) sections each question is a
  * step, answered with the answer buttons under the card (keys 1 to 4); in
  * writing (EE) and speaking (EO) each exercise is a step, graded on the
  * server (submitted, then polled). The end shows the score, the estimated
@@ -55,23 +60,34 @@ const GRADE_ERRORS = new Set(["timeout", "not_found", "server", "network"]);
 // Held aside while a button is busy (aria-disabled keeps focus on it).
 const BUSY = "aria-disabled:cursor-default aria-disabled:opacity-60";
 
-function readSession(sessionId) {
-  try {
-    const payload = JSON.parse(sessionStorage.getItem(`exam_session_${sessionId}`));
-    return payload?.exercises?.length ? payload : null;
-  } catch {
-    return null;
-  }
-}
+// Whether a step has its result. The server's copy of a session puts the
+// `answer` on the question (CE, CO) or on the exercise (EE, EO), where a text
+// may still be marked, or its marking may have failed.
+const hasResult = ({ question, exercise }) =>
+  question ? Boolean(question.answer) : exercise.answer?.grading_status === "done";
 
-// One step per question (CE, CO) or per exercise (EE, EO).
+const pollStopped = (err) => err instanceof ExamGradingPollError && err.code === "aborted";
+
+// Whether the session is no longer what this tab shows: finished in another tab, or the
+// question, or every one of them (410), is gone. The server's copy says what there is
+// to show. An answer it cannot read (`answer`) is not that: the text must stay.
+const movedOn = (err) => {
+  const { status, data } = err?.response ?? {};
+  return [400, 404, 410].includes(status) && !data?.answer;
+};
+const isOver = (err) => err?.response?.data?.code === "session_over";
+
+// One step per question (CE, CO) or per exercise (EE, EO). `qIdx` is the question's
+// number on the server, which the server's copy gives (`index`): one before it may have
+// been removed since the start. `n` is its place among those shown.
 function stepsOf(section, exercises) {
-  if (!CHOICE_SECTIONS.has(section)) return exercises.map((exercise, exIdx) => ({ exercise, exIdx, qIdx: 0 }));
+  if (!CHOICE_SECTIONS.has(section)) return exercises.map((exercise, exIdx) => ({ exercise, exIdx, qIdx: 0, n: 1 }));
   return exercises.flatMap((exercise, exIdx) =>
-    (exercise.content?.questions ?? []).map((question, qIdx, all) => ({
+    (exercise.content?.questions ?? []).map((question, i, all) => ({
       exercise,
       exIdx,
-      qIdx,
+      qIdx: question.index ?? i,
+      n: i + 1,
       question,
       count: all.length,
     })),
@@ -104,13 +120,67 @@ export default function ExamExercise() {
     [navigate, section],
   );
   return (
-    <ExamRound
+    <ExamSession
       key={sessionId}
       section={section}
       sessionId={sessionId}
       again={startedHere === sessionId}
       onStarted={onStarted}
     />
+  );
+}
+
+// Shows the session once it is here: the one just started, or the server's.
+function ExamSession({ section, sessionId, again, onStarted }) {
+  const { t } = useTranslation();
+  const cardId = useId();
+  const { status, data, turn, reload } = useReopenedSession("exam", sessionId, getExamPracticeSession);
+
+  // Retry goes away as it is pressed: the card holds focus until the session shows.
+  useEffect(() => {
+    if (turn > 0 && status !== "ready") focusExerciseCard();
+  }, [turn, status]);
+
+  // An address whose section is not the session's leads to no session.
+  const here = SECTIONS.includes(section) && (!data || data.section === section);
+  if (here && (status === "ready" || status === "old")) {
+    return (
+      <ExamRound
+        key={turn}
+        section={section}
+        sessionId={sessionId}
+        data={data}
+        old={status === "old"}
+        again={again || turn > 0}
+        onStarted={onStarted}
+        onOver={reload}
+      />
+    );
+  }
+  return (
+    <ExamPage section={section} backTo={`/exam-prep/${section}`}>
+      <ExerciseCard labelledBy={cardId}>
+        {here && status === "loading" && (
+          <PageState kind="loading" on="panel" id={cardId} message={t("examPrep.exercise.loading")} />
+        )}
+        {here && status === "failed" && (
+          <PageState kind="error" on="panel" id={cardId} message={t("examPrep.exercise.loadError")} onRetry={reload} />
+        )}
+        {(!here || status === "gone") && (
+          <PageState
+            kind="empty"
+            on="panel"
+            id={cardId}
+            message={t("examPrep.exercise.expired")}
+            action={
+              <Link to={`/exam-prep/${section}`} className={EXERCISE_ACTION.secondary}>
+                {t("examPrep.exercise.backToSection")}
+              </Link>
+            }
+          />
+        )}
+      </ExerciseCard>
+    </ExamPage>
   );
 }
 
@@ -125,29 +195,38 @@ function ExamPage({ section, done = 0, total = 0, backTo, children }) {
   );
 }
 
-function ExamRound({ section, sessionId, again, onStarted }) {
+/*
+ * One session on screen. `data` is the start's reply or the server's copy, whose
+ * steps hold their `answer` once they have one; `old` is a session the server can
+ * no longer show, for which only a new start is offered.
+ */
+function ExamRound({ section, sessionId, data, old, again, onStarted, onOver }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const cardId = useId();
   const promptId = useId();
   const titleId = useId();
-  const [data] = useState(() => (SECTIONS.includes(section) ? readSession(sessionId) : null));
-  const steps = useMemo(() => (data ? stepsOf(section, data.exercises) : []), [data, section]);
+  const finished = Boolean(data.completed);
+  const steps = useMemo(() => stepsOf(section, data.exercises ?? []), [data, section]);
   const choice = CHOICE_SECTIONS.has(section);
-  const level = data?.cefr_level;
-  const training = data?.kind === "training";
+  const level = data.cefr_level;
+  const training = data.kind === "training";
   const sectionPath = training ? `/exam-prep/${section}/training` : `/exam-prep/${section}`;
   const sectionHref = level ? `${sectionPath}?level=${level}` : sectionPath;
 
-  const [stepIdx, setStepIdx] = useState(0);
-  const [answered, setAnswered] = useState(0);         // steps with a result
-  const [rightCount, setRightCount] = useState(0);     // CE, CO: right answers
+  // Past the last step when each has its result: only the end is left to save.
+  const [stepIdx, setStepIdx] = useState(data.position === null ? steps.length : (data.position ?? 0));
+  const [doneIdx, setDoneIdx] = useState(-1);          // the step whose result shows
+  const [answered, setAnswered] = useState(() => steps.filter(hasResult).length);
+  const [rightCount, setRightCount] = useState(        // CE, CO: right answers
+    () => steps.filter(({ question }) => question?.answer?.is_correct).length,
+  );
   const [sending, setSending] = useState(false);       // CE, CO: an answer on its way
-  const [feedback, setFeedback] = useState(null);      // CE, CO: { correct, given, expected, why }
+  const [feedback, setFeedback] = useState(null);      // CE, CO: { correct, given, repeat, expected, why }
   const [answerFailed, setAnswerFailed] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [completeFailed, setCompleteFailed] = useState(false);
-  const [summary, setSummary] = useState(null);
+  const [summary, setSummary] = useState(finished ? data.result : null);
   const [starting, setStarting] = useState(false);     // Again: a new session is on its way
   const [startFailed, setStartFailed] = useState(false);
 
@@ -176,17 +255,21 @@ function ExamRound({ section, sessionId, again, onStarted }) {
     if (cardFocus) focusExerciseCard();
   }, [cardFocus]);
 
-  // A round begun by Again: its button is gone, and the card is on screen.
-  useEffect(() => {
-    if (again && data && section !== "EE") focusExerciseCard();
-  }, [again, data, section]);
-
   const step = steps[stepIdx];
+  const nextIdx = steps.findIndex((s, i) => i > stepIdx && !hasResult(s));
+
+  // A round begun by Again or Retry: its button is gone, and the card is on
+  // screen. A writing step's field takes focus itself.
+  const writesFirst = useRef(section === "EE" && Boolean(step));
+  useEffect(() => {
+    if (again && !writesFirst.current) focusExerciseCard();
+  }, [again]);
+
   // The passage sounds only while its questions are on screen: once the
   // session is being saved, at the end and while Again starts, it stops.
   const between = completing || completeFailed || summary || starting || startFailed;
   const listen = usePassageAudio(section === "CO" && !between ? step?.exercise : null);
-  const stepDone = answered > stepIdx;
+  const stepDone = doneIdx === stepIdx;
 
   const choose = async (option) => {
     if (answeringRef.current || !step) return;
@@ -197,18 +280,27 @@ function ExamRound({ section, sessionId, again, onStarted }) {
       const res = await submitExamResponse(sessionId, step.exercise.id, step.qIdx, option);
       if (!aliveRef.current) return;
       const correct = Boolean(res.data?.is_correct);
+      const repeat = Boolean(res.data?.already_answered);
+      // Answered already, in another tab say: the first answer counts, so it shows.
+      const given = repeat ? res.data.answer : option;
       setFeedback({
         correct,
-        given: option,
-        expected: res.data?.correct_answer || (correct ? option : undefined),
+        repeat,
+        given,
+        expected: res.data?.correct_answer || (correct ? given : undefined),
         why: res.data?.explanation || null,
       });
       setAnswered((n) => n + 1);
+      setDoneIdx(stepIdx);
       if (correct) setRightCount((n) => n + 1);
       setSending(false);
       focusCard();
-    } catch {
+    } catch (err) {
       if (!aliveRef.current) return;
+      if (movedOn(err)) {
+        onOver();
+        return;
+      }
       answeringRef.current = false;
       setSending(false);
       setAnswerFailed(true);
@@ -217,8 +309,9 @@ function ExamRound({ section, sessionId, again, onStarted }) {
 
   const onGraded = useCallback(() => {
     setAnswered((n) => n + 1);
+    setDoneIdx(stepIdx);
     focusCard();
-  }, [focusCard]);
+  }, [stepIdx, focusCard]);
 
   const complete = useCallback(async () => {
     if (completingRef.current) return;
@@ -232,14 +325,18 @@ function ExamRound({ section, sessionId, again, onStarted }) {
       setCompleting(false);
       if (res.data?.xp_earned) showToast(t("examPrep.exercise.xpToast", { count: res.data.xp_earned }), "success");
       focusCard();
-    } catch {
+    } catch (err) {
       if (!aliveRef.current) return;
+      if (movedOn(err)) {
+        onOver();
+        return;
+      }
       completingRef.current = false;
       setCompleteFailed(true);
       setCompleting(false);
       focusCard();
     }
-  }, [sessionId, showToast, focusCard, t]);
+  }, [sessionId, showToast, focusCard, onOver, t]);
 
   const next = useCallback(() => {
     if (!stepDone || movedRef.current === stepIdx) return;
@@ -247,13 +344,13 @@ function ExamRound({ section, sessionId, again, onStarted }) {
     answeringRef.current = false;
     setFeedback(null);
     setAnswerFailed(false);
-    if (stepIdx + 1 < steps.length) {
-      setStepIdx(stepIdx + 1);
+    if (nextIdx >= 0) {
+      setStepIdx(nextIdx);
       if (section !== "EE") focusCard();
     } else {
       complete();
     }
-  }, [stepDone, stepIdx, steps.length, section, focusCard, complete]);
+  }, [stepDone, stepIdx, nextIdx, section, focusCard, complete]);
 
   // Again: a new practice session at the same section and level, as the
   // section page starts one.
@@ -268,7 +365,7 @@ function ExamRound({ section, sessionId, again, onStarted }) {
         ? startExamTraining(section, { level })
         : startExamSession(section, level, "practice"));
       if (!aliveRef.current) return;
-      sessionStorage.setItem(`exam_session_${res.data.session_id}`, JSON.stringify(res.data));
+      holdSession("exam", res.data);
       onStarted(res.data.session_id);
     } catch {
       if (!aliveRef.current) return;
@@ -293,28 +390,11 @@ function ExamRound({ section, sessionId, again, onStarted }) {
   }, [stepDone, next]);
   useExerciseKeys({ bindings: keys });
 
-  if (!data || steps.length === 0) {
-    return (
-      <ExamPage section={section} backTo={`/exam-prep/${section}`}>
-        <ExerciseCard labelledBy={cardId}>
-          <PageState
-            kind="empty"
-            on="panel"
-            id={cardId}
-            message={t("examPrep.exercise.expired")}
-            action={
-              <Link to={`/exam-prep/${section}`} className={EXERCISE_ACTION.secondary}>
-                {t("examPrep.exercise.backToSection")}
-              </Link>
-            }
-          />
-        </ExerciseCard>
-      </ExamPage>
-    );
-  }
-
+  // At the end the counts are the result's: a finished session comes without its
+  // steps, and a question removed since is in neither.
+  const total = summary?.max_score && choice ? summary.max_score : steps.length;
   const page = (children) => (
-    <ExamPage section={section} done={answered} total={steps.length} backTo={sectionHref}>
+    <ExamPage section={section} done={summary ? total : answered} total={total} backTo={sectionHref}>
       {children}
     </ExamPage>
   );
@@ -360,7 +440,7 @@ function ExamRound({ section, sessionId, again, onStarted }) {
       >
         {choice && (
           <p className="m-0 text-body text-fg-2">
-            {t("examPrep.exercise.questionsRight", { count: rightCount, total: steps.length })}
+            {t("examPrep.exercise.questionsRight", { count: summary.score ?? rightCount, total })}
           </p>
         )}
       </ExerciseEnd>,
@@ -379,15 +459,34 @@ function ExamRound({ section, sessionId, again, onStarted }) {
     );
   }
 
+  // Nothing left to answer: a session that cannot be shown again, or one whose
+  // every step has its result and whose end was not saved yet.
+  if (!step) {
+    return page(
+      <ExerciseCard labelledBy={cardId}>
+        <PageState
+          kind="empty"
+          on="panel"
+          id={cardId}
+          message={old ? t("examPrep.exercise.old") : t("examPrep.exercise.allAnswered")}
+          action={
+            <button type="button" onClick={old ? startAgain : complete} className={EXERCISE_ACTION.primary}>
+              {old ? t("examPrep.exercise.startNew") : t("examPrep.exercise.seeResults")}
+            </button>
+          }
+        />
+      </ExerciseCard>,
+    );
+  }
+
   const { exercise } = step;
-  const last = stepIdx + 1 >= steps.length;
-  const continueLabel = last
+  const continueLabel = nextIdx < 0
     ? t("examPrep.exercise.seeResults")
-    : steps[stepIdx + 1].exIdx !== step.exIdx
+    : steps[nextIdx].exIdx !== step.exIdx
       ? t("examPrep.exercise.nextExercise")
       : t("examPrep.exercise.continue");
   const place = choice
-    ? t("examPrep.exercise.question", { n: step.qIdx + 1, count: step.count })
+    ? t("examPrep.exercise.question", { n: step.n, count: step.count })
     : t("examPrep.exercise.exercise", { n: step.exIdx + 1, count: data.exercises.length });
   const continueButton = (
     <div className="mt-6 text-center">
@@ -472,6 +571,7 @@ function ExamRound({ section, sessionId, again, onStarted }) {
                   key={stepIdx}
                   correct={feedback.correct}
                   given={feedback.given}
+                  repeat={feedback.repeat}
                   expected={feedback.expected}
                   why={feedback.why}
                   lang="fr"
@@ -488,6 +588,7 @@ function ExamRound({ section, sessionId, again, onStarted }) {
             exercise={exercise}
             sessionId={sessionId}
             onGraded={onGraded}
+            onOver={onOver}
             nextAction={continueButton}
           />
         )}
@@ -497,6 +598,7 @@ function ExamRound({ section, sessionId, again, onStarted }) {
             exercise={exercise}
             sessionId={sessionId}
             onGraded={onGraded}
+            onOver={onOver}
             nextAction={continueButton}
           />
         )}
@@ -615,29 +717,92 @@ function useGradingRequest() {
   return { aliveRef, nextSignal };
 }
 
-// EE: the prompt, the field, the word count and Submit; then the grade.
-function WritingStep({ exercise, sessionId, onGraded, nextAction }) {
+// Takes up a marking that was on its way when the session was opened again.
+function useAwaitedGrade(responseId, follow, busyRef) {
+  const followRef = useRef(follow);
+  useEffect(() => {
+    if (responseId === null) return undefined;
+    followRef.current();
+    return () => {
+      // The poll stops with the step: mounted anew, it may start again.
+      busyRef.current = false;
+    };
+  }, [responseId, busyRef]);
+}
+
+/*
+ * In place of a writing or speaking step whose exercise was removed since the start:
+ * the text, which no one can mark now, to read and to copy. Only Continue leaves it
+ * behind. The line takes focus, which reads it out, so it is no live region.
+ */
+function RemovedStep({ text, label, onContinue }) {
+  const { t } = useTranslation();
+  const lineRef = useRef(null);
+  const [copy, setCopy] = useState(null); // copied | copyFailed
+  useEffect(() => lineRef.current?.focus(), []);
+
+  const onCopy = async () => {
+    setCopy(null);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopy("copied");
+    } catch {
+      setCopy("copyFailed");
+    }
+  };
+
+  return (
+    <div className="mt-6 text-left">
+      <p ref={lineRef} tabIndex={-1} className="m-0 text-body text-fg focus:outline-hidden">
+        {t("examPrep.exercise.removed")}
+      </p>
+      <Field label={label} className="mt-6">
+        <Textarea value={text} rows={8} lang="fr" readOnly />
+      </Field>
+      <p role="status" className="m-0 mt-3 text-small text-fg-2">
+        {copy && t(`examTraining.versions.${copy}`)}
+      </p>
+      <div className="mt-3 flex flex-wrap justify-end gap-3">
+        <button type="button" onClick={onCopy} className={EXERCISE_ACTION.secondary}>
+          {t("examTraining.versions.copy")}
+        </button>
+        <button type="button" onClick={onContinue} className={EXERCISE_ACTION.primary}>
+          {t("examPrep.exercise.continue")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// EE: the prompt, the field, the word count and Submit; then the grade. A text
+// already sent (a session opened again) is in the field: its marking is
+// awaited, or, when that failed, it can be sent again.
+function WritingStep({ exercise, sessionId, onGraded, onOver, nextAction }) {
   const { t } = useTranslation();
   const countId = useId();
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+  const sent = exercise.answer;
+  const waitingFor = sent?.grading_status === "pending" ? sent.response_id : null;
+  const [text, setText] = useState(sent?.answer ?? "");
+  const [busy, setBusy] = useState(waitingFor !== null);
+  const [error, setError] = useState(sent?.grading_status === "failed" ? t("examPrep.exercise.gradeErrors.failed") : null);
   const [grading, setGrading] = useState(null);
+  const [removed, setRemoved] = useState(false);     // the exercise is gone: nothing to send to
   const busyRef = useRef(false);
   const { aliveRef, nextSignal } = useGradingRequest();
   const limit = exercise.content?.word_limit;
   const words = countWords(text);
 
-  const submit = async () => {
-    const answer = text.trim();
-    if (busyRef.current || !answer) return;
+  // Sends the text, or takes up the one the server has (`responseId`), and
+  // waits for its grade.
+  const grade = async (answer, responseId = null) => {
+    if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
     setError(null);
     try {
-      const sent = await submitExamResponse(sessionId, exercise.id, 0, answer);
+      const id = responseId ?? (await submitExamResponse(sessionId, exercise.id, 0, answer)).data.response_id;
       if (!aliveRef.current) return;
-      const result = await pollExamGrading(sent.data.response_id, { signal: nextSignal() });
+      const result = await pollExamGrading(id, { signal: nextSignal() });
       if (!aliveRef.current) return;
       if (result.status === "done") {
         setGrading(result.grading || {});
@@ -646,12 +811,26 @@ function WritingStep({ exercise, sessionId, onGraded, nextAction }) {
         setError(t("examPrep.exercise.gradeErrors.failed"));
       }
     } catch (err) {
-      if (!aliveRef.current) return;
+      if (!aliveRef.current || pollStopped(err)) return;
+      if (movedOn(err)) {
+        if (isOver(err)) onOver();
+        else setRemoved(true);
+        return;
+      }
       setError(gradeErrorText(t, err));
     }
     busyRef.current = false;
     setBusy(false);
   };
+
+  const submit = () => {
+    const answer = text.trim();
+    if (answer) grade(answer);
+  };
+
+  useAwaitedGrade(waitingFor, () => grade(null, waitingFor), busyRef);
+
+  if (removed) return <RemovedStep text={text} label={t("examPrep.exercise.writeLabel")} onContinue={onOver} />;
 
   if (grading) {
     return (
@@ -706,40 +885,47 @@ function WritingStep({ exercise, sessionId, onGraded, nextAction }) {
 
 // EO: the prompt, the target duration and one button that records and
 // stops; the recording is transcribed, then graded. A failure keeps the
-// recording, so Retry sends it again without recording anew.
-function SpeakingStep({ exercise, sessionId, onGraded, nextAction }) {
+// recording, so Retry sends it again without recording anew. After the session
+// was opened again only the transcript is left: Retry sends that.
+function SpeakingStep({ exercise, sessionId, onGraded, onOver, nextAction }) {
   const { t } = useTranslation();
   const { isRecording, startRecording, stopRecording } = useVoiceRecorder();
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState(null);
-  const [canRetry, setCanRetry] = useState(false);
+  const sent = exercise.answer;
+  const waitingFor = sent?.grading_status === "pending" ? sent.response_id : null;
+  const failedBefore = sent?.grading_status === "failed";
+  const [busy, setBusy] = useState(waitingFor !== null);
+  const [problem, setProblem] = useState(failedBefore ? t("examPrep.exercise.gradeErrors.failed") : null);
+  const [canRetry, setCanRetry] = useState(failedBefore);
   const [result, setResult] = useState(null);
+  const [unsent, setUnsent] = useState(null);        // the transcript of a removed exercise
   const blobRef = useRef(null);
   const togglingRef = useRef(false);
   const gradingRef = useRef(false);
   const { aliveRef, nextSignal } = useGradingRequest();
   const seconds = exercise.content?.duration_seconds;
 
-  const transcribeAndGrade = async (blob) => {
-    if (gradingRef.current || !blob) return;
+  // One recording or transcript at a time. `heard` is a transcript the server
+  // has already, `responseId` its marking under way.
+  const grade = async ({ blob = null, heard = null, responseId = null }) => {
+    if (gradingRef.current) return;
     gradingRef.current = true;
     setBusy(true);
     setProblem(null);
     setCanRetry(false);
-    let stage = "transcribe";
+    let text = heard;
+    let stage = heard === null ? "transcribe" : "grade";
     try {
-      const heard = await transcribeAudio(blob, exercise.id);
+      text ??= (await transcribeAudio(blob, exercise.id)).data?.transcription || "";
       if (!aliveRef.current) return;
-      const text = heard.data?.transcription || "";
       if (!text.trim()) {
         // A silent recording would fail again: record anew.
         blobRef.current = null;
         setProblem(t("examPrep.exercise.silent"));
       } else {
         stage = "grade";
-        const sent = await submitExamResponse(sessionId, exercise.id, 0, text);
+        const id = responseId ?? (await submitExamResponse(sessionId, exercise.id, 0, text)).data.response_id;
         if (!aliveRef.current) return;
-        const graded = await pollExamGrading(sent.data.response_id, { signal: nextSignal() });
+        const graded = await pollExamGrading(id, { signal: nextSignal() });
         if (!aliveRef.current) return;
         if (graded.status === "done") {
           blobRef.current = null;
@@ -751,13 +937,20 @@ function SpeakingStep({ exercise, sessionId, onGraded, nextAction }) {
         }
       }
     } catch (err) {
-      if (!aliveRef.current) return;
+      if (!aliveRef.current || pollStopped(err)) return;
+      if (stage === "grade" && movedOn(err)) {
+        if (isOver(err)) onOver();
+        else setUnsent(text);
+        return;
+      }
       setProblem(stage === "transcribe" ? t("examPrep.exercise.transcribeError") : gradeErrorText(t, err));
       setCanRetry(true);
     }
     gradingRef.current = false;
     setBusy(false);
   };
+
+  useAwaitedGrade(waitingFor, () => grade({ heard: sent.answer, responseId: waitingFor }), gradingRef);
 
   const toggle = async () => {
     if (togglingRef.current || gradingRef.current) return;
@@ -778,15 +971,19 @@ function SpeakingStep({ exercise, sessionId, onGraded, nextAction }) {
     }
     if (blob && aliveRef.current) {
       blobRef.current = blob;
-      await transcribeAndGrade(blob);
+      await grade({ blob });
     }
   };
 
   const retry = () => {
     // Retry goes away while the recording is sent again: the card holds focus.
     focusExerciseCard();
-    transcribeAndGrade(blobRef.current);
+    grade(blobRef.current ? { blob: blobRef.current } : { heard: sent.answer });
   };
+
+  if (unsent !== null) {
+    return <RemovedStep text={unsent} label={t("examPrep.exercise.heard")} onContinue={onOver} />;
+  }
 
   if (result) {
     return (

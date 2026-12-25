@@ -448,7 +448,7 @@
         },
         {
           "use_fr": "Nuancer",
-          "use_en": "Add a nuance",
+          "use_en": "Qualify your point",
           "items": [
             {
               "fr": "Certes,",
@@ -514,11 +514,11 @@
         "en": "Look for words that show an opinion: « je pense », « selon lui », « malheureusement »."
       },
       "when": {
-        "fr": "Cherche les jours, les dates et les heures, et vérifie de quoi chacun parle.",
+        "fr": "Cherche les jours, les dates et les heures, et vérifie à quoi chacun correspond.",
         "en": "Look for days, dates and times, and check what each one is about."
       },
       "number": {
-        "fr": "Repère tous les nombres du texte, puis vérifie ce que chacun compte.",
+        "fr": "Repère tous les nombres du texte, puis vérifie à quoi chacun correspond.",
         "en": "Find every number in the text, then check what each one counts."
       },
       "where": {
@@ -538,7 +538,7 @@
         "en": "Look for words that describe a person, a thing or a way of doing something."
       },
       "detail": {
-        "fr": "Trouve la phrase qui répond. La bonne réponse dit souvent la même idée avec d'autres mots.",
+        "fr": "Trouve la phrase qui répond à la question. La bonne réponse dit souvent la même idée avec d'autres mots.",
         "en": "Find the sentence that answers. The right choice often says the same idea in other words."
       }
     },
@@ -560,7 +560,7 @@
         "en": "Write down days and times while you listen. There may be more than one."
       },
       "number": {
-        "fr": "Note chaque nombre que tu entends, avec un mot pour savoir ce qu'il compte.",
+        "fr": "Note chaque nombre que tu entends, avec un mot pour savoir à quoi il correspond.",
         "en": "Write down each number you hear, with a word to say what it counts."
       },
       "where": {
@@ -580,8 +580,8 @@
         "en": "Listen for words that describe a person, a thing or a way of doing something."
       },
       "detail": {
-        "fr": "Lis les choix avant d'écouter, puis attends l'idée, pas le mot exact.",
-        "en": "Read the choices before you listen, then wait for the idea, not the exact word."
+        "fr": "Lis les choix avant d'écouter, puis écoute l'idée, pas le mot exact.",
+        "en": "Read the choices before you listen, then listen for the idea, not the exact word."
       }
     }
   }

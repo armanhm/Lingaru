@@ -2771,6 +2771,10 @@
     "confirmTitle": "Get your text marked?",
     "confirmBody": "You will not be able to change it afterwards.",
     "keepWriting": "Keep writing",
+    "leaveTitle": "Leave without saving?",
+    "leaveAnyway": "Leave anyway",
+    "replaced": "Your previous text was sent for marking.",
+    "replacedLink": "See its marking",
     "outOfRange_one": "Your text has {{count}} word, the task asks for {{min}} to {{max}}. The mark will be 10 out of 20 at most.",
     "outOfRange_other": "Your text has {{count}} words, the task asks for {{min}} to {{max}}. The mark will be 10 out of 20 at most.",
     "start": {

@@ -16,12 +16,14 @@ import { useExerciseKeys } from "./useExerciseKeys";
  * Until the total is known (0), only Leave and the name show.
  * `titleId` (optional) is the name's id, for a card that holds several
  * prompts and so is named by the exercise (ExerciseCard labelledBy).
+ * `onLeave` (optional) takes the place of leaving, for the button and Escape: a
+ * page that must save first leaves by itself.
  */
-export function ExerciseBar({ title, done = 0, total = 0, backTo, titleId }) {
+export function ExerciseBar({ title, done = 0, total = 0, backTo, titleId, onLeave }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const leave = useCallback(() => navigate(backTo), [navigate, backTo]);
-  useExerciseKeys({ onLeave: leave });
+  useExerciseKeys({ onLeave: onLeave ?? leave });
 
   const count = total > 0 ? t("exercise.progress", { done, total }) : null;
 
@@ -30,6 +32,12 @@ export function ExerciseBar({ title, done = 0, total = 0, backTo, titleId }) {
       <div className="glass mx-auto flex max-w-3xl items-center gap-3 rounded-full p-1.5 pr-4 sm:gap-4">
         <Link
           to={backTo}
+          onClick={(e) => {
+            // A click that opens a new tab leaves nothing.
+            if (!onLeave || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            onLeave();
+          }}
           aria-label={t("exercise.leave")}
           className={cx(
             "glass-control flex size-11 shrink-0 items-center justify-center text-fg",

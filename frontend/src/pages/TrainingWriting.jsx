@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { completeExamSession, resumeExamSession } from "../api/examPrep";
-import { countWords, useDraftSave, useWritingResult, WritingPane, WritingReview, WritingTask } from "../components/exam";
+import {
+  countWords,
+  useDraftSave,
+  useLeaveGuard,
+  useWritingResult,
+  WritingPane,
+  WritingReview,
+  WritingTask,
+} from "../components/exam";
 import { settleWithin } from "../components/exam/settleWithin";
 import { PageState } from "../components/patterns";
 import { EXERCISE_ACTION, EXERCISE_PAGE, ExerciseBar, focusExerciseCard } from "../components/patterns/exercise";
 import { FOCUS_SKIP_TARGET } from "../components/shell/surfaceContext";
 import { HelpPanel, StuckHelp, TRAINING_COLOURS } from "../components/training";
-import { Button, cx, Dialog } from "../components/ui";
+import { Button, cx, Dialog, GLASS_FOCUS } from "../components/ui";
 
 /*
  * Writing in training (/exam-prep/EE/training/:sessionId): one task of the TCF
@@ -18,8 +26,9 @@ import { Button, cx, Dialog } from "../components/ui";
  * between the two, closed at first, on a phone).
  *
  * The page starts from Resume and saves its text as exam mode does
- * (useDraftSave), so leaving asks nothing: the text is there on return. Only a
- * reload or a closed tab with text not saved yet asks first. "Faire corriger"
+ * (useDraftSave), and leaving (the bar, Escape, Back) saves first, so the text is
+ * there on return; only when that fails does it ask. So does a reload or a closed
+ * tab with text not saved yet. "Faire corriger"
  * confirms, saves, then ends the session; the marking is exam mode's
  * (useWritingResult, WritingReview). Learner text is never logged.
  */
@@ -46,7 +55,16 @@ function Training({ sessionId }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const navigate = useNavigate();
+  // The text this training replaced, on its way to being marked.
+  const replaced = useLocation().state?.replaced;
   const finishingRef = useRef(false);
+  const leavingRef = useRef(false);
+  const retriedRef = useRef(false);
+  // Bumped by every try and every close of the confirmation: a save that lands
+  // after the learner chose to go on writing ends nothing.
+  const finishTryRef = useRef(0);
   const paneRef = useRef(null);
   const headingId = useId();
   const { result, setResult, retry: regrade, retryFailedId } = useWritingResult(sessionId);
@@ -126,30 +144,46 @@ function Training({ sessionId }) {
     onClosed: complete,
   });
 
-  useEffect(() => {
-    if (!unsaved) return undefined;
-    const ask = (e) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [unsaved]);
+  const leave = async () => {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    const saved = phase !== "running" || (await settleWithin(flush(), FLUSH_LIMIT_MS));
+    leavingRef.current = false;
+    if (saved) navigate(START, { replace: true });
+    else setLeaveOpen(true);
+  };
+
+  useLeaveGuard({
+    active: phase === "running",
+    // Saved: a reload loses nothing.
+    paused: !unsaved,
+    done: phase === "result",
+    confirmOpen: leaveOpen,
+    onBack: leave,
+  });
 
   // What had focus is gone after these: the card takes it.
   useLayoutEffect(() => {
     if (phase === "finishing" || phase === "result") focusExerciseCard();
+    if (retriedRef.current && phase !== "loading") {
+      retriedRef.current = false;
+      focusExerciseCard();
+    }
   }, [phase]);
 
   const openConfirm = (open) => {
+    finishTryRef.current += 1;
+    setSaving(false);
     setConfirmOpen(open);
     setSaveFailed(false);
   };
 
   const finish = async () => {
+    const attempt = ++finishTryRef.current;
     setSaving(true);
     setSaveFailed(false);
     const saved = await settleWithin(flush(), FLUSH_LIMIT_MS);
+    if (attempt !== finishTryRef.current) return;
     setSaving(false);
     if (saved) complete();
     else setSaveFailed(true);
@@ -172,6 +206,7 @@ function Training({ sessionId }) {
         complete();
         return;
       }
+      retriedRef.current = true;
       setPhase("loading");
       setAttempt((a) => a + 1);
     };
@@ -193,15 +228,24 @@ function Training({ sessionId }) {
     const insert = (phrase) => paneRef.current.insert(phrase);
     content = (
       <>
+        {replaced && (
+          <p className="m-0 mb-4 text-small text-fg-2">
+            {t("examTraining.replaced")}{" "}
+            <Link to={`${START}/${replaced}`} className={cx("text-accent underline underline-offset-4", GLASS_FOCUS)}>
+              {t("examTraining.replacedLink")}
+            </Link>
+          </p>
+        )}
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-[3fr_2fr]">
           <div className="grid content-start gap-6 xl:grid-cols-2">
             <WritingTask task={task} headingId={headingId} />
             <HelpPanel help={task.help} onInsert={insert}>
-              <StuckHelp exerciseId={task.id} getText={() => text} onInsert={insert} />
+              {(put) => <StuckHelp exerciseId={task.id} getText={() => text} onInsert={put} />}
             </HelpPanel>
           </div>
-          {/* Stays in sight beside a long help panel, so a phrase tapped in is seen. */}
-          <div className="min-w-0 md:sticky md:top-24 md:self-start">
+          {/* Stays in sight beside a long help panel, so a phrase tapped in is seen
+              (not on a screen too low to hold it). */}
+          <div className="min-w-0 self-start [@media(min-width:48rem)_and_(min-height:44rem)]:sticky [@media(min-width:48rem)_and_(min-height:44rem)]:top-24">
             <WritingPane
               ref={paneRef}
               value={text}
@@ -245,6 +289,20 @@ function Training({ sessionId }) {
             </p>
           )}
         </Dialog>
+        <Dialog
+          open={leaveOpen}
+          onOpenChange={setLeaveOpen}
+          title={t("examTraining.leaveTitle")}
+          description={t("examMode.writing.saveFailed")}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => navigate(START, { replace: true })}>
+                {t("examTraining.leaveAnyway")}
+              </Button>
+              <Button onClick={() => setLeaveOpen(false)}>{t("examTraining.keepWriting")}</Button>
+            </>
+          }
+        />
       </>
     );
   }
@@ -252,7 +310,7 @@ function Training({ sessionId }) {
   const narrow = phase !== "running";
   return (
     <div className={EXERCISE_PAGE}>
-      <ExerciseBar title={t("examTraining.writingTitle")} backTo={START} />
+      <ExerciseBar title={t("examTraining.writingTitle")} backTo={START} onLeave={leave} />
       <section
         id={FOCUS_SKIP_TARGET}
         tabIndex={-1}

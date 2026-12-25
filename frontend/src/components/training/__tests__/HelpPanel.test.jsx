@@ -60,6 +60,16 @@ describe("HelpPanel", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Your text is too long to add this phrase.");
   });
 
+  it("says so for a phrase of its children too", async () => {
+    render(
+      <HelpPanel help={HELP} onInsert={() => false}>
+        {(insert) => <button onClick={() => insert("Phrase")}>Suggestion</button>}
+      </HelpPanel>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Suggestion" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Your text is too long to add this phrase.");
+  });
+
   it("speaks French to a learner who chose it", async () => {
     await i18n.changeLanguage("fr");
     render(<HelpPanel help={HELP} onInsert={vi.fn()} />);

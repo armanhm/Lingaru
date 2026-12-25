@@ -129,9 +129,9 @@ export default function ExamWriting() {
 
   const applyBody = useCallback(
     (data) => {
-      // A test of another section (a typed address) is not found here.
-      const section = data?.completed ? data.result?.section : data?.section;
-      if (section !== SECTION) {
+      // A test of another section, or a training (a typed address), is not found here.
+      const test = data?.completed ? data.result : data;
+      if (test?.section !== SECTION || test.kind === "training") {
         setFailure("notFound");
         setPhase("error");
         return;

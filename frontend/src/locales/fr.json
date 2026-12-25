@@ -2760,7 +2760,7 @@
     },
     "writingTitle": "Entraînement à l'écrit",
     "notCounted": "Fait avec de l'aide : cela ne compte pas pour ton niveau.",
-    "again": "Autre entraînement",
+    "again": "Un autre entraînement",
     "loading": "Chargement de ta tâche",
     "notFound": "Cet entraînement est introuvable.",
     "loadFailed": "L'entraînement n'a pas pu se charger. Réessaie.",
@@ -2771,6 +2771,10 @@
     "confirmTitle": "Faire corriger ton texte ?",
     "confirmBody": "Tu ne pourras plus le modifier ensuite.",
     "keepWriting": "Continuer d'écrire",
+    "leaveTitle": "Quitter sans enregistrer ?",
+    "leaveAnyway": "Quitter quand même",
+    "replaced": "Ton texte précédent est parti à la correction.",
+    "replacedLink": "Voir sa correction",
     "outOfRange_one": "Ton texte a {{count}} mot, la tâche en demande {{min}} à {{max}}. La note sera de 10 sur 20 au maximum.",
     "outOfRange_other": "Ton texte a {{count}} mots, la tâche en demande {{min}} à {{max}}. La note sera de 10 sur 20 au maximum.",
     "start": {
@@ -2793,12 +2797,12 @@
     },
     "stuck": {
       "button": "Je bloque",
-      "line": "Une IA lit ton texte et te propose quoi dire ensuite. Jusqu'à 10 fois par heure.",
+      "line": "Une IA lit ton texte et te suggère quoi écrire ensuite. Jusqu'à 10 fois par heure.",
       "busy": "Je cherche une idée…",
       "ideas": "Tu peux parler de ceci :",
       "sentence": "Une phrase à adapter. Appuie pour l'ajouter :",
       "failed": "Pas d'idée cette fois. Les phrases plus bas peuvent t'aider à continuer.",
-      "limit": "Tu as demandé 10 fois cette heure. Les phrases plus bas restent là pour t'aider."
+      "limit": "Tu as déjà demandé 10 fois en une heure. Les phrases plus bas restent là pour t'aider."
     },
     "help": {
       "title": "Aide",

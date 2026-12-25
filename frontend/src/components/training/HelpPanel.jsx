@@ -8,8 +8,8 @@ import { PhraseButton } from "./PhraseButton";
  * The help beside a writing task in training: the tips, openings to start with
  * and phrases grouped by use, each put into the text on a tap. `help` is the
  * task's own ({ tips, starters, phrases }), `onInsert(french)` puts a phrase in
- * and answers false when there is no room left. `children` stands between the
- * tips and the phrases. Open from the start, closed at first on a phone.
+ * and answers false when there is no room left. `children(insert)` stands
+ * between the tips and the phrases, with the same way to put a phrase in. Open from the start, closed at first on a phone.
  */
 export function HelpPanel({ help, onInsert, disabled = false, children }) {
   const { t, i18n } = useTranslation();
@@ -53,7 +53,7 @@ export function HelpPanel({ help, onInsert, disabled = false, children }) {
           <li key={tip.fr}>{tip[lang]}</li>
         ))}
       </ul>
-      {children}
+      {children?.(insert)}
       <p className="m-0 mt-4 px-1 text-small text-fg-2">{t("examTraining.help.tap")}</p>
       <p role="status" className={full ? "m-0 mt-1 px-1 text-small font-medium text-warn" : "sr-only"}>
         {full ? t("examTraining.help.full") : ""}

@@ -68,12 +68,12 @@ export function StuckHelp({ exerciseId, getText, onInsert }) {
             ))}
           </ul>
         )}
-        {nudge?.sentence && (
-          <div className="mt-1">
-            <PhraseButton fr={nudge.sentence} onInsert={onInsert} />
-          </div>
-        )}
       </div>
+      {nudge?.sentence && (
+        <div className="mt-1">
+          <PhraseButton fr={nudge.sentence} onInsert={onInsert} />
+        </div>
+      )}
     </div>
   );
 }

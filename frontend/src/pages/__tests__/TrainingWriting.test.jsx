@@ -50,9 +50,9 @@ const RESULT = {
   ],
 };
 
-const renderPage = () =>
+const renderPage = (state) =>
   render(
-    <MemoryRouter initialEntries={["/exam-prep/EE/training/12"]}>
+    <MemoryRouter initialEntries={[{ pathname: "/exam-prep/EE/training/12", state }]}>
       <Routes>
         <Route path="/exam-prep/EE/training/:sessionId" element={<TrainingWriting />} />
         <Route path="/exam-prep/:section/training" element={<p>Training start</p>} />
@@ -211,6 +211,52 @@ describe("TrainingWriting", () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: en.common.retry }));
     expect(await area()).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Writing training" })).toHaveFocus();
+  });
+
+  it("going on writing while the text is being saved ends nothing", async () => {
+    let saved;
+    saveExamDraft.mockReturnValue(new Promise((resolve) => (saved = resolve)));
+    renderPage();
+    fireEvent.change(await area(), { target: { value: "Salut Lina" } });
+    await userEvent.click(finishButton());
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Get it marked" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep writing" }));
+    saved({ data: { saved_seq: 1, stored: true } });
+    await effectsRun();
+    expect(completeExamSession).not.toHaveBeenCalled();
+    expect(await area()).toHaveValue("Salut Lina");
+  });
+
+  it("leaving saves the text first", async () => {
+    renderPage();
+    fireEvent.change(await area(), { target: { value: "Salut" } });
+    await userEvent.click(screen.getByRole("link", { name: en.exercise.leave }));
+    expect(await screen.findByText("Training start")).toBeInTheDocument();
+    expect(saveExamDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["the bar", () => userEvent.click(screen.getByRole("link", { name: en.exercise.leave }))],
+    ["Back", async () => fireEvent.popState(window)],
+  ])("leaving by %s asks when the text cannot be saved", async (_, go) => {
+    saveExamDraft.mockRejectedValue(new Error("offline"));
+    renderPage();
+    fireEvent.change(await area(), { target: { value: "Salut" } });
+    await effectsRun();
+    await go();
+    const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep writing" }));
+    expect(await area()).toHaveValue("Salut");
+    await go();
+    await userEvent.click(await screen.findByRole("button", { name: "Leave anyway" }));
+    expect(await screen.findByText("Training start")).toBeInTheDocument();
+  });
+
+  it("links to the marking of the text it replaced", async () => {
+    renderPage({ replaced: 11 });
+    expect(await screen.findByRole("link", { name: "See its marking" })).toHaveAttribute("href", "/exam-prep/EE/training/11");
   });
 
   it("has every word in both languages, with no long dash", () => {

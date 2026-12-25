@@ -681,6 +681,7 @@ Exam mode gives no help, as on the day. That is right for a rehearsal and hard f
 
 - **Tell the model, then check it.** The prompt asks for two ideas. The server cuts a third one and refuses a long one, and the pool then tries the next model. A rule that only stands in a prompt is a wish.
 - **Do not guess what the content does not say.** Highlighting key words was planned, but the texts do not mark theirs, so it was left out. A tip follows the question's own first words ("Quand", "Où"), and a question that fits no rule gets the general one.
+- **A saved text needs a way out too.** Autosave made leaving look safe, but a page left while the connection was down lost the last lines. Leaving now saves first, and asks only when that fails.
 - **Type after the tap.** Putting a phrase in the middle of a text looked right in every test. In a real browser the next letter stuck to the phrase. The space after it now comes with it.
 
 ---

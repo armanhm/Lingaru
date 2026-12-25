@@ -76,7 +76,10 @@ function WritingStart() {
     setStartFailed(false);
     try {
       const { data } = await startExamTraining("EE", { taskNumber });
-      if (mountedRef.current) navigate(`/exam-prep/EE/training/${data.session_id}`);
+      if (mountedRef.current) {
+        // The text a new one sent to marking: its page links to that marking.
+        navigate(`/exam-prep/EE/training/${data.session_id}`, { state: { replaced: data.replaced_session_id } });
+      }
     } catch {
       if (!mountedRef.current) return;
       startingRef.current = false;

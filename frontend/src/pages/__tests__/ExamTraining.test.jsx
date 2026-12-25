@@ -30,7 +30,7 @@ const hub = (extra) => ({
   },
 });
 
-const Probe = () => <p data-testid="probe">{useLocation().pathname}</p>;
+const Probe = () => <p data-testid="probe" data-state={JSON.stringify(useLocation().state)}>{useLocation().pathname}</p>;
 const renderPage = (section = "EE") =>
   render(
     <MemoryRouter initialEntries={[`/exam-prep/${section}/training`]}>
@@ -67,9 +67,11 @@ describe("ExamTraining, writing", () => {
       "Task 2 A story or an article 120 to 150 words",
       "Task 3 Your opinion on two documents 120 to 180 words",
     ]);
+    api.startExamTraining.mockResolvedValue({ data: { session_id: 7, replaced_session_id: 5 } });
     await userEvent.dblClick(tasks[1]);
     expect(api.startExamTraining).toHaveBeenCalledTimes(1);
     expect(api.startExamTraining).toHaveBeenCalledWith("EE", { taskNumber: 2 });
+    expect(screen.getByTestId("probe").dataset.state).toBe('{"replaced":5}');
     expect(at()).toBe("/exam-prep/EE/training/7");
   });
 

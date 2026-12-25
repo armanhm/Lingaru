@@ -297,6 +297,7 @@ export function createMockApi({ now = new Date() } = {}) {
       tenses: ["present"],
       conjugations: { parler: { present: Object.keys(PARLER) } },
       labels: {},
+      tense_labels: { present: "présent" },
     })],
     ["POST", "/progress/conjugation/check/", ({ body: { verb, tense, subject, answer: given } }) => {
       if ([verb, tense, subject, given].some(blank)) {

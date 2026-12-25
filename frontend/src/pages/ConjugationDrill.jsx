@@ -81,7 +81,9 @@ function Drill() {
   const [searchParams] = useSearchParams();
   const cardId = useId();
   const [forms, setForms] = useState({});   // { verb: { tense: [pronouns] } }
-  const [labels, setLabels] = useState({});  // the accents a verb's key lacks: { etre: "être" }
+  // The names to show for the server's keys, where they differ.
+  const [labels, setLabels] = useState({});  // { etre: "être" }
+  const [tenseLabels, setTenseLabels] = useState({});  // { passe_compose: "passé composé" }
   const [selectedVerb, setSelectedVerb] = useState("");
   const [selectedTense, setSelectedTense] = useState("");
   const [loading, setLoading] = useState(true);
@@ -130,6 +132,7 @@ function Drill() {
         const tense = Object.keys(loaded[verb] ?? {})[0] ?? "";
         setForms(loaded);
         setLabels(res.data.labels ?? {});
+        setTenseLabels(res.data.tense_labels ?? {});
         setSelectedVerb(verb);
         setSelectedTense(tense);
         if (known && tense) startDrill();
@@ -155,6 +158,7 @@ function Drill() {
   }, [startDrill, focusCard]);
 
   const verbName = labels[selectedVerb] ?? selectedVerb;
+  const tenseName = tenseLabels[selectedTense] ?? selectedTense;
   const tenses = Object.keys(forms[selectedVerb] ?? {});
   const subjects = forms[selectedVerb]?.[selectedTense] ?? [];
   const subject = subjects[currentSubjectIndex];
@@ -251,7 +255,7 @@ function Drill() {
         >
           <div className="text-left">
             <p lang="fr" className="m-0 text-small font-medium text-fg-2">
-              {verbName} · {selectedTense}
+              {verbName} · {tenseName}
             </p>
             <ul aria-label={t("practice.conjugation.results")} className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
               {results.map((r) => (
@@ -301,7 +305,7 @@ function Drill() {
             <Field label={t("practice.conjugation.tense")}>
               <Select lang="fr" value={selectedTense} onChange={(e) => setSelectedTense(e.target.value)}>
                 {tenses.map((tense) => (
-                  <option key={tense} value={tense}>{tense}</option>
+                  <option key={tense} value={tense}>{tenseLabels[tense] ?? tense}</option>
                 ))}
               </Select>
             </Field>
@@ -331,7 +335,7 @@ function Drill() {
           <span aria-hidden="true" className="text-fg-2">______</span>
         </p>
         <p lang="fr" className="m-0 mt-2 text-small text-fg-2">
-          {verbName} · {selectedTense}
+          {verbName} · {tenseName}
         </p>
 
         {!feedback ? (

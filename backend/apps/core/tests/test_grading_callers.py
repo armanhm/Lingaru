@@ -44,12 +44,12 @@ CASES = [
     # A leading article: only the practice quiz drops it.
     ("la réunion", "réunion", True, False, False, False, False),
     # Typing differences that normalisation folds (Today) or the typo rule happens to
-    # cover (practice quiz).
-    ("j\u2019ai", "j'ai", True, False, False, False, True),
+    # cover (practice quiz). The conjugation drill folds all but the final punctuation.
+    ("j\u2019ai", "j'ai", True, True, False, False, True),
     ("Il pleut.", "il pleut", True, False, False, False, True),
     ("il pleut !", "il pleut", False, False, False, False, True),
-    ("il  pleut", "il pleut", True, False, False, False, True),
-    (NFD_PARLE, "parlé", True, False, False, False, True),
+    ("il  pleut", "il pleut", True, True, False, False, True),
+    (NFD_PARLE, "parlé", True, True, False, False, True),
 ]
 IDS = [f"{given!r}-vs-{expected!r}" for given, expected, *_ in CASES]
 

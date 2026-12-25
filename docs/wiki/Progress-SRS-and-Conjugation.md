@@ -114,8 +114,8 @@ Conjugation data is stored as `content.Question` rows with `type="conjugation"` 
 
 | Endpoint | Behaviour |
 |----------|-----------|
-| `GET /api/progress/conjugation/verbs/` | `{verbs, tenses, conjugations, labels}`: `conjugations` is `{verb: {tense: [pronoun]}}`, only forms that have a question (`apps/progress/conjugation.py`), cached for an hour. `verbs` and `tenses` are for older pages. |
-| `POST /api/progress/conjugation/check/` `{verb, tense, subject, answer}` | Finds the question of exactly this verb, tense and subject (`je` and `j'` stand for each other), compares the trimmed, lowercased answer exactly, with or without its pronoun, in each agreement the tables allow (`suis allé`, `suis allée`). Correct: 10 XP (`conjugation_drill`) and streak update. Wrong: a `conjugation` mistake. Returns `{is_correct, correct_answer, explanation}`. |
+| `GET /api/progress/conjugation/verbs/` | `{verbs, tenses, conjugations, labels, tense_labels}`: `conjugations` is `{verb: {tense: [pronoun]}}`, only forms that have a question (`apps/progress/conjugation.py`), cached for an hour. `labels` and `tense_labels` name the keys that are not a name themselves (`être`, `passé composé`). `verbs` and `tenses` are for older pages. |
+| `POST /api/progress/conjugation/check/` `{verb, tense, subject, answer}` | Finds the question of exactly this verb, tense and subject (`je` and `j'` stand for each other), compares the trimmed, lowercased answer exactly, with or without its pronoun, in each agreement the tables allow (`suis allé`, `suis allée`) or as the page writes it (`suis allé(e)`). The kind of apostrophe and of space does not count; accents do. Correct: 10 XP (`conjugation_drill`) and streak update. Wrong: a `conjugation` mistake. Returns `{is_correct, correct_answer, explanation}`. |
 
 ### Lesson completion and topic progress
 

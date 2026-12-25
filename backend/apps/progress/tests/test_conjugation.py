@@ -276,6 +276,7 @@ class TestConjugationForms:
                 "manger": {"present": ["je"]},
             },
             "labels": {},
+            "tense_labels": {"present": "présent"},
         }
 
     def test_an_answer_cached_before_the_forms_is_not_used(

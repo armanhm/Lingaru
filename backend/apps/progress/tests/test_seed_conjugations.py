@@ -240,6 +240,86 @@ def test_the_learners_attempts_follow(learner, old_bank):
     assert not LearnerPointState.objects.filter(point=trap).exists()
 
 
+def _copies(learner, verb, tense, pronoun, given, point):
+    """A learner's answer that was marked wrong: the mistake and the attempt it left."""
+    asked = question(verb, tense, pronoun)
+    mistake = MistakeEntry.objects.create(
+        user=learner,
+        question=asked,
+        user_answer=given,
+        correct_answer=asked.correct_answer,
+        mistake_type="conjugation",
+    )
+    attempt = Attempt.objects.create(
+        user=learner,
+        source="conjugation",
+        source_ref=f"{verb}-{given}",
+        skill="structures",
+        is_correct=False,
+        score=0.0,
+        prompt=asked.prompt,
+        user_answer=given,
+        expected_answer=asked.correct_answer,
+    )
+    attempt.points.set([point])
+    return mistake, attempt
+
+
+@pytest.mark.django_db
+def test_right_answers_to_questions_that_were_spelled_right_follow_too(learner):
+    """The older check knew neither the agreement nor the pronoun."""
+    seed()
+    point = MapPoint.objects.create(kind="word", key="word:essai", label_fr="essai")
+    were_right = [
+        _copies(learner, "partir", "passe_compose", "je", "suis partie", point),
+        _copies(learner, "avoir", "present", "j'", "j'ai", point),
+    ]
+    were_wrong = [
+        _copies(learner, "partir", "passe_compose", "tu", "as parti", point),
+        _copies(learner, "avoir", "present", "tu", "a", point),
+    ]
+    LearnerPointState.objects.create(user=learner, point=point, attempts=4, correct=0)
+
+    out = seed()
+    assert "corrected 0 answers" in out
+    assert "2 mistakes (2 were right" in out and "2 attempts (2 were right" in out
+    for rows, right in ((were_right, True), (were_wrong, False)):
+        for mistake, attempt in rows:
+            mistake.refresh_from_db()
+            attempt.refresh_from_db()
+            assert mistake.reviewed is right, mistake.user_answer
+            assert (attempt.is_correct, attempt.score) == (right, float(right))
+    state = LearnerPointState.objects.get(user=learner, point=point)
+    assert (state.attempts, state.correct) == (4, 2)
+
+    out = seed()
+    assert "0 mistakes (0 were right" in out and "0 attempts (0 were right" in out
+
+
+@pytest.mark.django_db
+def test_the_seed_counts_only_the_copies_it_changes(learner):
+    """Not a mistake the learner reviewed. The attempt of a question that was missing
+    counts in the run that creates it, so the next run has nothing left."""
+    seed()
+    point = MapPoint.objects.create(kind="word", key="word:essai", label_fr="essai")
+    _, attempt = _copies(learner, "partir", "passe_compose", "je", "suis partie", point)
+    MistakeEntry.objects.create(
+        user=learner,
+        question=question("avoir", "present", "j'"),
+        user_answer="j'ai",
+        correct_answer="ai",
+        mistake_type="conjugation",
+        reviewed=True,
+    )
+    question("partir", "passe_compose", "je").delete()
+    out = seed()
+    assert "Created 1 " in out
+    assert "0 mistakes (0 were right" in out and "1 attempts (1 were right" in out
+    attempt.refresh_from_db()
+    assert attempt.is_correct is True
+    assert "0 attempts" in seed()
+
+
 @pytest.mark.django_db
 class TestTheCheckAfterTheSeed:
     def test_accents_count(self, client):
@@ -253,11 +333,19 @@ class TestTheCheckAfterTheSeed:
     @pytest.mark.parametrize(
         "pronoun,right,wrong",
         [
-            ("je", ["suis allé", "suis allée", "je suis allée"], ["suis allés", "suis allé(e)"]),
+            (
+                "je",
+                ["suis allé", "suis allée", "je suis allée", "suis allé(e)", "je suis allé(e)"],
+                ["suis allés", "suis alle(e)"],
+            ),
             ("il/elle", ["est allé", "est allée", "elle est allée", "il est allé"], ["est allés"]),
             ("il/elle", [], ["elle est allé", "il est allée"]),
             ("nous", ["sommes allés", "sommes allées"], ["sommes allé", "sommes allée"]),
-            ("vous", ["êtes allé", "êtes allée", "êtes allés", "êtes allées"], ["etes allés"]),
+            (
+                "vous",
+                ["êtes allé", "êtes allée", "êtes allés", "êtes allées", "êtes allé(e)(s)"],
+                ["etes allés"],
+            ),
             (
                 "ils/elles",
                 ["sont allés", "sont allées", "elles sont allées"],
@@ -276,6 +364,27 @@ class TestTheCheckAfterTheSeed:
         kept = MistakeEntry.objects.filter(user=learner).values_list("correct_answer", flat=True)
         assert not any("(" in text for text in kept)
 
+    @pytest.mark.parametrize(
+        "answer,right",
+        [
+            ("ai aime\u0301", True),  # the accent as a sign of its own
+            ("j\u2019ai aimé", True),
+            ("j\u2018ai aimé", True),
+            ("j\u02bcai aimé", True),
+            ("j' ai aimé", True),
+            ("  ai   aimé ", True),
+            ("ai\u00a0aimé", True),
+            ("j'ai\u202faimé", True),
+            ("ai aime", False),
+            ("j\u2019ai aime", False),
+            ("aiaimé", False),
+            ("ai aimé.", False),
+        ],
+    )
+    def test_how_it_was_typed_does_not_count(self, client, answer, right):
+        seed()
+        assert check(client, "aimer", "passe_compose", "j'", answer)["is_correct"] is right
+
     def test_the_result_shows_both_agreements(self, client):
         seed()
         shown = check(client, "aller", "passe_compose", "je", "vais")["correct_answer"]
@@ -286,3 +395,15 @@ class TestTheCheckAfterTheSeed:
         data = client.get("/api/progress/conjugation/verbs/").data
         assert data["labels"] == {"connaitre": "connaître", "ecrire": "écrire", "etre": "être"}
         assert "etre" in data["verbs"] and "être" not in data["verbs"]
+
+    def test_the_tenses_have_their_names_as_labels(self, client):
+        seed()
+        data = client.get("/api/progress/conjugation/verbs/").data
+        # "imparfait" is its own name.
+        assert data["tense_labels"] == {
+            "conditionnel": "conditionnel présent",
+            "futur_simple": "futur simple",
+            "passe_compose": "passé composé",
+            "present": "présent",
+        }
+        assert "passe_compose" in data["tenses"]

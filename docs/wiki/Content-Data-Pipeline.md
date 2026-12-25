@@ -78,7 +78,7 @@ The JSON is reviewed in git, re-seeding costs nothing, and no LLM runs at seed t
 | `seed_extended_content` | content | FR topics 9-20 | Skips topics whose `name_fr` exists |
 | `seed_content_en` | content | 5 EN topics, 25 lessons | Skips entirely if **any** EN `Topic` exists |
 | `seed_questions_en` | content | One MCQ per EN vocab item | Skips lessons that already have questions |
-| `seed_conjugations` | progress | "Conjugaison" topic plus 1080 conjugation questions, from `data/conjugations_fr.json` | Corrects in place: a question that exists keeps its id and takes the answer and explanation of the tables, a missing one is created, others are left alone. The learners' mistakes and attempts with a corrected answer follow |
+| `seed_conjugations` | progress | "Conjugaison" topic plus 1080 conjugation questions, from `data/conjugations_fr.json` | Corrects in place: a question that exists keeps its id and takes the answer and explanation of the tables, a missing one is created, others are left alone. The learners' mistakes and attempts follow, for every question of the drill: a corrected answer, and right answers that were marked wrong |
 | `seed_exam_exercises`, `seed_exam_all_levels` | exam_prep | CE/CO/EE/EO exercises A1-C2; the second one also loads the TCF banks | `get_or_create(section, level, title)`; edits are not applied (the banks update in place) |
 | `seed_agents` (`--clear`), `seed_agents_en` (`--force`) | agents | Agent gallery and its EN fields | `update_or_create` by slug / fills empty `_en` fields |
 | `seed_badges` | gamification | Badge definitions | `get_or_create` |

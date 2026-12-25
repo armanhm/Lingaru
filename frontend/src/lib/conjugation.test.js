@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { formsToAsk, writtenForm } from "./conjugation.js";
+import { beforeTense, formsToAsk, writtenForm } from "./conjugation.js";
 
 describe("formsToAsk", () => {
   test("is the server's own list", () => {
@@ -13,6 +13,14 @@ describe("formsToAsk", () => {
     const six = ["je", "tu", "il/elle", "nous", "vous", "ils/elles"];
     assert.deepEqual(formsToAsk({ verbs: ["aller"], tenses: ["present"] }), { aller: { present: six } });
     assert.deepEqual(formsToAsk({}), {});
+  });
+});
+
+describe("beforeTense", () => {
+  test("is au, or à l' before a vowel", () => {
+    assert.equal(beforeTense("passé composé"), "au ");
+    assert.equal(beforeTense("conditionnel présent"), "au ");
+    assert.equal(beforeTense("imparfait"), "à l'");
   });
 });
 

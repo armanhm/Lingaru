@@ -14,7 +14,7 @@ from django.conf import settings
 from django.core.cache import cache
 
 from apps.content.models import Question
-from apps.core.grading import Strictness, answers_match, strip_accents
+from apps.core.grading import Strictness, answers_match, strip_accents, tidy
 
 TABLES_PATH = Path(settings.BASE_DIR).parent / "data" / "conjugations_fr.json"
 # The tenses that are asked, and their names in the tables.
@@ -81,16 +81,20 @@ def _list_key(language: str) -> str:
 
 
 def drill_list(language: str) -> dict:
-    """What the drill offers. `labels` has the verbs whose key lacks their accents."""
+    """What the drill offers. `labels` and `tense_labels` have the names to show for the
+    keys that are not a name themselves: "être" for "etre", "passé composé"."""
     data = cache.get(_list_key(language))
     if data is None:
         forms = _forms_to_ask(language)
         names = {verb: tables()[verb]["verb"] for verb in forms if verb in tables()}
+        tenses = sorted({tense for by_tense in forms.values() for tense in by_tense})
+        tense_names = {tense: TENSES[tense].lower() for tense in tenses if tense in TENSES}
         data = {
             "verbs": list(forms),
-            "tenses": sorted({tense for tenses in forms.values() for tense in tenses}),
+            "tenses": tenses,
             "conjugations": forms,
             "labels": {verb: name for verb, name in names.items() if name != verb},
+            "tense_labels": {tense: name for tense, name in tense_names.items() if name != tense},
         }
         # Only the seed changes the questions, and it calls forget_list().
         cache.set(_list_key(language), data, 60 * 60)
@@ -129,17 +133,17 @@ def written_form(question: Question) -> str:
 def _without_pronoun(answer: str, question: Question) -> tuple[str | None, str]:
     """The pronoun of the question the learner typed too, if any, and the form alone."""
     match = _PROMPT.fullmatch(question.prompt)
-    text = answer.strip()
     for one in match[3].split("/") if match else ():
         start = one if one.endswith("'") else f"{one} "
-        if text[: len(start)].replace("’", "'").lower() == start.lower():
-            return one, text[len(start) :]
+        if answer[: len(start)].lower() == start.lower():
+            return one, answer[len(start) :]
     return None, answer
 
 
 def _accepted(question: Question, pronoun: str | None) -> set[str]:
-    form = written_form(question)
-    return {
+    """The form in each agreement the pronoun allows, and as the page writes it."""
+    form = tidy(written_form(question))
+    return {form} | {
         form.replace("(e)", e).replace("(s)", s)
         for e in _ENDINGS.get(pronoun, ("", "e"))
         for s in ("", "s")
@@ -147,7 +151,9 @@ def _accepted(question: Question, pronoun: str | None) -> set[str]:
 
 
 def is_right(question: Question, answer: str) -> bool:
-    """The form alone, or with its pronoun before it ("ai" or "j'ai"), in each agreement."""
+    """The form alone, or with its pronoun before it ("ai" or "j'ai"), in each agreement.
+    The kind of apostrophe and of space does not count; accents do."""
+    answer = tidy(answer)
     given = {(None, answer), _without_pronoun(answer, question)}
     return any(
         answers_match(text, form, strictness=Strictness.EXACT)

@@ -230,7 +230,7 @@ DRF-paginated (`{count, next, previous, results}`, 20 per page). Items: `{id, qu
 
 ### GET `/api/progress/conjugation/verbs/`
 
-`{verbs: [str], tenses: [str], conjugations: {verb: {tense: [pronoun]}}, labels: {verb: str}}`, for the learner's `target_language`. Verbs and tenses are sorted; the pronouns are as the bank writes them (`j'` or `je`), in the usual order. `labels` has the verbs whose key lacks their accents (`{"etre": "être"}`). `verbs` and `tenses` are what older pages read. A prompt of another shape is left out, since it cannot be checked. One query, then cached for an hour.
+`{verbs: [str], tenses: [str], conjugations: {verb: {tense: [pronoun]}}, labels: {verb: str}, tense_labels: {tense: str}}`, for the learner's `target_language`. Verbs and tenses are sorted; the pronouns are as the bank writes them (`j'` or `je`), in the usual order. `labels` has the verbs whose key lacks their accents (`{"etre": "être"}`), `tense_labels` the tenses whose key is not their name (`{"passe_compose": "passé composé"}`); a page shows the key where there is no label. `verbs` and `tenses` are what older pages read. A prompt of another shape is left out, since it cannot be checked. One query, then cached for an hour.
 
 ### POST `/api/progress/lessons/{lesson_id}/complete/`
 
@@ -344,9 +344,9 @@ Each of these also calls `safe_check_streak`. Expected invariant: one award per 
 
 ### Conjugation answer comparison
 
-`answer.strip().lower() == correct_answer.strip().lower()`, with or without the pronoun before the form (`ai` or `j'ai`). No accent or typo tolerance.
+Both sides are trimmed and lowercased, then compared, with or without the pronoun before the form (`ai` or `j'ai`). How it was typed does not count (`tidy()` in `apps/core/grading.py`): composed or combining accents, the kind of apostrophe, several or no-break spaces. No accent or typo tolerance.
 
-With *être* as the auxiliary each agreement the tables allow is right (`suis allé`, `suis allée`; four for `vous`); a typed `il`, `elle`, `ils` or `elles` asks for its own (`elle est allée`). `correct_answer` in the reply is the tables' way of writing it (`suis allé(e)`); a `MistakeEntry` and an attempt keep the plain form.
+With *être* as the auxiliary each agreement the tables allow is right (`suis allé`, `suis allée`; four for `vous`); a typed `il`, `elle`, `ils` or `elles` asks for its own (`elle est allée`). The tables' way of writing it, which the page shows, is right too (`suis allé(e)`). `correct_answer` in the reply is the tables' way of writing it (`suis allé(e)`); a `MistakeEntry` and an attempt keep the plain form.
 
 ## 6. Background jobs
 
@@ -354,7 +354,7 @@ No Celery tasks. Management commands:
 
 | Command | Effect | Idempotency |
 |---------|--------|-------------|
-| `seed_conjugations` | Creates topic "Conjugaison", lesson "Verb Conjugation Drills", and one question per verb x tense x subject (36 verbs) | `(lesson, type, prompt)`. Corrects in place: a question that exists keeps its id and takes the answer and explanation of the tables, a missing one is created, others are left alone. The learners' mistakes and attempts with a corrected answer follow: one that was right after all is marked reviewed (a mistake) or right (an attempt). Clears the cached verb list |
+| `seed_conjugations` | Creates topic "Conjugaison", lesson "Verb Conjugation Drills", and one question per verb x tense x subject (36 verbs) | `(lesson, type, prompt)`. Corrects in place: a question that exists keeps its id and takes the answer and explanation of the tables, a missing one is created, others are left alone. The learners' mistakes and attempts follow, for every question of the drill: they take a corrected answer, and one that was right after all, also on a question that was spelled right (`suis partie`, `j'ai`), is marked reviewed (a mistake) or right (an attempt). Only rows that change are written and counted. Clears the cached verb list |
 | `seed_flashcards [--username U]` | Creates an `SRSCard` for every `Vocabulary` row for every user (or user `U`), new and not saved | `get_or_create` per pair |
 
 ## 7. Dependencies

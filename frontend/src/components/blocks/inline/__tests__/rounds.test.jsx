@@ -293,6 +293,22 @@ describe("chat widgets: the next round", () => {
     expect(api.checkConjugation).toHaveBeenCalledWith("etre", "present", "vous", "êtes");
   });
 
+  it.each([
+    ["passe_compose", "Conjugue le verbealler au passé composé", "aller, passé composé, vous"],
+    ["imparfait", "Conjugue le verbealler à l'imparfait", "aller, imparfait, vous"],
+  ])("conjugation: the sentence names the tense in good French (%s)", async (tense, sentence, field) => {
+    api.getConjugationVerbs.mockResolvedValue({ data: {
+      verbs: ["aller"], tenses: [tense], labels: {}, tense_labels: { passe_compose: "passé composé" },
+      conjugations: { aller: { [tense]: ["vous"] } },
+    } });
+    api.checkConjugation.mockResolvedValue({ data: { is_correct: true, correct_answer: "alliez" } });
+    const user = userEvent.setup();
+    const { container } = draw(<ConjugationInline />);
+    await user.type(await screen.findByRole("textbox", { name: field }), "alliez{Enter}");
+    expect(container.textContent).toContain(sentence);
+    expect(api.checkConjugation).toHaveBeenCalledWith("aller", tense, "vous", "alliez");
+  });
+
   it("conjugation: a check that fails is no wrong answer, and there is a way on", async () => {
     api.getConjugationVerbs.mockResolvedValue({ data: { verbs: ["aller"], tenses: ["present"], conjugations: { aller: { present: ["je"] } } } });
     api.checkConjugation.mockRejectedValueOnce({ response: { status: 404, data: { detail: "No data." } } });

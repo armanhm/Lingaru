@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../contexts/AuthContext";
 import { getConjugationVerbs, checkConjugation } from "../../../api/progress";
-import { formsToAsk, writtenForm } from "../../../lib/conjugation";
+import { beforeTense, formsToAsk, writtenForm } from "../../../lib/conjugation";
 import InlineRoundWidget from "../InlineRoundWidget";
 
 /**
@@ -21,7 +21,9 @@ export default function ConjugationInline() {
   const { t } = useTranslation();
 
   const [forms, setForms] = useState({});   // { verb: { tense: [pronouns] } }
-  const [labels, setLabels] = useState({});  // the accents a verb's key lacks: { etre: "être" }
+  // The names to show for the server's keys, where they differ.
+  const [labels, setLabels] = useState({});  // { etre: "être" }
+  const [tenseLabels, setTenseLabels] = useState({});  // { passe_compose: "passé composé" }
   const [verb, setVerb] = useState(null);
   const [tense, setTense] = useState(null);
   const [subject, setSubject] = useState(null);
@@ -55,6 +57,7 @@ export default function ConjugationInline() {
         const loaded = formsToAsk(res.data);
         setForms(loaded);
         setLabels(res.data.labels ?? {});
+        setTenseLabels(res.data.tense_labels ?? {});
         pickRound(loaded);
       })
       .catch(() => alive && setError("Impossible de charger la liste des verbes."))
@@ -64,6 +67,7 @@ export default function ConjugationInline() {
 
   const newRound = () => pickRound(forms);
   const verbName = labels[verb] ?? verb;
+  const tenseName = tenseLabels[tense] ?? tense;
 
   // EN target users see "coming soon" -- the API would return 400 anyway.
   if (user?.target_language === "en") {
@@ -113,8 +117,8 @@ export default function ConjugationInline() {
           </p>
           <p className="text-center text-[15px] text-surface-900 dark:text-surface-50">
             <span className="font-bold">{verbName}</span>
-            <span className="text-surface-500 dark:text-surface-400"> au </span>
-            <span className="font-bold">{tense}</span>
+            <span className="text-surface-500 dark:text-surface-400"> {beforeTense(tenseName)}</span>
+            <span className="font-bold">{tenseName}</span>
           </p>
           <div className="flex items-center justify-center gap-2 flex-wrap">
             <span className="px-3 py-1.5 rounded-lg bg-surface-100 dark:bg-surface-800 text-[16px] font-bold text-surface-900 dark:text-surface-50">
@@ -127,7 +131,7 @@ export default function ConjugationInline() {
               onKeyDown={(e) => e.key === "Enter" && submit()}
               disabled={!!feedback}
               placeholder="…"
-              aria-label={`${verbName}, ${tense}, ${subject}`}
+              aria-label={`${verbName}, ${tenseName}, ${subject}`}
               className={`px-3 py-1.5 rounded-lg border-2 text-[16px] font-semibold text-center w-40 outline-hidden transition-all ${
                 feedback?.is_correct
                   ? "border-success-500 bg-success-50 dark:bg-success-900/30 text-success-700 dark:text-success-300"

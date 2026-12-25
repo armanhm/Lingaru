@@ -257,6 +257,28 @@ describe("Conjugation drill", () => {
       expect(screen.getByText("être · present")).toBeInTheDocument();
     });
 
+    it("shows a tense by its name, and asks the server by its key", async () => {
+      const user = userEvent.setup();
+      getConjugationVerbs.mockResolvedValue({ data: {
+        verbs: ["aller"], tenses: ["imparfait", "passe_compose"], labels: {},
+        tense_labels: { passe_compose: "passé composé" },
+        conjugations: { aller: { imparfait: ["vous"], passe_compose: ["vous"] } },
+      } });
+      checkConjugation.mockResolvedValue({ data: { is_correct: true, correct_answer: "êtes allé(e)(s)" } });
+      open();
+      const tense = await screen.findByLabelText(en.practice.conjugation.tense);
+      expect(within(tense).getAllByRole("option").map((o) => o.textContent)).toEqual(["imparfait", "passé composé"]);
+      await user.selectOptions(tense, "passé composé");
+      await start(user);
+      expect(screen.getByText("aller · passé composé")).toBeInTheDocument();
+      await answer(user, "êtes allés");
+      expect(checkConjugation).toHaveBeenCalledWith("aller", "passe_compose", "vous", "êtes allés");
+      await screen.findByText(en.exercise.feedback.right);
+      await next(user, true);
+      await screen.findByText("1 of 1 right");
+      expect(screen.getByText("aller · passé composé")).toBeInTheDocument();
+    });
+
     it("asks only the pronouns that have a question", async () => {
       const user = userEvent.setup();
       checkConjugation.mockResolvedValue({ data: { is_correct: true, correct_answer: "faut" } });

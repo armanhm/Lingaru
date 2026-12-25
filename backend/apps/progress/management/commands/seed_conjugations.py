@@ -4,9 +4,11 @@ Source: `data/conjugations_fr.json`, the five tenses of `apps.progress.conjugati
 Each form is one question of the lesson "Verb Conjugation Drills", found by its prompt.
 
 Idempotent. A question that exists keeps its id and gets the answer and the explanation of
-the tables; a missing one is created; any other question is left alone. Where an answer was
-corrected, the learners' copies of it follow: a mistake or an attempt gets the right form,
-and one that was right after all is marked reviewed (a mistake) or right (an attempt).
+the tables; a missing one is created; any other question is left alone. The learners' copies
+follow, for every question of the drill: a mistake or an attempt gets the corrected form, and
+one that was right after all is marked reviewed (a mistake) or right (an attempt). That holds
+for a question that was spelled right too: an older check knew neither the agreements
+("suis partie") nor the pronoun ("j'ai"). Only the rows that change are written and counted.
 """
 
 from collections import defaultdict
@@ -49,11 +51,13 @@ class Command(BaseCommand):
         with transaction.atomic():
             lesson = self._lesson()
             asked = Question.objects.filter(lesson=lesson, type="conjugation", prompt__in=wanted)
-            old_answers, corrected, explanations = {}, [], 0
+            # The answers a learner's copy may hold, by prompt: the right one and the old one.
+            held = {prompt: {answer} for prompt, (answer, _) in wanted.items()}
+            corrected, answers, explanations = [], 0, 0
             for question in asked:
                 answer, explanation = wanted[question.prompt]
-                if question.correct_answer != answer:
-                    old_answers[question.pk] = question.correct_answer
+                held[question.prompt].add(question.correct_answer)
+                answers += question.correct_answer != answer
                 explanations += question.explanation != explanation
                 if (question.correct_answer, question.explanation) != (answer, explanation):
                     question.correct_answer, question.explanation = answer, explanation
@@ -74,14 +78,15 @@ class Command(BaseCommand):
                 for prompt, (answer, explanation) in wanted.items()
                 if prompt in missing
             )
-            changed = [question for question in corrected if question.pk in old_answers]
-            mistakes, reviewed = self._correct_mistakes(changed, old_answers)
-            attempts, right = self._correct_attempts(changed, old_answers)
+            # Asked again: with the questions that were missing.
+            questions = list(asked.all())
+            mistakes, reviewed = self._correct_mistakes(questions, held)
+            attempts, right = self._correct_attempts(questions, held)
         conjugation.forget_list("fr")
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Created {len(missing)} conjugation questions, corrected {len(changed)} answers "
+                f"Created {len(missing)} conjugation questions, corrected {answers} answers "
                 f"and {explanations} explanations."
             )
         )
@@ -108,40 +113,39 @@ class Command(BaseCommand):
         )
         return lesson
 
-    def _correct_mistakes(self, questions, old_answers) -> tuple[int, int]:
-        """The mistakes that hold the old answer; how many, and how many were right."""
+    def _correct_mistakes(self, questions, held) -> tuple[int, int]:
+        """The mistakes that change: how many, and how many of them were right."""
         by_id = {question.pk: question for question in questions}
-        rows = [
-            row
-            for row in MistakeEntry.objects.filter(question__in=by_id)
-            if row.correct_answer == old_answers[row.question_id]
-        ]
-        right = 0
-        for row in rows:
+        rows, right = [], 0
+        for row in MistakeEntry.objects.filter(question__in=by_id):
             question = by_id[row.question_id]
-            row.correct_answer = question.correct_answer
-            if conjugation.is_right(question, row.user_answer):
-                row.reviewed = True
-                right += 1
+            if row.correct_answer not in held[question.prompt]:
+                continue
+            was_right = not row.reviewed and conjugation.is_right(question, row.user_answer)
+            if was_right or row.correct_answer != question.correct_answer:
+                row.correct_answer = question.correct_answer
+                row.reviewed = row.reviewed or was_right
+                right += was_right
+                rows.append(row)
         MistakeEntry.objects.bulk_update(rows, ["correct_answer", "reviewed"], batch_size=200)
         return len(rows), right
 
-    def _correct_attempts(self, questions, old_answers) -> tuple[int, int]:
+    def _correct_attempts(self, questions, held) -> tuple[int, int]:
         """The same for the attempts, which name their question by its prompt. One that was
         right no longer counts against its points, nor on the traps it seemed to fall for."""
         by_prompt = {question.prompt: question for question in questions}
-        rows = [
-            row
-            for row in Attempt.objects.filter(
-                source__in=ATTEMPT_SOURCES, prompt__in=by_prompt
-            ).select_related("user")
-            if row.expected_answer == old_answers[by_prompt[row.prompt].pk]
-        ]
-        right = []
-        for row in rows:
+        rows, right = [], []
+        for row in Attempt.objects.filter(
+            source__in=ATTEMPT_SOURCES, prompt__in=by_prompt
+        ).select_related("user"):
             question = by_prompt[row.prompt]
-            row.expected_answer = question.correct_answer
-            if row.is_correct is False and conjugation.is_right(question, row.user_answer):
+            if row.expected_answer not in held[row.prompt]:
+                continue
+            was_right = row.is_correct is False and conjugation.is_right(question, row.user_answer)
+            if was_right or row.expected_answer != question.correct_answer:
+                row.expected_answer = question.correct_answer
+                rows.append(row)
+            if was_right:
                 row.is_correct, row.score = True, 1.0
                 right.append(row)
         Attempt.objects.bulk_update(

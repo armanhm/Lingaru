@@ -13,6 +13,11 @@ export function formsToAsk({ verbs = [], tenses = [], conjugations }) {
   return Object.fromEntries(verbs.map((verb) => [verb, all]));
 }
 
+/** What stands before a tense's name in a sentence: "au passé composé", "à l'imparfait". */
+export function beforeTense(name) {
+  return /^[aeiouéê]/i.test(name) ? "à l'" : "au ";
+}
+
 /** A form as it is written after its pronoun: "ai" after "j'" is "j'ai", other forms stay. */
 export function writtenForm(pronoun, form) {
   if (pronoun !== "j'" || /^j['’]/i.test(form)) return form;

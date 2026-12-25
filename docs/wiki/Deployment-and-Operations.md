@@ -390,7 +390,7 @@ Management commands (run with `docker compose exec django python manage.py <cmd>
 
 `seed_grammar_booster_fr` replaces the retired `seed_grammar`: it loads every grammar lesson and drill. On a database the old command filled, one plain run (no flag) brings the new drills and keeps every topic and answer, and every drill whose prompt did not change. Run the check in [Content Data Pipeline](Content-Data-Pipeline.md#add-trivia-grammar-lessons-or-notes) first: it lists the drills the load will delete.
 
-`seed_conjugations` fills the conjugation drill from `data/conjugations_fr.json`. A deploy does not run it: after a change of that file, or on a database an older version filled (its answers had no accents), run it once by hand, after a backup. It corrects the questions in place, the learners' mistakes and attempts follow, and a second run changes nothing.
+`seed_conjugations` fills the conjugation drill from `data/conjugations_fr.json`. A deploy does not run it: after a change of that file, or on a database an older version filled (its answers had no accents), run it once by hand, after a backup. It corrects the questions in place, checks the learners' old mistakes and attempts again (one that was right counts as right), and a second run changes nothing.
 
 JSON and CSV seed files live in `data/`, mounted at `/data` in the image.
 

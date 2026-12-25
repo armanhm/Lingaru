@@ -1,0 +1,65 @@
+{
+  "slug": "en-ou-y",
+  "title": "« En » ou « y » ?",
+  "level": "B1",
+  "lesson": "pronoms-en-y",
+  "ideas": [
+    { "id": "en", "label": "en", "sign": "out" },
+    { "id": "y", "label": "y", "sign": "in" }
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "lines": ["J'en parle, et j'y pense souvent.", "Comment choisir ?"],
+      "options": ["J'[en|en] parle", "J'[y|y] pense"]
+    },
+    {
+      "type": "rule",
+      "idea": "en",
+      "lines": ["En remplace un groupe avec de : une chose, une quantité.", "Pour un lieu : tu en viens."]
+    },
+    {
+      "type": "swap",
+      "idea": "en",
+      "lines": ["Je parle de mon voyage.", "J'en parle."],
+      "from": "Je parle [de mon voyage].",
+      "to": "J'[en] parle.",
+      "translation": "I talk about it."
+    },
+    {
+      "type": "rule",
+      "idea": "y",
+      "lines": [
+        "Y remplace un groupe avec à : une chose, pas une personne.",
+        "Pour un lieu : tu y es, ou tu y vas."
+      ]
+    },
+    {
+      "type": "swap",
+      "idea": "y",
+      "lines": ["Je pense à mon examen.", "J'y pense."],
+      "from": "Je pense [à mon examen].",
+      "to": "J'[y] pense.",
+      "translation": "I think about it."
+    },
+    {
+      "type": "both",
+      "lines": ["Lyon ? J'y vais lundi.", "J'en reviens jeudi."],
+      "show": "Lyon ? J'[y|y] vais lundi. J'[en|en] reviens jeudi."
+    },
+    {
+      "type": "question",
+      "lines": ["À toi. Tu joues du piano.", "Tu y joues, ou tu en joues ?"],
+      "context": "Tu joues du piano.",
+      "options": ["Tu y joues", "Tu en joues"],
+      "answer": 1,
+      "answerIdea": "en",
+      "think": 3,
+      "answerLines": ["Tu en joues, car on joue de quelque chose : du piano."]
+    },
+    {
+      "type": "outro",
+      "lines": ["Retrouve la leçon et les exercices sur Lingaru."]
+    }
+  ]
+}

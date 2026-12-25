@@ -270,10 +270,13 @@ def test_somebody_else_s_session_answers_as_an_unknown_one(client):
 def test_exam_mode_and_writing_training_are_never_served(client):
     _exercise()
     _set()
-    exam = _start(client, kind="exam_short")["session_id"]
-    writing = _start(client, "EE", kind="exam_full")["session_id"]
-    training = _start(client, "EE", kind="training", task_number=1)["session_id"]
-    for session_id in (exam, writing, training):
+    # One after the other: a training does not start on a task an open exam holds.
+    for data in (
+        {"section": "CE", "kind": "exam_short"},
+        {"section": "EE", "kind": "exam_full"},
+        {"section": "EE", "kind": "training", "task_number": 1},
+    ):
+        session_id = _start(client, **data)["session_id"]
         opened = _get(client, session_id)
         assert client.post(_url(session_id, "complete/")).status_code == 200
         for response in (opened, _get(client, session_id)):

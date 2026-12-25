@@ -24,6 +24,9 @@ import {
 import { PageState } from "../components/patterns";
 import ModePicker from "../components/settings/ModePicker";
 import InterestsGroup from "../components/settings/InterestsGroup";
+import { DeleteAccount } from "../components/settings/DeleteAccount";
+import { DownloadData } from "../components/settings/DownloadData";
+import { useDataDownload } from "../components/settings/useDataDownload";
 import { ThemePicker } from "../components/settings/ThemePicker";
 import { cardsADay } from "../lib/flashcardWork";
 import { formatRelative } from "../lib/relativeTime";
@@ -476,6 +479,9 @@ export default function Settings() {
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordError, setPasswordError] = useState(null);
 
+  // The learner's data as a file: one download for its group and the delete dialog.
+  const download = useDataDownload();
+
   // The form is filled from the profile, and again whenever the profile changes.
   const [shownUser, setShownUser] = useState(null);
   if (user !== shownUser) {
@@ -897,6 +903,12 @@ export default function Settings() {
               </div>
             </SettingsGroup>
 
+            <SettingsGroup title={t("settings.data.title")} description={t("settings.data.description")}>
+              <div className="py-4">
+                <DownloadData download={download} />
+              </div>
+            </SettingsGroup>
+
             <SettingsGroup
               tone="danger"
               title={t("settings.security.dangerZone")}
@@ -907,9 +919,7 @@ export default function Settings() {
                   <WarningIcon mono size={18} className="mt-px shrink-0" />
                   {t("settings.security.deleteAccountWarning")}
                 </p>
-                <Button variant="danger" disabled>
-                  {t("settings.security.deleteAccountButton")}
-                </Button>
+                <DeleteAccount download={download} />
               </div>
             </SettingsGroup>
           </>

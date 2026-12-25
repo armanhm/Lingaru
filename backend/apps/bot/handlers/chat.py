@@ -18,6 +18,7 @@ from apps.assistant.summary import queue_summary_if_due
 from apps.bot.handlers.common import reply_long
 from apps.bot.handlers.start import get_or_create_telegram_user
 from apps.bot.threads import db_sync_to_async, db_worker
+from apps.core.uploads import create_with_file
 from services.llm.factory import create_llm_router
 from services.llm.prompts import get_system_prompt
 from services.stt.groq_whisper import GroqWhisperProvider
@@ -82,7 +83,8 @@ def _save_image_query(user, conversation, image_data, caption, ai_response):
     from django.core.files.base import ContentFile
 
     image_file = ContentFile(image_data, name="telegram_photo.jpg")
-    return ImageQuery.objects.create(
+    return create_with_file(
+        ImageQuery,
         user=user,
         conversation=conversation,
         image_file=image_file,

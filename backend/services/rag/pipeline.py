@@ -11,13 +11,20 @@ from services.rag.extractor import extract_text
 logger = logging.getLogger(__name__)
 
 
+def _store(document_id: int, **values) -> bool:
+    """Update the document's row; False when it was deleted meanwhile. Never save(): that
+    would write a deleted document back."""
+    return Document.objects.filter(pk=document_id).update(**values) == 1
+
+
 def process_document(document_id: int) -> None:
     """Process a document: extract text, chunk, embed, store.
 
     Safe to re-run: the document's chunks are replaced, not appended to.
 
     This is the main RAG pipeline orchestrator. Called by Celery task
-    or synchronously in dev/test.
+    or synchronously in dev/test. A document deleted while it runs (or with its
+    learner's account) is left alone: nothing is written and nothing is raised.
 
     Args:
         document_id: Primary key of the Document to process.
@@ -41,18 +48,24 @@ def process_document(document_id: int) -> None:
         document.page_count = page_count
 
         if not text.strip():
-            document.processing_error = "No text could be extracted from the file."
-            document.processed = True
-            document.save()
+            _store(
+                document_id,
+                page_count=document.page_count,
+                processing_error="No text could be extracted from the file.",
+                processed=True,
+            )
             return
 
         # 2. Chunk text
         chunks = chunk_text(text, chunk_size=2000, overlap=200)
 
         if not chunks:
-            document.processing_error = "Text extraction produced no usable chunks."
-            document.processed = True
-            document.save()
+            _store(
+                document_id,
+                page_count=document.page_count,
+                processing_error="Text extraction produced no usable chunks.",
+                processed=True,
+            )
             return
 
         # 3. Generate embeddings
@@ -87,12 +100,13 @@ def process_document(document_id: int) -> None:
         # chunks. The embeddings above already succeeded, so a failed run
         # never reaches this point and keeps the old chunks.
         with transaction.atomic():
-            DocumentChunk.objects.filter(document=document).delete()
+            if not _store(
+                document_id, page_count=document.page_count, processed=True, processing_error=None
+            ):
+                logger.info("Document %d was deleted while it was processed", document_id)
+                return
+            DocumentChunk.objects.filter(document_id=document_id).delete()
             DocumentChunk.objects.bulk_create(chunk_objects)
-
-        document.processed = True
-        document.processing_error = None
-        document.save()
 
         logger.info(
             "Document %d processed: %d chunks created",
@@ -101,12 +115,18 @@ def process_document(document_id: int) -> None:
         )
 
     except Exception as exc:
+        if not Document.objects.filter(pk=document_id).exists():
+            logger.info("Document %d was deleted while it was processed", document_id)
+            return
         # The type only: an extraction or provider error can quote the
         # document's text. The message is kept on the document below.
         logger.error("Failed to process document %d: %s", document.id, type(exc).__name__)
-        document.processing_error = str(exc)
         # A document that still has chunks stays searchable (and is not
         # "processing"): only a first-run failure leaves it unprocessed.
-        document.processed = DocumentChunk.objects.filter(document=document).exists()
-        document.save()
+        _store(
+            document_id,
+            page_count=document.page_count,
+            processing_error=str(exc),
+            processed=DocumentChunk.objects.filter(document_id=document_id).exists(),
+        )
         raise

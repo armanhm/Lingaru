@@ -18,6 +18,7 @@ const base = {
   tcf_exam_date: null,
   date_joined: "2026-09-02T14:00:00Z",
   is_staff: false,
+  has_password: true,
 };
 
 // An exam seven weeks away, so Progress shows its countdown.

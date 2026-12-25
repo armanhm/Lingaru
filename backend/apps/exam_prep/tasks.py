@@ -90,6 +90,9 @@ def _validated_score(grading, max_score: float) -> tuple[float, float]:
     retry_backoff=True,
     retry_backoff_max=60,
     max_retries=2,
+    # The marking is on the row, which is where it is read. A copy in the result
+    # backend would outlive a deleted account.
+    ignore_result=True,
 )
 def grade_response(self, response_id: int) -> dict:
     """Grade an EE/EO ExamResponse via the LLM and persist the result.
@@ -239,6 +242,16 @@ def grade_response(self, response_id: int) -> dict:
     return grading
 
 
+def _calmly(close, session, now, **options):
+    """close(session, now), or None when it fails: one session (its learner deletes the
+    account at this moment, say) never stops the others. It is tried again next time."""
+    try:
+        return close(session, now, **options)
+    except Exception as exc:
+        logger.warning("Closing exam session %s failed: %s", session.pk, type(exc).__name__)
+        return None
+
+
 @shared_task(name="exam_prep.close_expired_exam_sessions")
 def close_expired_exam_sessions() -> int:
     """Close exam sessions the learner walked away from; return how many.
@@ -259,13 +272,13 @@ def close_expired_exam_sessions() -> int:
     expired = unfinished.filter(paused_at__isnull=True, deadline_at__lt=cutoff)
     closed = 0
     for session in expired:
-        if close_if_expired(session, now, by_learner=False):
+        if _calmly(close_if_expired, session, now, by_learner=False):
             closed += 1
     # Queried after the loop above, so a session is not taken twice.
     idle_before = now - timedelta(days=INACTIVE_CLOSE_DAYS)
     idle = unfinished.filter(last_activity_at__lt=idle_before)
     for session in idle:
         # The time since the last activity is reported as away, not as time used.
-        if complete_exam(session, now, by_learner=False, idle_before=idle_before) is not None:
+        if _calmly(complete_exam, session, now, by_learner=False, idle_before=idle_before):
             closed += 1
     return closed

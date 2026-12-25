@@ -10,11 +10,13 @@ import { lastShown, remember } from "../../lib/lastShown";
 import { keepDraft, readDraft } from "../../lib/sessionDrafts";
 
 function Probe() {
-  const { user, logout } = useAuth();
+  const { user, logout, deleted, accountDeleted } = useAuth();
   return (
     <>
       <p>{user ? `signed in as ${user.username}` : "signed out"}</p>
       <button type="button" onClick={logout}>log out</button>
+      <button type="button" onClick={accountDeleted}>delete</button>
+      {deleted && <p>account deleted</p>}
     </>
   );
 }
@@ -46,6 +48,20 @@ describe("AuthContext logout", () => {
     expect(sessionStorage.length).toBe(0);
     expect(localStorage.getItem("access_token")).toBeNull();
     expect(localStorage.getItem("refresh_token")).toBeNull();
+  });
+
+  it("after a deletion nothing of the learner is left on the device, and the page knows why", async () => {
+    client.get.mockResolvedValue({ data: { id: 7, username: "ada", timezone: "Asia/Tokyo" } });
+    await signIn();
+    localStorage.setItem("lingaru:flashcard-answers:7", "[]");
+    localStorage.setItem("word-of-day:ada:fr", "{}");
+    localStorage.setItem("theme", "garden");
+    await userEvent.click(screen.getByRole("button", { name: "delete" }));
+    expect(screen.getByText("signed out")).toBeInTheDocument();
+    expect(screen.getByText("account deleted")).toBeInTheDocument();
+    expect(Object.keys(localStorage)).toEqual(["theme"]);
+    // The note for the sign-in page, which says nothing of the learner.
+    expect(Object.entries(sessionStorage)).toEqual([["lingaru:account-deleted", "1"]]);
   });
 
   it("drops the texts not yet sent, which live in memory only", async () => {

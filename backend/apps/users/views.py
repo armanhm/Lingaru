@@ -1,10 +1,15 @@
 from django.contrib.auth import get_user_model
+from django.http import StreamingHttpResponse
+from django.utils import timezone
 from rest_framework import exceptions, generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework.views import APIView
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from .account_deletion import StaffAccount, delete_account
+from .data_export import export_filename, export_language, export_zip
 from .serializers import RegisterSerializer, UserSerializer
 
 User = get_user_model()
@@ -69,12 +74,39 @@ class ApprovalAwareTokenObtainPairView(TokenObtainPairView):
     throttle_scope = "login"
 
 
+class CalmTokenRefreshSerializer(TokenRefreshSerializer):
+    """A token of a deleted account is refused like any other bad token."""
+
+    def validate(self, attrs):
+        try:
+            return super().validate(attrs)
+        except User.DoesNotExist:
+            raise exceptions.AuthenticationFailed(
+                self.error_messages["no_active_account"], "no_active_account"
+            ) from None
+
+
+class CalmTokenRefreshView(TokenRefreshView):
+    serializer_class = CalmTokenRefreshSerializer
+
+
+def _gone():
+    """The answer to a save that found no row: the account was deleted meanwhile."""
+    return exceptions.AuthenticationFailed("User not found", code="user_not_found")
+
+
 class MeView(generics.RetrieveUpdateAPIView):
     serializer_class = UserSerializer
     permission_classes = (permissions.IsAuthenticated,)
 
     def get_object(self):
         return self.request.user
+
+    def perform_update(self, serializer):
+        try:
+            serializer.save()
+        except User.NotUpdated:
+            raise _gone() from None
 
 
 class ChangePasswordView(generics.UpdateAPIView):
@@ -95,5 +127,63 @@ class ChangePasswordView(generics.UpdateAPIView):
             )
 
         user.set_password(new_password)
-        user.save()
+        try:
+            user.save()
+        except User.NotUpdated:
+            raise _gone() from None
         return Response({"detail": "Password updated successfully."})
+
+
+class ExportView(APIView):
+    """GET: everything of the signed-in learner as a ZIP, streamed while it is made
+    (data_export.py). Nothing is kept on the server."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "account_export"
+
+    def get(self, request):
+        language = export_language(request.user, request.query_params.get("lang"))
+        now = timezone.now()
+        response = StreamingHttpResponse(
+            export_zip(request.user, language, now), content_type="application/zip"
+        )
+        response["Content-Disposition"] = f'attachment; filename="{export_filename(now)}"'
+        response["Cache-Control"] = "no-store, private"
+        return response
+
+
+class DeleteAccountView(APIView):
+    """POST: delete the signed-in learner's account for good (account_deletion.py).
+
+    Confirmed with the current password. An account without one (made by the Telegram
+    bot) confirms with its user name. A refusal is never a 401, which the app would
+    take for a session that ended.
+    """
+
+    permission_classes = (permissions.IsAuthenticated,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "account_delete"
+
+    def post(self, request):
+        user = request.user
+        if user.is_staff or user.is_superuser:
+            return self._staff()
+        if user.has_usable_password():
+            if not self._same_password(user, request.data.get("password")):
+                return Response({"code": "wrong_password"}, status=status.HTTP_400_BAD_REQUEST)
+        elif request.data.get("username") != user.username:
+            return Response({"code": "wrong_username"}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            delete_account(user.pk)
+        except StaffAccount:  # made staff in this very moment
+            return self._staff()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @staticmethod
+    def _same_password(user, given) -> bool:
+        return isinstance(given, str) and bool(given) and user.check_password(given)
+
+    @staticmethod
+    def _staff():
+        return Response({"code": "staff_account"}, status=status.HTTP_403_FORBIDDEN)

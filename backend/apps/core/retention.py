@@ -48,6 +48,8 @@ def delete_in_batches(queryset, *, dry_run: bool = False) -> int:
 
 def delete_files(names) -> int:
     """Delete stored files by name; returns how many could not be deleted."""
+    from apps.users import leftover_files
+
     failed = 0
     for name in names:
         if not name:
@@ -56,6 +58,7 @@ def delete_files(names) -> int:
             default_storage.delete(name)
         except OSError:
             failed += 1
+            leftover_files.plan([name])  # tried again every hour
     return failed
 
 

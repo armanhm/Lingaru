@@ -24,6 +24,7 @@ export default function ConjugationTableBlock({ block }) {
         {rows.map((row, i) => (
           <div
             key={i}
+            data-hit="row"
             className="flex items-center gap-2 text-[14px]"
           >
             <span className="font-mono text-surface-500 dark:text-surface-400 min-w-14 text-right">

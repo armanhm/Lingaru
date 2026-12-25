@@ -1,6 +1,5 @@
 /**
- * Per-mode configuration: where the learner lands, and a short label for
- * the mode chip.
+ * Per-mode configuration: where the learner lands.
  *
  * Modes are an audience-tailored persona. They choose where the learner lands
  * and what leads each hub (exam mode leads Practice with exam practice, see
@@ -15,23 +14,19 @@ export const MODES = ["general", "exam", "agentic"];
 
 // Each mode has:
 //   landing:   where to send the learner when they open /
-//   chipLabel: short label shown in the settings chip
 export const MODE_CONFIG = {
   general: {
     landing: "/today",
-    chipLabel: "Apprentissage général",
     accent: "primary",
   },
 
   exam: {
     landing: "/today",
-    chipLabel: "Prépa examen",
     accent: "info",
   },
 
   agentic: {
     landing: "/assistant",
-    chipLabel: "Mode agent",
     accent: "accent",
   },
 };

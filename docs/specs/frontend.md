@@ -178,7 +178,7 @@ The client persists no domain data. Server data is fetched per page.
 
 | Item | Current state |
 |---|---|
-| JS target | Vite 5 default `build.target` ("modules"): ES2020 with native ESM. Roughly Chrome/Edge 87-88+, Firefox 78+, Safari 14+. |
+| JS target | Vite 8 default `build.target` ("baseline-widely-available"): Chrome/Edge 111+, Firefox 114+, Safari 16.4+. |
 | CSS prefixes | Autoprefixer with the default Browserslist query (no `browserslist` field in `package.json`) |
 | Required APIs | `fetch`/XHR, `localStorage`/`sessionStorage`, `Intl.DateTimeFormat`, `navigator.clipboard` (share link), `MediaRecorder` + `getUserMedia` (voice, pronunciation, EO), `Audio` |
 | Layout | Responsive. The `md` breakpoint (768 px) switches between the mobile drawer and the desktop sidebar. |

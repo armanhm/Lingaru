@@ -89,7 +89,7 @@ Hard-coded strings are a mix of languages:
 | Language | Where |
 |---|---|
 | English | Settings profile, learning, games and security tabs; game pages; `Quiz`; `Login` |
-| French | `AgentRun` errors, `InlineRoundWidget` defaults ("Encore", "Ouvrir session complète"), `News` relative times, `AudioPlayButton` title "Écouter", `ExamExercise` section names, `lib/modeConfig.js` `chipLabel` |
+| French | `AgentRun` errors, `InlineRoundWidget` defaults ("Encore", "Ouvrir session complète"), `News` relative times, `AudioPlayButton` title "Écouter", `ExamExercise` section names |
 
 Some namespaces exist but are not wired. `auth.*`, `news.*`, `discover.*`, `progress.*`, `practice.*` and many `settings.*` keys (for example `settings.security.telegramNotLinked`) are already translated in both files, but the matching pages still render hard-coded text.
 

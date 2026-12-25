@@ -30,8 +30,8 @@ vi.mock("../contexts/SkyContext", () => ({
   SkyProvider: passthrough,
   useSky: () => ({ phase: "day", weather: "clear", dark: false, theme: "sky", setTheme: vi.fn() }),
 }));
-vi.mock("../contexts/LanguageContext", () => ({ LanguageProvider: passthrough, useLanguage: () => ({}) }));
-vi.mock("../contexts/ModeContext", () => ({ ModeProvider: passthrough, useMode: () => ({}) }));
+vi.mock("../contexts/LanguageContext", () => ({ LanguageProvider: passthrough }));
+vi.mock("../contexts/ModeContext", () => ({ ModeProvider: passthrough }));
 vi.mock("../contexts/ToastContext", () => ({ ToastProvider: passthrough, useToast: () => ({}) }));
 vi.mock("../components/OnboardingModal", () => ({ default: () => null }));
 

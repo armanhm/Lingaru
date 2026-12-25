@@ -286,3 +286,27 @@ describe("LessonDetail", () => {
     expect(h.getLesson).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("LessonDetail title language", () => {
+  const titled = async (title) => {
+    h.getLesson.mockResolvedValue({ data: { ...LESSON, title } });
+    renderPage();
+    return screen.findByRole("heading", { level: 1, name: title });
+  };
+
+  beforeEach(() => {
+    h.user = { target_language: "fr" };
+    h.getSavedWords.mockResolvedValue({ data: [] });
+  });
+
+  it.each(["Vocabulaire : Les courses", "Expressions cl\u00e9s : Les courses", "Au marche"])(
+    "marks the French title %s",
+    async (title) => {
+      expect((await titled(title)).querySelector('[lang="fr"]')).toHaveTextContent(title);
+    },
+  );
+
+  it("leaves an English title unmarked", async () => {
+    expect((await titled("At the market")).querySelector("[lang]")).toBeNull();
+  });
+});

@@ -9,6 +9,7 @@ import { startReview } from "../../../../api/core";
 import { homeData, session } from "../../../../test/todayData";
 import { forgetShown } from "../../../../lib/lastShown";
 import { FlashcardsCard } from "../FlashcardsCard";
+import { hasFlashcards } from "../../../../lib/todaySummary";
 import { SessionCard } from "../SessionCard";
 import { TcfCard } from "../TcfCard";
 
@@ -32,6 +33,9 @@ beforeEach(async () => {
   startReview.mockReset();
   await i18n.changeLanguage("en");
 });
+
+// The flashcards of the day, as GET /core/home/ counts them.
+const plan = (reviews, fresh = 0, done = 0) => ({ reviews, new: fresh, done, finished: reviews + fresh === 0 });
 
 describe("SessionCard", () => {
   const card = (over = {}, home = homeData(), props = {}) =>
@@ -66,16 +70,16 @@ describe("SessionCard", () => {
 
   const done = { items: answered(3), practice: [write("marked")] };
   it("done, it shows the result and one thing to do next: what is due first", () => {
-    card(done, homeData({ rhythm: { ...homeData().rhythm, srs_due: 6 } }));
+    card(done, homeData({ rhythm: { ...homeData().rhythm, flashcards: plan(4, 2) } }));
     expect(screen.getByText("2 of 3 right")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Review 6 flashcards" })).toHaveAttribute("href", "/practice/srs");
+    expect(screen.getByRole("link", { name: "Go through 6 flashcards" })).toHaveAttribute("href", "/practice/srs");
     expect(screen.getByRole("link", { name: "See the session again" })).toHaveAttribute("href", "/today/session");
     expect(screen.queryByRole("link", { name: "Something else" })).not.toBeInTheDocument();
   });
 
-  it("done with no cards due: the practice points, then the skill the compass knows least", async () => {
+  it("done, and the cards of the day too: the practice points, then the skill the compass knows least", async () => {
     startReview.mockResolvedValue({ data: { id: 31 } });
-    const rhythm = (due) => ({ ...homeData().rhythm, srs_due: 0, core_review: { due, open_review_id: null } });
+    const rhythm = (due) => ({ ...homeData().rhythm, flashcards: plan(0, 0, 17), core_review: { due, open_review_id: null } });
     const first = card(done, homeData({ rhythm: rhythm(4) }));
     await userEvent.click(screen.getByRole("button", { name: "Review 4 practice points" }));
     expect(startReview).toHaveBeenCalledWith("due");
@@ -89,14 +93,10 @@ describe("SessionCard", () => {
     expect(screen.getByRole("link", { name: "Practise something else" })).toHaveAttribute("href", "/practice");
   });
 
-  it("done, a review left open comes first, and a pile of cards is never a number to finish", () => {
-    const rhythm = (over) => ({ srs_due: 6, core_review: { due: 4, open_review_id: null }, ...over });
-    const first = card(done, homeData({ rhythm: rhythm({ core_review: { due: 4, open_review_id: 31 } }) }));
+  it("done, a review left open comes first", () => {
+    const rhythm = { flashcards: plan(6), core_review: { due: 4, open_review_id: 31 } };
+    card(done, homeData({ rhythm }));
     expect(screen.getByRole("link", { name: "Continue your review" })).toHaveAttribute("href", "/today/review?id=31");
-    first.unmount();
-    card(done, homeData({ rhythm: rhythm({ srs_due: 1599 }) }));
-    expect(screen.getByRole("link", { name: "Review a few flashcards" })).toHaveAttribute("href", "/practice/srs");
-    expect(document.body).not.toHaveTextContent("1599");
   });
 
   it("loads as a status and fails with Retry, on its own", async () => {
@@ -157,26 +157,49 @@ describe("TcfCard", () => {
 });
 
 describe("FlashcardsCard", () => {
-  it("says how many cards are due and about how long they take", () => {
-    show(<FlashcardsCard due={23} review={{ due: 0 }} />);
-    expect(screen.getByText("23 to review")).toBeInTheDocument();
-    expect(screen.getByText("About 5 minutes")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Review the cards" })).toHaveAttribute("href", "/practice/srs");
+  it("says what is left of the day and about how long it takes", () => {
+    const first = show(<FlashcardsCard cards={plan(12, 5)} review={{ due: 0 }} />);
+    expect(screen.getByText("12 to review, 5 new")).toBeInTheDocument();
+    expect(screen.getByText("About 4 minutes")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go through the cards" })).toHaveAttribute("href", "/practice/srs");
+    first.unmount();
+    show(<FlashcardsCard cards={plan(0, 5, 12)} review={{ due: 0 }} />);
+    expect(screen.getByText("5 new words")).toBeInTheDocument();
+    expect(screen.getByText("About 1 minute")).toBeInTheDocument();
   });
 
-  it("above sixty cards it gives no minutes: a few are enough for today", () => {
-    const { unmount } = show(<FlashcardsCard due={60} review={{ due: 0 }} />);
+  it("a full day is a number like any other", () => {
+    show(<FlashcardsCard cards={plan(55, 5)} review={{ due: 0 }} />);
+    expect(screen.getByText("55 to review, 5 new")).toBeInTheDocument();
     expect(screen.getByText("About 12 minutes")).toBeInTheDocument();
-    unmount();
-    show(<FlashcardsCard due={1599} review={{ due: 0 }} />);
-    expect(screen.getByText("1599 to review")).toBeInTheDocument();
-    expect(screen.getByText("A few are enough for today.")).toBeInTheDocument();
-    expect(document.body).not.toHaveTextContent("minutes");
+  });
+
+  it("done for today, without a push to go on", () => {
+    show(<FlashcardsCard cards={plan(0, 0, 17)} review={{ due: 0 }} />);
+    expect(screen.getByText("Done for today")).toBeInTheDocument();
+    expect(screen.getByText("You went through 17 cards today.")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("with no cards today it speaks only of the practice points", () => {
+    show(<FlashcardsCard cards={plan(0)} review={{ due: 6 }} />);
+    expect(screen.getByRole("region", { name: "Practice points" })).toHaveTextContent("6 to review");
+    expect(screen.getByRole("button", { name: "Review the points" })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/card|Done|Nothing/);
+  });
+
+  it("has nothing to say on a day without cards or points", () => {
+    expect(hasFlashcards({ flashcards: plan(0), core_review: { due: 0, open_review_id: null } })).toBe(false);
+    expect(hasFlashcards({ flashcards: plan(0, 0, 3), core_review: { due: 0 } })).toBe(true);
+    expect(hasFlashcards({ flashcards: plan(0, 5), core_review: { due: 0 } })).toBe(true);
+    expect(hasFlashcards({ flashcards: plan(0), core_review: { due: 2 } })).toBe(true);
+    expect(hasFlashcards({ flashcards: plan(0), core_review: { due: 0, open_review_id: 4 } })).toBe(true);
+    expect(hasFlashcards(undefined)).toBe(false);
   });
 
   it("starts a review of the points due, and says in words when it cannot", async () => {
     startReview.mockRejectedValueOnce(new Error("down")).mockResolvedValue({ data: { id: 31 } });
-    show(<FlashcardsCard due={0} review={{ due: 6 }} />);
+    show(<FlashcardsCard cards={plan(3)} review={{ due: 6 }} />);
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     await userEvent.click(screen.getByRole("button", { name: "6 practice points to review" }));
     expect(screen.getByRole("status")).not.toBeEmptyDOMElement();
@@ -185,7 +208,7 @@ describe("FlashcardsCard", () => {
   });
 
   it("goes on with a review left open, without starting another", async () => {
-    show(<FlashcardsCard due={0} review={{ due: 6, open_review_id: 12 }} />);
+    show(<FlashcardsCard cards={plan(0)} review={{ due: 6, open_review_id: 12 }} />);
     await userEvent.click(screen.getByRole("button", { name: "Continue your review" }));
     expect(screen.getByText("review ?id=12")).toBeInTheDocument();
     expect(startReview).not.toHaveBeenCalled();

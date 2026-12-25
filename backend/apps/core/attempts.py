@@ -9,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from . import spotting
-from .learner.state import safe_update_state
+from .learner.state import replay_points, safe_update_state
 from .models import Attempt, MapPoint
 
 logger = logging.getLogger(__name__)
@@ -38,6 +38,7 @@ def record_attempt(
     spot: bool = True,
     helped: bool = False,
     level: str = "",
+    late: bool = False,
 ) -> Attempt | None:
     """Record an attempt; idempotent on (source, source_ref).
 
@@ -48,7 +49,8 @@ def record_attempt(
     False (an answer that is not the right form, such as a spot-the-error or reorder
     drill). `helped` marks an answer given after a hint; it is stored on a new attempt.
     `level` is the CEFR level an answer was judged at (writing and speaking); stored on a
-    new attempt.
+    new attempt. `late` says others may have been saved since `created_at` (an answer that
+    waited offline): the points' states are then rebuilt in the order of the answers.
     """
     if getattr(user, "target_language", None) != "fr":
         return None
@@ -99,6 +101,7 @@ def record_attempt(
                     bool(attempt.is_correct),
                     attempt.created_at or timezone.now(),
                     helped=attempt.helped,
+                    replay=late,
                 )
     return attempt
 
@@ -136,3 +139,21 @@ def safe_record_attempt(user, **kwargs) -> Attempt | None:
     except Exception:
         logger.exception("record_attempt failed", extra={"source": kwargs.get("source")})
         return None
+
+
+def safe_forget_attempt(user, *, source: str, source_ref: str) -> None:
+    """Delete an attempt the learner took back, and what it changed in their point states.
+
+    Never raises: an error is logged and the attempt stays.
+    """
+    try:
+        with transaction.atomic():
+            attempt = Attempt.objects.filter(
+                user=user, source=source, source_ref=source_ref
+            ).first()
+            if attempt is not None:
+                points = list(attempt.points.all())
+                attempt.delete()
+                replay_points(user, points)
+    except Exception:
+        logger.exception("forget_attempt failed", extra={"source": source})

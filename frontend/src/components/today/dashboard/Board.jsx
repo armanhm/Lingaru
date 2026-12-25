@@ -4,6 +4,7 @@ import { useRetryFocus } from "../../../hooks/useRetryFocus";
 import { useWidth } from "../../../hooks/useWidth";
 import { packRows } from "../../../lib/boardRows";
 import { targetBand } from "../../../lib/tcf";
+import { hasFlashcards } from "../../../lib/todaySummary";
 import { Button, Skeleton } from "../../ui";
 import { DailyPickWidget } from "../widgets/DailyPickWidget";
 import { QuickAskWidget } from "../widgets/QuickAskWidget";
@@ -83,7 +84,7 @@ export function Board({ ids, user, home, homeFailed, homeSettled, onHomeRetry, t
         <TcfCard readiness={home.readiness} date={goal.date} passed={goal.date_passed} today={home.date ?? today} />
       ) : homeFailed ? null : waiting,
     flashcards: () =>
-      home?.rhythm ? <FlashcardsCard due={home.rhythm.srs_due} review={home.rhythm.core_review} /> : home || homeFailed ? null : waiting,
+      hasFlashcards(home?.rhythm) ? <FlashcardsCard cards={home.rhythm.flashcards} review={home.rhythm.core_review} /> : home || homeFailed ? null : waiting,
     quick_ask: () => (home ? <QuickAskWidget quickAsk={home.quick_ask} /> : null),
   };
 

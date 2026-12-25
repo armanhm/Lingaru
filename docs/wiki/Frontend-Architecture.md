@@ -65,7 +65,7 @@ Every authenticated route is nested under `/` → `<ProtectedRoute><Layout/></Pr
 | `/login` | `Login` | `POST /users/login/`, `GET /users/me/` (via `AuthContext`) |
 | `/register` | `Register` | `POST /users/register/` (via `AuthContext`) |
 | `/` (index) | `ModeLanding` | Redirects to `/today` (general and exam) or `/assistant` (agentic) |
-| `/today` | `Today` | `getToday`, `answerToday`, `listFollowUps` (core), plus the home panels: `getStats` (gamification), `getSRSDueCards` (progress), `getRandomVocabulary` (content) |
+| `/today` | `Today` | `getToday`, `answerToday`, `listFollowUps` (core), plus the home panels: `getStats` (gamification), `getFlashcardPlan` (progress), `getRandomVocabulary` (content) |
 | `/practice`, `/read`, `/ask`, `/you` | hub pages (`pages/hubs/`) | none; tiles built from `components/shell/places.js` |
 | `/dashboard` | redirect | to `/today` (the Dashboard is retired; its stats are in Progress) |
 | `/topics` | `Topics` | `getTopics` |
@@ -75,7 +75,7 @@ Every authenticated route is nested under `/` → `<ProtectedRoute><Layout/></Pr
 | `/practice/quiz/:lessonId` | `Quiz` | `startQuiz`, `submitAnswer`, `completeQuiz`, `completeLesson`, `generateTTS` |
 | `/practice/dictation` | `Dictation` | `startDictation`, `checkDictation` |
 | `/practice/pronunciation` | `Pronunciation` | `GET /content/vocabulary/random/`, `checkPronunciation`, `generateTTS` |
-| `/practice/srs` | `SRSReview` | `getSRSDueCards`, `submitSRSReview` |
+| `/practice/srs` | `SRSReview` | `getFlashcards`; `submitSRSReview` and `undoSRSReview` through `useFlashcardOutbox` |
 | `/practice/conjugation` | `ConjugationDrill` | `getConjugationVerbs`, `checkConjugation` |
 | `/progress` | `Progress` | `getStats`, `getBadges`, `getLeaderboard`, `getXPHistory` |
 | `/progress/mistakes` | `MistakeJournal` | `getMistakes`, `markMistakesReviewed` |
@@ -160,6 +160,7 @@ Client-side storage keys, excluding session credentials:
 | `sky-body` | local | The learner's sky from `GET /api/core/sky/`, kept for the local date and city |
 | `lingaru-ui-language` | local | i18next detector cache |
 | `myNotes:splitPct` | local | Editor/preview split (25-75) |
+| `lingaru:flashcard-answers:<user id>` | local | Flashcard answers still to send (`lib/flashcardOutbox.js`) |
 | `exam_session_<id>` | session | Exam session payload, from `ExamSection` to `ExamExercise` |
 | `grammar_session_<id>` | session | Grammar drill payload, from `GrammarTopic` to `GrammarDrill` |
 | `celebrated-streak-<n>` | session | Show the streak confetti once per session |
@@ -246,7 +247,7 @@ npx playwright test   # visual snapshots of /login and /register (needs a build)
 - `Assistant.jsx` (about 1,700 lines) and `Settings.jsx` (about 1,400 lines) are monoliths that should be split into feature folders.
 - In `MyNotesEdit.jsx`, a save queued while another save is in flight can send a stale payload (an autosave race).
 - `ExamExercise.jsx` posts oral-expression (EO) audio to `/api/media/voice-chat/`, which does not exist. The voice endpoint is `/api/assistant/voice-chat/`.
-- Several preferences in Settings (for example `quiz_difficulty`, `flashcard_order`, `autoplay_audio`, `dictation_rounds`) have no consumer.
+- Several preferences in Settings (for example `quiz_difficulty`, `autoplay_audio`, `dictation_rounds`) have no consumer.
 - Assistant: the "Translate" composer button has no action, and the corrections ("Erreurs") drawer is always empty because the backend does not return `issues`.
 - No unit or component tests. Playwright covers only 2 public-page screenshots.
 - Six relative-time helpers and several copies of `shuffle`, `stripAccents` and `resolveAudioUrl` are duplicated across pages.

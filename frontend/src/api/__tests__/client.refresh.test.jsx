@@ -60,6 +60,29 @@ describe("the client's refresh on 401", () => {
     expect(nav.goTo).not.toHaveBeenCalled();
   });
 
+  it("never retries a request as another learner who signed in from another tab", async () => {
+    const tokenOf = (id, n) => `e30.${btoa(JSON.stringify({ user_id: String(id), n }))}.sig`;
+    localStorage.setItem("access_token", tokenOf(1, 1));
+    const sentAs = [];
+    // Learner 2 signs in while learner 1's request is on its way; or only
+    // their refresh token is there yet, and the refresh answers for them.
+    for (const access of [tokenOf(2, 1), tokenOf(1, 1)]) {
+      localStorage.setItem("access_token", tokenOf(1, 1));
+      routes["POST /users/token/refresh/"] = { status: 200, data: { access: tokenOf(2, 2) } };
+      client.defaults.adapter = (config) => {
+        if (config.url !== "/progress/srs/review/") return adapter(config);
+        sentAs.push(config.headers.Authorization);
+        localStorage.setItem("access_token", access);
+        localStorage.setItem("refresh_token", "r-of-2");
+        routes["POST /progress/srs/review/"] = 401;
+        return adapter(config);
+      };
+      await expect(client.post("/progress/srs/review/", {})).rejects.toMatchObject({ response: { status: 401 } });
+    }
+    expect(sentAs).toEqual([`Bearer ${tokenOf(1, 1)}`, `Bearer ${tokenOf(1, 1)}`]);
+    expect(nav.goTo).not.toHaveBeenCalled();
+  });
+
   it("stores the rotated refresh token the refresh answer carries", async () => {
     routes["GET /users/me/"] = 401;
     routes["POST /users/token/refresh/"] = { status: 200, data: { access: "new", refresh: "r2" } };

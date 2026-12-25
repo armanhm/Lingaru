@@ -92,6 +92,8 @@ Base path `/api/users/`. Default auth is JWT Bearer (`Authorization: Bearer <acc
 | PATCH body | Any subset of the learner profile fields: `username`, `email`, `native_language`, `target_language`, `target_level`, `daily_goal_minutes`, `preferences`, `mode`, `proficiency_level`, `ui_language`. Choice fields reject unknown values with `400`. Inside `preferences`, `menu_position` (one of `bottom`, `top`, `left`) and `today_widgets` (`null` to reset, or `{order?, hidden?}` of unique IDs in `path`, `compass`, `days`, `word_of_day`, `tcf`, `flashcards`, `quick_ask`, and the older `daily_goal`, `readiness`, `rhythm`; see [core.md](core.md), "Cards of the first page") are validated while all other keys pass through untouched. `preferences` must be an object and is merged key by key into the saved one: a caller may send a single key, keys it does not send are kept, and a key sent as `null` is removed (`today_widgets: null` resets the board to the mode defaults). A saved value that is not an object is treated as empty. The merged result is limited to 16 KB of JSON; a save that would pass it is refused with `400` and changes nothing. |
 | 401 | Missing/invalid token |
 
+Inside `preferences`, `srs_new_per_day` is also validated: 0, 5, 10 or 20 new flashcards a day (see [progress-srs.md](progress-srs.md), section 5).
+
 ### PUT / PATCH `/api/users/change-password/`
 
 | | |

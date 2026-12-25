@@ -23,7 +23,6 @@ WINDOW_DAYS = 7
 STRONG_WEEK_XP = 200
 LONG_STREAK = 7
 GOOD_STREAK = 3
-DUE_PILE_UP = 5
 DEFAULT_ZONE = "Europe/Paris"
 MASTERED_INTERVAL_DAYS = 21
 STEADY_LESSONS = 3
@@ -83,10 +82,12 @@ def mistakes_insight(count: int, top_type: str | None) -> dict:
 
 
 def srs_insight(due: int, mastered: int) -> dict | None:
-    if due > DUE_PILE_UP:
+    """What is left of today's flashcards; once they are done, the words known for good."""
+    if due > 0:
+        plural = "s" if due != 1 else ""
         return {
-            "type": "warn",
-            "text": f"{due} SRS cards are due for review. Don't let them pile up!",
+            "type": "tip",
+            "text": f"{due} flashcard{plural} for today, then you are done.",
         }
     if mastered > 0:
         plural = "s" if mastered != 1 else ""
@@ -191,6 +192,7 @@ def _xp_summary(user, now, week_ago) -> tuple[int, list[dict], list[dict]]:
 def weekly_report(user, now=None) -> dict:
     """The coach panel payload for the learner's last 7 days."""
     from apps.core.sessions.builder import session_date
+    from apps.progress.daily import day_plan
 
     now = now or timezone.now()
     week_ago = week_start(now, learner_zone(user))
@@ -222,10 +224,11 @@ def weekly_report(user, now=None) -> dict:
         .filter(cards_in_language(language))
         .aggregate(
             total=Count("id"),
-            due=Count("id", filter=Q(next_review_at__lte=now)),
             mastered=Count("id", filter=Q(interval_days__gte=MASTERED_INTERVAL_DAYS)),
         )
     )
+
+    srs["due"] = day_plan(user, now).total
 
     stats = get_or_create_stats(user)
     # The session day (from 03:00), not the calendar day of the XP chart.

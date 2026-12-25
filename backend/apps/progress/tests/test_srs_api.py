@@ -84,6 +84,7 @@ class TestSRSDueCards:
         SRSCard.objects.create(
             user=user,
             vocabulary=vocab_item,
+            last_reviewed_at=timezone.now() - timedelta(days=1),
             next_review_at=timezone.now() + timedelta(days=5),
         )
         response = authenticated_client.get("/api/progress/srs/due/")

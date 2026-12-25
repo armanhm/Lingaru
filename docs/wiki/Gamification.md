@@ -89,7 +89,7 @@ Unknown `criteria_type` values never match. Badges are only evaluated inside `aw
 | `quiz_correct` | 5 x correct answers | `practice` quiz complete | `quiz_session_<id>` |
 | `quiz_perfect` | 25 | `practice` quiz complete, all correct | `quiz_session_<id>` |
 | `lesson_complete` | 50 (first completion only) | `progress` lesson complete | `lesson_<id>` |
-| `srs_review` | 10 per review | `progress` SRS review | `srs_card_<id>_<repetitions>` |
+| `srs_review` | 10 per card and day | `progress` SRS review | `srs_card_<id>_<session day>` |
 | `conjugation_drill` | 10 per correct check | `progress` conjugation check | `conjugation_<question_id>` |
 | `mini_game_<game>` | 2 x score | `gamification` mini-game score | none |
 | `ai_conversation` | 15 at the 5th user message | `assistant` chat | `conversation_<id>` |
@@ -120,7 +120,7 @@ Aggregates the last 7 days (UTC): total XP, XP by activity type, XP per day (7 e
 | Weekly XP 0 / >= 200 / otherwise | warn "No activity" / great "Excellent week" / ok "Try to hit 200" |
 | Streak >= 7 / >= 3 / == 0 | great / ok / warn |
 | Mistakes > 0 / == 0 | tip naming the top mistake type / great "Zero mistakes" |
-| SRS due > 5, else mastered > 0 | warn "cards due" / great "mastered" |
+| Flashcards left today > 0, else mastered > 0 | tip "for today" / great "mastered" |
 | Top activity is `conjugation_drill` with no lessons, else lessons >= 3 | tip "balance it" / great "solid pace" |
 
 ### Mini-games

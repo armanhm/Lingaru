@@ -5,7 +5,7 @@ import { useRetryFocus } from "../../../hooks/useRetryFocus";
 import { REVIEW_LINK, useStartReview } from "../../../hooks/useStartReview";
 import { useTween } from "../../../hooks/useTween";
 import { lastShown, remember } from "../../../lib/lastShown";
-import { CARDS_FOR_A_DAY, minutesLeft, sessionHolds, sessionPoints, sessionProgress, sessionSummary } from "../../../lib/todaySummary";
+import { minutesLeft, sessionHolds, sessionPoints, sessionProgress, sessionSummary } from "../../../lib/todaySummary";
 import { CheckIcon } from "../../icons";
 import { Button, Skeleton, cx } from "../../ui";
 import { buildPlanRows } from "../planRows";
@@ -179,15 +179,15 @@ function StepMark({ done, part }) {
 
 const PRACTISE = { listening: "/practice/dictation", reading: "/read", writing: "/exam-prep/EE", speaking: "/exam-prep/EO", structures: "/grammar" };
 
-// The one thing to do after the session: a review left open, what is due, else
+// The one thing to do after the session: a review left open, the flashcards
+// left today, the practice points due, else
 // the skill the compass knows least about. Exam practice may be proposed here:
 // the label never says that the compass will move.
 function nextThing(home) {
   const openId = home?.rhythm?.core_review?.open_review_id;
   if (openId) return { key: "review", to: `/today/review?id=${openId}` };
-  const due = home?.rhythm?.srs_due ?? 0;
-  if (due > CARDS_FOR_A_DAY) return { key: "someFlashcards", to: "/practice/srs" };
-  if (due > 0) return { key: "flashcards", count: due, to: "/practice/srs" };
+  const cards = home?.rhythm?.flashcards;
+  if (cards && !cards.finished) return { key: "flashcards", count: cards.reviews + cards.new, to: "/practice/srs" };
   const points = home?.rhythm?.core_review?.due ?? 0;
   if (points > 0) return { key: "points", count: points, review: true };
   const open = (home?.compass ?? []).filter((s) => s.value == null).sort((a, b) => a.answers / a.needed - b.answers / b.needed);

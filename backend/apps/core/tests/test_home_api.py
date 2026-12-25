@@ -290,6 +290,10 @@ def test_daily_pick_word_enriches_vocabulary_and_tracks_live_srs_state(db):
         "saved_to_srs": False,
     }
 
+    # A seeded card is not a word the learner saved.
+    SRSCard.objects.create(user=camille, vocabulary=vocab)
+    assert _client(camille).get(URL).data["daily_pick"]["saved_to_srs"] is False
+
     save_word(
         camille,
         word="emprunter",
@@ -333,8 +337,9 @@ def test_home_counts_the_flashcards_due_in_french_only(db):
     )
 
     rhythm = _client(camille).get(URL).data["rhythm"]
-    assert set(rhythm) == {"srs_due", "core_review"}
-    assert rhythm["srs_due"] == 1
+    assert set(rhythm) == {"flashcards", "core_review"}
+    # The French card is new to the learner; the English one is no part of the day.
+    assert rhythm["flashcards"] == {"reviews": 0, "new": 1, "done": 0, "finished": False}
     assert "due" in rhythm["core_review"]
 
 
@@ -370,7 +375,7 @@ def test_home_query_count_without_session_is_bounded(db, django_assert_num_queri
     camille = _user("camille")
     client = _client(camille)
     client.get(URL)
-    with django_assert_num_queries(15):
+    with django_assert_num_queries(17):
         res = client.get(URL)
     assert res.status_code == 200
     assert res.data["daily_pick"] is None
@@ -401,7 +406,7 @@ def test_home_query_count_is_bounded(db, django_assert_num_queries):
     # A learner who has practised costs two more, for the path's exam tests.
     client.get(URL)
 
-    with django_assert_num_queries(18):
+    with django_assert_num_queries(20):
         res = client.get(URL)
     assert res.status_code == 200
 
@@ -581,7 +586,7 @@ def test_home_query_count_for_a_tcf_learner_is_pinned(db, django_assert_num_quer
     # Prime LearnerProfile and UserStats so the steady-state request takes fixed queries.
     client.get(URL)
 
-    with django_assert_num_queries(20):
+    with django_assert_num_queries(22):
         res = client.get(URL)
     assert res.status_code == 200
     assert res.data["readiness"]["kind"] == "tcf"

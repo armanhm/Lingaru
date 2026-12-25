@@ -23,7 +23,7 @@ vi.mock("../../../../api/core", () => ({
 vi.mock("../../../../api/media", () => ({ transcribeAudio: vi.fn() }));
 // Today's home panels: never answered here, so they stay hidden.
 vi.mock("../../../../api/gamification", () => ({ getStats: () => new Promise(() => {}) }));
-vi.mock("../../../../api/progress", () => ({ getSRSDueCards: () => new Promise(() => {}) }));
+vi.mock("../../../../api/progress", () => ({ getFlashcardPlan: () => new Promise(() => {}) }));
 vi.mock("../../../../api/content", () => ({
   getRandomVocabulary: () => new Promise(() => {}),
   normalizeVocabResponse: () => [],

@@ -54,7 +54,7 @@ const HOME = {
   daily_goal: { goal_minutes: 15, estimated_minutes: 5 },
   rhythm: {
     streak: 3,
-    srs_due: 2,
+    flashcards: { reviews: 2, new: 0, done: 0, finished: false },
     core_review: { due: 4, next_due_at: null, has_practised: true, open_review_id: null },
   },
   daily_pick: { kind: "word", headword: "emprunter", meaning: "to borrow", reason: "new_word", saved_to_srs: false },

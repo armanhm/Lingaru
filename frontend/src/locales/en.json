@@ -204,9 +204,8 @@
         "again": "See the session again",
         "next": {
           "review": "Continue your review",
-          "someFlashcards": "Review a few flashcards",
-          "flashcards_one": "Review {{count}} flashcard",
-          "flashcards_other": "Review {{count}} flashcards",
+          "flashcards_one": "Go through {{count}} flashcard",
+          "flashcards_other": "Go through {{count}} flashcards",
           "points_one": "Review {{count}} practice point",
           "points_other": "Review {{count}} practice points",
           "listening": "Try a dictation",
@@ -280,14 +279,11 @@
       },
       "cards": {
         "title": "Flashcards",
-        "due_one": "{{count}} to review",
-        "due_other": "{{count}} to review",
         "minutes_one": "About {{count}} minute",
         "minutes_other": "About {{count}} minutes",
-        "few": "A few are enough for today.",
-        "none": "Nothing to review",
-        "noneText": "New cards come with the words you save.",
-        "open": "Review the cards",
+        "open": "Go through the cards",
+        "pointsTitle": "Practice points",
+        "pointsOpen": "Review the points",
         "points_one": "{{count}} practice point to review",
         "points_other": "{{count}} practice points to review",
         "continue": "Continue your review"
@@ -350,9 +346,7 @@
       "streak": "Streak",
       "streakDays_one": "{{count}} day",
       "streakDays_other": "{{count}} days",
-      "cards": "Flashcards due",
-      "cardsReview": "Review them",
-      "cardsNone": "Nothing due",
+      "cards": "Flashcards today",
       "word": "Word of the day"
     },
     "rail": {
@@ -466,13 +460,6 @@
         "assistant": "Ask the assistant"
       },
       "assistantPrompt": "Explain \"{{point}}\" in French with two short examples."
-    },
-    "stats": {
-      "label": "Your numbers",
-      "streak_one": "day in a row",
-      "streak_other": "days in a row",
-      "exam_one": "day to the TCF exam",
-      "exam_other": "days to the TCF exam"
     },
     "title": "Aujourd'hui",
     "read": "Read",
@@ -716,13 +703,21 @@
         "description": "Feedback and notification preferences"
       },
       "rows": {
-        "flashcard_count": {
-          "label": "Cards per session",
-          "hint": "How many flashcards to review each time"
-        },
-        "flashcard_order": {
-          "label": "Card order",
-          "hint": "How cards are sorted in each session"
+        "srs_new_per_day": {
+          "label": "New words a day",
+          "hint": "Cards due for review come first, then your new words, at most 60 cards a day. Beside each choice: about how many cards a day to expect after a month or two.",
+          "options": {
+            "0": "None",
+            "5": "5 words",
+            "10": "10 words",
+            "20": "20 words"
+          },
+          "work": {
+            "0": "only the reviews",
+            "5": "about 30 cards a day",
+            "10": "about 50 cards a day",
+            "20": "about 60 cards a day"
+          }
         },
         "show_pronunciation": {
           "label": "Show pronunciation",
@@ -764,12 +759,6 @@
           "label": "Correct my messages in chat",
           "hint": "The assistant marks the mistakes in what you write, and they join your practice."
         }
-      },
-      "order": {
-        "due_first": "Due first",
-        "random": "Random",
-        "hardest_first": "Hardest first",
-        "newest_first": "Newest first"
       },
       "difficulty": {
         "easy": "Easy",
@@ -2157,20 +2146,50 @@
     "srs": {
       "title": "Flashcards",
       "subtitle": "Spaced repetition for vocabulary you've seen.",
+      "reviewsLeft_one": "{{count}} to review",
+      "reviewsLeft_other": "{{count}} to review",
+      "newLeft_one": "{{count}} new",
+      "newLeft_other": "{{count}} new",
+      "onlyNewLeft_one": "{{count}} new word",
+      "onlyNewLeft_other": "{{count}} new words",
+      "repeat": "Once more, for practice",
       "reveal": "Show answer",
       "revealHint": "or press Space",
       "rate": "Rate this card",
       "rateHint": "Did you know this word? Rate it below.",
       "again": "Again",
       "hard": "Hard",
-      "easy": "Easy",
+      "good": "I knew it",
       "keys": "Keys 1, 2, 3 or ← ↓ →, or swipe the card",
+      "undo": "Undo",
+      "undone": "Answer taken back. Choose again.",
       "example": "Example",
-      "emptyTitle": "Nothing due right now",
-      "emptyLine": "Come back later to keep your cards fresh, or take a quiz to stay sharp.",
+      "unsent_one": "{{count}} answer is not sent yet. It is kept on this device and goes out on its own.",
+      "unsent_other": "{{count}} answers are not sent yet. They are kept on this device and go out on their own.",
+      "refused_one": "{{count}} answer could not be saved.",
+      "refused_other": "{{count}} answers could not be saved.",
+      "undoRefused_one": "The answer to {{count}} card could not be taken back. It still counts.",
+      "undoRefused_other": "The answers to {{count}} cards could not be taken back. They still count.",
+      "doneTitle": "Done for today",
+      "roundTitle": "Round done",
+      "allKnown_one": "You went through {{count}} card and knew it.",
+      "allKnown_other": "You went through {{count}} cards and knew them all.",
+      "someKnown_one": "You went through {{count}} card: {{known}} known, {{again}} to see again.",
+      "someKnown_other": "You went through {{count}} cards: {{known}} known, {{again}} to see again.",
+      "today_one": "You went through {{count}} card today.",
+      "today_other": "You went through {{count}} cards today.",
+      "sum_one": "That makes {{count}} card today.",
+      "sum_other": "That makes {{count}} cards today.",
+      "nextCards": "The next cards come {{when}}.",
+      "spread": "The others are spread over the next days.",
+      "leftToday": "There are still cards for today.",
+      "goOn": "Go on",
+      "more": "A few more",
+      "emptyTitle": "No cards today",
+      "noCards": "You have no flashcards yet. Save a word from an article or a lesson, and it comes here.",
+      "learnMore": "Learn a few words",
       "takeQuiz": "Take a quiz",
-      "loadError": "Your cards could not load.",
-      "saveError": "That rating could not be saved."
+      "loadError": "Your cards could not load."
     }
   },
   "miniGames": {
@@ -2749,6 +2768,13 @@
       "exam-mode-ee-start": "Exam mode, the writing start screen",
       "exam-mode-ee": "Exam mode, a writing test",
       "exam-mode-ee-review": "Exam mode, the writing result",
+      "flashcards-day": "Flashcards, a normal day",
+      "flashcards-new": "Flashcards, only new words",
+      "flashcards-last": "Flashcards, the last card with Undo",
+      "flashcards-done": "Flashcards, done for today",
+      "flashcards-waiting": "Flashcards, done with reviews waiting",
+      "flashcards-nothing": "Flashcards, no cards today",
+      "flashcards-offline": "Flashcards, answers not sent yet",
       "today-first-day": "Today, no practice yet",
       "today-three-days": "Today, after three days",
       "today-exam": "Today, five months in, with an exam date",

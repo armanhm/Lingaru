@@ -7,7 +7,7 @@ import i18n from "../../../i18n";
 const authValue = { user: { username: "camille", target_language: "fr", tcf_exam_date: null } };
 vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => authValue }));
 vi.mock("../../../api/gamification", () => ({ getStats: vi.fn() }));
-vi.mock("../../../api/progress", () => ({ getSRSDueCards: vi.fn() }));
+vi.mock("../../../api/progress", () => ({ getFlashcardPlan: vi.fn() }));
 vi.mock("../../../api/content", async (importOriginal) => ({
   ...(await importOriginal()),
   getRandomVocabulary: vi.fn(),
@@ -20,9 +20,8 @@ import { MobilePlanBar } from "../MobilePlanBar";
 import { PlanPanel } from "../PlanPanel";
 import { FocusPanel } from "../FocusPanel";
 import { StreakPanel } from "../HomePanels";
-import { RailStats } from "../RailStats";
 import { getStats } from "../../../api/gamification";
-import { getSRSDueCards } from "../../../api/progress";
+import { getFlashcardPlan } from "../../../api/progress";
 import { getRandomVocabulary } from "../../../api/content";
 
 const ARTICLE = { id: 1, title: "Le marché du matin" };
@@ -48,8 +47,8 @@ beforeEach(async () => {
   authValue.user.tcf_exam_date = null;
   getStats.mockReset();
   getStats.mockResolvedValue({ data: { current_streak: 5 } });
-  getSRSDueCards.mockReset();
-  getSRSDueCards.mockResolvedValue({ data: { cards: [], count: 12 } });
+  getFlashcardPlan.mockReset();
+  getFlashcardPlan.mockResolvedValue({ data: { plan: { reviews: 12, new: 0, done: 0, finished: false } } });
   getRandomVocabulary.mockReset();
   getRandomVocabulary.mockResolvedValue({
     data: { french: "flâner", english: "to stroll", pronunciation: "flɑ.ne", example: "J'aime flâner le soir." },
@@ -331,65 +330,6 @@ describe("StreakPanel", () => {
     view.unmount();
     wrap(<StreakPanel streak={0} />);
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
-  });
-});
-
-describe("RailStats", () => {
-  it("shows the streak, the cards due as a link and the days to the exam, and leaves out what it lacks", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date(2026, 11, 13, 22, 30));
-    const view = wrap(<RailStats streak={1} due={60} examDate="2026-12-14" />);
-    const stats = screen.getByRole("region", { name: "Your numbers" });
-    expect(stats).toHaveClass("glass");
-    expect(within(stats).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      "1day in a row",
-      "50+Flashcards due",
-      "1day to the TCF exam",
-    ]);
-    expect(within(stats).getByRole("link", { name: /Flashcards due/ })).toHaveAttribute("href", "/practice/srs");
-    view.unmount();
-
-    // No exam stat without a date, or once the day has passed.
-    for (const examDate of [null, "", "2026-12-12"]) {
-      const noExam = wrap(<RailStats streak={5} due={0} examDate={examDate} />);
-      expect(screen.queryByText(/TCF/)).not.toBeInTheDocument();
-      expect(screen.getAllByRole("listitem")).toHaveLength(2);
-      noExam.unmount();
-    }
-
-    // Nothing at all: hidden.
-    const empty = wrap(<RailStats streak={null} due={null} examDate={null} />);
-    expect(screen.queryByRole("region", { name: "Your numbers" })).not.toBeInTheDocument();
-    empty.unmount();
-
-    await i18n.changeLanguage("fr");
-    wrap(<RailStats streak={5} due={null} examDate="2027-01-29" />);
-    const fr = screen.getByRole("region", { name: "Tes chiffres" });
-    expect(within(fr).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      "5jours de suite",
-      "47jours avant l'examen TCF",
-    ]);
-  });
-
-  it("leaves the streak out at 0, and hides when nothing else is left", () => {
-    const view = wrap(<RailStats streak={0} due={4} examDate={null} />);
-    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["4Flashcards due"]);
-    view.unmount();
-    wrap(<RailStats streak={0} due={null} examDate={null} />);
-    expect(screen.queryByRole("region", { name: "Your numbers" })).not.toBeInTheDocument();
-  });
-
-  it("links streak to Progress, cards to SRS and exam to Report or Exam prep", () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date(2026, 11, 13, 10));
-    const view = wrap(<RailStats streak={5} due={4} examDate="2027-01-29" examTo="/report" />);
-    expect(screen.getByRole("link", { name: /days in a row/ })).toHaveAttribute("href", "/progress");
-    expect(screen.getByRole("link", { name: /Flashcards due/ })).toHaveAttribute("href", "/practice/srs");
-    expect(screen.getByRole("link", { name: /days to the TCF exam/ })).toHaveAttribute("href", "/report");
-    view.unmount();
-
-    wrap(<RailStats streak={5} due={4} examDate="2027-01-29" examTo="/exam-prep" />);
-    expect(screen.getByRole("link", { name: /days to the TCF exam/ })).toHaveAttribute("href", "/exam-prep");
   });
 });
 

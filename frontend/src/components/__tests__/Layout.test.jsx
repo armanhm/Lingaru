@@ -21,9 +21,11 @@ vi.mock("../../contexts/SkyContext", () => ({
   useSky: () => ({ phase: "day", weather: "clear", dark: false, theme: "sky", setTheme: vi.fn() }),
 }));
 vi.mock("../OnboardingModal", () => ({ default: () => null }));
+vi.mock("../../hooks/useFlashcardOutbox", () => ({ useSendFlashcardAnswers: vi.fn() }));
 
 import Layout from "../Layout";
 import Surface from "../shell/Surface";
+import { useSendFlashcardAnswers } from "../../hooks/useFlashcardOutbox";
 
 // Each page declares its surface at its route (App.jsx); these stand-ins
 // declare what those routes do: Today, the four hubs and Settings on the sky,
@@ -57,6 +59,11 @@ function renderAt(path = "/today") {
 const sheet = () => screen.getByRole("main").querySelector(".page-sheet");
 
 describe("Layout shell", () => {
+  it("sends flashcard answers that wait on the device, from any page", () => {
+    renderAt("/read");
+    expect(useSendFlashcardAnswers).toHaveBeenCalled();
+  });
+
   it("only main scrolls: the shell around it clips, so a script can never scroll the header away", () => {
     const { container } = renderAt("/today");
     const shell = container.querySelector("[data-shell]");

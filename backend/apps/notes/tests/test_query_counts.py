@@ -69,7 +69,7 @@ def test_add_to_srs_query_count_does_not_grow_with_words(
     words = [f"word {i}" for i in range(6)]
     note = _note(2, words + ["word 0"])  # a repeated word counts as existing
 
-    with django_assert_num_queries(10):
+    with django_assert_num_queries(11):
         response = client.post(f"/api/notes/{note.id}/add-to-srs/")
 
     assert response.status_code == 200

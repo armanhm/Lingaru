@@ -95,6 +95,7 @@ The client persists no domain data. Server data is fetched per page.
 | `lingaru.sidebar.collapsedSections.v1` | local | `{[labelKey]: boolean}` |
 | `myNotes:splitPct` | local | number from 25 to 75 |
 | `lingaru:last-activity` | session | `{label, url, ts}`, expires after 10 min |
+| `lingaru:flashcard-answers:<user id>` | local | Flashcard answers and undos the server has not confirmed: `[{ref, cardId, rating, at, tried?, undo?}]`, ids and ratings only, no words. Removed once sent. |
 | `exam_session_<sessionId>` | session | Payload from `POST /exam-prep/sessions/start/` |
 | `grammar_session_<sessionId>` | session | Payload from `POST /grammar/sessions/start/` |
 | `celebrated-streak-<n>` | session | `"1"` |
@@ -127,13 +128,13 @@ The client persists no domain data. Server data is fetched per page.
 | Route | Endpoints used |
 |---|---|
 | `/login`, `/register` | `POST /users/login/`, `GET /users/me/`, `POST /users/register/` |
-| `/`, `/dashboard` | `GET /gamification/stats/`, `GET /gamification/trend/`, `GET /progress/srs/due/?limit=1`, `GET /content/vocabulary/random/?count=1` |
+| `/`, `/dashboard` | `GET /gamification/stats/`, `GET /gamification/trend/`, `GET /progress/srs/due/?limit=0` (learners of English; the others read the counts in `GET /core/home/`), `GET /content/vocabulary/random/?count=1` |
 | `/topics`, `/topics/:id`, `/lesson/:id` | `GET /content/topics/`, `GET /content/topics/:id/`, `GET /progress/topics/:id/`, `GET /content/lessons/:id/`, `POST /content/lessons/:id/video/` |
 | `/practice/quiz/random` | `GET /practice/quiz/random-lesson/` |
 | `/practice/quiz/:lessonId` | `POST /practice/quiz/start/`, `POST /practice/quiz/:sid/answer/`, `POST /practice/quiz/:sid/complete/`, `POST /progress/lessons/:id/complete/`, `POST /media/tts/` |
 | `/practice/dictation` | `GET /media/dictation/start/`, `POST /media/dictation/check/` |
 | `/practice/pronunciation` | `GET /content/vocabulary/random/`, `POST /media/pronunciation/check/` (multipart), `POST /media/tts/` |
-| `/practice/srs` | `GET /progress/srs/due/`, `POST /progress/srs/review/` |
+| `/practice/srs` | `GET /progress/srs/due/`, `POST /progress/srs/review/`, `POST /progress/srs/undo/`; the last two through the flashcard outbox, which the shell also runs on every page ([progress-srs.md](progress-srs.md), section 5) |
 | `/practice/conjugation` | `GET /progress/conjugation/verbs/`, `POST /progress/conjugation/check/` |
 | `/progress` | `GET /gamification/stats/`, `/badges/`, `/leaderboard/`, `/history/` |
 | `/progress/mistakes` | `GET /progress/mistakes/`, `POST /progress/mistakes/reviewed/` |
@@ -251,7 +252,7 @@ None in the client. Client-side polling:
 - **Notes autosave race.** In `MyNotesEdit`, a save queued while another is in flight re-sends the older payload, so the latest edits may not be persisted.
 - **Speed Round.** A game that ends by timeout submits a stale score of 0.
 - **Listening Challenge.** Score submission is rejected (400) because `listening_challenge` is missing from the backend `VALID_GAMES`.
-- **Dead preferences.** 9 Settings preferences have no consumer: `conjugation_questions`, `dictation_rounds`, `show_pronunciation`, `autoplay_audio`, `show_example_sentences`, `flashcard_order`, `quiz_difficulty`, `coaching_tips`, `daily_reminder`.
+- **Dead preferences.** 8 Settings preferences have no consumer: `conjugation_questions`, `dictation_rounds`, `show_pronunciation`, `autoplay_audio`, `show_example_sentences`, `quiz_difficulty`, `coaching_tips`, `daily_reminder`.
 - **Settings save.** "Save profile" does not refresh the user, so the header shows stale data until reload. Any `user` refresh resets unsaved form fields on other tabs.
 - **Recording on Safari.** Resolved (#109): `useVoiceRecorder` picks a format the browser records and stops the microphone on unmount. A check on a real Safari is still to be done.
 - **Sessions not resumable.** Exam and grammar drill pages cannot be reloaded in a new tab or shared, because they depend on `sessionStorage` hand-off.

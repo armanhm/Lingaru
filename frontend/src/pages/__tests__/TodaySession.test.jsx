@@ -40,6 +40,7 @@ import {
 import { reply, session } from "../../test/todayData";
 import { dropDrafts } from "../../lib/sessionDrafts";
 import { shellRoute } from "../../test/routeTable";
+import { effectsRun } from "../../test/effectsRun";
 
 function renderSession(path = "/today/session") {
   return render(
@@ -1353,6 +1354,7 @@ describe("The session page as a page", () => {
     await title();
     vi.setSystemTime(new Date(2026, 11, 2, 9, 0));
     getToday.mockResolvedValue(reply({ id: 8, date: "2026-12-02" }));
+    await effectsRun();
     fireEvent(document, new Event("visibilitychange"));
     answerToday.mockResolvedValue({ data: { correct: true, expected: "le", explanation: "Bien." } });
     await userEvent.click(screen.getByRole("button", { name: "le" }));

@@ -15,8 +15,9 @@ const api = vi.hoisted(() => ({
   checkDictation: vi.fn(),
   getConjugationVerbs: vi.fn(),
   checkConjugation: vi.fn(),
-  getSRSDueCards: vi.fn(),
+  getFlashcards: vi.fn(),
   submitSRSReview: vi.fn(),
+  undoSRSReview: vi.fn(),
   getGrammarTopic: vi.fn(),
   get: vi.fn(),
 }));
@@ -33,13 +34,14 @@ vi.mock("../../../../api/media", () => ({
 vi.mock("../../../../api/progress", () => ({
   getConjugationVerbs: api.getConjugationVerbs,
   checkConjugation: api.checkConjugation,
-  getSRSDueCards: api.getSRSDueCards,
+  getFlashcards: api.getFlashcards,
   submitSRSReview: api.submitSRSReview,
+  undoSRSReview: api.undoSRSReview,
 }));
 vi.mock("../../../../api/grammar", () => ({ getGrammarTopic: api.getGrammarTopic }));
 vi.mock("../../../../api/client", () => ({ default: { get: api.get } }));
 vi.mock("../../../../contexts/AuthContext", () => ({
-  useAuth: () => ({ user: { target_language: "fr" } }),
+  useAuth: () => ({ user: { id: 1, target_language: "fr" } }),
 }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k) => k }) }));
 
@@ -73,6 +75,7 @@ function held(fn) {
 
 beforeEach(() => {
   vi.spyOn(Math, "random").mockReturnValue(0.99);
+  localStorage.clear();
   for (const fn of Object.values(api)) fn.mockReset();
   api.generateTTS.mockResolvedValue({ data: { audio_url: "/media/gare.mp3" } });
   vi.stubGlobal("Audio", class { play() { return Promise.resolve(); } });
@@ -243,19 +246,40 @@ describe("chat widgets: the next round", () => {
     expect(api.getConjugationVerbs).toHaveBeenCalledTimes(1);
   });
 
-  it("flashcards: a rating brings the next card, not yet revealed", async () => {
-    api.getSRSDueCards.mockResolvedValue({ data: [{ id: 1, french: "la gare", english: "station" }] });
+  const flashcards = (...cards) => ({ data: { cards, count: cards.length, plan: { reviews: cards.length, new: 0, done: 0, finished: !cards.length } } });
+
+  it("flashcards: today's cards one after the other, with the page's three ratings", async () => {
+    api.getFlashcards.mockResolvedValue(flashcards(
+      { id: 1, french: "la gare", english: "station" },
+      { id: 2, french: "le pont", english: "bridge" },
+    ));
     api.submitSRSReview.mockResolvedValue({});
     const user = userEvent.setup();
     draw(<FlashcardsInline />);
     await screen.findByText("la gare");
-    await user.click(screen.getByRole("button", { name: "Révéler" }));
-    const release = held(api.getSRSDueCards);
-    await user.click(screen.getByRole("button", { name: "Bon" }));
-    expect(await screen.findByText("Chargement…")).toBeTruthy();
-    release({ data: [{ id: 2, french: "le pont", english: "bridge" }] });
+    expect(screen.queryByText("station")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "practice.srs.reveal" }));
+    expect(screen.getByText("station")).toBeTruthy();
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["practice.srs.again", "practice.srs.hard", "practice.srs.good"]);
+    await user.click(screen.getByRole("button", { name: "practice.srs.hard" }));
     await screen.findByText("le pont");
-    expect(screen.getByRole("button", { name: "Révéler" })).toBeTruthy();
+    expect(screen.queryByText("bridge")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "practice.srs.reveal" }));
+    api.getFlashcards.mockResolvedValue(flashcards());
+    await user.click(screen.getByRole("button", { name: "practice.srs.good" }));
+    expect(await screen.findByText("practice.srs.doneTitle")).toBeTruthy();
+    const sent = api.submitSRSReview.mock.calls.map(([a]) => [a.cardId, a.rating, a.ref.length > 0]);
+    expect(sent).toEqual([[1, "hard", true], [2, "good", true]]);
+  });
+
+  it("flashcards: nothing today, and cards that cannot load", async () => {
+    api.getFlashcards.mockResolvedValue(flashcards());
+    const { unmount } = draw(<FlashcardsInline />);
+    expect(await screen.findByText("practice.srs.emptyTitle")).toBeTruthy();
+    unmount();
+    api.getFlashcards.mockRejectedValue(new Error("down"));
+    draw(<FlashcardsInline />);
+    expect(await screen.findByText("practice.srs.loadError")).toBeTruthy();
   });
 
   it("grammar topic: loading, then the topic", async () => {

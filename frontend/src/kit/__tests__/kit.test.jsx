@@ -21,6 +21,7 @@ import { setKitPreferences } from "../fixtures/users";
 import { PRACTICE_SCREENS } from "../places/practice";
 import { PRACTICE2_SCREENS } from "../places/practice2";
 import { EXAM_MODE_SCREENS } from "../places/examMode";
+import { FLASHCARD_SCREENS } from "../places/flashcards";
 
 const frontend = join(import.meta.dirname, "../../..");
 
@@ -122,6 +123,31 @@ describe("the UI kit", () => {
       expect(i18n.exists(`kit.screens.${id}`, { lng }), `${lng} ${id}`).toBe(true);
     }
   });
+
+  // Each scene plays itself to its moment.
+  it.each([
+    ["day", "12 to review, 5 new"],
+    ["new", "5 new words"],
+    ["last", "1 to review"],
+    ["done", "That makes 17 cards today."],
+    ["waiting", "The others are spread over the next days."],
+    ["nothing", "No cards today"],
+    ["offline", /^2 answers are not sent yet/],
+  ])("the flashcards frame %s has its name and reaches its moment", async (scene, text) => {
+    const frame = FLASHCARD_SCREENS.find((s) => s.id === `flashcards-${scene}`);
+    expect(PLACE_SCREENS).toContain(frame);
+    for (const lng of ["en", "fr"]) expect(i18n.exists(`kit.screens.${frame.id}`, { lng }), lng).toBe(true);
+    window.history.replaceState({}, "", `?${new URLSearchParams({ frame: frame.route })}`);
+    try {
+      render(<FrameApp route={frame.route} initial={DEFAULT_STATE} />);
+      expect(await screen.findByText(text, {}, { timeout: 9000 })).toBeInTheDocument();
+      const undo = screen.queryByRole("button", { name: "Undo" });
+      if (["last", "done", "waiting", "offline"].includes(scene)) expect(undo).toBeInTheDocument();
+      else expect(undo).toBeNull();
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  }, 15000);
 
   it("PLACE_SCREENS holds the exam mode frames, ids unique", () => {
     expect(PLACE_SCREENS).toEqual(expect.arrayContaining(EXAM_MODE_SCREENS));

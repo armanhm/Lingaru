@@ -13,6 +13,7 @@ import {
 } from "../api/memory";
 import { Button, Checkbox, Dialog, GLASS_FOCUS, Input, Select, Switch, Textarea, cx } from "../components/ui";
 import {
+  ChoiceList,
   Segmented,
   SettingsGroup,
   SettingsLayout,
@@ -40,14 +41,13 @@ const UI_LANGUAGE_OPTIONS = [
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 const DEFAULT_PREFS = {
-  flashcard_count: 20,
+  srs_new_per_day: 5,
   quiz_questions: 10,
   conjugation_questions: 15,
   dictation_rounds: 5,
   show_pronunciation: true,
   autoplay_audio: false,
   show_example_sentences: true,
-  flashcard_order: "due_first",
   quiz_difficulty: "mixed",
   coaching_tips: true,
   daily_reminder: false,
@@ -61,6 +61,9 @@ const DEFAULT_PREFS = {
   speed_round_timer: 45,
   listening_challenge_rounds: 8,
 };
+
+// The new flashcards a day the server accepts (SRS_NEW_PER_DAY_CHOICES).
+const NEW_WORDS = [0, 5, 10, 20];
 
 // The seven sections, in the order of the old tabs; each opens at
 // /settings/<key>.
@@ -736,22 +739,15 @@ export default function Settings() {
         return (
           <>
             <SettingsGroup title={t("settings.learning.flashcards.title")} description={t("settings.learning.flashcards.description")}>
-              {stepperRow("learning", { key: "flashcard_count", min: 5, max: 100, step: 5 })}
-              <SettingsRow
-                {...rowText("learning", "flashcard_order")}
-                htmlFor="pref-flashcard-order"
-                control={
-                  <Select
-                    id="pref-flashcard-order"
-                    value={prefs.flashcard_order}
-                    onChange={(e) => setPref("flashcard_order", e.target.value)}
-                    wrapperClassName={SETTINGS_FIELD}
-                  >
-                    {["due_first", "random", "hardest_first", "newest_first"].map((order) => (
-                      <option key={order} value={order}>{t(`settings.learning.order.${order}`)}</option>
-                    ))}
-                  </Select>
-                }
+              <ChoiceList
+                {...rowText("learning", "srs_new_per_day")}
+                options={NEW_WORDS.map((value) => ({
+                  value,
+                  label: t(`settings.learning.rows.srs_new_per_day.options.${value}`),
+                  note: t(`settings.learning.rows.srs_new_per_day.work.${value}`),
+                }))}
+                value={prefs.srs_new_per_day ?? DEFAULT_PREFS.srs_new_per_day}
+                onChange={(v) => setPref("srs_new_per_day", v)}
               />
               {switchRow("show_pronunciation")}
               {switchRow("show_example_sentences")}

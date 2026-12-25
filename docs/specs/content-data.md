@@ -89,6 +89,20 @@ Each topic produces up to 3 lessons, ordered 10, 20, 30:
 {notes: [{note_number*, date* (ISO), title|null, words[{word, definition|null, example|null}]}]}
 ```
 
+### `data/exam_training_fr.json`
+
+```text
+{
+  writing*: {"1"*, "2"*, "3"*: {
+    starters*, phrases*: [{use_fr*, use_en*, items*: [{fr* (at most 10 words), en*}]}],
+    tips*: one or two {fr*, en*}
+  }},
+  questions*: {CE*, CO*: {<type of question>*: {fr*, en*}}}
+}
+```
+
+- The help of training mode (exam prep). Read by the server from the file, never loaded in the database. Checked by `training.validate_training` in a test: no en dash, em dash or ellipsis, no phrase twice in a task, a tip for every type of question.
+
 ### `data/exam_tcf_ee_fr.json`
 
 ```text

@@ -510,6 +510,17 @@ Exam mode (`/exam-prep/:section/exam/:sessionId`, reading, listening and writing
 - **On the hub** the entry sits under the section's tile, on glass, as the rest of the hub: "Mode examen" with "Épreuve courte, avec ou sans chrono" (Reading and Listening), a link to the start screen, or "Reprendre" while a test is unfinished, with the time left ("il reste 12 min"), "En pause, il reste 12 min" or "Sans chrono", and under it a small underlined "Nouvelle épreuve" link to the start screen. Writing's line is "Complète ou une tâche, avec ou sans chrono". Reading, Listening and Writing have one, only for learners of French.
 - **In the kit** eight frames show it: `exam-mode-start` (the start screen, with a test unfinished), `exam-mode-ce` (a reading test in progress), `exam-mode-co` (a listening test before its play), `exam-mode-paused` (a reading test on the pause screen), `exam-mode-review`, and for writing `exam-mode-ee-start`, `exam-mode-ee` (a one-task test on task 3, with its documents and some text) and `exam-mode-ee-review` (a marked full test, one task empty); the hub frame is Practice 2's Exam prep, with a running listening test (`places/examMode.js`, `fixtures/examMode.js`).
 
+### 3.12 Training mode
+
+Training (`/exam-prep/EE/training/:sessionId`) has exam mode's layout in the app's own look, so the step to the real test feels natural. It is an exercise in focus on the sky: the Exercise bar, then one `glass-sheet` panel.
+
+- **One set of pieces, two looks.** `WritingTask`, `WritingPane` and `WritingReview` are exam mode's. `TRAINING_COLOURS` (`components/training/colours.js`) gives the `--exam-*` variables the theme's values on that panel only, so every theme works and the exam keeps its plain colours.
+- **The panes.** Below `md`: the task, the help (closed at first), the writing. From `md`: the task with the help under it on the left, the writing on the right. From `xl`: task, help and writing side by side. The reading order never differs from what is seen. From `md` the writing stays in sight (sticky) while the help scrolls.
+- **The help panel** is a disclosure with one per group of phrases, starters open. A phrase is a button with the French and its English under it (`lang` on each); a tap puts it at the caret, at the end of a text not touched yet, never over what is written, and focus goes to the text.
+- **"Je bloque"** keeps focus while it waits and puts its answer in one status. A failure is a plain line, not an alert: nothing is lost.
+- **On the hub** one line per way says what it is, above the tiles; "Entraînement" stands under "Mode examen".
+- **In the kit:** `training-ee-start` and `training-ee`.
+
 ## 4. Rules and accessibility guarantees
 
 Rules for all new UI code:

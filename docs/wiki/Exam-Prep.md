@@ -150,6 +150,16 @@ Errors with a `code` are the ones the page acts on; the others carry a `detail` 
 | Complete | 400 | `detail` | The session is already completed (Resume then answers with the result) |
 | Grading poll | 404 | `detail` | The response is not the learner's, or its exam is still running |
 
+## Training mode
+
+Training is exam practice with help and without a timer, for learners of French, in reading, listening and writing. The hub names both ways to practise: "Mode examen" is the simulation, "Entraînement" is with help.
+
+- **Writing.** `/exam-prep/EE/training` asks which task, `/exam-prep/EE/training/<id>` is the page (`pages/TrainingWriting.jsx`): exam mode's task, writing pane, autosave and marking, in the app's own look (`components/training/colours.js` maps the exam colours to the theme's), with a help panel (`components/training/HelpPanel.jsx`).
+- **The help is content.** `data/exam_training_fr.json` holds, per task, the starters, the phrases grouped by use and one or two tips, and the tips for reading and listening. It is read from the file, not loaded in the database; `training.validate_training` checks it, in a test. To add a phrase, edit the file and run `pytest apps/exam_prep/tests/test_training_data.py`.
+- **"Je bloque"** (`unblock.py`) is the only AI call: two short ideas or one sentence, never a text. The prompt says so and the server cuts or refuses what is longer.
+- **Reading and listening** are today's practice pages with a tip for each question and "Réécouter". The type of a question is read from its own words (`training.QUESTION_TYPES`).
+- **It counts for nothing** in the level, the TCF report and the progress: `levels.TRAINING_WEIGHT` is 0 and `ExamSession.taken()` leaves it out. It earns a practice's XP.
+
 ## Data model
 
 | Model | Purpose | Key fields |
@@ -175,6 +185,7 @@ Errors with a `code` are the ones the page acts on; the others carry a `detail` 
 | `CELERY_BROKER_URL` / `CELERY_RESULT_BACKEND` (default `REDIS_URL`) | Needed for EE/EO grading |
 | `GEMINI_*`, `GROQ_*` | LLM grading |
 | `GEMINI_API_KEY` | CO audio through Gemini TTS (gTTS fallback) |
+| `DEFAULT_THROTTLE_RATES["training_unblock"]` (10/hour) | "Je bloque", per learner |
 
 ## Working on it
 

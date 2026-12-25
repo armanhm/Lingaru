@@ -40,7 +40,8 @@ This is the story of Lingaru, a French and English learning app, from its first 
 20. [Seven more themes](#20-seven-more-themes)
 21. [The left side becomes the menu](#21-the-left-side-becomes-the-menu)
 22. [Our own lesson videos](#22-our-own-lesson-videos)
-23. [Where things stand](#where-things-stand)
+23. [Exam training, with help](#23-exam-training-with-help)
+24. [Where things stand](#where-things-stand)
 
 ---
 
@@ -654,6 +655,36 @@ Until now a lesson could only show somebody else's YouTube video. Lingaru now ma
 
 ---
 
+## 23. Exam training, with help
+
+Exam mode gives no help, as on the day. That is right for a rehearsal and hard for someone in front of an empty page. Training is the other way in: the same tasks, no timer, and help within reach.
+
+**For a learner.**
+
+- **Writing with help beside the task.** Choose one of the three tasks. Openings to start with and phrases grouped by use go into the text on a tap, each with its meaning in English, and there are one or two tips. The text is saved as in exam mode and marked the same way.
+- **"Je bloque"** gives two short ideas for what to say next, or one sentence to adapt. It never writes the text. When it cannot answer, one calm line says so and the phrases are still there.
+- **Reading and listening** show a tip for the type of question, check each answer at once with its explanation, and let the recording be played again.
+- **It does not count** towards the level, and the page says so.
+
+| | |
+|---|---|
+| Writing with help ![A writing task with its help panel](evolution/2026-12/training-writing.png) | On a phone, in Forest, with ideas ![The help on a phone](evolution/2026-12/training-phone.png) |
+| A reading question with its tip ![A tip under a reading question](evolution/2026-12/training-reading.png) | The two ways, on the hub ![The exam hub](evolution/2026-12/training-hub.png) |
+
+**For a developer.**
+
+- A training is an `ExamSession` of kind `training`, which the model already had: no migration. Writing uses exam mode's drafts and grading; reading and listening use the practice pages.
+- The help is one file, `data/exam_training_fr.json`, checked by a test. Only "Je bloque" calls the AI pool.
+- `ExamSession.taken()` leaves training out, so the report, the first page and the tutor's memory needed no change.
+
+**Lessons learned**
+
+- **Tell the model, then check it.** The prompt asks for two ideas. The server cuts a third one and refuses a long one, and the pool then tries the next model. A rule that only stands in a prompt is a wish.
+- **Do not guess what the content does not say.** Highlighting key words was planned, but the texts do not mark theirs, so it was left out. A tip follows the question's own first words ("Quand", "Où"), and a question that fits no rule gets the general one.
+- **Type after the tap.** Putting a phrase in the middle of a text looked right in every test. In a real browser the next letter stuck to the phrase. The space after it now comes with it.
+
+---
+
 ## Where things stand
 
 **19 December 2026, at v3.1.0.** About 880 commits since v2.0.0 and 132 merged pull requests since then, counting this release's notes (31 of them dependency updates). The front end, which had no unit tests in November, runs 1,466; the backend suite runs 2,723. The release notes are in [`releases/v3.1.0.md`](releases/v3.1.0.md); the earlier ones are in [`releases/v3.0.0.md`](releases/v3.0.0.md).
@@ -664,7 +695,7 @@ Until now a lesson could only show somebody else's YouTube video. Lingaru now ma
 
 **Next**
 
-- **Exam mode, next phases:** writing and speaking in exam mode, the training mode without a timer (phrases, starters, help when stuck), the full 39-question test, and a larger question bank as a side quest.
+- **Exam mode, next phases:** speaking in exam mode and in training, the full 39-question test, and a larger question bank as a side quest.
 - **Side quests on open issues,** alongside the main work: the open issues that are already done and only need closing, account deletion and data export (#125), and the Phase 2 ideas still open (tool calling #122, streamed replies #124, memory of past conversations #126, adapting the tutor's level #127, reopenable sessions #128). The English trivia bank (#129) stays parked by the owner.
 - **Deploy:** paused while the server is off; the deploy-day steps from v3.1.0 to v3.3.0 add up.
 

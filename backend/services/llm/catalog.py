@@ -13,6 +13,7 @@ JOBS = ("light", "writing", "chat", "vision", "tools")
 # Jobs that use only models with a real system prompt. The default lists
 # already keep Gemma out of writing; this keeps an override from adding it.
 SYSTEM_PROMPT_JOBS = ("writing",)
+IN_REQUEST_SUFFIX = "_in_request"  # a job's second list in AI_POOL_JOBS
 
 
 @dataclass(frozen=True)
@@ -98,14 +99,27 @@ def enabled_models() -> dict[str, ModelSpec]:
     return result
 
 
-def job_models(job: str) -> list[ModelSpec]:
-    """The job's enabled models in order. A bad job list warns, never raises."""
+def job_models(job: str, *, in_request: bool = False) -> list[ModelSpec]:
+    """The job's enabled models in order. A bad job list warns, never raises.
+
+    in_request: someone waits, so the job's "<job>_in_request" list comes
+    first, when it has one with a usable model.
+    """
     if job not in JOBS:
         raise ValueError(f"Unknown AI job: {job!r}")
-    jobs = settings.AI_POOL_JOBS
-    listed = jobs.get(job) if isinstance(jobs, dict) else None
+    jobs = settings.AI_POOL_JOBS if isinstance(settings.AI_POOL_JOBS, dict) else {}
+    waiting = f"{job}{IN_REQUEST_SUFFIX}"
+    if in_request and waiting in jobs:
+        specs = _listed_models(job, waiting, jobs[waiting])
+        if specs:
+            return specs
+    return _listed_models(job, job, jobs.get(job))
+
+
+def _listed_models(job: str, name: str, listed) -> list[ModelSpec]:
+    """The enabled models of the list called `name`, one of the job's lists."""
     if not isinstance(listed, list):
-        _warn_once(f"nojob:{job}", "AI pool: job %s has no model list, so no model", job)
+        _warn_once(f"nojob:{name}", "AI pool: job %s has no model list, so no model", name)
         return []
     models = enabled_models()
     specs: list[ModelSpec] = []
@@ -113,17 +127,17 @@ def job_models(job: str) -> list[ModelSpec]:
         spec = models.get(model_id) if isinstance(model_id, str) else None
         if spec is None:
             _warn_once(
-                f"skip:{job}:{model_id!r}",
+                f"skip:{name}:{model_id!r}",
                 "AI pool: job %s skips unknown or disabled model %s",
-                job,
+                name,
                 model_id,
             )
             continue
         if job in SYSTEM_PROMPT_JOBS and not spec.system_prompt:
             _warn_once(
-                f"nosystem:{job}:{model_id}",
+                f"nosystem:{name}:{model_id}",
                 "AI pool: job %s skips model %s, it takes no system prompt",
-                job,
+                name,
                 model_id,
             )
             continue

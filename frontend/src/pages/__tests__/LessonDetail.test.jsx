@@ -22,6 +22,7 @@ vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ user: h.user })
 vi.mock("../../contexts/ToastContext", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
 import LessonDetail from "../LessonDetail";
+import { effectsRun } from "../../test/effectsRun";
 
 const LESSON = {
   id: 7,
@@ -107,7 +108,8 @@ describe("LessonDetail", () => {
     expect(word).toHaveAttribute("aria-haspopup", "dialog");
     expect(word.closest("[lang]")).toHaveAttribute("lang", "fr");
     expect(marks().map((m) => m.textContent)).toEqual(["la pomme"]);
-    // One request for the lesson's words, as the page knows them.
+    // One request for the lesson's words, as the page knows them. An effect sends it.
+    await effectsRun();
     expect(h.getSavedWords).toHaveBeenCalledTimes(1);
     expect(h.getSavedWords).toHaveBeenCalledWith(["la pomme"]);
   });

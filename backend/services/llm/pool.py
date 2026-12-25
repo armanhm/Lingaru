@@ -62,6 +62,7 @@ class AIPool:
         check: Callable[[str], bool] | None = None,
         *,
         in_request: bool | None = None,
+        deadline: float | None = None,
         clock: Callable[[], datetime] = timezone.now,
         monotonic: Callable[[], float] = time.monotonic,
         provider_for: Callable[[ModelSpec], BaseProvider] = shared_provider,
@@ -71,10 +72,15 @@ class AIPool:
         self.job = job
         self.priority = priority
         self.check = check
-        # Someone waits on this HTTP request: the live deadline and the short
-        # per-send cap. Priority only decides the share of the daily quota.
+        # Someone waits on this HTTP request: the live deadline, the short
+        # per-send cap and the job's in-request list. Priority only decides the
+        # share of the daily quota.
         self.in_request = priority == "live" if in_request is None else in_request
-        self.models = job_models(job)
+        if deadline is not None and not self.in_request:
+            raise ValueError("A deadline is only for a call inside a request")
+        # Seconds for the whole call, all sends together; None: the live deadline.
+        self.deadline = deadline
+        self.models = job_models(job, in_request=self.in_request)
         self._clock = clock
         self._monotonic = monotonic
         self._provider_for = provider_for
@@ -166,7 +172,10 @@ class AIPool:
         """
         if not self.in_request:
             return self._full_timeout()
-        left = settings.AI_POOL_LIVE_DEADLINE_SECONDS - (self._monotonic() - started)
+        deadline = self.deadline
+        if deadline is None:
+            deadline = settings.AI_POOL_LIVE_DEADLINE_SECONDS
+        left = deadline - (self._monotonic() - started)
         if left < MIN_SEND_SECONDS:
             return None
         return min(self._full_timeout(), left)

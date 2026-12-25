@@ -24,6 +24,7 @@ import { getFlashcards, submitSRSReview, undoSRSReview } from "../../api/progres
 import Layout from "../../components/Layout";
 import Surface from "../../components/shell/Surface";
 import SRSReview from "../SRSReview";
+import { effectsRun } from "../../test/effectsRun";
 
 const CARDS = [
   { id: 11, french: "la bibliothèque", english: "library", pronunciation: "bi.bli.jɔ.tɛk", example_sentence: "J'emprunte trois livres." },
@@ -83,7 +84,12 @@ function open() {
   );
 }
 
-const word = (text) => screen.findByText(text, { selector: "[data-card-front]" });
+// The card with this word, once the page listens to its keys.
+const word = async (text) => {
+  const front = await screen.findByText(text, { selector: "[data-card-front]" });
+  await effectsRun();
+  return front;
+};
 const rated = () => submitSRSReview.mock.calls.map(([answer]) => [answer.cardId, answer.rating]);
 const srs = en.practice.srs;
 const done = () => screen.findByRole("heading", { name: srs.doneTitle });

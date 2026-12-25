@@ -49,6 +49,7 @@ import { getFlashcardPlan, saveWordToFlashcards } from "../../api/progress";
 import { getRandomVocabulary } from "../../api/content";
 import { homeData, homeReply, reply, session } from "../../test/todayData";
 import { dropDrafts, keepDraft, readDraft } from "../../lib/sessionDrafts";
+import { effectsRun } from "../../test/effectsRun";
 
 // Where the router is, and the browser's own Back button.
 function Where() {
@@ -611,6 +612,7 @@ describe("Today after the session", () => {
     customize.focus();
     getHome.mockImplementation(async () => homeReply());
     at(8, 0, 2);
+    await effectsRun();
     fireEvent(document, new Event("visibilitychange"));
     expect(await screen.findByRole("region", { name: "Your path" })).toBeInTheDocument();
     expect(customize).toHaveFocus();
@@ -625,6 +627,7 @@ describe("Today after the session", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save to flashcards" }));
     expect(await screen.findByText("Saved to flashcards")).toBeInTheDocument();
     at(2, 59, 2);
+    await effectsRun();
     fireEvent(document, new Event("visibilitychange"));
     expect(getToday).toHaveBeenCalledTimes(1);
     getToday.mockImplementation(async () => reply({ id: 8, date: "2026-12-02" }));
@@ -639,6 +642,7 @@ describe("Today after the session", () => {
     expect(screen.getByRole("button", { name: "Save to flashcards" })).toBeInTheDocument();
     expect(getHome).toHaveBeenCalledTimes(2);
     // Once for the new day.
+    await effectsRun();
     fireEvent(document, new Event("visibilitychange"));
     expect(getToday).toHaveBeenCalledTimes(2);
   });
@@ -746,6 +750,7 @@ describe("Today after the session", () => {
     await sessionCard();
     at(8, 0, 2);
     getToday.mockRejectedValueOnce(new Error("down"));
+    await effectsRun();
     await act(async () => fireEvent(document, new Event("visibilitychange")));
     expect(getToday).toHaveBeenCalledTimes(2);
     expect(screen.getByText("mardi 1 décembre 2026")).toBeInTheDocument();
@@ -764,6 +769,7 @@ describe("Today after the session", () => {
     renderToday();
     await sessionCard();
     vi.setSystemTime(Date.UTC(2026, 11, 2, 12, 59)); // 02:59 there
+    await effectsRun();
     await act(async () => fireEvent(document, new Event("visibilitychange")));
     expect(getToday).toHaveBeenCalledTimes(1);
     vi.setSystemTime(Date.UTC(2026, 11, 2, 13, 0)); // 03:00 there

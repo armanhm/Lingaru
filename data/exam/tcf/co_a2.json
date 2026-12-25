@@ -1,0 +1,462 @@
+{
+  "section": "CO",
+  "cefr_level": "A2",
+  "items": [
+    {
+      "bank_id": "tcf-co-a2-001",
+      "checked": false,
+      "title": "Un colis chez le voisin",
+      "passage_fr": "Bonjour Monsieur Garnier, c'est le livreur. Je suis devant chez vous, mais personne ne répond. Votre colis est trop grand pour la boîte aux lettres, alors je l'ai laissé chez votre voisine du premier étage, Madame Silva. Elle est là jusqu'à 18 heures. Bonne journée !",
+      "questions": [
+        {
+          "prompt": "Où est le colis de Monsieur Garnier ?",
+          "options": [
+            "Devant sa porte.",
+            "Dans la voiture du livreur.",
+            "Dans sa boîte aux lettres.",
+            "Dans l'appartement d'une voisine."
+          ],
+          "correct_answer": "Dans l'appartement d'une voisine.",
+          "explanation": "Le livreur a laissé le colis chez Madame Silva, au premier étage. La boîte aux lettres était trop petite."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-002",
+      "checked": false,
+      "title": "Visite du château",
+      "passage_fr": "Bienvenue au château de Montfleur ! La visite dure une heure et demie. Nous allons d'abord voir la cuisine et les grands salons, puis nous finirons par le jardin. Vous pouvez prendre des photos dehors, mais pas à l'intérieur, s'il vous plaît. Laissez vos sacs à l'entrée. Vous me suivez ?",
+      "questions": [
+        {
+          "prompt": "Où les visiteurs peuvent-ils prendre des photos ?",
+          "options": [
+            "Dans la cuisine.",
+            "Dans le jardin.",
+            "Dans les grands salons.",
+            "À l'entrée, près des sacs."
+          ],
+          "correct_answer": "Dans le jardin.",
+          "explanation": "Les photos sont permises dehors, donc dans le jardin. La cuisine et les salons sont à l'intérieur."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-003",
+      "checked": false,
+      "title": "Un week-end à la ferme",
+      "passage_fr": "Le week-end dernier, je suis allée chez mon oncle, qui a une ferme. J'ai donné à manger aux poules et j'ai ramassé des pommes. J'ai voulu monter sur le cheval, mais j'ai eu trop peur ! Le dimanche, on a fait une tarte tous ensemble. J'aimerais bien y retourner.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que cette personne n'a pas fait à la ferme ?",
+          "options": [
+            "Ramasser des fruits.",
+            "Préparer un dessert.",
+            "Faire du cheval.",
+            "S'occuper des poules."
+          ],
+          "correct_answer": "Faire du cheval.",
+          "explanation": "Elle a eu trop peur pour monter sur le cheval. Elle a bien ramassé des pommes et fait une tarte."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-004",
+      "checked": false,
+      "title": "Un problème de téléphone",
+      "passage_fr": "Bonjour, je vous appelle parce que j'ai acheté un téléphone chez vous il y a trois jours. Il s'allume et je peux envoyer des messages, mais quand quelqu'un m'appelle, je n'entends rien du tout. J'ai demandé à mon fils, il n'a pas trouvé la solution. Est-ce que je peux passer cet après-midi ?",
+      "questions": [
+        {
+          "prompt": "Quel est le problème avec ce téléphone ?",
+          "options": [
+            "Il ne donne pas de son.",
+            "Il ne s'allume plus.",
+            "Il n'envoie pas les messages.",
+            "Il a été perdu par le fils."
+          ],
+          "correct_answer": "Il ne donne pas de son.",
+          "explanation": "La personne n'entend rien quand quelqu'un l'appelle. Le téléphone s'allume et les messages partent bien."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-005",
+      "checked": false,
+      "title": "À l'aéroport",
+      "passage_fr": "Votre attention, s'il vous plaît. Les passagers du vol pour Abidjan doivent se présenter à la porte 22, et non plus à la porte 14. L'embarquement commence dans dix minutes. Les familles avec de jeunes enfants montent les premières. Préparez votre passeport et votre carte.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qui a changé pour ce vol ?",
+          "options": [
+            "L'heure du départ.",
+            "La ville d'arrivée.",
+            "Les documents à montrer.",
+            "L'endroit du départ."
+          ],
+          "correct_answer": "L'endroit du départ.",
+          "explanation": "Les passagers doivent aller à la porte 22 et non à la porte 14. On ne parle pas d'une nouvelle heure."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-006",
+      "checked": false,
+      "title": "Les courses de Samuel",
+      "passage_fr": "Salut Samuel, c'est Inès. Tu es encore au supermarché ? Pour ce soir, j'ai déjà acheté les boissons et le pain. Il nous manque seulement une salade et du fromage. Ne prends pas de dessert, Karim apporte un gâteau. À tout à l'heure !",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que Samuel doit acheter ?",
+          "options": [
+            "Des boissons et du pain.",
+            "Un gâteau et du fromage.",
+            "Une salade et du fromage.",
+            "Du pain et une salade."
+          ],
+          "correct_answer": "Une salade et du fromage.",
+          "explanation": "Inès dit qu'il manque seulement une salade et du fromage. Elle a déjà le pain, et Karim apporte le gâteau."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-007",
+      "checked": false,
+      "title": "À la salle de sport",
+      "passage_fr": "Bonjour et bienvenue ! Le cours de yoga a lieu le mardi et le jeudi soir. Pour la piscine, il faut réserver un jour avant. Aujourd'hui, les douches des hommes sont en réparation, utilisez celles du deuxième étage. Et n'oubliez pas : une serviette est obligatoire sur les machines.",
+      "questions": [
+        {
+          "prompt": "Que doivent faire les clients pour aller à la piscine ?",
+          "options": [
+            "Monter au deuxième étage.",
+            "Prendre une place la veille.",
+            "Apporter deux serviettes.",
+            "Venir le mardi ou le jeudi."
+          ],
+          "correct_answer": "Prendre une place la veille.",
+          "explanation": "Il faut réserver un jour avant. Le mardi et le jeudi sont les jours du cours de yoga, et le deuxième étage est pour les douches."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-008",
+      "checked": false,
+      "title": "Mon premier jour de travail",
+      "passage_fr": "Hier, c'était mon premier jour à l'hôpital. J'étais très stressée et j'ai mal dormi. Le matin, je me suis perdue deux fois dans les couloirs ! Heureusement, une collègue, Awa, m'a tout expliqué et nous avons déjeuné ensemble. Le soir, j'étais fatiguée, mais vraiment contente.",
+      "questions": [
+        {
+          "prompt": "Comment s'est passée cette journée ?",
+          "options": [
+            "Mieux que prévu, grâce à une collègue.",
+            "Bien, mais elle a déjeuné toute seule.",
+            "Très mal, du début à la fin.",
+            "Sans aucun problème le matin."
+          ],
+          "correct_answer": "Mieux que prévu, grâce à une collègue.",
+          "explanation": "Elle était stressée et s'est perdue, mais Awa l'a aidée, et elle a fini la journée contente. Elle a déjeuné avec Awa."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-009",
+      "checked": false,
+      "title": "Radio : une course dans la ville",
+      "passage_fr": "Dimanche matin, la grande course de Québec passe dans le Vieux-Port. Plusieurs rues seront fermées aux voitures de 7 heures à 13 heures. Si vous voulez voir les coureurs, venez à pied ou en autobus : il est gratuit toute la journée. Attention, on annonce du vent, prenez une bonne veste !",
+      "questions": [
+        {
+          "prompt": "Que conseille la radio aux personnes qui veulent voir la course ?",
+          "options": [
+            "D'arriver après 13 heures.",
+            "De laisser leur voiture à la maison.",
+            "De regarder la course chez eux.",
+            "D'acheter leur billet d'autobus avant."
+          ],
+          "correct_answer": "De laisser leur voiture à la maison.",
+          "explanation": "Des rues sont fermées aux voitures : il faut venir à pied ou en autobus. L'autobus est gratuit, donc il n'y a pas de billet à acheter."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-010",
+      "checked": false,
+      "title": "Une chambre d'hôtel",
+      "passage_fr": "Voilà votre chambre, la 305. Le petit déjeuner est servi de 7 heures à 10 heures, au rez-de-chaussée. Le wifi est gratuit, le code est sur la table. Si vous avez trop chaud, ouvrez la fenêtre, la climatisation ne marche pas aujourd'hui, je suis désolée. Bon séjour chez nous !",
+      "questions": [
+        {
+          "prompt": "Pourquoi l'employée s'excuse-t-elle ?",
+          "options": [
+            "Internet est trop lent.",
+            "La fenêtre ne s'ouvre pas.",
+            "Le petit déjeuner est fini.",
+            "Un appareil est en panne."
+          ],
+          "correct_answer": "Un appareil est en panne.",
+          "explanation": "La climatisation ne marche pas aujourd'hui. On peut justement ouvrir la fenêtre si on a trop chaud."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-011",
+      "checked": false,
+      "title": "Un cadeau pour papi",
+      "passage_fr": "Papi a 80 ans samedi. Je voulais lui acheter un livre, mais il voit mal maintenant. Une montre, c'est trop cher pour moi. Alors j'ai eu une idée : j'ai enregistré toute la famille qui chante sa chanson préférée. Même mon petit frère a chanté ! J'espère que ça va lui plaire.",
+      "questions": [
+        {
+          "prompt": "Quel cadeau papi va-t-il recevoir ?",
+          "options": [
+            "Un enregistrement.",
+            "Un roman.",
+            "Une montre.",
+            "Une place de concert."
+          ],
+          "correct_answer": "Un enregistrement.",
+          "explanation": "La famille a enregistré la chanson préférée de papi. Le livre n'est pas une bonne idée, car il voit mal."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-012",
+      "checked": false,
+      "title": "Le bus scolaire",
+      "passage_fr": "Bonjour, c'est un message de l'école Les Érables. À cause de la neige, les bus ne roulent pas demain matin. L'école reste ouverte et la cantine aussi. Si vous ne pouvez pas amener votre enfant, envoyez un message à la secrétaire avant 8 heures 30. Merci et soyez prudents sur la route.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qui ne fonctionne pas demain matin ?",
+          "options": [
+            "Le secrétariat de l'école.",
+            "Le repas de midi.",
+            "Le transport des élèves.",
+            "Les cours des petits."
+          ],
+          "correct_answer": "Le transport des élèves.",
+          "explanation": "Les bus ne roulent pas à cause de la neige. L'école et la cantine restent ouvertes."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-013",
+      "checked": false,
+      "title": "Location d'un appartement",
+      "passage_fr": "Bonjour, je vous appelle pour l'appartement de la rue des Lilas. Les photos sont très belles et le prix me convient. J'ai juste une question : est-ce qu'il y a un ascenseur ? Ma mère habite avec moi et elle marche difficilement. Vous pouvez me rappeler ce soir après 19 heures. Merci !",
+      "questions": [
+        {
+          "prompt": "Pourquoi cette personne veut-elle un ascenseur ?",
+          "options": [
+            "Elle rentre tard le soir.",
+            "Elle a beaucoup de meubles.",
+            "L'appartement est trop cher sans ascenseur.",
+            "Sa mère a du mal à marcher."
+          ],
+          "correct_answer": "Sa mère a du mal à marcher.",
+          "explanation": "Sa mère vit avec elle et marche difficilement. Le prix lui convient, ce n'est donc pas un problème d'argent."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-014",
+      "checked": false,
+      "title": "Une recette à la radio",
+      "passage_fr": "Aujourd'hui, je vous propose une omelette aux légumes. C'est facile, pas cher, et prêt en vingt minutes. Coupez une courgette et une tomate, puis faites-les cuire d'abord toutes seules. C'est mon secret ! Si vous les mélangez tout de suite aux œufs, il y a trop d'eau. Bon appétit !",
+      "questions": [
+        {
+          "prompt": "Quel est le conseil du cuisinier ?",
+          "options": [
+            "Mélanger tout dès le début.",
+            "Cuire les légumes avant les œufs.",
+            "Choisir des légumes peu chers.",
+            "Mettre beaucoup d'eau dans les œufs."
+          ],
+          "correct_answer": "Cuire les légumes avant les œufs.",
+          "explanation": "Il faut cuire les légumes tout seuls d'abord. Si on mélange tout de suite, il y a trop d'eau."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-015",
+      "checked": false,
+      "title": "Un animal perdu",
+      "passage_fr": "Bonjour, je m'appelle Rosa. J'ai trouvé un petit chien noir hier soir, près de la gare de Fribourg. Il a un collier rouge, mais il n'y a pas de nom dessus. Il est en bonne santé et il a bien mangé. Vous le connaissez ? Appelez la radio, elle va me donner votre numéro.",
+      "questions": [
+        {
+          "prompt": "Que cherche Rosa ?",
+          "options": [
+            "Un nom pour son nouveau chien.",
+            "Un chien qu'elle a perdu.",
+            "Le propriétaire d'un chien.",
+            "Une personne pour soigner un chien."
+          ],
+          "correct_answer": "Le propriétaire d'un chien.",
+          "explanation": "Rosa a trouvé un chien et veut savoir à qui il est. Ce n'est pas son chien, et il est en bonne santé."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-016",
+      "checked": false,
+      "title": "Le train ou la voiture",
+      "passage_fr": "Allô Nadia ? C'est Bruno. Pour aller à Genève samedi, je propose le train et pas la voiture. C'est un peu plus long, je sais, mais on peut lire, dormir et discuter. En plus, là-bas, le parking coûte une fortune ! Dis-moi si tu es d'accord et je prends les billets ce soir.",
+      "questions": [
+        {
+          "prompt": "Quel est l'avantage de la voiture, d'après Bruno ?",
+          "options": [
+            "Elle est plus rapide.",
+            "Elle est plus calme.",
+            "Elle est facile à garer.",
+            "Elle est moins chère."
+          ],
+          "correct_answer": "Elle est plus rapide.",
+          "explanation": "Bruno dit que le train est « un peu plus long » : la voiture va donc plus vite. Mais le parking à Genève est très cher."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-017",
+      "checked": false,
+      "title": "Bricolage au téléphone",
+      "passage_fr": "Bonjour, vous êtes bien au service client Maison Facile. Pour suivre une commande, tapez 1. Pour un problème avec un meuble livré, tapez 2. Pour les horaires de nos magasins, tapez 3. Pour parler à un conseiller, restez en ligne. L'attente est d'environ douze minutes.",
+      "questions": [
+        {
+          "prompt": "Vous avez reçu une table cassée. Que devez-vous faire ?",
+          "options": [
+            "Taper 1.",
+            "Taper 3.",
+            "Attendre sans rien taper.",
+            "Taper 2."
+          ],
+          "correct_answer": "Taper 2.",
+          "explanation": "Une table cassée est un problème avec un meuble livré : il faut taper 2. Le 1 sert à suivre une commande qui n'est pas encore arrivée."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-018",
+      "checked": false,
+      "title": "Les vacances de Malika",
+      "passage_fr": "Cette année, nous ne partons pas à la mer. Mon mari a changé de travail et il a seulement une semaine de congé. Alors nous restons à la maison et chaque jour, nous visitons un endroit près de chez nous. Hier, c'était un moulin ! Mes enfants étaient déçus au début, mais maintenant, ils adorent.",
+      "questions": [
+        {
+          "prompt": "Pourquoi la famille de Malika reste-t-elle chez elle ?",
+          "options": [
+            "Les enfants n'aiment pas la mer.",
+            "Le père a peu de jours de vacances.",
+            "Malika travaille pendant l'été.",
+            "Le voyage à la mer coûte trop cher."
+          ],
+          "correct_answer": "Le père a peu de jours de vacances.",
+          "explanation": "Son mari a changé de travail et n'a qu'une semaine de congé. On ne parle pas du prix d'un voyage."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-019",
+      "checked": false,
+      "title": "Cours de langue",
+      "passage_fr": "Bonjour à tous, je suis Diego, votre professeur d'espagnol. Dans ce cours, on parle beaucoup et on écrit peu. Vous allez faire des erreurs, et c'est normal ! Chaque semaine, vous allez préparer une petite conversation avec un partenaire. Il n'y a pas d'examen à la fin, seulement une fête avec un repas.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce qui est important dans le cours de Diego ?",
+          "options": [
+            "S'entraîner à l'oral.",
+            "Réussir un examen.",
+            "Apprendre à cuisiner.",
+            "Écrire sans fautes."
+          ],
+          "correct_answer": "S'entraîner à l'oral.",
+          "explanation": "Dans ce cours, on parle beaucoup et on prépare des conversations. Il n'y a pas d'examen, et les erreurs sont normales."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-020",
+      "checked": false,
+      "title": "À la pharmacie",
+      "passage_fr": "Voilà vos médicaments. Le sirop, c'est trois fois par jour, après les repas. Les comprimés, un seul le soir, avant de dormir, parce qu'ils donnent sommeil. Ne conduisez pas après ! Si vous toussez encore dans cinq jours, retournez voir votre médecin.",
+      "questions": [
+        {
+          "prompt": "Pourquoi faut-il prendre les comprimés le soir ?",
+          "options": [
+            "Ils sont mauvais avec un repas.",
+            "Ils empêchent de tousser la nuit.",
+            "Ils donnent envie de dormir.",
+            "Ils ont un goût désagréable."
+          ],
+          "correct_answer": "Ils donnent envie de dormir.",
+          "explanation": "La pharmacienne dit que les comprimés « donnent sommeil ». C'est le sirop qu'il faut prendre après les repas."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-021",
+      "checked": false,
+      "title": "Déménagement d'un ami",
+      "passage_fr": "Salut, c'est Pierre-Yves. Je déménage dimanche et je cherche des bras ! Nous sommes déjà trois, mais le canapé est vraiment lourd. On commence à 9 heures et à midi, c'est fini. Le camion, c'est ma sœur qui le conduit. Et après, je vous offre des pizzas. Tu peux venir ?",
+      "questions": [
+        {
+          "prompt": "De quoi Pierre-Yves a-t-il besoin ?",
+          "options": [
+            "D'un repas pour ses amis.",
+            "D'une personne pour porter des meubles.",
+            "D'un camion.",
+            "D'un nouveau canapé."
+          ],
+          "correct_answer": "D'une personne pour porter des meubles.",
+          "explanation": "Il « cherche des bras » : il veut de l'aide pour porter, surtout le canapé. Sa sœur a déjà le camion."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-022",
+      "checked": false,
+      "title": "Le jeu de société",
+      "passage_fr": "J'ai découvert un jeu génial chez mes cousins de Namur. On joue à six, avec des cartes, et il faut raconter une histoire. Au début, j'étais timide et je ne disais presque rien. À la fin, je faisais rire tout le monde ! Le seul défaut, c'est qu'une partie dure deux heures.",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que cette personne n'aime pas dans ce jeu ?",
+          "options": [
+            "Il faut être nombreux.",
+            "Il est difficile.",
+            "Il faut parler.",
+            "Il est long."
+          ],
+          "correct_answer": "Il est long.",
+          "explanation": "Le seul défaut du jeu est la durée : deux heures par partie. Elle était timide au début, mais elle a fini par s'amuser."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-023",
+      "checked": false,
+      "title": "Au guichet du musée",
+      "passage_fr": "Bonjour, deux adultes et un enfant ? Pour les adultes, c'est 12 euros chacun. Pour votre fille, c'est gratuit, elle a moins de 12 ans. Si vous revenez ce soir après 17 heures, tout le monde paie moitié prix. Mais attention, une partie du musée ferme à 18 heures.",
+      "questions": [
+        {
+          "prompt": "Pourquoi peut-on préférer venir après 17 heures ?",
+          "options": [
+            "Les enfants entrent sans payer.",
+            "Il y a moins de visiteurs.",
+            "L'entrée coûte moins cher.",
+            "Tout le musée est encore ouvert."
+          ],
+          "correct_answer": "L'entrée coûte moins cher.",
+          "explanation": "Après 17 heures, on paie la moitié du prix. Pour l'enfant, c'est gratuit toute la journée."
+        }
+      ]
+    },
+    {
+      "bank_id": "tcf-co-a2-024",
+      "checked": false,
+      "title": "Un voisin trop bruyant",
+      "passage_fr": "Bonsoir, je suis Thomas, votre voisin du dessous. Je suis désolé de vous déranger. Mon bébé a trois semaines et il a beaucoup de mal à dormir. J'entends vos chaussures quand vous marchez, et votre musique aussi. Pour la musique, ce n'est pas grave. Mais est-ce que vous pouvez mettre des chaussons ? Merci beaucoup !",
+      "questions": [
+        {
+          "prompt": "Qu'est-ce que Thomas demande ?",
+          "options": [
+            "De changer de chaussures.",
+            "De garder son bébé.",
+            "De parler moins fort.",
+            "De baisser la musique."
+          ],
+          "correct_answer": "De changer de chaussures.",
+          "explanation": "Thomas voudrait que son voisin mette des chaussons, car il entend ses pas. La musique, dit-il, « ce n'est pas grave »."
+        }
+      ]
+    }
+  ]
+}

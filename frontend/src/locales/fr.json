@@ -916,7 +916,7 @@
       "title": "Thème",
       "description": "Les couleurs de l'appli",
       "followHint": "Change avec ta ville, l'heure et la météo.",
-      "groups": { "light": "Clair", "dark": "Sombre" },
+      "groups": { "light": "Clair", "dark": "Sombre", "painted": "Peints" },
       "themes": {
         "sky": "Suivre le ciel",
         "day": "Jour",
@@ -927,9 +927,17 @@
         "night": "Nuit",
         "charcoal": "Anthracite",
         "black": "Noir",
-        "forest": "Forêt"
+        "forest": "Forêt",
+        "mountains": "Montagnes",
+        "japanese-garden": "Jardin japonais"
       },
-      "weatherNote": "Jour et Nuit montrent encore la météo. Les autres gardent toujours les mêmes couleurs.",
+      "sceneTime": {
+        "title": "Image",
+        "auto": "Suivre l'heure",
+        "day": "Toujours le jour",
+        "night": "Toujours la nuit"
+      },
+      "weatherNote": "Jour et Nuit montrent encore la météo. Les thèmes d'une seule couleur et les thèmes peints, non.",
       "addCity": "Ajoute ta ville pour que le ciel suive ta météo."
     },
     "menu": {
@@ -3009,6 +3017,9 @@
     "tokens": {
       "skies": "Ciels",
       "themes": "Thèmes d'une seule couleur",
+      "scenes": "Thèmes peints",
+      "sceneDay": "{{name}}, de jour",
+      "sceneNight": "{{name}}, de nuit",
       "colours": "Rôles de couleur",
       "type": "Échelle typographique",
       "radii": "Arrondis"

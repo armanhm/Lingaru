@@ -1,7 +1,8 @@
 import logging
 
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Max
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
@@ -23,6 +24,7 @@ from services.tts.service import get_or_create_audio, speakable
 from .corrections import public_corrections, should_check
 from .history import build_history
 from .models import Conversation, Message
+from .send_once import send_once
 from .serializers import (
     ChatRequestSerializer,
     ConversationDetailSerializer,
@@ -40,6 +42,7 @@ logger = logging.getLogger(__name__)
 class ChatView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
+    @send_once
     def post(self, request):
         serializer = ChatRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -50,7 +53,7 @@ class ChatView(APIView):
         agent_slug = serializer.validated_data.get("agent_slug") or None
         check_mistakes = serializer.validated_data["check_mistakes"]
 
-        # Resolve or create conversation
+        # The learner's conversation, or a new one, saved with the turn once the reply is there.
         if conversation_id:
             try:
                 conversation = Conversation.objects.get(
@@ -65,13 +68,9 @@ class ChatView(APIView):
         else:
             # Auto-generate title from first message
             title = user_message[:50] + ("..." if len(user_message) > 50 else "")
-            conversation = Conversation.objects.create(
-                user=request.user,
-                title=title,
-            )
+            conversation = Conversation(user=request.user, title=title)
 
-        # Save user message; a typed message that qualifies is checked in the background,
-        # beside the reply.
+        # A typed message that qualifies is checked in the background once it is stored.
         corrections_pending = should_check(
             request.user,
             text=user_message,
@@ -80,17 +79,9 @@ class ChatView(APIView):
             conversation=conversation,
             check_mistakes=check_mistakes,
         )
-        user_msg = Message.objects.create(
-            conversation=conversation,
-            role="user",
-            content=user_message,
-            correction_status="pending" if corrections_pending else "",
-        )
-        if corrections_pending:
-            queue_check(user_msg)
 
         # The newest messages within the history budget, and the rolling summary (#79).
-        history = build_history(conversation)
+        history = build_history(conversation, new_message=user_message)
 
         # The active agent, if any. Its persona replaces the mode prompt.
         agent = None
@@ -162,15 +153,27 @@ class ChatView(APIView):
         prose, blocks = extract_blocks(llm_response.content)
         blocks = mix_quizzes(blocks, prose)
 
-        # Save assistant response (with blocks attached for the frontend)
-        assistant_message = Message.objects.create(
-            conversation=conversation,
-            role="assistant",
-            content=prose,
-            blocks=blocks,
-            provider=llm_response.provider,
-            tokens_used=llm_response.tokens_used,
-        )
+        # The whole turn is stored together, only now: a reply that failed leaves nothing (#84).
+        with transaction.atomic():
+            if conversation.pk is None:
+                conversation.save()
+            user_msg = Message.objects.create(
+                conversation=conversation,
+                role="user",
+                content=user_message,
+                correction_status="pending" if corrections_pending else "",
+            )
+            if corrections_pending:
+                queue_check(user_msg)
+            # With the blocks attached for the frontend.
+            assistant_message = Message.objects.create(
+                conversation=conversation,
+                role="assistant",
+                content=prose,
+                blocks=blocks,
+                provider=llm_response.provider,
+                tokens_used=llm_response.tokens_used,
+            )
         # Once the window is cut, or this reply fills it, the summary is refreshed in the
         # background.
         queue_summary_if_due(conversation, history, prose)
@@ -233,6 +236,7 @@ class ChatView(APIView):
 class ImageQueryView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
+    @send_once
     def post(self, request):
         from .serializers import ImageQueryRequestSerializer
 
@@ -243,8 +247,7 @@ class ImageQueryView(APIView):
         question = serializer.validated_data.get("question", "")
         conversation_id = serializer.validated_data.get("conversation_id")
 
-        # Resolve or create conversation
-        conversation = None
+        # The learner's conversation, or a new one, saved with the turn once the reply is there.
         if conversation_id:
             try:
                 conversation = Conversation.objects.get(
@@ -258,10 +261,7 @@ class ImageQueryView(APIView):
                 )
         else:
             title = f"Image: {question[:40]}" if question else "Image query"
-            conversation = Conversation.objects.create(
-                user=request.user,
-                title=title,
-            )
+            conversation = Conversation(user=request.user, title=title)
 
         # Read image bytes
         image_data = image_file.read()
@@ -287,6 +287,24 @@ class ImageQueryView(APIView):
                 {"detail": "AI vision service is temporarily unavailable. Please try again."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
+
+        image_query = self._store(request, conversation, image_file, question, llm_response)
+        return Response(
+            {
+                "image_query_id": image_query.id,
+                "ai_response": llm_response.content,
+                "conversation_id": conversation.id,
+                "provider": llm_response.provider,
+                "tokens_used": llm_response.tokens_used,
+            }
+        )
+
+    @transaction.atomic
+    def _store(self, request, conversation, image_file, question, llm_response):
+        """The whole turn together, only once it is answered: a reply that failed leaves
+        nothing (#84)."""
+        if conversation.pk is None:
+            conversation.save()
 
         # Save ImageQuery record
         from .models import ImageQuery
@@ -320,16 +338,7 @@ class ImageQueryView(APIView):
             provider=llm_response.provider,
             tokens_used=llm_response.tokens_used,
         )
-
-        return Response(
-            {
-                "image_query_id": image_query.id,
-                "ai_response": llm_response.content,
-                "conversation_id": conversation.id,
-                "provider": llm_response.provider,
-                "tokens_used": llm_response.tokens_used,
-            }
-        )
+        return image_query
 
 
 class VoiceChatView(APIView):
@@ -361,7 +370,7 @@ class VoiceChatView(APIView):
 
         user_text = stt_result.transcription
 
-        # Resolve or create conversation
+        # The learner's conversation, or a new one, saved with the turn once the reply is there.
         if conversation_id:
             try:
                 conversation = Conversation.objects.get(
@@ -375,20 +384,10 @@ class VoiceChatView(APIView):
                 )
         else:
             title = f"Voice: {user_text[:40]}..." if len(user_text) > 40 else f"Voice: {user_text}"
-            conversation = Conversation.objects.create(
-                user=request.user,
-                title=title,
-            )
-
-        # Save user message (transcribed text)
-        Message.objects.create(
-            conversation=conversation,
-            role="user",
-            content=user_text,
-        )
+            conversation = Conversation(user=request.user, title=title)
 
         # The bounded history and the rolling summary, as in the text chat (#79).
-        history = build_history(conversation)
+        history = build_history(conversation, new_message=user_text)
 
         # Same composer as the text chat, so spoken requests like "show me
         # the news" can invoke widgets too. Voice has no agent, documents or
@@ -404,8 +403,12 @@ class VoiceChatView(APIView):
             )
         except Exception as exc:
             logger.error("LLM call failed in voice chat: %s", exc)
+            # What was heard goes back to the learner, who can send it again as text.
             return Response(
-                {"detail": "AI service is temporarily unavailable."},
+                {
+                    "detail": "AI service is temporarily unavailable.",
+                    "transcription": user_text,
+                },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
@@ -417,17 +420,6 @@ class VoiceChatView(APIView):
         prose, blocks = extract_blocks(llm_response.content)
         blocks = mix_quizzes(blocks, prose)
 
-        # Save assistant message
-        Message.objects.create(
-            conversation=conversation,
-            role="assistant",
-            content=prose,
-            blocks=blocks,
-            provider=llm_response.provider,
-            tokens_used=llm_response.tokens_used,
-        )
-        queue_summary_if_due(conversation, history, prose)
-
         # 3. TTS: generate audio of the response
         try:
             clip = get_or_create_audio(text=speakable(prose), language=language)
@@ -436,6 +428,25 @@ class VoiceChatView(APIView):
             # The type only: a provider error can quote the text it was given.
             logger.warning("TTS failed in voice chat: %s", type(exc).__name__)
             audio_url = None
+
+        # The whole turn is stored together, only now, as in the text chat (#84).
+        with transaction.atomic():
+            if conversation.pk is None:
+                conversation.save()
+            Message.objects.create(
+                conversation=conversation,
+                role="user",
+                content=user_text,
+            )
+            Message.objects.create(
+                conversation=conversation,
+                role="assistant",
+                content=prose,
+                blocks=blocks,
+                provider=llm_response.provider,
+                tokens_used=llm_response.tokens_used,
+            )
+        queue_summary_if_due(conversation, history, prose)
 
         # Gamification: XP for voice conversation at 5+ exchanges
         user_msg_count = Message.objects.filter(
@@ -471,9 +482,16 @@ class ConversationListView(generics.ListAPIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get_queryset(self):
-        return Conversation.objects.filter(
-            user=self.request.user,
-        ).annotate(message_count=Count("messages"))
+        # The newest activity first. Ordered here: Django drops Meta.ordering from a query
+        # that groups by an aggregate (#116).
+        return (
+            Conversation.objects.filter(user=self.request.user)
+            .annotate(
+                message_count=Count("messages"),
+                last_activity=Coalesce(Max("messages__created_at"), "created_at"),
+            )
+            .order_by("-last_activity", "-id")
+        )
 
 
 class ConversationDetailView(APIView):

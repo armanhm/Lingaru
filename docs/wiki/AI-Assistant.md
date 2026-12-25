@@ -49,10 +49,8 @@ sequenceDiagram
     participant GM as gamification
 
     FE->>CV: POST /api/assistant/chat/ {message, mode, conversation_id?, agent_slug?}
-    CV->>DB: get Conversation(pk, user) or create (title = first 50 chars)
-    CV->>DB: insert Message(role=user, correction_status=pending if it qualifies)
-    Note over CV: a qualifying message queues assistant.check_chat_message on commit
-    CV->>DB: build_history: newest messages within CHAT_HISTORY_MAX_TOKENS + rolling summary
+    CV->>DB: get Conversation(pk, user), or a new one not saved yet (title = first 50 chars)
+    CV->>DB: build_history: newest messages within CHAT_HISTORY_MAX_TOKENS (the new one included) + rolling summary
     opt agent_slug
         CV->>AG: Agent(slug, is_active=True)
     end
@@ -68,7 +66,8 @@ sequenceDiagram
     LLM-->>CV: LLMResponse(content, provider, tokens)
     CV->>BL: extract_blocks(content)
     BL-->>CV: (prose, blocks)
-    CV->>DB: insert Message(role=assistant, content=prose, blocks, provider, tokens_used)
+    CV->>DB: in one transaction: the new Conversation, Message(role=user, correction_status=pending if it qualifies), Message(role=assistant, content=prose, blocks, provider, tokens_used)
+    Note over CV: a qualifying message queues assistant.check_chat_message on commit
     Note over CV: once the window was cut or this reply fills it, queues assistant.summarize_conversation on commit
     opt LINGARU_MEMORY_ENABLED
         CV->>MEM: maybe_extract_note(user, message, prose)
@@ -93,25 +92,27 @@ How the system prompt is assembled: `compose_system_prompt` (`apps/assistant/sys
 
 Error handling:
 - An unknown or foreign `conversation_id` returns **404**.
-- If no pool model answers, the view returns **503** `{"detail": "AI service is temporarily unavailable. Please try again."}`. The user message has already been saved by then.
+- If no pool model answers, the view returns **503** `{"detail": "AI service is temporarily unavailable. Please try again."}`. Nothing is stored: no new conversation, no message. The page puts the text back in the field.
+- **The same send again.** The page sends a `send_key` with each text and picture, and repeats it when the same thing is sent again after a failure. The view (`send_once.py`) then answers from the first turn if it was stored (kept in the cache for 10 minutes), or with **409** while the first is still being answered, so a lost answer never stores a message twice.
 - RAG and memory failures are logged and skipped. They never fail the turn.
 
 ### Voice chat (`VoiceChatView.post`)
 
 1. Transcribe the uploaded audio with Groq Whisper (`services/stt/groq_whisper.py`), language `fr`. An STT failure returns **503**.
-2. Resolve or create the conversation (title `Voice: <first 40 chars>`) and save the transcription as the user message.
+2. Find the conversation, or prepare a new one (title `Voice: <first 40 chars>`).
 3. System prompt = `compose_system_prompt(user, mode=mode)`: the mode prompt, plus the block instruction and the agentic footer for agentic users. **No agent, RAG or memory.**
-4. LLM call (503 on failure), `extract_blocks`, then save the assistant message.
+4. LLM call, then `extract_blocks`. A failure returns **503** with the `transcription`, which the page puts in the field; nothing is stored.
 5. Synthesise the prose with `get_or_create_audio(prose, language="fr")`. A TTS failure gives `ai_response_audio_url: null`.
-6. Same XP rule as text chat (5th user message gives +15 XP).
+6. Store the conversation, the transcription and the reply in one transaction.
+7. Same XP rule as text chat (5th user message gives +15 XP).
 
 Response: `{transcription, ai_response_text, blocks, ai_response_audio_url, conversation_id, provider, tokens_used}`.
 
 ### Image query (`ImageQueryView.post`)
 
-1. Resolve or create the conversation (title `Image: <question[:40]>` or `Image query`).
+1. Find the conversation, or prepare a new one (title `Image: <question[:40]>` or `Image query`).
 2. Read the image bytes and call `router.generate_with_image(...)` with the `image_query` prompt. Vision job, Gemini models only. No conversation history, agent, memory or footer.
-3. Save an `ImageQuery` row (file under `image_queries/`) and two messages: `[Image uploaded] <question>` (or `[Image uploaded for analysis]`) and the raw reply.
+3. In one transaction, once the model has answered (a 503 stores nothing), save the new conversation, an `ImageQuery` row (file under `image_queries/`) and two messages: `[Image uploaded] <question>` (or `[Image uploaded for analysis]`) and the raw reply.
 4. Return `{image_query_id, ai_response, conversation_id, provider, tokens_used}`.
 
 The reply is not passed through `extract_blocks`.
@@ -120,7 +121,7 @@ The reply is not passed through `extract_blocks`.
 
 | Endpoint | Behaviour |
 |---|---|
-| `GET /api/assistant/conversations/` | The user's conversations, paginated (20 per page), each with `message_count`. |
+| `GET /api/assistant/conversations/` | The user's conversations, paginated (20 per page), each with `message_count`; the newest activity first (the last message, or when it was made). |
 | `GET /api/assistant/conversations/<id>/` | One conversation with a page of its messages (`id, role, content, blocks, provider, tokens_used, created_at, corrections, correction_status`): the newest 50 by default (`?limit=` up to 100), oldest first within the page, with `has_more` and `next_before`; `?before=<message id>` gives the page before that message. 400 on a bad cursor, 404 if not owned. The chat page shows the newest page and a "Show earlier messages" button that loads the page before. |
 
 ### Corrections in the chat
@@ -129,7 +130,7 @@ A message the learner types on the Assistant page is checked for mistakes in the
 
 **What is checked.** Typed messages from a learner of French or English who keeps the setting on, in every mode but `grammar_correction` (the role-plays included), with at least 3 words and at most 1500 characters. Never agent runs, `@agent` turns (the page sends `check_mistakes: false`), voice messages or image questions.
 
-**How.** `ChatView` saves a qualifying message with `correction_status` `pending` and queues `assistant.check_chat_message` once the transaction commits (`apps/assistant/tasks.py`). The task makes one background-priority AI call (`apps/core/practice/chat.py`), keeps at most 3 corrections that fix words the learner actually wrote, and stores them on the message (`corrections`, status `done`). A failed try is retried twice (after 5 and 20 seconds), then the message is `failed`. Locally, with eager Celery, `ASSISTANT_CHECK_IN_THREAD` runs the check in a thread beside the reply. Each correction also adds a mistake-journal entry and, for a learner of French with a grammar point, a wrong `core_chat` attempt for the learner model.
+**How.** `ChatView` saves a qualifying message with `correction_status` `pending` and queues `assistant.check_chat_message` once the transaction commits (`apps/assistant/tasks.py`). The task makes one background-priority AI call (`apps/core/practice/chat.py`), keeps at most 3 corrections that fix words the learner actually wrote, and stores them on the message (`corrections`, status `done`). A failed try is retried twice (after 5 and 20 seconds), then the message is `failed`. Locally, with eager Celery, `ASSISTANT_CHECK_IN_THREAD` runs the check in a thread of its own. Each correction also adds a mistake-journal entry and, for a learner of French with a grammar point, a wrong `core_chat` attempt for the learner model.
 
 **The poll.** When the chat answer says `corrections_pending`, the page asks `GET /api/assistant/messages/<id>/corrections/` (`{status, corrections}`) every 2.5 seconds for up to 30 seconds (`pages/assistant/useCorrectionsPoll.js`). It stops when the check is done or failed, and when the learner opens another conversation or starts a new chat. The corrections appear in the learner's bubble footer (the Chat pattern's `Correction`); the reply below does not scroll.
 
@@ -184,8 +185,6 @@ Nothing about a check is logged but the message id and an error type name.
 - Image queries ignore conversation history and do not parse blocks.
 - The history window counts approximate tokens (characters / 4), not a provider's tokenizer. A conversation summarised for the first time after it grew long keeps a recap of only the newest part of what is not sent (`CHAT_SUMMARY_INPUT_MAX_TOKENS`). In steady state, at most about one exchange is briefly neither sent nor summarised, between the turn that cuts the window and its refresh.
 - `extract_blocks` strips blocks from `content`, so later turns cannot see the quizzes or widgets the assistant already emitted.
-- The user message and a new conversation are saved before the LLM call. A 503 leaves a turn with no reply.
-- The conversation list uses `annotate(Count)`, which drops `Meta.ordering`, so the list order is not guaranteed.
 - Text, voice, image and the Telegram bot each build prompts separately, and the XP logic is duplicated between text and voice.
 - Memory extraction runs synchronously on every turn when enabled, adding a second LLM call.
 - A chat message whose check is left pending (a queue that was down, a worker that stopped) is never queued again.

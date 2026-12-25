@@ -22,10 +22,10 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
 ## 2. Requirements
 
 **Chat**
-- **FR-1** An authenticated user can send a text message and receive an assistant reply in a new or existing conversation they own. When pre-filling `/assistant` from Today's Quick Ask composer, typed learner text and the fixed suggestion chips' prompts (which carry session labels and article titles) are passed only via React Router `location.state.prompt` (never in URL query strings, history or access logs); `Assistant` reads `location.state.prompt` before falling back to `?prompt=` (kept for other callers), then clears the state with a replace navigation so a reload or back/forward does not refill an old prompt.
+- **FR-1** An authenticated user can send a text message and receive an assistant reply in a new or existing conversation they own. When pre-filling `/assistant` from Today's Quick Ask composer, typed learner text and the fixed suggestion chips' prompts (which carry session labels and article titles) are passed only via React Router `location.state.prompt` (never in URL query strings, history or access logs); `Assistant` reads `location.state.prompt` before falling back to `?prompt=` (kept for other callers), then clears both the state and `prompt` with a replace navigation, so a reload or back/forward neither refills nor resends an old prompt. A prompt always starts a new conversation. Links of the app with a fixed `?prompt=` also pass `state.sendPrompt`, and the page sends that prompt once on arrival; an address opened from outside the app only fills the field.
 - **FR-2** A `conversation_id` that does not exist or belongs to another user yields 404.
 - **FR-3** A new conversation is titled with the first 50 chars of the message (plus `...` if truncated).
-- **FR-4** The user message is persisted before the LLM call. The assistant message is persisted after a successful call with `provider`, `tokens_used` and `blocks`.
+- **FR-4** Nothing is persisted before the reply. After a successful call the new conversation, the user message and the assistant message are persisted in one transaction, the assistant message with `provider`, `tokens_used` and `blocks`.
 - **FR-5** The LLM receives `build_history(conversation)` (`apps/assistant/history.py`, shared by web chat, voice chat and the bot): the newest messages, oldest first, as `{role, content}`, within `CHAT_HISTORY_MAX_TOKENS` (6000 approximate tokens, characters / 4, the rolling summary included). The newest learner message is always sent. Messages the summary covers are never sent again; a window cut by the budget starts on a learner message.
 - **FR-6** `compose_system_prompt(user, mode=, agent=, documents=, learner_context=, summary=)` (`apps/assistant/system_prompt.py`) builds the system prompt at request time from these parts, in this fixed order (`PART_ORDER`), joined by a blank line. Each part is optional and appears at most once:
   1. Learner context: if `LINGARU_MEMORY_ENABLED` and `assemble_user_context` is non-empty; cut on a line end to `CHAT_LEARNER_CONTEXT_MAX_TOKENS` (600).
@@ -35,20 +35,20 @@ Status: Current-state (reverse-engineered from code, 2026-11-11) · Owner: @arma
   5. Agentic footer (`AGENTIC_FOOTER[lang]`): if `user.mode == "agentic"`.
   6. Summary: the conversation's rolling summary between `<summary>` tags, under "Earlier in this conversation", last so the messages read as its continuation.
 - **FR-7** RAG and memory-assembly failures never fail the turn. They are logged and skipped.
-- **FR-8** If both LLM providers fail, the endpoint returns 503 with a generic message.
+- **FR-8** If both LLM providers fail, the endpoint returns 503 with a generic message and stores nothing (text, voice and image alike). The page removes the bubble and puts the text back in the field, with the picture still attached. The same send repeated with its `send_key` is stored once.
 - **FR-9** The reply is passed through `extract_blocks`. The stored `content` is the prose with block fences removed, and `blocks` is the validated list.
 - **FR-10** When memory is enabled, post-turn extraction runs after the assistant message is saved. A saved note is returned as `memory_saved`. Extraction failure never fails the turn.
 - **FR-11** When a conversation reaches exactly 5 user messages, the user gets 15 XP (`activity_type="ai_conversation"`, `source_id="conversation_<id>"`) and `safe_check_streak` runs.
 
 **Voice**
-- **FR-12** Voice chat transcribes the uploaded audio, then runs a turn with `compose_system_prompt(user, mode=mode)` (so agentic users get the block instruction and the footer; no agent, RAG or memory), parses blocks, and synthesises the prose to audio. A TTS failure yields `ai_response_audio_url: null`, not an error. An STT or LLM failure yields 503.
+- **FR-12** Voice chat transcribes the uploaded audio, then runs a turn with `compose_system_prompt(user, mode=mode)` (so agentic users get the block instruction and the footer; no agent, RAG or memory), parses blocks, and synthesises the prose to audio. A TTS failure yields `ai_response_audio_url: null`, not an error. An STT or LLM failure yields 503 and stores nothing.
 - **FR-13** Voice chat applies the same 5-message XP rule as FR-11.
 
 **Image**
 - **FR-14** Image query sends the image and the optional question to the vision model with the `image_query` prompt. It stores an `ImageQuery` and two messages (`[Image uploaded] <question>` or `[Image uploaded for analysis]`, then the reply). A vision failure yields 503.
 
 **History**
-- **FR-15** Users can list their conversations (paginated, with `message_count`) and fetch one conversation a page of messages at a time, newest page first.
+- **FR-15** Users can list their conversations (paginated, with `message_count`, the newest activity first) and fetch one conversation a page of messages at a time, newest page first.
 - **FR-16** When a turn's history window was cut, or its reply makes the window longer than `CHAT_HISTORY_MAX_TOKENS`, the turn queues `assistant.summarize_conversation` on commit (decided from the history alone, no extra query). The task summarises ahead: besides the part not sent and not yet summarised, it covers the oldest messages of the window until what is left fits `CHAT_HISTORY_MAX_TOKENS - CHAT_SUMMARY_MAX_TOKENS - CHAT_SUMMARY_TRIGGER_TOKENS` (4100) and starts on a learner message, never the newest learner message. It reads the newest `CHAT_SUMMARY_INPUT_MAX_TOKENS` (4000) of those messages with the summary so far, asks the AI pool's `light` job (background priority) for a short neutral recap in the conversation's language that adds nothing, and stores it (cut to `CHAT_SUMMARY_MAX_TOKENS`) with `summary_through`, only over the summary it started from. A failed call, an empty reply or a queue that is down keeps the old summary and never fails the turn; nothing is logged but the error type.
 
 ## 3. Data model
@@ -106,6 +106,7 @@ Request (JSON):
 | `mode` | enum | no (default `conversation`) | `conversation`, `grammar_correction`, `grammar_explanation`, `roleplay_hotel`, `roleplay_airport`, `roleplay_bank`, `roleplay_school`, `roleplay_job_interview`, `roleplay_restaurant`, `roleplay_doctor`, `roleplay_market`, `roleplay_train`, `roleplay_pharmacy` |
 | `conversation_id` | int \| null | no | |
 | `agent_slug` | string \| null \| "" | no | an unknown or inactive slug is ignored |
+| `send_key` | string, at most 64 characters | no | repeated for the same send after a failure: the first answer comes back, or 409 while it is still being made (`send_once.py`) |
 
 200:
 ```json
@@ -132,20 +133,21 @@ Request (JSON):
 Errors:
 - 404 when the conversation is not found.
 - 503 `{"detail": "Speech recognition is temporarily unavailable."}` on STT failure.
-- 503 `{"detail": "AI service is temporarily unavailable."}` on LLM failure.
+- 503 `{"detail": "AI service is temporarily unavailable.", "transcription": "..."}` on LLM failure.
 
 ### `POST image-query/` (multipart)
 | Field | Type | Required |
 |---|---|---|
 | `image` | image file (Pillow-validated) | yes |
 | `question` | string, may be blank | no |
+| `send_key` | string, at most 64 characters | no |
 | `conversation_id` | int \| null | no |
 
 200: `{image_query_id, ai_response, conversation_id, provider, tokens_used}`.
 Errors: 404 when the conversation is not found; 503 `{"detail": "AI vision service is temporarily unavailable. Please try again."}`.
 
 ### `GET conversations/`
-Paginated (`PageNumberPagination`, 20): `{count, next, previous, results: [{id, title, context, created_at, message_count}]}`. Only the caller's conversations are returned.
+Paginated (`PageNumberPagination`, 20): `{count, next, previous, results: [{id, title, context, created_at, message_count}]}`. Only the caller's conversations are returned, the newest activity first (the last message, or when the conversation was made), then by `id`.
 
 ### `GET conversations/<id>/`
 Query: `before` (a message id, optional) and `limit` (default 50, at most 100). 200: `{id, title, context, created_at, messages: [{id, role, content, blocks, provider, tokens_used, created_at, corrections, correction_status}], has_more, next_before}`: the newest `limit` messages before `before` (or the newest overall), oldest first; `next_before` is the cursor for the page before, null when `has_more` is false. 400 on a bad `before` or `limit`, 404 if not owned.
@@ -248,8 +250,6 @@ None. All work is synchronous inside the request. TTS in voice chat and memory e
 - Image query does not use history, agents, memory or the footer, and does not run `extract_blocks`.
 - The history budget counts approximate tokens (characters / 4). A conversation first summarised after it grew long keeps a recap of only the newest part of what is not sent.
 - Blocks are stripped from `content`, so later turns do not see what was rendered.
-- The user message (and a new conversation) is saved before the LLM call, so a 503 leaves an unanswered turn.
-- `ConversationListView` annotates with `Count`, which disables `Meta.ordering` (Django ignores model ordering in GROUP BY queries). List order is unspecified (`UnorderedObjectListWarning` in tests).
 - The block-parsing fallbacks (strategies 2-3) are heuristic. Open question: are they still needed once prompts reliably emit the ` ```blocks ` fence?
 - Text, voice, image and bot entry points each compose prompts independently, and the XP logic is duplicated. Open question: consolidate into one turn service?
 - Memory extraction adds a synchronous second LLM call per turn when enabled.

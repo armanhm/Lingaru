@@ -178,7 +178,7 @@ export function AssistantMessage({ msg, onUndoMemorySave, onDismissCorrection, d
       label={isUser ? t("assistant.bubble.you") : TUTOR.name}
       action={
         speech ? (
-          <div className="glass-control rounded-full">
+          <div data-hit="bubble" className="glass-control rounded-full">
             <AudioPlayButton text={speech} size="xs" />
           </div>
         ) : null

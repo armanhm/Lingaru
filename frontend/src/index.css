@@ -1207,6 +1207,25 @@
     transform: translate(-50%, -50%);
   }
 
+  /* Two places where 44 px would lie over a neighbour. A table row
+     (data-hit="row"): the rows are 6 px apart, so half of that above and
+     below, and 3 px to the right, off the form. */
+  [data-hit="row"] .sheet-hit::after {
+    left: calc(50% + 3px);
+    height: calc(100% + 6px);
+  }
+
+  /* Under a chat bubble's text (data-hit="bubble"): from the button's top
+     down, and no further than the button when something follows the bubble. */
+  [data-hit="bubble"] .sheet-hit::after {
+    top: 0;
+    height: 100%;
+    transform: translateX(-50%);
+  }
+  [data-bubble]:last-child [data-hit="bubble"] .sheet-hit::after {
+    height: calc(100% + 6px);
+  }
+
   /* The shell's soft top edge (Layout): the page scrolling up behind the
      header blurs away. Blur alone, faded out downwards by a mask, so the
      strip has no colour of its own to disagree with the sky. It sits beside
